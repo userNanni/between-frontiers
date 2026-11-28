@@ -656,3 +656,63 @@ fn algeria_to_the_end_g9() {
     });
     to_the_end(&d, "DZA", "FRA", 15);
 }
+
+fn gc8(on: bool) -> GameData {
+    load(|d| {
+        d.switches.guerrilla_garrison = on;
+    })
+}
+
+/// GC8: where the metropole's men fall short of the cover the irregulars recruit faster. At the
+/// revolt of Algeria the Sahara is the new country's and the garrison is the calm one, so the
+/// guerrilla grows faster with the switch; off, nothing changes.
+#[test]
+fn the_guerrilla_grows_where_the_garrison_is_short() {
+    let armed_after = |on: bool| {
+        let d = gc8(on);
+        let (mut s, _, _) = revolt_of(&d, "DZA", "FRA");
+        week(&mut s);
+        let w = s.world();
+        let c = w
+            .war
+            .colonial
+            .iter()
+            .find(|x| !x.peace)
+            .expect("the colonial war opened")
+            .clone();
+        let short = colonial::shortfall(&setup(&d).rules, w, &c);
+        assert!(short > 0, "Algeria starts short of the cover: {short}");
+        for _ in 0..8 {
+            week(&mut s);
+        }
+        let w = s.world();
+        let mil = &d.war.as_ref().unwrap().military;
+        let dza = index(w, "DZA");
+        colonial::irregulars(mil, setup(&d).irregular, &w.war.countries[dza as usize]).0
+    };
+    let (off, on) = (armed_after(false), armed_after(true));
+    assert!(on > off, "irregulars after 8 weeks: {off} off, {on} on");
+}
+
+/// Off, the switch changes nothing: the rule is zero.
+#[test]
+fn off_the_shortfall_does_not_count() {
+    assert_eq!(setup(&gc8(false)).rules.shortfall_recruit, 0);
+    assert!(setup(&gc8(true)).rules.shortfall_recruit > 0);
+}
+
+/// The GC8 conference (the owner's, 2026-11-19): Malaya, Algeria, Kenya and northern Indochina
+/// to the end, off and on. Checked, not set: on 19/11 the GC8 alone changed no outcome (in Malaya
+/// the garrison does not fall short; the metropole leaves because the support at home falls).
+#[test]
+#[ignore = "long: the GC8 conference, run in the slot"]
+fn gc8_to_the_end() {
+    for on in [false, true] {
+        let d = gc8(on);
+        eprintln!("== GC8 {on}");
+        to_the_end(&d, "MYS", "GBR", 15);
+        to_the_end(&d, "DZA", "FRA", 15);
+        to_the_end(&d, "KEN", "GBR", 15);
+        to_the_end(&d, "VNM", "FRA", 15);
+    }
+}
