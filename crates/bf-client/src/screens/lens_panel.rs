@@ -1348,7 +1348,7 @@ fn fronts_legend(ui: &mut Ui, i18n: &I18n, world: &World) {
                 "legend-fronts-front",
                 &[(
                     "enemy",
-                    Arg::String(crate::text::country_name(i18n, &f.enemy)),
+                    Arg::String(crate::text::with_article(i18n, &f.enemy)),
                 )],
             ),
         );
@@ -1377,7 +1377,7 @@ fn fronts_legend(ui: &mut Ui, i18n: &I18n, world: &World) {
 fn fronts_tip(i18n: &I18n, world: &World, state: usize) -> Option<String> {
     let v = world.live_fronts.as_deref()?;
     let id = world.states.get(state)?.def.id;
-    let name = |t: &str| crate::text::country_name(i18n, t);
+    let name = |t: &str| crate::text::with_article(i18n, t);
     if let Some(f) = v.fronts.iter().find(|f| f.states.contains(&id)) {
         return Some(i18n.tr_args(
             "tip-fronts-front",

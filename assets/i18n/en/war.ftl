@@ -484,3 +484,15 @@ war-fallout = Nuclear fallout
 war-fallout-basis = The productivity each state lost to the fallout. The loss falls with caesium-137: half in 30 years.
 war-fallout-ours = { $state }: we lost { $share } of the productivity; it halves in { $half } years, under 1% in { $year }
 war-fallout-theirs = { $state }: they lost { $share } of the productivity; it halves in { $half } years, under 1% in { $year }
+war-occupation-week = A week, the occupation gives us { $ours } and takes { $theirs } from us.
+war-support-momentum-forward = The front moves forward { $km } km a week, over the last weeks.
+war-support-momentum-back = The front falls back { $km } km a week, over the last weeks.
+war-support-asked = It proposed peace { $weeks ->
+    [one] 1 week
+   *[other] { $weeks } weeks
+} ago; it may propose again in { $again ->
+    [one] 1 week
+   *[other] { $again } weeks
+}.
+war-support-next-regime = If it falls, { $form } comes in: a change of regime, and the security reputation is halved.
+war-support-next-cabinet = If it falls, only the cabinet goes: the form of government stays, with no cut to the reputation.
