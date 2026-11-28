@@ -1584,6 +1584,10 @@ pub struct Switches {
     /// Armed forces in peace (`war`, docs/war.pt-BR.md, "Forças em paz"): the soldiers are the
     /// men of the formations. Off, the old rule of `data/military/peace.ron` (`soldiers`).
     pub forces: bool,
+    /// The armies of 1925 that `forces.ron` leaves out, from the COW's `milper`
+    /// (`data/scenario/1925/forces_minor.ron`): 19 countries, Ethiopia and Afghanistan among them.
+    /// Read at load. Off: those countries start with no army.
+    pub forces_1925_minor: bool,
     /// The quality of the armies of 1925 (`war::forces::apply_quality`, the owner's IA8): each army
     /// starts with the equipment its expenditure per soldier bought (COW NMC v6.0) and the
     /// training its men's literacy gives. Off: every army of 1925 fully equipped and trained.
@@ -1759,6 +1763,7 @@ impl Switches {
         "fiscal_capacity",
         "fixed_methods",
         "forces",
+        "forces_1925_minor",
         "forces_1925_quality",
         "foreign_contract",
         "foreign_flow",
@@ -1808,6 +1813,7 @@ impl Switches {
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fixed_methods" => self.fixed_methods = true,
             "forces" => self.forces = true,
+            "forces_1925_minor" => self.forces_1925_minor = true,
             "forces_1925_quality" => self.forces_1925_quality = true,
             "foreign_contract" => self.foreign_contract = true,
             "foreign_flow" => self.foreign_flow = true,

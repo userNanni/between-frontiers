@@ -18,6 +18,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `fiscal_capacity` | desligada | Um Estado com menos servidores do que precisa arrecada menos imposto. |
 | `fixed_methods` | desligada | O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire. |
 | `forces` | ligada | Os soldados são os homens das formações de 1925 de cada país. |
+| `forces_1925_minor` | desligada | Os 19 países que ficavam sem exército em 1925 (a Etiópia, o Afeganistão, a América Central e boa parte da América do Sul) começam com o efetivo do Correlates of War. |
 | `forces_1925_quality` | desligada | Cada exército de 1925 começa com o equipamento que o seu gasto por soldado comprava e o treino que a alfabetização dos homens dá; os desarmados pelos tratados de paz começam sem material pesado. |
 | `foreign_contract` | desligada | As fábricas de uma colônia continuam da antiga metrópole na independência, e o país que fecha o capital estrangeiro estatiza as de fora. |
 | `foreign_flow` | desligada | O dinheiro que sobra em casa constrói fábricas no exterior, e o lucro delas volta ao dono. |
