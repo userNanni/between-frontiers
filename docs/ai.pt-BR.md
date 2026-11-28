@@ -315,13 +315,13 @@ mundial fica 16 % abaixo em 2000. Abaixo, para onde vai o dinheiro, medido nas d
   do caixa acima de duas reservas vira compra) e o abatimento da dívida acima de 60 % do PIB.
 
 **Opções de regra para o dono** (recomendada primeiro; o que cada uma faria é estimativa minha,
-não medida; a história é resumo meu, sem página lida aqui):
+não medida; os exemplos históricos saíram até haver fonte lida):
 
-| # | Regra | O que faria com o PIB | O que a história mostra |
-|---|---|---|---|
-| **1 (recomendada)** | O dividendo da paz segue a agenda do governo: o que o Estado deixa de gastar em armas vai, na proporção da agenda, a serviços e obras (escola, hospital, a fila de obras) e a imposto menor. O que não vira compra no mês não fica parado no caixa além da reserva. | Mantém a demanda do Estado no nível de antes, com outra composição: o PIB deve ficar perto do desligado, e a escola e a saúde sobem | 1945–48: os EUA e o Reino Unido cortaram o gasto de guerra e parte virou Estado de bem-estar (o NHS, a G.I. Bill) e parte imposto menor |
-| 2 | Imposto menor: a alíquota cai pelo tamanho da compra militar que saiu | A demanda passa às famílias; o PIB depende de quanto elas poupam (no jogo, a poupança vai ao fundo de investimento). Menos Estado, mais consumo e investimento privado | 1919–21 e 1945–48: cortes de imposto depois das guerras; nos EUA de 1946 o consumo compensou boa parte da queda do gasto público |
-| 3 | Abater dívida, como hoje, mas devagar (um teto ao ritmo) | O PIB ainda cai, menos e mais devagar; a dívida cai | 1919–21: o Reino Unido apertou para pagar a dívida e voltar ao ouro, com recessão forte em 1920–21. Anos 1990: os EUA usaram o dividendo da paz para fechar o déficit, num período de crescimento |
+| # | Regra | O que faria com o PIB |
+|---|---|---|
+| **1 (recomendada)** | O dividendo da paz segue a agenda do governo: o que o Estado deixa de gastar em armas vai, na proporção da agenda, a serviços e obras (escola, hospital, a fila de obras) e a imposto menor. O que não vira compra no mês não fica parado no caixa além da reserva. | Mantém a demanda do Estado no nível de antes, com outra composição: o PIB deve ficar perto do desligado, e a escola e a saúde sobem |
+| 2 | Imposto menor: a alíquota cai pelo tamanho da compra militar que saiu | A demanda passa às famílias; o PIB depende de quanto elas poupam (no jogo, a poupança vai ao fundo de investimento). Menos Estado, mais consumo e investimento privado |
+| 3 | Abater dívida, como hoje, mas devagar (um teto ao ritmo) | O PIB ainda cai, menos e mais devagar; a dívida cai |
 
 - **A 1 é a recomendada** porque é a mais próxima do jogador: as alavancas do governo (D3, D8)
   já escolhem serviços e obras, e a agenda do governo diz para onde vai o dinheiro.

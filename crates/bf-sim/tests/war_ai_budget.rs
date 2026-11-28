@@ -423,3 +423,67 @@ fn the_cost_of_a_month() {
         t.elapsed().as_secs_f64() * 1000.0 / f64::from(n)
     );
 }
+
+/// Where the money freed from military purchases goes in the United States (the open point of
+/// `docs/ai.pt-BR.md`, "O que substitui a demanda militar do Estado"): every week from 1925 to
+/// 1975, off and on, the goods budget the rule plans, the goods the state paid, the cash beyond
+/// twice the reserve (of which the rule spends a tenth a week) and the debt. Read in the slot:
+/// `bf-bench-slot bf-cargo test --release -p bf-sim --test war_ai_budget -- --ignored where_the_money --nocapture`.
+#[test]
+#[ignore]
+fn where_the_money_goes() {
+    for on in [false, true] {
+        let d = data(on);
+        let mut s = session(&d);
+        let usa = index(s.world(), "USA");
+        // (planned, paid, excess cash at the end, debt at the end, gdp-weeks) by five years.
+        let mut rows: Vec<(i32, f64, f64, f64, f64, f64, f64)> = Vec::new();
+        let (mut planned, mut paid, mut gdp) = (0.0, 0.0, 0.0);
+        let mut year0 = 1925;
+        while s.clock().date.year < 1976 {
+            s.sim.step();
+            let date = s.clock().date;
+            let m = &s.world().econ.markets[usa];
+            if date.weekday() == laplace_schelling::Weekday::Tuesday {
+                planned += bf_sim::econ::public::goods_budget(m).to_f64_lossy();
+                paid += m.budget.goods.to_f64_lossy();
+                gdp += m.gdp_last_year.to_f64_lossy() / 52.0;
+            }
+            if date.year >= year0 + 5 && date.month == 1 && date.day == 1 {
+                let reserve = m.budget.revenue_avg.to_f64_lossy() * 13.0;
+                let excess = (m.treasury.to_f64_lossy() - 2.0 * reserve).max(0.0);
+                let g = m.gdp_last_year.to_f64_lossy();
+                rows.push((
+                    year0,
+                    planned / gdp * 100.0,
+                    paid / gdp * 100.0,
+                    excess / g * 100.0,
+                    m.money.total_debt().to_f64_lossy() / g * 100.0,
+                    m.treasury.to_f64_lossy() / g * 100.0,
+                    bf_sim::econ::public::austerity(m).to_f64_lossy(),
+                ));
+                planned = 0.0;
+                paid = 0.0;
+                gdp = 0.0;
+                year0 += 5;
+            }
+        }
+        println!("== ai_budget {on}: USA, % of GDP (five-year means for the goods)");
+        println!(
+            "from  planned  paid  unspent | at the end: cash beyond 2 reserves  cash  debt  austerity"
+        );
+        for r in rows {
+            println!(
+                "{}  {:5.1}  {:5.1}  {:5.1} | {:5.1}  {:5.1}  {:5.1}  {:.2}",
+                r.0,
+                r.1,
+                r.2,
+                r.1 - r.2,
+                r.3,
+                r.5,
+                r.4,
+                r.6
+            );
+        }
+    }
+}
