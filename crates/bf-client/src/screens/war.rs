@@ -18,7 +18,7 @@ use egui::{Rect, RichText, Ui, vec2};
 use super::region;
 use crate::army_view::ArmyView;
 use crate::keys::{self, Tip, id};
-use crate::text::{country_name, date_long};
+use crate::text::{country_article, country_name, date_long};
 use crate::war_view::{Fallen, Front, Occupied, Segment, SupportLine, WarLine, WarView};
 use crate::world::World;
 
@@ -571,9 +571,16 @@ fn war(
     // Peace, at the negotiation table, with the other side's leader.
     bf_ui_kit::gap(ui, space::SM);
     if let Some(leader) = w.theirs.first() {
-        let b = Button::secondary(
-            &i18n.tr_args("war-peace", &[("country", arg(country_name(i18n, leader)))]),
-        )
+        let b = Button::secondary(&i18n.tr_args(
+            "war-peace",
+            &[
+                ("country", arg(country_name(i18n, leader))),
+                (
+                    "article",
+                    arg(country_article(i18n, leader).trim().to_owned()),
+                ),
+            ],
+        ))
         .size(ButtonSize::Medium)
         .show(ui);
         if b.clicked() || keys::single(ui, "war.peace", 'Q', b.rect) {
@@ -1652,7 +1659,7 @@ fn strike(
 const PAIRS_SHOWN: usize = 6;
 
 /// The player's navy (slice C2): where it is, with the fixed mission "control", why there, and
-/// what it blockades. The command of the fleet (S1) comes with the next slice.
+/// what it blockades.
 fn fleet(ui: &mut Ui, i18n: &I18n, f: &crate::war_view::FleetLine) {
     bf_ui_kit::gap(ui, space::XS);
     bf_ui_kit::heading(ui, &i18n.tr("war-fleet"));
@@ -1731,7 +1738,6 @@ fn fleet(ui: &mut Ui, i18n: &I18n, f: &crate::war_view::FleetLine) {
         }
         bf_ui_kit::small(ui, &i18n.tr("war-fleet-blockade-note"));
     }
-    bf_ui_kit::small(ui, &i18n.tr("war-fleet-command-later"));
 }
 
 /// What a pair traded in a year, both ways; a dash when nothing.

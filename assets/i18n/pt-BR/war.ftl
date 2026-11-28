@@ -240,7 +240,13 @@ war-segment-dug = Entrincheirado { $share }: parado há { $weeks ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 }; cheio em { $full } semanas, quando o terreno do defensor conta em dobro.
-war-peace = Propor paz a { $country }…
+war-peace = Propor paz { $article ->
+    [a] à
+    [as] às
+    [o] ao
+    [os] aos
+   *[other] a
+} { $country }…
 war-peace-note = A paz é um acordo na mesa de negociação, nas Agendas; assinado entre os líderes, a guerra acaba e a ocupação entre eles termina.
 war-support-thresholds = Na barra, o traço claro é a paz e o vermelho, o colapso. Um governo da IA abaixo de { $peace } pede a paz; abaixo de { $collapse }, entra em contagem para cair.
 war-support-you = { $country } (você)
@@ -441,7 +447,6 @@ war-blockaded-basis = A frota inimiga corta { $count ->
     [one] { $pairs } par
    *[other] { $pairs } pares
 } do nosso comércio por mar, que somavam { $total } por ano. Por terra, o comércio segue.
-war-fleet-command-later = O comando da frota (a missão por zona) vem na próxima fatia; por ora a frota segue a regra acima.
 programme-title = Programa nuclear
 programme-basis = Uma parcela do PIB por ano, por fora do teto militar. Até a bomba, o dinheiro compra o laboratório e adianta a fissão, o enriquecimento e a bomba; depois, três quartos vão para a encomenda de ogivas, que cresce até onde esse dinheiro compra; cada ogiva leva um núcleo de arma (menos na termonuclear) e um conjunto de montagem, e elas entram uma a uma.
 programme-start = Começar o programa (0,1 % do PIB por ano)

@@ -240,7 +240,10 @@ war-segment-dug = Dug in { $share }: still for { $weeks ->
     [one] { $weeks } week
    *[other] { $weeks } weeks
 }; full at { $full } weeks, when the defender's terrain counts double.
-war-peace = Propose peace to { $country }…
+war-peace = Propose peace to { $article ->
+    [the] the { $country }
+   *[other] { $country }
+}…
 war-peace-note = Peace is an agreement at the negotiation table, in the Agendas; signed between the leaders, the war ends and the occupation between them ends.
 war-support-thresholds = On the bar, the light tick is peace and the red one, collapse. An AI government below { $peace } asks for peace; below { $collapse }, it counts down to its fall.
 war-support-you = { $country } (you)
@@ -429,7 +432,6 @@ war-blockaded-basis = The enemy fleet cuts { $count ->
     [one] { $pairs } pair
    *[other] { $pairs } pairs
 } of our sea trade, worth { $total } a year. By land, trade goes on.
-war-fleet-command-later = The command of the fleet (the mission by zone) comes with the next slice; until then the fleet follows the rule above.
 programme-title = Nuclear programme
 programme-basis = A share of GDP a year, outside the military ceiling. Until the bomb, the money buys the laboratory and moves fission, enrichment and the bomb ahead; after it, three quarters go to the warhead order, which grows as far as that money buys; each warhead takes a weapon core (less in the thermonuclear) and an assembly, and they join one by one.
 programme-start = Start the programme (0.1% of GDP a year)

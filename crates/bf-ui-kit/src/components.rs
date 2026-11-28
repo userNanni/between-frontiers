@@ -294,9 +294,24 @@ impl<'a> Button<'a> {
             space::LG + 4.0
         };
 
-        let label = ui
-            .painter()
-            .layout_no_wrap(self.label.to_owned(), font, Color32::PLACEHOLDER);
+        let mut label =
+            ui.painter()
+                .layout_no_wrap(self.label.to_owned(), font.clone(), Color32::PLACEHOLDER);
+        // In a column, a label wider than the column wraps instead of running over what is
+        // beside it; the button grows by the extra lines.
+        let mut extra_h = 0.0;
+        let room = ui.available_width() - pad * 2.0;
+        if self.width.is_none()
+            && !ui.layout().is_horizontal()
+            && label.size().x > room
+            && room > 4.0 * pad
+        {
+            let one_line = label.size().y;
+            label = ui
+                .painter()
+                .layout(self.label.to_owned(), font, Color32::PLACEHOLDER, room);
+            extra_h = label.size().y - one_line;
+        }
         let detail = self.detail.map(|d| {
             ui.painter()
                 .layout_no_wrap(d.to_owned(), sans(size::SMALL), Color32::PLACEHOLDER)
@@ -315,7 +330,7 @@ impl<'a> Button<'a> {
         } else {
             Sense::hover()
         };
-        let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), sense);
+        let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height + extra_h), sense);
         let (enabled, label_text) = (self.enabled, self.label.to_owned());
         response.widget_info(|| {
             egui::WidgetInfo::labeled(egui::Role::Button, enabled, label_text.clone())
