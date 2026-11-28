@@ -1438,6 +1438,28 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
       2024. O tamanho do exército não é a causa; ter forças, sim. O próximo suspeito é o que muda
       quando o país ganha forças: as encomendas de equipamento sem fabricante e a compra militar.
       O mundo fica dentro de ±0,3 % em 1975, 2000 e 2024.
+    - **Onde diverge (diagnóstico ano a ano, `forces_1925_minor::ethiopia_year_by_year`, com e sem
+      os 5 mil soldados):** até 1941 as duas rodadas andam juntas. Depois:
+
+      | Ano | Poupança à espera (% do PIB) | Taxa dos títulos | Dívida (% do PIB) | Obras privadas na fila | Níveis fora da agricultura |
+      |---|---|---|---|---|---|
+      | 1944 | 15,5 → 18,2 | 3,5 → 3,1 | 26,9 → 28,0 | 182 → 200 | 3.755 → 3.961 |
+      | 1948 | 15,6 → 27,9 | 3,4 → 2,9 | 21,9 → 29,4 | 223 → 275 | 4.592 → 4.626 |
+      | 1952 | 13,3 → 40,6 | 2,8 → 2,1 | 16,6 → 32,0 | 248 → 239 | 5.910 → 5.232 |
+      | 1955 | 12,2 → 68,7 | 2,1 → 0,1 | 17,4 → 45,3 | 290 → 82 | 6.971 → 5.451 |
+      | 1960 | 17,4 → 85,6 | 2,8 → 0,9 | 22,4 → 53,6 | 226 → 113 | 8.804 → 5.667 |
+
+      - **Não é a dívida tirando a poupança do investimento; é o contrário:** a poupança sobra e
+        não vira obra. A taxa cai a zero, a fila privada encolhe, e a indústria para (o emprego
+        na indústria fica em 376–470 mil contra 382 mil a 1,1 milhão sem forças).
+      - O fundo não é o limite (`Investment`: as obras com retorno positivo, da maior para a
+        menor, até `MAX_BUILDS`). Faltam obras que rendam.
+      - **Próxima medida, ainda não feita:** o retorno das obras candidatas e para onde vai a
+        compra militar (indústria do país ou importação). Com forças, o teto militar (cerca de
+        5 % do PIB) compra bens militares que a Etiópia não faz. Se essa demanda sai do país, a
+        indústria local perde mercado, e o retorno das obras cai.
+    - **Os outros pobres do #420 não repetem o caso:** em 2000, o PIB com a chave fica a 103 % do
+      desligado no Afeganistão, 96 % no Nepal e 157 % na Libéria.
     - **República Dominicana e Honduras:** a inflação fica entre 0,4 % e 3,9 % nas duas rodadas.
       A diferença de PIB (−26 % e −28 % numa década) não é crise de preços; ainda sem causa
       lida, fica anotada com a da Etiópia.

@@ -65,3 +65,72 @@ fn their_quality_is_read_with_the_switch() {
     // Nicaragua: 200 per mille, the floor.
     assert!(have < full.mul_ratio(300, 1000), "{have:?} of {full:?}");
 }
+
+/// Ethiopia from 1925 to 1960, without and with its army (the diagnostic of 2026-11-28): each
+/// year the investment pool, the bond rate, the debt, the treasury, the military goods room, the
+/// private and public works in the queue, and the industry's levels. Run in the slot:
+/// `bf-cargo test --release -p bf-sim --test forces_1925_minor -- --ignored ethiopia --nocapture`.
+#[test]
+#[ignore]
+fn ethiopia_year_by_year() {
+    use bf_sim::game::Session;
+    use laplace_schelling::Date;
+    // Both worlds loaded first: the data are read from the checkout at the start only.
+    let both = [(false, data("")), (true, data("forces_1925_minor"))];
+    let mut lines: Vec<Vec<String>> = Vec::new();
+    for (on, d) in both {
+        let mut s = Session::new(
+            d.new_world(),
+            1925,
+            Date::new(1925, 1, 1),
+            2,
+            Some(d.rules()),
+        );
+        let eth = s
+            .world()
+            .countries
+            .iter()
+            .position(|(_, c)| c.tag == "ETH")
+            .unwrap();
+        let cat = d.catalogue.clone();
+        let mut out = Vec::new();
+        for y in 1926..=1960 {
+            s.sim.run_until(Date::new(y, 1, 8));
+            let w = s.world();
+            let m = &w.econ.markets[eth];
+            let g = m.gdp_last_year.to_f64_lossy().max(1.0);
+            let room =
+                bf_sim::econ::public::military_room(m, &cat).to_f64_lossy() * 52.0 / g * 100.0;
+            let (mut private, mut public) = (0usize, 0usize);
+            for p in &m.queue {
+                if p.public {
+                    public += 1;
+                } else {
+                    private += 1;
+                }
+            }
+            let industry: i64 = w
+                .econ
+                .regions
+                .iter()
+                .filter(|r| r.market as usize == eth)
+                .flat_map(|r| r.plants.iter())
+                .filter(|p| cat.buildings[p.kind as usize].group != "agriculture")
+                .map(|p| p.levels)
+                .sum();
+            out.push(format!(
+                "{y} {}: pool {:.1}% bond {:.1} debt {:.1}% treasury {:.1}% milroom {:.1}% queue priv {private} pub {public} non-farm levels {industry}",
+                if on { "on " } else { "off" },
+                m.pool.to_f64_lossy() / g * 100.0,
+                m.money.bond_rate.to_f64_lossy(),
+                m.money.total_debt().to_f64_lossy() / g * 100.0,
+                m.treasury.to_f64_lossy() / g * 100.0,
+                room,
+            ));
+        }
+        lines.push(out);
+    }
+    for (a, b) in lines[0].iter().zip(&lines[1]) {
+        println!("{a}\n{b}");
+    }
+}
