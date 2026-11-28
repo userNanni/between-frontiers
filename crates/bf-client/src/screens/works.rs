@@ -43,6 +43,13 @@ pub struct WorksUi {
     pub cancel: Option<WorkKey>,
     /// The building picked for a new work.
     pub kind: Option<u16>,
+    /// The search over the buildings of "Mandar construir".
+    pub search: String,
+    /// Sectors folded in "Mandar construir" (`economy::BUILDING_GROUPS` indices).
+    pub folded: Vec<u8>,
+    /// "Mandar construir" lists the state's own factories (`state_industry`) instead of the
+    /// public works.
+    pub factories: bool,
     /// The priorities before "only my list" set them to zero, to give back.
     pub saved_priority: Option<[u8; PUBLIC_CATEGORIES]>,
     /// The private works' list is open.
@@ -599,50 +606,40 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             ],
         ),
     );
-    if view.buildable.is_empty() {
+    // Public works or the state's own factories (E0 to E4), when the rule is on.
+    if !view.factories.is_empty() {
+        let options = [
+            (false, i18n.tr("works-new-public")),
+            (true, i18n.tr("works-new-factories")),
+        ];
+        let tips = [
+            keys::Tip::Item('I', "works.new.public".into(), "1"),
+            keys::Tip::Item('I', "works.new.factories".into(), "2"),
+        ];
+        if keys::segmented(ui, &mut cx.works.factories, &options, &tips) {
+            cx.works.kind = None;
+        }
+        if cx.works.factories {
+            bf_ui_kit::small(ui, &i18n.tr("works-new-factories-note"));
+        }
+    } else {
+        cx.works.factories = false;
+    }
+    let list = if cx.works.factories {
+        &view.factories
+    } else {
+        &view.buildable
+    };
+    if list.is_empty() {
         bf_ui_kit::muted(ui, &i18n.tr("works-nothing-buildable"));
         return;
     }
     bf_ui_kit::caption(ui, &i18n.tr("works-new-step-building"));
-    ui.horizontal_wrapped(|ui| {
-        for (k, b) in view.buildable.iter().enumerate() {
-            let picked = cx.works.kind == Some(b.kind);
-            let cheapest = b.regions.first().map_or(0.0, |o| o.cost);
-            let label = i18n.tr_args(
-                "works-kind",
-                &[
-                    (
-                        "building",
-                        arg(i18n.tr(&format!("building-{}", b.building))),
-                    ),
-                    ("states", arg(b.regions.len().to_string())),
-                    ("cost", arg(money(i18n, cheapest))),
-                ],
-            );
-            let btn = if picked {
-                Button::primary(&label)
-            } else {
-                Button::secondary(&label)
-            }
-            .size(ButtonSize::Small)
-            .show(ui);
-            if btn.clicked()
-                || keys::item(
-                    ui,
-                    'K',
-                    format!("works.kind.{}", b.building),
-                    &(k + 1).to_string(),
-                    btn.rect,
-                )
-            {
-                cx.works.kind = if picked { None } else { Some(b.kind) };
-            }
-        }
-    });
+    kinds_by_sector(ui, i18n, cx, list, width);
     let Some(b) = cx
         .works
         .kind
-        .and_then(|k| view.buildable.iter().find(|b| b.kind == k))
+        .and_then(|k| list.iter().find(|b| b.kind == k))
     else {
         return;
     };
@@ -767,5 +764,146 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
                 }
             },
         );
+    }
+}
+
+/// Step 1 of a new work: a search, then the buildings by sector (folding headers), one line per
+/// building with the states it fits in and the cost of a level, in columns.
+fn kinds_by_sector(
+    ui: &mut Ui,
+    i18n: &I18n,
+    cx: &mut TabContext<'_>,
+    list: &[crate::works_view::BuildKind],
+    width: f32,
+) {
+    ui.horizontal(|ui| {
+        let field = ui.add(
+            egui::TextEdit::singleline(&mut cx.works.search)
+                .hint_text(i18n.tr("works-search"))
+                .desired_width(260.0)
+                .event_filter(bf_ui_kit::ESCAPE_KEPT),
+        );
+        bf_ui_kit::leave_on_escape(ui, &field);
+        if keys::single(ui, "works.search", 'F', field.rect) {
+            field.request_focus();
+        }
+    });
+    let needle = crate::text::folded(cx.works.search.trim());
+    let name = |b: &crate::works_view::BuildKind| i18n.tr(&format!("building-{}", b.building));
+    let groups = bf_sim::economy::BUILDING_GROUPS;
+    let mut shown = 0usize;
+    // Columns: the building, the states it fits in, the cost of a level.
+    let (fits_w, cost_w) = (130.0, 190.0);
+    let name_w = (width - fits_w - cost_w - 2.0 * space::MD).max(160.0);
+    let font = bf_ui_kit::theme::sans(size::SMALL);
+    for (gi, key) in groups.iter().enumerate() {
+        let mut kinds: Vec<(&crate::works_view::BuildKind, String)> = list
+            .iter()
+            .filter(|b| usize::from(b.group) == gi)
+            .map(|b| (b, name(b)))
+            .filter(|(_, n)| needle.is_empty() || crate::text::folded(n).contains(&needle))
+            .collect();
+        if kinds.is_empty() {
+            continue;
+        }
+        kinds.sort_by_key(|(_, n)| crate::text::folded(n));
+        let folded = needle.is_empty() && cx.works.folded.contains(&(gi as u8));
+        let header = i18n.tr_args(
+            "works-sector",
+            &[
+                ("marker", arg(if folded { "+" } else { "−" }.into())),
+                ("sector", arg(i18n.tr(&format!("building-group-{key}")))),
+                ("n", Arg::Num(kinds.len() as f64)),
+            ],
+        );
+        bf_ui_kit::gap(ui, space::XS);
+        let h = Button::ghost(&header).size(ButtonSize::Small).show(ui);
+        if h.clicked()
+            || keys::item(
+                ui,
+                'G',
+                format!("works.sector.{key}"),
+                &(gi + 1).to_string(),
+                h.rect,
+            )
+        {
+            if folded {
+                cx.works.folded.retain(|&g| g != gi as u8);
+            } else if needle.is_empty() {
+                cx.works.folded.push(gi as u8);
+            }
+        }
+        if folded {
+            continue;
+        }
+        for (b, n) in kinds {
+            shown += 1;
+            let picked = cx.works.kind == Some(b.kind);
+            let cheapest = b.regions.first().map_or(0.0, |o| o.cost);
+            let fits = i18n.tr_args(
+                "works-fits",
+                &[("states", Arg::Num(b.regions.len() as f64))],
+            );
+            let cost = i18n.tr_args("works-from", &[("cost", arg(money(i18n, cheapest)))]);
+            let label = i18n.tr_args(
+                "works-kind",
+                &[
+                    ("building", arg(n.clone())),
+                    ("states", Arg::Num(b.regions.len() as f64)),
+                    ("cost", arg(money(i18n, cheapest))),
+                ],
+            );
+            let (rect, resp) = ui.allocate_exact_size(vec2(width, ROW), Sense::click());
+            resp.widget_info(|| {
+                egui::WidgetInfo::selected(egui::Role::Button, true, picked, &label)
+            });
+            let fill = if picked {
+                color::ACCENT.gamma_multiply(0.22)
+            } else if resp.hovered() {
+                color::SURFACE_HOVER
+            } else {
+                egui::Color32::TRANSPARENT
+            };
+            let painter = ui.painter();
+            painter.rect_filled(rect, 4.0, fill);
+            let y = rect.center().y;
+            let tint = if picked { color::ACCENT } else { color::TEXT };
+            painter.text(
+                egui::pos2(rect.left() + space::MD, y),
+                egui::Align2::LEFT_CENTER,
+                &n,
+                font.clone(),
+                tint,
+            );
+            let right = rect.left() + space::MD + name_w;
+            painter.text(
+                egui::pos2(right + fits_w, y),
+                egui::Align2::RIGHT_CENTER,
+                &fits,
+                font.clone(),
+                color::TEXT_MUTED,
+            );
+            painter.text(
+                egui::pos2(rect.right() - space::MD, y),
+                egui::Align2::RIGHT_CENTER,
+                &cost,
+                font.clone(),
+                color::TEXT,
+            );
+            if resp.clicked()
+                || keys::item(
+                    ui,
+                    'K',
+                    format!("works.kind.{}", b.building),
+                    &shown.to_string(),
+                    rect,
+                )
+            {
+                cx.works.kind = if picked { None } else { Some(b.kind) };
+            }
+        }
+    }
+    if shown == 0 && !needle.is_empty() {
+        bf_ui_kit::muted(ui, &i18n.tr("works-search-none"));
     }
 }

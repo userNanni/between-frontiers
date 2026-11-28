@@ -21,6 +21,9 @@ const PLANTS_SHOWN: usize = 8;
 pub struct Response {
     /// Go up to the country panel.
     pub to_country: bool,
+    /// The player closes the state's levels of a plant here (region, kind, levels), the
+    /// second step confirmed (`CloseStateLevels`, owner's decision E2).
+    pub close_state: Option<(u32, u16, u16)>,
 }
 
 fn pct(i18n: &I18n, x: f64) -> String {
@@ -36,6 +39,7 @@ pub fn show(
     state: usize,
     figures: Option<&StateFigures>,
     year: i32,
+    mine: bool,
 ) -> Response {
     let mut out = Response::default();
     let Some(st) = world.states.get(state) else {
@@ -211,6 +215,20 @@ pub fn show(
                 .font(bf_ui_kit::theme::sans(size::SMALL))
                 .color(color::TEXT_MUTED),
             );
+            // The state's levels of a common plant (E0): how many, and closing them (E2), in
+            // two steps.
+            if p.owned > 0 {
+                ui.label(
+                    RichText::new(
+                        i18n.tr_args("state-panel-owned", &[("levels", Arg::Num(p.owned as f64))]),
+                    )
+                    .font(bf_ui_kit::theme::sans(size::SMALL))
+                    .color(color::ACCENT),
+                );
+                if mine {
+                    close_state(ui, i18n, p, &mut out);
+                }
+            }
         });
     }
     if needle.is_empty() && f.plants.len() > PLANTS_SHOWN {
@@ -267,4 +285,46 @@ pub fn show(
         bf_ui_kit::small(ui, &line.join(" · "));
     }
     out
+}
+
+/// "Close the state's levels…", then the sentence of what changes and the confirmation.
+fn close_state(ui: &mut Ui, i18n: &I18n, p: &crate::state_view::StatePlant, out: &mut Response) {
+    let id = ui.make_persistent_id(("state-close", p.region, p.kind));
+    let mut asking: bool = ui.data_mut(|d| d.get_temp(id).unwrap_or(false));
+    let name = i18n.tr(&format!("building-{}", p.key));
+    if !asking {
+        let b = Button::ghost(&i18n.tr("state-panel-close"))
+            .size(ButtonSize::Small)
+            .show(ui);
+        if b.clicked() || keys::single(ui, &format!("state.close.{}", p.key), 'K', b.rect) {
+            asking = true;
+        }
+    } else {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "state-panel-close-what",
+                &[
+                    ("levels", Arg::Num(p.owned as f64)),
+                    ("building", Arg::String(name)),
+                ],
+            ),
+        );
+        ui.horizontal(|ui| {
+            let yes = Button::primary(&i18n.tr("state-panel-close-yes"))
+                .size(ButtonSize::Small)
+                .show(ui);
+            if yes.clicked() || keys::single(ui, "state.close.yes", 'Y', yes.rect) {
+                out.close_state = Some((p.region, p.kind, p.owned.min(i64::from(u16::MAX)) as u16));
+                asking = false;
+            }
+            let no = Button::ghost(&i18n.tr("state-panel-close-no"))
+                .size(ButtonSize::Small)
+                .show(ui);
+            if no.clicked() || keys::single(ui, "state.close.no", 'N', no.rect) {
+                asking = false;
+            }
+        });
+    }
+    ui.data_mut(|d| d.insert_temp(id, asking));
 }

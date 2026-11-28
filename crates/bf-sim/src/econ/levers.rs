@@ -689,6 +689,59 @@ pub fn buildable(
         .collect()
 }
 
+/// The productive buildings the state of country `ci` could order as its own factories
+/// (`econ::industry`, E0 to E4), by region, with what a level costs: every kind the state may own
+/// (`industry::state_builds`) with a method known there and room under the state's deposits or
+/// land, counting the levels already in the queue.
+pub fn state_buildable(
+    cat: &super::catalogue::Catalogue,
+    world: &crate::game::GameWorld,
+    tree: Option<&crate::research::TechTree>,
+    year: i32,
+    ci: usize,
+) -> Vec<(u32, Vec<(u16, Fixed)>)> {
+    let econ = &world.econ;
+    let Some(m) = econ.markets.get(ci) else {
+        return Vec::new();
+    };
+    let price = super::public::PublicKinds::new(cat)
+        .construction
+        .map_or(Fixed::ZERO, |cg| m.price[cg as usize]);
+    let unlocks = super::Unlocks::new(cat, year, tree, &world.research);
+    econ.regions
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| usize::from(r.market) == ci)
+        .map(|(ri, r)| {
+            let kinds = cat
+                .buildings
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| super::industry::state_builds(b))
+                .filter_map(|(k, b)| {
+                    let built = r
+                        .plants
+                        .iter()
+                        .find(|p| usize::from(p.kind) == k)
+                        .map_or(0, |p| p.levels);
+                    let queued = m
+                        .queue
+                        .iter()
+                        .filter(|p| p.region as usize == ri && usize::from(p.kind) == k)
+                        .count() as i64;
+                    if built + queued >= super::public::level_ceiling(b, r, year) {
+                        return None;
+                    }
+                    let (_, _, points) =
+                        super::public::state_plant_in(cat, econ, &unlocks, ci, ri, k)?;
+                    Some((k as u16, points * price))
+                })
+                .collect();
+            (ri as u32, kinds)
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

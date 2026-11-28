@@ -470,6 +470,7 @@ fn works_of(
                 r.tree.as_deref(),
                 date,
                 r.switches.occupied_works,
+                r.switches.state_industry,
             )
             .map(Arc::new)
         }

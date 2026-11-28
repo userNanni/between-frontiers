@@ -52,3 +52,5 @@
 51 SendDivisions
 52 SetFrontObjective
 53 SetFrontPosture
+54 CloseStateLevels
+55 QueueStateWork
