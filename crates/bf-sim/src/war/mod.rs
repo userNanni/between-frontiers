@@ -73,6 +73,8 @@ pub struct War {
     pub military: Military,
     /// The forces on the start date, when `data/scenario/1925/forces.ron` exists.
     pub forces_1925: Option<ForcesFile>,
+    /// The equipment of each army in 1925, when `data/scenario/1925/forces_quality.ron` exists.
+    pub quality_1925: Option<QualityFile>,
     /// Terrain of every state, when `assets/map/terrain.ron` exists.
     pub terrain: Option<TerrainFile>,
     /// How the forces sit in peace, when `data/military/peace.ron` exists.
@@ -139,6 +141,12 @@ pub fn load(
     } else {
         None
     };
+    let quality_path = data.join("scenario/1925/forces_quality.ron");
+    let quality_1925 = if quality_path.is_file() {
+        Some(read::<QualityFile>(&quality_path)?)
+    } else {
+        None
+    };
     let terrain_path = data.join("../assets/map/terrain.ron");
     let terrain = if terrain_path.is_file() {
         Some(read::<TerrainFile>(&terrain_path)?)
@@ -172,6 +180,7 @@ pub fn load(
     Ok(Some(War {
         military,
         forces_1925,
+        quality_1925,
         terrain,
         peace,
         crisis,
