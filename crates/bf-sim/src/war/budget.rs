@@ -22,8 +22,9 @@
 //! rules already there: the debt and rate brakes of `deficit_room`, austerity with the treasury
 //! in the red, the ceilings of the levers. The levers are the memory: nothing new is saved.
 //!
-//! Every number of `AiBudgetRule` is a DESIGN VALUE (the PR says why: the war economies' pages,
-//! Harrison 1998, could not be read here).
+//! Every number of `AiBudgetRule` is a DESIGN VALUE. The war cap and the war's pace are checked
+//! against Harrison (1998, table 1-8, p. 34, and p. 9) and Broadberry and Harrison (2005, table
+//! 5, p. 27), quoted in `data/military/peace.ron`.
 
 use laplace_schelling::Fixed;
 use serde::{Deserialize, Serialize};
