@@ -373,6 +373,7 @@ fn fronts(
     out: &mut Out,
 ) {
     bf_ui_kit::heading(ui, &i18n.tr("fronts-heading"));
+    bf_ui_kit::small(ui, &i18n.tr("fronts-posture-note"));
     if v.fronts.is_empty() {
         bf_ui_kit::muted(ui, &i18n.tr("fronts-none"));
     }
@@ -422,10 +423,11 @@ fn fronts(
         );
         ui.horizontal_wrapped(|ui| {
             // Posture.
-            let label = i18n.tr(if f.attack {
-                "fronts-posture-attack"
-            } else {
-                "fronts-posture-hold"
+            let label = i18n.tr(match (f.attack, f.exception) {
+                (true, false) => "fronts-posture-attack",
+                (false, false) => "fronts-posture-hold",
+                (true, true) => "fronts-posture-attack-exception",
+                (false, true) => "fronts-posture-hold-exception",
             });
             let b = Button::secondary(&label).size(ButtonSize::Small).show(ui);
             if b.clicked() || keys::item(ui, 'P', format!("fronts.posture.{}", f.id), &n, b.rect) {

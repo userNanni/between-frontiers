@@ -89,3 +89,91 @@ fn the_tab_reads_the_fronts_and_a_division_sent_shows_at_once() {
         "its weeks by rail, worked out at once: {moved:?}"
     );
 }
+
+fn front_against<'a>(s: &'a Snapshot, enemy: &str) -> Option<&'a bf_client::war_view::Front> {
+    s.war
+        .as_ref()?
+        .wars
+        .iter()
+        .flat_map(|w| &w.fronts)
+        .find(|f| f.enemy == enemy)
+}
+
+/// One posture in sight: "Atacar" in the war tab sets every front against the enemy at once,
+/// paused, and both tabs say so; a front set by hand after it is an exception, and the war tab
+/// reads the order the fronts hold.
+#[test]
+fn the_war_tabs_order_shows_on_both_tabs_at_once() {
+    let d = data();
+    let rules = d.rules();
+    let sim = SimHandle::start(at_war(&d), Some(rules), Default::default(), || {});
+    let before = wait(&sim, |s| {
+        s.fronts.is_some() && front_against(s, "POL").is_some()
+    })
+    .expect("the views");
+    let f = front_against(&before, "POL").unwrap();
+    let (_, m) = f.drawn.expect("the drawn fronts against Poland");
+    assert!(m >= 1);
+    sim.send(Command::Issue(GameCommand::SetPosture {
+        tag: "SOV".into(),
+        enemy: "POL".into(),
+        attack: f.order() != Some(true),
+    }));
+    let want = f.order() != Some(true);
+    let after = wait(&sim, |s| {
+        front_against(s, "POL").is_some_and(|f| f.order() == Some(want))
+    })
+    .expect("the war tab's order, while paused");
+    assert_eq!(after.tick, before.tick, "paused: no tick ran");
+    let pol = |s: &Snapshot| -> Vec<bf_client::fronts_view::FrontRow> {
+        s.fronts
+            .as_ref()
+            .unwrap()
+            .fronts
+            .iter()
+            .filter(|f| f.enemy == "POL")
+            .cloned()
+            .collect()
+    };
+    let rows = wait(&sim, |s| {
+        s.fronts.is_some() && pol(s).iter().all(|f| f.attack == want)
+    })
+    .map(|s| pol(&s))
+    .expect("every front against Poland takes it");
+    assert!(rows.iter().all(|f| !f.exception), "{rows:?}");
+    // One front set by hand: an exception, and the war tab reads the fronts.
+    let one = rows[0].id;
+    sim.send(Command::Issue(GameCommand::SetFrontPosture {
+        tag: "SOV".into(),
+        front: one,
+        attack: !want,
+    }));
+    let set = wait(&sim, |s| {
+        s.fronts.is_some() && pol(s).iter().any(|f| f.id == one && f.attack == !want)
+    })
+    .expect("the front set by hand");
+    assert!(pol(&set).iter().any(|f| f.id == one && f.exception));
+    let order = wait(&sim, |s| {
+        front_against(s, "POL").is_some_and(|f| f.order() != Some(want))
+    })
+    .map(|s| front_against(&s, "POL").unwrap().order())
+    .expect("the war tab reads the fronts");
+    if rows.len() == 1 {
+        assert_eq!(order, Some(!want));
+    } else {
+        assert_eq!(order, None, "mixed");
+    }
+}
+
+/// Without the drawn fronts the war tab reads its own posture, as before.
+#[test]
+fn off_the_war_tab_reads_its_posture() {
+    let mut d = data();
+    d.switches.fronts = false;
+    let rules = d.rules();
+    let sim = SimHandle::start(at_war(&d), Some(rules), Default::default(), || {});
+    let s = wait(&sim, |s| front_against(s, "POL").is_some()).expect("the war view");
+    let f = front_against(&s, "POL").unwrap();
+    assert!(f.drawn.is_none());
+    assert_eq!(f.order(), Some(f.attack));
+}

@@ -38,6 +38,9 @@ pub struct FrontRow {
     /// Men of its divisions ready on it.
     pub men: u64,
     pub attack: bool,
+    /// Its posture differs from the war tab's order against its enemy (`SetPosture`): set by
+    /// hand after it, until the next order.
+    pub exception: bool,
     pub objective: Option<u16>,
     /// Enemy states next to its states: what it may aim at.
     pub targets: Vec<u16>,
@@ -317,6 +320,7 @@ pub fn read(
                 km: f.states.iter().map(|s| state_km(*s)).sum(),
                 men: on.iter().filter(|d| d.transit == 0).map(|d| d.men).sum(),
                 attack: f.attack,
+                exception: f.attack != world.war.fighting.posture(ci, f.enemy).unwrap_or(false),
                 objective: f.objective,
                 targets: targets_of(&f.states),
                 divisions: on.len(),

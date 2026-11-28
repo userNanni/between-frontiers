@@ -61,6 +61,24 @@ pub struct Front {
     pub enemy_losses: u64,
     /// Scorched earth against this enemy (switch `scorched_earth`); `None` with it off.
     pub scorch: Option<Scorch>,
+    /// With the fronts drawn (switch `fronts`): of the player's fronts against this enemy, those
+    /// attacking and all of them. The order in force is what they say: the war tab's order sets
+    /// them all, and each may be set after in the "Frentes" tab. `None` with the switch off or
+    /// no front against this enemy.
+    pub drawn: Option<(usize, usize)>,
+}
+
+impl Front {
+    /// The order in force against this enemy: `Some(attack)` when every front agrees (or without
+    /// the drawn fronts, the war tab's posture); `None` when mixed.
+    pub fn order(&self) -> Option<bool> {
+        match self.drawn {
+            Some((n, m)) if n == m => Some(true),
+            Some((0, _)) => Some(false),
+            Some(_) => None,
+            None => Some(self.attack),
+        }
+    }
 }
 
 /// Scorched earth against one enemy: whether the order is given, the player's regions fought
@@ -748,12 +766,22 @@ pub fn read(
                                 .collect(),
                         }
                     });
+                    let drawn = world.war.fronts.of(me).and_then(|cf| {
+                        let on: Vec<bool> = cf
+                            .fronts
+                            .iter()
+                            .filter(|f| f.enemy == enemy)
+                            .map(|f| f.attack)
+                            .collect();
+                        (!on.is_empty()).then(|| (on.iter().filter(|a| **a).count(), on.len()))
+                    });
                     Front {
                         enemy: tag_of(enemy),
                         attack: fighting.posture(me, enemy).unwrap_or(false),
                         segments,
                         enemy_losses: lost_of(enemy),
                         scorch,
+                        drawn,
                     }
                 })
                 .collect();
