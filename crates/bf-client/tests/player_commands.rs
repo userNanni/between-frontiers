@@ -265,6 +265,26 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "QueueWork",
         "the session's form of AddWork, checked at the click; the screens issue AddWork",
     ),
+    (
+        "DrawFront",
+        "fronts drawn on the map (switch fronts): the screen comes from the interface",
+    ),
+    (
+        "DeleteFront",
+        "fronts drawn on the map (switch fronts): the screen comes from the interface",
+    ),
+    (
+        "SendDivisions",
+        "fronts drawn on the map (switch fronts): the screen comes from the interface",
+    ),
+    (
+        "SetFrontObjective",
+        "fronts drawn on the map (switch fronts): the screen comes from the interface",
+    ),
+    (
+        "SetFrontPosture",
+        "fronts drawn on the map (switch fronts): the screen comes from the interface",
+    ),
 ];
 
 fn variants() -> BTreeSet<String> {

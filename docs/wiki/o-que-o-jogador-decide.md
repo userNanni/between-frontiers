@@ -70,6 +70,13 @@ Exceções:
 Exceção provisória: `SetScorchedEarth` (terra arrasada) chega antes da tela, atrás da regra
 `scorched_earth`, desligada; a decisão nas Agendas vem do thread da interface no mesmo trem.
 
+Exceção provisória: `DrawFront`, `DeleteFront`, `SendDivisions`, `SetFrontObjective` e
+`SetFrontPosture` (frentes desenhadas e divisões uma a uma, FR1 a FR11) chegam antes da tela,
+atrás da regra `fronts`, desligada. A tela vem do thread da interface pelo esboço em
+[`war.pt-BR.md`, "Frentes desenhadas"](../war.pt-BR.md#frentes-desenhadas-e-divisões-uma-a-uma-atrás-de-fronts-desligada):
+a aba "Frentes" na janela Guerra, o desenho no mapa, a seleção de várias divisões e o aviso em
+vermelho do trecho sem frente.
+
 ## Desenhadas, sem comando ainda
 
 | Decisão | Onde deve ficar | Depende de |
