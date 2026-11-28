@@ -1407,6 +1407,30 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
     paz até 309 mil em 2000. O PIB cai a 14 % do da desligada em 2000 e a 9 % em 2024, e a
     população a 68 %. Os outros ficam perto: Afeganistão +3 %, Nepal −4 %, Peru −2 %, Colômbia
     +26 % em 2000. **Antes de ligar, falta entender a Etiópia** (o mecanismo e o número do COW).
+  - **A Etiópia, examinada (2026-11-28, leitura e medida):**
+    - **O número:** o COW dá 100 mil. A segunda fonte aponta um exército permanente muito menor:
+      a Guarda Imperial com 5 mil homens em 1928 (Ayele, *The Ethiopian Army*, 2014, p. 6, via
+      Wikipédia) e, em 1935, 40 mil regulares e 500 mil irregulares (jornais de 1934–35, via
+      Wikipédia). O Armaments Year-Book de 1924 não traz a Abissínia. Os 100 mil do COW parecem
+      contar as levas dos ras. **Proposta:** 5 mil permanentes (estimativa marcada) e o resto
+      como reserva (`reserve: true`), convocável na mobilização.
+    - **O mecanismo:**
+      - a regra de paz mantém a parcela de 1925, 7,4 por mil da população em armas: 100 mil
+        viram 309 mil;
+      - o exército toma 1,9 % de todos os empregados em toda década, e a folha sobe cerca de 3
+        pontos do PIB;
+      - a compra de bens do Estado cai de 11,7 % para 6,5 % do PIB;
+      - o setor não agrícola para (0,53 contra 0,64 em 1995), e o PIB por cabeça fica em torno de
+        830 de 1955 a 2024, contra 6.149 sem a chave.
+    - **Com `ai_budget` junto:** a compra de bens volta a 10–11 % do PIB, mas o PIB por cabeça
+      cai ainda assim (692 em 2024). O desvio do orçamento não explica tudo. **Hipótese a
+      conferir:** os 100 mil soldados de 1925 são cerca de 35 % dos empregados da indústria
+      (cerca de 286 mil): se saem da mão de obra urbana, estrangulam a indústria de saída.
+    - **Os outros 18:** só Afeganistão (11,7 por mil) e Mongólia (11,6 por mil) passam de 1 % da
+      população em armas, e nenhum dos dois desaba. Quedas acima de 20 % em alguma década:
+      Etiópia (até 9 %), República Dominicana (74 % em 1991) e Honduras (72 % em 2014). O resto
+      fica entre −18 % e +71 %.
+    - **O mundo** com as duas chaves: PIB −6 % em 1975, −12 % em 2000, −11 % em 2024 (a IA5).
   - **a sombra (#388), com a chave:** as exigências passam de 61 a 75, e os pares barrados por
     poder de 25 a 23. Entram Nicarágua → Honduras (11 exigências, e a **primeira guerra** do século
     na sombra, nos anos 2020), Bolívia → Paraguai, Guatemala → Honduras e Peru → Colômbia.
