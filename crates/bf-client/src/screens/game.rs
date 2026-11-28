@@ -770,6 +770,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
 
     // Country panel for the clicked country, or the clicked state's panel.
     let mut go_up = false;
+    let mut close_state: Option<(u32, u16, u16)> = None;
     if let (Some(country), Some(side)) = (
         state.selected.or(player.filter(|_| state.edit.on)),
         place(PanelId::CountryPanel),
@@ -795,10 +796,12 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                                 s,
                                 figures,
                                 snap.date.year,
+                                world.states.get(s).and_then(|st| st.owner) == player,
                             );
                             if res.to_country {
                                 go_up = true;
                             }
+                            close_state = res.close_state;
                             true
                         }
                         _ => false,
@@ -828,6 +831,18 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
 
     if go_up {
         state.selected_state = None;
+    }
+    // Closing the state's levels of a factory cannot be undone: a point to go back to first.
+    if let (Some((region, kind, levels)), Some(tag)) = (close_state, snap.player.clone()) {
+        state.restore_point_before(shared, Reason::CloseFactory);
+        state
+            .sim
+            .send(Command::Issue(GameCommand::CloseStateLevels {
+                tag,
+                region,
+                kind,
+                levels,
+            }));
     }
 
     // The player's population, read once a month.

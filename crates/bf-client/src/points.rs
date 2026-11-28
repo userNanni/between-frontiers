@@ -46,6 +46,8 @@ pub enum Reason {
     Exchange,
     /// The length of military service changed.
     Service,
+    /// The state's levels of a factory closed (`CloseStateLevels`).
+    CloseFactory,
 }
 
 impl Reason {
@@ -63,6 +65,7 @@ impl Reason {
             Reason::Embargo => "points-reason-embargo",
             Reason::Exchange => "points-reason-exchange",
             Reason::Service => "points-reason-service",
+            Reason::CloseFactory => "points-reason-close-factory",
         }
     }
 }

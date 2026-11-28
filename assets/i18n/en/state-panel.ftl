@@ -23,3 +23,14 @@ state-panel-unemployment = Unemployment
 state-panel-unemployment-note = { $n } without a job, among those who are not peasants
 state-panel-search = Search a building in this state
 state-panel-search-none = No building by that name here.
+state-panel-owned = the state's: { $levels ->
+    [one] 1 level
+   *[other] { $levels } levels
+}; its profit or loss is the treasury's
+state-panel-close = Close the state's levels…
+state-panel-close-what = Closes the state's { $levels ->
+    [one] level
+   *[other] { $levels } levels
+} of { $building } here: the workers lose their posts and the treasury no longer gets the profit, or covers the loss. It cannot be undone; a restore point is saved first if the Settings ask for it.
+state-panel-close-yes = Close
+state-panel-close-no = Keep

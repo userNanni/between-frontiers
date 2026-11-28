@@ -155,10 +155,15 @@ detalhe está em [`economy.pt-BR.md`](../../economy.pt-BR.md) e em
   5. **E1, método da fábrica nova:** usa o mesmo método das outras plantas do tipo e acompanha as
      trocas, do governo ou do mercado; se o governo fixou o método do tipo, usa o fixado e não
      troca; sob o laissez-faire, usa o que der mais lucro, como as privadas.
-  6. **E2, prejuízo:** o Tesouro cobre; os níveis do Estado não fecham sozinhos, e fechar é
-     comando do jogador.
+  6. **E2, prejuízo:** o Tesouro cobre; os níveis do Estado não fecham pela regra de prejuízo
+     das privadas, e fechar é comando do jogador. Eles se desgastam como os outros, e o Tesouro
+     repõe o que se gastou com obra pública (a coordenação, 2026-11-28: sem isso a fábrica
+     estatal vira capital eterno e grátis).
   7. **E3, privatizar:** depois, como decisão nas Agendas.
   8. **E4, limite:** só o caixa do Tesouro.
+  9. **Só a encomenda do governo vira do Estado:** a ferrovia, a estrada e a moradia que a regra
+     das obras públicas constrói seguem privadas, como antes. Fazer delas propriedade do Estado
+     (as ferrovias estatais da Europa) é a decisão E5, levada ao dono.
 - **O que o autor pensou:** "a fábrica do Estado usa o que foi escolhido para as outras até o
   governo ou o mercado atualizarem; se o governo fixar, daí não tem como mudar; se o governo for
   laissez-faire, não pode fixar, e a fábrica usa o que der maior lucro". M1, M2 e E0, E2 a E4 são
@@ -174,7 +179,9 @@ detalhe está em [`economy.pt-BR.md`](../../economy.pt-BR.md) e em
   ferroviária obrigatória, o padrão de combustível) cabe na economia mista; a gestão das estatais
   pelo governo, em qualquer regime que tenha estatais.
 - **Estado:** método fixado no jogo, regra desligada (`fixed_methods`, PR #391); fábrica do Estado
-  desenhada (próximo PR).
+  no jogo, regra desligada (`state_industry`, PR #397). Em Governo → Obras → "Mandar construir",
+  "Fábricas do Estado" lista o que o Estado pode encomendar; o painel do estado mostra "do Estado:
+  n níveis" e fecha esses níveis em dois passos; Economia → Prédios soma os níveis do Estado.
 - **Onde está o detalhe:** [`econ/industry.rs`](../../../crates/bf-sim/src/econ/industry.rs),
   a troca anual em [`econ/yearly.rs`](../../../crates/bf-sim/src/econ/yearly.rs), o teste
   [`tests/fixed_methods.rs`](../../../crates/bf-sim/tests/fixed_methods.rs); as leis em

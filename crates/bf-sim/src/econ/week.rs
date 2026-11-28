@@ -130,6 +130,8 @@ pub struct Week {
     pub biomass: Option<Arc<super::biomass::BiomassRules>>,
     /// `game::Switches::occupied_works`: the works in a region its owner does not hold wait.
     pub occupied_works: bool,
+    /// `Switches::state_industry`: a productive level the treasury paid for is the state's.
+    pub state_industry: bool,
     /// The reach of the mass media (`game::Switches::media`): the week's purchases of the good
     /// sets are bought with.
     pub media: Option<Arc<crate::media::MediaRules>>,
@@ -634,6 +636,7 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
     abroad: &[(u16, u16, Fixed)],
     fiscal_capacity: Option<Fixed>,
     fade: &[Fixed],
+    owned: &[(u16, i64)],
 ) -> RegionSettlement {
     let laws = m.laws.of(r);
     // The share of the taxes the state's servants here can collect (1 with the switch off), each
@@ -705,10 +708,24 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
                 wages[*pi as usize] += wage_bill * (WAGE_WEIGHT[*pi as usize] * *n) / weight_total;
             }
         }
+        // The state's levels of a common plant (`econ::industry`, E0): their share of the
+        // profit, or of the loss, is the treasury's, as a state firm's (E2).
+        let own = owned
+            .iter()
+            .find(|e| e.0 == p.kind)
+            .map_or(0, |e| e.1.min(p.levels));
+        let (theirs, profit_kept) = if own > 0 && p.levels > 0 {
+            let s = profit.mul_ratio(own, p.levels);
+            (s, profit - s)
+        } else {
+            (Fixed::ZERO, profit)
+        };
+        state_firm_profit += theirs;
         if b.state_firm {
             // A state firm's profit, or its loss, is the treasury's (U2).
-            state_firm_profit += profit;
-        } else if profit > Fixed::ZERO {
+            state_firm_profit += profit_kept;
+        } else if profit_kept > Fixed::ZERO {
+            let profit = profit_kept;
             // The foreign owners' share leaves for their funds, less what they reinvest here,
             // which stays in this country's fund as their claim; the rest splits as at home
             // (`docs/foreign-capital.pt-BR.md`, section 8).
@@ -744,7 +761,7 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
                 pool += profit - to_owners;
             }
         } else {
-            pool += profit;
+            pool += profit_kept;
         }
         // Plants follow demand for their main output: they ramp up while everything sells and
         // ease off in step with what goes unsold.
@@ -1527,6 +1544,9 @@ impl System<GameWorld> for Week {
         });
         let local = cleared.regions;
         let wages = super::monthly::market_wages(econ, self.wage_floor);
+        // The state's levels of each region's common plants (`econ::industry`, E0).
+        let state_levels = &world.industry.state_levels;
+        let owned = |ri: usize| state_levels.get(ri).map_or(&[][..], Vec::as_slice);
         // Capital across borders is tested once: off, this is the loop of before it.
         let regions: Vec<RegionSettlement> = if self.foreign_flow {
             let (foreign, year) = (&world.foreign, ctx.date.year);
@@ -1558,15 +1578,17 @@ impl System<GameWorld> for Week {
                         self.fiscal_capacity
                             .then(|| offices[mi].map_or(Fixed::ONE, |o| o.2)),
                         &fade[mi],
+                        owned(ri),
                     )
                 })
                 .collect()
         } else {
             econ.regions
                 .par_iter()
+                .enumerate()
                 .zip(orders.par_iter())
                 .zip(local.par_iter())
-                .map(|((r, o), l)| {
+                .map(|(((ri, r), o), l)| {
                     let mi = r.market as usize;
                     let m = &markets[mi];
                     let v = View::new(cat, m, l, &[]);
@@ -1581,6 +1603,7 @@ impl System<GameWorld> for Week {
                         self.fiscal_capacity
                             .then(|| offices[mi].map_or(Fixed::ONE, |o| o.2)),
                         &fade[mi],
+                        owned(ri),
                     )
                 })
                 .collect()
@@ -1907,6 +1930,12 @@ impl System<GameWorld> for Week {
                 plant.method = p.method;
             }
             plant.levels += 1;
+            // A productive level the state paid for is the state's (`econ::industry`, E0).
+            // Only the works the government ordered: the rule's railways, roads and housing
+            // stay private levels.
+            if self.state_industry && p.public && world.industry.take_order(p.region, p.kind) {
+                world.industry.add_state_level(p.region as usize, p.kind, 1);
+            }
             if self.foreign_flow && !p.public {
                 world.foreign.finished(p.region, p.kind, ctx.date.year);
             }
@@ -1987,8 +2016,10 @@ mod tests {
                 let mut v = View::last_week(cat, m, r, nat);
                 v.buy.iter_mut().for_each(|b| *b = milli(700));
                 let wage = Fixed::from_int(3);
-                let s = settle_region::<true, false>(cat, m, r, &skip, wage, &v, &[], None, &[]);
-                let f = settle_region::<false, false>(cat, m, r, &full, wage, &v, &[], None, &[]);
+                let s =
+                    settle_region::<true, false>(cat, m, r, &skip, wage, &v, &[], None, &[], &[]);
+                let f =
+                    settle_region::<false, false>(cat, m, r, &full, wage, &v, &[], None, &[], &[]);
                 assert_eq!(s, f, "settlement of state {ri}");
                 idle += r
                     .plants

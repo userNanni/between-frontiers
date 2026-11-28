@@ -96,3 +96,4 @@ settings-autosave-cost = Tempo que tira da simulação (medido em 2025): { $cost
 settings-autosave-cost-one = { $option } ~{ $percent } %
 points-reason-denounce = Antes de denunciar um acordo
 points-reason-embargo = Antes de impor um embargo
+points-reason-close-factory = Antes de fechar níveis de uma fábrica do Estado
