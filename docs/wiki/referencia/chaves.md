@@ -24,6 +24,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `foreign_technique` | desligada | A técnica se espalha mais depressa onde há fábricas de donos estrangeiros. |
 | `fronts` | desligada | O jogador desenha as frentes no mapa e manda as divisões uma a uma; o trecho da linha que ele deixa sem frente fica vazio. A IA segue a regra de antes. |
 | `gold_standard` | desligada | O padrão-ouro: quem está no ouro segura a paridade com os juros e as reservas, e sai quando a cobertura não dá. |
+| `guerrilla_garrison` | desligada | Na guerra colonial, a guerrilha recruta mais depressa onde a guarnição da metrópole não chega à cobertura: a parte da população da colônia que vive sem tropa bastante alimenta o movimento armado. |
 | `helicopter` | desligada | A tecnologia do helicóptero (1936/1942), de que as unidades de helicóptero e o assalto aéreo precisam. |
 | `household_biomass` | desligada | As famílias do campo colhem a própria lenha, esterco e palha e compram só o resto do combustível. |
 | `independence` | desligada | Os movimentos de independência das colônias pedem resposta à metrópole, e a recusa pode virar revolta. |

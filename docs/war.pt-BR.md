@@ -2333,6 +2333,64 @@ O que as séries mostram:
   de terra). Na história eram uns 40 mil britânicos mais as forças locais. Por isso a guerra pesa
   e custa baixas de mais.
 
+**Decisões GC6 a GC8 (perguntas ao dono em 2026-11-19; ele aceitou as recomendadas em
+2026-11-28, por não citar; ordem GC6, GC8, GC7):**
+- **GC6 — forças locais leais contam como guarnição.**
+  - Recomendada (aceita): sim, com peso menor medido. Alternativa: peso inteiro.
+  - Junto foi: a força local vale meio soldado; leal = Σ população da comunidade × (1 − apoio da
+    comunidade ao movimento).
+  - O peso (meio soldado ou a fração armada: um terço na Malásia, um quinto no Quênia) é detalhe
+    desta, não da GC8.
+  - **Espera** o apoio por comunidade (hoje só há `MovementState.support` por unidade), que é do
+    thread de fronteiras.
+- **GC8 — a guerrilha cresce onde falta guarnição.**
+  - Recomendada (aceita): sim, medida nas conferências da Malásia, da Argélia, do Quênia e da
+    Indochina. Alternativa: fica como hoje.
+  - A medida de 19/11 já dizia que sozinha ela não muda nenhum desfecho: na Malásia não falta
+    guarnição, e a metrópole sai porque o apoio em casa cai.
+  - Por isso entra como regra desligada e neutra, com a conferência dos quatro casos, sem forçar
+    desfecho.
+- **GC7 — o reassentamento da população como decisão do jogador, com os custos humanos na tela.**
+  - Recomendada (aceita): sim. Alternativa: só a IA usa.
+  - É decisão rara: vai para Agendas, com confirmação e ponto de restauração.
+  - A simulação entrega o comando, no fim do enum, e as leituras de custo humano. A tela é da
+    interface 2.
+
+**A guerrilha cresce onde falta guarnição (GC8, atrás de `guerrilla_garrison`, desligada).**
+- **Regra:** o recrutamento semanal dos irregulares (25‰ da distância ao alvo) fica mais
+  rápido na proporção da população da unidade que vive onde os homens da metrópole não chegam à
+  cobertura O3 (`hostile`, 20 por mil).
+  - Num estado que a metrópole não controla, falta tudo.
+  - Num estado que ela controla, os homens são os soldados postos ali mais os desembarcados,
+    repartidos pela população que ela segura.
+  - A falta de cada estado é 1 − homens/necessidade, entre 0 e 1, pesada pela população
+    (`colonial::shortfall`, por mil).
+  - O ritmo é multiplicado por 1 + `shortfall_recruit` × falta; `shortfall_recruit` = 1.000 é
+    **valor de desenho**: o dobro do ritmo sem guarnição nenhuma.
+- **Desligada:** `shortfall_recruit` vai a 0 e o ritmo é o de antes, com a mesma conta inteira.
+- **Fora desta fatia:** a guerrilha por falta de guarnição na ocupação comum, porque a resistência
+  da ocupação já sobe com a guarnição que falta (O3).
+- **Medido** (`tests/war_colonial.rs`):
+  - na revolta da Argélia (o Saara do país novo, a guarnição calma), a falta é maior que zero e a
+    guerrilha tem mais armados em 8 semanas com a regra;
+  - a conferência dos quatro casos até o fim (`gc8_to_the_end`, revolta posta à mão em fevereiro
+    de 1925, a IA dosa a expedição à cobertura O3):
+
+    | Caso | Desligada: fim | Ligada: fim | Armados em fev/1926, desligada → ligada | Baixas da metrópole no fim |
+    |---|---|---|---|---|
+    | Malásia (GBR × MYS) | desiste em out/1930 | desiste em set/1930 | 5.759 → 6.809 (+18 %) | 7.309 → 7.759 |
+    | Argélia (FRA × DZA) | desiste em dez/1930 | desiste em nov/1930 | 7.597 → 8.300 (+9 %) | 9.846 → 10.352 |
+    | Quênia (GBR × KEN) | desiste em out/1931 | desiste em out/1931 | 4.936 → 5.778 (+17 %) | 6.337 → 6.387 |
+    | Vietnã do Norte (FRA × VNM) | desiste em abr/1931 | desiste em jan/1931 | 9.501 → 11.247 (+18 %) | 8.254 → 9.690 |
+
+  - **Como na medida de 19/11, nenhum desfecho muda.** A regra pesa no primeiro ano: a frente
+    acaba logo, e o desembarque cobre a falta até o fim do segundo. Depois disso a guarnição não
+    falta, e a guerra se decide pelo apoio em casa. A Indochina é a que mais encurta (3 meses),
+    porque a Alta Região fica com o país novo no começo e é metade da unidade.
+  - Os quatro casos ainda saem curtos contra a história (Malásia 12 anos, Argélia 7,5, Quênia
+    cerca de 8, Indochina 8): é a mesma dependência anotada da duração. A GC8 não a corrige e
+    não foi feita para isso.
+
 **Forças locais e a política contra a base do movimento (desenho para a fatia depois do C2).**
 É uma fatia só, com a guerrilha por falta de guarnição fora da guerra colonial (a ocupação comum).
 
