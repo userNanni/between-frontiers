@@ -25,6 +25,10 @@ const CATALOGUE_SWITCHES: &[&str] = &["radium", "helicopter", "computer_efficien
 /// What each switch does for the player, in Portuguese. A switch without a line fails the test.
 const SWITCHES: &[(&str, &str)] = &[
     (
+        "ai_budget",
+        "O país sem jogador decide o gasto militar como parcela do PIB: a manutenção das forças mais uma parte que cresce com a ameaça na paz e com o apoio à guerra na guerra, pelas mesmas alavancas do orçamento que o jogador usa.",
+    ),
+    (
         "ai_honour",
         "O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra.",
     ),
