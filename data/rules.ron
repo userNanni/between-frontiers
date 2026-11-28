@@ -38,6 +38,11 @@
     // world GDP by 2022 and moves population through public spending (docs/trade.pt-BR.md,
     // section 13); it stays off until that is studied.
     customs_duties: false,
+    // Equipment bought abroad (`war::can_equip`; docs/war.pt-BR.md, "Equipamento comprado fora"):
+    // a unit whose technology a trade partner makes can be equipped, as its good is bought; an
+    // embargo of every maker, or war with them, closes it. Off: only a technology diffused
+    // somewhere opens the purchase abroad.
+    equip_abroad: false,
     // The servants' capacity to collect (`docs/state.pt-BR.md`, D1, owner's decision O1): a
     // region with fewer servants than the rule asks for collects that much less tax.
     fiscal_capacity: false,
@@ -64,6 +69,10 @@
     // diffusion run faster where foreign owners hold the levels a technology serves. Off: the
     // foreign plants teach nothing.
     foreign_technique: false,
+    // Fronts drawn by the player and divisions sent one by one (`docs/war.pt-BR.md`, "Frentes
+    // desenhadas"; the owner's FR1 to FR11, 2026-11-28). Needs `war`. Off: the men spread over
+    // the segments by the rule of before, for the player too.
+    fronts: false,
     // The gold standard's regimes and rule (`docs/state.pt-BR.md`, "Padrão-ouro, reservas e
     // balanço de pagamentos", slice 3): who is on gold in 1925 (`data/economy/gold.ron`), the
     // cover rule, exits, contagion, returns and the loss of who holds a falling currency. Needs

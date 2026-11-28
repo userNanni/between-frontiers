@@ -1052,7 +1052,27 @@ fn queue(
                 ],
             ));
         }
+        if !r.abroad.is_empty() {
+            // Where the equipment comes from, when the country does not make it.
+            let names: Vec<String> = r
+                .abroad
+                .iter()
+                .take(3)
+                .map(|t| crate::text::country_name(i18n, t))
+                .collect();
+            let more = r.abroad.len().saturating_sub(3);
+            parts.push(i18n.tr_args(
+                "orders-abroad",
+                &[
+                    ("makers", arg(names.join(", "))),
+                    ("more", Arg::Num(more as f64)),
+                ],
+            ));
+        }
         bf_ui_kit::small(ui, &parts.join(" · "));
+        if r.no_maker {
+            warn(ui, &i18n.tr("orders-no-maker"));
+        }
         if r.waiting_weeks > 0 {
             warn(
                 ui,

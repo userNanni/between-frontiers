@@ -929,3 +929,71 @@ fn a_country_born_in_play_gets_its_forces_entry() {
     let nga = index(w, "NGA") as usize;
     assert!(w.war.countries[nga].formations.is_empty());
 }
+
+/// At war the ammunition of combat can take the whole military ceiling: an order the player puts
+/// in then waits, and every week it waits counts (the screen says why), even before its
+/// generation is laid down. The Soviet Union, played, declares on Poland and orders infantry.
+#[test]
+fn an_order_that_waits_at_war_counts_its_weeks() {
+    let d = data();
+    let mut s = Session::new(
+        d.new_world(),
+        1925,
+        Date::new(1925, 1, 1),
+        2,
+        Some(d.rules()),
+    );
+    s.submit(GameCommand::ChoosePlayer { tag: "SOV".into() });
+    s.sim.run_until(Date::new(1925, 3, 2));
+    s.submit(GameCommand::Demand {
+        tag: "SOV".into(),
+        target: "POL".into(),
+        demand: Proposal {
+            side_a: vec!["SOV".into()],
+            side_b: vec!["POL".into()],
+            clauses: vec![Clause {
+                kind: ClauseKind::Union,
+                giver: Side::Junior,
+                receiver: Side::Senior,
+                until: None,
+                note: None,
+            }],
+            term_years: None,
+            notice_years: 0,
+        },
+        weeks: None,
+    });
+    s.sim.run_until(Date::new(1925, 3, 20));
+    let id = s.world().war.conflicts.crises[0].id;
+    s.submit(GameCommand::Declare {
+        tag: "SOV".into(),
+        crisis: id,
+        war: true,
+    });
+    s.sim.run_until(Date::new(1925, 4, 1));
+    s.submit(GameCommand::OrderForces {
+        tag: "SOV".into(),
+        unit: "infantry".into(),
+        elements: 30,
+        colonial: false,
+    });
+    s.sim.run_until(Date::new(1925, 6, 1));
+    let w = s.world();
+    let sov = index(w, "SOV") as usize;
+    let o = &w.war.countries[sov].queue[0];
+    assert!(
+        o.delivered == Fixed::ZERO,
+        "the combat needs take the room: {o:?}"
+    );
+    assert!(o.stalled >= 6, "every week it waits counts: {o:?}");
+    // The orders screen reads the same: at war the needs are the combat's, and nothing is left.
+    let mil = &d.war.as_ref().unwrap().military;
+    let peace = d.war.as_ref().unwrap().peace.clone().unwrap();
+    let v = bf_sim::war::orders_view(w, &d.catalogue, mil, &peace, sov, false).unwrap();
+    assert!(
+        v.spare <= Fixed::ZERO,
+        "room {:?}, needs {:?}",
+        v.room,
+        v.needs
+    );
+}

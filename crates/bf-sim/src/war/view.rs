@@ -47,6 +47,10 @@ pub struct OrderLine {
     pub built: Fixed,
     /// Weeks in a row it got nothing for want of room in the budget.
     pub stalled: u32,
+    /// The countries its equipment is bought from, when the country does not make it (switch
+    /// `equip_abroad`): those that make it and trade with it. Empty when made at home, or when no
+    /// one it trades with makes it.
+    pub abroad: Vec<u16>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -78,7 +82,17 @@ pub fn orders_view(
         list.iter().map(|(g, q)| *q * m.price[*g as usize]).sum()
     };
     let room = crate::econ::public::military_room(m, cat);
-    let needs = price(&needs_of(mil, peace, c, false).0);
+    // At war on land the forces order the ammunition of combat, as the tick does (`Forces`):
+    // the war switch fills the fighting state from the first week of a war.
+    let me = country as u16;
+    let combat = !world.war.fighting.is_empty()
+        && world
+            .war
+            .conflicts
+            .wars
+            .iter()
+            .any(|w| w.side_a.contains(&me) || w.side_b.contains(&me));
+    let needs = price(&needs_of(mil, peace, c, combat).0);
     let wage = crate::econ::monthly::market_wages(&world.econ, wage_floor)
         .get(country)
         .copied()
@@ -141,6 +155,16 @@ pub fn orders_view(
                 }
                 _ => Fixed::ZERO,
             };
+            let abroad = match unit {
+                Some(ty) if mil.equip_abroad => super::system::makers_abroad(
+                    mil,
+                    world,
+                    country,
+                    ty,
+                    o.generation.unwrap_or(0) as usize,
+                ),
+                _ => Vec::new(),
+            };
             OrderLine {
                 index,
                 unit,
@@ -150,6 +174,7 @@ pub fn orders_view(
                 delivered: o.delivered,
                 built,
                 stalled: o.stalled,
+                abroad,
             }
         })
         .collect();
