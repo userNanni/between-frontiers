@@ -159,6 +159,31 @@ const PLAYER: &[Surface] = &[
         files: &["screens/works.rs"],
     },
     Surface {
+        variant: "DrawFront",
+        command: id::WAR,
+        files: &["screens/fronts.rs"],
+    },
+    Surface {
+        variant: "DeleteFront",
+        command: id::WAR,
+        files: &["screens/fronts.rs"],
+    },
+    Surface {
+        variant: "SendDivisions",
+        command: id::WAR,
+        files: &["screens/fronts.rs"],
+    },
+    Surface {
+        variant: "SetFrontObjective",
+        command: id::WAR,
+        files: &["screens/fronts.rs"],
+    },
+    Surface {
+        variant: "SetFrontPosture",
+        command: id::WAR,
+        files: &["screens/fronts.rs"],
+    },
+    Surface {
         variant: "SetMethod",
         command: id::ECONOMY,
         files: &["screens/methods.rs"],
@@ -269,26 +294,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     (
         "QueueWork",
         "the session's form of AddWork, checked at the click; the screens issue AddWork",
-    ),
-    (
-        "DrawFront",
-        "fronts drawn on the map (switch fronts): the screen comes from the interface",
-    ),
-    (
-        "DeleteFront",
-        "fronts drawn on the map (switch fronts): the screen comes from the interface",
-    ),
-    (
-        "SendDivisions",
-        "fronts drawn on the map (switch fronts): the screen comes from the interface",
-    ),
-    (
-        "SetFrontObjective",
-        "fronts drawn on the map (switch fronts): the screen comes from the interface",
-    ),
-    (
-        "SetFrontPosture",
-        "fronts drawn on the map (switch fronts): the screen comes from the interface",
     ),
     (
         "QueueStateWork",

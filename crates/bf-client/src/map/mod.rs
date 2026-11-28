@@ -169,6 +169,25 @@ impl MapData {
         self.labels = place_labels(world, self.width, self.height, &self.ids, &self.owner_of);
     }
 
+    /// The texels the states `states` (map state ids) cover, or `None` when none is on the map.
+    /// Reads every other texel: once per framing, not per frame.
+    pub fn states_bounds(&self, states: &std::collections::BTreeSet<u16>) -> Option<Rect> {
+        if states.is_empty() {
+            return None;
+        }
+        let (mut lo, mut hi) = (Pos2::new(f32::MAX, f32::MAX), Pos2::new(f32::MIN, f32::MIN));
+        let w = self.width as usize;
+        for (i, id) in self.ids.iter().enumerate().step_by(2) {
+            let s = self.state_of.get(usize::from(*id)).copied().unwrap_or(0);
+            if s != 0 && states.contains(&s) {
+                let (x, y) = ((i % w) as f32, (i / w) as f32);
+                lo = Pos2::new(lo.x.min(x), lo.y.min(y));
+                hi = Pos2::new(hi.x.max(x), hi.y.max(y));
+            }
+        }
+        (lo.x <= hi.x).then(|| Rect::from_min_max(lo, hi))
+    }
+
     pub fn id_at(&self, texel: Pos2) -> u16 {
         if texel.x < 0.0 || texel.y < 0.0 {
             return 0;
@@ -452,6 +471,15 @@ impl Camera {
     pub fn look_at(&mut self, texel: Pos2, zoom: f32) {
         self.center = texel;
         self.zoom = zoom;
+    }
+    /// Frames `bounds` (texels) in a view of `view` points, with a margin around it.
+    pub fn frame(&mut self, map: &MapData, view: Vec2, bounds: Rect) {
+        let margin = 1.4;
+        let w = (bounds.width() * margin).max(40.0);
+        let h = (bounds.height() * margin).max(40.0);
+        self.center = bounds.center();
+        self.zoom = (view.x / w).min(view.y / h);
+        self.clamp(map, view);
     }
 }
 

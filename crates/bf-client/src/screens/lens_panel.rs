@@ -40,7 +40,7 @@ enum Family {
 
 /// The ties family's list: influence both ways, then the blocs in the order of
 /// `blocs_view::KINDS`, then the wars (`lens-ties-*`).
-const TIES_ITEMS: [&str; 7] = [
+const TIES_ITEMS: [&str; 8] = [
     "influence_over",
     "influence_on",
     "military",
@@ -48,11 +48,14 @@ const TIES_ITEMS: [&str; 7] = [
     "subjects",
     "war",
     "gold",
+    "fronts",
 ];
 /// Index of the war lens in [`TIES_ITEMS`].
 const TIES_WAR: usize = 5;
 /// Index of the gold standard's lens in [`TIES_ITEMS`].
 const TIES_GOLD: usize = 6;
+/// Index of the drawn fronts' lens in [`TIES_ITEMS`].
+const TIES_FRONTS: usize = 7;
 
 /// Index of a ties lens in [`TIES_ITEMS`].
 fn ties_index(lens: Lens) -> Option<usize> {
@@ -61,6 +64,7 @@ fn ties_index(lens: Lens) -> Option<usize> {
         Lens::Blocs(k) => Some(2 + k),
         Lens::War => Some(TIES_WAR),
         Lens::Gold => Some(TIES_GOLD),
+        Lens::Fronts => Some(TIES_FRONTS),
         _ => None,
     }
 }
@@ -73,6 +77,7 @@ fn ties_lens(i: usize) -> Lens {
         },
         TIES_WAR => Lens::War,
         TIES_GOLD => Lens::Gold,
+        TIES_FRONTS => Lens::Fronts,
         k => Lens::Blocs(k - 2),
     }
 }
@@ -85,7 +90,9 @@ fn family(lens: Lens) -> Family {
         Lens::Farm(_) => Family::Farms,
         Lens::Local(_) => Family::Infrastructure,
         Lens::Sea => Family::Sea,
-        Lens::Influence { .. } | Lens::Blocs(_) | Lens::War | Lens::Gold => Family::Ties,
+        Lens::Influence { .. } | Lens::Blocs(_) | Lens::War | Lens::Fronts | Lens::Gold => {
+            Family::Ties
+        }
         Lens::State(_) => Family::States,
     }
 }
@@ -488,7 +495,7 @@ pub fn show(
     if let Some(area) = lay.list {
         let selected = match current {
             Lens::Resource(i) | Lens::Farm(i) | Lens::Local(i) | Lens::State(i) => i,
-            Lens::Influence { .. } | Lens::Blocs(_) | Lens::War | Lens::Gold => {
+            Lens::Influence { .. } | Lens::Blocs(_) | Lens::War | Lens::Fronts | Lens::Gold => {
                 ties_index(current).unwrap_or(usize::MAX)
             }
             _ => usize::MAX,
@@ -651,6 +658,10 @@ fn legend(ui: &mut Ui, i18n: &I18n, current: Lens, world: &World) {
         war_legend(ui, i18n, world);
         return;
     }
+    if current == Lens::Fronts {
+        fronts_legend(ui, i18n, world);
+        return;
+    }
     if current == Lens::Gold {
         gold_legend(ui, i18n, world);
         return;
@@ -728,6 +739,7 @@ fn legend(ui: &mut Ui, i18n: &I18n, current: Lens, world: &World) {
         | Lens::Influence { .. }
         | Lens::Blocs(_)
         | Lens::War
+        | Lens::Fronts
         | Lens::Gold
         | Lens::State(_) => {}
     }
@@ -786,6 +798,7 @@ pub fn tooltip_line(
         Lens::Influence { issue, on } => influence_tip(i18n, world, state, issue, on),
         Lens::Blocs(kind) => blocs_tip(i18n, world, state, kind),
         Lens::War => war_tip(i18n, world, state),
+        Lens::Fronts => fronts_tip(i18n, world, state),
         Lens::Gold => gold_tip(i18n, world, state),
         Lens::State(m) => state_tip(i18n, world, state, m),
         Lens::Local(i) => {
@@ -1319,6 +1332,79 @@ fn state_tip(i18n: &I18n, world: &World, state: usize, m: usize) -> Option<Strin
 }
 
 /// Who holds the state under the pointer, in the wars.
+/// The drawn fronts' lens: a sample per front, the objective and the line left open.
+fn fronts_legend(ui: &mut Ui, i18n: &I18n, world: &World) {
+    let Some(v) = world.live_fronts.as_deref() else {
+        bf_ui_kit::small(ui, &i18n.tr("legend-fronts-none"));
+        return;
+    };
+    for f in &v.fronts {
+        let c = crate::fronts_view::COLOURS[f.colour];
+        swatch(
+            ui,
+            [c[0], c[1], c[2], 255],
+            false,
+            &i18n.tr_args(
+                "legend-fronts-front",
+                &[(
+                    "enemy",
+                    Arg::String(crate::text::country_name(i18n, &f.enemy)),
+                )],
+            ),
+        );
+    }
+    if let Some(f) = v.fronts.first() {
+        let c = crate::fronts_view::COLOURS[f.colour];
+        swatch(
+            ui,
+            [c[0], c[1], c[2], 255],
+            true,
+            &i18n.tr("legend-fronts-objective"),
+        );
+    }
+    let r = lens::UNCOVERED;
+    swatch(
+        ui,
+        [r[0], r[1], r[2], 255],
+        true,
+        &i18n.tr_args(
+            "legend-fronts-open",
+            &[("km", Arg::String(i18n.int(i64::from(v.uncovered_km()))))],
+        ),
+    );
+}
+
+fn fronts_tip(i18n: &I18n, world: &World, state: usize) -> Option<String> {
+    let v = world.live_fronts.as_deref()?;
+    let id = world.states.get(state)?.def.id;
+    let name = |t: &str| crate::text::country_name(i18n, t);
+    if let Some(f) = v.fronts.iter().find(|f| f.states.contains(&id)) {
+        return Some(i18n.tr_args(
+            "tip-fronts-front",
+            &[
+                ("enemy", Arg::String(name(&f.enemy))),
+                (
+                    "density",
+                    Arg::String(i18n.int(f.men_per_km().unwrap_or(0.0).round() as i64)),
+                ),
+                ("divisions", Arg::Num(f.divisions as f64)),
+            ],
+        ));
+    }
+    if let Some((_, km)) = v.uncovered.iter().find(|u| u.0 == id) {
+        return Some(i18n.tr_args(
+            "tip-fronts-open",
+            &[("km", Arg::String(i18n.int(i64::from(*km))))],
+        ));
+    }
+    v.fronts.iter().find(|f| f.objective == Some(id)).map(|f| {
+        i18n.tr_args(
+            "tip-fronts-objective",
+            &[("enemy", Arg::String(name(&f.enemy)))],
+        )
+    })
+}
+
 fn war_tip(i18n: &I18n, world: &World, state: usize) -> Option<String> {
     let v = world.live_control.as_deref()?;
     let owner = owner_tag(world, state)?;

@@ -34,10 +34,22 @@ fn arg(s: String) -> Arg<'static> {
     Arg::String(s)
 }
 
+/// The window's tabs: the war, and the drawn fronts (switch `fronts`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tab {
+    #[default]
+    War,
+    Fronts,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Window {
     /// The war shown (its id); the first when none.
     pub war: Option<u32>,
+    pub tab: Tab,
+    /// The "Frentes" tab: the selection, the front being drawn, an act waiting for its second
+    /// step.
+    pub fronts: super::fronts::FrontsUi,
     /// The fronts whose segments are open, by enemy tag.
     pub open: Vec<String>,
     /// The expedition's goal the player set, by war, until the tick applies it (`None` inside:
@@ -74,6 +86,11 @@ pub struct Response {
     pub peace: Option<String>,
     /// A nuclear use confirmed: a restore point first, then the command.
     pub nuclear_use: Option<GameCommand>,
+    /// An act that leaves line uncovered was confirmed (the "Frentes" tab): a restore point
+    /// before its commands.
+    pub gap: bool,
+    /// Frame these states on the map (a front, from its name).
+    pub frame: Option<Vec<u16>>,
 }
 
 fn names(i18n: &I18n, tags: &[String]) -> String {
@@ -97,10 +114,28 @@ pub fn show(
     world: Option<&World>,
     view: Option<&WarView>,
     army: Option<&ArmyView>,
+    fronts: Option<&crate::fronts_view::FrontsView>,
     window: &mut Window,
     place: &mut crate::hud::WindowPlace,
 ) -> Response {
     let mut out = Response::default();
+    // A front drawn on the map: the window steps aside for a bar, and the map takes the clicks.
+    if let Some(fv) = fronts
+        && window.fronts.draft.as_ref().is_some_and(|d| d.on_map)
+    {
+        let top = screen.top() + super::top_bar::LEFT_BOTTOM;
+        egui::Area::new(ui.make_persistent_id("fronts-drawing-bar"))
+            .fixed_pos(egui::pos2(screen.center().x - 260.0, top))
+            .show(ui.ctx(), |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.set_width(520.0f32.min(screen.width() - 32.0));
+                    let o = super::fronts::drawing_bar(ui, i18n, fv, &mut window.fronts);
+                    out.commands.extend(o.commands);
+                    out.gap |= o.gap;
+                });
+            });
+        return out;
+    }
     let top = screen.top() + super::top_bar::LEFT_BOTTOM;
     let size = WINDOW.min(vec2(
         screen.width() - 32.0,
@@ -122,6 +157,34 @@ pub fn show(
             });
         });
         bf_ui_kit::divider(ui);
+        // The drawn fronts (switch `fronts`), in their own tab.
+        if let Some(fv) = fronts {
+            let options = [
+                (Tab::War, i18n.tr("war-tab-war")),
+                (Tab::Fronts, i18n.tr("war-tab-fronts")),
+            ];
+            let tips = [
+                Tip::Item('T', "war.tab.war".into(), "1"),
+                Tip::Item('T', "war.tab.fronts".into(), "2"),
+            ];
+            keys::segmented(ui, &mut window.tab, &options, &tips);
+            if window.tab == Tab::Fronts {
+                egui::ScrollArea::vertical()
+                    .id_salt("war-fronts")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.set_max_width(ui.available_width() - space::LG);
+                        super::scroll_keys(ui);
+                        let o = super::fronts::show(ui, i18n, world, fv, &mut window.fronts);
+                        out.commands.extend(o.commands);
+                        out.gap |= o.gap;
+                        out.frame = o.frame;
+                    });
+                return;
+            }
+        } else {
+            window.tab = Tab::War;
+        }
         let Some(v) = view else {
             bf_ui_kit::muted(ui, &i18n.tr("war-off"));
             return;
