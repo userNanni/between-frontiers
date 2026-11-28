@@ -27,7 +27,7 @@ use egui::{RichText, Sense, Ui, vec2};
 
 use crate::fronts_view::{COLOURS, DivisionRow, FrontsView};
 use crate::keys;
-use crate::text::country_name;
+use crate::text::{country_name, with_article};
 use crate::world::World;
 
 /// Height of a division's line.
@@ -111,7 +111,7 @@ fn place_name(i18n: &I18n, v: &FrontsView, p: Place) -> String {
             |f| {
                 i18n.tr_args(
                     "fronts-front-name",
-                    &[("enemy", arg(country_name(i18n, &f.enemy)))],
+                    &[("enemy", arg(with_article(i18n, &f.enemy)))],
                 )
             },
         ),
@@ -165,7 +165,7 @@ pub fn drawing_bar(ui: &mut Ui, i18n: &I18n, v: &FrontsView, state: &mut FrontsU
         ui,
         &i18n.tr_args(
             "fronts-drawing",
-            &[("enemy", arg(country_name(i18n, &d.enemy)))],
+            &[("enemy", arg(with_article(i18n, &d.enemy)))],
         ),
     );
     bf_ui_kit::small(
@@ -554,7 +554,7 @@ fn draft_list(
         ui,
         &i18n.tr_args(
             "fronts-drawing",
-            &[("enemy", arg(country_name(i18n, &d.enemy)))],
+            &[("enemy", arg(with_article(i18n, &d.enemy)))],
         ),
     );
     for (k, l) in v.line.iter().enumerate() {

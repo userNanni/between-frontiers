@@ -50,7 +50,7 @@ pub fn open_label(i18n: &I18n, enemy: &str, s: &Scorch) -> String {
             "scorch-open"
         },
         &[
-            ("country", arg(country_name(i18n, enemy))),
+            ("country", arg(crate::text::with_article(i18n, enemy))),
             ("article", arg(country_article(i18n, enemy))),
         ],
     )
@@ -70,13 +70,24 @@ pub fn show(
         i18n.tr_args(
             k,
             &[
-                ("country", arg(country_name(i18n, enemy))),
+                ("country", arg(crate::text::with_article(i18n, enemy))),
                 ("article", arg(country_article(i18n, enemy))),
             ],
         )
     };
     bf_ui_kit::title(ui, &name("scorch-title"));
-    bf_ui_kit::small(ui, &i18n.tr("scorch-basis"));
+    let pct = |x: i32| super::budget::pct(i18n, f64::from(x) / 10.0, 1);
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "scorch-basis",
+            &[
+                ("first", arg(pct(s.first_week))),
+                ("cap", arg(pct(s.cap))),
+                ("weeks", Arg::Num(f64::from(s.full_weeks))),
+            ],
+        ),
+    );
     bf_ui_kit::stat_row(
         ui,
         &i18n.tr("scorch-front"),

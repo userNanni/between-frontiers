@@ -70,6 +70,11 @@ pub struct Scorch {
     pub ordered: bool,
     pub regions: Vec<ScorchRegion>,
     pub burned: Vec<Burned>,
+    /// The rule, per mille: what a region burns after one week of fighting, and the cap it
+    /// reaches after `full_weeks`.
+    pub first_week: i32,
+    pub cap: i32,
+    pub full_weeks: u16,
 }
 
 /// A region of the player's side fought over against the enemy.
@@ -169,6 +174,16 @@ pub struct SupportLine {
     pub franchise: i32,
     pub censorship: i32,
     pub speed: i64,
+    /// The front's course behind the "result" term: km a week forward (negative: back),
+    /// smoothed (`Support::momentum`).
+    pub momentum_km: f64,
+    /// Weeks since this country last proposed peace, and the weeks between two proposals
+    /// (`Support::asked`, `SupportRules::ask_weeks`).
+    pub asked: u16,
+    pub ask_weeks: u16,
+    /// How its government would fall now (the form a war revolution brings in, or only the
+    /// cabinet), from `revolution` and the form in force; `None` without the data.
+    pub next_fall: Option<Fallen>,
     /// The movement against the war in this country (switch `anti_war`); `None` with it off.
     pub anti_war: Option<AntiWarLine>,
 }
@@ -385,10 +400,11 @@ fn f(x: Fixed) -> f64 {
 fn support_line(
     world: &GameWorld,
     politics: Option<&bf_sim::politics::Politics>,
-    rules: Option<&bf_sim::war::support::SupportRules>,
+    conduct: Option<&bf_sim::war::support::Conduct>,
     country: u16,
     tag: String,
 ) -> Option<SupportLine> {
+    let rules = conduct.map(|c| &c.rules.support);
     let s = world.war.fighting.support_of(country)?;
     let (franchise, censorship) = politics.map_or((0, 0), |p| {
         let e = bf_sim::polity::effects_in_force(
@@ -424,6 +440,20 @@ fn support_line(
             .and_then(|p| p.laws.get(usize::from(i)))
             .map_or_else(|| i.to_string(), |l| l.key.clone())
     };
+    // The fall the war revolution would bring now: the same reading as `Conduct::fall_of`.
+    let next_fall = conduct.and_then(|c| {
+        let g = c.government?;
+        let form = world.politics.law_in_force(usize::from(country), g);
+        Some(
+            match form.and_then(|f| c.revolution.iter().find(|(from, _)| *from == f)) {
+                Some(&(from, to)) if from != to => Fallen::Regime {
+                    from: law(from),
+                    to: law(to),
+                },
+                _ => Fallen::Cabinet,
+            },
+        )
+    });
     Some(SupportLine {
         country: tag,
         value: s.value,
@@ -449,6 +479,10 @@ fn support_line(
         franchise,
         censorship,
         speed,
+        momentum_km: s.momentum.to_f64_lossy(),
+        asked: s.asked,
+        ask_weeks: rules.map_or(0, |r| r.ask_weeks),
+        next_fall,
         anti_war: None,
     })
 }
@@ -659,6 +693,9 @@ pub fn read(
                             .collect();
                         list.sort_by(|a, b| b.output.total_cmp(&a.output));
                         Scorch {
+                            first_week: r.share(1),
+                            cap: r.cap,
+                            full_weeks: r.full_weeks,
                             ordered: scorch.ordered(me, enemy),
                             regions: list,
                             burned: scorch
@@ -840,7 +877,7 @@ pub fn read(
                 })
                 .collect();
             fallout.sort_by(|a, b| b.per_mille.cmp(&a.per_mille).then(a.state.cmp(&b.state)));
-            let rules = setup.conduct.as_ref().map(|c| &c.rules.support);
+            let conduct = setup.conduct.as_deref();
             let anti = setup
                 .conduct
                 .as_ref()
@@ -884,9 +921,12 @@ pub fn read(
                 })
             };
             let support = [
-                with_movement(support_line(world, politics, rules, me, tag.to_owned()), me),
+                with_movement(
+                    support_line(world, politics, conduct, me, tag.to_owned()),
+                    me,
+                ),
                 theirs.first().and_then(|e| {
-                    with_movement(support_line(world, politics, rules, *e, tag_of(*e)), *e)
+                    with_movement(support_line(world, politics, conduct, *e, tag_of(*e)), *e)
                 }),
             ];
             let since = laplace_schelling::calendar::Date::new(w.since.0, w.since.1, w.since.2);

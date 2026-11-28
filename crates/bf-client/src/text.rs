@@ -53,6 +53,18 @@ pub fn country_article(i18n: &I18n, tag: &str) -> String {
         .unwrap_or_default()
 }
 
+/// The country's name with its definite article for running text ("a Polônia", "the Soviet
+/// Union"; "Portugal" alone), from `.article` in `countries.ftl`: for titles such as "contra X".
+pub fn with_article(i18n: &I18n, tag: &str) -> String {
+    let name = country_name(i18n, tag);
+    let article = country_article(i18n, tag);
+    if article.trim().is_empty() {
+        name
+    } else {
+        format!("{} {name}", article.trim())
+    }
+}
+
 pub fn money(i18n: &I18n, value: f64) -> String {
     i18n.tr_args(
         "money-intl-dollars",
