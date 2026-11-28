@@ -134,3 +134,78 @@ fn ethiopia_year_by_year() {
         println!("{a}\n{b}");
     }
 }
+
+/// The test of the suspicion (2026-11-28): Ethiopia without forces, with its 5,000 men, and with
+/// them and its military ceiling at zero (the D3 lever). Each year: the military goods ordered,
+/// bought and imported (share of GDP), the pool, the private works and the non-farm levels.
+#[test]
+#[ignore]
+fn ethiopia_military_leak() {
+    use bf_sim::game::Session;
+    use laplace_schelling::Date;
+    let runs = [
+        ("no forces", data(""), false),
+        ("5,000 men", data("forces_1925_minor"), false),
+        ("5,000, ceiling 0", data("forces_1925_minor"), true),
+    ];
+    for (label, d, zero) in runs {
+        let mut s = Session::new(
+            d.new_world(),
+            1925,
+            Date::new(1925, 1, 1),
+            2,
+            Some(d.rules()),
+        );
+        let eth = s
+            .world()
+            .countries
+            .iter()
+            .position(|(_, c)| c.tag == "ETH")
+            .unwrap();
+        if zero {
+            let w = s.sim.world_mut();
+            w.levers
+                .set(&mut w.econ.markets, eth, |l| l.military = Some(0));
+        }
+        let cat = d.catalogue.clone();
+        println!("== {label}");
+        for y in [1935, 1944, 1948, 1952, 1955, 1960] {
+            s.sim.run_until(Date::new(y, 1, 8));
+            let w = s.world();
+            let m = &w.econ.markets[eth];
+            let gw = (m.gdp_last_year.to_f64_lossy() / 52.0).max(1.0);
+            let (mut ordered, mut bought, mut imported) = (0.0, 0.0, 0.0);
+            if let Some(orders) = w.war.orders(eth) {
+                for (g, q) in orders {
+                    let gi = *g as usize;
+                    let p = m.price[gi].to_f64_lossy();
+                    let q = q.to_f64_lossy();
+                    let b = q * m.buy_ratio[gi].to_f64_lossy();
+                    ordered += q * p;
+                    bought += b * p;
+                    let demand = m.demand[gi].to_f64_lossy().max(1e-9);
+                    let imp = m.net_import[gi].to_f64_lossy().max(0.0) / demand;
+                    imported += b * p * imp.min(1.0);
+                }
+            }
+            let private = m.queue.iter().filter(|p| !p.public).count();
+            let levels: i64 = w
+                .econ
+                .regions
+                .iter()
+                .filter(|r| r.market as usize == eth)
+                .flat_map(|r| r.plants.iter())
+                .filter(|p| cat.buildings[p.kind as usize].group != "agriculture")
+                .map(|p| p.levels)
+                .sum();
+            println!(
+                "{y}: military ordered {:.2}% bought {:.2}% imported {:.2}% of GDP; pool {:.1}% bond {:.1}; private works {private}; non-farm levels {levels}",
+                ordered / gw * 100.0,
+                bought / gw * 100.0,
+                imported / gw * 100.0,
+                m.pool.to_f64_lossy() / gw / 52.0 * 100.0,
+                m.money.bond_rate.to_f64_lossy(),
+            );
+        }
+    }
+}
