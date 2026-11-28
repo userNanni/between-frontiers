@@ -977,6 +977,13 @@ impl Command<GameWorld> for GameCommand {
                     && world.war.conflicts.at_war(me as u16, e as u16)
                 {
                     world.war.fighting.set_posture(me as u16, e as u16, *attack);
+                    // With the fronts drawn (`Switches::fronts`) the order of the war tab holds on
+                    // every front against that enemy; `SetFrontPosture` sets one of them after.
+                    if let Some(cf) = world.war.fronts.of_mut(me as u16) {
+                        for f in cf.fronts.iter_mut().filter(|f| f.enemy == e as u16) {
+                            f.attack = *attack;
+                        }
+                    }
                 }
             }
             GameCommand::DrawFront {
@@ -986,10 +993,20 @@ impl Command<GameWorld> for GameCommand {
                 states,
             } => {
                 let index = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
-                if let (Some(me), Some(e)) = (index(tag), index(enemy))
-                    && let Some(cf) = world.war.fronts.of_mut(me as u16)
-                {
-                    cf.draw(*front, e as u16, states);
+                if let (Some(me), Some(e)) = (index(tag), index(enemy)) {
+                    // A new front takes the war tab's order against its enemy.
+                    let attack = world
+                        .war
+                        .fighting
+                        .posture(me as u16, e as u16)
+                        .unwrap_or(false);
+                    if let Some(cf) = world.war.fronts.of_mut(me as u16) {
+                        let new = front.is_none_or(|id| cf.front(id).is_none());
+                        let id = cf.draw(*front, e as u16, states);
+                        if new && let Some(f) = cf.fronts.iter_mut().find(|f| f.id == id) {
+                            f.attack = attack;
+                        }
+                    }
                 }
             }
             GameCommand::DeleteFront { tag, front } => {

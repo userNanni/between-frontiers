@@ -779,12 +779,17 @@ pub fn fight_week(
             }
         });
         let line = super::fronts::contact(world, &out.fighting, &setup.neighbours, p);
+        let before: std::collections::BTreeSet<u32> = cf.fronts.iter().map(|f| f.id).collect();
         let lost = super::fronts::follow_line(
             &mut cf,
             &line,
             &setup.neighbours,
             &std::collections::BTreeSet::new(),
         );
+        // A front the line opens takes the war tab's order against its enemy (`SetPosture`).
+        for f in cf.fronts.iter_mut().filter(|f| !before.contains(&f.id)) {
+            f.attack = out.fighting.posture(p, f.enemy).unwrap_or(false);
+        }
         let capital = world
             .countries
             .iter()
