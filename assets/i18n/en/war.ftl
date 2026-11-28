@@ -112,7 +112,13 @@ orders-weeks = delivered { $weeks } weeks after the order, expected { $month } {
 orders-waiting = { $count ->
     [one] Stalled for { $weeks } week
    *[other] Stalled for { $weeks } weeks
+}: the military ceiling goes all to keeping and supplying the forces. It moves when there is room left, or if the ceiling rises in the state's purchases.
+orders-waiting-war = { $count ->
+    [one] Stalled for { $weeks } week
+   *[other] Stalled for { $weeks } weeks
 }: the military ceiling goes all to keeping and supplying the forces (at war, the ammunition of combat). It moves when there is room left, or if the ceiling rises in the state's purchases.
+orders-no-forecast = no forecast while the military ceiling has no room left
+orders-no-maker-short = no maker
 orders-abroad = bought abroad: { $makers }{ $more ->
     [0] {""}
     [one] {" "}and one more country

@@ -64,6 +64,8 @@ pub struct OrdersView {
     pub queue: Vec<OrderLine>,
     /// Every type of the catalogue, in its order.
     pub offers: Vec<UnitOffer>,
+    /// At war on land: the needs are the ammunition of combat.
+    pub combat: bool,
 }
 
 /// The orders of `country` (market index); `None` without forces. `wage_floor` is the rule
@@ -184,5 +186,6 @@ pub fn orders_view(
         spare: room - needs,
         queue,
         offers,
+        combat,
     })
 }
