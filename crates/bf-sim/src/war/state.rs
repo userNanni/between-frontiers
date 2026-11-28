@@ -196,6 +196,8 @@ pub struct WarState {
     /// What the war screen reads (`war::record`): the week's inputs of the support and the
     /// reconstruction of the wrecked regions; empty in peace.
     pub record: super::record::WarRecord,
+    /// The resettlements ordered in the colonial wars (GC7, `war::resettle`); empty without one.
+    pub resettled: Vec<super::resettle::Resettlement>,
     /// The AI answers its calls to war by the account (switch `ai_honour`), as the forces system
     /// last set it: not saved and not hashed, a copy of the rule for the declaration to read.
     #[serde(skip)]
@@ -262,6 +264,7 @@ impl WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -411,6 +414,52 @@ impl HashState for WarState {
         if !self.record.is_empty() {
             self.record.hash_state(h);
         }
+        if !self.resettled.is_empty() {
+            h.write_len(self.resettled.len());
+            for r in &self.resettled {
+                r.hash_state(h);
+            }
+        }
+    }
+}
+
+/// [`WarState`] as version 52 of the world wrote it, before the resettlements (GC7).
+#[derive(Default, Deserialize)]
+pub(crate) struct WarStateBeforeResettle {
+    countries: Vec<CountryWar>,
+    soldiers: Vec<i64>,
+    conflicts: super::crisis::Conflicts,
+    fighting: super::fight::Fighting,
+    composition: super::composition::CompositionState,
+    colonial: Vec<super::colonial::Colonial>,
+    sea: super::sea::SeaWar,
+    nuclear: super::programme::NuclearState,
+    reserve: super::reserve::ReserveState,
+    scorch: super::scorch::ScorchState,
+    antiwar: super::antiwar::AntiWarState,
+    fronts: super::fronts::FrontsState,
+    record: super::record::WarRecord,
+}
+
+impl From<WarStateBeforeResettle> for WarState {
+    fn from(w: WarStateBeforeResettle) -> Self {
+        Self {
+            countries: w.countries,
+            soldiers: w.soldiers,
+            conflicts: w.conflicts,
+            fighting: w.fighting,
+            composition: w.composition,
+            colonial: w.colonial,
+            sea: w.sea,
+            nuclear: w.nuclear,
+            reserve: w.reserve,
+            scorch: w.scorch,
+            antiwar: w.antiwar,
+            fronts: w.fronts,
+            record: w.record,
+            resettled: Default::default(),
+            ai_calls: false,
+        }
     }
 }
 
@@ -447,6 +496,7 @@ impl From<WarStateBeforeRecord> for WarState {
             antiwar: w.antiwar,
             fronts: w.fronts,
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -484,6 +534,7 @@ impl From<WarStateBeforeFronts> for WarState {
             antiwar: w.antiwar,
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -516,6 +567,7 @@ impl From<WarStateBeforeSea> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -547,6 +599,7 @@ impl From<WarStateBeforeColonial> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -582,6 +635,7 @@ impl From<WarStateBeforeTests> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -616,6 +670,7 @@ impl From<WarStateBeforeFallout> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -650,6 +705,7 @@ impl From<WarStateBeforeUse> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -686,6 +742,7 @@ impl From<WarStateBeforeAntiWar> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -721,6 +778,7 @@ impl From<WarStateBeforeScorch> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -755,6 +813,7 @@ impl From<WarStateBeforeReserve> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -788,6 +847,7 @@ impl From<WarStateBeforeNuclear> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -818,6 +878,7 @@ impl From<WarStateBeforeComposition> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -848,6 +909,7 @@ impl From<WarStateBeforeStill> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -879,6 +941,7 @@ impl From<WarStateBeforeDoctrine> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -909,6 +972,7 @@ impl From<WarStateBeforeSupport> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -937,6 +1001,7 @@ impl From<WarStateBeforeCrises> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -1019,6 +1084,7 @@ impl From<WarStateBeforeOrders> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -1072,6 +1138,7 @@ impl From<WarStateBeforeCalls> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
@@ -1159,6 +1226,7 @@ impl From<WarStateBeforeFighting> for WarState {
             antiwar: Default::default(),
             fronts: Default::default(),
             record: Default::default(),
+            resettled: Default::default(),
             ai_calls: false,
         }
     }
