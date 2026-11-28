@@ -3115,6 +3115,44 @@ mapa.
 - **Leitura:** `world.war.fronts.of(país)` → `CountryFronts { fronts, divisions, uncovered,
   reinforced, left_open }`.
 
+### Equipamento comprado fora (atrás de `equip_abroad`, desligada)
+
+Achado da encomenda parada (#395). Em 1925 nenhum país tem a metralhadora, a aviação, o tanque ou
+o porta-aviões "difundidos" (`research::Stage::Diffused`). A regra de antes deixava equipar o que
+o país não fabrica só com a tecnologia difundida em algum lugar. Por isso 65 países, a Hungria
+entre eles, não equipavam nem a infantaria de 1925, e 78 a 81 não equipavam aviação, blindado ou
+porta-aviões. O bem do mesmo equipamento se compra fora com a tecnologia só industrial em algum
+país (`research::good_exists`): a regra militar estava desalinhada da do bem, e não faltava dado.
+O orquestrador decidiu (2026-11-28) alinhar, atrás de chave desligada.
+
+| Peça | Como é na vida real | No jogo | Muda a simulação? |
+|---|---|---|---|
+| A compra | o país sem indústria de armas compra de quem fabrica (metralhadoras Vickers e Schwarzlose, aviões franceses e britânicos para meio mundo) | a unidade se equipa se um país que a fabrica (toda tecnologia dela industrial lá) comercia com o comprador (`war::system::makers_abroad`) | sim, ligada |
+| O comércio de armas como alavanca | embargo de armas; o inimigo não vende | embargo de qualquer dos dois lados (`TariffState::embargoes`) ou guerra entre os dois fecha o vendedor; sem nenhum aberto, "sem fabricante". O bem também não chega: os bens militares passam pelo comércio por par, que fecha os pares sob embargo e em guerra | sim |
+| Quem fabrica em casa | — | nada muda | não |
+
+**Medido** (`tests/war_equip_abroad.rs`):
+- desligada, a Hungria não equipa a infantaria de 1925; ligada, equipa, comprando do Reino Unido,
+  entre outros;
+- sob embargo de todos os fabricantes, volta a não equipar;
+- ao declarar à Tchecoslováquia, a Tchecoslováquia sai da lista de vendedores da Hungria.
+- **Dez anos** (`ten_years_with_the_switch`, ignorado):
+
+  | Unidade da geração 0 | Países que equipam, desligada | Ligada |
+  |---|---|---|
+  | infantaria e infantaria leve | 18 | 83 |
+  | caça, ataque, patrulha, transporte aéreo, antiaérea | 5 | 83 |
+  | porta-aviões e aviação naval | 3 | 83 |
+  | blindado | 2 | 83 |
+
+  - Em 1935 a IA não tem nenhuma encomenda na fila, com a chave ou sem ela: em paz ela não
+    encomenda. O efeito fica na modernização das forças e no que o jogador pode encomendar.
+  - Os bens militares sobre o PIB mundial ficam em 4,93 % nos dois casos; o hash muda ligada.
+
+**Tela:**
+- a encomenda diz "comprado fora: Reino Unido, França, Alemanha e mais N países";
+- ou "Sem fabricante", com o motivo: embargo, guerra ou tecnologia que ninguém fabrica.
+
 ## O que falta para ligar ao tick
 
 ### Funções que faltam à guerra (ordem do orquestrador, 2026-11-24)

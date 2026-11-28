@@ -776,6 +776,8 @@ pub struct Military {
     pub rules: Rules,
     /// Good keys, by index, for messages and tests.
     pub good_keys: Vec<String>,
+    /// The switch `equip_abroad` (`game::Switches`): set when the rules are built.
+    pub equip_abroad: bool,
 }
 
 pub(crate) fn per_mille(n: u32) -> Fixed {
@@ -846,6 +848,7 @@ impl Military {
                 types,
                 rules: rules.expect("rules resolve when there are no errors"),
                 good_keys: cat.goods.iter().map(|g| g.key.clone()).collect(),
+                equip_abroad: false,
             })
         } else {
             Err(errors)

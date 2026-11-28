@@ -1308,7 +1308,9 @@ impl GameData {
             if !self.switches.reserve_cohorts {
                 peace.reserve_cohorts = None;
             }
-            (Arc::new(w.military.clone()), Arc::new(peace))
+            let mut military = w.military.clone();
+            military.equip_abroad = self.switches.equip_abroad;
+            (Arc::new(military), Arc::new(peace))
         })
     }
 
