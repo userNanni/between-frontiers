@@ -276,6 +276,59 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
     O que segura a economia de guerra é a produção de bens militares, não o crédito. Converter a
     indústria é outra regra (anotada abaixo).
 
+### O que substitui a demanda militar do Estado (o que trava ligar `ai_budget`)
+
+Com a IA5 ligada, a compra militar do mundo cai de cerca de 9 % para cerca de 1 % do PIB, e o PIB
+mundial fica 16 % abaixo em 2000. Abaixo, para onde vai o dinheiro, medido nas duas rodadas de
+101 anos do #406 (desligada → ligada, % do PIB; "PIB" é a razão ligada/desligada).
+
+| País e ano | PIB | Bens militares | Bens (todos) | Impostos | Gasto | Caixa | Dívida |
+|---|---|---|---|---|---|---|---|
+| EUA 1955 | 0,87 | 7,5 → 0,4 | 16,3 → 17,1 | 18,2 → 22,2 | 18,9 → 19,8 | 4,4 → 8,9 | 29,7 → 16,9 |
+| EUA 1975 | 0,68 | 9,9 → 0,4 | 21,4 → 14,7 | 23,1 → 16,8 | 23,3 → 17,1 | 7,8 → 4,2 | 18,4 → 19,5 |
+| EUA 1995 | 0,58 | 8,2 → 0,5 | 17,3 → 14,2 | 19,3 → 16,3 | 19,2 → 16,5 | 4,8 → 7,7 | 9,6 → 9,5 |
+| EUA 2015 | 0,72 | 8,1 → 0,4 | 17,4 → 11,7 | 19,0 → 13,5 | 19,2 → 13,4 | 4,8 → 6,9 | 8,9 → 4,1 |
+| URSS 1955 | 0,99 | 7,7 → 1,4 | 17,2 → 16,2 | 21,2 → 20,9 | 22,3 → 21,1 | 5,3 → 5,2 | 17,5 → 10,7 |
+| URSS 1975 | 1,02 | 10,7 → 1,2 | 25,6 → 21,6 | 28,7 → 23,5 | 29,9 → 25,5 | 6,9 → 5,9 | 29,8 → 23,4 |
+| URSS 1995 | 0,98 | 10,4 → 0,9 | 23,1 → 17,4 | 27,1 → 21,0 | 27,2 → 21,3 | 6,9 → 10,4 | 19,1 → 14,4 |
+| URSS 2015 | 0,88 | 10,7 → 1,0 | 23,7 → 16,1 | 27,1 → 19,8 | 27,2 → 19,8 | 7,0 → 9,9 | 9,0 → 6,5 |
+| Dinamarca 1955 | 1,00 | 7,9 → 0,8 | 17,9 → 13,5 | 19,0 → 15,4 | 20,8 → 16,3 | 4,8 → 3,8 | 26,2 → 19,5 |
+| Dinamarca 1995 | 0,95 | 5,7 → 0,7 | 12,6 → 16,0 | 15,4 → 17,9 | 16,1 → 18,5 | 3,8 → 5,1 | 31,6 → 17,4 |
+| Dinamarca 2015 | 0,98 | 6,3 → 0,6 | 13,5 → 14,9 | 15,9 → 20,0 | 16,5 → 17,7 | 4,0 → 9,3 | 28,9 → 7,8 |
+
+**O que as séries mostram:**
+- **O dinheiro que sai do militar não vira compra civil por inteiro:**
+  - primeiro **acumula no caixa** (EUA de 4,4 % para 8,9 % do PIB em 1955; URSS de 6,9 % para
+    10,4 % em 1995; Dinamarca de 4,0 % para 9,3 % em 2015);
+  - e **paga dívida** (EUA de 29,7 % para 16,9 % em 1955; Dinamarca de 28,9 % para 7,8 % em 2015).
+- A cesta civil fica com a parte que era militar (`levers::fixed_basket`). Mesmo assim, o total
+  de bens que o Estado compra cai com o tempo (EUA de 21,4 % para 14,7 % em 1975).
+- **O Estado tira demanda da economia, e o PIB cai onde essa demanda era grande:** os EUA
+  ficam 32 % a 42 % abaixo de 1975 em diante. Com o PIB menor, os impostos e o gasto caem
+  junto. A URSS e a Dinamarca, onde o Estado gasta a parte civil, ficam perto do PIB de antes.
+- **O mesmo vício aparece com as forças menores (#420):** na Etiópia o soldo sobe a folha em 3
+  pontos do PIB e tira da compra de bens (de 11,7 % para 6,5 %), e o PIB por cabeça para de
+  crescer. A economia do jogo depende da compra do Estado mais do que deveria; é o que se acerta
+  antes de ligar `ai_budget` e `forces_1925_minor`.
+- **Um ponto ainda aberto (leitura, não medida):** por que a cesta civil não gasta o orçamento
+  inteiro. Os candidatos são a oferta dos bens civis da cesta, a regra do excedente (só um décimo
+  do caixa acima de duas reservas vira compra) e o abatimento da dívida acima de 60 % do PIB.
+
+**Opções de regra para o dono** (recomendada primeiro; o que cada uma faria é estimativa minha,
+não medida; a história é resumo meu, sem página lida aqui):
+
+| # | Regra | O que faria com o PIB | O que a história mostra |
+|---|---|---|---|
+| **1 (recomendada)** | O dividendo da paz segue a agenda do governo: o que o Estado deixa de gastar em armas vai, na proporção da agenda, a serviços e obras (escola, hospital, a fila de obras) e a imposto menor. O que não vira compra no mês não fica parado no caixa além da reserva. | Mantém a demanda do Estado no nível de antes, com outra composição: o PIB deve ficar perto do desligado, e a escola e a saúde sobem | 1945–48: os EUA e o Reino Unido cortaram o gasto de guerra e parte virou Estado de bem-estar (o NHS, a G.I. Bill) e parte imposto menor |
+| 2 | Imposto menor: a alíquota cai pelo tamanho da compra militar que saiu | A demanda passa às famílias; o PIB depende de quanto elas poupam (no jogo, a poupança vai ao fundo de investimento). Menos Estado, mais consumo e investimento privado | 1919–21 e 1945–48: cortes de imposto depois das guerras; nos EUA de 1946 o consumo compensou boa parte da queda do gasto público |
+| 3 | Abater dívida, como hoje, mas devagar (um teto ao ritmo) | O PIB ainda cai, menos e mais devagar; a dívida cai | 1919–21: o Reino Unido apertou para pagar a dívida e voltar ao ouro, com recessão forte em 1920–21. Anos 1990: os EUA usaram o dividendo da paz para fechar o déficit, num período de crescimento |
+
+- **A 1 é a recomendada** porque é a mais próxima do jogador: as alavancas do governo (D3, D8)
+  já escolhem serviços e obras, e a agenda do governo diz para onde vai o dinheiro.
+- **A 2 encaixa na 1** como parte da agenda (governos de direita cortam imposto, os de esquerda
+  gastam).
+- **A 3 sozinha** é o que o jogo já faz e o que derruba o PIB.
+
 ## Dependências da fase 6 anotadas nas fases anteriores
 
 - **O gasto militar não cai na paz:** com a guerra ligada, sem nenhuma guerra, o gasto militar
