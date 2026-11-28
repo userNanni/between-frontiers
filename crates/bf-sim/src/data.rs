@@ -1041,7 +1041,14 @@ impl GameData {
             .as_ref()
             .filter(|_| switches.war)
             .and_then(|w| w.conduct.as_ref())
-            .and_then(|c| c.colonial.clone());
+            .and_then(|c| c.colonial.clone())
+            .map(|mut r| {
+                // GC8 (`Switches::guerrilla_garrison`): off, the guerrilla recruits as before.
+                if !switches.guerrilla_garrison {
+                    r.shortfall_recruit = 0;
+                }
+                r
+            });
         let coastal: Arc<std::collections::BTreeSet<u16>> = Arc::new(
             self.seas
                 .as_ref()

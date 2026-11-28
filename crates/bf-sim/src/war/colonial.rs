@@ -67,6 +67,11 @@ pub struct ColonialRules {
     /// thousand of the people it holds there); 0 lands up to the cap.
     #[serde(default)]
     pub cover_target: u32,
+    /// GC8 (`Switches::guerrilla_garrison`): the irregulars recruit this much faster, per mille,
+    /// with the whole unit's people where the metropole's men fall short of the O3 cover; in
+    /// proportion to the people short of it. 0 with the switch off.
+    #[serde(default)]
+    pub shortfall_recruit: u32,
 }
 
 /// What the colonial war needs from the map and the independence, built at load.
@@ -680,6 +685,11 @@ pub fn week(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: 
                 .map_or(r.proclaimed, |s| s.value)
                 .clamp(0, 1000);
             let want = combatants_of(r, mil, world, &c.regions, support as u16);
+            let short = if r.shortfall_recruit > 0 {
+                shortfall(r, world, &c)
+            } else {
+                0
+            };
             if let Some(cw) = world.war.countries.get_mut(c.colony as usize) {
                 let (have, armed) = irregulars(mil, Some(ty), cw);
                 let gap = want.saturating_sub(have);
@@ -689,10 +699,12 @@ pub fn week(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: 
                 } else {
                     Fixed::ONE
                 };
+                // GC8: faster where the garrison falls short.
+                let pace = u128::from(r.recruit_week)
+                    * (1000 + u128::from(r.shortfall_recruit) * u128::from(short) / 1000)
+                    / 1000;
                 let n =
-                    (Fixed::from_int((u128::from(gap) * u128::from(r.recruit_week) / 1000) as i64)
-                        * arms)
-                        .to_int_trunc();
+                    (Fixed::from_int((u128::from(gap) * pace / 1000) as i64) * arms).to_int_trunc();
                 if n > 0 {
                     let add = Fixed::from_ratio(n, i64::from(mil.spec(ty, 0).men.max(1)));
                     match cw.formations.iter_mut().find(|f| f.unit == ty) {
@@ -719,6 +731,56 @@ pub fn week(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: 
         out.push(c);
     }
     world.war.colonial = out;
+}
+
+/// GC8: the share of the unit's people, per mille, that lives where the metropole's men fall
+/// short of the O3 cover (`hostile` per thousand people), weighted by how short. A state the
+/// metropole does not control is short whole; in one it controls, its men are the soldiers placed
+/// there plus the men landed, spread by the people it holds.
+pub fn shortfall(r: &ColonialRules, world: &GameWorld, c: &Colonial) -> u32 {
+    let control = |ri: u32| {
+        let reg = &world.econ.regions[ri as usize];
+        world.war.fighting.controller(ri, reg.market) == c.owner
+    };
+    let held: i64 = c
+        .regions
+        .iter()
+        .filter(|&&ri| control(ri))
+        .map(|&ri| world.econ.regions[ri as usize].population().max(0))
+        .sum();
+    let (mut all, mut short) = (0i128, 0i128);
+    for &ri in &c.regions {
+        let p = i128::from(world.econ.regions[ri as usize].population().max(0));
+        all += p;
+        if !control(ri) {
+            short += p * 1000;
+            continue;
+        }
+        let need = p * i128::from(r.hostile) / 1000;
+        if need <= 0 {
+            continue;
+        }
+        let placed = i128::from(
+            world
+                .war
+                .soldiers
+                .get(ri as usize)
+                .copied()
+                .unwrap_or(0)
+                .max(0),
+        );
+        let landed = if held > 0 {
+            i128::from(c.landed) * p / i128::from(held)
+        } else {
+            0
+        };
+        let lack = (1000 - (placed + landed) * 1000 / need).clamp(0, 1000);
+        short += p * lack;
+    }
+    if all <= 0 {
+        return 0;
+    }
+    (short / all).clamp(0, 1000) as u32
 }
 
 /// Where the sea route from the metropole to the ports it keeps in the unit is cut: (its port
