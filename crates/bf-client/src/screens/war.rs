@@ -334,6 +334,26 @@ fn war(
             });
         }
     } else {
+        // What the occupation moves in a week, each way.
+        let week = |ours: bool| -> f64 {
+            w.occupied
+                .iter()
+                .filter(|o| o.ours == ours)
+                .map(|o| o.taken)
+                .sum()
+        };
+        if !w.occupied.is_empty() {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "war-occupation-week",
+                    &[
+                        ("ours", arg(crate::text::money(i18n, week(true)))),
+                        ("theirs", arg(crate::text::money(i18n, week(false)))),
+                    ],
+                ),
+            );
+        }
         for (ours, key) in [(true, "war-taken"), (false, "war-lost")] {
             let list: Vec<&Occupied> = w.occupied.iter().filter(|o| o.ours == ours).collect();
             bf_ui_kit::caption(ui, &i18n.tr(key));
@@ -541,7 +561,7 @@ fn front(
         ui.horizontal(|ui| {
             ui.strong(i18n.tr_args(
                 "war-front",
-                &[("country", arg(country_name(i18n, &f.enemy)))],
+                &[("country", arg(crate::text::with_article(i18n, &f.enemy)))],
             ));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 // Hold or attack: two buttons, the one in force marked; F + the front's number
@@ -805,6 +825,33 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
         ),
     );
     pieces(ui, &terms, color::TEXT);
+    // The measure behind the front's term: its course, km a week.
+    if s.momentum_km.abs() >= 0.05 {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                if s.momentum_km < 0.0 {
+                    "war-support-momentum-back"
+                } else {
+                    "war-support-momentum-forward"
+                },
+                &[("km", arg(i18n.decimal(s.momentum_km.abs(), 1)))],
+            ),
+        );
+    }
+    // When the other side last proposed peace, and when it may again.
+    if !mine && s.ask_weeks > 0 && s.asked < s.ask_weeks {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "war-support-asked",
+                &[
+                    ("weeks", Arg::Num(f64::from(s.asked))),
+                    ("again", Arg::Num(f64::from(s.ask_weeks - s.asked))),
+                ],
+            ),
+        );
+    }
     let groups: Vec<String> = s
         .groups
         .iter()
@@ -946,6 +993,24 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
             )
             .wrap(),
         );
+        // What the fall would bring: a new form (and the reputation cut) or the cabinet only.
+        if let Some(f) = &s.next_fall {
+            let next = match f {
+                Fallen::Regime { to, .. } => i18n.tr_args(
+                    "war-support-next-regime",
+                    &[("form", arg(i18n.tr(&format!("law-{to}"))))],
+                ),
+                Fallen::Cabinet => i18n.tr("war-support-next-cabinet"),
+            };
+            ui.add(
+                egui::Label::new(
+                    RichText::new(next)
+                        .font(sans(size::SMALL))
+                        .color(color::DANGER),
+                )
+                .wrap(),
+            );
+        }
     }
     if let Some(f) = &s.fallen {
         let text = match f {
