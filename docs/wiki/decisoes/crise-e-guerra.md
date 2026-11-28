@@ -125,6 +125,23 @@ termo a termo.
 - **Estado:** decidido (2026-11-28); regra `ai_honour`, desligada.
 - **Onde está o detalhe:** [`ai.pt-BR.md`, "Honrar a chamada pela conta"](../../ai.pt-BR.md#honrar-a-chamada-pela-conta-ia4-atrás-de-ai_honour-desligada).
 
+### O gasto militar da IA segue a ameaça na paz e o apoio na guerra (IA5)
+
+- **Decisão:** um país sem jogador fixa os bens militares como parcela do PIB: a manutenção das
+  forças, mais uma parte que cresce com a ameaça na paz (devagar, com teto) e com o apoio à guerra
+  na guerra. A meta vira as alavancas do orçamento que o jogador usa, e o dinheiro sai pelas regras
+  de dívida e de banco central de sempre.
+- **O que o autor pensou:** escolheu a recomendada ("o que eu não citar faça o recomendado").
+- **Como o jogo funciona por causa disso:** na paz o gasto militar cai para perto da manutenção
+  das forças, onde ninguém ameaça; sobe meio ponto por ano quando a ameaça cresce e cai rápido
+  quando ela passa. Na guerra sobe até 2 pontos por mês e o déficit pode ir a 10 % do PIB. O painel
+  do país mostra a meta, o piso e o que a segura.
+- **Como é na vida real:** o gasto em paz acompanha a ameaça percebida: subiu nos anos 1930 e na
+  Guerra Fria e caiu depois de 1991; as economias de guerra de 1943 gastavam perto de metade do
+  PIB.
+- **Estado:** decidido (2026-11-28); regra `ai_budget`, desligada.
+- **Onde está o detalhe:** [`ai.pt-BR.md`, "Orçamento militar pela ameaça"](../../ai.pt-BR.md#orçamento-militar-pela-ameaça-ia5-atrás-de-ai_budget-desligada).
+
 ### O empurrão histórico age só na decisão de atacar
 
 - **Decisão:** quando o trilho histórico chega a um marco de guerra, ele abre um casus belli e põe
