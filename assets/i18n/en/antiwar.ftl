@@ -7,3 +7,4 @@ antiwar-countdown = Below peace, with the movement in the streets: the governmen
     [one] { $weeks } week
    *[other] { $weeks } weeks
 }; until then, peace may still be made on its own terms.
+antiwar-brake = The censorship and the repression in force take { $brake } off the movement's growth.

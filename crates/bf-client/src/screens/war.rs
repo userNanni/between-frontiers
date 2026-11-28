@@ -863,6 +863,13 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
                 &i18n.tr_args("antiwar-memory", &[("memory", arg(pm(m.memory)))]),
             );
         }
+        // AW6: the laws in force slow it.
+        if m.brake > 0 {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args("antiwar-brake", &[("brake", arg(pm(m.brake)))]),
+            );
+        }
         if m.falls_below_peace
             && let Some((peace, _)) = thresholds
         {

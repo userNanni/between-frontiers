@@ -151,6 +151,9 @@ pub struct AntiWarLine {
     /// Mobilized at `collapse_mobilized` or more: the government's fall counts down below the
     /// peace threshold, not only below the collapse.
     pub falls_below_peace: bool,
+    /// What the censorship and the repression in force take off its weekly growth, per mille
+    /// (AW6, `antiwar::brake`).
+    pub brake: u16,
 }
 
 /// How a government fell in the war.
@@ -718,6 +721,21 @@ pub fn read(
                 line.map(|mut l| {
                     l.anti_war = anti.and_then(|r| {
                         let a = world.war.antiwar.of(c)?;
+                        let (repression, censorship) = politics.map_or((0, 0), |p| {
+                            let e = bf_sim::polity::effects_in_force(
+                                p,
+                                &world.politics,
+                                usize::from(c),
+                                bf_sim::politics::Scope::Metropole,
+                            );
+                            let at = |k: &str| {
+                                bf_sim::politics::effect_index(k)
+                                    .and_then(|i| e.get(i))
+                                    .copied()
+                                    .unwrap_or(0)
+                            };
+                            (at("repression"), at("censorship"))
+                        });
                         Some(AntiWarLine {
                             movement: a.per_mille(),
                             weariness: a.weariness,
@@ -726,6 +744,12 @@ pub fn read(
                             mutiny: a.mutiny,
                             memory: a.memory,
                             falls_below_peace: u32::from(a.mobilized) >= r.collapse_mobilized,
+                            brake: bf_sim::war::antiwar::brake(
+                                repression,
+                                censorship,
+                                r.censorship_weight,
+                            )
+                            .clamp(0, 1000) as u16,
                         })
                     });
                     l
