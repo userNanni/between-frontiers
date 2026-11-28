@@ -1430,18 +1430,17 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
       (`econ::monthly`, contratação do Estado; `war::station_soldiers` no começo). Os soldados são
       repartidos pela população de cada estado (`war::place_soldiers`). Num país agrário, os
       camponeses sobram.
-    - **O que a série mostra:** de 1954 a 1960 a Etiópia entra numa deflação de −67 % a −177 % ao
-      ano, com a dívida dobrando (de 17–20 % para 31–39 % do PIB). Um índice de preços não cai
-      mais de 100 % num ano, então isso parece **defeito na regra da moeda** (a deflação sem
-      piso). É do thread da economia; anotado antes de ligar qualquer dado.
+    - **A moeda também não é** (corrigido: uma leitura anterior multiplicou por 100 a série de
+      inflação, que já vem em por cento). A Etiópia ligada tem deflação leve, de −2,4 % ao ano
+      no pior momento (1954–55); a desligada fica entre −0,7 % e +1,7 %.
     - **Com os 5 mil permanentes** (101 anos, chave ligada): a Etiópia **desaba igual** (PIB por
-      cabeça 746 contra 6.149 em 2024, população 64 %, deflação de −241 % em 1955), com 5,8 mil
-      soldados em 1935 e 22 mil em 2024. O tamanho do exército não é a causa: a própria rodada
-      desligada tem "inflação" de −71 % na Etiópia em 1975. É uma trajetória de preços instável
-      que qualquer perturbação vira. O mundo fica dentro de ±0,3 % em 1975, 2000 e 2024.
-    - **República Dominicana e Honduras:** as duas estão em inflação de 100 % a 300 % nas duas
-      rodadas. A diferença de PIB (−26 % e −28 % numa década) é o momento de cada crise de
-      preços, não o exército (9 mil e 16 mil).
+      cabeça 746 contra 6.149 em 2024, população 64 %), com 5,8 mil soldados em 1935 e 22 mil em
+      2024. O tamanho do exército não é a causa; ter forças, sim. O próximo suspeito é o que muda
+      quando o país ganha forças: as encomendas de equipamento sem fabricante e a compra militar.
+      O mundo fica dentro de ±0,3 % em 1975, 2000 e 2024.
+    - **República Dominicana e Honduras:** a inflação fica entre 0,4 % e 3,9 % nas duas rodadas.
+      A diferença de PIB (−26 % e −28 % numa década) não é crise de preços; ainda sem causa
+      lida, fica anotada com a da Etiópia.
     - **Os outros 18:** só Afeganistão (11,7 por mil) e Mongólia (11,6 por mil) passam de 1 % da
       população em armas, e nenhum dos dois desaba. Quedas acima de 20 % em alguma década:
       Etiópia (até 9 %), República Dominicana (74 % em 1991) e Honduras (72 % em 2014). O resto
