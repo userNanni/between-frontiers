@@ -1383,6 +1383,34 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
 - Austrália, Suíça, Uruguai e Sião não têm exército em serviço no `forces.ron` (só reserva ou nenhum)
   e ficam sem linha: entram cheios.
 
+**Os exércitos que o `forces.ron` deixa de fora (atrás de `forces_1925_minor`, desligada).**
+- O `forces.ron` cobre 44 dos 83 países. Com a chave, 19 dos 39 de fora ganham um exército em
+  `data/scenario/1925/forces_minor.ron` (`tools/war/forces_minor_1925.py`):
+  - o pessoal militar de 1925 do COW (`milper`), todo como `infantry`;
+  - o equipamento vem do `milex` por homem contra a mesma referência (a mediana de França, Itália
+    e Japão), sem mexer nas linhas dos outros.
+- Os 19 são Afeganistão, Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador,
+  Etiópia, Guatemala, Honduras, Libéria, Mongólia, Nepal, Nicarágua, Peru, Paraguai, África do Sul,
+  El Salvador e Venezuela.
+- O Panamá fica sem exército: o COW dá 0, porque ele não tinha exército desde 1904.
+- Ficam sem dado os 19 que o COW não conta como membros do sistema em 1925:
+  - colônias e protetorados: Egito, Kuwait, Omã, Transjordânia, Hejaz, Négede, Iêmen,
+    Terra Nova;
+  - microestados: Andorra, Liechtenstein, Mônaco, San Marino;
+  - Danzig, Sarre, Islândia, Haiti (sob ocupação americana), Butão, Tibete e Tuva.
+- **Medido** (`bf-bench`, 101 anos, ligada contra desligada no mesmo código):
+  - população e PIB do mundo ficam dentro de ±0,8 % em todas as datas;
+  - contra a faixa do `17782c29`, a ligada sai em 1925 e 1935 (36 de 166 territórios na população
+    em 1925), porque os soldados novos saem da população no primeiro ano e a faixa não tem ruído
+    no começo; de 1975 em diante sai de 2 a 13 de 166;
+  - **a Etiópia desaba:** os seus 100 mil soldados de 1925 (número do COW) crescem com a regra de
+    paz até 309 mil em 2000. O PIB cai a 14 % do da desligada em 2000 e a 9 % em 2024, e a
+    população a 68 %. Os outros ficam perto: Afeganistão +3 %, Nepal −4 %, Peru −2 %, Colômbia
+    +26 % em 2000. **Antes de ligar, falta entender a Etiópia** (o mecanismo e o número do COW).
+  - **a sombra (#388), com a chave:** as exigências passam de 61 a 75, e os pares barrados por
+    poder de 25 a 23. Entram Nicarágua → Honduras (11 exigências, e a **primeira guerra** do século
+    na sombra, nos anos 2020), Bolívia → Paraguai, Guatemala → Honduras e Peru → Colômbia.
+
 **Depois de 1925** o país encomenda qualquer tipo, como os outros. O que falta, numa fatia com save,
 é o teto contar como cláusula do tratado:
 - `ArmsCategory` ganha blindado, aviação, artilharia pesada e submarino;
