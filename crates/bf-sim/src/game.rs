@@ -1418,6 +1418,10 @@ pub struct Switches {
     /// Armed forces in peace (`war`, docs/war.pt-BR.md, "Forças em paz"): the soldiers are the
     /// men of the formations. Off, the old rule of `data/military/peace.ron` (`soldiers`).
     pub forces: bool,
+    /// The quality of the armies of 1925 (`war::forces::apply_quality`, the owner's IA8): each army
+    /// starts with the equipment its expenditure per soldier bought (COW NMC v6.0) and the
+    /// training its men's literacy gives. Off: every army of 1925 fully equipped and trained.
+    pub forces_1925_quality: bool,
     /// The contract and the expropriation of foreign plants, and the colony's plants that stay
     /// the old metropole's at independence (`foreign_stakes::january`, `colonial_stakes`,
     /// docs/foreign-capital.pt-BR.md, step 4a).
@@ -1550,6 +1554,7 @@ impl Switches {
     /// rule ships off.
     pub const SHIPPED_ON: &'static [&'static str] = &[
         "forces",
+        "forces_1925_quality",
         "trade_by_pair",
         "trade_gross",
         "treaties_in_force",
@@ -1619,6 +1624,7 @@ impl Switches {
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fixed_methods" => self.fixed_methods = true,
             "forces" => self.forces = true,
+            "forces_1925_quality" => self.forces_1925_quality = true,
             "foreign_contract" => self.foreign_contract = true,
             "foreign_flow" => self.foreign_flow = true,
             "foreign_technique" => self.foreign_technique = true,

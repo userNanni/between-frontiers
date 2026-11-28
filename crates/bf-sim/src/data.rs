@@ -1380,6 +1380,11 @@ impl GameData {
             let forces = w.forces_1925.as_ref().expect("checked by war_rules");
             world.war =
                 crate::war::WarState::initial(&w.military, forces, &self.countries.countries);
+            if self.switches.forces_1925_quality
+                && let Some(q) = &w.quality_1925
+            {
+                crate::war::forces::apply_quality(&w.military, q, &mut world);
+            }
             crate::war::station_soldiers(&w.military, &mut world);
         }
         world
