@@ -303,6 +303,14 @@ war-wreck-theirs = { $state } (deles): { $share } dos edifícios destruídos, { 
     [one] { $civilians } civil morto
    *[other] { $civilians } civis mortos
 }
+war-wreck-ours-civilians = { $state } (nosso): { $count ->
+    [one] { $civilians } civil morto
+   *[other] { $civilians } civis mortos
+}
+war-wreck-theirs-civilians = { $state } (deles): { $count ->
+    [one] { $civilians } civil morto
+   *[other] { $civilians } civis mortos
+}
 
 composition-title = Composição das forças
 composition-basis = Uma vez por ano, a infantaria troca de equipamento rumo à parcela-alvo sobre rodas e em lagarta: no máximo 2 % dos homens de terra por ano, pagos com a sobra do orçamento militar. O exército não cresce: os homens são os mesmos, com o treino que tinham.
