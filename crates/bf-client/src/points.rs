@@ -52,6 +52,8 @@ pub enum Reason {
     Front,
     /// Scorched earth ordered against an enemy.
     Scorch,
+    /// The rural people of a colonial state resettled (GC7).
+    Resettle,
 }
 
 impl Reason {
@@ -72,6 +74,7 @@ impl Reason {
             Reason::CloseFactory => "points-reason-close-factory",
             Reason::Front => "points-reason-front",
             Reason::Scorch => "points-reason-scorch",
+            Reason::Resettle => "points-reason-resettle",
         }
     }
 }

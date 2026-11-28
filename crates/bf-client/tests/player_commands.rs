@@ -279,6 +279,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/game.rs", "screens/scorch.rs"],
     },
     Surface {
+        variant: "Resettle",
+        command: id::JOURNAL,
+        files: &["screens/game.rs", "screens/resettle.rs"],
+    },
+    Surface {
         variant: "SetCapitalControls",
         command: id::TAB_MONEY,
         files: &["screens/gold.rs"],
@@ -298,11 +303,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     (
         "QueueStateWork",
         "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
-    ),
-    (
-        "Resettle",
-        "behind the switch resettlement (off), GC7; its order in the Agendas (two steps, restore \
-         point, the human costs) comes from interface 2, which moves it to PLAYER",
     ),
     (
         "SendDivisionsTimed",
