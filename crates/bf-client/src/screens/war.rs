@@ -494,6 +494,45 @@ fn war(
             );
         }
     }
+    // The reconstruction of the wrecked land, by building: destroyed and come back.
+    for (side, key) in [(0, "war-rebuild-ours"), (1, "war-rebuild-theirs")] {
+        let rows = &w.rebuild[side];
+        if rows.is_empty() {
+            continue;
+        }
+        let parts: Vec<String> = rows
+            .iter()
+            .take(WRECKS_SHOWN)
+            .map(|r| {
+                i18n.tr_args(
+                    "war-rebuild-building",
+                    &[
+                        (
+                            "building",
+                            arg(i18n.tr(&format!("building-{}", r.building))),
+                        ),
+                        ("back", arg(i18n.int(i64::from(r.back)))),
+                        ("destroyed", arg(i18n.int(i64::from(r.destroyed)))),
+                    ],
+                )
+            })
+            .collect();
+        bf_ui_kit::caption(ui, &i18n.tr(key));
+        pieces(ui, &parts, color::TEXT);
+        if rows.len() > WRECKS_SHOWN {
+            let more = rows.len() - WRECKS_SHOWN;
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "war-rebuild-more",
+                    &[
+                        ("n", arg(i18n.int(more as i64))),
+                        ("count", Arg::Num(more as f64)),
+                    ],
+                ),
+            );
+        }
+    }
     if !w.fallout.is_empty() {
         fallout(ui, i18n, world, &w.fallout);
     }
@@ -825,6 +864,26 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
         ),
     );
     pieces(ui, &terms, color::TEXT);
+    // The measures behind the terms, as the support read them last week.
+    if let Some(k) = s.killed_per_thousand {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "war-support-measures",
+                &[
+                    ("killed", arg(i18n.decimal(k, 1))),
+                    (
+                        "basic",
+                        arg(super::budget::pct(i18n, f64::from(s.deprivation) / 10.0, 1)),
+                    ),
+                    (
+                        "occupied",
+                        arg(super::budget::pct(i18n, f64::from(s.occupied) / 10.0, 1)),
+                    ),
+                ],
+            ),
+        );
+    }
     // The measure behind the front's term: its course, km a week.
     if s.momentum_km.abs() >= 0.05 {
         bf_ui_kit::small(
