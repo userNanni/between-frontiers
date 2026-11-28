@@ -195,6 +195,12 @@
         // per thousand of the people it holds there), never past the cap; 0 lands up to the cap.
         // The player decides how many to send (`SetExpedition`).
         cover_target: 1000,
+        // GC8 (switch guerrilla_garrison, off): the irregulars recruit up to this much faster,
+        // per mille, with the whole unit's people where the metropole's men fall short of the
+        // O3 cover; in proportion to the people short of it. DESIGN VALUE: twice the pace with
+        // no garrison at all. The owner's GC8 (2026-11-19, accepted 2026-11-28) checks it on
+        // Malaya, Algeria, Kenya and Indochina, and does not set it.
+        shortfall_recruit: 1000,
     )),
     // Fronts drawn by the player and divisions sent one by one (`war::fronts`; switch `fronts`,
     // off; the owner's FR1 to FR11, 2026-11-28).

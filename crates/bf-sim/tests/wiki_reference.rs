@@ -97,6 +97,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O padrão-ouro: quem está no ouro segura a paridade com os juros e as reservas, e sai quando a cobertura não dá.",
     ),
     (
+        "guerrilla_garrison",
+        "Na guerra colonial, a guerrilha recruta mais depressa onde a guarnição da metrópole não chega à cobertura: a parte da população da colônia que vive sem tropa bastante alimenta o movimento armado.",
+    ),
+    (
         "helicopter",
         "A tecnologia do helicóptero (1936/1942), de que as unidades de helicóptero e o assalto aéreo precisam.",
     ),
