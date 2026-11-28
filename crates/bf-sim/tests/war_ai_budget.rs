@@ -432,8 +432,9 @@ fn the_cost_of_a_month() {
 #[test]
 #[ignore]
 fn where_the_money_goes() {
-    for on in [false, true] {
-        let d = data(on);
+    // Both worlds loaded first: the data are read from the checkout at the start only.
+    let both = [(false, data(false)), (true, data(true))];
+    for (on, d) in both {
         let mut s = session(&d);
         let usa = index(s.world(), "USA");
         // (planned, paid, excess cash at the end, debt at the end, gdp-weeks) by five years.
