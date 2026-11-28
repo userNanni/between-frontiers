@@ -179,7 +179,7 @@ detalhe está em [`economy.pt-BR.md`](../../economy.pt-BR.md) e em
   ferroviária obrigatória, o padrão de combustível) cabe na economia mista; a gestão das estatais
   pelo governo, em qualquer regime que tenha estatais.
 - **Estado:** método fixado no jogo, regra desligada (`fixed_methods`, PR #391); fábrica do Estado
-  no jogo, regra desligada (`state_industry`, PR #NNN). Em Governo → Obras → "Mandar construir",
+  no jogo, regra desligada (`state_industry`, PR #397). Em Governo → Obras → "Mandar construir",
   "Fábricas do Estado" lista o que o Estado pode encomendar; o painel do estado mostra "do Estado:
   n níveis" e fecha esses níveis em dois passos; Economia → Prédios soma os níveis do Estado.
 - **Onde está o detalhe:** [`econ/industry.rs`](../../../crates/bf-sim/src/econ/industry.rs),
