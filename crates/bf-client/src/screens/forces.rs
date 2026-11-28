@@ -1051,6 +1051,9 @@ fn queue(
                     ("year", arg(year.to_string())),
                 ],
             ));
+        } else if r.weeks.is_some() && view.spare_week <= 0.0 && !r.no_maker {
+            // No room in the ceiling: no date can be promised.
+            parts.push(i18n.tr("orders-no-forecast"));
         }
         if !r.abroad.is_empty() {
             // Where the equipment comes from, when the country does not make it.
@@ -1077,7 +1080,11 @@ fn queue(
             warn(
                 ui,
                 &i18n.tr_args(
-                    "orders-waiting",
+                    if view.at_war {
+                        "orders-waiting-war"
+                    } else {
+                        "orders-waiting"
+                    },
                     &[
                         ("weeks", arg(r.waiting_weeks.to_string())),
                         ("count", Arg::Num(f64::from(r.waiting_weeks))),
@@ -1158,7 +1165,15 @@ fn new_order(
             for o in of {
                 k += 1;
                 let picked = st.unit.as_deref() == Some(o.unit.as_str());
-                let label = unit_name(i18n, &o.unit);
+                let label = if o.no_maker {
+                    format!(
+                        "{} ({})",
+                        unit_name(i18n, &o.unit),
+                        i18n.tr("orders-no-maker-short")
+                    )
+                } else {
+                    unit_name(i18n, &o.unit)
+                };
                 let b = if picked {
                     Button::primary(&label)
                 } else {
@@ -1189,6 +1204,11 @@ fn new_order(
         bf_ui_kit::small(ui, &i18n.tr("orders-pick"));
         return;
     };
+    if o.no_maker {
+        // Said before the click, not after: the order would be refused.
+        warn(ui, &i18n.tr("orders-no-maker"));
+        return;
+    }
     let count = st.count.max(1);
     bf_ui_kit::gap(ui, space::SM);
     ui.horizontal(|ui| {

@@ -112,7 +112,13 @@ orders-weeks = entregue { $weeks } semanas depois da encomenda, prevista para { 
 orders-waiting = { $count ->
     [one] Parada há { $weeks } semana
    *[other] Parada há { $weeks } semanas
+}: o teto militar vai todo para manter e abastecer as forças. Anda quando sobrar, ou se o teto subir nas compras do Estado.
+orders-waiting-war = { $count ->
+    [one] Parada há { $weeks } semana
+   *[other] Parada há { $weeks } semanas
 }: o teto militar vai todo para manter e abastecer as forças (em guerra, a munição de combate). Anda quando sobrar, ou se o teto subir nas compras do Estado.
+orders-no-forecast = sem previsão enquanto o teto militar não tiver sobra
+orders-no-maker-short = sem fabricante
 orders-abroad = comprado fora: { $makers }{ $more ->
     [0] {""}
     [one] {" "}e mais um país
