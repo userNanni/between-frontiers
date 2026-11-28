@@ -516,3 +516,7 @@ war-rebuild-more = e mais { $n } { $count ->
     [one] prédio
    *[other] prédios
 }
+war-rebuild-done = { $count ->
+    [one] 1 prédio reconstruído
+   *[other] { $n } prédios reconstruídos
+}
