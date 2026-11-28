@@ -110,9 +110,9 @@ orders-raising = { $share } dos homens já se apresentaram; o treino vem depois
 orders-building = { $share } do equipamento construído; entram inteiros, no fim
 orders-weeks = entregue { $weeks } semanas depois da encomenda, prevista para { $month } de { $year }
 orders-waiting = { $count ->
-    [one] Esperando folga no orçamento militar há { $weeks } semana
-   *[other] Esperando folga no orçamento militar há { $weeks } semanas
-}
+    [one] Parada há { $weeks } semana
+   *[other] Parada há { $weeks } semanas
+}: o teto militar vai todo para manter e abastecer as forças (em guerra, a munição de combate). Anda quando sobrar, ou se o teto subir nas compras do Estado.
 orders-abroad = comprado fora: { $makers }{ $more ->
     [0] {""}
     [one] {" "}e mais um país
