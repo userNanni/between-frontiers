@@ -357,3 +357,27 @@ década pela lista do Correlates of War v4.0, lida na hora e fora do repositóri
   sombra não reproduz os anos 1930 nem a Guerra Fria; essas entram com as fatias seguintes.
 - **Custo:** a rodada de 101 anos com a sombra levou 541 s de CPU contra 548 s da base: dentro
   do ruído.
+
+**Qual filtro barra cada par (2026-11-28; `Step::Barred*`, só a variante do dado).** De 64 pares
+com motivo, em 101 anos (pares-mês por década; a tabela inteira na saída de `a_century_in_shadow`):
+
+| Década | Hostilidade < 400 | Poder < 1,5× | Ameaça de terceiros | Valor < custo | Exigências |
+|---|---|---|---|---|---|
+| 1920 | 2.197 | 610 | 24 | 0 | 1 |
+| 1930 | 4.093 | 1.486 | 0 | 0 | 9 |
+| 1940 | 4.174 | 959 | 0 | 0 | 6 |
+| 1950 a 2010 | 3.290 a 4.074 | 960 a 1.270 | 0 | 0 | 6 por década |
+| 2020 | 2.016 | 792 | 0 | 0 | 3 |
+
+- **Hostilidade, 46 pares,** quase todos por minoria. A Alemanha tem hostilidade 0 com a
+  Tchecoslováquia e com a Polônia (minoria). O termo de minoria existe: os alemães dos Sudetos
+  são cerca de 50 ‰ do povo alemão, o termo fica perto de 250 (inteiro em `people_full` = 200 ‰,
+  vezes o quanto a Alemanha fala por eles) e, com peso 300, dá uns 75 pontos. O comércio e o
+  acordo (as arbitragens de Locarno de 1925) descontam até 400. Fica para a **fila de equilíbrio**
+  (o peso da minoria contra os alívios, com o termo de regime), decisão do orquestrador de
+  2026-11-28; não é regra nova nem pergunta ao dono. Um 1925 calmo é plausível, e a crise dos anos
+  1930 depende do regime e da terra perdida, que a história não forçada pode não dar.
+- **Poder, 25 pares:** as reivindicações dos fracos (URSS → Romênia 0,78× com a aliança
+  romeno-polonesa; Lituânia → Polônia; Hungria → Tchecoslováquia). Bolívia, Peru, Colômbia e Etiópia
+  aparecem com poder 0 porque não têm exército no `forces.ron` (a chave `forces_1925_minor`).
+- **Ameaça de terceiros:** 1 par (Turquia → Iraque). **Valor menor que o custo:** nenhum.
