@@ -48,6 +48,8 @@ pub enum Reason {
     Service,
     /// The state's levels of a factory closed (`CloseStateLevels`).
     CloseFactory,
+    /// Line left without a front (the "Frentes" tab, FR8).
+    Front,
 }
 
 impl Reason {
@@ -66,6 +68,7 @@ impl Reason {
             Reason::Exchange => "points-reason-exchange",
             Reason::Service => "points-reason-service",
             Reason::CloseFactory => "points-reason-close-factory",
+            Reason::Front => "points-reason-front",
         }
     }
 }
