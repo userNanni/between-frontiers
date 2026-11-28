@@ -687,7 +687,23 @@ impl GameData {
             ),
             _ => None,
         };
-        let war = crate::war::load(&data, &catalogue, tree.as_deref(), &countries)?;
+        let mut war = crate::war::load(&data, &catalogue, tree.as_deref(), &countries)?;
+        // The armies forces.ron leaves out, from the COW (`Switches::forces_1925_minor`).
+        if switches.forces_1925_minor
+            && let Some(w) = war.as_mut()
+            && let Some(f) = w.forces_1925.as_mut()
+        {
+            let path = scenario.join("forces_minor.ron");
+            let minor: crate::war::ForcesFile = read(&path)?;
+            minor
+                .validate(
+                    &w.military,
+                    tree.as_deref().ok_or("forces_minor.ron needs the tree")?,
+                    &countries,
+                )
+                .map_err(|e| format!("scenario/1925/forces_minor.ron: {}", e.join("; ")))?;
+            f.countries.extend(minor.countries);
+        }
         let candidates: Option<crate::borders::CandidatesFile> =
             optional(&data.join("borders/candidates.ron"))?;
         let politics = politics.map(Arc::new);
