@@ -158,6 +158,36 @@ Cada fatia atrás da sua chave, desligada, com a série de 101 anos contra a fai
 **Fatia 1 autorizada** (o orquestrador, 2026-11-24), depois do helicóptero: as medidas, só leitura,
 atrás de chave desligada. O desenho, as fórmulas e a conferência estão em `relations.pt-BR.md`. As fatias 2 em diante esperam o dono.
 
+## Honrar a chamada pela conta (IA4, atrás de `ai_honour`, desligada)
+
+O dono decidiu a IA4 na recomendada (2026-11-28): a conta, e não uma taxa fixa. A taxa histórica
+de cerca de 75 % de alianças honradas (Leeds, Long e Mitchell, 2000) confere a regra, não a fixa.
+Código em `war::third::honour_account`; dado em `data/military/crisis.ron`, `ai_honour`.
+
+- **A conta:** a IA honra quando o preço de trair cobre o custo de entrar.
+  - O preço de trair é o valor da cláusula que ela quebraria (as suas forças por um ano,
+    `forces_cost_year`, o mesmo valor que a quebra grava), vezes `trust`.
+  - O custo de entrar é uma guerra de `war_years` dessas forças, pela razão entre o poder de
+    combate do lado inimigo e o do próprio lado, dividida pela prontidão do país (o poder que ele
+    tem sobre o que teria com o equipamento e o treino cheios: a Itália de 1939).
+  - Como os dois lados usam o mesmo valor, a conta lê: honra se o poder inimigo sobre o do próprio
+    lado, vezes `war_years`, é no máximo `trust` vezes a prontidão. `trust` e `war_years` são
+    **valores de desenho** (1).
+- **O caminho:**
+  - Com a chave ligada, a declaração deixa a IA chamada como chamada pendente.
+  - O passo semanal da crise decide pela conta. Honrar entra na guerra, como antes. Não honrar é
+    a quebra da cláusula (`third::betray`: causa, reputação de segurança, boa vontade).
+  - Desligada, a IA entra na hora, como antes.
+- **Medido** (`tests/war_ai_honour.rs`):
+  - contra uma Hungria fraca, os aliados da Tchecoslováquia honram;
+  - quando a URSS ataca a Polônia, cada chamada da IA ou entra na guerra ou grava a quebra;
+  - **taxa:** em todo ataque de 1925 que chama um aliado, 1.443 de 1.539 chamadas honradas
+    (**94 %**), com a prontidão cheia de hoje. Trai quem enfrenta um inimigo mais forte que o
+    próprio lado: os EUA pelo Panamá contra o Reino Unido; a Romênia e a Iugoslávia pela
+    Tchecoslováquia contra a França; os bálticos um pelo outro contra qualquer grande potência.
+  - Com a qualidade de 1925 (`forces_1925_quality`, #399), a prontidão cai abaixo de 1 e a taxa
+    deve descer. A medida com as duas chaves vem quando o #399 entrar.
+
 ## Dependências da fase 6 anotadas nas fases anteriores
 
 - **O gasto militar não cai na paz:** com a guerra ligada, sem nenhuma guerra, o gasto militar
