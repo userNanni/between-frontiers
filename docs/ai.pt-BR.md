@@ -310,18 +310,38 @@ mundial fica 16 % abaixo em 2000. Abaixo, para onde vai o dinheiro, medido nas d
   pontos do PIB e tira da compra de bens (de 11,7 % para 6,5 %), e o PIB por cabeça para de
   crescer. A economia do jogo depende da compra do Estado mais do que deveria; é o que se acerta
   antes de ligar `ai_budget` e `forces_1925_minor`.
-- **Um ponto ainda aberto (leitura, não medida):** por que a cesta civil não gasta o orçamento
-  inteiro. Os candidatos são a oferta dos bens civis da cesta, a regra do excedente (só um décimo
-  do caixa acima de duas reservas vira compra) e o abatimento da dívida acima de 60 % do PIB.
+- **Por que a cesta civil não gasta o orçamento inteiro** (medido: `tests/war_ai_budget.rs`,
+  `where_the_money_goes`; EUA, médias de cinco anos, % do PIB, desligada → ligada):
+
+  | Período | Planejado | Pago | Não gasto | No fim: caixa acima de 2 reservas | Caixa | Dívida |
+  |---|---|---|---|---|---|---|
+  | 1935–39 | 14,8 → 15,0 | 13,1 → 12,1 | 1,8 → 2,9 | 0 → 0 | 3,7 → 3,5 | 29,0 → 23,6 |
+  | 1945–49 | 17,2 → 17,3 | 15,0 → 13,7 | 2,2 → 3,6 | 0 → 0 | 4,1 → 5,3 | 33,2 → 20,2 |
+  | 1955–59 | 19,8 → 19,3 | 17,2 → 15,3 | 2,7 → 4,0 | 0 → 0 | 4,8 → 6,7 | 26,5 → 13,4 |
+  | 1960–64 | 21,3 → 16,5 | 19,0 → 14,5 | 2,3 → 2,1 | 0 → 0 | 6,1 → 3,8 | 21,6 → 15,4 |
+  | 1970–74 | 26,0 → 17,2 | 22,1 → 14,6 | 3,9 → 2,6 | 0 → 0 | 8,7 → 4,3 | 19,7 → 20,5 |
+
+  - **A regra do excedente não morde:** o caixa acima de duas reservas fica em 0 nos dois casos.
+  - **O abatimento acima de 60 % não dispara:** a dívida americana fica entre 13 % e 33 %. Ela
+    cai porque o que não se gasta não precisa ser tomado emprestado.
+  - **O vazamento é a oferta:** de 1935 a 1959, o planejado é o mesmo, mas o não gasto sobe de
+    1,8–2,7 para 2,9–4,0 pontos do PIB. A cesta civil que fica com a parte militar pede bens que o
+    mercado não entrega na mesma medida, e o dinheiro fica no caixa (de 4,8 % para 6,7 % do PIB
+    em 1955–59).
+  - **Depois, a volta:** menos compra dá menos PIB, menos receita e um orçamento planejado menor
+    (21,3 → 16,5 em 1960; 26,0 → 17,2 em 1970).
+  - **Para a opção 1:** como o que trava é a oferta da cesta civil, o dividendo tem de ir ao que
+    o país consegue comprar: obras (construção, que a fila de obras absorve), serviços (escola e
+    saúde, pagos em salário) e imposto menor. Mudar só a cesta de bens não basta.
 
 **Opções de regra para o dono** (recomendada primeiro; o que cada uma faria é estimativa minha,
 não medida; os exemplos históricos saíram até haver fonte lida):
 
 | # | Regra | O que faria com o PIB |
 |---|---|---|
-| **1 (recomendada)** | O dividendo da paz segue a agenda do governo: o que o Estado deixa de gastar em armas vai, na proporção da agenda, a serviços e obras (escola, hospital, a fila de obras) e a imposto menor. O que não vira compra no mês não fica parado no caixa além da reserva. | Mantém a demanda do Estado no nível de antes, com outra composição: o PIB deve ficar perto do desligado, e a escola e a saúde sobem |
+| **1 (recomendada)** | O dividendo da paz segue a agenda do governo: o que o Estado deixa de gastar em armas vai, na proporção da agenda, a serviços e obras (escola, hospital, a fila de obras) e a imposto menor, e não à cesta de bens, que esbarra na oferta. O que não vira gasto no mês não fica parado no caixa além da reserva. | Mantém a demanda do Estado no nível de antes, com outra composição: o PIB deve ficar perto do desligado, e a escola e a saúde sobem |
 | 2 | Imposto menor: a alíquota cai pelo tamanho da compra militar que saiu | A demanda passa às famílias; o PIB depende de quanto elas poupam (no jogo, a poupança vai ao fundo de investimento). Menos Estado, mais consumo e investimento privado |
-| 3 | Abater dívida, como hoje, mas devagar (um teto ao ritmo) | O PIB ainda cai, menos e mais devagar; a dívida cai |
+| 3 | Abater dívida devagar (um teto ao ritmo; hoje a dívida já cai porque o não gasto não é tomado emprestado) | O PIB ainda cai, menos e mais devagar; a dívida cai |
 
 - **A 1 é a recomendada** porque é a mais próxima do jogador: as alavancas do governo (D3, D8)
   já escolhem serviços e obras, e a agenda do governo diz para onde vai o dinheiro.
