@@ -90,6 +90,8 @@ pub struct Out {
     pub commands: Vec<GameCommand>,
     /// A command that leaves line uncovered was confirmed: a restore point first.
     pub gap: bool,
+    /// Frame these states on the map ("see on the map": a front and the enemy states next to it).
+    pub frame: Option<Vec<u16>>,
 }
 
 fn arg(s: String) -> Arg<'static> {
@@ -378,11 +380,14 @@ fn fronts(
         let n = (i + 1).to_string();
         ui.horizontal(|ui| {
             swatch(ui, COLOURS[f.colour]);
-            ui.label(
-                RichText::new(place_name(i18n, v, Place::Front(f.id)))
-                    .font(bf_ui_kit::theme::sans_semibold(size::BODY))
-                    .color(color::TEXT),
-            );
+            // The name frames the front on the map.
+            let b = Button::ghost(&place_name(i18n, v, Place::Front(f.id)))
+                .size(ButtonSize::Small)
+                .show(ui)
+                .on_hover_text(i18n.tr("fronts-see"));
+            if b.clicked() || keys::item(ui, 'V', format!("fronts.see.{}", f.id), &n, b.rect) {
+                out.frame = Some(f.states.iter().chain(&f.targets).copied().collect());
+            }
         });
         let density = f
             .men_per_km()

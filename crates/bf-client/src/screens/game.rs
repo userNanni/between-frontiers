@@ -70,8 +70,12 @@ pub struct State {
     /// The control of the wars the map was last coloured with.
     control_seen: Option<std::sync::Arc<crate::war_view::ControlView>>,
     /// The fronts and the front being drawn the "Fronts" lens was last painted with.
-    /// The lens before a front was drawn on the map, given back when the drawing ends.
+    /// The lens and the camera before a front was drawn on the map, given back when the drawing
+    /// ends.
     lens_before_draw: Option<crate::map::lens::Lens>,
+    camera_before_draw: Option<Option<crate::map::Camera>>,
+    /// States to frame on the map at the next frame (a front from the war window).
+    frame_states: Option<Vec<u16>>,
     fronts_seen: FrontsSeen,
     /// The country the influence lens was last asked to look at.
     lens_focus: Option<String>,
@@ -183,6 +187,8 @@ impl State {
             lens_seen: (None, None),
             control_seen: None,
             lens_before_draw: None,
+            camera_before_draw: None,
+            frame_states: None,
             fronts_seen: (None, None),
             lens_focus: None,
             crisis_draft: None,
@@ -625,6 +631,37 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             super::lens_panel::choose(view, world, Lens::Fronts, snap.date.year);
         } else if !drawing && let Some(old) = state.lens_before_draw.take() {
             super::lens_panel::choose(view, world, old, snap.date.year);
+        }
+        // The camera frames the front's line while it is drawn, and comes back after.
+        if drawing && state.camera_before_draw.is_none() {
+            state.camera_before_draw = Some(view.camera);
+            if let (Some(d), Some(fv)) = (
+                state.war.as_ref().and_then(|w| w.fronts.draft.as_ref()),
+                snap.fronts.as_deref(),
+            ) {
+                let mut states: Vec<u16> = d.states.iter().copied().collect();
+                match d.front.and_then(|id| fv.front(id)) {
+                    Some(f) => states.extend(&f.targets),
+                    // A new front: the line against that enemy.
+                    None => states.extend(
+                        fv.line
+                            .iter()
+                            .filter(|l| l.enemies.contains(&d.enemy))
+                            .map(|l| l.state),
+                    ),
+                }
+                state.frame_states = Some(states);
+            }
+        } else if !drawing && let Some(cam) = state.camera_before_draw.take() {
+            view.camera = cam;
+        }
+    }
+    if let (Some(map), Some(view), Some(states)) =
+        (&shared.map, &mut shared.map_view, state.frame_states.take())
+    {
+        let set: std::collections::BTreeSet<u16> = states.into_iter().collect();
+        if let (Some(bounds), Some(cam)) = (map.states_bounds(&set), view.camera.as_mut()) {
+            cam.frame(map, map_rect.size(), bounds);
         }
     }
     if let (Some(map), Some(view), Some(world)) = (&shared.map, &mut shared.map_view, &shared.world)
@@ -1163,6 +1200,9 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             &mut place,
         );
         keep_window_place(shared, "war", place, res.place_done);
+        if let Some(states) = res.frame {
+            state.frame_states = Some(states);
+        }
         // An act that leaves line uncovered: a point to come back to first.
         if res.gap {
             state.restore_point_before(shared, Reason::Front);
