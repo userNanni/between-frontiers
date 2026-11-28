@@ -463,12 +463,15 @@ fn war(
         worst.sort_by(|a, b| b.share.cmp(&a.share).then(b.civilians.cmp(&a.civilians)));
         let more = hit.len() - worst.len().min(WRECKS_SHOWN);
         for k in worst.into_iter().take(WRECKS_SHOWN) {
+            // A share under 0.05 % would read "0.0 %": the line keeps only the civilians.
+            let key = match (k.ours, f64::from(k.share) / 10.0 < 0.05) {
+                (true, false) => "war-wreck-ours",
+                (false, false) => "war-wreck-theirs",
+                (true, true) => "war-wreck-ours-civilians",
+                (false, true) => "war-wreck-theirs-civilians",
+            };
             let line = i18n.tr_args(
-                if k.ours {
-                    "war-wreck-ours"
-                } else {
-                    "war-wreck-theirs"
-                },
+                key,
                 &[
                     ("state", arg(state_name(i18n, world, k.state))),
                     (

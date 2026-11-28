@@ -303,6 +303,14 @@ war-wreck-theirs = { $state } (theirs): { $share } of the buildings destroyed, {
     [one] { $civilians } civilian killed
    *[other] { $civilians } civilians killed
 }
+war-wreck-ours-civilians = { $state } (ours): { $count ->
+    [one] { $civilians } civilian killed
+   *[other] { $civilians } civilians killed
+}
+war-wreck-theirs-civilians = { $state } (theirs): { $count ->
+    [one] { $civilians } civilian killed
+   *[other] { $civilians } civilians killed
+}
 
 composition-title = Composition of the forces
 composition-basis = Once a year the infantry changes equipment toward the target share on wheels and on tracks: at most 2% of the land men a year, paid from what the military budget leaves. The army does not grow: the men are the same, with the training they had.
