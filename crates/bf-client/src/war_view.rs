@@ -181,6 +181,12 @@ pub struct SupportLine {
     /// (`Support::asked`, `SupportRules::ask_weeks`).
     pub asked: u16,
     pub ask_weeks: u16,
+    /// The measures behind the terms, as the support read them last week (`WarRecord::inputs_of`):
+    /// the killed of this war per thousand people, and per mille the basic needs lost and the
+    /// people under the enemy.
+    pub killed_per_thousand: Option<f64>,
+    pub deprivation: i32,
+    pub occupied: i32,
     /// How its government would fall now (the form a war revolution brings in, or only the
     /// cabinet), from `revolution` and the form in force; `None` without the data.
     pub next_fall: Option<Fallen>,
@@ -253,6 +259,15 @@ pub struct Garrison {
     pub ordered: f64,
 }
 
+/// The reconstruction of one building on one side's wrecked land (`WarRecord::rebuild_of`): the
+/// levels the war destroyed and how many have come back.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RebuildRow {
+    pub building: String,
+    pub destroyed: u32,
+    pub back: u32,
+}
+
 /// A region the war wrecked.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Wreck {
@@ -303,6 +318,9 @@ pub struct WarLine {
     /// Each occupier's garrison, the player's side first.
     pub garrisons: Vec<Garrison>,
     pub wrecks: Vec<Wreck>,
+    /// The reconstruction of the wrecked land, the player's side first, by building, the most
+    /// destroyed first.
+    pub rebuild: [Vec<RebuildRow>; 2],
     /// N8: the fallout on either side's land, the worst first.
     pub fallout: Vec<Fallout>,
     /// The nuclear balance with the other side's leader, as the player reads it; `None` when
@@ -480,6 +498,21 @@ fn support_line(
         censorship,
         speed,
         momentum_km: s.momentum.to_f64_lossy(),
+        killed_per_thousand: world
+            .war
+            .record
+            .inputs_of(country)
+            .map(|i| i.killed_per_million as f64 / 1000.0),
+        deprivation: world
+            .war
+            .record
+            .inputs_of(country)
+            .map_or(0, |i| i.deprivation),
+        occupied: world
+            .war
+            .record
+            .inputs_of(country)
+            .map_or(0, |i| i.occupied),
         asked: s.asked,
         ask_weeks: rules.map_or(0, |r| r.ask_weeks),
         next_fall,
@@ -834,6 +867,43 @@ pub fn read(
                     })
                 })
                 .collect();
+            // The reconstruction of the wrecked land, by side and building.
+            let mut rebuild: [std::collections::BTreeMap<u16, (u32, u32)>; 2] = Default::default();
+            for reg in &world.war.record.rebuild {
+                let Some((_, owner)) = state(reg.region) else {
+                    continue;
+                };
+                let side = if ours.contains(&owner) {
+                    0
+                } else if theirs.contains(&owner) {
+                    1
+                } else {
+                    continue;
+                };
+                for x in &reg.lost {
+                    let e = rebuild[side].entry(x.kind).or_default();
+                    e.0 += x.destroyed;
+                    e.1 += bf_sim::war::record::back(world, reg.region, x);
+                }
+            }
+            let rebuild = rebuild.map(|m| {
+                let mut rows: Vec<RebuildRow> = m
+                    .into_iter()
+                    .map(|(k, (destroyed, back))| RebuildRow {
+                        building: cat
+                            .and_then(|c| c.buildings.get(usize::from(k)))
+                            .map_or_else(|| k.to_string(), |b| b.key.clone()),
+                        destroyed,
+                        back,
+                    })
+                    .collect();
+                rows.sort_by(|a, b| {
+                    b.destroyed
+                        .cmp(&a.destroyed)
+                        .then(a.building.cmp(&b.building))
+                });
+                rows
+            });
             let keep = mil.map_or(977, |m| m.rules.nuclear.fallout_keep).min(999);
             let year = laplace_schelling::calendar::Date::from_days(days).year;
             // As `nuclear_use::fallout_year` decays it: each January, `keep` per mille is left.
@@ -945,6 +1015,7 @@ pub fn read(
                 occupied,
                 garrisons,
                 wrecks,
+                rebuild,
                 fallout,
                 nuclear: mil.and_then(|m| {
                     theirs.first().and_then(|&e| {

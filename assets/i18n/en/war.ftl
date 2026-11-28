@@ -496,3 +496,11 @@ war-support-asked = It proposed peace { $weeks ->
 }.
 war-support-next-regime = If it falls, { $form } comes in: a change of regime, and the security reputation is halved.
 war-support-next-cabinet = If it falls, only the cabinet goes: the form of government stays, with no cut to the reputation.
+war-support-measures = Behind the terms: killed in this war, { $killed } per thousand people · basic needs lost, { $basic } · people under the enemy, { $occupied }.
+war-rebuild-ours = Rebuilding our land (levels back, of those destroyed):
+war-rebuild-theirs = Rebuilding their land (levels back, of those destroyed):
+war-rebuild-building = { $building } { $back } of { $destroyed }
+war-rebuild-more = and { $n } more { $count ->
+    [one] building
+   *[other] buildings
+}
