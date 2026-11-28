@@ -180,3 +180,73 @@ impl ForcesFile {
         }
     }
 }
+
+/// `data/scenario/1925/forces_quality.ron`: the equipment of each army on the start date, per mille
+/// of the full equipment of its land units (switch `forces_1925_quality`, the owner's IA8). The
+/// training comes from the men's literacy at load ([`apply_quality`]).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct QualityFile {
+    pub countries: Vec<ArmyQuality>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ArmyQuality {
+    pub tag: Tag,
+    /// Per mille of the full equipment.
+    pub equipment: u16,
+    pub source: String,
+    #[serde(default)]
+    pub estimate: Option<String>,
+}
+
+/// Literacy at which an army of 1925 counts as fully trained, and the floor (orchestrator's
+/// decision on IA8): the training measures the recruit, not the command.
+pub const TRAINED_LITERACY: (i64, i64) = (9, 10);
+pub const TRAINING_FLOOR: (i64, i64) = (3, 10);
+
+/// The quality of 1925 on the forces just laid down: each land formation keeps `equipment` per
+/// mille of its equipment, and trains at its country's literacy over 90 %, at least 0.3.
+pub fn apply_quality(
+    military: &super::catalogue::Military,
+    quality: &QualityFile,
+    world: &mut crate::game::GameWorld,
+) {
+    use laplace_schelling::Fixed;
+    let tags: Vec<String> = world.countries.iter().map(|(_, c)| c.tag.clone()).collect();
+    let mut literate = vec![(0i128, 0i128); tags.len()];
+    // The metropole's people: the colonies' are not the army's recruits.
+    for r in world.econ.regions.iter().filter(|r| !r.colony) {
+        if let Some(l) = literate.get_mut(usize::from(r.market)) {
+            let n = i128::from(r.population().max(0));
+            l.0 += n * i128::from(r.literacy.raw());
+            l.1 += n;
+        }
+    }
+    for (ci, cw) in world.war.countries.iter_mut().enumerate() {
+        let Some(tag) = tags.get(ci) else { continue };
+        let share = quality
+            .countries
+            .iter()
+            .find(|q| &q.tag == tag)
+            .map_or(Fixed::ONE, |q| {
+                Fixed::from_ratio(i64::from(q.equipment.min(1000)), 1000)
+            });
+        let lit = literate
+            .get(ci)
+            .filter(|l| l.1 > 0)
+            .map_or(Fixed::ONE, |l| Fixed::from_raw((l.0 / l.1) as i64));
+        let training = (lit / Fixed::from_ratio(TRAINED_LITERACY.0, TRAINED_LITERACY.1)).clamp(
+            Fixed::from_ratio(TRAINING_FLOOR.0, TRAINING_FLOOR.1),
+            Fixed::ONE,
+        );
+        for f in &mut cw.formations {
+            if military.types[f.unit as usize].domain != super::catalogue::Domain::Land {
+                continue;
+            }
+            for e in &mut f.equipment {
+                e.1 *= share;
+            }
+            f.training = training;
+        }
+    }
+}
