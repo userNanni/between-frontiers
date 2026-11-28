@@ -986,4 +986,14 @@ fn an_order_that_waits_at_war_counts_its_weeks() {
         "the combat needs take the room: {o:?}"
     );
     assert!(o.stalled >= 6, "every week it waits counts: {o:?}");
+    // The orders screen reads the same: at war the needs are the combat's, and nothing is left.
+    let mil = &d.war.as_ref().unwrap().military;
+    let peace = d.war.as_ref().unwrap().peace.clone().unwrap();
+    let v = bf_sim::war::orders_view(w, &d.catalogue, mil, &peace, sov, false).unwrap();
+    assert!(
+        v.spare <= Fixed::ZERO,
+        "room {:?}, needs {:?}",
+        v.room,
+        v.needs
+    );
 }
