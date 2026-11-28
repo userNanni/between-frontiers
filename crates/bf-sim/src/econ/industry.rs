@@ -8,8 +8,18 @@
 //!   difference and nothing more (M2). Under the `laissez_faire` ownership law
 //!   (`state_ownership` zero) the government may fix nothing, and what was fixed rests until a
 //!   law with state ownership is back.
-//! - **The state's levels (E0):** of a plant's levels, those the state owns (`state_levels`);
-//!   kept here, for the slice that builds them.
+//! - **The state's levels (E0 to E4), behind `Switches::state_industry`:** the government asks
+//!   for a productive building in a state (`GameCommand::AddWork`, an open order in `orders`);
+//!   the treasury pays the work, and the level it adds to the state's common plant is the
+//!   state's (`state_levels`). The rule's own public works (railways, roads, housing) stay
+//!   private levels, as before. The
+//!   plant runs one method, so a new state level runs what the plant runs (E1); a new plant
+//!   starts on the method fixed for the kind, or else the one most of the country's plants of
+//!   the kind run, or else the market's best. The state's share of the plant's profit or loss
+//!   is the treasury's (E2); its levels do not close for losses (only the player closes them,
+//!   `GameCommand::CloseStateLevels`), and they wear out as any, the treasury asking for the
+//!   worn ones again as public works. The only limit is the treasury's cash
+//!   (E4): the public work waits while the treasury pays late.
 //!
 //! With nothing fixed anywhere the state stays out of the hash and the save holds two empty
 //! lists.
@@ -38,7 +48,80 @@ pub fn may_fix(laws: &LawEffects) -> bool {
     laws.state_ownership > Fixed::ZERO
 }
 
+/// Whether the state may own levels of `b` (a productive building that is not a public service,
+/// the informal sector, a traditional craft or a state firm already).
+pub fn state_builds(b: &super::catalogue::Building) -> bool {
+    !b.public && !b.informal && !b.traditional && !b.state_firm
+}
+
 impl IndustryState {
+    /// Records a productive work the government ordered in region `r`.
+    pub fn add_order(&mut self, r: u32, kind: u16) {
+        match self.orders.binary_search_by_key(&(r, kind), |e| (e.0, e.1)) {
+            Ok(i) => self.orders[i].2 += 1,
+            Err(i) => self.orders.insert(i, (r, kind, 1)),
+        }
+    }
+
+    /// Takes one open order of `kind` in region `r`: true when there was one (the work done or
+    /// cancelled was the government's).
+    pub fn take_order(&mut self, r: u32, kind: u16) -> bool {
+        let Ok(i) = self.orders.binary_search_by_key(&(r, kind), |e| (e.0, e.1)) else {
+            return false;
+        };
+        self.orders[i].2 -= 1;
+        if self.orders[i].2 <= 0 {
+            self.orders.remove(i);
+        }
+        true
+    }
+
+    /// Levels of `kind` the state owns in region `ri`.
+    pub fn state_level(&self, ri: usize, kind: u16) -> i64 {
+        self.state_levels
+            .get(ri)
+            .and_then(|l| l.iter().find(|e| e.0 == kind))
+            .map_or(0, |e| e.1)
+    }
+
+    /// Adds `n` (negative: removes) state levels of `kind` in region `ri`, never below zero.
+    pub fn add_state_level(&mut self, ri: usize, kind: u16, n: i64) {
+        if self.state_levels.len() <= ri {
+            if n <= 0 {
+                return;
+            }
+            self.state_levels.resize(ri + 1, Vec::new());
+        }
+        let list = &mut self.state_levels[ri];
+        match list.binary_search_by_key(&kind, |e| e.0) {
+            Ok(i) => {
+                list[i].1 = (list[i].1 + n).max(0);
+                if list[i].1 == 0 {
+                    list.remove(i);
+                }
+            }
+            Err(i) if n > 0 => list.insert(i, (kind, n)),
+            Err(_) => {}
+        }
+        while self.state_levels.last().is_some_and(Vec::is_empty) {
+            self.state_levels.pop();
+        }
+    }
+
+    /// Cuts the state's levels of each plant to the plant's levels (after a plant shrank or a
+    /// region changed hands).
+    pub fn clamp_to(&mut self, levels: impl Fn(usize, u16) -> i64) {
+        for (ri, list) in self.state_levels.iter_mut().enumerate() {
+            for e in list.iter_mut() {
+                e.1 = e.1.min(levels(ri, e.0)).max(0);
+            }
+            list.retain(|e| e.1 > 0);
+        }
+        while self.state_levels.last().is_some_and(Vec::is_empty) {
+            self.state_levels.pop();
+        }
+    }
+
     /// Nothing fixed and nothing owned anywhere: out of the hash.
     pub fn is_empty(&self) -> bool {
         self.methods.iter().all(Vec::is_empty)
@@ -124,5 +207,18 @@ mod tests {
         assert!(s.methods.is_empty());
         s.set_method(9, 1, None);
         assert!(s.methods.is_empty());
+    }
+
+    #[test]
+    fn state_levels_add_and_go() {
+        let mut s = IndustryState::default();
+        s.add_state_level(4, 9, 2);
+        s.add_state_level(4, 3, 1);
+        assert_eq!(s.state_level(4, 9), 2);
+        s.add_state_level(4, 9, -5);
+        assert_eq!(s.state_level(4, 9), 0);
+        s.clamp_to(|_, _| 0);
+        assert!(s.is_empty());
+        assert!(s.state_levels.is_empty());
     }
 }

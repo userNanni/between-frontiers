@@ -161,6 +161,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Um país pequeno demais para ter salário próprio usa o menor salário dos outros.",
     ),
     (
+        "state_industry",
+        "O governo constrói fábricas: os níveis que o Tesouro pagou são do Estado, e o lucro ou o prejuízo deles vai ao Tesouro.",
+    ),
+    (
         "trade_by_pair",
         "Cada comprador escolhe de quem compra pelo custo de chegada.",
     ),

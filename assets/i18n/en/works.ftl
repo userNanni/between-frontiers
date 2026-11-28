@@ -39,8 +39,14 @@ works-new = Order a work
 works-new-note = The work joins the end of your order at once, if the rule allows it, and takes { $weeks } weeks at the present pace (ready in { $ready }).
 works-new-step-building = 1. What to build
 works-new-step-state = 2. Where to build: { $building }
-works-kind = { $building } · { $states } states · from { $cost }
+works-kind = { $building } · { $states ->
+    [one] 1 state
+   *[other] { $states } states
+} · from { $cost }
 works-levels-queued = { $levels } +{ $queued }
 works-order = Order it
 works-nothing-buildable = No work the rule allows now.
 works-asked-row = Asked for: { $building } in { $state }. It joins the queue with the next day.
+works-new-public = Public works
+works-new-factories = State factories
+works-new-factories-note = The treasury pays the work, and the levels are the state's: their profit or loss goes to the budget, and they do not close for losses (only you close them, in the state's panel). The factory runs the method of the country's other plants of the kind, or the one the government fixed.

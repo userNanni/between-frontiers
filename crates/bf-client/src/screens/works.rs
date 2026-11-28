@@ -43,6 +43,9 @@ pub struct WorksUi {
     pub cancel: Option<WorkKey>,
     /// The building picked for a new work.
     pub kind: Option<u16>,
+    /// "Mandar construir" lists the state's own factories (`state_industry`) instead of the
+    /// public works.
+    pub factories: bool,
     /// The priorities before "only my list" set them to zero, to give back.
     pub saved_priority: Option<[u8; PUBLIC_CATEGORIES]>,
     /// The private works' list is open.
@@ -599,13 +602,37 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             ],
         ),
     );
-    if view.buildable.is_empty() {
+    // Public works or the state's own factories (E0 to E4), when the rule is on.
+    if !view.factories.is_empty() {
+        let options = [
+            (false, i18n.tr("works-new-public")),
+            (true, i18n.tr("works-new-factories")),
+        ];
+        let tips = [
+            keys::Tip::Item('I', "works.new.public".into(), "1"),
+            keys::Tip::Item('I', "works.new.factories".into(), "2"),
+        ];
+        if keys::segmented(ui, &mut cx.works.factories, &options, &tips) {
+            cx.works.kind = None;
+        }
+        if cx.works.factories {
+            bf_ui_kit::small(ui, &i18n.tr("works-new-factories-note"));
+        }
+    } else {
+        cx.works.factories = false;
+    }
+    let list = if cx.works.factories {
+        &view.factories
+    } else {
+        &view.buildable
+    };
+    if list.is_empty() {
         bf_ui_kit::muted(ui, &i18n.tr("works-nothing-buildable"));
         return;
     }
     bf_ui_kit::caption(ui, &i18n.tr("works-new-step-building"));
     ui.horizontal_wrapped(|ui| {
-        for (k, b) in view.buildable.iter().enumerate() {
+        for (k, b) in list.iter().enumerate() {
             let picked = cx.works.kind == Some(b.kind);
             let cheapest = b.regions.first().map_or(0.0, |o| o.cost);
             let label = i18n.tr_args(
@@ -615,7 +642,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
                         "building",
                         arg(i18n.tr(&format!("building-{}", b.building))),
                     ),
-                    ("states", arg(b.regions.len().to_string())),
+                    ("states", Arg::Num(b.regions.len() as f64)),
                     ("cost", arg(money(i18n, cheapest))),
                 ],
             );
@@ -642,7 +669,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     let Some(b) = cx
         .works
         .kind
-        .and_then(|k| view.buildable.iter().find(|b| b.kind == k))
+        .and_then(|k| list.iter().find(|b| b.kind == k))
     else {
         return;
     };

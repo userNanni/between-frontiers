@@ -39,8 +39,14 @@ works-new = Mandar construir
 works-new-note = A obra entra no fim da sua ordem na hora, se a regra a aceitar, e leva { $weeks } semanas no ritmo de agora (pronta em { $ready }).
 works-new-step-building = 1. O que construir
 works-new-step-state = 2. Onde construir: { $building }
-works-kind = { $building } · { $states } estados · desde { $cost }
+works-kind = { $building } · { $states ->
+    [one] 1 estado
+   *[other] { $states } estados
+} · desde { $cost }
 works-levels-queued = { $levels } +{ $queued }
 works-order = Mandar construir
 works-nothing-buildable = Nenhuma obra que a regra aceite agora.
 works-asked-row = Pedida: { $building } em { $state }. Entra na fila no próximo dia.
+works-new-public = Obras públicas
+works-new-factories = Fábricas do Estado
+works-new-factories-note = O Tesouro paga a obra, e os níveis são do Estado: o lucro ou o prejuízo deles vai ao orçamento, e eles não fecham pelo prejuízo (só você os fecha, no painel do estado). A fábrica usa o método das outras do mesmo tipo no país, ou o fixado pelo governo.

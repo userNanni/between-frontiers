@@ -90,6 +90,9 @@ pub struct WorksView {
     pub new_weeks: i64,
     /// Buildings the state could ask for, by name of the building key.
     pub buildable: Vec<BuildKind>,
+    /// Factories the state could order as its own (`Switches::state_industry`, E0 to E4);
+    /// empty with the rule off.
+    pub factories: Vec<BuildKind>,
     /// The government fixed the order (D8).
     pub ordered: bool,
     /// What the view was read from: queue length and order length.
@@ -138,6 +141,7 @@ pub fn read(
     tree: Option<&TechTree>,
     date: Date,
     occupied_works: bool,
+    state_industry: bool,
 ) -> Option<WorksView> {
     let stopped = |region: u32| occupied_works && !bf_sim::econ::construction::held(world, region);
     let ci = world.countries.iter().position(|(_, c)| c.tag == tag)?;
@@ -235,35 +239,49 @@ pub fn read(
             .map_or(0, |p| p.levels)
     };
     let kinds_public = bf_sim::econ::public::PublicKinds::new(cat);
-    let mut buildable: Vec<BuildKind> = Vec::new();
-    for (region, kinds) in bf_sim::econ::levers::buildable(cat, world, tree, date.year, ci) {
-        for (kind, cost) in kinds {
-            let option = BuildOption {
-                region,
-                state: state_of(region),
-                cost: cost.to_f64_lossy(),
-                levels: levels(region, kind),
-                queued: queued(region, kind),
-            };
-            match buildable.iter_mut().find(|b| b.kind == kind) {
-                Some(b) => b.regions.push(option),
-                None => buildable.push(BuildKind {
-                    kind,
-                    building: building(kind),
-                    category: kinds_public.category_of(usize::from(kind)),
-                    regions: vec![option],
-                }),
+    let gather = |source: Vec<(u32, Vec<(u16, Fixed)>)>| {
+        let mut buildable: Vec<BuildKind> = Vec::new();
+        for (region, kinds) in source {
+            for (kind, cost) in kinds {
+                let option = BuildOption {
+                    region,
+                    state: state_of(region),
+                    cost: cost.to_f64_lossy(),
+                    levels: levels(region, kind),
+                    queued: queued(region, kind),
+                };
+                match buildable.iter_mut().find(|b| b.kind == kind) {
+                    Some(b) => b.regions.push(option),
+                    None => buildable.push(BuildKind {
+                        kind,
+                        building: building(kind),
+                        category: kinds_public.category_of(usize::from(kind)),
+                        regions: vec![option],
+                    }),
+                }
             }
         }
-    }
-    for b in &mut buildable {
-        b.regions.sort_by(|a, b| {
-            a.cost
-                .partial_cmp(&b.cost)
-                .unwrap_or(std::cmp::Ordering::Equal)
-                .then(a.region.cmp(&b.region))
-        });
-    }
+        for b in &mut buildable {
+            b.regions.sort_by(|a, b| {
+                a.cost
+                    .partial_cmp(&b.cost)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then(a.region.cmp(&b.region))
+            });
+        }
+        buildable
+    };
+    let mut buildable = gather(bf_sim::econ::levers::buildable(
+        cat, world, tree, date.year, ci,
+    ));
+    let mut factories = if state_industry {
+        gather(bf_sim::econ::levers::state_buildable(
+            cat, world, tree, date.year, ci,
+        ))
+    } else {
+        Vec::new()
+    };
+    factories.sort_by(|a, b| a.building.cmp(&b.building));
     buildable.sort_by_key(|b| (b.category.unwrap_or(usize::MAX), b.kind));
     let asked = asks()
         .map(|q| AskedRow {
@@ -282,6 +300,7 @@ pub fn read(
         pace,
         new_weeks: (MIN_WEEKS as f64 / pace.max(0.01)).ceil() as i64,
         buildable,
+        factories,
         ordered: order.is_some(),
         signature: signature(world, ci),
     })

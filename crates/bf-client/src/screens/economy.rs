@@ -527,6 +527,14 @@ fn buildings(
                             "economy-state-firm-name",
                             &[("building", Arg::String(format!("{marker}{}", name(k))))],
                         )
+                    } else if k.owned > 0 {
+                        i18n.tr_args(
+                            "economy-state-owned-name",
+                            &[
+                                ("building", Arg::String(format!("{marker}{}", name(k)))),
+                                ("levels", Arg::Num(k.owned as f64)),
+                            ],
+                        )
                     } else {
                         format!("{marker}{}", name(k))
                     },

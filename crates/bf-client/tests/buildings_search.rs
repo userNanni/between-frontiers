@@ -36,6 +36,7 @@ fn a_kind_over_some_of_its_states_sums_them_again() {
         group: 2,
         public: false,
         state_firm: false,
+        owned: 0,
         levels: 4,
         building: 2,
         workers: 40.0,
