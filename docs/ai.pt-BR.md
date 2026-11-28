@@ -158,11 +158,107 @@ Cada fatia atrás da sua chave, desligada, com a série de 101 anos contra a fai
 **Fatia 1 autorizada** (o orquestrador, 2026-11-24), depois do helicóptero: as medidas, só leitura,
 atrás de chave desligada. O desenho, as fórmulas e a conferência estão em `relations.pt-BR.md`. As fatias 2 em diante esperam o dono.
 
+## Honrar a chamada pela conta (IA4, atrás de `ai_honour`, desligada)
+
+O dono decidiu a IA4 na recomendada (2026-11-28): a conta, e não uma taxa fixa. A taxa histórica
+de cerca de 75 % de alianças honradas (Leeds, Long e Mitchell, 2000) confere a regra, não a fixa.
+Código em `war::third::honour_account`; dado em `data/military/crisis.ron`, `ai_honour`.
+
+- **A conta:** a IA honra quando o preço de trair cobre o custo de entrar.
+  - O preço de trair é o valor da cláusula que ela quebraria (as suas forças por um ano,
+    `forces_cost_year`, o mesmo valor que a quebra grava), vezes `trust`.
+  - O custo de entrar é uma guerra de `war_years` dessas forças, pela razão entre o poder de
+    combate do lado inimigo e o do próprio lado, dividida pela prontidão do país (o poder que ele
+    tem sobre o que teria com o equipamento e o treino cheios: a Itália de 1939).
+  - Como os dois lados usam o mesmo valor, a conta lê: honra se o poder inimigo sobre o do próprio
+    lado, vezes `war_years`, é no máximo `trust` vezes a prontidão. `trust` e `war_years` são
+    **valores de desenho** (1).
+- **O caminho:**
+  - Com a chave ligada, a declaração deixa a IA chamada como chamada pendente.
+  - O passo semanal da crise decide pela conta. Honrar entra na guerra, como antes. Não honrar é
+    a quebra da cláusula (`third::betray`: causa, reputação de segurança, boa vontade).
+  - Desligada, a IA entra na hora, como antes.
+- **Medido** (`tests/war_ai_honour.rs`):
+  - contra uma Hungria fraca, os aliados da Tchecoslováquia honram;
+  - quando a URSS ataca a Polônia, cada chamada da IA ou entra na guerra ou grava a quebra;
+  - **taxa:** em todo ataque de 1925 que chama um aliado, 1.443 de 1.539 chamadas honradas
+    (**94 %**), com a prontidão cheia de hoje. Trai quem enfrenta um inimigo mais forte que o
+    próprio lado: os EUA pelo Panamá contra o Reino Unido; a Romênia e a Iugoslávia pela
+    Tchecoslováquia contra a França; os bálticos um pelo outro contra qualquer grande potência.
+  - Com a qualidade de 1925 (`forces_1925_quality`, #399), a prontidão cai abaixo de 1 e a taxa
+    deve descer. A medida com as duas chaves vem quando o #399 entrar.
+
+## Orçamento militar pela ameaça (IA5, atrás de `ai_budget`, desligada)
+
+O dono decidiu a IA5 na recomendada (2026-11-28): uma parcela do PIB que segue a ameaça, com teto,
+devagar, e que cai na paz. Código em `war::budget`; dado em `data/military/peace.ron`, `ai_budget`.
+A chave carrega as medidas de relações que lê (não precisa ligar `relations`).
+
+- **A meta**, em bens militares sobre o PIB, de cada país sem jogador:
+  - **piso:** o que as suas forças consomem e o que repõe o equipamento (`needs_of`), aos preços
+    da semana. Vem das forças de 1925 (`forces.ron`, os homens em serviço do COW) e da manutenção
+    do catálogo;
+  - **na paz:** o piso mais `peace_cap` (10 % do PIB) vezes a ameaça (`relations::measure`, o poder
+    hostil que o alcança sobre o próprio), inteira em `threat_full` (4.000 ‰, quatro vezes o
+    próprio poder). Sobe no máximo `peace_step` (0,5 ponto) por ano e cai `cut_share` (um décimo)
+    da diferença por mês: rearmar leva anos, desmobilizar, meses;
+  - **na guerra:** `war_cap` (50 % do PIB) vezes o apoio à guerra sobre `support_full` (600), no
+    mínimo o piso; sobe no máximo `war_step` (2 pontos) por mês. A ameaça deixa de contar.
+  - Todos são **valores de desenho**. As páginas da economia de guerra (Harrison, 1998) não
+    puderam ser lidas aqui; os tetos são ordens de grandeza, não números citados.
+- **As alavancas são as do jogador:** a meta vira a parcela militar do orçamento de bens (D3);
+  passando de 80 %, as compras sobre a regra (até o dobro); e, na guerra, o teto de déficit (D5)
+  sobe a 10 % do PIB. O dinheiro sai de onde sairia o do jogador: a regra do orçamento, a da
+  dívida, o banco central. O crédito freia pelas regras que já existem: os freios de dívida e de
+  juros do `deficit_room`, a austeridade com o caixa no vermelho, os tetos das alavancas. A
+  memória são as próprias alavancas: nada novo no save. No primeiro mês a IA vai direto à meta,
+  porque o teto da regra não é um orçamento que alguém escolheu.
+- **Ritmo de leitura:** a ameaça é lida uma vez por trimestre (as medidas de relações são quase
+  todo o custo, cerca de 12 ms); quem está em guerra replaneja todo mês.
+- **Painel do país**, em "Poder e relações": a meta, o gasto de agora e o piso; o que a segura
+  (a ameaça, o teto de paz, o apoio, o teto de guerra); e se ela sobe aos poucos ou se o crédito
+  a segura. No país do jogador, a meta que a IA fixaria no lugar dele.
+- **Medido** (`tests/war_ai_budget.rs`):
+  - **Fevereiro de 1925:** bens militares do mundo sobre o PIB caem de 3,0 % (a regra da cesta) para
+    2,1 %; nenhuma meta passa do piso mais o teto de paz.
+  - **O piso de 1925 contra o COW** (`the_floor_of_1925_against_the_cow`). O piso das dez maiores
+    economias, só bens, fica entre 0,1 % (EUA, Alemanha) e 0,6 % (China); o soldo, que está na
+    folha, soma de 0,2 % a 0,9 %. Sem a parte da ameaça, o jogo fica abaixo do `milex` de 1925: os
+    EUA reais gastavam cerca de 0,6 % (o PIB nominal de 1925 é número lembrado, não lido aqui).
+    Com a ameaça, as metas ficam entre 0,3 % (EUA) e 2,9 % (Japão). A ordem entre os países, com os
+    EUA como 1, sai assim:
+
+    | | Reino Unido | França | Japão | Itália | Alemanha | Holanda | China | URSS |
+    |---|---|---|---|---|---|---|---|---|
+    | COW, sobre o PIB do jogo | 2,9 | 2,1 | 1,7 | 1,9 | 0,9 | 0,6 | 0,8 | 12,9 |
+    | meta e soldo do jogo | 4,6 | 6,1 | 6,2 | 5,4 | 1,9 | 5,1 | 4,2 | 6,4 |
+
+    A ordem do topo bate (Reino Unido, França, Japão e Itália acima da Alemanha), mas o jogo
+    exagera os pequenos ameaçados (Holanda) e a China, cujo exército de 1925 é enorme. O número
+    soviético do COW é conhecido por ser alto pela taxa de câmbio. O PIB do jogo é por poder de
+    compra, e o `milex` é nominal; por isso a comparação é de ordem, não de nível.
+  - **Um ano da URSS contra a Polônia**, as duas da IA, com a guerra em terra:
+    - URSS: o orçamento militar sobe de 3,9 % para 22,1 % do PIB, 2 pontos por mês, e o teto de
+      déficit vai a 10 %. Mas as forças compram só de 0,8 % para 4,0 %: o mercado faz poucos bens
+      militares (a razão de compra fica em 18 %), e o que não se compra fica no caixa (de 3,4 % para
+      5,7 % do PIB). A receita sobe de 13,4 % para 15,7 %. A dívida não sobe (30,3 % → 27,6 %) e a
+      inflação vai de 0,5 % a 1,7 %.
+    - Polônia: compra de 1,0 % para 5,8 %. Paga em dívida (30,4 % → 35,1 % do PIB), parte com o
+      banco central (5,2 % → 7,9 %), com emissão além da regra de 0,4 ponto e inflação de 0,9 %
+      a 2,6 %.
+    - Com `--features saturation-count`, nenhuma conta satura no ano de guerra.
+  - **O que isso mostra:** o dinheiro da guerra fecha pelas regras de dívida e de banco central.
+    O que segura a economia de guerra é a produção de bens militares, não o crédito. Converter a
+    indústria é outra regra (anotada abaixo).
+
 ## Dependências da fase 6 anotadas nas fases anteriores
 
 - **O gasto militar não cai na paz:** com a guerra ligada, sem nenhuma guerra, o gasto militar
   sobe a 8 a 13 % do PIB em 2000, pelo teto do orçamento (`war.pt-BR.md`, roteiro de calibração).
-  O orçamento pela ameaça (IA5) é o que deveria baixá-lo; o teto é calibração.
+  O orçamento pela ameaça (IA5, `ai_budget`) o baixa; a medida de 101 anos está na seção da IA5.
+- **A economia de guerra esbarra na produção:** com o orçamento de guerra da IA5, a URSS compra
+  menos de um quinto do que encomenda, porque o mercado faz poucos bens militares. Falta uma regra
+  que converta a indústria civil (os anos de 1940 a 1942).
 - **A conscrição alemã de 1935:** a Alemanha fica com 95 mil homens em 1939, porque a lei e o prazo
   não mudam sem jogador (reserva por coorte, #356).
 - **Rearmamento:** a encomenda da IA (`ai_orders`) está em `share` 0 até o orçamento militar ser

@@ -34,10 +34,22 @@ fn arg(s: String) -> Arg<'static> {
     Arg::String(s)
 }
 
+/// The window's tabs: the war, and the drawn fronts (switch `fronts`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tab {
+    #[default]
+    War,
+    Fronts,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Window {
     /// The war shown (its id); the first when none.
     pub war: Option<u32>,
+    pub tab: Tab,
+    /// The "Frentes" tab: the selection, the front being drawn, an act waiting for its second
+    /// step.
+    pub fronts: super::fronts::FrontsUi,
     /// The fronts whose segments are open, by enemy tag.
     pub open: Vec<String>,
     /// The expedition's goal the player set, by war, until the tick applies it (`None` inside:
@@ -74,6 +86,11 @@ pub struct Response {
     pub peace: Option<String>,
     /// A nuclear use confirmed: a restore point first, then the command.
     pub nuclear_use: Option<GameCommand>,
+    /// An act that leaves line uncovered was confirmed (the "Frentes" tab): a restore point
+    /// before its commands.
+    pub gap: bool,
+    /// Frame these states on the map (a front, from its name).
+    pub frame: Option<Vec<u16>>,
 }
 
 fn names(i18n: &I18n, tags: &[String]) -> String {
@@ -83,7 +100,7 @@ fn names(i18n: &I18n, tags: &[String]) -> String {
         .join(", ")
 }
 
-fn state_name(i18n: &I18n, world: Option<&World>, id: u16) -> String {
+pub(super) fn state_name(i18n: &I18n, world: Option<&World>, id: u16) -> String {
     world
         .and_then(|w| w.states.get(usize::from(id).checked_sub(1)?))
         .map_or_else(|| id.to_string(), |s| crate::text::state_name(i18n, &s.def))
@@ -97,10 +114,28 @@ pub fn show(
     world: Option<&World>,
     view: Option<&WarView>,
     army: Option<&ArmyView>,
+    fronts: Option<&crate::fronts_view::FrontsView>,
     window: &mut Window,
     place: &mut crate::hud::WindowPlace,
 ) -> Response {
     let mut out = Response::default();
+    // A front drawn on the map: the window steps aside for a bar, and the map takes the clicks.
+    if let Some(fv) = fronts
+        && window.fronts.draft.as_ref().is_some_and(|d| d.on_map)
+    {
+        let top = screen.top() + super::top_bar::LEFT_BOTTOM;
+        egui::Area::new(ui.make_persistent_id("fronts-drawing-bar"))
+            .fixed_pos(egui::pos2(screen.center().x - 260.0, top))
+            .show(ui.ctx(), |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.set_width(520.0f32.min(screen.width() - 32.0));
+                    let o = super::fronts::drawing_bar(ui, i18n, fv, &mut window.fronts);
+                    out.commands.extend(o.commands);
+                    out.gap |= o.gap;
+                });
+            });
+        return out;
+    }
     let top = screen.top() + super::top_bar::LEFT_BOTTOM;
     let size = WINDOW.min(vec2(
         screen.width() - 32.0,
@@ -122,6 +157,34 @@ pub fn show(
             });
         });
         bf_ui_kit::divider(ui);
+        // The drawn fronts (switch `fronts`), in their own tab.
+        if let Some(fv) = fronts {
+            let options = [
+                (Tab::War, i18n.tr("war-tab-war")),
+                (Tab::Fronts, i18n.tr("war-tab-fronts")),
+            ];
+            let tips = [
+                Tip::Item('T', "war.tab.war".into(), "1"),
+                Tip::Item('T', "war.tab.fronts".into(), "2"),
+            ];
+            keys::segmented(ui, &mut window.tab, &options, &tips);
+            if window.tab == Tab::Fronts {
+                egui::ScrollArea::vertical()
+                    .id_salt("war-fronts")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.set_max_width(ui.available_width() - space::LG);
+                        super::scroll_keys(ui);
+                        let o = super::fronts::show(ui, i18n, world, fv, &mut window.fronts);
+                        out.commands.extend(o.commands);
+                        out.gap |= o.gap;
+                        out.frame = o.frame;
+                    });
+                return;
+            }
+        } else {
+            window.tab = Tab::War;
+        }
         let Some(v) = view else {
             bf_ui_kit::muted(ui, &i18n.tr("war-off"));
             return;
@@ -579,6 +642,42 @@ fn front(
             &i18n.tr("war-enemy-losses"),
             &i18n.int(f.enemy_losses as i64),
         );
+        // Scorched earth, read only: the order is given in the Agendas.
+        if let Some(sc) = &f.scorch {
+            bf_ui_kit::stat_row(
+                ui,
+                &i18n.tr("scorch-front"),
+                &i18n.tr(if sc.ordered {
+                    "scorch-front-ordered"
+                } else {
+                    "scorch-front-none"
+                }),
+            );
+            for b in &sc.burned {
+                bf_ui_kit::small(
+                    ui,
+                    &i18n.tr_args(
+                        "scorch-burned-line",
+                        &[
+                            ("state", arg(state_name(i18n, world, b.state))),
+                            ("to", arg(country_name(i18n, &b.to))),
+                            ("levels", arg(i18n.int(b.levels))),
+                            (
+                                "share",
+                                arg(super::budget::pct(i18n, f64::from(b.share) / 10.0, 1)),
+                            ),
+                            (
+                                "date",
+                                arg(date_long(
+                                    i18n,
+                                    laplace_schelling::calendar::Date::from_days(b.day),
+                                )),
+                            ),
+                        ],
+                    ),
+                );
+            }
+        }
         if !f.segments.is_empty() {
             let open = window.open.contains(&f.enemy);
             let label = i18n.tr_args(
@@ -771,9 +870,69 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
             .wrap(),
         );
     }
+    // The movement against the war: its share of the recruits, the mobilized, the strike in the
+    // war industry, the mutiny, and the fall of the government below the peace threshold once
+    // enough are mobilized.
+    if let Some(m) = &s.anti_war {
+        let pm = |x: u16| super::budget::pct(i18n, f64::from(x) / 10.0, 1);
+        ui.add(
+            egui::Label::new(
+                RichText::new(i18n.tr_args(
+                    "antiwar-line",
+                    &[
+                        ("movement", arg(pm(m.movement))),
+                        ("weariness", arg(pm(m.weariness))),
+                        ("mobilized", arg(pm(m.mobilized))),
+                        ("strike", arg(pm(m.strike))),
+                        ("mutiny", arg(pm(m.mutiny))),
+                    ],
+                ))
+                .font(sans(size::SMALL)),
+            )
+            .halign(egui::Align::LEFT)
+            .wrap(),
+        )
+        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("antiwar-tip")));
+        if m.memory > 0 {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args("antiwar-memory", &[("memory", arg(pm(m.memory)))]),
+            );
+        }
+        // AW6: the laws in force slow it.
+        if m.brake > 0 {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args("antiwar-brake", &[("brake", arg(pm(m.brake)))]),
+            );
+        }
+        if m.falls_below_peace
+            && let Some((peace, _)) = thresholds
+        {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(i18n.tr_args(
+                        "antiwar-falls-below-peace",
+                        &[("peace", arg(per_mille(i18n, peace)))],
+                    ))
+                    .font(sans(size::SMALL))
+                    .color(color::DANGER),
+                )
+                .wrap(),
+            );
+        }
+    }
     if let Some(weeks) = s.countdown {
+        // Opened by the movement (above the collapse, below the peace threshold), or below the
+        // collapse.
+        let by_movement = s.anti_war.as_ref().is_some_and(|m| m.falls_below_peace)
+            && thresholds.is_some_and(|(_, collapse)| s.value >= collapse);
         let text = i18n.tr_args(
-            "war-support-countdown",
+            if by_movement {
+                "antiwar-countdown"
+            } else {
+                "war-support-countdown"
+            },
             &[
                 ("weeks", arg(weeks.to_string())),
                 ("count", Arg::Num(f64::from(weeks))),

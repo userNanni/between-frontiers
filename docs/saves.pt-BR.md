@@ -145,6 +145,21 @@ versão gravou e qual o jogo lê. Um save danificado também aparece com explica
 2. E acrescenta um degrau: a struct da versão anterior congelada em `compat` e a função `vN → vN+1`.
 3. O teste `world_schema` falha enquanto isso não for feito.
 
+### Comando novo vai no fim do `GameCommand`
+
+O save guarda o histórico de comandos em postcard, que grava cada variante pelo seu índice. Uma
+variante inserida no meio do `GameCommand` muda o índice de todas as que vêm depois. Assim, um save
+anterior lê o comando errado ou não carrega. Foi o que fizeram as cinco variantes das frentes
+(#394) e o `SetMethod` (#391), consertados depois.
+
+- Variante nova vai sempre no **fim** do enum, na ordem em que entra no main.
+- O teste `command_order` compara a ordem com `tests/schema/commands.txt`. Ele falha com "a new
+  variant goes at the end of the enum" se uma variante sai do lugar.
+- Uma variante nova no fim pede `BF_BLESS=1 cargo test -p bf-sim --test command_order`, que só
+  acrescenta linhas no fim do arquivo.
+- Mudar os campos de uma variante que já existe também muda o save. Nesse caso, a variante antiga
+  fica, e a nova forma entra no fim com outro nome.
+
 ### Como acrescentar um campo ao mundo
 
 Qualquer mudança no que o `GameWorld` grava (campo novo, removido, reordenado ou de outro tipo,

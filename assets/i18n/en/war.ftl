@@ -110,9 +110,21 @@ orders-raising = { $share } of the men have reported; their training comes after
 orders-building = { $share } of the equipment built; they join whole, at the end
 orders-weeks = delivered { $weeks } weeks after the order, expected { $month } { $year }
 orders-waiting = { $count ->
-    [one] Waiting for room in the military budget for { $weeks } week
-   *[other] Waiting for room in the military budget for { $weeks } weeks
+    [one] Stalled for { $weeks } week
+   *[other] Stalled for { $weeks } weeks
+}: the military ceiling goes all to keeping and supplying the forces. It moves when there is room left, or if the ceiling rises in the state's purchases.
+orders-waiting-war = { $count ->
+    [one] Stalled for { $weeks } week
+   *[other] Stalled for { $weeks } weeks
+}: the military ceiling goes all to keeping and supplying the forces (at war, the ammunition of combat). It moves when there is room left, or if the ceiling rises in the state's purchases.
+orders-no-forecast = no forecast while the military ceiling has no room left
+orders-no-maker-short = no maker
+orders-abroad = bought abroad: { $makers }{ $more ->
+    [0] {""}
+    [one] {" "}and one more country
+   *[other] {" "}and { $more } more countries
 }
+orders-no-maker = No maker: the country does not make this equipment, and no one it trades with sells it (an embargo, a war, or a technology no one makes).
 orders-cancel = Cancel
 orders-cancel-explain = What was built goes to the depot; the men already called up stay.
 orders-cancel-yes = Cancel the order

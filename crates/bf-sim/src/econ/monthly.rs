@@ -178,6 +178,24 @@ fn crew_next_month(held: i64, target: i64) -> i64 {
     }
 }
 
+/// The building group a strike against the war stops (`war::antiwar`).
+const MILITARY_INDUSTRY: &str = "military_industry";
+
+/// The war industry on strike (`war::antiwar`): `strike` per mille of the staffing of its
+/// plants stops. The strikers keep their jobs and their place among the people (the pops are not
+/// touched), and the plants run without them.
+fn on_strike(cat: &Catalogue, r: &Region, staffing: &mut [Fixed], strike: u16) {
+    if strike == 0 {
+        return;
+    }
+    let cut = Fixed::from_ratio(i64::from(strike.min(1000)), 1000);
+    for (p, s) in r.plants.iter().zip(staffing.iter_mut()) {
+        if cat.buildings[p.kind as usize].group == MILITARY_INDUSTRY {
+            *s -= *s * cut;
+        }
+    }
+}
+
 fn labour_region(
     cat: &Catalogue,
     r: &Region,
@@ -421,6 +439,10 @@ impl System<GameWorld> for Labour {
                     self.jobs_follow_use,
                     world.econ.markets[r.market as usize].levers.payroll(),
                 );
+                if !r.colony {
+                    let strike = world.war.antiwar.strike(r.market);
+                    on_strike(&self.cat, r, &mut c.staffing, strike);
+                }
                 c.pioneers = pioneers(&self.cat, r, &world.econ.markets[r.market as usize]);
                 c
             })
@@ -496,6 +518,84 @@ pub struct Investment {
     pub foreign_flow: bool,
     /// `Switches::occupied_works`: no work starts in a region its owner does not hold.
     pub occupied_works: bool,
+    /// `Switches::fixed_methods`: new plants of a kind whose method is fixed run it.
+    pub fixed_methods: bool,
+    /// `Switches::state_industry`: the state's plants start on the country's method.
+    pub state_industry: bool,
+}
+
+impl Investment {
+    /// The state's factories (`Switches::state_industry`), with what picks their method.
+    fn state_rule(&self) -> Option<StateRule> {
+        self.state_industry.then_some(StateRule {
+            fixed_methods: self.fixed_methods,
+            wage_floor: self.wage_floor,
+        })
+    }
+}
+
+/// The state's factories are on (`Switches::state_industry`, `econ::industry`): what picks the
+/// method of a new one.
+#[derive(Clone, Copy, Debug)]
+pub struct StateRule {
+    /// `Switches::fixed_methods`.
+    pub fixed_methods: bool,
+    /// `Switches::small_market_wage_floor`.
+    pub wage_floor: bool,
+}
+
+/// The method a state level asked for in `q` runs (`econ::industry`, E1): its plant's, or for a
+/// new plant the method fixed for the kind, else the one most of the country's plants of the
+/// kind run, else the market's best.
+pub fn state_method(
+    cat: &Catalogue,
+    world: &GameWorld,
+    unlocks: &Unlocks<'_>,
+    q: &super::levers::WorkRequest,
+    b: &super::catalogue::Building,
+    rule: &StateRule,
+) -> Option<u8> {
+    let econ = &world.econ;
+    let (mi, kind) = (usize::from(q.market), usize::from(q.kind));
+    let r = econ.regions.get(q.region as usize)?;
+    if let Some(p) = r.plants.iter().find(|p| p.kind == q.kind && p.levels > 0) {
+        return Some(p.method);
+    }
+    let m = econ.markets.get(mi)?;
+    let tfp = super::plant_tfp(r, m, b);
+    let wage = market_wages(econ, rule.wage_floor)
+        .get(mi)
+        .copied()
+        .unwrap_or(Fixed::ZERO);
+    if let Some(fixed) = fixed_method(
+        cat,
+        world,
+        rule.fixed_methods,
+        kind,
+        unlocks,
+        mi,
+        &m.price,
+        &m.buy_ratio,
+        tfp,
+        wage,
+    ) {
+        return fixed.map(|(me, _)| me);
+    }
+    let mut by_method = vec![0i64; b.methods.len()];
+    for r in econ.regions.iter().filter(|r| usize::from(r.market) == mi) {
+        for p in r.plants.iter().filter(|p| p.kind == q.kind) {
+            if let Some(n) = by_method.get_mut(usize::from(p.method)) {
+                *n += p.levels;
+            }
+        }
+    }
+    let most = (0..by_method.len())
+        .filter(|&me| by_method[me] > 0)
+        .max_by_key(|&me| (by_method[me], std::cmp::Reverse(me)));
+    if let Some(me) = most {
+        return Some(me as u8);
+    }
+    best_method(cat, kind, unlocks, mi, &m.price, &m.buy_ratio, tfp, wage).map(|(me, _)| me)
 }
 
 pub struct Build {
@@ -521,6 +621,8 @@ pub struct InvestmentChanges {
     pub leftover: Vec<Fixed>,
     closes: Vec<(usize, u16)>,
     public: Vec<super::state::Project>,
+    /// Productive works the government ordered this month (`econ::industry`): (region, kind).
+    ordered: Vec<(u32, u16)>,
 }
 
 /// Value added per level per week at base prices of a method (used for capital cost).
@@ -666,6 +768,60 @@ fn small_market_wage(own: Fixed, floor: Fixed, hands: i64) -> Fixed {
 /// (`market_wages`): about ten plant levels.
 pub const MIN_HANDS_FOR_A_WAGE: i64 = 10_000;
 
+/// Whether a plant of `kind` can run method `mi` here: the method is known and the market can
+/// supply its inputs.
+pub fn method_usable(
+    cat: &Catalogue,
+    kind: usize,
+    mi: usize,
+    unlocks: &Unlocks<'_>,
+    country: usize,
+    buy: &[Fixed],
+) -> bool {
+    let Some(m) = cat.buildings[kind].methods.get(mi) else {
+        return false;
+    };
+    unlocks.method(cat, country, kind, mi)
+        // A method whose inputs the market cannot supply is not an option.
+        && !m
+            .inputs
+            .iter()
+            .any(|(g, _)| buy[*g as usize] < milli(500) || !unlocks.goods[*g as usize])
+}
+
+/// The method the government fixed for `kind` in market `country` (`econ::industry`), when the
+/// rule is on and the ownership law allows it: `Some(None)` when it is fixed but a plant here
+/// cannot run it (not known, or its inputs out of reach), and `Some(Some((method, profit)))`
+/// with the weekly owners' profit per level when it can.
+#[allow(clippy::too_many_arguments)]
+pub fn fixed_method(
+    cat: &Catalogue,
+    world: &GameWorld,
+    on: bool,
+    kind: usize,
+    unlocks: &Unlocks<'_>,
+    country: usize,
+    price: &[Fixed],
+    buy: &[Fixed],
+    tfp: Fixed,
+    wage: Fixed,
+) -> Option<Option<(u8, Fixed)>> {
+    if !on || world.industry.methods.is_empty() {
+        return None;
+    }
+    let m = world.econ.markets.get(country)?;
+    if !super::industry::may_fix(&m.laws.effects[0]) {
+        return None;
+    }
+    let mi = world.industry.fixed(country, u16::try_from(kind).ok()?)?;
+    Some(
+        method_usable(cat, kind, usize::from(mi), unlocks, country, buy).then(|| {
+            let profit = cat.buildings[kind].methods[usize::from(mi)].profit(price, tfp, wage);
+            (mi, profit)
+        }),
+    )
+}
+
 /// Best method a building can use at market prices, with its weekly owners' profit per level:
 /// value added less the market wage of the workers it needs. Mechanizing pays where labour is
 /// dear and not where it is cheap.
@@ -683,14 +839,7 @@ pub fn best_method(
     let b = &cat.buildings[kind];
     let mut best: Option<(u8, Fixed, Fixed)> = None;
     for (mi, m) in b.methods.iter().enumerate() {
-        if !unlocks.method(cat, country, kind, mi) {
-            continue;
-        }
-        // A method whose inputs the market cannot supply is not an option.
-        if m.inputs
-            .iter()
-            .any(|(g, _)| buy[*g as usize] < milli(500) || !unlocks.goods[*g as usize])
-        {
+        if !method_usable(cat, kind, mi, unlocks, country, buy) {
             continue;
         }
         let profit = m.profit(price, tfp, wage);
@@ -812,7 +961,9 @@ impl System<GameWorld> for Investment {
             for p in &r.plants {
                 // A state firm (U2) is not closed for its losses: they are the treasury's, and
                 // the state keeps it while it wants it.
-                if p.levels > 0
+                // Nor are the state's levels of a common plant (`econ::industry`, E2): only
+                // the private ones close.
+                if p.levels > world.industry.state_level(ri, p.kind)
                     && p.losing_weeks >= LOSING_WEEKS_TO_CLOSE
                     && !cat.buildings[p.kind as usize].state_firm
                 {
@@ -911,16 +1062,34 @@ impl System<GameWorld> for Investment {
                     if existing >= ceiling && clears.is_none() {
                         continue;
                     }
-                    let Some((method, profit)) = best_method(
+                    // A kind whose method the government fixed is built with it where it can
+                    // run (`econ::industry`, M1); elsewhere the market's best, until it can.
+                    let (tfp, wage) = (plant_tfp(r, m, b), wages[r.market as usize]);
+                    let fixed = fixed_method(
                         cat,
+                        world,
+                        self.fixed_methods,
                         kind,
                         &unlocks,
                         r.market as usize,
                         &view.price,
                         &view.buy,
-                        plant_tfp(r, m, b),
-                        wages[r.market as usize],
-                    ) else {
+                        tfp,
+                        wage,
+                    )
+                    .flatten();
+                    let Some((method, profit)) = fixed.or_else(|| {
+                        best_method(
+                            cat,
+                            kind,
+                            &unlocks,
+                            r.market as usize,
+                            &view.price,
+                            &view.buy,
+                            tfp,
+                            wage,
+                        )
+                    }) else {
                         continue;
                     };
                     if cat.buildings[kind].methods[method as usize].workers > idle {
@@ -1037,73 +1206,30 @@ impl System<GameWorld> for Investment {
             self.wage_floor,
             stopped,
         );
-        // Works the governments asked for (D8, `GameCommand::AddWork`), each checked against what
-        // the state may build there; one it may not build is dropped.
-        for q in world
-            .levers
-            .requests
-            .iter()
-            .filter(|q| !is_stopped(q.region as usize))
-        {
-            let found = super::public::buildable_in(
-                cat,
-                econ,
-                &unlocks,
-                usize::from(q.market),
-                q.region as usize,
-            )
-            .into_iter()
-            .find(|x| x.0 == usize::from(q.kind))
-            .or_else(|| {
-                // A productive building (a state firm, or a plant the state builds itself):
-                // wherever a method of it is known and the state's deposits or land leave room
-                // for another level, counting the levels already in the queue.
-                let b = cat.buildings.get(usize::from(q.kind))?;
-                if b.public || b.informal || b.traditional {
-                    return None;
-                }
-                let r = econ.regions.get(q.region as usize)?;
-                let queued = econ
-                    .markets
-                    .get(usize::from(q.market))?
-                    .queue
-                    .iter()
-                    .chain(&public)
-                    .filter(|p| p.region == q.region && p.kind == q.kind)
-                    .count() as i64;
-                let built = r
-                    .plants
-                    .iter()
-                    .find(|p| p.kind == q.kind)
-                    .map_or(0, |p| p.levels);
-                if built + queued >= super::public::level_ceiling(b, r, year) {
-                    return None;
-                }
-                super::public::state_plant_in(
-                    cat,
-                    econ,
-                    &unlocks,
-                    usize::from(q.market),
-                    q.region as usize,
-                    usize::from(q.kind),
-                )
-            });
-            if let Some((_, method, points)) = found {
-                public.push(super::state::Project {
-                    region: q.region,
-                    kind: q.kind,
-                    method,
-                    public: true,
-                    points,
-                    left: points,
-                });
+        // Works the governments asked for (D8) that the daily `WorkRequests` did not take yet;
+        // the state's own factories among them (`econ::industry`) will be its levels.
+        let state = self.state_rule();
+        let mut ordered: Vec<(u32, u16)> = Vec::new();
+        for (p, own) in accept_requests(
+            cat,
+            world,
+            &unlocks,
+            year,
+            &is_stopped,
+            &public,
+            state.as_ref(),
+        ) {
+            if own {
+                ordered.push((p.region, p.kind));
             }
+            public.push(p);
         }
         InvestmentChanges {
             builds,
             leftover,
             closes,
             public,
+            ordered,
         }
     }
     fn apply(&self, ctx: &TickCtx, changes: InvestmentChanges, world: &mut GameWorld) {
@@ -1113,7 +1239,8 @@ impl System<GameWorld> for Investment {
             // A tenth of a losing plant closes each month, at least one level.
             let p = econ.regions[ri].plant_mut(kind);
             let before = p.levels;
-            p.levels -= (p.levels / 10).max(1);
+            let state = world.industry.state_level(ri, kind);
+            p.levels -= ((p.levels - state) / 10).max(1).min(p.levels - state);
             p.losing_weeks = 0;
             foreign.plant_shrank(ri as u32, kind, before, p.levels);
         }
@@ -1165,6 +1292,9 @@ impl System<GameWorld> for Investment {
             econ.markets[market].queue.push(p);
         }
         world.levers.requests.clear();
+        for (r, kind) in changes.ordered {
+            world.industry.add_order(r, kind);
+        }
         // Earnings kept for an expansion that did not come go home bit by bit.
         let release: Vec<(u16, u16, Fixed)> = foreign
             .retained
@@ -1619,6 +1749,185 @@ fn abroad(
     out
 }
 
+/// The public works the governments asked for (D8, `GameCommand::AddWork`), each checked
+/// against what the state may build there; one it may not build is dropped. `rule` holds the
+/// public works the rule queues this month, counted against the state's ceiling.
+pub fn accept_requests(
+    cat: &Catalogue,
+    world: &GameWorld,
+    unlocks: &Unlocks<'_>,
+    year: i32,
+    is_stopped: &dyn Fn(usize) -> bool,
+    rule: &[super::state::Project],
+    state: Option<&StateRule>,
+) -> Vec<(super::state::Project, bool)> {
+    let mut public: Vec<(super::state::Project, bool)> = Vec::new();
+    for q in &world.levers.requests {
+        let earlier: Vec<super::state::Project> = public.iter().map(|e| e.0.clone()).collect();
+        if let Some(p) = accept_one(
+            cat, world, unlocks, year, is_stopped, rule, &earlier, q, state,
+        ) {
+            public.push(p);
+        }
+    }
+    public
+}
+
+/// One public work asked for (`accept_requests`): the work that joins the queue, and whether it
+/// is a factory of the state's own (`state` on and a kind the state may own, `econ::industry`),
+/// or `None` when the state may not build it there. `rule` and `earlier` are works not in the
+/// queue yet that count against the state's ceiling.
+#[allow(clippy::too_many_arguments)]
+pub fn accept_one(
+    cat: &Catalogue,
+    world: &GameWorld,
+    unlocks: &Unlocks<'_>,
+    year: i32,
+    is_stopped: &dyn Fn(usize) -> bool,
+    rule: &[super::state::Project],
+    earlier: &[super::state::Project],
+    q: &super::levers::WorkRequest,
+    state: Option<&StateRule>,
+) -> Option<(super::state::Project, bool)> {
+    let econ = &world.econ;
+    if is_stopped(q.region as usize) {
+        return None;
+    }
+    let (_, method, points) =
+        super::public::buildable_in(cat, econ, unlocks, usize::from(q.market), q.region as usize)
+            .into_iter()
+            .find(|x| x.0 == usize::from(q.kind))
+            .or_else(|| {
+                // A productive building (a state firm, or a plant the state builds itself): wherever a
+                // method of it is known and the state's deposits or land leave room for another level,
+                // counting the levels already in the queue.
+                let b = cat.buildings.get(usize::from(q.kind))?;
+                if b.public || b.informal || b.traditional {
+                    return None;
+                }
+                let r = econ.regions.get(q.region as usize)?;
+                let queued = econ
+                    .markets
+                    .get(usize::from(q.market))?
+                    .queue
+                    .iter()
+                    .chain(rule)
+                    .chain(earlier)
+                    .filter(|p| p.region == q.region && p.kind == q.kind)
+                    .count() as i64;
+                let built = r
+                    .plants
+                    .iter()
+                    .find(|p| p.kind == q.kind)
+                    .map_or(0, |p| p.levels);
+                if built + queued >= super::public::level_ceiling(b, r, year) {
+                    return None;
+                }
+                super::public::state_plant_in(
+                    cat,
+                    econ,
+                    unlocks,
+                    usize::from(q.market),
+                    q.region as usize,
+                    usize::from(q.kind),
+                )
+            })?;
+    // A factory of the state's own runs what the country's plants of the kind run (E1).
+    let own = state.filter(|_| {
+        cat.buildings
+            .get(usize::from(q.kind))
+            .is_some_and(super::industry::state_builds)
+    });
+    let method = own
+        .and_then(|r| {
+            state_method(
+                cat,
+                world,
+                unlocks,
+                q,
+                &cat.buildings[usize::from(q.kind)],
+                r,
+            )
+        })
+        .unwrap_or(method);
+    Some((
+        super::state::Project {
+            region: q.region,
+            kind: q.kind,
+            method,
+            public: true,
+            points,
+            left: points,
+        },
+        own.is_some(),
+    ))
+}
+
+/// The works the governments asked for enter the queue the day after they are asked
+/// (`accept_requests`), not at the month's investment: a decision shows in the queue at once.
+pub struct WorkRequests {
+    pub cat: Arc<Catalogue>,
+    pub tree: Option<Arc<crate::research::TechTree>>,
+    /// `Switches::occupied_works`: no work starts in a region its owner does not hold.
+    pub occupied_works: bool,
+    /// `Switches::state_industry`: the factories the state orders are its own.
+    pub state: Option<StateRule>,
+}
+
+impl System<GameWorld> for WorkRequests {
+    type Changes = Vec<(super::state::Project, bool)>;
+    fn name(&self) -> &'static str {
+        "economy-work-requests"
+    }
+    fn cadence(&self) -> Cadence {
+        Cadence::Daily
+    }
+    fn access(&self) -> Access {
+        let a = Access::new().read(ECON).write(ECON);
+        if self.occupied_works {
+            a.read(crate::war::WAR)
+        } else {
+            a
+        }
+    }
+    fn compute(&self, ctx: &TickCtx, world: &GameWorld) -> Self::Changes {
+        if world.levers.requests.is_empty() {
+            return Vec::new();
+        }
+        let cat = &*self.cat;
+        let stopped = self
+            .occupied_works
+            .then(|| super::construction::stopped(world))
+            .flatten();
+        let stopped = stopped.as_deref();
+        let is_stopped = |ri: usize| stopped.is_some_and(|s| s[ri]);
+        let year = ctx.date.year;
+        let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research);
+        accept_requests(
+            cat,
+            world,
+            &unlocks,
+            year,
+            &is_stopped,
+            &[],
+            self.state.as_ref(),
+        )
+    }
+    fn apply(&self, _ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
+        if world.levers.requests.is_empty() {
+            return;
+        }
+        for (p, own) in changes {
+            if own {
+                world.industry.add_order(p.region, p.kind);
+            }
+            let market = world.econ.regions[p.region as usize].market as usize;
+            world.econ.markets[market].queue.push(p);
+        }
+        world.levers.requests.clear();
+    }
+}
+
 #[cfg(test)]
 mod capital_tests {
     use super::*;
@@ -1696,5 +2005,53 @@ mod layoff_tests {
         assert_eq!(crew_next_month(200, 900), 900);
         assert_eq!(jobs_in_use(1000, Fixed::ONE), 1000);
         assert_eq!(jobs_in_use(999, milli(500)), 500, "rounded up");
+    }
+}
+
+#[cfg(test)]
+mod strike_tests {
+    use super::*;
+
+    /// A strike against the war (`war::antiwar`) stops the war industry and keeps the people:
+    /// the same sizes and the same employed, every other plant staffed as before.
+    #[test]
+    fn a_strike_stops_the_war_industry_and_keeps_the_people() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let d = crate::data::GameData::load(&root).unwrap_or_else(|e| panic!("{e}"));
+        let w = d.new_world();
+        let cat = &*d.catalogue;
+        let military = |r: &crate::econ::Region| {
+            r.plants
+                .iter()
+                .any(|p| p.levels > 0 && cat.buildings[p.kind as usize].group == MILITARY_INDUSTRY)
+        };
+        let r = w
+            .econ
+            .regions
+            .iter()
+            .find(|r| military(r))
+            .expect("a region with war industry");
+        let mv = super::super::migration::Moves::default();
+        let run = |strike| {
+            let mut c = labour_region(cat, r, &mv, None, None, false, None);
+            on_strike(cat, r, &mut c.staffing, strike);
+            c
+        };
+        let calm = run(0);
+        let struck = run(300);
+        assert_eq!(
+            calm.pops, struck.pops,
+            "the strikers stay in the people, employed"
+        );
+        let mut stopped = 0;
+        for ((p, a), b) in r.plants.iter().zip(&calm.staffing).zip(&struck.staffing) {
+            if cat.buildings[p.kind as usize].group == MILITARY_INDUSTRY && a.is_positive() {
+                assert_eq!(*b, *a - *a * Fixed::from_ratio(300, 1000));
+                stopped += 1;
+            } else {
+                assert_eq!(a, b);
+            }
+        }
+        assert!(stopped > 0);
     }
 }

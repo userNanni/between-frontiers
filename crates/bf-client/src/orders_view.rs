@@ -44,6 +44,12 @@ pub struct OrderRow {
     pub weeks: Option<u32>,
     /// Weeks in a row it got nothing for want of room in the military budget.
     pub waiting_weeks: u32,
+    /// Where the equipment is bought, when the country does not make it (switch `equip_abroad`):
+    /// the tags of the makers it trades with.
+    pub abroad: Vec<String>,
+    /// No generation of the type can be equipped: no one the country trades with makes it, or
+    /// (with the switch off) its technology is not diffused anywhere.
+    pub no_maker: bool,
     /// (year, month) of delivery at the pace so far: today plus the weeks of what is left.
     /// Later when the order waits for room in the budget.
     pub expected: Option<(i32, u8)>,
@@ -74,6 +80,8 @@ pub struct Orderable {
     pub upkeep_year: f64,
     /// A year of pay of its men.
     pub pay_year: f64,
+    /// No generation of it can be equipped: the screen shows it with the reason, not the order.
+    pub no_maker: bool,
 }
 
 impl Orderable {
@@ -93,6 +101,8 @@ pub struct OrdersView {
     /// What is left this week once the forces' needs are paid: what orders, modernization and
     /// the depot share.
     pub spare_week: f64,
+    /// At war on land: the needs are the ammunition of combat (the waiting line says so).
+    pub at_war: bool,
 }
 
 /// The player's orders, or `None` without forces.
@@ -135,7 +145,16 @@ pub fn read(
                 delivered: f(o.delivered),
                 weeks: offer_weeks(ty),
                 waiting_weeks: o.stalled,
-                expected: offer_weeks(ty).map(|w| {
+                no_maker: o.generation.is_none()
+                    && bf_sim::war::system::newest_generation(military, world, ci, ty).is_none(),
+                abroad: o
+                    .abroad
+                    .iter()
+                    .filter_map(|&c| world.countries.iter().nth(usize::from(c)))
+                    .map(|(_, c)| c.tag.clone())
+                    .collect(),
+                // No room left this week: no date can be promised until the ceiling has some.
+                expected: offer_weeks(ty).filter(|_| v.spare.is_positive()).map(|w| {
                     let done = match &progress {
                         Progress::Raising { reported } => *reported,
                         Progress::Building { built } => *built,
@@ -149,10 +168,11 @@ pub fn read(
     let mut orderable: Vec<Orderable> = v
         .offers
         .iter()
-        .filter_map(|o| {
-            let g = o.generation?;
+        .map(|o| {
+            let no_maker = o.generation.is_none();
+            let g = o.generation.unwrap_or(0);
             let t = key(o.unit);
-            Some(Orderable {
+            Orderable {
                 unit: t.key.clone(),
                 domain: t.domain,
                 generation: g + 1,
@@ -163,7 +183,8 @@ pub fn read(
                 build_cost: f(o.equipment),
                 upkeep_year: f(o.upkeep_year),
                 pay_year: f(o.pay_year),
-            })
+                no_maker,
+            }
         })
         .collect();
     orderable.sort_by_key(|o| o.domain);
@@ -178,6 +199,7 @@ pub fn read(
         colonies,
         military_year: f(v.room) * WEEKS,
         spare_week: f(v.spare),
+        at_war: v.combat,
     })
 }
 
@@ -207,6 +229,7 @@ mod tests {
             build_cost: 30.0e6,
             upkeep_year: 4.0e6,
             pay_year: 1.0e6,
+            no_maker: false,
         }
     }
 
@@ -223,5 +246,70 @@ mod tests {
         };
         assert!(!is_large(&infantry, 2, 100.0e6));
         assert!(is_large(&infantry, 10, 100.0e6));
+    }
+
+    fn hungary() -> (bf_sim::data::GameData, bf_sim::game::GameWorld, usize) {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let d = bf_sim::data::GameData::load(&root).expect("game data");
+        let w = d.new_world();
+        let ci = w
+            .countries
+            .iter()
+            .position(|(_, c)| c.tag == "HUN")
+            .unwrap();
+        (d, w, ci)
+    }
+
+    /// A type no one can make is still offered, with `no_maker`, so the screen says why instead of
+    /// a click that does nothing (Hungary's infantry of 1925, with `equip_abroad` off).
+    #[test]
+    fn a_type_without_a_maker_is_offered_with_its_reason() {
+        let (d, w, ci) = hungary();
+        let war = d.rules().war.expect("forces on");
+        let peace = d.war.as_ref().unwrap().peace.clone().unwrap();
+        let v = read(
+            &w,
+            laplace_schelling::Date::new(1925, 1, 1),
+            ci,
+            &d.catalogue,
+            &war.0,
+            &peace,
+            false,
+        )
+        .unwrap();
+        let infantry = v.orderable.iter().find(|o| o.unit == "infantry").unwrap();
+        assert!(infantry.no_maker, "{infantry:?}");
+        assert!(!v.at_war, "in peace the waiting line has no war in it");
+    }
+
+    /// With no room in the military budget the order promises no date.
+    #[test]
+    fn no_room_no_date() {
+        let (d, mut w, ci) = hungary();
+        let war = d.rules().war.expect("forces on");
+        let peace = d.war.as_ref().unwrap().peace.clone().unwrap();
+        w.war.countries[ci].queue.push(bf_sim::war::ForceOrder {
+            unit: "cavalry".into(),
+            generation: Some(0),
+            colonial: false,
+            ordered: laplace_schelling::Fixed::from_int(5),
+            delivered: laplace_schelling::Fixed::ZERO,
+            built: Vec::new(),
+            buying: Vec::new(),
+            stalled: 10,
+        });
+        let date = laplace_schelling::Date::new(1925, 1, 1);
+        let v = read(&w, date, ci, &d.catalogue, &war.0, &peace, false).unwrap();
+        let row = &v.rows[0];
+        if v.spare_week > 0.0 {
+            assert!(row.expected.is_some());
+        } else {
+            assert!(row.expected.is_none(), "{row:?}");
+        }
+        // Take the room away: the ceiling at zero.
+        w.econ.markets[ci].levers.military = Some(0);
+        let v = read(&w, date, ci, &d.catalogue, &war.0, &peace, false).unwrap();
+        assert!(v.spare_week <= 0.0, "{}", v.spare_week);
+        assert!(v.rows[0].expected.is_none(), "{:?}", v.rows[0]);
     }
 }

@@ -25,4 +25,8 @@
     // Across the sea (no land border), the demander's counts by its share of the two navies'
     // tonnage times sea_full per mille, at most whole. DESIGN VALUE.
     sea_full: 2000,
+    // IA4, the owner's decision (2026-11-28): the AI honours a call when the price of betraying
+    // covers the cost of entering; the 75 % of alliances honoured (Leeds, Long and Mitchell,
+    // 2000) checks the rule, and does not set it. Read with the switch ai_honour. DESIGN VALUES.
+    ai_honour: Some((trust: 1000, war_years: 1000)),
 )

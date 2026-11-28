@@ -110,6 +110,38 @@ termo a termo.
 - **Estado:** decidido (W4); desenhado. O valor de cada termo do preço ainda não está fixado.
 - **Onde está o detalhe:** [Alianças](aliancas.md#o-aliado-só-entra-quando-a-cláusula-prevê).
 
+### A IA honra a chamada pela conta, e a taxa histórica só confere (IA4)
+
+- **Decisão:** um país sem jogador chamado à guerra por um acordo honra quando o preço de trair (o
+  valor da cláusula) cobre o custo de entrar (a guerra pelas suas forças, pelo poder inimigo sobre
+  o do próprio lado, pela sua prontidão). A taxa de cerca de 75 % de alianças honradas mede a regra
+  e não a fixa.
+- **O que o autor pensou:** escolheu a recomendada ("o que eu não citar faça o recomendado").
+- **Como o jogo funciona por causa disso:** o aliado pequeno diante de uma potência muito maior
+  fica de fora e paga a quebra (reputação de segurança, causa, boa vontade); o aliado forte ou
+  diante de um agressor fraco entra. O jogador decide a própria chamada, como antes.
+- **Como é na vida real:** Leeds, Long e Mitchell (2000): cerca de 75 % das alianças honradas
+  quando a cláusula chama; a Itália de 1939 ficou de fora pelo despreparo.
+- **Estado:** decidido (2026-11-28); regra `ai_honour`, desligada.
+- **Onde está o detalhe:** [`ai.pt-BR.md`, "Honrar a chamada pela conta"](../../ai.pt-BR.md#honrar-a-chamada-pela-conta-ia4-atrás-de-ai_honour-desligada).
+
+### O gasto militar da IA segue a ameaça na paz e o apoio na guerra (IA5)
+
+- **Decisão:** um país sem jogador fixa os bens militares como parcela do PIB: a manutenção das
+  forças, mais uma parte que cresce com a ameaça na paz (devagar, com teto) e com o apoio à guerra
+  na guerra. A meta vira as alavancas do orçamento que o jogador usa, e o dinheiro sai pelas regras
+  de dívida e de banco central de sempre.
+- **O que o autor pensou:** escolheu a recomendada ("o que eu não citar faça o recomendado").
+- **Como o jogo funciona por causa disso:** na paz o gasto militar cai para perto da manutenção
+  das forças, onde ninguém ameaça; sobe meio ponto por ano quando a ameaça cresce e cai rápido
+  quando ela passa. Na guerra sobe até 2 pontos por mês e o déficit pode ir a 10 % do PIB. O painel
+  do país mostra a meta, o piso e o que a segura.
+- **Como é na vida real:** o gasto em paz acompanha a ameaça percebida: subiu nos anos 1930 e na
+  Guerra Fria e caiu depois de 1991; as economias de guerra de 1943 gastavam perto de metade do
+  PIB.
+- **Estado:** decidido (2026-11-28); regra `ai_budget`, desligada.
+- **Onde está o detalhe:** [`ai.pt-BR.md`, "Orçamento militar pela ameaça"](../../ai.pt-BR.md#orçamento-militar-pela-ameaça-ia5-atrás-de-ai_budget-desligada).
+
 ### O empurrão histórico age só na decisão de atacar
 
 - **Decisão:** quando o trilho histórico chega a um marco de guerra, ele abre um casus belli e põe
@@ -140,6 +172,41 @@ termo a termo.
   o desenho deixa lugar para formações por frente, eixo e reserva numa fatia depois.
 - **Estado:** decidido (2026-11-18); desenhado.
 - **Onde está o detalhe:** [`war.pt-BR.md`, "A guerra no tick"](../../war.pt-BR.md#a-guerra-no-tick-fatia-c-desenho).
+
+### O jogador desenha as frentes e manda as divisões uma a uma (FR1 a FR11)
+
+- **Decisão:**
+  - FR1, alternativa: o jogador desenha as frentes no mapa.
+  - FR2, alternativa: manda as formações uma a uma.
+  - FR7: a formação é uma divisão, de 10 a 20 mil homens.
+  - FR8, alternativa: o trecho da linha que o jogador não cobre com frente fica vazio, e o
+    inimigo entra se atacar.
+  - FR9: a frente segue a linha sozinha.
+  - FR10: o trânsito leva semanas pela distância por trem.
+  - FR11: a divisão nova vai para a reserva.
+  - FR3 a FR6, recomendadas: objetivo por frente, reserva que reforça onde se perde terreno,
+    semanas de trânsito, e a IA na regra de hoje.
+- **O que o autor pensou:** escolheu o comando fino nas frentes e nas formações, sabendo que é uma
+  refatoração grande; nas outras, "o que eu não citar faça o recomendado".
+- **Como o jogo funciona por causa disso:**
+  - Ao começar a guerra, o jogo cria uma frente por inimigo, cobrindo tudo, com todas as divisões
+    nelas; o jogador redesenha a partir daí.
+  - O vazio só nasce de um ato do jogador, com confirmação e aviso em vermelho com os km
+    descobertos.
+  - Uma divisão sem frente não luta; o reforço automático é só da reserva.
+  - A tela deixa selecionar várias divisões de uma vez e mandá-las juntas.
+  - A IA não desenha.
+- **Como é na vida real:** a divisão era a unidade que o comando movia (10 a 20 mil homens em
+  1925); a brecha na linha deixa o inimigo passar. As semanas por trem, a parte da reserva e o
+  peso do objetivo são valores de desenho.
+- **Estado:** decidido (2026-11-28). No jogo, regra `fronts` desligada: a regra no PR #394, a
+  tela no PR #405. Na janela Guerra, a aba "Frentes" abre nas frentes postas no começo da guerra,
+  com postura, objetivo, homens por km e divisões. "Desenhar no mapa" recolhe a janela numa barra
+  e o clique nos estados da linha (lente "Frentes") põe ou tira o estado; "Editar os estados" faz
+  o mesmo numa lista, pelo teclado. As divisões se escolhem por clique, intervalo, arrasto, tipo
+  ou frente, e "Mandar para" diz as semanas de trem antes do clique. Todo ato que deixa linha sem
+  frente pede o segundo passo, com os km em vermelho. Vale no clique, mesmo pausado.
+- **Onde está o detalhe:** [`war.pt-BR.md`, "Frentes desenhadas"](../../war.pt-BR.md#frentes-desenhadas-e-divisões-uma-a-uma-atrás-de-fronts-desligada).
 
 ### O ocupado paga ao ocupante, com devastação e guarnição
 
@@ -175,6 +242,48 @@ termo a termo.
   Reiter e Stam (2002) para o regime.
 - **Estado:** decidido (2026-11-18); regra proposta, a confirmar antes de codar.
 - **Onde está o detalhe:** [`war.pt-BR.md`, "Apoio à guerra"](../../war.pt-BR.md#apoio-à-guerra-g4-o-dono-decidiu-a1a3-na-recomendada-2026-11-18).
+
+### Terra arrasada: o jogador manda queimar o que vai perder (TE1 a TE5)
+
+- **Decisão:** o jogador pode dar e retirar a ordem de terra arrasada contra um inimigo, nas
+  Agendas, em dois passos e com ponto de restauração.
+  - TE1: queima na semana em que a região passa ao outro lado, mais quanto mais tempo ela esteve
+    em luta.
+  - TE2: queimam primeiro a indústria militar e a pesada, a energia e as minas.
+  - TE3: evacuar fábricas em vez de destruir fica para uma fatia depois.
+  - TE4: a ordem vale também para a terra que o país ocupa e perde.
+  - TE5: nesta fatia não há preço político; o custo é a terra devastada que volta.
+- **O que o autor pensou:** escolheu as recomendadas ("o que eu não citar faça o recomendado").
+- **Como o jogo funciona por causa disso:** a região que cai com a ordem dada perde até metade
+  dos níveis de edifício, na ordem de TE2, pela parcela das semanas em luta; quem a toma recebe
+  terra devastada, e o dono, se a reconquistar, também. A IA ainda não dá a ordem.
+- **Como é na vida real:** a União Soviética destruiu e evacuou ao recuar em 1941, sem plano
+  prévio (Harrison, 1992); a Alemanha arrasou ao recuar em 1943. Nenhuma fonte dá a parcela que um
+  recuo destrói: o teto e as semanas são valores de desenho.
+- **Estado:** decidido (2026-11-28); regra `scorched_earth`, desligada (#360).
+- **Onde está o detalhe:** [`war.pt-BR.md`, "Terra arrasada"](../../war.pt-BR.md#terra-arrasada-atrás-de-scorched_earth-desligada).
+
+### O cansaço da guerra vira movimento: greve e motim (AW1 a AW6)
+
+- **Decisão:** um movimento contra a guerra cresce em cada país em guerra.
+  - AW1: entram os que fabricam as armas e os que lutam.
+  - AW2: cresce toda semana de guerra e cai devagar na paz.
+  - AW3: pesa na legitimidade, para parte da indústria de guerra (greve) e tira parte do fogo do
+    exército (motim), sem tirar ninguém da população nem da frente.
+  - AW4: não faz lei nem força a paz por si; mobilizado o bastante, faz a contagem para a queda do
+    governo correr já abaixo do limiar de paz.
+  - AW5: o que sobrou de uma guerra diminui o apoio inicial da seguinte.
+  - AW6: censura e repressão freiam o crescimento.
+- **O que o autor pensou:** escolheu as recomendadas ("o que eu não citar faça o recomendado").
+- **Como o jogo funciona por causa disso:** a guerra longa cansa por dentro, antes da derrota: as
+  fábricas de munição param em parte, os soldados recusam o ataque, e o governo cai mais cedo. O
+  jogador responde com a paz, ou com censura e repressão, que freiam o movimento e custam o que
+  essas leis custam em paz.
+- **Como é na vida real:** a greve de janeiro de 1918 em Berlim, nas fábricas de munição e metal
+  (cerca de 400 mil operários); os motins franceses de 1917, em 49 das 113 divisões de infantaria
+  (Pedroncini, 1967). Os ritmos e as parcelas são valores de desenho.
+- **Estado:** decidido (2026-11-28); regra `anti_war`, desligada (#362).
+- **Onde está o detalhe:** [`war.pt-BR.md`, "Movimento contra a guerra"](../../war.pt-BR.md#movimento-contra-a-guerra-atrás-de-anti_war-desligada).
 
 ### A revolta colonial é guerra, e a colônia vencida é reconquistada
 

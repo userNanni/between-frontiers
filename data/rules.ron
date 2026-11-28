@@ -9,6 +9,16 @@
 //
 // In alphabetical order, as `game::Switches`: a new rule goes in its place, not at the end.
 (
+    // The AI's military budget by the threat (`docs/ai.pt-BR.md`, IA5): a country without a
+    // player spends its forces' upkeep plus a part that grows with the threat in peace and with
+    // the war's support at war, through the levers of D3 and D5. Needs `relations`.
+    ai_budget: false,
+    // The AI answers a call to war by the account (`docs/ai.pt-BR.md`, IA4): the price of
+    // betraying against the cost of entering. Needs `crisis`. Off: the AI honours every call.
+    ai_honour: false,
+    // The movement against the war (`war::antiwar`): grows every week of war in which its
+    // recruits are weary, takes legitimacy, strikes in the war industry, mutinies at the front.
+    anti_war: false,
     // Capital that follows interest, and capital controls (`docs/state.pt-BR.md`, "Padrão-ouro,
     // reservas e balanço de pagamentos", slice 4, PO5): private claims abroad, long and short,
     // spread by each country's expected return and moved gradually through settlement and the
@@ -35,14 +45,26 @@
     // world GDP by 2022 and moves population through public spending (docs/trade.pt-BR.md,
     // section 13); it stays off until that is studied.
     customs_duties: false,
+    // Equipment bought abroad (`war::can_equip`; docs/war.pt-BR.md, "Equipamento comprado fora"):
+    // a unit whose technology a trade partner makes can be equipped, as its good is bought; an
+    // embargo of every maker, or war with them, closes it. Off: only a technology diffused
+    // somewhere opens the purchase abroad.
+    equip_abroad: false,
     // The servants' capacity to collect (`docs/state.pt-BR.md`, D1, owner's decision O1): a
     // region with fewer servants than the rule asks for collects that much less tax.
     fiscal_capacity: false,
+    // The method the government fixes for a building kind (`econ::industry`, owner's decisions
+    // M1 and M2 of 2026-11-28): every plant of the kind moves to it; never under laissez-faire.
+    fixed_methods: false,
     // Armed forces in peace (`docs/war.pt-BR.md`, "Forças em paz"): the soldiers are the men of
     // the formations of `data/scenario/1925/forces.ron`. Off: the old rule of
     // `data/military/peace.ron` (`soldiers`). On since the PR that switched it, judged by the
     // eight-sample band of main (docs/war.pt-BR.md, "Chave").
     forces: true,
+    // The quality of the armies of 1925 (`docs/war.pt-BR.md`, "Qualidade dos exércitos de 1925";
+    // the owner's IA8): equipment by expenditure per soldier (COW NMC v6.0), training by the
+    // men's literacy. Off: every army of 1925 fully equipped and trained.
+    forces_1925_quality: false,
     // The contract and the expropriation of foreign plants (`docs/foreign-capital.pt-BR.md`, step
     // 4a): the colony's plants stay the old metropole's at independence, and on January 1st a
     // host whose laws close the capital or plan the economy takes them. Off: no such stake.
@@ -54,6 +76,10 @@
     // diffusion run faster where foreign owners hold the levels a technology serves. Off: the
     // foreign plants teach nothing.
     foreign_technique: false,
+    // Fronts drawn by the player and divisions sent one by one (`docs/war.pt-BR.md`, "Frentes
+    // desenhadas"; the owner's FR1 to FR11, 2026-11-28). Needs `war`. Off: the men spread over
+    // the segments by the rule of before, for the player too.
+    fronts: false,
     // The gold standard's regimes and rule (`docs/state.pt-BR.md`, "Padrão-ouro, reservas e
     // balanço de pagamentos", slice 3): who is on gold in 1925 (`data/economy/gold.ron`), the
     // cover rule, exits, contagion, returns and the loss of who holds a falling currency. Needs
@@ -130,12 +156,18 @@
     // (`docs/population.pt-BR.md`, "Ensino por coorte"). Off: literacy follows the economy's
     // yearly rule and mothers' schooling the 240-month lag.
     schooling: false,
+    // Scorched earth (`war::scorch`): a country that ordered it burns a share of each region
+    // that falls to the enemy, industry first. Off: the order is kept and does nothing.
+    scorched_earth: false,
     // The strategic AI's crisis and war in shadow: every month the countries without a player
     // weigh demands, answers and declarations and only record them; the world is untouched.
     shadow_ai: false,
     // The wage floor of a small market (`econ::monthly::MIN_HANDS_FOR_A_WAGE`): a market with too
     // few plant workers to have a wage of its own reads the lowest of the others.
     small_market_wage_floor: false,
+    // The state builds industry (`econ::industry`, owner's decisions E0 to E4 of 2026-11-28): a
+    // productive level the treasury paid for is the state's; its profit or loss is the treasury's.
+    state_industry: false,
     // Trade by pair (`docs/trade.pt-BR.md`): each buyer splits what it seeks among the sellers by
     // the cost of arrival. Off: the world pool shares trade pro rata. On since the PR that switched
     // it, judged by the eight-sample band of main (docs/trade.pt-BR.md, section 8a).

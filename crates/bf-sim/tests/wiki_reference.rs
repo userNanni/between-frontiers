@@ -25,6 +25,18 @@ const CATALOGUE_SWITCHES: &[&str] = &["radium", "helicopter", "computer_efficien
 /// What each switch does for the player, in Portuguese. A switch without a line fails the test.
 const SWITCHES: &[(&str, &str)] = &[
     (
+        "ai_budget",
+        "O país sem jogador decide o gasto militar como parcela do PIB: a manutenção das forças mais uma parte que cresce com a ameaça na paz e com o apoio à guerra na guerra, pelas mesmas alavancas do orçamento que o jogador usa.",
+    ),
+    (
+        "ai_honour",
+        "O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra.",
+    ),
+    (
+        "anti_war",
+        "A guerra longa faz crescer um movimento contra ela: greve na indústria de guerra, motim no exército e um governo que cai mais cedo; censura e repressão o freiam.",
+    ),
+    (
         "capital_follows_rate",
         "O capital privado vai para onde o juro rende mais, e o país pode fechar a conta de capital (controle de capital). Precisa da liquidação em reservas.",
     ),
@@ -45,12 +57,24 @@ const SWITCHES: &[(&str, &str)] = &[
         "O imposto de importação vai para o Tesouro e encarece o que vem de fora.",
     ),
     (
+        "equip_abroad",
+        "O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra.",
+    ),
+    (
         "fiscal_capacity",
         "Um Estado com menos servidores do que precisa arrecada menos imposto.",
     ),
     (
+        "fixed_methods",
+        "O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire.",
+    ),
+    (
         "forces",
         "Os soldados são os homens das formações de 1925 de cada país.",
+    ),
+    (
+        "forces_1925_quality",
+        "Cada exército de 1925 começa com o equipamento que o seu gasto por soldado comprava e o treino que a alfabetização dos homens dá; os desarmados pelos tratados de paz começam sem material pesado.",
     ),
     (
         "foreign_contract",
@@ -63,6 +87,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "foreign_technique",
         "A técnica se espalha mais depressa onde há fábricas de donos estrangeiros.",
+    ),
+    (
+        "fronts",
+        "O jogador desenha as frentes no mapa e manda as divisões uma a uma; o trecho da linha que ele deixa sem frente fica vazio. A IA segue a regra de antes.",
     ),
     (
         "gold_standard",
@@ -133,6 +161,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A reserva militar por turma: quem termina o serviço entra na reserva, perde treino com o tempo e a mobilização chama os mais novos primeiro.",
     ),
     (
+        "scorched_earth",
+        "O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada.",
+    ),
+    (
         "schooling",
         "A escola por turma e por nível, e a campanha de alfabetização de adultos.",
     ),
@@ -143,6 +175,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "small_market_wage_floor",
         "Um país pequeno demais para ter salário próprio usa o menor salário dos outros.",
+    ),
+    (
+        "state_industry",
+        "O governo constrói fábricas: os níveis que o Tesouro pagou são do Estado, e o lucro ou o prejuízo deles vai ao Tesouro.",
     ),
     (
         "trade_by_pair",
@@ -584,6 +620,7 @@ fn movements_page(r: &Ref) -> String {
             GoalRef::Law(l) => r.name("law", &p.laws[usize::from(l)].key),
             GoalRef::Independence => "independência".to_string(),
             GoalRef::Revision => "revisão das fronteiras".to_string(),
+            GoalRef::Peace => "a paz".to_string(),
         };
         let among = match m.among {
             Among::Everyone => "metrópole",

@@ -46,6 +46,12 @@ pub enum Reason {
     Exchange,
     /// The length of military service changed.
     Service,
+    /// The state's levels of a factory closed (`CloseStateLevels`).
+    CloseFactory,
+    /// Line left without a front (the "Frentes" tab, FR8).
+    Front,
+    /// Scorched earth ordered against an enemy.
+    Scorch,
 }
 
 impl Reason {
@@ -63,6 +69,9 @@ impl Reason {
             Reason::Embargo => "points-reason-embargo",
             Reason::Exchange => "points-reason-exchange",
             Reason::Service => "points-reason-service",
+            Reason::CloseFactory => "points-reason-close-factory",
+            Reason::Front => "points-reason-front",
+            Reason::Scorch => "points-reason-scorch",
         }
     }
 }

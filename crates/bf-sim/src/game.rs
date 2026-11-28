@@ -168,6 +168,10 @@ pub struct GameWorld {
     /// The reach of the mass media (`media`, `Switches::media`); empty while it is off.
     #[serde(default)]
     pub media: crate::media::MediaState,
+    /// The methods the governments fixed and the levels the state owns (`econ::industry`);
+    /// empty while nobody fixed or built anything.
+    #[serde(default)]
+    pub industry: crate::econ::industry::IndustryState,
 }
 
 impl HashState for GameWorld {
@@ -270,6 +274,11 @@ impl HashState for GameWorld {
             h.section("stocks");
             self.stocks.hash_state(h);
         }
+        // Worlds where the market chooses every method keep their hash.
+        if !self.industry.is_empty() {
+            h.section("industry");
+            self.industry.hash_state(h);
+        }
     }
 }
 
@@ -300,6 +309,7 @@ impl GameWorld {
             stocks: Default::default(),
             series: Default::default(),
             media: Default::default(),
+            industry: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -596,6 +606,76 @@ pub enum GameCommand {
     /// next January, and the class that leaves for the reserve with it. A no-op while the rule
     /// is off.
     SetServiceMonths { tag: String, months: u16 },
+    /// Gives (`on`) or withdraws the order of scorched earth of `tag` against `enemy`
+    /// (`war::scorch`, switch `scorched_earth`): what falls to the enemy's side burns. From the
+    /// Agendas, in two steps, with a restore point. Unknown tags are no-ops.
+    SetScorchedEarth {
+        tag: String,
+        enemy: String,
+        on: bool,
+    },
+    /// A public work the session checked as the player asked for it (`AddWork` with the rules at
+    /// hand, `econ::monthly::accept_one`): it joins the country's queue as it is issued. The
+    /// screens issue `AddWork`; the session logs this in its place.
+    QueueWork {
+        tag: String,
+        work: crate::econ::state::Project,
+    },
+
+    /// Fixes the method every plant of building `kind` in the country runs (`econ::industry`,
+    /// owner's decisions M1 and M2), or with `None` hands it back to the market. Refused under
+    /// the `laissez_faire` ownership law; handing back is always allowed.
+    SetMethod {
+        tag: String,
+        kind: u16,
+        method: Option<u8>,
+    },
+    /// Draws a front of the player's (switch `fronts`, FR1): `front` replaces that front's
+    /// states, `None` makes a new one against `enemy`. A state leaves the front it was in; a state
+    /// taken out of every front stands empty (FR8).
+    DrawFront {
+        tag: String,
+        front: Option<u32>,
+        enemy: String,
+        states: Vec<u16>,
+    },
+    /// Deletes a front: its stretch of the line stands empty and its divisions are sent nowhere.
+    DeleteFront { tag: String, front: u32 },
+    /// Sends divisions to a front, to the reserve or nowhere (FR2); they spend weeks in transit
+    /// by the distance by rail (FR10).
+    SendDivisions {
+        tag: String,
+        divisions: Vec<u32>,
+        to: crate::war::fronts::Place,
+    },
+    /// Sets the enemy state a front aims at (FR3), or none.
+    SetFrontObjective {
+        tag: String,
+        front: u32,
+        state: Option<u16>,
+    },
+    /// Sets the posture of a front: attack (`true`) or hold.
+    SetFrontPosture {
+        tag: String,
+        front: u32,
+        attack: bool,
+    },
+    /// Closes `levels` of the state's levels of building `kind` in state `region`
+    /// (`econ::industry`, owner's decision E2): the plant loses them and the treasury their
+    /// profit or loss. The private levels stay.
+    CloseStateLevels {
+        tag: String,
+        region: u32,
+        kind: u16,
+        levels: u16,
+    },
+    /// `QueueWork` for a factory of the state's own (`econ::industry`, `state_industry` on): the
+    /// work joins the queue and its order is opened, so that the level is the state's when it
+    /// is done. The screens issue `AddWork`.
+    QueueStateWork {
+        tag: String,
+        work: crate::econ::state::Project,
+    },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -749,6 +829,14 @@ impl Command<GameWorld> for GameCommand {
                     st.posture = *posture;
                 }
             }
+            GameCommand::SetScorchedEarth { tag, enemy, on } => {
+                let find = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
+                if let (Some(c), Some(e)) = (find(tag), find(enemy))
+                    && c != e
+                {
+                    world.war.scorch.set(c as u16, e as u16, *on);
+                }
+            }
             GameCommand::SetServiceMonths { tag, months } => {
                 let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
                     return;
@@ -876,6 +964,49 @@ impl Command<GameWorld> for GameCommand {
                     && world.war.conflicts.at_war(me as u16, e as u16)
                 {
                     world.war.fighting.set_posture(me as u16, e as u16, *attack);
+                }
+            }
+            GameCommand::DrawFront {
+                tag,
+                front,
+                enemy,
+                states,
+            } => {
+                let index = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
+                if let (Some(me), Some(e)) = (index(tag), index(enemy))
+                    && let Some(cf) = world.war.fronts.of_mut(me as u16)
+                {
+                    cf.draw(*front, e as u16, states);
+                }
+            }
+            GameCommand::DeleteFront { tag, front } => {
+                if let Some(me) = world.countries.iter().position(|(_, c)| c.tag == *tag)
+                    && let Some(cf) = world.war.fronts.of_mut(me as u16)
+                {
+                    cf.delete(*front);
+                }
+            }
+            GameCommand::SendDivisions { tag, divisions, to } => {
+                if let Some(me) = world.countries.iter().position(|(_, c)| c.tag == *tag)
+                    && let Some(cf) = world.war.fronts.of_mut(me as u16)
+                {
+                    cf.order(divisions, *to);
+                }
+            }
+            GameCommand::SetFrontObjective { tag, front, state } => {
+                if let Some(me) = world.countries.iter().position(|(_, c)| c.tag == *tag)
+                    && let Some(cf) = world.war.fronts.of_mut(me as u16)
+                    && let Some(f) = cf.fronts.iter_mut().find(|f| f.id == *front)
+                {
+                    f.objective = *state;
+                }
+            }
+            GameCommand::SetFrontPosture { tag, front, attack } => {
+                if let Some(me) = world.countries.iter().position(|(_, c)| c.tag == *tag)
+                    && let Some(cf) = world.war.fronts.of_mut(me as u16)
+                    && let Some(f) = cf.fronts.iter_mut().find(|f| f.id == *front)
+                {
+                    f.attack = *attack;
                 }
             }
             GameCommand::DisbandForces {
@@ -1107,7 +1238,46 @@ impl Command<GameWorld> for GameCommand {
                     .position(|p| p.public && crate::econ::levers::WorkKey::of(p) == *work)
                 {
                     m.queue.remove(i);
+                    // A state factory cancelled: its order goes with it (`econ::industry`).
+                    world.industry.take_order(work.region, work.kind);
                 }
+            }
+            GameCommand::SetMethod { tag, kind, method } => {
+                let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
+                    return;
+                };
+                let Some(m) = world.econ.markets.get(ci) else {
+                    return;
+                };
+                if method.is_some() && !crate::econ::industry::may_fix(&m.laws.effects[0]) {
+                    return;
+                }
+                world.industry.set_method(ci, *kind, *method);
+            }
+            GameCommand::CloseStateLevels {
+                tag,
+                region,
+                kind,
+                levels,
+            } => {
+                let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
+                    return;
+                };
+                let ri = *region as usize;
+                let Some(r) = world.econ.regions.get_mut(ri) else {
+                    return;
+                };
+                if usize::from(r.market) != ci {
+                    return;
+                }
+                let n = i64::from(*levels).min(world.industry.state_level(ri, *kind));
+                if n <= 0 {
+                    return;
+                }
+                if let Some(p) = r.plants.iter_mut().find(|p| p.kind == *kind) {
+                    p.levels = (p.levels - n).max(0);
+                }
+                world.industry.add_state_level(ri, *kind, -n);
             }
             GameCommand::LiteracyCampaign { tag, on } => {
                 // Without schooling (the rule off) there is nothing to teach with.
@@ -1171,6 +1341,25 @@ impl Command<GameWorld> for GameCommand {
                     signatories: vec![by.clone()],
                     terms: Default::default(),
                 }),
+            GameCommand::QueueWork { tag, work } | GameCommand::QueueStateWork { tag, work } => {
+                let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
+                    return;
+                };
+                let theirs = world
+                    .econ
+                    .regions
+                    .get(work.region as usize)
+                    .is_some_and(|r| usize::from(r.market) == ci);
+                if theirs && let Some(m) = world.econ.markets.get_mut(ci) {
+                    m.queue.push(crate::econ::state::Project {
+                        public: true,
+                        ..work.clone()
+                    });
+                    if matches!(self, GameCommand::QueueStateWork { .. }) {
+                        world.industry.add_order(work.region, work.kind);
+                    }
+                }
+            }
             GameCommand::SetPublicPriority { tag, weights } => {
                 let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
                     return;
@@ -1254,6 +1443,9 @@ pub struct Rules {
     pub influence: Option<Arc<crate::influence::InfluenceSetup>>,
     /// The unit catalogue and how the forces sit in peace; without them no forces run.
     pub war: Option<(Arc<crate::war::Military>, Arc<crate::war::PeaceRules>)>,
+    /// The AI's military budget by the threat (`Switches::ai_budget`, with forces and
+    /// `relations`): its rule and what the relations' measures need.
+    pub ai_budget: Option<Arc<crate::war::budget::BudgetSetup>>,
     /// Crises and declaration (slice B): their rules and the clause catalogue that carries out
     /// a demand accepted. Only with forces.
     pub crisis: Option<Arc<crate::war::CrisisSetup>>,
@@ -1308,6 +1500,20 @@ pub struct Rules {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Switches {
+    /// The AI's military budget by the threat (`war::budget`, the owner's IA5): a country
+    /// without a player fixes its military spending as a share of GDP, the upkeep of its forces
+    /// plus a part that grows with the threat in peace and with the war's support at war, through
+    /// the levers of D3 and D5. Needs `relations`. Off: the military share of the state basket.
+    pub ai_budget: bool,
+    /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
+    /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
+    pub ai_honour: bool,
+    /// The movement against the war (`war::antiwar`, docs/war.pt-BR.md): it grows every week
+    /// of war in which its recruits are weary, takes legitimacy, stops the war industry and the
+    /// land army's fire, brings the fall nearer, and is remembered at the next war. Read with
+    /// the rules (`GameData::rules_with`) and at load (the movement leaves the catalogue). Off:
+    /// main's politics and war.
+    pub anti_war: bool,
     /// Capital that follows interest, and capital controls (`econ::capital`,
     /// docs/state.pt-BR.md, gold standard slice 4, PO5): each country's savers hold private
     /// claims abroad, long and short, spread by the expected return of each country (its rate,
@@ -1335,12 +1541,30 @@ pub struct Switches {
     /// comes from `diplomacy.ron`, each by its datum in `purchases.ron` (`trade.customs`).
     /// Needs `trade_by_pair`. Off: the tariff only weighs on the choice between sellers.
     pub customs_duties: bool,
+    /// Equipment bought abroad (`war::can_equip`): a country may equip a unit whose technology
+    /// some country it trades with makes (industrial there), as the good is bought; under an
+    /// embargo of every maker, or at war with them, it cannot. Off: only a technology diffused
+    /// somewhere opens the purchase abroad.
+    pub equip_abroad: bool,
     /// The servants' capacity to collect (`econ::levers::collection`, owner's decision O1): a
     /// region with fewer servants than the rule asks for collects that much less tax.
     pub fiscal_capacity: bool,
+    /// The method the government fixes for a building kind (`econ::industry`, owner's decisions
+    /// M1 and M2): every plant of the kind in the country moves to it at the yearly switch and
+    /// new plants are built with it; never under `laissez_faire`. Off: the market chooses.
+    pub fixed_methods: bool,
+    /// The state builds industry (`econ::industry`, owner's decisions E0 to E4): a productive
+    /// level the treasury paid for (`AddWork`) is the state's, its share of the profit or loss
+    /// goes to the treasury, it does not close for losses (only the player closes it,
+    /// `CloseStateLevels`), and it wears out as any, the treasury replacing it. Off: the level joins the plant as a private one.
+    pub state_industry: bool,
     /// Armed forces in peace (`war`, docs/war.pt-BR.md, "Forças em paz"): the soldiers are the
     /// men of the formations. Off, the old rule of `data/military/peace.ron` (`soldiers`).
     pub forces: bool,
+    /// The quality of the armies of 1925 (`war::forces::apply_quality`, the owner's IA8): each army
+    /// starts with the equipment its expenditure per soldier bought (COW NMC v6.0) and the
+    /// training its men's literacy gives. Off: every army of 1925 fully equipped and trained.
+    pub forces_1925_quality: bool,
     /// The contract and the expropriation of foreign plants, and the colony's plants that stay
     /// the old metropole's at independence (`foreign_stakes::january`, `colonial_stakes`,
     /// docs/foreign-capital.pt-BR.md, step 4a).
@@ -1352,6 +1576,10 @@ pub struct Switches {
     /// Technique through the foreign plant (`docs/foreign-capital.pt-BR.md`, C5): imitation and
     /// diffusion of a technology run faster where foreign owners hold the levels it serves.
     pub foreign_technique: bool,
+    /// Fronts drawn by the player and divisions sent one by one (`war::fronts`, docs/war.pt-BR.md,
+    /// "Frentes desenhadas", the owner's FR1 to FR11): only the player's country; the AI keeps the
+    /// rule of before.
+    pub fronts: bool,
     /// The gold standard's regimes and rule (`econ::gold`, docs/state.pt-BR.md, gold standard
     /// slice 3): who is on gold in 1925 and at what parity (`data/economy/gold.ron`), the cover
     /// rule that raises the rate and withdraws money, exits by the floor and by contagion,
@@ -1436,6 +1664,10 @@ pub struct Switches {
     /// docs/population.pt-BR.md, "Ensino por coorte"). Off, literacy follows the economy's yearly
     /// rule; a world that already has schooling keeps it.
     pub schooling: bool,
+    /// Scorched earth (`war::scorch`, docs/war.pt-BR.md): a country that ordered it burns a
+    /// share of each region that falls to the enemy, industry first (`SetScorchedEarth`). Read
+    /// with the rules (`GameData::rules_with`). Off: the order is kept and does nothing.
+    pub scorched_earth: bool,
     /// The strategic AI's crisis and war in shadow (`shadow`, docs/ai.pt-BR.md, slice 4): every
     /// month the countries without a player weigh demands, answers and declarations and only
     /// record them, outside the save; the world is untouched. Read with the rules
@@ -1492,16 +1724,23 @@ impl Switches {
     /// length is not part of the type, so two PRs that each add a switch merge without breaking
     /// the build. `tests/trade_by_pair.rs` checks it against the fields and `data/rules.ron`.
     pub const NAMES: &'static [&'static str] = &[
+        "ai_budget",
+        "ai_honour",
+        "anti_war",
         "capital_follows_rate",
         "clause_tests",
         "computer_efficiency",
         "crisis",
         "customs_duties",
+        "equip_abroad",
         "fiscal_capacity",
+        "fixed_methods",
         "forces",
+        "forces_1925_quality",
         "foreign_contract",
         "foreign_flow",
         "foreign_technique",
+        "fronts",
         "gold_standard",
         "helicopter",
         "household_biomass",
@@ -1520,8 +1759,10 @@ impl Switches {
         "reputation",
         "reserve_cohorts",
         "schooling",
+        "scorched_earth",
         "shadow_ai",
         "small_market_wage_floor",
+        "state_industry",
         "trade_by_pair",
         "trade_gross",
         "treaties_in_force",
@@ -1532,16 +1773,23 @@ impl Switches {
     /// Switches one rule on by name; unknown names are refused.
     pub fn switch_on(&mut self, name: &str) -> Result<(), String> {
         match name {
+            "ai_budget" => self.ai_budget = true,
+            "ai_honour" => self.ai_honour = true,
+            "anti_war" => self.anti_war = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "clause_tests" => self.clause_tests = true,
             "computer_efficiency" => self.computer_efficiency = true,
             "crisis" => self.crisis = true,
             "customs_duties" => self.customs_duties = true,
+            "equip_abroad" => self.equip_abroad = true,
             "fiscal_capacity" => self.fiscal_capacity = true,
+            "fixed_methods" => self.fixed_methods = true,
             "forces" => self.forces = true,
+            "forces_1925_quality" => self.forces_1925_quality = true,
             "foreign_contract" => self.foreign_contract = true,
             "foreign_flow" => self.foreign_flow = true,
             "foreign_technique" => self.foreign_technique = true,
+            "fronts" => self.fronts = true,
             "gold_standard" => self.gold_standard = true,
             "helicopter" => self.helicopter = true,
             "household_biomass" => self.household_biomass = true,
@@ -1560,8 +1808,10 @@ impl Switches {
             "reputation" => self.reputation = true,
             "reserve_cohorts" => self.reserve_cohorts = true,
             "schooling" => self.schooling = true,
+            "scorched_earth" => self.scorched_earth = true,
             "shadow_ai" => self.shadow_ai = true,
             "small_market_wage_floor" => self.small_market_wage_floor = true,
+            "state_industry" => self.state_industry = true,
             "trade_by_pair" => self.trade_by_pair = true,
             "trade_gross" => self.trade_gross = true,
             "treaties_in_force" => self.treaties_in_force = true,
@@ -1602,6 +1852,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         borders,
         influence,
         war,
+        ai_budget,
         trade,
         duties,
         switches,
@@ -1630,6 +1881,16 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             ));
         }
         let programme = fight.as_ref().and_then(|f| f.programme.clone());
+        if let (Some(setup), Some((military, peace))) = (ai_budget, &war) {
+            s.add(crate::war::budget::AiBudget {
+                setup,
+                mil: Arc::clone(military),
+                peace: Arc::clone(peace),
+                cat: Arc::clone(&cat),
+                communities: communities.clone(),
+                combat: fight.is_some(),
+            });
+        }
         if let Some((military, peace)) = war {
             s.add(crate::war::Forces::new(
                 Arc::clone(&cat),
@@ -1662,6 +1923,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             biomass,
             admin,
             occupied_works: switches.occupied_works,
+            state_industry: switches.state_industry,
             media: media.clone(),
         });
         s.add(crate::econ::monthly::Labour {
@@ -1673,12 +1935,21 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
                 .with_communities(communities)
                 .with_education(education),
         );
+        // The works the governments asked for enter the queue the next day (D8).
+        s.add(crate::econ::monthly::WorkRequests {
+            cat: Arc::clone(&cat),
+            tree: tree.clone(),
+            occupied_works: switches.occupied_works,
+            state: state_rule(&switches),
+        });
         s.add(crate::econ::monthly::Investment {
             cat: Arc::clone(&cat),
             tree: tree.clone(),
             wage_floor: switches.small_market_wage_floor,
             foreign_flow: switches.foreign_flow,
             occupied_works: switches.occupied_works,
+            fixed_methods: switches.fixed_methods,
+            state_industry: switches.state_industry,
         });
         if let Some(tree) = &tree {
             s.add(crate::research_system::Research {
@@ -1702,6 +1973,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             wage_floor: switches.small_market_wage_floor,
             foreign_contract: switches.foreign_contract,
             media,
+            fixed_methods: switches.fixed_methods,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
@@ -1741,6 +2013,81 @@ pub struct Session {
     players: std::collections::BTreeMap<Issuer, String>,
     /// Keys of the catalogues the rules index by position, written with every save.
     catalog: Option<crate::save_format::CatalogKeys>,
+    /// What checks a work the player asks for (`AddWork` → `QueueWork`); without rules the
+    /// request waits for the daily `WorkRequests`.
+    works: Option<WorkRules>,
+}
+
+/// The catalogue, tree and switch a work asked for is checked with.
+struct WorkRules {
+    cat: Arc<Catalogue>,
+    tree: Option<Arc<crate::research::TechTree>>,
+    occupied_works: bool,
+    /// The state's factories (`Switches::state_industry`).
+    state: Option<crate::econ::monthly::StateRule>,
+}
+
+impl WorkRules {
+    fn of(rules: &Rules) -> Self {
+        Self {
+            cat: Arc::clone(&rules.catalogue),
+            tree: rules.tree.clone(),
+            occupied_works: rules.switches.occupied_works,
+            state: state_rule(&rules.switches),
+        }
+    }
+
+    /// The work `tag` asks for in `region`, as the daily `WorkRequests` would queue it now.
+    fn check(
+        &self,
+        world: &GameWorld,
+        year: i32,
+        tag: &str,
+        region: u32,
+        kind: u16,
+    ) -> Option<(crate::econ::state::Project, bool)> {
+        let ci = world.countries.iter().position(|(_, c)| c.tag == tag)?;
+        let theirs = world
+            .econ
+            .regions
+            .get(region as usize)
+            .is_some_and(|r| usize::from(r.market) == ci);
+        if !theirs {
+            return None;
+        }
+        let stopped = self
+            .occupied_works
+            .then(|| crate::econ::construction::stopped(world))
+            .flatten();
+        let is_stopped = |ri: usize| stopped.as_ref().is_some_and(|s| s[ri]);
+        let unlocks =
+            crate::econ::Unlocks::new(&self.cat, year, self.tree.as_deref(), &world.research);
+        crate::econ::monthly::accept_one(
+            &self.cat,
+            world,
+            &unlocks,
+            year,
+            &is_stopped,
+            &[],
+            &[],
+            &crate::econ::levers::WorkRequest {
+                market: ci as u16,
+                region,
+                kind,
+            },
+            self.state.as_ref(),
+        )
+    }
+}
+
+/// The state's factories, when `state_industry` is on.
+fn state_rule(switches: &Switches) -> Option<crate::econ::monthly::StateRule> {
+    switches
+        .state_industry
+        .then_some(crate::econ::monthly::StateRule {
+            fixed_methods: switches.fixed_methods,
+            wage_floor: switches.small_market_wage_floor,
+        })
 }
 
 #[derive(Debug)]
@@ -1798,11 +2145,13 @@ impl Session {
         rules: Option<Rules>,
     ) -> Self {
         let catalog = rules.as_ref().map(crate::save_format::CatalogKeys::of);
+        let works = rules.as_ref().map(WorkRules::of);
         Self {
             sim: Simulation::new(world, seed, start, schedule(threads, rules)),
             earlier: Vec::new(),
             players: Default::default(),
             catalog,
+            works,
         }
     }
 
@@ -1827,6 +2176,25 @@ impl Session {
 
     /// Issues `command` for `issuer` (a player slot of a multiplayer server).
     pub fn submit_as(&mut self, issuer: Issuer, command: GameCommand) {
+        // A work asked for is checked now and joins the queue at once, as a line the player can
+        // move or cancel; one the state may not build there is dropped, as the daily check would.
+        let command = match (&command, &self.works) {
+            (GameCommand::AddWork { tag, region, kind }, Some(w)) => {
+                let year = self.sim.clock().date.year;
+                match w.check(self.sim.world(), year, tag, *region, *kind) {
+                    Some((work, false)) => GameCommand::QueueWork {
+                        tag: tag.clone(),
+                        work,
+                    },
+                    Some((work, true)) => GameCommand::QueueStateWork {
+                        tag: tag.clone(),
+                        work,
+                    },
+                    None => return,
+                }
+            }
+            _ => command,
+        };
         match &command {
             GameCommand::Liberate { by, .. } if self.player_of(issuer) != Some(by.as_str()) => {
                 return;
@@ -1840,6 +2208,12 @@ impl Session {
             _ => {}
         }
         self.sim.submit(issuer, command);
+        // A decision holds at once, even paused (`Simulation::apply_due`): the world after the
+        // next tick is the same, and the screens show it now. With more than one issuer the
+        // commands wait for their tick, so that each tick applies them in key order.
+        if self.players.keys().all(|&i| i == issuer) {
+            self.sim.apply_due();
+        }
     }
 
     /// The country the local player plays now.
@@ -1856,9 +2230,8 @@ impl Session {
         })
     }
 
-    /// Every command applied in this campaign, oldest first.
-    /// Every command of the campaign: applied before the last load, applied since, and queued
-    /// for the next tick.
+    /// Every command of the campaign: applied before the last load, applied since (those issued
+    /// since the last tick among them), and queued for the next tick.
     pub fn history(&self) -> CommandLog<GameCommand> {
         let mut log = CommandLog::new();
         for entry in self
@@ -1886,6 +2259,7 @@ impl Session {
             header,
             snapshot: crate::save_format::encode_world(self.sim.world(), self.catalog.as_ref())?,
             log: self.history(),
+            applied: self.sim.applied_now(),
         }
         .encode()
     }
@@ -1917,14 +2291,16 @@ impl Session {
                 .map_err(LoadError::Catalog)?;
         }
         let catalog = rules.as_ref().map(crate::save_format::CatalogKeys::of);
+        let works = rules.as_ref().map(WorkRules::of);
         let mut sim = Simulation::resume(
             world,
             file.header.seed,
             file.header.clock,
             schedule(threads, rules),
         );
-        // Commands stamped for ticks not yet run go back into the queue.
-        sim.replay(&file.log);
+        // Commands stamped for ticks not yet run go back into the queue, but for those the
+        // snapshot already holds (applied as issued, `Session::submit_as`).
+        sim.replay_applied(&file.log, &file.applied);
         let earlier = file
             .log
             .entries()
@@ -1945,6 +2321,7 @@ impl Session {
             earlier,
             players,
             catalog,
+            works,
         })
     }
 }
@@ -1983,6 +2360,90 @@ mod tests {
                 colonial: &w.colonial,
                 sea: &w.sea,
                 nuclear: &w.nuclear,
+            }
+        }
+        // `WarState` as version 47 wrote it: without the movement against the war.
+        #[derive(Serialize)]
+        struct War47<'a> {
+            countries: &'a Vec<crate::war::state::CountryWar>,
+            soldiers: &'a Vec<i64>,
+            conflicts: &'a crate::war::crisis::Conflicts,
+            fighting: &'a crate::war::fight::Fighting,
+            composition: &'a crate::war::composition::CompositionState,
+            colonial: &'a Vec<crate::war::colonial::Colonial>,
+            sea: &'a crate::war::sea::SeaWar,
+            nuclear: &'a crate::war::programme::NuclearState,
+            reserve: &'a crate::war::reserve::ReserveState,
+            scorch: &'a crate::war::scorch::ScorchState,
+        }
+        fn war47(w: &crate::war::WarState) -> War47<'_> {
+            War47 {
+                countries: &w.countries,
+                soldiers: &w.soldiers,
+                conflicts: &w.conflicts,
+                fighting: &w.fighting,
+                composition: &w.composition,
+                colonial: &w.colonial,
+                sea: &w.sea,
+                nuclear: &w.nuclear,
+                reserve: &w.reserve,
+                scorch: &w.scorch,
+            }
+        }
+        // `WarState` as version 46 wrote it: without scorched earth.
+        #[derive(Serialize)]
+        struct War46<'a> {
+            countries: &'a Vec<crate::war::state::CountryWar>,
+            soldiers: &'a Vec<i64>,
+            conflicts: &'a crate::war::crisis::Conflicts,
+            fighting: &'a crate::war::fight::Fighting,
+            composition: &'a crate::war::composition::CompositionState,
+            colonial: &'a Vec<crate::war::colonial::Colonial>,
+            sea: &'a crate::war::sea::SeaWar,
+            nuclear: &'a crate::war::programme::NuclearState,
+            reserve: &'a crate::war::reserve::ReserveState,
+        }
+        fn war46(w: &crate::war::WarState) -> War46<'_> {
+            War46 {
+                countries: &w.countries,
+                soldiers: &w.soldiers,
+                conflicts: &w.conflicts,
+                fighting: &w.fighting,
+                composition: &w.composition,
+                colonial: &w.colonial,
+                sea: &w.sea,
+                nuclear: &w.nuclear,
+                reserve: &w.reserve,
+            }
+        }
+        // `WarState` as versions 49 and 50 wrote it: without the fronts drawn by the player.
+        #[derive(Serialize)]
+        struct War50<'a> {
+            countries: &'a Vec<crate::war::state::CountryWar>,
+            soldiers: &'a Vec<i64>,
+            conflicts: &'a crate::war::crisis::Conflicts,
+            fighting: &'a crate::war::fight::Fighting,
+            composition: &'a crate::war::composition::CompositionState,
+            colonial: &'a Vec<crate::war::colonial::Colonial>,
+            sea: &'a crate::war::sea::SeaWar,
+            nuclear: &'a crate::war::programme::NuclearState,
+            reserve: &'a crate::war::reserve::ReserveState,
+            scorch: &'a crate::war::scorch::ScorchState,
+            antiwar: &'a crate::war::antiwar::AntiWarState,
+        }
+        fn war50(w: &crate::war::WarState) -> War50<'_> {
+            War50 {
+                countries: &w.countries,
+                soldiers: &w.soldiers,
+                conflicts: &w.conflicts,
+                fighting: &w.fighting,
+                composition: &w.composition,
+                colonial: &w.colonial,
+                sea: &w.sea,
+                nuclear: &w.nuclear,
+                reserve: &w.reserve,
+                scorch: &w.scorch,
+                antiwar: &w.antiwar,
             }
         }
         #[derive(Serialize)]
@@ -2346,9 +2807,248 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(47, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(51, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 50, industry, before the fronts drawn by the player: the war without them.
+        {
+            #[derive(Serialize)]
+            struct BeforeFronts50<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: War50<'a>,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+            }
+            let w = &with_ledger;
+            let v50 = encode_snapshot(&BeforeFronts50 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: war50(&w.war),
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(50, &v50)), hash_of(&with_ledger));
+        }
+        // Version 49, the movement against the war, before industry: the world without
+        // `industry`.
+        {
+            #[derive(Serialize)]
+            struct BeforeIndustry49<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: War50<'a>,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+            }
+            let w = &with_ledger;
+            let v49 = encode_snapshot(&BeforeIndustry49 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: war50(&w.war),
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(49, &v49)), hash_of(&with_ledger));
+        }
+        // Version 48, scorched earth, before the movement against the war.
+        {
+            #[derive(Serialize)]
+            struct BeforeAntiWar48<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: War47<'a>,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+            }
+            let w = &with_ledger;
+            let v48 = encode_snapshot(&BeforeAntiWar48 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: war47(&w.war),
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(48, &v48)), hash_of(&with_ledger));
+        }
+        // Version 47, the media, before scorched earth: the war without it.
+        {
+            #[derive(Serialize)]
+            struct BeforeScorch47<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: War46<'a>,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+            }
+            let w = &with_ledger;
+            let v47 = encode_snapshot(&BeforeScorch47 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: war46(&w.war),
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(47, &v47)), hash_of(&with_ledger));
+        }
         // Version 46, the reserves by cohort, before the media: the world without `media`.
         {
             #[derive(Serialize)]
@@ -2365,7 +3065,7 @@ mod tests {
                 foreign: &'a crate::foreign_stakes::ForeignState,
                 influence: &'a crate::influence::InfluenceState,
                 treaties: &'a crate::treaty::TreatyState,
-                war: &'a crate::war::WarState,
+                war: War46<'a>,
                 education: &'a crate::demography::education::EducationState,
                 independence: &'a crate::borders::independence::IndependenceState,
                 levers: &'a crate::econ::levers::LeversState,
@@ -2391,7 +3091,7 @@ mod tests {
                 foreign: &w.foreign,
                 influence: &w.influence,
                 treaties: &w.treaties,
-                war: &w.war,
+                war: war46(&w.war),
                 education: &w.education,
                 independence: &w.independence,
                 levers: &w.levers,
@@ -4666,6 +5366,66 @@ mod tests {
         loaded.sim.run_until(Date::new(1925, 3, 1));
         assert_eq!(loaded.world().player_tag(), Some("BRA"));
         assert_eq!(loaded.state_hash(), s.state_hash());
+    }
+
+    /// A session where taxes can be set by command (two empty markets).
+    fn taxed(threads: usize) -> Session {
+        let mut s = session(threads);
+        s.sim.run_until(Date::new(1925, 1, 2));
+        let mut world = s.world().clone();
+        world.econ.markets = vec![crate::econ::Market::empty(0), crate::econ::Market::empty(0)];
+        let mut s = Session::new(world, 42, Date::new(1925, 1, 2), threads, None);
+        s.submit(GameCommand::ChoosePlayer { tag: "BRA".into() });
+        s
+    }
+
+    fn rates(r: [u16; 3]) -> GameCommand {
+        GameCommand::SetTaxRates {
+            tag: "BRA".into(),
+            rates: Some(r),
+        }
+    }
+
+    /// A command holds as it is issued, even paused, and the world after the next tick is the
+    /// one it would be had the command waited for the tick.
+    #[test]
+    fn a_command_holds_at_once_and_the_next_tick_is_the_same() {
+        let mut now = taxed(1);
+        let mut waits = taxed(1);
+        now.submit(rates([30, 80, 900]));
+        assert!(
+            !now.world().econ.markets[0].budget.tax_auto,
+            "at once, paused"
+        );
+        waits.sim.submit(PLAYER, rates([30, 80, 900]));
+        assert!(waits.world().econ.markets[0].budget.tax_auto);
+        for s in [&mut now, &mut waits] {
+            s.sim.run_until(Date::new(1925, 2, 1));
+        }
+        assert_eq!(now.state_hash(), waits.state_hash());
+        assert_eq!(now.history(), waits.history());
+    }
+
+    /// A save made right after a command, with a second command of the same tick issued after
+    /// the save: the load holds the first without applying it twice, and both runs agree.
+    #[test]
+    fn a_save_right_after_a_command_loads_with_it_once() {
+        let mut s = taxed(1);
+        s.submit(rates([30, 80, 900]));
+        let bytes = s.save("test", "after a command").unwrap();
+        let mut loaded = Session::load(&bytes, 1, None).unwrap();
+        assert_eq!(loaded.state_hash(), s.state_hash());
+        assert_eq!(loaded.history(), s.history());
+        for x in [&mut s, &mut loaded] {
+            x.submit(rates([50, 100, 400]));
+            x.sim.run_until(Date::new(1925, 3, 1));
+        }
+        assert_eq!(loaded.state_hash(), s.state_hash());
+        assert_eq!(loaded.history(), s.history());
+        assert_eq!(
+            loaded.world().econ.markets[0].budget.tax_rates,
+            s.world().econ.markets[0].budget.tax_rates
+        );
     }
 
     #[test]

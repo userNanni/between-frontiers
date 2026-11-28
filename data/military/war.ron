@@ -109,7 +109,43 @@
         devastation_full_losses: 5000,
         devastation_cap: 400,
         civilians_per_million: 20,
+        // Scorched earth (`war::scorch`; switch `scorched_earth`, off). The owner chose the
+        // recommended TE1 to TE5 (2026-11-28). The Soviet Union evacuated and
+        // destroyed as it fell back in 1941, without a plan made beforehand (Harrison,
+        // "Barbarossa: the Soviet Response, 1941", 1992, p. 7); the war destroyed about a
+        // quarter of its pre-war capital (Harrison, "war economy", Encyclopedia of Russian
+        // History, 2003, p. 2). No source gives the share a retreat destroyed:
+        // - cap: most of a region's plant levels burned, per mille. DESIGN VALUE.
+        // - full_weeks: weeks of fighting over the region for the whole cap. DESIGN VALUE.
+        // - first: groups burned first (TE2 a), in order; the rest after.
+        scorched: Some((
+            cap: 500,
+            full_weeks: 4,
+            first: ["military_industry", "heavy_industry", "energy", "extraction",
+                "light_industry", "infrastructure"],
+        )),
     ),
+    // The movement against the war (`war::antiwar`; switch `anti_war`, off). The owner chose
+    // the recommended AW1 to AW6 (2026-11-28). DESIGN VALUES, without a source:
+    // - strike: of the workers who back the movement, those on strike at a time, per mille;
+    // - mutiny: of the soldiers who back it, those who refuse to fight, per mille;
+    // - collapse_mobilized: mobilization (per mille of the people) from which the countdown to
+    //   the fall runs below the peace threshold (the 4 % at which a movement moves a law);
+    // - memory: per mille of the movement left at the start of a war taken off the starting
+    //   support.
+    // - censorship_weight (AW6): the censorship's brake on the weekly growth, per mille of
+    //   the repression's; the repression brakes it whole, as on a push for a law no group
+    //   backs (the general rule).
+    anti_war: Some((
+        movement: "anti_war",
+        strike: 300,
+        mutiny: 200,
+        collapse_mobilized: 40,
+        memory: 300,
+        censorship_weight: 1000,
+        strikers: ["laborer", "skilled_worker"],
+        soldiers: ["soldier"],
+    )),
     // The colonial war (G6; docs/war.pt-BR.md, "Guerra colonial"). GC1 to GC5 are the owner's
     // questions, with the recommendation in place until answered.
     colonial: Some((
@@ -159,5 +195,18 @@
         // per thousand of the people it holds there), never past the cap; 0 lands up to the cap.
         // The player decides how many to send (`SetExpedition`).
         cover_target: 1000,
+    )),
+    // Fronts drawn by the player and divisions sent one by one (`war::fronts`; switch `fronts`,
+    // off; the owner's FR1 to FR11, 2026-11-28).
+    fronts: Some((
+        // FR7: a division of 1925 was some 10,000 to 20,000 men; 15 elements of 1,000.
+        division_elements: 15,
+        // FR10: weeks in transit by the distance by rail, a week for each 1,000 km. DESIGN
+        // VALUE, without a source yet.
+        rail_km_per_week: 1000,
+        // FR4: half the reserve goes each week to the front that lost ground. DESIGN VALUE.
+        reserve_step: 500,
+        // FR3: a segment into the objective weighs twice another. DESIGN VALUE.
+        objective_weight: 2000,
     )),
 )

@@ -38,6 +38,9 @@ Brasil.
   - razão limitada a 1: `econ::fill`.
   Se a regra nova é variação de uma dessas, estenda a existente.
 - Toda conta de estado em `Fixed`; reduções em ordem de id, nunca `rayon::reduce`.
+- **Variante nova de `GameCommand` vai sempre no fim do enum.** O save grava os comandos pelo índice
+  da variante; inserir no meio quebra os saves antigos. O teste `command_order` trava a ordem
+  (`docs/saves.pt-BR.md`).
 
 ## Dados
 

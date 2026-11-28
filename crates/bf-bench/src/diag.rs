@@ -101,6 +101,7 @@ pub fn main() -> Result<(), String> {
             biomass: None,
             admin: None,
             media: None,
+            ai_budget: None,
             shadow: None,
         }),
     );

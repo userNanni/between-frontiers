@@ -97,6 +97,9 @@ pub struct Snapshot {
     pub relations: Option<Arc<RelationsView>>,
     /// The player's wars on land, read when the fighting changes; `None` without the war rule.
     pub war: Option<Arc<crate::war_view::WarView>>,
+    /// The player's drawn fronts and divisions (switch `fronts`), read when they change or a
+    /// week goes by; `None` with the rule off or no war.
+    pub fronts: Option<Arc<crate::fronts_view::FrontsView>>,
     /// Who holds what in every war, for the map's war lens; `None` with no war.
     pub control: Option<Arc<crate::war_view::ControlView>>,
     /// Every country's exchange regime, for the gold standard's lens.
@@ -439,6 +442,7 @@ struct Monthly {
     tariffs: Option<Arc<crate::tariff_view::TariffView>>,
     relations: Option<Arc<RelationsView>>,
     war: Option<Arc<crate::war_view::WarView>>,
+    fronts: Option<Arc<crate::fronts_view::FrontsView>>,
     control: Option<Arc<crate::war_view::ControlView>>,
     treaty_table: Option<Arc<crate::treaty_view::TableView>>,
     treaty_draft: Option<Arc<crate::treaty_view::Weighed>>,
@@ -470,6 +474,7 @@ fn works_of(
                 r.tree.as_deref(),
                 date,
                 r.switches.occupied_works,
+                r.switches.state_industry,
             )
             .map(Arc::new)
         }
@@ -536,18 +541,48 @@ fn methods_of(
     last: &Option<Arc<crate::methods_view::MethodsView>>,
 ) -> Option<Arc<crate::methods_view::MethodsView>> {
     let date = session.clock().date;
+    let tag = session.player()?;
     match last {
-        Some(v) if v.month == (date.year, date.month) => Some(Arc::clone(v)),
+        Some(v)
+            if v.month == (date.year, date.month)
+                && v.tag == tag
+                && v.fixed == crate::methods_view::fixed_now(session.world(), tag) =>
+        {
+            Some(Arc::clone(v))
+        }
         _ => {
             let r = rules.as_ref()?;
-            let tag = session.player()?;
-            crate::methods_view::read(session.world(), tag, &r.catalogue, r.tree.as_deref(), date)
-                .map(Arc::new)
+            crate::methods_view::read(
+                session.world(),
+                tag,
+                &r.catalogue,
+                r.tree.as_deref(),
+                date,
+                r.switches.fixed_methods,
+            )
+            .map(Arc::new)
         }
     }
 }
 
 /// The player's wars, read again when the fighting changed or a week went by.
+/// The player's drawn fronts, read again when they change or a week went by.
+fn fronts_of(
+    session: &Session,
+    rules: &Rules,
+    last: &Option<Arc<crate::fronts_view::FrontsView>>,
+) -> Option<Arc<crate::fronts_view::FrontsView>> {
+    let r = rules.as_ref()?;
+    let setup = r.fight.as_deref()?;
+    let (military, _) = r.war.as_ref()?;
+    let days = session.clock().date.to_days();
+    let tag = session.player()?;
+    match last {
+        Some(v) if crate::fronts_view::fresh(v, session.world(), tag, days) => Some(Arc::clone(v)),
+        _ => crate::fronts_view::read(session.world(), tag, setup, military, days).map(Arc::new),
+    }
+}
+
 fn war_of(
     session: &Session,
     rules: &Rules,
@@ -573,6 +608,7 @@ fn war_of(
                 rules.politics.as_deref(),
                 front,
                 rules.war.as_ref().map(|(m, _)| m.as_ref()),
+                Some(&rules.catalogue),
                 days,
             )
             .map(Arc::new)
@@ -676,6 +712,11 @@ pub struct RelationsView {
     pub weights: bf_sim::relations::Weights,
     /// The countries' tags, in the simulation's order (the measures' indices).
     pub tags: Vec<String>,
+    /// The AI's military budget of each country (switch `ai_budget`); for the player's, what the
+    /// AI would fix.
+    pub budget: Vec<bf_sim::war::budget::Plan>,
+    /// The peace and war ceilings of the AI's budget, per mille of GDP.
+    pub budget_rule: (u32, u32),
 }
 
 impl PartialEq for RelationsView {
@@ -700,15 +741,34 @@ fn relations_of(
             let r = rules.as_ref()?;
             let input = extras.relations.as_deref()?;
             let (setup, table) = input;
+            let measures = bf_sim::relations::measure(
+                setup,
+                &r.catalogue,
+                session.world(),
+                table.as_deref(),
+                date.year,
+            );
+            let budget = match (&r.ai_budget, &r.war) {
+                (Some(b), Some((mil, peace))) => bf_sim::war::budget::plans_from(
+                    &b.rule,
+                    mil,
+                    peace,
+                    &r.catalogue,
+                    r.fight.is_some(),
+                    session.world(),
+                    &measures,
+                    false,
+                ),
+                _ => Vec::new(),
+            };
             Some(Arc::new(RelationsView {
                 month: (date.year, date.month),
-                measures: bf_sim::relations::measure(
-                    setup,
-                    &r.catalogue,
-                    session.world(),
-                    table.as_deref(),
-                    date.year,
-                ),
+                measures,
+                budget,
+                budget_rule: r
+                    .ai_budget
+                    .as_ref()
+                    .map_or((0, 0), |b| (b.rule.peace_cap, b.rule.war_cap)),
                 weights: setup.rules.weights,
                 tags: session
                     .world()
@@ -922,6 +982,7 @@ impl Monthly {
             tariffs: tariffs_of(session, rules, &last.tariffs),
             relations: relations_of(session, rules, extras, &last.relations),
             war: war_of(session, rules, &last.war),
+            fronts: fronts_of(session, rules, &last.fronts),
             control: control_of(session, &last.control),
             figures: figures_of(session, rules, &last.figures),
             journal: journal_of(session, rules, &last.journal),
@@ -976,6 +1037,7 @@ fn snapshot_of(
         tariffs: monthly.tariffs,
         relations: monthly.relations,
         war: monthly.war,
+        fronts: monthly.fronts,
         control: monthly.control,
         treaty_table: monthly.treaty_table,
         treaty_draft: monthly.treaty_draft,
@@ -1199,16 +1261,12 @@ fn apply(session: &mut Session, ctl: &mut Control, command: Command) {
                 ctl.changed = true;
             }
         }
-        // Applies at the start of the next tick and enters the history then.
+        // Holds at once, even paused (`Session::submit_as`): every view is read again and a
+        // snapshot goes out now, so the screen shows the decision in the next frame.
         Command::Issue(c) => {
-            if matches!(
-                c,
-                GameCommand::SwitchCountry { .. } | GameCommand::ChoosePlayer { .. }
-            ) {
-                ctl.reread = true;
-                ctl.changed = true;
-            }
-            session.submit(c)
+            session.submit(c);
+            ctl.reread = true;
+            ctl.changed = true;
         }
         Command::Save {
             path,
@@ -1299,11 +1357,13 @@ fn run(
         }
         if ctl.changed {
             let tick = session.clock().tick;
-            if (ctl.paused || month_turned) && tick != hash_tick {
+            let reread = std::mem::take(&mut ctl.reread);
+            // A command changes the world without a tick: its hash too.
+            if (ctl.paused || month_turned) && (tick != hash_tick || reread) {
                 hash = short(&session.state_hash());
                 hash_tick = tick;
             }
-            if std::mem::take(&mut ctl.reread) {
+            if reread {
                 monthly = Monthly::default();
             }
             extras.focus.clone_from(&ctl.focus);

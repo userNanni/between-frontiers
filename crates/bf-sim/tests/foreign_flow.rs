@@ -92,6 +92,8 @@ fn capital_abroad_moves_money_between_funds_and_keeps_the_stakes_consistent() {
         wage_floor: false,
         foreign_flow: true,
         occupied_works: false,
+        fixed_methods: false,
+        state_industry: false,
     };
     let before = pools(&w);
     let waiting = w.foreign.building_count();
@@ -162,6 +164,7 @@ fn the_foreign_share_of_profit_leaves_for_the_owners_fund() {
         biomass: None,
         admin: None,
         occupied_works: false,
+        state_industry: false,
         media: None,
     };
     // The plant with the largest profit last week, of a kind with owners.

@@ -1357,6 +1357,53 @@ de leitura em `tools/war/SOURCES.md`). Contagem: 44 países, 187 linhas, das qua
 - **Conferido no teste:** os navios capitais retidos pelo Tratado de Washington (18 americanos,
   22 britânicos, 10 japoneses) e Versalhes (Alemanha sem aviação nem submarino).
 
+### Qualidade dos exércitos de 1925 (atrás de `forces_1925_quality`, desligada)
+
+A IA8 do dono, com o desenho do orquestrador de 2026-11-28. Desligada, todo exército de 1925 entra
+com o equipamento e o treino cheios. Com isso, o poder de combate é proporcional aos homens, e a
+China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
+
+| Peça | Fonte | No jogo |
+|---|---|---|
+| Equipamento | gasto militar de 1925 do Correlates of War, *National Material Capabilities* v6.0 (`milex`), sobre os homens em serviço do `forces.ron` | a fração do equipamento de terra que cada exército tem: o gasto por homem sobre a mediana de França, Itália e Japão (646 dólares), com teto 1 e piso 0,2 (`data/scenario/1925/forces_quality.ron`, gerado por `tools/war/forces_quality_1925.py`) |
+| Treino | a alfabetização dos homens da metrópole, que o jogo já tem com fonte | cheio a partir de 90 %, piso 0,3. Mede o recruta, não o comando; o tempo de serviço do *Armaments Year-Book* fica como refinamento |
+| Os desarmados pelos tratados de paz | Versalhes, Parte V (arts. 160, 164 e Quadro II, 171, 198); Saint-Germain, Trianon e Neuilly, partes militares | Alemanha, Áustria, Hungria e Bulgária começam com a infantaria cheia e sem blindado, aviação nem artilharia pesada: **só o estoque de 1925** |
+
+**O que a medida é:**
+- É o orçamento de defesa inteiro (marinha, soldo e colônias) e o fluxo de um ano, não o estoque de
+  material.
+  - O gasto é dividido pelos homens que o jogo põe em campo, e não pelo efetivo do COW. Pelo COW,
+    a Holanda sairia cheia, com 16 mil homens; o jogo põe 163 mil, e ela sai com 0,37, o que bate
+    com um exército pequeno em material, com a marinha e as Índias no orçamento.
+  - Os países de frota grande e salário alto (Reino Unido, EUA, Japão) ficam no teto. A França
+    sai com 0,79: o gasto de um ano não mede o estoque herdado da Grande Guerra.
+- Estimativas:
+  - a URSS, com a mediana, porque o rublo de 1925 torna o número em dólares incerto;
+  - Índia e Iraque, que o COW não traz, com a mediana de todos os exércitos.
+- Austrália, Suíça, Uruguai e Sião não têm exército em serviço no `forces.ron` (só reserva ou nenhum)
+  e ficam sem linha: entram cheios.
+
+**Depois de 1925** o país encomenda qualquer tipo, como os outros. O que falta, numa fatia com save,
+é o teto contar como cláusula do tratado:
+- `ArmsCategory` ganha blindado, aviação, artilharia pesada e submarino;
+- Saint-Germain, Trianon e Neuilly ganham os seus tetos;
+- passar do teto é quebra da cláusula, com causa e reputação;
+- o teto cai quando o tratado é denunciado (o rearmamento alemão de 1935 como decisão do jogador).
+
+**Medido** (`tests/war_forces_quality.rs`): poder de combate de terra de 1925 (fogo do equipamento
+vezes treino), em % do maior.
+
+| | 1º | 2º | 3º | 4º | 5º | 6º | 7º | 8º | 9º | 10º |
+|---|---|---|---|---|---|---|---|---|---|---|
+| desligada | China 100 | França 44 | URSS 33 | Polônia 17 | Itália 16 | Japão 15 | Espanha 14 | Índia 13 | Holanda 11 | Reino Unido 10 |
+| ligada | França 100 | URSS 50 | Japão 42 | Itália 38 | Espanha 29 | Reino Unido 28 | Polônia 28 | EUA 24 | Alemanha 18 | China 17 |
+
+- Ligada, a régua separa o que se esperava: a França é o maior exército da Europa; a URSS é grande
+  e atrasada; Japão e Itália vêm depois; a China cai de 1º para 10º.
+- A Espanha (29) fica alta: o gasto da guerra do Marrocos entra como equipamento.
+- **China contra Japão:** desligada, a China tem 6,7 vezes o poder do Japão; ligada, 0,4. Com a
+  regra de quem cede (W3), o Japão deixa de ceder a Manchúria por ser menor em homens.
+
 ### Lacunas
 
 - **Reserva e milícia:** entraram Suíça, Estados Unidos, Reino Unido, Canadá e Austrália (5
@@ -2709,8 +2756,8 @@ na Segunda Guerra, e a Polônia mais de um terço da riqueza nacional (Harrison,
   com teto, e mata civis por idade, mais nas cidades; a fila de obras reconstrói. É gradual, como
   a frente que demora.
 - **Alternativa:** um golpe único quando o controle muda.
-- **A terra arrasada** (destruir ao recuar, como a União Soviética em 1941) fica para depois,
-  como ordem de postura.
+- **A terra arrasada** (destruir ao recuar, como a União Soviética em 1941): seção "Terra
+  arrasada", abaixo.
 
 **(c) Guarnição e polícia militar.** O ocupante precisa de tropa no território para manter o
 controle. A referência é Quinlivan (1995): cerca de 20 homens de segurança por mil habitantes para
@@ -2818,6 +2865,103 @@ jogada, declara à Tchecoslováquia e perde uma das 16 regiões (602) na primeir
 
 **Tela:** a obra da fila numa região que o dono não controla mostra "parada: território ocupado"
 (`econ::construction::held(world, região)` falso, com a regra ligada).
+
+#### Terra arrasada (atrás de `scorched_earth`, desligada)
+
+Desenho do orquestrador (2026-11-24), save 48. O dono decidiu TE1 a TE5 nas recomendadas
+(2026-11-28), e cada uma fica como dado, reversível. Código em
+`war/scorch.rs` e no passo de conduta da guerra (`fight::conduct_week`); regra em
+`data/military/war.ron`, `occupation.scorched`.
+
+| Peça | Como é na vida real | No jogo | Muda a simulação? |
+|---|---|---|---|
+| A ordem | um governo manda destruir o que o inimigo vai tomar; ordem rara e sem volta | o jogador dá e retira nas Agendas (`SetScorchedEarth { tag, enemy, on }`), em dois passos e com ponto de restauração; vale contra o inimigo e todo o lado dele na guerra. A IA não dá (fase 6) | só com a regra ligada |
+| Quando queima (TE1 a) | nos últimos dias antes da retirada; o que cai de surpresa queima pouco | na semana em que a região passa ao outro lado, um golpe só, com a parcela pelas semanas em que a região esteve em luta: `cap` (500 por mil) vezes semanas / `full_weeks` (4). **Valores de desenho**, sem fonte | sim |
+| O que queima (TE2 a) | as fábricas, as minas e a energia primeiro (a represa do Dnieper em 1941) | os grupos `military_industry`, `heavy_industry`, `energy`, `extraction`, `light_industry`, `infrastructure`, nessa ordem, o maior edifício primeiro; depois o resto. **Dependência:** não há estoque de comida por região para queimar | sim |
+| Terra ocupada (TE4 a) | o ocupante também arrasa ao recuar (Alemanha, 1943) | a mesma ordem vale para a terra que o país ocupa e perde | sim |
+| Preço político (TE5 a) | — | nenhum nesta fatia; o custo é a terra devastada que volta | — |
+| Evacuar em vez de destruir (TE3 a) | a URSS levou fábricas ao interior em 1941, sem plano prévio, com custo enorme de transporte e construção, e elas reabriram sem operários, energia nem insumos (Harrison, 1992, pp. 7 e 16–17) | fatia separada, depois desta | — |
+
+**Medido** (`war_scorch::what_falls_burns_with_the_order`: a Hungria, jogada, declara à
+Tchecoslováquia e dá a ordem; regra de colapso desligada para a guerra seguir):
+- até junho de 1925 caem 7 regiões húngaras, a Tchecoslováquia e os aliados; queimam 524 níveis,
+  12,5 % a 25 % de cada região (uma a duas semanas de luta antes da queda);
+- em junho, as 7 regiões têm 2.874 níveis com a ordem e 3.139 sem ela (a regra desligada dá o
+  mesmo que sem a ordem);
+- a extração do ocupante é uma parcela do PIB do ano anterior: não muda em 1925 e cai um terço em
+  1926 (85 contra 126 milhões por semana em março).
+
+**Achado (não é desta fatia):** a construção não conhece o controle. O dono segue investindo e
+reconstruindo na terra que o inimigo ocupa: dos 524 níveis queimados, a diferença é de 265 em junho
+e de 128 em março de 1926. Vale também para a devastação do combate. Fica para quem tem a
+construção, com a pergunta de quem investe na terra ocupada.
+
+**Contexto, sem número no dado:** 1.523 empresas evacuadas na URSS em 1941–42 (ensaio da MSU,
+**sem página**; a fonte primária é Lieberman, *Soviet Studies* 35(1), 1983, não aberta); 28 mil
+vilarejos queimados no recuo alemão da Ucrânia em 1943 (**sem fonte com página**); o decreto Nero
+de 19 de março de 1945, cumprido em parte (texto no GHDI, **sem página verificada**).
+
+**Tela (esboço, para o thread da interface).** A ordem é rara e sem volta (regra do dono): quem dá
+e quem retira é a Agenda, não a janela da Guerra.
+- **Agendas → Decisões → "Terra arrasada contra {inimigo}…"**: as regiões do país em luta com o
+  inimigo, cada uma com os níveis de edifício, a parcela do PIB e as semanas de luta; a parcela que
+  queimaria se caísse esta semana; "Dar a ordem" em dois passos, com ponto de restauração (motivo
+  "terra arrasada"); com a ordem dada, "Retirar a ordem" pela mesma entrada.
+- **Janela "Guerra", na frente:** só leitura — "Terra arrasada: ordem dada / sem ordem", as
+  regiões em risco e o que já queimou (`ScorchState::burned`: região, níveis, parcela, para quem
+  caiu).
+- Campos: `world.war.scorch.orders` (país, inimigo), `threatened` (região, semanas),
+  `burned: Vec<Burn { region, by, to, levels, share, day }>`; regra em
+  `occupation.scorched` (`cap`, `full_weeks`, `first`).
+
+#### Movimento contra a guerra (atrás de `anti_war`, desligada)
+
+Desenho do orquestrador (2026-11-24), save 49. O dono decidiu AW1 a AW6 nas recomendadas
+(2026-11-28), cada uma como dado. Código em `war/antiwar.rs`, no passo
+da guerra (`fight::fight_week`), no apoio (`support::support_week`), na mão de obra
+(`econ::monthly::on_strike`) e no espelho da política (`polity::system`, meta `Peace`); dados em
+`data/politics/movements.ron` (`anti_war`) e `data/military/war.ron` (`anti_war`). Desligada, o
+movimento sai do catálogo e o jogo é o da `main`.
+
+| Peça | Como é na vida real | No jogo | Muda a simulação? |
+|---|---|---|---|
+| Quem entra (AW1 a) | quem fabrica as armas e quem luta: a greve de janeiro de 1918 começou nas fábricas de munição e metal de Berlim, cerca de 400 mil operários (GHDI, "The Strikes of January 1918", p. 1); os motins franceses de 1917 tocaram 49 das 113 divisões de infantaria (Pedroncini, 1967, **sem página**) | o movimento `anti_war` recruta trabalhadores e operários (inteiros), camponeses e assalariados rurais (60 %), soldados (80 %), escriturários e profissionais (30 %); a causa é o cansaço da guerra dos recrutas, 1000 menos o apoio à guerra (G4) dos grupos de interesse deles, ao menos 600, só em guerra | só com a regra |
+| Ritmo (AW2 a) | a guerra cansa por semanas e meses | anda toda semana de guerra: `growth` (300 por mil ao ano, **valor de desenho**) vezes a pressão, um 52 avos por semana; em paz, cai pela meia-vida `persistence` (5 anos, **valor de desenho**), também por semana | sim |
+| Legitimidade (AW3 a) | o governo que não responde perde apoio | a mobilização do movimento entra na legitimidade pela regra dos movimentos, que é anual (1º de janeiro): pesa só se o janeiro cai na guerra | sim, devagar |
+| Greve (AW3 a) | parar a indústria de guerra | `strike` (300 por mil, **valor de desenho**) dos operários que apoiam o movimento param: o staffing dos edifícios `military_industry` da metrópole cai nessa parte, na mão de obra mensal. **Conservação:** os grevistas ficam na população, empregados, e consomem (teste `a_strike_stops_the_war_industry_and_keeps_the_people`) | sim |
+| Motim (AW3 a) | recusar o ataque, como a França de 1917 | `mutiny` (200 por mil, **valor de desenho**) dos soldados que apoiam o movimento não combatem: o fogo do exército de terra cai nessa parte. **Conservação:** os homens ficam nas formações e na frente (teste `a_mutiny_keeps_the_men_and_cuts_the_fire`) | sim |
+| O que ganha (AW4 a) | não faz lei; derruba governos | não troca lei nem força a paz por si. Com a mobilização em `collapse_mobilized` (40 por mil, **valor de desenho**, os 4 % com que um movimento move uma lei) ou mais, a contagem para a queda do governo corre abaixo do limiar de paz (300), não só abaixo do colapso (100) | sim |
+| Censura e repressão (AW6) | o Estado prende os líderes e cala a imprensa: em 1918 o exército prendeu os líderes da greve e mandou muitos ao front (GHDI, p. 1) | o crescimento semanal cai pelo fator que a regra geral aplica ao empurrão de lei: a repressão inteira (nenhum grupo apoia a "lei" da paz), mais a censura vezes `censorship_weight` (1000 por mil da repressão, **valor de desenho**: a regra geral não tem lugar para a censura); com as duas somando 1000, o movimento não cresce | sim: é a resposta do jogador ao movimento além da paz |
+| Memória (AW5 a) | o país que saiu cansado de uma guerra entra devagar na seguinte | o que sobrava do movimento quando a guerra começou tira `memory` (300 por mil, **valor de desenho**) dessa parte do apoio inicial | sim |
+
+**Medido** (`war_antiwar::hungary_tires_of_its_war`: a Hungria, jogada, declara à Tchecoslováquia
+sem causa; colapso por ocupação desligado para a guerra seguir). A Hungria de 1925 tem repressão e
+censura altas: com AW6 o movimento cresce cerca de um quarto do que cresceria sem elas.
+
+| | mai/1925 | jul | set | nov | jan/1926 | mar |
+|---|---|---|---|---|---|---|
+| apoio à guerra | 308 | 235 | 181 | 144 | 113 | 92 |
+| cansaço dos recrutas | 705 | 775 | 827 | 862 | 892 | 912 |
+| movimento (por mil dos recrutas), com AW6 | 1 | 6 | 12 | 19 | 28 | 37 |
+| o mesmo sem AW6 (primeira medida) | 6 | 24 | 51 | 80 | — | — |
+| mobilizados (por mil do povo), com AW6 | 0 | 3 | 7 | 11 | 16 | 22 |
+| greve / motim (por mil), com AW6 | 0 / 0 | 1 / 0 | 3 / 1 | 5 / 3 | 8 / 4 | 10 / 5 |
+
+- Com AW6 a mobilização não chega a 40 por mil: a contagem abre só pelo colapso, em março de 1926,
+  como sem o movimento, e a guerra acaba no mesmo abril. Sem AW6, a mobilização passava de 40 em
+  novembro, a contagem abria com o apoio em 144 e o governo caía em dezembro de 1925.
+- A legitimidade da Hungria cai de 973 a 886 no espelho de janeiro de 1926, com a guerra em curso.
+- **Dependência:** a legitimidade é anual (a regra dos movimentos), então pesa pouco numa guerra
+  curta.
+
+**Tela (esboço, para o thread da interface).** Sem comando novo.
+- **Janela "Guerra", por país em guerra:** o movimento (por mil dos recrutas), o cansaço, os
+  mobilizados, a greve e o motim, e a linha "a queda do governo corre abaixo de 300" quando a
+  mobilização passa de 40 por mil.
+- **Aba Política:** a linha do movimento como as outras, meta "Acabar com a guerra".
+- Campos: `world.war.antiwar.countries: Vec<AntiWar { country, support (1/100.000), pressure,
+  weariness, mobilized, strike, mutiny, memory }>`, com `per_mille()`; regra em `anti_war`
+  (`strike`, `mutiny`, `collapse_mobilized`, `memory`).
 
 ## Mar e ar (fatia C2, desenho)
 
@@ -2955,7 +3099,122 @@ Iugoslávia):
 - ficaram 7 frotas, 5 zonas controladas e 89 pares de comércio cortados;
 - a meta da decisão 6 é ficar abaixo de 15%.
 
+### Frentes desenhadas e divisões uma a uma (atrás de `fronts`, desligada)
+
+O dono decidiu FR1 a FR11 em 2026-11-28. FR1, FR2 e FR8 ficaram na alternativa: o jogador desenha
+as frentes no mapa, manda as divisões uma a uma, e o trecho da linha sem frente fica vazio. As
+demais ficaram nas recomendadas. Código em `war/fronts.rs` e no passo da guerra
+(`fight::fight_week`, `system::apply`); regra em `data/military/war.ron`, `fronts`.
+
+| Peça | Como é na vida real | No jogo | Muda a simulação? |
+|---|---|---|---|
+| A frente (FR1) | um setor da linha com o seu comando | um conjunto de estados do jogador na linha de contato, marcado no mapa; os segmentos dela são os pares (estado dela, estado inimigo vizinho) | só com a regra ligada e para o jogador |
+| A divisão (FR2, FR7) | a unidade que o comando move, de 10 a 20 mil homens em 1925 | o exército de terra da metrópole é cortado em divisões de `division_elements` (15 mil homens), com número; as formações seguem guardando homens, equipamento e treino, e as divisões de um tipo as repartem | sim |
+| Objetivo (FR3) | o eixo do esforço | um estado inimigo por frente; os segmentos que entram nele pesam `objective_weight` (2 vezes, **valor de desenho**) | sim |
+| Reserva (FR4) | o que fica atrás da linha para tapar o rombo | as divisões mandadas para a reserva não lutam; a cada semana `reserve_step` delas (metade, **valor de desenho**) vai à frente que perdeu terreno | sim |
+| Trânsito (FR5, FR10) | mover tropa por trem leva dias ou semanas | a divisão que muda de lugar leva semanas pela distância entre os centros das frentes, `rail_km_per_week` (1.000 km por semana, **valor de desenho**, sem fonte); a reserva fica na capital; em trânsito não luta | sim |
+| A IA (FR6) | — | sem frentes nem divisões: a regra de antes. O país que o jogador larga volta a ela | não |
+| Trecho sem frente (FR8) | uma brecha na linha | ninguém está lá; o inimigo entra se atacar. Só nasce de ato do jogador (tirar um estado de uma frente, apagar uma frente, mandar todas as divisões dela embora) ou de contato novo que a FR9 não cobre | sim |
+| A linha anda (FR9) | o setor segue o terreno | a frente segue sozinha: o estado perdido sai, o estado próprio que passa a tocar o inimigo entra na frente vizinha, o estado tomado entra na frente que o tomou; o trecho que o jogador deixou aberto não é preenchido de volta | sim |
+| Divisão nova (FR11) | a encomenda e a convocação chegam ao depósito | o que as formações ganham completa as divisões do tipo até o tamanho, e o resto vira divisão nova na reserva | sim |
+
+**Padrão ao começar a guerra:** o jogo cria uma frente por inimigo, cobrindo todo o contato, com
+todas as divisões repartidas entre elas pelos estados de cada uma. Ninguém começa com a linha
+vazia por não ter clicado. Um inimigo novo ganha uma frente para o contato novo, com a reserva.
+Uma divisão sem frente (apagada a frente) não luta nem reforça; o reforço automático é só de quem
+está na reserva.
+
+**Perdas:** saem das divisões de cada frente, pela parte da frente, e das formações do tipo de
+cada uma, com o equipamento; a reserva e as divisões em trânsito não perdem. O que o jogador
+perde fora das frentes (um teatro colonial) sai do exército inteiro, como antes.
+
+**Medido** (`tests/war_fronts.rs`; a União Soviética, jogada, declara à Polônia, e os aliados dela
+entram; colapso e queda por ocupação desligados para a guerra seguir):
+- a guerra começa com uma frente por inimigo e nenhuma divisão parada, e as divisões somam as
+  formações de cada tipo;
+- apagada a frente contra a Polônia, os km do trecho aberto aparecem, e a Polônia toma mais
+  estados soviéticos em duas semanas do que contra a frente;
+- uma divisão mandada à outra frente chega depois de semanas em trânsito;
+- uma formação nova vira divisões, e nenhuma fica parada;
+- sem jogador, a regra ligada não muda o hash.
+
+**CPU** (`war_fronts::the_cost_of_six_hundred_divisions`, ignorado, rodado no slot): o exército
+soviético de 1925 em 532 divisões de um elemento, meio ano de guerra. O sistema de forças gastou
+22,1 ms com a regra ligada e 24,1 ms desligada, dentro do ruído: as frentes não pesam.
+
+**Tela** (PR #405, no jogo com a regra): aba "Frentes" na janela Guerra, e uma lente no
+mapa.
+- **No mapa:** cada frente com a sua cor, e o objetivo marcado. O trecho sem frente aparece em
+  **vermelho**, com os km descobertos (`CountryFronts::uncovered`: estado e km). Desenhar é clicar
+  em cadeia nos estados próprios da linha (`DrawFront`).
+- **Por frente:** nome (o inimigo), estados, homens por km, postura (`SetFrontPosture`), objetivo
+  (`SetFrontObjective`), as divisões dela e as que estão a caminho, com as semanas que faltam.
+- **Divisões:** a lista com número, tipo, geração, homens, onde está e o trânsito.
+  - Seleção de várias de uma vez: clique com arrasto, por tipo, "todas da frente X".
+  - Depois, "mandar as selecionadas para a frente Y", para a reserva ou para nenhuma
+    (`SendDivisions`).
+- **Confirmação:** todo ato que abre um vazio pede confirmação, com o aviso em vermelho e os km:
+  - tirar um estado de uma frente;
+  - apagar uma frente (`DeleteFront`);
+  - mandar embora todas as divisões de uma frente.
+- **Reserva:** as divisões nela e a frente que ela reforçou na última semana
+  (`CountryFronts::reinforced`).
+- **Leitura:** `world.war.fronts.of(país)` → `CountryFronts { fronts, divisions, uncovered,
+  reinforced, left_open }`.
+
+### Equipamento comprado fora (atrás de `equip_abroad`, desligada)
+
+Achado da encomenda parada (#395). Em 1925 nenhum país tem a metralhadora, a aviação, o tanque ou
+o porta-aviões "difundidos" (`research::Stage::Diffused`). A regra de antes deixava equipar o que
+o país não fabrica só com a tecnologia difundida em algum lugar. Por isso 65 países, a Hungria
+entre eles, não equipavam nem a infantaria de 1925, e 78 a 81 não equipavam aviação, blindado ou
+porta-aviões. O bem do mesmo equipamento se compra fora com a tecnologia só industrial em algum
+país (`research::good_exists`): a regra militar estava desalinhada da do bem, e não faltava dado.
+O orquestrador decidiu (2026-11-28) alinhar, atrás de chave desligada.
+
+| Peça | Como é na vida real | No jogo | Muda a simulação? |
+|---|---|---|---|
+| A compra | o país sem indústria de armas compra de quem fabrica (metralhadoras Vickers e Schwarzlose, aviões franceses e britânicos para meio mundo) | a unidade se equipa se um país que a fabrica (toda tecnologia dela industrial lá) comercia com o comprador (`war::system::makers_abroad`) | sim, ligada |
+| O comércio de armas como alavanca | embargo de armas; o inimigo não vende | embargo de qualquer dos dois lados (`TariffState::embargoes`) ou guerra entre os dois fecha o vendedor; sem nenhum aberto, "sem fabricante". O bem também não chega: os bens militares passam pelo comércio por par, que fecha os pares sob embargo e em guerra | sim |
+| Quem fabrica em casa | — | nada muda | não |
+
+**Medido** (`tests/war_equip_abroad.rs`):
+- desligada, a Hungria não equipa a infantaria de 1925; ligada, equipa, comprando do Reino Unido,
+  entre outros;
+- sob embargo de todos os fabricantes, volta a não equipar;
+- ao declarar à Tchecoslováquia, a Tchecoslováquia sai da lista de vendedores da Hungria.
+- **Dez anos** (`ten_years_with_the_switch`, ignorado):
+
+  | Unidade da geração 0 | Países que equipam, desligada | Ligada |
+  |---|---|---|
+  | infantaria e infantaria leve | 18 | 83 |
+  | caça, ataque, patrulha, transporte aéreo, antiaérea | 5 | 83 |
+  | porta-aviões e aviação naval | 3 | 83 |
+  | blindado | 2 | 83 |
+
+  - Em 1935 a IA não tem nenhuma encomenda na fila, com a chave ou sem ela: em paz ela não
+    encomenda. O efeito fica na modernização das forças e no que o jogador pode encomendar.
+  - Os bens militares sobre o PIB mundial ficam em 4,93 % nos dois casos; o hash muda ligada.
+
+**Tela:**
+- a encomenda diz "comprado fora: Reino Unido, França, Alemanha e mais N países";
+- ou "Sem fabricante", com o motivo: embargo, guerra ou tecnologia que ninguém fabrica.
+
 ## O que falta para ligar ao tick
+
+### Funções que faltam à guerra (ordem do orquestrador, 2026-11-24)
+
+Só funcionalidade, desenho antes do código; a calibração fica no roteiro de "Calibração prevista".
+1. **Terra arrasada:** #360 (chave `scorched_earth`), TE1 a TE5 decididas nas recomendadas.
+2. **Movimento contra a guerra:** #362 (chave `anti_war`), AW1 a AW6 decididas nas recomendadas.
+3. **Quem investe e quem constrói em terra ocupada** (ocupação): hoje a construção não conhece o
+   controle, e o dono segue investindo e reconstruindo na região que o inimigo ocupa (medido na
+   seção "Terra arrasada": 524 níveis queimados, a diferença cai a 128 em nove meses; vale também
+   para a devastação do combate). A regra pedida: o dono não constrói em terra que não controla; o
+   ocupante só o que decidir. Desenho antes.
+4. **Frentes como objeto de comando (G2):** por último, com esboço de tela para a interface.
+
+### O plano original (fase 5)
 
 O contrato, os dados e as funções estão prontos e testados. Nada roda ainda. Quando a fase 5
 abrir, a ordem proposta é esta, cada passo com o hash e o custo medidos contra a `main`:

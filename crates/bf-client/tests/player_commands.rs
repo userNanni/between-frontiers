@@ -159,6 +159,41 @@ const PLAYER: &[Surface] = &[
         files: &["screens/works.rs"],
     },
     Surface {
+        variant: "DrawFront",
+        command: id::WAR,
+        files: &["screens/fronts.rs"],
+    },
+    Surface {
+        variant: "DeleteFront",
+        command: id::WAR,
+        files: &["screens/fronts.rs"],
+    },
+    Surface {
+        variant: "SendDivisions",
+        command: id::WAR,
+        files: &["screens/fronts.rs"],
+    },
+    Surface {
+        variant: "SetFrontObjective",
+        command: id::WAR,
+        files: &["screens/fronts.rs"],
+    },
+    Surface {
+        variant: "SetFrontPosture",
+        command: id::WAR,
+        files: &["screens/fronts.rs"],
+    },
+    Surface {
+        variant: "SetMethod",
+        command: id::ECONOMY,
+        files: &["screens/methods.rs"],
+    },
+    Surface {
+        variant: "CloseStateLevels",
+        command: id::ECONOMY,
+        files: &["screens/game.rs", "screens/state_panel.rs"],
+    },
+    Surface {
         variant: "SetStatePurchases",
         command: id::TAB_BUDGET,
         files: &["screens/levers.rs"],
@@ -239,6 +274,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/game.rs", "screens/journal.rs"],
     },
     Surface {
+        variant: "SetScorchedEarth",
+        command: id::JOURNAL,
+        files: &["screens/game.rs", "screens/scorch.rs"],
+    },
+    Surface {
         variant: "SetCapitalControls",
         command: id::TAB_MONEY,
         files: &["screens/gold.rs"],
@@ -246,10 +286,20 @@ const PLAYER: &[Surface] = &[
 ];
 
 /// Variants the player does not give from a screen with a key, and why.
-const EXCEPTIONS: &[(&str, &str)] = &[(
-    "Borders",
-    "issued by treaties, peace, tests and tools; the player frees its land with Liberate",
-)];
+const EXCEPTIONS: &[(&str, &str)] = &[
+    (
+        "Borders",
+        "issued by treaties, peace, tests and tools; the player frees its land with Liberate",
+    ),
+    (
+        "QueueWork",
+        "the session's form of AddWork, checked at the click; the screens issue AddWork",
+    ),
+    (
+        "QueueStateWork",
+        "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
+    ),
+];
 
 fn variants() -> BTreeSet<String> {
     let mut tracer = Tracer::new(TracerConfig::default());
