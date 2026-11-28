@@ -1609,6 +1609,11 @@ pub struct Switches {
     /// returns by the AI's rule, and the loss of who holds a falling currency. Needs
     /// `payments_settle`; off (or without it) every currency floats as before.
     pub gold_standard: bool,
+    /// GC8, the guerrilla grows where the garrison is short (`war::colonial`, docs/war.pt-BR.md):
+    /// the irregulars of a colonial war recruit faster by the share of the unit's people that
+    /// lives where the metropole's men fall short of the O3 cover. Read with the rules. Off: the
+    /// recruitment of before.
+    pub guerrilla_garrison: bool,
     /// The technology `helicopter` (1936/1942; docs/war.pt-BR.md, "Helicóptero"): the helicopter units
     /// need it, and air assault needs it with `gas_turbine`. Read at load (the tree and
     /// `war::load`). Off: no such technology, and the helicopter units need `gas_turbine`.
@@ -1760,6 +1765,7 @@ impl Switches {
         "foreign_technique",
         "fronts",
         "gold_standard",
+        "guerrilla_garrison",
         "helicopter",
         "household_biomass",
         "independence",
@@ -1808,6 +1814,7 @@ impl Switches {
             "foreign_technique" => self.foreign_technique = true,
             "fronts" => self.fronts = true,
             "gold_standard" => self.gold_standard = true,
+            "guerrilla_garrison" => self.guerrilla_garrison = true,
             "helicopter" => self.helicopter = true,
             "household_biomass" => self.household_biomass = true,
             "independence" => self.independence = true,
