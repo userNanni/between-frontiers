@@ -472,8 +472,12 @@ impl Keys {
         if !typing && !self.hint_mode {
             let mods = self.mods(modifiers);
             for def in self.registry.all().iter().filter(|d| d.held) {
+                // Shift must match: Shift+PageUp scrolls a window and is not the map's zoom.
                 let down = self.resolved.keys(def.id).iter().any(|c| {
-                    self.down.contains(&c.key) && (!c.ctrl || mods.ctrl) && (!c.alt || mods.alt)
+                    self.down.contains(&c.key)
+                        && (!c.ctrl || mods.ctrl)
+                        && (!c.alt || mods.alt)
+                        && c.shift == mods.shift
                 });
                 if down {
                     held.push(def.id);
@@ -697,4 +701,45 @@ fn paint(
         egui::StrokeKind::Inside,
     );
     painter.galley(r.center() - galley.size() / 2.0, galley, color::TEXT);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// PageUp held zooms the map; Shift+PageUp, which scrolls a window, does not.
+    #[test]
+    fn shift_page_up_is_not_the_zoom() {
+        let i18n = I18n::from_sources(bf_i18n::Locale::PtBr, []).unwrap();
+        let ctx = Context::default();
+        let held_with = |shift: bool| {
+            let (mut keys, _) = Keys::load(None);
+            let modifiers = egui::Modifiers {
+                shift,
+                ..Default::default()
+            };
+            let input = egui::RawInput {
+                focused: true,
+                events: vec![
+                    egui::Event::ModifiersChanged(modifiers),
+                    egui::Event::Key {
+                        key: egui::Key::PageUp,
+                        physical_key: Some(egui::Key::PageUp),
+                        pressed: true,
+                        repeat: false,
+                        modifiers,
+                    },
+                ],
+                ..Default::default()
+            };
+            let mut zoom = false;
+            let _ = ctx.run_ui(input, |ui| {
+                keys.begin_frame(ui.ctx(), &i18n);
+                zoom = held(ui.ctx(), commands::id::ZOOM_IN);
+            });
+            zoom
+        };
+        assert!(held_with(false), "PageUp zooms");
+        assert!(!held_with(true), "Shift+PageUp scrolls, without the zoom");
+    }
 }
