@@ -1078,7 +1078,10 @@ impl GameData {
             .as_ref()
             .and_then(|w| w.crisis.clone())
             .filter(|_| switches.crisis && war.is_some())
-            .map(|rules| {
+            .map(|mut rules| {
+                if !switches.ai_honour {
+                    rules.ai_honour = None;
+                }
                 Arc::new(crate::war::CrisisSetup {
                     rules,
                     clauses: self.clauses.clone(),

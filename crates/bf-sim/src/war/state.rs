@@ -190,6 +190,10 @@ pub struct WarState {
     pub antiwar: super::antiwar::AntiWarState,
     /// The player's fronts and divisions (`war::fronts`, switch `fronts`); empty without it.
     pub fronts: super::fronts::FrontsState,
+    /// The AI answers its calls to war by the account (switch `ai_honour`), as the forces system
+    /// last set it: not saved and not hashed, a copy of the rule for the declaration to read.
+    #[serde(skip)]
+    pub ai_calls: bool,
 }
 
 impl WarState {
@@ -251,6 +255,7 @@ impl WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 
@@ -430,6 +435,7 @@ impl From<WarStateBeforeFronts> for WarState {
             scorch: w.scorch,
             antiwar: w.antiwar,
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -460,6 +466,7 @@ impl From<WarStateBeforeSea> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -489,6 +496,7 @@ impl From<WarStateBeforeColonial> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -522,6 +530,7 @@ impl From<WarStateBeforeTests> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -554,6 +563,7 @@ impl From<WarStateBeforeFallout> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -586,6 +596,7 @@ impl From<WarStateBeforeUse> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -620,6 +631,7 @@ impl From<WarStateBeforeAntiWar> for WarState {
             scorch: w.scorch,
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -653,6 +665,7 @@ impl From<WarStateBeforeScorch> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -685,6 +698,7 @@ impl From<WarStateBeforeReserve> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -716,6 +730,7 @@ impl From<WarStateBeforeNuclear> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -744,6 +759,7 @@ impl From<WarStateBeforeComposition> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -772,6 +788,7 @@ impl From<WarStateBeforeStill> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -801,6 +818,7 @@ impl From<WarStateBeforeDoctrine> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -829,6 +847,7 @@ impl From<WarStateBeforeSupport> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -855,6 +874,7 @@ impl From<WarStateBeforeCrises> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -935,6 +955,7 @@ impl From<WarStateBeforeOrders> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -986,6 +1007,7 @@ impl From<WarStateBeforeCalls> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }
@@ -1071,6 +1093,7 @@ impl From<WarStateBeforeFighting> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            ai_calls: false,
         }
     }
 }

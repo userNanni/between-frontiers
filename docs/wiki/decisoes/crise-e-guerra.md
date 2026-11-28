@@ -110,6 +110,21 @@ termo a termo.
 - **Estado:** decidido (W4); desenhado. O valor de cada termo do preço ainda não está fixado.
 - **Onde está o detalhe:** [Alianças](aliancas.md#o-aliado-só-entra-quando-a-cláusula-prevê).
 
+### A IA honra a chamada pela conta, e a taxa histórica só confere (IA4)
+
+- **Decisão:** um país sem jogador chamado à guerra por um acordo honra quando o preço de trair (o
+  valor da cláusula) cobre o custo de entrar (a guerra pelas suas forças, pelo poder inimigo sobre
+  o do próprio lado, pela sua prontidão). A taxa de cerca de 75 % de alianças honradas mede a regra
+  e não a fixa.
+- **O que o autor pensou:** escolheu a recomendada ("o que eu não citar faça o recomendado").
+- **Como o jogo funciona por causa disso:** o aliado pequeno diante de uma potência muito maior
+  fica de fora e paga a quebra (reputação de segurança, causa, boa vontade); o aliado forte ou
+  diante de um agressor fraco entra. O jogador decide a própria chamada, como antes.
+- **Como é na vida real:** Leeds, Long e Mitchell (2000): cerca de 75 % das alianças honradas
+  quando a cláusula chama; a Itália de 1939 ficou de fora pelo despreparo.
+- **Estado:** decidido (2026-11-28); regra `ai_honour`, desligada.
+- **Onde está o detalhe:** [`ai.pt-BR.md`, "Honrar a chamada pela conta"](../../ai.pt-BR.md#honrar-a-chamada-pela-conta-ia4-atrás-de-ai_honour-desligada).
+
 ### O empurrão histórico age só na decisão de atacar
 
 - **Decisão:** quando o trilho histórico chega a um marco de guerra, ele abre um casus belli e põe
