@@ -10,8 +10,11 @@
 //! - **in peace**: the floor plus `peace_cap` times the threat (`relations::measure`, the hostile
 //!   power that reaches it over its own), whole at `threat_full`; it rises at most `peace_step` a
 //!   year and falls by `cut_share` of the gap a month (demobilization is fast, rearmament slow);
-//! - **at war**: `war_cap` times the war's support over `support_full`, at least the peace target;
+//! - **at war**: `war_cap` times the war's support over `support_full`, at least the floor (the threat no longer counts);
 //!   it rises at most `war_step` a month, and the deficit cap rises to `war_deficit`.
+//!
+//! The threat is read once a quarter (the measures are most of the cost; the peace budget moves
+//! half a point a year); the countries at war plan every month.
 //!
 //! The target becomes the player's own levers (D3: the military share of the goods budget, then
 //! the purchases over the rule's; D5 at war: the deficit cap), so the money comes from where the
@@ -169,11 +172,8 @@ pub fn plan(
             } else {
                 Bound::WarCeiling
             };
-            if t >= peace_target {
-                (t, bound)
-            } else {
-                (peace_target, Bound::Threat)
-            }
+            // At war the threat no longer counts: the war's support does. At least the floor.
+            (t.max(floor), bound)
         }
         None => (
             peace_target,
@@ -270,27 +270,78 @@ impl AiBudget {
             self.communities.as_deref(),
             year,
         );
+        plans_from(
+            &self.setup.rule,
+            &self.mil,
+            &self.peace,
+            &self.cat,
+            self.combat,
+            world,
+            &rel,
+            true,
+        )
+    }
+}
+
+impl AiBudget {
+    /// The plans of the countries at war without a player, without the relations' measures.
+    pub fn plans_at_war(&self, world: &GameWorld) -> Vec<Plan> {
         let player = world
             .countries
             .iter()
             .position(|(id, _)| Some(id) == world.player);
-        rel.countries
-            .iter()
-            .filter(|c| Some(usize::from(c.country)) != player)
-            .filter_map(|c| {
+        (0..world.countries.len())
+            .filter(|&ci| Some(ci) != player && at_war(world, ci))
+            .filter_map(|ci| {
                 plan(
                     &self.setup.rule,
                     &self.mil,
                     &self.peace,
                     &self.cat,
                     world,
-                    usize::from(c.country),
-                    c.threat,
+                    ci,
+                    0,
                     self.combat,
                 )
             })
             .collect()
     }
+}
+
+/// The plans of every country, from the month's relations' measures (the tick, and the country
+/// panel). `skip_player`: leave out the player's country, whose levers are its own.
+#[allow(clippy::too_many_arguments)]
+pub fn plans_from(
+    rule: &AiBudgetRule,
+    mil: &Military,
+    peace: &PeaceRules,
+    cat: &Catalogue,
+    combat: bool,
+    world: &GameWorld,
+    rel: &crate::relations::Relations,
+    skip_player: bool,
+) -> Vec<Plan> {
+    let player = world
+        .countries
+        .iter()
+        .position(|(id, _)| Some(id) == world.player)
+        .filter(|_| skip_player);
+    rel.countries
+        .iter()
+        .filter(|c| Some(usize::from(c.country)) != player)
+        .filter_map(|c| {
+            plan(
+                rule,
+                mil,
+                peace,
+                cat,
+                world,
+                usize::from(c.country),
+                c.threat,
+                combat,
+            )
+        })
+        .collect()
 }
 
 impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
@@ -312,15 +363,32 @@ impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
             .write(crate::econ::week::ECON)
     }
 
-    fn compute(&self, ctx: &laplace_schelling::schedule::TickCtx, world: &GameWorld) -> Self::Changes {
-        self.plans(world, ctx.date.year)
+    fn compute(
+        &self,
+        ctx: &laplace_schelling::schedule::TickCtx,
+        world: &GameWorld,
+    ) -> Self::Changes {
+        // The relations' measures (most of the cost) once a quarter: the peace budget moves half
+        // a point a year. In the other months only the countries at war plan, whose target
+        // reads the war's support and not the threat.
+        let plans = if ctx.date.month % 3 == 1 {
+            self.plans(world, ctx.date.year)
+        } else {
+            self.plans_at_war(world)
+        };
+        plans
             .into_iter()
             .filter(|p| p.levers != world.levers.of(usize::from(p.country)))
             .map(|p| (usize::from(p.country), p.levers))
             .collect()
     }
 
-    fn apply(&self, _ctx: &laplace_schelling::schedule::TickCtx, changes: Self::Changes, world: &mut GameWorld) {
+    fn apply(
+        &self,
+        _ctx: &laplace_schelling::schedule::TickCtx,
+        changes: Self::Changes,
+        world: &mut GameWorld,
+    ) {
         for (ci, l) in changes {
             world.levers.set(&mut world.econ.markets, ci, |x| {
                 x.military = l.military;
