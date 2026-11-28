@@ -113,6 +113,12 @@ orders-waiting = { $count ->
     [one] Parada há { $weeks } semana
    *[other] Parada há { $weeks } semanas
 }: o teto militar vai todo para manter e abastecer as forças (em guerra, a munição de combate). Anda quando sobrar, ou se o teto subir nas compras do Estado.
+orders-abroad = comprado fora: { $makers }{ $more ->
+    [0] {""}
+    [one] {" "}e mais um país
+   *[other] {" "}e mais { $more } países
+}
+orders-no-maker = Sem fabricante: o país não faz este equipamento, e ninguém com quem ele comercia o vende (embargo, guerra ou tecnologia que ninguém fabrica).
 orders-cancel = Cancelar
 orders-cancel-explain = O que foi construído vai para o depósito; os homens já chamados ficam.
 orders-cancel-yes = Cancelar a encomenda

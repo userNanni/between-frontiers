@@ -49,6 +49,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O imposto de importação vai para o Tesouro e encarece o que vem de fora.",
     ),
     (
+        "equip_abroad",
+        "O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra.",
+    ),
+    (
         "fiscal_capacity",
         "Um Estado com menos servidores do que precisa arrecada menos imposto.",
     ),

@@ -47,6 +47,10 @@ pub struct OrderLine {
     pub built: Fixed,
     /// Weeks in a row it got nothing for want of room in the budget.
     pub stalled: u32,
+    /// The countries its equipment is bought from, when the country does not make it (switch
+    /// `equip_abroad`): those that make it and trade with it. Empty when made at home, or when no
+    /// one it trades with makes it.
+    pub abroad: Vec<u16>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -151,6 +155,16 @@ pub fn orders_view(
                 }
                 _ => Fixed::ZERO,
             };
+            let abroad = match unit {
+                Some(ty) if mil.equip_abroad => super::system::makers_abroad(
+                    mil,
+                    world,
+                    country,
+                    ty,
+                    o.generation.unwrap_or(0) as usize,
+                ),
+                _ => Vec::new(),
+            };
             OrderLine {
                 index,
                 unit,
@@ -160,6 +174,7 @@ pub fn orders_view(
                 delivered: o.delivered,
                 built,
                 stalled: o.stalled,
+                abroad,
             }
         })
         .collect();
