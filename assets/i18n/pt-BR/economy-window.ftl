@@ -51,3 +51,4 @@ economy-search = Buscar prédio ou estado
 economy-place-all = Todos os estados
 economy-place-metropole = Metrópole
 economy-place-colonies = Colônias
+economy-state-owned-name = { $building } · { $levels } do Estado

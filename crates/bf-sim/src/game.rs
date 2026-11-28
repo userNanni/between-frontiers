@@ -660,6 +660,22 @@ pub enum GameCommand {
         front: u32,
         attack: bool,
     },
+    /// Closes `levels` of the state's levels of building `kind` in state `region`
+    /// (`econ::industry`, owner's decision E2): the plant loses them and the treasury their
+    /// profit or loss. The private levels stay.
+    CloseStateLevels {
+        tag: String,
+        region: u32,
+        kind: u16,
+        levels: u16,
+    },
+    /// `QueueWork` for a factory of the state's own (`econ::industry`, `state_industry` on): the
+    /// work joins the queue and its order is opened, so that the level is the state's when it
+    /// is done. The screens issue `AddWork`.
+    QueueStateWork {
+        tag: String,
+        work: crate::econ::state::Project,
+    },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1222,6 +1238,8 @@ impl Command<GameWorld> for GameCommand {
                     .position(|p| p.public && crate::econ::levers::WorkKey::of(p) == *work)
                 {
                     m.queue.remove(i);
+                    // A state factory cancelled: its order goes with it (`econ::industry`).
+                    world.industry.take_order(work.region, work.kind);
                 }
             }
             GameCommand::SetMethod { tag, kind, method } => {
@@ -1235,6 +1253,31 @@ impl Command<GameWorld> for GameCommand {
                     return;
                 }
                 world.industry.set_method(ci, *kind, *method);
+            }
+            GameCommand::CloseStateLevels {
+                tag,
+                region,
+                kind,
+                levels,
+            } => {
+                let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
+                    return;
+                };
+                let ri = *region as usize;
+                let Some(r) = world.econ.regions.get_mut(ri) else {
+                    return;
+                };
+                if usize::from(r.market) != ci {
+                    return;
+                }
+                let n = i64::from(*levels).min(world.industry.state_level(ri, *kind));
+                if n <= 0 {
+                    return;
+                }
+                if let Some(p) = r.plants.iter_mut().find(|p| p.kind == *kind) {
+                    p.levels = (p.levels - n).max(0);
+                }
+                world.industry.add_state_level(ri, *kind, -n);
             }
             GameCommand::LiteracyCampaign { tag, on } => {
                 // Without schooling (the rule off) there is nothing to teach with.
@@ -1298,7 +1341,7 @@ impl Command<GameWorld> for GameCommand {
                     signatories: vec![by.clone()],
                     terms: Default::default(),
                 }),
-            GameCommand::QueueWork { tag, work } => {
+            GameCommand::QueueWork { tag, work } | GameCommand::QueueStateWork { tag, work } => {
                 let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
                     return;
                 };
@@ -1312,6 +1355,9 @@ impl Command<GameWorld> for GameCommand {
                         public: true,
                         ..work.clone()
                     });
+                    if matches!(self, GameCommand::QueueStateWork { .. }) {
+                        world.industry.add_order(work.region, work.kind);
+                    }
                 }
             }
             GameCommand::SetPublicPriority { tag, weights } => {
@@ -1494,6 +1540,11 @@ pub struct Switches {
     /// M1 and M2): every plant of the kind in the country moves to it at the yearly switch and
     /// new plants are built with it; never under `laissez_faire`. Off: the market chooses.
     pub fixed_methods: bool,
+    /// The state builds industry (`econ::industry`, owner's decisions E0 to E4): a productive
+    /// level the treasury paid for (`AddWork`) is the state's, its share of the profit or loss
+    /// goes to the treasury, it does not close for losses (only the player closes it,
+    /// `CloseStateLevels`), and it wears out as any, the treasury replacing it. Off: the level joins the plant as a private one.
+    pub state_industry: bool,
     /// Armed forces in peace (`war`, docs/war.pt-BR.md, "Forças em paz"): the soldiers are the
     /// men of the formations. Off, the old rule of `data/military/peace.ron` (`soldiers`).
     pub forces: bool,
@@ -1690,6 +1741,7 @@ impl Switches {
         "schooling",
         "scorched_earth",
         "small_market_wage_floor",
+        "state_industry",
         "trade_by_pair",
         "trade_gross",
         "treaties_in_force",
@@ -1735,6 +1787,7 @@ impl Switches {
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,
             "small_market_wage_floor" => self.small_market_wage_floor = true,
+            "state_industry" => self.state_industry = true,
             "trade_by_pair" => self.trade_by_pair = true,
             "trade_gross" => self.trade_gross = true,
             "treaties_in_force" => self.treaties_in_force = true,
@@ -1830,6 +1883,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             biomass,
             admin,
             occupied_works: switches.occupied_works,
+            state_industry: switches.state_industry,
             media: media.clone(),
         });
         s.add(crate::econ::monthly::Labour {
@@ -1846,6 +1900,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             cat: Arc::clone(&cat),
             tree: tree.clone(),
             occupied_works: switches.occupied_works,
+            state: state_rule(&switches),
         });
         s.add(crate::econ::monthly::Investment {
             cat: Arc::clone(&cat),
@@ -1854,6 +1909,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             foreign_flow: switches.foreign_flow,
             occupied_works: switches.occupied_works,
             fixed_methods: switches.fixed_methods,
+            state_industry: switches.state_industry,
         });
         if let Some(tree) = &tree {
             s.add(crate::research_system::Research {
@@ -1927,6 +1983,8 @@ struct WorkRules {
     cat: Arc<Catalogue>,
     tree: Option<Arc<crate::research::TechTree>>,
     occupied_works: bool,
+    /// The state's factories (`Switches::state_industry`).
+    state: Option<crate::econ::monthly::StateRule>,
 }
 
 impl WorkRules {
@@ -1935,6 +1993,7 @@ impl WorkRules {
             cat: Arc::clone(&rules.catalogue),
             tree: rules.tree.clone(),
             occupied_works: rules.switches.occupied_works,
+            state: state_rule(&rules.switches),
         }
     }
 
@@ -1946,7 +2005,7 @@ impl WorkRules {
         tag: &str,
         region: u32,
         kind: u16,
-    ) -> Option<crate::econ::state::Project> {
+    ) -> Option<(crate::econ::state::Project, bool)> {
         let ci = world.countries.iter().position(|(_, c)| c.tag == tag)?;
         let theirs = world
             .econ
@@ -1976,8 +2035,19 @@ impl WorkRules {
                 region,
                 kind,
             },
+            self.state.as_ref(),
         )
     }
+}
+
+/// The state's factories, when `state_industry` is on.
+fn state_rule(switches: &Switches) -> Option<crate::econ::monthly::StateRule> {
+    switches
+        .state_industry
+        .then_some(crate::econ::monthly::StateRule {
+            fixed_methods: switches.fixed_methods,
+            wage_floor: switches.small_market_wage_floor,
+        })
 }
 
 #[derive(Debug)]
@@ -2072,7 +2142,11 @@ impl Session {
             (GameCommand::AddWork { tag, region, kind }, Some(w)) => {
                 let year = self.sim.clock().date.year;
                 match w.check(self.sim.world(), year, tag, *region, *kind) {
-                    Some(work) => GameCommand::QueueWork {
+                    Some((work, false)) => GameCommand::QueueWork {
+                        tag: tag.clone(),
+                        work,
+                    },
+                    Some((work, true)) => GameCommand::QueueStateWork {
                         tag: tag.clone(),
                         work,
                     },

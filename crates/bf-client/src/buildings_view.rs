@@ -50,6 +50,8 @@ pub struct KindRow {
     /// A state firm (`Building::state_firm`): every level is the state's, its profit or loss
     /// the treasury's.
     pub state_firm: bool,
+    /// Levels of the common plants of the kind the state owns (`econ::industry`, E0).
+    pub owned: i64,
     pub levels: i64,
     pub building: i64,
     pub workers: f64,
@@ -107,12 +109,16 @@ impl BuildingsView {
         self.kinds.iter().any(|k| k.states.iter().any(|s| s.colony))
     }
 
-    /// Levels of state firms, and those under construction.
+    /// Levels of state firms and the state's levels of common plants, and the state firms'
+    /// under construction.
     pub fn state_levels(&self) -> (i64, i64) {
-        self.kinds
-            .iter()
-            .filter(|k| k.state_firm)
-            .fold((0, 0), |(l, b), k| (l + k.levels, b + k.building))
+        self.kinds.iter().fold((0, 0), |(l, b), k| {
+            if k.state_firm {
+                (l + k.levels, b + k.building)
+            } else {
+                (l + k.owned, b)
+            }
+        })
     }
 
     /// Totals by group (`economy::BUILDING_GROUPS` order): levels, workers, output, profit.
@@ -219,6 +225,7 @@ pub fn read(world: &GameWorld, tag: &str, cat: &Catalogue, date: Date) -> Option
                 group: b.group_ix,
                 public: b.public,
                 state_firm: b.state_firm,
+                owned: 0,
                 levels: 0,
                 building: 0,
                 workers: 0.0,
@@ -228,6 +235,7 @@ pub fn read(world: &GameWorld, tag: &str, cat: &Catalogue, date: Date) -> Option
                 staffing: 0.0,
                 states: Vec::new(),
             });
+            k.owned += world.industry.state_level(ri as usize, kind);
             k.levels += levels;
             k.building += row.building;
             k.workers += row.workers;

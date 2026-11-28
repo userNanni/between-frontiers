@@ -164,6 +164,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/methods.rs"],
     },
     Surface {
+        variant: "CloseStateLevels",
+        command: id::ECONOMY,
+        files: &["screens/game.rs", "screens/state_panel.rs"],
+    },
+    Surface {
         variant: "SetStatePurchases",
         command: id::TAB_BUDGET,
         files: &["screens/levers.rs"],
@@ -284,6 +289,10 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     (
         "SetFrontPosture",
         "fronts drawn on the map (switch fronts): the screen comes from the interface",
+    ),
+    (
+        "QueueStateWork",
+        "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
     ),
 ];
 

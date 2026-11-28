@@ -299,6 +299,8 @@ impl System<GameWorld> for Yearly {
             econ.trade.roll_year();
         }
         let foreign = &mut world.foreign;
+        // The state's levels worn out this year: (region, kind, levels).
+        let mut worn: Vec<(usize, u16, i64)> = Vec::new();
         for (((ri, r, methods), lit), tfp) in econ
             .regions
             .iter_mut()
@@ -318,12 +320,36 @@ impl System<GameWorld> for Yearly {
                     if !b.public && !b.informal {
                         p.wear += Fixed::from_int(p.levels) * DEPRECIATION;
                         let gone = p.wear.to_int_floor().min(p.levels);
+                        // The state's levels (`econ::industry`) wear out with the rest, in
+                        // proportion; the treasury replaces them, as a public work.
+                        let state = world.industry.state_level(ri, p.kind);
+                        let state_gone = if state > 0 && p.levels > 0 {
+                            (gone * state / p.levels).min(state)
+                        } else {
+                            0
+                        };
+                        if state_gone > 0 {
+                            worn.push((ri, p.kind, state_gone));
+                        }
                         foreign.plant_shrank(ri as u32, p.kind, p.levels, p.levels - gone);
                         p.levels -= gone;
                         p.wear -= Fixed::from_int(gone);
                     }
                 }
                 r.tfp = tfp;
+            }
+        }
+        // The state's worn levels leave its share, and the treasury asks for them again: they
+        // queue as public works, paid as any (E4: only the cash limits them).
+        for (ri, kind, n) in worn {
+            world.industry.add_state_level(ri, kind, -n);
+            let market = world.econ.regions[ri].market;
+            for _ in 0..n {
+                world.levers.requests.push(super::levers::WorkRequest {
+                    market,
+                    region: ri as u32,
+                    kind,
+                });
             }
         }
         // The contracts and the laws of the hosts, on the plants left after the wear.

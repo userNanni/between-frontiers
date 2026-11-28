@@ -27,6 +27,11 @@ pub struct StatePlant {
     pub output: f64,
     /// A state firm: its levels are the state's.
     pub state_firm: bool,
+    /// The building and its region, for `CloseStateLevels`.
+    pub kind: u16,
+    pub region: u32,
+    /// Levels of a common plant the state owns (`econ::industry`, E0).
+    pub owned: i64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -83,12 +88,11 @@ impl StateFigures {
         self.plants.iter().map(|p| p.levels).sum()
     }
 
-    /// Levels of state firms here.
+    /// Levels of state firms here, and the state's levels of the common plants.
     pub fn state_levels(&self) -> i64 {
         self.plants
             .iter()
-            .filter(|p| p.state_firm)
-            .map(|p| p.levels)
+            .map(|p| if p.state_firm { p.levels } else { p.owned })
             .sum()
     }
 }
@@ -136,6 +140,9 @@ pub fn read(world: &GameWorld, cat: &Catalogue, date: Date) -> Option<StatesView
                     workers,
                     output,
                     state_firm: b.state_firm,
+                    kind: p.kind,
+                    region: ri as u32,
+                    owned: world.industry.state_level(ri, p.kind),
                 })
             })
             .collect();
