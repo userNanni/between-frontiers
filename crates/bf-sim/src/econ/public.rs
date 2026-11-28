@@ -118,15 +118,21 @@ pub const PAY_RESERVE_WEEKS: i64 = 8;
 /// not borrow or interest weighs. On top, a tenth of whatever the treasury holds beyond twice
 /// its reserve.
 pub fn goods_budget(m: &Market) -> Fixed {
+    goods_budget_with(m, &m.levers)
+}
+
+/// [`goods_budget`] with the levers `l` in place of the market's: what a government would spend
+/// with them (the AI's military budget, `war::budget`, reads it before it fixes them).
+pub fn goods_budget_with(m: &Market, l: &super::levers::Levers) -> Fixed {
     let b = &m.budget;
     // Beyond twice the reserve; spent only while the surplus is for spending (D4).
-    let surplus = match m.levers.surplus() {
+    let surplus = match l.surplus() {
         super::levers::SurplusUse::Spend => {
-            (m.treasury - b.revenue_avg * (2 * m.levers.reserve_weeks())).max(Fixed::ZERO)
+            (m.treasury - b.revenue_avg * (2 * l.reserve_weeks())).max(Fixed::ZERO)
         }
         super::levers::SurplusUse::Repay | super::levers::SurplusUse::Keep => Fixed::ZERO,
     };
-    let planned = b.revenue_avg + super::money::deficit_room(m)
+    let planned = b.revenue_avg + super::money::deficit_room_with(m, l)
         - b.payroll
         - b.services
         - b.works
@@ -134,7 +140,7 @@ pub fn goods_budget(m: &Market) -> Fixed {
     let rule =
         (b.payroll * GOODS_PER_PAYROLL).max(planned) * austerity(m) + surplus * SURPLUS_SPENDING;
     // The level of purchases the government fixed over the rule's (D3).
-    match m.levers.purchases {
+    match l.purchases {
         Some(v) => rule.mul_ratio(i64::from(v), 1000),
         None => rule,
     }

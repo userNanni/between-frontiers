@@ -32,3 +32,14 @@ relations-term-agreement = agreement
 relations-term-common_enemy = common enemy
 relations-term-deterrence = deterrence
 relations-term-claim = claim
+# The AI's military budget (switch ai_budget)
+relations-budget = Military target (the AI's)
+relations-budget-player = Military target (if it were the AI's)
+relations-budget-value = { $target } of GDP
+relations-budget-detail = Military goods over GDP: now { $now }, floor { $floor } (the forces' upkeep).
+relations-budget-why-threat = By the threat: the floor is the forces' upkeep, and the threat adds up to { $cap } of GDP.
+relations-budget-why-peace-ceiling = At the peace ceiling ({ $cap } above the floor): the threat is past the one that takes it whole.
+relations-budget-why-support = At war, a support of { $support } holds the target below the war ceiling of { $cap }.
+relations-budget-why-war-ceiling = At war, at the war ceiling of { $cap } of GDP.
+relations-budget-pace = It rises by steps: rearming takes years, a war economy months.
+relations-budget-credit = Credit holds the spending: the budget reaches { $reach } of GDP.

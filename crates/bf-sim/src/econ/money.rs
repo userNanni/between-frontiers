@@ -508,6 +508,11 @@ pub fn borrowing_room(m: &Market) -> Fixed {
 
 /// Purchases the state may borrow for this week (the deficit rule).
 pub fn deficit_room(m: &Market) -> Fixed {
+    deficit_room_with(m, &m.levers)
+}
+
+/// [`deficit_room`] with the levers `l` in place of the market's.
+pub fn deficit_room_with(m: &Market, l: &super::levers::Levers) -> Fixed {
     let gdp = m.gdp_last_year;
     if gdp <= Fixed::ZERO || m.money.bond_rate >= BORROWING_RATE_LIMIT {
         return Fixed::ZERO;
@@ -516,7 +521,7 @@ pub fn deficit_room(m: &Market) -> Fixed {
     let rate_room = Fixed::ONE - m.money.bond_rate / BORROWING_RATE_LIMIT;
     // The deficit target: the rule's, or the cap the government fixed (D5). The brakes of debt
     // and rates hold either way: the market lends no more because the government wants it.
-    let target = m.levers.deficit_cap().unwrap_or(DEFICIT_TARGET);
+    let target = l.deficit_cap().unwrap_or(DEFICIT_TARGET);
     (gdp / 52) * target * debt_room * rate_room
 }
 

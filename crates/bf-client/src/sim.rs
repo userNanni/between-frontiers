@@ -711,6 +711,11 @@ pub struct RelationsView {
     pub weights: bf_sim::relations::Weights,
     /// The countries' tags, in the simulation's order (the measures' indices).
     pub tags: Vec<String>,
+    /// The AI's military budget of each country (switch `ai_budget`); for the player's, what the
+    /// AI would fix.
+    pub budget: Vec<bf_sim::war::budget::Plan>,
+    /// The peace and war ceilings of the AI's budget, per mille of GDP.
+    pub budget_rule: (u32, u32),
 }
 
 impl PartialEq for RelationsView {
@@ -735,15 +740,34 @@ fn relations_of(
             let r = rules.as_ref()?;
             let input = extras.relations.as_deref()?;
             let (setup, table) = input;
+            let measures = bf_sim::relations::measure(
+                setup,
+                &r.catalogue,
+                session.world(),
+                table.as_deref(),
+                date.year,
+            );
+            let budget = match (&r.ai_budget, &r.war) {
+                (Some(b), Some((mil, peace))) => bf_sim::war::budget::plans_from(
+                    &b.rule,
+                    mil,
+                    peace,
+                    &r.catalogue,
+                    r.fight.is_some(),
+                    session.world(),
+                    &measures,
+                    false,
+                ),
+                _ => Vec::new(),
+            };
             Some(Arc::new(RelationsView {
                 month: (date.year, date.month),
-                measures: bf_sim::relations::measure(
-                    setup,
-                    &r.catalogue,
-                    session.world(),
-                    table.as_deref(),
-                    date.year,
-                ),
+                measures,
+                budget,
+                budget_rule: r
+                    .ai_budget
+                    .as_ref()
+                    .map_or((0, 0), |b| (b.rule.peace_cap, b.rule.war_cap)),
                 weights: setup.rules.weights,
                 tags: session
                     .world()
