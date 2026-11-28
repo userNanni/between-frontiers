@@ -49,6 +49,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O imposto de importação vai para o Tesouro e encarece o que vem de fora.",
     ),
     (
+        "equip_abroad",
+        "O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra.",
+    ),
+    (
         "fiscal_capacity",
         "Um Estado com menos servidores do que precisa arrecada menos imposto.",
     ),
@@ -75,6 +79,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "foreign_technique",
         "A técnica se espalha mais depressa onde há fábricas de donos estrangeiros.",
+    ),
+    (
+        "fronts",
+        "O jogador desenha as frentes no mapa e manda as divisões uma a uma; o trecho da linha que ele deixa sem frente fica vazio. A IA segue a regra de antes.",
     ),
     (
         "gold_standard",

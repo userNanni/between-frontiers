@@ -188,6 +188,8 @@ pub struct WarState {
     pub scorch: super::scorch::ScorchState,
     /// The movement against the war (`war::antiwar`, switch `anti_war`); empty without it.
     pub antiwar: super::antiwar::AntiWarState,
+    /// The player's fronts and divisions (`war::fronts`, switch `fronts`); empty without it.
+    pub fronts: super::fronts::FrontsState,
 }
 
 impl WarState {
@@ -248,6 +250,7 @@ impl WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 
@@ -390,6 +393,44 @@ impl HashState for WarState {
         if !self.antiwar.is_empty() {
             self.antiwar.hash_state(h);
         }
+        if !self.fronts.is_empty() {
+            self.fronts.hash_state(h);
+        }
+    }
+}
+
+/// [`WarState`] as version 50 of the world wrote it, before the fronts drawn by the player.
+#[derive(Default, Deserialize)]
+pub(crate) struct WarStateBeforeFronts {
+    countries: Vec<CountryWar>,
+    soldiers: Vec<i64>,
+    conflicts: super::crisis::Conflicts,
+    fighting: super::fight::Fighting,
+    composition: super::composition::CompositionState,
+    colonial: Vec<super::colonial::Colonial>,
+    sea: super::sea::SeaWar,
+    nuclear: super::programme::NuclearState,
+    reserve: super::reserve::ReserveState,
+    scorch: super::scorch::ScorchState,
+    antiwar: super::antiwar::AntiWarState,
+}
+
+impl From<WarStateBeforeFronts> for WarState {
+    fn from(w: WarStateBeforeFronts) -> Self {
+        Self {
+            countries: w.countries,
+            soldiers: w.soldiers,
+            conflicts: w.conflicts,
+            fighting: w.fighting,
+            composition: w.composition,
+            colonial: w.colonial,
+            sea: w.sea,
+            nuclear: w.nuclear,
+            reserve: w.reserve,
+            scorch: w.scorch,
+            antiwar: w.antiwar,
+            fronts: Default::default(),
+        }
     }
 }
 
@@ -418,6 +459,7 @@ impl From<WarStateBeforeSea> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -446,6 +488,7 @@ impl From<WarStateBeforeColonial> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -478,6 +521,7 @@ impl From<WarStateBeforeTests> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -509,6 +553,7 @@ impl From<WarStateBeforeFallout> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -540,6 +585,7 @@ impl From<WarStateBeforeUse> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -573,6 +619,7 @@ impl From<WarStateBeforeAntiWar> for WarState {
             reserve: w.reserve,
             scorch: w.scorch,
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -605,6 +652,7 @@ impl From<WarStateBeforeScorch> for WarState {
             reserve: w.reserve,
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -636,6 +684,7 @@ impl From<WarStateBeforeReserve> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -666,6 +715,7 @@ impl From<WarStateBeforeNuclear> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -693,6 +743,7 @@ impl From<WarStateBeforeComposition> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -720,6 +771,7 @@ impl From<WarStateBeforeStill> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -748,6 +800,7 @@ impl From<WarStateBeforeDoctrine> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -775,6 +828,7 @@ impl From<WarStateBeforeSupport> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -800,6 +854,7 @@ impl From<WarStateBeforeCrises> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -879,6 +934,7 @@ impl From<WarStateBeforeOrders> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -929,6 +985,7 @@ impl From<WarStateBeforeCalls> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }
@@ -1013,6 +1070,7 @@ impl From<WarStateBeforeFighting> for WarState {
             reserve: Default::default(),
             scorch: Default::default(),
             antiwar: Default::default(),
+            fronts: Default::default(),
         }
     }
 }

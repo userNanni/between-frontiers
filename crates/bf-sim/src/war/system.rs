@@ -133,6 +133,10 @@ pub fn can_equip(
     if r.is_empty() {
         return false;
     }
+    // Bought abroad (switch `equip_abroad`): from a country it trades with that makes it.
+    if mil.equip_abroad && !makers_abroad(mil, world, country, ty, generation).is_empty() {
+        return true;
+    }
     spec.requires.iter().all(|&t| {
         let t = t as usize;
         let home = r.stage.get(country).is_some_and(|s| {
@@ -145,6 +149,46 @@ pub fn can_equip(
             .is_some_and(|f| f[crate::research::Stage::Diffused as usize] > 0);
         home || abroad
     })
+}
+
+/// The countries `country` can buy generation `generation` of type `ty` from (switch
+/// `equip_abroad`): those that make it (every technology it needs industrial there) and that it
+/// trades with: no embargo either way, no war between them. Empty when it makes it at home.
+pub fn makers_abroad(
+    mil: &Military,
+    world: &GameWorld,
+    country: usize,
+    ty: u16,
+    generation: usize,
+) -> Vec<u16> {
+    let spec = mil.spec(ty, generation);
+    let r = &world.research;
+    let industrial = |c: usize| {
+        spec.requires.iter().all(|&t| {
+            r.stage.get(c).is_some_and(|s| {
+                s.get(t as usize)
+                    .is_some_and(|&st| st >= crate::research::Stage::Industrial)
+            })
+        })
+    };
+    if industrial(country) {
+        return Vec::new();
+    }
+    let me = country as u16;
+    let closed = |c: u16| {
+        let (a, b) = (me.min(c), me.max(c));
+        world
+            .tariffs
+            .embargoes
+            .iter()
+            .any(|&(x, y)| (x, y) == (me, c) || (x, y) == (c, me) || (x, y) == (a, b))
+            || world.war.conflicts.at_war(me, c)
+    };
+    (0..r.stage.len())
+        .filter(|&c| c != country && industrial(c))
+        .map(|c| c as u16)
+        .filter(|&c| !closed(c))
+        .collect()
 }
 
 /// The newest generation of type `ty` that `country` can equip, if any.
@@ -1172,7 +1216,10 @@ impl Forces {
             .iter()
             .map(|o| (o.delivered, o.built.iter().map(|(_, q)| *q).sum()))
             .collect();
-        if spare.is_positive() && !c.queue.is_empty() {
+        // Whether the orders were paid at all this week: without room even their generation is
+        // not laid down, and the week still counts as stalled.
+        let paid = spare.is_positive();
+        if paid && !c.queue.is_empty() {
             spare = self.place_orders(world, ci, &mut c, spare, &m.price);
         }
         // The conversions of the composition, from what the orders left; without it they wait,
@@ -1189,12 +1236,13 @@ impl Forces {
                 &newest,
             );
         }
-        // Weeks in a row an order got nothing for want of room in the budget.
+        // Weeks in a row an order got nothing for want of room in the budget, also before its
+        // generation is laid down (a war whose combat needs take all the room).
         for (o, (delivered, built)) in c.queue.iter_mut().zip(before) {
             let got = o.delivered != delivered
                 || !o.buying.is_empty()
                 || o.built.iter().map(|(_, q)| *q).sum::<Fixed>() != built;
-            o.stalled = if got || o.generation.is_none() {
+            o.stalled = if got || (o.generation.is_none() && paid) {
                 0
             } else {
                 o.stalled + 1
@@ -1525,10 +1573,52 @@ impl System<GameWorld> for Forces {
         if let Some(mut week) = changes.fight {
             // Aircraft lost over the fronts (slice C2).
             super::sea::sink(world, &week.air_lost);
+            // The player's fronts (switch `fronts`): its losses come off the divisions on each
+            // front; everyone else loses a share of its whole land army, as before.
+            let with_fronts = week.fronts.as_ref().map(|cf| cf.country);
             for (c, share) in &week.lost_share {
-                if let Some(cw) = world.war.countries.get_mut(*c as usize) {
-                    super::fight::take_losses(&self.military, cw, *share);
+                let mut share = *share;
+                if Some(*c) == with_fronts {
+                    // What it lost off its fronts (a colonial theatre) comes off the whole army.
+                    let all = week
+                        .lost_men
+                        .iter()
+                        .find(|(k, _)| k == c)
+                        .map_or(0, |(_, m)| *m);
+                    let on_fronts: u64 = week.front_losses.values().map(|(l, _)| *l).sum();
+                    let off = all.saturating_sub(on_fronts);
+                    if off == 0 || all == 0 {
+                        continue;
+                    }
+                    share *= Fixed::from_ratio(off as i64, all as i64);
                 }
+                if let Some(cw) = world.war.countries.get_mut(*c as usize) {
+                    super::fight::take_losses(&self.military, cw, share);
+                }
+            }
+            if let Some(mut cf) = week.fronts.clone() {
+                if let Some(cw) = world.war.countries.get_mut(cf.country as usize) {
+                    super::fronts::take_front_losses(
+                        &self.military,
+                        cw,
+                        &mut cf,
+                        &week.front_losses,
+                    );
+                }
+                world.war.fronts.countries = vec![cf];
+            } else if !world.war.fronts.is_empty() {
+                // A country left by the player goes back to the AI's rule (FR6); the player's own
+                // fronts stay while it is at war, even in a week with no line (all its land lost).
+                let player = world
+                    .countries
+                    .iter()
+                    .position(|(id, _)| Some(id) == world.player)
+                    .map(|i| i as u16);
+                world
+                    .war
+                    .fronts
+                    .countries
+                    .retain(|x| Some(x.country) == player);
             }
             for (c, men) in &week.lost_men {
                 let killed = (*men as i64 * super::fight::KILLED_PER_MILLE / 1000).max(0) as u64;
@@ -1650,6 +1740,11 @@ impl System<GameWorld> for Forces {
                 world.war.fighting.last_week.clear();
             }
             world.war.fighting.support.retain(|x| {
+                wars.iter()
+                    .any(|w| w.side_a.contains(&x.country) || w.side_b.contains(&x.country))
+            });
+            // Out of the war, out of the fronts: the next war lays them down anew.
+            world.war.fronts.countries.retain(|x| {
                 wars.iter()
                     .any(|w| w.side_a.contains(&x.country) || w.side_b.contains(&x.country))
             });

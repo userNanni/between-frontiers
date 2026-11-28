@@ -44,6 +44,12 @@ pub struct OrderRow {
     pub weeks: Option<u32>,
     /// Weeks in a row it got nothing for want of room in the military budget.
     pub waiting_weeks: u32,
+    /// Where the equipment is bought, when the country does not make it (switch `equip_abroad`):
+    /// the tags of the makers it trades with.
+    pub abroad: Vec<String>,
+    /// No generation of the type can be equipped: no one the country trades with makes it, or
+    /// (with the switch off) its technology is not diffused anywhere.
+    pub no_maker: bool,
     /// (year, month) of delivery at the pace so far: today plus the weeks of what is left.
     /// Later when the order waits for room in the budget.
     pub expected: Option<(i32, u8)>,
@@ -135,6 +141,14 @@ pub fn read(
                 delivered: f(o.delivered),
                 weeks: offer_weeks(ty),
                 waiting_weeks: o.stalled,
+                no_maker: o.generation.is_none()
+                    && bf_sim::war::system::newest_generation(military, world, ci, ty).is_none(),
+                abroad: o
+                    .abroad
+                    .iter()
+                    .filter_map(|&c| world.countries.iter().nth(usize::from(c)))
+                    .map(|(_, c)| c.tag.clone())
+                    .collect(),
                 expected: offer_weeks(ty).map(|w| {
                     let done = match &progress {
                         Progress::Raising { reported } => *reported,
