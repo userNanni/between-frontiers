@@ -155,6 +155,9 @@
     // calls the youngest first, and the player sets the length of service. Off: the reserve of
     // 1925. It changes the game of today (`forces` is on): on after the calibration.
     reserve_cohorts: false,
+    // GC7: the player resettles the rural people of a state of a colonial war's unit into
+    // guarded villages (`war::resettle`). Needs `war`. Off: the order does nothing.
+    resettlement: false,
     // Schooling by cohort and level, and the adult literacy campaign
     // (`docs/population.pt-BR.md`, "Ensino por coorte"). Off: literacy follows the economy's
     // yearly rule and mothers' schooling the 240-month lag.

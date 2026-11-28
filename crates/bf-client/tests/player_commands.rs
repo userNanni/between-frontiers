@@ -300,6 +300,11 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
     ),
     (
+        "Resettle",
+        "behind the switch resettlement (off), GC7; its order in the Agendas (two steps, restore \
+         point, the human costs) comes from interface 2, which moves it to PLAYER",
+    ),
+    (
         "SendDivisionsTimed",
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",

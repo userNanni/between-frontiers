@@ -72,6 +72,10 @@ pub struct ColonialRules {
     /// proportion to the people short of it. 0 with the switch off.
     #[serde(default)]
     pub shortfall_recruit: u32,
+    /// GC7 (`Switches::resettlement`): the resettlement the player may order; `None` with the
+    /// switch off, and an order does nothing.
+    #[serde(default)]
+    pub resettle: Option<super::resettle::ResettleRules>,
 }
 
 /// What the colonial war needs from the map and the independence, built at load.
@@ -675,6 +679,10 @@ pub fn week(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: 
                 c.landed.saturating_sub(pace).max(goal)
             };
         }
+        // GC7: the resettlements ordered in the unit.
+        if let Some(x) = &r.resettle {
+            super::resettle::week(x, world, c.war, c.owner);
+        }
         // Recruitment.
         if let Some(ty) = setup.irregular {
             // The people behind the new country: its war support stands for the mobilization.
@@ -684,7 +692,22 @@ pub fn week(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: 
                 .support_of(c.colony)
                 .map_or(r.proclaimed, |s| s.value)
                 .clamp(0, 1000);
-            let want = combatants_of(r, mil, world, &c.regions, support as u16);
+            // GC7: the people moved recruit less, and the rest more by the resentment.
+            let moved = if r.resettle.is_some() {
+                super::resettle::moved_share(world, c.war, &c.regions)
+            } else {
+                0
+            };
+            let (support, cut) = match &r.resettle {
+                Some(x) if moved > 0 => (
+                    (support + (i64::from(x.resentment) * i64::from(moved) / 1000) as i32)
+                        .clamp(0, 1000),
+                    u64::from(x.recruit_cut) * u64::from(moved) / 1000,
+                ),
+                _ => (support, 0),
+            };
+            let want =
+                combatants_of(r, mil, world, &c.regions, support as u16) * (1000 - cut) / 1000;
             let short = if r.shortfall_recruit > 0 {
                 shortfall(r, world, &c)
             } else {

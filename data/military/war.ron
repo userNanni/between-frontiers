@@ -201,6 +201,24 @@
         // no garrison at all. The owner's GC8 (2026-11-19, accepted 2026-11-28) checks it on
         // Malaya, Algeria, Kenya and Indochina, and does not set it.
         shortfall_recruit: 1000,
+        // GC7 (switch resettlement, off): the player resettles the rural people of a state of
+        // the unit into guarded villages. Malaya's Briggs plan moved some 500,000 people into
+        // "new villages" in 1950-52; Algeria's regroupement some 2 million. Those give the people
+        // moved, not the rates: every number here is a DESIGN VALUE.
+        // - share 1000: the whole rural people of the state; weeks 104: two years, as Briggs.
+        // - recruit_cut 800: the guerrilla loses most of its recruits among them.
+        // - cost_years 500: half a year of the owner's GDP per head for each person moved.
+        // - deaths_per_mille 20: of the people moved, the camps' hunger and disease kill this
+        //   many a year.
+        // - resentment 300: the new country's support rises this much with the whole unit moved.
+        resettle: Some((
+            share: 1000,
+            weeks: 104,
+            recruit_cut: 800,
+            cost_years: 500,
+            deaths_per_mille: 20,
+            resentment: 300,
+        )),
     )),
     // Fronts drawn by the player and divisions sent one by one (`war::fronts`; switch `fronts`,
     // off; the owner's FR1 to FR11, 2026-11-28).
