@@ -50,6 +50,8 @@ pub enum Reason {
     CloseFactory,
     /// Line left without a front (the "Frentes" tab, FR8).
     Front,
+    /// Scorched earth ordered against an enemy.
+    Scorch,
 }
 
 impl Reason {
@@ -69,6 +71,7 @@ impl Reason {
             Reason::Service => "points-reason-service",
             Reason::CloseFactory => "points-reason-close-factory",
             Reason::Front => "points-reason-front",
+            Reason::Scorch => "points-reason-scorch",
         }
     }
 }
