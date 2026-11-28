@@ -47,6 +47,8 @@ pub struct Window {
     pub gold: super::gold_decision::GoldUi,
     /// Scorched earth: the confirmation waiting.
     pub scorch: super::scorch::ScorchUi,
+    /// Resettlement: the state whose order waits for its confirmation.
+    pub resettle: super::resettle::ResettleUi,
     /// The length of service being drafted, months (forces' entry).
     pub service: Option<u16>,
 }
@@ -69,6 +71,8 @@ pub const AGREEMENTS: &str = "decision:agreements";
 pub const GOLD: &str = "decision:gold";
 /// The prefix of the scorched earth decision in `Window::picked`, before the enemy's tag.
 pub const SCORCH: &str = "decision:scorch:";
+/// The prefix of the resettlement decision in `Window::picked`, before the colonial war's id.
+pub const RESETTLE: &str = "decision:resettle:";
 /// The id the embargo decision takes in `Window::picked`.
 pub const EMBARGO: &str = "decision:embargo";
 /// The id the negotiation table takes in `Window::picked`.
@@ -123,6 +127,8 @@ pub struct Response {
     pub denounce: Option<u32>,
     /// The player confirmed giving (`true`) or withdrawing scorched earth against this enemy.
     pub scorch: Option<(String, bool)>,
+    /// The player confirmed resettling this region (a state of a colonial war's unit).
+    pub resettle: Option<u32>,
     /// The player confirmed imposing (`true`) or lifting an embargo on this country.
     pub embargo: Option<(String, bool)>,
     /// The player confirmed a choice of exchange regime (`None` inside: back to the rule).
@@ -546,6 +552,35 @@ pub fn show(
                 });
             return;
         }
+        // The resettlement of a colonial war's unit takes the whole window too.
+        let resettle_pick = window
+            .picked
+            .as_deref()
+            .and_then(|p| p.strip_prefix(RESETTLE))
+            .and_then(|p| p.parse::<u32>().ok());
+        if let (Some(id), Some(war)) = (resettle_pick, table.war)
+            && let Some((_, r)) = super::resettle::wars(war)
+                .into_iter()
+                .find(|(w, _)| *w == id)
+        {
+            let back = Button::ghost(&format!("←  {}", i18n.tr("journal-agendas")))
+                .size(ButtonSize::Small)
+                .show(ui);
+            if back.clicked() || keys::single(ui, "journal.decision.back", 'B', back.rect) {
+                window.picked = None;
+                window.resettle = Default::default();
+                return;
+            }
+            egui::ScrollArea::vertical()
+                .id_salt("resettle")
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    ui.set_max_width(ui.available_width() - space::LG);
+                    super::scroll_keys(ui);
+                    super::resettle::show(ui, i18n, world, r, &mut window.resettle, &mut out);
+                });
+            return;
+        }
         // The embargo decision takes the whole window too.
         if let Some(view) = table
             .trade
@@ -754,6 +789,24 @@ pub fn show(
                     {
                         window.picked = Some(format!("{SCORCH}{enemy}"));
                         window.scorch = Default::default();
+                    }
+                }
+                // Resettlement: one decision per colonial war of the player's, with its rule on.
+                for (i, (id, r)) in super::resettle::wars(war).into_iter().enumerate() {
+                    let b = Button::secondary(&super::resettle::open_label(i18n, r))
+                        .size(ButtonSize::Small)
+                        .show(ui);
+                    if b.clicked()
+                        || keys::item(
+                            ui,
+                            'R',
+                            format!("journal.decision.resettle.{id}"),
+                            &(i + 1).to_string(),
+                            b.rect,
+                        )
+                    {
+                        window.picked = Some(format!("{RESETTLE}{id}"));
+                        window.resettle = Default::default();
                     }
                 }
             }

@@ -1327,6 +1327,13 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                     on,
                 }));
         }
+        // Resettlement moves people for good and kills some: a point to come back to first.
+        if let (Some(region), Some(tag)) = (res.resettle, snap.player.clone()) {
+            state.restore_point_before(shared, Reason::Resettle);
+            state
+                .sim
+                .send(Command::Issue(GameCommand::Resettle { tag, region }));
+        }
         if let (Some((target, on)), Some(tag)) = (res.embargo, snap.player.clone()) {
             let c = GameCommand::Embargo { tag, target, on };
             if matches!(c, GameCommand::Embargo { on: true, .. }) {
