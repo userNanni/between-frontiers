@@ -353,3 +353,57 @@ fn the_cost_of_six_hundred_divisions() {
     assert!(n > 400, "{n} divisions");
     assert!(on / on_total < 0.15);
 }
+
+/// The war tab's order (`SetPosture`) holds on the fronts drawn (the interface's finding of
+/// 2026-11-28: with `fronts` on, "attack" did nothing, every front stayed on hold). After the
+/// order every front against the enemy attacks, and there is combat: more losses in four weeks
+/// than holding. A front drawn after the order takes it.
+#[test]
+fn the_war_tab_order_holds_on_the_fronts() {
+    let d = data(true);
+    let losses = |attack: bool| {
+        let mut s = at_war(&d);
+        if attack {
+            s.submit(GameCommand::SetPosture {
+                tag: ME.into(),
+                enemy: FOE.into(),
+                attack: true,
+            });
+            let foe = index(s.world(), FOE);
+            let cf = fronts(s.world());
+            assert!(
+                cf.fronts
+                    .iter()
+                    .filter(|f| f.enemy == foe)
+                    .all(|f| f.attack),
+                "every front against Poland attacks: {:?}",
+                cf.fronts
+            );
+            // A front drawn now takes the order.
+            let state = cf.fronts.iter().find(|f| f.enemy == foe).unwrap().states[0];
+            s.submit(GameCommand::DrawFront {
+                tag: ME.into(),
+                front: None,
+                enemy: FOE.into(),
+                states: vec![state],
+            });
+            let cf = fronts(s.world());
+            let new = cf.fronts.iter().max_by_key(|f| f.id).unwrap();
+            assert!(new.attack, "the new front attacks: {new:?}");
+        }
+        s.sim.run_until(Date::new(1925, 5, 1));
+        let w = s.world();
+        let foe = index(w, FOE);
+        w.war
+            .fighting
+            .losses
+            .iter()
+            .find(|(c, _)| *c == foe)
+            .map_or(0, |x| x.1)
+    };
+    let (hold, attack) = (losses(false), losses(true));
+    assert!(
+        attack > hold,
+        "Poland's losses: {hold} holding, {attack} attacking"
+    );
+}
