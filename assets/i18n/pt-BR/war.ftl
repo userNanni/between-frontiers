@@ -508,3 +508,11 @@ war-support-asked = Propôs a paz há { $weeks ->
 }.
 war-support-next-regime = Se cair, vem { $form }: é troca de regime, e a reputação de segurança cai à metade.
 war-support-next-cabinet = Se cair, só o gabinete cai: a forma de governo fica, sem corte de reputação.
+war-support-measures = Por trás dos termos: mortos desta guerra, { $killed } por mil habitantes · necessidades básicas perdidas, { $basic } · povo sob o inimigo, { $occupied }.
+war-rebuild-ours = Reconstrução da nossa terra (níveis de volta, dos destruídos):
+war-rebuild-theirs = Reconstrução da terra deles (níveis de volta, dos destruídos):
+war-rebuild-building = { $building } { $back } de { $destroyed }
+war-rebuild-more = e mais { $n } { $count ->
+    [one] prédio
+   *[other] prédios
+}

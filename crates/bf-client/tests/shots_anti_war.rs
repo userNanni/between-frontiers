@@ -149,6 +149,31 @@ fn run(fall: bool) {
         if let Some(x) = f.support.iter_mut().find(|x| x.country == pol) {
             x.countdown = Some(4);
         }
+        // A wrecked Polish region, put in by hand as the devastation leaves it: two buildings
+        // with levels destroyed, one level of the first come back.
+        let w = s.sim.world_mut();
+        let (ri, kinds) = w
+            .econ
+            .regions
+            .iter()
+            .enumerate()
+            .find(|(_, r)| r.market == pol && r.plants.iter().filter(|p| p.levels > 4).count() >= 2)
+            .map(|(i, r)| {
+                let k: Vec<(u16, i64)> = r
+                    .plants
+                    .iter()
+                    .filter(|p| p.levels > 4)
+                    .take(2)
+                    .map(|p| (p.kind, p.levels))
+                    .collect();
+                (i as u32, k)
+            })
+            .expect("a Polish region with plants");
+        for (n, (kind, levels)) in kinds.into_iter().enumerate() {
+            for d in 0..3 {
+                w.war.record.destroyed(ri, kind, levels - 1 - d - n as i64);
+            }
+        }
     }
     for (locale, size, tag, war, line) in [
         (
@@ -183,6 +208,26 @@ fn run(fall: bool) {
         settle(&mut h);
         if fall {
             shot(&mut h, THEME, &format!("330-war-fall-{tag}"));
+            // The reconstruction of the wrecked land, when the war wrecked any.
+            let rebuild = if locale == "en" {
+                "REBUILDING"
+            } else {
+                "RECONSTRUÇÃO"
+            };
+            let found = match h
+                .query_all(egui_kittest::kittest::by().label_contains(rebuild))
+                .next()
+            {
+                Some(n) => {
+                    n.scroll_to_me();
+                    true
+                }
+                None => false,
+            };
+            if found {
+                settle(&mut h);
+                shot(&mut h, THEME, &format!("331-war-rebuild-{tag}"));
+            }
         } else {
             shot(&mut h, THEME, &format!("329-anti-war-{tag}"));
         }
