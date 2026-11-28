@@ -193,6 +193,9 @@ pub struct WarState {
     pub antiwar: super::antiwar::AntiWarState,
     /// The player's fronts and divisions (`war::fronts`, switch `fronts`); empty without it.
     pub fronts: super::fronts::FrontsState,
+    /// What the war screen reads (`war::record`): the week's inputs of the support and the
+    /// reconstruction of the wrecked regions; empty in peace.
+    pub record: super::record::WarRecord,
     /// The AI answers its calls to war by the account (switch `ai_honour`), as the forces system
     /// last set it: not saved and not hashed, a copy of the rule for the declaration to read.
     #[serde(skip)]
@@ -258,6 +261,7 @@ impl WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -404,6 +408,47 @@ impl HashState for WarState {
         if !self.fronts.is_empty() {
             self.fronts.hash_state(h);
         }
+        if !self.record.is_empty() {
+            self.record.hash_state(h);
+        }
+    }
+}
+
+/// [`WarState`] as version 51 of the world wrote it, before the record the war screen reads.
+#[derive(Default, Deserialize)]
+pub(crate) struct WarStateBeforeRecord {
+    countries: Vec<CountryWar>,
+    soldiers: Vec<i64>,
+    conflicts: super::crisis::Conflicts,
+    fighting: super::fight::Fighting,
+    composition: super::composition::CompositionState,
+    colonial: Vec<super::colonial::Colonial>,
+    sea: super::sea::SeaWar,
+    nuclear: super::programme::NuclearState,
+    reserve: super::reserve::ReserveState,
+    scorch: super::scorch::ScorchState,
+    antiwar: super::antiwar::AntiWarState,
+    fronts: super::fronts::FrontsState,
+}
+
+impl From<WarStateBeforeRecord> for WarState {
+    fn from(w: WarStateBeforeRecord) -> Self {
+        Self {
+            countries: w.countries,
+            soldiers: w.soldiers,
+            conflicts: w.conflicts,
+            fighting: w.fighting,
+            composition: w.composition,
+            colonial: w.colonial,
+            sea: w.sea,
+            nuclear: w.nuclear,
+            reserve: w.reserve,
+            scorch: w.scorch,
+            antiwar: w.antiwar,
+            fronts: w.fronts,
+            record: Default::default(),
+            ai_calls: false,
+        }
     }
 }
 
@@ -438,6 +483,7 @@ impl From<WarStateBeforeFronts> for WarState {
             scorch: w.scorch,
             antiwar: w.antiwar,
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -469,6 +515,7 @@ impl From<WarStateBeforeSea> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -499,6 +546,7 @@ impl From<WarStateBeforeColonial> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -533,6 +581,7 @@ impl From<WarStateBeforeTests> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -566,6 +615,7 @@ impl From<WarStateBeforeFallout> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -599,6 +649,7 @@ impl From<WarStateBeforeUse> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -634,6 +685,7 @@ impl From<WarStateBeforeAntiWar> for WarState {
             scorch: w.scorch,
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -668,6 +720,7 @@ impl From<WarStateBeforeScorch> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -701,6 +754,7 @@ impl From<WarStateBeforeReserve> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -733,6 +787,7 @@ impl From<WarStateBeforeNuclear> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -762,6 +817,7 @@ impl From<WarStateBeforeComposition> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -791,6 +847,7 @@ impl From<WarStateBeforeStill> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -821,6 +878,7 @@ impl From<WarStateBeforeDoctrine> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -850,6 +908,7 @@ impl From<WarStateBeforeSupport> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -877,6 +936,7 @@ impl From<WarStateBeforeCrises> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -958,6 +1018,7 @@ impl From<WarStateBeforeOrders> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -1010,6 +1071,7 @@ impl From<WarStateBeforeCalls> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }
@@ -1096,6 +1158,7 @@ impl From<WarStateBeforeFighting> for WarState {
             scorch: Default::default(),
             antiwar: Default::default(),
             fronts: Default::default(),
+            record: Default::default(),
             ai_calls: false,
         }
     }

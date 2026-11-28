@@ -327,6 +327,8 @@ pub struct SupportOut {
     /// Colonial wars the new country lost (G6): the metropole's demand, the union, is carried
     /// out without the table; the metropole fought for it.
     pub surrendered: Vec<u32>,
+    /// (country, what its target read this week), for the screen (`war::record`).
+    pub inputs: Vec<(u16, Inputs)>,
 }
 
 fn default_commitment_factor() -> u32 {
@@ -587,21 +589,20 @@ pub fn support_week(
         } else {
             s.weeks
         };
-        let t = terms(
-            r,
-            &Inputs {
-                start,
-                killed_per_million: per_million(dead.saturating_sub(s.killed_before) as i64),
-                weeks,
-                deprivation: lost_basic,
-                occupied: if size > 0 && !guerrilla(m) {
-                    (occupied * 1000 / size) as i32
-                } else {
-                    0
-                },
-                momentum: s.momentum,
+        let inputs = Inputs {
+            start,
+            killed_per_million: per_million(dead.saturating_sub(s.killed_before) as i64),
+            weeks,
+            deprivation: lost_basic,
+            occupied: if size > 0 && !guerrilla(m) {
+                (occupied * 1000 / size) as i32
+            } else {
+                0
             },
-        );
+            momentum: s.momentum,
+        };
+        let t = terms(r, &inputs);
+        out.inputs.push((m, inputs));
         s.terms = t;
         let v = speed(r, franchise, censorship);
         for (g, val) in s.groups.iter_mut().enumerate() {
@@ -772,8 +773,8 @@ pub fn log10_mille(n: u64) -> i64 {
     digits * 1000 + a + (b - a) * frac / 1000
 }
 
-/// What the target of a week reads.
-#[derive(Clone, Copy, Debug, Default)]
+/// What the target of a week reads; kept for the screen (`war::record`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Inputs {
     pub start: i32,
     pub killed_per_million: u64,

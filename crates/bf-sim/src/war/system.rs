@@ -1645,6 +1645,14 @@ impl System<GameWorld> for Forces {
             for (r, levels) in &week.devastation.levels {
                 super::occupation::wreck(world, *r, *levels);
             }
+            // What the war screen reads: the week's inputs of the support (none in peace), and
+            // the wrecked regions not yet rebuilt.
+            let mut inputs = std::mem::take(&mut week.support.inputs);
+            inputs.sort_by_key(|x| x.0);
+            world.war.record.inputs = inputs;
+            let mut record = std::mem::take(&mut world.war.record);
+            record.prune(|r, k| super::record::levels(world, r, k));
+            world.war.record = record;
             for (r, n) in &week.devastation.civilians {
                 super::occupation::kill_civilians(world, *r, *n);
             }
