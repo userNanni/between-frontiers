@@ -7,3 +7,4 @@ antiwar-countdown = Abaixo da paz, com o movimento nas ruas: o governo cai em { 
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 }; até lá, ainda dá para fechar a paz nos próprios termos.
+antiwar-brake = A censura e a repressão em vigor tiram { $brake } do crescimento do movimento.
