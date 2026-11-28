@@ -1047,6 +1047,10 @@ impl GameData {
                 if !switches.guerrilla_garrison {
                     r.shortfall_recruit = 0;
                 }
+                // GC7 (`Switches::resettlement`): off, an order does nothing.
+                if !switches.resettlement {
+                    r.resettle = None;
+                }
                 r
             });
         let coastal: Arc<std::collections::BTreeSet<u16>> = Arc::new(

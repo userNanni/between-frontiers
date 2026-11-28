@@ -77,6 +77,10 @@ Exceções:
 - `SendDivisionsTimed` é a forma que a sessão dá ao `SendDivisions` no clique: grava as semanas
   de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
 
+Exceção provisória: `Resettle` (reassentamento, GC7) chega antes da tela, atrás da regra
+`resettlement`, desligada. A decisão nas Agendas, com confirmação, ponto de restauração e os
+custos humanos, vem da interface 2.
+
 ## Desenhadas, sem comando ainda
 
 | Decisão | Onde deve ficar | Depende de |

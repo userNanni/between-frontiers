@@ -685,6 +685,10 @@ pub enum GameCommand {
         divisions: Vec<(u32, u16)>,
         to: crate::war::fronts::Place,
     },
+    /// GC7: the country `tag` resettles the rural people of `region`, a state of a colonial
+    /// war's unit it owns and holds, into guarded villages (`war::resettle`). A rare decision of
+    /// the Agendas; carried out by the colonial war's weekly step, with `Switches::resettlement`.
+    Resettle { tag: String, region: u32 },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1001,6 +1005,9 @@ impl Command<GameWorld> for GameCommand {
                 {
                     cf.order(divisions, *to);
                 }
+            }
+            GameCommand::Resettle { tag, region } => {
+                crate::war::resettle::order(world, tag, *region);
             }
             GameCommand::SendDivisionsTimed { tag, divisions, to } => {
                 if let Some(me) = world.countries.iter().position(|(_, c)| c.tag == *tag)
@@ -1688,6 +1695,11 @@ pub struct Switches {
     /// (`SetServiceMonths`). Read at load (`GameData::war_rules`). Off: the reserve of 1925, as
     /// before.
     pub reserve_cohorts: bool,
+    /// GC7, the resettlement of a colonial war (`war::resettle`, docs/war.pt-BR.md): the player
+    /// moves the rural people of a state of the unit into guarded villages; the movement
+    /// recruits less from them, at a cost in money, lives and the new country's support. Read
+    /// with the rules. Off: the order is kept and does nothing.
+    pub resettlement: bool,
     /// Schooling by cohort and level and the adult literacy campaign (`demography::education`,
     /// docs/population.pt-BR.md, "Ensino por coorte"). Off, literacy follows the economy's yearly
     /// rule; a world that already has schooling keeps it.
@@ -1782,6 +1794,7 @@ impl Switches {
         "relations",
         "reputation",
         "reserve_cohorts",
+        "resettlement",
         "schooling",
         "scorched_earth",
         "small_market_wage_floor",
@@ -1831,6 +1844,7 @@ impl Switches {
             "relations" => self.relations = true,
             "reputation" => self.reputation = true,
             "reserve_cohorts" => self.reserve_cohorts = true,
+            "resettlement" => self.resettlement = true,
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,
             "small_market_wage_floor" => self.small_market_wage_floor = true,
@@ -2572,6 +2586,40 @@ mod tests {
                 fronts: &w.fronts,
             }
         }
+        // `WarState` as version 52 wrote it: without the resettlements.
+        #[derive(Serialize)]
+        struct War52<'a> {
+            countries: &'a Vec<crate::war::state::CountryWar>,
+            soldiers: &'a Vec<i64>,
+            conflicts: &'a crate::war::crisis::Conflicts,
+            fighting: &'a crate::war::fight::Fighting,
+            composition: &'a crate::war::composition::CompositionState,
+            colonial: &'a Vec<crate::war::colonial::Colonial>,
+            sea: &'a crate::war::sea::SeaWar,
+            nuclear: &'a crate::war::programme::NuclearState,
+            reserve: &'a crate::war::reserve::ReserveState,
+            scorch: &'a crate::war::scorch::ScorchState,
+            antiwar: &'a crate::war::antiwar::AntiWarState,
+            fronts: &'a crate::war::fronts::FrontsState,
+            record: &'a crate::war::record::WarRecord,
+        }
+        fn war52(w: &crate::war::WarState) -> War52<'_> {
+            War52 {
+                countries: &w.countries,
+                soldiers: &w.soldiers,
+                conflicts: &w.conflicts,
+                fighting: &w.fighting,
+                composition: &w.composition,
+                colonial: &w.colonial,
+                sea: &w.sea,
+                nuclear: &w.nuclear,
+                reserve: &w.reserve,
+                scorch: &w.scorch,
+                antiwar: &w.antiwar,
+                fronts: &w.fronts,
+                record: &w.record,
+            }
+        }
         #[derive(Serialize)]
         struct OldEconomy<'a> {
             regions: &'a Vec<crate::econ::Region>,
@@ -2933,9 +2981,70 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(52, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(53, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 52, the record, before the resettlements: the war without them.
+        {
+            #[derive(Serialize)]
+            struct BeforeResettle52<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: War52<'a>,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+            }
+            let w = &with_ledger;
+            let v52 = encode_snapshot(&BeforeResettle52 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: war52(&w.war),
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(52, &v52)), hash_of(&with_ledger));
+        }
         // Version 51, the fronts, before the record the war screen reads: the war without it.
         {
             #[derive(Serialize)]

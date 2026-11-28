@@ -35,6 +35,7 @@ pub mod occupation;
 pub mod programme;
 pub mod record;
 pub mod reserve;
+pub mod resettle;
 pub mod scorch;
 pub mod sea;
 pub mod state;

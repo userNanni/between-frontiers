@@ -2391,6 +2391,36 @@ O que as séries mostram:
     cerca de 8, Indochina 8): é a mesma dependência anotada da duração. A GC8 não a corrige e
     não foi feita para isso.
 
+**Reassentamento (GC7, atrás de `resettlement`, desligada).** É decisão rara do jogador, com os
+custos humanos à vista. Código em `war::resettle`; dado em `data/military/war.ron`,
+`colonial.resettle`.
+- **A ordem** (`GameCommand::Resettle { tag, region }`, comando 57, no fim do enum):
+  - vale para um estado da unidade de uma guerra colonial que o país possui e controla;
+  - vai para `WarState::resettled` (save 53);
+  - o passo semanal da guerra colonial a cumpre, então desligada a ordem fica guardada e não faz
+    nada.
+- **O ritmo:** o povo do campo do estado na hora da ordem (camponeses e trabalhadores rurais)
+  vezes `share` (todo), ao longo de `weeks` (104, dois anos, como o plano Briggs).
+- **O efeito:** o movimento recruta `recruit_cut` (80 %) menos entre os que foram movidos, porque
+  ficam fora do alcance da guerrilha.
+- **Os custos:**
+  - dinheiro: `cost_years` (meio ano) do PIB por cabeça do dono para cada pessoa movida, do
+    tesouro para os poupadores (quem constrói e quem é pago). O dinheiro do mundo não muda;
+  - vidas: `deaths_per_mille` (20 por mil ao ano) dos movidos morrem de fome e doença nos campos;
+  - apoio: a mobilização do resto da unidade sobe `resentment` (300) vezes a parcela da unidade
+    que foi movida.
+- **O que a tela lê**, por ordem (`Resettlement`): a meta, os movidos, os mortos e o dinheiro gasto.
+  `resettle::moved_share` dá a parcela da unidade.
+- Os casos dão quantas pessoas foram movidas, não as taxas: a Malásia (Briggs, 1950–52) cerca de
+  500 mil nas "novas aldeias", e a Argélia (reagrupamento) cerca de 2 milhões. **Todos os números
+  são valores de desenho.**
+- **Medido** (`tests/war_colonial.rs`, `resettlement_moves_people_and_costs`). O Reino Unido
+  reassenta os Estados Malaios Federados, que a guarnição manteve na revolta. Em meio ano:
+  - movidos 207.662 de 830.568, com 1.074 mortos;
+  - a guerrilha fica com 4.940 homens, contra 4.976 sem a ordem (−0,7 %), porque o
+    ressentimento quase anula o corte enquanto só uma parte da unidade foi movida;
+  - desligada, a ordem fica guardada e nada se move.
+
 **Forças locais e a política contra a base do movimento (desenho para a fatia depois do C2).**
 É uma fatia só, com a guerrilha por falta de guarnição fora da guerra colonial (a ocupação comum).
 
