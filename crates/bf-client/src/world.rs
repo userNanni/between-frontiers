@@ -299,6 +299,10 @@ pub struct World {
     pub live_blocs: Option<std::sync::Arc<crate::blocs_view::BlocsView>>,
     /// Live: who holds what in every war, for the "War" lens.
     pub live_control: Option<std::sync::Arc<crate::war_view::ControlView>>,
+    /// Live: the player's drawn fronts, for the "Fronts" lens.
+    pub live_fronts: Option<std::sync::Arc<crate::fronts_view::FrontsView>>,
+    /// The front being drawn on the map (its id, or `None` for a new one) and its states.
+    pub live_front_draft: Option<(Option<u32>, Vec<u16>)>,
     /// Every country's exchange regime (the gold standard's lens).
     pub live_gold: Option<std::sync::Arc<Vec<crate::gold_view::MapCountry>>>,
     /// Every state's figures of the month (the states' lenses and table).
@@ -443,6 +447,8 @@ impl World {
             live_influence: None,
             live_blocs: None,
             live_control: None,
+            live_fronts: None,
+            live_front_draft: None,
             live_gold: None,
             live_states: None,
             owners_seen: 0,
