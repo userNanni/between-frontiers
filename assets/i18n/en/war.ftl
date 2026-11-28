@@ -504,3 +504,7 @@ war-rebuild-more = and { $n } more { $count ->
     [one] building
    *[other] buildings
 }
+war-rebuild-done = { $count ->
+    [one] 1 building rebuilt
+   *[other] { $n } buildings rebuilt
+}

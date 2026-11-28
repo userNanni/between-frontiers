@@ -496,11 +496,21 @@ fn war(
     }
     // The reconstruction of the wrecked land, by building: destroyed and come back.
     for (side, key) in [(0, "war-rebuild-ours"), (1, "war-rebuild-theirs")] {
-        let rows = &w.rebuild[side];
-        if rows.is_empty() {
+        // A building with every level back reads "rebuilt" in a count, not as "3 of 3"; nothing
+        // destroyed, no line.
+        let all = &w.rebuild[side];
+        let rows: Vec<&crate::war_view::RebuildRow> = all
+            .iter()
+            .filter(|r| r.destroyed > 0 && r.back < r.destroyed)
+            .collect();
+        let rebuilt = all
+            .iter()
+            .filter(|r| r.destroyed > 0 && r.back >= r.destroyed)
+            .count();
+        if rows.is_empty() && rebuilt == 0 {
             continue;
         }
-        let parts: Vec<String> = rows
+        let mut parts: Vec<String> = rows
             .iter()
             .take(WRECKS_SHOWN)
             .map(|r| {
@@ -517,6 +527,15 @@ fn war(
                 )
             })
             .collect();
+        if rebuilt > 0 {
+            parts.push(i18n.tr_args(
+                "war-rebuild-done",
+                &[
+                    ("n", arg(i18n.int(rebuilt as i64))),
+                    ("count", Arg::Num(rebuilt as f64)),
+                ],
+            ));
+        }
         bf_ui_kit::caption(ui, &i18n.tr(key));
         pieces(ui, &parts, color::TEXT);
         if rows.len() > WRECKS_SHOWN {

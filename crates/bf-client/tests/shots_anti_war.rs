@@ -169,9 +169,17 @@ fn run(fall: bool) {
                 (i as u32, k)
             })
             .expect("a Polish region with plants");
+        // Three levels of each destroyed; one of the first has come back since.
         for (n, (kind, levels)) in kinds.into_iter().enumerate() {
             for d in 0..3 {
-                w.war.record.destroyed(ri, kind, levels - 1 - d - n as i64);
+                w.war.record.destroyed(ri, kind, levels - 1 - d);
+            }
+            if let Some(p) = w.econ.regions[ri as usize]
+                .plants
+                .iter_mut()
+                .find(|p| p.kind == kind)
+            {
+                p.levels = levels - 3 + i64::from(n == 0);
             }
         }
     }
