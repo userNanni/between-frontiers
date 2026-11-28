@@ -1468,6 +1468,9 @@ pub struct Rules {
     pub influence: Option<Arc<crate::influence::InfluenceSetup>>,
     /// The unit catalogue and how the forces sit in peace; without them no forces run.
     pub war: Option<(Arc<crate::war::Military>, Arc<crate::war::PeaceRules>)>,
+    /// The AI's military budget by the threat (`Switches::ai_budget`, with forces and
+    /// `relations`): its rule and what the relations' measures need.
+    pub ai_budget: Option<Arc<crate::war::budget::BudgetSetup>>,
     /// Crises and declaration (slice B): their rules and the clause catalogue that carries out
     /// a demand accepted. Only with forces.
     pub crisis: Option<Arc<crate::war::CrisisSetup>>,
@@ -1520,6 +1523,11 @@ pub struct Rules {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Switches {
+    /// The AI's military budget by the threat (`war::budget`, the owner's IA5): a country
+    /// without a player fixes its military spending as a share of GDP, the upkeep of its forces
+    /// plus a part that grows with the threat in peace and with the war's support at war, through
+    /// the levers of D3 and D5. Needs `relations`. Off: the military share of the state basket.
+    pub ai_budget: bool,
     /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
     /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
     pub ai_honour: bool,
@@ -1734,6 +1742,7 @@ impl Switches {
     /// length is not part of the type, so two PRs that each add a switch merge without breaking
     /// the build. `tests/trade_by_pair.rs` checks it against the fields and `data/rules.ron`.
     pub const NAMES: &'static [&'static str] = &[
+        "ai_budget",
         "ai_honour",
         "anti_war",
         "capital_follows_rate",
@@ -1781,6 +1790,7 @@ impl Switches {
     /// Switches one rule on by name; unknown names are refused.
     pub fn switch_on(&mut self, name: &str) -> Result<(), String> {
         match name {
+            "ai_budget" => self.ai_budget = true,
             "ai_honour" => self.ai_honour = true,
             "anti_war" => self.anti_war = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
@@ -1858,6 +1868,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         borders,
         influence,
         war,
+        ai_budget,
         trade,
         duties,
         switches,
@@ -1881,6 +1892,16 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             ));
         }
         let programme = fight.as_ref().and_then(|f| f.programme.clone());
+        if let (Some(setup), Some((military, peace))) = (ai_budget, &war) {
+            s.add(crate::war::budget::AiBudget {
+                setup,
+                mil: Arc::clone(military),
+                peace: Arc::clone(peace),
+                cat: Arc::clone(&cat),
+                communities: communities.clone(),
+                combat: fight.is_some(),
+            });
+        }
         if let Some((military, peace)) = war {
             s.add(crate::war::Forces::new(
                 Arc::clone(&cat),

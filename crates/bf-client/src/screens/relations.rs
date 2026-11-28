@@ -110,6 +110,11 @@ pub fn show(
         &i18n.tr("relations-threat"),
         &pm(i18n, f64::from(m.threat), 0),
     );
+    // The AI's military budget: its target, the threat or support behind it, what limits it.
+    if let Some(p) = v.budget.iter().find(|p| p.country == c) {
+        let own = player.and_then(index) == Some(c);
+        budget_lines(ui, i18n, v, p, own);
+    }
     if m.lost_territory > 0 {
         bf_ui_kit::stat_row(
             ui,
@@ -186,5 +191,68 @@ pub fn show(
                 color::TEXT,
             );
         });
+    }
+}
+
+/// The AI's military budget of a country (switch `ai_budget`); for the player's own, what the AI
+/// would fix in its place (its levers are the player's).
+fn budget_lines(
+    ui: &mut Ui,
+    i18n: &I18n,
+    v: &RelationsView,
+    p: &bf_sim::war::budget::Plan,
+    own: bool,
+) {
+    use bf_sim::war::budget::Bound;
+    let pc = |x: laplace_schelling::Fixed| super::budget::pct(i18n, x.to_f64_lossy() * 100.0, 1);
+    bf_ui_kit::stat_row(
+        ui,
+        &i18n.tr(if own {
+            "relations-budget-player"
+        } else {
+            "relations-budget"
+        }),
+        &i18n.tr_args("relations-budget-value", &[("target", arg(pc(p.target)))]),
+    );
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "relations-budget-detail",
+            &[("now", arg(pc(p.now))), ("floor", arg(pc(p.floor)))],
+        ),
+    );
+    let cap = |x: u32| super::budget::pct(i18n, f64::from(x) / 10.0, 0);
+    let why = match p.bound {
+        Bound::Threat => i18n.tr_args(
+            "relations-budget-why-threat",
+            &[("cap", arg(cap(v.budget_rule.0)))],
+        ),
+        Bound::PeaceCeiling => i18n.tr_args(
+            "relations-budget-why-peace-ceiling",
+            &[("cap", arg(cap(v.budget_rule.0)))],
+        ),
+        Bound::Support => i18n.tr_args(
+            "relations-budget-why-support",
+            &[
+                (
+                    "support",
+                    arg(pm(i18n, f64::from(p.support.unwrap_or(0)), 0)),
+                ),
+                ("cap", arg(cap(v.budget_rule.1))),
+            ],
+        ),
+        Bound::WarCeiling => i18n.tr_args(
+            "relations-budget-why-war-ceiling",
+            &[("cap", arg(cap(v.budget_rule.1)))],
+        ),
+    };
+    bf_ui_kit::small(ui, &why);
+    if p.credit {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args("relations-budget-credit", &[("reach", arg(pc(p.reach)))]),
+        );
+    } else if p.pace {
+        bf_ui_kit::small(ui, &i18n.tr("relations-budget-pace"));
     }
 }

@@ -53,6 +53,9 @@ pub struct PeaceRules {
     /// The nuclear programme (N1, N2); `None`: no programme can start.
     #[serde(default)]
     pub nuclear_programme: Option<super::programme::ProgrammeRule>,
+    /// The AI's military budget by the threat (`war::budget`, switch `ai_budget`).
+    #[serde(default)]
+    pub ai_budget: Option<super::budget::AiBudgetRule>,
 }
 
 fn default_raise_weeks() -> u32 {

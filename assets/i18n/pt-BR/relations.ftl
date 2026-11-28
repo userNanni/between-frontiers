@@ -32,3 +32,14 @@ relations-term-agreement = acordo
 relations-term-common_enemy = inimigo comum
 relations-term-deterrence = dissuasão
 relations-term-claim = reivindicação
+# Orçamento militar da IA (chave ai_budget)
+relations-budget = Meta militar da IA
+relations-budget-player = Meta militar (se fosse a IA)
+relations-budget-value = { $target } do PIB
+relations-budget-detail = Bens militares sobre o PIB: agora { $now }, piso { $floor } (a manutenção das forças).
+relations-budget-why-threat = Pela ameaça: o piso é a manutenção das forças, e a ameaça soma até { $cap } do PIB.
+relations-budget-why-peace-ceiling = No teto de paz ({ $cap } acima do piso): a ameaça passa da que o leva inteiro.
+relations-budget-why-support = Em guerra, o apoio de { $support } segura a meta abaixo do teto de guerra de { $cap }.
+relations-budget-why-war-ceiling = Em guerra, no teto de guerra de { $cap } do PIB.
+relations-budget-pace = Sobe aos poucos: rearmar leva anos, a economia de guerra meses.
+relations-budget-credit = O crédito segura o gasto: { $reach } do PIB é o que o orçamento alcança.
