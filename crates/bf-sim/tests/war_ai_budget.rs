@@ -72,7 +72,7 @@ fn bought(w: &GameWorld, ci: usize) -> f64 {
     })
 }
 
-fn plans(d: &GameData, w: &GameWorld, year: i32) -> Vec<Plan> {
+fn budget(d: &GameData) -> AiBudget {
     let r = d.rules();
     let (mil, peace) = r.war.clone().unwrap();
     AiBudget {
@@ -83,7 +83,10 @@ fn plans(d: &GameData, w: &GameWorld, year: i32) -> Vec<Plan> {
         communities: r.communities.clone(),
         combat: r.fight.is_some(),
     }
-    .plans(w, year)
+}
+
+fn plans(d: &GameData, w: &GameWorld, year: i32) -> Vec<Plan> {
+    budget(d).plans(w, year)
 }
 
 #[test]
@@ -91,7 +94,10 @@ fn off_there_is_no_budget_system() {
     let d = data(false);
     assert!(d.rules().ai_budget.is_none());
     let d = data(true);
-    assert!(d.rules().ai_budget.is_some(), "the switch loads the relations it reads");
+    assert!(
+        d.rules().ai_budget.is_some(),
+        "the switch loads the relations it reads"
+    );
 }
 
 /// In peace the AI spends its forces' upkeep plus a part of the threat, and no more than the
@@ -121,21 +127,34 @@ fn in_peace_the_budget_is_the_floor_and_the_threat() {
         let m = &w.econ.markets[usize::from(p.country)];
         println!(
             "credit: {} step {:.3} reach {:.3} austerity {:.3} levers {:?}",
-            w.countries.iter().nth(usize::from(p.country)).unwrap().1.tag,
+            w.countries
+                .iter()
+                .nth(usize::from(p.country))
+                .unwrap()
+                .1
+                .tag,
             p.step.to_f64_lossy(),
             p.reach.to_f64_lossy(),
             bf_sim::econ::public::austerity(m).to_f64_lossy(),
             p.levers
         );
     }
-    assert!(fixed.len() > 30, "{} of {} without credit", fixed.len(), ps.len());
+    assert!(
+        fixed.len() > 30,
+        "{} of {} without credit",
+        fixed.len(),
+        ps.len()
+    );
     let (a, b) = (military(&off, s_off.world(), None), military(&on, w, None));
     println!(
         "February 1925, the world's military goods over GDP: {:.2} % off, {:.2} % on",
         a * 100.0,
         b * 100.0
     );
-    assert!(b < a, "the budget by threat spends less than the basket's share");
+    assert!(
+        b < a,
+        "the budget by threat spends less than the basket's share"
+    );
 }
 
 /// The Soviet Union demands Poland whole and declares, played; then the player goes to Sweden and
@@ -231,27 +250,47 @@ fn a_year_of_war_is_paid_by_the_rules_of_the_debt() {
         );
         println!(
             "  ordered military {:.1} → {:.1} %, bought {:.1} → {:.1} %, goods spent {:.1} → {:.1} %, revenue {:.1} → {:.1} % of GDP",
-            b.10 * 100.0, a.10 * 100.0, b.7 * 100.0, a.7 * 100.0, b.8 * 100.0, a.8 * 100.0, b.9 * 100.0, a.9 * 100.0
+            b.10 * 100.0,
+            a.10 * 100.0,
+            b.7 * 100.0,
+            a.7 * 100.0,
+            b.8 * 100.0,
+            a.8 * 100.0,
+            b.9 * 100.0,
+            a.9 * 100.0
         );
     }
     let rule = d.rules().war.unwrap().1.ai_budget.clone().unwrap();
     let l = w.levers.of(sov);
-    assert_eq!(l.deficit_cap, Some(rule.war_deficit), "the war raises the deficit cap");
+    assert_eq!(
+        l.deficit_cap,
+        Some(rule.war_deficit),
+        "the war raises the deficit cap"
+    );
     // The war's pace: up by at most `war_step` a month (and a margin for the GDP's own change).
     let step = f64::from(rule.war_step) / 1000.0;
     for pair in months.windows(2) {
         assert!(pair[1] - pair[0] <= step * 1.25 + 0.002, "{months:?}");
     }
-    assert!(after[0].0 > before[0].0 + 0.03, "the Soviet budget rises: {months:?}");
+    assert!(
+        after[0].0 > before[0].0 + 0.03,
+        "the Soviet budget rises: {months:?}"
+    );
     // What the forces buy rises with it, short of the budget: the market makes too few military
     // goods (the buy ratio), and what is not bought stays in the treasury. What is bought is paid
     // by the rules there were: Poland's in debt, part of it sold to the central bank.
     for k in 0..2 {
         assert!(after[k].7 > before[k].7, "{k}: the forces buy more");
-        assert!(after[k].7 <= after[k].10 + 1e-9, "{k}: no more than the orders");
+        assert!(
+            after[k].7 <= after[k].10 + 1e-9,
+            "{k}: no more than the orders"
+        );
     }
     assert!(after[1].1 > before[1].1, "Poland pays in debt");
-    assert!(after[1].2 > before[1].2, "and the central bank takes part of it");
+    assert!(
+        after[1].2 > before[1].2,
+        "and the central bank takes part of it"
+    );
     // Built with `--features saturation-count`: no arithmetic of the budget, the levers or the
     // debt hits the bounds of `Fixed` in the year of war.
     #[cfg(feature = "saturation-count")]
@@ -261,7 +300,10 @@ fn a_year_of_war_is_paid_by_the_rules_of_the_debt() {
         let ours: Vec<_> = all
             .into_iter()
             .filter(|(f, ..)| {
-                f.contains("budget") || f.contains("levers") || f.contains("money") || f.contains("public")
+                f.contains("budget")
+                    || f.contains("levers")
+                    || f.contains("money")
+                    || f.contains("public")
             })
             .collect();
         assert!(ours.is_empty(), "saturated: {ours:#?}");
@@ -337,7 +379,9 @@ fn the_floor_of_1925_against_the_cow() {
     let us_floor = us.2 + us.3;
     let us_target = us.4 + us.3;
     let us_cow = us.5.unwrap() / us.1;
-    println!("tag  GDP(bn)  floor  pay  target  threat | over the USA: floor+pay target+pay COW | share of ten: floor+pay COW");
+    println!(
+        "tag  GDP(bn)  floor  pay  target  threat | over the USA: floor+pay target+pay COW | share of ten: floor+pay COW"
+    );
     for r in &rows {
         println!(
             "{}  {:7.1}  {:4.1} %  {:4.1} %  {:4.1} %  {:5} | {:4.1}  {:4.1}  {} | {:4.1} %  {}",
@@ -351,7 +395,31 @@ fn the_floor_of_1925_against_the_cow() {
             (r.4 + r.3) / us_target,
             r.5.map_or(" — ".into(), |m| format!("{:4.1}", m / r.1 / us_cow)),
             (r.2 + r.3) * r.1 / game_total * 100.0,
-            r.5.map_or(" — ".into(), |m| format!("{:4.1} %", m / cow_total * 100.0)),
+            r.5.map_or(" — ".into(), |m| format!(
+                "{:4.1} %",
+                m / cow_total * 100.0
+            )),
         );
     }
+}
+
+/// The cost of the month's plans (the relations' measures for every country): run alone,
+/// `bf-cargo test --release -p bf-sim --test war_ai_budget -- --ignored cost --nocapture`.
+#[test]
+#[ignore]
+fn the_cost_of_a_month() {
+    let d = data(true);
+    let mut s = session(&d);
+    s.sim.run_until(Date::new(1926, 2, 1));
+    let w = s.world();
+    let b = budget(&d);
+    let t = std::time::Instant::now();
+    let n = 20;
+    for _ in 0..n {
+        std::hint::black_box(b.plans(w, 1926));
+    }
+    println!(
+        "{:.1} ms a month",
+        t.elapsed().as_secs_f64() * 1000.0 / f64::from(n)
+    );
 }
