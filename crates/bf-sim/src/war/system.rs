@@ -1518,6 +1518,11 @@ impl System<GameWorld> for Forces {
     }
 
     fn apply(&self, ctx: &TickCtx, changes: ForcesChanges, world: &mut GameWorld) {
+        // The declaration reads whether the AI answers its calls by the account (IA4).
+        world.war.ai_calls = self
+            .crisis
+            .as_ref()
+            .is_some_and(|c| c.rules.ai_honour.is_some());
         if changes.countries.is_empty() {
             return;
         }

@@ -226,8 +226,21 @@ pub fn on_declaration(world: &mut GameWorld, war: u32, weeks: u16, date: Date) {
                     weeks_left: weeks,
                 });
             }
+        } else if world.war.ai_calls {
+            // The AI answers by the account (IA4), in the week's crisis step, which has the rules.
+            let c = &mut world.war.conflicts;
+            if !c.calls.iter().any(|k| k.war == war && k.party == party) {
+                c.calls.push(Call {
+                    war,
+                    party,
+                    side,
+                    agreement: e.agreement,
+                    clause: e.clause,
+                    weeks_left: 0,
+                });
+            }
         } else {
-            // The AI honours its agreements (W4); its choice comes with the strategic AI.
+            // The AI honours its agreements (W4); with `ai_honour` it answers by the account.
             join(world, war, party, side);
         }
     }
@@ -260,5 +273,79 @@ impl HashState for Call {
         h.write_u32(self.agreement);
         h.write_u16(self.clause);
         h.write_u16(self.weeks_left);
+    }
+}
+
+/// The account of a call to war (IA4), term by term, for the screen and the tests.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Honour {
+    /// The land combat power of the enemy side, and of the party's own side with it.
+    pub enemy: Fixed,
+    pub own: Fixed,
+    /// The party's combat power over what its forces would have fully equipped and trained.
+    pub readiness: Fixed,
+    pub honour: bool,
+}
+
+/// What a country's land forces would fire fully equipped and trained.
+fn full_power(mil: &super::catalogue::Military, world: &GameWorld, country: usize) -> Fixed {
+    let Some(c) = world.war.countries.get(country) else {
+        return Fixed::ZERO;
+    };
+    let mut equipment: Vec<(u16, Fixed)> = Vec::new();
+    for f in c
+        .formations
+        .iter()
+        .filter(|f| mil.types[f.unit as usize].domain == super::catalogue::Domain::Land)
+    {
+        for (g, q) in &mil.spec(f.unit, f.generation as usize).equipment {
+            equipment.push((*g, *q * f.elements));
+        }
+    }
+    mil.land_fire(&equipment)
+}
+
+/// Whether the AI honours `call`: the price of betraying (the clause's value times `trust`) against
+/// the cost of entering (the same forces for `war_years`, by the enemy's power over its own side's,
+/// over its readiness). The value of the clause and the upkeep of the forces are both the party's
+/// forces a year (`forces_cost_year`), so the account reads: honour when the enemy's power over its
+/// own side's, times `war_years`, is at most `trust` times its readiness.
+pub fn honour_account(
+    rules: &super::crisis::HonourRules,
+    mil: &super::catalogue::Military,
+    world: &GameWorld,
+    call: &Call,
+) -> Honour {
+    let power = |m: u16| super::crisis::combat_power(mil, &world.war, usize::from(m));
+    let (mut enemy, mut own) = (Fixed::ZERO, power(call.party));
+    if let Some(w) = world.war.conflicts.wars.iter().find(|w| w.id == call.war) {
+        let (mine, theirs) = match call.side {
+            CallSide::Attacker => (&w.side_a, &w.side_b),
+            CallSide::Defender => (&w.side_b, &w.side_a),
+        };
+        own += mine
+            .iter()
+            .filter(|&&m| m != call.party)
+            .map(|&m| power(m))
+            .sum::<Fixed>();
+        enemy = theirs.iter().map(|&m| power(m)).sum();
+    }
+    let full = full_power(mil, world, usize::from(call.party));
+    let readiness = if full.is_positive() {
+        (power(call.party) / full).min(Fixed::ONE)
+    } else {
+        Fixed::ZERO
+    };
+    let cost = if own.is_positive() {
+        enemy / own * Fixed::from_ratio(i64::from(rules.war_years), 1000)
+    } else {
+        Fixed::from_int(1_000_000)
+    };
+    let price = Fixed::from_ratio(i64::from(rules.trust), 1000) * readiness;
+    Honour {
+        enemy,
+        own,
+        readiness,
+        honour: price >= cost,
     }
 }
