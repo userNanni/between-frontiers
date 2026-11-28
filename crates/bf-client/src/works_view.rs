@@ -66,6 +66,8 @@ pub struct BuildOption {
 pub struct BuildKind {
     pub kind: u16,
     pub building: String,
+    /// Sector (`economy::BUILDING_GROUPS` index), for the list by sector.
+    pub group: u8,
     pub category: Option<usize>,
     pub regions: Vec<BuildOption>,
 }
@@ -255,6 +257,10 @@ pub fn read(
                     None => buildable.push(BuildKind {
                         kind,
                         building: building(kind),
+                        group: cat
+                            .buildings
+                            .get(usize::from(kind))
+                            .map_or(0, |b| b.group_ix),
                         category: kinds_public.category_of(usize::from(kind)),
                         regions: vec![option],
                     }),

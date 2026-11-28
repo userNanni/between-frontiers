@@ -106,6 +106,7 @@ fn state_factories() {
         settle(&mut h);
         let mid = egui::pos2(size.x / 2.0, size.y / 2.0);
         scroll(&mut h, mid, -400.0, 12);
+        shot(&mut h, THEME, &format!("393-public-works-{name}"));
         assert!(click_containing(&mut h, factories), "no {factories}");
         settle(&mut h);
         scroll(&mut h, mid, -400.0, 12);
