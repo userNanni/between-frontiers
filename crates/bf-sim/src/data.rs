@@ -786,12 +786,13 @@ impl GameData {
             clauses,
             independence: optional(&data.join("borders/independence.ron"))?,
             war_debts: optional(&scenario.join("war_debts.ron"))?,
-            relations: if switches.relations {
+            // The AI's military budget reads the relations' measures (`Switches::ai_budget`).
+            relations: if switches.relations || switches.ai_budget {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
                 None
             },
-            claims: if switches.relations {
+            claims: if switches.relations || switches.ai_budget {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
                 None
@@ -1227,6 +1228,17 @@ impl GameData {
                     }),
             })
         });
+        // The AI's military budget (`Switches::ai_budget`): with the forces and the relations.
+        let ai_budget = war
+            .as_ref()
+            .filter(|_| switches.ai_budget)
+            .and_then(|(_, peace)| peace.ai_budget.clone())
+            .and_then(|rule| {
+                Some(Arc::new(crate::war::budget::BudgetSetup {
+                    rule,
+                    relations: self.relations_setup()?,
+                }))
+            });
         crate::game::Rules {
             catalogue: Arc::clone(&self.catalogue),
             tree: self.tree.clone(),
@@ -1235,6 +1247,7 @@ impl GameData {
             borders: Some(Arc::clone(&self.border_rules)),
             influence,
             war,
+            ai_budget,
             crisis,
             fight,
             trade: switches.trade_by_pair.then(|| self.trade_geography()),

@@ -9,6 +9,10 @@
 //
 // In alphabetical order, as `game::Switches`: a new rule goes in its place, not at the end.
 (
+    // The AI's military budget by the threat (`docs/ai.pt-BR.md`, IA5): a country without a
+    // player spends its forces' upkeep plus a part that grows with the threat in peace and with
+    // the war's support at war, through the levers of D3 and D5. Needs `relations`.
+    ai_budget: false,
     // The AI answers a call to war by the account (`docs/ai.pt-BR.md`, IA4): the price of
     // betraying against the cost of entering. Needs `crisis`. Off: the AI honours every call.
     ai_honour: false,
