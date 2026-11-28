@@ -27,6 +27,9 @@ fronts-front-incoming = { $n } on the way, the last arriving in { $weeks ->
 }
 fronts-posture-hold = Posture: hold (click to attack)
 fronts-posture-attack = Posture: attack (click to hold)
+fronts-posture-note = The general posture comes from Attack or Hold in the War tab and holds on every front against the enemy. Here you set one front as an exception; a new general order overrides it.
+fronts-posture-hold-exception = Posture: hold, an exception to the general order (click to attack)
+fronts-posture-attack-exception = Posture: attack, an exception to the general order (click to hold)
 fronts-objective = Objective: { $state }
 fronts-objective-none = none
 fronts-draw-map = Draw on the map
