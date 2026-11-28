@@ -76,6 +76,31 @@
         sea_colonies: 400,
         air_base: 500,
     )),
+    // The AI's military budget by the threat (`war::budget`, IA5; switch `ai_budget`, off). The
+    // military goods of a country without a player, as a share of GDP: its forces' upkeep, plus
+    // `peace_cap` times the threat (whole at `threat_full`, per mille of its own power) in peace,
+    // or `war_cap` times the war's support over `support_full` at war. Per mille of GDP.
+    // - peace_cap 100: the Cold War's peaks in peace, the United States at 9 to 10 % in 1953 and
+    //   the Soviet Union above (SIPRI; the series is local only, `data/history/SOURCES.md`).
+    // - war_cap 500: the total war of 1943-1944, about half of GDP in Britain, Germany and the
+    //   Soviet Union. Neither the page nor the table was read here: DESIGN VALUE.
+    // - peace_step 5 a year, cut_share 100 a month, war_step 20 a month: rearming takes years
+    //   (the 1930s), demobilizing months (1919, 1946), a war economy a year or two. DESIGN VALUES.
+    // - threat_full 4000: the whole ceiling with hostile power that reaches it at four times its
+    //   own. Set so that the target of 1925 (the threats of 1925 are 80 to 1,050) gives the ten
+    //   largest economies their order against each other in the COW's milex
+    //   (`tests/war_ai_budget.rs`, `the_floor_of_1925_against_the_cow`). DESIGN VALUE.
+    // - support_full 600, war_deficit 100 (the lever's ceiling): DESIGN VALUES.
+    ai_budget: Some((
+        peace_cap: 100,
+        threat_full: 4000,
+        peace_step: 5,
+        cut_share: 100,
+        war_cap: 500,
+        support_full: 600,
+        war_step: 20,
+        war_deficit: 100,
+    )),
     // The reserve by cohort (`war::reserve`, item 9; switch `reserve_cohorts`, off).
     // - training_loss: training a cohort loses a year out of service, per mille. DESIGN VALUE,
     //   without a source (the 1920s laws had refresher courses: Czechoslovakia 14 weeks in all,
