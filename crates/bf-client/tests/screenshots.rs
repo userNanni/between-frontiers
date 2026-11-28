@@ -4,6 +4,9 @@
 //! Run with `cargo test -p bf-client --release --test screenshots -- --ignored --nocapture`. Images go to
 //! `BF_SCREENSHOT_DIR` (default `target/screenshots`). Needs a GPU or a software Vulkan driver.
 
+#[path = "common/rules_env.rs"]
+mod rules_env;
+
 use std::path::PathBuf;
 
 use bf_client::app::Transition;
@@ -53,6 +56,7 @@ fn harness(user: PathBuf, locale: &str) -> Harness<'static, App> {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn walk_through_the_screens() {
+    let _rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let mut h = harness(user.clone(), "pt-BR");
@@ -536,6 +540,7 @@ fn run_until(
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn laws_screen() {
+    let _rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-laws-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let mut h = harness(user.clone(), "pt-BR");
@@ -706,6 +711,7 @@ fn harness_sized(user: PathBuf, locale: &str, size: egui::Vec2) -> Harness<'stat
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn outliner_and_journal() {
+    let _rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-journal-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let mut session = advanced_session(laplace_schelling::calendar::Date::new(1940, 3, 1));
@@ -926,6 +932,7 @@ fn drag(h: &mut Harness<'_, App>, from: egui::Pos2, to: egui::Pos2) {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn modular_hud() {
+    let _rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-hud-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let session = advanced_session(laplace_schelling::calendar::Date::new(1940, 3, 1));
@@ -1032,6 +1039,7 @@ fn button_at(h: &Harness<'_, App>, label: &str) -> egui::Rect {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn country_figure_blocks() {
+    let _rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-tiles-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let session = advanced_session(laplace_schelling::calendar::Date::new(1940, 3, 1));
@@ -1138,6 +1146,7 @@ fn government_tab(h: &Harness<'_, App>) -> Option<bf_client::screens::government
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn keyboard_shortcuts() {
+    let _rules = rules_env::rules_env();
     use bf_client::screens::government::Tab;
     let user = std::env::temp_dir().join(format!("bf-shots-keys-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -1309,6 +1318,7 @@ fn lens(h: &mut Harness<'_, App>, label: &str) {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn lens_picker() {
+    let _rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-lens-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let session = advanced_session(laplace_schelling::calendar::Date::new(1940, 3, 1));
@@ -1437,6 +1447,7 @@ fn assert_picker_fits(h: &Harness<'_, App>, title: &str, families: &[String], ca
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn lens_picker_fits_everywhere() {
+    let _rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-lensfit-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let session = advanced_session(laplace_schelling::calendar::Date::new(1925, 3, 1));
@@ -1538,6 +1549,7 @@ fn harness_scaled(
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn interface_scale() {
+    let _rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-scale-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let session = advanced_session(laplace_schelling::calendar::Date::new(1930, 3, 1));
@@ -1633,6 +1645,7 @@ fn interface_scale() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn budget_revenue_sources() {
+    let _rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-revenue-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
@@ -1709,6 +1722,7 @@ fn budget_revenue_sources() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn budget_research() {
+    let _rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-research-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
@@ -1789,6 +1803,7 @@ fn budget_research() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn sea_lens() {
+    let _rules = rules_env::rules_env();
     use bf_client::map::lens::Lens;
     let user = std::env::temp_dir().join(format!("bf-shots-sea-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -1876,6 +1891,7 @@ fn sea_lens() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn population_panel() {
+    let _rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-pop-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -1982,6 +1998,7 @@ fn population_panel() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn restore_points() {
+    let _rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-points-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -2112,6 +2129,7 @@ fn restore_points() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn borders_and_switching_country() {
+    let _rules = rules_env::rules_env();
     use bf_sim::borders::{Operation, Terms};
     use bf_sim::game::GameCommand;
     let user = std::env::temp_dir().join(format!("bf-shots-borders-{}", std::process::id()));
@@ -2267,6 +2285,7 @@ fn borders_and_switching_country() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn campaign_cards() {
+    let _rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-cards-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -2322,6 +2341,7 @@ fn campaign_cards() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn unreadable_campaigns() {
+    let _rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     use laplace_schelling::save::SaveFile;
     let user = std::env::temp_dir().join(format!("bf-shots-unreadable-{}", std::process::id()));
@@ -2405,6 +2425,7 @@ fn unreadable_campaigns() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn debts_tab() {
+    let _rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-debts-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -2490,6 +2511,7 @@ fn debts_tab() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn influence_window() {
+    let _rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-influence-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -2544,6 +2566,7 @@ fn influence_window() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn economy_window() {
+    let _rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-economy-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -2605,11 +2628,10 @@ fn economy_window() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn armed_forces() {
+    let rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     // The forces ship off; the session and the client read them on through `BF_RULES`.
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`), and no other
-    // thread reads the environment while this one writes it.
-    unsafe { std::env::set_var("BF_RULES", "forces") };
+    rules.set("forces");
     let user = std::env::temp_dir().join(format!("bf-shots-forces-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let peace = advanced_session_of("GBR", Date::new(1926, 2, 1));
@@ -2710,6 +2732,7 @@ fn armed_forces() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn schooling_screens() {
+    let _rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-school-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -2798,6 +2821,7 @@ fn schooling_screens() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn influence_and_bloc_lenses() {
+    let _rules = rules_env::rules_env();
     use bf_client::map::lens::Lens;
     let user = std::env::temp_dir().join(format!("bf-shots-lenses-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -2863,10 +2887,10 @@ fn influence_and_bloc_lenses() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn force_orders() {
+    let rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces") };
+    rules.set("forces");
     let user = std::env::temp_dir().join(format!("bf-shots-orders-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let forces = bf_sim::game::Switches::parse("forces").expect("switches");
@@ -2966,10 +2990,10 @@ fn force_orders() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn disband_forces() {
+    let rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces") };
+    rules.set("forces");
     let user = std::env::temp_dir().join(format!("bf-shots-disband-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let forces = bf_sim::game::Switches::parse("forces").expect("switches");
@@ -3087,12 +3111,12 @@ fn disband_forces() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn negotiation_table() {
+    let rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
     use laplace_schelling::Fixed;
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "negotiation") };
+    rules.set("negotiation");
     let user = std::env::temp_dir().join(format!("bf-shots-table-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let switches = bf_sim::game::Switches::parse("negotiation").expect("switches");
@@ -3306,9 +3330,9 @@ fn negotiation_table() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn renegotiate_debt() {
+    let rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "negotiation") };
+    rules.set("negotiation");
     let user = std::env::temp_dir().join(format!("bf-shots-renegotiate-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let switches = bf_sim::game::Switches::parse("negotiation").expect("switches");
@@ -3408,11 +3432,11 @@ fn renegotiate_debt() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn war_window() {
+    let rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces,crisis,war,negotiation") };
+    rules.set("forces,crisis,war,negotiation");
     let switches =
         bf_sim::game::Switches::parse("forces,crisis,war,negotiation").expect("switches");
     let user = std::env::temp_dir().join(format!("bf-shots-war-{}", std::process::id()));
@@ -3599,6 +3623,7 @@ fn war_window() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn trade_partners() {
+    let _rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-trade-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -3713,6 +3738,7 @@ fn act_by_tip(h: &mut Harness<'_, App>, id: &str) -> bool {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn trade_tab() {
+    let _rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-tariffs-{}", std::process::id()));
@@ -3825,6 +3851,7 @@ fn trade_tab() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn embargo_agenda() {
+    let _rules = rules_env::rules_env();
     use bf_client::points::{Kind, Reason};
     use bf_sim::game::GameCommand;
     use laplace_schelling::calendar::Date;
@@ -3926,10 +3953,10 @@ fn embargo_agenda() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn agreements_screen() {
+    let rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "negotiation,reputation") };
+    rules.set("negotiation,reputation");
     let user = std::env::temp_dir().join(format!("bf-shots-agreements-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let mut switches = bf_sim::data::GameData::load(&root())
@@ -4047,9 +4074,9 @@ fn agreements_screen() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn crisis_to_peace_by_keyboard() {
+    let rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces,crisis,war,negotiation") };
+    rules.set("forces,crisis,war,negotiation");
     let switches =
         bf_sim::game::Switches::parse("forces,crisis,war,negotiation").expect("switches");
     let user = std::env::temp_dir().join(format!("bf-shots-kbwar-{}", std::process::id()));
@@ -4194,8 +4221,8 @@ fn crisis_to_peace_by_keyboard() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn demand_screen() {
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "independence,forces,war") };
+    let rules = rules_env::rules_env();
+    rules.set("independence,forces,war");
     use bf_sim::borders::independence::{Account, Answer, Demand, units_of};
     use laplace_schelling::Fixed;
     use laplace_schelling::calendar::Date;
@@ -4286,6 +4313,7 @@ fn demand_screen() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn budget_levers() {
+    let _rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-levers-{}", std::process::id()));
@@ -4364,11 +4392,11 @@ fn budget_levers() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn crisis_screens() {
+    let rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces,crisis") };
+    rules.set("forces,crisis");
     let switches = bf_sim::game::Switches::parse("forces,crisis").expect("switches");
     let user = std::env::temp_dir().join(format!("bf-shots-crisis-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -4501,6 +4529,7 @@ fn crisis_screens() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn works_tab() {
+    let _rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-works-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -4568,13 +4597,13 @@ fn works_tab() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn third_parties() {
+    let rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
     use laplace_schelling::calendar::Date;
     let switches =
         bf_sim::game::Switches::parse("forces,crisis,treaties_in_force").expect("switches");
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces,crisis,treaties_in_force") };
+    rules.set("forces,crisis,treaties_in_force");
     let user = std::env::temp_dir().join(format!("bf-shots-third-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let demand = Proposal {
@@ -4699,6 +4728,7 @@ fn third_parties() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn issuance() {
+    let _rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-issue-{}", std::process::id()));
@@ -4749,9 +4779,9 @@ fn issuance() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn composition_section() {
+    let rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces,war") };
+    rules.set("forces,war");
     let mut switches = bf_sim::data::GameData::load(&root())
         .expect("game data")
         .switches;
@@ -4826,9 +4856,9 @@ fn composition_section() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn budget_and_works_at_the_floor() {
+    let rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces") };
+    rules.set("forces");
     let switches = bf_sim::game::Switches::parse("forces").expect("switches");
     let user = std::env::temp_dir().join(format!("bf-shots-floor-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -4913,12 +4943,12 @@ fn budget_and_works_at_the_floor() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn nuclear_balance() {
+    let rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
     use laplace_schelling::Fixed;
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces,crisis") };
+    rules.set("forces,crisis");
     let user = std::env::temp_dir().join(format!("bf-shots-nuclear-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let mut data = bf_sim::data::GameData::load(&root()).expect("game data");
@@ -5024,6 +5054,7 @@ fn nuclear_balance() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn external_accounts() {
+    let _rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
     let user = std::env::temp_dir().join(format!("bf-shots-payments-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -5084,9 +5115,9 @@ fn external_accounts() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn army_generation() {
+    let rules = rules_env::rules_env();
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces,war") };
+    rules.set("forces,war");
     let switches = bf_sim::game::Switches::parse("forces,war").expect("switches");
     let user = std::env::temp_dir().join(format!("bf-shots-army-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -5141,12 +5172,12 @@ fn army_generation() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn colonial_war() {
+    let rules = rules_env::rules_env();
     use bf_sim::borders::independence::{How, Record};
     use bf_sim::borders::{Operation, Terms};
     use bf_sim::game::GameCommand;
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces,crisis,war") };
+    rules.set("forces,crisis,war");
     let user = std::env::temp_dir().join(format!("bf-shots-colonial-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let mut data = bf_sim::data::GameData::load(&root()).expect("game data");
@@ -5329,11 +5360,11 @@ fn colonial_war() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn sea_blockade() {
+    let rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
     use laplace_schelling::calendar::Date;
-    // SAFETY: the screenshot tests run one at a time (`RUST_TEST_THREADS=1`).
-    unsafe { std::env::set_var("BF_RULES", "forces,crisis,war") };
+    rules.set("forces,crisis,war");
     let user = std::env::temp_dir().join(format!("bf-shots-sea-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let mut data = bf_sim::data::GameData::load(&root()).expect("game data");
@@ -5436,6 +5467,7 @@ fn sea_blockade() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn display_settings() {
+    let _rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-display-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let dir = root().join("target/screenshots/display");

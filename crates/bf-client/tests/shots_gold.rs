@@ -3,6 +3,8 @@
 //! `cargo test -p bf-client --release --test shots_gold -- --ignored`; images in
 //! `target/screenshots/gold/`.
 
+#[path = "common/rules_env.rs"]
+mod rules_env;
 #[path = "common/shots.rs"]
 mod shots;
 
@@ -25,6 +27,7 @@ fn settle(h: &mut egui_kittest::Harness<'_, bf_client::App>) {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn gold_section() {
+    let rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-gold-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let shipped = bf_sim::data::GameData::load(&root())
@@ -51,8 +54,7 @@ fn gold_section() {
         ),
     ] {
         // The client takes its switches from `data/rules.ron` and `BF_RULES`, not the save.
-        // SAFETY: this file's only test, run on one thread.
-        unsafe { std::env::set_var("BF_RULES", RULES) };
+        rules.set(RULES);
         let home = user.join(format!("on-{tag}"));
         let save = write_campaign(&home, &on, "Ouro", "USA");
         let mut h = harness(home, locale, size);
@@ -79,8 +81,7 @@ fn gold_section() {
         page(&mut h, 4);
         shot(&mut h, THEME, &format!("304-gold-controls-{tag}"));
         // The rules off: the tab as it was.
-        // SAFETY: as above.
-        unsafe { std::env::remove_var("BF_RULES") };
+        rules.set("");
         let home = user.join(format!("off-{tag}"));
         let save = write_campaign(&home, &off, "Sem ouro", "USA");
         let mut h = harness(home, locale, size);
@@ -102,6 +103,7 @@ fn gold_section() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn gold_decision() {
+    let rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-gold-dec-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let switches = bf_sim::data::GameData::load(&root())
@@ -109,8 +111,7 @@ fn gold_decision() {
         .switches
         .with(RULES)
         .expect("switches");
-    // SAFETY: the client takes its switches from `BF_RULES`; one thread.
-    unsafe { std::env::set_var("BF_RULES", RULES) };
+    rules.set(RULES);
     for (tag_c, name, step) in [("USA", "306", true), ("GBR", "308", false)] {
         let s = session(tag_c, Date::new(1926, 2, 1), switches);
         for (locale, size, tag, open_label, float) in [
@@ -146,8 +147,7 @@ fn gold_decision() {
             }
         }
     }
-    // SAFETY: as above.
-    unsafe { std::env::remove_var("BF_RULES") };
+    rules.set("");
     let _ = std::fs::remove_dir_all(&user);
 }
 
@@ -157,6 +157,7 @@ fn gold_decision() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn gold_lens() {
+    let rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-gold-lens-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let switches = bf_sim::data::GameData::load(&root())
@@ -164,8 +165,7 @@ fn gold_lens() {
         .switches
         .with(RULES)
         .expect("switches");
-    // SAFETY: the client takes its switches from `BF_RULES`; one thread.
-    unsafe { std::env::set_var("BF_RULES", RULES) };
+    rules.set(RULES);
     let s = session("USA", Date::new(1926, 2, 1), switches);
     for (locale, size, tag, notice) in [
         ("pt-BR", egui::vec2(1600.0, 900.0), "pt", "Padrão-ouro"),
@@ -197,7 +197,6 @@ fn gold_lens() {
         settle(&mut h);
         shot(&mut h, THEME, &format!("310-gold-notice-{tag}"));
     }
-    // SAFETY: as above.
-    unsafe { std::env::remove_var("BF_RULES") };
+    rules.set("");
     let _ = std::fs::remove_dir_all(&user);
 }

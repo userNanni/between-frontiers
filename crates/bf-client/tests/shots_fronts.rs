@@ -5,6 +5,8 @@
 //! `cargo test -p bf-client --release --test shots_fronts -- --ignored`; images in
 //! `target/screenshots/fronts/`.
 
+#[path = "common/rules_env.rs"]
+mod rules_env;
 #[path = "common/shots.rs"]
 mod shots;
 
@@ -26,12 +28,12 @@ fn settle(h: &mut egui_kittest::Harness<'_, bf_client::App>) {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn fronts_tab() {
+    let rules = rules_env::rules_env();
     let user = std::env::temp_dir().join(format!("bf-shots-fronts-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let mut d = bf_sim::data::GameData::load(&root()).expect("game data");
     d.switches = d.switches.with(RULES).expect("switches");
-    // SAFETY: the client takes its switches from `BF_RULES`; one thread.
-    unsafe { std::env::set_var("BF_RULES", RULES) };
+    rules.set(RULES);
     let s = case::at_war(&d);
     for (locale, size, name, tab, draw, delete, select) in [
         (
@@ -116,8 +118,7 @@ fn fronts_tab() {
         settle(&mut h);
         shot(&mut h, THEME, &format!("413-fronts-draw-{name}"));
     }
-    // SAFETY: as above.
-    unsafe { std::env::remove_var("BF_RULES") };
+    rules.set("");
     let _ = std::fs::remove_dir_all(&user);
 }
 
@@ -127,13 +128,13 @@ fn fronts_tab() {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn one_posture() {
+    let rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     let user = std::env::temp_dir().join(format!("bf-shots-posture-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let mut d = bf_sim::data::GameData::load(&root()).expect("game data");
     d.switches = d.switches.with(RULES).expect("switches");
-    // SAFETY: the client takes its switches from `BF_RULES`; one thread.
-    unsafe { std::env::set_var("BF_RULES", RULES) };
+    rules.set(RULES);
     let mut s = case::at_war(&d);
     let w = s.world();
     let index = |t: &str| w.countries.iter().position(|(_, c)| c.tag == t).unwrap() as u16;
@@ -202,7 +203,6 @@ fn one_posture() {
         settle(&mut h);
         shot(&mut h, THEME, &format!("415-posture-fronts-{name}"));
     }
-    // SAFETY: as above.
-    unsafe { std::env::remove_var("BF_RULES") };
+    rules.set("");
     let _ = std::fs::remove_dir_all(&user);
 }
