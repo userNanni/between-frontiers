@@ -358,36 +358,6 @@ pub enum GameCommand {
         enemy: String,
         attack: bool,
     },
-    /// Draws a front of the player's (switch `fronts`, FR1): `front` replaces that front's
-    /// states, `None` makes a new one against `enemy`. A state leaves the front it was in; a state
-    /// taken out of every front stands empty (FR8).
-    DrawFront {
-        tag: String,
-        front: Option<u32>,
-        enemy: String,
-        states: Vec<u16>,
-    },
-    /// Deletes a front: its stretch of the line stands empty and its divisions are sent nowhere.
-    DeleteFront { tag: String, front: u32 },
-    /// Sends divisions to a front, to the reserve or nowhere (FR2); they spend weeks in transit
-    /// by the distance by rail (FR10).
-    SendDivisions {
-        tag: String,
-        divisions: Vec<u32>,
-        to: crate::war::fronts::Place,
-    },
-    /// Sets the enemy state a front aims at (FR3), or none.
-    SetFrontObjective {
-        tag: String,
-        front: u32,
-        state: Option<u16>,
-    },
-    /// Sets the posture of a front: attack (`true`) or hold.
-    SetFrontPosture {
-        tag: String,
-        front: u32,
-        attack: bool,
-    },
     /// Disbands `elements` whole elements of the country's formation at `formation` (its index in
     /// `CountryWar::formations`, as the forces tab lists them): ships and aircraft leave service,
     /// land elements go home. Their equipment goes to the depot; the men of a raised land
@@ -562,14 +532,6 @@ pub enum GameCommand {
         tag: String,
         work: crate::econ::levers::WorkKey,
     },
-    /// Fixes the method every plant of building `kind` in the country runs (`econ::industry`,
-    /// owner's decisions M1 and M2), or with `None` hands it back to the market. Refused under
-    /// the `laissez_faire` ownership law; handing back is always allowed.
-    SetMethod {
-        tag: String,
-        kind: u16,
-        method: Option<u8>,
-    },
     /// Puts a proposal on the negotiation table (`treaty_table`): `tag` is side A, `to` side B.
     /// Refused silently when an identical one was refused in the last six months.
     ProposeTreaty {
@@ -658,6 +620,45 @@ pub enum GameCommand {
     QueueWork {
         tag: String,
         work: crate::econ::state::Project,
+    },
+
+    /// Fixes the method every plant of building `kind` in the country runs (`econ::industry`,
+    /// owner's decisions M1 and M2), or with `None` hands it back to the market. Refused under
+    /// the `laissez_faire` ownership law; handing back is always allowed.
+    SetMethod {
+        tag: String,
+        kind: u16,
+        method: Option<u8>,
+    },
+    /// Draws a front of the player's (switch `fronts`, FR1): `front` replaces that front's
+    /// states, `None` makes a new one against `enemy`. A state leaves the front it was in; a state
+    /// taken out of every front stands empty (FR8).
+    DrawFront {
+        tag: String,
+        front: Option<u32>,
+        enemy: String,
+        states: Vec<u16>,
+    },
+    /// Deletes a front: its stretch of the line stands empty and its divisions are sent nowhere.
+    DeleteFront { tag: String, front: u32 },
+    /// Sends divisions to a front, to the reserve or nowhere (FR2); they spend weeks in transit
+    /// by the distance by rail (FR10).
+    SendDivisions {
+        tag: String,
+        divisions: Vec<u32>,
+        to: crate::war::fronts::Place,
+    },
+    /// Sets the enemy state a front aims at (FR3), or none.
+    SetFrontObjective {
+        tag: String,
+        front: u32,
+        state: Option<u16>,
+    },
+    /// Sets the posture of a front: attack (`true`) or hold.
+    SetFrontPosture {
+        tag: String,
+        front: u32,
+        attack: bool,
     },
 }
 
