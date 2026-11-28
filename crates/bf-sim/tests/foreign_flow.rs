@@ -145,6 +145,7 @@ fn the_foreign_share_of_profit_leaves_for_the_owners_fund() {
     let (data, w) = world_in(1926);
     let rules = data.rules();
     let week = Week {
+        annual_compound: false,
         cat: rules.catalogue.clone(),
         tree: rules.tree.clone(),
         geo: None,
