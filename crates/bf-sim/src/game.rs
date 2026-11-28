@@ -1495,6 +1495,9 @@ pub struct Rules {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Switches {
+    /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
+    /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
+    pub ai_honour: bool,
     /// The movement against the war (`war::antiwar`, docs/war.pt-BR.md): it grows every week
     /// of war in which its recruits are weary, takes legitimacy, stops the war industry and the
     /// land army's fire, brings the fall nearer, and is remembered at the next war. Read with
@@ -1706,6 +1709,7 @@ impl Switches {
     /// length is not part of the type, so two PRs that each add a switch merge without breaking
     /// the build. `tests/trade_by_pair.rs` checks it against the fields and `data/rules.ron`.
     pub const NAMES: &'static [&'static str] = &[
+        "ai_honour",
         "anti_war",
         "capital_follows_rate",
         "clause_tests",
@@ -1752,6 +1756,7 @@ impl Switches {
     /// Switches one rule on by name; unknown names are refused.
     pub fn switch_on(&mut self, name: &str) -> Result<(), String> {
         match name {
+            "ai_honour" => self.ai_honour = true,
             "anti_war" => self.anti_war = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "clause_tests" => self.clause_tests = true,

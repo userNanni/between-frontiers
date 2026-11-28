@@ -61,6 +61,23 @@ pub struct CrisisRules {
     /// above) it brings its whole force, without a navy none. DESIGN VALUE.
     #[serde(default = "default_sea_full")]
     pub sea_full: u32,
+    /// The AI's answer to a call to war by the account (owner's decision IA4; switch
+    /// `ai_honour`): `None` with the switch off, and the AI honours every call as before.
+    #[serde(default)]
+    pub ai_honour: Option<HonourRules>,
+}
+
+/// The account of a call to war (IA4): the AI honours it when the price of betraying, the value
+/// of the clause it would break times `trust`, covers the cost of entering, a war of `war_years`
+/// of its forces' upkeep, by the enemy's power over its own side's, over its readiness (Italy,
+/// 1939). The rate of about 75 % of alliances honoured (Leeds, Long and Mitchell, 2000) checks
+/// it, and does not set it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HonourRules {
+    /// Weight of the price of betraying, per mille. DESIGN VALUE.
+    pub trust: u32,
+    /// Years of war the cost of entering counts, per mille. DESIGN VALUE.
+    pub war_years: u32,
 }
 
 fn default_sea_full() -> u32 {
@@ -411,6 +428,14 @@ pub fn crisis_week(setup: &CrisisSetup, mil: &Military, world: &GameWorld) -> Cr
         if c.weeks_left == RULES_DEADLINE {
             c.weeks_left = setup.rules.call_weeks;
         }
+        // The AI answers at once, by the account (IA4).
+        if let Some(r) = setup.rules.ai_honour
+            && Some(c.party) != player
+        {
+            let honour = super::third::honour_account(&r, mil, world, &c).honour;
+            out.lapsed.push((c, honour));
+            continue;
+        }
         if c.weeks_left == 0 {
             out.lapsed.push((c, setup.rules.lapsed_call_honours));
         } else {
@@ -597,6 +622,7 @@ mod tests {
             lapsed_call_honours: true,
             nuclear_term: true,
             sea_full: 2000,
+            ai_honour: None,
         }
     }
 
