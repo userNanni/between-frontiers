@@ -78,7 +78,17 @@ pub fn orders_view(
         list.iter().map(|(g, q)| *q * m.price[*g as usize]).sum()
     };
     let room = crate::econ::public::military_room(m, cat);
-    let needs = price(&needs_of(mil, peace, c, false).0);
+    // At war on land the forces order the ammunition of combat, as the tick does (`Forces`):
+    // the war switch fills the fighting state from the first week of a war.
+    let me = country as u16;
+    let combat = !world.war.fighting.is_empty()
+        && world
+            .war
+            .conflicts
+            .wars
+            .iter()
+            .any(|w| w.side_a.contains(&me) || w.side_b.contains(&me));
+    let needs = price(&needs_of(mil, peace, c, combat).0);
     let wage = crate::econ::monthly::market_wages(&world.econ, wage_floor)
         .get(country)
         .copied()

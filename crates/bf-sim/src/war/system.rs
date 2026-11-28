@@ -1172,7 +1172,10 @@ impl Forces {
             .iter()
             .map(|o| (o.delivered, o.built.iter().map(|(_, q)| *q).sum()))
             .collect();
-        if spare.is_positive() && !c.queue.is_empty() {
+        // Whether the orders were paid at all this week: without room even their generation is
+        // not laid down, and the week still counts as stalled.
+        let paid = spare.is_positive();
+        if paid && !c.queue.is_empty() {
             spare = self.place_orders(world, ci, &mut c, spare, &m.price);
         }
         // The conversions of the composition, from what the orders left; without it they wait,
@@ -1189,12 +1192,13 @@ impl Forces {
                 &newest,
             );
         }
-        // Weeks in a row an order got nothing for want of room in the budget.
+        // Weeks in a row an order got nothing for want of room in the budget, also before its
+        // generation is laid down (a war whose combat needs take all the room).
         for (o, (delivered, built)) in c.queue.iter_mut().zip(before) {
             let got = o.delivered != delivered
                 || !o.buying.is_empty()
                 || o.built.iter().map(|(_, q)| *q).sum::<Fixed>() != built;
-            o.stalled = if got || o.generation.is_none() {
+            o.stalled = if got || (o.generation.is_none() && paid) {
                 0
             } else {
                 o.stalled + 1
