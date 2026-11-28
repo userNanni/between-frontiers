@@ -1,0 +1,162 @@
+# Refinamento final da interface
+
+Lista do que fica para a rodada final de refinamento de UI que o dono pediu em 2026-11-19, depois
+do jogo completo. Só polimento: o que é defeito de verdade não espera a rodada e vai para o thread
+de interface na hora. Cada item diz a tela, o que se vê e uma sugestão; a solução se decide na
+rodada, junto do que o dono apontar jogando.
+
+## Guerra: janela e decisões das Agendas
+
+Passada de leitura de 2026-11-28 na `main` `18123431`, com as telas do reassentamento do #417. O
+caso: a Polônia atacando a Tchecoslováquia de março a dezembro de 1925 (a receita de
+`shots_anti_war`), com as regras `anti_war`, `scorched_earth` e `fronts` ligadas. As telas foram
+lidas pausadas e rodando, em pt-BR 1600 × 900 e en 1280 × 720. Os prints de referência são o 330
+(apoio e queda), o 327 (terra arrasada), o 410 (frentes) e os 340 a 342 (reassentamento).
+
+### Apoio à guerra (o quadro do print 330)
+
+É o que mais pesa. Cada lado tem de oito a onze parágrafos de texto corrido em duas colunas. Na
+tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
+
+- **Termos zerados repetidos.** "Por trás dos termos: mortos desta guerra, 0,0 por mil
+  habitantes · necessidades básicas perdidas, 0,0 % · povo sob o inimigo, 0,0 %". Na coluna do
+  inimigo, "mobilizados 0,0 % do povo · greve 0,0 % · motim 0,0 %". Sugestão: só os termos
+  diferentes de zero; com todos em zero, a linha some.
+- **Os termos em fila de texto.** "causa da guerra +40 · mortos −19 · guerra longa −2" e "por
+  trás dos termos" ficam em linhas separadas, longe um do outro. Sugestão: uma tabela curta (termo,
+  pontos, medida por trás), ou barras divergentes em torno do alvo, com a medida na dica.
+- **Os grupos de interesse em frase.** "Trabalhadores 30 % (peso 29 %) · Campesinato 32 % (peso
+  22 %) · …" quebra em três linhas sem alinhamento. Sugestão: mini-barras por grupo, com o peso na
+  largura ou numa coluna própria.
+- **Texto igual nos dois lados.**
+  - "Muda devagar: 12 semanas para andar metade do caminho · com voto amplo, o apoio reage mais
+    rápido" aparece nas duas colunas.
+  - "A censura e a repressão em vigor tiram 5,0 % do crescimento do movimento" também.
+
+  Sugestão: dizer uma vez, abaixo do quadro ou na dica do valor, e deixar na coluna só o que
+  difere entre os países.
+- **Os limiares ditos três vezes.**
+  - na nota amarela "Para você: abaixo de 30 % a IA pediria a paz…";
+  - na legenda da barra, abaixo do quadro ("Na barra, o traço claro é a paz…");
+  - nos avisos vermelhos da contagem ("Com tantos mobilizados, a queda corre abaixo de 30 %…").
+
+  Sugestão: a legenda vira dica dos traços da barra. A nota amarela fica só quando a contagem
+  está perto.
+- **Três avisos vermelhos seguidos na queda** (print 330): "Com tantos mobilizados…", "Abaixo da
+  paz… cai em 4 semanas" e "Se cair, só o gabinete cai…". Sugestão: um bloco de alerta só, com a
+  contagem em destaque ("cai em 4 semanas") e o resto em duas linhas.
+- **O movimento contra a guerra numa frase só.** Recrutas, cansaço, mobilizados, greve e motim
+  vêm separados por "·". Sugestão: uma linha de rótulo e valor por medida, ou ícones com número,
+  como no HUD.
+- **As colunas desalinhadas.** O lado do jogador tem moldura e margem interna; o do inimigo não.
+  Os títulos ("Polônia (você) 34 %" e "Tchecoslováquia 75 %") ficam em alturas diferentes, e as
+  colunas, de alturas diferentes. Sugestão: as duas no mesmo cartão, o do jogador só com a borda
+  realçada.
+- **Cor do valor.** O apoio do jogador a 34 %, perto da paz (30 %), aparece em verde, a mesma cor
+  dos 75 % do inimigo. Sugestão: a cor pela distância aos limiares.
+
+### Janela Guerra, aba Guerra
+
+- **As linhas de rótulo e valor esticadas.** Em 1600 de largura, "Em jogo … Pagamento",
+  "População sob o inimigo … 0 %" e as linhas da Frota têm o rótulo na margem esquerda e o valor
+  na direita, a mais de 900 px um do outro. Sugestão: largura máxima de leitura para as
+  `stat_row`, ou duas colunas de pares.
+- **Linhas vazias.** "Ocupados por nós: nenhum" e "Nossos, ocupados: nenhum" ocupam espaço sem
+  dizer nada. A barra da população sob o inimigo aparece a 0 % sem escala. Sugestão: com nada
+  ocupado, uma linha só ("Nenhum território ocupado") e a barra só quando houver gente sob o
+  inimigo.
+- **Nota de desenvolvimento à vista do jogador.** Na Frota: "O comando da frota (a missão por
+  zona) vem na próxima fatia; por ora a frota segue a regra acima." Sugestão: tirar da tela
+  quando o comando S1 entrar; até lá, dizer só a regra.
+- **O cartão da frente:**
+  - "Avanço na semana: parada em média (até 0,0 km num segmento)" repete o zero;
+  - "Baixas na semana 0 nós · 0 eles" e "Baixas do inimigo desde o início 0" ficam em linhas
+    separadas mesmo zeradas.
+
+  Sugestão: com a frente parada, "frente parada", e as baixas numa linha "semana / desde o
+  início".
+- **Número cru de regra.** "2ª geração · prontidão 459 de 1.000; passa à 3ª em 650 (faltam
+  191)". Sugestão: barra de progresso até a próxima geração, com os números na dica.
+- **Artigo ausente no botão de paz.** "Propor paz a Tchecoslováquia…" deveria ler "à
+  Tchecoslováquia" (`war-peace`). O `with_article` do #409 não chegou a este botão, e "a" mais
+  artigo pede a crase.
+
+### Agendas, lista de decisões
+
+- **Botão que invade a coluna ao lado.** "Em guerra: Polônia contra Tchecoslováquia, desde 1925"
+  passa da largura da coluna da esquerda e cobre o "O que abre" e o "O que fecha" da agenda
+  aberta à direita. Em 1600 já acontece; com nomes longos, piora. Sugestão: quebrar o texto ou
+  cortar o botão na largura da coluna. Pode ser defeito, não polimento.
+- **Decisões de guerra sem grupo próprio.** Terra arrasada, reassentamento, embargo e "Exigir de
+  outro país" ficam soltos na mesma lista que "Libertar território". Com uma guerra colonial e
+  uma guerra comum ao mesmo tempo, são de cinco a sete botões. Sugestão: um subtítulo "Guerra"
+  dentro de Decisões, com as decisões por guerra debaixo da linha "Em guerra: …".
+
+### Terra arrasada (print 327)
+
+- **Colunas sem informação.** A coluna "Semanas de luta" é 0 em todas as linhas, e "Queimaria se
+  caísse agora" é 12,5 % em todas. Repetem a primeira semana da regra, já dita no parágrafo de
+  cima. Sugestão: com o mesmo valor em todas as linhas, a coluna some e o valor vai para o
+  título da tabela.
+- **Explicação em três lugares.** O parágrafo de cima, a nota abaixo da tabela ("A última coluna
+  é…") e a frase antes do botão ("A ordem vale até ser retirada. Um ponto de restauração…").
+  Sugestão: juntar em um parágrafo só, acima do botão.
+- **"Terra arrasada … sem ordem" isolado à direita**, longe do rótulo: o mesmo caso das linhas
+  esticadas.
+
+### Reassentamento (prints 340 a 342)
+
+- **O parágrafo da regra é longo** (cinco linhas em 1600) e repete números que a tabela já põe
+  por estado. Sugestão: duas frases (o que é e o preço) e os números da regra numa linha de
+  rótulos.
+- **Unidades da alta da mobilização.** "+5,5 p.p." na coluna e "5,5 pontos percentuais" na
+  confirmação. Vale uma forma só para todas as telas da guerra; o apoio usa "pontos" sem unidade
+  ("causa da guerra +40").
+- **Segundo passo em vermelho abaixo da tabela.** Com muitos estados, a confirmação fica longe
+  do botão clicado. Sugestão: abrir o segundo passo logo abaixo da linha, como nas frentes.
+
+### Frentes (prints 410 a 413)
+
+- **Botões demais por frente.** Cada frente tem seis botões em linha ("Postura: manter (clique
+  para atacar)", "Objetivo: nenhum", "Desenhar no mapa", "Editar os estados", "Selecionar as
+  divisões", "Apagar a frente…"). Em 1280 quebram em duas linhas. Sugestão:
+  - a postura e o objetivo como seletores à direita do título da frente;
+  - desenhar e editar num só botão com menu;
+  - apagar num "⋯".
+- **Texto de instrução no botão.** "Postura: manter (clique para atacar)" diz o que o clique faz
+  dentro do rótulo. Sugestão: um seletor segmentado "Manter | Atacar", como o "Segurar | Atacar"
+  da aba Guerra.
+- **Duas posturas, uma por aba.**
+  - A aba Guerra tem "Postura: Segurar | Atacar" por inimigo (`SetPosture`).
+  - A aba Frentes tem a postura por frente (`SetFrontPosture`).
+
+  Com a regra `fronts` ligada, as duas aparecem juntas e podem discordar: no caso da passada, a
+  aba Guerra mostrava "Atacar" e as frentes, "manter". Ver o achado abaixo.
+
+### Pausado e rodando
+
+Rodando com a janela aberta (dez semanas), nada pulou de lugar. Os números mudam sem reflow, e a
+rolagem fica onde estava.
+
+## Achados que não são da tela
+
+Apareceram na passada e vão para o thread da guerra ou de interface, sem esperar a rodada:
+
+- **Atalhos de rolagem que também mexem no zoom.** Shift+PageUp e Shift+PageDown rolam a janela
+  e, ao mesmo tempo, aproximam ou afastam o mapa por trás. A conferência das teclas mantidas
+  (`keys/mod.rs`, o laço dos comandos `held`) olha Ctrl e Alt, mas não Shift: a tecla PageUp
+  segurada com Shift conta como o zoom do mapa. É um defeito de interface.
+- **Atacar sem efeito com `fronts` ligada.** Com a regra ligada, a Polônia "atacando" a
+  Tchecoslováquia por 36 semanas não teve nenhuma baixa: 0 mortos por milhão, termo de baixas
+  zerado. Sem a regra, o mesmo caso tem 1.377 mortos por milhão e o termo de baixas em −186. Medi
+  `fronts` sozinha e `scorched_earth` sozinha; só `fronts` zera. A causa provável é que o
+  `SetPosture` da aba Guerra não chega às frentes, que ficam em "manter", mas não conferi no
+  código da guerra.
+
+## Anotados antes
+
+Itens ainda abertos da lista mantida desde 2026-11-19:
+
+- **Gráficos das dicas** sem eixo nem anos marcados.
+- **Porcentagem com e sem casa decimal na mesma tela** ("guarnição 100 %" e "100,0 % mantida").
+  Na guerra, também "34 %" no apoio e "3,0 %" no movimento, lado a lado.
