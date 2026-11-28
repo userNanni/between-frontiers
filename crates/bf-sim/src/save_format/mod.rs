@@ -92,11 +92,15 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 /// 44. the gold standard's monetary base (`gold::Standing::base_other`);
 /// 45. the yearly series for the charts (`GameWorld::series`);
 /// 46. the reserves by cohort (`WarState::reserve`);
-/// 47. the reach of the mass media (`GameWorld::media`), the last field of the world.
+/// 47. the reach of the mass media (`GameWorld::media`);
+/// 48. scorched earth (`WarState`, #360);
+/// 49. the movement against the war (`WarState::antiwar`, #362);
+/// 50. the methods fixed, the state's levels and its open orders (`GameWorld::industry`), the
+///     last field of the world.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written.
-pub const WORLD_VERSION: u32 = 49;
+pub const WORLD_VERSION: u32 = 50;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -262,7 +266,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         46 => return Ok(v46_to_v47(decode_snapshot(body)?)),
         47 => return Ok(v47_to_v48(decode_snapshot(body)?)),
         48 => return Ok(v48_to_v49(decode_snapshot(body)?)),
-        49 => return decode_snapshot(body),
+        49 => return Ok(v49_to_v50(decode_snapshot(body)?)),
+        50 => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))
