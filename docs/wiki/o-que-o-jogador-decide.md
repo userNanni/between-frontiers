@@ -74,6 +74,8 @@ Exceções:
   põe na fila na hora (#392). As telas emitem `AddWork`.
 - `QueueStateWork` é o mesmo para uma fábrica do Estado (regra `state_industry`): põe a obra na
   fila e abre a encomenda, para que o nível seja do Estado quando ficar pronto.
+- `SendDivisionsTimed` é a forma que a sessão dá ao `SendDivisions` no clique: grava as semanas
+  de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
 
 Exceção provisória: `SetScorchedEarth` (terra arrasada) chega antes da tela, atrás da regra
 `scorched_earth`, desligada; a decisão nas Agendas vem do thread da interface no mesmo trem.
