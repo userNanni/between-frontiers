@@ -1554,7 +1554,6 @@ impl Switches {
     /// rule ships off.
     pub const SHIPPED_ON: &'static [&'static str] = &[
         "forces",
-        "forces_1925_quality",
         "trade_by_pair",
         "trade_gross",
         "treaties_in_force",
@@ -1582,6 +1581,7 @@ impl Switches {
         "fiscal_capacity",
         "fixed_methods",
         "forces",
+        "forces_1925_quality",
         "foreign_contract",
         "foreign_flow",
         "foreign_technique",
