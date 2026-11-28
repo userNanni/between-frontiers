@@ -496,3 +496,15 @@ war-fallout = Precipitação nuclear
 war-fallout-basis = A produtividade que cada estado perdeu para a precipitação. A perda cai com o césio-137: metade em 30 anos.
 war-fallout-ours = { $state }: perdemos { $share } da produtividade; cai à metade em { $half } anos, abaixo de 1 % em { $year }
 war-fallout-theirs = { $state }: eles perderam { $share } da produtividade; cai à metade em { $half } anos, abaixo de 1 % em { $year }
+war-occupation-week = Por semana, a ocupação nos dá { $ours } e nos tira { $theirs }.
+war-support-momentum-forward = A frente avança { $km } km por semana, na média das últimas semanas.
+war-support-momentum-back = A frente recua { $km } km por semana, na média das últimas semanas.
+war-support-asked = Propôs a paz há { $weeks ->
+    [one] 1 semana
+   *[other] { $weeks } semanas
+}; pode propor de novo em { $again ->
+    [one] 1 semana
+   *[other] { $again } semanas
+}.
+war-support-next-regime = Se cair, vem { $form }: é troca de regime, e a reputação de segurança cai à metade.
+war-support-next-cabinet = Se cair, só o gabinete cai: a forma de governo fica, sem corte de reputação.

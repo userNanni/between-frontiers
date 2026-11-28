@@ -41,6 +41,19 @@ fn settle(h: &mut egui_kittest::Harness<'_, bf_client::App>) {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn anti_war() {
+    run(false);
+}
+
+/// The same war with Poland's countdown put in by hand (four weeks, as the collapse leaves it):
+/// what the fall would bring, the front's course in km a week, and the occupation's week each
+/// way. Images `330-war-fall-*`.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn war_fall() {
+    run(true);
+}
+
+fn run(fall: bool) {
     use bf_sim::game::GameCommand;
     use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
     // SAFETY: the client takes its switches from `BF_RULES`; one thread.
@@ -125,6 +138,18 @@ fn anti_war() {
         s.sim.step();
     }
     assert_eq!(s.world().war.conflicts.wars.len(), 1, "the war goes on");
+    if fall {
+        let pol = s
+            .world()
+            .countries
+            .iter()
+            .position(|(_, c)| c.tag == "POL")
+            .unwrap() as u16;
+        let f = &mut s.sim.world_mut().war.fighting;
+        if let Some(x) = f.support.iter_mut().find(|x| x.country == pol) {
+            x.countdown = Some(4);
+        }
+    }
     for (locale, size, tag, war, line) in [
         (
             "pt-BR",
@@ -156,7 +181,11 @@ fn anti_war() {
             .expect("the movement's line")
             .scroll_to_me();
         settle(&mut h);
-        shot(&mut h, THEME, &format!("329-anti-war-{tag}"));
+        if fall {
+            shot(&mut h, THEME, &format!("330-war-fall-{tag}"));
+        } else {
+            shot(&mut h, THEME, &format!("329-anti-war-{tag}"));
+        }
     }
     // SAFETY: as above.
     unsafe { std::env::remove_var("BF_RULES") };
