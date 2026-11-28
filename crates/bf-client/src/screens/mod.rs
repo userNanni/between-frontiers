@@ -36,6 +36,7 @@ pub mod pick;
 pub mod population;
 pub mod relations;
 pub mod research;
+pub mod resettle;
 pub mod saves;
 pub mod scorch;
 pub mod sea_lens;

@@ -328,6 +328,64 @@ pub struct WarLine {
     pub nuclear: Option<crate::nuclear_view::Panel>,
     /// The expedition, when this is a colonial war of the player's metropole (G6).
     pub expedition: Option<Expedition>,
+    /// The resettlement the player may order in this colonial war (GC7, switch
+    /// `resettlement`); `None` with it off or when this is not the player's colonial war.
+    pub resettle: Option<Resettle>,
+}
+
+/// GC7: the resettlement of a colonial war's unit (`war::resettle`), for the Agendas' decision:
+/// the rule, the states the player may still order with their human costs foreseen, and the
+/// orders under way.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Resettle {
+    /// The colony in revolt (tag).
+    pub colony: String,
+    /// The rule: share of the rural people moved, weeks to move them, the recruits cut among
+    /// them, the deaths a year among them and the resentment at the whole unit moved, per mille.
+    pub share: u32,
+    pub weeks: u32,
+    pub recruit_cut: u32,
+    pub deaths_per_mille: u32,
+    pub resentment: u32,
+    /// The unit's people, and of them the share moved and alive now, per mille
+    /// (`resettle::moved_share`).
+    pub unit_people: i64,
+    pub moved_share: u32,
+    pub candidates: Vec<ResettleCandidate>,
+    pub orders: Vec<ResettleOrder>,
+}
+
+/// A state of the unit the player owns and holds, not yet ordered: what its resettlement would
+/// cost, at the rule and this week's numbers.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ResettleCandidate {
+    pub region: u32,
+    pub state: u16,
+    /// The people to move: its rural people times the rule's share.
+    pub people: u64,
+    /// Of them, those who would die in a year at the rule's rate, once all are moved.
+    pub deaths_year: u64,
+    /// The money from the treasury over the whole move, real dollars.
+    pub cost: f64,
+    /// The rise of the movement's mobilization in the rest of the unit, per mille.
+    pub rise: f64,
+}
+
+/// A resettlement under way or done.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ResettleOrder {
+    pub region: u32,
+    pub state: u16,
+    /// The people to move (the foreseen number until the weekly step fixes it), those moved,
+    /// those dead among them, and the money spent.
+    pub target: u64,
+    pub moved: u64,
+    pub dead: u64,
+    pub spent: f64,
+    /// The weekly step has not yet started it.
+    pub waiting: bool,
+    /// Weeks left at the rule's pace.
+    pub weeks_left: u32,
 }
 
 /// The player's expedition to a colony in revolt: what it landed, toward what, and what it ties.
@@ -397,7 +455,7 @@ pub struct WarView {
     pub fleet: Option<FleetLine>,
 }
 
-pub type Signature = (usize, usize, usize, usize, i64, usize);
+pub type Signature = (usize, usize, usize, usize, i64, usize, usize);
 
 pub fn signature(world: &GameWorld, days: i64) -> Signature {
     let f = &world.war.fighting;
@@ -408,6 +466,7 @@ pub fn signature(world: &GameWorld, days: i64) -> Signature {
         f.postures.len(),
         days / 7,
         world.war.scorch.orders.len(),
+        world.war.resettled.len(),
     )
 }
 
@@ -520,6 +579,108 @@ fn support_line(
     })
 }
 
+/// GC7: the resettlement of the colonial war `k` of the player's (`me`), with the same sums as
+/// `resettle::week` and the recruitment (`colonial::week`), at this week's numbers.
+fn resettle(
+    world: &GameWorld,
+    r: &bf_sim::war::resettle::ResettleRules,
+    k: &bf_sim::war::colonial::Colonial,
+    me: u16,
+    colony: &str,
+) -> Resettle {
+    let regions = &world.econ.regions;
+    let state_of = |ri: u32| regions.get(ri as usize).map_or(0, |x| x.state);
+    let unit_people: i64 = k
+        .regions
+        .iter()
+        .filter_map(|&ri| regions.get(ri as usize))
+        .map(|x| x.population().max(0))
+        .sum();
+    // The money for each person moved: the owner's GDP per head times `cost_years`.
+    let owner_people: i64 = regions
+        .iter()
+        .filter(|g| g.market == me)
+        .map(|g| g.population())
+        .sum();
+    let per_head = world
+        .econ
+        .markets
+        .get(usize::from(me))
+        .filter(|_| owner_people > 0)
+        .map_or(0.0, |m| {
+            f(m.gdp_last_year) / owner_people as f64 * f64::from(r.cost_years) / 1000.0
+        });
+    let foreseen = |ri: u32| bf_sim::war::resettle::rural(world, ri) * u64::from(r.share) / 1000;
+    let ordered = |ri: u32| world.war.resettled.iter().any(|x| x.region == ri);
+    let fighting = &world.war.fighting;
+    let mut candidates: Vec<ResettleCandidate> = k
+        .regions
+        .iter()
+        .copied()
+        .filter(|&ri| {
+            regions
+                .get(ri as usize)
+                .is_some_and(|x| x.market == me && fighting.controller(ri, x.market) == me)
+                && !ordered(ri)
+        })
+        .map(|ri| {
+            let people = foreseen(ri);
+            ResettleCandidate {
+                region: ri,
+                state: state_of(ri),
+                people,
+                deaths_year: people * u64::from(r.deaths_per_mille) / 1000,
+                cost: per_head * people as f64,
+                rise: if unit_people > 0 {
+                    (f64::from(r.resentment) * people as f64 / unit_people as f64).min(1000.0)
+                } else {
+                    0.0
+                },
+            }
+        })
+        .filter(|c| c.people > 0)
+        .collect();
+    candidates.sort_by(|a, b| b.people.cmp(&a.people).then(a.state.cmp(&b.state)));
+    let weeks = u64::from(r.weeks.max(1));
+    let orders = world
+        .war
+        .resettled
+        .iter()
+        .filter(|x| x.war == k.war)
+        .map(|x| {
+            let waiting = x.target == 0 && x.moved == 0;
+            let target = if waiting {
+                foreseen(x.region)
+            } else {
+                x.target
+            };
+            let step = target.div_ceil(weeks).max(1);
+            ResettleOrder {
+                region: x.region,
+                state: state_of(x.region),
+                target,
+                moved: x.moved,
+                dead: x.dead,
+                spent: f(x.spent),
+                waiting,
+                weeks_left: target.saturating_sub(x.moved).div_ceil(step) as u32,
+            }
+        })
+        .collect();
+    Resettle {
+        colony: colony.to_owned(),
+        share: r.share,
+        weeks: r.weeks,
+        recruit_cut: r.recruit_cut,
+        deaths_per_mille: r.deaths_per_mille,
+        resentment: r.resentment,
+        unit_people,
+        moved_share: bf_sim::war::resettle::moved_share(world, k.war, &k.regions),
+        candidates,
+        orders,
+    }
+}
+
 /// The player's wars; `None` without a player or without the war rule.
 #[allow(clippy::too_many_arguments)]
 pub fn read(
@@ -537,6 +698,10 @@ pub fn read(
         .as_ref()
         .and_then(|c| c.rules.occupation.scorched.as_ref());
     let scorch = &world.war.scorch;
+    let resettle_rules = setup
+        .colonial
+        .as_ref()
+        .and_then(|c| c.rules.resettle.as_ref());
     // The value added of a region's plants at its market's prices this week.
     let output = |r: usize| -> f64 {
         let (Some(cat), Some(x)) = (cat, world.econ.regions.get(r)) else {
@@ -1041,6 +1206,14 @@ pub fn read(
                         by_land: k.by_land,
                         cut: k.cut.map(|(a, b, z)| (a, b, zone_key(z))),
                     }),
+                resettle: resettle_rules.and_then(|r| {
+                    let k = world
+                        .war
+                        .colonial
+                        .iter()
+                        .find(|k| k.war == w.id && k.owner == me && !k.peace)?;
+                    Some(resettle(world, r, k, me, &tag_of(k.colony)))
+                }),
             })
         })
         .collect();
