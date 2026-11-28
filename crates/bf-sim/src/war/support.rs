@@ -31,6 +31,9 @@ pub struct ConductFile {
     /// The movement against the war (`war::antiwar`); `None` with the switch `anti_war` off.
     #[serde(default)]
     pub anti_war: Option<super::antiwar::AntiWarRules>,
+    /// Fronts drawn by the player (FR1 to FR11); none in older data.
+    #[serde(default)]
+    pub fronts: Option<super::fronts::FrontRules>,
 }
 
 /// The rules of war support. Per mille unless named otherwise.
