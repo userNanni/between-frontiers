@@ -3161,6 +3161,22 @@ mapa.
   (`CountryFronts::reinforced`).
 - **Leitura:** `world.war.fronts.of(país)` → `CountryFronts { fronts, divisions, uncovered,
   reinforced, left_open }`.
+- **Semanas de trânsito no clique:** a sessão, que tem as regras e o mapa, troca o
+  `SendDivisions` da tela por `SendDivisionsTimed`, com as semanas de cada divisão já contadas.
+  O comando grava as semanas no `apply`, mesmo pausado, e a tela lê `Division::transit`. A conta
+  é a mesma que o passo semanal fazia: o trilho, mais a semana em que o passo baixava o trânsito
+  antes de contar. Um `SendDivisions` antigo, de um registro de comandos, continua esperando o
+  passo (`u16::MAX`).
+- **Sem divisão vazia:** um resto menor que um décimo de divisão (a reposição de uma fração de
+  elemento) entra na menor divisão do mesmo tipo, e não vira uma divisão nova de "0 homens".
+- **O que a tela da guerra lê** (`war::record`, save 52):
+  - `world.war.record.inputs_of(país)`: o que o apoio leu na semana. São os mortos desta guerra
+    por milhão, as semanas, a parte das necessidades básicas de antes que deixou de ser atendida
+    (por mil), o povo sob o inimigo (por mil) e o avanço;
+  - `world.war.record.rebuild_of(região)`: os níveis destruídos pela guerra, por prédio, e o
+    mínimo logo depois da última destruição. `record::back` dá quantos já voltaram e
+    `record::by_building` soma tudo. A região sai da lista quando tudo volta;
+  - o transporte devastado só entra quando a infraestrutura tiver estado por região.
 
 ### Equipamento comprado fora (atrás de `equip_abroad`, desligada)
 

@@ -192,6 +192,74 @@ fn a_division_sent_spends_weeks_in_transit() {
     assert!(x.transit >= 1 && x.transit < u16::MAX, "{x:?}");
 }
 
+/// The weeks of a division sent are in the world at the click, paused (the session works them
+/// out with the rules: `SendDivisionsTimed`), and the week after they are one fewer, as the
+/// weekly step counted them before.
+#[test]
+fn the_weeks_in_transit_are_known_at_the_click() {
+    let d = data(true);
+    let mut s = at_war(&d);
+    let cf = fronts(s.world()).clone();
+    let (a, b) = (cf.fronts[0].id, cf.fronts[cf.fronts.len() - 1].id);
+    let div = cf
+        .divisions
+        .iter()
+        .find(|x| x.place == Place::Front(a))
+        .unwrap()
+        .id;
+    s.submit(GameCommand::SendDivisions {
+        tag: ME.into(),
+        divisions: vec![div],
+        to: Place::Front(b),
+    });
+    let at_click = fronts(s.world())
+        .divisions
+        .iter()
+        .find(|x| x.id == div)
+        .unwrap()
+        .clone();
+    assert_eq!(at_click.place, Place::Front(b));
+    assert!(
+        at_click.transit >= 2 && at_click.transit < u16::MAX,
+        "{at_click:?}"
+    );
+    s.sim
+        .run_until(Date::from_days(s.clock().date.to_days() + 7));
+    let after = fronts(s.world())
+        .divisions
+        .iter()
+        .find(|x| x.id == div)
+        .unwrap()
+        .transit;
+    assert_eq!(after, at_click.transit - 1);
+}
+
+/// What the war screen reads (`war::record`): the week's inputs of each side's support, and the
+/// regions the war wrecked with the levels destroyed and come back.
+#[test]
+fn the_war_screen_reads_the_inputs_and_the_wrecks() {
+    let d = data(false);
+    let mut s = at_war(&d);
+    s.sim.run_until(Date::new(1925, 6, 1));
+    let w = s.world();
+    let (me, foe) = (index(w, ME), index(w, FOE));
+    let r = &w.war.record;
+    let mine = r.inputs_of(me).expect("the Soviet support's inputs");
+    assert!(mine.weeks > 0, "{mine:?}");
+    assert!(r.inputs_of(foe).is_some());
+    let support = w.war.fighting.support_of(me).unwrap();
+    assert_eq!(mine.momentum, support.momentum);
+    if !w.war.fighting.wrecks.is_empty() {
+        assert!(!r.rebuild.is_empty(), "a wrecked region is on the record");
+        for reg in &r.rebuild {
+            for x in &reg.lost {
+                assert!(x.destroyed > 0);
+                assert!(bf_sim::war::record::back(w, reg.region, x) <= x.destroyed);
+            }
+        }
+    }
+}
+
 /// The men an order raises during the war are new divisions in the reserve (FR11), and from there
 /// go to the fronts; none is left idle.
 #[test]

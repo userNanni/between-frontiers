@@ -308,6 +308,13 @@ pub fn wreck(world: &mut GameWorld, region: u32, mut levels: i64) {
         };
         p.levels -= 1;
         levels -= 1;
+        let kind = p.kind;
+        let left = plants
+            .iter()
+            .filter(|p| p.kind == kind)
+            .map(|p| p.levels)
+            .sum();
+        world.war.record.destroyed(region, kind, left);
     }
 }
 
