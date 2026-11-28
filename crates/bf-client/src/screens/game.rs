@@ -147,7 +147,7 @@ impl State {
             treaty_draft: None,
             relations: rules
                 .as_ref()
-                .filter(|r| r.switches.relations)
+                .filter(|r| r.switches.relations || r.switches.ai_budget)
                 .and_then(|_| data.relations_setup())
                 .map(|setup| std::sync::Arc::new((setup, data.community_table.clone()))),
         };

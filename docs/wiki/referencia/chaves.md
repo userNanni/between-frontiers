@@ -6,6 +6,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 
 | Chave | Estado | O que faz |
 |---|---|---|
+| `ai_budget` | desligada | O país sem jogador decide o gasto militar como parcela do PIB: a manutenção das forças mais uma parte que cresce com a ameaça na paz e com o apoio à guerra na guerra, pelas mesmas alavancas do orçamento que o jogador usa. |
 | `ai_honour` | desligada | O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra. |
 | `anti_war` | desligada | A guerra longa faz crescer um movimento contra ela: greve na indústria de guerra, motim no exército e um governo que cai mais cedo; censura e repressão o freiam. |
 | `capital_follows_rate` | desligada | O capital privado vai para onde o juro rende mais, e o país pode fechar a conta de capital (controle de capital). Precisa da liquidação em reservas. |

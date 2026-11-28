@@ -18,6 +18,7 @@ pub mod ai_orders;
 pub mod antiwar;
 pub mod army;
 pub mod balance;
+pub mod budget;
 pub mod calc;
 pub mod catalogue;
 pub mod colonial;
