@@ -716,3 +716,68 @@ fn gc8_to_the_end() {
         to_the_end(&d, "VNM", "FRA", 15);
     }
 }
+
+fn gc7(on: bool) -> GameData {
+    load(|d| {
+        d.switches.resettlement = on;
+    })
+}
+
+/// GC7: Britain resettles the rural people of the Federated Malay States, which its garrison
+/// kept at the revolt. In half a year a quarter of them are moved, at a cost in money (from the
+/// treasury to the savers: the world's money is the same) and in lives, and the guerrilla has
+/// fewer recruits than without the order. Off, the order is kept and does nothing.
+#[test]
+fn resettlement_moves_people_and_costs() {
+    let run = |on: bool, order: bool| {
+        let d = gc7(on);
+        let (mut s, kept, _) = revolt_of(&d, "MYS", "GBR");
+        week(&mut s);
+        let fms = *kept.first().expect("the kept state");
+        if order {
+            s.submit(GameCommand::Resettle {
+                tag: "GBR".into(),
+                region: fms,
+            });
+        }
+        let gbr = index(s.world(), "GBR") as usize;
+        let money0 = sums(s.world()).1;
+        let treasury0 = s.world().econ.markets[gbr].treasury;
+        for _ in 0..26 {
+            week(&mut s);
+        }
+        let w = s.world();
+        let mil = &d.war.as_ref().unwrap().military;
+        let mys = index(w, "MYS");
+        let (men, _) =
+            colonial::irregulars(mil, setup(&d).irregular, &w.war.countries[mys as usize]);
+        (
+            w.war.resettled.first().cloned(),
+            men,
+            treasury0 - w.econ.markets[gbr].treasury,
+            money0,
+            sums(w).1,
+        )
+    };
+    let (none, men_without, ..) = run(true, false);
+    assert!(none.is_none());
+    let (x, men_with, ..) = run(true, true);
+    let x = x.expect("the order is kept");
+    assert!(x.target > 0, "{x:?}");
+    assert!(x.moved * 4 >= x.target && x.moved < x.target, "{x:?}");
+    assert!(x.dead > 0 && x.spent.is_positive(), "{x:?}");
+    println!(
+        "half a year: {} of {} moved, {} dead, {:.0} spent; irregulars {men_with} with, {men_without} without",
+        x.moved,
+        x.target,
+        x.dead,
+        x.spent.to_f64_lossy()
+    );
+    assert!(
+        men_with < men_without,
+        "{men_with} with, {men_without} without"
+    );
+    let (off, ..) = run(false, true);
+    let off = off.expect("kept off too");
+    assert_eq!((off.moved, off.dead), (0, 0), "off it does nothing");
+}

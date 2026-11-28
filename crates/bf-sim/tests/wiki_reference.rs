@@ -169,6 +169,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada.",
     ),
     (
+        "resettlement",
+        "Na guerra colonial, o jogador pode mudar o povo do campo de um estado para aldeias guardadas: a guerrilha recruta menos ali, mas custa dinheiro, mata gente nos campos e faz o país novo ganhar apoio.",
+    ),
+    (
         "schooling",
         "A escola por turma e por nível, e a campanha de alfabetização de adultos.",
     ),
