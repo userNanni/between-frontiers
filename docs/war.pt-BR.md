@@ -1433,8 +1433,12 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
     - **O que a série mostra:** de 1954 a 1960 a Etiópia entra numa deflação de −67 % a −177 % ao
       ano, com a dívida dobrando (de 17–20 % para 31–39 % do PIB). Um índice de preços não cai
       mais de 100 % num ano, então isso parece **defeito na regra da moeda** (a deflação sem
-      piso), que a folha maior do exército dispara. É do thread da economia; anotado antes de
-      ligar qualquer dado.
+      piso). É do thread da economia; anotado antes de ligar qualquer dado.
+    - **Com os 5 mil permanentes** (101 anos, chave ligada): a Etiópia **desaba igual** (PIB por
+      cabeça 746 contra 6.149 em 2024, população 64 %, deflação de −241 % em 1955), com 5,8 mil
+      soldados em 1935 e 22 mil em 2024. O tamanho do exército não é a causa: a própria rodada
+      desligada tem "inflação" de −71 % na Etiópia em 1975. É uma trajetória de preços instável
+      que qualquer perturbação vira. O mundo fica dentro de ±0,3 % em 1975, 2000 e 2024.
     - **República Dominicana e Honduras:** as duas estão em inflação de 100 % a 300 % nas duas
       rodadas. A diferença de PIB (−26 % e −28 % numa década) é o momento de cada crise de
       preços, não o exército (9 mil e 16 mil).
