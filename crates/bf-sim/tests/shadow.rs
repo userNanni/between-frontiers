@@ -168,8 +168,48 @@ fn a_century_in_shadow() {
             let mut list: Vec<_> = pairs.into_iter().collect();
             list.sort_by_key(|x| std::cmp::Reverse((x.1.1, x.1.0)));
             println!("  the pairs, demands and wars:");
-            for ((a, b), (d, w)) in list.iter().take(25) {
+            for ((a, b), (d, w)) in list.iter().filter(|x| x.1.0 > 0).take(25) {
                 println!("    {a} -> {b}: {d} demands, {w} wars");
+            }
+            // Which filter held the AI back, for the pairs with a motive: pair-months by decade
+            // and filter, then the distinct pairs of each filter with their months.
+            let filters = [
+                Step::BarredHostility,
+                Step::BarredPower,
+                Step::BarredThreat,
+                Step::BarredCost,
+            ];
+            println!(
+                "  barred pair-months by decade: hostility / power / third threat / value < cost / demanded"
+            );
+            let by_decade: Vec<BTreeMap<i32, usize>> = filters.iter().map(|&f| count(f)).collect();
+            for d in (1920..=2020).step_by(10) {
+                let n: Vec<usize> = by_decade
+                    .iter()
+                    .map(|m| m.get(&d).copied().unwrap_or(0))
+                    .collect();
+                println!(
+                    "    {d}s: {} / {} / {} / {} / {}",
+                    n[0],
+                    n[1],
+                    n[2],
+                    n[3],
+                    demands.get(&d).copied().unwrap_or(0)
+                );
+            }
+            for f in filters {
+                let mut pairs: BTreeMap<(String, String, String), usize> = BTreeMap::new();
+                for e in mine.iter().filter(|e| e.step == f) {
+                    *pairs
+                        .entry((e.by.clone(), e.target.clone(), format!("{:?}", e.motive)))
+                        .or_default() += 1;
+                }
+                let mut list: Vec<_> = pairs.into_iter().collect();
+                list.sort_by_key(|x| std::cmp::Reverse(x.1));
+                println!("  {f:?}: {} pairs", list.len());
+                for ((a, b, m), n) in list.iter().take(12) {
+                    println!("    {a} -> {b} ({m}): {n} months");
+                }
             }
         }
     }

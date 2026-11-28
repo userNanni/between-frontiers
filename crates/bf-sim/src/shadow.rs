@@ -65,6 +65,13 @@ pub enum Step {
     Refuse,
     Declare,
     BackDown,
+    /// A pair with a motive that one filter barred (the data's variant only), for the measure of
+    /// which filter holds the AI back: the hostility below `hostility_min`, the power below
+    /// `power_ratio`, the threat of third countries above `threat_max`, the value below the cost.
+    BarredHostility,
+    BarredPower,
+    BarredThreat,
+    BarredCost,
 }
 
 /// One line of the record.
@@ -202,9 +209,6 @@ fn month(
                 continue;
             }
             let h = rel.hostility(a, b);
-            if h < r.hostility_min {
-                continue;
-            }
             let (taken, abroad) = rel.stakes.get(&(a, b)).copied().unwrap_or((0, 0));
             let claim = s.relations.claims.iter().any(|&(x, y, from, until)| {
                 x == a && y == b && from <= year && until.is_none_or(|u| year <= u)
@@ -219,6 +223,30 @@ fn month(
                 continue;
             };
             let (ta, tb) = (tag(world, a), tag(world, b));
+            // A pair with a motive that a filter bars is recorded (the data's variant only).
+            let mut barred = |step: Step, ratio: u32, cost: u32| {
+                if v == 0 {
+                    out.push(ShadowEvent {
+                        variant: v,
+                        year,
+                        month,
+                        step,
+                        by: ta.clone(),
+                        target: tb.clone(),
+                        motive,
+                        stake,
+                        hostility: h,
+                        ratio,
+                        cost,
+                        join_by: Vec::new(),
+                        join_target: Vec::new(),
+                    });
+                }
+            };
+            if h < r.hostility_min {
+                barred(Step::BarredHostility, 0, 0);
+                continue;
+            }
             let joins = crate::war::third::who_would_join(world, &ta, &tb);
             let side = |want: crate::war::third::CallSide| -> Vec<String> {
                 joins
@@ -251,6 +279,7 @@ fn month(
             let theirs = power(&join_target, b).max(1);
             let ratio = (mine * 1000 / theirs).min(1_000_000) as u32;
             if ratio < r.power_ratio {
+                barred(Step::BarredPower, ratio, 0);
                 continue;
             }
             // The threat from the others: the whole threat less what `b` adds.
@@ -258,6 +287,7 @@ fn month(
                 * u64::from(cinc[usize::from(b)])
                 / u64::from(cinc[usize::from(a)].max(1));
             if u64::from(threat(a)).saturating_sub(from_b) > u64::from(r.threat_max) {
+                barred(Step::BarredThreat, ratio, 0);
                 continue;
             }
             // The expected cost: the forces' yearly cost over GDP, over the years a war takes
@@ -273,6 +303,7 @@ fn month(
                 .min(1_000_000) as u32;
             let value = u64::from(stake) * u64::from(r.value_weight) / 1000;
             if value < u64::from(cost) {
+                barred(Step::BarredCost, ratio, cost);
                 continue;
             }
             let score = value as i64 - i64::from(cost);
