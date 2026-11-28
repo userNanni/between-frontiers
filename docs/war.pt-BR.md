@@ -1357,6 +1357,53 @@ de leitura em `tools/war/SOURCES.md`). Contagem: 44 países, 187 linhas, das qua
 - **Conferido no teste:** os navios capitais retidos pelo Tratado de Washington (18 americanos,
   22 britânicos, 10 japoneses) e Versalhes (Alemanha sem aviação nem submarino).
 
+### Qualidade dos exércitos de 1925 (atrás de `forces_1925_quality`, desligada)
+
+A IA8 do dono, com o desenho do orquestrador de 2026-11-28. Desligada, todo exército de 1925 entra
+com o equipamento e o treino cheios. Com isso, o poder de combate é proporcional aos homens, e a
+China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
+
+| Peça | Fonte | No jogo |
+|---|---|---|
+| Equipamento | gasto militar de 1925 do Correlates of War, *National Material Capabilities* v6.0 (`milex`), sobre os homens em serviço do `forces.ron` | a fração do equipamento de terra que cada exército tem: o gasto por homem sobre a mediana de França, Itália e Japão (646 dólares), com teto 1 e piso 0,2 (`data/scenario/1925/forces_quality.ron`, gerado por `tools/war/forces_quality_1925.py`) |
+| Treino | a alfabetização dos homens da metrópole, que o jogo já tem com fonte | cheio a partir de 90 %, piso 0,3. Mede o recruta, não o comando; o tempo de serviço do *Armaments Year-Book* fica como refinamento |
+| Os desarmados pelos tratados de paz | Versalhes, Parte V (arts. 160, 164 e Quadro II, 171, 198); Saint-Germain, Trianon e Neuilly, partes militares | Alemanha, Áustria, Hungria e Bulgária começam com a infantaria cheia e sem blindado, aviação nem artilharia pesada: **só o estoque de 1925** |
+
+**O que a medida é:**
+- É o orçamento de defesa inteiro (marinha, soldo e colônias) e o fluxo de um ano, não o estoque de
+  material.
+  - O gasto é dividido pelos homens que o jogo põe em campo, e não pelo efetivo do COW. Pelo COW,
+    a Holanda sairia cheia, com 16 mil homens; o jogo põe 163 mil, e ela sai com 0,37, o que bate
+    com um exército pequeno em material, com a marinha e as Índias no orçamento.
+  - Os países de frota grande e salário alto (Reino Unido, EUA, Japão) ficam no teto. A França
+    sai com 0,79: o gasto de um ano não mede o estoque herdado da Grande Guerra.
+- Estimativas:
+  - a URSS, com a mediana, porque o rublo de 1925 torna o número em dólares incerto;
+  - Índia e Iraque, que o COW não traz, com a mediana de todos os exércitos.
+- Austrália, Suíça, Uruguai e Sião não têm exército em serviço no `forces.ron` (só reserva ou nenhum)
+  e ficam sem linha: entram cheios.
+
+**Depois de 1925** o país encomenda qualquer tipo, como os outros. O que falta, numa fatia com save,
+é o teto contar como cláusula do tratado:
+- `ArmsCategory` ganha blindado, aviação, artilharia pesada e submarino;
+- Saint-Germain, Trianon e Neuilly ganham os seus tetos;
+- passar do teto é quebra da cláusula, com causa e reputação;
+- o teto cai quando o tratado é denunciado (o rearmamento alemão de 1935 como decisão do jogador).
+
+**Medido** (`tests/war_forces_quality.rs`): poder de combate de terra de 1925 (fogo do equipamento
+vezes treino), em % do maior.
+
+| | 1º | 2º | 3º | 4º | 5º | 6º | 7º | 8º | 9º | 10º |
+|---|---|---|---|---|---|---|---|---|---|---|
+| desligada | China 100 | França 44 | URSS 33 | Polônia 17 | Itália 16 | Japão 15 | Espanha 14 | Índia 13 | Holanda 11 | Reino Unido 10 |
+| ligada | França 100 | URSS 50 | Japão 42 | Itália 38 | Espanha 29 | Reino Unido 28 | Polônia 28 | EUA 24 | Alemanha 18 | China 17 |
+
+- Ligada, a régua separa o que se esperava: a França é o maior exército da Europa; a URSS é grande
+  e atrasada; Japão e Itália vêm depois; a China cai de 1º para 10º.
+- A Espanha (29) fica alta: o gasto da guerra do Marrocos entra como equipamento.
+- **China contra Japão:** desligada, a China tem 6,7 vezes o poder do Japão; ligada, 0,4. Com a
+  regra de quem cede (W3), o Japão deixa de ceder a Manchúria por ser menor em homens.
+
 ### Lacunas
 
 - **Reserva e milícia:** entraram Suíça, Estados Unidos, Reino Unido, Canadá e Austrália (5
@@ -3051,53 +3098,6 @@ Iugoslávia):
 - sem mar e ar (o ramo da guerra colonial): 57,7 ms, ou 2,2%;
 - ficaram 7 frotas, 5 zonas controladas e 89 pares de comércio cortados;
 - a meta da decisão 6 é ficar abaixo de 15%.
-
-### Qualidade dos exércitos de 1925 (atrás de `forces_1925_quality`, desligada)
-
-A IA8 do dono, com o desenho do orquestrador de 2026-11-28. Desligada, todo exército de 1925 entra
-com o equipamento e o treino cheios. Com isso, o poder de combate é proporcional aos homens, e a
-China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
-
-| Peça | Fonte | No jogo |
-|---|---|---|
-| Equipamento | gasto militar de 1925 do Correlates of War, *National Material Capabilities* v6.0 (`milex`), sobre os homens em serviço do `forces.ron` | a fração do equipamento de terra que cada exército tem: o gasto por homem sobre a mediana de França, Itália e Japão (646 dólares), com teto 1 e piso 0,2 (`data/scenario/1925/forces_quality.ron`, gerado por `tools/war/forces_quality_1925.py`) |
-| Treino | a alfabetização dos homens da metrópole, que o jogo já tem com fonte | cheio a partir de 90 %, piso 0,3. Mede o recruta, não o comando; o tempo de serviço do *Armaments Year-Book* fica como refinamento |
-| Os desarmados pelos tratados de paz | Versalhes, Parte V (arts. 160, 164 e Quadro II, 171, 198); Saint-Germain, Trianon e Neuilly, partes militares | Alemanha, Áustria, Hungria e Bulgária começam com a infantaria cheia e sem blindado, aviação nem artilharia pesada: **só o estoque de 1925** |
-
-**O que a medida é:**
-- É o orçamento de defesa inteiro (marinha, soldo e colônias) e o fluxo de um ano, não o estoque de
-  material.
-  - O gasto é dividido pelos homens que o jogo põe em campo, e não pelo efetivo do COW. Pelo COW,
-    a Holanda sairia cheia, com 16 mil homens; o jogo põe 163 mil, e ela sai com 0,37, o que bate
-    com um exército pequeno em material, com a marinha e as Índias no orçamento.
-  - Os países de frota grande e salário alto (Reino Unido, EUA, Japão) ficam no teto. A França
-    sai com 0,79: o gasto de um ano não mede o estoque herdado da Grande Guerra.
-- Estimativas:
-  - a URSS, com a mediana, porque o rublo de 1925 torna o número em dólares incerto;
-  - Índia e Iraque, que o COW não traz, com a mediana de todos os exércitos.
-- Austrália, Suíça, Uruguai e Sião não têm exército em serviço no `forces.ron` (só reserva ou nenhum)
-  e ficam sem linha: entram cheios.
-
-**Depois de 1925** o país encomenda qualquer tipo, como os outros. O que falta, numa fatia com save,
-é o teto contar como cláusula do tratado:
-- `ArmsCategory` ganha blindado, aviação, artilharia pesada e submarino;
-- Saint-Germain, Trianon e Neuilly ganham os seus tetos;
-- passar do teto é quebra da cláusula, com causa e reputação;
-- o teto cai quando o tratado é denunciado (o rearmamento alemão de 1935 como decisão do jogador).
-
-**Medido** (`tests/war_forces_quality.rs`): poder de combate de terra de 1925 (fogo do equipamento
-vezes treino), em % do maior.
-
-| | 1º | 2º | 3º | 4º | 5º | 6º | 7º | 8º | 9º | 10º |
-|---|---|---|---|---|---|---|---|---|---|---|
-| desligada | China 100 | França 44 | URSS 33 | Polônia 17 | Itália 16 | Japão 15 | Espanha 14 | Índia 13 | Holanda 11 | Reino Unido 10 |
-| ligada | França 100 | URSS 50 | Japão 42 | Itália 38 | Espanha 29 | Reino Unido 28 | Polônia 28 | EUA 24 | Alemanha 18 | China 17 |
-
-- Ligada, a régua separa o que se esperava: a França é o maior exército da Europa; a URSS é grande
-  e atrasada; Japão e Itália vêm depois; a China cai de 1º para 10º.
-- A Espanha (29) fica alta: o gasto da guerra do Marrocos entra como equipamento.
-- **China contra Japão:** desligada, a China tem 6,7 vezes o poder do Japão; ligada, 0,4. Com a
-  regra de quem cede (W3), o Japão deixa de ceder a Manchúria por ser menor em homens.
 
 ## O que falta para ligar ao tick
 
