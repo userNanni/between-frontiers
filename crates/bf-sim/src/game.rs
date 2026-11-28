@@ -1408,6 +1408,11 @@ pub struct Switches {
     /// comes from `diplomacy.ron`, each by its datum in `purchases.ron` (`trade.customs`).
     /// Needs `trade_by_pair`. Off: the tariff only weighs on the choice between sellers.
     pub customs_duties: bool,
+    /// Equipment bought abroad (`war::can_equip`): a country may equip a unit whose technology
+    /// some country it trades with makes (industrial there), as the good is bought; under an
+    /// embargo of every maker, or at war with them, it cannot. Off: only a technology diffused
+    /// somewhere opens the purchase abroad.
+    pub equip_abroad: bool,
     /// The servants' capacity to collect (`econ::levers::collection`, owner's decision O1): a
     /// region with fewer servants than the rule asks for collects that much less tax.
     pub fiscal_capacity: bool,
@@ -1574,6 +1579,7 @@ impl Switches {
         "computer_efficiency",
         "crisis",
         "customs_duties",
+        "equip_abroad",
         "fiscal_capacity",
         "fixed_methods",
         "forces",
@@ -1616,6 +1622,7 @@ impl Switches {
             "computer_efficiency" => self.computer_efficiency = true,
             "crisis" => self.crisis = true,
             "customs_duties" => self.customs_duties = true,
+            "equip_abroad" => self.equip_abroad = true,
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fixed_methods" => self.fixed_methods = true,
             "forces" => self.forces = true,

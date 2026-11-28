@@ -113,6 +113,12 @@ orders-waiting = { $count ->
     [one] Esperando folga no orçamento militar há { $weeks } semana
    *[other] Esperando folga no orçamento militar há { $weeks } semanas
 }
+orders-abroad = comprado fora: { $makers }{ $more ->
+    [0] {""}
+    [one] {" "}e mais um país
+   *[other] {" "}e mais { $more } países
+}
+orders-no-maker = Sem fabricante: o país não faz este equipamento, e ninguém com quem ele comercia o vende (embargo, guerra ou tecnologia que ninguém fabrica).
 orders-cancel = Cancelar
 orders-cancel-explain = O que foi construído vai para o depósito; os homens já chamados ficam.
 orders-cancel-yes = Cancelar a encomenda

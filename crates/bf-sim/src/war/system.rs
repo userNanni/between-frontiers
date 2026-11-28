@@ -133,6 +133,10 @@ pub fn can_equip(
     if r.is_empty() {
         return false;
     }
+    // Bought abroad (switch `equip_abroad`): from a country it trades with that makes it.
+    if mil.equip_abroad && !makers_abroad(mil, world, country, ty, generation).is_empty() {
+        return true;
+    }
     spec.requires.iter().all(|&t| {
         let t = t as usize;
         let home = r.stage.get(country).is_some_and(|s| {
@@ -145,6 +149,46 @@ pub fn can_equip(
             .is_some_and(|f| f[crate::research::Stage::Diffused as usize] > 0);
         home || abroad
     })
+}
+
+/// The countries `country` can buy generation `generation` of type `ty` from (switch
+/// `equip_abroad`): those that make it (every technology it needs industrial there) and that it
+/// trades with: no embargo either way, no war between them. Empty when it makes it at home.
+pub fn makers_abroad(
+    mil: &Military,
+    world: &GameWorld,
+    country: usize,
+    ty: u16,
+    generation: usize,
+) -> Vec<u16> {
+    let spec = mil.spec(ty, generation);
+    let r = &world.research;
+    let industrial = |c: usize| {
+        spec.requires.iter().all(|&t| {
+            r.stage.get(c).is_some_and(|s| {
+                s.get(t as usize)
+                    .is_some_and(|&st| st >= crate::research::Stage::Industrial)
+            })
+        })
+    };
+    if industrial(country) {
+        return Vec::new();
+    }
+    let me = country as u16;
+    let closed = |c: u16| {
+        let (a, b) = (me.min(c), me.max(c));
+        world
+            .tariffs
+            .embargoes
+            .iter()
+            .any(|&(x, y)| (x, y) == (me, c) || (x, y) == (c, me) || (x, y) == (a, b))
+            || world.war.conflicts.at_war(me, c)
+    };
+    (0..r.stage.len())
+        .filter(|&c| c != country && industrial(c))
+        .map(|c| c as u16)
+        .filter(|&c| !closed(c))
+        .collect()
 }
 
 /// The newest generation of type `ty` that `country` can equip, if any.
