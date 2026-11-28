@@ -2,6 +2,8 @@
 //! `cargo test -p bf-client --release --test shots_anti_war -- --ignored`; images in
 //! `target/screenshots/anti-war/`.
 
+#[path = "common/rules_env.rs"]
+mod rules_env;
 #[path = "common/shots.rs"]
 mod shots;
 
@@ -54,10 +56,10 @@ fn war_fall() {
 }
 
 fn run(fall: bool) {
+    let rules = rules_env::rules_env();
     use bf_sim::game::GameCommand;
     use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
-    // SAFETY: the client takes its switches from `BF_RULES`; one thread.
-    unsafe { std::env::set_var("BF_RULES", RULES) };
+    rules.set(RULES);
     let switches = bf_sim::game::Switches::parse(RULES).expect("switches");
     let user = std::env::temp_dir().join(format!("bf-shots-antiwar-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
@@ -240,7 +242,6 @@ fn run(fall: bool) {
             shot(&mut h, THEME, &format!("329-anti-war-{tag}"));
         }
     }
-    // SAFETY: as above.
-    unsafe { std::env::remove_var("BF_RULES") };
+    rules.set("");
     let _ = std::fs::remove_dir_all(&user);
 }

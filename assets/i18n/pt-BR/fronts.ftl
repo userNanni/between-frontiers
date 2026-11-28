@@ -30,6 +30,9 @@ fronts-front-incoming = { $n ->
 }
 fronts-posture-hold = Postura: manter (clique para atacar)
 fronts-posture-attack = Postura: atacar (clique para manter)
+fronts-posture-note = A postura geral vem de Atacar ou Segurar na aba Guerra e vale para todas as frentes contra o inimigo. Aqui você ajusta uma frente como exceção; uma nova ordem geral sobrescreve o ajuste.
+fronts-posture-hold-exception = Postura: manter, exceção à ordem geral (clique para atacar)
+fronts-posture-attack-exception = Postura: atacar, exceção à ordem geral (clique para manter)
 fronts-objective = Objetivo: { $state }
 fronts-objective-none = nenhum
 fronts-draw-map = Desenhar no mapa

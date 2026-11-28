@@ -628,17 +628,19 @@ fn front(
                 // Hold or attack: two buttons, the one in force marked; F + the front's number
                 // switches it.
                 let (hold, attack) = (i18n.tr("war-hold"), i18n.tr("war-attack"));
-                let a = if f.attack {
+                // The order in force; mixed (fronts set one by one) marks neither.
+                let order = f.order();
+                let a = if order == Some(true) {
                     Button::primary(&attack)
                 } else {
                     Button::ghost(&attack)
                 }
                 .size(ButtonSize::Small)
                 .show(ui);
-                let h = if f.attack {
-                    Button::ghost(&hold)
-                } else {
+                let h = if order == Some(false) {
                     Button::primary(&hold)
+                } else {
+                    Button::ghost(&hold)
                 }
                 .size(ButtonSize::Small)
                 .show(ui);
@@ -650,10 +652,10 @@ fn front(
                     a.rect.union(h.rect),
                 );
                 let want = if typed {
-                    Some(!f.attack)
-                } else if a.clicked() && !f.attack {
+                    Some(order != Some(true))
+                } else if a.clicked() && order != Some(true) {
                     Some(true)
-                } else if h.clicked() && f.attack {
+                } else if h.clicked() && order != Some(false) {
                     Some(false)
                 } else {
                     None
@@ -665,13 +667,29 @@ fn front(
                         attack,
                     });
                 }
-                bf_ui_kit::small(ui, &i18n.tr("war-posture"));
+                if let (None, Some((n, m))) = (order, f.drawn) {
+                    bf_ui_kit::small(
+                        ui,
+                        &i18n.tr_args(
+                            "war-posture-mixed",
+                            &[
+                                ("n", arg(i18n.int(n as i64))),
+                                ("m", arg(i18n.int(m as i64))),
+                            ],
+                        ),
+                    );
+                } else {
+                    bf_ui_kit::small(ui, &i18n.tr("war-posture"));
+                }
             });
         });
-        if f.attack {
-            bf_ui_kit::small(ui, &i18n.tr("war-attack-note"));
-        } else {
-            bf_ui_kit::small(ui, &i18n.tr("war-hold-note"));
+        match f.order() {
+            Some(true) => bf_ui_kit::small(ui, &i18n.tr("war-attack-note")),
+            Some(false) => bf_ui_kit::small(ui, &i18n.tr("war-hold-note")),
+            None => bf_ui_kit::small(ui, &i18n.tr("war-mixed-note")),
+        };
+        if f.drawn.is_some() && f.order().is_some() {
+            bf_ui_kit::small(ui, &i18n.tr("war-posture-fronts-note"));
         }
         if f.segments.is_empty() {
             bf_ui_kit::small(ui, &i18n.tr("war-front-none"));
