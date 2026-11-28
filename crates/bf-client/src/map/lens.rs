@@ -29,6 +29,9 @@ pub enum Lens {
     /// Who holds what in the wars: the countries at war in their colours, the states held by
     /// another than their owner in the occupier's colour, hatched; the rest faded.
     War,
+    /// The player's drawn fronts (switch `fronts`): each front in its colour, its objective
+    /// hatched in it, the line no front covers hatched in red; the front being drawn brighter.
+    Fronts,
     /// The gold standard: on gold in gold, behind exchange control hatched, floating faded.
     Gold,
     /// A metric of each state (index into `state_metric::METRICS`), from the monthly figures.
@@ -128,6 +131,7 @@ pub fn state_color(world: &World, state: usize, lens: Lens, year: i32) -> Option
         | Lens::Influence { .. }
         | Lens::Blocs(_)
         | Lens::War
+        | Lens::Fronts
         | Lens::Gold
         | Lens::State(_) => None,
         Lens::Resource(i) => {
@@ -185,6 +189,9 @@ pub fn palette(world: &World, lens: Lens, year: i32) -> Vec<[u8; 4]> {
     }
     if lens == Lens::War {
         return war_palette(world, out);
+    }
+    if lens == Lens::Fronts {
+        return fronts_palette(world, out);
     }
     if lens == Lens::Gold {
         return gold_palette(world, out);
@@ -319,6 +326,56 @@ pub fn blocs_of_kind(view: &crate::blocs_view::BlocsView, kind: usize) -> Vec<us
 /// Faded: a country outside the wars, most of the way to the paper of "nothing here".
 pub fn faded(c: (u8, u8, u8)) -> [u8; 4] {
     mix([c.0, c.1, c.2], EMPTY, 0.8)
+}
+
+/// Red of the line no front covers (FR8), hatched.
+pub const UNCOVERED: [u8; 3] = [200, 40, 40];
+
+fn fronts_palette(world: &World, mut out: Vec<[u8; 4]>) -> Vec<[u8; 4]> {
+    for c in &mut out {
+        *c = faded((c[0], c[1], c[2]));
+    }
+    let Some(v) = world.live_fronts.as_deref() else {
+        return out;
+    };
+    // Map state id → colour: the fronts, their objectives hatched, the line left open in red.
+    let mut by_state: std::collections::BTreeMap<u16, [u8; 4]> = Default::default();
+    for f in &v.fronts {
+        let c = crate::fronts_view::COLOURS[f.colour];
+        for s in &f.states {
+            by_state.insert(*s, [c[0], c[1], c[2], 255]);
+        }
+        if let Some(o) = f.objective {
+            by_state.insert(o, [c[0], c[1], c[2], HATCH_ALPHA]);
+        }
+    }
+    for (s, _) in &v.uncovered {
+        by_state.insert(*s, [UNCOVERED[0], UNCOVERED[1], UNCOVERED[2], HATCH_ALPHA]);
+    }
+    // The front being drawn: its states lit, the rest of the line it may take in grey.
+    if let Some((front, states)) = &world.live_front_draft {
+        let c = front
+            .and_then(|id| v.front(id))
+            .map_or(crate::fronts_view::COLOURS[v.fronts.len() % 8], |f| {
+                crate::fronts_view::COLOURS[f.colour]
+            });
+        let lit = |x: u8| x.saturating_add(40);
+        for l in &v.line {
+            by_state.insert(l.state, [150, 150, 150, 255]);
+        }
+        for s in states {
+            by_state.insert(*s, [lit(c[0]), lit(c[1]), lit(c[2]), 255]);
+        }
+    }
+    for p in &world.provinces {
+        let Some(id) = p.state.and_then(|s| world.states.get(s)).map(|s| s.def.id) else {
+            continue;
+        };
+        if let Some(c) = by_state.get(&id) {
+            out[p.def.id as usize] = *c;
+        }
+    }
+    out
 }
 
 fn war_palette(world: &World, mut out: Vec<[u8; 4]>) -> Vec<[u8; 4]> {

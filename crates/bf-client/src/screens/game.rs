@@ -69,6 +69,14 @@ pub struct State {
     ),
     /// The control of the wars the map was last coloured with.
     control_seen: Option<std::sync::Arc<crate::war_view::ControlView>>,
+    /// The fronts and the front being drawn the "Fronts" lens was last painted with.
+    /// The lens and the camera before a front was drawn on the map, given back when the drawing
+    /// ends.
+    lens_before_draw: Option<crate::map::lens::Lens>,
+    camera_before_draw: Option<Option<crate::map::Camera>>,
+    /// States to frame on the map at the next frame (a front from the war window).
+    frame_states: Option<Vec<u16>>,
+    fronts_seen: FrontsSeen,
     /// The country the influence lens was last asked to look at.
     lens_focus: Option<String>,
     /// The demand draft last sent to be weighed.
@@ -178,6 +186,10 @@ impl State {
             live_figures: None,
             lens_seen: (None, None),
             control_seen: None,
+            lens_before_draw: None,
+            camera_before_draw: None,
+            frame_states: None,
+            fronts_seen: (None, None),
             lens_focus: None,
             crisis_draft: None,
             treaty_draft: None,
@@ -513,12 +525,20 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         world.live_influence = snap.lens_influence.clone();
         world.live_blocs = snap.blocs.clone();
         world.live_control = snap.control.clone();
+        world.live_fronts = snap.fronts.clone();
+        world.live_front_draft = state
+            .war
+            .as_ref()
+            .and_then(|w| w.fronts.draft.as_ref())
+            .map(|d| (d.front, d.states.iter().copied().collect()));
         world.live_gold = snap.gold_map.clone();
         world.live_states = snap.states.clone();
         let month = (snap.date.year, snap.date.month);
         let lens_data_new = !same(&snap.lens_influence, &state.lens_seen.0)
             || !same(&snap.blocs, &state.lens_seen.1)
             || !same(&snap.control, &state.control_seen);
+        let fronts_new = !same(&snap.fronts, &state.fronts_seen.0)
+            || world.live_front_draft != state.fronts_seen.1;
         if let Some(view) = &mut shared.map_view {
             use crate::map::lens::Lens;
             let live = match view.lens {
@@ -526,6 +546,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 // the states' figures are the month's.
                 Lens::Local(_) | Lens::Gold | Lens::State(_) => state.live_month != Some(month),
                 Lens::Influence { .. } | Lens::Blocs(_) | Lens::War => lens_data_new,
+                Lens::Fronts => fronts_new,
                 _ => false,
             };
             if live {
@@ -544,6 +565,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         }
         state.lens_seen = (snap.lens_influence.clone(), snap.blocs.clone());
         state.control_seen = snap.control.clone();
+        state.fronts_seen = (snap.fronts.clone(), world.live_front_draft.clone());
         state.live_month = Some(month);
     }
     // Border changes: owners, new countries, the map's colours and borders, the flags.
@@ -596,6 +618,52 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         .filter(|_| sea_lens);
     let sea_texture = shared.sea_texture.clone();
     let i18n = &shared.i18n;
+    // Drawing a front on the map shows the "Fronts" lens, and gives the old one back after.
+    let drawing = state
+        .war
+        .as_ref()
+        .and_then(|w| w.fronts.draft.as_ref())
+        .is_some_and(|d| d.on_map);
+    if let (Some(view), Some(world)) = (&mut shared.map_view, &shared.world) {
+        use crate::map::lens::Lens;
+        if drawing && view.lens != Lens::Fronts {
+            state.lens_before_draw = Some(view.lens);
+            super::lens_panel::choose(view, world, Lens::Fronts, snap.date.year);
+        } else if !drawing && let Some(old) = state.lens_before_draw.take() {
+            super::lens_panel::choose(view, world, old, snap.date.year);
+        }
+        // The camera frames the front's line while it is drawn, and comes back after.
+        if drawing && state.camera_before_draw.is_none() {
+            state.camera_before_draw = Some(view.camera);
+            if let (Some(d), Some(fv)) = (
+                state.war.as_ref().and_then(|w| w.fronts.draft.as_ref()),
+                snap.fronts.as_deref(),
+            ) {
+                let mut states: Vec<u16> = d.states.iter().copied().collect();
+                match d.front.and_then(|id| fv.front(id)) {
+                    Some(f) => states.extend(&f.targets),
+                    // A new front: the line against that enemy.
+                    None => states.extend(
+                        fv.line
+                            .iter()
+                            .filter(|l| l.enemies.contains(&d.enemy))
+                            .map(|l| l.state),
+                    ),
+                }
+                state.frame_states = Some(states);
+            }
+        } else if !drawing && let Some(cam) = state.camera_before_draw.take() {
+            view.camera = cam;
+        }
+    }
+    if let (Some(map), Some(view), Some(states)) =
+        (&shared.map, &mut shared.map_view, state.frame_states.take())
+    {
+        let set: std::collections::BTreeSet<u16> = states.into_iter().collect();
+        if let (Some(bounds), Some(cam)) = (map.states_bounds(&set), view.camera.as_mut()) {
+            cam.frame(map, map_rect.size(), bounds);
+        }
+    }
     if let (Some(map), Some(view), Some(world)) = (&shared.map, &mut shared.map_view, &shared.world)
     {
         view.selected_owner = state.selected;
@@ -605,6 +673,22 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             // On the sea lens a click picks the ends of a route, not a country.
             if let Some(s) = world.provinces[id as usize - 1].state {
                 state.sea.pick(layer, world.states[s].def.id);
+            }
+        } else if let (Some(id), Some(draft), Some(fv)) = (
+            response.clicked_province,
+            state
+                .war
+                .as_mut()
+                .and_then(|w| w.fronts.draft.as_mut())
+                .filter(|d| d.on_map),
+            snap.fronts.as_deref(),
+        ) {
+            // Drawing a front: a click on a state of the line puts it in or takes it out.
+            if let Some(s) = world.provinces[id as usize - 1].state {
+                let sid = world.states[s].def.id;
+                if fv.line.iter().any(|l| l.state == sid) && !draft.states.remove(&sid) {
+                    draft.states.insert(sid);
+                }
             }
         } else if let Some(id) = response.clicked_province {
             // A click picks the state; its panel leads up to the country.
@@ -1111,10 +1195,18 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             shared.world.as_ref(),
             snap.war.as_deref(),
             snap.forces.as_deref().and_then(|f| f.army.as_ref()),
+            snap.fronts.as_deref(),
             state.war.as_mut().expect("war open"),
             &mut place,
         );
         keep_window_place(shared, "war", place, res.place_done);
+        if let Some(states) = res.frame {
+            state.frame_states = Some(states);
+        }
+        // An act that leaves line uncovered: a point to come back to first.
+        if res.gap {
+            state.restore_point_before(shared, Reason::Front);
+        }
         for c in res.commands {
             state.sim.send(Command::Issue(c));
         }
@@ -2127,6 +2219,12 @@ fn load_sea(
 }
 
 /// The same shared value, or both absent.
+/// The fronts and the front being drawn the "Fronts" lens was last painted with.
+type FrontsSeen = (
+    Option<std::sync::Arc<crate::fronts_view::FrontsView>>,
+    Option<(Option<u32>, Vec<u16>)>,
+);
+
 fn same<T>(a: &Option<std::sync::Arc<T>>, b: &Option<std::sync::Arc<T>>) -> bool {
     match (a, b) {
         (Some(a), Some(b)) => std::sync::Arc::ptr_eq(a, b),

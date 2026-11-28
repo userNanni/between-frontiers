@@ -3142,7 +3142,7 @@ entram; colapso e queda por ocupação desligados para a guerra seguir):
 soviético de 1925 em 532 divisões de um elemento, meio ano de guerra. O sistema de forças gastou
 22,1 ms com a regra ligada e 24,1 ms desligada, dentro do ruído: as frentes não pesam.
 
-**Tela** (esboço, para o thread de interface): aba "Frentes" na janela Guerra, e uma lente no
+**Tela** (PR #405, no jogo com a regra): aba "Frentes" na janela Guerra, e uma lente no
 mapa.
 - **No mapa:** cada frente com a sua cor, e o objetivo marcado. O trecho sem frente aparece em
   **vermelho**, com os km descobertos (`CountryFronts::uncovered`: estado e km). Desenhar é clicar

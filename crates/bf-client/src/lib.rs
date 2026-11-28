@@ -10,6 +10,7 @@ pub mod demands_view;
 pub mod display;
 pub mod flags;
 pub mod forces_view;
+pub mod fronts_view;
 pub mod gold_view;
 pub mod goods_view;
 pub mod government;
