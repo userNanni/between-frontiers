@@ -204,8 +204,33 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
     da diferença por mês: rearmar leva anos, desmobilizar, meses;
   - **na guerra:** `war_cap` (50 % do PIB) vezes o apoio à guerra sobre `support_full` (600), no
     mínimo o piso; sobe no máximo `war_step` (2 pontos) por mês. A ameaça deixa de contar.
-  - Todos são **valores de desenho**. As páginas da economia de guerra (Harrison, 1998) não
-    puderam ser lidas aqui; os tetos são ordens de grandeza, não números citados.
+  - Todos são **valores de desenho**. O teto e o ritmo de guerra foram conferidos nas fontes:
+    - **o teto de guerra (50 %) fica abaixo dos picos da guerra total.** Gasto militar sobre a
+      renda nacional no pico (Harrison, "The economics of World War II: an overview", 1998,
+      tabela 1-8, p. 34):
+
+      | País | Pico | Ano |
+      |---|---|---|
+      | Reino Unido | 55 % | 1943 |
+      | Alemanha | 70 % | 1943 |
+      | EUA | 42 % (45 % a preços de 1958) | 1943–44 |
+      | URSS | 61 % (custo de fatores de 1937) | 1942–43 |
+      | Japão | 76 % | 1944 |
+      | Itália | 23 % | 1941 |
+
+      Na Primeira Guerra, o gasto do governo sobre o PIB (Broadberry e Harrison, "The economics
+      of World War I: an overview", 2005, tabela 5, p. 27) foi de 63,7 % no Reino Unido (1916),
+      59,0 % na Alemanha (1917), 53,5 % na França (1918) e 16,6 % nos EUA (1918). Esses números
+      incluem o soldo; o teto do jogo é só de bens militares, e o soldo está na folha. O teto
+      de 50 % fica, portanto, como valor de desenho que deixa as potências um pouco abaixo dos
+      picos de 1943–44; subi-lo é calibração;
+    - **o ritmo de guerra (2 pontos por mês) fica perto do mais rápido registrado:** a URSS
+      passou 44 % do PNB do uso civil ao militar em dois anos, 1940–42 (Harrison, 1998, p. 9),
+      cerca de 1,8 ponto por mês. Os outros, no melhor biênio: Itália 15, Alemanha 29, Reino
+      Unido 38 (1939–41), EUA 31 ou 32 (1941–43) e Japão 43 (1942–44);
+    - **o teto e os ritmos de paz** (10 % acima do piso; 0,5 ponto por ano para subir, um décimo
+      da diferença por mês para cair) ficam sem página lida. A tabela de Harrison mostra até onde
+      foi o preparo antes da guerra: Alemanha 23 % e Japão 22 % em 1939, Reino Unido 15 %.
 - **As alavancas são as do jogador:** a meta vira a parcela militar do orçamento de bens (D3);
   passando de 80 %, as compras sobre a regra (até o dobro); e, na guerra, o teto de déficit (D5)
   sobe a 10 % do PIB. O dinheiro sai de onde sairia o do jogador: a regra do orçamento, a da
