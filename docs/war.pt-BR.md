@@ -1412,8 +1412,9 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
       a Guarda Imperial com 5 mil homens em 1928 (Ayele, *The Ethiopian Army*, 2014, p. 6, via
       Wikipédia) e, em 1935, 40 mil regulares e 500 mil irregulares (jornais de 1934–35, via
       Wikipédia). O Armaments Year-Book de 1924 não traz a Abissínia. Os 100 mil do COW parecem
-      contar as levas dos ras. **Proposta:** 5 mil permanentes (estimativa marcada) e o resto
-      como reserva (`reserve: true`), convocável na mobilização.
+      contar as levas dos ras. **Adotado:** 5 mil permanentes, marcados como estimativa, com as
+      duas fontes (`OVERRIDES` de `forces_minor_1925.py`). As levas ficam anotadas para quando
+      houver reserva que a IA convoca; nenhuma regra de reserva foi inventada aqui.
     - **O mecanismo:**
       - a regra de paz mantém a parcela de 1925, 7,4 por mil da população em armas: 100 mil
         viram 309 mil;
@@ -1423,9 +1424,20 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
       - o setor não agrícola para (0,53 contra 0,64 em 1995), e o PIB por cabeça fica em torno de
         830 de 1955 a 2024, contra 6.149 sem a chave.
     - **Com `ai_budget` junto:** a compra de bens volta a 10–11 % do PIB, mas o PIB por cabeça
-      cai ainda assim (692 em 2024). O desvio do orçamento não explica tudo. **Hipótese a
-      conferir:** os 100 mil soldados de 1925 são cerca de 35 % dos empregados da indústria
-      (cerca de 286 mil): se saem da mão de obra urbana, estrangulam a indústria de saída.
+      cai ainda assim (692 em 2024). O desvio do orçamento não explica tudo.
+    - **A mão de obra, lida no código:** não é ela. Em paz o soldado sai dos camponeses do
+      estado, e dos trabalhadores só quando os camponeses acabam
+      (`econ::monthly`, contratação do Estado; `war::station_soldiers` no começo). Os soldados são
+      repartidos pela população de cada estado (`war::place_soldiers`). Num país agrário, os
+      camponeses sobram.
+    - **O que a série mostra:** de 1954 a 1960 a Etiópia entra numa deflação de −67 % a −177 % ao
+      ano, com a dívida dobrando (de 17–20 % para 31–39 % do PIB). Um índice de preços não cai
+      mais de 100 % num ano, então isso parece **defeito na regra da moeda** (a deflação sem
+      piso), que a folha maior do exército dispara. É do thread da economia; anotado antes de
+      ligar qualquer dado.
+    - **República Dominicana e Honduras:** as duas estão em inflação de 100 % a 300 % nas duas
+      rodadas. A diferença de PIB (−26 % e −28 % numa década) é o momento de cada crise de
+      preços, não o exército (9 mil e 16 mil).
     - **Os outros 18:** só Afeganistão (11,7 por mil) e Mongólia (11,6 por mil) passam de 1 % da
       população em armas, e nenhum dos dois desaba. Quedas acima de 20 % em alguma década:
       Etiópia (até 9 %), República Dominicana (74 % em 1991) e Honduras (72 % em 2014). O resto

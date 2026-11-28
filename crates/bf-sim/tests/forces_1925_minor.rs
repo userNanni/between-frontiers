@@ -22,14 +22,15 @@ fn men(d: &GameData, w: &GameWorld, tag: &str) -> i64 {
         .sum()
 }
 
-/// Off, Ethiopia, Bolivia and Peru have no army; on, the COW's men (100,000, 4,000 and 10,000),
+/// Off, Ethiopia, Bolivia and Peru have no army; on, the standing army of Ethiopia (5,000) and the
+/// COW's men of the others (4,000 and 10,000),
 /// and the countries forces.ron has keep theirs.
 #[test]
 fn the_armies_left_out_come_from_the_cow() {
     let (off, on) = (data(""), data("forces_1925_minor"));
     let (w0, w1) = (off.new_world(), on.new_world());
     for (tag, n) in [
-        ("ETH", 100_000),
+        ("ETH", 5_000),
         ("BOL", 4_000),
         ("PER", 10_000),
         ("AFG", 76_000),
