@@ -87,3 +87,4 @@ tip-fronts-front = Frente contra { $enemy } · { $density } homens por km · { $
 tip-fronts-open = Sem frente: { $km } km descobertos
 tip-fronts-objective = Objetivo da frente contra { $enemy }
 points-reason-front = Antes de deixar linha sem frente
+fronts-see = Ver a frente no mapa

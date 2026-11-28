@@ -89,6 +89,8 @@ pub struct Response {
     /// An act that leaves line uncovered was confirmed (the "Frentes" tab): a restore point
     /// before its commands.
     pub gap: bool,
+    /// Frame these states on the map (a front, from its name).
+    pub frame: Option<Vec<u16>>,
 }
 
 fn names(i18n: &I18n, tags: &[String]) -> String {
@@ -176,6 +178,7 @@ pub fn show(
                         let o = super::fronts::show(ui, i18n, world, fv, &mut window.fronts);
                         out.commands.extend(o.commands);
                         out.gap |= o.gap;
+                        out.frame = o.frame;
                     });
                 return;
             }
