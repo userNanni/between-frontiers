@@ -280,15 +280,10 @@ pub fn read(
                 .collect()
         })
         .collect();
-    // A division just sent waits for the tick to work out its weeks (`u16::MAX`): the same
-    // reckoning, now, so that the screen says them at the click.
+    // The weeks of a division sent are in the world from the click (`SendDivisionsTimed`); a
+    // command logged before them waits for the weekly step (`u16::MAX`), shown as unknown (0).
     let transit_of = |d: &bf_sim::war::fronts::Division| -> u16 {
-        if d.transit != u16::MAX {
-            return d.transit;
-        }
-        d.from.map_or(0, |from| {
-            bf_sim::war::fronts::transit_weeks(rules, cf, &setup.centre_km, capital, from, d.place)
-        })
+        if d.transit == u16::MAX { 0 } else { d.transit }
     };
     let divisions: Vec<DivisionRow> = cf
         .divisions

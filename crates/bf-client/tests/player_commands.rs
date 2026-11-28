@@ -299,6 +299,11 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "QueueStateWork",
         "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
     ),
+    (
+        "SendDivisionsTimed",
+        "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
+         the screens issue SendDivisions",
+    ),
 ];
 
 fn variants() -> BTreeSet<String> {

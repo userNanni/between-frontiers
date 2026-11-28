@@ -386,8 +386,26 @@ pub fn sync_divisions(
                 d.elements += add;
                 left -= add;
             }
+            // A remainder under a tenth of a division is no division of its own (a reserve of
+            // "1 division, 0 men"): it joins the kind's smallest division, above its size.
+            if left.is_positive()
+                && left < size / 10
+                && let Some(d) = cf
+                    .divisions
+                    .iter_mut()
+                    .filter(|d| d.kind == kind)
+                    .min_by_key(|d| (d.elements, d.id))
+            {
+                d.elements += left;
+                left = Fixed::ZERO;
+            }
             while left.is_positive() {
-                let e = left.min(size);
+                // The last division takes a remainder under a tenth of a division too.
+                let e = if left - left.min(size) < size / 10 {
+                    left
+                } else {
+                    left.min(size)
+                };
                 left -= e;
                 let id = cf.new_id();
                 let place = new_place(cf);
@@ -813,6 +831,24 @@ mod tests {
         sync_divisions(&r, &mut cf, &kinds, |_| Place::Reserve);
         assert_eq!(sum(&cf, kind(1)), Fixed::from_int(73));
         assert_eq!(sum(&cf, kind(2)), Fixed::from_int(40));
+    }
+
+    /// A remainder under a tenth of a division joins a division of its kind: no reserve of
+    /// "1 division, 0 men".
+    #[test]
+    fn a_small_remainder_is_no_division() {
+        let r = rules();
+        let mut cf = CountryFronts::default();
+        let mut kinds = BTreeMap::new();
+        kinds.insert(kind(1), Fixed::from_int(31));
+        sync_divisions(&r, &mut cf, &kinds, |_| Place::Reserve);
+        assert_eq!(cf.divisions.len(), 2, "{:?}", cf.divisions);
+        // A replacement beyond the divisions' size, by a hundredth of an element.
+        kinds.insert(kind(1), Fixed::from_int(31) + Fixed::from_ratio(1, 100));
+        sync_divisions(&r, &mut cf, &kinds, |_| Place::Reserve);
+        assert_eq!(cf.divisions.len(), 2, "{:?}", cf.divisions);
+        let sum: Fixed = cf.divisions.iter().map(|d| d.elements).sum();
+        assert_eq!(sum, Fixed::from_int(31) + Fixed::from_ratio(1, 100));
     }
 
     #[test]
