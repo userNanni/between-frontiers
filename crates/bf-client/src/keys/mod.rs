@@ -472,9 +472,11 @@ impl Keys {
         if !typing && !self.hint_mode {
             let mods = self.mods(modifiers);
             for def in self.registry.all().iter().filter(|d| d.held) {
-                let down = self.resolved.keys(def.id).iter().any(|c| {
-                    self.down.contains(&c.key) && (!c.ctrl || mods.ctrl) && (!c.alt || mods.alt)
-                });
+                let down = self
+                    .resolved
+                    .keys(def.id)
+                    .iter()
+                    .any(|c| held_by(c, &self.down, mods));
                 if down {
                     held.push(def.id);
                 }
@@ -697,4 +699,34 @@ fn paint(
         egui::StrokeKind::Inside,
     );
     painter.galley(r.center() - galley.size() / 2.0, galley, color::TEXT);
+}
+
+/// A held command's chord is down with these modifiers. Shift must match: Shift+PageUp
+/// scrolls a window and is not the map's zoom.
+fn held_by(c: &commands::Chord, down: &HashSet<PhysKey>, mods: commands::Mods) -> bool {
+    down.contains(&c.key) && (!c.ctrl || mods.ctrl) && (!c.alt || mods.alt) && c.shift == mods.shift
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// PageUp held zooms the map; Shift+PageUp, which scrolls a window, does not.
+    #[test]
+    fn shift_page_up_is_not_the_zoom() {
+        let (keys, _) = Keys::load(None);
+        let chord = keys.resolved.keys(commands::id::ZOOM_IN)[0];
+        let down: HashSet<PhysKey> = [chord.key].into();
+        let mods = |shift: bool| commands::Mods {
+            ctrl: false,
+            shift,
+            alt: false,
+        };
+        assert!(held_by(&chord, &down, mods(false)), "PageUp zooms");
+        assert!(
+            !held_by(&chord, &down, mods(true)),
+            "Shift+PageUp scrolls, without the zoom"
+        );
+        assert!(!held_by(&chord, &HashSet::new(), mods(false)), "not down");
+    }
 }
