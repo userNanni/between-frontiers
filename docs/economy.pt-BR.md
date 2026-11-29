@@ -608,6 +608,15 @@ por cento em 1928 e Liechtenstein a 910 % em 1929 (rodada do main, tudo desligad
 - **Desligada:** a conta de antes, e o hash do main.
 - **Teste:** `the_compounded_rate_gives_the_annual_one` (52 semanas a 2 %, 100 % e 20.000 %
   dão a taxa anual; dez semanas simples no teto já passam de ×1.000).
+- **Medido** (`bf-bench`, 101 anos, desligada contra ligada no mesmo código; saídas em
+  `target/compound/{off,on}/history.json`):
+  - a desligada dá o hash do main (`facbc89b…`);
+  - Andorra: pico de 1.639 % em 1929, contra 265 milhões por cento; Liechtenstein: 236 %, contra
+    910 %;
+  - **não mexe só nos dois:** a conta muda para todos, e os 83 países se movem. Com inflação de
+    um dígito a diferença é pequena, mas as economias pequenas divergem muito (Terra Nova, Transjordânia,
+    Libéria e Costa Rica passam de 100 % de diferença de PIB em algum ano). O PIB do mundo fica
+    a 99,4 % em 1935, 99,5 % em 1975, 99,0 % em 2000 e 100,1 % em 2024 do desligado.
 
 **Os outros lugares que convertem uma taxa anual por um 52 avos** ficam como estão, e entram na
 fila de equilíbrio (com taxas de um dígito a diferença é pequena, mas é a mesma conta):
