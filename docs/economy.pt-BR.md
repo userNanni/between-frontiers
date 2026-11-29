@@ -551,6 +551,51 @@ físsil). Medido com a chave ligada (`BF_DIAG_STOCK`): sem o rádio, as minas de
 comprador, e o estoque fica no que sobrou das primeiras semanas (Tchecoslováquia, Portugal,
 Bélgica, Estados Unidos). Save 43: `GameWorld::stocks`, no hash só quando não está vazio.
 
+## A poupança parada: a armadilha que a Etiópia mostrou (diagnóstico de 2026-11-28)
+
+Achado ao medir a chave `forces_1925_minor` (#420): com qualquer exército, de 100 mil ou de
+5 mil homens, o PIB por cabeça da Etiópia para em cerca de 750 a partir de 1944, contra 6.149
+sem forças em 2024. Os outros pobres do #420 não caem (Afeganistão, Nepal e Libéria ficam
+entre 96 % e 157 % do PIB sem a chave em 2000).
+
+**O que diverge primeiro** (diagnóstico ano a ano, testes `ethiopia_year_by_year` e
+`ethiopia_military_leak` do ramo do #420, ainda fora do main):
+
+| Ano | Rodada | Poupança à espera (% do PIB) | Taxa dos títulos | Obras privadas na fila | Níveis fora da agricultura |
+|---|---|---|---|---|---|
+| 1944 | sem forças | 15,5 | 3,5 | 182 | 3.755 |
+| 1944 | 5 mil homens | 18,2 | 3,1 | 200 | 3.961 |
+| 1955 | sem forças | 12,2 | 2,1 | 290 | 6.971 |
+| 1955 | 5 mil homens | 68,7 | 0,1 | 82 | 5.451 |
+| 1955 | 5 mil, teto militar 0 | 9,8 | 1,9 | 296 | 7.977 |
+| 1960 | sem forças | 17,4 | 2,8 | 226 | 8.804 |
+| 1960 | 5 mil homens | 85,6 | 0,9 | 113 | 5.667 |
+| 1960 | 5 mil, teto militar 0 | 13,4 | 3,9 | 307 | 9.547 |
+
+- **Não é a compra militar vazando para fora:** a importação de bens militares fica entre 0 % e
+  0,04 % do PIB nas três rodadas, e a compra militar é parecida com e sem forças (4,6 % contra
+  5,0 % do PIB em 1955).
+- **Não é a dívida tirando a poupança do investimento:** é o contrário, a poupança sobra.
+- **O mecanismo, lido no código** (`econ::monthly::Investment`, `hurdle`): uma obra só começa se
+  o retorno passa do limiar, que é a taxa real mais 2 pontos, **com piso de 5 %**
+  (`MIN_RETURN`). Quando nenhuma obra rende 5 %, a poupança fica no fundo: não é investida e não
+  é gasta. A demanda cai, o retorno das próximas obras cai, e a taxa vai a zero sem efeito,
+  porque o piso não cai com ela. É uma armadilha de demanda; a Etiópia com forças entra nela
+  por volta de 1944, e uma perturbação pequena basta para escolher o caminho.
+- **Com o teto militar zerado,** os cerca de 5 % do PIB vão à cesta civil, que a indústria do
+  país faz; a demanda sobe, as obras rendem, e a economia escapa (melhor até que sem forças).
+- **Vale para qualquer país:** a regra não é da Etiópia. Ela cai por ser pobre, pequena e
+  agrária, com pouca obra que renda 5 %.
+
+**Propostas de regra** (do thread da economia; nada codado). Recomendada primeiro, e o efeito de
+cada uma é estimativa minha, não medida:
+
+| # | Regra | O que faria |
+|---|---|---|
+| 1 (recomendada) | A poupança que fica no fundo além de um prazo volta às famílias como consumo (ou paga juro que elas gastam): dinheiro não fica fora de circulação | tira a armadilha pela raiz; a demanda não cai por poupança parada |
+| 2 | O piso do retorno cai com a taxa real (sem `MIN_RETURN` fixo, só o spread) | mais obras com a taxa baixa; pode investir em obra ruim |
+| 3 | O fundo empresta ao exterior o que não investe (a chave `foreign_flow`, desligada) | o dinheiro sai, mas rende e volta como renda; depende de haver quem tome |
+
 ## Aberto
 
 - **PIB mundial do meio do século acima do real (fila de equilíbrio).** 17,1 trilhões em 1955 contra
