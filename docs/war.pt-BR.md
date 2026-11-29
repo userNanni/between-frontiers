@@ -1383,6 +1383,95 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
 - Austrália, Suíça, Uruguai e Sião não têm exército em serviço no `forces.ron` (só reserva ou nenhum)
   e ficam sem linha: entram cheios.
 
+**Os exércitos que o `forces.ron` deixa de fora (atrás de `forces_1925_minor`, desligada).**
+- O `forces.ron` cobre 44 dos 83 países. Com a chave, 19 dos 39 de fora ganham um exército em
+  `data/scenario/1925/forces_minor.ron` (`tools/war/forces_minor_1925.py`):
+  - o pessoal militar de 1925 do COW (`milper`), todo como `infantry`;
+  - o equipamento vem do `milex` por homem contra a mesma referência (a mediana de França, Itália
+    e Japão), sem mexer nas linhas dos outros.
+- Os 19 são Afeganistão, Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador,
+  Etiópia, Guatemala, Honduras, Libéria, Mongólia, Nepal, Nicarágua, Peru, Paraguai, África do Sul,
+  El Salvador e Venezuela.
+- O Panamá fica sem exército: o COW dá 0, porque ele não tinha exército desde 1904.
+- Ficam sem dado os 19 que o COW não conta como membros do sistema em 1925:
+  - colônias e protetorados: Egito, Kuwait, Omã, Transjordânia, Hejaz, Négede, Iêmen,
+    Terra Nova;
+  - microestados: Andorra, Liechtenstein, Mônaco, San Marino;
+  - Danzig, Sarre, Islândia, Haiti (sob ocupação americana), Butão, Tibete e Tuva.
+- **Medido** (`bf-bench`, 101 anos, ligada contra desligada no mesmo código):
+  - população e PIB do mundo ficam dentro de ±0,8 % em todas as datas;
+  - contra a faixa do `17782c29`, a ligada sai em 1925 e 1935 (36 de 166 territórios na população
+    em 1925), porque os soldados novos saem da população no primeiro ano e a faixa não tem ruído
+    no começo; de 1975 em diante sai de 2 a 13 de 166;
+  - **a Etiópia desaba:** os seus 100 mil soldados de 1925 (número do COW) crescem com a regra de
+    paz até 309 mil em 2000. O PIB cai a 14 % do da desligada em 2000 e a 9 % em 2024, e a
+    população a 68 %. Os outros ficam perto: Afeganistão +3 %, Nepal −4 %, Peru −2 %, Colômbia
+    +26 % em 2000. **Antes de ligar, falta entender a Etiópia** (o mecanismo e o número do COW).
+  - **A Etiópia, examinada (2026-11-28, leitura e medida):**
+    - **O número:** o COW dá 100 mil. A segunda fonte aponta um exército permanente muito menor:
+      a Guarda Imperial com 5 mil homens em 1928 (Ayele, *The Ethiopian Army*, 2014, p. 6, via
+      Wikipédia) e, em 1935, 40 mil regulares e 500 mil irregulares (jornais de 1934–35, via
+      Wikipédia). O Armaments Year-Book de 1924 não traz a Abissínia. Os 100 mil do COW parecem
+      contar as levas dos ras. **Adotado:** 5 mil permanentes, marcados como estimativa, com as
+      duas fontes (`OVERRIDES` de `forces_minor_1925.py`). As levas ficam anotadas para quando
+      houver reserva que a IA convoca; nenhuma regra de reserva foi inventada aqui.
+    - **O mecanismo:**
+      - a regra de paz mantém a parcela de 1925, 7,4 por mil da população em armas: 100 mil
+        viram 309 mil;
+      - o exército toma 1,9 % de todos os empregados em toda década, e a folha sobe cerca de 3
+        pontos do PIB;
+      - a compra de bens do Estado cai de 11,7 % para 6,5 % do PIB;
+      - o setor não agrícola para (0,53 contra 0,64 em 1995), e o PIB por cabeça fica em torno de
+        830 de 1955 a 2024, contra 6.149 sem a chave.
+    - **Com `ai_budget` junto:** a compra de bens volta a 10–11 % do PIB, mas o PIB por cabeça
+      cai ainda assim (692 em 2024). O desvio do orçamento não explica tudo.
+    - **A mão de obra, lida no código:** não é ela. Em paz o soldado sai dos camponeses do
+      estado, e dos trabalhadores só quando os camponeses acabam
+      (`econ::monthly`, contratação do Estado; `war::station_soldiers` no começo). Os soldados são
+      repartidos pela população de cada estado (`war::place_soldiers`). Num país agrário, os
+      camponeses sobram.
+    - **A moeda também não é** (corrigido: uma leitura anterior multiplicou por 100 a série de
+      inflação, que já vem em por cento). A Etiópia ligada tem deflação leve, de −2,4 % ao ano
+      no pior momento (1954–55); a desligada fica entre −0,7 % e +1,7 %.
+    - **Com os 5 mil permanentes** (101 anos, chave ligada): a Etiópia **desaba igual** (PIB por
+      cabeça 746 contra 6.149 em 2024, população 64 %), com 5,8 mil soldados em 1935 e 22 mil em
+      2024. O tamanho do exército não é a causa; ter forças, sim. O próximo suspeito é o que muda
+      quando o país ganha forças: as encomendas de equipamento sem fabricante e a compra militar.
+      O mundo fica dentro de ±0,3 % em 1975, 2000 e 2024.
+    - **Onde diverge (diagnóstico ano a ano, `forces_1925_minor::ethiopia_year_by_year`, com e sem
+      os 5 mil soldados):** até 1941 as duas rodadas andam juntas. Depois:
+
+      | Ano | Poupança à espera (% do PIB) | Taxa dos títulos | Dívida (% do PIB) | Obras privadas na fila | Níveis fora da agricultura |
+      |---|---|---|---|---|---|
+      | 1944 | 15,5 → 18,2 | 3,5 → 3,1 | 26,9 → 28,0 | 182 → 200 | 3.755 → 3.961 |
+      | 1948 | 15,6 → 27,9 | 3,4 → 2,9 | 21,9 → 29,4 | 223 → 275 | 4.592 → 4.626 |
+      | 1952 | 13,3 → 40,6 | 2,8 → 2,1 | 16,6 → 32,0 | 248 → 239 | 5.910 → 5.232 |
+      | 1955 | 12,2 → 68,7 | 2,1 → 0,1 | 17,4 → 45,3 | 290 → 82 | 6.971 → 5.451 |
+      | 1960 | 17,4 → 85,6 | 2,8 → 0,9 | 22,4 → 53,6 | 226 → 113 | 8.804 → 5.667 |
+
+      - **Não é a dívida tirando a poupança do investimento; é o contrário:** a poupança sobra e
+        não vira obra. A taxa cai a zero, a fila privada encolhe, e a indústria para (o emprego
+        na indústria fica em 376–470 mil contra 382 mil a 1,1 milhão sem forças).
+      - O fundo não é o limite (`Investment`: as obras com retorno positivo, da maior para a
+        menor, até `MAX_BUILDS`). Faltam obras que rendam.
+      - **Próxima medida, ainda não feita:** o retorno das obras candidatas e para onde vai a
+        compra militar (indústria do país ou importação). Com forças, o teto militar (cerca de
+        5 % do PIB) compra bens militares que a Etiópia não faz. Se essa demanda sai do país, a
+        indústria local perde mercado, e o retorno das obras cai.
+    - **Os outros pobres do #420 não repetem o caso:** em 2000, o PIB com a chave fica a 103 % do
+      desligado no Afeganistão, 96 % no Nepal e 157 % na Libéria.
+    - **República Dominicana e Honduras:** a inflação fica entre 0,4 % e 3,9 % nas duas rodadas.
+      A diferença de PIB (−26 % e −28 % numa década) não é crise de preços; ainda sem causa
+      lida, fica anotada com a da Etiópia.
+    - **Os outros 18:** só Afeganistão (11,7 por mil) e Mongólia (11,6 por mil) passam de 1 % da
+      população em armas, e nenhum dos dois desaba. Quedas acima de 20 % em alguma década:
+      Etiópia (até 9 %), República Dominicana (74 % em 1991) e Honduras (72 % em 2014). O resto
+      fica entre −18 % e +71 %.
+    - **O mundo** com as duas chaves: PIB −6 % em 1975, −12 % em 2000, −11 % em 2024 (a IA5).
+  - **a sombra (#388), com a chave:** as exigências passam de 61 a 75, e os pares barrados por
+    poder de 25 a 23. Entram Nicarágua → Honduras (11 exigências, e a **primeira guerra** do século
+    na sombra, nos anos 2020), Bolívia → Paraguai, Guatemala → Honduras e Peru → Colômbia.
+
 **Depois de 1925** o país encomenda qualquer tipo, como os outros. O que falta, numa fatia com save,
 é o teto contar como cláusula do tratado:
 - `ArmsCategory` ganha blindado, aviação, artilharia pesada e submarino;

@@ -73,6 +73,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Os soldados são os homens das formações de 1925 de cada país.",
     ),
     (
+        "forces_1925_minor",
+        "Os 19 países que ficavam sem exército em 1925 (a Etiópia, o Afeganistão, a América Central e boa parte da América do Sul) começam com o efetivo do Correlates of War.",
+    ),
+    (
         "forces_1925_quality",
         "Cada exército de 1925 começa com o equipamento que o seu gasto por soldado comprava e o treino que a alfabetização dos homens dá; os desarmados pelos tratados de paz começam sem material pesado.",
     ),
