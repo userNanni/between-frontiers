@@ -1,0 +1,136 @@
+//! The armies of 1925 that `forces.ron` leaves out, from the COW's `milper` (switch
+//! `forces_1925_minor`, off; `data/scenario/1925/forces_minor.ron`, written by
+//! `tools/war/forces_minor_1925.py`).
+
+use std::path::PathBuf;
+
+use bf_sim::data::GameData;
+use bf_sim::game::GameWorld;
+
+fn data(rules: &str) -> GameData {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    GameData::load_with(&root, rules).unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn men(d: &GameData, w: &GameWorld, tag: &str) -> i64 {
+    let mil = d.rules().war.unwrap().0;
+    let i = w.countries.iter().position(|(_, c)| c.tag == tag).unwrap();
+    w.war.countries[i]
+        .formations
+        .iter()
+        .map(|f| bf_sim::war::state::men(&mil, f))
+        .sum()
+}
+
+/// Off, Ethiopia, Bolivia and Peru have no army; on, the standing army of Ethiopia (5,000) and the
+/// COW's men of the others (4,000 and 10,000),
+/// and the countries forces.ron has keep theirs.
+#[test]
+fn the_armies_left_out_come_from_the_cow() {
+    let (off, on) = (data(""), data("forces_1925_minor"));
+    let (w0, w1) = (off.new_world(), on.new_world());
+    for (tag, n) in [
+        ("ETH", 5_000),
+        ("BOL", 4_000),
+        ("PER", 10_000),
+        ("AFG", 76_000),
+    ] {
+        assert_eq!(men(&off, &w0, tag), 0, "{tag} off");
+        assert_eq!(men(&on, &w1, tag), n, "{tag} on");
+    }
+    for tag in ["FRA", "CHL", "GER"] {
+        assert_eq!(men(&off, &w0, tag), men(&on, &w1, tag), "{tag}");
+    }
+    // Panama, with no army after 1904, and the countries COW does not count in 1925 stay out.
+    for tag in ["PAN", "TIB", "EGY"] {
+        assert_eq!(men(&on, &w1, tag), 0, "{tag}");
+    }
+}
+
+/// With the quality of 1925 too, their equipment is the COW's expenditure per man.
+#[test]
+fn their_quality_is_read_with_the_switch() {
+    let d = data("forces_1925_minor,forces_1925_quality");
+    let w = d.new_world();
+    let i = w
+        .countries
+        .iter()
+        .position(|(_, c)| c.tag == "NIC")
+        .unwrap();
+    let mil = d.rules().war.unwrap().0;
+    let f = &w.war.countries[i].formations[0];
+    let spec = mil.spec(f.unit, f.generation as usize);
+    let have: laplace_schelling::Fixed = f.equipment.iter().map(|e| e.1).sum();
+    let full: laplace_schelling::Fixed = spec.equipment.iter().map(|e| e.1 * f.elements).sum();
+    // Nicaragua: 200 per mille, the floor.
+    assert!(have < full.mul_ratio(300, 1000), "{have:?} of {full:?}");
+}
+
+/// Ethiopia from 1925 to 1960, without and with its army (the diagnostic of 2026-11-28): each
+/// year the investment pool, the bond rate, the debt, the treasury, the military goods room, the
+/// private and public works in the queue, and the industry's levels. Run in the slot:
+/// `bf-cargo test --release -p bf-sim --test forces_1925_minor -- --ignored ethiopia --nocapture`.
+#[test]
+#[ignore]
+fn ethiopia_year_by_year() {
+    use bf_sim::game::Session;
+    use laplace_schelling::Date;
+    // Both worlds loaded first: the data are read from the checkout at the start only.
+    let both = [(false, data("")), (true, data("forces_1925_minor"))];
+    let mut lines: Vec<Vec<String>> = Vec::new();
+    for (on, d) in both {
+        let mut s = Session::new(
+            d.new_world(),
+            1925,
+            Date::new(1925, 1, 1),
+            2,
+            Some(d.rules()),
+        );
+        let eth = s
+            .world()
+            .countries
+            .iter()
+            .position(|(_, c)| c.tag == "ETH")
+            .unwrap();
+        let cat = d.catalogue.clone();
+        let mut out = Vec::new();
+        for y in 1926..=1960 {
+            s.sim.run_until(Date::new(y, 1, 8));
+            let w = s.world();
+            let m = &w.econ.markets[eth];
+            let g = m.gdp_last_year.to_f64_lossy().max(1.0);
+            let room =
+                bf_sim::econ::public::military_room(m, &cat).to_f64_lossy() * 52.0 / g * 100.0;
+            let (mut private, mut public) = (0usize, 0usize);
+            for p in &m.queue {
+                if p.public {
+                    public += 1;
+                } else {
+                    private += 1;
+                }
+            }
+            let industry: i64 = w
+                .econ
+                .regions
+                .iter()
+                .filter(|r| r.market as usize == eth)
+                .flat_map(|r| r.plants.iter())
+                .filter(|p| cat.buildings[p.kind as usize].group != "agriculture")
+                .map(|p| p.levels)
+                .sum();
+            out.push(format!(
+                "{y} {}: pool {:.1}% bond {:.1} debt {:.1}% treasury {:.1}% milroom {:.1}% queue priv {private} pub {public} non-farm levels {industry}",
+                if on { "on " } else { "off" },
+                m.pool.to_f64_lossy() / g * 100.0,
+                m.money.bond_rate.to_f64_lossy(),
+                m.money.total_debt().to_f64_lossy() / g * 100.0,
+                m.treasury.to_f64_lossy() / g * 100.0,
+                room,
+            ));
+        }
+        lines.push(out);
+    }
+    for (a, b) in lines[0].iter().zip(&lines[1]) {
+        println!("{a}\n{b}");
+    }
+}
