@@ -54,7 +54,9 @@ pub fn weekly_compound_ppt(rate_pct: Fixed) -> i64 {
         return -(ONE as i64);
     }
     let pow52 = |g: i128| -> i128 {
-        let mul = |a: i128, b: i128| a * b / ONE;
+        // Saturating: a power far above the target only has to compare as larger.
+        const BIG: i128 = ONE * 1_000_000_000;
+        let mul = |a: i128, b: i128| a.checked_mul(b).map_or(BIG, |x| (x / ONE).min(BIG));
         let b = ONE + g;
         let b2 = mul(b, b);
         let b4 = mul(b2, b2);
@@ -63,7 +65,8 @@ pub fn weekly_compound_ppt(rate_pct: Fixed) -> i64 {
         let b32 = mul(b16, b16);
         mul(mul(b32, b16), b4)
     };
-    let (mut lo, mut hi) = (-ONE, 4 * ONE);
+    // (1 + g)^52 = 1 + rate: at the ceiling of 20,000 % a year g is about 0.107; 1 is far above.
+    let (mut lo, mut hi) = (-ONE, ONE);
     while hi - lo > 1 {
         let mid = (lo + hi) / 2;
         if pow52(mid) < target {
