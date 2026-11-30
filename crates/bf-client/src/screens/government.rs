@@ -100,6 +100,8 @@ pub struct Drafts {
     /// The player is at the second step of turning capital controls on or off; survives the
     /// ticks, as the campaign's.
     pub controls_confirm: bool,
+    /// Paid propaganda as set this tick (`Some(None)`: back to the rule).
+    pub propaganda: Option<Option<u16>>,
 }
 
 impl Drafts {

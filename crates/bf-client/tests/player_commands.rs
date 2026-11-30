@@ -194,6 +194,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/game.rs", "screens/state_panel.rs"],
     },
     Surface {
+        variant: "SetPropaganda",
+        command: id::TAB_BUDGET,
+        files: &["screens/propaganda.rs"],
+    },
+    Surface {
         variant: "SetStatePurchases",
         command: id::TAB_BUDGET,
         files: &["screens/levers.rs"],
@@ -308,10 +313,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "SendDivisionsTimed",
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",
-    ),
-    (
-        "SetPropaganda",
-        "MD4, paid propaganda (media_effects): its line of the Budget comes with interface 2",
     ),
 ];
 
