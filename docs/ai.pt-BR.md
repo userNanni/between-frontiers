@@ -185,8 +185,12 @@ Código em `war::third::honour_account`; dado em `data/military/crisis.ron`, `ai
     (**94 %**), com a prontidão cheia de hoje. Trai quem enfrenta um inimigo mais forte que o
     próprio lado: os EUA pelo Panamá contra o Reino Unido; a Romênia e a Iugoslávia pela
     Tchecoslováquia contra a França; os bálticos um pelo outro contra qualquer grande potência.
-  - Com a qualidade de 1925 (`forces_1925_quality`, #399), a prontidão cai abaixo de 1 e a taxa
-    deve descer. A medida com as duas chaves vem quando o #399 entrar.
+  - **Com a qualidade de 1925** (`forces_1925_quality`, com o dado do *Armaments Year-Book*,
+    #443; `BF_HONOUR_QUALITY=1` no mesmo teste): **1.409 de 1.539 (92 %)**. A prontidão cai abaixo
+    de 1 onde o orçamento por homem é baixo, e quem trai mais são a Iugoslávia, a Romênia e os
+    bálticos. A taxa continua acima dos ~75 % do registro: a conta só compara poderes e prontidão,
+    e a prontidão de 1925 se refaz em poucos anos, porque as forças compram o equipamento que
+    falta com o orçamento (ver a sombra, abaixo).
 
 ## Orçamento militar pela ameaça (IA5, atrás de `ai_budget`, desligada)
 

@@ -112,7 +112,9 @@ fn the_account_decides_and_a_betrayal_is_a_breach() {
 #[test]
 #[ignore]
 fn the_rate_of_calls_honoured_in_1925() {
-    let d = data(true);
+    // With the quality of 1925 too (`BF_HONOUR_QUALITY=1`): the readiness falls below 1.
+    let mut d = data(true);
+    d.switches.forces_1925_quality = std::env::var_os("BF_HONOUR_QUALITY").is_some();
     let rules = d
         .war
         .as_ref()
