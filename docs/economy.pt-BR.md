@@ -559,7 +559,7 @@ sem forças em 2024. Os outros pobres do #420 não caem (Afeganistão, Nepal e L
 entre 96 % e 157 % do PIB sem a chave em 2000).
 
 **O que diverge primeiro** (diagnóstico ano a ano, testes `ethiopia_year_by_year` e
-`ethiopia_military_leak` do ramo do #420, ainda fora do main):
+`ethiopia_military_leak`, em `tests/forces_1925_minor.rs`; o segundo entra pelo #428):
 
 | Ano | Rodada | Poupança à espera (% do PIB) | Taxa dos títulos | Obras privadas na fila | Níveis fora da agricultura |
 |---|---|---|---|---|---|
@@ -576,18 +576,92 @@ entre 96 % e 157 % do PIB sem a chave em 2000).
   0,04 % do PIB nas três rodadas, e a compra militar é parecida com e sem forças (4,6 % contra
   5,0 % do PIB em 1955).
 - **Não é a dívida tirando a poupança do investimento:** é o contrário, a poupança sobra.
-- **O mecanismo, lido no código** (`econ::monthly::Investment`, `hurdle`): uma obra só começa se
-  o retorno passa do limiar, que é a taxa real mais 2 pontos, **com piso de 5 %**
-  (`MIN_RETURN`). Quando nenhuma obra rende 5 %, a poupança fica no fundo: não é investida e não
-  é gasta. A demanda cai, o retorno das próximas obras cai, e a taxa vai a zero sem efeito,
-  porque o piso não cai com ela. É uma armadilha de demanda; a Etiópia com forças entra nela
-  por volta de 1944, e uma perturbação pequena basta para escolher o caminho.
+- **O mecanismo que este diagnóstico deu, e que a medida desmentiu:** o piso de 5 % do retorno
+  (`MIN_RETURN`, em `econ::monthly::Investment`, `hurdle`). A medida de 2026-11-29, abaixo, mostra
+  que o piso não é o que barra: a melhor obra rende bem acima dele nos dois casos medidos. As
+  causas são duas, uma em cada caso.
 - **Com o teto militar zerado,** os cerca de 5 % do PIB vão à cesta civil, que a indústria do
   país faz; a demanda sobe, as obras rendem, e a economia escapa (melhor até que sem forças).
-- **Vale para qualquer país:** a regra não é da Etiópia. Ela cai por ser pobre, pequena e
-  agrária, com pouca obra que renda 5 %.
+- **Vale para qualquer país:** a regra não é da Etiópia.
 
-**Propostas de regra** (do thread da economia; nada codado). Recomendada primeiro, e o efeito de
+### A causa medida (2026-11-29, ramo de experimento `exp/savings-trap`, fora do main)
+
+Contadores postos no investimento mensal só no ramo de experimento; as rodadas e as linhas citadas
+estão nos arquivos indicados, no worktree desse ramo.
+
+**EUA com `ai_budget`: o laço do comprometido.** Rodadas `target/exp/usa2-on.txt` (com
+`ai_budget`) e `usa2-off.txt` (main desligado), linhas `TRAP USA` e `TRAPMAKER` de janeiro:
+
+| Data | Rodada | Bem que mais falta | Níveis da fábrica, uso | Ampliações iniciadas | Oferta/demanda | Poupança à espera | Comprometido | Obras barradas por caras demais |
+|---|---|---|---|---|---|---|---|---|
+| 1955 | `ai_budget` | máquinas | 2.959, 0,84 | 0 | 0,10 | 19,5 % | 28,9 % | 171 |
+| 1960 | `ai_budget` | móveis | 765, 1,00 | 0 | 0,05 | 19,6 % | 21,8 % | 666 |
+| 1965 | `ai_budget` | explosivos | 91, 1,00 | 0 | 0,00 | 23,6 % | 59,0 % | 580 |
+| 1970 | `ai_budget` | explosivos | 89, 1,00 | 0 | 0,00 | 26,4 % | 49,5 % | 913 |
+| 1955 | main | máquinas | 3.085, 0,98 | 31 | 0,27 | 16,4 % | 12,2 % | 0 |
+| 1960 | main | móveis | 838, 1,00 | 48 | 0,06 | 19,5 % | 18,7 % | 481 |
+| 1965 | main | máquinas | 3.217, 0,84 | 0 | 0,12 | 14,7 % | 22,3 % | 159 |
+| 1970 | main | material ferroviário | 1.188, 0,87 | 0 | 1,05 | 21,1 % | 0,6 % | 0 |
+
+- O fundo conta como já comprometido o bem de construção que as obras em curso ainda vão
+  comprar, ao preço de hoje. Quando um bem de construção falta, o preço vai ao teto, o
+  comprometido passa da poupança, e toda obra nova fica cara demais, inclusive a que ampliaria a
+  fábrica do bem que falta. Nenhuma dessas fábricas fecha ou dá prejuízo: estão cheias e são
+  pequenas para a demanda.
+- O laço é o defeito; o comprometido é onde ele aparece. No main desligado ele surge em episódios
+  e se desfaz (1970: comprometido 0,6 %, 106 obras iniciadas); com `ai_budget` não se desfaz.
+- Por que a demanda de explosivos passa tanto da oferta com `ai_budget` não está medido.
+- A construção pede, a cada semana, um oitavo de tudo o que ainda deve de cada bem
+  (`construction_this_week` em `econ/week.rs`), e cada bem tem uma razão de compra só, igual para
+  todos os compradores: com um encalhe grande, todos são racionados juntos, não só a construção.
+
+**Etiópia com forças: o lucro dos métodos, não os braços.** Rodadas `target/exp/eth2-off.txt`
+(sem forças) e `eth2-on.txt` (com forças), linhas `TRAPHANDS`:
+
+| 1º de janeiro | Camponeses ociosos, sem forças | Com forças | Soldados, com forças |
+|---|---|---|---|
+| 1944 | 4.436.105 | 4.388.263 | 6.494 |
+| 1955 | 4.352.396 | 4.704.790 | 7.531 |
+| 1960 | 4.190.176 | 4.910.755 | 8.066 |
+
+- Sobram braços nas duas rodadas, e com forças sobram mais. O que cai com forças a partir de 1944
+  é o número de tipos de fábrica com algum método que dá lucro aos preços de hoje
+  (`best_method`); sem método lucrativo, a obra não entra na fila, e a poupança fica parada.
+
+- **Medido com preços** (`target/exp/f-eth-off.txt` e `f-eth-on.txt`, linhas `TRAP ETH` e
+  `TRAPPRICE` de janeiro): os tipos ocupados sem método lucrativo ficam em 21 sem forças de 1944 a
+  1948, e passam a 172 com forças já em 1944 (187 em 1950, 201 em 1960). Com forças, de 1944 a
+  1950 sobem os bens de capital (preço sobre o preço-base): ferramentas de 2,03 para 2,87,
+  máquinas de 2,09 para 2,93, equipamento elétrico de 1,36 para 1,94; a construção chega a 2,22,
+  contra 1,21 sem forças. O salário do mercado fica abaixo (82,5 contra 91,6 em 1950). A
+  Etiópia cai, então, no mesmo laço dos EUA visto pelo outro lado: os bens de que a obra e a
+  fábrica precisam encarecem, o método deixa de dar lucro, a obra não entra na fila, e ninguém
+  amplia quem faz esses bens.
+
+**Dois consertos do laço, medidos** (só no ramo de experimento, atrás de variável de ambiente; EUA,
+`target/exp/*-history.json`; PIB em trilhões da moeda do jogo; poupança parada: países distintos
+acima de 40 % do PIB em algum janeiro da década, contados de `TRAPALL`):
+
+- **(e1)** a ampliação de quem faz um bem de construção em falta (oferta/demanda abaixo de 0,5) não
+  é barrada pelo comprometido;
+- **(e2)** o comprometido conta o bem a preço-base, e não ao preço do dia.
+
+| Rodada | PIB dos EUA 1975 | 2000 | PIB do mundo 1975 | 2000 | Países acima de 40 %, 1950s / 1970s / 1990s |
+|---|---|---|---|---|---|
+| main desligado | 8,244 | 14,410 | 37,36 | 80,00 | 14 / 12 / 11 |
+| (e1), desligado | 8,419 | 14,676 | 37,76 | 80,97 | 14 / 11 / 10 |
+| (e2), desligado | 8,932 | 15,304 | 39,67 | 85,11 | 13 / 14 / 15 |
+| `ai_budget` | 5,629 | 9,462 | 33,51 | 67,20 | 16 / 14 / 13 |
+| `ai_budget` e (e1) | 6,373 | 12,661 | 34,58 | 71,11 | 13 / 11 / 10 |
+| `ai_budget` e (e2) | 7,478 | 13,737 | 36,73 | 75,64 | 14 / 14 / 13 |
+
+- O (e2) devolve mais PIB (com `ai_budget`, os EUA de 2000 passam de 9,5 para 13,7) e sobe o do
+  main desligado, mas não tira os pequenos da poupança parada.
+- O (e1) devolve menos PIB, mas é o único que baixa os países acima de 40 % nos dois casos.
+- Nenhum dos dois é regra ainda: vão ao dono pelo orquestrador.
+
+**Propostas de regra do diagnóstico de 2026-11-28** (do thread da economia; nada codado). Atacam o
+sintoma, a poupança parada; o (e1) e o (e2) acima atacam o laço. Recomendada primeiro, e o efeito de
 cada uma é estimativa minha, não medida:
 
 | # | Regra | O que faria |
