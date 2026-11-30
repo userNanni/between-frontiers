@@ -44,6 +44,37 @@ combate.
 - **Depois do #447** (par de 101 anos no mesmo slot, sem build na máquina, 2 threads, mesmo
   hash `facbc89b`): o main `cbe42be1` gastou 408 s de CPU e 161 s de simulação; com o #447,
   279 s e 116 s. A rodada de 101 anos ficou 31,6 % mais barata.
+- **Fim da rodada de 2026-11-30** (mesmo par, `cbe42be1` contra `3e549fac`, com #447, #448, #449
+  e #450, carga de 1,6 a 2,7): 408 → 246 s de CPU (**−39,6 %**) e 161 → 102 s de simulação, hash
+  `facbc89b` igual. Com o #445, que já está na base do par, a rodada tirou perto de 42 % da CPU
+  do século (conta: os pares de 10 anos multiplicados).
+- **Perfil depois da rodada** (10 anos, 1 thread, 1 188 amostras contra 2 348 no `cbe42be1`):
+  `settle_region` 15 %, `plan_pop` 12 %, `swap` 7 %, `region_orders` 3 %, `split_exact_into` 3 %.
+  Por sistema, o comércio por par dá 20 % das amostras, a demografia 10 %, o investimento 9 % e
+  o `apply` do semanal 5 %.
+- **Paralelismo do semanal: medido, não feito** (2026-11-30, `3e549fac`, relógio por trecho num
+  binário temporário, 10 anos, 520 semanas, uma unidade só, carga de 1,6 a 2,1). A simulação de
+  10 anos leva 15,0 s com 1 thread, 9,4 s com 2 e 6,9 s com 4. O `compute` semanal, em ms:
+
+  | trecho | 1 thread | 2 threads | 4 threads | tipo |
+  |---|---|---|---|---|
+  | pedidos por estado (`region_orders`) | 3 868 | 2 090 | 1 176 | paralelo |
+  | soma por mercado | 149 | 149 | 153 | serial |
+  | `local::clear` e sobras | 139 | 139 | 145 | serial |
+  | comércio por par | 3 382 | 1 953 | 1 313 | paralelo por bem, ~500 ms seriais dentro |
+  | `clear_market` por mercado | 184 | 189 | 204 | serial |
+  | `local::finish`, estoques, `market_wages`, preço mundial | ~100 | ~100 | ~110 | serial |
+  | liquidação por estado (`settle_region`) | 2 651 | 1 443 | 851 | paralelo |
+
+  O `apply` do semanal soma ~580–620 ms seriais. Tudo o que é serial dá ~1,1 s de 9,4 s com 2
+  threads (12 %), 18 % com o `apply`. Teto, se tudo ficasse paralelo (conta, não medida): 8 a
+  9 % de parede com 2 threads e cerca de 15 % com 4, em quatro ou cinco PRs no `week.rs`. Nenhum
+  trecho sozinho passa de 3 % com 2 threads, e a rodada parou aqui. Não baixa a CPU, só a espera.
+  Para quem retomar (vale mais numa máquina com mais núcleos): o primeiro alvo é o serial do
+  comércio por par (~2,7 % com 2 threads), depois o `apply` (até 3 %), a soma por mercado com o
+  `local::clear` (~1,5 %) e o `clear_market` (~1 %). Os ramos `perf/week-apply-parallel` e
+  `perf/week-middle-parallel` (base do #186) ficam como registro; reescrever é mais simples que
+  rebasear.
 - **Opções de build: medidas, não adotadas** (2026-11-30, mesmo hash em 10 e em 101 anos, com
   e sem `war,crisis`). Em 10 anos, 1 thread, 3 rodadas intercaladas com carga ~1, LTO `fat` com
   `codegen-units=1` e `panic=abort` tira 4,2 % da CPU; sem `panic=abort`, 3,4 %; LTO `thin`,
@@ -73,8 +104,12 @@ Todos com o hash igual ao da `main`. Base de 101 anos: 1174 s de CPU em `7d851c1
 | #150 | multiplicação de `Fixed` em 64 bits quando cabe | −6 % em 10 anos, −3,5 % em 101 |
 | #155 | planta parada não passa pelas somas de zero | −18 % em 10 e em 101 anos |
 | #156 | lista de pedidos do pop alocada uma vez | −7 % em 2 e 10 anos (incerto) |
-| #445 | `settle_region` toma os pesos dos empregos, o recíproco da soma e a parte de cada insumo uma vez por semana por método, não por planta | −2,9 % em 10 anos |
+| #445 | `settle_region` toma os pesos dos empregos, o recíproco da soma e a parte de cada insumo uma vez por semana por método, não por planta | −3,4 % em 10 anos |
 | #447 | arredondamento de `Fixed` pela escala na magnitude, sem ramo sobre o resto | −32 % em 10 anos; em 101 anos, 408 → 279 s (−31,6 %) |
+| #448 | soma e subtração de `Fixed` em 64 bits, com o mesmo corte | −7,4 % em 10 anos |
+| #449 | os pedidos dos pops de um estado numa lista só, cada pop uma faixa | −2,8 % em 10 anos |
+| #450 | `split_exact_into` escolhe os maiores restos por uma chave de 128 bits | −1,9 % em 10 anos |
+| #445 a #450 | a rodada inteira, par de 101 anos `cbe42be1` × `3e549fac` (o #445 já na base) | 408 → 246 s (−39,6 %) |
 
 Medidos e fechados sem PR, abaixo de 1 % (10 anos, 1 thread, 3 rodadas intercaladas numa
 unidade só, 2026-11-30): a troca de variedades lendo a oferta do bem como uma coluna, −0,7 %
@@ -309,3 +344,7 @@ ponto em 1935 e de 33 pontos em 2024.
 - **Teste e clippy em release:** `cargo test --release -j 2` e
   `cargo clippy --release -j 2 ...`. Os `target/debug` das worktrees chegaram a 20 GB; o build de
   release já existe para o bench e é reaproveitado.
+  - **Mas o CI testa em debug**, com checagem de estouro. Um teste de propriedade que estoura
+    `i64` passa em release e cai no CI (o #447). Nesses testes use `checked_*`/`saturating_*`,
+    reduza a varredura em debug com `cfg!(debug_assertions)` e rode a crate uma vez sem
+    `--release` antes do push; depois apague o `target/debug`.
