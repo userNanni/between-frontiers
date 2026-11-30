@@ -240,7 +240,8 @@ impl MediaState {
     /// (the money, by market) buys a year over `full_cost` of its GDP. Untouched while nothing
     /// was ever bought or fixed.
     pub fn propaganda_week(&mut self, rules: &Propaganda, spent: &[Fixed], gdp: &[Fixed]) {
-        let any = spent.iter().any(|s| s.is_positive()) || self.paid.iter().any(|p| p.is_positive());
+        let any =
+            spent.iter().any(|s| s.is_positive()) || self.paid.iter().any(|p| p.is_positive());
         if !any {
             return;
         }
@@ -502,9 +503,8 @@ mod tests {
             (2, Fixed::from_int(10)),
             (3, Fixed::from_int(4)),
         ];
-        let worth = |o: &[(u16, Fixed)]| -> Fixed {
-            o.iter().map(|(g, q)| *q * price[*g as usize]).sum()
-        };
+        let worth =
+            |o: &[(u16, Fixed)]| -> Fixed { o.iter().map(|(g, q)| *q * price[*g as usize]).sum() };
         let military_worth = |o: &[(u16, Fixed)]| -> Fixed {
             o.iter()
                 .filter(|(g, _)| *g == 3)
@@ -514,22 +514,49 @@ mod tests {
         let basket = [(0, 750), (1, 250)];
         // Civilian orders worth 30 + 20 + 40 = 90; military 20.
         let mut orders = base.clone();
-        let spent = buy_propaganda(&mut orders, &military, &basket, Fixed::from_int(18), &price, &exists);
+        let spent = buy_propaganda(
+            &mut orders,
+            &military,
+            &basket,
+            Fixed::from_int(18),
+            &price,
+            &exists,
+        );
         assert_eq!(spent, Fixed::from_int(18));
         let diff = (worth(&orders) - worth(&base)).abs();
-        assert!(diff <= Fixed::from_ratio(1, 100), "the same spending: {diff}");
+        assert!(
+            diff <= Fixed::from_ratio(1, 100),
+            "the same spending: {diff}"
+        );
         assert_eq!(military_worth(&orders), military_worth(&base));
         // More than the civilian orders are worth: it takes them all, never the military.
         let mut orders = base.clone();
-        let spent = buy_propaganda(&mut orders, &military, &basket, Fixed::from_int(500), &price, &exists);
+        let spent = buy_propaganda(
+            &mut orders,
+            &military,
+            &basket,
+            Fixed::from_int(500),
+            &price,
+            &exists,
+        );
         assert_eq!(spent, Fixed::from_int(90));
         let diff = (worth(&orders) - worth(&base)).abs();
-        assert!(diff <= Fixed::from_ratio(1, 100), "the same spending: {diff}");
+        assert!(
+            diff <= Fixed::from_ratio(1, 100),
+            "the same spending: {diff}"
+        );
         assert_eq!(military_worth(&orders), military_worth(&base));
         // Nothing asked: the orders as they were.
         let mut orders = base.clone();
         assert_eq!(
-            buy_propaganda(&mut orders, &military, &basket, Fixed::ZERO, &price, &exists),
+            buy_propaganda(
+                &mut orders,
+                &military,
+                &basket,
+                Fixed::ZERO,
+                &price,
+                &exists
+            ),
             Fixed::ZERO
         );
         assert_eq!(orders, base);
@@ -547,7 +574,10 @@ mod tests {
             st.propaganda_week(&p, &[Fixed::from_int(2)], &gdp);
         }
         let high = st.paid(0);
-        assert!(high > Fixed::from_ratio(85, 100) && high < Fixed::ONE, "{high}");
+        assert!(
+            high > Fixed::from_ratio(85, 100) && high < Fixed::ONE,
+            "{high}"
+        );
         // It reaches what is bought, not a step short of it.
         let mut full = st.clone();
         for _ in 0..200 {
