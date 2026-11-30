@@ -1185,6 +1185,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             uncollected: None,
             admin_efficiency: None,
             admin_computers: None,
+            propaganda_spent: None,
             issue_last: None,
             budget: super::state::Budget {
                 revenue_avg: revenue,

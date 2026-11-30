@@ -350,6 +350,19 @@ struct MediaFile {
     /// mille; slice 2.
     #[serde(default)]
     effects: Option<(i32, i32, i32, i32, i32)>,
+    /// Paid propaganda (MD4): the ceiling in millionths of GDP a year, the share of GDP a year
+    /// that buys the whole free reach, the weekly pace of the stock, and the goods it buys.
+    #[serde(default)]
+    propaganda: Option<PropagandaFile>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PropagandaFile {
+    ceiling: u16,
+    full_cost: f64,
+    pace: f64,
+    basket: Vec<(String, i64)>,
 }
 
 impl MediaFile {
@@ -400,6 +413,23 @@ impl MediaFile {
                     free_speed: e.3,
                     internet_censorship: e.4,
                 }),
+            propaganda: match &self.propaganda {
+                None => None,
+                Some(p) => Some(crate::media::Propaganda {
+                    ceiling: p.ceiling,
+                    full_cost: f(p.full_cost),
+                    pace: f(p.pace),
+                    basket: p
+                        .basket
+                        .iter()
+                        .map(|(key, w)| {
+                            cat.good(key).map(|g| (g, *w)).ok_or_else(|| {
+                                format!("politics/media.ron: unknown good {key}")
+                            })
+                        })
+                        .collect::<Result<_, String>>()?,
+                }),
+            },
         })
     }
 }
@@ -1352,7 +1382,17 @@ impl GameData {
                 .admin
                 .clone()
                 .filter(|_| switches.computer_efficiency && switches.fiscal_capacity),
-            media: self.media.clone().filter(|_| switches.media),
+            // Paid propaganda (MD4) only with what the media do (`media_effects`).
+            media: self.media.clone().filter(|_| switches.media).map(|r| {
+                if switches.media_effects || r.propaganda.is_none() {
+                    r
+                } else {
+                    Arc::new(crate::media::MediaRules {
+                        propaganda: None,
+                        ..(*r).clone()
+                    })
+                }
+            }),
         }
     }
 

@@ -45,6 +45,22 @@ pub struct MediaRules {
     /// What the media do (slice 2, the owner's MD2, MD3 and MD6 at the recommended answers of
     /// 2026-11-28).
     pub effects: MediaEffects,
+    /// Paid propaganda (MD4); `None` when the file has none.
+    pub propaganda: Option<Propaganda>,
+}
+
+/// Paid propaganda (MD4, the owner's recommended answer of 2026-11-28): a line of the budget the
+/// government may fix over the historical rule, which is nothing beyond the laws. Design values.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Propaganda {
+    /// The most a government may fix, in millionths of GDP a year (5,000: 5 per mille).
+    pub ceiling: u16,
+    /// The spending, as a share of GDP a year, that buys the whole reach the state does not own.
+    pub full_cost: Fixed,
+    /// The share of the gap to what this week's spending buys that the stock closes each week.
+    pub pace: Fixed,
+    /// What the money buys, per mille: goods of the state's civilian basket.
+    pub basket: Vec<(u16, i64)>,
 }
 
 /// What the media do (slice 2). Design values, per mille.
@@ -91,11 +107,76 @@ pub fn channels(
         * (1000 - i64::from(rules.effects.internet_censorship) * internet / 1000)
         / 1000;
     let owned = i64::from(state_media.clamp(0, 1000));
+    let free = reach * (1000 - owned) / 1000 * (1000 - cens) / 1000;
+    // Paid propaganda (MD4) turns part of the free reach into the state's.
+    let bought = (Fixed::from_int(free) * state.paid(mi))
+        .to_int_floor()
+        .clamp(0, free);
     Channels {
-        free: (reach * (1000 - owned) / 1000 * (1000 - cens) / 1000) as i32,
-        official: (reach * owned / 1000) as i32,
+        free: (free - bought) as i32,
+        official: (reach * owned / 1000 + bought) as i32,
         censorship: cens as i32,
     }
+}
+
+/// The money a week of fixed propaganda asks for, out of the GDP of the last year, the share cut
+/// to the rules' ceiling: `None` on the rule.
+pub fn propaganda_want(
+    rules: &Propaganda,
+    state: &MediaState,
+    mi: usize,
+    gdp_last_year: Fixed,
+) -> Option<Fixed> {
+    let v = state.fixed(mi)?.min(rules.ceiling);
+    Some(
+        gdp_last_year
+            .max(Fixed::ZERO)
+            .mul_ratio(i64::from(v), 1_000_000)
+            / 52,
+    )
+}
+
+/// Turns up to `want` of the state's civilian orders of the week into propaganda (MD4): the
+/// civilian goods shrink by what it takes, and its basket is bought with it, so the state spends
+/// the same at the week's prices. Military goods (`military[g]`) are untouched. Returns the money
+/// spent on propaganda: at most the civilian orders' worth.
+pub fn buy_propaganda(
+    orders: &mut Vec<(u16, Fixed)>,
+    military: &[bool],
+    basket: &[(u16, i64)],
+    want: Fixed,
+    price: &[Fixed],
+    exists: &[bool],
+) -> Fixed {
+    let civil = |g: u16| !military.get(g as usize).copied().unwrap_or(false);
+    let basket: Vec<(u16, i64)> = basket
+        .iter()
+        .copied()
+        .filter(|(g, _)| exists.get(*g as usize).copied().unwrap_or(false))
+        .filter(|(g, _)| price[*g as usize].is_positive())
+        .collect();
+    let weight: i64 = basket.iter().map(|(_, w)| *w).sum();
+    let worth: Fixed = orders
+        .iter()
+        .filter(|(g, _)| civil(*g))
+        .map(|(g, q)| *q * price[*g as usize])
+        .sum();
+    let spent = want.min(worth).max(Fixed::ZERO);
+    if spent <= Fixed::ZERO || weight <= 0 {
+        return Fixed::ZERO;
+    }
+    let keep = (worth - spent) / worth;
+    for (g, q) in orders.iter_mut() {
+        if civil(*g) {
+            *q *= keep;
+        }
+    }
+    orders.extend(
+        basket
+            .iter()
+            .map(|&(g, w)| (g, spent.mul_ratio(w, weight) / price[g as usize])),
+    );
+    spent
 }
 
 /// `GameWorld::media`: by market, each medium per thousand people, and the consumer electronics
@@ -107,6 +188,12 @@ pub struct MediaState {
     /// The share of each market's people the media reached at the last year's end, per mille
     /// ([`MediaState::reach`]): what the indicator `media_reach` reads.
     pub reached: Vec<i32>,
+    /// Paid propaganda (MD4) by market: what the government fixed, in millionths of GDP a year
+    /// (`None`: the rule, nothing beyond the laws), and the share of the reach the state does not
+    /// own that it has bought, a stock that moves toward what the week's spending buys. Empty
+    /// while nobody has fixed it.
+    pub propaganda: Vec<Option<u16>>,
+    pub paid: Vec<Fixed>,
 }
 
 impl MediaState {
@@ -127,6 +214,51 @@ impl MediaState {
         ((Fixed::ONE - missed) * 1000).to_int_round() as i32
     }
 
+    /// The propaganda market `mi`'s government fixed, in millionths of GDP a year.
+    pub fn fixed(&self, mi: usize) -> Option<u16> {
+        self.propaganda.get(mi).copied().flatten()
+    }
+
+    /// The share of the free reach market `mi`'s propaganda has bought.
+    pub fn paid(&self, mi: usize) -> Fixed {
+        self.paid.get(mi).copied().unwrap_or(Fixed::ZERO)
+    }
+
+    /// Fixes market `mi`'s propaganda (`None`: back to the rule); the week cuts it to the
+    /// ceiling ([`propaganda_want`]).
+    pub fn set_propaganda(&mut self, mi: usize, v: Option<u16>) {
+        if v.is_none() && self.fixed(mi).is_none() {
+            return;
+        }
+        if self.propaganda.len() <= mi {
+            self.propaganda.resize(mi + 1, None);
+        }
+        self.propaganda[mi] = v;
+    }
+
+    /// A week of propaganda: each market's stock moves `pace` of the way toward what `spent`
+    /// (the money, by market) buys a year over `full_cost` of its GDP. Untouched while nothing
+    /// was ever bought or fixed.
+    pub fn propaganda_week(&mut self, rules: &Propaganda, spent: &[Fixed], gdp: &[Fixed]) {
+        let any = spent.iter().any(|s| s.is_positive()) || self.paid.iter().any(|p| p.is_positive());
+        if !any {
+            return;
+        }
+        if self.paid.len() < spent.len() {
+            self.paid.resize(spent.len(), Fixed::ZERO);
+        }
+        for (mi, p) in self.paid.iter_mut().enumerate() {
+            let cost = gdp.get(mi).copied().unwrap_or(Fixed::ZERO) * rules.full_cost;
+            let s = spent.get(mi).copied().unwrap_or(Fixed::ZERO);
+            let target = if cost.is_positive() {
+                (s * 52 / cost).clamp(Fixed::ZERO, Fixed::ONE)
+            } else {
+                Fixed::ZERO
+            };
+            *p += (target - *p) * rules.pace;
+        }
+    }
+
     /// Adds a week of each market's purchases of the electronics.
     pub fn add_week(&mut self, bought: &[Fixed]) {
         if self.bought.len() < bought.len() {
@@ -134,6 +266,26 @@ impl MediaState {
         }
         for (b, x) in self.bought.iter_mut().zip(bought) {
             *b += *x;
+        }
+    }
+}
+
+/// [`MediaState`] as versions 47 to 53 of the world wrote it, before paid propaganda (MD4).
+#[derive(Default, Deserialize)]
+pub(crate) struct MediaStateBeforePropaganda {
+    markets: Vec<[Fixed; 4]>,
+    bought: Vec<Fixed>,
+    reached: Vec<i32>,
+}
+
+impl From<MediaStateBeforePropaganda> for MediaState {
+    fn from(m: MediaStateBeforePropaganda) -> Self {
+        Self {
+            markets: m.markets,
+            bought: m.bought,
+            reached: m.reached,
+            propaganda: Vec::new(),
+            paid: Vec::new(),
         }
     }
 }
@@ -151,6 +303,17 @@ impl HashState for MediaState {
         }
         for r in &self.reached {
             h.write_u32(*r as u32);
+        }
+        // Paid propaganda (MD4): nothing while nobody has fixed it.
+        if !self.propaganda.is_empty() || !self.paid.is_empty() {
+            h.write_u64(self.propaganda.len() as u64);
+            for v in &self.propaganda {
+                h.write_i64(v.map_or(-1, i64::from));
+            }
+            h.write_u64(self.paid.len() as u64);
+            for p in &self.paid {
+                p.hash_state(h);
+            }
         }
     }
 }
@@ -252,6 +415,12 @@ mod tests {
                 free_speed: 500,
                 internet_censorship: 800,
             },
+            propaganda: Some(Propaganda {
+                ceiling: 5000,
+                full_cost: Fixed::from_ratio(2, 1000),
+                pace: Fixed::from_ratio(2, 100),
+                basket: vec![(0, 750), (1, 250)],
+            }),
         }
     }
 
@@ -287,6 +456,7 @@ mod tests {
             markets: vec![[Fixed::ZERO, Fixed::ZERO, Fixed::ZERO, Fixed::from_int(500)]],
             bought: vec![Fixed::ZERO],
             reached: vec![800],
+            ..Default::default()
         };
         // Half the media the state's, half the rest censored: 800 × 0.5 × 0.5 free, 400 official.
         let c = channels(&r, &st, 0, 500, 500);
@@ -294,5 +464,88 @@ mod tests {
         assert_eq!(c.censorship, 300);
         assert_eq!(c.official, 400);
         assert_eq!(c.free, 800 * 500 / 1000 * 700 / 1000);
+    }
+
+    #[test]
+    fn paid_propaganda_turns_part_of_the_free_reach_into_the_state_s() {
+        let r = rules();
+        let mut st = MediaState {
+            markets: vec![[Fixed::ZERO; 4]],
+            bought: vec![Fixed::ZERO],
+            reached: vec![800],
+            ..Default::default()
+        };
+        let before = channels(&r, &st, 0, 500, 0);
+        assert_eq!((before.free, before.official), (400, 400));
+        st.paid = vec![Fixed::from_ratio(1, 2)];
+        let after = channels(&r, &st, 0, 500, 0);
+        assert_eq!((after.free, after.official), (200, 600));
+    }
+
+    #[test]
+    fn propaganda_is_a_split_of_the_same_spending() {
+        // Goods 0 and 1 (services, paper) and 2 civilian, 3 military; prices 1, 2, 4, 5.
+        let price = [1, 2, 4, 5].map(Fixed::from_int);
+        let military = [false, false, false, true];
+        let exists = [true; 4];
+        let base = vec![
+            (0, Fixed::from_int(30)),
+            (1, Fixed::from_int(10)),
+            (2, Fixed::from_int(10)),
+            (3, Fixed::from_int(4)),
+        ];
+        let worth = |o: &[(u16, Fixed)]| -> Fixed {
+            o.iter().map(|(g, q)| *q * price[*g as usize]).sum()
+        };
+        let military_worth = |o: &[(u16, Fixed)]| -> Fixed {
+            o.iter()
+                .filter(|(g, _)| *g == 3)
+                .map(|(g, q)| *q * price[*g as usize])
+                .sum()
+        };
+        let basket = [(0, 750), (1, 250)];
+        // Civilian orders worth 30 + 20 + 40 = 90; military 20.
+        let mut orders = base.clone();
+        let spent = buy_propaganda(&mut orders, &military, &basket, Fixed::from_int(18), &price, &exists);
+        assert_eq!(spent, Fixed::from_int(18));
+        let diff = (worth(&orders) - worth(&base)).abs();
+        assert!(diff <= Fixed::from_ratio(1, 100), "the same spending: {diff}");
+        assert_eq!(military_worth(&orders), military_worth(&base));
+        // More than the civilian orders are worth: it takes them all, never the military.
+        let mut orders = base.clone();
+        let spent = buy_propaganda(&mut orders, &military, &basket, Fixed::from_int(500), &price, &exists);
+        assert_eq!(spent, Fixed::from_int(90));
+        let diff = (worth(&orders) - worth(&base)).abs();
+        assert!(diff <= Fixed::from_ratio(1, 100), "the same spending: {diff}");
+        assert_eq!(military_worth(&orders), military_worth(&base));
+        // Nothing asked: the orders as they were.
+        let mut orders = base.clone();
+        assert_eq!(
+            buy_propaganda(&mut orders, &military, &basket, Fixed::ZERO, &price, &exists),
+            Fixed::ZERO
+        );
+        assert_eq!(orders, base);
+    }
+
+    #[test]
+    fn the_stock_of_propaganda_moves_by_weeks_both_ways() {
+        let p = rules().propaganda.unwrap();
+        let mut st = MediaState::default();
+        let gdp = [Fixed::from_int(52_000)];
+        // A year of spending of 2 per mille of GDP buys it all: 2 per mille × 52,000 / 52 = 2.
+        st.propaganda_week(&p, &[Fixed::from_int(2)], &gdp);
+        assert_eq!(st.paid(0), p.pace);
+        for _ in 0..103 {
+            st.propaganda_week(&p, &[Fixed::from_int(2)], &gdp);
+        }
+        let high = st.paid(0);
+        assert!(high > Fixed::from_ratio(85, 100) && high < Fixed::ONE, "{high}");
+        // Stopped: it fades by the same pace.
+        st.propaganda_week(&p, &[Fixed::ZERO], &gdp);
+        assert!(st.paid(0) < high);
+        // Never moved without spending.
+        let mut quiet = MediaState::default();
+        quiet.propaganda_week(&p, &[Fixed::ZERO], &gdp);
+        assert!(quiet.paid.is_empty());
     }
 }

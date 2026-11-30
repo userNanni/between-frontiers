@@ -309,6 +309,10 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",
     ),
+    (
+        "SetPropaganda",
+        "MD4, paid propaganda (media_effects): its line of the Budget comes with interface 2",
+    ),
 ];
 
 fn variants() -> BTreeSet<String> {
