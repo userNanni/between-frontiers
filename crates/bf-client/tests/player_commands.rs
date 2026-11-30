@@ -314,6 +314,16 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",
     ),
+    (
+        "AllowArmsBreach",
+        "AL3, behind arms_by_type (off): the two-step confirmation of an order above a treaty cap \
+         comes with interface 2, which moves it to PLAYER",
+    ),
+    (
+        "DenounceArms",
+        "AL6, behind arms_by_type (off): the denunciation in the Agendas comes with interface 2, \
+         which moves it to PLAYER",
+    ),
 ];
 
 fn variants() -> BTreeSet<String> {

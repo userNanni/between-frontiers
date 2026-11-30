@@ -57,3 +57,5 @@
 56 SendDivisionsTimed
 57 Resettle
 58 SetPropaganda
+59 AllowArmsBreach
+60 DenounceArms
