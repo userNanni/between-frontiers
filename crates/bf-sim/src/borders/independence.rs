@@ -1390,7 +1390,9 @@ impl IndependenceSystem {
                 f.gdp_growth = of[1].gdp_growth;
                 f.immigrant_share = of[1].immigrant_share;
             }
-            let citizen = main_culture.is_some_and(|c| cs.table.culture(*id) == c)
+            // The "other minorities" row (`OTHERS`) has no culture of its own: never a citizen.
+            let known = usize::from(*id) < cs.table.catalogue.communities.len();
+            let citizen = known && main_culture.is_some_and(|c| cs.table.culture(*id) == c)
                 || cs.citizens.contains(&(owner_tag.clone(), *id));
             let mut e = effects.to_vec();
             if citizen && let Some(d) = discrimination.and_then(|d| e.get_mut(d)) {
