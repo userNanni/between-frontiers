@@ -55,13 +55,30 @@ pub fn caps(world: &GameWorld, tag: &str) -> Vec<(ArmsCategory, u32)> {
     out
 }
 
-/// The capped category of a unit type, by key.
-fn category(key: &str) -> Option<ArmsCategory> {
+/// The capped category of a unit type, by key and domain.
+pub fn category(key: &str, domain: Domain) -> Option<ArmsCategory> {
     match key {
         "battleship" => Some(ArmsCategory::CapitalShips),
         "carrier" => Some(ArmsCategory::Carriers),
+        "armor" | "mechanized" => Some(ArmsCategory::Armor),
+        "submarine" | "missile_submarine" => Some(ArmsCategory::Submarines),
+        "artillery" => Some(ArmsCategory::Artillery),
+        _ if domain == Domain::Air => Some(ArmsCategory::Aircraft),
         _ => None,
     }
+}
+
+/// What country `c` holds in a category by type (`ArmsCategory::by_type`), in elements: for the
+/// screen and the test of the cap.
+pub fn holdings(mil: &Military, c: &CountryWar, cat: ArmsCategory) -> Fixed {
+    c.formations
+        .iter()
+        .filter(|f| {
+            let t = &mil.types[f.unit as usize];
+            category(&t.key, t.domain) == Some(cat)
+        })
+        .map(|f| f.elements)
+        .sum()
 }
 
 /// The sea's and the air's weights for country `ci` (`coastal`: map states with a port).
@@ -163,8 +180,13 @@ pub fn orders(
             // The type's part of the money: its share of the service first (both sides are
             // billions; their product would not fit).
             let mut n = (money * (value / total) / cost).to_int_floor();
-            // The treaty caps, by tonnage.
-            if let Some(cat) = category(key)
+            // The treaty caps: by type, in elements (`arms_by_type`); the ships by tonnage.
+            if let Some(cat) = category(key, domain).filter(|c| c.by_type())
+                && let Some(&(_, max)) = caps.iter().find(|(k, _)| *k == cat)
+            {
+                let now = holdings(mil, c, cat).to_int_floor();
+                n = n.min((i64::from(max) - now).max(0));
+            } else if let Some(cat) = category(key, domain)
                 && let Some(&(_, max)) = caps.iter().find(|(k, _)| *k == cat)
             {
                 let tonnage = i64::from(spec.tonnage.max(1));

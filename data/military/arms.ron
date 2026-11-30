@@ -1,0 +1,18 @@
+// The treaty caps by type in force (switch `arms_by_type`, off; the owner's AL1–AL4, AL6, AL7;
+// `crates/bf-sim/src/war/arms.rs`, `docs/war.pt-BR.md`, "Limites de armas por tipo nos
+// tratados").
+(
+    // AL2: the treaty's units in one element of the catalogue. DESIGN VALUES from the types'
+    // crews in `units.ron`: an aircraft type's element is one aircraft (10 men), a submarine's
+    // one boat (40 men, 900 t); an armour element (1,000 men) is a battalion, taken as 50 tanks;
+    // an artillery element (1,000 men) as 24 guns.
+    per_element: [
+        (Armor, 50),
+        (Aircraft, 1),
+        (Submarines, 1),
+        (Artillery, 24),
+    ],
+    // AL4: the value of a month above a cap, per mille of the breaker's GDP of last year: what
+    // the harmed parties lose by it; a denunciation is worth twelve months. DESIGN VALUE.
+    breach_per_mille: 1,
+)
