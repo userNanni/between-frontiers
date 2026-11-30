@@ -274,16 +274,28 @@ impl Fixed {
         ))
     }
 
-    /// `self + rhs`, saturating.
+    /// `self + rhs`, saturating: in 64 bits, clamped to the range as [`Self::saturate_wide`]
+    /// clamps the 128-bit sum (`i64::MIN`, below the range, goes to [`Fixed::MIN`]; an overflow
+    /// goes to the side of `rhs`).
     #[inline]
     const fn saturating_add_raw(self, rhs: Self) -> Self {
-        Self::saturate_wide(self.0 as i128 + rhs.0 as i128)
+        match self.0.checked_add(rhs.0) {
+            Some(i64::MIN) => Self::MIN,
+            Some(v) => Self(v),
+            None if rhs.0 > 0 => Self::MAX,
+            None => Self::MIN,
+        }
     }
 
-    /// `self - rhs`, saturating.
+    /// `self - rhs`, saturating, in 64 bits as [`Self::saturating_add_raw`].
     #[inline]
     const fn saturating_sub_raw(self, rhs: Self) -> Self {
-        Self::saturate_wide(self.0 as i128 - rhs.0 as i128)
+        match self.0.checked_sub(rhs.0) {
+            Some(i64::MIN) => Self::MIN,
+            Some(v) => Self(v),
+            None if rhs.0 < 0 => Self::MAX,
+            None => Self::MIN,
+        }
     }
 
     /// `self * rhs`, rounded, saturating.
@@ -726,6 +738,53 @@ impl<'de> Deserialize<'de> for Fixed {
 mod tests {
     use super::{Fixed, ParseFixedError, div_round, div_round_scale};
     use crate::rng::Rng;
+
+    /// The sum and the difference in 64 bits give what the 128-bit form clamped to the range
+    /// gave: every pair from a set of edges (zero, ±1, the extremes and their neighbours, the
+    /// halves of the range) and two million draws of all sizes and signs.
+    #[test]
+    fn add_and_sub_in_64_bits_match_the_wide_form() {
+        let wide = |v: i128| Fixed::saturate_wide(v);
+        let check = |a: i64, b: i64| {
+            let (x, y) = (Fixed(a), Fixed(b));
+            assert_eq!(
+                x.saturating_add_raw(y),
+                wide(a as i128 + b as i128),
+                "{a} + {b}"
+            );
+            assert_eq!(
+                x.saturating_sub_raw(y),
+                wide(a as i128 - b as i128),
+                "{a} - {b}"
+            );
+        };
+        let mut edges = vec![0, 1, -1, 2, -2, 999, -999, 1_000, -1_000];
+        for base in [i64::MAX, i64::MAX / 2, i64::MAX / 3, 1 << 62, 1 << 32] {
+            for d in 0..=3 {
+                edges.push(base - d);
+                edges.push(-(base - d));
+                edges.push(base / 2 + d);
+                edges.push(-(base / 2 + d));
+            }
+        }
+        edges.push(i64::MIN);
+        for &a in &edges {
+            for &b in &edges {
+                check(a, b);
+            }
+        }
+        let mut rng = Rng::from_seed(7);
+        let draws = if cfg!(debug_assertions) {
+            200_000
+        } else {
+            2_000_000
+        };
+        for _ in 0..draws {
+            let a = (rng.next_u64() as i64) >> (rng.next_u64() % 64);
+            let b = (rng.next_u64() as i64) >> (rng.next_u64() % 64);
+            check(a, b);
+        }
+    }
 
     /// The rounding by the scale on the magnitude gives what the quotient-and-remainder form
     /// gave: every value from -2 000 000 to 2 000 000, each multiple of the scale ±(half the scale
