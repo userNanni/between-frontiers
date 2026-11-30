@@ -10,3 +10,7 @@ dist/
 /bf-bench-report.json
 /target-preview/
 __pycache__/
+
+# Data made on the machine from sources that may not be redistributed (the Correlates of War):
+# tools/war/forces_minor_1925.py and forces_quality_1925.py write here from BF_COW_DIR.
+/data/local/
