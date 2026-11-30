@@ -16,6 +16,7 @@
 
 pub mod ai_orders;
 pub mod antiwar;
+pub mod arms;
 pub mod army;
 pub mod balance;
 pub mod budget;
