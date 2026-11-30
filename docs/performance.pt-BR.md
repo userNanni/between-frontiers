@@ -6,25 +6,45 @@ do `CLAUDE.md`: otimização não muda o hash.
 
 ## Onde o tempo vai hoje
 
-Rodada de 101 anos na `main` (`7b10b48`, 2 threads, tempo de simulação de 229 s):
+Rodada de 101 anos na `main` (`20bb87c1`, 2026-11-30, chaves do `rules.ron`, 2 threads, tempo
+de simulação de 227 s, 552 s de CPU de usuário). Entre parênteses, o perfil de 2026-11-17
+(`7b10b48`, 229 s): as regras novas, desligadas, não aparecem.
 
 | sistema | cadência | total | parte | média por execução |
 |---|---|---|---|---|
-| `economy-week` | semanal | 185 s | 81 % | 35 ms |
-| `demography` | mensal | 19 s | 8 % | 16 ms |
-| `economy-investment` | mensal | 13 s | 6 % | 11 ms |
-| `economy-labour` | mensal | 3,8 s | 2 % | 3,1 ms |
-| `research` | mensal | 2,4 s | 1 % | 2,0 ms |
-| `politics` | diária | 2,1 s | 1 % | 0,06 ms |
-| `influence` | mensal | 1,0 s | 0,5 % | 0,9 ms |
-| `economy-year` | anual | 0,9 s | 0,4 % | 8,6 ms |
+| `economy-week` | semanal | 185 s (185) | 81 % | 35 ms |
+| `demography` | mensal | 17 s (19) | 8 % | 14 ms |
+| `economy-investment` | mensal | 12 s (13) | 5 % | 9,7 ms |
+| `economy-labour` | mensal | 3,2 s (3,8) | 1 % | 2,6 ms |
+| `forces` | semanal | 2,9 s | 1 % | 0,54 ms |
+| `research` | mensal | 2,1 s (2,4) | 1 % | 1,8 ms |
+| `politics` | diária | 2,0 s (2,1) | 1 % | 0,05 ms |
+| `influence` | mensal | 1,0 s (1,0) | 0,5 % | 0,9 ms |
+| `economy-year` | anual | 0,9 s (0,9) | 0,4 % | 8,9 ms |
 
-- **O custo cresce com o século:** de 16 s por década (1925–35) para 35 s (2015–25). Mais
-  plantas, mais bens desbloqueados e mais pops ativos por estado. Tudo o que é por planta ou por
-  bem desbloqueado pesa mais no fim do que no começo: meça também os últimos anos.
-- **Dentro do semanal** (amostragem de pilha, 1925–27): `settle_region` 28 %, `plan_pop` 18 %,
-  `need_mix` 5 %, `region_orders` e `plant_run` o resto. Cerca de 40 % do tempo total é aritmética
-  `Fixed` (multiplicação e divisão com arredondamento) e cerca de 10 % é `malloc`/`free`/`memcpy`.
+Com as chaves maiores ligadas, uma rodada de 101 anos de cada, nada passa do orçamento abaixo:
+`war,crisis` leva `forces` a 0,72 ms por semana; `independence` leva `influence` a 4,1 ms por
+mês e custa 0,02 ms por dia no próprio sistema; `media,media_effects` e `community_support`
+(#439) não têm custo visível. A diferença no `economy-week` ficou dentro do ruído (±7 %) em
+todas. O bench não imprime as guerras: a rodada `war,crisis` mudou o hash, mas não diz se houve
+combate.
+
+- **O custo já não cresce com o século.** O tempo por década fica entre 20 e 21 s de 1935 a 2025
+  (parede do passo, 2 threads), embora os níveis de planta cresçam 6×. O guia de 2026-11-17 dava
+  de 16 a 35 s. O que crescia eram as plantas paradas, custeadas toda semana; desde o #155 elas
+  pulam as somas de zero, e a rodada do #155 já oscilava de 18 a 31 s por década, sem tendência.
+  O custo do semanal é por entrada de planta e por pop, não por nível, e o número de entradas
+  quase não muda. O tempo por década é de parede e tem ruído: compare a tendência, não uma
+  década.
+- **Dentro do semanal** (amostragem de pilha, 10 anos desde 1925, 1 thread, 2 435 amostras, em
+  `20bb87c1`): `settle_region` 25 %, `plan_pop` 16 %, o comércio por par 20 % (dos quais `swap`,
+  a troca de variedades, é 8 % do total), `region_orders` 3 %, `need_mix` 2 %. A demografia dá
+  7 % das amostras e o investimento 6 %. Cerca de 35 % do custo próprio é aritmética `Fixed`
+  (`div_round_scale` sozinho 21 %) e cerca de 7 % é `malloc`/`free`/`memcpy`.
+- **Opções de build** (2026-11-30, 10 anos, 1 thread, 3 rodadas intercaladas, carga ~1, mesmo
+  hash): LTO `fat` com `codegen-units=1` e `panic=abort` tira 4,2 % da CPU; sem `panic=abort`,
+  3,4 %; LTO `thin`, 1,2 %; só `codegen-units=1`, 1,0 %. O build de uma mudança no `bf-sim` vai
+  de 60 s para 170 s com LTO `fat`.
 - **Escala:** os sistemas rodam um de cada vez (quase todo tick tem um sistema só; o semanal
   roda sozinho na segunda-feira). O paralelismo está dentro do sistema: os dois `par_iter` por
   estado do semanal, que somam 82–85 % das amostras. Seriais: o trecho entre os dois (soma por
