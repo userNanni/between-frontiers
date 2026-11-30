@@ -1623,7 +1623,7 @@ vezes treino), em % do maior.
 ## Dependências de outros donos
 
 Funções que faltam e que a guerra lê, mas que pertencem a outro sistema (anotadas em 2026-11-19, na ordem do orquestrador):
-- **Apoio ao movimento por comunidade** (independência): `support[unidade][comunidade]`, que sai da causa medida por comunidade, da distância de cultura e religião e da organização. Lido pela mobilização, pelos irregulares e pelas forças locais (GC6). A medida de 2026-11-19 mostrou que trocar isso por regra de religião ou de cultura erra na Argélia (berberes), na Malásia (chineses) e com os harkis.
+- **Apoio ao movimento por comunidade** (independência): `support[unidade][comunidade]`, que sai da causa medida por comunidade, da distância de cultura e religião e da organização. Lido pela mobilização, pelos irregulares e pelas forças locais (GC6). A medida de 2026-11-19 mostrou que trocar isso por regra de religião ou de cultura erra na Argélia (berberes), na Malásia (chineses) e com os harkis. Desenho em `borders.pt-BR.md`, seção 12 (decisões CS1 a CS5 com o dono).
 - **Mineração e descoberta de urânio que respondem ao preço e à compra do Estado** (economia), no lugar da descoberta com data marcada.
 - **IA estratégica, fase 6:**
   - a "Europa como refém";
