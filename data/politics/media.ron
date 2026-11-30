@@ -38,4 +38,19 @@
     // media make the support move 50 % faster at full free reach; full internet access takes 80 %
     // of the censorship's force).
     effects: Some((500, 500, 100, 500, 800)),
+    // Paid propaganda (MD4, the owner's recommended answer of 2026-11-28; docs/politics.pt-BR.md,
+    // "Mídia"): a line of the budget the government may fix; the historical rule is nothing
+    // beyond the laws. DESIGN VALUES, not from a source: at most 5 per mille of GDP a year
+    // (`ceiling`, in millionths); 2 per mille of GDP a year buys the whole reach the state does
+    // not own (`full_cost`); the stock closes 2 % of the gap each week, about a twelfth a month
+    // (`pace`); the money buys services and paper, 3 to 1, out of the state's civilian goods.
+    // Context, not a target: the German propaganda ministry spent 881.5 million RM from March
+    // 1933 to March 1943, 88.5 % of it covered by the radio licence fees (Bundesarchiv, R 55,
+    // the finding aid's introduction, no page; from R 55/862).
+    propaganda: Some((
+        ceiling: 5000,
+        full_cost: 0.002,
+        pace: 0.02,
+        basket: [("services", 750), ("paper", 250)],
+    )),
 )

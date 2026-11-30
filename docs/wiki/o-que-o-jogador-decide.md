@@ -77,6 +77,9 @@ Exceções:
   fila e abre a encomenda, para que o nível seja do Estado quando ficar pronto.
 - `SendDivisionsTimed` é a forma que a sessão dá ao `SendDivisions` no clique: grava as semanas
   de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
+- `SetPropaganda` (MD4, propaganda paga, regra `media_effects`) ainda não tem tela: a linha
+  "Propaganda" do Orçamento, com regra histórica ou fixado em ‰ do PIB, vem com a interface 2
+  (esboço em `docs/politics.pt-BR.md`, "Mídia").
 
 ## Desenhadas, sem comando ainda
 

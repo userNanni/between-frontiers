@@ -130,6 +130,7 @@ impl From<MarketBeforeResearch> for Market {
             uncollected: None,
             admin_efficiency: None,
             admin_computers: None,
+            propaganda_spent: None,
             issue_last: None,
         }
     }
