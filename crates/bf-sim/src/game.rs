@@ -689,6 +689,14 @@ pub enum GameCommand {
     /// war's unit it owns and holds, into guarded villages (`war::resettle`). A rare decision of
     /// the Agendas; carried out by the colonial war's weekly step, with `Switches::resettlement`.
     Resettle { tag: String, region: u32 },
+    /// MD4: the country `tag` fixes its paid propaganda, in millionths of GDP a year, or puts it
+    /// back on the historical rule (`None`: nothing beyond the laws). Spent out of the state's
+    /// civilian goods (`media::buy_propaganda`); kept and without effect unless
+    /// `Switches::media` and `Switches::media_effects` are on.
+    SetPropaganda {
+        tag: String,
+        per_million_gdp: Option<u16>,
+    },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1025,6 +1033,14 @@ impl Command<GameWorld> for GameCommand {
             }
             GameCommand::Resettle { tag, region } => {
                 crate::war::resettle::order(world, tag, *region);
+            }
+            GameCommand::SetPropaganda {
+                tag,
+                per_million_gdp,
+            } => {
+                if let Some(mi) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
+                    world.media.set_propaganda(mi, *per_million_gdp);
+                }
             }
             GameCommand::SendDivisionsTimed { tag, divisions, to } => {
                 if let Some(me) = world.countries.iter().position(|(_, c)| c.tag == *tag)
@@ -2653,6 +2669,20 @@ mod tests {
             fronts: &'a crate::war::fronts::FrontsState,
             record: &'a crate::war::record::WarRecord,
         }
+        // `MediaState` as versions 47 to 53 wrote it: without paid propaganda.
+        #[derive(Serialize)]
+        struct Media53<'a> {
+            markets: &'a Vec<[Fixed; 4]>,
+            bought: &'a Vec<Fixed>,
+            reached: &'a Vec<i32>,
+        }
+        fn media53(m: &crate::media::MediaState) -> Media53<'_> {
+            Media53 {
+                markets: &m.markets,
+                bought: &m.bought,
+                reached: &m.reached,
+            }
+        }
         fn war52(w: &crate::war::WarState) -> War52<'_> {
             War52 {
                 countries: &w.countries,
@@ -3031,9 +3061,70 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(53, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(54, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 53, the resettlements, before paid propaganda: the media without it.
+        {
+            #[derive(Serialize)]
+            struct BeforePropaganda53<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: Media53<'a>,
+                industry: &'a crate::econ::industry::IndustryState,
+            }
+            let w = &with_ledger;
+            let v53 = encode_snapshot(&BeforePropaganda53 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: media53(&w.media),
+                industry: &w.industry,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(53, &v53)), hash_of(&with_ledger));
+        }
         // Version 52, the record, before the resettlements: the war without them.
         {
             #[derive(Serialize)]
@@ -3061,7 +3152,7 @@ mod tests {
                 capital: &'a crate::econ::capital::CapitalState,
                 stocks: &'a crate::econ::stock::StockState,
                 series: &'a crate::econ::series::SeriesState,
-                media: &'a crate::media::MediaState,
+                media: Media53<'a>,
                 industry: &'a crate::econ::industry::IndustryState,
             }
             let w = &with_ledger;
@@ -3089,7 +3180,7 @@ mod tests {
                 capital: &w.capital,
                 stocks: &w.stocks,
                 series: &w.series,
-                media: &w.media,
+                media: media53(&w.media),
                 industry: &w.industry,
             })
             .unwrap();
@@ -3122,7 +3213,7 @@ mod tests {
                 capital: &'a crate::econ::capital::CapitalState,
                 stocks: &'a crate::econ::stock::StockState,
                 series: &'a crate::econ::series::SeriesState,
-                media: &'a crate::media::MediaState,
+                media: Media53<'a>,
                 industry: &'a crate::econ::industry::IndustryState,
             }
             let w = &with_ledger;
@@ -3150,7 +3241,7 @@ mod tests {
                 capital: &w.capital,
                 stocks: &w.stocks,
                 series: &w.series,
-                media: &w.media,
+                media: media53(&w.media),
                 industry: &w.industry,
             })
             .unwrap();
@@ -3183,7 +3274,7 @@ mod tests {
                 capital: &'a crate::econ::capital::CapitalState,
                 stocks: &'a crate::econ::stock::StockState,
                 series: &'a crate::econ::series::SeriesState,
-                media: &'a crate::media::MediaState,
+                media: Media53<'a>,
                 industry: &'a crate::econ::industry::IndustryState,
             }
             let w = &with_ledger;
@@ -3211,7 +3302,7 @@ mod tests {
                 capital: &w.capital,
                 stocks: &w.stocks,
                 series: &w.series,
-                media: &w.media,
+                media: media53(&w.media),
                 industry: &w.industry,
             })
             .unwrap();
@@ -3245,7 +3336,7 @@ mod tests {
                 capital: &'a crate::econ::capital::CapitalState,
                 stocks: &'a crate::econ::stock::StockState,
                 series: &'a crate::econ::series::SeriesState,
-                media: &'a crate::media::MediaState,
+                media: Media53<'a>,
             }
             let w = &with_ledger;
             let v49 = encode_snapshot(&BeforeIndustry49 {
@@ -3272,7 +3363,7 @@ mod tests {
                 capital: &w.capital,
                 stocks: &w.stocks,
                 series: &w.series,
-                media: &w.media,
+                media: media53(&w.media),
             })
             .unwrap();
             assert_eq!(hash_of(&headed(49, &v49)), hash_of(&with_ledger));
@@ -3304,7 +3395,7 @@ mod tests {
                 capital: &'a crate::econ::capital::CapitalState,
                 stocks: &'a crate::econ::stock::StockState,
                 series: &'a crate::econ::series::SeriesState,
-                media: &'a crate::media::MediaState,
+                media: Media53<'a>,
             }
             let w = &with_ledger;
             let v48 = encode_snapshot(&BeforeAntiWar48 {
@@ -3331,7 +3422,7 @@ mod tests {
                 capital: &w.capital,
                 stocks: &w.stocks,
                 series: &w.series,
-                media: &w.media,
+                media: media53(&w.media),
             })
             .unwrap();
             assert_eq!(hash_of(&headed(48, &v48)), hash_of(&with_ledger));
@@ -3363,7 +3454,7 @@ mod tests {
                 capital: &'a crate::econ::capital::CapitalState,
                 stocks: &'a crate::econ::stock::StockState,
                 series: &'a crate::econ::series::SeriesState,
-                media: &'a crate::media::MediaState,
+                media: Media53<'a>,
             }
             let w = &with_ledger;
             let v47 = encode_snapshot(&BeforeScorch47 {
@@ -3390,7 +3481,7 @@ mod tests {
                 capital: &w.capital,
                 stocks: &w.stocks,
                 series: &w.series,
-                media: &w.media,
+                media: media53(&w.media),
             })
             .unwrap();
             assert_eq!(hash_of(&headed(47, &v47)), hash_of(&with_ledger));

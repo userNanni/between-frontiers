@@ -2220,7 +2220,7 @@ pub struct V47 {
     capital: crate::econ::capital::CapitalState,
     stocks: crate::econ::stock::StockState,
     series: crate::econ::series::SeriesState,
-    media: crate::media::MediaState,
+    media: crate::media::MediaStateBeforePropaganda,
 }
 
 /// 47 → 48: scorched earth (`WarState::scorch`), empty: no orders.
@@ -2249,7 +2249,7 @@ pub fn v47_to_v48(w: V47) -> GameWorld {
         capital: w.capital,
         stocks: w.stocks,
         series: w.series,
-        media: w.media,
+        media: w.media.into(),
         industry: Default::default(),
     }
 }
@@ -2280,7 +2280,7 @@ pub struct V48 {
     capital: crate::econ::capital::CapitalState,
     stocks: crate::econ::stock::StockState,
     series: crate::econ::series::SeriesState,
-    media: crate::media::MediaState,
+    media: crate::media::MediaStateBeforePropaganda,
 }
 
 /// 48 → 49: the movement against the war (`WarState::antiwar`), empty.
@@ -2309,7 +2309,7 @@ pub fn v48_to_v49(w: V48) -> GameWorld {
         capital: w.capital,
         stocks: w.stocks,
         series: w.series,
-        media: w.media,
+        media: w.media.into(),
         industry: Default::default(),
     }
 }
@@ -2341,7 +2341,7 @@ pub struct V49 {
     capital: crate::econ::capital::CapitalState,
     stocks: crate::econ::stock::StockState,
     series: crate::econ::series::SeriesState,
-    media: crate::media::MediaState,
+    media: crate::media::MediaStateBeforePropaganda,
 }
 
 /// 49 → 50: the methods fixed, the state's levels and the open orders of state factories
@@ -2372,7 +2372,7 @@ pub fn v49_to_v50(w: V49) -> GameWorld {
         capital: w.capital,
         stocks: w.stocks,
         series: w.series,
-        media: w.media,
+        media: w.media.into(),
         industry: Default::default(),
     }
 }
@@ -2403,7 +2403,7 @@ pub struct V50 {
     capital: crate::econ::capital::CapitalState,
     stocks: crate::econ::stock::StockState,
     series: crate::econ::series::SeriesState,
-    media: crate::media::MediaState,
+    media: crate::media::MediaStateBeforePropaganda,
     industry: crate::econ::industry::IndustryState,
 }
 
@@ -2433,7 +2433,7 @@ pub fn v50_to_v51(w: V50) -> GameWorld {
         capital: w.capital,
         stocks: w.stocks,
         series: w.series,
-        media: w.media,
+        media: w.media.into(),
         industry: w.industry,
     }
 }
@@ -2464,7 +2464,7 @@ pub struct V51 {
     capital: crate::econ::capital::CapitalState,
     stocks: crate::econ::stock::StockState,
     series: crate::econ::series::SeriesState,
-    media: crate::media::MediaState,
+    media: crate::media::MediaStateBeforePropaganda,
     industry: crate::econ::industry::IndustryState,
 }
 
@@ -2494,7 +2494,7 @@ pub fn v51_to_v52(w: V51) -> GameWorld {
         capital: w.capital,
         stocks: w.stocks,
         series: w.series,
-        media: w.media,
+        media: w.media.into(),
         industry: w.industry,
     }
 }
@@ -2525,7 +2525,7 @@ pub struct V52 {
     capital: crate::econ::capital::CapitalState,
     stocks: crate::econ::stock::StockState,
     series: crate::econ::series::SeriesState,
-    media: crate::media::MediaState,
+    media: crate::media::MediaStateBeforePropaganda,
     industry: crate::econ::industry::IndustryState,
 }
 
@@ -2555,7 +2555,68 @@ pub fn v52_to_v53(w: V52) -> GameWorld {
         capital: w.capital,
         stocks: w.stocks,
         series: w.series,
-        media: w.media,
+        media: w.media.into(),
+        industry: w.industry,
+    }
+}
+
+/// Version 53: the resettlements (#412), before paid propaganda (MD4): the media without it.
+#[derive(Deserialize)]
+pub struct V53 {
+    scenario: String,
+    player: Option<Id<Country>>,
+    countries: Table<Country, CountryState>,
+    census: Vec<CensusRecord>,
+    econ: crate::econ::Economy,
+    research: crate::research::ResearchState,
+    politics: crate::polity::PoliticsState,
+    demography: crate::demography::DemographyState,
+    borders: crate::borders::BordersState,
+    foreign: crate::foreign_stakes::ForeignState,
+    influence: crate::influence::InfluenceState,
+    treaties: crate::treaty::TreatyState,
+    war: crate::war::WarState,
+    education: crate::demography::education::EducationState,
+    independence: crate::borders::independence::IndependenceState,
+    levers: crate::econ::levers::LeversState,
+    tariffs: crate::econ::customs::TariffState,
+    payments: crate::econ::payments::PaymentsState,
+    reserves: crate::econ::payments::ReservesState,
+    gold: crate::econ::gold::GoldState,
+    capital: crate::econ::capital::CapitalState,
+    stocks: crate::econ::stock::StockState,
+    series: crate::econ::series::SeriesState,
+    media: crate::media::MediaStateBeforePropaganda,
+    industry: crate::econ::industry::IndustryState,
+}
+
+/// 53 → 54: paid propaganda (`MediaState::propaganda`, `paid`), none.
+pub fn v53_to_v54(w: V53) -> GameWorld {
+    GameWorld {
+        scenario: w.scenario,
+        player: w.player,
+        countries: w.countries,
+        census: w.census,
+        econ: w.econ,
+        research: w.research,
+        politics: w.politics,
+        demography: w.demography,
+        borders: w.borders,
+        foreign: w.foreign,
+        influence: w.influence,
+        treaties: w.treaties,
+        war: w.war,
+        education: w.education,
+        independence: w.independence,
+        levers: w.levers,
+        tariffs: w.tariffs,
+        payments: w.payments,
+        reserves: w.reserves,
+        gold: w.gold,
+        capital: w.capital,
+        stocks: w.stocks,
+        series: w.series,
+        media: w.media.into(),
         industry: w.industry,
     }
 }
