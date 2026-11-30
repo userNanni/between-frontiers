@@ -22,8 +22,8 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `fixed_methods` | desligada | O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire. |
 | `fleet_missions` | desligada | Na guerra, o jogador reparte a marinha em forças-tarefa, cada uma com uma parcela de cada tipo de navio e uma missão: controlar uma zona, bloquear um inimigo, escoltar os comboios, bombardear a costa, atacar o comércio com submarinos ou ficar no porto. Mudar de zona leva semanas; os navios sem força-tarefa e a IA seguem a regra natural. |
 | `forces` | ligada | Os soldados são os homens das formações de 1925 de cada país. |
-| `forces_1925_minor` | desligada | Os 19 países que ficavam sem exército em 1925 (a Etiópia, o Afeganistão, a América Central e boa parte da América do Sul) começam com o efetivo do Correlates of War. |
-| `forces_1925_quality` | desligada | Cada exército de 1925 começa com o equipamento que o seu gasto por soldado comprava e o treino que a alfabetização dos homens dá; os desarmados pelos tratados de paz começam sem material pesado. |
+| `forces_1925_minor` | desligada | A Etiópia, sem exército no dado de 1925, começa com a sua guarda permanente; os outros países sem exército no Armaments Year-Book da Liga seguem sem. |
+| `forces_1925_quality` | desligada | Cada exército de 1925 começa com o equipamento que o seu orçamento de defesa por soldado comprava (Armaments Year-Book da Liga) e o treino que a alfabetização dos homens dá; os desarmados pelos tratados de paz começam sem material pesado. |
 | `foreign_contract` | desligada | As fábricas de uma colônia continuam da antiga metrópole na independência, e o país que fecha o capital estrangeiro estatiza as de fora. |
 | `foreign_flow` | desligada | O dinheiro que sobra em casa constrói fábricas no exterior, e o lucro delas volta ao dono. |
 | `foreign_technique` | desligada | A técnica se espalha mais depressa onde há fábricas de donos estrangeiros. |

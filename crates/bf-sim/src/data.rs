@@ -738,22 +738,9 @@ impl GameData {
             _ => None,
         };
         let mut war = crate::war::load(&data, &catalogue, tree.as_deref(), &countries)?;
-        // The armies forces.ron leaves out (`Switches::forces_1925_minor`), from the Correlates of
-        // War: made on the machine by `tools/war/forces_minor_1925.py` from `BF_COW_DIR` into
-        // `data/local/`, never in the repository (the COW's terms forbid redistribution). Without
-        // the file the switch does nothing.
-        let minor_path = data.join("local/forces_minor.ron");
-        if switches.forces_1925_minor && !minor_path.is_file() {
-            eprintln!(
-                "forces_1925_minor: {} is missing (tools/war/forces_minor_1925.py with BF_COW_DIR); the switch has no effect",
-                minor_path.display()
-            );
-        }
-        if switches.forces_1925_quality && !data.join("local/forces_quality.ron").is_file() {
-            eprintln!(
-                "forces_1925_quality: data/local/forces_quality.ron is missing (tools/war/forces_quality_1925.py with BF_COW_DIR); the switch has no effect"
-            );
-        }
+        // The armies forces.ron leaves out (`Switches::forces_1925_minor`): the League's Armaments
+        // Year-Book has none of them; Ethiopia's row has sources of its own.
+        let minor_path = scenario.join("forces_minor.ron");
         if switches.forces_1925_minor
             && minor_path.is_file()
             && let Some(w) = war.as_mut()
@@ -766,7 +753,7 @@ impl GameData {
                     tree.as_deref().ok_or("forces_minor.ron needs the tree")?,
                     &countries,
                 )
-                .map_err(|e| format!("local/forces_minor.ron: {}", e.join("; ")))?;
+                .map_err(|e| format!("scenario/1925/forces_minor.ron: {}", e.join("; ")))?;
             f.countries.extend(minor.countries);
         }
         let candidates: Option<crate::borders::CandidatesFile> =

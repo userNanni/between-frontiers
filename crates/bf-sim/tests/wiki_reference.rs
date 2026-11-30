@@ -90,11 +90,11 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "forces_1925_minor",
-        "Os 19 países que ficavam sem exército em 1925 (a Etiópia, o Afeganistão, a América Central e boa parte da América do Sul) começam com o efetivo do Correlates of War.",
+        "A Etiópia, sem exército no dado de 1925, começa com a sua guarda permanente; os outros países sem exército no Armaments Year-Book da Liga seguem sem.",
     ),
     (
         "forces_1925_quality",
-        "Cada exército de 1925 começa com o equipamento que o seu gasto por soldado comprava e o treino que a alfabetização dos homens dá; os desarmados pelos tratados de paz começam sem material pesado.",
+        "Cada exército de 1925 começa com o equipamento que o seu orçamento de defesa por soldado comprava (Armaments Year-Book da Liga) e o treino que a alfabetização dos homens dá; os desarmados pelos tratados de paz começam sem material pesado.",
     ),
     (
         "foreign_contract",
