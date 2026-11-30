@@ -59,7 +59,7 @@ combate.
   um save feito durante a rodada principal: a CPU de uma rodada é cerca de 1,5 × o tempo de
   simulação impresso (era 2 ×).
 
-### Ganhos da rodada de 2026-11-17
+### Ganhos das rodadas de 2026-11-17 e de 2026-11-30
 
 Todos com o hash igual ao da `main`. Base de 101 anos: 1174 s de CPU em `7d851c1`, 2 threads.
 
