@@ -53,6 +53,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O computador rende mais por pessoa: laboratórios e universidades ganham métodos com computador, e, com a capacidade fiscal, cada servidor arrecada mais.",
     ),
     (
+        "construction_loop_fix",
+        "Quando falta um bem de construção, o dinheiro já prometido às obras é contado a preço-base, e a fábrica que faz o bem em falta pode ser ampliada mesmo assim: a falta de um bem não para mais todas as obras novas.",
+    ),
+    (
         "crisis",
         "Crises com prazo: um país exige, o outro aceita ou recusa pela força de cada lado, e a recusa pode virar guerra.",
     ),
