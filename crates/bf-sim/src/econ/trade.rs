@@ -366,7 +366,7 @@ pub struct ClearBuffers {
     parts: Vec<Fixed>,
     sellers: Vec<usize>,
     sent: Vec<Fixed>,
-    rest: Vec<(i128, usize)>,
+    rest: Vec<u128>,
 }
 
 /// `clear_good` on flat tables: `pref[b × sellers + s]` is how much buyer `b` leans toward
@@ -508,11 +508,15 @@ pub(crate) fn scale_to(row: &mut [Fixed], top: Fixed) {
 /// parts add up to `total` to the last unit and never past it. Fewer units are left than there
 /// are weights, so only that many of the largest remainders take one: they are selected, not
 /// sorted (the same ones, the order being total).
+///
+/// Where the sum of the weights fits in 64 bits, so does every remainder, and each one is kept as
+/// a single 128-bit key, the remainder above and the index reversed below: the largest keys are
+/// the largest remainders, ties to the lower index, the same order in half the bytes.
 pub(crate) fn split_exact_into(
     total: Fixed,
     weights: &[Fixed],
     out: &mut [Fixed],
-    rest: &mut Vec<(i128, usize)>,
+    rest: &mut Vec<u128>,
 ) {
     let sum: i128 = weights.iter().map(|w| i128::from(w.raw().max(0))).sum();
     if total <= Fixed::ZERO || sum <= 0 {
@@ -525,26 +529,62 @@ pub(crate) fn split_exact_into(
     // Most products fit in 64 bits: divide there, in hardware, instead of in the 128-bit
     // software routine (the same integers). A zero weight gets nothing and leaves no remainder:
     // it is never among the remainders that take a unit, so it is left out of them.
-    let small = u64::try_from(sum).ok().map(Divisor::new);
+    let Ok(sum64) = u64::try_from(sum) else {
+        return split_wide(total, weights, out, sum);
+    };
+    let d = Divisor::new(sum64);
     for (i, w) in weights.iter().enumerate() {
         let w = w.raw().max(0);
         if w == 0 {
             out[i] = Fixed::ZERO;
             continue;
         }
-        let (part, r) = match (&small, total.raw().checked_mul(w)) {
-            (Some(d), Some(num)) => {
+        let (part, r) = match total.raw().checked_mul(w) {
+            Some(num) => {
                 let (q, r) = d.div_rem(num as u64);
-                (i128::from(q), i128::from(r))
+                (i128::from(q), r)
             }
-            _ => {
+            None => {
                 let num = t * i128::from(w);
-                (num / sum, num % sum)
+                (num / sum, (num % sum) as u64)
             }
         };
         given += part;
         out[i] = Fixed::from_raw(part as i64);
-        rest.push((r, i));
+        rest.push(u128::from(r) << 64 | u128::from(u64::MAX - i as u64));
+    }
+    let left = (t - given) as usize;
+    if left == 0 {
+        return;
+    }
+    if left < rest.len() {
+        rest.select_nth_unstable_by(left - 1, |a, b| b.cmp(a));
+    }
+    for &key in &rest[..left.min(rest.len())] {
+        if key >> 64 > 0 {
+            let i = (u64::MAX - key as u64) as usize;
+            out[i] = Fixed::from_raw(out[i].raw() + 1);
+        }
+    }
+}
+
+/// [`split_exact_into`] where the sum of the weights passes 64 bits: the remainders as
+/// (remainder, index), in 128 bits.
+fn split_wide(total: Fixed, weights: &[Fixed], out: &mut [Fixed], sum: i128) {
+    let t = i128::from(total.raw());
+    let mut rest: Vec<(i128, usize)> = Vec::with_capacity(weights.len());
+    let mut given: i128 = 0;
+    for (i, w) in weights.iter().enumerate() {
+        let w = w.raw().max(0);
+        if w == 0 {
+            out[i] = Fixed::ZERO;
+            continue;
+        }
+        let num = t * i128::from(w);
+        let part = num / sum;
+        given += part;
+        out[i] = Fixed::from_raw(part as i64);
+        rest.push((num % sum, i));
     }
     let left = (t - given) as usize;
     if left == 0 {
@@ -974,6 +1014,54 @@ impl Geography {
 mod tests {
     use super::*;
     use crate::econ::milli;
+
+    /// The split with packed keys gives what the split with (remainder, index) pairs gave: the
+    /// same parts for every weight list of a sweep of sizes, totals and weights (zeros, ties,
+    /// one large weight, sums past 64 bits).
+    #[test]
+    fn split_exact_with_packed_keys_matches_the_pairs() {
+        fn old(total: Fixed, weights: &[Fixed], out: &mut [Fixed]) {
+            let sum: i128 = weights.iter().map(|w| i128::from(w.raw().max(0))).sum();
+            if total <= Fixed::ZERO || sum <= 0 {
+                out.fill(Fixed::ZERO);
+                return;
+            }
+            split_wide(total, weights, out, sum);
+        }
+        let mut seed: u64 = 0x9e37_79b9_7f4a_7c15;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let draws = if cfg!(debug_assertions) {
+            3_000
+        } else {
+            30_000
+        };
+        let (mut a, mut b, mut rest) = (Vec::new(), Vec::new(), Vec::new());
+        for k in 0..draws {
+            let n = 1 + (next() % 40) as usize;
+            let scale = [10, 1_000, 1_000_000, 1 << 40, i64::MAX as u64 / 4][k % 5];
+            let weights: Vec<Fixed> = (0..n)
+                .map(|_| match next() % 6 {
+                    0 => Fixed::ZERO,
+                    1 => Fixed::from_raw(7),
+                    2 => Fixed::from_raw(-3),
+                    _ => Fixed::from_raw((next() % scale) as i64),
+                })
+                .collect();
+            let total = Fixed::from_raw((next() % [1_000, 1 << 20, 1 << 50][k % 3]) as i64);
+            a.clear();
+            a.resize(n, Fixed::ONE);
+            b.clear();
+            b.resize(n, Fixed::ONE);
+            split_exact_into(total, &weights, &mut a, &mut rest);
+            old(total, &weights, &mut b);
+            assert_eq!(a, b, "total {total:?} weights {weights:?}");
+        }
+    }
 
     fn f(v: i64) -> Fixed {
         Fixed::from_int(v)
