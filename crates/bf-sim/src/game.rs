@@ -1606,6 +1606,11 @@ pub struct Switches {
     /// M1 and M2): every plant of the kind in the country moves to it at the yearly switch and
     /// new plants are built with it; never under `laissez_faire`. Off: the market chooses.
     pub fixed_methods: bool,
+    /// The loop of the committed fund (`docs/economy.pt-BR.md`, "A causa medida"): the money a
+    /// fund already promised counts the construction goods at base price, not at today's, and a
+    /// maker of a construction good the market is short of is not held back by it, so a good
+    /// that runs short no longer stops every new work, the maker's own included. Off: as before.
+    pub construction_loop_fix: bool,
     /// The state builds industry (`econ::industry`, owner's decisions E0 to E4): a productive
     /// level the treasury paid for (`AddWork`) is the state's, its share of the profit or loss
     /// goes to the treasury, it does not close for losses (only the player closes it,
@@ -1800,6 +1805,7 @@ impl Switches {
         "capital_follows_rate",
         "clause_tests",
         "computer_efficiency",
+        "construction_loop_fix",
         "crisis",
         "customs_duties",
         "equip_abroad",
@@ -1853,6 +1859,7 @@ impl Switches {
             "capital_follows_rate" => self.capital_follows_rate = true,
             "clause_tests" => self.clause_tests = true,
             "computer_efficiency" => self.computer_efficiency = true,
+            "construction_loop_fix" => self.construction_loop_fix = true,
             "crisis" => self.crisis = true,
             "customs_duties" => self.customs_duties = true,
             "equip_abroad" => self.equip_abroad = true,
@@ -2023,6 +2030,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             occupied_works: switches.occupied_works,
             fixed_methods: switches.fixed_methods,
             state_industry: switches.state_industry,
+            loop_fix: switches.construction_loop_fix,
         });
         if let Some(tree) = &tree {
             s.add(crate::research_system::Research {
@@ -2047,6 +2055,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             foreign_contract: switches.foreign_contract,
             media,
             fixed_methods: switches.fixed_methods,
+            loop_fix: switches.construction_loop_fix,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {

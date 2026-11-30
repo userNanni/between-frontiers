@@ -142,6 +142,11 @@
     // gold of `data/economy/reserves.ron`), and a share of each country's gold output joins them.
     // Off: trade moves no money between countries and nobody holds reserves.
     payments_settle: false,
+    // The loop of the committed fund (`docs/economy.pt-BR.md`, "A causa medida"): the money a
+    // fund already promised counts the construction goods at base price, and the maker of a
+    // construction good the market is short of is not held back by it. A defect's fix, off until
+    // the calibration (it moves main's world GDP by +6.6 % in 2000). Off: as before.
+    construction_loop_fix: false,
     // Radium (U4, the owner, 2026-11-19; `docs/war.pt-BR.md`, "Passo 3"): before the bomb the
     // uranium mines work for radium, which the hospitals take, and the uranium is a by-product
     // (with `market_stock` it piles up). Off: the good and its place in the methods are left out

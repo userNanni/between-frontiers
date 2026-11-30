@@ -13,6 +13,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `capital_follows_rate` | desligada | O capital privado vai para onde o juro rende mais, e o país pode fechar a conta de capital (controle de capital). Precisa da liquidação em reservas. |
 | `clause_tests` | desligada | Os acordos em vigor são testados todo mês: o tributo é pago e cobrado, e o acordo com prazo acaba quando o prazo vence. |
 | `computer_efficiency` | desligada | O computador rende mais por pessoa: laboratórios e universidades ganham métodos com computador, e, com a capacidade fiscal, cada servidor arrecada mais. |
+| `construction_loop_fix` | desligada | Quando falta um bem de construção, o dinheiro já prometido às obras é contado a preço-base, e a fábrica que faz o bem em falta pode ser ampliada mesmo assim: a falta de um bem não para mais todas as obras novas. |
 | `crisis` | desligada | Crises com prazo: um país exige, o outro aceita ou recusa pela força de cada lado, e a recusa pode virar guerra. |
 | `customs_duties` | desligada | O imposto de importação vai para o Tesouro e encarece o que vem de fora. |
 | `equip_abroad` | desligada | O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra. |

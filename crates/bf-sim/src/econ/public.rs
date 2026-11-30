@@ -407,6 +407,7 @@ pub fn public_works(
     schools: Option<&[[i64; 3]]>,
     wage_floor: bool,
     stopped: Option<&[bool]>,
+    loop_fix: bool,
 ) -> Vec<Project> {
     let kinds = PublicKinds::new(cat);
     let Some(cg) = kinds.construction else {
@@ -437,6 +438,7 @@ pub fn public_works(
                 unlocks,
                 schools,
                 wages[mi],
+                loop_fix,
             )
         })
         .collect();
@@ -458,13 +460,21 @@ fn market_works(
     unlocks: &super::Unlocks<'_>,
     schools: Option<&[[i64; 3]]>,
     wage: Fixed,
+    loop_fix: bool,
 ) -> Vec<Project> {
     let price = m.price[cg as usize];
+    // The public works already promised; at the construction's base price with the loop's fix
+    // (`Switches::construction_loop_fix`), as the private fund counts its goods.
+    let committed_price = if loop_fix {
+        cat.goods[cg as usize].base_price
+    } else {
+        price
+    };
     let committed: Fixed = m
         .queue
         .iter()
         .filter(|p| p.public)
-        .map(|p| p.left * price)
+        .map(|p| p.left * committed_price)
         .sum();
     let reserve = m.budget.revenue_avg * m.levers.reserve_weeks();
     // Cash above the reserve, plus what the state may borrow for works while debt and rates
