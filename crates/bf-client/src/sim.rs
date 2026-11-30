@@ -1084,6 +1084,18 @@ fn snapshot_of(
                         r.and_then(|r| r.tree.as_deref()),
                     )
                 });
+            g.propaganda = session
+                .player()
+                .and_then(|t| w.countries.iter().position(|(_, c)| c.tag == t))
+                .and_then(|ci| {
+                    let r = rules.as_ref()?;
+                    crate::propaganda_view::read(
+                        w,
+                        ci,
+                        r.media.as_deref(),
+                        r.switches.media && r.switches.media_effects,
+                    )
+                });
             g
         })
         .map(Arc::new),
