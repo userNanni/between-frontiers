@@ -27,6 +27,8 @@ fn arg(s: String) -> Arg<'static> {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AgreementsUi {
     pub denounce: Option<(u32, bool)>,
+    /// The denunciation of an agreement's caps by type (AL6) waiting for its second click.
+    pub arms: Option<u32>,
 }
 
 fn names(i18n: &I18n, tags: &[String]) -> String {
@@ -303,6 +305,75 @@ fn agreement(
             ));
         }
         denounce(ui, i18n, view, a, k, st, out);
+        denounce_arms(ui, i18n, view, a, k, st, out);
+    });
+}
+
+/// AL6: the caps by type the agreement puts on the player's country, and "Denunciar os limites
+/// de armas…" in two steps: the caps fall at once, each clause a breach worth a year above the
+/// cap; the cap on men stays.
+fn denounce_arms(
+    ui: &mut Ui,
+    i18n: &I18n,
+    view: &AgreementsView,
+    a: &AgreementLine,
+    k: usize,
+    st: &mut AgreementsUi,
+    out: &mut Response,
+) {
+    let Some(value) = view.arms_value.filter(|_| !a.arms.is_empty()) else {
+        return;
+    };
+    let caps: Vec<String> = a
+        .arms
+        .iter()
+        .map(|&(cat, max)| super::forces::arms_units(i18n, cat, i64::from(max)))
+        .collect();
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args("agreements-arms-caps", &[("caps", arg(caps.join(", ")))]),
+    );
+    if st.arms != Some(a.id) {
+        let b = Button::ghost(&i18n.tr("agreements-arms-denounce"))
+            .size(ButtonSize::Small)
+            .show(ui);
+        if b.clicked()
+            || keys::item(
+                ui,
+                'L',
+                format!("agreements.arms.{}", a.id),
+                &(k + 1).to_string(),
+                b.rect,
+            )
+        {
+            st.arms = Some(a.id);
+        }
+        return;
+    }
+    warn(
+        ui,
+        &i18n.tr_args(
+            "agreements-arms-explain",
+            &[
+                ("cost", arg(money(i18n, value * a.arms_clauses as f64))),
+                ("clauses", Arg::Num(a.arms_clauses as f64)),
+            ],
+        ),
+    );
+    ui.horizontal(|ui| {
+        let yes = Button::danger(&i18n.tr("agreements-arms-yes"))
+            .size(ButtonSize::Medium)
+            .show(ui);
+        if yes.clicked() || keys::single(ui, "agreements.arms.yes", 'Y', yes.rect) {
+            out.denounce_arms = Some(a.id);
+            st.arms = None;
+        }
+        let no = Button::ghost(&i18n.tr("agreements-keep"))
+            .size(ButtonSize::Medium)
+            .show(ui);
+        if no.clicked() || keys::single(ui, "agreements.arms.no", 'N', no.rect) {
+            st.arms = None;
+        }
     });
 }
 

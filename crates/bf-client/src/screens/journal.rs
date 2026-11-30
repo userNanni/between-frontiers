@@ -125,6 +125,8 @@ pub struct Response {
     pub open_war: bool,
     /// The player confirmed denouncing this agreement.
     pub denounce: Option<u32>,
+    /// The player confirmed denouncing the caps by type of this agreement (AL6).
+    pub denounce_arms: Option<u32>,
     /// The player confirmed giving (`true`) or withdrawing scorched earth against this enemy.
     pub scorch: Option<(String, bool)>,
     /// The player confirmed resettling this region (a state of a colonial war's unit).
@@ -495,6 +497,7 @@ pub fn show(
                 .id_salt("agreements")
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
+                    super::scroll_keys(ui);
                     ui.set_max_width(ui.available_width() - space::LG);
                     super::agreements::show(ui, i18n, view, &mut window.agreements, &mut out);
                 });

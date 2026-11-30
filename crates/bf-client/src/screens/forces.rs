@@ -750,6 +750,8 @@ pub struct OrdersUi {
     /// The composition being set: wheels and tracks per mille, while "fixed by the government"
     /// is being edited.
     pub composition: Option<[u16; 2]>,
+    /// The second step of passing a treaty cap by type (AL3) is open.
+    pub breach_confirm: bool,
 }
 
 /// The disband step of one row of the forces' table.
@@ -1281,6 +1283,10 @@ fn new_order(
             ],
         ),
     );
+    // AL1–AL3: a treaty cap by type on it.
+    if let Some(cap) = o.cap {
+        arms_cap(ui, i18n, &cap, count, st, tag, commands);
+    }
     let large = crate::orders_view::is_large(o, count, view.military_year);
     let order = GameCommand::OrderForces {
         tag: tag.to_owned(),
@@ -1421,5 +1427,97 @@ fn army(ui: &mut Ui, i18n: &I18n, a: &crate::army_view::ArmyView) {
             )
             .wrap(),
         );
+    }
+}
+
+/// The treaty's unit of a category by type, as a count ("50 tanks").
+pub fn arms_units(i18n: &I18n, cat: bf_sim::treaty::ArmsCategory, n: i64) -> String {
+    i18n.tr_args(
+        &format!("arms-units-{}", arms_key(cat)),
+        &[("n", arg(i18n.int(n))), ("count", Arg::Num(n as f64))],
+    )
+}
+
+fn arms_key(cat: bf_sim::treaty::ArmsCategory) -> &'static str {
+    use bf_sim::treaty::ArmsCategory as A;
+    match cat {
+        A::Armor => "armor",
+        A::Aircraft => "aircraft",
+        A::Submarines => "submarines",
+        A::Artillery => "artillery",
+        A::Army => "army",
+        A::CapitalShips => "capital_ships",
+        A::Carriers => "carriers",
+    }
+}
+
+/// A treaty cap by type on the type being ordered (AL1–AL3): the cap and what the country has,
+/// in the treaty's unit; an order past it is cut to it, unless the player confirms, in two
+/// steps, that the country goes past it (`AllowArmsBreach`, a restore point first).
+fn arms_cap(
+    ui: &mut Ui,
+    i18n: &I18n,
+    cap: &crate::orders_view::ArmsCap,
+    count: u32,
+    st: &mut OrdersUi,
+    tag: &str,
+    commands: &mut Vec<GameCommand>,
+) {
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "orders-arms-cap",
+            &[
+                ("cap", arg(arms_units(i18n, cap.category, cap.cap))),
+                (
+                    "held",
+                    arg(arms_units(i18n, cap.category, cap.held + cap.ordered)),
+                ),
+            ],
+        ),
+    );
+    if cap.allowed {
+        bf_ui_kit::small(ui, &i18n.tr("orders-arms-allowed"));
+        return;
+    }
+    let kept = cap.kept(count);
+    if kept >= count {
+        return;
+    }
+    warn(
+        ui,
+        &i18n.tr_args(
+            "orders-arms-cut",
+            &[
+                ("kept", arg(kept.to_string())),
+                ("count", Arg::Num(f64::from(kept))),
+            ],
+        ),
+    );
+    if st.breach_confirm {
+        match confirm_step(
+            ui,
+            i18n,
+            "orders-arms-breach-explain",
+            "orders-arms-breach-yes",
+            "orders.arms.breach",
+        ) {
+            Some(true) => {
+                commands.push(GameCommand::AllowArmsBreach {
+                    tag: tag.to_owned(),
+                    category: cap.category,
+                });
+                st.breach_confirm = false;
+            }
+            Some(false) => st.breach_confirm = false,
+            None => {}
+        }
+    } else {
+        let b = Button::ghost(&i18n.tr("orders-arms-breach"))
+            .size(ButtonSize::Small)
+            .show(ui);
+        if b.clicked() || keys::single(ui, "orders.arms.breach", 'P', b.rect) {
+            st.breach_confirm = true;
+        }
     }
 }
