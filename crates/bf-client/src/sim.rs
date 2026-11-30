@@ -349,6 +349,23 @@ fn forces_of(
                 peace,
                 r.switches.small_market_wage_floor,
             )?;
+            // AL1–AL3: the treaty caps by type on what may be ordered.
+            if let (Some(o), Some(ci)) = (
+                v.orders.as_mut(),
+                session
+                    .world()
+                    .countries
+                    .iter()
+                    .position(|(_, c)| Some(c.tag.as_str()) == session.player()),
+            ) {
+                crate::orders_view::add_caps(
+                    o,
+                    session.world(),
+                    ci,
+                    mil,
+                    r.arms.as_deref().filter(|_| r.switches.arms_by_type),
+                );
+            }
             // The army's generation lives only with the war rule.
             if r.switches.war {
                 let w = session.world();
@@ -678,7 +695,18 @@ fn agreements_of(
         }
         _ => {
             let negotiation = rules.as_ref().is_some_and(|r| r.switches.negotiation);
-            crate::agreements_view::read(w, session.player()?, year, negotiation).map(Arc::new)
+            let mut v = crate::agreements_view::read(w, session.player()?, year, negotiation)?;
+            // AL6: what denouncing a clause of caps by type is worth, a year of breaches.
+            v.arms_value = rules
+                .as_ref()
+                .filter(|r| r.switches.arms_by_type)
+                .and_then(|r| r.arms.as_deref())
+                .and_then(|a| {
+                    let ci = w.countries.iter().position(|(_, c)| c.tag == v.me)?;
+                    let gdp = w.econ.markets.get(ci)?.gdp_last_year.to_f64_lossy();
+                    Some(gdp * f64::from(a.breach_per_mille) * 12.0 / 1000.0)
+                });
+            Some(Arc::new(v))
         }
     }
 }

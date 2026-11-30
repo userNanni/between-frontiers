@@ -249,6 +249,16 @@ const PLAYER: &[Surface] = &[
         files: &["screens/war.rs", "screens/game.rs"],
     },
     Surface {
+        variant: "AllowArmsBreach",
+        command: id::TAB_FORCES,
+        files: &["screens/forces.rs", "screens/game.rs"],
+    },
+    Surface {
+        variant: "DenounceArms",
+        command: id::JOURNAL,
+        files: &["screens/game.rs", "screens/agreements.rs"],
+    },
+    Surface {
         variant: "Denounce",
         command: id::JOURNAL,
         files: &["screens/game.rs", "screens/agreements.rs"],
