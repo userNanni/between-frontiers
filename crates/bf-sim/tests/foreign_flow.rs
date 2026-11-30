@@ -94,6 +94,7 @@ fn capital_abroad_moves_money_between_funds_and_keeps_the_stakes_consistent() {
         occupied_works: false,
         fixed_methods: false,
         state_industry: false,
+        loop_fix: false,
     };
     let before = pools(&w);
     let waiting = w.foreign.building_count();

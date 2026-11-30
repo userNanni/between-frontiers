@@ -522,6 +522,10 @@ pub struct Investment {
     pub fixed_methods: bool,
     /// `Switches::state_industry`: the state's plants start on the country's method.
     pub state_industry: bool,
+    /// `Switches::construction_loop_fix`: the committed money counts the construction goods at
+    /// base price, and a maker of a construction good the market is short of is not held back
+    /// by it ([`short_maker`]).
+    pub loop_fix: bool,
 }
 
 impl Investment {
@@ -895,12 +899,21 @@ fn clear_land(cat: &Catalogue, r: &mut Region, farm: u8) {
 }
 
 /// Money of the pool already promised: construction goods still to buy and the private works
-/// in the queue.
-pub fn committed(cat: &Catalogue, m: &super::Market) -> Fixed {
+/// in the queue. `loop_fix` (`Switches::construction_loop_fix`): the goods still to buy at their
+/// base price, not today's, so that a good short and dear does not make every new work look
+/// unaffordable.
+pub fn committed(cat: &Catalogue, m: &super::Market, loop_fix: bool) -> Fixed {
     m.construction
         .iter()
         .zip(&m.price)
-        .map(|(q, p)| *q * *p)
+        .enumerate()
+        .map(|(g, (q, p))| {
+            if loop_fix {
+                *q * cat.goods[g].base_price
+            } else {
+                *q * *p
+            }
+        })
         .sum::<Fixed>()
         + cat.construction.map_or(Fixed::ZERO, |cg| {
             m.queue
@@ -909,6 +922,20 @@ pub fn committed(cat: &Catalogue, m: &super::Market) -> Fixed {
                 .map(|p| p.left * m.price[cg as usize])
                 .sum()
         })
+}
+
+/// Whether a plant of `kind` makes a construction good the market is short of: demand above
+/// twice the supply, and works still to buy it (`Switches::construction_loop_fix`). Its build is
+/// the one that would end the shortage, so the money already promised does not hold it back.
+pub fn short_maker(cat: &Catalogue, m: &super::Market, kind: u16) -> bool {
+    cat.buildings[kind as usize].methods.iter().any(|mt| {
+        mt.outputs.iter().any(|(o, _)| {
+            let o = *o as usize;
+            m.demand[o].is_positive()
+                && m.supply[o] * 2 < m.demand[o]
+                && m.construction.get(o).is_some_and(|q| q.is_positive())
+        })
+    })
 }
 
 impl System<GameWorld> for Investment {
@@ -1161,7 +1188,7 @@ impl System<GameWorld> for Investment {
         let mut leftover = Vec::with_capacity(econ.markets.len());
         for (mi, mut list) in by_market.into_iter().enumerate() {
             let m = &econ.markets[mi];
-            let mut budget = m.pool - committed(cat, m);
+            let mut budget = m.pool - committed(cat, m, self.loop_fix);
             // Highest return first; ties by region then kind, so the order never depends on threads.
             list.sort_by(|a, b| {
                 b.0.cmp(&a.0)
@@ -1175,10 +1202,12 @@ impl System<GameWorld> for Investment {
                     waiting = true;
                     break;
                 }
-                if build.cost > budget {
+                if build.cost > budget
+                    && !(self.loop_fix && build.cost <= m.pool && short_maker(cat, m, build.kind))
+                {
                     continue;
                 }
-                budget -= build.cost;
+                budget -= build.cost.min(budget.max(Fixed::ZERO));
                 builds.push(build);
                 started += 1;
             }
@@ -1205,6 +1234,7 @@ impl System<GameWorld> for Investment {
             schools.as_deref(),
             self.wage_floor,
             stopped,
+            self.loop_fix,
         );
         // Works the governments asked for (D8) that the daily `WorkRequests` did not take yet;
         // the state's own factories among them (`econ::industry`) will be its levels.
