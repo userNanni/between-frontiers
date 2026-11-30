@@ -423,9 +423,9 @@ impl MediaFile {
                         .basket
                         .iter()
                         .map(|(key, w)| {
-                            cat.good(key).map(|g| (g, *w)).ok_or_else(|| {
-                                format!("politics/media.ron: unknown good {key}")
-                            })
+                            cat.good(key)
+                                .map(|g| (g, *w))
+                                .ok_or_else(|| format!("politics/media.ron: unknown good {key}"))
                         })
                         .collect::<Result<_, String>>()?,
                 }),
