@@ -471,6 +471,12 @@ fn controls(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     // The budget levers: payroll, pay, treasury, deficit.
     if let Some(l) = v.levers {
         super::levers::show(ui, cx, &l, v.purchases.as_ref(), v.admin.as_ref());
+    }
+    // MD4, paid propaganda, below the purchases.
+    if let Some(p) = &v.propaganda {
+        super::propaganda::show(ui, cx, p);
+    }
+    if v.levers.is_some() || v.propaganda.is_some() {
         bf_ui_kit::gap(ui, space::MD);
     }
 

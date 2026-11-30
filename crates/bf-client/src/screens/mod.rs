@@ -34,6 +34,7 @@ pub mod nuclear;
 pub mod outliner;
 pub mod pick;
 pub mod population;
+pub mod propaganda;
 pub mod relations;
 pub mod research;
 pub mod resettle;

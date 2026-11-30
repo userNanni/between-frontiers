@@ -28,6 +28,7 @@ O caminho inteiro da crise à paz (exigir, declarar depois da recusa, atacar num
 | Folha do Estado: servidores e clero por mil habitantes (D1) | `SetPayroll` | Governo → Orçamento → "Folha e Tesouro": regra histórica ou fixado | G, B | no jogo (#165) |
 | Salário público sobre o privado (D2) | `SetPublicPay` | Governo → Orçamento → "Folha e Tesouro" | G, B | no jogo (#165) |
 | Compras do Estado e a parte militar (D3) | `SetStatePurchases` | Governo → Orçamento → "Folha e Tesouro": regra histórica ou fixado, com o teto militar da semana | G, B | no jogo (#186) |
+| Propaganda paga (MD4): regra histórica (só a mídia do Estado que as leis dão) ou fixado em ‰ do PIB por ano, de 0 a 5, tirado das compras civis do Estado | `SetPropaganda` | Governo → Orçamento → "Propaganda", abaixo das compras do Estado: o gasto da semana, o que faltou quando as compras civis não bastaram e a parte do alcance livre já comprada, que sobe e desce devagar; só age com as regras `media` e `media_effects`, e a linha diz quando não age | G, B; as dicas de tecla da linha escolhem a regra e mudam o valor em meio ‰ | no jogo, regra desligada (#432; tela neste PR) |
 | Reserva do Tesouro e destino do excesso (D4) | `SetTreasury` | Governo → Orçamento → "Folha e Tesouro" | G, B | no jogo (#165) |
 | Teto de déficit (D5) | `SetDeficitCap` | Governo → Orçamento → "Folha e Tesouro" | G, B | no jogo (#165) |
 | Método de produção de um tipo de prédio: regra histórica (os donos) ou fixado pelo governo, para todas as plantas do tipo no país; nunca sob o laissez-faire (M1, M2) | `SetMethod` | Economia → Métodos: escolher o prédio, "Regra histórica / Fixado pelo governo" e "Fixar este método" na linha do método; a tela diz quantos estados já usam o fixado; só com a regra `fixed_methods` ligada | N abre; Z, 2 a aba; R, 1 ou 2 a escolha; M e o número fixa | no jogo, regra desligada (#391) |
@@ -77,9 +78,6 @@ Exceções:
   fila e abre a encomenda, para que o nível seja do Estado quando ficar pronto.
 - `SendDivisionsTimed` é a forma que a sessão dá ao `SendDivisions` no clique: grava as semanas
   de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
-- `SetPropaganda` (MD4, propaganda paga, regra `media_effects`) ainda não tem tela: a linha
-  "Propaganda" do Orçamento, com regra histórica ou fixado em ‰ do PIB, vem com a interface 2
-  (esboço em `docs/politics.pt-BR.md`, "Mídia").
 - `AllowArmsBreach` (AL3, regra `arms_by_type`) e `DenounceArms` (AL6) ainda não têm tela: a
   confirmação em dois passos da encomenda acima de um teto de tratado e a denúncia dos tetos nas
   Agendas vêm com a interface 2 (o que a tela lê em `docs/war.pt-BR.md`, "Limites de armas por
