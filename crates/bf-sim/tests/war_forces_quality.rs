@@ -1,8 +1,7 @@
 //! The quality of the armies of 1925 (switch `forces_1925_quality`, the owner's IA8): equipment by
-//! expenditure per soldier (COW NMC v6.0), training by the men's literacy, and the peace treaties'
-//! disarmed starting with no heavy material. The data is `data/local/forces_quality.ron`, made on
-//! the machine from `BF_COW_DIR` by `tools/war/forces_quality_1925.py` and never committed (the
-//! Correlates of War's terms forbid redistribution): without it these tests say so and pass.
+//! defence budget per soldier (the League's Armaments Year-Book 1924), training by the men's literacy, and the peace treaties'
+//! disarmed starting with no heavy material. The data is `data/scenario/1925/forces_quality.ron`,
+//! from the League's Armaments Year-Book 1924 (`tools/war/forces_quality_1925.py`).
 
 use std::path::PathBuf;
 
@@ -20,7 +19,8 @@ fn data(on: bool) -> GameData {
 
 /// Whether the local file of the quality of 1925 is there; prints why the test is skipped if not.
 fn local() -> bool {
-    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/local/forces_quality.ron");
+    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../data/scenario/1925/forces_quality.ron");
     let ok = p.is_file();
     if !ok {
         println!(
