@@ -1,7 +1,7 @@
-//! The armies of 1925 that `forces.ron` leaves out, from the COW's `milper` (switch
-//! `forces_1925_minor`, off; `data/local/forces_minor.ron`, written on the machine from
-//! `BF_COW_DIR` by `tools/war/forces_minor_1925.py` and never committed: the Correlates of War's
-//! terms forbid redistribution). Without the file these tests say so and pass.
+//! The armies of 1925 that `forces.ron` leaves out (switch `forces_1925_minor`, off;
+//! `data/scenario/1925/forces_minor.ron`, written by `tools/war/forces_minor_1925.py`): the
+//! League's Armaments Year-Book 1924 has none of them; Ethiopia's standing army has its own
+//! sources.
 
 use std::path::PathBuf;
 
@@ -15,7 +15,7 @@ fn data(rules: &str) -> GameData {
 
 fn local(name: &str) -> Option<String> {
     let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../data/local")
+        .join("../../data/scenario/1925")
         .join(name);
     let text = std::fs::read_to_string(&p).ok();
     if text.is_none() {
@@ -66,7 +66,7 @@ fn the_armies_left_out_come_from_the_file() {
     let (off, on) = (data(""), data("forces_1925_minor"));
     let (w0, w1) = (off.new_world(), on.new_world());
     let rows = file_men(&text);
-    assert!(rows.len() > 10, "{rows:?}");
+    assert!(rows.iter().any(|(t, _)| t == "ETH"), "{rows:?}");
     for (tag, n) in &rows {
         assert_eq!(men(&off, &w0, tag), 0, "{tag} off");
         assert_eq!(men(&on, &w1, tag), *n, "{tag} on");
@@ -79,25 +79,25 @@ fn the_armies_left_out_come_from_the_file() {
     }
 }
 
-/// With the quality of 1925 too, their equipment is the COW's expenditure per man.
+/// With the quality of 1925, China's army, at the floor of the rule (200 per mille), starts with
+/// under three tenths of its equipment.
 #[test]
-fn their_quality_is_read_with_the_switch() {
-    if local("forces_minor.ron").is_none() || local("forces_quality.ron").is_none() {
+fn the_quality_is_read_with_the_switch() {
+    if local("forces_quality.ron").is_none() {
         return;
     }
-    let d = data("forces_1925_minor,forces_1925_quality");
+    let d = data("forces_1925_quality");
     let w = d.new_world();
     let i = w
         .countries
         .iter()
-        .position(|(_, c)| c.tag == "NIC")
+        .position(|(_, c)| c.tag == "CHN")
         .unwrap();
     let mil = d.rules().war.unwrap().0;
     let f = &w.war.countries[i].formations[0];
     let spec = mil.spec(f.unit, f.generation as usize);
     let have: laplace_schelling::Fixed = f.equipment.iter().map(|e| e.1).sum();
     let full: laplace_schelling::Fixed = spec.equipment.iter().map(|e| e.1 * f.elements).sum();
-    // Nicaragua: at the floor of the rule (200 per mille).
     assert!(have < full.mul_ratio(300, 1000), "{have:?} of {full:?}");
 }
 

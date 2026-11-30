@@ -1713,12 +1713,13 @@ pub struct Switches {
     /// Armed forces in peace (`war`, docs/war.pt-BR.md, "Forças em paz"): the soldiers are the
     /// men of the formations. Off, the old rule of `data/military/peace.ron` (`soldiers`).
     pub forces: bool,
-    /// The armies of 1925 that `forces.ron` leaves out, from the COW's `milper`
-    /// (`data/local/forces_minor.ron`, made on the machine from `BF_COW_DIR`; never committed): 19 countries, Ethiopia and Afghanistan among them.
+    /// The armies of 1925 that `forces.ron` leaves out (`data/scenario/1925/forces_minor.ron`): the
+    /// League's Armaments Year-Book has none of them; Ethiopia's standing army, from its own sources.
     /// Read at load. Off: those countries start with no army.
     pub forces_1925_minor: bool,
     /// The quality of the armies of 1925 (`war::forces::apply_quality`, the owner's IA8): each army
-    /// starts with the equipment its expenditure per soldier bought (COW NMC v6.0) and the
+    /// starts with the equipment its defence budget per soldier bought (the League's Armaments
+    /// Year-Book 1924, in dollars at the League's rates) and the
     /// training its men's literacy gives. Off: every army of 1925 fully equipped and trained.
     pub forces_1925_quality: bool,
     /// The contract and the expropriation of foreign plants, and the colony's plants that stay
