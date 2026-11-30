@@ -278,8 +278,28 @@ pub(crate) fn plan_pop(
     urban: Option<bool>,
     fuel_gathered: Fixed,
 ) -> PopPlan {
-    let mut tier_cost = [Fixed::ZERO; 4];
     let mut need_cost = Vec::with_capacity(cat.needs.len());
+    plan_pop_with(
+        cat,
+        mixes,
+        (size, budget, staple_in_kind, urban, fuel_gathered),
+        &mut need_cost,
+    )
+}
+
+/// Each need's quantity, mix and cost, by need: [`plan_pop_with`]'s scratch.
+type NeedCost<'m> = Vec<(Fixed, &'m Vec<(GoodIx, Fixed)>, Fixed)>;
+
+/// [`plan_pop`] with the list of needs in a buffer the caller keeps between pops (`need_cost`,
+/// cleared here): a state's pops share one.
+fn plan_pop_with<'m>(
+    cat: &Catalogue,
+    mixes: &'m NeedMixes,
+    (size, budget, staple_in_kind, urban, fuel_gathered): (i64, Fixed, Fixed, Option<bool>, Fixed),
+    need_cost: &mut NeedCost<'m>,
+) -> PopPlan {
+    let mut tier_cost = [Fixed::ZERO; 4];
+    need_cost.clear();
     let mut in_kind = Fixed::ZERO;
     for (i, n) in cat.needs.iter().enumerate() {
         // City rent is for townspeople; the countryside builds its own shelter.
@@ -518,6 +538,7 @@ fn region_orders<const SKIP_IDLE: bool>(
     }
     let total = r.population().max(1);
     let mixes = NeedMixes::new(cat, &view.price, exists);
+    let mut need_cost = Vec::with_capacity(cat.needs.len());
     let pops = r
         .pops
         .iter()
@@ -532,18 +553,21 @@ fn region_orders<const SKIP_IDLE: bool>(
                 + pop.savings.mul_ratio(1, 100))
             .min(pop.savings);
             let own_food = staple.mul_ratio(pop.size, total);
-            let plan = plan_pop(
+            let plan = plan_pop_with(
                 cat,
                 &mixes,
-                pop.size,
-                budget.max(Fixed::ZERO),
-                own_food,
-                Some(super::migration::is_urban(pi)),
-                if super::migration::is_urban(pi) {
-                    Fixed::ZERO
-                } else {
-                    fuel_gathered
-                },
+                (
+                    pop.size,
+                    budget.max(Fixed::ZERO),
+                    own_food,
+                    Some(super::migration::is_urban(pi)),
+                    if super::migration::is_urban(pi) {
+                        Fixed::ZERO
+                    } else {
+                        fuel_gathered
+                    },
+                ),
+                &mut need_cost,
             );
             for (gi, q) in &plan.orders {
                 demand[*gi as usize] += *q;
