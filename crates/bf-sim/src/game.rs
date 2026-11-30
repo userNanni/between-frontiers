@@ -1714,7 +1714,7 @@ pub struct Switches {
     /// men of the formations. Off, the old rule of `data/military/peace.ron` (`soldiers`).
     pub forces: bool,
     /// The armies of 1925 that `forces.ron` leaves out, from the COW's `milper`
-    /// (`data/scenario/1925/forces_minor.ron`): 19 countries, Ethiopia and Afghanistan among them.
+    /// (`data/local/forces_minor.ron`, made on the machine from `BF_COW_DIR`; never committed): 19 countries, Ethiopia and Afghanistan among them.
     /// Read at load. Off: those countries start with no army.
     pub forces_1925_minor: bool,
     /// The quality of the armies of 1925 (`war::forces::apply_quality`, the owner's IA8): each army

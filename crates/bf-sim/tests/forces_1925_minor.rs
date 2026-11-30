@@ -1,6 +1,7 @@
 //! The armies of 1925 that `forces.ron` leaves out, from the COW's `milper` (switch
-//! `forces_1925_minor`, off; `data/scenario/1925/forces_minor.ron`, written by
-//! `tools/war/forces_minor_1925.py`).
+//! `forces_1925_minor`, off; `data/local/forces_minor.ron`, written on the machine from
+//! `BF_COW_DIR` by `tools/war/forces_minor_1925.py` and never committed: the Correlates of War's
+//! terms forbid redistribution). Without the file these tests say so and pass.
 
 use std::path::PathBuf;
 
@@ -10,6 +11,38 @@ use bf_sim::game::GameWorld;
 fn data(rules: &str) -> GameData {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     GameData::load_with(&root, rules).unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn local(name: &str) -> Option<String> {
+    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../data/local")
+        .join(name);
+    let text = std::fs::read_to_string(&p).ok();
+    if text.is_none() {
+        println!(
+            "{} missing: run tools/war/{}",
+            p.display(),
+            name.replace(".ron", "_1925.py")
+        );
+    }
+    text
+}
+
+/// The men of each army of the local file: (tag, men), from its rows.
+fn file_men(text: &str) -> Vec<(String, i64)> {
+    let mut out: Vec<(String, i64)> = Vec::new();
+    for line in text.lines() {
+        if let Some(t) = line.trim().strip_prefix("(tag: \"") {
+            out.push((t[..3].to_owned(), 0));
+        } else if let (Some(last), Some(i)) = (out.last_mut(), line.find("count: ")) {
+            let n: String = line[i + 7..]
+                .chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect();
+            last.1 += n.parse::<i64>().unwrap_or(0);
+        }
+    }
+    out
 }
 
 fn men(d: &GameData, w: &GameWorld, tag: &str) -> i64 {
@@ -22,26 +55,25 @@ fn men(d: &GameData, w: &GameWorld, tag: &str) -> i64 {
         .sum()
 }
 
-/// Off, Ethiopia, Bolivia and Peru have no army; on, the standing army of Ethiopia (5,000) and the
-/// COW's men of the others (4,000 and 10,000),
-/// and the countries forces.ron has keep theirs.
+/// Off, the armies of the local file have no men; on, each has the men of its rows, and the
+/// countries forces.ron has keep theirs. Panama (no army after 1904) and the countries the COW
+/// does not count in 1925 stay out.
 #[test]
-fn the_armies_left_out_come_from_the_cow() {
+fn the_armies_left_out_come_from_the_file() {
+    let Some(text) = local("forces_minor.ron") else {
+        return;
+    };
     let (off, on) = (data(""), data("forces_1925_minor"));
     let (w0, w1) = (off.new_world(), on.new_world());
-    for (tag, n) in [
-        ("ETH", 5_000),
-        ("BOL", 4_000),
-        ("PER", 10_000),
-        ("AFG", 76_000),
-    ] {
+    let rows = file_men(&text);
+    assert!(rows.len() > 10, "{rows:?}");
+    for (tag, n) in &rows {
         assert_eq!(men(&off, &w0, tag), 0, "{tag} off");
-        assert_eq!(men(&on, &w1, tag), n, "{tag} on");
+        assert_eq!(men(&on, &w1, tag), *n, "{tag} on");
     }
     for tag in ["FRA", "CHL", "GER"] {
         assert_eq!(men(&off, &w0, tag), men(&on, &w1, tag), "{tag}");
     }
-    // Panama, with no army after 1904, and the countries COW does not count in 1925 stay out.
     for tag in ["PAN", "TIB", "EGY"] {
         assert_eq!(men(&on, &w1, tag), 0, "{tag}");
     }
@@ -50,6 +82,9 @@ fn the_armies_left_out_come_from_the_cow() {
 /// With the quality of 1925 too, their equipment is the COW's expenditure per man.
 #[test]
 fn their_quality_is_read_with_the_switch() {
+    if local("forces_minor.ron").is_none() || local("forces_quality.ron").is_none() {
+        return;
+    }
     let d = data("forces_1925_minor,forces_1925_quality");
     let w = d.new_world();
     let i = w
@@ -62,7 +97,7 @@ fn their_quality_is_read_with_the_switch() {
     let spec = mil.spec(f.unit, f.generation as usize);
     let have: laplace_schelling::Fixed = f.equipment.iter().map(|e| e.1).sum();
     let full: laplace_schelling::Fixed = spec.equipment.iter().map(|e| e.1 * f.elements).sum();
-    // Nicaragua: 200 per mille, the floor.
+    // Nicaragua: at the floor of the rule (200 per mille).
     assert!(have < full.mul_ratio(300, 1000), "{have:?} of {full:?}");
 }
 

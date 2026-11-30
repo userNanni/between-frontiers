@@ -1357,6 +1357,29 @@ de leitura em `tools/war/SOURCES.md`). Contagem: 44 países, 187 linhas, das qua
 - **Conferido no teste:** os navios capitais retidos pelo Tratado de Washington (18 americanos,
   22 britânicos, 10 japoneses) e Versalhes (Alemanha sem aviação nem submarino).
 
+### Dados do Correlates of War: fora do repositório
+
+O repositório é público, e os termos do Correlates of War (correlatesofwar.org/data-sets, "Terms
+and Conditions") dizem: "Users agree not to distribute the dataset to any third party without
+written permission of the COW director and data host" e "Users agree to ask permission for any
+dissemination, posting, or other use of the data that is not covered by the above restrictions".
+Por isso, nenhum valor do COW entra no repositório, nem em dado, nem em teste, nem em doc:
+
+- os arquivos do COW ficam na máquina, em `BF_COW_DIR`, baixados de correlatesofwar.org;
+- o que o jogo deriva deles (`forces_minor.ron`, `forces_quality.ron`) é escrito em `data/local/`,
+  que o git ignora, por `tools/war/forces_minor_1925.py` e `tools/war/forces_quality_1925.py`;
+- o jogo carrega `data/local/` se existir; sem o arquivo, as chaves `forces_1925_minor` e
+  `forces_1925_quality` ficam sem efeito, com aviso na carga;
+- os testes que precisam do dado leem `data/local/` ou `BF_COW_DIR` e passam dizendo o que falta
+  quando não acham (fora do CI);
+- a doc diz o método e a fonte, sem os números.
+
+Até 2026-11-30 o repositório trazia uma fatia do NMC (`tools/war/cow_nmc_1925.csv`) e os valores
+de `milper` e `milex` nos dois arquivos, com um cabeçalho que dizia, errado, que os números do COW
+eram de uso livre com citação. Saíram no PR de remoção; a história do git ainda os guarda, e
+reescrevê-la é decisão do dono. A fonte aberta para o mesmo dado está em estudo (o *Armaments
+Year-Book* da Liga das Nações, de onde o `forces.ron` já tira os homens).
+
 ### Qualidade dos exércitos de 1925 (atrás de `forces_1925_quality`, desligada)
 
 A IA8 do dono, com o desenho do orquestrador de 2026-11-28. Desligada, todo exército de 1925 entra
@@ -1365,18 +1388,18 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
 
 | Peça | Fonte | No jogo |
 |---|---|---|
-| Equipamento | gasto militar de 1925 do Correlates of War, *National Material Capabilities* v6.0 (`milex`), sobre os homens em serviço do `forces.ron` | a fração do equipamento de terra que cada exército tem: o gasto por homem sobre a mediana de França, Itália e Japão (646 dólares), com teto 1 e piso 0,2 (`data/scenario/1925/forces_quality.ron`, gerado por `tools/war/forces_quality_1925.py`) |
+| Equipamento | gasto militar de 1925 do Correlates of War, *National Material Capabilities* v6.0 (`milex`), sobre os homens em serviço do `forces.ron` | a fração do equipamento de terra que cada exército tem: o gasto por homem sobre a mediana de França, Itália e Japão, com teto 1 e piso 0,2 (`data/local/forces_quality.ron`, gerado na máquina por `tools/war/forces_quality_1925.py` a partir de `BF_COW_DIR`; **fora do repositório**, ver "Dados do Correlates of War" abaixo) |
 | Treino | a alfabetização dos homens da metrópole, que o jogo já tem com fonte | cheio a partir de 90 %, piso 0,3. Mede o recruta, não o comando; o tempo de serviço do *Armaments Year-Book* fica como refinamento |
 | Os desarmados pelos tratados de paz | Versalhes, Parte V (arts. 160, 164 e Quadro II, 171, 198); Saint-Germain, Trianon e Neuilly, partes militares | Alemanha, Áustria, Hungria e Bulgária começam com a infantaria cheia e sem blindado, aviação nem artilharia pesada: **só o estoque de 1925** |
 
 **O que a medida é:**
 - É o orçamento de defesa inteiro (marinha, soldo e colônias) e o fluxo de um ano, não o estoque de
   material.
-  - O gasto é dividido pelos homens que o jogo põe em campo, e não pelo efetivo do COW. Pelo COW,
-    a Holanda sairia cheia, com 16 mil homens; o jogo põe 163 mil, e ela sai com 0,37, o que bate
-    com um exército pequeno em material, com a marinha e as Índias no orçamento.
+  - O gasto é dividido pelos homens que o jogo põe em campo, e não pelo efetivo do COW: um
+    exército pequeno no papel, com a marinha e as colônias no orçamento (a Holanda), sairia cheio
+    pelo efetivo do COW e sai baixo pelos homens do jogo.
   - Os países de frota grande e salário alto (Reino Unido, EUA, Japão) ficam no teto. A França
-    sai com 0,79: o gasto de um ano não mede o estoque herdado da Grande Guerra.
+    fica abaixo dele: o gasto de um ano não mede o estoque herdado da Grande Guerra.
 - Estimativas:
   - a URSS, com a mediana, porque o rublo de 1925 torna o número em dólares incerto;
   - Índia e Iraque, que o COW não traz, com a mediana de todos os exércitos.
@@ -1392,7 +1415,7 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
 - Os 19 são Afeganistão, Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador,
   Etiópia, Guatemala, Honduras, Libéria, Mongólia, Nepal, Nicarágua, Peru, Paraguai, África do Sul,
   El Salvador e Venezuela.
-- O Panamá fica sem exército: o COW dá 0, porque ele não tinha exército desde 1904.
+- O Panamá fica sem exército: não tinha exército desde 1904.
 - Ficam sem dado os 19 que o COW não conta como membros do sistema em 1925:
   - colônias e protetorados: Egito, Kuwait, Omã, Transjordânia, Hejaz, Négede, Iêmen,
     Terra Nova;
@@ -1403,21 +1426,20 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
   - contra a faixa do `17782c29`, a ligada sai em 1925 e 1935 (36 de 166 territórios na população
     em 1925), porque os soldados novos saem da população no primeiro ano e a faixa não tem ruído
     no começo; de 1975 em diante sai de 2 a 13 de 166;
-  - **a Etiópia desaba:** os seus 100 mil soldados de 1925 (número do COW) crescem com a regra de
-    paz até 309 mil em 2000. O PIB cai a 14 % do da desligada em 2000 e a 9 % em 2024, e a
+  - **a Etiópia desaba:** os seus soldados de 1925 (o número do COW) triplicam com a regra de
+    paz até 2000. O PIB cai a 14 % do da desligada em 2000 e a 9 % em 2024, e a
     população a 68 %. Os outros ficam perto: Afeganistão +3 %, Nepal −4 %, Peru −2 %, Colômbia
     +26 % em 2000. **Antes de ligar, falta entender a Etiópia** (o mecanismo e o número do COW).
   - **A Etiópia, examinada (2026-11-28, leitura e medida):**
-    - **O número:** o COW dá 100 mil. A segunda fonte aponta um exército permanente muito menor:
+    - **O número:** o do COW é grande para a Etiópia. A segunda fonte aponta um exército permanente muito menor:
       a Guarda Imperial com 5 mil homens em 1928 (Ayele, *The Ethiopian Army*, 2014, p. 6, via
       Wikipédia) e, em 1935, 40 mil regulares e 500 mil irregulares (jornais de 1934–35, via
-      Wikipédia). O Armaments Year-Book de 1924 não traz a Abissínia. Os 100 mil do COW parecem
+      Wikipédia). O Armaments Year-Book de 1924 não traz a Abissínia. O número do COW parece
       contar as levas dos ras. **Adotado:** 5 mil permanentes, marcados como estimativa, com as
       duas fontes (`OVERRIDES` de `forces_minor_1925.py`). As levas ficam anotadas para quando
       houver reserva que a IA convoca; nenhuma regra de reserva foi inventada aqui.
     - **O mecanismo:**
-      - a regra de paz mantém a parcela de 1925, 7,4 por mil da população em armas: 100 mil
-        viram 309 mil;
+      - a regra de paz mantém a parcela de 1925 da população em armas, e o exército triplica;
       - o exército toma 1,9 % de todos os empregados em toda década, e a folha sobe cerca de 3
         pontos do PIB;
       - a compra de bens do Estado cai de 11,7 % para 6,5 % do PIB;
