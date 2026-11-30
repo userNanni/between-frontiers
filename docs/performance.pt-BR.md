@@ -71,13 +71,25 @@ Todos com o hash igual ao da `main`. Base de 101 anos: 1174 s de CPU em `7d851c1
 | #155 | planta parada não passa pelas somas de zero | −18 % em 10 e em 101 anos |
 | #156 | lista de pedidos do pop alocada uma vez | −7 % em 2 e 10 anos (incerto) |
 | #445 | `settle_region` toma os pesos dos empregos, o recíproco da soma e a parte de cada insumo uma vez por semana por método, não por planta | −2,9 % em 10 anos |
+| #447 | arredondamento de `Fixed` pela escala na magnitude, sem ramo sobre o resto | −32 % em 10 anos |
+
+Medidos e fechados sem PR, abaixo de 1 % (10 anos, 1 thread, 3 rodadas intercaladas numa
+unidade só, 2026-11-30): a troca de variedades lendo a oferta do bem como uma coluna, −0,7 %
+(`perf/swap-by-good`); a lista de necessidades do `plan_pop` num buffer por estado, −0,6 %
+(`perf/plan-pop-scratch`).
 
 Lições para sistema novo:
 - **O que só soma zero, pule.** Somar zero com saturação não muda nada; testar e pular é exato.
   Mas o que a entidade parada ainda precisa atualizar (utilização, razão de insumos) continua.
   O teste compara as duas variantes na transição de zero para não zero.
-- **A conta de `Fixed` é o piso.** Perto de metade do semanal é multiplicação e divisão. O ganho
-  vem de fazer menos contas, não de contas mais baratas.
+- **A conta de `Fixed` é o piso, mas o piso tinha folga.** Perto de metade do semanal é
+  multiplicação e divisão. O #447 mudou só a forma do arredondamento do produto (a mesma regra,
+  na magnitude e sem ramo) e tirou 32 % da CPU. Antes de cortar contas, olhe o custo próprio das
+  funções de `fixed.rs` no amostrador: uma função pequena chamada bilhões de vezes vale mais que
+  qualquer laço do jogo.
+- **Meça numa unidade só.** Três medidas em slots paralelos, com build ao lado, deram de 38 a
+  49 s para o mesmo binário. Os pares que valem saem de uma unidade que roda as formas
+  intercaladas uma depois da outra, sem build na máquina.
 
 ## Orçamento de CPU por sistema novo
 
