@@ -41,6 +41,9 @@ combate.
   a troca de variedades, é 8 % do total), `region_orders` 3 %, `need_mix` 2 %. A demografia dá
   7 % das amostras e o investimento 6 %. Cerca de 35 % do custo próprio é aritmética `Fixed`
   (`div_round_scale` sozinho 21 %) e cerca de 7 % é `malloc`/`free`/`memcpy`.
+- **Depois do #447** (par de 101 anos no mesmo slot, sem build na máquina, 2 threads, mesmo
+  hash `facbc89b`): o main `cbe42be1` gastou 408 s de CPU e 161 s de simulação; com o #447,
+  279 s e 116 s. A rodada de 101 anos ficou 31,6 % mais barata.
 - **Opções de build: medidas, não adotadas** (2026-11-30, mesmo hash em 10 e em 101 anos, com
   e sem `war,crisis`). Em 10 anos, 1 thread, 3 rodadas intercaladas com carga ~1, LTO `fat` com
   `codegen-units=1` e `panic=abort` tira 4,2 % da CPU; sem `panic=abort`, 3,4 %; LTO `thin`,
@@ -71,7 +74,7 @@ Todos com o hash igual ao da `main`. Base de 101 anos: 1174 s de CPU em `7d851c1
 | #155 | planta parada não passa pelas somas de zero | −18 % em 10 e em 101 anos |
 | #156 | lista de pedidos do pop alocada uma vez | −7 % em 2 e 10 anos (incerto) |
 | #445 | `settle_region` toma os pesos dos empregos, o recíproco da soma e a parte de cada insumo uma vez por semana por método, não por planta | −2,9 % em 10 anos |
-| #447 | arredondamento de `Fixed` pela escala na magnitude, sem ramo sobre o resto | −32 % em 10 anos |
+| #447 | arredondamento de `Fixed` pela escala na magnitude, sem ramo sobre o resto | −32 % em 10 anos; em 101 anos, 408 → 279 s (−31,6 %) |
 
 Medidos e fechados sem PR, abaixo de 1 % (10 anos, 1 thread, 3 rodadas intercaladas numa
 unidade só, 2026-11-30): a troca de variedades lendo a oferta do bem como uma coluna, −0,7 %
