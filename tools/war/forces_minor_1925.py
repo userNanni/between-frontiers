@@ -1,92 +1,49 @@
 #!/usr/bin/env python3
-"""Writes data/local/forces_minor.ron (never committed: the COW's terms): the armies of 1925 of the countries forces.ron leaves
-out (switch `forces_1925_minor`; the owner's IA8 line: the 1925 forces' data behind a switch).
+"""Writes data/scenario/1925/forces_minor.ron: the armies of 1925 of the countries forces.ron leaves
+out (switch `forces_1925_minor`).
 
-- Men: military personnel of 1925 from the Correlates of War National Material Capabilities v6.0
-  (BF_COW_DIR/NMC-60-abridged.csv, `milper`, thousands), all as `infantry`, as forces.ron does for
-  the armies whose split by arm no source gives. COW's `milper` counts the whole armed forces;
-  these countries' forces were armies.
-- A country with milper 0 (Panama: no army after 1904) gets no row.
-- The countries of the scenario with no COW row of 1925 (colonies, protectorates, the
-  micro-states, the countries COW does not count as members of the system then) stay without
-  forces; the script prints them.
-
-The equipment of these armies goes into forces_quality.ron (tools/war/forces_quality_1925.py).
+The source would be the League of Nations' *Armaments Year-Book* (1st year, 1924, A.37.1924.IX),
+as for forces.ron. It has none of these countries (Bolivia, Colombia, Costa Rica, Cuba, the
+Dominican Republic, Ecuador, Abyssinia, Guatemala, Honduras, Liberia, Nepal, Nicaragua, Peru,
+Paraguay, Salvador, Venezuela, Afghanistan, Mongolia; checked on its contents, pp. 825-844): they
+get no row and start with no army, a dependency noted in docs/war.pt-BR.md. Ethiopia's standing
+army has a source of its own. The Correlates of War's figures are not used: their terms forbid
+redistribution.
 
 Usage: python3 tools/war/forces_minor_1925.py  (from the repository root)
 """
 
-import csv
-import os
-import sys
-import re
 from pathlib import Path
 
-COW = "Correlates of War, National Material Capabilities v6.0 (Singer, Bremer and Stuckey 1972; Greig and Enterline 2021)"
-# Scenario tag -> COW stateabb, for the countries forces.ron leaves out.
-TAGS = {
-    "AFG": "AFG", "BOL": "BOL", "COL": "COL", "CRI": "COS", "CUB": "CUB", "DOM": "DOM",
-    "ECU": "ECU", "ETH": "ETH", "GUA": "GUA", "HON": "HON", "LBR": "LBR", "MGL": "MON",
-    "NEP": "NEP", "NIC": "NIC", "PAN": "PAN", "PER": "PER", "PRY": "PAR", "SAF": "SAF",
-    "SAL": "SAL", "VEN": "VEN",
-}
-
-
-# A country whose COW figure counts more than the standing army: the standing army, marked as an
-# estimate, with its sources. The rest (levies) waits for a reserve the AI can call up.
-OVERRIDES = {
+ROWS = {
     "ETH": (
         5000,
         "Ayele, The Ethiopian Army (2014), p. 6, via WP 'Army of the Ethiopian Empire': the Imperial "
         "Bodyguard reorganized in 1928 with 5,000 guards; WP 'Army of the Ethiopian Empire' (newspapers of "
         "1934-35): 40,000 regulars and 500,000 irregulars in 1935",
-        "the standing army only; the COW's 100,000 (milper 1925) counts the provinces' levies, left for "
-        "a reserve that can be called up",
+        "the standing army only; the provinces' levies are left for a reserve that can be called up",
     ),
 }
 
 
 def main():
     root = Path(__file__).resolve().parents[2]
-    cow = {}
-    # The Correlates of War's terms forbid redistribution: the file stays on the machine, in
-    # BF_COW_DIR (NMC v6.0, `NMC-60-abridged.csv`, from correlatesofwar.org), and what this writes
-    # goes to data/local/, which git ignores.
-    cow_dir = os.environ.get("BF_COW_DIR")
-    if not cow_dir:
-        sys.exit("BF_COW_DIR is unset: the Correlates of War's NMC v6.0 file stays outside the repository")
-    with open(Path(cow_dir) / "NMC-60-abridged.csv") as f:
-        for r in (r for r in csv.DictReader(f) if r["year"] == "1925"):
-            cow[r["stateabb"]] = int(r["milper"])
-    have = set(re.findall(r'\(tag: "([A-Z]{3})", rows:', (root / "data/scenario/1925/forces.ron").read_text()))
-    every = set(re.findall(r'tag: "([A-Z]{3})"', (root / "data/scenario/1925/countries.ron").read_text()))
-    out, zero = [], []
-    for tag in sorted(every - have):
-        c = TAGS.get(tag)
-        if c is None or c not in cow:
-            continue
-        n = cow[c] * 1000
-        if n == 0:
-            zero.append(tag)
-            continue
-        if tag in OVERRIDES:
-            n, src, est = OVERRIDES[tag]
-            row = f'(type: "infantry", count: {n}, source: "{src}", estimate: Some("{est}"))'
-        else:
-            row = f'(type: "infantry", count: {n}, source: "{COW}, {c} 1925: milper {cow[c]} thousand")'
-        out.append(f'        (tag: "{tag}", rows: [\n            {row},\n        ]),')
-    left = sorted(t for t in every - have if t not in TAGS)
+    out = []
+    for tag, (n, src, est) in ROWS.items():
+        out.append(f'        (tag: "{tag}", rows: [')
+        out.append(f'            (type: "infantry", count: {n}, source: "{src}", estimate: Some("{est}")),')
+        out.append("        ]),")
     header = (
         "// Generated by tools/war/forces_minor_1925.py; do not edit by hand. Sources: tools/war/SOURCES.md.\n"
-        "// Between Frontiers: the armies of 1925 of the countries forces.ron leaves out, from the COW's\n"
-        "// milper (switch `forces_1925_minor`). Contract: crates/bf-sim/src/war/forces.rs (ForcesFile).\n"
-        "// Local only, never committed: the Correlates of War's terms forbid redistribution.
-"
+        "// Between Frontiers: the armies of 1925 of the countries forces.ron leaves out (switch\n"
+        "// `forces_1925_minor`). Contract: crates/bf-sim/src/war/forces.rs (ForcesFile). The League of\n"
+        "// Nations' Armaments Year-Book 1924 (official document, public domain:\n"
+        "// https://deriv.nls.uk/dcn23/1939/6472/193964723.23.pdf) has none of them; Ethiopia's row has\n"
+        "// its own sources.\n"
     )
     body = '(\n    start_date: "1925-01-01",\n    countries: [\n' + "\n".join(out) + "\n    ],\n)\n"
-    (root / "data/local").mkdir(exist_ok=True)
-    (root / "data/local/forces_minor.ron").write_text(header + body)
-    print(f"{len(out)} armies; no army (milper 0): {zero}; no COW row of 1925: {left}")
+    (root / "data/scenario/1925/forces_minor.ron").write_text(header + body)
+    print(f"{len(ROWS)} armies")
 
 
 if __name__ == "__main__":
