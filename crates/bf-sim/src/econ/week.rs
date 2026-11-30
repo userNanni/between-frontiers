@@ -1135,7 +1135,12 @@ impl Week {
                 if self.gross {
                     let rows = (&pref_table[..], pref_rows, sparse);
                     let at = (gi, cat.goods[gi].base_price, k.map(|k| (k, groups)));
-                    let scratch = (&mut buf.want, &mut buf.touched, &mut buf.weights);
+                    let scratch = (
+                        &mut buf.want,
+                        &mut buf.touched,
+                        &mut buf.weights,
+                        &mut buf.supply_col,
+                    );
                     swap(at, (supply, demand), rows, &is_closed, scratch, &mut value);
                 }
                 if buf.sellers.is_empty() || buf.buyers.is_empty() {
@@ -2108,6 +2113,8 @@ struct GoodBuffers {
     want: Vec<Fixed>,
     touched: Vec<usize>,
     weights: Vec<(usize, Fixed)>,
+    /// The good's supply by market, read in memory order by the exchange of varieties.
+    supply_col: Vec<Fixed>,
 }
 
 /// What one good's clearing leaves: each seller's exports and each buyer's imports, and the
@@ -2123,6 +2130,14 @@ struct GoodFlows {
 
 /// The month's preferences as a dense table (`trade::dense_flat`), its rows, and as kept.
 type PrefRows<'a> = (&'a [Fixed], usize, &'a [Vec<(u16, u16)>]);
+/// The exchange of varieties' buffers: wants by pair, the pairs touched, a buyer's weights by
+/// seller and the good's supply by market.
+type Scratch<'a> = (
+    &'a mut Vec<Fixed>,
+    &'a mut Vec<usize>,
+    &'a mut Vec<(usize, Fixed)>,
+    &'a mut Vec<Fixed>,
+);
 
 /// Gross trade's exchange of varieties (`game::Switches::trade_gross`, docs/trade.pt-BR.md,
 /// section 14), into `value` (`seller × markets + buyer`, at base prices). Of what a market both
@@ -2139,7 +2154,7 @@ fn swap(
     (supply, demand): (&[Vec<Fixed>], &[Vec<Fixed>]),
     (table, rows, sparse): PrefRows<'_>,
     closed: &dyn Fn(usize, usize) -> bool,
-    (want, touched, weights): (&mut Vec<Fixed>, &mut Vec<usize>, &mut Vec<(usize, Fixed)>),
+    (want, touched, weights, col): Scratch<'_>,
     value: &mut Vec<(usize, Fixed)>,
 ) {
     let Some((k, groups)) = group else {
@@ -2153,8 +2168,11 @@ fn swap(
         want.resize(nm * nm, Fixed::ZERO);
     }
     touched.clear();
+    // The good's column, read once: the loop by seller below reads it for every buyer.
+    col.clear();
+    col.extend(supply.iter().map(|s| s[gi]));
     for b in 0..nm {
-        let both = supply[b][gi].min(demand[b][gi]);
+        let both = col[b].min(demand[b][gi]);
         let r = b * groups + k;
         if both <= Fixed::ZERO || r >= rows {
             continue;
@@ -2164,10 +2182,10 @@ fn swap(
         let mut foreign = Fixed::ZERO;
         for &(sm, _) in &sparse[r] {
             let sm = usize::from(sm);
-            if sm == b || closed(sm, b) || supply[sm][gi] <= Fixed::ZERO {
+            if sm == b || closed(sm, b) || col[sm] <= Fixed::ZERO {
                 continue;
             }
-            let w = supply[sm][gi] * t[sm];
+            let w = col[sm] * t[sm];
             if w > Fixed::ZERO {
                 weights.push((sm, w));
                 foreign += w;
@@ -2176,7 +2194,7 @@ fn swap(
         if foreign <= Fixed::ZERO {
             continue;
         }
-        let abroad = both * (foreign / (foreign + supply[b][gi] * t[b]));
+        let abroad = both * (foreign / (foreign + col[b] * t[b]));
         // `abroad × w / foreign` in one rounding (raw units: `a × w / f`), the reciprocal of
         // `foreign` taken once by buyer and good (`trade::Divisor`).
         let d = super::trade::Divisor::new(foreign.raw() as u64);
@@ -2199,6 +2217,7 @@ fn swap(
     // 14). Each pair moves no good and no money on net.
     // Each pair once, from its lower seller, in the order the wants were found (by buyer, then
     // seller): the same order whatever the threads.
+    value.reserve(touched.len());
     for &kk in touched.iter() {
         let (s, b) = (kk / nm, kk % nm);
         if s > b && want[b * nm + s] > Fixed::ZERO {
@@ -2240,7 +2259,12 @@ mod swap_tests {
             (&supply, &demand),
             (&table, n, &sparse),
             &|_, _| false,
-            (&mut Vec::new(), &mut Vec::new(), &mut Vec::new()),
+            (
+                &mut Vec::new(),
+                &mut Vec::new(),
+                &mut Vec::new(),
+                &mut Vec::new(),
+            ),
             &mut value,
         );
         assert!(!value.is_empty(), "some exchange");
@@ -2267,7 +2291,12 @@ mod swap_tests {
             (&supply, &demand),
             (&table, n, &sparse),
             &|s, b| (s, b) == (0, 2) || (s, b) == (2, 0),
-            (&mut Vec::new(), &mut Vec::new(), &mut Vec::new()),
+            (
+                &mut Vec::new(),
+                &mut Vec::new(),
+                &mut Vec::new(),
+                &mut Vec::new(),
+            ),
             &mut closed,
         );
         assert!(closed.iter().all(|(p, _)| *p != 2 && *p != 2 * n));
