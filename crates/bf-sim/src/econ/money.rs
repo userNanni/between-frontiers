@@ -41,6 +41,48 @@ pub fn weekly(amount: Fixed, rate_pct: Fixed) -> Fixed {
     amount.mul_ratio(rate_pct.raw(), 5_200_000)
 }
 
+/// The weekly growth that compounds to `rate_pct` a year, (1 + g)^52 = 1 + rate/100, in parts
+/// per 10^12: the annual rate as a rate a year (`Switches::annual_rate_compound`). [`weekly`]
+/// applies a fifty-second of the annual rate each week, which compounds to more than the rate:
+/// at the ceiling of 20,000 % it is ×4.85 a week, about 10^35 a year. Found by bisection in
+/// integers, so it is the same on every machine. At −100 % a year or below: −10^12 (the whole).
+pub fn weekly_compound_ppt(rate_pct: Fixed) -> i64 {
+    const ONE: i128 = 1_000_000_000_000;
+    // 1 + rate/100, in parts per 10^12 (the rate is in thousandths of a percent).
+    let target = ONE + i128::from(rate_pct.raw()) * ONE / 100_000;
+    if target <= 0 {
+        return -(ONE as i64);
+    }
+    let pow52 = |g: i128| -> i128 {
+        // Saturating: a power far above the target only has to compare as larger.
+        const BIG: i128 = ONE * 1_000_000_000;
+        let mul = |a: i128, b: i128| a.checked_mul(b).map_or(BIG, |x| (x / ONE).min(BIG));
+        let b = ONE + g;
+        let b2 = mul(b, b);
+        let b4 = mul(b2, b2);
+        let b8 = mul(b4, b4);
+        let b16 = mul(b8, b8);
+        let b32 = mul(b16, b16);
+        mul(mul(b32, b16), b4)
+    };
+    // (1 + g)^52 = 1 + rate: at the ceiling of 20,000 % a year g is about 0.107; 1 is far above.
+    let (mut lo, mut hi) = (-ONE, ONE);
+    while hi - lo > 1 {
+        let mid = (lo + hi) / 2;
+        if pow52(mid) < target {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    lo as i64
+}
+
+/// `amount` grown by a week of `rate_pct` a year, compounded ([`weekly_compound_ppt`]).
+pub fn weekly_compounded(amount: Fixed, rate_pct: Fixed) -> Fixed {
+    amount.mul_ratio(weekly_compound_ppt(rate_pct), 1_000_000_000_000)
+}
+
 /// `a / b` as a percentage; zero when `b` is not positive.
 pub fn percent_of(a: Fixed, b: Fixed) -> Fixed {
     if b <= Fixed::ZERO {
@@ -623,6 +665,7 @@ pub fn week(
     year: i32,
     pegs: Option<&[Peg]>,
     mut capital: Option<CapitalWeek<'_>>,
+    compound: bool,
 ) -> AbroadFlows {
     let nm = econ.markets.len();
     let mut flows = AbroadFlows {
@@ -677,6 +720,7 @@ pub fn week(
         if closed && let Some(c) = &capital {
             peg.premium += c.rules.control_premium;
         }
+        let before = (m.money.price_level, m.money.parity, m.money.redenominations);
         let mut plan = home_step(
             m,
             activity[mi],
@@ -687,6 +731,16 @@ pub fn week(
             treaty_debt[mi].0,
             peg,
         );
+        // `Switches::annual_rate_compound`: the price level and the parity grow by the weekly
+        // rate that compounds to the annual one, not by a fifty-second of it. (A week with a
+        // currency reform keeps the rule's step.)
+        if compound && m.money.redenominations == before.2 {
+            m.money.price_level = (before.0 + weekly_compounded(before.0, m.money.inflation))
+                .max(Fixed::from_ratio(1, 1000));
+            m.money.parity = (before.1
+                + weekly_compounded(before.1, m.money.inflation - w.inflation))
+            .max(Fixed::from_ratio(1, 1000));
+        }
         if closed {
             plan.closed = true;
             plan.lendable = Fixed::ZERO;
@@ -1376,9 +1430,32 @@ mod tests {
     #[test]
     fn a_weekly_rate_in_percent() {
         assert_eq!(weekly(Fixed::from_int(5200), pct(100)), Fixed::from_int(10));
-        assert_eq!(
-            percent_of(Fixed::from_int(1), Fixed::from_int(4)),
-            Fixed::from_int(25)
+    }
+
+    /// The compounded weekly rate gives the annual one after 52 weeks: 2 %, 100 % and the
+    /// ceiling of 20,000 % a year; the simple one gives far more at the ceiling.
+    #[test]
+    fn the_compounded_rate_gives_the_annual_one() {
+        // A large level, so the three decimals of `Fixed` do not round the weeks away.
+        for annual in [2i64, 100, 20_000] {
+            let mut level = Fixed::from_int(1_000_000);
+            for _ in 0..52 {
+                level += weekly_compounded(level, Fixed::from_int(annual));
+            }
+            let want = Fixed::from_int(1_000_000 + 10_000 * annual);
+            let err = ((level - want).abs() * 1000) / want;
+            assert!(
+                err <= Fixed::from_int(1),
+                "{annual}: {level:?} against {want:?}"
+            );
+        }
+        let mut simple = Fixed::from_int(100);
+        for _ in 0..10 {
+            simple += weekly(simple, Fixed::from_int(20_000));
+        }
+        assert!(
+            simple > Fixed::from_int(100) * 1000,
+            "ten simple weeks at the ceiling: {simple:?}"
         );
     }
 

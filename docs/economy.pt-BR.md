@@ -595,6 +595,38 @@ cada uma é estimativa minha, não medida:
 | 1 (recomendada) | A poupança que fica no fundo além de um prazo volta às famílias como consumo (ou paga juro que elas gastam): dinheiro não fica fora de circulação | tira a armadilha pela raiz; a demanda não cai por poupança parada |
 | 2 | O piso do retorno cai com a taxa real (sem `MIN_RETURN` fixo, só o spread) | mais obras com a taxa baixa; pode investir em obra ruim |
 | 3 | O fundo empresta ao exterior o que não investe (a chave `foreign_flow`, desligada) | o dinheiro sai, mas rende e volta como renda; depende de haver quem tome |
+## A taxa anual aplicada por semana (chave `annual_rate_compound`, desligada)
+
+O teto de inflação (20.000 % ao ano, `INFLATION_CEILING`) não segurava a inflação anual. A taxa
+anual entrava no nível de preços como um 52 avos por semana (`money::weekly`), composto semana a
+semana. No teto, isso dá ×4,85 por semana, cerca de 10³⁵ num ano: Andorra chegou a 265 milhões
+por cento em 1928 e Liechtenstein a 910 % em 1929 (rodada do main, tudo desligado).
+
+- **Com a chave:** o nível de preços e a paridade crescem pela taxa semanal que, composta, dá a
+  anual (`money::weekly_compound_ppt`: (1 + g)^52 = 1 + taxa, por bisseção em inteiros, com 12
+  casas). O teto passa a valer como teto do ano.
+- **Desligada:** a conta de antes, e o hash do main.
+- **Teste:** `the_compounded_rate_gives_the_annual_one` (52 semanas a 2 %, 100 % e 20.000 %
+  dão a taxa anual; dez semanas simples no teto já passam de ×1.000).
+- **Medido** (`bf-bench`, 101 anos, desligada contra ligada no mesmo código; saídas em
+  `target/compound/{off,on}/history.json`):
+  - a desligada dá o hash do main (`facbc89b…`);
+  - Andorra: pico de 1.639 % em 1929, contra 265 milhões por cento; Liechtenstein: 236 %, contra
+    910 %;
+  - **não mexe só nos dois:** a conta muda para todos, e os 83 países se movem. Com inflação de
+    um dígito a diferença é pequena, mas as economias pequenas divergem muito (Terra Nova, Transjordânia,
+    Libéria e Costa Rica passam de 100 % de diferença de PIB em algum ano). O PIB do mundo fica
+    a 99,4 % em 1935, 99,5 % em 1975, 99,0 % em 2000 e 100,1 % em 2024 do desligado.
+
+**Os outros lugares que convertem uma taxa anual por um 52 avos** ficam como estão, e entram na
+fila de equilíbrio (com taxas de um dígito a diferença é pequena, mas é a mesma conta):
+- os juros da dívida em moeda local, no exterior e em moeda forte (`money.rs`, `home_interest`
+  e o seguinte);
+- a erosão real da dívida e do crédito pela inflação (`money.rs`, `erosion`);
+- os ativos no exterior pela inflação do mundo (`money.rs`, `foreign_assets`);
+- os juros, a anuidade e a erosão das dívidas entre Estados (`treaty.rs`, a função `weekly`
+  própria);
+- os pagamentos do capital privado (`capital.rs`).
 
 ## Aberto
 

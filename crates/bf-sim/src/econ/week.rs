@@ -82,6 +82,9 @@ fn construction_this_week(left: Fixed) -> Fixed {
 }
 
 pub struct Week {
+    /// `game::Switches::annual_rate_compound`: prices grow by the weekly rate that compounds to
+    /// the annual one.
+    pub annual_compound: bool,
     pub cat: Arc<Catalogue>,
     pub tree: Option<Arc<crate::research::TechTree>>,
     /// Distances for the freight of trade (`econ::trade::Geography`).
@@ -1916,6 +1919,7 @@ impl System<GameWorld> for Week {
                     risk,
                     seed: *seed,
                 }),
+            self.annual_compound,
         );
         payments.record_money(year, &abroad);
         if pegs.is_some() {
