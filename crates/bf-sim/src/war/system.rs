@@ -28,6 +28,8 @@ pub struct Forces {
     pub crisis: Option<Arc<super::crisis::CrisisSetup>>,
     /// The war on land (slice C); `None` with `Switches::war` off.
     pub fight: Option<Arc<super::fight::FightSetup>>,
+    /// The treaty caps by type in force (`Switches::arms_by_type`, `war::arms`); `None` off.
+    pub arms: Option<Arc<super::arms::ArmsRules>>,
 }
 
 /// The nuclear programmes after a week, and the plants they ask for (market, region, kind).
@@ -283,6 +285,7 @@ impl Forces {
             infantry,
             crisis,
             fight,
+            arms: None,
         }
     }
 
@@ -884,6 +887,17 @@ impl Forces {
             return (c, conversions, None);
         };
         let newest = |ty: u16| self.newest(world, ci, ty);
+        // The player's orders stay within the caps by type it did not confirm passing (AL3).
+        if let Some(arms) = &self.arms
+            && world
+                .countries
+                .iter()
+                .position(|(id, _)| Some(id) == world.player)
+                == Some(ci)
+            && let Some((_, s)) = world.countries.iter().nth(ci)
+        {
+            super::arms::cut_orders(arms, mil, world, ci, &s.tag, &mut c);
+        }
         // The reserve by cohort (item 9), with the switch on: the country's, or made the first
         // week from its reserve of 1925, the same men in all.
         let tag = world
@@ -1319,6 +1333,11 @@ impl Forces {
                     let budget =
                         (surplus.max(Fixed::ZERO) * 52).mul_ratio(i64::from(rule.share), 1000);
                     let caps = super::ai_orders::caps(world, &tag);
+                    // By type, the caps are in the treaty's unit (AL2): the orders count elements.
+                    let caps = match &self.arms {
+                        Some(a) => a.in_elements(&caps),
+                        None => caps,
+                    };
                     let new =
                         super::ai_orders::orders(mil, &c, budget, w, &caps, &m.price, &newest);
                     c.queue.extend(new);

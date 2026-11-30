@@ -102,6 +102,7 @@ pub fn main() -> Result<(), String> {
             admin: None,
             media: None,
             dividend: None,
+            arms: None,
             ai_budget: None,
         }),
     );

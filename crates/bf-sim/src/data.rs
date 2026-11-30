@@ -95,6 +95,9 @@ pub struct GameData {
     pub media: Option<Arc<crate::media::MediaRules>>,
     /// The peace dividend (`data/economy/dividend.ron`); read only with `Switches::peace_dividend`.
     pub dividend: Option<Arc<crate::econ::public::DividendRule>>,
+    /// The treaty caps by type in force (`data/military/arms.ron`); read only with
+    /// `Switches::arms_by_type`.
+    pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
 }
 
 /// Format of `data/economy/capital.ron`; shares, elasticities and points in thousandths.
@@ -773,7 +776,19 @@ impl GameData {
         );
         border_rules.recognition = clauses.as_ref().map(|c| c.policy.recognition_default);
         let border_rules = Arc::new(border_rules);
-        let diplomacy: Option<DiplomacyFile> = optional(&scenario.join("diplomacy.ron"))?;
+        let mut diplomacy: Option<DiplomacyFile> = optional(&scenario.join("diplomacy.ron"))?;
+        // The caps by type (`Switches::arms_by_type`): off, the treaties cap as before.
+        if !switches.arms_by_type
+            && let Some(d) = diplomacy.as_mut()
+        {
+            for t in &mut d.treaties {
+                for c in &mut t.clauses {
+                    if let crate::treaty::ClauseKind::ArmsLimit { caps } = &mut c.kind {
+                        caps.retain(|x| !x.category.by_type());
+                    }
+                }
+            }
+        }
         let settle = optional::<ReservesFile>(&data.join("economy/reserves.ron"))?
             .map(|f| f.resolve(&catalogue, &countries).map(Arc::new))
             .transpose()?;
@@ -815,10 +830,13 @@ impl GameData {
         let dividend =
             optional::<crate::econ::public::DividendRule>(&data.join("economy/dividend.ron"))?
                 .map(Arc::new);
+        let arms =
+            optional::<crate::war::arms::ArmsRules>(&data.join("military/arms.ron"))?.map(Arc::new);
         let data = Self {
             admin,
             media,
             dividend,
+            arms,
             settle,
             gold,
             capital,
@@ -1400,6 +1418,7 @@ impl GameData {
                 }
             }),
             dividend: self.dividend.clone().filter(|_| switches.peace_dividend),
+            arms: self.arms.clone().filter(|_| switches.arms_by_type),
         }
     }
 

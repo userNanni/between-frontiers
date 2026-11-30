@@ -176,6 +176,10 @@ pub struct GameWorld {
     /// `peace_dividend`): the military room's average of about a year. Empty while it is off.
     #[serde(default)]
     pub dividend: Vec<Fixed>,
+    /// The treaty caps by type the players confirmed passing and the denunciations still to
+    /// price (`war::arms`, switch `arms_by_type`); empty while nobody did either.
+    #[serde(default)]
+    pub arms: crate::war::arms::ArmsState,
 }
 
 impl HashState for GameWorld {
@@ -290,6 +294,11 @@ impl HashState for GameWorld {
                 r.hash_state(h);
             }
         }
+        // Worlds where nobody touched the caps by type keep their hash.
+        if !self.arms.is_empty() {
+            h.section("arms");
+            self.arms.hash_state(h);
+        }
     }
 }
 
@@ -322,6 +331,7 @@ impl GameWorld {
             media: Default::default(),
             industry: Default::default(),
             dividend: Vec::new(),
+            arms: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -709,6 +719,17 @@ pub enum GameCommand {
         tag: String,
         per_million_gdp: Option<u16>,
     },
+    /// AL3: the country `tag` goes past the treaty caps of `category` (a category by type): the
+    /// second step of the confirmation an order above the cap asks for, as a rare decision with
+    /// a restore point. Without it the player's orders stay within the cap (`war::arms`).
+    AllowArmsBreach {
+        tag: String,
+        category: crate::treaty::ArmsCategory,
+    },
+    /// AL6: the country `tag` denounces the caps by type it gives in agreement `agreement`: they
+    /// fall at once, a breach of each clause (`war::arms::denounce`). A rare decision of the
+    /// Agendas, in two steps with a restore point.
+    DenounceArms { tag: String, agreement: u32 },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1045,6 +1066,16 @@ impl Command<GameWorld> for GameCommand {
             }
             GameCommand::Resettle { tag, region } => {
                 crate::war::resettle::order(world, tag, *region);
+            }
+            GameCommand::AllowArmsBreach { tag, category } => {
+                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag)
+                    && category.by_type()
+                {
+                    world.arms.allow(ci as u16, *category);
+                }
+            }
+            GameCommand::DenounceArms { tag, agreement } => {
+                crate::war::arms::denounce(world, tag, *agreement);
             }
             GameCommand::SetPropaganda {
                 tag,
@@ -1565,6 +1596,8 @@ pub struct Rules {
     pub media: Option<Arc<crate::media::MediaRules>>,
     /// The peace dividend (`Switches::peace_dividend`, DP1).
     pub dividend: Option<Arc<crate::econ::public::DividendRule>>,
+    /// The treaty caps by type in force (`Switches::arms_by_type`, `war::arms`).
+    pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
 }
 
 /// Rules that can be switched on, all off by default: a rule enters the main switched off, with
@@ -1597,6 +1630,11 @@ pub struct Switches {
     /// the rules (`GameData::rules_with`) and at load (the movement leaves the catalogue). Off:
     /// main's politics and war.
     pub anti_war: bool,
+    /// Treaty caps by type of arms (docs/war.pt-BR.md, "Limites de armas por tipo nos
+    /// tratados"): tanks, military aircraft and submarines as categories of `arms_limit`, and
+    /// Versailles's bans on them (arts. 171, 198, 191). Read at load (the scenario's treaties).
+    /// Off: the treaties cap men and the tonnage of capital ships and carriers only.
+    pub arms_by_type: bool,
     /// Capital that follows interest, and capital controls (`econ::capital`,
     /// docs/state.pt-BR.md, gold standard slice 4, PO5): each country's savers hold private
     /// claims abroad, long and short, spread by the expected return of each country (its rate,
@@ -1837,6 +1875,7 @@ impl Switches {
         "ai_honour",
         "annual_rate_compound",
         "anti_war",
+        "arms_by_type",
         "capital_follows_rate",
         "clause_tests",
         "computer_efficiency",
@@ -1892,6 +1931,7 @@ impl Switches {
             "ai_honour" => self.ai_honour = true,
             "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
+            "arms_by_type" => self.arms_by_type = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "clause_tests" => self.clause_tests = true,
             "computer_efficiency" => self.computer_efficiency = true,
@@ -1989,6 +2029,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         admin,
         media,
         dividend,
+        arms,
     }) = rules
     {
         if let Some(p) = &politics {
@@ -2009,14 +2050,23 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             });
         }
         if let Some((military, peace)) = war {
-            s.add(crate::war::Forces::new(
+            let mut forces = crate::war::Forces::new(
                 Arc::clone(&cat),
-                military,
+                Arc::clone(&military),
                 peace,
                 politics.clone(),
                 crisis,
                 fight,
-            ));
+            );
+            forces.arms = arms.clone();
+            s.add(forces);
+            // The caps by type in force (`Switches::arms_by_type`): denunciations and the test.
+            if let Some(rules) = &arms {
+                s.add(crate::war::arms::ArmsWeek {
+                    rules: Arc::clone(rules),
+                    military,
+                });
+            }
         }
         s.add(crate::econ::week::Week {
             peace_dividend: switches.peace_dividend,
@@ -3086,9 +3136,72 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(55, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(56, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 55, the peace dividend's reference, before the caps by type in force.
+        {
+            #[derive(Serialize)]
+            struct BeforeArms55<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+            }
+            let w = &with_ledger;
+            let v55 = encode_snapshot(&BeforeArms55 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(55, &v55)), hash_of(&with_ledger));
+        }
         // Version 54, paid propaganda, before the peace dividend's reference.
         {
             #[derive(Serialize)]

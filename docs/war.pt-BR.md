@@ -1479,6 +1479,100 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
 - passar do teto é quebra da cláusula, com causa e reputação;
 - o teto cai quando o tratado é denunciado (o rearmamento alemão de 1935 como decisão do jogador).
 
+**Depois de 1925** o país encomenda qualquer tipo, como os outros. O teto como cláusula do tratado
+tem desenho e perguntas na seção "Limites de armas por tipo nos tratados", abaixo.
+
+### Limites de armas por tipo nos tratados (desenho; perguntas ao dono)
+
+**O que existe hoje:**
+- a cláusula `arms_limit` (`ClauseKind::ArmsLimit`) leva tetos por parte em três categorias
+  (`ArmsCategory`): homens em armas, tonelagem de encouraçados e tonelagem de porta-aviões;
+- os dados de 1925 têm Versalhes (Alemanha, 100 mil homens, art. 160) e Washington (tonelagem de
+  encouraçados e porta-aviões dos cinco, arts. IV e VII);
+- Saint-Germain, Trianon e Neuilly entram com a cláusula vazia ("não lido do texto");
+- a IA respeita os tetos ao encomendar (`ai_orders::caps`);
+- o jogador pode passar do teto sem nada acontecer: nenhum teste mensal lê a cláusula. A seção 9
+  de `treaties.pt-BR.md` já diz que frota acima do limite é quebra; falta o teste.
+
+**A conferência que a fatia deve passar** (os textos dos tratados; artigos a ler na fatia, não
+números de memória):
+
+| Tratado | O que limita | Onde |
+|---|---|---|
+| Versalhes (1919) | 100 mil homens; nada de tanques nem carros blindados; nada de aviação militar; nada de submarinos; frota de 6 encouraçados, 6 cruzadores leves, 12 contratorpedeiros, 12 torpedeiros; artilharia por calibre e número | arts. 160, 171, 198, 191, 181; a artilharia na tabela anexa ao art. 164 |
+| Saint-Germain (1919), Trianon (1920), Neuilly (1919) | exército de Áustria, Hungria e Bulgária (30, 35 e 20 mil, pelo que o `forces.ron` cita via Hansard de 1924) e as mesmas proibições de armas | a ler nos artigos da parte militar de cada um |
+| Washington (1922) | tonelagem de encouraçados e porta-aviões, por parte; deslocamento e calibre por navio; submarinos sem teto (a França recusou) | arts. IV, V, VI, VII |
+
+A conferência do jogo é a Alemanha de 1925: com os tipos novos, ela começa dentro do teto (sem
+tanque, avião nem submarino no `forces.ron`), e uma encomenda de tanques do jogador alemão passa
+do teto.
+
+**Perguntas ao dono** (recomendada primeiro):
+
+| # | Pergunta | Recomendada | Alternativa |
+|---|---|---|---|
+| AL1 | Que tipos entram? | blindados (os tipos `armor` e `mechanized`), aviação militar (todo tipo do domínio aéreo), artilharia pesada e submarinos (`submarine` e `missile_submarine`), além dos três de hoje | só os que Versalhes proíbe de todo (blindado, aviação, submarino), sem a artilharia por calibre |
+| AL2 | Em que unidade se mede o teto? | na unidade do tratado (tanques, aviões, canhões, submarinos, tonelagem), convertida pelo catálogo do jogo, com a conversão no dado | em elementos do jogo (formações), mais simples mas sem a página do tratado |
+| AL3 | O que é a quebra? | passar do teto com as forças em serviço; a encomenda que passaria do teto pede confirmação, como decisão rara (dois passos, ponto de restauração). Honrar é o padrão: sem confirmar, a encomenda fica dentro do teto | a quebra já na encomenda, antes de a força existir |
+| AL4 | Quanto custa? | as duas reputações (de segurança e geral), pelo valor da cláusula; os outros signatários ganham causa; o lado prejudicado pode suspender o que dava em troca (seção 9 dos tratados) | só a reputação de segurança |
+| AL5 | Rearmar em segredo (a Reichswehr negra, Lipetsk)? | não nesta fatia: a quebra é vista na hora | a quebra fica oculta até uma inspeção ou um serviço de informação a achar |
+| AL6 | Denunciar o tratado (a Alemanha de 1935)? | decisão do jogador nas Agendas: o teto cai na hora, e a denúncia sem o prazo do acordo custa como uma quebra da cláusula inteira | a denúncia só pelo prazo e aviso do acordo, sem custo |
+| AL7 | E a IA? | a IA honra (como hoje nas encomendas) até a fase da IA decidir pela conta, como na IA4 | a IA quebra pela conta já nesta fatia |
+
+**O que dá para fazer antes da resposta** (atrás de chave desligada; a decisão de quebrar e a
+denúncia, que dependem de AL3, AL4 e AL6, esperam):
+- `ArmsCategory` ganha as categorias novas no fim do enum (o índice das antigas não muda);
+- a medida do que cada país tem em cada categoria, para a tela e para o teste;
+- Versalhes ganha as proibições (zero blindado, zero aviação, zero submarino), com a chave ligada;
+- a IA passa a respeitar os tetos novos nas encomendas.
+
+Feito assim (chave `arms_by_type`, desligada; **save 56**; o dono
+respondeu AL1–AL4, AL6 e AL7 pela recomendada e a AL5 pela alternativa, que vem numa fatia
+seguinte, empilhada):
+- **Categorias (AL1):** `Armor` (tipos `armor` e `mechanized`), `Aircraft` (todo tipo aéreo),
+  `Submarines` (`submarine`, `missile_submarine`) e `Artillery` (o tipo `artillery`; o jogo não tem
+  calibre, então o teto conta todo canhão do tipo), no fim de `ArmsCategory`.
+- **Unidade (AL2):** o teto por tipo está na unidade do tratado (tanques, aviões, submarinos,
+  canhões); `data/military/arms.ron` diz quantas unidades há num elemento do catálogo. **Valores de
+  desenho:** um elemento aéreo é um avião (10 homens), um de submarino é um barco; um de blindados
+  (1.000 homens) é um batalhão, tomado como 50 tanques; um de artilharia, 24 canhões.
+- **Versalhes no dado:** zero tanque, avião e submarino para a Alemanha (arts. 171, 198, 191).
+  **A artilharia fica sem teto:** o número de canhões da Tabela II anexa ao art. 164 não está no
+  texto do Avalon (`avalon.law.yale.edu/imt/partv.asp` traz o art. 164, mas não a tabela); entra
+  quando houver página. Desligada, a carga tira os tetos por tipo, e os tratados ficam como antes.
+- **A quebra (AL3):** é ter em serviço mais do que o teto. Honrar é o padrão: a encomenda do
+  jogador que passaria do teto é cortada nele (`war::arms::cut_orders`), a não ser que ele tenha
+  confirmado que o país passa daquele teto (`GameCommand::AllowArmsBreach`, o segundo passo de uma
+  decisão rara, com ponto de restauração). A confirmação vale até o fim da partida.
+- **O custo (AL4):** cada mês com forças acima do teto é uma quebra da cláusula
+  (`TreatyState::record_breach`, `TestFailed`): as duas reputações pelo valor da cláusula, uma
+  causa para cada outro signatário, que pode suspender o que dava em troca (seção 9 dos tratados).
+  O valor de um mês é um milésimo do PIB do ano anterior de quem quebra (**valor de desenho**,
+  `breach_per_mille`).
+- **A denúncia (AL6):** `GameCommand::DenounceArms`, uma decisão rara das Agendas em dois passos
+  com ponto de restauração: os tetos por tipo que o país dá naquele acordo caem na hora, e cada
+  cláusula conta como quebrada inteira, valendo doze meses acima do teto (`Denounced`). O teto de
+  homens fica. A denúncia pelo prazo do acordo, sem custo, segue o `Denounce` de antes.
+- **A IA (AL7):** honra; a encomenda corta no teto por tipo, convertido em elementos.
+- **O que a tela precisa ler** (interface 2):
+  - o teto e o que o país tem, na unidade do tratado: `war::ai_orders::caps` e
+    `war::arms::held` (com `ArmsRules::units` para converter);
+  - na encomenda (`OrderForces`) de um tipo com teto que passaria dele: a confirmação em dois
+    passos que manda `AllowArmsBreach` antes da encomenda; sem ela, mostrar que a encomenda será
+    cortada no teto;
+  - as categorias já confirmadas: `GameWorld::arms.allowed`;
+  - nas Agendas, a denúncia por acordo (`DenounceArms`), com o custo (doze milésimos do PIB por
+    cláusula) e o aviso de que o teto de homens fica;
+  - as quebras e causas: `TreatyState::breaches` e `causes`, como as outras.
+- **Medido** (`tests/arms_by_type.rs`): a Alemanha de 1925 começa dentro das proibições, e a IA
+  alemã não encomenda nenhum dos três; a encomenda de tanques da Alemanha jogada é cortada a zero,
+  e com a confirmação fica; um batalhão de tanques em serviço quebra a cláusula, valendo um
+  milésimo do PIB; a denúncia tira os tetos por tipo, deixa o de homens e registra a quebra.
+- **A AL5 (segredo)** vem na fatia seguinte, empilhada: fontes já lidas com página (a saída da
+  Comissão de Controle em 31/1/1927, Hansard, HC Deb 28/7/1927, vol 209, col. 1502W; a Wikipedia dá
+  28/2/1927, sem fonte aberta; Lipetsk 1925–1933 e Kazan 1929–1933, Bundesarchiv; o anúncio de
+  16/3/1935, FRUS 1935 vol. II, doc. 229).
+
 **Medido** (`tests/war_forces_quality.rs`): poder de combate de terra de 1925 (fogo do equipamento
 vezes treino), em % do maior.
 
