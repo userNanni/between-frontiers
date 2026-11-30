@@ -81,6 +81,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire.",
     ),
     (
+        "fleet_missions",
+        "Na guerra, o jogador reparte a marinha em forças-tarefa, cada uma com uma parcela de cada tipo de navio e uma missão: controlar uma zona, bloquear um inimigo, escoltar os comboios, bombardear a costa, atacar o comércio com submarinos ou ficar no porto. Mudar de zona leva semanas; os navios sem força-tarefa e a IA seguem a regra natural.",
+    ),
+    (
         "forces",
         "Os soldados são os homens das formações de 1925 de cada país.",
     ),

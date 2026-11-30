@@ -20,6 +20,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `equip_abroad` | desligada | O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra. |
 | `fiscal_capacity` | desligada | Um Estado com menos servidores do que precisa arrecada menos imposto. |
 | `fixed_methods` | desligada | O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire. |
+| `fleet_missions` | desligada | Na guerra, o jogador reparte a marinha em forças-tarefa, cada uma com uma parcela de cada tipo de navio e uma missão: controlar uma zona, bloquear um inimigo, escoltar os comboios, bombardear a costa, atacar o comércio com submarinos ou ficar no porto. Mudar de zona leva semanas; os navios sem força-tarefa e a IA seguem a regra natural. |
 | `forces` | ligada | Os soldados são os homens das formações de 1925 de cada país. |
 | `forces_1925_minor` | desligada | Os 19 países que ficavam sem exército em 1925 (a Etiópia, o Afeganistão, a América Central e boa parte da América do Sul) começam com o efetivo do Correlates of War. |
 | `forces_1925_quality` | desligada | Cada exército de 1925 começa com o equipamento que o seu gasto por soldado comprava e o treino que a alfabetização dos homens dá; os desarmados pelos tratados de paz começam sem material pesado. |

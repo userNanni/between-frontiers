@@ -3332,6 +3332,81 @@ com uma guerra aberta: com `war` ligada e em paz, o custo é zero.
   (`feat/embargo-war`, do thread do comércio). Para a tela, `blockaded(world)` dá (A, B).
 - Os pares de quem está em guerra fecham pelo CT7 (`war_pairs`), e por isso não entram aqui.
 
+### Comando da frota pelo jogador: missão por zona (desenho; perguntas ao dono)
+
+A fatia que a janela "Guerra" promete ("vem na próxima fatia"). O dono pôs mar e ar depois da
+terra, e a terra está feita. Hoje cada país põe a marinha inteira numa zona: mais forte que o
+inimigo principal, ele bloqueia a zona de saída do inimigo; mais fraco, fica na própria zona de
+saída. É a **regra natural**, e continua sendo o padrão de quem não dá ordem (a IA e o jogador
+que não mexe).
+
+**As missões:**
+
+| Missão | Onde | No combate naval | No controle e no comércio |
+|---|---|---|---|
+| Controlar | a zona escolhida | luta com quem estiver lá em guerra | quem tem mais superfície controla a zona; os pares do inimigo que só passam por ela ficam cortados (o bloqueio de hoje) |
+| Bloquear | a zona de saída de um inimigo escolhido | como controlar | é controlar na zona de saída do inimigo; é o que a regra natural faz quando é mais forte |
+| Escoltar comboio | uma zona das rotas próprias | luta só se o inimigo estiver lá | a zona não fecha os pares do próprio país enquanto a escolta for ao menos tão forte quanto o inimigo presente |
+| Bombardear a costa | uma zona ao lado de um estado costeiro inimigo | luta como controlar | soma fogo ao segmento de terra daquele estado, enquanto o país controlar a zona |
+| Ficar no porto | a zona do próprio porto | não luta, não perde navio | não controla nada (a "frota em potência" sem risco) |
+| Atacar o comércio (submarinos) | uma zona de rotas inimigas | os submarinos lutam contra a escolta inimiga | corta os pares do inimigo que passam pela zona, mesmo sem controle de superfície (S3: os neutros) |
+
+**O que já existe e a missão usa:**
+- o combate de zona (`naval_step`);
+- o controle pela superfície que sobra;
+- o corte de pares por rota (`SeaGraph::reach`) e o comércio por par (`blockaded_pairs`);
+- o embargo, que já fecha pares.
+
+A missão só muda onde a frota fica e o que conta na zona.
+
+**Perguntas ao dono** (recomendada primeiro):
+
+| # | Pergunta | Recomendada | Alternativa |
+|---|---|---|---|
+| MF1 | O que o jogador comanda? | forças-tarefa: a marinha repartida em grupos (por tipo e por parcela), cada um com zona e missão, como as divisões em terra | a marinha inteira, uma zona e uma missão |
+| MF2 | Mudar de zona leva tempo? | sim: semanas pela distância no grafo marítimo, sem lutar no caminho | na hora |
+| MF3 | O que faz a escolta? | segura aberta a rota própria naquela zona enquanto for ao menos tão forte quanto o inimigo presente | reduz a perda numa parcela (pede a perda proporcional da S2) |
+| MF4 | Bombardear a costa entra agora? | sim, como fogo somado ao segmento de terra do estado costeiro | depois, com o desembarque |
+| MF5 | Atacar o comércio corta sem controle? | sim: os submarinos cortam os pares do inimigo na zona até a escolta inimiga os vencer (os neutros pela S3) | só com controle de superfície |
+| MF6 | E a IA? | segue a regra natural; as missões dela vêm com a IA estratégica | a IA escolhe missões já |
+
+**Feito** (chave `fleet_missions`, desligada; **save 57**; comando 61 `SetFleetMission`; o dono
+respondeu MF1 a MF6 pela recomendada, MF1 com forças-tarefa e MF2 com trânsito em semanas):
+- **Forças-tarefa (MF1):** `war::sea::TaskForce`, por país e número: uma parcela (por mil) de
+  cada tipo de navio, pela chave do tipo, e uma missão. Os navios que nenhuma força-tarefa toma
+  seguem a regra natural. A parcela é do número de navios de cada tipo naquela semana; as perdas
+  saem de todos, por tipo e geração, como antes.
+- **Missões:** regra natural, controlar uma zona, bloquear um inimigo, ficar no porto, e as três
+  novas:
+  - **escoltar (MF3):** na zona, enquanto a escolta tiver ao menos a superfície do inimigo
+    presente, a zona não fecha os pares do próprio país, mesmo que o inimigo a controle;
+  - **bombardear a costa (MF4):** de uma zona, contra um estado costeiro inimigo; enquanto o país
+    controla a zona, um décimo da força de canhão de superfície da força-tarefa (`fleet.ron`,
+    `bombard_per_mille`, **valor de desenho**: os canhões do combate naval e o fogo de terra não
+    têm conversão calibrada, como o ar sobre a terra) soma ao fogo dos segmentos de terra daquele
+    estado (`WarState::bombard`, lido por `fight`);
+  - **atacar o comércio (MF5):** submarinos numa zona contra um inimigo: enquanto sobrar submarino
+    depois da escolta inimiga na zona, os pares do inimigo que passam por ela ficam cortados, sem
+    controle de superfície; quem ataca entra como bloqueador. Os neutros ficam como na S3: o corte
+    pega o comércio do inimigo com eles, e nada acontece entre quem ataca e o neutro.
+- **Viagem (MF2):** mudar de zona leva semanas pela distância no grafo marítimo (`reach`, km),
+  a 3.600 km por semana (12 nós, **valor de desenho**, `fleet.ron`); na viagem a força-tarefa não
+  luta nem controla. Sai de onde está, ou da própria zona de saída na primeira vez. A regra
+  natural toma posição na hora, como antes.
+- **A IA (MF6):** segue a regra natural; as missões dela vêm com a IA estratégica.
+- **O que a tela precisa ler** (interface 2): `war::sea::fleet_view` (as forças-tarefa do país,
+  com parcela, missão, onde estão e a viagem; as zonas dos portos; a própria zona de saída; a de
+  cada inimigo), `WarState::sea` (frotas por força-tarefa, controle, bloqueios, pares cortados) e
+  `WarState::bombard`. O comando é `SetFleetMission { tag, force, share, mission }`; parcela vazia
+  desfaz a força-tarefa.
+- **Medido** (`tests/fleet_missions.rs`, Reino Unido jogado em guerra com a Itália, mundo de
+  1925): regra natural por padrão; no porto, sem posição; numa zona longe, a força-tarefa viaja as
+  semanas da distância sem posição e chega; metade dos encouraçados no porto deixa o resto na
+  posição natural com menos navios; os submarinos italianos na zona de saída britânica, depois
+  da escolta, cortam pares britânicos que a superfície britânica dali não fecha, e a Itália entra
+  como bloqueadora; a marinha britânica numa zona de porto italiano, segurando-a, soma fogo à
+  costa; desligada, a regra natural vale e nada é bombardeado.
+
 **Desembarque colonial.** Os homens só desembarcam se houver rota marítima aberta dos portos
 metropolitanos até o porto mantido, sem passar por zona que o inimigo controla. Com a rota
 cortada, nada desembarca, e a tela da expedição diz onde: "a rota Marselha–Argel está cortada em

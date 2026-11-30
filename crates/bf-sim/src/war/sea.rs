@@ -34,6 +34,237 @@ pub struct SeaSetup {
     pub graph: Arc<SeaGraph>,
     /// For `by_sea`: the cheaper way between two markets.
     pub geo: Arc<crate::econ::trade::Geography>,
+    /// The player's fleet missions are read (`Switches::fleet_missions`); off, every navy
+    /// follows the natural rule.
+    pub missions: bool,
+    /// `data/military/fleet.ron`, with the missions.
+    pub rules: Option<FleetRules>,
+}
+
+/// `data/military/fleet.ron` (switch `fleet_missions`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FleetRules {
+    /// MF2: the distance a task force sails in a week.
+    pub km_per_week: u32,
+    /// MF4: per mille of a bombarding task force's guns (surface gun power) that joins the land
+    /// segment's fire.
+    pub bombard_per_mille: u32,
+}
+
+/// A task force's mission (the owner's MF1 to MF5; `GameCommand::SetFleetMission`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum FleetMission {
+    /// The natural rule: stronger than the main enemy, it blockades the enemy's gateway zone;
+    /// weaker, it stays at its own.
+    #[default]
+    Natural,
+    /// It holds the zone given: it fights whoever is there at war with it, and the stronger
+    /// surface left controls the zone.
+    Control { zone: u16 },
+    /// It holds the gateway zone of the enemy given (`gateway`), stronger or not.
+    Blockade { enemy: u16 },
+    /// It stays in port: no battle, no loss, no control.
+    InPort,
+    /// MF3: it escorts its own convoys in the zone: while at least as strong on the surface as
+    /// the enemy present, the zone does not close the country's own pairs.
+    Escort { zone: u16 },
+    /// MF4: it bombards the enemy coastal `state` from the zone: while the country controls the
+    /// zone, its guns join that state's land segment.
+    Bombard { zone: u16, state: u16 },
+    /// MF5: its submarines raid the enemy's trade in the zone: while they are left after the
+    /// enemy's escort, the enemy's pairs through the zone are cut, without surface control.
+    AttackTrade { zone: u16, enemy: u16 },
+}
+
+impl FleetMission {
+    /// The zone the mission names, if it names one.
+    pub fn zone(self) -> Option<u16> {
+        match self {
+            Self::Control { zone }
+            | Self::Escort { zone }
+            | Self::Bombard { zone, .. }
+            | Self::AttackTrade { zone, .. } => Some(zone),
+            _ => None,
+        }
+    }
+}
+
+/// The mission as a command gives it, the enemy by tag.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FleetOrder {
+    Natural,
+    Control { zone: u16 },
+    Blockade { enemy: String },
+    InPort,
+    Escort { zone: u16 },
+    Bombard { zone: u16, state: u16 },
+    AttackTrade { zone: u16, enemy: String },
+}
+
+/// A task force (MF1): a share of each type of a country's ships, with a mission. The ships no
+/// task force takes follow the natural rule.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TaskForce {
+    pub country: u16,
+    /// The country's own number for it.
+    pub id: u16,
+    /// (unit type key, per mille of the country's ships of that type), sorted.
+    pub share: Vec<(String, u16)>,
+    pub mission: FleetMission,
+    /// The zone where it is; `None` before its first station (it sails from its own gateway).
+    pub at: Option<u16>,
+    /// MF2: the zone it sails to and the weeks left; it does not fight on the way.
+    pub sailing: Option<(u16, u16)>,
+}
+
+impl HashState for TaskForce {
+    fn hash_state(&self, h: &mut StateHasher) {
+        h.write_u16(self.country);
+        h.write_u16(self.id);
+        h.write_len(self.share.len());
+        for (k, v) in &self.share {
+            h.write_str(k);
+            h.write_u16(*v);
+        }
+        let (tag, a, b) = match self.mission {
+            FleetMission::Natural => (0, 0, 0),
+            FleetMission::Control { zone } => (1, zone, 0),
+            FleetMission::Blockade { enemy } => (2, enemy, 0),
+            FleetMission::InPort => (3, 0, 0),
+            FleetMission::Escort { zone } => (4, zone, 0),
+            FleetMission::Bombard { zone, state } => (5, zone, state),
+            FleetMission::AttackTrade { zone, enemy } => (6, zone, enemy),
+        };
+        h.write_u8(tag);
+        h.write_u16(a);
+        h.write_u16(b);
+        h.write_u16(self.at.unwrap_or(u16::MAX));
+        let (z, w) = self.sailing.unwrap_or((u16::MAX, 0));
+        h.write_u16(z);
+        h.write_u16(w);
+    }
+}
+
+/// The task forces of country `c`.
+pub fn forces_of(world: &GameWorld, c: u16) -> impl Iterator<Item = &TaskForce> {
+    world
+        .war
+        .fleet_missions
+        .iter()
+        .filter(move |t| t.country == c)
+}
+
+/// The mission of country `c`'s whole navy when one task force takes all of it, else the
+/// natural rule (the screen's summary).
+pub fn mission_of(world: &GameWorld, c: u16) -> FleetMission {
+    forces_of(world, c)
+        .next()
+        .map_or(FleetMission::Natural, |t| t.mission)
+}
+
+/// Sets task force `force` of `tag`: its share of each type of ship and its mission. An empty
+/// share, or the natural rule with the whole navy, takes it off the list. An enemy unknown, or a
+/// zone outside the graph, leaves it as it was. A new zone starts the voyage on the next week.
+pub fn set_mission(
+    world: &mut GameWorld,
+    tag: &str,
+    force: u16,
+    share: &[(String, u16)],
+    order: &FleetOrder,
+    zones: Option<usize>,
+) {
+    let index = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
+    let Some(c) = index(tag) else { return };
+    let c = c as u16;
+    let bad_zone = |z: u16| zones.is_some_and(|n| usize::from(z) > n);
+    let enemy = |e: &str| index(e).filter(|&e| e as u16 != c).map(|e| e as u16);
+    let mission = match order {
+        FleetOrder::Natural => FleetMission::Natural,
+        FleetOrder::InPort => FleetMission::InPort,
+        FleetOrder::Control { zone } if !bad_zone(*zone) => FleetMission::Control { zone: *zone },
+        FleetOrder::Escort { zone } if !bad_zone(*zone) => FleetMission::Escort { zone: *zone },
+        FleetOrder::Bombard { zone, state } if !bad_zone(*zone) => FleetMission::Bombard {
+            zone: *zone,
+            state: *state,
+        },
+        FleetOrder::Blockade { enemy: e } => match enemy(e) {
+            Some(e) => FleetMission::Blockade { enemy: e },
+            None => return,
+        },
+        FleetOrder::AttackTrade { zone, enemy: e } if !bad_zone(*zone) => match enemy(e) {
+            Some(e) => FleetMission::AttackTrade {
+                zone: *zone,
+                enemy: e,
+            },
+            None => return,
+        },
+        _ => return,
+    };
+    let mut share: Vec<(String, u16)> = share
+        .iter()
+        .filter(|(_, v)| *v > 0)
+        .map(|(k, v)| (k.clone(), (*v).min(1000)))
+        .collect();
+    share.sort();
+    share.dedup_by(|a, b| a.0 == b.0);
+    let list = &mut world.war.fleet_missions;
+    let pos = list.binary_search_by_key(&(c, force), |t| (t.country, t.id));
+    let drop = share.is_empty() || (mission == FleetMission::Natural && force == 0);
+    match pos {
+        Ok(i) if drop => {
+            list.remove(i);
+        }
+        Ok(i) => {
+            list[i].share = share;
+            list[i].mission = mission;
+        }
+        Err(_) if drop => {}
+        Err(i) => list.insert(
+            i,
+            TaskForce {
+                country: c,
+                id: force,
+                share,
+                mission,
+                at: None,
+                sailing: None,
+            },
+        ),
+    }
+}
+
+/// What the screen offers country `c`: its port zones and each enemy's gateway zone.
+pub fn fleet_view(setup: &SeaSetup, world: &GameWorld, c: u16, date: &str) -> FleetView {
+    let o = RouteOptions::open(date);
+    let ports = all_ports(&setup.graph, world);
+    let enemies: Vec<u16> = (0..world.countries.len() as u16)
+        .filter(|&e| world.war.conflicts.at_war(c, e))
+        .collect();
+    FleetView {
+        mission: mission_of(world, c),
+        forces: forces_of(world, c).cloned().collect(),
+        ports: port_zones(&setup.graph, world, c),
+        own_gateway: gateway(&setup.graph, &ports, c, &o),
+        gateways: enemies
+            .into_iter()
+            .map(|e| (e, gateway(&setup.graph, &ports, e, &o)))
+            .collect(),
+    }
+}
+
+/// The fleet's command as the screen reads it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FleetView {
+    /// The first task force's mission, or the natural rule.
+    pub mission: FleetMission,
+    /// The country's task forces: share, mission, where they are, and the voyage (MF2).
+    pub forces: Vec<TaskForce>,
+    /// The zones of its ports, and its own gateway zone (where the natural rule keeps a weaker
+    /// fleet).
+    pub ports: Vec<u16>,
+    pub own_gateway: Option<u16>,
+    /// Each enemy at war with it, and that enemy's gateway zone (where a blockade stands).
+    pub gateways: Vec<(u16, Option<u16>)>,
 }
 
 /// A navy at its station this week.
@@ -103,6 +334,10 @@ impl HashState for SeaWar {
 pub struct SeaWeek {
     pub sea: SeaWar,
     pub sunk: Vec<(u16, u16, u8, Fixed)>,
+    /// MF4: (country, enemy state, fire) the bombarding task forces add to the land segment.
+    pub bombard: Vec<(u16, u16, Fixed)>,
+    /// The task forces after the week (MF2's voyages), with the missions read.
+    pub forces: Option<Vec<TaskForce>>,
 }
 
 /// The zones of a country's ports, sorted: of its metropolitan states, or of all its states
@@ -195,6 +430,54 @@ fn surface(groups: &[(usize, ShipGroup)]) -> Fixed {
         .sum()
 }
 
+/// A squadron this week: a task force, or the ships no task force takes (`force: None`, the
+/// natural rule).
+struct Squadron {
+    country: u16,
+    groups: Vec<(usize, ShipGroup)>,
+    zone: Option<u16>,
+    against: Option<u16>,
+    mission: FleetMission,
+}
+
+/// Ships by formation: (formation index, group).
+type Groups = Vec<(usize, ShipGroup)>;
+
+/// The ships of `n` split among the country's task forces by their shares of each type, the rest
+/// to the natural rule: (task force index or `None`, groups).
+fn split(
+    mil: &Military,
+    world: &GameWorld,
+    c: u16,
+    n: &[(usize, ShipGroup)],
+    forces: &[(usize, &TaskForce)],
+) -> Vec<(Option<usize>, Groups)> {
+    let mut rest: Vec<(usize, ShipGroup)> = n.to_vec();
+    let mut out = Vec::new();
+    for &(ti, t) in forces {
+        let mut groups = Vec::new();
+        for (fi, g) in rest.iter_mut() {
+            let unit = world.war.countries[c as usize].formations[*fi].unit;
+            let key = &mil.types[unit as usize].key;
+            let Some(&(_, per)) = t.share.iter().find(|(k, _)| k == key) else {
+                continue;
+            };
+            let orig = n.iter().find(|(f, _)| f == fi).map_or(0, |(_, x)| x.count);
+            let take = (orig * u64::from(per) / 1000).min(g.count);
+            if take > 0 {
+                let mut x = g.clone();
+                x.count = take;
+                g.count -= take;
+                groups.push((*fi, x));
+            }
+        }
+        out.push((Some(ti), groups));
+    }
+    rest.retain(|(_, g)| g.count > 0);
+    out.push((None, rest));
+    out
+}
+
 /// One week of the war at sea. Pure: reads the world.
 pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str) -> SeaWeek {
     let mut out = SeaWeek::default();
@@ -222,7 +505,15 @@ pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str)
             .entry(c)
             .or_insert_with(|| gateway(graph, &ports, c, &o))
     };
-    // Stations.
+    // The task forces after the week (MF2's voyages), when the missions are read.
+    let mut forces: Vec<TaskForce> = if setup.missions {
+        world.war.fleet_missions.clone()
+    } else {
+        Vec::new()
+    };
+    let km_week = setup.rules.as_ref().map_or(0, |r| r.km_per_week).max(1);
+    // Stations, squadron by squadron.
+    let mut squadrons: Vec<Squadron> = Vec::new();
     for (&c, n) in &navies {
         let enemy = fighting
             .iter()
@@ -234,34 +525,130 @@ pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str)
                 pa.cmp(&pb).then(b.cmp(a))
             });
         let mine = power[&c];
-        let (zone, against) = match enemy {
+        let natural = |gate: &mut dyn FnMut(u16) -> Option<u16>| match enemy {
             Some(e) if mine > power.get(&e).copied().unwrap_or(Fixed::ZERO) => match gate(e) {
                 Some(z) => (Some(z), Some(e)),
                 None => (gate(c), None),
             },
             _ => (gate(c), None),
         };
-        let Some(zone) = zone else {
-            continue;
-        };
-        out.sea.fleets.push(Fleet {
-            country: c,
-            zone,
-            ships: n.iter().map(|(_, g)| g.count).sum(),
-            against,
-        });
+        let mine_forces: Vec<(usize, &TaskForce)> = forces
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| t.country == c)
+            .collect();
+        for (fi, groups) in split(mil, world, c, n, &mine_forces) {
+            if groups.is_empty() {
+                continue;
+            }
+            let mission = fi.map_or(FleetMission::Natural, |i| forces[i].mission);
+            let (target, against) = match mission {
+                FleetMission::Natural => natural(&mut gate),
+                FleetMission::InPort => (None, None),
+                FleetMission::Blockade { enemy: e } if at_war(c, e) => match gate(e) {
+                    Some(z) => (Some(z), Some(e)),
+                    None => natural(&mut gate),
+                },
+                FleetMission::Blockade { .. } => natural(&mut gate),
+                FleetMission::AttackTrade { zone, enemy: e } => (Some(zone), Some(e)),
+                m => (m.zone(), None),
+            };
+            // MF2: a task force sails to a new zone for weeks by the distance, and does not
+            // fight on the way. The natural rule's ships take station at once.
+            let zone = match (fi, target) {
+                (Some(i), Some(z)) => {
+                    let t = &forces[i];
+                    let from = t.at.or_else(|| gate(c));
+                    match t.sailing {
+                        Some((to, w)) if to == z && w > 1 => {
+                            forces[i].sailing = Some((to, w - 1));
+                            None
+                        }
+                        Some((to, _)) if to == z => {
+                            forces[i].sailing = None;
+                            forces[i].at = Some(z);
+                            Some(z)
+                        }
+                        _ if from == Some(z) => {
+                            forces[i].sailing = None;
+                            forces[i].at = Some(z);
+                            Some(z)
+                        }
+                        _ => {
+                            let km = from.map_or(u32::MAX, |f| {
+                                graph.reach(&[f], &BTreeSet::new(), &o).0[z as usize]
+                            });
+                            let weeks = if km == u32::MAX {
+                                1
+                            } else {
+                                km.div_ceil(km_week).max(1)
+                            };
+                            forces[i].sailing = Some((z, u16::try_from(weeks).unwrap_or(u16::MAX)));
+                            None
+                        }
+                    }
+                }
+                (Some(i), None) => {
+                    forces[i].sailing = None;
+                    None
+                }
+                (None, z) => z,
+            };
+            squadrons.push(Squadron {
+                country: c,
+                groups,
+                zone,
+                against,
+                mission,
+            });
+        }
     }
-    // Battle and control, zone by zone.
+    for q in &squadrons {
+        if let Some(zone) = q.zone {
+            out.sea.fleets.push(Fleet {
+                country: q.country,
+                zone,
+                ships: q.groups.iter().map(|(_, g)| g.count).sum(),
+                against: q.against,
+            });
+        }
+    }
+    // Battle and control, zone by zone: each country's squadrons there fight as one.
     let mut by_zone: BTreeMap<u16, Vec<u16>> = BTreeMap::new();
-    for f in &out.sea.fleets {
-        by_zone.entry(f.zone).or_default().push(f.country);
+    for q in &squadrons {
+        if let Some(z) = q.zone {
+            let v = by_zone.entry(z).or_default();
+            if !v.contains(&q.country) {
+                v.push(q.country);
+            }
+        }
     }
-    let mut left: BTreeMap<u16, Fixed> = power.clone();
+    let groups_in = |c: u16, z: u16| -> Vec<(usize, ShipGroup)> {
+        squadrons
+            .iter()
+            .filter(|q| q.country == c && q.zone == Some(z))
+            .flat_map(|q| q.groups.iter().cloned())
+            .collect()
+    };
+    // Surface power left by (zone, country), and submarines left of the raiders.
+    let mut left: BTreeMap<(u16, u16), Fixed> = BTreeMap::new();
+    let mut subs_left: BTreeMap<(u16, u16), u64> = BTreeMap::new();
     for (&zone, here) in &by_zone {
-        // The strongest present and its enemies present.
+        for &c in here {
+            let g = groups_in(c, zone);
+            left.insert((zone, c), surface(&g));
+            subs_left.insert(
+                (zone, c),
+                g.iter()
+                    .filter(|(_, x)| x.submerged)
+                    .map(|(_, x)| x.count)
+                    .sum(),
+            );
+        }
+        let zp = |c: &u16| left[&(zone, *c)];
         let lead = *here
             .iter()
-            .max_by(|a, b| power[a].cmp(&power[b]).then(b.cmp(a)))
+            .max_by(|a, b| zp(a).cmp(&zp(b)).then(b.cmp(a)))
             .unwrap();
         let foes: Vec<u16> = here.iter().copied().filter(|&x| at_war(lead, x)).collect();
         if !foes.is_empty() {
@@ -270,17 +657,17 @@ pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str)
                 .copied()
                 .filter(|&x| !at_war(lead, x) && foes.iter().any(|&f| at_war(x, f)))
                 .collect();
-            let side = |members: &[u16]| -> (NavalSide, Vec<(u16, usize)>) {
+            let side = |members: &[u16]| -> (NavalSide, Vec<(u16, usize, bool, u64)>) {
                 let mut groups = Vec::new();
                 let mut index = Vec::new();
                 let (mut trained, mut ships) = (Fixed::ZERO, 0i64);
                 for &m in members {
-                    for (fi, g) in &navies[&m] {
-                        let t = world.war.countries[m as usize].formations[*fi].training;
+                    for (fi, g) in groups_in(m, zone) {
+                        let t = world.war.countries[m as usize].formations[fi].training;
                         trained += t * g.count as i64;
                         ships += g.count as i64;
-                        groups.push(g.clone());
-                        index.push((m, *fi));
+                        index.push((m, fi, g.submerged, g.count));
+                        groups.push(g);
                     }
                 }
                 let training = if ships > 0 {
@@ -300,22 +687,26 @@ pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str)
             };
             let (sa, ia) = side(&friends.iter().copied().chain([lead]).collect::<Vec<_>>());
             let (sb, ib) = side(&foes);
-            let o = naval_step(&mil.rules, [&sa, &sb]);
+            let r = naval_step(&mil.rules, [&sa, &sb]);
             for (i, (side_groups, index)) in [(&sa, &ia), (&sb, &ib)].into_iter().enumerate() {
-                for (k, (m, fi)) in index.iter().enumerate() {
+                for (k, (m, fi, submerged, _)) in index.iter().enumerate() {
                     let g = &side_groups.groups[k];
                     let damaged = if g.tonnage.is_positive() {
-                        o.damage_t[i][k] / g.tonnage
+                        r.damage_t[i][k] / g.tonnage
                     } else {
                         Fixed::ZERO
                     };
-                    let n = Fixed::from_int(o.sunk[i][k] as i64) + damaged;
+                    let n = Fixed::from_int(r.sunk[i][k] as i64) + damaged;
+                    if *submerged {
+                        let e = subs_left.entry((zone, *m)).or_default();
+                        *e = e.saturating_sub(r.sunk[i][k]);
+                    }
                     if n.is_positive() {
                         let f = &world.war.countries[*m as usize].formations[*fi];
                         out.sunk.push((*m, f.unit, f.generation, n));
                         if !g.submerged {
                             let lost = (g.gun + g.torpedo) * n;
-                            if let Some(p) = left.get_mut(m) {
+                            if let Some(p) = left.get_mut(&(zone, *m)) {
                                 *p = (*p - lost).max(Fixed::ZERO);
                             }
                         }
@@ -326,26 +717,72 @@ pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str)
         let holder = here
             .iter()
             .copied()
-            .filter(|c| left[c].is_positive())
-            .max_by(|a, b| left[a].cmp(&left[b]).then(b.cmp(a)));
+            .filter(|c| left[&(zone, *c)].is_positive())
+            .max_by(|a, b| left[&(zone, *a)].cmp(&left[&(zone, *b)]).then(b.cmp(a)));
         if let Some(h) = holder {
             out.sea.control.push((zone, h));
         }
     }
-    // The pairs cut: each country at war, with the zones its enemies hold closed.
+    // MF5: raiders whose submarines are left cut the enemy's pairs through their zone.
+    let mut raided: Vec<(u16, u16)> = Vec::new();
+    // MF3: escorts at least as strong as the enemy present keep the zone open for their country.
+    let mut escorted: Vec<(u16, u16)> = Vec::new();
+    for q in &squadrons {
+        let Some(zone) = q.zone else { continue };
+        match q.mission {
+            FleetMission::AttackTrade { enemy, .. }
+                if at_war(q.country, enemy)
+                    && subs_left.get(&(zone, q.country)).copied().unwrap_or(0) > 0 =>
+            {
+                raided.push((zone, enemy));
+            }
+            FleetMission::Escort { .. } => {
+                let mine = left.get(&(zone, q.country)).copied().unwrap_or(Fixed::ZERO);
+                let worst = by_zone[&zone]
+                    .iter()
+                    .filter(|&&x| at_war(x, q.country))
+                    .map(|x| left[&(zone, *x)])
+                    .max()
+                    .unwrap_or(Fixed::ZERO);
+                if mine >= worst {
+                    escorted.push((zone, q.country));
+                }
+            }
+            FleetMission::Bombard { state, .. } if out.sea.holder(zone) == Some(q.country) => {
+                if let Some(r) = &setup.rules {
+                    let guns: Fixed = q
+                        .groups
+                        .iter()
+                        .filter(|(_, g)| !g.submerged)
+                        .map(|(_, g)| g.gun * g.count as i64)
+                        .sum();
+                    out.bombard.push((
+                        q.country,
+                        state,
+                        guns.mul_ratio(i64::from(r.bombard_per_mille), 1000),
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+    // The pairs cut: each country at war, with the zones its enemies hold closed, those its
+    // escorts keep open opened, and the zones raided against it closed.
     let mut cut = Vec::new();
     let mut blockades = Vec::new();
     for &b in &fighting {
         let Some(sources) = ports.get(&b) else {
             continue;
         };
-        let blocked: BTreeSet<u16> = out
+        let mut blocked: BTreeSet<u16> = out
             .sea
             .control
             .iter()
             .filter(|&&(_, h)| at_war(h, b))
             .map(|&(z, _)| z)
+            .filter(|z| !escorted.contains(&(*z, b)))
             .collect();
+        blocked.extend(raided.iter().filter(|(_, e)| *e == b).map(|(z, _)| *z));
         if blocked.is_empty() {
             continue;
         }
@@ -366,9 +803,17 @@ pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str)
                 .sea
                 .control
                 .iter()
-                .filter(|&&(z, _)| blocked.contains(&z))
+                .filter(|&&(z, h)| blocked.contains(&z) && at_war(h, b))
             {
                 by.insert(h);
+            }
+            for &(z, _) in raided.iter().filter(|(_, e)| *e == b) {
+                for q in squadrons.iter().filter(|q| {
+                    q.zone == Some(z)
+                        && matches!(q.mission, FleetMission::AttackTrade { enemy, .. } if enemy == b)
+                }) {
+                    by.insert(q.country);
+                }
             }
             for a in by {
                 blockades.push((a, b));
@@ -381,6 +826,10 @@ pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str)
     blockades.dedup();
     out.sea.cut = cut;
     out.sea.blockades = blockades;
+    out.bombard.sort_unstable();
+    if setup.missions {
+        out.forces = Some(forces);
+    }
     out
 }
 

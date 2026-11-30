@@ -33,6 +33,10 @@ pub struct AgreementLine {
     pub clauses: Vec<ClauseLine>,
     /// The year it ended (ended ones) or will end by its term (in force), if any.
     pub ends: Option<i32>,
+    /// The caps by type it puts on the player's country (AL1, `Switches::arms_by_type`): category
+    /// and cap in the treaty's unit, and the clauses that hold them.
+    pub arms: Vec<(bf_sim::treaty::ArmsCategory, u32)>,
+    pub arms_clauses: usize,
 }
 
 impl AgreementLine {
@@ -60,6 +64,27 @@ impl AgreementLine {
                     }
                 })
                 .collect(),
+            arms: a
+                .kept
+                .iter()
+                .filter_map(|c| match &c.kind {
+                    bf_sim::treaty::ClauseKind::ArmsLimit { caps } => Some(caps),
+                    _ => None,
+                })
+                .flatten()
+                .filter(|x| x.party == me && x.category.by_type())
+                .map(|x| (x.category, x.max))
+                .collect(),
+            arms_clauses: a
+                .kept
+                .iter()
+                .filter(|c| match &c.kind {
+                    bf_sim::treaty::ClauseKind::ArmsLimit { caps } => {
+                        caps.iter().any(|x| x.party == me && x.category.by_type())
+                    }
+                    _ => false,
+                })
+                .count(),
             ends: match a.status {
                 AgreementStatus::Ended { year } => Some(year),
                 AgreementStatus::InForce => a.term_years.map(|t| a.signed + i32::from(t)),
@@ -112,10 +137,15 @@ pub struct AgreementsView {
     pub pending: Vec<u32>,
     /// The negotiation table runs (`Switches::negotiation`): it carries denunciations out.
     pub can_denounce: bool,
+    /// With `Switches::arms_by_type`: what denouncing one clause of caps by type is worth to
+    /// the other parties, real dollars (a year of months above the cap, AL6).
+    pub arms_value: Option<f64>,
     pub signature: Signature,
 }
 
-pub type Signature = (usize, usize, usize, usize, usize, i32);
+/// The agreements, ended ones, breaches, denunciations asked, reputations, the year, and the
+/// caps by type in force (a denunciation of caps drops some).
+pub type Signature = (usize, usize, usize, usize, usize, i32, usize);
 
 pub fn signature(world: &GameWorld, year: i32) -> Signature {
     let t = &world.treaties;
@@ -126,6 +156,14 @@ pub fn signature(world: &GameWorld, year: i32) -> Signature {
         t.table.denounce.len(),
         t.reputation.len(),
         year,
+        t.agreements
+            .iter()
+            .flat_map(|a| &a.kept)
+            .filter_map(|c| match &c.kind {
+                bf_sim::treaty::ClauseKind::ArmsLimit { caps } => Some(caps.len()),
+                _ => None,
+            })
+            .sum(),
     )
 }
 
@@ -233,6 +271,7 @@ pub fn read(world: &GameWorld, me: &str, year: i32, can_denounce: bool) -> Optio
             .map(|(id, _)| *id)
             .collect(),
         can_denounce,
+        arms_value: None,
         signature: signature(world, year),
     })
 }

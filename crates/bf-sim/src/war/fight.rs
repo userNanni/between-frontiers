@@ -1249,6 +1249,17 @@ pub fn fight_week(
                 me.fire = Fixed::ZERO;
             }
         }
+        // MF4: the guns of a task force bombarding the coast of a state on this segment.
+        let state_of = |ri: u32| regions.get(ri as usize).map(|r| r.state);
+        for &(c, state, fire) in &world.war.bombard {
+            if state_of(from) == Some(state) || state_of(into) == Some(state) {
+                if c == a {
+                    sa.fire += fire;
+                } else if c == b {
+                    sb.fire += fire;
+                }
+            }
+        }
         // The air over this segment: neutral (one half each) when neither side flies.
         if wings.contains_key(&a) || wings.contains_key(&b) {
             let ((xa, a_keys), (xb, b_keys)) = (air_side(a), air_side(b));

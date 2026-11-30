@@ -249,6 +249,16 @@ const PLAYER: &[Surface] = &[
         files: &["screens/war.rs", "screens/game.rs"],
     },
     Surface {
+        variant: "AllowArmsBreach",
+        command: id::TAB_FORCES,
+        files: &["screens/forces.rs", "screens/game.rs"],
+    },
+    Surface {
+        variant: "DenounceArms",
+        command: id::JOURNAL,
+        files: &["screens/game.rs", "screens/agreements.rs"],
+    },
+    Surface {
         variant: "Denounce",
         command: id::JOURNAL,
         files: &["screens/game.rs", "screens/agreements.rs"],
@@ -308,6 +318,11 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     (
         "QueueStateWork",
         "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
+    ),
+    (
+        "SetFleetMission",
+        "MF1-MF5, behind the switch fleet_missions (off): the task forces' screen in the war window \
+         comes from interface 2, which moves it to PLAYER",
     ),
     (
         "SendDivisionsTimed",
