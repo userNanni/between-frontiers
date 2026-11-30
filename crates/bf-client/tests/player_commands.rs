@@ -313,6 +313,16 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "SetPropaganda",
         "MD4, paid propaganda (media_effects): its line of the Budget comes with interface 2",
     ),
+    (
+        "AllowArmsBreach",
+        "AL3, behind arms_by_type (off): the two-step confirmation of an order above a treaty cap \
+         comes with interface 2, which moves it to PLAYER",
+    ),
+    (
+        "DenounceArms",
+        "AL6, behind arms_by_type (off): the denunciation in the Agendas comes with interface 2, \
+         which moves it to PLAYER",
+    ),
 ];
 
 fn variants() -> BTreeSet<String> {

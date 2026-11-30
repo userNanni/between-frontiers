@@ -80,6 +80,10 @@ Exceções:
 - `SetPropaganda` (MD4, propaganda paga, regra `media_effects`) ainda não tem tela: a linha
   "Propaganda" do Orçamento, com regra histórica ou fixado em ‰ do PIB, vem com a interface 2
   (esboço em `docs/politics.pt-BR.md`, "Mídia").
+- `AllowArmsBreach` (AL3, regra `arms_by_type`) e `DenounceArms` (AL6) ainda não têm tela: a
+  confirmação em dois passos da encomenda acima de um teto de tratado e a denúncia dos tetos nas
+  Agendas vêm com a interface 2 (o que a tela lê em `docs/war.pt-BR.md`, "Limites de armas por
+  tipo nos tratados").
 
 ## Desenhadas, sem comando ainda
 
