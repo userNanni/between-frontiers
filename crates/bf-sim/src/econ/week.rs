@@ -567,11 +567,16 @@ fn clear_market(
     programme: Option<&[(GoodIx, Fixed)]>,
     admin: Option<(GoodIx, Fixed)>,
     stopped: Option<&[bool]>,
-) -> (Market, Vec<(GoodIx, Fixed)>) {
+    propaganda: Option<(&[(GoodIx, i64)], Fixed)>,
+) -> (Market, Vec<(GoodIx, Fixed)>, Fixed) {
     let g = cat.goods.len();
     // The state's own purchases and construction join the demand.
     let mut demand = demand.to_vec();
     let mut orders = state_orders(cat, &m, exists, military);
+    // Paid propaganda (`media`, MD4): part of the civilian goods' money buys it instead.
+    let propaganda = propaganda.map_or(Fixed::ZERO, |(basket, want)| {
+        crate::media::buy_propaganda(&mut orders, &cat.military, basket, want, &m.price, exists)
+    });
     // The offices' computers (`econ::admin`), on top of the basket.
     if let Some((gi, q)) = admin.filter(|(gi, q)| exists[*gi as usize] && q.is_positive()) {
         orders.push((gi, q));
@@ -621,7 +626,7 @@ fn clear_market(
             (d - s) / s.min(d).max(Fixed::EPSILON)
         });
     }
-    (m, orders)
+    (m, orders, propaganda)
 }
 
 /// With `SKIP_IDLE`, a plant at scale zero skips the sums it would add zero to (cost, revenue,
@@ -1495,6 +1500,8 @@ impl System<GameWorld> for Week {
                 ))
             })
             .collect();
+        // Paid propaganda (`media`, MD4): what each government fixed asks this week.
+        let propaganda = self.media.as_ref().and_then(|r| r.propaganda.as_ref());
         let (mut markets, state_orders): (Vec<Market>, Vec<_>) = econ
             .markets
             .iter()
@@ -1505,7 +1512,7 @@ impl System<GameWorld> for Week {
                 // A nuclear programme buys on top of the budget (`war::programme`).
                 let programme = world.war.nuclear.of(mi as u16).map(|p| p.buying.as_slice());
                 let office = offices[mi].map(|o| (o.0, o.1));
-                let (mut m, orders) = clear_market(
+                let (mut m, orders, spent) = clear_market(
                     cat,
                     m.clone(),
                     d,
@@ -1517,6 +1524,10 @@ impl System<GameWorld> for Week {
                     programme,
                     office,
                     stopped.as_deref(),
+                    propaganda.and_then(|p| {
+                        crate::media::propaganda_want(p, &world.media, mi, m.gdp_last_year)
+                            .map(|want| (p.basket.as_slice(), want))
+                    }),
                 );
                 if let Some((gi, want, worth)) = offices[mi] {
                     m.admin_efficiency = Some(worth);
@@ -1525,6 +1536,7 @@ impl System<GameWorld> for Week {
                     m.admin_efficiency = Some(Fixed::ONE);
                     m.admin_computers = Some((Fixed::ZERO, Fixed::ZERO));
                 }
+                m.propaganda_spent = propaganda.map(|_| spent);
                 (m, orders)
             })
             .unzip();
@@ -1864,6 +1876,16 @@ impl System<GameWorld> for Week {
                 .map(|m| m.demand[g] * m.buy_ratio[g])
                 .collect();
             world.media.add_week(&bought);
+            // The stock of paid propaganda (MD4) moves toward what the week bought.
+            if let Some(p) = &rules.propaganda {
+                let gdp: Vec<Fixed> = econ.markets.iter().map(|m| m.gdp_last_year).collect();
+                let spent: Vec<Fixed> = econ
+                    .markets
+                    .iter()
+                    .map(|m| m.propaganda_spent.unwrap_or(Fixed::ZERO))
+                    .collect();
+                world.media.propaganda_week(p, &spent, &gdp);
+            }
         }
         // The gold standard (`econ::gold`): the cover, exits and returns, and what each central
         // bank is asked this week.

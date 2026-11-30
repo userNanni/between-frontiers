@@ -162,6 +162,10 @@ pub struct Market {
     pub admin_efficiency: Option<Fixed>,
     #[serde(skip)]
     pub admin_computers: Option<(Fixed, Fixed)>,
+    /// Paid propaganda (`media`, MD4; `None` without `media_effects`): what the state spent on it
+    /// last week, out of its civilian goods. An output for the screen: not saved, not hashed.
+    #[serde(skip)]
+    pub propaganda_spent: Option<Fixed>,
     /// Last week's new bonds with the issue split fixed (D9); `None` on the rule. An output for
     /// the screen: not saved, not hashed.
     #[serde(skip)]
@@ -322,6 +326,7 @@ impl Market {
             uncollected: None,
             admin_efficiency: None,
             admin_computers: None,
+            propaganda_spent: None,
             issue_last: None,
         }
     }
