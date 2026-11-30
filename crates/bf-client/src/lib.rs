@@ -28,6 +28,7 @@ pub mod orders_view;
 pub mod paths;
 pub mod points;
 pub mod population;
+pub mod propaganda_view;
 pub mod saves;
 pub mod screens;
 pub mod settings;
