@@ -255,7 +255,15 @@ impl MediaState {
             } else {
                 Fixed::ZERO
             };
-            *p += (target - *p) * rules.pace;
+            // At least a thousandth a week, so that the stock reaches what is bought (the
+            // pace of a small gap rounds to nothing).
+            let gap = target - *p;
+            let step = gap * rules.pace;
+            *p += if step == Fixed::ZERO && gap != Fixed::ZERO {
+                gap.clamp(-Fixed::from_ratio(1, 1000), Fixed::from_ratio(1, 1000))
+            } else {
+                step
+            };
         }
     }
 
@@ -540,6 +548,12 @@ mod tests {
         }
         let high = st.paid(0);
         assert!(high > Fixed::from_ratio(85, 100) && high < Fixed::ONE, "{high}");
+        // It reaches what is bought, not a step short of it.
+        let mut full = st.clone();
+        for _ in 0..200 {
+            full.propaganda_week(&p, &[Fixed::from_int(2)], &gdp);
+        }
+        assert_eq!(full.paid(0), Fixed::ONE);
         // Stopped: it fades by the same pace.
         st.propaganda_week(&p, &[Fixed::ZERO], &gdp);
         assert!(st.paid(0) < high);
