@@ -83,6 +83,10 @@ Exceções:
   Agendas vêm com a interface 2 (o que a tela lê em `docs/war.pt-BR.md`, "Limites de armas por
   tipo nos tratados").
 
+Exceção provisória: `SetFleetMission` (as forças-tarefa da marinha: parcela de cada tipo de navio
+e missão) chega antes da tela, atrás da regra `fleet_missions`, desligada; o comando da frota na
+janela Guerra vem da interface 2.
+
 ## Desenhadas, sem comando ainda
 
 | Decisão | Onde deve ficar | Depende de |
