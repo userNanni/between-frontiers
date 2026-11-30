@@ -77,7 +77,9 @@ pub struct War {
     pub military: Military,
     /// The forces on the start date, when `data/scenario/1925/forces.ron` exists.
     pub forces_1925: Option<ForcesFile>,
-    /// The equipment of each army in 1925, when `data/scenario/1925/forces_quality.ron` exists.
+    /// The equipment of each army in 1925, when `data/local/forces_quality.ron` exists: made on
+    /// the machine by `tools/war/forces_quality_1925.py` from the Correlates of War's files in
+    /// `BF_COW_DIR`, which may not be redistributed, so never in the repository.
     pub quality_1925: Option<QualityFile>,
     /// Terrain of every state, when `assets/map/terrain.ron` exists.
     pub terrain: Option<TerrainFile>,
@@ -145,7 +147,7 @@ pub fn load(
     } else {
         None
     };
-    let quality_path = data.join("scenario/1925/forces_quality.ron");
+    let quality_path = data.join("local/forces_quality.ron");
     let quality_1925 = if quality_path.is_file() {
         Some(read::<QualityFile>(&quality_path)?)
     } else {
