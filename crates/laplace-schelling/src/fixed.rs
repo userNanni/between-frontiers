@@ -774,7 +774,11 @@ mod tests {
             }
         }
         let mut rng = Rng::from_seed(7);
-        let draws = if cfg!(debug_assertions) { 200_000 } else { 2_000_000 };
+        let draws = if cfg!(debug_assertions) {
+            200_000
+        } else {
+            2_000_000
+        };
         for _ in 0..draws {
             let a = (rng.next_u64() as i64) >> (rng.next_u64() % 64);
             let b = (rng.next_u64() as i64) >> (rng.next_u64() % 64);
