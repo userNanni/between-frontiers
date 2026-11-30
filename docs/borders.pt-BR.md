@@ -865,6 +865,30 @@ diferença por unidade de no máximo 1 por mil).
   (decisão CM4). *Limite do dado:* Hòa Hảo e Cao Đài não são comunidades no cenário (o povo está
   em `vietnamese/mahayana`); a regra não os separa.
 
+### Medido (101 anos, `independence` e `community_support` ligadas, head `9e21754a`)
+
+Rodada em `target/cms/on101.log`: determinismo entre threads OK, save de 1975 recarregado com o
+mesmo hash. Seis independências em 101 anos; o apoio fica baixo em toda parte (no máximo 60 por
+mil). Apoio por comunidade no fim, por mil:
+
+| Unidade | Resultado | Leitura |
+|---|---|---|
+| Malásia | malaios 0 (cidadãos); chineses, tâmeis e os outros 60 | passa, só pelo estatuto dos malaios |
+| Argélia | árabes 19, berberes 18; franceses e judeus 0 (cidadãos); espanhóis 22 | passa; os espanhóis são a dependência anotada (as leis de 1889 e 1893 sem fonte lida) |
+| Quênia | kikuyu, luo, luhya e os outros 60; ingleses 0 | **regra quebrada:** os luo deviam ficar abaixo dos kikuyu |
+| Indochina | vietnamitas budistas e católicos 15; minorias 12 | os católicos não se separam: esperado sem semente da organização rival (CM4) |
+
+**O achado:** a organização endógena da CM2 não cria núcleo. A causa só difere entre comunidades
+pelo estatuto e pela alfabetização da região, e todas começam com o apoio da unidade; a organização
+segue o apoio igual em todas, e a proximidade nunca pesa. No dado de hoje, o que separa os kikuyu
+dos luo é o fator `Organization` de 1925 (a Kikuyu Central Association). **Recomendação revista da
+CM2:** semear a organização pelo fator `Organization` das colônias do dono, e o resto crescer pela
+regra. Ressalva que fica: na Malásia o fator marca os chineses pelo KMT, rival do partido
+comunista; dá o lado certo pela organização errada.
+
+**Custo medido** (CPU de 10 anos, 1 thread, o mesmo slot): o sistema `independence` passa de 45,1
+para 51,5 ms; o tempo de usuário, 38,29 s sem a chave e 38,01 s com ela, dentro do ruído.
+
 ### Custo
 
 83 unidades em 1925, até 9 linhas por unidade, uma vez por ano: menos que o povo por região que
@@ -876,7 +900,7 @@ bateria (CPU de 10 anos contra a `main`).
 | Código | Pergunta | Recomendação | Alternativa |
 |---|---|---|---|
 | CM1 | Que distância separa as comunidades | a proximidade ao núcleo organizado do movimento (cultura e religião entre as comunidades), mais o estatuto legal na causa | a distância da cultura e da religião da metrópole; erra os Hòa Hảo, os Cao Đài e os berberes |
-| CM2 | A organização do movimento | um estoque por comunidade que cresce com o apoio e alcança as comunidades próximas; o núcleo nasce da causa, sem semente de 1925 | semear pelo fator `Organization` de 1925; o fator não diz de que lado (o KMT dos chineses da Malásia era rival do partido comunista) |
+| CM2 | A organização do movimento | **revista pela medida:** um estoque por comunidade semeado pelo fator `Organization` das colônias do dono em 1925, que cresce com o apoio e alcança as comunidades próximas | sem semente, o núcleo nascendo só da causa; medido, não separa os kikuyu dos luo |
 | CM3 | O estatuto legal | marcar no dado de 1925 quem é cidadão ou privilegiado na colônia (colonos, judeus da Argélia, malaios), sem causa para eles; a concessão do estatuto é um passo novo da resposta da metrópole | a mesma discriminação para todos os nativos; malaios e judeus apoiariam como os outros |
 | CM4 | A lealdade dentro da comunidade de base | uma organização rival por comunidade, que a metrópole constrói ao recrutar forças locais e ao conceder o estatuto; semente em 1925 só onde o dado marca organização própria leal (a Igreja vietnamita, a decidir comunidade por comunidade com fonte) | sem organização rival: leal é só `1 − apoio`; os harkis e a guarda kikuyu viram resíduo, sem custo nem escolha |
-| CM5 | Quem lê | a unidade pela soma (neutro); a guerra colonial nas forças locais, nos irregulares e no reassentamento, atrás da chave dela | só a guerra lê; a unidade fica com o apoio de hoje |
+| CM5 | Quem lê | **decidida pelo orquestrador (engenharia), na recomendada:** a unidade pela soma (neutro); a guerra colonial nas forças locais, nos irregulares e no reassentamento, atrás da chave dela | só a guerra lê |
