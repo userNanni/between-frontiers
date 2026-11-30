@@ -172,6 +172,10 @@ pub struct GameWorld {
     /// empty while nobody fixed or built anything.
     #[serde(default)]
     pub industry: crate::econ::industry::IndustryState,
+    /// The peace dividend's reference by market (`econ::public::follow_military`, switch
+    /// `peace_dividend`): the military room's average of about a year. Empty while it is off.
+    #[serde(default)]
+    pub dividend: Vec<Fixed>,
 }
 
 impl HashState for GameWorld {
@@ -279,6 +283,13 @@ impl HashState for GameWorld {
             h.section("industry");
             self.industry.hash_state(h);
         }
+        // Worlds without the peace dividend keep their hash.
+        if !self.dividend.is_empty() {
+            h.section("dividend");
+            for r in &self.dividend {
+                r.hash_state(h);
+            }
+        }
     }
 }
 
@@ -310,6 +321,7 @@ impl GameWorld {
             series: Default::default(),
             media: Default::default(),
             industry: Default::default(),
+            dividend: Vec::new(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1551,6 +1563,8 @@ pub struct Rules {
     pub admin: Option<Arc<crate::econ::admin::AdminRules>>,
     /// The reach of the mass media (`Switches::media`).
     pub media: Option<Arc<crate::media::MediaRules>>,
+    /// The peace dividend (`Switches::peace_dividend`, DP1).
+    pub dividend: Option<Arc<crate::econ::public::DividendRule>>,
 }
 
 /// Rules that can be switched on, all off by default: a rule enters the main switched off, with
@@ -1627,6 +1641,11 @@ pub struct Switches {
     /// maker of a construction good the market is short of is not held back by it, so a good
     /// that runs short no longer stops every new work, the maker's own included. Off: as before.
     pub construction_loop_fix: bool,
+    /// The peace dividend (the owner's DP1, `econ::public::DividendRule`): what the military
+    /// share the government fixed is below the rule's weight is not spent on the civilian goods;
+    /// part lowers the taxes, the rest stays in the treasury for the public works. Off: the
+    /// civilian goods take the cut.
+    pub peace_dividend: bool,
     /// The state builds industry (`econ::industry`, owner's decisions E0 to E4): a productive
     /// level the treasury paid for (`AddWork`) is the state's, its share of the profit or loss
     /// goes to the treasury, it does not close for losses (only the player closes it,
@@ -1848,6 +1867,7 @@ impl Switches {
         "negotiation",
         "occupied_works",
         "payments_settle",
+        "peace_dividend",
         "radium",
         "rail_by_line",
         "relations",
@@ -1902,6 +1922,7 @@ impl Switches {
             "negotiation" => self.negotiation = true,
             "occupied_works" => self.occupied_works = true,
             "payments_settle" => self.payments_settle = true,
+            "peace_dividend" => self.peace_dividend = true,
             "radium" => self.radium = true,
             "rail_by_line" => self.rail_by_line = true,
             "relations" => self.relations = true,
@@ -1967,6 +1988,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         biomass,
         admin,
         media,
+        dividend,
     }) = rules
     {
         if let Some(p) = &politics {
@@ -1997,6 +2019,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             ));
         }
         s.add(crate::econ::week::Week {
+            peace_dividend: switches.peace_dividend,
             annual_compound: switches.annual_rate_compound,
             cat: Arc::clone(&cat),
             tree: tree.clone(),
@@ -2047,6 +2070,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             fixed_methods: switches.fixed_methods,
             state_industry: switches.state_industry,
             loop_fix: switches.construction_loop_fix,
+            dividend: dividend.clone(),
         });
         if let Some(tree) = &tree {
             s.add(crate::research_system::Research {
@@ -2072,6 +2096,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             media,
             fixed_methods: switches.fixed_methods,
             loop_fix: switches.construction_loop_fix,
+            dividend,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
@@ -3061,9 +3086,70 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(54, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(55, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 54, paid propaganda, before the peace dividend's reference.
+        {
+            #[derive(Serialize)]
+            struct BeforeDividend54<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+            }
+            let w = &with_ledger;
+            let v54 = encode_snapshot(&BeforeDividend54 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(54, &v54)), hash_of(&with_ledger));
+        }
         // Version 53, the resettlements, before paid propaganda: the media without it.
         {
             #[derive(Serialize)]

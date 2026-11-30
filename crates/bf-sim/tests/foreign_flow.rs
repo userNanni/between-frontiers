@@ -95,6 +95,7 @@ fn capital_abroad_moves_money_between_funds_and_keeps_the_stakes_consistent() {
         fixed_methods: false,
         state_industry: false,
         loop_fix: false,
+        dividend: None,
     };
     let before = pools(&w);
     let waiting = w.foreign.building_count();
@@ -146,6 +147,7 @@ fn the_foreign_share_of_profit_leaves_for_the_owners_fund() {
     let (data, w) = world_in(1926);
     let rules = data.rules();
     let week = Week {
+        peace_dividend: false,
         annual_compound: false,
         cat: rules.catalogue.clone(),
         tree: rules.tree.clone(),

@@ -349,6 +349,54 @@ não medida; os exemplos históricos saíram até haver fonte lida):
   gastam).
 - **A 3 sozinha** é o que o jogo já faz e o que derruba o PIB.
 
+### O dividendo da paz (DP1, chave `peace_dividend`, desligada)
+
+O dono escolheu a opção 1. Feito assim (`econ::public`, `data/economy/dividend.ron`; save novo
+pela referência guardada no mundo):
+- **O dividendo é a queda recente:** cada país guarda a média de cerca de um ano da sua sala
+  militar (cada semana anda 1/52 até a da semana, `GameWorld::dividend`). O dividendo da semana é
+  quanto a sala está abaixo dessa média. Uma queda antiga deixa de pagar dividendo: o orçamento
+  já se ajustou a ela.
+- **A cesta civil não fica com ele** (`fixed_basket_with`).
+- **A agenda:** a lei de propriedade diz a divisão até as agendas dos regimes existirem (fase 7):
+  sob `laissez_faire`, um terço a obras e o resto a imposto; nas outras leis, dois terços a obras.
+  **Valores de desenho**, sem fonte.
+- **Obras:** a parte de obras de um mês entra no orçamento das obras públicas do mês, acima da
+  regra da reserva (`dividend_works`).
+- **Imposto:** em janeiro, as alíquotas do ano caem pela parte do imposto sobre a receita,
+  arredondado para baixo: o imposto cede no máximo o que a queda paga (`dividend_taxes`).
+- **Teste:** `tests/peace_dividend.rs`.
+
+**O erro do primeiro desenho** (medido em 2026-11-30, `target/exp/dp-*.txt` do ramo de
+experimento): o dividendo era a distância entre a parcela militar fixada e o peso militar da
+regra, todo ano, e a parte do imposto cortava até 30 % das alíquotas por ano. Como a IA baixa a
+parcela de quase todos os países e a mantém baixa, o corte se repetia ano após ano; com a receita
+menor, o orçamento seguinte encolhia, e o Estado do mundo caiu de 21,5 % para 12,5 % do PIB em
+1975 (imposto de 20,5 % para 12,6 %). A parte de obras ficava no caixa, à espera da regra da
+reserva, e não virava gasto. O PIB dos EUA subiu, o do mundo caiu (−1,9 % em 2000, −4,6σ). O
+desenho de agora mede só a queda recente, põe as obras no orçamento do mês e limita o imposto
+ao que a queda paga.
+
+**Medido** (rodadas de 76 anos com `ai_budget`, `target/exp/{base-on2,dp3-on,fix-on,dp3-fix-on}`
+do ramo de experimento; σ da faixa de 15 amostras do `17782c2`; PIB em trilhões; países acima de
+40 % de poupança parada em algum janeiro dos anos 1950 / 1970 / 1990):
+
+| Rodada | PIB dos EUA 1975 | 2000 | PIB do mundo 1975 | 2000 | Acima de 40 % |
+|---|---|---|---|---|---|
+| `ai_budget` | 5,629 | 9,462 | 33,508 | 67,202 | 16 / 14 / 13 |
+| DP1 | 6,674 (+7,9σ) | 12,709 (+31,5σ) | 34,548 (+4,8σ) | 70,424 (+11,7σ) | 14 / 13 / 14 |
+| conserto do laço | 7,446 (+13,8σ) | 13,809 (+42,2σ) | 36,683 (+14,5σ) | 75,839 (+31,3σ) | 15 / 13 / 12 |
+| DP1 e conserto | 7,328 (+12,9σ) | 13,691 (+41,0σ) | 36,821 (+15,1σ) | 75,969 (+31,8σ) | 13 / 11 / 12 |
+
+- **Sem o conserto, o resultado da DP1 não é estável:** uma versão anterior do mesmo desenho,
+  com outro arredondamento do imposto e a referência guardada no orçamento, deu os EUA de 2000
+  em 8,946 (−5σ) em vez de 12,709. O laço é biestável: uma perturbação pequena põe ou tira os
+  EUA dele. Com o conserto, as duas versões dão o mesmo (13,797 e 13,691; mundo 75,503 e 75,969).
+
+- **Só faz sentido ligada junto com `construction_loop_fix`:** o que derrubava o PIB com
+  `ai_budget` era o laço do comprometido (`economy.pt-BR.md`, "A causa medida"), não o destino
+  do dinheiro militar; a compra militar do mundo é cerca de 1 % do PIB.
+
 ## Dependências da fase 6 anotadas nas fases anteriores
 
 - **O gasto militar não cai na paz:** com a guerra ligada, sem nenhuma guerra, o gasto militar
