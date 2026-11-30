@@ -176,7 +176,26 @@ pub fn military_room(m: &Market, cat: &Catalogue) -> Fixed {
 /// the civilian goods share `1000 − share` by their weights, the military goods `share`. `None`
 /// on the rule, where the basket's own weights (per mille) hold.
 pub fn fixed_basket(cat: &Catalogue, m: &Market) -> Option<Vec<(u16, i64)>> {
+    fixed_basket_with(cat, m, None)
+}
+
+/// [`fixed_basket`]; with the peace dividend (`reference`: the military room's average of about a
+/// year, DP1), the civilian goods do not take the week's dividend ([`peace_dividend`]): it goes
+/// to the works and the taxes.
+pub fn fixed_basket_with(
+    cat: &Catalogue,
+    m: &Market,
+    reference: Option<Fixed>,
+) -> Option<Vec<(u16, i64)>> {
     let share = i64::from(m.levers.military?);
+    let budget = goods_budget(m);
+    let freed = match reference {
+        Some(r) if budget > Fixed::ZERO => {
+            (peace_dividend(m, cat, r) * 1000 / budget).to_int_floor()
+        }
+        _ => 0,
+    };
+    let civil_part = (1000 - share - freed).max(0);
     let military = |g: u16| cat.military.get(g as usize).copied().unwrap_or(false);
     let (mut civil, mut armed) = (0i64, 0i64);
     for &(g, w) in &cat.state_basket {
@@ -193,7 +212,7 @@ pub fn fixed_basket(cat: &Catalogue, m: &Market) -> Option<Vec<(u16, i64)>> {
                 let (part, total) = if military(g) {
                     (share, armed)
                 } else {
-                    (1000 - share, civil)
+                    (civil_part, civil)
                 };
                 (
                     g,
@@ -206,6 +225,75 @@ pub fn fixed_basket(cat: &Catalogue, m: &Market) -> Option<Vec<(u16, i64)>> {
             })
             .collect(),
     )
+}
+
+/// The peace dividend (the owner's DP1, switch `peace_dividend`; `data/economy/dividend.ron`):
+/// the fall of the military spending against the year before follows the government's agenda,
+/// to the works and to lower taxes, and not to the basket of goods.
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct DividendRule {
+    /// Per mille of the dividend for the public works (the rest lowers taxes), under an
+    /// ownership law with no state ownership (`laissez_faire`) and under the others.
+    pub works_market: i64,
+    pub works_state: i64,
+}
+
+impl DividendRule {
+    /// The works' share of the dividend, per mille, by the ownership law in force.
+    pub fn works_share(&self, m: &Market) -> i64 {
+        if m.laws.effects[0].state_ownership > Fixed::ZERO {
+            self.works_state
+        } else {
+            self.works_market
+        }
+    }
+}
+
+/// The week's peace dividend: how far the week's military room fell under `reference`, its
+/// average of about a year (`GameWorld::dividend`). Zero on the rule's military share, and with
+/// the room rising.
+pub fn peace_dividend(m: &Market, cat: &Catalogue, reference: Fixed) -> Fixed {
+    if m.levers.military.is_none() {
+        return Fixed::ZERO;
+    }
+    (reference - military_room(m, cat)).max(Fixed::ZERO)
+}
+
+/// Moves the dividend's reference a 52nd of the way to the week's military room (the first
+/// week, all the way).
+pub fn follow_military(m: &Market, cat: &Catalogue, reference: &mut Fixed) {
+    let room = military_room(m, cat);
+    if *reference == Fixed::ZERO {
+        *reference = room;
+    } else {
+        *reference += (room - *reference).mul_ratio(1, 52);
+    }
+}
+
+/// The tax rates for the year lowered by the taxes' part of the dividend: the cut is that part
+/// over the revenue, so the taxes give up at most what the fall of the military spending pays.
+pub fn dividend_taxes(m: &mut Market, cat: &Catalogue, rule: &DividendRule, reference: Fixed) {
+    let revenue = m.budget.revenue_avg;
+    if revenue <= Fixed::ZERO {
+        return;
+    }
+    let taxes = peace_dividend(m, cat, reference).mul_ratio(1000 - rule.works_share(m), 1000);
+    // Rounded down twice, so the revenue given up never passes the taxes' part.
+    let cut = (i128::from(taxes.raw()) * 1000 / i128::from(revenue.raw())).min(1000);
+    if cut <= 0 {
+        return;
+    }
+    for r in &mut m.budget.tax_rates {
+        let give = (i128::from(r.raw()) * cut / 1000) as i64;
+        *r -= Fixed::from_raw(give);
+    }
+}
+
+/// A month of the works' part of the dividend, for the public works' budget.
+pub fn dividend_works(m: &Market, cat: &Catalogue, rule: &DividendRule, reference: Fixed) -> Fixed {
+    peace_dividend(m, cat, reference)
+        .mul_ratio(rule.works_share(m), 1000)
+        .mul_ratio(52, 12)
 }
 
 /// Building indices the state works with.
@@ -400,6 +488,7 @@ const SCARCE_PRICE: Fixed = milli(1100);
 
 /// Public works each country starts this month, from the treasury above its reserve.
 /// `wage_floor`: the floor of a small market's wage (`game::Switches::small_market_wage_floor`).
+#[allow(clippy::too_many_arguments)]
 pub fn public_works(
     cat: &Catalogue,
     econ: &Economy,
@@ -408,6 +497,7 @@ pub fn public_works(
     wage_floor: bool,
     stopped: Option<&[bool]>,
     loop_fix: bool,
+    dividend: Option<(&DividendRule, &[Fixed])>,
 ) -> Vec<Project> {
     let kinds = PublicKinds::new(cat);
     let Some(cg) = kinds.construction else {
@@ -439,6 +529,7 @@ pub fn public_works(
                 schools,
                 wages[mi],
                 loop_fix,
+                dividend.map(|(rule, refs)| (rule, refs.get(mi).copied().unwrap_or(Fixed::ZERO))),
             )
         })
         .collect();
@@ -461,6 +552,7 @@ fn market_works(
     schools: Option<&[[i64; 3]]>,
     wage: Fixed,
     loop_fix: bool,
+    dividend: Option<(&DividendRule, Fixed)>,
 ) -> Vec<Project> {
     let price = m.price[cg as usize];
     // The public works already promised; at the construction's base price with the loop's fix
@@ -479,7 +571,9 @@ fn market_works(
     let reserve = m.budget.revenue_avg * m.levers.reserve_weeks();
     // Cash above the reserve, plus what the state may borrow for works while debt and rates
     // are low.
-    let budget = m.treasury - reserve - committed + super::money::borrowing_room(m);
+    // The works' part of the peace dividend (DP1) is the works' own, above the reserve's rule.
+    let dividend = dividend.map_or(Fixed::ZERO, |(d, r)| dividend_works(m, cat, d, r));
+    let budget = m.treasury - reserve - committed + super::money::borrowing_room(m) + dividend;
     if budget <= Fixed::ZERO || regions.is_empty() {
         return Vec::new();
     }

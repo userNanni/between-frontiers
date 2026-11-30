@@ -526,6 +526,9 @@ pub struct Investment {
     /// base price, and a maker of a construction good the market is short of is not held back
     /// by it ([`short_maker`]).
     pub loop_fix: bool,
+    /// The peace dividend (`Switches::peace_dividend`, DP1): its works' part joins the public
+    /// works' budget.
+    pub dividend: Option<Arc<super::public::DividendRule>>,
 }
 
 impl Investment {
@@ -1235,6 +1238,9 @@ impl System<GameWorld> for Investment {
             self.wage_floor,
             stopped,
             self.loop_fix,
+            self.dividend
+                .as_deref()
+                .map(|rule| (rule, world.dividend.as_slice())),
         );
         // Works the governments asked for (D8) that the daily `WorkRequests` did not take yet;
         // the state's own factories among them (`econ::industry`) will be its levels.

@@ -52,6 +52,8 @@ pub struct Yearly {
     pub fixed_methods: bool,
     /// `Switches::construction_loop_fix`: the fund's committed money at base price.
     pub loop_fix: bool,
+    /// The peace dividend (`Switches::peace_dividend`, DP1): its taxes' part lowers the rates.
+    pub dividend: Option<Arc<super::public::DividendRule>>,
 }
 
 pub struct YearlyChanges {
@@ -367,9 +369,13 @@ impl System<GameWorld> for Yearly {
             }
         }
         // Last year's inflation and the central banks; taxes for the year ahead.
-        for m in &mut econ.markets {
+        for (mi, m) in econ.markets.iter_mut().enumerate() {
             super::money::yearly(m, ctx.date.year);
             super::public::yearly_taxes(m, ctx.date.year);
+            if let Some(rule) = &self.dividend {
+                let reference = world.dividend.get(mi).copied().unwrap_or(Fixed::ZERO);
+                super::public::dividend_taxes(m, &self.cat, rule, reference);
+            }
         }
         // The first January of the run has no full year behind it: keep the 1925 figures.
         if ctx.tick > 0 {
