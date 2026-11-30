@@ -141,6 +141,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Mede o alcance da imprensa, do rádio, da televisão e da internet em cada país.",
     ),
     (
+        "media_effects",
+        "O que a mídia faz: a livre acelera os movimentos, a do Estado os freia e esconde a pressão que sai no colapso, e a internet enfraquece a censura.",
+    ),
+    (
         "negotiation",
         "A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos.",
     ),
