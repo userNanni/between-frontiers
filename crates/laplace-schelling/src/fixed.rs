@@ -742,12 +742,19 @@ mod tests {
             }
         }
         let check = |n: i64| assert_eq!(div_round_scale(n), old(n), "{n}");
-        for n in -2_000_000..=2_000_000 {
+        // Exhaustive near zero; narrower in debug builds, where each check costs much more.
+        let span = if cfg!(debug_assertions) {
+            200_000
+        } else {
+            2_000_000
+        };
+        for n in -span..=span {
             check(n);
         }
         let mut m: i64 = 1_000;
         while let Some(next) = m.checked_mul(3) {
-            for k in [m, m / 7 * 1_000, m - m % 1_000] {
+            // `m / 7 × 1 000` saturates rather than overflow near the top of the range.
+            for k in [m, (m / 7).saturating_mul(1_000), m - m % 1_000] {
                 for d in [
                     -502, -501, -500, -499, -498, -1, 0, 1, 498, 499, 500, 501, 502,
                 ] {
@@ -770,7 +777,12 @@ mod tests {
             check(-n);
         }
         let mut rng = Rng::from_seed(5);
-        for _ in 0..1_000_000 {
+        let draws = if cfg!(debug_assertions) {
+            100_000
+        } else {
+            1_000_000
+        };
+        for _ in 0..draws {
             let n = rng.next_u64() as i64;
             let n = n >> (rng.next_u64() % 63);
             if n != i64::MIN {
