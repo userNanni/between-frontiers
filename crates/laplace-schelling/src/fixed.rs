@@ -137,15 +137,16 @@ const fn div_round(n: i128, d: i128) -> i128 {
 
 /// Rounds `n / SCALE` to nearest, ties away from zero: [`div_round`] by the scale, in 64 bits,
 /// where the constant divisor turns into a multiplication. `n` must not be `i64::MIN`.
+///
+/// On the magnitude, without branches on the remainder: `|n|` plus half the scale, floored by
+/// the scale, rounds the quotient up exactly when the remainder is at least half the scale, as
+/// the quotient-and-remainder form did; the sign goes back on after. `|n| ≤ i64::MAX`, so the
+/// sum fits in a `u64` and the quotient in an `i64`.
 #[inline]
 const fn div_round_scale(n: i64) -> i64 {
-    let quotient = n / Fixed::SCALE;
-    let remainder = n % Fixed::SCALE;
-    if remainder.unsigned_abs() * 2 >= Fixed::SCALE as u64 {
-        if n < 0 { quotient - 1 } else { quotient + 1 }
-    } else {
-        quotient
-    }
+    const S: u64 = Fixed::SCALE as u64;
+    let q = ((n.unsigned_abs() + S / 2) / S) as i64;
+    if n < 0 { -q } else { q }
 }
 
 impl Fixed {
@@ -725,6 +726,58 @@ impl<'de> Deserialize<'de> for Fixed {
 mod tests {
     use super::{Fixed, ParseFixedError, div_round, div_round_scale};
     use crate::rng::Rng;
+
+    /// The rounding by the scale on the magnitude gives what the quotient-and-remainder form
+    /// gave: every value from -2 000 000 to 2 000 000, each multiple of the scale ±(half the scale
+    /// ± 2) across the range, the extremes, and a million draws of all sizes.
+    #[test]
+    fn div_round_scale_matches_the_quotient_and_remainder_form() {
+        const fn old(n: i64) -> i64 {
+            let quotient = n / Fixed::SCALE;
+            let remainder = n % Fixed::SCALE;
+            if remainder.unsigned_abs() * 2 >= Fixed::SCALE as u64 {
+                if n < 0 { quotient - 1 } else { quotient + 1 }
+            } else {
+                quotient
+            }
+        }
+        let check = |n: i64| assert_eq!(div_round_scale(n), old(n), "{n}");
+        for n in -2_000_000..=2_000_000 {
+            check(n);
+        }
+        let mut m: i64 = 1_000;
+        while let Some(next) = m.checked_mul(3) {
+            for k in [m, m / 7 * 1_000, m - m % 1_000] {
+                for d in [
+                    -502, -501, -500, -499, -498, -1, 0, 1, 498, 499, 500, 501, 502,
+                ] {
+                    if let Some(v) = k.checked_add(d) {
+                        check(v);
+                        check(-v);
+                    }
+                }
+            }
+            m = next;
+        }
+        for n in [
+            i64::MAX,
+            i64::MAX - 1,
+            i64::MAX - 499,
+            i64::MAX - 500,
+            i64::MAX - 501,
+        ] {
+            check(n);
+            check(-n);
+        }
+        let mut rng = Rng::from_seed(5);
+        for _ in 0..1_000_000 {
+            let n = rng.next_u64() as i64;
+            let n = n >> (rng.next_u64() % 63);
+            if n != i64::MIN {
+                check(n);
+            }
+        }
+    }
 
     const MAX: i128 = i64::MAX as i128;
 
