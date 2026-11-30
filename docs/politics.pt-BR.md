@@ -377,8 +377,8 @@ on Radio and Television 1950–1960*, *World Communications* 1975, WDI do Banco 
   só para todos.
 - Itens de calibração dessa chave, no roteiro de `state.pt-BR.md`.
 
-**Fatia 2: o que a mídia faz (chave `media_effects`, que precisa de `media`; em rascunho até a
-resposta do dono a MD2, MD3 e MD6, com as recomendadas).** `media::channels` separa o alcance em
+**Fatia 2: o que a mídia faz (chave `media_effects`, que precisa de `media`; o dono decidiu MD2, MD3
+e MD6 nas recomendadas em 2026-11-28).** `media::channels` separa o alcance em
 **livre** (mídia que o Estado não tem e não censura), **oficial** (a do Estado, pelo efeito
 `state_media`) e a **censura** que sobra depois do vazamento da internet (MD6: acesso total tira
 80 % da força da censura).
@@ -395,7 +395,7 @@ resposta do dono a MD2, MD3 e MD6, com as recomendadas).** `media::channels` sep
   94 (1965), 169 (1985), 407 (2025) por mil; Itália 21 e Brasil 27–29 no meio do século. O PIB
   mundial fica dentro da faixa (−0,4 a +0,7 %).
 
-**Decisões ao dono (fatia 2 e 3):**
+**Decisões do dono (2026-11-28, todas nas recomendadas):**
 - **MD2** Onde a mídia age: movimentos, apoio à guerra e legitimidade (recomendada) | só
   movimentos e guerra.
 - **MD3** Mídia estatal: freia a oposição e soma ao apoio, e a pressão escondida sai no colapso

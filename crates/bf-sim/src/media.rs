@@ -42,8 +42,8 @@ pub struct MediaRules {
     pub news_pace: Fixed,
     /// People one unit of each medium reaches.
     pub people_per_unit: [Fixed; 4],
-    /// What the media do (slice 2, the owner's MD2, MD3 and MD6 at the recommended answer, in
-    /// draft until he answers).
+    /// What the media do (slice 2, the owner's MD2, MD3 and MD6 at the recommended answers of
+    /// 2026-11-28).
     pub effects: MediaEffects,
 }
 
