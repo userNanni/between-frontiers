@@ -180,6 +180,10 @@ pub struct GameWorld {
     /// price (`war::arms`, switch `arms_by_type`); empty while nobody did either.
     #[serde(default)]
     pub arms: crate::war::arms::ArmsState,
+    /// The support for the independence movement by community in every colonial unit
+    /// (`borders::independence`, switch `community_support`); empty while it is off.
+    #[serde(default)]
+    pub community_support: crate::borders::independence::CommunityState,
 }
 
 impl HashState for GameWorld {
@@ -299,6 +303,11 @@ impl HashState for GameWorld {
             h.section("arms");
             self.arms.hash_state(h);
         }
+        // Worlds without the support by community keep their hash.
+        if !self.community_support.is_empty() {
+            h.section("community_support");
+            self.community_support.hash_state(h);
+        }
     }
 }
 
@@ -332,6 +341,7 @@ impl GameWorld {
             industry: Default::default(),
             dividend: Vec::new(),
             arms: Default::default(),
+            community_support: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1649,6 +1659,12 @@ pub struct Switches {
     /// tribute paid and tested, and the agreements whose fixed term ran out end in January.
     /// Off: agreements never end by their term and nothing is paid.
     pub clause_tests: bool,
+    /// Support for the independence movement by community (`borders::independence`,
+    /// docs/borders.pt-BR.md section 12, CM1 to CM5): in every colonial unit the cause is measured
+    /// in each community (a citizen community has none), the movement's organization reaches the
+    /// communities near its core, and a rival organization holds support back; the unit's support
+    /// is the sum weighted by people. Needs `independence`. Off: one support by unit.
+    pub community_support: bool,
     /// The computer as a gain in efficiency (`MethodDef::switch`, docs/research.pt-BR.md): the
     /// laboratory and the university get methods that use computers and make more research and
     /// teaching per worker (with the electronic computer, the personal computer and deep
@@ -1878,6 +1894,7 @@ impl Switches {
         "arms_by_type",
         "capital_follows_rate",
         "clause_tests",
+        "community_support",
         "computer_efficiency",
         "construction_loop_fix",
         "crisis",
@@ -1934,6 +1951,7 @@ impl Switches {
             "arms_by_type" => self.arms_by_type = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "clause_tests" => self.clause_tests = true,
+            "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,
             "construction_loop_fix" => self.construction_loop_fix = true,
             "crisis" => self.crisis = true,
@@ -3136,9 +3154,74 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(56, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(57, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 56, the caps by type in force, before the support by community.
+        {
+            #[derive(Serialize)]
+            struct BeforeCommunity56<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+            }
+            let w = &with_ledger;
+            let v56 = encode_snapshot(&BeforeCommunity56 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(56, &v56)), hash_of(&with_ledger));
+        }
         // Version 55, the peace dividend's reference, before the caps by type in force.
         {
             #[derive(Serialize)]

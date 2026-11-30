@@ -793,10 +793,10 @@ Só com a chave `community_support` ligada (e a `independence`); desligada, nada
   só):
   - `id`: a comunidade;
   - `citizen`: se tem estatuto de cidadão ou privilegiado na colônia (do dado de 1925, decisão
-    CS3; muda por concessão);
+    CM3; muda por concessão);
   - `support`: por mil do povo da comunidade na unidade que apoia o movimento;
   - `organization`: por mil, a organização do movimento nela;
-  - `rival`: por mil, a organização leal à metrópole nela (decisão CS4).
+  - `rival`: por mil, a organização leal à metrópole nela (decisão CM4).
 - `Unit::movement.support` continua existindo e passa a ser a soma ponderada pelo povo,
   `Σ povo_k × apoio_k ÷ povo`. Todo leitor de hoje (mobilização, exigência, revolta, conta da
   metrópole, guerra colonial) continua lendo o apoio da unidade.
@@ -811,21 +811,21 @@ Para cada comunidade `k` da unidade:
    - **alfabetização:** a das regiões da unidade, pesada pelo povo da comunidade em cada uma (a
      alfabetização é por região, não por comunidade: é o limite do dado);
    - **discriminação:** a colonial do dono, mais a lei dirigida à comunidade quando há
-     (`PoliticsState::targets`); **zero** para a comunidade cidadã (CS3): sem causa, não apoia;
+     (`PoliticsState::targets`); **zero** para a comunidade cidadã (CM3): sem causa, não apoia;
    - **governo próprio:** o colonial do dono, igual para todos.
    A pressão `p_k` é a menor margem entre as condições, como hoje.
-2. **Alcance da organização do movimento** `a_k` (CS1 e CS2): a organização da própria
+2. **Alcance da organização do movimento** `a_k` (CM1 e CM2): a organização da própria
    comunidade, mais a das outras da unidade pesada pelo povo e pela proximidade entre as duas
    (mesma cultura e religião: 1000; mesma família de cultura ou mesma religião: `near`; o resto:
    `far`), entre um piso `reach_floor` e 1000. O núcleo é endógeno: é a comunidade em que o apoio
    e a organização cresceram primeiro, pela causa.
-3. **Freio da organização rival** `r_k` (CS4): `1000 − rival_k`.
+3. **Freio da organização rival** `r_k` (CM4): `1000 − rival_k`.
 4. **Apoio.** Sobe `growth × p_k × a_k × r_k` por ano (o `growth` do movimento); sem causa, cai pela
    meia-vida do movimento, como hoje. Teto 1000.
 5. **Organização do movimento.** Sobe `org_growth` por ano vezes o apoio da comunidade; sem apoio,
    cai pela meia-vida do movimento.
 6. **Organização rival.** Sobe com o recrutamento de forças locais na comunidade (GC6, da guerra)
-   e com as concessões dirigidas a ela (o estatuto de cidadão, CS3); cai pela meia-vida do
+   e com as concessões dirigidas a ela (o estatuto de cidadão, CM3); cai pela meia-vida do
    movimento. Sem guerra e sem concessão, fica em zero.
 
 **Neutro, e de volta ao apoio de hoje.** Com uma comunidade só, sem cidadãos, alcance 1000 e rival
@@ -837,7 +837,7 @@ diferença por unidade de no máximo 1 por mil).
 
 - **A unidade:** apoio e mobilização pela soma; nada muda para a exigência, a revolta e a conta da
   metrópole.
-- **A guerra colonial** (CS5), cada leitura atrás da chave da própria guerra:
+- **A guerra colonial** (CM5), cada leitura atrás da chave da própria guerra:
   - forças locais (GC6): o povo leal `Σ povo_k × (1 − apoio_k)`, com o teto de 40 por mil da
     guerra; recrutar nelas sobe a organização rival da comunidade;
   - irregulares: o recrutamento sai de `Σ povo_k × apoio_k`, por comunidade;
@@ -848,7 +848,7 @@ diferença por unidade de no máximo 1 por mil).
 
 ### Conferência com os quatro casos (o que a regra deve dar, sem forçar número)
 
-- **Malásia:** com os malaios marcados como privilegiados (CS3), a causa fica nos chineses e nos
+- **Malásia:** com os malaios marcados como privilegiados (CM3), a causa fica nos chineses e nos
   indianos; a organização cresce primeiro nos chineses e chega pouco aos malaios (`far`). Cidadania
   dada aos chineses (concessão) derruba o apoio deles. *Regra quebrada:* malaios com apoio acima
   dos chineses.
@@ -862,7 +862,7 @@ diferença por unidade de no máximo 1 por mil).
   embu e meru estão dentro dos kikuyu no cenário.
 - **Indochina:** os vietnamitas católicos (5 % do estado VNM em 1925) ficam `near` do núcleo budista
   vietnamita; a lealdade deles vem da organização rival (a Igreja), que precisa de semente
-  (decisão CS4). *Limite do dado:* Hòa Hảo e Cao Đài não são comunidades no cenário (o povo está
+  (decisão CM4). *Limite do dado:* Hòa Hảo e Cao Đài não são comunidades no cenário (o povo está
   em `vietnamese/mahayana`); a regra não os separa.
 
 ### Custo
@@ -875,8 +875,8 @@ bateria (CPU de 10 anos contra a `main`).
 
 | Código | Pergunta | Recomendação | Alternativa |
 |---|---|---|---|
-| CS1 | Que distância separa as comunidades | a proximidade ao núcleo organizado do movimento (cultura e religião entre as comunidades), mais o estatuto legal na causa | a distância da cultura e da religião da metrópole; erra os Hòa Hảo, os Cao Đài e os berberes |
-| CS2 | A organização do movimento | um estoque por comunidade que cresce com o apoio e alcança as comunidades próximas; o núcleo nasce da causa, sem semente de 1925 | semear pelo fator `Organization` de 1925; o fator não diz de que lado (o KMT dos chineses da Malásia era rival do partido comunista) |
-| CS3 | O estatuto legal | marcar no dado de 1925 quem é cidadão ou privilegiado na colônia (colonos, judeus da Argélia, malaios), sem causa para eles; a concessão do estatuto é um passo novo da resposta da metrópole | a mesma discriminação para todos os nativos; malaios e judeus apoiariam como os outros |
-| CS4 | A lealdade dentro da comunidade de base | uma organização rival por comunidade, que a metrópole constrói ao recrutar forças locais e ao conceder o estatuto; semente em 1925 só onde o dado marca organização própria leal (a Igreja vietnamita, a decidir comunidade por comunidade com fonte) | sem organização rival: leal é só `1 − apoio`; os harkis e a guarda kikuyu viram resíduo, sem custo nem escolha |
-| CS5 | Quem lê | a unidade pela soma (neutro); a guerra colonial nas forças locais, nos irregulares e no reassentamento, atrás da chave dela | só a guerra lê; a unidade fica com o apoio de hoje |
+| CM1 | Que distância separa as comunidades | a proximidade ao núcleo organizado do movimento (cultura e religião entre as comunidades), mais o estatuto legal na causa | a distância da cultura e da religião da metrópole; erra os Hòa Hảo, os Cao Đài e os berberes |
+| CM2 | A organização do movimento | um estoque por comunidade que cresce com o apoio e alcança as comunidades próximas; o núcleo nasce da causa, sem semente de 1925 | semear pelo fator `Organization` de 1925; o fator não diz de que lado (o KMT dos chineses da Malásia era rival do partido comunista) |
+| CM3 | O estatuto legal | marcar no dado de 1925 quem é cidadão ou privilegiado na colônia (colonos, judeus da Argélia, malaios), sem causa para eles; a concessão do estatuto é um passo novo da resposta da metrópole | a mesma discriminação para todos os nativos; malaios e judeus apoiariam como os outros |
+| CM4 | A lealdade dentro da comunidade de base | uma organização rival por comunidade, que a metrópole constrói ao recrutar forças locais e ao conceder o estatuto; semente em 1925 só onde o dado marca organização própria leal (a Igreja vietnamita, a decidir comunidade por comunidade com fonte) | sem organização rival: leal é só `1 − apoio`; os harkis e a guarda kikuyu viram resíduo, sem custo nem escolha |
+| CM5 | Quem lê | a unidade pela soma (neutro); a guerra colonial nas forças locais, nos irregulares e no reassentamento, atrás da chave dela | só a guerra lê; a unidade fica com o apoio de hoje |

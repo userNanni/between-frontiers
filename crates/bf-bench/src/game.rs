@@ -1072,6 +1072,7 @@ pub fn main(
         );
     }
     print_independence(&main.session);
+    print_community_support(&data, &main.session);
     print_timings(&report.technologies);
     crate::print_systems(&report.systems);
     println!(
@@ -1328,5 +1329,59 @@ fn print_independence(session: &bf_sim::game::Session) {
             u.movement.weakest,
             u.demand.as_ref().map(|d| d.answer)
         );
+    }
+}
+
+/// The support by community (`community_support`, docs/borders.pt-BR.md section 12) in the four
+/// units of the check: Malaya, Algeria, Kenya, Indochina.
+fn print_community_support(data: &GameData, session: &bf_sim::game::Session) {
+    let w = session.world();
+    if w.community_support.is_empty() {
+        return;
+    }
+    let Some(table) = data.community_table.as_ref() else {
+        return;
+    };
+    println!("community support at the end (unit: community people support organization rival):");
+    for unit in ["MYS", "DZA", "KEN", "VNM"] {
+        let Some(lines) = w.community_support.units.get(unit) else {
+            let fate = w
+                .independence
+                .history
+                .iter()
+                .find(|r| r.unit == unit)
+                .map_or("not a unit".to_owned(), |r| {
+                    format!("{:?} {}", r.how, r.date)
+                });
+            println!("  {unit}: {fate}");
+            continue;
+        };
+        let people: std::collections::BTreeMap<u16, i64> =
+            bf_sim::borders::independence::community_support(w, unit)
+                .into_iter()
+                .map(|(id, n, _, _)| (id, n))
+                .collect();
+        let u = w.independence.units.iter().find(|u| u.key == unit);
+        println!(
+            "  {unit}: unit support {} mobilized {}",
+            u.map_or(0, |u| u.movement.support),
+            u.map_or(0, |u| u.mobilized)
+        );
+        let mut rows: Vec<_> = lines.iter().collect();
+        rows.sort_by_key(|l| std::cmp::Reverse(people.get(&l.id).copied().unwrap_or(0)));
+        for l in rows {
+            println!(
+                "    {:<28} {:>11} {:>4} {:>4} {:>4}{}",
+                table
+                    .keys
+                    .get(usize::from(l.id))
+                    .map_or("?", |k| k.as_str()),
+                people.get(&l.id).copied().unwrap_or(0),
+                l.support,
+                l.organization,
+                l.rival,
+                if l.citizen { " citizen" } else { "" }
+            );
+        }
     }
 }
