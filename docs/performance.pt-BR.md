@@ -41,10 +41,14 @@ combate.
   a troca de variedades, é 8 % do total), `region_orders` 3 %, `need_mix` 2 %. A demografia dá
   7 % das amostras e o investimento 6 %. Cerca de 35 % do custo próprio é aritmética `Fixed`
   (`div_round_scale` sozinho 21 %) e cerca de 7 % é `malloc`/`free`/`memcpy`.
-- **Opções de build** (2026-11-30, 10 anos, 1 thread, 3 rodadas intercaladas, carga ~1, mesmo
-  hash): LTO `fat` com `codegen-units=1` e `panic=abort` tira 4,2 % da CPU; sem `panic=abort`,
-  3,4 %; LTO `thin`, 1,2 %; só `codegen-units=1`, 1,0 %. O build de uma mudança no `bf-sim` vai
-  de 60 s para 170 s com LTO `fat`.
+- **Opções de build: medidas, não adotadas** (2026-11-30, mesmo hash em 10 e em 101 anos, com
+  e sem `war,crisis`). Em 10 anos, 1 thread, 3 rodadas intercaladas com carga ~1, LTO `fat` com
+  `codegen-units=1` e `panic=abort` tira 4,2 % da CPU; sem `panic=abort`, 3,4 %; LTO `thin`,
+  1,2 %; só `codegen-units=1`, 1,0 %. No par de 101 anos (2 threads, mesmo slot) o LTO `fat` com
+  `panic=abort` tira só 2,6 % (465 → 453 s). O build de uma mudança no `bf-sim` vai de 60 s para
+  170 s: os 110 s a mais por build de base pagam umas 10 rodadas de 101 anos, e o ganho fica
+  abaixo dos 5 % que valeriam para o pacote do jogo. Nem o `release` nem um perfil `bench`
+  separado usam LTO.
 - **Escala:** os sistemas rodam um de cada vez (quase todo tick tem um sistema só; o semanal
   roda sozinho na segunda-feira). O paralelismo está dentro do sistema: os dois `par_iter` por
   estado do semanal, que somam 82–85 % das amostras. Seriais: o trecho entre os dois (soma por
@@ -66,6 +70,7 @@ Todos com o hash igual ao da `main`. Base de 101 anos: 1174 s de CPU em `7d851c1
 | #150 | multiplicação de `Fixed` em 64 bits quando cabe | −6 % em 10 anos, −3,5 % em 101 |
 | #155 | planta parada não passa pelas somas de zero | −18 % em 10 e em 101 anos |
 | #156 | lista de pedidos do pop alocada uma vez | −7 % em 2 e 10 anos (incerto) |
+| #445 | `settle_region` toma os pesos dos empregos, o recíproco da soma e a parte de cada insumo uma vez por semana por método, não por planta | −2,9 % em 10 anos |
 
 Lições para sistema novo:
 - **O que só soma zero, pule.** Somar zero com saturação não muda nada; testar e pular é exato.
