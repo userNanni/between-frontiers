@@ -395,6 +395,48 @@ e MD6 nas recomendadas em 2026-11-28).** `media::channels` separa o alcance em
   94 (1965), 169 (1985), 407 (2025) por mil; Itália 21 e Brasil 27–29 no meio do século. O PIB
   mundial fica dentro da faixa (−0,4 a +0,7 %).
 
+**Propaganda paga (MD4; chave `media_effects`, sem chave própria; `media::buy_propaganda`,
+`MediaState::propaganda` e `paid`; save 54).** Uma linha do Orçamento com "Regra histórica" ×
+"Fixado pelo governo". A regra histórica é nada além das leis: a mídia do Estado é só a que
+`state_media` dá. Com todo país na regra, o mundo é idêntico mesmo com a chave ligada. Uma chave
+própria só criaria uma combinação sem sentido, porque sem os canais da fatia 2 a propaganda não age
+em nada.
+- **Comando** `SetPropaganda { tag, per_million_gdp }`, em milionésimos do PIB ao ano, cortado ao
+  teto. Com `media` ou `media_effects` desligada, o comando fica guardado e não faz nada. A IA
+  fica na regra; quem decide usar é a IA, depois.
+- **De onde sai o dinheiro:** da parte civil das compras do Estado, como a parte militar (D3).
+  O que a semana pede é o fixado × o PIB do ano anterior ÷ 52. As encomendas civis encolhem nessa
+  proporção, e o dinheiro compra serviços e papel (3 para 1), que já estão na cesta do Estado.
+  O gasto total da semana é o mesmo, com ou sem propaganda (teste
+  `propaganda_is_a_split_of_the_same_spending`), e a parte militar não muda. Se a parte civil
+  não basta, gasta o que há.
+- **O que compra:** a parte do alcance livre que vira canal oficial (espaço em jornal e rádio
+  privados, cinejornal). Em `channels`, oficial += livre × comprado, e o livre perde o mesmo; a
+  censura não muda. Daí em diante vale o que a fatia 2 já faz com o oficial.
+- **Gradual:** `comprado` é um estoque por mercado que anda 2 % da distância por semana (cerca de
+  1/12 ao mês) até o que o gasto da semana compraria em um ano, nos dois sentidos: a campanha leva
+  meses e some aos poucos.
+- **Valores de desenho** (`media.ron`, `propaganda`): teto de 5 ‰ do PIB ao ano; 2 ‰ do PIB ao
+  ano compram todo o alcance livre; passo de 2 % por semana; cesta de serviços e papel, 3 para 1.
+- **Contexto, não meta:** o Ministério de Propaganda alemão gastou 881,5 milhões de RM de março de
+  1933 a março de 1943, 88,5 % cobertos pela taxa de rádio (Bundesarchiv, R 55, introdução do
+  inventário, sem página; de R 55/862). Das despesas, 21,8 % foram propaganda ativa, 17,8 %
+  notícias e 26,4 % teatro. Dividir isso pelo PNB alemão dá menos de 1 ‰ ao ano: **conta minha**,
+  com um PNB de ordem de grandeza, não conferido aqui. Por isso o teto (5 ‰) deixa ir além do
+  ministério alemão, e o custo total (2 ‰) fica acima dele.
+- **Esboço da tela** (interface 2, Governo → Orçamento, abaixo de "Compras do Estado"):
+
+  ```
+  Propaganda                              ( ) Regra histórica   (•) Fixado
+    Regra histórica: só a mídia do Estado que as leis dão (nada pago além disso).
+    Fixado, ‰ do PIB por ano:  [ 3,0 ]   de 0 a 5
+    Na semana: 1,2 mi para propaganda, tirados das compras civis (serviços e papel).
+    Compra 46 % do alcance livre (sobe devagar: cerca de 1/12 ao mês).
+    Nota: a parte militar não muda; o gasto total é o mesmo. Sem a regra media_effects: sem efeito.
+  ```
+
+  A tela lê `Market::propaganda_spent` (gasto da semana), `MediaState::fixed` e `paid`.
+
 **Decisões do dono (2026-11-28, todas nas recomendadas):**
 - **MD2** Onde a mídia age: movimentos, apoio à guerra e legitimidade (recomendada) | só
   movimentos e guerra.

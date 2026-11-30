@@ -1147,6 +1147,53 @@ pub fn main() -> Result<(), String> {
         }
         return Ok(());
     }
+    // Paid propaganda (`BF_DIAG_PROPAGANDA=TAG,MILLIONTHS,YEAR`, with `media` and
+    // `media_effects` on; MD4): the country fixes its propaganda at that share of GDP from 1
+    // January of that year; then, each year, what it spent the last week over GDP, the share of
+    // the free reach bought, the reach, the legitimacy and the movement for a change of regime.
+    if let Ok(spec) = std::env::var("BF_DIAG_PROPAGANDA") {
+        let parts: Vec<&str> = spec.split(',').collect();
+        let (tag, per_million, from) = match parts.as_slice() {
+            [t, v, y] => (
+                t.to_string(),
+                v.parse::<u16>().map_err(|e| e.to_string())?,
+                y.parse::<i32>().map_err(|e| e.to_string())?,
+            ),
+            _ => return Err("BF_DIAG_PROPAGANDA=TAG,MILLIONTHS,YEAR".into()),
+        };
+        let Some(c) = data.countries.countries.iter().position(|x| x.tag == tag) else {
+            return Err(format!("unknown country {tag}"));
+        };
+        let rc = data
+            .politics
+            .as_ref()
+            .and_then(|p| p.movements.iter().position(|m| m.key == "regime_change"));
+        s.sim.run_until(Date::new(from, 1, 1));
+        s.submit(bf_sim::game::GameCommand::SetPropaganda {
+            tag: tag.clone(),
+            per_million_gdp: Some(per_million),
+        });
+        let years: Vec<i32> = (from..from + 13).chain([from + 20, from + 40]).collect();
+        for y in years {
+            s.sim.run_until(Date::new(y, 1, 3));
+            let w = s.world();
+            let m = &w.econ.markets[c];
+            let gdp = m.gdp_last_year.to_f64_lossy().max(1.0);
+            let spent = m.propaganda_spent.map_or(0.0, |x| x.to_f64_lossy());
+            let p = &w.politics;
+            let regime = rc
+                .and_then(|k| p.movements.get(c)?.get(k))
+                .map_or(0, |m| m.support);
+            println!(
+                "{y} {tag}: spent {:.2} per mille of GDP, bought {:.0} per mille of the free reach, reach {}, legitimacy {}, regime change support {regime}",
+                spent * 52.0 / gdp * 1000.0,
+                w.media.paid(c).to_f64_lossy() * 1000.0,
+                w.media.reached.get(c).copied().unwrap_or(0),
+                p.legitimacy.get(c).copied().unwrap_or(0),
+            );
+        }
+        return Ok(());
+    }
     // Politics by decade (`BF_DIAG_POLITICS=TAG,TAG`): law changes in the world so far, the mean
     // legitimacy, and each country's legitimacy and support of the movement for a change of
     // regime, every twenty years: what the media's effects move.
