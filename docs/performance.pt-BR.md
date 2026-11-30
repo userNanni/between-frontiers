@@ -52,6 +52,29 @@ combate.
   `settle_region` 15 %, `plan_pop` 12 %, `swap` 7 %, `region_orders` 3 %, `split_exact_into` 3 %.
   Por sistema, o comércio por par dá 20 % das amostras, a demografia 10 %, o investimento 9 % e
   o `apply` do semanal 5 %.
+- **Paralelismo do semanal: medido, não feito** (2026-11-30, `3e549fac`, relógio por trecho num
+  binário temporário, 10 anos, 520 semanas, uma unidade só, carga de 1,6 a 2,1). A simulação de
+  10 anos leva 15,0 s com 1 thread, 9,4 s com 2 e 6,9 s com 4. O `compute` semanal, em ms:
+
+  | trecho | 1 thread | 2 threads | 4 threads | tipo |
+  |---|---|---|---|---|
+  | pedidos por estado (`region_orders`) | 3 868 | 2 090 | 1 176 | paralelo |
+  | soma por mercado | 149 | 149 | 153 | serial |
+  | `local::clear` e sobras | 139 | 139 | 145 | serial |
+  | comércio por par | 3 382 | 1 953 | 1 313 | paralelo por bem, ~500 ms seriais dentro |
+  | `clear_market` por mercado | 184 | 189 | 204 | serial |
+  | `local::finish`, estoques, `market_wages`, preço mundial | ~100 | ~100 | ~110 | serial |
+  | liquidação por estado (`settle_region`) | 2 651 | 1 443 | 851 | paralelo |
+
+  O `apply` do semanal soma ~580–620 ms seriais. Tudo o que é serial dá ~1,1 s de 9,4 s com 2
+  threads (12 %), 18 % com o `apply`. Teto, se tudo ficasse paralelo (conta, não medida): 8 a
+  9 % de parede com 2 threads e cerca de 15 % com 4, em quatro ou cinco PRs no `week.rs`. Nenhum
+  trecho sozinho passa de 3 % com 2 threads, e a rodada parou aqui. Não baixa a CPU, só a espera.
+  Para quem retomar (vale mais numa máquina com mais núcleos): o primeiro alvo é o serial do
+  comércio por par (~2,7 % com 2 threads), depois o `apply` (até 3 %), a soma por mercado com o
+  `local::clear` (~1,5 %) e o `clear_market` (~1 %). Os ramos `perf/week-apply-parallel` e
+  `perf/week-middle-parallel` (base do #186) ficam como registro; reescrever é mais simples que
+  rebasear.
 - **Opções de build: medidas, não adotadas** (2026-11-30, mesmo hash em 10 e em 101 anos, com
   e sem `war,crisis`). Em 10 anos, 1 thread, 3 rodadas intercaladas com carga ~1, LTO `fat` com
   `codegen-units=1` e `panic=abort` tira 4,2 % da CPU; sem `panic=abort`, 3,4 %; LTO `thin`,
