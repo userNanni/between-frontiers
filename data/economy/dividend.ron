@@ -1,0 +1,12 @@
+// The peace dividend (the owner's DP1; switch `peace_dividend`, off): the fall of the military
+// spending against its average of about a year follows the government's agenda, to works
+// and lower taxes, and not to the basket of goods (`docs/ai.pt-BR.md`, IA5, "Opções de regra").
+// The agenda is read from the ownership law until the regimes' agendas exist (phase 7).
+// DESIGN VALUES: no source gives the split; a government with state ownership leans to works,
+// one without it to taxes.
+(
+    // Per mille left to the public works under `laissez_faire`; the rest lowers taxes.
+    works_market: 333,
+    // Per mille left to the public works under the other ownership laws.
+    works_state: 667,
+)

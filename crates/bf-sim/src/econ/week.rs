@@ -54,10 +54,11 @@ fn state_orders(
     m: &Market,
     exists: &[bool],
     military: Option<&[(GoodIx, Fixed)]>,
+    dividend: Option<Fixed>,
 ) -> Vec<(GoodIx, Fixed)> {
     // With the military share fixed (D3), the basket's weights move between its civilian and
     // military goods; on the rule they are the basket's own.
-    if let Some(fixed) = public::fixed_basket(cat, m) {
+    if let Some(fixed) = public::fixed_basket_with(cat, m, dividend) {
         let budget = public::goods_budget(m);
         let goods = fixed.into_iter().filter(|(g, _)| exists[*g as usize]);
         let Some(military) = military else {
@@ -82,6 +83,9 @@ fn construction_this_week(left: Fixed) -> Fixed {
 }
 
 pub struct Week {
+    /// The peace dividend (`game::Switches::peace_dividend`, DP1): the military cut is not
+    /// spent on the civilian goods.
+    pub peace_dividend: bool,
     /// `game::Switches::annual_rate_compound`: prices grow by the weekly rate that compounds to
     /// the annual one.
     pub annual_compound: bool,
@@ -568,11 +572,12 @@ fn clear_market(
     admin: Option<(GoodIx, Fixed)>,
     stopped: Option<&[bool]>,
     propaganda: Option<(&[(GoodIx, i64)], Fixed)>,
+    dividend: Option<Fixed>,
 ) -> (Market, Vec<(GoodIx, Fixed)>, Fixed) {
     let g = cat.goods.len();
     // The state's own purchases and construction join the demand.
     let mut demand = demand.to_vec();
-    let mut orders = state_orders(cat, &m, exists, military);
+    let mut orders = state_orders(cat, &m, exists, military, dividend);
     // Paid propaganda (`media`, MD4): part of the civilian goods' money buys it instead.
     let propaganda = propaganda.map_or(Fixed::ZERO, |(basket, want)| {
         crate::media::buy_propaganda(&mut orders, &cat.military, basket, want, &m.price, exists)
@@ -1528,6 +1533,8 @@ impl System<GameWorld> for Week {
                         crate::media::propaganda_want(p, &world.media, mi, m.gdp_last_year)
                             .map(|want| (p.basket.as_slice(), want))
                     }),
+                    self.peace_dividend
+                        .then(|| world.dividend.get(mi).copied().unwrap_or(Fixed::ZERO)),
                 );
                 if let Some((gi, want, worth)) = offices[mi] {
                     m.admin_efficiency = Some(worth);
@@ -1730,6 +1737,13 @@ impl System<GameWorld> for Week {
                     super::customs::duties(cat, &markets, &rates, imports.as_deref())
                 })
         });
+        // The peace dividend's reference follows the military room (DP1).
+        if self.peace_dividend {
+            world.dividend.resize(markets.len(), Fixed::ZERO);
+            for (m, r) in markets.iter().zip(world.dividend.iter_mut()) {
+                public::follow_military(m, cat, r);
+            }
+        }
         for (mi, m) in markets.iter_mut().enumerate() {
             m.pool += transfers[mi];
             // The state pays for the goods it got and for what its schools and hospitals made.

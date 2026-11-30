@@ -161,6 +161,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O comércio e os pagamentos entre países mexem nas reservas de cada banco central.",
     ),
     (
+        "peace_dividend",
+        "Quando o gasto militar cai, o dinheiro que sobra não vai à compra de bens do Estado: parte vira obras públicas e parte vira imposto menor, pela lei de propriedade do país, enquanto a queda é recente.",
+    ),
+    (
         "radium",
         "As minas de urânio trabalham pelo rádio, que os hospitais compram, e o urânio sai como subproduto.",
     ),
