@@ -77,6 +77,28 @@ pub enum ArmsCategory {
     CapitalShips,
     /// Standard displacement of aircraft carriers, tons.
     Carriers,
+    /// Tanks and armoured cars: the `armor` and `mechanized` types (`Switches::arms_by_type`).
+    /// Caps by type are in the treaty's unit (tanks, aircraft, submarines, guns), converted from
+    /// the catalogue's elements by `data/military/arms.ron` (the owner's AL2).
+    Armor,
+    /// Military aircraft: every type of the air domain (`Switches::arms_by_type`).
+    Aircraft,
+    /// Submarines: `submarine` and `missile_submarine` (`Switches::arms_by_type`).
+    Submarines,
+    /// Guns: the `artillery` type (`Switches::arms_by_type`, the owner's AL1). The game has no
+    /// calibre, so the cap counts every gun of the type.
+    Artillery,
+}
+
+impl ArmsCategory {
+    /// The categories by type of `Switches::arms_by_type` (the owner's AL1, pending): left out of
+    /// the data with the switch off.
+    pub fn by_type(self) -> bool {
+        matches!(
+            self,
+            Self::Armor | Self::Aircraft | Self::Submarines | Self::Artillery
+        )
+    }
 }
 
 /// What a clause does. The mechanics live here; limits, weights and texts in the catalogue.
