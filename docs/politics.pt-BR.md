@@ -424,6 +424,13 @@ em nada.
   notícias e 26,4 % teatro. Dividir isso pelo PNB alemão dá menos de 1 ‰ ao ano: **conta minha**,
   com um PNB de ordem de grandeza, não conferido aqui. Por isso o teto (5 ‰) deixa ir além do
   ministério alemão, e o custo total (2 ‰) fica acima dele.
+- **Medida** (`BF_DIAG_PROPAGANDA=GER,3000,1933`, com `media` e `media_effects` ligadas; a
+  Alemanha fixa 3 ‰ do PIB em 1º de janeiro de 1933). O gasto fica entre 2,75 e 3,01 ‰ do PIB:
+  a parte civil basta. O estoque comprado vai de 20 ‰ do alcance livre na primeira semana a 656 ‰
+  em 1934, 880 em 1935, 955 em 1936 e 1000 de 1937 em diante. A política quase não se mexe: o
+  movimento de troca de regime fica em 0 a 1 até 1953 e chega a 28 em 1973; a legitimidade vai de
+  1000 a 958. Na Alemanha do jogo há pouca oposição para a propaganda frear. Com todo país na
+  regra, 101 anos com as duas chaves dão o hash do main (`1920c110…`).
 - **Esboço da tela** (interface 2, Governo → Orçamento, abaixo de "Compras do Estado"):
 
   ```
