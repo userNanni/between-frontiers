@@ -35,6 +35,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `ledger_record` | desligada | Cada linha do livro de dívidas entre governos guarda o que foi pago e perdoado, e a que acaba fica no registro. |
 | `market_stock` | desligada | O bem estocável que não acha comprador fica guardado no mercado e volta à venda depois. |
 | `media` | desligada | Mede o alcance da imprensa, do rádio, da televisão e da internet em cada país. |
+| `media_effects` | desligada | O que a mídia faz: a livre acelera os movimentos, a do Estado os freia e esconde a pressão que sai no colapso, e a internet enfraquece a censura. |
 | `negotiation` | desligada | A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos. |
 | `occupied_works` | desligada | As obras em terra ocupada ficam paradas até a terra voltar ao dono. |
 | `payments_settle` | desligada | O comércio e os pagamentos entre países mexem nas reservas de cada banco central. |
