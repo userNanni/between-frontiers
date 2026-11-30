@@ -1555,6 +1555,12 @@ pub struct Switches {
     /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
     /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
     pub ai_honour: bool,
+    /// The annual inflation as a rate a year (`econ::money::weekly_compound`): prices grow by the
+    /// weekly rate that compounds to it. Off, a fifty-second of the annual rate a week, which
+    /// compounds to more (at the ceiling of 20,000 %, about 10^35 a year: Andorra and
+    /// Liechtenstein, 1928–1933). Only the price level and the parity; interest, erosion and the
+    /// debts between states keep the fifty-second.
+    pub annual_rate_compound: bool,
     /// The movement against the war (`war::antiwar`, docs/war.pt-BR.md): it grows every week
     /// of war in which its recruits are weary, takes legitimacy, stops the war industry and the
     /// land army's fire, brings the fall nearer, and is remembered at the next war. Read with
@@ -1782,6 +1788,7 @@ impl Switches {
     pub const NAMES: &'static [&'static str] = &[
         "ai_budget",
         "ai_honour",
+        "annual_rate_compound",
         "anti_war",
         "capital_follows_rate",
         "clause_tests",
@@ -1833,6 +1840,7 @@ impl Switches {
         match name {
             "ai_budget" => self.ai_budget = true,
             "ai_honour" => self.ai_honour = true,
+            "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "clause_tests" => self.clause_tests = true,
@@ -1957,6 +1965,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             ));
         }
         s.add(crate::econ::week::Week {
+            annual_compound: switches.annual_rate_compound,
             cat: Arc::clone(&cat),
             tree: tree.clone(),
             geo: trade.filter(|_| switches.trade_by_pair),

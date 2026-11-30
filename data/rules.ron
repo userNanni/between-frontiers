@@ -16,6 +16,9 @@
     // The AI answers a call to war by the account (`docs/ai.pt-BR.md`, IA4): the price of
     // betraying against the cost of entering. Needs `crisis`. Off: the AI honours every call.
     ai_honour: false,
+    // Prices grow by the weekly rate that compounds to the annual inflation, not by a
+    // fifty-second of it (which at the ceiling of 20,000 % gives about 10^35 a year).
+    annual_rate_compound: false,
     // The movement against the war (`war::antiwar`): grows every week of war in which its
     // recruits are weary, takes legitimacy, strikes in the war industry, mutinies at the front.
     anti_war: false,
