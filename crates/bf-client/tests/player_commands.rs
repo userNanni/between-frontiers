@@ -310,6 +310,11 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
     ),
     (
+        "SetFleetMission",
+        "MF1-MF5, behind the switch fleet_missions (off): the task forces' screen in the war window \
+         comes from interface 2, which moves it to PLAYER",
+    ),
+    (
         "SendDivisionsTimed",
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",

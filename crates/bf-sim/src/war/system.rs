@@ -1555,8 +1555,15 @@ impl System<GameWorld> for Forces {
             Some(week) => {
                 super::sea::sink(world, &week.sunk);
                 world.war.sea = week.sea;
+                world.war.bombard = week.bombard;
+                if let Some(forces) = week.forces {
+                    world.war.fleet_missions = forces;
+                }
             }
-            None if world.war.conflicts.wars.is_empty() => world.war.sea = Default::default(),
+            None if world.war.conflicts.wars.is_empty() => {
+                world.war.sea = Default::default();
+                world.war.bombard.clear();
+            }
             None => {}
         }
         let colonial = self.fight.as_ref().and_then(|f| f.colonial.clone());

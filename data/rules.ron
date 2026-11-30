@@ -62,6 +62,9 @@
     // The method the government fixes for a building kind (`econ::industry`, owner's decisions
     // M1 and M2 of 2026-11-28): every plant of the kind moves to it; never under laissez-faire.
     fixed_methods: false,
+    // The player's fleet missions: the whole navy holds a zone, blockades an enemy or stays in
+    // port. Off: every navy follows the natural rule.
+    fleet_missions: false,
     // Armed forces in peace (`docs/war.pt-BR.md`, "Forças em paz"): the soldiers are the men of
     // the formations of `data/scenario/1925/forces.ron`. Off: the old rule of
     // `data/military/peace.ron` (`soldiers`). On since the PR that switched it, judged by the
