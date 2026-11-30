@@ -8,6 +8,7 @@ pub mod crisis;
 pub mod demand;
 pub mod economy;
 pub mod embargo;
+pub mod fleet;
 pub mod forces;
 pub mod fronts;
 pub mod game;
