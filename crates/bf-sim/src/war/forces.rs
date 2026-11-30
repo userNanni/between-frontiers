@@ -181,7 +181,7 @@ impl ForcesFile {
     }
 }
 
-/// `data/scenario/1925/forces_quality.ron`: the equipment of each army on the start date, per mille
+/// `data/local/forces_quality.ron` (made on the machine from `BF_COW_DIR`, never committed): the equipment of each army on the start date, per mille
 /// of the full equipment of its land units (switch `forces_1925_quality`, the owner's IA8). The
 /// training comes from the men's literacy at load ([`apply_quality`]).
 #[derive(Clone, Debug, Serialize, Deserialize)]

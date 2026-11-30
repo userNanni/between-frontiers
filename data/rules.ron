@@ -70,7 +70,8 @@
     // `data/military/peace.ron` (`soldiers`). On since the PR that switched it, judged by the
     // eight-sample band of main (docs/war.pt-BR.md, "Chave").
     forces: true,
-    // The armies of 1925 that forces.ron leaves out, from the COW's milper (forces_minor.ron).
+    // The armies of 1925 that forces.ron leaves out, from the COW's milper (data/local/forces_minor.ron,
+    // made on the machine from BF_COW_DIR and never committed; without it the switch does nothing).
     // Read at load. Off: those countries start with no army.
     forces_1925_minor: false,
     // The quality of the armies of 1925 (`docs/war.pt-BR.md`, "Qualidade dos exércitos de 1925";
