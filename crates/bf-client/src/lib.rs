@@ -9,6 +9,7 @@ pub mod crisis_view;
 pub mod demands_view;
 pub mod display;
 pub mod flags;
+pub mod fleet_view;
 pub mod forces_view;
 pub mod fronts_view;
 pub mod gold_view;

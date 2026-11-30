@@ -97,6 +97,8 @@ pub struct Snapshot {
     pub relations: Option<Arc<RelationsView>>,
     /// The player's wars on land, read when the fighting changes; `None` without the war rule.
     pub war: Option<Arc<crate::war_view::WarView>>,
+    /// The navy's task forces (`fleet_missions`), read when they or the week change.
+    pub fleet: Option<Arc<crate::fleet_view::FleetScreen>>,
     /// The player's drawn fronts and divisions (switch `fronts`), read when they change or a
     /// week goes by; `None` with the rule off or no war.
     pub fronts: Option<Arc<crate::fronts_view::FrontsView>>,
@@ -459,6 +461,7 @@ struct Monthly {
     tariffs: Option<Arc<crate::tariff_view::TariffView>>,
     relations: Option<Arc<RelationsView>>,
     war: Option<Arc<crate::war_view::WarView>>,
+    fleet: Option<Arc<crate::fleet_view::FleetScreen>>,
     fronts: Option<Arc<crate::fronts_view::FrontsView>>,
     control: Option<Arc<crate::war_view::ControlView>>,
     treaty_table: Option<Arc<crate::treaty_view::TableView>>,
@@ -630,6 +633,29 @@ fn war_of(
             )
             .map(Arc::new)
         }
+    }
+}
+
+/// The player's navy, read again when its task forces or the week changed.
+fn fleet_of(
+    session: &Session,
+    rules: &Rules,
+    last: &Option<Arc<crate::fleet_view::FleetScreen>>,
+) -> Option<Arc<crate::fleet_view::FleetScreen>> {
+    let r = rules.as_ref()?;
+    let sea = r.fight.as_deref()?.sea.as_deref()?;
+    let (military, _) = r.war.as_ref()?;
+    let tag = session.player()?;
+    let w = session.world();
+    let days = session.clock().date.to_days();
+    let ci = w.countries.iter().position(|(_, c)| c.tag == tag)?;
+    match last {
+        Some(v)
+            if v.me == tag && v.signature == crate::fleet_view::signature(w, ci as u16, days) =>
+        {
+            Some(Arc::clone(v))
+        }
+        _ => crate::fleet_view::read(w, tag, sea, military, days).map(Arc::new),
     }
 }
 
@@ -1010,6 +1036,7 @@ impl Monthly {
             tariffs: tariffs_of(session, rules, &last.tariffs),
             relations: relations_of(session, rules, extras, &last.relations),
             war: war_of(session, rules, &last.war),
+            fleet: fleet_of(session, rules, &last.fleet),
             fronts: fronts_of(session, rules, &last.fronts),
             control: control_of(session, &last.control),
             figures: figures_of(session, rules, &last.figures),
@@ -1065,6 +1092,7 @@ fn snapshot_of(
         tariffs: monthly.tariffs,
         relations: monthly.relations,
         war: monthly.war,
+        fleet: monthly.fleet,
         fronts: monthly.fronts,
         control: monthly.control,
         treaty_table: monthly.treaty_table,

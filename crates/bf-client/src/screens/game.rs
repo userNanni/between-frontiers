@@ -1200,6 +1200,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             snap.war.as_deref(),
             snap.forces.as_deref().and_then(|f| f.army.as_ref()),
             snap.fronts.as_deref(),
+            snap.fleet.as_deref(),
             state.war.as_mut().expect("war open"),
             &mut place,
         );
