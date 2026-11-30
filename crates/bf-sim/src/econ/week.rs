@@ -152,7 +152,9 @@ const SPARE_CEILING: Fixed = Fixed::from_int(120);
 
 #[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) struct PopPlan {
-    pub(crate) orders: Vec<(GoodIx, Fixed)>,
+    /// The pop's orders: this range of its state's list ([`RegionOrders::orders`]; one list
+    /// for all the state's pops, not one allocation by pop and week).
+    pub(crate) orders: std::ops::Range<u32>,
     /// Money the full need of each tier would cost, and what the plan covers.
     tier_cost: [Fixed; 4],
     tier_planned: [Fixed; 4],
@@ -168,6 +170,8 @@ struct RegionOrders {
     demand: Vec<Fixed>,
     supply: Vec<Fixed>,
     pops: Vec<Option<PopPlan>>,
+    /// The orders of all the state's pops, in the order of the pops (`PopPlan::orders`).
+    orders: Vec<(GoodIx, Fixed)>,
 }
 
 #[cfg_attr(test, derive(Debug, PartialEq))]
@@ -269,6 +273,7 @@ impl NeedMixes {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn plan_pop(
     cat: &Catalogue,
     mixes: &NeedMixes,
@@ -277,6 +282,7 @@ pub(crate) fn plan_pop(
     staple_in_kind: Fixed,
     urban: Option<bool>,
     fuel_gathered: Fixed,
+    out: &mut Vec<(GoodIx, Fixed)>,
 ) -> PopPlan {
     let mut tier_cost = [Fixed::ZERO; 4];
     let mut need_cost = Vec::with_capacity(cat.needs.len());
@@ -331,7 +337,8 @@ pub(crate) fn plan_pop(
     } else {
         Fixed::ZERO
     };
-    let mut orders: Vec<(GoodIx, Fixed)> = Vec::with_capacity(mixes.goods);
+    let start = out.len();
+    out.reserve(mixes.goods);
     let mut tier_planned = [Fixed::ZERO; 4];
     for (i, (qty, mix, cost)) in need_cost.iter().enumerate() {
         let t = (cat.needs[i].tier - 1) as usize;
@@ -344,13 +351,13 @@ pub(crate) fn plan_pop(
         for &(g, per_unit) in mix.iter() {
             let units = q * per_unit;
             if units > Fixed::ZERO {
-                orders.push((g, units));
+                out.push((g, units));
             }
         }
     }
     let placed: Fixed = tier_planned.iter().copied().sum();
     PopPlan {
-        orders,
+        orders: start as u32..out.len() as u32,
         tier_cost,
         tier_planned,
         in_kind,
@@ -518,6 +525,7 @@ fn region_orders<const SKIP_IDLE: bool>(
     }
     let total = r.population().max(1);
     let mixes = NeedMixes::new(cat, &view.price, exists);
+    let mut orders = Vec::with_capacity(mixes.goods * r.pops.len());
     let pops = r
         .pops
         .iter()
@@ -544,8 +552,9 @@ fn region_orders<const SKIP_IDLE: bool>(
                 } else {
                     fuel_gathered
                 },
+                &mut orders,
             );
-            for (gi, q) in &plan.orders {
+            for (gi, q) in &orders[plan.orders.start as usize..plan.orders.end as usize] {
                 demand[*gi as usize] += *q;
             }
             Some(plan)
@@ -555,6 +564,7 @@ fn region_orders<const SKIP_IDLE: bool>(
         demand,
         supply,
         pops,
+        orders,
     }
 }
 
@@ -922,7 +932,8 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
                 let mut spent = Fixed::ZERO;
                 let mut fulfilled = Fixed::ZERO;
                 let mut wanted = Fixed::ZERO;
-                for (gi, q) in &plan.orders {
+                let range = plan.orders.start as usize..plan.orders.end as usize;
+                for (gi, q) in &orders.orders[range] {
                     let money = *q * v.price[*gi as usize];
                     wanted += money;
                     let got = money * v.buy[*gi as usize];
@@ -2053,7 +2064,18 @@ pub fn plan_pop_public(
     in_kind: Fixed,
 ) -> Vec<(GoodIx, Fixed)> {
     let mixes = NeedMixes::new(cat, prices, &Unlocks::by_year(cat, year).goods);
-    plan_pop(cat, &mixes, size, budget, in_kind, None, Fixed::ZERO).orders
+    let mut orders = Vec::new();
+    plan_pop(
+        cat,
+        &mixes,
+        size,
+        budget,
+        in_kind,
+        None,
+        Fixed::ZERO,
+        &mut orders,
+    );
+    orders
 }
 
 /// The goods a pop of `size` living in town (`urban`) or in the countryside would order.
@@ -2069,6 +2091,7 @@ pub fn plan_pop_where(
     fuel_gathered: Fixed,
 ) -> Vec<(GoodIx, Fixed)> {
     let mixes = NeedMixes::new(cat, prices, &Unlocks::by_year(cat, year).goods);
+    let mut orders = Vec::new();
     plan_pop(
         cat,
         &mixes,
@@ -2077,8 +2100,9 @@ pub fn plan_pop_where(
         in_kind,
         Some(urban),
         fuel_gathered,
-    )
-    .orders
+        &mut orders,
+    );
+    orders
 }
 
 #[cfg(test)]
