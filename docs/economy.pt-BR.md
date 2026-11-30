@@ -660,6 +660,29 @@ acima de 40 % do PIB em algum janeiro da década, contados de `TRAPALL`):
 - O (e1) devolve menos PIB, mas é o único que baixa os países acima de 40 % nos dois casos.
 - Nenhum dos dois é regra ainda: vão ao dono pelo orquestrador.
 
+**O conserto do laço (chave `construction_loop_fix`, desligada).** Os dois consertos juntos, como
+regra:
+- o dinheiro já prometido conta os bens de construção a preço-base, no fundo privado
+  (`monthly::committed`), na troca de métodos paga pelo fundo e nas obras públicas
+  (`public::market_works`);
+- a obra de quem faz um bem de construção em falta (demanda acima do dobro da oferta, com obras
+  ainda devendo o bem: `monthly::short_maker`) não é barrada pelo prometido, se o fundo a paga.
+
+Medido com o binário de experimento, que dá o mesmo efeito (EUA, 76 anos; faixa de 15 amostras do
+`17782c2`: σ relativo do PIB dos EUA 2,34 % em 1975 e 1,09 % em 2000, do mundo 0,65 % e 0,41 %):
+
+| Rodada | PIB dos EUA 1975 | 2000 | PIB do mundo 1975 | 2000 | Países acima de 40 %, 1950s / 1970s / 1990s |
+|---|---|---|---|---|---|
+| `ai_budget` | 5,629 | 9,462 | 33,508 | 67,202 | 16 / 14 / 13 |
+| `ai_budget` e o conserto | 7,446 (+13,8σ) | 13,809 (+42,2σ) | 36,683 (+14,5σ) | 75,839 (+31,3σ) | 15 / 13 / 12 |
+| main desligado | 8,244 | 14,410 | 37,359 | 80,002 | 14 / 12 / 11 |
+| desligado e o conserto | 8,886 (+3,3σ) | 15,335 (+5,9σ) | 39,767 (+9,9σ) | 85,279 (+16,1σ) | 10 / 10 / 11 |
+
+- É correção de defeito, mas move o main desligado (+6,6 % do PIB mundial em 2000, 16σ): fica
+  desligada até a calibração, e a faixa de ruído terá de ser refeita quando for ligada.
+- Teste: `tests/construction_loop.rs` (o prometido a preço-base; a ampliação de quem faz o bem em
+  falta não é barrada, e deixa de ser quando a falta acaba).
+
 **Propostas de regra do diagnóstico de 2026-11-28** (do thread da economia; nada codado). Atacam o
 sintoma, a poupança parada; o (e1) e o (e2) acima atacam o laço. Recomendada primeiro, e o efeito de
 cada uma é estimativa minha, não medida:

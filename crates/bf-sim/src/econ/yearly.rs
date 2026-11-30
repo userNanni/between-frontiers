@@ -50,6 +50,8 @@ pub struct Yearly {
     pub media: Option<Arc<crate::media::MediaRules>>,
     /// `Switches::fixed_methods`: the plants move to the method the government fixed.
     pub fixed_methods: bool,
+    /// `Switches::construction_loop_fix`: the fund's committed money at base price.
+    pub loop_fix: bool,
 }
 
 pub struct YearlyChanges {
@@ -159,7 +161,7 @@ impl System<GameWorld> for Yearly {
                 (methods, gains)
             })
             .collect();
-        let (methods, switches) = paid_switches(cat, econ, methods);
+        let (methods, switches) = paid_switches(cat, econ, methods, self.loop_fix);
         // Schooling: literacy closes part of its gap each year, faster where people are richer
         // and where schools reach more of the children.
         let school = cat.building("school");
@@ -431,11 +433,12 @@ fn paid_switches(
     cat: &Catalogue,
     econ: &super::Economy,
     wanted: Vec<(Vec<u8>, Vec<Fixed>)>,
+    loop_fix: bool,
 ) -> (Vec<Vec<u8>>, Vec<Orders>) {
     let mut budget: Vec<Fixed> = econ
         .markets
         .iter()
-        .map(|m| m.pool - super::monthly::committed(cat, m))
+        .map(|m| m.pool - super::monthly::committed(cat, m, loop_fix))
         .collect();
     // The switches the government ordered (`econ::industry`) come out of the fund ahead of the
     // works it committed to: what they spend is taken from the market's switches and, through
