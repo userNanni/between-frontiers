@@ -93,6 +93,8 @@ pub struct GameData {
     pub admin: Option<Arc<crate::econ::admin::AdminRules>>,
     /// The reach of the mass media (`data/politics/media.ron`); read only with `Switches::media`.
     pub media: Option<Arc<crate::media::MediaRules>>,
+    /// The peace dividend (`data/economy/dividend.ron`); read only with `Switches::peace_dividend`.
+    pub dividend: Option<Arc<crate::econ::public::DividendRule>>,
 }
 
 /// Format of `data/economy/capital.ron`; shares, elasticities and points in thousandths.
@@ -810,9 +812,13 @@ impl GameData {
             (Some(f), Some(t)) => Some(Arc::new(f.resolve(&catalogue, t)?)),
             _ => None,
         };
+        let dividend =
+            optional::<crate::econ::public::DividendRule>(&data.join("economy/dividend.ron"))?
+                .map(Arc::new);
         let data = Self {
             admin,
             media,
+            dividend,
             settle,
             gold,
             capital,
@@ -1393,6 +1399,7 @@ impl GameData {
                     })
                 }
             }),
+            dividend: self.dividend.clone().filter(|_| switches.peace_dividend),
         }
     }
 

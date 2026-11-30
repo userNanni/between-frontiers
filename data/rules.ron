@@ -147,6 +147,10 @@
     // construction good the market is short of is not held back by it. A defect's fix, off until
     // the calibration (it moves main's world GDP by +6.6 % in 2000). Off: as before.
     construction_loop_fix: false,
+    // The peace dividend (owner's DP1, `data/economy/dividend.ron`): the military cut below the
+    // rule's weight is not spent on the civilian goods; part lowers taxes, the rest stays for the
+    // public works. Off: the civilian goods take the cut.
+    peace_dividend: false,
     // Radium (U4, the owner, 2026-11-19; `docs/war.pt-BR.md`, "Passo 3"): before the bomb the
     // uranium mines work for radium, which the hospitals take, and the uranium is a by-product
     // (with `market_stock` it piles up). Off: the good and its place in the methods are left out
