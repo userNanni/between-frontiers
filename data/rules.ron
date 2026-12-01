@@ -39,6 +39,11 @@
     // tribute paid and tested, and an agreement with a fixed term ends when it runs out.
     // Off: nothing is paid and agreements never end by their term.
     clause_tests: false,
+    // Support for the independence movement by community (`docs/borders.pt-BR.md`, section 12):
+    // the cause, the movement's organization and a rival organization measured community by
+    // community in every colonial unit, the unit's support their sum. Needs `independence`. Off:
+    // one support by unit.
+    community_support: false,
     // The computer as a gain in efficiency (docs/research.pt-BR.md): the laboratory and the
     // university get methods that use computers and make more per worker; the computing
     // technologies lose their own effect on research, which then comes through the methods. Acts

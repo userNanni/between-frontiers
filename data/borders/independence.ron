@@ -24,4 +24,39 @@
     // Weight of the influence anticolonial countries hold over the metropole (issue Money) in the
     // cost of holding, per mille.
     material_weight: 1000,
+    // The support by community (switch `community_support`; docs/borders.pt-BR.md, section 12).
+    // Design values, to balance with the calibration round.
+    community: (
+        // How near two communities are for the movement's organization to reach across, per
+        // mille: same culture family or same religion, and the rest (CM1).
+        near: 500,
+        far: 100,
+        // The reach where the movement has no organization near, per mille of its own pace (CM2).
+        reach_floor: 200,
+        // Per mille of the gap between support and organization closed in a year (CM2).
+        org_follow: 200,
+        // The movement's organization in 1925 where communities.ron marks `Organization` for the
+        // community in the owner's colonies (CM2, revised by the measure of 2026-11-30): the
+        // Kikuyu Central Association, the Chinese of Malaya (KMT branches, the rival of the
+        // communist party: the right side by the wrong organization).
+        org_seed: 500,
+        // The loyal organization a grant of the citizen's status builds (CM4), and the largest
+        // share of the unit a community may have for a refusing metropole to grant it (CM3:
+        // Malaya, 1952, citizenship to more than half of the Chinese).
+        rival_on_status: 300,
+        grant_max_share: 500,
+        // A citizen's or a privileged status in the colonies of an owner (CM3), beside the
+        // owner's own main culture: (owner, `culture-religion`).
+        citizens: [
+            // Algeria: French citizens by the Crémieux decree of 1870, unlike the Muslim
+            // subjects (communities.ron, FRA note; WP "Crémieux Decree").
+            ("FRA", "mizrahi-jewish"),
+            // Malaya: Malay Reservations Enactment 1913 and Malay-only entry to the Malay
+            // Administrative Service (communities.ron, GBR note).
+            ("GBR", "malay-sunni"),
+            // Not listed: the Spanish, Italians and Maltese of Algeria. The naturalization laws
+            // of 1889 and 1893 are cited only in a summary of WP-fr "Pieds-noirs", not read
+            // verbatim; a dependency until a source is read.
+        ],
+    ),
 )

@@ -97,6 +97,39 @@ impl Facts {
             i128::from(public::coverage(cat, r, kinds.1, public::CARE_PER_PERSON).raw()) * n;
     }
 
+    /// Adds the part of region `r` that `part` holds (people by profession, at most the
+    /// region's): every sum of [`Self::add_region`] in proportion, profession by profession. The
+    /// support by community measures a community this way (`borders::independence`).
+    pub(crate) fn add_region_part(
+        &mut self,
+        cat: &Catalogue,
+        kinds: (Option<usize>, Option<usize>),
+        r: &Region,
+        part: &[i64; P],
+    ) {
+        let lit = i128::from(r.literacy.raw());
+        let mut all = 0i128;
+        for (p, pop) in r.pops.iter().enumerate().take(P) {
+            let size = pop.size.max(0);
+            let n = part[p].clamp(0, size);
+            if n == 0 || size == 0 {
+                continue;
+            }
+            let (n, size) = (i128::from(n), i128::from(size));
+            all += n;
+            self.size[p] += n as i64;
+            self.employed[p] += (i128::from(pop.employed.max(0)) * n / size) as i64;
+            self.income[p] += i128::from(pop.income.raw().max(0)) * n / size;
+            let met = i128::from((pop.satisfaction[0] + pop.satisfaction[1]).raw()) / 2;
+            self.needs[p] += met * n;
+            self.literacy[p] += lit * n;
+        }
+        self.school +=
+            i128::from(public::coverage(cat, r, kinds.0, public::PUPILS_PER_PERSON).raw()) * all;
+        self.hospital +=
+            i128::from(public::coverage(cat, r, kinds.1, public::CARE_PER_PERSON).raw()) * all;
+    }
+
     /// Per mille share of `num` over `den`, `None` with nobody to measure.
     fn ratio(num: i128, den: i128) -> Option<i32> {
         (den > 0).then(|| (num * 1000 / den).clamp(0, 1_000_000) as i32)

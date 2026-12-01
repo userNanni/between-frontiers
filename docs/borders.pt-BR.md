@@ -731,3 +731,192 @@ os chama.
    independências não é maior que antes;
 6. conservação quebrada (população, dinheiro, dívida, plantas) em qualquer separação;
 7. o hash com `enabled: false` diferente do da `main`.
+
+## 12. Apoio ao movimento por comunidade (para a guerra colonial; decisões CM1 a CM5 tomadas em 2026-12-01)
+
+**Para que serve.** A guerra colonial precisa saber quem, dentro da colônia, apoia o movimento e
+quem fica leal: a decisão GC6 do dono conta as forças locais leais como guarnição, a meio
+soldado, e a guerra (`war.pt-BR.md`, "Dependências de outros donos") pede
+`support[unidade][comunidade]`. Hoje há um só apoio por unidade (`Unit::movement.support`). A
+medida da guerra em 2026-11-19 mostrou que uma regra de religião ou de cultura erra na Argélia
+(berberes), na Malásia (chineses) e com os harkis.
+
+**O que já existe e serve.** Cada região guarda o povo por comunidade (cultura × religião) e por
+profissão (`demography.communities`, `RegionRows`). O catálogo tem a família da cultura e a da
+religião. O cenário de 1925 marca, por país e comunidade, os fatores `Elite`, `Organization`,
+`LegalStatus` e `Patron`, com a nota que diz qual é (`communities.ron`): os malaios têm
+`LegalStatus` (Malay Reservations Enactment de 1913; o Malay Administrative Service só de malaios);
+os franceses das colônias, `Elite` e `LegalStatus` (cidadãos contra súditos do indigénat); os
+judeus da Argélia, `LegalStatus` (decreto Crémieux, 1870); os kikuyu, `Organization` (Kikuyu
+Central Association, 1924). O fator não diz a direção do estatuto (privilegiado ou súdito): só a
+nota.
+
+### Como é na vida real, e se a diferença importa
+
+| Caso | Comunidade | Apoio | O que explica | Fonte |
+|---|---|---|---|---|
+| Malásia, 1948–60 | chineses, cerca de 38 % | alto: cerca de 90 % dos guerrilheiros | causa: pela Federação de 1948, só 375 mil de 1,95 milhão de chineses seriam cidadãos; organização do partido comunista entre os 500 mil posseiros, com apoio "mostly through coercion" | [Ucko, Stabilisation Unit](https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/766035/Malaya_case_study.pdf), nota 9; [Malayan Emergency](https://en.wikipedia.org/wiki/Malayan_Emergency) |
+| | malaios | baixo: 13.588 malaios contra 604 chineses na polícia de 1950 | estatuto privilegiado; longe do núcleo chinês do movimento | [Hansard, 12 jul. 1950](https://api.parliament.uk/historic-hansard/commons/1950/jul/12/malaya-and-singapore-chinese-police) |
+| | chineses depois de 1952 | cai | a lei de 1952 deu cidadania a 1,16 milhão de chineses, mais da metade; a MCA (1949) organiza o lado leal | Ucko, mesmo texto |
+| Argélia, 1954–62 | colonos, 10,4 % em 1959 | quase nenhum | cidadãos | [Pied-noir](https://en.wikipedia.org/wiki/Pied-noir) |
+| | judeus, cerca de 130 mil | baixo; mais de 80 % foram para a França | cidadãos desde 1870 | [Crémieux Decree](https://en.wikipedia.org/wiki/Cr%C3%A9mieux_Decree) |
+| | muçulmanos, árabes e berberes | alto, com bolsões leais | causa (súditos); a divisão árabe × berbere não se sustenta: a Cabília quase não deu harkis, o Aurès (também berbere) deu desde 1954; a diferença é de região e organização | [Harki (fr)](https://fr.wikipedia.org/wiki/Harki); [Roberts, LSE](https://www.lse.ac.uk/international-development/Assets/Documents/PDFs/csrc-working-papers-phase-one/wp07-coopting-identity-in-algeria.pdf) |
+| | harkis | 63 mil a 78 mil, contra no máximo 50 mil combatentes da FLN em 1961 | organização rival construída pela França (de cerca de 10 mil a mais de 60 mil em um ano com Challe), renda, clã, coerção; a "Algérie française" quase não aparece como motivo | [Harki](https://en.wikipedia.org/wiki/Harki); [Harki (fr)](https://fr.wikipedia.org/wiki/Harki) |
+| Quênia, 1952–60 | kikuyu, embu, meru | alto | causa: a terra tomada para as White Highlands | [Mau Mau rebellion](https://en.wikipedia.org/wiki/Mau_Mau_rebellion) |
+| | luo, kalenjin | baixo; muitos nos King's African Rifles | longe do núcleo | mesma fonte |
+| | guarda kikuyu, mais de 25 mil em 1954 | leal, mas só 10 % se alistaram em Kangema por ódio ao Mau Mau; em Chuka, 40 % tidos como simpatizantes | organização rival: chefes, recrutamento forçado dos suspeitos, recompensas depois (terra, licenças, voto) | [Kikuyu Home Guard](https://en.wikipedia.org/wiki/Kikuyu_Home_Guard); [Branch, ASC Leiden 2005](https://www.ascleiden.nl/pdf/paper2005-02-17.pdf) |
+| Indochina, 1946–54 | católicos do norte, 1,14 milhão | baixo: cerca de 60 % foram para o sul em 1954, mais de 70 % em Bui Chu e Phat Diem | organização rival (os bispos tinham milícias); antes de tudo anticomunista | [Operation Passage to Freedom](https://en.wikipedia.org/wiki/Operation_Passage_to_Freedom) |
+| | Hòa Hảo e Cao Đài, cada um perto de 1 milhão | baixo: cerca de 20 mil Hòa Hảo armados pela França | organização rival, empurrada pela violência do Viet Minh contra os líderes | [Hòa Hảo](https://en.wikipedia.org/wiki/H%C3%B2a_H%E1%BA%A3o); [First Indochina War](https://en.wikipedia.org/wiki/First_Indochina_War) |
+
+- **A distância que importa não é a da cultura ou da religião da metrópole.** Os Hòa Hảo e os Cao
+  Đài estavam tão longe do catolicismo francês quanto os outros vietnamitas e ficaram com a
+  França; os berberes eram tão súditos quanto os árabes. O que separa as comunidades é o
+  **estatuto legal** (cidadão contra súdito: colonos, judeus da Argélia, malaios) e a
+  **proximidade do núcleo organizado do movimento** (malaios e luo longe do núcleo chinês e
+  kikuyu). **Importa:** uma regra pela cultura ou religião da metrópole erra os quatro casos.
+- **A causa decide qual comunidade se levanta; a organização decide quanto e quem fica leal
+  dentro dela.** Os harkis, a guarda kikuyu, a MCA, as milícias católicas e as seitas são
+  organização rival. A guarda kikuyu mostra que a lealdade dentro da base era mais recrutamento,
+  coerção e recompensa do que convicção. **Importa:** a lealdade dentro da comunidade de base
+  vem de uma organização que a metrópole constrói, e que custa, não de um coeficiente fixo.
+- **Dar o estatuto mexe no apoio.** A cidadania de 1952 para mais da metade dos chineses da
+  Malásia é concessão com efeito medido no apoio. **Importa:** o estatuto é estado que muda, não
+  só o dado de 1925.
+
+### Estado
+
+Só com a chave `community_support` ligada (e a `independence`); desligada, nada é guardado e o hash
+é o da `main`.
+
+- Em cada `Unit`, uma lista `communities: Vec<CommunitySupport>`, uma linha por comunidade com
+  povo na unidade (as linhas de `RegionRows` das regiões da unidade; "outras minorias" numa linha
+  só):
+  - `id`: a comunidade;
+  - `citizen`: se tem estatuto de cidadão ou privilegiado na colônia (do dado de 1925, decisão
+    CM3; muda por concessão);
+  - `support`: por mil do povo da comunidade na unidade que apoia o movimento;
+  - `organization`: por mil, a organização do movimento nela;
+  - `rival`: por mil, a organização leal à metrópole nela (decisão CM4).
+- `Unit::movement.support` continua existindo e passa a ser a soma ponderada pelo povo,
+  `Σ povo_k × apoio_k ÷ povo`. Todo leitor de hoje (mobilização, exigência, revolta, conta da
+  metrópole, guerra colonial) continua lendo o apoio da unidade.
+- Versão do mundo: o menor número livre no dia do trem.
+
+### Regra (todo 2 de janeiro, no lugar do avanço de hoje quando ligada)
+
+Para cada comunidade `k` da unidade:
+
+1. **Causa medida na comunidade.** As condições do movimento `independence` (`movements.ron`:
+   alfabetização, governo próprio, discriminação), com o valor da comunidade:
+   - **alfabetização:** a das regiões da unidade, pesada pelo povo da comunidade em cada uma (a
+     alfabetização é por região, não por comunidade: é o limite do dado);
+   - **discriminação:** a colonial do dono, mais a lei dirigida à comunidade quando há
+     (`PoliticsState::targets`); **zero** para a comunidade cidadã (CM3): sem causa, não apoia;
+   - **governo próprio:** o colonial do dono, igual para todos.
+   A pressão `p_k` é a menor margem entre as condições, como hoje.
+2. **Alcance da organização do movimento** `a_k` (CM1 e CM2): a organização da própria
+   comunidade, mais a das outras da unidade pesada pelo povo e pela proximidade entre as duas
+   (mesma cultura e religião: 1000; mesma família de cultura ou mesma religião: `near`; o resto:
+   `far`), entre um piso `reach_floor` e 1000. O núcleo é endógeno: é a comunidade em que o apoio
+   e a organização cresceram primeiro, pela causa.
+3. **Freio da organização rival** `r_k` (CM4): `1000 − rival_k`.
+4. **Apoio.** Sobe `growth × p_k × a_k × r_k` por ano (o `growth` do movimento); sem causa, cai pela
+   meia-vida do movimento, como hoje. Teto 1000.
+5. **Organização do movimento.** Fecha `org_follow` por mil por ano da distância até o apoio da
+   comunidade. Semeada em 1925 com `org_seed` onde `communities.ron` marca `Organization` para a
+   comunidade nas colônias do dono (CM2, revista pela medida): a Kikuyu Central Association; os
+   chineses da Malásia (pelos ramos do KMT, rival do partido comunista: o lado certo pela
+   organização errada).
+6. **Organização rival.** Sobe `rival_on_status` quando a comunidade recebe o estatuto de cidadão
+   (CM3) e, quando a guerra ligar a leitura, com o recrutamento de forças locais nela (GC6,
+   `CommunityState::raise_rival`); cai pela meia-vida do movimento. Sem concessão e sem guerra,
+   fica em zero.
+7. **O estatuto concedido (CM3).** O jogador concede por `GameCommand::GrantStatus { unit,
+   community }`, que age no 2 de janeiro seguinte. A metrópole sem jogador que recusa uma
+   exigência concede à comunidade com mais apoiadores quando ela é minoria da unidade (abaixo de
+   `grant_max_share`): a cidadania de 1952 a mais da metade dos chineses da Malásia. A comunidade
+   cidadã perde a causa e fica cidadã.
+
+**Neutro, e de volta ao apoio de hoje.** Com uma comunidade só, sem cidadãos, alcance 1000 e rival
+zero, a regra é a de hoje, linha por linha (teste). Com várias comunidades de causa igual, alcance
+1000 e rival zero, a soma ponderada dá o apoio de hoje, a menos do arredondamento por linha (teste:
+diferença por unidade de no máximo 1 por mil).
+
+### Quem lê
+
+- **A unidade:** apoio e mobilização pela soma; nada muda para a exigência, a revolta e a conta da
+  metrópole.
+- **A guerra colonial** (CM5), cada leitura atrás da chave da própria guerra:
+  - forças locais (GC6): o povo leal `Σ povo_k × (1 − apoio_k)`, com o teto de 40 por mil da
+    guerra; recrutar nelas sobe a organização rival da comunidade;
+  - irregulares: o recrutamento sai de `Σ povo_k × apoio_k`, por comunidade;
+  - reassentamento (GC7): corta o recrutamento por comunidade.
+  A guerra lê `independence::community_support(world, unidade)`.
+- **A tela:** a janela da colônia mostra, por comunidade, o apoio, a organização dos dois lados e a
+  condição mais fraca.
+
+### Conferência com os quatro casos (o que a regra deve dar, sem forçar número)
+
+- **Malásia:** com os malaios marcados como privilegiados (CM3), a causa fica nos chineses e nos
+  indianos; a organização cresce primeiro nos chineses e chega pouco aos malaios (`far`). Cidadania
+  dada aos chineses (concessão) derruba o apoio deles. *Regra quebrada:* malaios com apoio acima
+  dos chineses.
+- **Argélia:** colonos e judeus cidadãos sem apoio; árabes e berberes com a mesma causa e
+  proximidade `near` (mesma religião), apoio alto nos dois; os harkis saem da organização rival
+  que a França recruta na guerra. *Regra quebrada:* berberes muito abaixo dos árabes sem causa
+  diferente; colonos com apoio.
+- **Quênia:** o núcleo nasce na maior comunidade com causa (os kikuyu, 32,8 % do estado KEN em 1925); luo
+  (`far`) quase sem apoio; kamba e luhya (família bantu, `near`) entre os dois. A guarda kikuyu é a
+  organização rival da guerra. *Limite do dado:* a terra das White Highlands não é causa medida;
+  embu e meru estão dentro dos kikuyu no cenário.
+- **Indochina:** os vietnamitas católicos (5 % do estado VNM em 1925) ficam `near` do núcleo budista
+  vietnamita; a lealdade deles vem da organização rival (a Igreja), que precisa de semente
+  (decisão CM4). *Limite do dado:* Hòa Hảo e Cao Đài não são comunidades no cenário (o povo está
+  em `vietnamese/mahayana`); a regra não os separa.
+
+### Medido (101 anos, `independence` e `community_support` ligadas, head `ef2962d4`)
+
+Rodada em `target/cms/on101.log`: determinismo entre threads OK, save de 1975 recarregado com o
+mesmo hash (`462c1ff5…`). Três independências (uma nos anos 1950, duas nos 1980). Apoio por
+comunidade no fim (2026), por mil, com a organização do movimento entre parênteses:
+
+| Unidade | Resultado | Leitura |
+|---|---|---|
+| Quênia | kikuyu 42 (62); luhya e kamba 27 (42); luo 16 (34); ingleses 0 | passa: o núcleo kikuyu, os bantos vizinhos no meio, os luo longe |
+| Malásia | chineses 50 (69); tâmeis 20 (37); malaios 0 (cidadãos) | passa |
+| Argélia | árabes e berberes 0 no fim (a causa acabou), com organização igual, 18 e 17; franceses e judeus 0 (cidadãos); espanhóis com organização 20 | passa; os espanhóis são a dependência anotada (as leis de 1889 e 1893 sem fonte lida) |
+| Indochina | todos 0 no fim (a causa acabou); budistas e católicos com a mesma organização, 13 e 14 | os católicos não se separam: falta a semente da organização leal (CM4), comunidade por comunidade com fonte |
+
+**O que a medida mudou na regra.** A primeira medida (head `9e21754a`) deu o mesmo apoio a todas as
+comunidades não cidadãs. Três causas, corrigidas no head `ef2962d4`:
+- o piso de 1 por mil por ano da regra de hoje dava o mesmo ritmo a todas quando a causa é fraca;
+  abaixo do ritmo cheio, o crescimento agora acumula frações de ano a ano (no ritmo cheio, o caso
+  neutro, nada muda);
+- a organização seguia o apoio no mesmo ritmo em todas; agora segue no ritmo do alcance, e quem
+  está longe do núcleo se organiza devagar;
+- a religião `folk` contava como a mesma religião e ligava os luo aos kikuyu; as religiões
+  tradicionais locais não ligam ninguém.
+
+**A onda cai.** Sem o piso, as comunidades longe do núcleo crescem mais devagar e o apoio da
+unidade fica menor: 3 independências em 101 anos, contra 6 com a primeira versão. A chave fica
+desligada; o ritmo é da rodada de calibração.
+
+**Custo medido** (CPU de 10 anos, 1 thread, o mesmo slot): o sistema `independence` passa de 43,8
+para 53,7 ms. O tempo de usuário, 22,60 s sem a chave e 24,08 s com ela, mede dois mundos
+diferentes (a regra ligada muda o caminho das colônias), não o custo do sistema.
+
+### Custo
+
+83 unidades em 1925, até 9 linhas por unidade, uma vez por ano: menos que o povo por região que
+a demografia já soma todo mês. Estado: 8 bytes por linha, cerca de 6 KB no save. Medir na
+bateria (CPU de 10 anos contra a `main`).
+
+### Decisões do dono (decididas em 2026-12-01: CM1 a CM4 na recomendada; CM5 pelo orquestrador)
+
+| Código | Pergunta | Decidido | Alternativa recusada |
+|---|---|---|---|
+| CM1 | Que distância separa as comunidades | a proximidade ao núcleo organizado do movimento (cultura e religião entre as comunidades), mais o estatuto legal na causa | a distância da cultura e da religião da metrópole; erra os Hòa Hảo, os Cao Đài e os berberes |
+| CM2 | A organização do movimento | **revista pela medida:** um estoque por comunidade semeado pelo fator `Organization` das colônias do dono em 1925, que cresce com o apoio e alcança as comunidades próximas | sem semente, o núcleo nascendo só da causa; medido, não separa os kikuyu dos luo |
+| CM3 | O estatuto legal | marcar no dado de 1925 quem é cidadão ou privilegiado na colônia (colonos, judeus da Argélia, malaios), sem causa para eles; a concessão do estatuto é um passo novo da resposta da metrópole | a mesma discriminação para todos os nativos; malaios e judeus apoiariam como os outros |
+| CM4 | A lealdade dentro da comunidade de base | uma organização rival por comunidade, que a metrópole constrói ao recrutar forças locais e ao conceder o estatuto; semente em 1925 só onde o dado marca organização própria leal (a Igreja vietnamita, a decidir comunidade por comunidade com fonte) | sem organização rival: leal é só `1 − apoio`; os harkis e a guarda kikuyu viram resíduo, sem custo nem escolha |
+| CM5 | Quem lê | **decidida pelo orquestrador (engenharia), na recomendada:** a unidade pela soma (neutro); a guerra colonial nas forças locais, nos irregulares e no reassentamento, atrás da chave dela | só a guerra lê |

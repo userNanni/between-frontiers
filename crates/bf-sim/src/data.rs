@@ -1168,6 +1168,15 @@ impl GameData {
                     partition: colonial_rules
                         .as_ref()
                         .map(|k| (k.garrison, Arc::clone(&coastal))),
+                    community: match (&self.community_table, switches.community_support) {
+                        (Some(table), true) => {
+                            Some(Arc::new(crate::borders::independence::CommunitySetup::new(
+                                &rules.community,
+                                Arc::clone(table),
+                            )))
+                        }
+                        _ => None,
+                    },
                 }))
             }
             _ => None,

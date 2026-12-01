@@ -55,6 +55,9 @@ pub struct IndependenceRules {
     pub reputation_cap: u32,
     /// Weight of the anticolonial countries' influence over the metropole, per mille.
     pub material_weight: u32,
+    /// The support by community (switch `community_support`, section 12).
+    #[serde(default)]
+    pub community: CommunityRules,
 }
 
 /// What the metropole answers.
@@ -210,6 +213,8 @@ pub struct IndependenceSetup {
     /// The colonial war (G6), with `Switches::war`: men per thousand people that hold a state at
     /// the revolt, and the states with a port. The metropole keeps what its garrison holds.
     pub partition: Option<(u32, Arc<BTreeSet<u16>>)>,
+    /// The support by community (`Switches::community_support`); `None` while it is off.
+    pub community: Option<Arc<CommunitySetup>>,
 }
 
 /// The colonial units of the world as it stands: every candidate without an end, with states,
@@ -313,14 +318,15 @@ fn recruits(kind: &crate::politics::MovementKind) -> [u16; P] {
 
 /// One year of the unit's movement: the same rule as the politics' (`polity::system`), measured
 /// on the unit's people under the owner's colonial laws. Returns the mobilization, per mille.
-fn advance(
+/// The cause of a movement among the people `f` measures: (pressure per mille, the weakest
+/// condition), 0 when any condition fails or nobody can join.
+fn cause(
     kind: &crate::politics::MovementKind,
-    st: &mut MovementState,
     f: &Facts,
     row: &[u16; P],
     effects: &[i32],
     legitimacy: i32,
-) -> u16 {
+) -> (i32, u8) {
     let people = f.population();
     let recruits: i64 = (0..P)
         .map(|q| (i128::from(f.size[q]) * i128::from(row[q]) / 1000) as i64)
@@ -342,21 +348,50 @@ fn advance(
     if people == 0 || recruits == 0 {
         pressure = 0;
     }
-    let pressure = pressure.clamp(0, 1000);
-    let mut support = i32::from(st.support);
+    (pressure.clamp(0, 1000), weakest)
+}
+
+/// A year of support under `pressure`, its growth scaled by `scale` (per million; 1 000 000
+/// is the movement's own pace): up by `growth × pressure × scale` (at least 1) while the cause
+/// holds, down by the half-life `persistence` when it does not.
+fn grow(kind: &crate::politics::MovementKind, support: u16, pressure: i32, scale: i64) -> u16 {
+    let mut s = i64::from(support);
     if pressure > 0 {
-        support += (i32::from(kind.growth) * pressure / 1000).max(1);
-    } else if support > 0 {
-        support -= (support * 693 / (1000 * i32::from(kind.persistence))).max(1);
+        s += (i64::from(kind.growth) * i64::from(pressure) * scale / 1_000_000_000).max(1);
+    } else if s > 0 {
+        s -= (s * 693 / (1000 * i64::from(kind.persistence))).max(1);
     }
-    st.support = support.clamp(0, 1000) as u16;
-    st.pressure = pressure as u16;
-    st.weakest = weakest;
+    s.clamp(0, 1000) as u16
+}
+
+/// Per mille of the people `f` measures mobilized at `support`.
+fn mobilized(f: &Facts, row: &[u16; P], support: u16) -> u16 {
+    let people = f.population();
+    let recruits: i64 = (0..P)
+        .map(|q| (i128::from(f.size[q]) * i128::from(row[q]) / 1000) as i64)
+        .sum();
     if people > 0 {
-        (i64::from(st.support) * recruits / people).clamp(0, 1000) as u16
+        (i64::from(support) * recruits / people).clamp(0, 1000) as u16
     } else {
         0
     }
+}
+
+/// One year of the unit's movement: the same rule as the politics' (`polity::system`), measured
+/// on the unit's people under the owner's colonial laws. Returns the mobilization, per mille.
+fn advance(
+    kind: &crate::politics::MovementKind,
+    st: &mut MovementState,
+    f: &Facts,
+    row: &[u16; P],
+    effects: &[i32],
+    legitimacy: i32,
+) -> u16 {
+    let (pressure, weakest) = cause(kind, f, row, effects, legitimacy);
+    st.support = grow(kind, st.support, pressure, 1_000_000);
+    st.pressure = pressure as u16;
+    st.weakest = weakest;
+    mobilized(f, row, st.support)
 }
 
 fn milli(n: u32) -> Fixed {
@@ -548,6 +583,8 @@ pub struct Changes {
     settlements: Vec<crate::treaty_exec::Settlement>,
     /// Goodwill acts: ((holder, country), value).
     goodwill: Vec<((u16, u16), Fixed)>,
+    /// The lines by community of the year (switch `community_support`).
+    community: Option<CommunityState>,
 }
 
 impl IndependenceSystem {
@@ -761,11 +798,18 @@ impl System<GameWorld> for IndependenceSystem {
                 );
             }
         }
+        let mut community_out = CommunityState::default();
         if yearly {
             let kind_ix = s.borders.independence;
             let services = s.services;
             let facts = measure::facts(&s.cat, services, &[], world);
             let mut materials: BTreeMap<u16, Fixed> = BTreeMap::new();
+            // The support by community: the main culture of every metropole, once a year.
+            let cultures = s
+                .community
+                .as_ref()
+                .map(|cs| crate::influence::main_cultures(world, &cs.table))
+                .unwrap_or_default();
             for u in units.iter_mut() {
                 if gone.contains(&u.key) {
                     continue;
@@ -787,14 +831,37 @@ impl System<GameWorld> for IndependenceSystem {
                 let effects = p.effects(&world.politics.laws[o], Scope::Colonies);
                 let legitimacy =
                     i32::from(world.politics.legitimacy.get(o).copied().unwrap_or(1000));
-                u.mobilized = advance(
-                    kind,
-                    &mut u.movement,
-                    &f,
-                    &recruits(kind),
-                    &effects,
-                    legitimacy,
-                );
+                u.mobilized = match &s.community {
+                    Some(cs) => {
+                        let (m, lines) = self.by_community(
+                            cs,
+                            world,
+                            u,
+                            facts.get(o),
+                            &effects,
+                            legitimacy,
+                            cultures.get(o).copied().flatten(),
+                            world.community_support.units.get(&u.key),
+                            &world
+                                .community_support
+                                .grants
+                                .iter()
+                                .filter(|(k, _)| *k == u.key)
+                                .map(|(_, id)| *id)
+                                .collect(),
+                        );
+                        community_out.units.insert(u.key.clone(), lines);
+                        m
+                    }
+                    None => advance(
+                        kind,
+                        &mut u.movement,
+                        &f,
+                        &recruits(kind),
+                        &effects,
+                        legitimacy,
+                    ),
+                };
                 let m = *materials
                     .entry(u.owner)
                     .or_insert_with(|| material(s, world, o, &stance, date.year));
@@ -847,6 +914,38 @@ impl System<GameWorld> for IndependenceSystem {
                     continue;
                 }
                 let a = answer(&acc, self_rule(o));
+                // CM3: refusing, the metropole grants the status to the community with the most
+                // supporters when it is a minority of the unit (Malaya, 1952).
+                if a == Answer::Refused
+                    && let Some(cs) = &s.community
+                {
+                    let rows = unit_rows(world, u);
+                    let people = |id: CommunityId| -> i64 {
+                        rows.get(&id)
+                            .map_or(0, |v| v.iter().map(|(_, p)| p.iter().sum::<i64>()).sum())
+                    };
+                    let all: i64 = rows.keys().map(|id| people(*id)).sum();
+                    let pick = community_out.units.get(&u.key).and_then(|lines| {
+                        lines
+                            .iter()
+                            .filter(|l| {
+                                !l.citizen
+                                    && usize::from(l.id) < cs.table.catalogue.communities.len()
+                            })
+                            .max_by_key(|l| {
+                                (i128::from(people(l.id)) * i128::from(l.support), l.id)
+                            })
+                            .filter(|l| {
+                                l.support > 0
+                                    && people(l.id) * 1000
+                                        < all * i64::from(s.rules.community.grant_max_share)
+                            })
+                            .map(|l| l.id)
+                    });
+                    if let Some(id) = pick {
+                        community_out.grant(&u.key, id, s.rules.community.rival_on_status);
+                    }
+                }
                 u.demand = Some(Demand {
                     since: date,
                     answer: a,
@@ -865,6 +964,12 @@ impl System<GameWorld> for IndependenceSystem {
             }
         }
         units.retain(|u| !gone.contains(&u.key));
+        if yearly && s.community.is_some() {
+            community_out
+                .units
+                .retain(|k, _| units.iter().any(|u| u.key == *k));
+            out.community = Some(community_out);
+        }
         out.state = Some(IndependenceState {
             units,
             history,
@@ -876,6 +981,9 @@ impl System<GameWorld> for IndependenceSystem {
     fn apply(&self, ctx: &TickCtx, changes: Changes, world: &mut GameWorld) {
         if let Some(st) = changes.state {
             world.independence = st;
+        }
+        if let Some(c) = changes.community {
+            world.community_support = c;
         }
         for (c, l) in changes.laws {
             world.politics.request(c, l);
@@ -1045,4 +1153,566 @@ pub fn answer_effects(
             revolt: Some((u.mobilized, setup.rules.revolt)),
         },
     })
+}
+
+// ---------------------------------------------------------------------------------------------
+// Support for the movement by community (switch `community_support`; docs/borders.pt-BR.md,
+// section 12, CM1 to CM5)
+// ---------------------------------------------------------------------------------------------
+
+use crate::communities::CommunityId;
+
+/// Design values of the support by community (`independence.ron`, `community`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CommunityRules {
+    /// How near two communities are for the movement's organization to reach from one to the
+    /// other, per mille: same culture family or same religion (`near`), the rest (`far`); the
+    /// same community is 1000.
+    pub near: u16,
+    pub far: u16,
+    /// The reach where the movement has no organization near, per mille of its own pace.
+    pub reach_floor: u16,
+    /// Per mille of the gap between support and organization the organization closes in a year.
+    pub org_follow: u16,
+    /// The movement's organization in 1925 where the scenario marks `Organization` for the
+    /// community in the owner's colonies (CM2, revised by the measure), per mille.
+    pub org_seed: u16,
+    /// The loyal organization a grant of the citizen's status builds in the community (CM4), per
+    /// mille.
+    pub rival_on_status: u16,
+    /// A metropole without a player that refuses a demand grants the status to the community
+    /// with the most supporters when it is a minority of the unit, below this share (per mille).
+    pub grant_max_share: u16,
+    /// Communities with a citizen's or a privileged status in the colonies of an owner (CM3):
+    /// (owner's tag, community key `culture-religion`). The owner's own main culture always is.
+    #[serde(default)]
+    pub citizens: Vec<(String, String)>,
+}
+
+impl Default for CommunityRules {
+    fn default() -> Self {
+        Self {
+            near: 500,
+            far: 100,
+            reach_floor: 200,
+            org_follow: 200,
+            org_seed: 500,
+            rival_on_status: 300,
+            grant_max_share: 500,
+            citizens: Vec::new(),
+        }
+    }
+}
+
+/// What the support by community reads besides the world, resolved at load.
+#[derive(Debug)]
+pub struct CommunitySetup {
+    pub table: Arc<crate::demography::communities::CommunityTable>,
+    /// (owner's tag, community) with a citizen's status in its colonies.
+    pub citizens: BTreeSet<(String, CommunityId)>,
+}
+
+impl CommunitySetup {
+    pub fn new(
+        rules: &CommunityRules,
+        table: Arc<crate::demography::communities::CommunityTable>,
+    ) -> Self {
+        let citizens = rules
+            .citizens
+            .iter()
+            .filter_map(|(owner, key)| {
+                let id = table.keys.iter().position(|k| k == key)?;
+                Some((owner.clone(), id as CommunityId))
+            })
+            .collect();
+        Self { table, citizens }
+    }
+
+    /// How near communities `a` and `b` are, per mille (CM1).
+    fn proximity(&self, rules: &CommunityRules, a: CommunityId, b: CommunityId) -> u16 {
+        let t = &self.table;
+        if a == b {
+            return 1000;
+        }
+        let fam = |v: &[u8], id: CommunityId| v.get(usize::from(id)).copied().unwrap_or(u8::MAX);
+        let same_family = fam(&t.family, a) != u8::MAX && fam(&t.family, a) == fam(&t.family, b);
+        // The traditional local religions (`folk`) are not one church: sharing the label ties
+        // nobody together.
+        let folk = crate::communities::RELIGION_FAMILIES
+            .iter()
+            .position(|f| *f == "folk")
+            .map(|i| i as u8);
+        let same_religion = usize::from(a) < t.catalogue.communities.len()
+            && usize::from(b) < t.catalogue.communities.len()
+            && t.religion(a) == t.religion(b)
+            && Some(fam(&t.religion_family, a)) != folk;
+        if same_family || same_religion {
+            rules.near
+        } else {
+            rules.far
+        }
+    }
+}
+
+/// One community of a colonial unit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CommunitySupport {
+    pub id: CommunityId,
+    /// A citizen's or a privileged status in the colony (CM3): no cause.
+    pub citizen: bool,
+    /// Per mille of the community's people in the unit behind the movement.
+    pub support: u16,
+    /// Per mille: the movement's organization in it (CM2).
+    pub organization: u16,
+    /// Per mille: the organization loyal to the metropole in it (CM4).
+    pub rival: u16,
+    /// Per million: the growth below one per mille carried to the next year, when the reach or
+    /// the rival slows the movement's pace (the pace in full keeps today's floor of one per
+    /// mille, and this stays zero).
+    pub carry: u16,
+}
+
+/// `GameWorld::community_support`: the lines of every colonial unit, by unit key.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CommunityState {
+    pub units: BTreeMap<String, Vec<CommunitySupport>>,
+    /// The citizen's status granted by command and not yet acted on: (unit, community). Acted on
+    /// the next January 2nd.
+    pub grants: Vec<(String, CommunityId)>,
+}
+
+impl CommunityState {
+    pub fn is_empty(&self) -> bool {
+        self.units.is_empty() && self.grants.is_empty()
+    }
+
+    /// Grants the citizen's status to community `id` of `unit` (CM3), with the loyal
+    /// organization it builds (CM4).
+    pub fn grant(&mut self, unit: &str, id: CommunityId, rival: u16) {
+        if let Some(l) = self
+            .units
+            .get_mut(unit)
+            .and_then(|v| v.iter_mut().find(|l| l.id == id))
+            && !l.citizen
+        {
+            l.citizen = true;
+            l.rival = l.rival.saturating_add(rival).min(1000);
+        }
+    }
+
+    /// The war builds the loyal organization where it recruits local forces (GC6): `amount` per
+    /// mille more rival organization in community `id` of `unit`, at most 1000.
+    pub fn raise_rival(&mut self, unit: &str, id: CommunityId, amount: u16) {
+        if let Some(l) = self
+            .units
+            .get_mut(unit)
+            .and_then(|v| v.iter_mut().find(|l| l.id == id))
+        {
+            l.rival = l.rival.saturating_add(amount).min(1000);
+        }
+    }
+}
+
+impl laplace_schelling::hash::HashState for CommunityState {
+    fn hash_state(&self, h: &mut laplace_schelling::hash::StateHasher) {
+        h.write_len(self.units.len());
+        for (k, lines) in &self.units {
+            h.write_str(k);
+            h.write_len(lines.len());
+            for l in lines {
+                h.write_u16(l.id);
+                h.write_u8(u8::from(l.citizen));
+                h.write_u16(l.support);
+                h.write_u16(l.organization);
+                h.write_u16(l.rival);
+                h.write_u16(l.carry);
+            }
+        }
+        h.write_len(self.grants.len());
+        for (u, id) in &self.grants {
+            h.write_str(u);
+            h.write_u16(*id);
+        }
+    }
+}
+
+/// The people of `unit` by community and profession, from the regions' rows.
+fn unit_rows(world: &GameWorld, unit: &Unit) -> BTreeMap<CommunityId, Vec<(usize, [i64; P])>> {
+    let mut out: BTreeMap<CommunityId, Vec<(usize, [i64; P])>> = BTreeMap::new();
+    for &ri in &unit.regions {
+        let Some(rows) = world.demography.communities.get(ri as usize) else {
+            continue;
+        };
+        for (k, id) in rows.ids.iter().enumerate() {
+            if let Some(p) = rows.people.get(k)
+                && p.iter().any(|&n| n > 0)
+            {
+                out.entry(*id).or_default().push((ri as usize, *p));
+            }
+        }
+    }
+    out
+}
+
+/// One year of the support by community, on facts already measured: `lines` (in the order of
+/// `facts` and `effects`), the movement's kind and the owner's legitimacy. Returns the unit's
+/// (support, pressure, weakest): the sums weighted by people. With one community, or with
+/// communities alike, reach 1000 and no rival, it is the rule of [`advance`] (tests).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn community_year(
+    kind: &crate::politics::MovementKind,
+    rules: &CommunityRules,
+    lines: &mut [CommunitySupport],
+    facts: &[Facts],
+    effects: &[Vec<i32>],
+    row: &[u16; P],
+    legitimacy: i32,
+    proximity: impl Fn(CommunityId, CommunityId) -> u16,
+) -> (u16, u16, u8) {
+    let orgs: Vec<(CommunityId, u16)> = lines.iter().map(|l| (l.id, l.organization)).collect();
+    let mut people_all = 0i128;
+    let (mut sup, mut pre) = (0i128, 0i128);
+    let mut top: Option<(i128, u8)> = None;
+    for (i, l) in lines.iter_mut().enumerate() {
+        let (pressure, weakest) = cause(kind, &facts[i], row, &effects[i], legitimacy);
+        let reach = orgs
+            .iter()
+            .map(|&(j, o)| i64::from(proximity(l.id, j)) * i64::from(o) / 1000)
+            .max()
+            .unwrap_or(0);
+        let floor = i64::from(rules.reach_floor);
+        let a = floor + (1000 - floor) * reach.clamp(0, 1000) / 1000;
+        let scale = a * (1000 - i64::from(l.rival.min(1000)));
+        if scale >= 1_000_000 || pressure <= 0 {
+            // The movement's own pace, or no cause: today's rule.
+            l.support = grow(kind, l.support, pressure, scale.min(1_000_000));
+            l.carry = 0;
+        } else {
+            // A slowed pace grows by fractions of a per mille, carried year to year: the floor of
+            // one per mille would give every community the same pace and erase the core.
+            let ppm = i64::from(kind.growth) * i64::from(pressure) * scale / 1_000_000
+                + i64::from(l.carry);
+            l.support = (i64::from(l.support) + ppm / 1000).clamp(0, 1000) as u16;
+            l.carry = (ppm % 1000) as u16;
+        }
+        // The organization follows the support at the pace of the reach: a community far from
+        // the core organizes slowly, and stays slow (CM1, CM2).
+        let gap = i64::from(l.support) - i64::from(l.organization);
+        l.organization = (i64::from(l.organization)
+            + gap * i64::from(rules.org_follow) / 1000 * a / 1000)
+            .clamp(0, 1000) as u16;
+        if l.rival > 0 {
+            let r = i64::from(l.rival);
+            l.rival = (r - (r * 693 / (1000 * i64::from(kind.persistence))).max(1)).max(0) as u16;
+        }
+        let n = i128::from(facts[i].population());
+        people_all += n;
+        sup += n * i128::from(l.support);
+        pre += n * i128::from(pressure);
+        let backers = n * i128::from(l.support.max(1));
+        if top.is_none_or(|(b, _)| backers > b) {
+            top = Some((backers, weakest));
+        }
+    }
+    if people_all <= 0 {
+        return (0, 0, 0);
+    }
+    (
+        (sup / people_all) as u16,
+        (pre / people_all) as u16,
+        top.map_or(0, |(_, w)| w),
+    )
+}
+
+/// The lines of `unit` as the war reads them (CM5): (community, people, support, rival).
+pub fn community_support(world: &GameWorld, unit: &str) -> Vec<(CommunityId, i64, u16, u16)> {
+    let Some(u) = world.independence.units.iter().find(|u| u.key == unit) else {
+        return Vec::new();
+    };
+    let rows = unit_rows(world, u);
+    world
+        .community_support
+        .units
+        .get(unit)
+        .map(|lines| {
+            lines
+                .iter()
+                .map(|l| {
+                    let people = rows
+                        .get(&l.id)
+                        .map_or(0, |v| v.iter().map(|(_, p)| p.iter().sum::<i64>()).sum());
+                    (l.id, people, l.support, l.rival)
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+impl IndependenceSystem {
+    /// The unit's year by community: measures every community, moves the lines and sets the
+    /// unit's movement to their sums. Returns the unit's mobilization and its new lines.
+    #[allow(clippy::too_many_arguments)]
+    fn by_community(
+        &self,
+        cs: &CommunitySetup,
+        world: &GameWorld,
+        u: &mut Unit,
+        owner_facts: Option<&[Facts; 2]>,
+        effects: &[i32],
+        legitimacy: i32,
+        main_culture: Option<u16>,
+        previous: Option<&Vec<CommunitySupport>>,
+        granted: &BTreeSet<CommunityId>,
+    ) -> (u16, Vec<CommunitySupport>) {
+        let s = &self.setup;
+        let p = &*s.politics;
+        let Some(kind) = s.borders.independence.and_then(|k| p.movements.get(k)) else {
+            return (u.mobilized, Vec::new());
+        };
+        let row = recruits(kind);
+        let owner_tag = Self::tag(world, usize::from(u.owner));
+        let discrimination = crate::politics::effect_index("discrimination");
+        let rows = unit_rows(world, u);
+        let mut lines = Vec::new();
+        let mut facts = Vec::new();
+        let mut fx = Vec::new();
+        let mut unit_f = Facts::default();
+        for (id, parts) in &rows {
+            let mut f = Facts::default();
+            for (ri, part) in parts {
+                f.add_region_part(&s.cat, s.services, &world.econ.regions[*ri], part);
+                unit_f.add_region_part(&s.cat, s.services, &world.econ.regions[*ri], part);
+            }
+            if let Some(of) = owner_facts {
+                f.tax_burden = of[1].tax_burden;
+                f.import_share = of[1].import_share;
+                f.fiscal_stress = of[1].fiscal_stress;
+                f.gdp_growth = of[1].gdp_growth;
+                f.immigrant_share = of[1].immigrant_share;
+            }
+            // The "other minorities" row (`OTHERS`) has no culture of its own: never a citizen.
+            let known = usize::from(*id) < cs.table.catalogue.communities.len();
+            let old = previous
+                .and_then(|v| v.iter().find(|l| l.id == *id))
+                .copied();
+            // CM3: a status granted by command this year, with the loyal organization (CM4).
+            let grant = granted.contains(id) && !old.is_some_and(|l| l.citizen);
+            let citizen = grant
+                || old.is_some_and(|l| l.citizen)
+                || known && main_culture.is_some_and(|c| cs.table.culture(*id) == c)
+                || cs.citizens.contains(&(owner_tag.clone(), *id));
+            // CM2: the 1925 organization where the scenario marks it in the owner's colonies.
+            let seed = if known
+                && cs
+                    .table
+                    .catalogue
+                    .factors(&owner_tag, true, *id)
+                    .contains(&crate::communities::Factor::Organization)
+            {
+                s.rules.community.org_seed
+            } else {
+                0
+            };
+            let mut e = effects.to_vec();
+            if citizen && let Some(d) = discrimination.and_then(|d| e.get_mut(d)) {
+                *d = 0;
+            }
+            lines.push(CommunitySupport {
+                id: *id,
+                citizen,
+                // A unit measured for the first time starts every community at its own support.
+                support: old.map_or(u.movement.support, |l| l.support),
+                organization: old.map_or(seed, |l| l.organization),
+                rival: old.map_or(0, |l| l.rival).saturating_add(if grant {
+                    s.rules.community.rival_on_status
+                } else {
+                    0
+                }),
+                carry: old.map_or(0, |l| l.carry),
+            });
+            facts.push(f);
+            fx.push(e);
+        }
+        let rules = &s.rules.community;
+        let (support, pressure, weakest) = community_year(
+            kind,
+            rules,
+            &mut lines,
+            &facts,
+            &fx,
+            &row,
+            legitimacy,
+            |a, b| cs.proximity(rules, a, b),
+        );
+        u.movement.support = support;
+        u.movement.pressure = pressure;
+        u.movement.weakest = weakest;
+        (mobilized(&unit_f, &row, support), lines)
+    }
+}
+
+#[cfg(test)]
+mod community_tests {
+    use super::*;
+    use crate::politics::{Among, Bound, GoalRef, MovementKind, indicator_index};
+
+    fn kind() -> MovementKind {
+        MovementKind {
+            key: "independence".into(),
+            goal: GoalRef::Independence,
+            among: Among::Colonies,
+            professions: Vec::new(),
+            cause: vec![(
+                Measure::Indicator(indicator_index("literacy").unwrap() as u8),
+                Bound::AtLeast(100),
+            )],
+            growth: 40,
+            persistence: 60,
+        }
+    }
+
+    fn facts(people: i64, literacy_per_mille: i128) -> Facts {
+        let mut f = Facts::default();
+        f.size[0] = people;
+        f.literacy[0] =
+            i128::from(Fixed::ONE.raw()) * literacy_per_mille / 1000 * i128::from(people);
+        f
+    }
+
+    fn neutral() -> CommunityRules {
+        CommunityRules {
+            reach_floor: 1000,
+            ..Default::default()
+        }
+    }
+
+    /// One community, reach 1000 and no rival: the rule of today, year after year.
+    #[test]
+    fn one_community_is_todays_rule() {
+        let k = kind();
+        let f = facts(1_000_000, 400);
+        let row = recruits(&k);
+        let mut today = MovementState::default();
+        let mut lines = vec![CommunitySupport::default()];
+        for _ in 0..40 {
+            advance(&k, &mut today, &f, &row, &[], 1000);
+            let (s, p, w) = community_year(
+                &k,
+                &neutral(),
+                &mut lines,
+                std::slice::from_ref(&f),
+                &[Vec::new()],
+                &row,
+                1000,
+                |_, _| 1000,
+            );
+            assert_eq!((s, p, w), (today.support, today.pressure, today.weakest));
+        }
+        assert!(today.support > 0);
+    }
+
+    /// Communities alike, reach 1000 and no rival: the sum is today's support, within 1 per
+    /// mille.
+    #[test]
+    fn communities_alike_sum_to_todays_support() {
+        let k = kind();
+        let row = recruits(&k);
+        let parts = [
+            facts(500_000, 400),
+            facts(300_000, 400),
+            facts(200_001, 400),
+        ];
+        let whole = facts(1_000_001, 400);
+        let mut today = MovementState::default();
+        let mut lines: Vec<CommunitySupport> = (0..3)
+            .map(|i| CommunitySupport {
+                id: i,
+                ..Default::default()
+            })
+            .collect();
+        for _ in 0..40 {
+            advance(&k, &mut today, &whole, &row, &[], 1000);
+            let (s, _, _) = community_year(
+                &k,
+                &neutral(),
+                &mut lines,
+                &parts,
+                &[Vec::new(), Vec::new(), Vec::new()],
+                &row,
+                1000,
+                |_, _| 300,
+            );
+            assert!(s.abs_diff(today.support) <= 1, "{s} {}", today.support);
+        }
+    }
+
+    /// A citizen community has no cause (CM3); the organization reaches a far community less
+    /// (CM1, CM2); the rival holds support back (CM4).
+    #[test]
+    fn citizen_far_and_rival_hold_support_back() {
+        let k = kind();
+        let row = recruits(&k);
+        let rules = CommunityRules::default();
+        let f = [
+            facts(100_000, 400),
+            facts(100_000, 400),
+            facts(100_000, 400),
+        ];
+        let mut lines = vec![
+            CommunitySupport {
+                id: 0,
+                organization: 800,
+                ..Default::default()
+            },
+            CommunitySupport {
+                id: 1,
+                ..Default::default()
+            },
+            CommunitySupport {
+                id: 2,
+                rival: 800,
+                ..Default::default()
+            },
+        ];
+        // Community 0 is the core; 1 is far from it; 2 near but under a rival.
+        let prox = |a: CommunityId, b: CommunityId| {
+            if a == b {
+                1000
+            } else if a == 1 || b == 1 {
+                rules.far
+            } else {
+                rules.near
+            }
+        };
+        community_year(
+            &k,
+            &rules,
+            &mut lines,
+            &f,
+            &[vec![], vec![], vec![]],
+            &row,
+            1000,
+            prox,
+        );
+        assert!(lines[0].support > lines[1].support, "{lines:?}");
+        assert!(lines[0].support > lines[2].support, "{lines:?}");
+        // A citizen: the literacy cause stands for discrimination here; without cause it decays.
+        let mut c = vec![CommunitySupport {
+            id: 0,
+            citizen: true,
+            support: 500,
+            ..Default::default()
+        }];
+        community_year(
+            &k,
+            &rules,
+            &mut c,
+            &[facts(100_000, 50)],
+            &[vec![]],
+            &row,
+            1000,
+            |_, _| 1000,
+        );
+        assert!(c[0].support < 500);
+    }
 }
