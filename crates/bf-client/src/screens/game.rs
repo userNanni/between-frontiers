@@ -1278,6 +1278,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             trade: snap.tariffs.as_deref(),
             gold: snap.government.as_deref().and_then(|g| g.gold.as_ref()),
             war: snap.war.as_deref(),
+            status: snap.status.as_deref(),
         };
         let res = super::journal::show(
             ui,
@@ -1309,6 +1310,13 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             state
                 .sim
                 .send(Command::Issue(GameCommand::AnswerDemand { unit, answer }));
+        }
+        if let Some((unit, community)) = res.grant_status {
+            // The status cannot be withdrawn: a point to go back to first.
+            state.restore_point_before(shared, Reason::Status);
+            state
+                .sim
+                .send(Command::Issue(GameCommand::GrantStatus { unit, community }));
         }
         keep_window_place(shared, "journal", journal_place, res.place_done);
         for id in res.toggle_pin {

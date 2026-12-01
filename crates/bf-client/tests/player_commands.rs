@@ -309,6 +309,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/game.rs", "screens/resettle.rs"],
     },
     Surface {
+        variant: "GrantStatus",
+        command: id::JOURNAL,
+        files: &["screens/game.rs", "screens/status.rs"],
+    },
+    Surface {
         variant: "SetCapitalControls",
         command: id::TAB_MONEY,
         files: &["screens/gold.rs"],
@@ -328,12 +333,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     (
         "QueueStateWork",
         "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
-    ),
-    (
-        "GrantStatus",
-        "the grant of the citizen's status to a colonial community (CM3, switch community_support, \
-         off) waits for its screen in the Agendas from the interface thread, stacked on #439; that \
-         PR removes this line",
     ),
     (
         "SendDivisionsTimed",

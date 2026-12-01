@@ -53,6 +53,9 @@ pub struct Snapshot {
     pub population: Option<Arc<crate::population::PopulationView>>,
     /// The player's pending independence demands, read once a month.
     pub demands: Option<Arc<crate::demands_view::DemandsView>>,
+    /// The player's colonial units by community, for the grant of the citizen's status (CM3);
+    /// `None` with `community_support` off.
+    pub status: Option<Arc<crate::status_view::StatusView>>,
     /// The player's debts between governments, read once a month.
     pub ledger: Option<Arc<crate::ledger_view::LedgerView>>,
     /// The influence around the player, read once a month; `None` without influence rules.
@@ -446,6 +449,31 @@ fn demands_of(
     .map(Arc::new)
 }
 
+/// The units by community, read again on a new month or when a grant was given.
+fn status_of(
+    session: &Session,
+    rules: &Rules,
+    last: &Option<Arc<crate::status_view::StatusView>>,
+) -> Option<Arc<crate::status_view::StatusView>> {
+    let date = session.clock().date;
+    let w = session.world();
+    let fresh = last.as_ref().is_some_and(|v| {
+        v.month == (date.year, date.month)
+            && Some(v.tag.as_str()) == session.player()
+            && v.grants == w.community_support.grants.len()
+    });
+    if fresh {
+        return last.clone();
+    }
+    crate::status_view::read(
+        w,
+        rules.as_ref().and_then(|r| r.independence.as_deref()),
+        session.player(),
+        date,
+    )
+    .map(Arc::new)
+}
+
 /// What a snapshot carries that is read once a month, or when it changed.
 #[derive(Clone, Default)]
 struct Monthly {
@@ -453,6 +481,7 @@ struct Monthly {
     journal: Option<Arc<Journal>>,
     population: Option<Arc<crate::population::PopulationView>>,
     demands: Option<Arc<crate::demands_view::DemandsView>>,
+    status: Option<Arc<crate::status_view::StatusView>>,
     ledger: Option<Arc<crate::ledger_view::LedgerView>>,
     influence: Option<Arc<crate::influence_view::InfluenceView>>,
     owners: Option<Arc<bf_sim::borders::op::OwnersView>>,
@@ -1054,6 +1083,7 @@ impl Monthly {
             journal: journal_of(session, rules, &last.journal),
             population: population_of(session, rules, &last.population),
             demands: demands_of(session, rules, &last.demands),
+            status: status_of(session, rules, &last.status),
             ledger: ledger_of(session, &last.ledger),
             influence,
             owners: owners_of(session, rules, &last.owners),
@@ -1084,6 +1114,7 @@ fn snapshot_of(
         journal: monthly.journal,
         population: monthly.population,
         demands: monthly.demands,
+        status: monthly.status,
         ledger: monthly.ledger,
         influence: monthly.influence,
         owners: monthly.owners,

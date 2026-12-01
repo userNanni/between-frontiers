@@ -49,6 +49,8 @@ pub struct Window {
     pub scorch: super::scorch::ScorchUi,
     /// Resettlement: the state whose order waits for its confirmation.
     pub resettle: super::resettle::ResettleUi,
+    /// The grant of the citizen's status: the community whose grant waits for its confirmation.
+    pub status: super::status::StatusUi,
     /// The length of service being drafted, months (forces' entry).
     pub service: Option<u16>,
 }
@@ -73,6 +75,8 @@ pub const GOLD: &str = "decision:gold";
 pub const SCORCH: &str = "decision:scorch:";
 /// The prefix of the resettlement decision in `Window::picked`, before the colonial war's id.
 pub const RESETTLE: &str = "decision:resettle:";
+/// The id the grant of the citizen's status takes in `Window::picked`.
+pub const STATUS: &str = "decision:status";
 /// The id the embargo decision takes in `Window::picked`.
 pub const EMBARGO: &str = "decision:embargo";
 /// The id the negotiation table takes in `Window::picked`.
@@ -131,6 +135,8 @@ pub struct Response {
     pub scorch: Option<(String, bool)>,
     /// The player confirmed resettling this region (a state of a colonial war's unit).
     pub resettle: Option<u32>,
+    /// The player confirmed granting the citizen's status: (unit, community).
+    pub grant_status: Option<(String, u16)>,
     /// The player confirmed imposing (`true`) or lifting an embargo on this country.
     pub embargo: Option<(String, bool)>,
     /// The player confirmed a choice of exchange regime (`None` inside: back to the rule).
@@ -155,6 +161,9 @@ pub struct TableInput<'a> {
     pub gold: Option<&'a crate::gold_view::GoldView>,
     /// The player's wars (scorched earth, with its rule on).
     pub war: Option<&'a crate::war_view::WarView>,
+    /// The colonial units by community (grant of the citizen's status); `None` with
+    /// `community_support` off.
+    pub status: Option<&'a crate::status_view::StatusView>,
 }
 
 /// What the journal shows of crises: the player's, the draft's weighing, and the country picked
@@ -584,6 +593,23 @@ pub fn show(
                 });
             return;
         }
+        // The grant of the citizen's status takes the whole window too.
+        if let Some(view) = table
+            .status
+            .filter(|_| window.picked.as_deref() == Some(STATUS))
+        {
+            let back = Button::ghost(&format!("←  {}", i18n.tr("journal-agendas")))
+                .size(ButtonSize::Small)
+                .show(ui);
+            if back.clicked() || keys::single(ui, "journal.decision.back", 'B', back.rect) {
+                window.picked = None;
+                window.status = Default::default();
+                return;
+            }
+            // Its own scroll areas: the list of colonies and the one shown.
+            super::status::show(ui, i18n, world, view, &mut window.status, &mut out);
+            return;
+        }
         // The embargo decision takes the whole window too.
         if let Some(view) = table
             .trade
@@ -811,6 +837,16 @@ pub fn show(
                         window.picked = Some(format!("{RESETTLE}{id}"));
                         window.resettle = Default::default();
                     }
+                }
+            }
+            // The citizen's status for a colonial community, with `community_support` on.
+            if let Some(v) = table.status.filter(|v| !v.units.is_empty()) {
+                let b = Button::secondary(&super::status::open_label(i18n, v))
+                    .size(ButtonSize::Small)
+                    .show(ui);
+                if b.clicked() || keys::single(ui, "journal.decision.status", 'C', b.rect) {
+                    window.picked = Some(STATUS.to_owned());
+                    window.status = Default::default();
                 }
             }
             // Embargoes: imposing one, and those in force by the country and on it.
