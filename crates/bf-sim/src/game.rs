@@ -1775,6 +1775,11 @@ pub struct Switches {
     /// makes good, until the army moves to a newer generation or reaches the doctrine. Off: the
     /// budget refills every army to the full equipment within `replace_weeks`.
     pub forces_1925_standard: bool,
+    /// N8 by the burst (`war::nuclear_use::fallout`, Glasstone and Dolan, ch. IX): a countervalue
+    /// strike bursts in the air over the cities and leaves `fallout_air` of a ground burst's
+    /// local fallout; a counterforce strike bursts on the ground. Off: every strike as a ground
+    /// burst.
+    pub fallout_by_burst: bool,
     /// The contract and the expropriation of foreign plants, and the colony's plants that stay
     /// the old metropole's at independence (`foreign_stakes::january`, `colonial_stakes`,
     /// docs/foreign-capital.pt-BR.md, step 4a).
@@ -1965,6 +1970,7 @@ impl Switches {
         "customs_duties",
         "equip_abroad",
         "fiscal_capacity",
+        "fallout_by_burst",
         "fixed_methods",
         "fleet_missions",
         "forces",
@@ -2026,6 +2032,7 @@ impl Switches {
             "customs_duties" => self.customs_duties = true,
             "equip_abroad" => self.equip_abroad = true,
             "fiscal_capacity" => self.fiscal_capacity = true,
+            "fallout_by_burst" => self.fallout_by_burst = true,
             "fixed_methods" => self.fixed_methods = true,
             "fleet_missions" => self.fleet_missions = true,
             "forces" => self.forces = true,

@@ -85,6 +85,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Um Estado com menos servidores do que precisa arrecada menos imposto.",
     ),
     (
+        "fallout_by_burst",
+        "Um ataque nuclear às cidades explode no ar e quase não deixa precipitação local; o ataque às forças explode no solo e deixa a terra e os vizinhos menos produtivos por anos.",
+    ),
+    (
         "fixed_methods",
         "O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire.",
     ),

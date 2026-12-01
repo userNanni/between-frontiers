@@ -531,3 +531,33 @@ fn fallout_gdp_measure() {
         eprintln!("{line}");
     }
 }
+
+/// N8 by the burst (`fallout_by_burst`, Glasstone and Dolan §9.48, §9.59): with it, a
+/// countervalue strike bursts in the air and leaves no local fallout, a counterforce strike
+/// bursts on the ground and leaves the whole; without it, both as a ground burst.
+#[test]
+fn the_burst_decides_the_local_fallout() {
+    let w0 = data().new_world();
+    let pol = index(&w0, "POL");
+    let r = w0
+        .econ
+        .regions
+        .iter()
+        .position(|x| x.market == pol)
+        .unwrap() as u32;
+    let near = std::collections::BTreeMap::new();
+    let left = |air: Option<u32>, mode: Mode| {
+        let mut m = mil().clone();
+        m.rules.nuclear.fallout_air = air;
+        let mut w = w0.clone();
+        bf_sim::war::nuclear_use::fallout(&m, &mut w, &near, &[r], mode);
+        w.war.nuclear.fallout_of(r)
+    };
+    assert_eq!(left(Some(0), Mode::Countervalue), 0, "an air burst");
+    assert_eq!(left(Some(0), Mode::Counterforce), 100, "a ground burst");
+    assert_eq!(
+        left(None, Mode::Countervalue),
+        100,
+        "off: as a ground burst"
+    );
+}
