@@ -254,6 +254,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/forces.rs", "screens/game.rs"],
     },
     Surface {
+        variant: "ConcealArmsBreach",
+        command: id::TAB_FORCES,
+        files: &["screens/forces.rs", "screens/game.rs"],
+    },
+    Surface {
         variant: "DenounceArms",
         command: id::JOURNAL,
         files: &["screens/game.rs", "screens/agreements.rs"],
@@ -334,11 +339,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "SendDivisionsTimed",
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",
-    ),
-    (
-        "ConcealArmsBreach",
-        "AL5, behind arms_secret (off): the third choice of the confirmation, in secret, and the \
-         evidence and suspicion on the screen come with interface 2, which moves it to PLAYER",
     ),
 ];
 

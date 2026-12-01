@@ -39,3 +39,18 @@ agreements-arms-explain = The caps by type fall at once. { $clauses ->
    *[other] Each of the { $clauses } clauses counts
 } as broken whole, worth twelve months above the cap: { $cost } to the other signatories, with both reputations. The cap on men stays.
 agreements-arms-yes = Denounce the limits
+orders-arms-secret = Pass it in secret…
+orders-arms-secret-explain = The country goes past the cap in hiding, with no public breach. Every month above it leaves evidence, which the control commission or the others' intelligence may find; with high evidence the other signatories suspect, and relations worsen a little. Found, it counts as a breach for every month hidden.
+orders-arms-secret-yes = Pass it in secret
+orders-arms-secret-state = In secret: evidence at { $evidence }, hidden for { $count ->
+    [one] { $months } month.
+   *[other] { $months } months.
+}
+orders-arms-secret-chance = Chance of being found this month: { $chance }.
+orders-arms-secret-chance-inspected = Chance of being found this month: { $chance }, with the agreement's control commission at work.
+orders-arms-secret-suspected = { $count ->
+    [one] One signatory already suspects.
+   *[other] { $count } signatories already suspect.
+}
+agreements-suspects = The country suspects these of rearming in secret: { $countries }.
+agreements-suspected-by = These suspect the country of rearming in secret: { $countries }.

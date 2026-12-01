@@ -30,6 +30,7 @@ O caminho inteiro da crise à paz (exigir, declarar depois da recusa, atacar num
 | Compras do Estado e a parte militar (D3) | `SetStatePurchases` | Governo → Orçamento → "Folha e Tesouro": regra histórica ou fixado, com o teto militar da semana | G, B | no jogo (#186) |
 | Propaganda paga (MD4): regra histórica (só a mídia do Estado que as leis dão) ou fixado em ‰ do PIB por ano, de 0 a 5, tirado das compras civis do Estado | `SetPropaganda` | Governo → Orçamento → "Propaganda", abaixo das compras do Estado: o gasto da semana, o que faltou quando as compras civis não bastaram e a parte do alcance livre já comprada, que sobe e desce devagar; só age com as regras `media` e `media_effects`, e a linha diz quando não age | G, B; as dicas de tecla da linha escolhem a regra e mudam o valor em meio ‰ | no jogo, regra desligada (#432; tela neste PR) |
 | Passar de um teto de armas por tipo de um tratado (AL3): sem confirmar, a encomenda é cortada no teto; confirmado, o país passa dele, e cada mês acima é uma quebra (AL4) | `AllowArmsBreach` | Governo → Forças → "Nova encomenda": num tipo com teto (blindados, aviões, submarinos, artilharia), a linha mostra o teto e o que o país tem e encomendou, na unidade do tratado; se a encomenda passaria, avisa quantos elementos entram e oferece "Passar do teto…", que pede o segundo passo com a frase do que muda; ponto de restauração antes. Só com a regra `arms_by_type` | G, T; P pede, Y confirma, N mantém | no jogo, regra desligada (#416) |
+| Passar de um teto de armas por tipo em segredo (AL5): sem quebra pública; cada mês acima deixa indício, que a comissão de controle ou a informação dos outros podem achar (AL8), e acima de um limiar os outros signatários desconfiam e a relação piora um pouco (AL9); descoberto, vale como quebra de todos os meses escondidos | `ConcealArmsBreach` | Governo → Forças → "Nova encomenda": na encomenda que passaria de um teto, ao lado de "Passar do teto…", "Passar em segredo…", que pede o segundo passo com a frase do que muda; ponto de restauração antes. Em segredo, a linha mostra o indício, os meses escondido, a chance de ser descoberto no mês (com a comissão de controle, quando houver) e se os outros já desconfiam. A suspeita, para os dois lados, aparece em Agendas → Acordos. Só com as regras `arms_by_type` e `arms_secret` | G, T; S pede, Y confirma, N mantém | no jogo, regra desligada (#453) |
 | Denunciar os tetos de armas por tipo de um acordo (AL6): caem na hora; cada cláusula conta como quebrada inteira, valendo doze meses acima do teto; o teto de homens fica | `DenounceArms` | Agendas → Acordos: no acordo que põe tetos por tipo no país, a linha dos tetos e "Denunciar os limites de armas…", que pede o segundo passo com o custo; ponto de restauração antes. Só com a regra `arms_by_type` | J abre; L pede, Y confirma, N mantém | no jogo, regra desligada (#416) |
 | Forças-tarefa da marinha (MF1 a MF5): uma parcela de cada tipo de navio com uma missão (regra natural, controlar uma zona, bloquear um inimigo, ficar no porto, escoltar, bombardear a costa, atacar o comércio); os navios que nenhuma toma seguem a regra natural | `SetFleetMission` | Guerra → aba "Marinha": os navios por tipo; cada força-tarefa com a parcela de cada tipo, a missão, onde está e a viagem em semanas; "Nova força-tarefa" e "Mudar" abrem o rascunho (parcela de cada tipo em quartos, a missão, a zona, o inimigo e o estado costeiro que ela pede) e "Dar a ordem" envia; "Desfazer" devolve os navios à regra natural. Só com a regra `fleet_missions` | K ou Shift+W abre; T e 3 a aba; N nova, M muda, R desfaz, Y dá a ordem, C descarta | no jogo, regra desligada (#425) |
 | Reserva do Tesouro e destino do excesso (D4) | `SetTreasury` | Governo → Orçamento → "Folha e Tesouro" | G, B | no jogo (#165) |
@@ -81,16 +82,10 @@ Exceções:
   fila e abre a encomenda, para que o nível seja do Estado quando ficar pronto.
 - `SendDivisionsTimed` é a forma que a sessão dá ao `SendDivisions` no clique: grava as semanas
   de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
-- `ConcealArmsBreach` (AL5, regra `arms_secret`: passar do teto em segredo) ainda não tem tela; o
-  indício e a suspeita vêm na tela e no atalho que a interface 2 fará.
 - `GrantStatus` (CM3, regra `community_support`, desligada): a metrópole dá o estatuto de cidadão
   a uma comunidade de uma colônia, que perde a causa do movimento e ganha uma organização leal
   (CM4). A tela em Agendas, com a comunidade, o apoio dela e o que muda, vem com a interface,
   num PR empilhado no #439; até lá o comando está na lista de exceções do teste.
-- `AllowArmsBreach` (AL3, regra `arms_by_type`) e `DenounceArms` (AL6) ainda não têm tela: a
-  confirmação em dois passos da encomenda acima de um teto de tratado e a denúncia dos tetos nas
-  Agendas vêm com a interface 2 (o que a tela lê em `docs/war.pt-BR.md`, "Limites de armas por
-  tipo nos tratados").
 
 ## Desenhadas, sem comando ainda
 

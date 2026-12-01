@@ -1111,7 +1111,10 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 state.restore_point_before(shared, Reason::Exchange);
             }
             // Passing a treaty cap by type (AL3): every month above it is a breach.
-            if matches!(c, GameCommand::AllowArmsBreach { .. }) {
+            if matches!(
+                c,
+                GameCommand::AllowArmsBreach { .. } | GameCommand::ConcealArmsBreach { .. }
+            ) {
                 state.restore_point_before(shared, Reason::Treaty);
             }
             // Breaking an agreement's tariff clause on purpose (CT2): a point to go back to.

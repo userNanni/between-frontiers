@@ -39,3 +39,18 @@ agreements-arms-explain = Os tetos por tipo caem na hora. { $clauses ->
    *[other] Cada uma das { $clauses } cláusulas conta
 } como quebrada inteira, valendo doze meses acima do teto: { $cost } para os outros signatários, com as duas reputações. O teto de homens fica.
 agreements-arms-yes = Denunciar os limites
+orders-arms-secret = Passar em segredo…
+orders-arms-secret-explain = O país passa do teto escondido, sem quebra pública. Cada mês acima dele deixa indício, que a comissão de controle ou a informação dos outros podem achar; com indício alto, os outros signatários desconfiam e a relação piora um pouco. Descoberto, vale como quebra de todos os meses escondidos.
+orders-arms-secret-yes = Passar em segredo
+orders-arms-secret-state = Em segredo: indício de { $evidence }, escondido há { $count ->
+    [one] { $months } mês.
+   *[other] { $months } meses.
+}
+orders-arms-secret-chance = Chance de ser descoberto neste mês: { $chance }.
+orders-arms-secret-chance-inspected = Chance de ser descoberto neste mês: { $chance }, com a comissão de controle do acordo trabalhando.
+orders-arms-secret-suspected = { $count ->
+    [one] Um signatário já desconfia.
+   *[other] { $count } signatários já desconfiam.
+}
+agreements-suspects = O país desconfia de que rearmam em segredo: { $countries }.
+agreements-suspected-by = Desconfiam de que o país rearma em segredo: { $countries }.

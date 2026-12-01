@@ -68,6 +68,25 @@ pub fn show(
     ui.spacing_mut().item_spacing.y = space::SM;
     bf_ui_kit::title(ui, &i18n.tr("agreements-title"));
     bf_ui_kit::small(ui, &i18n.tr("agreements-basis"));
+    // AL9: secret rearmament suspected, either way.
+    if !view.suspects.is_empty() {
+        warn(
+            ui,
+            &i18n.tr_args(
+                "agreements-suspects",
+                &[("countries", arg(names(i18n, &view.suspects)))],
+            ),
+        );
+    }
+    if !view.suspected_by.is_empty() {
+        warn(
+            ui,
+            &i18n.tr_args(
+                "agreements-suspected-by",
+                &[("countries", arg(names(i18n, &view.suspected_by)))],
+            ),
+        );
+    }
     // In force.
     bf_ui_kit::heading(
         ui,

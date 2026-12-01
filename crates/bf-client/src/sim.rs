@@ -366,6 +366,10 @@ fn forces_of(
                     ci,
                     mil,
                     r.arms.as_deref().filter(|_| r.switches.arms_by_type),
+                    &{
+                        let d = session.clock().date;
+                        format!("{:04}-{:02}-{:02}", d.year, d.month, d.day)
+                    },
                 );
             }
             // IA10: the doctrine that ends the standard of 1925, by its key.
