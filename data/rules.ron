@@ -78,6 +78,10 @@
     // the owner's IA8): equipment by defence budget per soldier (the League's Armaments Year-Book
     // 1924, in dollars at the League's rates), training by the men's literacy. Off: every army of 1925 fully equipped and trained.
     forces_1925_quality: false,
+    // The standard of 1925 (the owner's IA10, `docs/war.pt-BR.md`): with forces_1925_quality, the
+    // 1925 share of each army's land equipment is what the peace rule makes good, until a newer
+    // generation or the doctrine. Off: the budget refills every army in replace_weeks.
+    forces_1925_standard: false,
     // The contract and the expropriation of foreign plants (`docs/foreign-capital.pt-BR.md`, step
     // 4a): the colony's plants stay the old metropole's at independence, and on January 1st a
     // host whose laws close the capital or plan the economy takes them. Off: no such stake.

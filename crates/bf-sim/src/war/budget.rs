@@ -146,7 +146,7 @@ pub fn plan(
         return None;
     }
     let war = at_war(world, ci);
-    let (needs, _) = super::system::needs_of(mil, peace, cw, combat && war);
+    let (needs, _) = super::system::needs_of(mil, peace, cw, combat && war, Some((world, ci)));
     let upkeep: Fixed = needs.iter().map(|(g, q)| *q * m.price[*g as usize]).sum();
     let floor = share(upkeep, gdp_week);
     let tf = Fixed::from_ratio(

@@ -1722,6 +1722,11 @@ pub struct Switches {
     /// Year-Book 1924, in dollars at the League's rates) and the
     /// training its men's literacy gives. Off: every army of 1925 fully equipped and trained.
     pub forces_1925_quality: bool,
+    /// The standard of 1925 (the owner's IA10, `war::forces::Standard`): with
+    /// `forces_1925_quality`, the 1925 share of each army's land equipment is what the peace rule
+    /// makes good, until the army moves to a newer generation or reaches the doctrine. Off: the
+    /// budget refills every army to the full equipment within `replace_weeks`.
+    pub forces_1925_standard: bool,
     /// The contract and the expropriation of foreign plants, and the colony's plants that stay
     /// the old metropole's at independence (`foreign_stakes::january`, `colonial_stakes`,
     /// docs/foreign-capital.pt-BR.md, step 4a).
@@ -1911,6 +1916,7 @@ impl Switches {
         "forces",
         "forces_1925_minor",
         "forces_1925_quality",
+        "forces_1925_standard",
         "foreign_contract",
         "foreign_flow",
         "foreign_technique",
@@ -1968,6 +1974,7 @@ impl Switches {
             "forces" => self.forces = true,
             "forces_1925_minor" => self.forces_1925_minor = true,
             "forces_1925_quality" => self.forces_1925_quality = true,
+            "forces_1925_standard" => self.forces_1925_standard = true,
             "foreign_contract" => self.foreign_contract = true,
             "foreign_flow" => self.foreign_flow = true,
             "foreign_technique" => self.foreign_technique = true,

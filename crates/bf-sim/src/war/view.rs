@@ -94,7 +94,7 @@ pub fn orders_view(
             .wars
             .iter()
             .any(|w| w.side_a.contains(&me) || w.side_b.contains(&me));
-    let needs = price(&needs_of(mil, peace, c, combat).0);
+    let needs = price(&needs_of(mil, peace, c, combat, Some((world, usize::from(me)))).0);
     let wage = crate::econ::monthly::market_wages(&world.econ, wage_floor)
         .get(country)
         .copied()

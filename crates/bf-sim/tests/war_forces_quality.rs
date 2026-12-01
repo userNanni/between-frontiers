@@ -124,3 +124,47 @@ fn the_order_of_the_land_powers() {
         println!("{}: {}", if on { "on " } else { "off" }, line.join(", "));
     }
 }
+
+/// The standard of 1925 (`forces_1925_standard`, the owner's IA10): with it, China's army keeps
+/// its 1925 share of equipment two years on; without it, the budget makes good the rest.
+#[test]
+fn the_standard_of_1925_holds_until_the_army_modernizes() {
+    use bf_sim::game::Session;
+    use laplace_schelling::Date;
+    if !local() {
+        return;
+    }
+    let share = |standard: bool| -> Fixed {
+        let mut d = data(true);
+        d.switches.forces_1925_standard = standard;
+        let mut s = Session::new(
+            d.new_world(),
+            1925,
+            Date::new(1925, 1, 1),
+            2,
+            Some(d.rules()),
+        );
+        s.sim.run_until(Date::new(1927, 1, 1));
+        let w = s.world();
+        let mil = &d.war.as_ref().unwrap().military;
+        let c = &w.war.countries[index(w, "CHN")];
+        let (mut have, mut full) = (Fixed::ZERO, Fixed::ZERO);
+        for f in c
+            .formations
+            .iter()
+            .filter(|f| mil.types[f.unit as usize].domain == Domain::Land)
+        {
+            have += f.equipment.iter().map(|e| e.1).sum::<Fixed>();
+            full += mil
+                .spec(f.unit, f.generation as usize)
+                .equipment
+                .iter()
+                .map(|e| e.1 * f.elements)
+                .sum::<Fixed>();
+        }
+        have / full
+    };
+    let (held, refilled) = (share(true), share(false));
+    assert!(held < Fixed::from_ratio(3, 10), "{held:?}");
+    assert!(refilled > held, "{refilled:?} > {held:?}");
+}
