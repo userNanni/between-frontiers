@@ -249,6 +249,21 @@ const PLAYER: &[Surface] = &[
         files: &["screens/war.rs", "screens/game.rs"],
     },
     Surface {
+        variant: "AllowArmsBreach",
+        command: id::TAB_FORCES,
+        files: &["screens/forces.rs", "screens/game.rs"],
+    },
+    Surface {
+        variant: "DenounceArms",
+        command: id::JOURNAL,
+        files: &["screens/game.rs", "screens/agreements.rs"],
+    },
+    Surface {
+        variant: "SetFleetMission",
+        command: id::WAR,
+        files: &["screens/fleet.rs"],
+    },
+    Surface {
         variant: "Denounce",
         command: id::JOURNAL,
         files: &["screens/game.rs", "screens/agreements.rs"],
@@ -310,19 +325,15 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
     ),
     (
+        "GrantStatus",
+        "the grant of the citizen's status to a colonial community (CM3, switch community_support, \
+         off) waits for its screen in the Agendas from the interface thread, stacked on #439; that \
+         PR removes this line",
+    ),
+    (
         "SendDivisionsTimed",
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",
-    ),
-    (
-        "AllowArmsBreach",
-        "AL3, behind arms_by_type (off): the two-step confirmation of an order above a treaty cap \
-         comes with interface 2, which moves it to PLAYER",
-    ),
-    (
-        "DenounceArms",
-        "AL6, behind arms_by_type (off): the denunciation in the Agendas comes with interface 2, \
-         which moves it to PLAYER",
     ),
 ];
 

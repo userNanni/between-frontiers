@@ -1110,6 +1110,10 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             if matches!(c, GameCommand::SetCapitalControls { .. }) {
                 state.restore_point_before(shared, Reason::Exchange);
             }
+            // Passing a treaty cap by type (AL3): every month above it is a breach.
+            if matches!(c, GameCommand::AllowArmsBreach { .. }) {
+                state.restore_point_before(shared, Reason::Treaty);
+            }
             // Breaking an agreement's tariff clause on purpose (CT2): a point to go back to.
             if matches!(c, GameCommand::SetPartnerTariff { breach: true, .. }) {
                 state.restore_point_before(shared, Reason::Treaty);
@@ -1196,6 +1200,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             snap.war.as_deref(),
             snap.forces.as_deref().and_then(|f| f.army.as_ref()),
             snap.fronts.as_deref(),
+            snap.fleet.as_deref(),
             state.war.as_mut().expect("war open"),
             &mut place,
         );
@@ -1305,6 +1310,13 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         keep_window_place(shared, "journal", journal_place, res.place_done);
         for id in res.toggle_pin {
             state.toggle_pin(shared, &id, now);
+        }
+        // Denouncing an agreement's caps by type (AL6) breaks its clauses: a point first.
+        if let (Some(agreement), Some(tag)) = (res.denounce_arms, snap.player.clone()) {
+            state.restore_point_before(shared, Reason::Denounce);
+            state
+                .sim
+                .send(Command::Issue(GameCommand::DenounceArms { tag, agreement }));
         }
         // Denouncing ends an agreement, or breaks it: a point to go back to first.
         if let (Some(agreement), Some(tag)) = (res.denounce, snap.player.clone()) {

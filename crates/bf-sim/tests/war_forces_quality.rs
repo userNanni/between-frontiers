@@ -1,6 +1,7 @@
 //! The quality of the armies of 1925 (switch `forces_1925_quality`, the owner's IA8): equipment by
-//! expenditure per soldier (COW NMC v6.0), training by the men's literacy, and the peace treaties'
-//! disarmed starting with no heavy material.
+//! defence budget per soldier (the League's Armaments Year-Book 1924), training by the men's literacy, and the peace treaties'
+//! disarmed starting with no heavy material. The data is `data/scenario/1925/forces_quality.ron`,
+//! from the League's Armaments Year-Book 1924 (`tools/war/forces_quality_1925.py`).
 
 use std::path::PathBuf;
 
@@ -14,6 +15,20 @@ fn data(on: bool) -> GameData {
     let mut d = GameData::load(&root).unwrap_or_else(|e| panic!("{e}"));
     d.switches.forces_1925_quality = on;
     d
+}
+
+/// Whether the local file of the quality of 1925 is there; prints why the test is skipped if not.
+fn local() -> bool {
+    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../data/scenario/1925/forces_quality.ron");
+    let ok = p.is_file();
+    if !ok {
+        println!(
+            "{} missing: run tools/war/forces_quality_1925.py with BF_COW_DIR",
+            p.display()
+        );
+    }
+    ok
 }
 
 fn index(w: &GameWorld, tag: &str) -> usize {
@@ -39,6 +54,9 @@ fn training(d: &GameData, w: &GameWorld, tag: &str) -> Fixed {
 /// without it China's men outweigh Japan.
 #[test]
 fn china_falls_below_japan() {
+    if !local() {
+        return;
+    }
     let (off, on) = (data(false), data(true));
     let (w0, w1) = (off.new_world(), on.new_world());
     assert!(power(&off, &w0, "CHN") > power(&off, &w0, "JAP"));
@@ -51,6 +69,9 @@ fn china_falls_below_japan() {
 /// aviation: only the stock of 1925.
 #[test]
 fn the_disarmed_start_without_heavy_material() {
+    if !local() {
+        return;
+    }
     let d = data(true);
     let w = d.new_world();
     let mil = &d.war.as_ref().unwrap().military;
@@ -77,6 +98,9 @@ fn the_disarmed_start_without_heavy_material() {
 #[test]
 #[ignore]
 fn the_order_of_the_land_powers() {
+    if !local() {
+        return;
+    }
     for on in [false, true] {
         let d = data(on);
         let w = d.new_world();

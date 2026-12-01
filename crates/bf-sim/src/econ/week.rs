@@ -152,7 +152,9 @@ const SPARE_CEILING: Fixed = Fixed::from_int(120);
 
 #[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) struct PopPlan {
-    pub(crate) orders: Vec<(GoodIx, Fixed)>,
+    /// The pop's orders: this range of its state's list ([`RegionOrders::orders`]; one list
+    /// for all the state's pops, not one allocation by pop and week).
+    pub(crate) orders: std::ops::Range<u32>,
     /// Money the full need of each tier would cost, and what the plan covers.
     tier_cost: [Fixed; 4],
     tier_planned: [Fixed; 4],
@@ -168,6 +170,8 @@ struct RegionOrders {
     demand: Vec<Fixed>,
     supply: Vec<Fixed>,
     pops: Vec<Option<PopPlan>>,
+    /// The orders of all the state's pops, in the order of the pops (`PopPlan::orders`).
+    orders: Vec<(GoodIx, Fixed)>,
 }
 
 #[cfg_attr(test, derive(Debug, PartialEq))]
@@ -269,6 +273,7 @@ impl NeedMixes {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn plan_pop(
     cat: &Catalogue,
     mixes: &NeedMixes,
@@ -277,6 +282,7 @@ pub(crate) fn plan_pop(
     staple_in_kind: Fixed,
     urban: Option<bool>,
     fuel_gathered: Fixed,
+    out: &mut Vec<(GoodIx, Fixed)>,
 ) -> PopPlan {
     let mut tier_cost = [Fixed::ZERO; 4];
     let mut need_cost = Vec::with_capacity(cat.needs.len());
@@ -331,7 +337,8 @@ pub(crate) fn plan_pop(
     } else {
         Fixed::ZERO
     };
-    let mut orders: Vec<(GoodIx, Fixed)> = Vec::with_capacity(mixes.goods);
+    let start = out.len();
+    out.reserve(mixes.goods);
     let mut tier_planned = [Fixed::ZERO; 4];
     for (i, (qty, mix, cost)) in need_cost.iter().enumerate() {
         let t = (cat.needs[i].tier - 1) as usize;
@@ -344,13 +351,13 @@ pub(crate) fn plan_pop(
         for &(g, per_unit) in mix.iter() {
             let units = q * per_unit;
             if units > Fixed::ZERO {
-                orders.push((g, units));
+                out.push((g, units));
             }
         }
     }
     let placed: Fixed = tier_planned.iter().copied().sum();
     PopPlan {
-        orders,
+        orders: start as u32..out.len() as u32,
         tier_cost,
         tier_planned,
         in_kind,
@@ -518,6 +525,7 @@ fn region_orders<const SKIP_IDLE: bool>(
     }
     let total = r.population().max(1);
     let mixes = NeedMixes::new(cat, &view.price, exists);
+    let mut orders = Vec::with_capacity(mixes.goods * r.pops.len());
     let pops = r
         .pops
         .iter()
@@ -544,8 +552,9 @@ fn region_orders<const SKIP_IDLE: bool>(
                 } else {
                     fuel_gathered
                 },
+                &mut orders,
             );
-            for (gi, q) in &plan.orders {
+            for (gi, q) in &orders[plan.orders.start as usize..plan.orders.end as usize] {
                 demand[*gi as usize] += *q;
             }
             Some(plan)
@@ -555,6 +564,7 @@ fn region_orders<const SKIP_IDLE: bool>(
         demand,
         supply,
         pops,
+        orders,
     }
 }
 
@@ -634,6 +644,59 @@ fn clear_market(
     (m, orders, propaganda)
 }
 
+/// What [`settle_region`] reads of a method that depends only on the catalogue, taken once a
+/// week instead of once by plant: each job's weight in the wage bill (`WAGE_WEIGHT × workers`),
+/// the reciprocal of their sum, and each input's share in the value of the output (`None` where
+/// the input fades with a technology, which depends on the market's [`fade_shares`]). The same
+/// operations on the same values as in the loop by plant: the same results.
+pub(crate) struct MethodTerms {
+    jobs: Vec<(u8, Fixed)>,
+    job_divisor: Option<super::trade::Divisor>,
+    loss_share: Vec<Option<Fixed>>,
+}
+
+/// [`MethodTerms`] by building kind and method.
+pub(crate) fn method_terms(cat: &Catalogue) -> Vec<Vec<MethodTerms>> {
+    cat.buildings
+        .iter()
+        .map(|b| {
+            b.methods
+                .iter()
+                .map(|method| MethodTerms {
+                    jobs: method
+                        .jobs
+                        .iter()
+                        .map(|(pi, n)| (*pi, WAGE_WEIGHT[*pi as usize] * *n))
+                        .collect(),
+                    job_divisor: (method.job_weight > Fixed::ZERO)
+                        .then(|| super::trade::Divisor::new(method.job_weight.raw() as u64)),
+                    loss_share: method
+                        .inputs
+                        .iter()
+                        .map(|(gi, q)| {
+                            if method.fading.iter().any(|(x, _)| x == gi) {
+                                return None;
+                            }
+                            Some(input_loss_share(cat, method, *gi, *q))
+                        })
+                        .collect(),
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// Of input `gi` (`q` per level, after fading), its share in the value of the method's output:
+/// a shortage of it cuts output by that much.
+fn input_loss_share(cat: &Catalogue, method: &Method, gi: GoodIx, q: Fixed) -> Fixed {
+    let mut share = fill(q * cat.goods[gi as usize].base_price, method.output_value);
+    // Freight: what the plant cannot ship it does not sell.
+    if Some(gi) == cat.freight && method.freight > Fixed::ZERO {
+        share = share.max(super::local::ACCESS_WEIGHT);
+    }
+    share
+}
+
 /// With `SKIP_IDLE`, a plant at scale zero skips the sums it would add zero to (cost, revenue,
 /// output, pay); its input ratio and utilization still move as for any plant, so it restarts
 /// where it would have. The tests run both ways. `abroad`: the foreign owners of the region's
@@ -650,6 +713,7 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
     fiscal_capacity: Option<Fixed>,
     fade: &[Fixed],
     owned: &[(u16, i64)],
+    terms: &[Vec<MethodTerms>],
 ) -> RegionSettlement {
     let laws = m.laws.of(r);
     // The share of the taxes the state's servants here can collect (1 with the switch off), each
@@ -672,6 +736,7 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
     let mut plants = Vec::with_capacity(r.plants.len());
     for p in &r.plants {
         let (b, method, scale) = plant_run(cat, r, m, p);
+        let terms = &terms[p.kind as usize][p.method as usize];
         let idle = SKIP_IDLE && scale == Fixed::ZERO;
         let mut cost = Fixed::ZERO;
         let mut cost_base = Fixed::ZERO;
@@ -680,7 +745,7 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
         // in a steel mill stops it.
         let output_value = method.output_value;
         let mut loss = Fixed::ZERO;
-        for (gi, q) in &method.inputs {
+        for ((gi, q), known) in method.inputs.iter().zip(&terms.loss_share) {
             let q = &(*q * method.input_share(*gi, fade));
             let base = cat.goods[*gi as usize].base_price;
             if !idle {
@@ -689,11 +754,7 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
                 cost_base += bought * base;
             }
             if output_value > Fixed::ZERO {
-                let mut share = fill(*q * base, output_value);
-                // Freight: what the plant cannot ship it does not sell.
-                if Some(*gi) == cat.freight && method.freight > Fixed::ZERO {
-                    share = share.max(super::local::ACCESS_WEIGHT);
-                }
+                let share = known.unwrap_or_else(|| input_loss_share(cat, method, *gi, *q));
                 loss += share * (Fixed::ONE - v.buy[*gi as usize]);
             }
         }
@@ -716,9 +777,15 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
         };
         let profit = value_added - wage_bill;
         let weight_total = method.job_weight;
-        if !idle && weight_total > Fixed::ZERO {
-            for (pi, n) in &method.jobs {
-                wages[*pi as usize] += wage_bill * (WAGE_WEIGHT[*pi as usize] * *n) / weight_total;
+        if !idle && let Some(d) = &terms.job_divisor {
+            // `wage_bill × weight / weight_total`, the division by the method's reciprocal
+            // where the dividend is non-negative and fits (`trade::Divisor`), as `/` would.
+            for &(pi, weight) in &terms.jobs {
+                let part = wage_bill * weight;
+                wages[pi as usize] += match part.raw().checked_mul(Fixed::SCALE) {
+                    Some(n) if n >= 0 => Fixed::from_raw(d.div_round(n as u64) as i64),
+                    _ => part / weight_total,
+                };
             }
         }
         // The state's levels of a common plant (`econ::industry`, E0): their share of the
@@ -865,7 +932,8 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
                 let mut spent = Fixed::ZERO;
                 let mut fulfilled = Fixed::ZERO;
                 let mut wanted = Fixed::ZERO;
-                for (gi, q) in &plan.orders {
+                let range = plan.orders.start as usize..plan.orders.end as usize;
+                for (gi, q) in &orders.orders[range] {
                     let money = *q * v.price[*gi as usize];
                     wanted += money;
                     let got = money * v.buy[*gi as usize];
@@ -1569,6 +1637,7 @@ impl System<GameWorld> for Week {
         // The state's levels of each region's common plants (`econ::industry`, E0).
         let state_levels = &world.industry.state_levels;
         let owned = |ri: usize| state_levels.get(ri).map_or(&[][..], Vec::as_slice);
+        let terms = method_terms(cat);
         // Capital across borders is tested once: off, this is the loop of before it.
         let regions: Vec<RegionSettlement> = if self.foreign_flow {
             let (foreign, year) = (&world.foreign, ctx.date.year);
@@ -1601,6 +1670,7 @@ impl System<GameWorld> for Week {
                             .then(|| offices[mi].map_or(Fixed::ONE, |o| o.2)),
                         &fade[mi],
                         owned(ri),
+                        &terms,
                     )
                 })
                 .collect()
@@ -1626,6 +1696,7 @@ impl System<GameWorld> for Week {
                             .then(|| offices[mi].map_or(Fixed::ONE, |o| o.2)),
                         &fade[mi],
                         owned(ri),
+                        &terms,
                     )
                 })
                 .collect()
@@ -1993,7 +2064,18 @@ pub fn plan_pop_public(
     in_kind: Fixed,
 ) -> Vec<(GoodIx, Fixed)> {
     let mixes = NeedMixes::new(cat, prices, &Unlocks::by_year(cat, year).goods);
-    plan_pop(cat, &mixes, size, budget, in_kind, None, Fixed::ZERO).orders
+    let mut orders = Vec::new();
+    plan_pop(
+        cat,
+        &mixes,
+        size,
+        budget,
+        in_kind,
+        None,
+        Fixed::ZERO,
+        &mut orders,
+    );
+    orders
 }
 
 /// The goods a pop of `size` living in town (`urban`) or in the countryside would order.
@@ -2009,6 +2091,7 @@ pub fn plan_pop_where(
     fuel_gathered: Fixed,
 ) -> Vec<(GoodIx, Fixed)> {
     let mixes = NeedMixes::new(cat, prices, &Unlocks::by_year(cat, year).goods);
+    let mut orders = Vec::new();
     plan_pop(
         cat,
         &mixes,
@@ -2017,13 +2100,66 @@ pub fn plan_pop_where(
         in_kind,
         Some(urban),
         fuel_gathered,
-    )
-    .orders
+        &mut orders,
+    );
+    orders
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The terms taken once by method give what the loop by plant computed: each input's share
+    /// in the value of the output, and each job's part of a wage bill, over every method of the
+    /// catalogue and a sweep of wage bills from zero to near the top of the range.
+    #[test]
+    fn method_terms_match_the_loop_by_plant() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let data = crate::data::GameData::load(&root).unwrap();
+        let cat = &*data.catalogue;
+        let terms = method_terms(cat);
+        let mut bills: Vec<Fixed> = (0..2_000).map(Fixed::from_raw).collect();
+        let mut x: i64 = 1;
+        while x < i64::MAX / 7 {
+            bills.extend([x - 1, x, x + 1, x * 3 + 499, x * 5 + 500].map(Fixed::from_raw));
+            x *= 7;
+        }
+        bills.push(Fixed::MAX);
+        let mut checked = 0;
+        for (b, bt) in cat.buildings.iter().zip(&terms) {
+            for (method, t) in b.methods.iter().zip(bt) {
+                for ((gi, q), known) in method.inputs.iter().zip(&t.loss_share) {
+                    if let Some(share) = known {
+                        let q = *q * method.input_share(*gi, &[]);
+                        let mut want =
+                            fill(q * cat.goods[*gi as usize].base_price, method.output_value);
+                        if Some(*gi) == cat.freight && method.freight > Fixed::ZERO {
+                            want = want.max(super::super::local::ACCESS_WEIGHT);
+                        }
+                        assert_eq!(*share, want, "{}.{} input {gi}", b.key, method.key);
+                    }
+                }
+                let Some(d) = &t.job_divisor else {
+                    assert!(method.job_weight <= Fixed::ZERO);
+                    continue;
+                };
+                for (&(pi, n), &(tp, weight)) in method.jobs.iter().zip(&t.jobs) {
+                    assert_eq!(pi, tp);
+                    for &bill in &bills {
+                        let want = bill * (WAGE_WEIGHT[pi as usize] * n) / method.job_weight;
+                        let part = bill * weight;
+                        let got = match part.raw().checked_mul(Fixed::SCALE) {
+                            Some(n) if n >= 0 => Fixed::from_raw(d.div_round(n as u64) as i64),
+                            _ => part / method.job_weight,
+                        };
+                        assert_eq!(got, want, "{}.{} job {pi} bill {bill:?}", b.key, method.key);
+                        checked += 1;
+                    }
+                }
+            }
+        }
+        assert!(checked > 10_000, "only {checked} cases");
+    }
 
     /// Skipping plants at scale zero changes nothing: on the 1925 world, with one plant per state
     /// idled (no levels), then brought back to one level after a week idle, the orders and the
@@ -2035,6 +2171,7 @@ mod tests {
         let cat = &*data.catalogue;
         let mut world = data.new_world();
         let unlocks = Unlocks::new(cat, 1925, data.tree.as_deref(), &world.research);
+        let terms = method_terms(cat);
         let national = super::super::local::national(
             cat,
             data.tree.as_deref(),
@@ -2056,10 +2193,32 @@ mod tests {
                 let mut v = View::last_week(cat, m, r, nat);
                 v.buy.iter_mut().for_each(|b| *b = milli(700));
                 let wage = Fixed::from_int(3);
-                let s =
-                    settle_region::<true, false>(cat, m, r, &skip, wage, &v, &[], None, &[], &[]);
-                let f =
-                    settle_region::<false, false>(cat, m, r, &full, wage, &v, &[], None, &[], &[]);
+                let s = settle_region::<true, false>(
+                    cat,
+                    m,
+                    r,
+                    &skip,
+                    wage,
+                    &v,
+                    &[],
+                    None,
+                    &[],
+                    &[],
+                    &terms,
+                );
+                let f = settle_region::<false, false>(
+                    cat,
+                    m,
+                    r,
+                    &full,
+                    wage,
+                    &v,
+                    &[],
+                    None,
+                    &[],
+                    &[],
+                    &terms,
+                );
                 assert_eq!(s, f, "settlement of state {ri}");
                 idle += r
                     .plants

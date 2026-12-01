@@ -137,15 +137,16 @@ const fn div_round(n: i128, d: i128) -> i128 {
 
 /// Rounds `n / SCALE` to nearest, ties away from zero: [`div_round`] by the scale, in 64 bits,
 /// where the constant divisor turns into a multiplication. `n` must not be `i64::MIN`.
+///
+/// On the magnitude, without branches on the remainder: `|n|` plus half the scale, floored by
+/// the scale, rounds the quotient up exactly when the remainder is at least half the scale, as
+/// the quotient-and-remainder form did; the sign goes back on after. `|n| ≤ i64::MAX`, so the
+/// sum fits in a `u64` and the quotient in an `i64`.
 #[inline]
 const fn div_round_scale(n: i64) -> i64 {
-    let quotient = n / Fixed::SCALE;
-    let remainder = n % Fixed::SCALE;
-    if remainder.unsigned_abs() * 2 >= Fixed::SCALE as u64 {
-        if n < 0 { quotient - 1 } else { quotient + 1 }
-    } else {
-        quotient
-    }
+    const S: u64 = Fixed::SCALE as u64;
+    let q = ((n.unsigned_abs() + S / 2) / S) as i64;
+    if n < 0 { -q } else { q }
 }
 
 impl Fixed {
@@ -273,16 +274,28 @@ impl Fixed {
         ))
     }
 
-    /// `self + rhs`, saturating.
+    /// `self + rhs`, saturating: in 64 bits, clamped to the range as [`Self::saturate_wide`]
+    /// clamps the 128-bit sum (`i64::MIN`, below the range, goes to [`Fixed::MIN`]; an overflow
+    /// goes to the side of `rhs`).
     #[inline]
     const fn saturating_add_raw(self, rhs: Self) -> Self {
-        Self::saturate_wide(self.0 as i128 + rhs.0 as i128)
+        match self.0.checked_add(rhs.0) {
+            Some(i64::MIN) => Self::MIN,
+            Some(v) => Self(v),
+            None if rhs.0 > 0 => Self::MAX,
+            None => Self::MIN,
+        }
     }
 
-    /// `self - rhs`, saturating.
+    /// `self - rhs`, saturating, in 64 bits as [`Self::saturating_add_raw`].
     #[inline]
     const fn saturating_sub_raw(self, rhs: Self) -> Self {
-        Self::saturate_wide(self.0 as i128 - rhs.0 as i128)
+        match self.0.checked_sub(rhs.0) {
+            Some(i64::MIN) => Self::MIN,
+            Some(v) => Self(v),
+            None if rhs.0 < 0 => Self::MAX,
+            None => Self::MIN,
+        }
     }
 
     /// `self * rhs`, rounded, saturating.
@@ -725,6 +738,117 @@ impl<'de> Deserialize<'de> for Fixed {
 mod tests {
     use super::{Fixed, ParseFixedError, div_round, div_round_scale};
     use crate::rng::Rng;
+
+    /// The sum and the difference in 64 bits give what the 128-bit form clamped to the range
+    /// gave: every pair from a set of edges (zero, ±1, the extremes and their neighbours, the
+    /// halves of the range) and two million draws of all sizes and signs.
+    #[test]
+    fn add_and_sub_in_64_bits_match_the_wide_form() {
+        let wide = |v: i128| Fixed::saturate_wide(v);
+        let check = |a: i64, b: i64| {
+            let (x, y) = (Fixed(a), Fixed(b));
+            assert_eq!(
+                x.saturating_add_raw(y),
+                wide(a as i128 + b as i128),
+                "{a} + {b}"
+            );
+            assert_eq!(
+                x.saturating_sub_raw(y),
+                wide(a as i128 - b as i128),
+                "{a} - {b}"
+            );
+        };
+        let mut edges = vec![0, 1, -1, 2, -2, 999, -999, 1_000, -1_000];
+        for base in [i64::MAX, i64::MAX / 2, i64::MAX / 3, 1 << 62, 1 << 32] {
+            for d in 0..=3 {
+                edges.push(base - d);
+                edges.push(-(base - d));
+                edges.push(base / 2 + d);
+                edges.push(-(base / 2 + d));
+            }
+        }
+        edges.push(i64::MIN);
+        for &a in &edges {
+            for &b in &edges {
+                check(a, b);
+            }
+        }
+        let mut rng = Rng::from_seed(7);
+        let draws = if cfg!(debug_assertions) {
+            200_000
+        } else {
+            2_000_000
+        };
+        for _ in 0..draws {
+            let a = (rng.next_u64() as i64) >> (rng.next_u64() % 64);
+            let b = (rng.next_u64() as i64) >> (rng.next_u64() % 64);
+            check(a, b);
+        }
+    }
+
+    /// The rounding by the scale on the magnitude gives what the quotient-and-remainder form
+    /// gave: every value from -2 000 000 to 2 000 000, each multiple of the scale ±(half the scale
+    /// ± 2) across the range, the extremes, and a million draws of all sizes.
+    #[test]
+    fn div_round_scale_matches_the_quotient_and_remainder_form() {
+        const fn old(n: i64) -> i64 {
+            let quotient = n / Fixed::SCALE;
+            let remainder = n % Fixed::SCALE;
+            if remainder.unsigned_abs() * 2 >= Fixed::SCALE as u64 {
+                if n < 0 { quotient - 1 } else { quotient + 1 }
+            } else {
+                quotient
+            }
+        }
+        let check = |n: i64| assert_eq!(div_round_scale(n), old(n), "{n}");
+        // Exhaustive near zero; narrower in debug builds, where each check costs much more.
+        let span = if cfg!(debug_assertions) {
+            200_000
+        } else {
+            2_000_000
+        };
+        for n in -span..=span {
+            check(n);
+        }
+        let mut m: i64 = 1_000;
+        while let Some(next) = m.checked_mul(3) {
+            // `m / 7 × 1 000` saturates rather than overflow near the top of the range.
+            for k in [m, (m / 7).saturating_mul(1_000), m - m % 1_000] {
+                for d in [
+                    -502, -501, -500, -499, -498, -1, 0, 1, 498, 499, 500, 501, 502,
+                ] {
+                    if let Some(v) = k.checked_add(d) {
+                        check(v);
+                        check(-v);
+                    }
+                }
+            }
+            m = next;
+        }
+        for n in [
+            i64::MAX,
+            i64::MAX - 1,
+            i64::MAX - 499,
+            i64::MAX - 500,
+            i64::MAX - 501,
+        ] {
+            check(n);
+            check(-n);
+        }
+        let mut rng = Rng::from_seed(5);
+        let draws = if cfg!(debug_assertions) {
+            100_000
+        } else {
+            1_000_000
+        };
+        for _ in 0..draws {
+            let n = rng.next_u64() as i64;
+            let n = n >> (rng.next_u64() % 63);
+            if n != i64::MIN {
+                check(n);
+            }
+        }
+    }
 
     const MAX: i128 = i64::MAX as i128;
 

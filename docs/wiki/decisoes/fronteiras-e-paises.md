@@ -180,6 +180,27 @@ condição, ou o jogador libertando o próprio território.
   thread das fronteiras, e o I3 com a fatia C da guerra.
 - **Onde está o detalhe:** [`borders.pt-BR.md`, seção 11](../../borders.pt-BR.md#11-parte-c-independência-por-movimento-desenho-decisões-i1-a-i5-tomadas-em-2026-11-17).
 
+### Na colônia, cada comunidade apoia o movimento à sua maneira
+
+- **Decisão:** o apoio ao movimento de independência é medido em cada comunidade da colônia. Quem
+  tem estatuto de cidadão ou privilegiado não tem causa; a organização do movimento nasce onde o
+  cenário de 1925 a marca e chega mais às comunidades próximas do núcleo; a metrópole constrói uma
+  organização leal ao recrutar forças locais e ao conceder o estatuto, e pode conceder o estatuto
+  como resposta. O apoio da colônia é a soma.
+- **O que o autor pensou:** aceitou as quatro recomendadas (CM1 a CM4), com a CM2 revista depois
+  da medida, que mostrou que a organização nascida só da causa não separava os kikuyu dos luo.
+- **Como o jogo funciona por causa disso:** a guerra colonial sabe quem é leal (as forças locais) e
+  quem recruta para o movimento, comunidade por comunidade. Na Malásia, os malaios ficam sem causa
+  e o apoio fica nos chineses; conceder a cidadania a uma comunidade tira a causa dela e cria uma
+  organização leal. A concessão é uma decisão do jogador em Agendas (`GrantStatus`).
+- **Como é na vida real:** na Malásia, cerca de 90 % dos guerrilheiros eram chineses e a cidadania
+  de 1952 a mais da metade deles mudou o apoio; na Argélia, os colonos e os judeus eram cidadãos, e
+  os harkis vieram da organização que a França construiu; no Quênia, só 10 % da guarda kikuyu de
+  Kangema se alistou por ódio ao Mau Mau (Branch, 2005). Fontes na seção 12 do documento.
+- **Estado:** decidido; em rascunho (#439), atrás da chave `community_support`, desligada. A tela
+  da concessão vem num PR da interface empilhado nele.
+- **Onde está o detalhe:** [`borders.pt-BR.md`, seção 12](../../borders.pt-BR.md#12-apoio-ao-movimento-por-comunidade-para-a-guerra-colonial-decisões-cm1-a-cm5-tomadas-em-2026-12-01).
+
 ## O que ainda não existe
 
 - **Independência por movimento:** decidida e desenhada (acima), ainda sem código.

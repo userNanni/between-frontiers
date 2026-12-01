@@ -6,25 +6,83 @@ do `CLAUDE.md`: otimização não muda o hash.
 
 ## Onde o tempo vai hoje
 
-Rodada de 101 anos na `main` (`7b10b48`, 2 threads, tempo de simulação de 229 s):
+Rodada de 101 anos na `main` (`20bb87c1`, 2026-11-30, chaves do `rules.ron`, 2 threads, tempo
+de simulação de 227 s, 552 s de CPU de usuário). Entre parênteses, o perfil de 2026-11-17
+(`7b10b48`, 229 s): as regras novas, desligadas, não aparecem.
 
 | sistema | cadência | total | parte | média por execução |
 |---|---|---|---|---|
-| `economy-week` | semanal | 185 s | 81 % | 35 ms |
-| `demography` | mensal | 19 s | 8 % | 16 ms |
-| `economy-investment` | mensal | 13 s | 6 % | 11 ms |
-| `economy-labour` | mensal | 3,8 s | 2 % | 3,1 ms |
-| `research` | mensal | 2,4 s | 1 % | 2,0 ms |
-| `politics` | diária | 2,1 s | 1 % | 0,06 ms |
-| `influence` | mensal | 1,0 s | 0,5 % | 0,9 ms |
-| `economy-year` | anual | 0,9 s | 0,4 % | 8,6 ms |
+| `economy-week` | semanal | 185 s (185) | 81 % | 35 ms |
+| `demography` | mensal | 17 s (19) | 8 % | 14 ms |
+| `economy-investment` | mensal | 12 s (13) | 5 % | 9,7 ms |
+| `economy-labour` | mensal | 3,2 s (3,8) | 1 % | 2,6 ms |
+| `forces` | semanal | 2,9 s | 1 % | 0,54 ms |
+| `research` | mensal | 2,1 s (2,4) | 1 % | 1,8 ms |
+| `politics` | diária | 2,0 s (2,1) | 1 % | 0,05 ms |
+| `influence` | mensal | 1,0 s (1,0) | 0,5 % | 0,9 ms |
+| `economy-year` | anual | 0,9 s (0,9) | 0,4 % | 8,9 ms |
 
-- **O custo cresce com o século:** de 16 s por década (1925–35) para 35 s (2015–25). Mais
-  plantas, mais bens desbloqueados e mais pops ativos por estado. Tudo o que é por planta ou por
-  bem desbloqueado pesa mais no fim do que no começo: meça também os últimos anos.
-- **Dentro do semanal** (amostragem de pilha, 1925–27): `settle_region` 28 %, `plan_pop` 18 %,
-  `need_mix` 5 %, `region_orders` e `plant_run` o resto. Cerca de 40 % do tempo total é aritmética
-  `Fixed` (multiplicação e divisão com arredondamento) e cerca de 10 % é `malloc`/`free`/`memcpy`.
+Com as chaves maiores ligadas, uma rodada de 101 anos de cada, nada passa do orçamento abaixo:
+`war,crisis` leva `forces` a 0,72 ms por semana; `independence` leva `influence` a 4,1 ms por
+mês e custa 0,02 ms por dia no próprio sistema; `media,media_effects` e `community_support`
+(#439) não têm custo visível. A diferença no `economy-week` ficou dentro do ruído (±7 %) em
+todas. O bench não imprime as guerras: a rodada `war,crisis` mudou o hash, mas não diz se houve
+combate.
+
+- **O custo já não cresce com o século.** O tempo por década fica entre 20 e 21 s de 1935 a 2025
+  (parede do passo, 2 threads), embora os níveis de planta cresçam 6×. O guia de 2026-11-17 dava
+  de 16 a 35 s. O que crescia eram as plantas paradas, custeadas toda semana; desde o #155 elas
+  pulam as somas de zero, e a rodada do #155 já oscilava de 18 a 31 s por década, sem tendência.
+  O custo do semanal é por entrada de planta e por pop, não por nível, e o número de entradas
+  quase não muda. O tempo por década é de parede e tem ruído: compare a tendência, não uma
+  década.
+- **Dentro do semanal** (amostragem de pilha, 10 anos desde 1925, 1 thread, 2 435 amostras, em
+  `20bb87c1`): `settle_region` 25 %, `plan_pop` 16 %, o comércio por par 20 % (dos quais `swap`,
+  a troca de variedades, é 8 % do total), `region_orders` 3 %, `need_mix` 2 %. A demografia dá
+  7 % das amostras e o investimento 6 %. Cerca de 35 % do custo próprio é aritmética `Fixed`
+  (`div_round_scale` sozinho 21 %) e cerca de 7 % é `malloc`/`free`/`memcpy`.
+- **Depois do #447** (par de 101 anos no mesmo slot, sem build na máquina, 2 threads, mesmo
+  hash `facbc89b`): o main `cbe42be1` gastou 408 s de CPU e 161 s de simulação; com o #447,
+  279 s e 116 s. A rodada de 101 anos ficou 31,6 % mais barata.
+- **Fim da rodada de 2026-11-30** (mesmo par, `cbe42be1` contra `3e549fac`, com #447, #448, #449
+  e #450, carga de 1,6 a 2,7): 408 → 246 s de CPU (**−39,6 %**) e 161 → 102 s de simulação, hash
+  `facbc89b` igual. Com o #445, que já está na base do par, a rodada tirou perto de 42 % da CPU
+  do século (conta: os pares de 10 anos multiplicados).
+- **Perfil depois da rodada** (10 anos, 1 thread, 1 188 amostras contra 2 348 no `cbe42be1`):
+  `settle_region` 15 %, `plan_pop` 12 %, `swap` 7 %, `region_orders` 3 %, `split_exact_into` 3 %.
+  Por sistema, o comércio por par dá 20 % das amostras, a demografia 10 %, o investimento 9 % e
+  o `apply` do semanal 5 %.
+- **Paralelismo do semanal: medido, não feito** (2026-11-30, `3e549fac`, relógio por trecho num
+  binário temporário, 10 anos, 520 semanas, uma unidade só, carga de 1,6 a 2,1). A simulação de
+  10 anos leva 15,0 s com 1 thread, 9,4 s com 2 e 6,9 s com 4. O `compute` semanal, em ms:
+
+  | trecho | 1 thread | 2 threads | 4 threads | tipo |
+  |---|---|---|---|---|
+  | pedidos por estado (`region_orders`) | 3 868 | 2 090 | 1 176 | paralelo |
+  | soma por mercado | 149 | 149 | 153 | serial |
+  | `local::clear` e sobras | 139 | 139 | 145 | serial |
+  | comércio por par | 3 382 | 1 953 | 1 313 | paralelo por bem, ~500 ms seriais dentro |
+  | `clear_market` por mercado | 184 | 189 | 204 | serial |
+  | `local::finish`, estoques, `market_wages`, preço mundial | ~100 | ~100 | ~110 | serial |
+  | liquidação por estado (`settle_region`) | 2 651 | 1 443 | 851 | paralelo |
+
+  O `apply` do semanal soma ~580–620 ms seriais. Tudo o que é serial dá ~1,1 s de 9,4 s com 2
+  threads (12 %), 18 % com o `apply`. Teto, se tudo ficasse paralelo (conta, não medida): 8 a
+  9 % de parede com 2 threads e cerca de 15 % com 4, em quatro ou cinco PRs no `week.rs`. Nenhum
+  trecho sozinho passa de 3 % com 2 threads, e a rodada parou aqui. Não baixa a CPU, só a espera.
+  Para quem retomar (vale mais numa máquina com mais núcleos): o primeiro alvo é o serial do
+  comércio por par (~2,7 % com 2 threads), depois o `apply` (até 3 %), a soma por mercado com o
+  `local::clear` (~1,5 %) e o `clear_market` (~1 %). Os ramos `perf/week-apply-parallel` e
+  `perf/week-middle-parallel` (base do #186) ficam como registro; reescrever é mais simples que
+  rebasear.
+- **Opções de build: medidas, não adotadas** (2026-11-30, mesmo hash em 10 e em 101 anos, com
+  e sem `war,crisis`). Em 10 anos, 1 thread, 3 rodadas intercaladas com carga ~1, LTO `fat` com
+  `codegen-units=1` e `panic=abort` tira 4,2 % da CPU; sem `panic=abort`, 3,4 %; LTO `thin`,
+  1,2 %; só `codegen-units=1`, 1,0 %. No par de 101 anos (2 threads, mesmo slot) o LTO `fat` com
+  `panic=abort` tira só 2,6 % (465 → 453 s). O build de uma mudança no `bf-sim` vai de 60 s para
+  170 s: os 110 s a mais por build de base pagam umas 10 rodadas de 101 anos, e o ganho fica
+  abaixo dos 5 % que valeriam para o pacote do jogo. Nem o `release` nem um perfil `bench`
+  separado usam LTO.
 - **Escala:** os sistemas rodam um de cada vez (quase todo tick tem um sistema só; o semanal
   roda sozinho na segunda-feira). O paralelismo está dentro do sistema: os dois `par_iter` por
   estado do semanal, que somam 82–85 % das amostras. Seriais: o trecho entre os dois (soma por
@@ -35,7 +93,7 @@ Rodada de 101 anos na `main` (`7b10b48`, 2 threads, tempo de simulação de 229 
   um save feito durante a rodada principal: a CPU de uma rodada é cerca de 1,5 × o tempo de
   simulação impresso (era 2 ×).
 
-### Ganhos da rodada de 2026-11-17
+### Ganhos das rodadas de 2026-11-17 e de 2026-11-30
 
 Todos com o hash igual ao da `main`. Base de 101 anos: 1174 s de CPU em `7d851c1`, 2 threads.
 
@@ -46,13 +104,30 @@ Todos com o hash igual ao da `main`. Base de 101 anos: 1174 s de CPU em `7d851c1
 | #150 | multiplicação de `Fixed` em 64 bits quando cabe | −6 % em 10 anos, −3,5 % em 101 |
 | #155 | planta parada não passa pelas somas de zero | −18 % em 10 e em 101 anos |
 | #156 | lista de pedidos do pop alocada uma vez | −7 % em 2 e 10 anos (incerto) |
+| #445 | `settle_region` toma os pesos dos empregos, o recíproco da soma e a parte de cada insumo uma vez por semana por método, não por planta | −3,4 % em 10 anos |
+| #447 | arredondamento de `Fixed` pela escala na magnitude, sem ramo sobre o resto | −32 % em 10 anos; em 101 anos, 408 → 279 s (−31,6 %) |
+| #448 | soma e subtração de `Fixed` em 64 bits, com o mesmo corte | −7,4 % em 10 anos |
+| #449 | os pedidos dos pops de um estado numa lista só, cada pop uma faixa | −2,8 % em 10 anos |
+| #450 | `split_exact_into` escolhe os maiores restos por uma chave de 128 bits | −1,9 % em 10 anos |
+| #445 a #450 | a rodada inteira, par de 101 anos `cbe42be1` × `3e549fac` (o #445 já na base) | 408 → 246 s (−39,6 %) |
+
+Medidos e fechados sem PR, abaixo de 1 % (10 anos, 1 thread, 3 rodadas intercaladas numa
+unidade só, 2026-11-30): a troca de variedades lendo a oferta do bem como uma coluna, −0,7 %
+(`perf/swap-by-good`); a lista de necessidades do `plan_pop` num buffer por estado, −0,6 %
+(`perf/plan-pop-scratch`).
 
 Lições para sistema novo:
 - **O que só soma zero, pule.** Somar zero com saturação não muda nada; testar e pular é exato.
   Mas o que a entidade parada ainda precisa atualizar (utilização, razão de insumos) continua.
   O teste compara as duas variantes na transição de zero para não zero.
-- **A conta de `Fixed` é o piso.** Perto de metade do semanal é multiplicação e divisão. O ganho
-  vem de fazer menos contas, não de contas mais baratas.
+- **A conta de `Fixed` é o piso, mas o piso tinha folga.** Perto de metade do semanal é
+  multiplicação e divisão. O #447 mudou só a forma do arredondamento do produto (a mesma regra,
+  na magnitude e sem ramo) e tirou 32 % da CPU. Antes de cortar contas, olhe o custo próprio das
+  funções de `fixed.rs` no amostrador: uma função pequena chamada bilhões de vezes vale mais que
+  qualquer laço do jogo.
+- **Meça numa unidade só.** Três medidas em slots paralelos, com build ao lado, deram de 38 a
+  49 s para o mesmo binário. Os pares que valem saem de uma unidade que roda as formas
+  intercaladas uma depois da outra, sem build na máquina.
 
 ## Orçamento de CPU por sistema novo
 
@@ -269,3 +344,7 @@ ponto em 1935 e de 33 pontos em 2024.
 - **Teste e clippy em release:** `cargo test --release -j 2` e
   `cargo clippy --release -j 2 ...`. Os `target/debug` das worktrees chegaram a 20 GB; o build de
   release já existe para o bench e é reaproveitado.
+  - **Mas o CI testa em debug**, com checagem de estouro. Um teste de propriedade que estoura
+    `i64` passa em release e cai no CI (o #447). Nesses testes use `checked_*`/`saturating_*`,
+    reduza a varredura em debug com `cfg!(debug_assertions)` e rode a crate uma vez sem
+    `--release` antes do push; depois apague o `target/debug`.

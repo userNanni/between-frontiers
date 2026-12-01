@@ -82,6 +82,89 @@ pub struct Orderable {
     pub pay_year: f64,
     /// No generation of it can be equipped: the screen shows it with the reason, not the order.
     pub no_maker: bool,
+    /// A treaty cap by type on it (`Switches::arms_by_type`, AL1–AL3), in the treaty's unit.
+    pub cap: Option<ArmsCap>,
+}
+
+/// A treaty cap by type on a type the player may order, in the treaty's unit (tanks, aircraft,
+/// submarines, guns): the cap, what the country holds and has on order, how many units an
+/// element is, and whether the player confirmed passing it (`GameCommand::AllowArmsBreach`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ArmsCap {
+    pub category: bf_sim::treaty::ArmsCategory,
+    pub cap: i64,
+    pub held: i64,
+    pub ordered: i64,
+    pub per_element: i64,
+    pub allowed: bool,
+}
+
+impl ArmsCap {
+    /// Whole elements of an order of `count` the cut leaves (AL3): all, when allowed.
+    pub fn kept(&self, count: u32) -> u32 {
+        if self.allowed {
+            return count;
+        }
+        let room = (self.cap - self.held - self.ordered).max(0) / self.per_element.max(1);
+        (room.min(i64::from(count))).max(0) as u32
+    }
+}
+
+/// The caps by type (AL1–AL3) on the types the player may order; `arms` only with
+/// `Switches::arms_by_type`.
+pub fn add_caps(
+    v: &mut OrdersView,
+    world: &GameWorld,
+    ci: usize,
+    military: &Military,
+    arms: Option<&bf_sim::war::arms::ArmsRules>,
+) {
+    let (Some(rules), Some((_, country)), Some(c)) = (
+        arms,
+        world.countries.iter().nth(ci),
+        world.war.countries.get(ci),
+    ) else {
+        return;
+    };
+    let caps = bf_sim::war::ai_orders::caps(world, &country.tag);
+    for o in &mut v.orderable {
+        let Some(ty) = military.unit(&o.unit) else {
+            continue;
+        };
+        let t = &military.types[ty as usize];
+        let Some(cat) = bf_sim::war::ai_orders::category(&t.key, t.domain).filter(|k| k.by_type())
+        else {
+            continue;
+        };
+        let Some(&(_, max)) = caps.iter().find(|(k, _)| *k == cat) else {
+            continue;
+        };
+        let per = rules.units(cat);
+        let ordered: i64 = c
+            .queue
+            .iter()
+            .filter(|q| {
+                military.unit(&q.unit).is_some_and(|u| {
+                    let t = &military.types[u as usize];
+                    bf_sim::war::ai_orders::category(&t.key, t.domain) == Some(cat)
+                })
+            })
+            .map(|q| {
+                (q.ordered - q.delivered)
+                    .max(laplace_schelling::Fixed::ZERO)
+                    .to_int_floor()
+            })
+            .sum::<i64>()
+            * per;
+        o.cap = Some(ArmsCap {
+            category: cat,
+            cap: i64::from(max),
+            held: bf_sim::war::arms::held(rules, military, c, cat),
+            ordered,
+            per_element: per,
+            allowed: world.arms.allows(ci as u16, cat),
+        });
+    }
 }
 
 impl Orderable {
@@ -184,6 +267,7 @@ pub fn read(
                 upkeep_year: f(o.upkeep_year),
                 pay_year: f(o.pay_year),
                 no_maker,
+                cap: None,
             }
         })
         .collect();
@@ -230,7 +314,31 @@ mod tests {
             upkeep_year: 4.0e6,
             pay_year: 1.0e6,
             no_maker: false,
+            cap: None,
         }
+    }
+
+    #[test]
+    fn an_order_past_a_cap_keeps_what_fits() {
+        let cap = ArmsCap {
+            category: bf_sim::treaty::ArmsCategory::Armor,
+            cap: 100,
+            held: 0,
+            ordered: 50,
+            per_element: 50,
+            allowed: false,
+        };
+        assert_eq!(cap.kept(3), 1, "50 tanks of room: one element of 50");
+        assert_eq!(ArmsCap { cap: 0, ..cap }.kept(3), 0, "a ban keeps nothing");
+        assert_eq!(
+            ArmsCap {
+                allowed: true,
+                ..cap
+            }
+            .kept(3),
+            3,
+            "confirmed: all"
+        );
     }
 
     #[test]

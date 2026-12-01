@@ -1,0 +1,56 @@
+## The navy's task forces (MF1 to MF6), the war window's "Navy" tab
+war-tab-fleet = Navy
+fleet-title = Task forces
+fleet-basis = A task force takes a share of each type of ship and carries out a mission. The ships no task force takes follow the natural rule: stronger than the main enemy, they blockade its gateway; weaker, they stay at their own. Changing zone takes weeks, by the distance, and on the way the force does not fight.
+fleet-peace = At peace: the missions act only in war; what is ordered now holds when it begins.
+fleet-no-ships = The country has no ships.
+fleet-ships = Ships: { $ships }.
+fleet-ships-of = { $n } { $unit }
+fleet-none = No task force: the whole navy follows the natural rule.
+fleet-force = Task force { $n }: { $shares }
+fleet-share = { $share } of { $unit }
+fleet-share-none = no ships
+fleet-share-tip = The share of this type of ship the task force takes, in quarters.
+fleet-sailing = Sailing to { $zone }: { $count ->
+    [one] { $weeks } week left.
+   *[other] { $weeks } weeks left.
+}
+fleet-at = In { $zone }.
+fleet-not-yet = Still in port: it sails next week.
+fleet-change = Change
+fleet-undo = Undo
+fleet-new = New task force
+fleet-draft = Task force { $n }
+fleet-mission = Mission
+fleet-enemy = Against whom
+fleet-no-enemy = The country is at war with no one: this mission needs an enemy.
+fleet-zone = Zone
+fleet-zone-own = { $zone } (the country's gateway)
+fleet-zone-enemy = { $zone } ({ $enemy }'s gateway)
+fleet-coast = Enemy coastal state
+fleet-no-coast = No enemy state has a port in this zone.
+fleet-draft-empty = Choose the share of at least one type of ship.
+fleet-draft-incomplete = Choose what the mission needs.
+fleet-send = Give the order
+fleet-drop = Discard
+fleet-mission-natural = Natural rule
+fleet-mission-control = Control a zone
+fleet-mission-blockade = Blockade an enemy
+fleet-mission-in_port = Stay in port
+fleet-mission-escort = Escort
+fleet-mission-bombard = Bombard the coast
+fleet-mission-attack_trade = Attack trade
+fleet-mission-natural-tip = Stronger than the main enemy, it blockades its gateway; weaker, it stays at its own.
+fleet-mission-control-tip = It fights whoever is in the zone at war with the country; the stronger surface left controls the zone.
+fleet-mission-blockade-tip = It stays at the enemy's gateway, stronger or not.
+fleet-mission-in_port-tip = It does not fight, lose ships or control anything.
+fleet-mission-escort-tip = While it has at least the surface of the enemy present, the zone does not close the country's trade.
+fleet-mission-bombard-tip = While the country controls the zone, the force's guns join the land fire in the coastal state chosen.
+fleet-mission-attack_trade-tip = Its submarines cut the enemy's trade through the zone, while any are left after its escort.
+fleet-mission-natural-line = Mission: natural rule.
+fleet-mission-control-line = Mission: control { $zone }.
+fleet-mission-blockade-line = Mission: blockade { $enemy }.
+fleet-mission-in_port-line = Mission: stay in port.
+fleet-mission-escort-line = Mission: escort in { $zone }.
+fleet-mission-bombard-line = Mission: bombard { $state } from { $zone }.
+fleet-mission-attack_trade-line = Mission: attack { $enemy }'s trade in { $zone }.

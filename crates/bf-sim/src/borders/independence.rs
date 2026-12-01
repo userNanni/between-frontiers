@@ -842,6 +842,13 @@ impl System<GameWorld> for IndependenceSystem {
                             legitimacy,
                             cultures.get(o).copied().flatten(),
                             world.community_support.units.get(&u.key),
+                            &world
+                                .community_support
+                                .grants
+                                .iter()
+                                .filter(|(k, _)| *k == u.key)
+                                .map(|(_, id)| *id)
+                                .collect(),
                         );
                         community_out.units.insert(u.key.clone(), lines);
                         m
@@ -907,6 +914,38 @@ impl System<GameWorld> for IndependenceSystem {
                     continue;
                 }
                 let a = answer(&acc, self_rule(o));
+                // CM3: refusing, the metropole grants the status to the community with the most
+                // supporters when it is a minority of the unit (Malaya, 1952).
+                if a == Answer::Refused
+                    && let Some(cs) = &s.community
+                {
+                    let rows = unit_rows(world, u);
+                    let people = |id: CommunityId| -> i64 {
+                        rows.get(&id)
+                            .map_or(0, |v| v.iter().map(|(_, p)| p.iter().sum::<i64>()).sum())
+                    };
+                    let all: i64 = rows.keys().map(|id| people(*id)).sum();
+                    let pick = community_out.units.get(&u.key).and_then(|lines| {
+                        lines
+                            .iter()
+                            .filter(|l| {
+                                !l.citizen
+                                    && usize::from(l.id) < cs.table.catalogue.communities.len()
+                            })
+                            .max_by_key(|l| {
+                                (i128::from(people(l.id)) * i128::from(l.support), l.id)
+                            })
+                            .filter(|l| {
+                                l.support > 0
+                                    && people(l.id) * 1000
+                                        < all * i64::from(s.rules.community.grant_max_share)
+                            })
+                            .map(|l| l.id)
+                    });
+                    if let Some(id) = pick {
+                        community_out.grant(&u.key, id, s.rules.community.rival_on_status);
+                    }
+                }
                 u.demand = Some(Demand {
                     since: date,
                     answer: a,
@@ -1135,6 +1174,15 @@ pub struct CommunityRules {
     pub reach_floor: u16,
     /// Per mille of the gap between support and organization the organization closes in a year.
     pub org_follow: u16,
+    /// The movement's organization in 1925 where the scenario marks `Organization` for the
+    /// community in the owner's colonies (CM2, revised by the measure), per mille.
+    pub org_seed: u16,
+    /// The loyal organization a grant of the citizen's status builds in the community (CM4), per
+    /// mille.
+    pub rival_on_status: u16,
+    /// A metropole without a player that refuses a demand grants the status to the community
+    /// with the most supporters when it is a minority of the unit, below this share (per mille).
+    pub grant_max_share: u16,
     /// Communities with a citizen's or a privileged status in the colonies of an owner (CM3):
     /// (owner's tag, community key `culture-religion`). The owner's own main culture always is.
     #[serde(default)]
@@ -1148,6 +1196,9 @@ impl Default for CommunityRules {
             far: 100,
             reach_floor: 200,
             org_follow: 200,
+            org_seed: 500,
+            rival_on_status: 300,
+            grant_max_share: 500,
             citizens: Vec::new(),
         }
     }
@@ -1214,11 +1265,28 @@ pub struct CommunitySupport {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CommunityState {
     pub units: BTreeMap<String, Vec<CommunitySupport>>,
+    /// The citizen's status granted by command and not yet acted on: (unit, community). Acted on
+    /// the next January 2nd.
+    pub grants: Vec<(String, CommunityId)>,
 }
 
 impl CommunityState {
     pub fn is_empty(&self) -> bool {
-        self.units.is_empty()
+        self.units.is_empty() && self.grants.is_empty()
+    }
+
+    /// Grants the citizen's status to community `id` of `unit` (CM3), with the loyal
+    /// organization it builds (CM4).
+    pub fn grant(&mut self, unit: &str, id: CommunityId, rival: u16) {
+        if let Some(l) = self
+            .units
+            .get_mut(unit)
+            .and_then(|v| v.iter_mut().find(|l| l.id == id))
+            && !l.citizen
+        {
+            l.citizen = true;
+            l.rival = l.rival.saturating_add(rival).min(1000);
+        }
     }
 
     /// The war builds the loyal organization where it recruits local forces (GC6): `amount` per
@@ -1247,6 +1315,11 @@ impl laplace_schelling::hash::HashState for CommunityState {
                 h.write_u16(l.organization);
                 h.write_u16(l.rival);
             }
+        }
+        h.write_len(self.grants.len());
+        for (u, id) in &self.grants {
+            h.write_str(u);
+            h.write_u16(*id);
         }
     }
 }
@@ -1363,6 +1436,7 @@ impl IndependenceSystem {
         legitimacy: i32,
         main_culture: Option<u16>,
         previous: Option<&Vec<CommunitySupport>>,
+        granted: &BTreeSet<CommunityId>,
     ) -> (u16, Vec<CommunitySupport>) {
         let s = &self.setup;
         let p = &*s.politics;
@@ -1392,22 +1466,42 @@ impl IndependenceSystem {
             }
             // The "other minorities" row (`OTHERS`) has no culture of its own: never a citizen.
             let known = usize::from(*id) < cs.table.catalogue.communities.len();
-            let citizen = known && main_culture.is_some_and(|c| cs.table.culture(*id) == c)
+            let old = previous
+                .and_then(|v| v.iter().find(|l| l.id == *id))
+                .copied();
+            // CM3: a status granted by command this year, with the loyal organization (CM4).
+            let grant = granted.contains(id) && !old.is_some_and(|l| l.citizen);
+            let citizen = grant
+                || old.is_some_and(|l| l.citizen)
+                || known && main_culture.is_some_and(|c| cs.table.culture(*id) == c)
                 || cs.citizens.contains(&(owner_tag.clone(), *id));
+            // CM2: the 1925 organization where the scenario marks it in the owner's colonies.
+            let seed = if known
+                && cs
+                    .table
+                    .catalogue
+                    .factors(&owner_tag, true, *id)
+                    .contains(&crate::communities::Factor::Organization)
+            {
+                s.rules.community.org_seed
+            } else {
+                0
+            };
             let mut e = effects.to_vec();
             if citizen && let Some(d) = discrimination.and_then(|d| e.get_mut(d)) {
                 *d = 0;
             }
-            let old = previous
-                .and_then(|v| v.iter().find(|l| l.id == *id))
-                .copied();
             lines.push(CommunitySupport {
                 id: *id,
                 citizen,
                 // A unit measured for the first time starts every community at its own support.
                 support: old.map_or(u.movement.support, |l| l.support),
-                organization: old.map_or(0, |l| l.organization),
-                rival: old.map_or(0, |l| l.rival),
+                organization: old.map_or(seed, |l| l.organization),
+                rival: old.map_or(0, |l| l.rival).saturating_add(if grant {
+                    s.rules.community.rival_on_status
+                } else {
+                    0
+                }),
             });
             facts.push(f);
             fx.push(e);

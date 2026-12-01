@@ -311,15 +311,36 @@ fn a_year_of_war_is_paid_by_the_rules_of_the_debt() {
 }
 
 /// The 1925 floor of the ten largest economies (the forces' upkeep, plus the soldiers' pay for
-/// the comparison) against the Correlates of War's military spending of 1925 (`milex`,
-/// `tools/war/cow_nmc_1925.csv`), over the game's GDP and as shares of the ten's total. Run:
-/// `bf-cargo test --release -p bf-sim --test war_ai_budget -- --ignored floor --nocapture`.
+/// the comparison) against the Correlates of War's military spending of 1925 (`milex`, NMC v6.0,
+/// `NMC-60-abridged.csv` in `BF_COW_DIR`: the COW's terms forbid redistribution, so the file stays
+/// outside the repository), over the game's GDP and as shares of the ten's total. Run:
+/// `BF_COW_DIR=… bf-cargo test --release -p bf-sim --test war_ai_budget -- --ignored floor --nocapture`.
 #[test]
 #[ignore]
 fn the_floor_of_1925_against_the_cow() {
     let d = data(true);
     let w = d.new_world();
-    let csv = std::fs::read_to_string(root().join("tools/war/cow_nmc_1925.csv")).unwrap();
+    let Some(dir) = std::env::var_os("BF_COW_DIR") else {
+        println!("BF_COW_DIR unset: the comparison needs the Correlates of War's NMC v6.0 file");
+        return;
+    };
+    let nmc = std::fs::read_to_string(std::path::Path::new(&dir).join("NMC-60-abridged.csv"))
+        .expect("NMC-60-abridged.csv in BF_COW_DIR");
+    // The 1925 rows, as stateabb,ccode,year,milex,milper.
+    let head: Vec<&str> = nmc.lines().next().unwrap_or("").split(',').collect();
+    let col = |name: &str| {
+        head.iter()
+            .position(|h| h.trim_matches('"') == name)
+            .unwrap()
+    };
+    let (ab, yr, mx, mp) = (col("stateabb"), col("year"), col("milex"), col("milper"));
+    let csv: String = std::iter::once("stateabb,ccode,year,milex,milper".to_owned())
+        .chain(nmc.lines().skip(1).filter_map(|l| {
+            let f: Vec<&str> = l.split(',').map(|x| x.trim_matches('"')).collect();
+            (f.get(yr) == Some(&"1925")).then(|| format!("{},0,1925,{},{}", f[ab], f[mx], f[mp]))
+        }))
+        .collect::<Vec<_>>()
+        .join("\n");
     fn cow(tag: &str) -> &str {
         match tag {
             "GBR" => "UKG",

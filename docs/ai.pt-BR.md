@@ -185,8 +185,12 @@ Código em `war::third::honour_account`; dado em `data/military/crisis.ron`, `ai
     (**94 %**), com a prontidão cheia de hoje. Trai quem enfrenta um inimigo mais forte que o
     próprio lado: os EUA pelo Panamá contra o Reino Unido; a Romênia e a Iugoslávia pela
     Tchecoslováquia contra a França; os bálticos um pelo outro contra qualquer grande potência.
-  - Com a qualidade de 1925 (`forces_1925_quality`, #399), a prontidão cai abaixo de 1 e a taxa
-    deve descer. A medida com as duas chaves vem quando o #399 entrar.
+  - **Com a qualidade de 1925** (`forces_1925_quality`, com o dado do *Armaments Year-Book*,
+    #443; `BF_HONOUR_QUALITY=1` no mesmo teste): **1.409 de 1.539 (92 %)**. A prontidão cai abaixo
+    de 1 onde o orçamento por homem é baixo, e quem trai mais são a Iugoslávia, a Romênia e os
+    bálticos. A taxa continua acima dos ~75 % do registro: a conta só compara poderes e prontidão,
+    e a prontidão de 1925 se refaz em poucos anos, porque as forças compram o equipamento que
+    falta com o orçamento (ver a sombra, abaixo).
 
 ## Orçamento militar pela ameaça (IA5, atrás de `ai_budget`, desligada)
 
@@ -196,7 +200,8 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
 
 - **A meta**, em bens militares sobre o PIB, de cada país sem jogador:
   - **piso:** o que as suas forças consomem e o que repõe o equipamento (`needs_of`), aos preços
-    da semana. Vem das forças de 1925 (`forces.ron`, os homens em serviço do COW) e da manutenção
+    da semana. Vem das forças de 1925 (`forces.ron`, os homens em serviço do *Armaments Year-Book* da Liga e
+    de outras fontes com página) e da manutenção
     do catálogo;
   - **na paz:** o piso mais `peace_cap` (10 % do PIB) vezes a ameaça (`relations::measure`, o poder
     hostil que o alcança sobre o próprio), inteira em `threat_full` (4.000 ‰, quatro vezes o
@@ -248,20 +253,20 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
     2,1 %; nenhuma meta passa do piso mais o teto de paz.
   - **O piso de 1925 contra o COW** (`the_floor_of_1925_against_the_cow`). O piso das dez maiores
     economias, só bens, fica entre 0,1 % (EUA, Alemanha) e 0,6 % (China); o soldo, que está na
-    folha, soma de 0,2 % a 0,9 %. Sem a parte da ameaça, o jogo fica abaixo do `milex` de 1925: os
-    EUA reais gastavam cerca de 0,6 % (o PIB nominal de 1925 é número lembrado, não lido aqui).
-    Com a ameaça, as metas ficam entre 0,3 % (EUA) e 2,9 % (Japão). A ordem entre os países, com os
-    EUA como 1, sai assim:
+    folha, soma de 0,2 % a 0,9 %. Sem a parte da ameaça, o jogo fica abaixo do `milex` de 1925.
+    Com a ameaça, as metas ficam entre 0,3 % (EUA) e 2,9 % (Japão). A meta e o soldo do jogo, com
+    os EUA como 1:
 
     | | Reino Unido | França | Japão | Itália | Alemanha | Holanda | China | URSS |
     |---|---|---|---|---|---|---|---|---|
-    | COW, sobre o PIB do jogo | 2,9 | 2,1 | 1,7 | 1,9 | 0,9 | 0,6 | 0,8 | 12,9 |
     | meta e soldo do jogo | 4,6 | 6,1 | 6,2 | 5,4 | 1,9 | 5,1 | 4,2 | 6,4 |
 
-    A ordem do topo bate (Reino Unido, França, Japão e Itália acima da Alemanha), mas o jogo
-    exagera os pequenos ameaçados (Holanda) e a China, cujo exército de 1925 é enorme. O número
-    soviético do COW é conhecido por ser alto pela taxa de câmbio. O PIB do jogo é por poder de
-    compra, e o `milex` é nominal; por isso a comparação é de ordem, não de nível.
+    Contra o `milex` do COW (os valores ficam fora do repositório: o teste os lê de `BF_COW_DIR`,
+    ver `war.pt-BR.md`, "Dados do Correlates of War"), a ordem do topo bate (Reino Unido, França,
+    Japão e Itália acima da Alemanha), mas o jogo exagera os pequenos ameaçados (Holanda) e a
+    China, cujo exército de 1925 é enorme. O número soviético do COW é conhecido por ser alto pela
+    taxa de câmbio. O PIB do jogo é por poder de compra, e o `milex` é nominal; por isso a
+    comparação é de ordem, não de nível.
   - **Um ano da URSS contra a Polônia**, as duas da IA, com a guerra em terra:
     - URSS: o orçamento militar sobe de 3,9 % para 22,1 % do PIB, 2 pontos por mês, e o teto de
       déficit vai a 10 %. Mas as forças compram só de 0,8 % para 4,0 %: o mercado faz poucos bens

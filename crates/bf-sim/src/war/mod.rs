@@ -77,7 +77,8 @@ pub struct War {
     pub military: Military,
     /// The forces on the start date, when `data/scenario/1925/forces.ron` exists.
     pub forces_1925: Option<ForcesFile>,
-    /// The equipment of each army in 1925, when `data/scenario/1925/forces_quality.ron` exists.
+    /// The equipment of each army in 1925, when `data/scenario/1925/forces_quality.ron` exists
+    /// (the League's Armaments Year-Book 1924, `tools/war/forces_quality_1925.py`).
     pub quality_1925: Option<QualityFile>,
     /// Terrain of every state, when `assets/map/terrain.ron` exists.
     pub terrain: Option<TerrainFile>,

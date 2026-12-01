@@ -35,6 +35,16 @@
         reach_floor: 200,
         // Per mille of the gap between support and organization closed in a year (CM2).
         org_follow: 200,
+        // The movement's organization in 1925 where communities.ron marks `Organization` for the
+        // community in the owner's colonies (CM2, revised by the measure of 2026-11-30): the
+        // Kikuyu Central Association, the Chinese of Malaya (KMT branches, the rival of the
+        // communist party: the right side by the wrong organization).
+        org_seed: 500,
+        // The loyal organization a grant of the citizen's status builds (CM4), and the largest
+        // share of the unit a community may have for a refusing metropole to grant it (CM3:
+        // Malaya, 1952, citizenship to more than half of the Chinese).
+        rival_on_status: 300,
+        grant_max_share: 500,
         // A citizen's or a privileged status in the colonies of an owner (CM3), beside the
         // owner's own main culture: (owner, `culture-religion`).
         citizens: [

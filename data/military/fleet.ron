@@ -1,0 +1,12 @@
+// The player's task forces at sea (switch `fleet_missions`, off; the owner's MF1 to MF6;
+// `crates/bf-sim/src/war/sea.rs`, `docs/war.pt-BR.md`, "Comando da frota pelo jogador").
+(
+    // MF2: the distance a task force sails in a week. DESIGN VALUE: 12 knots, a fleet's economic
+    // speed in the 1920s, is about 22 km an hour, 3,600 km a week.
+    km_per_week: 3600,
+    // MF4: per mille of a bombarding task force's surface gun power that joins the fire of the
+    // coastal state's land segment. DESIGN VALUE: the ships' guns are in the naval combat's
+    // units and the land fire in `fire_per_unit`; there is no calibrated conversion (as with the
+    // air over land), so a tenth is taken.
+    bombard_per_mille: 100,
+)

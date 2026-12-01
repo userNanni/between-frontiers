@@ -67,17 +67,21 @@
     // The method the government fixes for a building kind (`econ::industry`, owner's decisions
     // M1 and M2 of 2026-11-28): every plant of the kind moves to it; never under laissez-faire.
     fixed_methods: false,
+    // The player's fleet missions: the whole navy holds a zone, blockades an enemy or stays in
+    // port. Off: every navy follows the natural rule.
+    fleet_missions: false,
     // Armed forces in peace (`docs/war.pt-BR.md`, "Forças em paz"): the soldiers are the men of
     // the formations of `data/scenario/1925/forces.ron`. Off: the old rule of
     // `data/military/peace.ron` (`soldiers`). On since the PR that switched it, judged by the
     // eight-sample band of main (docs/war.pt-BR.md, "Chave").
     forces: true,
-    // The armies of 1925 that forces.ron leaves out, from the COW's milper (forces_minor.ron).
-    // Read at load. Off: those countries start with no army.
+    // The armies of 1925 that forces.ron leaves out (forces_minor.ron): the League's Armaments
+    // Year-Book 1924 has none of them; Ethiopia's standing army from its own sources. Read at
+    // load. Off: those countries start with no army.
     forces_1925_minor: false,
     // The quality of the armies of 1925 (`docs/war.pt-BR.md`, "Qualidade dos exércitos de 1925";
-    // the owner's IA8): equipment by expenditure per soldier (COW NMC v6.0), training by the
-    // men's literacy. Off: every army of 1925 fully equipped and trained.
+    // the owner's IA8): equipment by defence budget per soldier (the League's Armaments Year-Book
+    // 1924, in dollars at the League's rates), training by the men's literacy. Off: every army of 1925 fully equipped and trained.
     forces_1925_quality: false,
     // The contract and the expropriation of foreign plants (`docs/foreign-capital.pt-BR.md`, step
     // 4a): the colony's plants stay the old metropole's at independence, and on January 1st a

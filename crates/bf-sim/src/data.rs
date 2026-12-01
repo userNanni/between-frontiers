@@ -98,6 +98,8 @@ pub struct GameData {
     /// The treaty caps by type in force (`data/military/arms.ron`); read only with
     /// `Switches::arms_by_type`.
     pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
+    /// The task forces' voyage and bombardment (`data/military/fleet.ron`).
+    pub fleet: Option<crate::war::sea::FleetRules>,
 }
 
 /// Format of `data/economy/capital.ron`; shares, elasticities and points in thousandths.
@@ -736,13 +738,15 @@ impl GameData {
             _ => None,
         };
         let mut war = crate::war::load(&data, &catalogue, tree.as_deref(), &countries)?;
-        // The armies forces.ron leaves out, from the COW (`Switches::forces_1925_minor`).
+        // The armies forces.ron leaves out (`Switches::forces_1925_minor`): the League's Armaments
+        // Year-Book has none of them; Ethiopia's row has sources of its own.
+        let minor_path = scenario.join("forces_minor.ron");
         if switches.forces_1925_minor
+            && minor_path.is_file()
             && let Some(w) = war.as_mut()
             && let Some(f) = w.forces_1925.as_mut()
         {
-            let path = scenario.join("forces_minor.ron");
-            let minor: crate::war::ForcesFile = read(&path)?;
+            let minor: crate::war::ForcesFile = read(&minor_path)?;
             minor
                 .validate(
                     &w.military,
@@ -832,7 +836,9 @@ impl GameData {
                 .map(Arc::new);
         let arms =
             optional::<crate::war::arms::ArmsRules>(&data.join("military/arms.ron"))?.map(Arc::new);
+        let fleet = optional::<crate::war::sea::FleetRules>(&data.join("military/fleet.ron"))?;
         let data = Self {
+            fleet,
             admin,
             media,
             dividend,
@@ -1298,6 +1304,8 @@ impl GameData {
                     Arc::new(crate::war::sea::SeaSetup {
                         graph: Arc::new(g.clone()),
                         geo: self.trade_geography(),
+                        missions: switches.fleet_missions,
+                        rules: self.fleet.clone().filter(|_| switches.fleet_missions),
                     })
                 }),
                 colonial: colonial_rules.clone().map(|rules| {

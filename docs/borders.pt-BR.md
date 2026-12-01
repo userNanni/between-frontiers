@@ -732,7 +732,7 @@ os chama.
 6. conservação quebrada (população, dinheiro, dívida, plantas) em qualquer separação;
 7. o hash com `enabled: false` diferente do da `main`.
 
-## 12. Apoio ao movimento por comunidade (desenho, para a guerra colonial)
+## 12. Apoio ao movimento por comunidade (para a guerra colonial; decisões CM1 a CM5 tomadas em 2026-12-01)
 
 **Para que serve.** A guerra colonial precisa saber quem, dentro da colônia, apoia o movimento e
 quem fica leal: a decisão GC6 do dono conta as forças locais leais como guarnição, a meio
@@ -822,11 +822,20 @@ Para cada comunidade `k` da unidade:
 3. **Freio da organização rival** `r_k` (CM4): `1000 − rival_k`.
 4. **Apoio.** Sobe `growth × p_k × a_k × r_k` por ano (o `growth` do movimento); sem causa, cai pela
    meia-vida do movimento, como hoje. Teto 1000.
-5. **Organização do movimento.** Sobe `org_growth` por ano vezes o apoio da comunidade; sem apoio,
-   cai pela meia-vida do movimento.
-6. **Organização rival.** Sobe com o recrutamento de forças locais na comunidade (GC6, da guerra)
-   e com as concessões dirigidas a ela (o estatuto de cidadão, CM3); cai pela meia-vida do
-   movimento. Sem guerra e sem concessão, fica em zero.
+5. **Organização do movimento.** Fecha `org_follow` por mil por ano da distância até o apoio da
+   comunidade. Semeada em 1925 com `org_seed` onde `communities.ron` marca `Organization` para a
+   comunidade nas colônias do dono (CM2, revista pela medida): a Kikuyu Central Association; os
+   chineses da Malásia (pelos ramos do KMT, rival do partido comunista: o lado certo pela
+   organização errada).
+6. **Organização rival.** Sobe `rival_on_status` quando a comunidade recebe o estatuto de cidadão
+   (CM3) e, quando a guerra ligar a leitura, com o recrutamento de forças locais nela (GC6,
+   `CommunityState::raise_rival`); cai pela meia-vida do movimento. Sem concessão e sem guerra,
+   fica em zero.
+7. **O estatuto concedido (CM3).** O jogador concede por `GameCommand::GrantStatus { unit,
+   community }`, que age no 2 de janeiro seguinte. A metrópole sem jogador que recusa uma
+   exigência concede à comunidade com mais apoiadores quando ela é minoria da unidade (abaixo de
+   `grant_max_share`): a cidadania de 1952 a mais da metade dos chineses da Malásia. A comunidade
+   cidadã perde a causa e fica cidadã.
 
 **Neutro, e de volta ao apoio de hoje.** Com uma comunidade só, sem cidadãos, alcance 1000 e rival
 zero, a regra é a de hoje, linha por linha (teste). Com várias comunidades de causa igual, alcance
@@ -895,9 +904,9 @@ para 51,5 ms; o tempo de usuário, 38,29 s sem a chave e 38,01 s com ela, dentro
 a demografia já soma todo mês. Estado: 8 bytes por linha, cerca de 6 KB no save. Medir na
 bateria (CPU de 10 anos contra a `main`).
 
-### Decisões para o dono
+### Decisões do dono (decididas em 2026-12-01: CM1 a CM4 na recomendada; CM5 pelo orquestrador)
 
-| Código | Pergunta | Recomendação | Alternativa |
+| Código | Pergunta | Decidido | Alternativa recusada |
 |---|---|---|---|
 | CM1 | Que distância separa as comunidades | a proximidade ao núcleo organizado do movimento (cultura e religião entre as comunidades), mais o estatuto legal na causa | a distância da cultura e da religião da metrópole; erra os Hòa Hảo, os Cao Đài e os berberes |
 | CM2 | A organização do movimento | **revista pela medida:** um estoque por comunidade semeado pelo fator `Organization` das colônias do dono em 1925, que cresce com o apoio e alcança as comunidades próximas | sem semente, o núcleo nascendo só da causa; medido, não separa os kikuyu dos luo |

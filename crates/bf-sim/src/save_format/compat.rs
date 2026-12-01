@@ -2686,7 +2686,7 @@ pub struct V53 {
     foreign: crate::foreign_stakes::ForeignState,
     influence: crate::influence::InfluenceState,
     treaties: crate::treaty::TreatyState,
-    war: crate::war::WarState,
+    war: crate::war::state::WarStateBeforeFleet,
     education: crate::demography::education::EducationState,
     independence: crate::borders::independence::IndependenceState,
     levers: crate::econ::levers::LeversState,
@@ -2716,7 +2716,7 @@ pub fn v53_to_v54(w: V53) -> GameWorld {
         foreign: w.foreign,
         influence: w.influence,
         treaties: w.treaties,
-        war: w.war,
+        war: w.war.into(),
         education: w.education,
         independence: w.independence,
         levers: w.levers,
@@ -2750,7 +2750,7 @@ pub struct V54 {
     foreign: crate::foreign_stakes::ForeignState,
     influence: crate::influence::InfluenceState,
     treaties: crate::treaty::TreatyState,
-    war: crate::war::state::WarState,
+    war: crate::war::state::WarStateBeforeFleet,
     education: crate::demography::education::EducationState,
     independence: crate::borders::independence::IndependenceState,
     levers: crate::econ::levers::LeversState,
@@ -2781,7 +2781,7 @@ pub fn v54_to_v55(w: V54) -> GameWorld {
         foreign: w.foreign,
         influence: w.influence,
         treaties: w.treaties,
-        war: w.war,
+        war: w.war.into(),
         education: w.education,
         independence: w.independence,
         levers: w.levers,
@@ -2816,7 +2816,7 @@ pub struct V55 {
     foreign: crate::foreign_stakes::ForeignState,
     influence: crate::influence::InfluenceState,
     treaties: crate::treaty::TreatyState,
-    war: crate::war::WarState,
+    war: crate::war::state::WarStateBeforeFleet,
     education: crate::demography::education::EducationState,
     independence: crate::borders::independence::IndependenceState,
     levers: crate::econ::levers::LeversState,
@@ -2848,7 +2848,7 @@ pub fn v55_to_v56(w: V55) -> GameWorld {
         foreign: w.foreign,
         influence: w.influence,
         treaties: w.treaties,
-        war: w.war,
+        war: w.war.into(),
         education: w.education,
         independence: w.independence,
         levers: w.levers,
@@ -2867,10 +2867,76 @@ pub fn v55_to_v56(w: V55) -> GameWorld {
     }
 }
 
-/// Version 56: the treaty caps by type in force (AL3, AL6), before the support for the movement
-/// by community (`GameWorld::community_support`).
+/// Version 56: the caps by type in force (AL3, AL6), before the fleet missions.
 #[derive(Deserialize)]
 pub struct V56 {
+    scenario: String,
+    player: Option<Id<Country>>,
+    countries: Table<Country, CountryState>,
+    census: Vec<CensusRecord>,
+    econ: crate::econ::Economy,
+    research: crate::research::ResearchState,
+    politics: crate::polity::PoliticsState,
+    demography: crate::demography::DemographyState,
+    borders: crate::borders::BordersState,
+    foreign: crate::foreign_stakes::ForeignState,
+    influence: crate::influence::InfluenceState,
+    treaties: crate::treaty::TreatyState,
+    war: crate::war::state::WarStateBeforeFleet,
+    education: crate::demography::education::EducationState,
+    independence: crate::borders::independence::IndependenceState,
+    levers: crate::econ::levers::LeversState,
+    tariffs: crate::econ::customs::TariffState,
+    payments: crate::econ::payments::PaymentsState,
+    reserves: crate::econ::payments::ReservesState,
+    gold: crate::econ::gold::GoldState,
+    capital: crate::econ::capital::CapitalState,
+    stocks: crate::econ::stock::StockState,
+    series: crate::econ::series::SeriesState,
+    media: crate::media::MediaState,
+    industry: crate::econ::industry::IndustryState,
+    dividend: Vec<laplace_schelling::Fixed>,
+    arms: crate::war::arms::ArmsState,
+}
+
+/// 56 → 57: the fleet missions (`WarState::fleet_missions`), none: every navy on the natural rule.
+pub fn v56_to_v57(w: V56) -> GameWorld {
+    GameWorld {
+        scenario: w.scenario,
+        player: w.player,
+        countries: w.countries,
+        census: w.census,
+        econ: w.econ,
+        research: w.research,
+        politics: w.politics,
+        demography: w.demography,
+        borders: w.borders,
+        foreign: w.foreign,
+        influence: w.influence,
+        treaties: w.treaties,
+        war: w.war.into(),
+        education: w.education,
+        independence: w.independence,
+        levers: w.levers,
+        tariffs: w.tariffs,
+        payments: w.payments,
+        reserves: w.reserves,
+        gold: w.gold,
+        capital: w.capital,
+        stocks: w.stocks,
+        series: w.series,
+        media: w.media,
+        industry: w.industry,
+        dividend: w.dividend,
+        arms: w.arms,
+        community_support: Default::default(),
+    }
+}
+
+/// Version 57: the fleet missions (`WarState::fleet_missions`), before the support for the
+/// movement by community (`GameWorld::community_support`).
+#[derive(Deserialize)]
+pub struct V57 {
     scenario: String,
     player: Option<Id<Country>>,
     countries: Table<Country, CountryState>,
@@ -2900,8 +2966,8 @@ pub struct V56 {
     arms: crate::war::arms::ArmsState,
 }
 
-/// 56 → 57: the support for the movement by community (`GameWorld::community_support`), none.
-pub fn v56_to_v57(w: V56) -> GameWorld {
+/// 57 → 58: the support for the movement by community (`GameWorld::community_support`), none.
+pub fn v57_to_v58(w: V57) -> GameWorld {
     GameWorld {
         scenario: w.scenario,
         player: w.player,

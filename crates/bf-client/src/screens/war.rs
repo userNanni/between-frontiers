@@ -34,12 +34,14 @@ fn arg(s: String) -> Arg<'static> {
     Arg::String(s)
 }
 
-/// The window's tabs: the war, and the drawn fronts (switch `fronts`).
+/// The window's tabs: the war, the drawn fronts (switch `fronts`) and the navy's task forces
+/// (switch `fleet_missions`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tab {
     #[default]
     War,
     Fronts,
+    Fleet,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -57,6 +59,8 @@ pub struct Window {
     pub expedition: Option<(u32, Option<u64>)>,
     /// The nuclear use being drafted (step 4).
     pub strike: StrikeDraft,
+    /// The "Navy" tab: the task force being set.
+    pub fleet: super::fleet::FleetUi,
 }
 
 /// A use being drafted: the aim, the warheads, and whether the first click asked.
@@ -115,6 +119,7 @@ pub fn show(
     view: Option<&WarView>,
     army: Option<&ArmyView>,
     fronts: Option<&crate::fronts_view::FrontsView>,
+    fleet: Option<&crate::fleet_view::FleetScreen>,
     window: &mut Window,
     place: &mut crate::hud::WindowPlace,
 ) -> Response {
@@ -157,18 +162,42 @@ pub fn show(
             });
         });
         bf_ui_kit::divider(ui);
-        // The drawn fronts (switch `fronts`), in their own tab.
-        if let Some(fv) = fronts {
-            let options = [
-                (Tab::War, i18n.tr("war-tab-war")),
-                (Tab::Fronts, i18n.tr("war-tab-fronts")),
-            ];
-            let tips = [
-                Tip::Item('T', "war.tab.war".into(), "1"),
-                Tip::Item('T', "war.tab.fronts".into(), "2"),
-            ];
+        // The drawn fronts (switch `fronts`) and the navy (switch `fleet_missions`), each in its
+        // own tab.
+        if fronts.is_some() || fleet.is_some() {
+            let mut options = vec![(Tab::War, i18n.tr("war-tab-war"))];
+            let mut tips = vec![Tip::Item('T', "war.tab.war".into(), "1")];
+            if fronts.is_some() {
+                options.push((Tab::Fronts, i18n.tr("war-tab-fronts")));
+                tips.push(Tip::Item('T', "war.tab.fronts".into(), "2"));
+            }
+            if fleet.is_some() {
+                options.push((Tab::Fleet, i18n.tr("war-tab-fleet")));
+                tips.push(Tip::Item('T', "war.tab.fleet".into(), "3"));
+            }
+            if !options.iter().any(|(t, _)| *t == window.tab) {
+                window.tab = Tab::War;
+            }
             keys::segmented(ui, &mut window.tab, &options, &tips);
-            if window.tab == Tab::Fronts {
+            if let (Tab::Fleet, Some(f)) = (window.tab, fleet) {
+                egui::ScrollArea::vertical()
+                    .id_salt("war-fleet")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.set_max_width(ui.available_width() - space::LG);
+                        super::scroll_keys(ui);
+                        super::fleet::show(
+                            ui,
+                            i18n,
+                            world,
+                            f,
+                            &mut window.fleet,
+                            &mut out.commands,
+                        );
+                    });
+                return;
+            }
+            if let (Tab::Fronts, Some(fv)) = (window.tab, fronts) {
                 egui::ScrollArea::vertical()
                     .id_salt("war-fronts")
                     .auto_shrink([false, false])

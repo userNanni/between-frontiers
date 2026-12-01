@@ -553,7 +553,7 @@ Bélgica, Estados Unidos). Save 43: `GameWorld::stocks`, no hash só quando não
 
 ## A poupança parada: a armadilha que a Etiópia mostrou (diagnóstico de 2026-11-28)
 
-Achado ao medir a chave `forces_1925_minor` (#420): com qualquer exército, de 100 mil ou de
+Achado ao medir a chave `forces_1925_minor` (#420): com qualquer exército, o número do COW ou
 5 mil homens, o PIB por cabeça da Etiópia para em cerca de 750 a partir de 1944, contra 6.149
 sem forças em 2024. Os outros pobres do #420 não caem (Afeganistão, Nepal e Libéria ficam
 entre 96 % e 157 % do PIB sem a chave em 2000).

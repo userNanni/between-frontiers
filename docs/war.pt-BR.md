@@ -1357,6 +1357,26 @@ de leitura em `tools/war/SOURCES.md`). Contagem: 44 países, 187 linhas, das qua
 - **Conferido no teste:** os navios capitais retidos pelo Tratado de Washington (18 americanos,
   22 britânicos, 10 japoneses) e Versalhes (Alemanha sem aviação nem submarino).
 
+### Dados do Correlates of War: fora do repositório
+
+O repositório é público, e os termos do Correlates of War (correlatesofwar.org/data-sets, "Terms
+and Conditions") dizem: "Users agree not to distribute the dataset to any third party without
+written permission of the COW director and data host" e "Users agree to ask permission for any
+dissemination, posting, or other use of the data that is not covered by the above restrictions".
+Por isso, nenhum valor do COW entra no repositório, nem em dado, nem em teste, nem em doc:
+
+- os arquivos do COW ficam na máquina, em `BF_COW_DIR`, baixados de correlatesofwar.org;
+- o que se derivar deles para uso só na máquina vai para `data/local/`, que o git ignora;
+- os testes que precisam do dado leem `BF_COW_DIR` e passam dizendo o que falta quando não acham
+  (fora do CI);
+- a doc diz o método e a fonte, sem os números.
+
+Até 2026-11-30 o repositório trazia uma fatia do NMC (`tools/war/cow_nmc_1925.csv`) e os valores
+de `milper` e `milex` nos dois arquivos, com um cabeçalho que dizia, errado, que os números do COW
+eram de uso livre com citação. Saíram no PR de remoção; a história do git ainda os guarda, e
+reescrevê-la é decisão do dono. Os dois arquivos voltaram ao repositório refeitos pelo *Armaments
+Year-Book* da Liga (domínio público), na seção abaixo.
+
 ### Qualidade dos exércitos de 1925 (atrás de `forces_1925_quality`, desligada)
 
 A IA8 do dono, com o desenho do orquestrador de 2026-11-28. Desligada, todo exército de 1925 entra
@@ -1365,59 +1385,62 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
 
 | Peça | Fonte | No jogo |
 |---|---|---|
-| Equipamento | gasto militar de 1925 do Correlates of War, *National Material Capabilities* v6.0 (`milex`), sobre os homens em serviço do `forces.ron` | a fração do equipamento de terra que cada exército tem: o gasto por homem sobre a mediana de França, Itália e Japão (646 dólares), com teto 1 e piso 0,2 (`data/scenario/1925/forces_quality.ron`, gerado por `tools/war/forces_quality_1925.py`) |
+| Equipamento | o gasto orçamentário com a defesa nacional do *Armaments Year-Book* da Liga (1º ano, 1924, A.37.1924.IX; documento oficial da Liga, domínio público; scan da National Library of Scotland), em dólares pela média do ano do câmbio de Nova York do *International Statistical Year-Book 1926* da Liga (1927.II.42, tabela 90, pp. 165–168), sobre os homens em serviço do `forces.ron` | a fração do equipamento de terra que cada exército tem: o gasto por homem sobre a mediana de França, Itália e Japão (601 dólares), com teto 1 e piso 0,2 (`data/scenario/1925/forces_quality.ron`, gerado por `tools/war/forces_quality_1925.py`, página por país na linha) |
 | Treino | a alfabetização dos homens da metrópole, que o jogo já tem com fonte | cheio a partir de 90 %, piso 0,3. Mede o recruta, não o comando; o tempo de serviço do *Armaments Year-Book* fica como refinamento |
 | Os desarmados pelos tratados de paz | Versalhes, Parte V (arts. 160, 164 e Quadro II, 171, 198); Saint-Germain, Trianon e Neuilly, partes militares | Alemanha, Áustria, Hungria e Bulgária começam com a infantaria cheia e sem blindado, aviação nem artilharia pesada: **só o estoque de 1925** |
 
 **O que a medida é:**
-- É o orçamento de defesa inteiro (marinha, soldo e colônias) e o fluxo de um ano, não o estoque de
-  material.
-  - O gasto é dividido pelos homens que o jogo põe em campo, e não pelo efetivo do COW. Pelo COW,
-    a Holanda sairia cheia, com 16 mil homens; o jogo põe 163 mil, e ela sai com 0,37, o que bate
-    com um exército pequeno em material, com a marinha e as Índias no orçamento.
-  - Os países de frota grande e salário alto (Reino Unido, EUA, Japão) ficam no teto. A França
-    sai com 0,79: o gasto de um ano não mede o estoque herdado da Grande Guerra.
-- Estimativas:
-  - a URSS, com a mediana, porque o rublo de 1925 torna o número em dólares incerto;
-  - Índia e Iraque, que o COW não traz, com a mediana de todos os exércitos.
-- Austrália, Suíça, Uruguai e Sião não têm exército em serviço no `forces.ron` (só reserva ou nenhum)
-  e ficam sem linha: entram cheios.
+- **O ano do orçamento:** o mais recente que o Year-Book dá: 1924 ou 1924–25 para a maioria, 1923–24
+  para Canadá, Austrália, Nova Zelândia, Japão, Espanha e Iugoslávia, 1923 para a Suíça e o Chile.
+  O de 1925–26 (o Year-Book do 2º ano) não foi achado legível. O câmbio é o do ano civil do
+  orçamento.
+- **As ressalvas do próprio Year-Book** (introdução, p. 8): verba bruta ou líquida, fábricas e
+  estaleiros dentro ou fora do orçamento militar, funções civis da marinha. Cada linha do dado diz
+  o que o seu total inclui (marinha, ar, colônias, ocupação, Marrocos, pensões ordinárias), como a
+  monografia do país diz. Não dá para separar tudo: a França traz colônias, ocupação e Marrocos; a
+  Espanha, Marrocos; o Reino Unido, os itens de defesa dos orçamentos civis.
+- É o orçamento de defesa inteiro e o fluxo de um ano, não o estoque de material. Os países de
+  frota grande e salário alto (Reino Unido, EUA, Canadá) ficam no teto; a França fica abaixo dele
+  (0,73): o gasto de um ano não mede o estoque herdado da Grande Guerra.
+- **A China** fica no piso: o Year-Book dá só "the most recently estimated figure is 207,000,000
+  Chinese dollars" (p. 332), sem ano, e o dólar chinês não está na tabela de câmbio; com qualquer
+  câmbio de meio a um dólar americano, sobre 1,6 milhão de homens, fica abaixo do piso.
+- **As libras dos Domínios** (Austrália, Nova Zelândia, África do Sul) não estão na tabela de câmbio:
+  usam a esterlina, marcado como estimativa.
+- **Sem linha, entrando cheios (dependência anotada):** os que o Year-Book traz sem orçamento (URSS,
+  Polônia, Romênia, Grécia, Estônia, Letônia, Albânia, Luxemburgo, Brasil) e os que ele não traz
+  (Turquia, Portugal, Lituânia, Uruguai, México, Pérsia, Iraque, Sião, Irlanda). Austrália e Suíça
+  não têm exército em serviço no `forces.ron` e também ficam sem linha.
 
 **Os exércitos que o `forces.ron` deixa de fora (atrás de `forces_1925_minor`, desligada).**
-- O `forces.ron` cobre 44 dos 83 países. Com a chave, 19 dos 39 de fora ganham um exército em
-  `data/scenario/1925/forces_minor.ron` (`tools/war/forces_minor_1925.py`):
-  - o pessoal militar de 1925 do COW (`milper`), todo como `infantry`;
-  - o equipamento vem do `milex` por homem contra a mesma referência (a mediana de França, Itália
-    e Japão), sem mexer nas linhas dos outros.
-- Os 19 são Afeganistão, Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador,
-  Etiópia, Guatemala, Honduras, Libéria, Mongólia, Nepal, Nicarágua, Peru, Paraguai, África do Sul,
-  El Salvador e Venezuela.
-- O Panamá fica sem exército: o COW dá 0, porque ele não tinha exército desde 1904.
-- Ficam sem dado os 19 que o COW não conta como membros do sistema em 1925:
-  - colônias e protetorados: Egito, Kuwait, Omã, Transjordânia, Hejaz, Négede, Iêmen,
-    Terra Nova;
-  - microestados: Andorra, Liechtenstein, Mônaco, San Marino;
-  - Danzig, Sarre, Islândia, Haiti (sob ocupação americana), Butão, Tibete e Tuva.
+- O `forces.ron` cobre 44 dos 83 países. O *Armaments Year-Book* de 1924 não traz nenhum dos de fora
+  (Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador, Abissínia, Guatemala,
+  Honduras, Libéria, Nepal, Nicarágua, Peru, Paraguai, El Salvador, Venezuela, Afeganistão,
+  Mongólia; conferido no sumário, pp. 825–844). Ficam sem exército, como dependência anotada.
+- Só a Etiópia ganha linha, com fonte própria: a Guarda Imperial, 5 mil homens (Ayele, *The
+  Ethiopian Army*, 2014, p. 6, via Wikipédia), marcada como estimativa; as levas dos ras ficam para
+  quando houver reserva que a IA convoca.
+- **O que está abaixo foi medido com o dado antigo,** tirado do Correlates of War e removido
+  (ver "Dados do Correlates of War"): 19 exércitos pelo pessoal militar do COW.
 - **Medido** (`bf-bench`, 101 anos, ligada contra desligada no mesmo código):
   - população e PIB do mundo ficam dentro de ±0,8 % em todas as datas;
   - contra a faixa do `17782c29`, a ligada sai em 1925 e 1935 (36 de 166 territórios na população
     em 1925), porque os soldados novos saem da população no primeiro ano e a faixa não tem ruído
     no começo; de 1975 em diante sai de 2 a 13 de 166;
-  - **a Etiópia desaba:** os seus 100 mil soldados de 1925 (número do COW) crescem com a regra de
-    paz até 309 mil em 2000. O PIB cai a 14 % do da desligada em 2000 e a 9 % em 2024, e a
+  - **a Etiópia desaba:** os seus soldados de 1925 (o número do COW) triplicam com a regra de
+    paz até 2000. O PIB cai a 14 % do da desligada em 2000 e a 9 % em 2024, e a
     população a 68 %. Os outros ficam perto: Afeganistão +3 %, Nepal −4 %, Peru −2 %, Colômbia
     +26 % em 2000. **Antes de ligar, falta entender a Etiópia** (o mecanismo e o número do COW).
   - **A Etiópia, examinada (2026-11-28, leitura e medida):**
-    - **O número:** o COW dá 100 mil. A segunda fonte aponta um exército permanente muito menor:
+    - **O número:** o do COW é grande para a Etiópia. A segunda fonte aponta um exército permanente muito menor:
       a Guarda Imperial com 5 mil homens em 1928 (Ayele, *The Ethiopian Army*, 2014, p. 6, via
       Wikipédia) e, em 1935, 40 mil regulares e 500 mil irregulares (jornais de 1934–35, via
-      Wikipédia). O Armaments Year-Book de 1924 não traz a Abissínia. Os 100 mil do COW parecem
+      Wikipédia). O Armaments Year-Book de 1924 não traz a Abissínia. O número do COW parece
       contar as levas dos ras. **Adotado:** 5 mil permanentes, marcados como estimativa, com as
       duas fontes (`OVERRIDES` de `forces_minor_1925.py`). As levas ficam anotadas para quando
       houver reserva que a IA convoca; nenhuma regra de reserva foi inventada aqui.
     - **O mecanismo:**
-      - a regra de paz mantém a parcela de 1925, 7,4 por mil da população em armas: 100 mil
-        viram 309 mil;
+      - a regra de paz mantém a parcela de 1925 da população em armas, e o exército triplica;
       - o exército toma 1,9 % de todos os empregados em toda década, e a folha sobe cerca de 3
         pontos do PIB;
       - a compra de bens do Estado cai de 11,7 % para 6,5 % do PIB;
@@ -1579,12 +1602,14 @@ vezes treino), em % do maior.
 | | 1º | 2º | 3º | 4º | 5º | 6º | 7º | 8º | 9º | 10º |
 |---|---|---|---|---|---|---|---|---|---|---|
 | desligada | China 100 | França 44 | URSS 33 | Polônia 17 | Itália 16 | Japão 15 | Espanha 14 | Índia 13 | Holanda 11 | Reino Unido 10 |
-| ligada | França 100 | URSS 50 | Japão 42 | Itália 38 | Espanha 29 | Reino Unido 28 | Polônia 28 | EUA 24 | Alemanha 18 | China 17 |
+| ligada | França 100 | URSS 54 | Japão 46 | Polônia 42 | Itália 41 | Espanha 31 | Reino Unido 30 | EUA 26 | Tchecoslováquia 24 | Alemanha 20 |
 
-- Ligada, a régua separa o que se esperava: a França é o maior exército da Europa; a URSS é grande
-  e atrasada; Japão e Itália vêm depois; a China cai de 1º para 10º.
-- A Espanha (29) fica alta: o gasto da guerra do Marrocos entra como equipamento.
-- **China contra Japão:** desligada, a China tem 6,7 vezes o poder do Japão; ligada, 0,4. Com a
+- Medido com o dado do *Armaments Year-Book* (a China fica em 11º, 19). URSS e Polônia entram cheias, sem orçamento no Year-Book.
+- Ligada, a régua separa o que se esperava: a França é o maior exército da Europa; a URSS e a
+  Polônia ficam altas porque entram cheias (sem orçamento no Year-Book); Japão e Itália vêm
+  depois; a China cai de 1º para 11º.
+- A Espanha (31) fica alta: o gasto da guerra do Marrocos entra como equipamento.
+- **China contra Japão:** desligada, a China tem 6,7 vezes o poder do Japão; ligada, 0,41. Com a
   regra de quem cede (W3), o Japão deixa de ceder a Manchúria por ser menor em homens.
 
 ### Lacunas
@@ -3331,6 +3356,81 @@ com uma guerra aberta: com `war` ligada e em paz, o custo é zero.
 - A leitura é `war::fight::blockaded_pairs(world)`; o comércio fecha e reabre o par
   (`feat/embargo-war`, do thread do comércio). Para a tela, `blockaded(world)` dá (A, B).
 - Os pares de quem está em guerra fecham pelo CT7 (`war_pairs`), e por isso não entram aqui.
+
+### Comando da frota pelo jogador: missão por zona (desenho; perguntas ao dono)
+
+A fatia que a janela "Guerra" promete ("vem na próxima fatia"). O dono pôs mar e ar depois da
+terra, e a terra está feita. Hoje cada país põe a marinha inteira numa zona: mais forte que o
+inimigo principal, ele bloqueia a zona de saída do inimigo; mais fraco, fica na própria zona de
+saída. É a **regra natural**, e continua sendo o padrão de quem não dá ordem (a IA e o jogador
+que não mexe).
+
+**As missões:**
+
+| Missão | Onde | No combate naval | No controle e no comércio |
+|---|---|---|---|
+| Controlar | a zona escolhida | luta com quem estiver lá em guerra | quem tem mais superfície controla a zona; os pares do inimigo que só passam por ela ficam cortados (o bloqueio de hoje) |
+| Bloquear | a zona de saída de um inimigo escolhido | como controlar | é controlar na zona de saída do inimigo; é o que a regra natural faz quando é mais forte |
+| Escoltar comboio | uma zona das rotas próprias | luta só se o inimigo estiver lá | a zona não fecha os pares do próprio país enquanto a escolta for ao menos tão forte quanto o inimigo presente |
+| Bombardear a costa | uma zona ao lado de um estado costeiro inimigo | luta como controlar | soma fogo ao segmento de terra daquele estado, enquanto o país controlar a zona |
+| Ficar no porto | a zona do próprio porto | não luta, não perde navio | não controla nada (a "frota em potência" sem risco) |
+| Atacar o comércio (submarinos) | uma zona de rotas inimigas | os submarinos lutam contra a escolta inimiga | corta os pares do inimigo que passam pela zona, mesmo sem controle de superfície (S3: os neutros) |
+
+**O que já existe e a missão usa:**
+- o combate de zona (`naval_step`);
+- o controle pela superfície que sobra;
+- o corte de pares por rota (`SeaGraph::reach`) e o comércio por par (`blockaded_pairs`);
+- o embargo, que já fecha pares.
+
+A missão só muda onde a frota fica e o que conta na zona.
+
+**Perguntas ao dono** (recomendada primeiro):
+
+| # | Pergunta | Recomendada | Alternativa |
+|---|---|---|---|
+| MF1 | O que o jogador comanda? | forças-tarefa: a marinha repartida em grupos (por tipo e por parcela), cada um com zona e missão, como as divisões em terra | a marinha inteira, uma zona e uma missão |
+| MF2 | Mudar de zona leva tempo? | sim: semanas pela distância no grafo marítimo, sem lutar no caminho | na hora |
+| MF3 | O que faz a escolta? | segura aberta a rota própria naquela zona enquanto for ao menos tão forte quanto o inimigo presente | reduz a perda numa parcela (pede a perda proporcional da S2) |
+| MF4 | Bombardear a costa entra agora? | sim, como fogo somado ao segmento de terra do estado costeiro | depois, com o desembarque |
+| MF5 | Atacar o comércio corta sem controle? | sim: os submarinos cortam os pares do inimigo na zona até a escolta inimiga os vencer (os neutros pela S3) | só com controle de superfície |
+| MF6 | E a IA? | segue a regra natural; as missões dela vêm com a IA estratégica | a IA escolhe missões já |
+
+**Feito** (chave `fleet_missions`, desligada; **save 57**; comando 61 `SetFleetMission`; o dono
+respondeu MF1 a MF6 pela recomendada, MF1 com forças-tarefa e MF2 com trânsito em semanas):
+- **Forças-tarefa (MF1):** `war::sea::TaskForce`, por país e número: uma parcela (por mil) de
+  cada tipo de navio, pela chave do tipo, e uma missão. Os navios que nenhuma força-tarefa toma
+  seguem a regra natural. A parcela é do número de navios de cada tipo naquela semana; as perdas
+  saem de todos, por tipo e geração, como antes.
+- **Missões:** regra natural, controlar uma zona, bloquear um inimigo, ficar no porto, e as três
+  novas:
+  - **escoltar (MF3):** na zona, enquanto a escolta tiver ao menos a superfície do inimigo
+    presente, a zona não fecha os pares do próprio país, mesmo que o inimigo a controle;
+  - **bombardear a costa (MF4):** de uma zona, contra um estado costeiro inimigo; enquanto o país
+    controla a zona, um décimo da força de canhão de superfície da força-tarefa (`fleet.ron`,
+    `bombard_per_mille`, **valor de desenho**: os canhões do combate naval e o fogo de terra não
+    têm conversão calibrada, como o ar sobre a terra) soma ao fogo dos segmentos de terra daquele
+    estado (`WarState::bombard`, lido por `fight`);
+  - **atacar o comércio (MF5):** submarinos numa zona contra um inimigo: enquanto sobrar submarino
+    depois da escolta inimiga na zona, os pares do inimigo que passam por ela ficam cortados, sem
+    controle de superfície; quem ataca entra como bloqueador. Os neutros ficam como na S3: o corte
+    pega o comércio do inimigo com eles, e nada acontece entre quem ataca e o neutro.
+- **Viagem (MF2):** mudar de zona leva semanas pela distância no grafo marítimo (`reach`, km),
+  a 3.600 km por semana (12 nós, **valor de desenho**, `fleet.ron`); na viagem a força-tarefa não
+  luta nem controla. Sai de onde está, ou da própria zona de saída na primeira vez. A regra
+  natural toma posição na hora, como antes.
+- **A IA (MF6):** segue a regra natural; as missões dela vêm com a IA estratégica.
+- **O que a tela precisa ler** (interface 2): `war::sea::fleet_view` (as forças-tarefa do país,
+  com parcela, missão, onde estão e a viagem; as zonas dos portos; a própria zona de saída; a de
+  cada inimigo), `WarState::sea` (frotas por força-tarefa, controle, bloqueios, pares cortados) e
+  `WarState::bombard`. O comando é `SetFleetMission { tag, force, share, mission }`; parcela vazia
+  desfaz a força-tarefa.
+- **Medido** (`tests/fleet_missions.rs`, Reino Unido jogado em guerra com a Itália, mundo de
+  1925): regra natural por padrão; no porto, sem posição; numa zona longe, a força-tarefa viaja as
+  semanas da distância sem posição e chega; metade dos encouraçados no porto deixa o resto na
+  posição natural com menos navios; os submarinos italianos na zona de saída britânica, depois
+  da escolta, cortam pares britânicos que a superfície britânica dali não fecha, e a Itália entra
+  como bloqueadora; a marinha britânica numa zona de porto italiano, segurando-a, soma fogo à
+  costa; desligada, a regra natural vale e nada é bombardeado.
 
 **Desembarque colonial.** Os homens só desembarcam se houver rota marítima aberta dos portos
 metropolitanos até o porto mantido, sem passar por zona que o inimigo controla. Com a rota
