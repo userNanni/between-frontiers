@@ -47,6 +47,10 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         army(ui, i18n, a);
     }
     bf_ui_kit::gap(ui, space::MD);
+    // IA10: the standard of 1925, above the table its cells refer to.
+    if let Some(sd) = &f.standard {
+        standard(ui, i18n, sd);
+    }
     table(ui, i18n, f, cx.orders);
     disband(ui, cx);
     bf_ui_kit::gap(ui, space::MD);
@@ -698,7 +702,22 @@ fn table(ui: &mut Ui, i18n: &I18n, f: &ForcesView, st: &mut OrdersUi) {
                 ui.label(i18n.int(i64::from(r.generation)));
                 ui.label(i18n.decimal(r.elements, 1));
                 ui.label(i18n.int(r.men));
-                ui.label(pct(i18n, r.equipment * 100.0, 0));
+                match r.standard {
+                    // IA10: held to the 1925 share of the full equipment.
+                    Some(s) => {
+                        ui.label(i18n.tr_args(
+                            "forces-equipment-standard",
+                            &[
+                                ("held", arg(pct(i18n, r.equipment * 100.0, 0))),
+                                ("standard", arg(pct(i18n, s * 100.0, 0))),
+                            ],
+                        ))
+                        .on_hover_text(i18n.tr("forces-standard-tip"));
+                    }
+                    None => {
+                        ui.label(pct(i18n, r.equipment * 100.0, 0));
+                    }
+                }
                 ui.label(pct(i18n, r.training * 100.0, 0));
                 if f.disbandable(i) > 0 {
                     let open = st.disband.as_ref().is_some_and(|d| d.row == i);
@@ -1520,4 +1539,31 @@ fn arms_cap(
             st.breach_confirm = true;
         }
     }
+}
+
+/// IA10, the standard of 1925: the army makes good only the share of land equipment it had in
+/// 1925 until it modernizes, by a newer generation of a type or the doctrine at the industrial
+/// stage; what the budget buys beyond it goes to the depot.
+pub fn standard(ui: &mut Ui, i18n: &I18n, s: &crate::forces_view::StandardLine) {
+    let doctrine = s.doctrine_key.as_ref().map_or_else(
+        || i18n.tr("forces-standard-doctrine"),
+        |k| i18n.tr(&format!("tech-{k}")),
+    );
+    if s.modern {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args("forces-standard-over", &[("doctrine", arg(doctrine))]),
+        );
+        return;
+    }
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "forces-standard",
+            &[
+                ("share", arg(pct(i18n, s.share * 100.0, 0))),
+                ("doctrine", arg(doctrine)),
+            ],
+        ),
+    );
 }
