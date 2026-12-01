@@ -33,6 +33,9 @@
         agreement: 200,
         common_enemy: 150,
         deterrence: 200,
+        // AL9: a suspicion of secret rearmament (switch arms_secret) counts as this share of a
+        // cause. DESIGN VALUE: "a relação piora um pouco".
+        suspicion: 300,
     ),
     // Lost territory or people abroad, per mille of the own people, for a whole term.
     people_full: 200,

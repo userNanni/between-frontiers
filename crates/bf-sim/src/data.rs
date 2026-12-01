@@ -1426,7 +1426,20 @@ impl GameData {
                 }
             }),
             dividend: self.dividend.clone().filter(|_| switches.peace_dividend),
-            arms: self.arms.clone().filter(|_| switches.arms_by_type),
+            arms: self
+                .arms
+                .clone()
+                .filter(|_| switches.arms_by_type)
+                .map(|a| {
+                    if switches.arms_secret || a.secret.is_none() {
+                        a
+                    } else {
+                        Arc::new(crate::war::arms::ArmsRules {
+                            secret: None,
+                            ..(*a).clone()
+                        })
+                    }
+                }),
         }
     }
 

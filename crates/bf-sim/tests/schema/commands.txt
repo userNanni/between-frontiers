@@ -60,3 +60,4 @@
 59 AllowArmsBreach
 60 DenounceArms
 61 SetFleetMission
+62 ConcealArmsBreach

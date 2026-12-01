@@ -81,6 +81,8 @@ Exceções:
   fila e abre a encomenda, para que o nível seja do Estado quando ficar pronto.
 - `SendDivisionsTimed` é a forma que a sessão dá ao `SendDivisions` no clique: grava as semanas
   de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
+- `ConcealArmsBreach` (AL5, regra `arms_secret`: passar do teto em segredo) ainda não tem tela; o
+  indício e a suspeita vêm na tela e no atalho que a interface 2 fará.
 - `AllowArmsBreach` (AL3, regra `arms_by_type`) e `DenounceArms` (AL6) ainda não têm tela: a
   confirmação em dois passos da encomenda acima de um teto de tratado e a denúncia dos tetos nas
   Agendas vêm com a interface 2 (o que a tela lê em `docs/war.pt-BR.md`, "Limites de armas por

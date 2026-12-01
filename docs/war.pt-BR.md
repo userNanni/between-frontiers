@@ -1591,10 +1591,43 @@ seguinte, empilhada):
   alemã não encomenda nenhum dos três; a encomenda de tanques da Alemanha jogada é cortada a zero,
   e com a confirmação fica; um batalhão de tanques em serviço quebra a cláusula, valendo um
   milésimo do PIB; a denúncia tira os tetos por tipo, deixa o de homens e registra a quebra.
-- **A AL5 (segredo)** vem na fatia seguinte, empilhada: fontes já lidas com página (a saída da
-  Comissão de Controle em 31/1/1927, Hansard, HC Deb 28/7/1927, vol 209, col. 1502W; a Wikipedia dá
-  28/2/1927, sem fonte aberta; Lipetsk 1925–1933 e Kazan 1929–1933, Bundesarchiv; o anúncio de
-  16/3/1935, FRUS 1935 vol. II, doc. 229).
+- **A AL5 (segredo), feita** (chave `arms_secret`, desligada, com `arms_by_type`; o dono respondeu
+  AL8 pela recomendada, AL9 pela alternativa e AL10 pela recomendada em 2026-12-01; **save 58**;
+  comando 62 `ConcealArmsBreach`):
+  - **em segredo:** na confirmação da encomenda acima do teto, a terceira escolha
+    (`ConcealArmsBreach`) passa do teto sem quebra pública; o país entra em `GameWorld::arms.secret`;
+  - **o indício (AL8):** cada mês acima do teto, em segredo, soma `evidence_per_element` (20 por
+    mil) por elemento acima do teto, até 1.000; quando a quebra acaba, ele cai `1/fade_months` (24)
+    por mês (`arms.evidence`: país, categoria, indício por mil, meses escondido);
+  - **a descoberta (AL8):** a chance do mês é o indício vezes `found_per_mille` (50 por mil a
+    indício cheio), dez vezes maior (`inspection_factor`) enquanto trabalha a comissão de controle
+    do acordo: a de Versalhes até 31/1/1927 (Hansard, HC Deb 28/7/1927, vol 209, col. 1502W: "the
+    withdrawal of the Allied Military Commission of Control on the 31st January"; a investigação
+    passa ao Conselho da Liga pelo art. 213). A Wikipédia dá 28/2/1927, sem fonte aberta; fica o
+    Hansard. Sorteio determinístico por país, categoria e semana. Descoberta, é uma quebra pública
+    (`TestFailed`) que vale os meses escondidos (as duas reputações, causa aos outros signatários,
+    pela AL4), e o país sai da lista secreta: daí em diante, cada mês acima é quebra, como às
+    claras;
+  - **a suspeita (AL9, alternativa):** com o indício acima de `suspicion` (300 por mil), as outras
+    partes do acordo desconfiam (`arms.suspected`: quem, de quem); a suspeita entra nas relações
+    como parte de uma causa (`relations.ron`, `suspicion`, 300 por mil do termo de causas), sem a
+    reputação nem a causa inteira;
+  - **AL10:** fabricar fora (Lipetsk) fica para depois;
+  - **a IA** segue a AL7: honra os tetos, não rearma em segredo;
+  - **valores de desenho:** os cinco números do segredo e o peso da suspeita;
+  - **contexto, sem regra:** o anúncio alemão de 16/3/1935, serviço obrigatório e "12 army corps
+    of 36 divisions" (FRUS 1935, vol. II, doc. 229, p. 296, deduzida do marcador [Page 297]);
+    Lipetsk (1925–1933) e Kazan (1929–1933), Bundesarchiv, galeria "Lipezk – Die geheime
+    Fliegerschule…";
+  - **o que a tela precisa ler** (interface 2): `arms.secret` (o que o jogador esconde),
+    `arms.evidence` (indício e meses, com a chance do mês: indício × `found_per_mille`, ×10 com
+    comissão), `arms.suspected` (a suspeita, para a tela e o atalho, como o dono pediu) e as
+    quebras quando descobertas;
+  - **medido** (`tests/arms_by_type.rs`, `a_secret_breach_leaves_evidence_until_it_is_found`):
+    a Alemanha jogada com cinco elementos de blindados acima da proibição; às claras, a quebra vem
+    no primeiro mês; em segredo, as sete outras partes de Versalhes desconfiam no terceiro mês, e a
+    comissão descobre em julho de 1925, uma quebra que vale sete meses; daí em diante, uma quebra
+    por mês.
 
 **Medido** (`tests/war_forces_quality.rs`): poder de combate de terra de 1925 (fogo do equipamento
 vezes treino), em % do maior.
