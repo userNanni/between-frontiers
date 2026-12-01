@@ -34,6 +34,28 @@ pub struct ArmsRules {
     /// The value of a month above a cap, per mille of the breaker's GDP of last year: what the
     /// harmed parties lose by it (AL4).
     pub breach_per_mille: u32,
+    /// AL5, secret rearmament (`Switches::arms_secret`, the owner's AL8 and AL9); `None` off.
+    #[serde(default)]
+    pub secret: Option<SecretRules>,
+}
+
+/// AL5: a breach kept secret leaves evidence; the evidence is found by an inspection or by the
+/// others' intelligence, and above a threshold the signatories suspect (`data/military/arms.ron`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SecretRules {
+    /// Evidence a month, per mille, for each element above the cap (AL8: it grows with the size
+    /// of the breach), up to 1,000.
+    pub evidence_per_element: u32,
+    /// Months over which evidence fades once the breach ends (a share of it each month).
+    pub fade_months: u32,
+    /// The chance a month, per mille, that a full evidence (1,000) is found (AL8: proportional).
+    pub found_per_mille: u32,
+    /// Times as likely while a control commission works under the agreement (AL8).
+    pub inspection_factor: u32,
+    /// (agreement key, last day of its control commission, "YYYY-MM-DD").
+    pub inspections: Vec<(String, String)>,
+    /// Evidence, per mille, from which the agreement's other parties suspect (AL9).
+    pub suspicion: u32,
 }
 
 impl ArmsRules {
@@ -76,11 +98,53 @@ pub struct ArmsState {
     pub allowed: Vec<(u16, ArmsCategory)>,
     /// (agreement, clause, country): caps denounced this week, their breach still to record.
     pub denounced: Vec<(u32, u16, u16)>,
+    /// AL5: the categories in which the player chose to break the caps in secret, sorted (a
+    /// subset of `allowed`).
+    #[serde(default)]
+    pub secret: Vec<(u16, ArmsCategory)>,
+    /// AL8: (country, category, evidence per mille, months hidden), sorted.
+    #[serde(default)]
+    pub evidence: Vec<(u16, ArmsCategory, Fixed, u16)>,
+    /// AL9: (who suspects, whom), sorted: the agreement's other parties once the evidence passes
+    /// the threshold.
+    #[serde(default)]
+    pub suspected: Vec<(u16, u16)>,
+}
+
+/// [`ArmsState`] as version 57 of the world wrote it, before secret rearmament.
+#[derive(Default, Deserialize)]
+pub(crate) struct ArmsStateBeforeSecret {
+    allowed: Vec<(u16, ArmsCategory)>,
+    denounced: Vec<(u32, u16, u16)>,
+}
+
+impl From<ArmsStateBeforeSecret> for ArmsState {
+    fn from(a: ArmsStateBeforeSecret) -> Self {
+        Self {
+            allowed: a.allowed,
+            denounced: a.denounced,
+            ..Default::default()
+        }
+    }
 }
 
 impl ArmsState {
     pub fn is_empty(&self) -> bool {
         self.allowed.is_empty() && self.denounced.is_empty()
+    }
+
+    /// Whether country `c` breaks the caps of `cat` in secret, not yet found.
+    pub fn is_secret(&self, c: u16, cat: ArmsCategory) -> bool {
+        self.secret.binary_search(&(c, cat)).is_ok()
+    }
+
+    /// The evidence against country `c` in `cat`, per mille, and the months hidden.
+    pub fn evidence_of(&self, c: u16, cat: ArmsCategory) -> (Fixed, u16) {
+        self.evidence
+            .binary_search_by_key(&(c, cat), |e| (e.0, e.1))
+            .map_or((Fixed::ZERO, 0), |i| {
+                (self.evidence[i].2, self.evidence[i].3)
+            })
     }
 
     pub fn allows(&self, country: u16, cat: ArmsCategory) -> bool {
@@ -106,6 +170,26 @@ impl HashState for ArmsState {
             h.write_u32(*a);
             h.write_u16(*i);
             h.write_u16(*c);
+        }
+        // Worlds without secret rearmament keep their hash.
+        if !self.secret.is_empty() || !self.evidence.is_empty() || !self.suspected.is_empty() {
+            h.write_len(self.secret.len());
+            for (c, k) in &self.secret {
+                h.write_u16(*c);
+                h.write_u8(*k as u8);
+            }
+            h.write_len(self.evidence.len());
+            for (c, k, e, m) in &self.evidence {
+                h.write_u16(*c);
+                h.write_u8(*k as u8);
+                e.hash_state(h);
+                h.write_u16(*m);
+            }
+            h.write_len(self.suspected.len());
+            for (a, b) in &self.suspected {
+                h.write_u16(*a);
+                h.write_u16(*b);
+            }
         }
     }
 }
@@ -155,13 +239,36 @@ pub fn breaches(
     mil: &Military,
     world: &GameWorld,
 ) -> Vec<(u32, usize, String, Fixed)> {
-    let mut out = Vec::new();
+    breaches_by_category(rules, mil, world)
+        .into_iter()
+        .map(|b| (b.agreement, b.clause, b.tag, b.value))
+        .collect()
+}
+
+/// One cap passed this month.
+#[derive(Clone, Debug)]
+pub struct Over {
+    pub agreement: u32,
+    pub clause: usize,
+    pub tag: String,
+    pub country: u16,
+    pub category: ArmsCategory,
+    /// Whole elements above the cap.
+    pub elements: i64,
+    /// A month's breach, per mille of last year's GDP (`breach_per_mille`).
+    pub value: Fixed,
+}
+
+/// The month's caps passed, by category: what [`breaches`] gives, with the category and the
+/// elements above the cap, for AL5's evidence. A clause broken in several categories is broken
+/// once (its first category), as [`breaches`] records it.
+pub fn breaches_by_category(rules: &ArmsRules, mil: &Military, world: &GameWorld) -> Vec<Over> {
+    let mut out: Vec<Over> = Vec::new();
     for a in &world.treaties.agreements {
         for (i, cl) in a.kept.iter().enumerate() {
             let ClauseKind::ArmsLimit { caps } = &cl.kind else {
                 continue;
             };
-            let mut over: Vec<&str> = Vec::new();
             for cap in caps.iter().filter(|x| x.category.by_type()) {
                 let Some(ci) = world.countries.iter().position(|(_, s)| s.tag == cap.party) else {
                     continue;
@@ -169,25 +276,28 @@ pub fn breaches(
                 let Some(c) = world.war.countries.get(ci) else {
                     continue;
                 };
-                if held(rules, mil, c, cap.category) > i64::from(cap.max)
-                    && !over.contains(&cap.party.as_str())
+                let have = held(rules, mil, c, cap.category);
+                if have <= i64::from(cap.max)
+                    || out
+                        .iter()
+                        .any(|o| o.agreement == a.id && o.clause == i && o.tag == cap.party)
                 {
-                    over.push(&cap.party);
+                    continue;
                 }
-            }
-            for tag in over {
-                let ci = world
-                    .countries
-                    .iter()
-                    .position(|(_, s)| s.tag == tag)
-                    .unwrap_or(0);
                 let gdp = world
                     .econ
                     .markets
                     .get(ci)
                     .map_or(Fixed::ZERO, |m| m.gdp_last_year);
-                let value = gdp.mul_ratio(i64::from(rules.breach_per_mille), 1000);
-                out.push((a.id, i, tag.to_owned(), value));
+                out.push(Over {
+                    agreement: a.id,
+                    clause: i,
+                    tag: cap.party.clone(),
+                    country: ci as u16,
+                    category: cap.category,
+                    elements: ((have - i64::from(cap.max)) / rules.units(cap.category)).max(1),
+                    value: gdp.mul_ratio(i64::from(rules.breach_per_mille), 1000),
+                });
             }
         }
     }
@@ -226,8 +336,133 @@ pub struct ArmsWeek {
     pub military: Arc<Military>,
 }
 
+/// AL5's month: the evidence after it, the categories found, and the suspicions.
+type SecretMonth = (
+    Vec<(u16, ArmsCategory, Fixed, u16)>,
+    Vec<(u16, ArmsCategory)>,
+    Vec<(u16, u16)>,
+);
+
+/// What a week of the caps does.
+#[derive(Default)]
+pub struct ArmsChanges {
+    /// (agreement, clause, breaker, value, cause): the breaches to record.
+    records: Vec<(u32, usize, String, Fixed, BreachCause)>,
+    /// AL5, the month's secret rearmament: the evidence after the month, the categories found
+    /// this month, and the suspicions.
+    secret: Option<SecretMonth>,
+}
+
+/// AL5's month: the caps passed in secret grow evidence instead of a breach; the evidence is
+/// found by a roll proportional to it, much likelier with a control commission (AL8), and found
+/// it is a breach worth the months it was hidden; above the threshold the other parties suspect
+/// (AL9); evidence fades once the breach ends.
+fn secret_month(
+    rules: &SecretRules,
+    world: &GameWorld,
+    ctx: &TickCtx,
+    over: &[Over],
+    records: &mut Vec<(u32, usize, String, Fixed, BreachCause)>,
+) -> SecretMonth {
+    let date = format!(
+        "{:04}-{:02}-{:02}",
+        ctx.date.year, ctx.date.month, ctx.date.day
+    );
+    let mut evidence: Vec<(u16, ArmsCategory, Fixed, u16)> = Vec::new();
+    let mut found: Vec<(u16, ArmsCategory)> = Vec::new();
+    let mut suspected = world.arms.suspected.clone();
+    for o in over {
+        if !world.arms.is_secret(o.country, o.category) {
+            records.push((
+                o.agreement,
+                o.clause,
+                o.tag.clone(),
+                o.value,
+                BreachCause::TestFailed,
+            ));
+            continue;
+        }
+        if evidence
+            .iter()
+            .any(|e| e.0 == o.country && e.1 == o.category)
+        {
+            continue;
+        }
+        let (before, months) = world.arms.evidence_of(o.country, o.category);
+        let grown = (before
+            + Fixed::from_int(o.elements).mul_ratio(i64::from(rules.evidence_per_element), 1))
+        .min(Fixed::from_int(1000));
+        let months = months.saturating_add(1);
+        let key = world
+            .treaties
+            .agreements
+            .iter()
+            .find(|a| a.id == o.agreement)
+            .map(|a| a.key.as_str())
+            .unwrap_or("");
+        let inspected = rules
+            .inspections
+            .iter()
+            .any(|(k, until)| k == key && date.as_str() <= until.as_str());
+        let factor = if inspected {
+            i64::from(rules.inspection_factor.max(1))
+        } else {
+            1
+        };
+        // The month's chance, per million: evidence (per mille) times `found_per_mille`.
+        let chance = (grown.to_int_floor() * i64::from(rules.found_per_mille) * factor)
+            .clamp(0, 1_000_000) as u64;
+        let mut rng = laplace_schelling::rng::Rng::stream(
+            0x0A15_5EC2,
+            ctx.tick,
+            o.category as u64,
+            u64::from(o.country),
+        );
+        if rng.below(1_000_000) < chance {
+            records.push((
+                o.agreement,
+                o.clause,
+                o.tag.clone(),
+                o.value * i64::from(months.max(1)),
+                BreachCause::TestFailed,
+            ));
+            found.push((o.country, o.category));
+            continue;
+        }
+        evidence.push((o.country, o.category, grown, months));
+        if grown >= Fixed::from_int(i64::from(rules.suspicion))
+            && let Some(a) = world
+                .treaties
+                .agreements
+                .iter()
+                .find(|a| a.id == o.agreement)
+        {
+            for t in a.side_a.iter().chain(&a.side_b).filter(|t| **t != o.tag) {
+                if let Some(h) = world.countries.iter().position(|(_, s)| &s.tag == t) {
+                    let pair = (h as u16, o.country);
+                    if let Err(i) = suspected.binary_search(&pair) {
+                        suspected.insert(i, pair);
+                    }
+                }
+            }
+        }
+    }
+    // Evidence of a breach that ended fades.
+    for &(c, k, e, m) in &world.arms.evidence {
+        if evidence.iter().any(|x| x.0 == c && x.1 == k) || found.contains(&(c, k)) {
+            continue;
+        }
+        let left = e - e.mul_ratio(1, i64::from(rules.fade_months.max(1)));
+        if left > Fixed::ONE {
+            evidence.push((c, k, left, m));
+        }
+    }
+    evidence.sort_by_key(|e| (e.0, e.1));
+    (evidence, found, suspected)
+}
+
 impl System<GameWorld> for ArmsWeek {
-    type Changes = Vec<(u32, usize, String, Fixed, BreachCause)>;
+    type Changes = ArmsChanges;
 
     fn name(&self) -> &'static str {
         "arms_week"
@@ -252,7 +487,7 @@ impl System<GameWorld> for ArmsWeek {
                 .get(ci)
                 .map_or(Fixed::ZERO, |m| m.gdp_last_year)
         };
-        let mut out: Self::Changes = world
+        let mut records: Vec<(u32, usize, String, Fixed, BreachCause)> = world
             .arms
             .denounced
             .iter()
@@ -263,19 +498,34 @@ impl System<GameWorld> for ArmsWeek {
                 Some((a, usize::from(i), tag, value, BreachCause::Denounced))
             })
             .collect();
+        let mut secret = None;
         if ctx.date.day <= 7 {
-            out.extend(
-                breaches(&self.rules, &self.military, world)
-                    .into_iter()
-                    .map(|(a, i, t, v)| (a, i, t, v, BreachCause::TestFailed)),
-            );
+            let over = breaches_by_category(&self.rules, &self.military, world);
+            match &self.rules.secret {
+                Some(r) => secret = Some(secret_month(r, world, ctx, &over, &mut records)),
+                None => records.extend(over.into_iter().map(|o| {
+                    (
+                        o.agreement,
+                        o.clause,
+                        o.tag,
+                        o.value,
+                        BreachCause::TestFailed,
+                    )
+                })),
+            }
         }
-        out
+        ArmsChanges { records, secret }
     }
 
     fn apply(&self, ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
         world.arms.denounced.clear();
-        for (agreement, clause, by, value, cause) in changes {
+        if let Some((evidence, found, suspected)) = changes.secret {
+            world.arms.evidence = evidence;
+            world.arms.suspected = suspected;
+            // Found, the breach is public: the category leaves the secret list.
+            world.arms.secret.retain(|x| !found.contains(x));
+        }
+        for (agreement, clause, by, value, cause) in changes.records {
             world
                 .treaties
                 .record_breach(agreement, clause, &by, value, ctx.date, cause);

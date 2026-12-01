@@ -15,4 +15,22 @@
     // AL4: the value of a month above a cap, per mille of the breaker's GDP of last year: what
     // the harmed parties lose by it; a denunciation is worth twelve months. DESIGN VALUE.
     breach_per_mille: 1,
+    // AL5, secret rearmament (switch arms_secret; the owner's AL8 and AL9 alternative, 2026-12-01).
+    secret: Some((
+        // AL8: evidence a month, per mille, for each element above the cap, up to 1,000; it fades
+        // over fade_months once the breach ends. DESIGN VALUES.
+        evidence_per_element: 20,
+        fade_months: 24,
+        // AL8: the chance a month, per mille, that a full evidence is found (a third of a year's
+        // full evidence: about one in two a year); times inspection_factor while a control
+        // commission works. DESIGN VALUES.
+        found_per_mille: 50,
+        inspection_factor: 10,
+        // The Inter-Allied Military Commission of Control in Germany, withdrawn on 31 January 1927,
+        // the investigation passing to the Council of the League under art. 213 (Hansard, HC Deb
+        // 28 July 1927, vol 209, col. 1502W).
+        inspections: [("treaty_of_versailles", "1927-01-31")],
+        // AL9: evidence, per mille, from which the agreement's other parties suspect. DESIGN VALUE.
+        suspicion: 300,
+    )),
 )

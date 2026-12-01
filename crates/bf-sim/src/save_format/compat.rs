@@ -2891,3 +2891,68 @@ pub fn v56_to_v57(w: V56) -> GameWorld {
         arms: w.arms,
     }
 }
+
+/// Version 57: the fleet missions (MF1-MF6), before secret rearmament (AL5).
+#[derive(Deserialize)]
+pub struct V57 {
+    scenario: String,
+    player: Option<Id<Country>>,
+    countries: Table<Country, CountryState>,
+    census: Vec<CensusRecord>,
+    econ: crate::econ::Economy,
+    research: crate::research::ResearchState,
+    politics: crate::polity::PoliticsState,
+    demography: crate::demography::DemographyState,
+    borders: crate::borders::BordersState,
+    foreign: crate::foreign_stakes::ForeignState,
+    influence: crate::influence::InfluenceState,
+    treaties: crate::treaty::TreatyState,
+    war: crate::war::WarState,
+    education: crate::demography::education::EducationState,
+    independence: crate::borders::independence::IndependenceState,
+    levers: crate::econ::levers::LeversState,
+    tariffs: crate::econ::customs::TariffState,
+    payments: crate::econ::payments::PaymentsState,
+    reserves: crate::econ::payments::ReservesState,
+    gold: crate::econ::gold::GoldState,
+    capital: crate::econ::capital::CapitalState,
+    stocks: crate::econ::stock::StockState,
+    series: crate::econ::series::SeriesState,
+    media: crate::media::MediaState,
+    industry: crate::econ::industry::IndustryState,
+    dividend: Vec<laplace_schelling::Fixed>,
+    arms: crate::war::arms::ArmsStateBeforeSecret,
+}
+
+/// 57 → 58: secret rearmament (`ArmsState::secret`, `evidence`, `suspected`), none.
+pub fn v57_to_v58(w: V57) -> GameWorld {
+    GameWorld {
+        scenario: w.scenario,
+        player: w.player,
+        countries: w.countries,
+        census: w.census,
+        econ: w.econ,
+        research: w.research,
+        politics: w.politics,
+        demography: w.demography,
+        borders: w.borders,
+        foreign: w.foreign,
+        influence: w.influence,
+        treaties: w.treaties,
+        war: w.war,
+        education: w.education,
+        independence: w.independence,
+        levers: w.levers,
+        tariffs: w.tariffs,
+        payments: w.payments,
+        reserves: w.reserves,
+        gold: w.gold,
+        capital: w.capital,
+        stocks: w.stocks,
+        series: w.series,
+        media: w.media,
+        industry: w.industry,
+        dividend: w.dividend,
+        arms: w.arms.into(),
+    }
+}

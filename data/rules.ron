@@ -25,6 +25,10 @@
     // Treaty caps by type of arms: tanks, military aircraft and submarines in `arms_limit`, and
     // Versailles's bans (arts. 171, 198, 191). Read at load.
     arms_by_type: false,
+    // Secret rearmament (the owner's AL5, AL8, AL9 alternative; data/military/arms.ron, secret):
+    // with arms_by_type, a cap passed in secret leaves evidence that an inspection or the others'
+    // intelligence finds; above a threshold the other parties suspect. Off: a breach at once.
+    arms_secret: false,
     // Capital that follows interest, and capital controls (`docs/state.pt-BR.md`, "Padrão-ouro,
     // reservas e balanço de pagamentos", slice 4, PO5): private claims abroad, long and short,
     // spread by each country's expected return and moved gradually through settlement and the

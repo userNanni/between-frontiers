@@ -739,6 +739,13 @@ pub enum GameCommand {
         share: Vec<(String, u16)>,
         mission: crate::war::sea::FleetOrder,
     },
+    /// AL5: the country `tag` goes past the treaty caps of `category` in secret (`war::arms`,
+    /// `Switches::arms_secret`): the third choice of the confirmation an order above the cap asks
+    /// for. The breach leaves evidence; found, it costs the months it was hidden.
+    ConcealArmsBreach {
+        tag: String,
+        category: crate::treaty::ArmsCategory,
+    },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1093,6 +1100,17 @@ impl Command<GameWorld> for GameCommand {
             }
             GameCommand::DenounceArms { tag, agreement } => {
                 crate::war::arms::denounce(world, tag, *agreement);
+            }
+            GameCommand::ConcealArmsBreach { tag, category } => {
+                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag)
+                    && category.by_type()
+                {
+                    world.arms.allow(ci as u16, *category);
+                    let key = (ci as u16, *category);
+                    if let Err(i) = world.arms.secret.binary_search(&key) {
+                        world.arms.secret.insert(i, key);
+                    }
+                }
             }
             GameCommand::SetPropaganda {
                 tag,
@@ -1652,6 +1670,11 @@ pub struct Switches {
     /// Versailles's bans on them (arts. 171, 198, 191). Read at load (the scenario's treaties).
     /// Off: the treaties cap men and the tonnage of capital ships and carriers only.
     pub arms_by_type: bool,
+    /// Secret rearmament (the owner's AL5, AL8 and AL9 alternative; `war::arms::SecretRules`):
+    /// with `arms_by_type`, a cap passed in secret leaves evidence instead of a breach; an
+    /// inspection or the others' intelligence finds it (a breach worth the months hidden), and
+    /// above a threshold the other parties suspect. Off: every cap passed is a breach at once.
+    pub arms_secret: bool,
     /// Capital that follows interest, and capital controls (`econ::capital`,
     /// docs/state.pt-BR.md, gold standard slice 4, PO5): each country's savers hold private
     /// claims abroad, long and short, spread by the expected return of each country (its rate,
@@ -1903,6 +1926,7 @@ impl Switches {
         "annual_rate_compound",
         "anti_war",
         "arms_by_type",
+        "arms_secret",
         "capital_follows_rate",
         "clause_tests",
         "computer_efficiency",
@@ -1961,6 +1985,7 @@ impl Switches {
             "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
             "arms_by_type" => self.arms_by_type = true,
+            "arms_secret" => self.arms_secret = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "clause_tests" => self.clause_tests = true,
             "computer_efficiency" => self.computer_efficiency = true,
@@ -3203,9 +3228,82 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(57, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(58, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 57, the fleet missions, before secret rearmament.
+        {
+            #[derive(Serialize)]
+            struct Arms57<'a> {
+                allowed: &'a Vec<(u16, crate::treaty::ArmsCategory)>,
+                denounced: &'a Vec<(u32, u16, u16)>,
+            }
+            #[derive(Serialize)]
+            struct BeforeSecret57<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: Arms57<'a>,
+            }
+            let w = &with_ledger;
+            let v57 = encode_snapshot(&BeforeSecret57 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: Arms57 {
+                    allowed: &w.arms.allowed,
+                    denounced: &w.arms.denounced,
+                },
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(57, &v57)), hash_of(&with_ledger));
+        }
         // Version 56, the caps by type in force, before the fleet missions.
         {
             #[derive(Serialize)]

@@ -219,3 +219,85 @@ fn denouncing_drops_the_caps_and_breaks_each_clause() {
     assert!(denounced.iter().all(|b| b.value.is_positive()));
     assert!(w.arms.denounced.is_empty(), "priced and cleared");
 }
+
+/// Germany played, with tanks above the ban: the breaches by GER and its suspicions, month by
+/// month to `until`; `secret` hides the breach (AL5).
+fn tanks_month_by_month(secret: bool, until: Date) -> Vec<(Date, usize, usize, Fixed)> {
+    let d = GameData::load_with(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+        "arms_by_type,arms_secret",
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let mut w = d.new_world();
+    let mil = d.rules().war.unwrap().0;
+    let gi = w
+        .countries
+        .iter()
+        .position(|(_, c)| c.tag == "GER")
+        .unwrap();
+    let mut f = w.war.countries[gi].formations[0].clone();
+    f.unit = mil.unit("armor").unwrap();
+    f.elements = Fixed::from_int(5);
+    w.war.countries[gi].formations.push(f);
+    let mut s = Session::new(w, 1925, Date::new(1925, 1, 1), 2, Some(d.rules()));
+    s.submit(GameCommand::ChoosePlayer { tag: "GER".into() });
+    let order = if secret {
+        GameCommand::ConcealArmsBreach {
+            tag: "GER".into(),
+            category: ArmsCategory::Armor,
+        }
+    } else {
+        GameCommand::AllowArmsBreach {
+            tag: "GER".into(),
+            category: ArmsCategory::Armor,
+        }
+    };
+    s.submit(order);
+    let mut out = Vec::new();
+    let mut day = Date::new(1925, 1, 1).to_days();
+    while Date::from_days(day) < until {
+        day += 30;
+        s.sim.run_until(Date::from_days(day));
+        let w = s.world();
+        let ger: Vec<_> = w
+            .treaties
+            .breaches
+            .iter()
+            .filter(|b| b.by == "GER" && b.cause == BreachCause::TestFailed)
+            .collect();
+        let value = ger.last().map_or(Fixed::ZERO, |b| b.value);
+        out.push((
+            Date::from_days(day),
+            ger.len(),
+            w.arms
+                .suspected
+                .iter()
+                .filter(|(_, x)| usize::from(*x) == gi)
+                .count(),
+            value,
+        ));
+    }
+    out
+}
+
+/// AL5 with AL8 and AL9: in the open, the first month above the ban is a breach; in secret, the
+/// evidence grows instead, the other parties of Versailles come to suspect, and the control
+/// commission, still at work before February 1927, finds it: a breach worth the months hidden.
+#[test]
+fn a_secret_breach_leaves_evidence_until_it_is_found() {
+    let open = tanks_month_by_month(false, Date::new(1925, 4, 1));
+    assert!(open[1].1 >= 1, "in the open, a breach at once: {open:?}");
+    let hidden = tanks_month_by_month(true, Date::new(1927, 1, 1));
+    println!("in secret, month by month (date, breaches, suspicions, value): {hidden:?}");
+    let found = hidden
+        .iter()
+        .position(|x| x.1 > 0)
+        .expect("found before 1927");
+    assert!(found >= 1, "not found at once: {hidden:?}");
+    assert!(
+        hidden[..=found].iter().any(|x| x.2 > 0) || found <= 3,
+        "suspected before it is found, unless found early: {hidden:?}"
+    );
+    let month = open[1].3;
+    assert!(hidden[found].3 > month, "worth the months hidden");
+}
