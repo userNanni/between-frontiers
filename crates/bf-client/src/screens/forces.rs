@@ -771,6 +771,8 @@ pub struct OrdersUi {
     pub composition: Option<[u16; 2]>,
     /// The second step of passing a treaty cap by type (AL3) is open.
     pub breach_confirm: bool,
+    /// The second step of passing it in secret (AL5) is open.
+    pub secret_confirm: bool,
 }
 
 /// The disband step of one row of the forces' table.
@@ -1496,7 +1498,12 @@ fn arms_cap(
         ),
     );
     if cap.allowed {
-        bf_ui_kit::small(ui, &i18n.tr("orders-arms-allowed"));
+        match &cap.secret {
+            Some(s) => secret_lines(ui, i18n, s),
+            None => {
+                bf_ui_kit::small(ui, &i18n.tr("orders-arms-allowed"));
+            }
+        }
         return;
     }
     let kept = cap.kept(count);
@@ -1531,13 +1538,78 @@ fn arms_cap(
             Some(false) => st.breach_confirm = false,
             None => {}
         }
-    } else {
-        let b = Button::ghost(&i18n.tr("orders-arms-breach"))
-            .size(ButtonSize::Small)
-            .show(ui);
-        if b.clicked() || keys::single(ui, "orders.arms.breach", 'P', b.rect) {
-            st.breach_confirm = true;
+    } else if st.secret_confirm {
+        // AL5: in secret, no public breach until the evidence is found.
+        match confirm_step(
+            ui,
+            i18n,
+            "orders-arms-secret-explain",
+            "orders-arms-secret-yes",
+            "orders.arms.secret",
+        ) {
+            Some(true) => {
+                commands.push(GameCommand::ConcealArmsBreach {
+                    tag: tag.to_owned(),
+                    category: cap.category,
+                });
+                st.secret_confirm = false;
+            }
+            Some(false) => st.secret_confirm = false,
+            None => {}
         }
+    } else {
+        ui.horizontal_wrapped(|ui| {
+            let b = Button::ghost(&i18n.tr("orders-arms-breach"))
+                .size(ButtonSize::Small)
+                .show(ui);
+            if b.clicked() || keys::single(ui, "orders.arms.breach", 'P', b.rect) {
+                st.breach_confirm = true;
+            }
+            if cap.secret_offered {
+                let s = Button::ghost(&i18n.tr("orders-arms-secret"))
+                    .size(ButtonSize::Small)
+                    .show(ui);
+                if s.clicked() || keys::single(ui, "orders.arms.secret", 'S', s.rect) {
+                    st.secret_confirm = true;
+                }
+            }
+        });
+    }
+}
+
+/// A cap passed in secret (AL5, AL8, AL9): the evidence, the months hidden, the chance of being
+/// found this month (higher while a control commission works), and whether the others suspect.
+fn secret_lines(ui: &mut Ui, i18n: &I18n, s: &crate::orders_view::Secret) {
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "orders-arms-secret-state",
+            &[
+                ("evidence", arg(pct(i18n, s.evidence * 100.0, 0))),
+                ("months", arg(s.months.to_string())),
+                ("count", Arg::Num(f64::from(s.months))),
+            ],
+        ),
+    );
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            if s.inspected {
+                "orders-arms-secret-chance-inspected"
+            } else {
+                "orders-arms-secret-chance"
+            },
+            &[("chance", arg(pct(i18n, s.chance * 100.0, 1)))],
+        ),
+    );
+    if s.suspected_by > 0 {
+        warn(
+            ui,
+            &i18n.tr_args(
+                "orders-arms-secret-suspected",
+                &[("count", Arg::Num(s.suspected_by as f64))],
+            ),
+        );
     }
 }
 

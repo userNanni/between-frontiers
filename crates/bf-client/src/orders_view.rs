@@ -97,6 +97,25 @@ pub struct ArmsCap {
     pub ordered: i64,
     pub per_element: i64,
     pub allowed: bool,
+    /// AL5 (`Switches::arms_secret`): passing the cap in secret is offered.
+    pub secret_offered: bool,
+    /// The player passes it in secret (`ConcealArmsBreach`), with the secret's reading.
+    pub secret: Option<Secret>,
+}
+
+/// A cap passed in secret (AL5, AL8, AL9): the evidence it left, the months hidden, the chance
+/// of being found this month, the control commission at work, and who suspects.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Secret {
+    /// Evidence, 0–1.
+    pub evidence: f64,
+    pub months: u16,
+    /// The chance of being found in a month at this evidence, 0–1.
+    pub chance: f64,
+    /// A control commission works under the agreement (the chance is many times higher).
+    pub inspected: bool,
+    /// How many of the agreement's other parties suspect (AL9).
+    pub suspected_by: usize,
 }
 
 impl ArmsCap {
@@ -110,6 +129,53 @@ impl ArmsCap {
     }
 }
 
+/// The secret of country `c` in category `cat` (AL5, AL8, AL9), if it passes the cap in secret.
+fn secret_of(
+    world: &GameWorld,
+    rules: &bf_sim::war::arms::ArmsRules,
+    c: u16,
+    tag: &str,
+    cat: bf_sim::treaty::ArmsCategory,
+    date: &str,
+) -> Option<Secret> {
+    let s = rules.secret.as_ref()?;
+    if !world.arms.is_secret(c, cat) {
+        return None;
+    }
+    let (evidence, months) = world.arms.evidence_of(c, cat);
+    // A control commission at work under an agreement that caps the country.
+    let inspected = world.treaties.agreements.iter().any(|a| {
+        let caps_me = a.kept.iter().any(|k| match &k.kind {
+            bf_sim::treaty::ClauseKind::ArmsLimit { caps } => {
+                caps.iter().any(|x| x.party == tag && x.category == cat)
+            }
+            _ => false,
+        });
+        caps_me
+            && s.inspections
+                .iter()
+                .any(|(k, until)| *k == a.key && date <= until.as_str())
+    });
+    let factor = if inspected {
+        f64::from(s.inspection_factor.max(1))
+    } else {
+        1.0
+    };
+    let e = evidence.to_f64_lossy().clamp(0.0, 1000.0);
+    Some(Secret {
+        evidence: e / 1000.0,
+        months,
+        chance: (e * f64::from(s.found_per_mille) * factor / 1_000_000.0).clamp(0.0, 1.0),
+        inspected,
+        suspected_by: world
+            .arms
+            .suspected
+            .iter()
+            .filter(|(_, whom)| *whom == c)
+            .count(),
+    })
+}
+
 /// The caps by type (AL1–AL3) on the types the player may order; `arms` only with
 /// `Switches::arms_by_type`.
 pub fn add_caps(
@@ -118,6 +184,7 @@ pub fn add_caps(
     ci: usize,
     military: &Military,
     arms: Option<&bf_sim::war::arms::ArmsRules>,
+    date: &str,
 ) {
     let (Some(rules), Some((_, country)), Some(c)) = (
         arms,
@@ -163,6 +230,8 @@ pub fn add_caps(
             ordered,
             per_element: per,
             allowed: world.arms.allows(ci as u16, cat),
+            secret_offered: rules.secret.is_some(),
+            secret: secret_of(world, rules, ci as u16, &country.tag, cat, date),
         });
     }
 }
@@ -327,6 +396,8 @@ mod tests {
             ordered: 50,
             per_element: 50,
             allowed: false,
+            secret_offered: false,
+            secret: None,
         };
         assert_eq!(cap.kept(3), 1, "50 tanks of room: one element of 50");
         assert_eq!(ArmsCap { cap: 0, ..cap }.kept(3), 0, "a ban keeps nothing");

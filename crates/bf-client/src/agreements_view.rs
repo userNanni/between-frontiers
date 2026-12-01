@@ -140,12 +140,16 @@ pub struct AgreementsView {
     /// With `Switches::arms_by_type`: what denouncing one clause of caps by type is worth to
     /// the other parties, real dollars (a year of months above the cap, AL6).
     pub arms_value: Option<f64>,
+    /// AL9: the countries the player's suspects of rearming in secret, and those that suspect
+    /// it (`GameWorld::arms.suspected`).
+    pub suspects: Vec<String>,
+    pub suspected_by: Vec<String>,
     pub signature: Signature,
 }
 
 /// The agreements, ended ones, breaches, denunciations asked, reputations, the year, and the
 /// caps by type in force (a denunciation of caps drops some).
-pub type Signature = (usize, usize, usize, usize, usize, i32, usize);
+pub type Signature = (usize, usize, usize, usize, usize, i32, usize, usize);
 
 pub fn signature(world: &GameWorld, year: i32) -> Signature {
     let t = &world.treaties;
@@ -164,7 +168,36 @@ pub fn signature(world: &GameWorld, year: i32) -> Signature {
                 _ => None,
             })
             .sum(),
+        world.arms.suspected.len(),
     )
+}
+
+/// AL9: the tags `me` suspects (`mine`), or those that suspect it.
+fn suspicion(world: &GameWorld, me: &str, mine: bool) -> Vec<String> {
+    let Some(c) = world.countries.iter().position(|(_, x)| x.tag == me) else {
+        return Vec::new();
+    };
+    let tag = |i: u16| {
+        world
+            .countries
+            .iter()
+            .nth(usize::from(i))
+            .map(|(_, x)| x.tag.clone())
+    };
+    world
+        .arms
+        .suspected
+        .iter()
+        .filter_map(|&(who, whom)| {
+            if mine && usize::from(who) == c {
+                tag(whom)
+            } else if !mine && usize::from(whom) == c {
+                tag(who)
+            } else {
+                None
+            }
+        })
+        .collect()
 }
 
 /// The player's agreements; `None` without a player or without any agreement on record.
@@ -272,6 +305,8 @@ pub fn read(world: &GameWorld, me: &str, year: i32, can_denounce: bool) -> Optio
             .collect(),
         can_denounce,
         arms_value: None,
+        suspects: suspicion(world, me, true),
+        suspected_by: suspicion(world, me, false),
         signature: signature(world, year),
     })
 }
