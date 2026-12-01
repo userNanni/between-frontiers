@@ -314,6 +314,13 @@
         fallout_downwind: 300,
         fallout_cap: 900,
         fallout_keep: 977,
+        // N8 by the burst (switch fallout_by_burst, off): fallout_loss stands for a land surface
+        // burst, of which Glasstone and Dolan take "60 percent of the total radioactivity ... in
+        // the early fallout" (The Effects of Nuclear Weapons, 3rd ed., 1977, §9.59, p. 414); an
+        // air burst takes up no surface material, and "the deposition of early fallout from an air
+        // burst will generally not be significant" (§9.48, p. 409; "very little early (or local)
+        // fallout", §9.122, p. 442). A countervalue strike bursts in the air: no local fallout.
+        fallout_air: Some(0),
     ),
 
     // The reserve reports in four weeks, at seven tenths of full training (a reservist keeps

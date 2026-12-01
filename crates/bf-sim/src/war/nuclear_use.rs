@@ -322,18 +322,28 @@ pub fn fallout(
     world: &mut GameWorld,
     neighbours: &std::collections::BTreeMap<u16, Vec<u16>>,
     hit: &[u32],
+    mode: Mode,
 ) {
     let n = &mil.rules.nuclear;
+    // By the burst (`fallout_air`): a countervalue strike bursts in the air, with little local
+    // fallout; a counterforce strike on the ground. Without it, every strike as a ground burst.
+    let loss = match (mode, n.fallout_air) {
+        (Mode::Countervalue, Some(air)) => n.fallout_loss * air.min(1000) / 1000,
+        _ => n.fallout_loss,
+    };
+    if loss == 0 {
+        return;
+    }
     let mut adds: Vec<(u32, u32)> = Vec::new();
     for &ri in hit {
-        adds.push((ri, n.fallout_loss));
+        adds.push((ri, loss));
         let Some(r) = world.econ.regions.get(ri as usize) else {
             continue;
         };
         let near = neighbours.get(&r.state).cloned().unwrap_or_default();
         for (rj, other) in world.econ.regions.iter().enumerate() {
             if near.contains(&other.state) {
-                adds.push((rj as u32, n.fallout_loss * n.fallout_downwind / 1000));
+                adds.push((rj as u32, loss * n.fallout_downwind / 1000));
             }
         }
     }

@@ -948,7 +948,7 @@ Atrás de `war`, com estado em `NuclearState` (save 38).
 - **Fica para o passo 4:** o risco semanal de escalada entre dois lados com segundo golpe garantido
   pesando na decisão da IA de declarar, e o custo de reputação do teste com os não nucleares.
 
-### Passo 4, em rascunho: o uso e a consequência (N5, N6, N7)
+### Passo 4: o uso e a consequência (N5, N6, N7)
 Está em `war::nuclear_use`, atrás de `war`, no save 39. Os parâmetros ficam em `rules.ron`
 (`nuclear`) e são estimativas de desenho, a conferir contra as fontes.
 - **O comando `NuclearUse`:** dá o alvo (um país em guerra com quem usa), o modo e o número de
@@ -1079,9 +1079,10 @@ dano inaceitável da dissuasão (`balance`: quantas ogivas até um quarto da pop
   - Os EUA de 1962 matam 47,3 M, e não mais 141 M: as cidades da URSS de 1925 saturam.
   - Os termos da N10 caem de ±20.641 para ±13.584.
 
-### Passo 4b, em rascunho: a precipitação (N8)
+### Passo 4b: a precipitação (N8)
 O dono pediu uma perda de produtividade gradual, que cai com os anos e fica à vista como estoque.
-Está em `war::nuclear_use::fallout`, atrás de `war`, no save 40.
+Está em `war::nuclear_use::fallout`, atrás de `war`, no save 40 (feita; o texto antigo a chamava de
+rascunho).
 - **A perda:** cada ogiva que chega tira `fallout_loss` (10%) da produtividade da região onde cai.
   - As regiões dos estados vizinhos perdem `fallout_downwind` disso (três décimos, 3%). Sem
     vento no mapa, todos os vizinhos fazem as vezes do lado de sotavento.
@@ -1108,9 +1109,21 @@ Está em `war::nuclear_use::fallout`, atrás de `war`, no save 40.
   - A premissa do césio-137 segura a perda por 30 anos.
   - A regra de hoje não distingue explosão no ar de explosão no solo, e isso pesa para
     superestimar a perda num ataque a cidade.
-  - **Passo futuro:** a parcela de precipitação local por tipo de explosão, com a fonte de
-    Glasstone e Dolan, cap. IX ("Residual Nuclear Radiation and Fallout"). A página está a
-    conferir.
+  - **O tipo de explosão (atrás de `fallout_by_burst`, desligada; a recomendada do orquestrador em
+    2026-12-01, sem comando novo; a escolha no `NuclearUse` é a N12, com o dono):** o alvo decide.
+    O contravalor explode no ar sobre as cidades; o contraforça, no solo sobre as forças.
+    - `fallout_loss` vale para a explosão no solo: Glasstone e Dolan, *The Effects of Nuclear
+      Weapons*, 3ª ed. (1977), §9.59, p. 414: "it will be assumed here that 60 percent of the total
+      radioactivity from a land surface burst weapon will be in the early fallout".
+    - A explosão no ar não deixa precipitação local: "the deposition of early fallout from an air
+      burst will generally not be significant" (§9.48, p. 409); "very little early (or local)
+      fallout" (§9.122, p. 442). `fallout_air: Some(0)` em `data/military/rules.ron`.
+    - Com a chave, o ataque contravalor tira a produtividade só pela destruição (passo 4), sem o
+      estoque de precipitação; o contraforça deixa os 10 % e os 3 % dos vizinhos de antes.
+    - **Teste:** `the_burst_decides_the_local_fallout`: contravalor 0, contraforça 100 por mil;
+      desligada, os dois 100.
+    - A altura até a qual há precipitação local (H = 180 W^0,4 pés, §2.128, p. 71) fica de fora:
+      o jogo não tem a altura da explosão.
 - **Teste** (`the_fallout_takes_productivity_and_decays`, Alemanha contra a Polônia):
   - uma ogiva leva a região atingida a 0,900 da produtividade do mundo sem o ataque;
   - os vizinhos perdem 30‰, inclusive um estado alemão;
@@ -1984,7 +1997,7 @@ idêntica à da main `ca718bf`. Ligada: o hash muda (a reserva entra no estado),
 continua idêntica à da main: em paz a reserva é uma conta e não tira ninguém do trabalho; só a
 mobilização e o comando do jogador mexem na economia. CPU igual (442 s contra 438 s, ruído).
 
-## Encomenda de forças (fatia A2, rascunho)
+## Encomenda de forças (fatia A2)
 
 O jogador encomenda tropas, navios e aviões; o Estado paga com o teto militar, logo depois das
 necessidades. Código em `war/system.rs` (`place_orders`, `deliver`), estado em
