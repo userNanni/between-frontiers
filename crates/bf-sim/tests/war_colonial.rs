@@ -91,6 +91,16 @@ fn unit_regions(d: &GameData, w: &GameWorld, unit: &str, owner: u16) -> Vec<u32>
 }
 
 fn revolt_of(d: &GameData, unit: &str, owner_tag: &str) -> (Session, Vec<u32>, Vec<u32>) {
+    revolt_at(d, unit, owner_tag, Date::new(1925, 2, 3))
+}
+
+/// [`revolt_of`] on `date`.
+fn revolt_at(
+    d: &GameData,
+    unit: &str,
+    owner_tag: &str,
+    date: Date,
+) -> (Session, Vec<u32>, Vec<u32>) {
     let mut s = Session::new(
         d.new_world(),
         1925,
@@ -98,7 +108,7 @@ fn revolt_of(d: &GameData, unit: &str, owner_tag: &str) -> (Session, Vec<u32>, V
         2,
         Some(d.rules()),
     );
-    s.sim.run_until(Date::new(1925, 2, 3));
+    s.sim.run_until(date);
     let k = setup(d);
     let w = s.world();
     let owner = index(w, owner_tag);
@@ -117,7 +127,7 @@ fn revolt_of(d: &GameData, unit: &str, owner_tag: &str) -> (Session, Vec<u32>, V
     });
     s.sim.step();
     s.sim.world_mut().independence.history.push(Record {
-        date: Date::new(1925, 2, 4),
+        date: Date::from_days(date.to_days() + 1),
         unit: unit.into(),
         owner,
         how: How::Revolt,
@@ -780,4 +790,39 @@ fn resettlement_moves_people_and_costs() {
     let (off, ..) = run(false, true);
     let off = off.expect("kept off too");
     assert_eq!((off.moved, off.dead), (0, 0), "off it does nothing");
+}
+
+/// GC6 (`loyal_local_forces`, with `community_support`): in Malaya's colonial war, the loyal
+/// communities' local forces count in the garrison at half a soldier, and the share of the people
+/// short of the cover falls; off, there are none.
+#[test]
+fn the_loyal_local_forces_count_in_the_garrison() {
+    let measure = |on: bool| -> (u64, u32) {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let rules = if on {
+            "independence,community_support,loyal_local_forces"
+        } else {
+            "independence,community_support"
+        };
+        let mut d = GameData::load_with(&root, rules).unwrap_or_else(|e| panic!("{e}"));
+        d.enable_crisis();
+        d.switches.war = true;
+        // A year on, so that the communities' support is measured before the revolt.
+        let (mut s, _, _) = revolt_at(&d, "MYS", "GBR", Date::new(1926, 1, 20));
+        s.sim.run_until(Date::new(1926, 4, 1));
+        let w = s.world();
+        let k = setup(&d);
+        let Some(c) = w.war.colonial.iter().find(|c| c.unit == "MYS") else {
+            return (0, 0);
+        };
+        (
+            colonial::local_forces(&k.rules, w, c),
+            colonial::shortfall(&k.rules, w, c),
+        )
+    };
+    let (off, on) = (measure(false), measure(true));
+    println!("Malaya, local forces and the share short of cover: off {off:?}, on {on:?}");
+    assert_eq!(off.0, 0);
+    assert!(on.0 > 0, "{on:?}");
+    assert!(on.1 <= off.1, "{on:?} against {off:?}");
 }

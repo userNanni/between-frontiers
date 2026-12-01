@@ -114,6 +114,10 @@
     // GC8: the guerrilla of a colonial war recruits faster where the metropole's garrison falls
     // short of the O3 cover. Needs `war`.
     guerrilla_garrison: false,
+    // GC6, the loyal local forces (docs/war.pt-BR.md): with community_support, the loyal
+    // communities of a unit at colonial war raise local forces that count in the garrison at half
+    // a soldier. Off: only the metropole's men count.
+    loyal_local_forces: false,
     // The technology `helicopter` (1936/1942): the helicopter units need it, air assault needs
     // it with `gas_turbine`. Off: no such technology; the helicopter units need `gas_turbine`.
     helicopter: false,

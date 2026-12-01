@@ -2611,6 +2611,24 @@ O que as séries mostram:
   - A simulação entrega o comando, no fim do enum, e as leituras de custo humano. A tela é da
     interface 2.
 
+**As forças locais leais (GC6, atrás de `loyal_local_forces`, desligada; com `independence` e
+`community_support`).**
+- **Regra:** os leais de cada comunidade da unidade (o povo da comunidade vezes um menos o seu apoio
+  ao movimento, `borders::independence::community_support`, #439) levantam forças locais:
+  `local_share` (20 por mil, **valor de desenho**, perto da guarda doméstica da Malásia: cerca de
+  150 mil em 1953, um terço armado, de uns 5 milhões de malaios e chineses, pp. 40–41 da fonte
+  citada na conferência da Malásia) delas, contadas a meio soldado (`local_weight` 500, a GC6 do
+  dono), só na parte do povo que a metrópole controla (`colonial::local_forces`).
+- **Onde contam:** na guarnição da cobertura O3 que a IA quer (o que ela desembarca a menos), na
+  falta de guarnição da GC8 (espalhadas pelo povo controlado) e na cobertura que pesa a troca de
+  baixas da guerrilha.
+- **Desligada:** só os homens da metrópole contam, como antes.
+- **Medido** (`tests/war_colonial.rs`, `the_loyal_local_forces_count_in_the_garrison`; Malásia em
+  revolta em janeiro de 1926, depois do primeiro ano medido por comunidade): em abril, forças locais
+  equivalentes a 46.266 soldados; a parte do povo sem a cobertura cai de 866 para 366 por mil.
+- **Limite:** o apoio por comunidade é medido em janeiro; uma revolta antes da primeira medida não
+  tem linhas e fica sem forças locais até o janeiro seguinte.
+
 **A guerrilha cresce onde falta guarnição (GC8, atrás de `guerrilla_garrison`, desligada).**
 - **Regra:** o recrutamento semanal dos irregulares (25‰ da distância ao alvo) fica mais
   rápido na proporção da população da unidade que vive onde os homens da metrópole não chegam à
