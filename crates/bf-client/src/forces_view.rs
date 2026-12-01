@@ -26,6 +26,23 @@ pub struct ForceRow {
     pub training: f64,
     /// Reservists called up.
     pub called_up: bool,
+    /// IA10 (`forces_1925_standard`): the share of the full equipment the type makes good while
+    /// it keeps the 1925 standard, below 1; `None` when it makes the whole good.
+    pub standard: Option<f64>,
+}
+
+/// The standard of 1925 (IA10, switch `forces_1925_standard`): the army makes good only the
+/// share of land equipment it had in 1925 until it modernizes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StandardLine {
+    /// The 1925 share, below 1.
+    pub share: f64,
+    /// The doctrine that ends it (`command.doctrine_tech`), by tree index, and its key once the
+    /// tree is known.
+    pub doctrine: Option<u16>,
+    pub doctrine_key: Option<String>,
+    /// The doctrine is industrial: the standard is over for every type.
+    pub modern: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -59,6 +76,8 @@ pub struct ForcesView {
     pub prices: Vec<f64>,
     /// The army's generation and readiness, with the war rule on.
     pub army: Option<crate::army_view::ArmyView>,
+    /// IA10, the standard of 1925, while it holds the country back.
+    pub standard: Option<StandardLine>,
     /// The nuclear programme (N1), while the war is switched on and the rule is in the data.
     pub programme: Option<ProgrammeView>,
     /// The length of service and the reserve by cohort, with the switch `reserve_cohorts`.
@@ -606,6 +625,12 @@ pub fn read(
                 equipment,
                 training: f(form.training),
                 called_up: form.called_up,
+                standard: peace
+                    .standard
+                    .as_deref()
+                    .filter(|_| ty.domain == Domain::Land)
+                    .map(|st| f(st.of(world, ci, form.unit, form.generation)))
+                    .filter(|x| *x < 1.0),
             }),
         }
     }
@@ -724,8 +749,18 @@ pub fn read(
         weekly_goods,
         peace_share: f(c.peace_share),
         depot,
-        rows,
         army: None,
+        standard: peace.standard.as_deref().and_then(|st| {
+            let share = f(st.share.get(ci).copied().unwrap_or(Fixed::ONE));
+            (share < 1.0).then(|| StandardLine {
+                share,
+                doctrine: st.doctrine,
+                doctrine_key: None,
+                // A type on its 1925 generation keeps the share only without the doctrine.
+                modern: !rows.iter().any(|r| r.standard.is_some()),
+            })
+        }),
+        rows,
         programme: None,
         service: service_view(world, cat, military, peace, ci, wage_floor),
     })
@@ -770,6 +805,7 @@ mod tests {
                 equipment: 1.0,
                 training: 1.0,
                 called_up: false,
+                standard: None,
             }],
             men: 0,
             reserve: 0,
@@ -779,6 +815,7 @@ mod tests {
             peace_share: 0.0,
             depot: 0.0,
             army: None,
+            standard: None,
             orders: None,
             stock: stock(&war),
             formations: war

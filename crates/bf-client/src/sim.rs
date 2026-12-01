@@ -368,6 +368,13 @@ fn forces_of(
                     r.arms.as_deref().filter(|_| r.switches.arms_by_type),
                 );
             }
+            // IA10: the doctrine that ends the standard of 1925, by its key.
+            if let (Some(st), Some(tree)) = (v.standard.as_mut(), r.tree.as_deref()) {
+                st.doctrine_key = st
+                    .doctrine
+                    .and_then(|t| tree.techs.get(usize::from(t)))
+                    .map(|t| t.key.clone());
+            }
             // The army's generation lives only with the war rule.
             if r.switches.war {
                 let w = session.world();
