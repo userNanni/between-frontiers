@@ -1412,6 +1412,20 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
   (Turquia, Portugal, Lituânia, Uruguai, México, Pérsia, Iraque, Sião, Irlanda). Austrália e Suíça
   não têm exército em serviço no `forces.ron` e também ficam sem linha.
 
+**O padrão de 1925 (atrás de `forces_1925_standard`, desligada; IA10 do dono, 2026-12-01).** Só a
+qualidade, o atraso de 1925 some em poucos anos: a regra de paz repõe o equipamento que falta em
+`replace_weeks`, comprando com o orçamento, e a sombra da IA (#388) via de novo só homens a partir
+de 1931 (a razão China/Japão de 7.483 ‰, a mesma de sem a qualidade). Com a chave (e a qualidade):
+- a fração de equipamento de terra de 1925 vira o padrão do exército: as compras e o depósito só
+  repõem até ela (`war::forces::Standard`, lido em `needs_of` e no passo da semana);
+- até ele modernizar: uma formação numa geração mais nova que a de 1925, ou o país com a pesquisa da
+  doutrina (`command.doctrine_tech`) industrial, volta ao equipamento cheio;
+- o que o orçamento compra além do padrão fica no depósito (a reserva de guerra);
+- sem estado novo: o padrão sai do dado e das forças da data inicial, na carga.
+- **Medido** (`tests/war_forces_quality.rs`, `the_standard_of_1925_holds_until_the_army_modernizes`):
+  dois anos depois, o exército chinês segue abaixo de três décimos do equipamento cheio com a
+  chave; sem ela, repõe mais.
+
 **Os exércitos que o `forces.ron` deixa de fora (atrás de `forces_1925_minor`, desligada).**
 - O `forces.ron` cobre 44 dos 83 países. O *Armaments Year-Book* de 1924 não traz nenhum dos de fora
   (Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador, Abissínia, Guatemala,

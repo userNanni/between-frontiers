@@ -25,6 +25,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `forces` | ligada | Os soldados são os homens das formações de 1925 de cada país. |
 | `forces_1925_minor` | desligada | A Etiópia, sem exército no dado de 1925, começa com a sua guarda permanente; os outros países sem exército no Armaments Year-Book da Liga seguem sem. |
 | `forces_1925_quality` | desligada | Cada exército de 1925 começa com o equipamento que o seu orçamento de defesa por soldado comprava (Armaments Year-Book da Liga) e o treino que a alfabetização dos homens dá; os desarmados pelos tratados de paz começam sem material pesado. |
+| `forces_1925_standard` | desligada | Com a qualidade de 1925, o exército mal armado continua mal armado: o orçamento só repõe o equipamento até a fração de 1925, até o país passar a uma geração nova de armas ou chegar à doutrina. |
 | `foreign_contract` | desligada | As fábricas de uma colônia continuam da antiga metrópole na independência, e o país que fecha o capital estrangeiro estatiza as de fora. |
 | `foreign_flow` | desligada | O dinheiro que sobra em casa constrói fábricas no exterior, e o lucro delas volta ao dono. |
 | `foreign_technique` | desligada | A técnica se espalha mais depressa onde há fábricas de donos estrangeiros. |
