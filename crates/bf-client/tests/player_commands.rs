@@ -335,6 +335,11 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",
     ),
+    (
+        "ConcealArmsBreach",
+        "AL5, behind arms_secret (off): the third choice of the confirmation, in secret, and the \
+         evidence and suspicion on the screen come with interface 2, which moves it to PLAYER",
+    ),
 ];
 
 fn variants() -> BTreeSet<String> {

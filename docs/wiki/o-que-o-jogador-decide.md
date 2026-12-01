@@ -81,6 +81,8 @@ Exceções:
   fila e abre a encomenda, para que o nível seja do Estado quando ficar pronto.
 - `SendDivisionsTimed` é a forma que a sessão dá ao `SendDivisions` no clique: grava as semanas
   de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
+- `ConcealArmsBreach` (AL5, regra `arms_secret`: passar do teto em segredo) ainda não tem tela; o
+  indício e a suspeita vêm na tela e no atalho que a interface 2 fará.
 - `GrantStatus` (CM3, regra `community_support`, desligada): a metrópole dá o estatuto de cidadão
   a uma comunidade de uma colônia, que perde a causa do movimento e ganha uma organização leal
   (CM4). A tela em Agendas, com a comunidade, o apoio dela e o que muda, vem com a interface,

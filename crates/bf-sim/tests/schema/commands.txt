@@ -60,4 +60,5 @@
 59 AllowArmsBreach
 60 DenounceArms
 61 SetFleetMission
-62 GrantStatus
+62 ConcealArmsBreach
+63 GrantStatus

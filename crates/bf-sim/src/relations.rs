@@ -43,6 +43,10 @@ pub struct Weights {
     pub agreement: i32,
     pub common_enemy: i32,
     pub deterrence: i32,
+    /// AL9: the causes term, per mille, for a suspicion of secret rearmament (`war::arms`); 0
+    /// without the switch's data.
+    #[serde(default)]
+    pub suspicion: i32,
 }
 
 /// `data/diplomacy/relations.ron`.
@@ -598,6 +602,12 @@ pub fn measure(
                     || (x.holder.as_str() == gb && x.against.as_str() == ga)
             }) {
                 1000
+            } else if world.arms.suspected.iter().any(|&(x, y)| {
+                (usize::from(x), usize::from(y)) == (a as usize, b as usize)
+                    || (usize::from(x), usize::from(y)) == (b as usize, a as usize)
+            }) {
+                // AL9: a suspicion of secret rearmament, part of a cause.
+                r.weights.suspicion.clamp(0, 1000)
             } else {
                 0
             };
@@ -745,6 +755,7 @@ mod tests {
             agreement: 200,
             common_enemy: 150,
             deterrence: 200,
+            suspicion: 0,
         }
     }
 
