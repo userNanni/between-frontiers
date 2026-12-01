@@ -104,7 +104,7 @@ fn names(i18n: &I18n, tags: &[String]) -> String {
         .join(", ")
 }
 
-pub(super) fn state_name(i18n: &I18n, world: Option<&World>, id: u16) -> String {
+pub(crate) fn state_name(i18n: &I18n, world: Option<&World>, id: u16) -> String {
     world
         .and_then(|w| w.states.get(usize::from(id).checked_sub(1)?))
         .map_or_else(|| id.to_string(), |s| crate::text::state_name(i18n, &s.def))
