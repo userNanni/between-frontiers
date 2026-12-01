@@ -874,29 +874,36 @@ diferença por unidade de no máximo 1 por mil).
   (decisão CM4). *Limite do dado:* Hòa Hảo e Cao Đài não são comunidades no cenário (o povo está
   em `vietnamese/mahayana`); a regra não os separa.
 
-### Medido (101 anos, `independence` e `community_support` ligadas, head `9e21754a`)
+### Medido (101 anos, `independence` e `community_support` ligadas, head `ef2962d4`)
 
 Rodada em `target/cms/on101.log`: determinismo entre threads OK, save de 1975 recarregado com o
-mesmo hash. Seis independências em 101 anos; o apoio fica baixo em toda parte (no máximo 60 por
-mil). Apoio por comunidade no fim, por mil:
+mesmo hash (`462c1ff5…`). Três independências (uma nos anos 1950, duas nos 1980). Apoio por
+comunidade no fim (2026), por mil, com a organização do movimento entre parênteses:
 
 | Unidade | Resultado | Leitura |
 |---|---|---|
-| Malásia | malaios 0 (cidadãos); chineses, tâmeis e os outros 60 | passa, só pelo estatuto dos malaios |
-| Argélia | árabes 19, berberes 18; franceses e judeus 0 (cidadãos); espanhóis 22 | passa; os espanhóis são a dependência anotada (as leis de 1889 e 1893 sem fonte lida) |
-| Quênia | kikuyu, luo, luhya e os outros 60; ingleses 0 | **regra quebrada:** os luo deviam ficar abaixo dos kikuyu |
-| Indochina | vietnamitas budistas e católicos 15; minorias 12 | os católicos não se separam: esperado sem semente da organização rival (CM4) |
+| Quênia | kikuyu 42 (62); luhya e kamba 27 (42); luo 16 (34); ingleses 0 | passa: o núcleo kikuyu, os bantos vizinhos no meio, os luo longe |
+| Malásia | chineses 50 (69); tâmeis 20 (37); malaios 0 (cidadãos) | passa |
+| Argélia | árabes e berberes 0 no fim (a causa acabou), com organização igual, 18 e 17; franceses e judeus 0 (cidadãos); espanhóis com organização 20 | passa; os espanhóis são a dependência anotada (as leis de 1889 e 1893 sem fonte lida) |
+| Indochina | todos 0 no fim (a causa acabou); budistas e católicos com a mesma organização, 13 e 14 | os católicos não se separam: falta a semente da organização leal (CM4), comunidade por comunidade com fonte |
 
-**O achado:** a organização endógena da CM2 não cria núcleo. A causa só difere entre comunidades
-pelo estatuto e pela alfabetização da região, e todas começam com o apoio da unidade; a organização
-segue o apoio igual em todas, e a proximidade nunca pesa. No dado de hoje, o que separa os kikuyu
-dos luo é o fator `Organization` de 1925 (a Kikuyu Central Association). **Recomendação revista da
-CM2:** semear a organização pelo fator `Organization` das colônias do dono, e o resto crescer pela
-regra. Ressalva que fica: na Malásia o fator marca os chineses pelo KMT, rival do partido
-comunista; dá o lado certo pela organização errada.
+**O que a medida mudou na regra.** A primeira medida (head `9e21754a`) deu o mesmo apoio a todas as
+comunidades não cidadãs. Três causas, corrigidas no head `ef2962d4`:
+- o piso de 1 por mil por ano da regra de hoje dava o mesmo ritmo a todas quando a causa é fraca;
+  abaixo do ritmo cheio, o crescimento agora acumula frações de ano a ano (no ritmo cheio, o caso
+  neutro, nada muda);
+- a organização seguia o apoio no mesmo ritmo em todas; agora segue no ritmo do alcance, e quem
+  está longe do núcleo se organiza devagar;
+- a religião `folk` contava como a mesma religião e ligava os luo aos kikuyu; as religiões
+  tradicionais locais não ligam ninguém.
 
-**Custo medido** (CPU de 10 anos, 1 thread, o mesmo slot): o sistema `independence` passa de 45,1
-para 51,5 ms; o tempo de usuário, 38,29 s sem a chave e 38,01 s com ela, dentro do ruído.
+**A onda cai.** Sem o piso, as comunidades longe do núcleo crescem mais devagar e o apoio da
+unidade fica menor: 3 independências em 101 anos, contra 6 com a primeira versão. A chave fica
+desligada; o ritmo é da rodada de calibração.
+
+**Custo medido** (CPU de 10 anos, 1 thread, o mesmo slot): o sistema `independence` passa de 43,8
+para 53,7 ms. O tempo de usuário, 22,60 s sem a chave e 24,08 s com ela, mede dois mundos
+diferentes (a regra ligada muda o caminho das colônias), não o custo do sistema.
 
 ### Custo
 
