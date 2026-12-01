@@ -201,6 +201,13 @@
         // no garrison at all. The owner's GC8 (2026-11-19, accepted 2026-11-28) checks it on
         // Malaya, Algeria, Kenya and Indochina, and does not set it.
         shortfall_recruit: 1000,
+        // GC6 (switch loyal_local_forces, off; needs community_support): the loyal communities'
+        // local forces count in the garrison. local_weight 500: half a soldier, the owner's GC6
+        // (2026-11-19, accepted 2026-11-28). local_share 20: per mille of the loyal people in
+        // local forces, DESIGN VALUE near Malaya's home guard (about 150,000 in 1953, a third
+        // armed, of some 5 million Malays and Chinese; docs/war.pt-BR.md, Malaya, pp. 40-41).
+        local_share: 20,
+        local_weight: 500,
         // GC7 (switch resettlement, off): the player resettles the rural people of a state of
         // the unit into guarded villages. Malaya's Briggs plan moved some 500,000 people into
         // "new villages" in 1950-52; Algeria's regroupement some 2 million. Those give the people

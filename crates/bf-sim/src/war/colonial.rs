@@ -72,6 +72,14 @@ pub struct ColonialRules {
     /// proportion to the people short of it. 0 with the switch off.
     #[serde(default)]
     pub shortfall_recruit: u32,
+    /// GC6 (`Switches::loyal_local_forces`): the local forces the loyal communities raise, per
+    /// mille of their people (loyal: a community's people times one less its support for the
+    /// movement, `community_support`), and what one of them counts for in the garrison, per mille
+    /// of a soldier. 0 with the switch off.
+    #[serde(default)]
+    pub local_share: u32,
+    #[serde(default)]
+    pub local_weight: u32,
     /// GC7 (`Switches::resettlement`): the resettlement the player may order; `None` with the
     /// switch off, and an order does nothing.
     #[serde(default)]
@@ -653,7 +661,11 @@ pub fn week(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: 
                     })
                     .map(|&ri| world.econ.regions[ri as usize].population())
                     .sum();
-                let garrison = theatre_men(world, &c).unwrap_or(0).saturating_sub(c.landed);
+                // GC6: the loyal local forces count in the garrison.
+                let garrison = theatre_men(world, &c)
+                    .unwrap_or(0)
+                    .saturating_sub(c.landed)
+                    .saturating_add(local_forces(r, world, &c));
                 let want = (held.max(0) as u64) * u64::from(r.hostile) / 1000
                     * u64::from(r.cover_target)
                     / 1000;
@@ -756,6 +768,36 @@ pub fn week(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: 
     world.war.colonial = out;
 }
 
+/// GC6: the garrison the loyal communities of the unit add, in soldiers: their people times one
+/// less their support (`borders::independence::community_support`), times `local_share`, counted
+/// at `local_weight` of a soldier, and only in the share of the people the metropole holds. 0
+/// with the switch off or without the communities' support.
+pub fn local_forces(r: &ColonialRules, world: &GameWorld, c: &Colonial) -> u64 {
+    if r.local_share == 0 || r.local_weight == 0 {
+        return 0;
+    }
+    let loyal: i128 = crate::borders::independence::community_support(world, &c.unit)
+        .iter()
+        .map(|&(_, people, support, _)| {
+            i128::from(people.max(0)) * i128::from(1000 - i32::from(support.min(1000))) / 1000
+        })
+        .sum();
+    let (mut all, mut held) = (0i128, 0i128);
+    for &ri in &c.regions {
+        let reg = &world.econ.regions[ri as usize];
+        let p = i128::from(reg.population().max(0));
+        all += p;
+        if world.war.fighting.controller(ri, reg.market) == c.owner {
+            held += p;
+        }
+    }
+    if all <= 0 {
+        return 0;
+    }
+    (loyal * i128::from(r.local_share) / 1000 * i128::from(r.local_weight) / 1000 * held / all)
+        .clamp(0, i128::from(u64::MAX)) as u64
+}
+
 /// GC8: the share of the unit's people, per mille, that lives where the metropole's men fall
 /// short of the O3 cover (`hostile` per thousand people), weighted by how short. A state the
 /// metropole does not control is short whole; in one it controls, its men are the soldiers placed
@@ -772,6 +814,8 @@ pub fn shortfall(r: &ColonialRules, world: &GameWorld, c: &Colonial) -> u32 {
         .map(|&ri| world.econ.regions[ri as usize].population().max(0))
         .sum();
     let (mut all, mut short) = (0i128, 0i128);
+    // GC6: the loyal local forces stand with the metropole's men, spread by the people held.
+    let local = i128::from(local_forces(r, world, c));
     for &ri in &c.regions {
         let p = i128::from(world.econ.regions[ri as usize].population().max(0));
         all += p;
@@ -793,7 +837,7 @@ pub fn shortfall(r: &ColonialRules, world: &GameWorld, c: &Colonial) -> u32 {
                 .max(0),
         );
         let landed = if held > 0 {
-            i128::from(c.landed) * p / i128::from(held)
+            (i128::from(c.landed) + local) * p / i128::from(held)
         } else {
             0
         };
@@ -928,7 +972,9 @@ fn guerrilla(
     let armed_here = (u128::from(armed) * held as u128 / all as u128) as u64;
     let theirs_men = (armed_here * u64::from(r.ambush) / 1000).min(c.tied);
     let need = (held as u64 * u64::from(r.hostile) / 1000).max(1);
-    let exchange = u64::from(r.exchange_base) + u64::from(r.exchange_per_cover) * c.tied / need;
+    // GC6: the loyal local forces add to the cover.
+    let cover = c.tied.saturating_add(local_forces(r, world, c));
+    let exchange = u64::from(r.exchange_base) + u64::from(r.exchange_per_cover) * cover / need;
     let irregular_men = (theirs_men * exchange / 1000).min(men_now);
     if theirs_men > 0 && land > 0 {
         if let Some(cw) = world.war.countries.get_mut(c.owner as usize) {

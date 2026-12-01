@@ -133,6 +133,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na guerra colonial, a guerrilha recruta mais depressa onde a guarnição da metrópole não chega à cobertura: a parte da população da colônia que vive sem tropa bastante alimenta o movimento armado.",
     ),
     (
+        "loyal_local_forces",
+        "Numa guerra colonial, as comunidades leais à metrópole levantam forças locais que contam na guarnição a meio soldado.",
+    ),
+    (
         "helicopter",
         "A tecnologia do helicóptero (1936/1942), de que as unidades de helicóptero e o assalto aéreo precisam.",
     ),

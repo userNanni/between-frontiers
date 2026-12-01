@@ -1136,6 +1136,11 @@ impl GameData {
                 if !switches.guerrilla_garrison {
                     r.shortfall_recruit = 0;
                 }
+                // GC6 (`Switches::loyal_local_forces`): off, no local forces count.
+                if !switches.loyal_local_forces {
+                    r.local_share = 0;
+                    r.local_weight = 0;
+                }
                 // GC7 (`Switches::resettlement`): off, an order does nothing.
                 if !switches.resettlement {
                     r.resettle = None;

@@ -1801,6 +1801,10 @@ pub struct Switches {
     /// lives where the metropole's men fall short of the O3 cover. Read with the rules. Off: the
     /// recruitment of before.
     pub guerrilla_garrison: bool,
+    /// GC6, the loyal local forces (`war::colonial::local_forces`): with `community_support`, the
+    /// loyal communities of a unit at colonial war raise local forces that count in the
+    /// metropole's garrison at half a soldier. Off: only the metropole's men count.
+    pub loyal_local_forces: bool,
     /// The technology `helicopter` (1936/1942; docs/war.pt-BR.md, "Helicóptero"): the helicopter units
     /// need it, and air assault needs it with `gas_turbine`. Read at load (the tree and
     /// `war::load`). Off: no such technology, and the helicopter units need `gas_turbine`.
@@ -1973,6 +1977,7 @@ impl Switches {
         "fronts",
         "gold_standard",
         "guerrilla_garrison",
+        "loyal_local_forces",
         "helicopter",
         "household_biomass",
         "independence",
@@ -2033,6 +2038,7 @@ impl Switches {
             "fronts" => self.fronts = true,
             "gold_standard" => self.gold_standard = true,
             "guerrilla_garrison" => self.guerrilla_garrison = true,
+            "loyal_local_forces" => self.loyal_local_forces = true,
             "helicopter" => self.helicopter = true,
             "household_biomass" => self.household_biomass = true,
             "independence" => self.independence = true,
