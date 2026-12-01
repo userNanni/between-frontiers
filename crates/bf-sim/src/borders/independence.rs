@@ -1236,9 +1236,16 @@ impl CommunitySetup {
         }
         let fam = |v: &[u8], id: CommunityId| v.get(usize::from(id)).copied().unwrap_or(u8::MAX);
         let same_family = fam(&t.family, a) != u8::MAX && fam(&t.family, a) == fam(&t.family, b);
+        // The traditional local religions (`folk`) are not one church: sharing the label ties
+        // nobody together.
+        let folk = crate::communities::RELIGION_FAMILIES
+            .iter()
+            .position(|f| *f == "folk")
+            .map(|i| i as u8);
         let same_religion = usize::from(a) < t.catalogue.communities.len()
             && usize::from(b) < t.catalogue.communities.len()
-            && t.religion(a) == t.religion(b);
+            && t.religion(a) == t.religion(b)
+            && Some(fam(&t.religion_family, a)) != folk;
         if same_family || same_religion {
             rules.near
         } else {
@@ -1259,6 +1266,10 @@ pub struct CommunitySupport {
     pub organization: u16,
     /// Per mille: the organization loyal to the metropole in it (CM4).
     pub rival: u16,
+    /// Per million: the growth below one per mille carried to the next year, when the reach or
+    /// the rival slows the movement's pace (the pace in full keeps today's floor of one per
+    /// mille, and this stays zero).
+    pub carry: u16,
 }
 
 /// `GameWorld::community_support`: the lines of every colonial unit, by unit key.
@@ -1314,6 +1325,7 @@ impl laplace_schelling::hash::HashState for CommunityState {
                 h.write_u16(l.support);
                 h.write_u16(l.organization);
                 h.write_u16(l.rival);
+                h.write_u16(l.carry);
             }
         }
         h.write_len(self.grants.len());
@@ -1371,9 +1383,23 @@ pub(crate) fn community_year(
         let floor = i64::from(rules.reach_floor);
         let a = floor + (1000 - floor) * reach.clamp(0, 1000) / 1000;
         let scale = a * (1000 - i64::from(l.rival.min(1000)));
-        l.support = grow(kind, l.support, pressure, scale);
+        if scale >= 1_000_000 || pressure <= 0 {
+            // The movement's own pace, or no cause: today's rule.
+            l.support = grow(kind, l.support, pressure, scale.min(1_000_000));
+            l.carry = 0;
+        } else {
+            // A slowed pace grows by fractions of a per mille, carried year to year: the floor of
+            // one per mille would give every community the same pace and erase the core.
+            let ppm = i64::from(kind.growth) * i64::from(pressure) * scale / 1_000_000
+                + i64::from(l.carry);
+            l.support = (i64::from(l.support) + ppm / 1000).clamp(0, 1000) as u16;
+            l.carry = (ppm % 1000) as u16;
+        }
+        // The organization follows the support at the pace of the reach: a community far from
+        // the core organizes slowly, and stays slow (CM1, CM2).
         let gap = i64::from(l.support) - i64::from(l.organization);
-        l.organization = (i64::from(l.organization) + gap * i64::from(rules.org_follow) / 1000)
+        l.organization = (i64::from(l.organization)
+            + gap * i64::from(rules.org_follow) / 1000 * a / 1000)
             .clamp(0, 1000) as u16;
         if l.rival > 0 {
             let r = i64::from(l.rival);
@@ -1502,6 +1528,7 @@ impl IndependenceSystem {
                 } else {
                     0
                 }),
+                carry: old.map_or(0, |l| l.carry),
             });
             facts.push(f);
             fx.push(e);
