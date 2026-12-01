@@ -19,6 +19,10 @@ pub const WAR: ResourceId = ResourceId(16);
 /// How the forces sit in peace (`data/military/peace.ron`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PeaceRules {
+    /// The standard of 1925 (`Switches::forces_1925_standard`, the owner's IA10): filled at load,
+    /// never read from the file.
+    #[serde(skip)]
+    pub standard: Option<std::sync::Arc<super::forces::Standard>>,
     pub soldiers: SoldierRule,
     pub peace_size: PeaceSize,
     /// Scale the size in peace by the `conscription` effect in force over the one of 1925.

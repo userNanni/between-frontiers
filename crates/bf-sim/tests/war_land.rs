@@ -287,12 +287,14 @@ fn at_war_the_forces_order_the_ammunition_of_combat() {
         &d.war.as_ref().unwrap().peace.clone().unwrap(),
         c,
         false,
+        None,
     );
     let (war, _) = bf_sim::war::needs_of(
         mil,
         &d.war.as_ref().unwrap().peace.clone().unwrap(),
         c,
         true,
+        None,
     );
     let ammo = |l: &[(u16, Fixed)]| {
         l.iter()
