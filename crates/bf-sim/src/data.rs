@@ -1491,6 +1491,10 @@ impl GameData {
             }
             let mut military = w.military.clone();
             military.equip_abroad = self.switches.equip_abroad;
+            // N8 by the burst (`Switches::fallout_by_burst`): off, every strike as a ground burst.
+            if !self.switches.fallout_by_burst {
+                military.rules.nuclear.fallout_air = None;
+            }
             (Arc::new(military), Arc::new(peace))
         })
     }

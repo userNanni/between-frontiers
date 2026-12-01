@@ -580,6 +580,12 @@ pub struct NuclearRule {
     pub fallout_cap: u32,
     #[serde(default = "nuclear_defaults::fallout_keep")]
     pub fallout_keep: u32,
+    /// N8 by the burst (`Switches::fallout_by_burst`): the local fallout of an air burst, per
+    /// mille of a surface burst's (`fallout_loss` stands for a surface burst). A countervalue
+    /// strike bursts in the air over the cities, a counterforce strike on the ground over the
+    /// forces. `None`: no difference (off).
+    #[serde(default)]
+    pub fallout_air: Option<u32>,
 }
 
 mod nuclear_defaults {

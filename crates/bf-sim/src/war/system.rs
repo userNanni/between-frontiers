@@ -1881,7 +1881,7 @@ fn nuclear_week(
     let mut answers = Vec::new();
     for u in &uses {
         if let Some(s) = nu::strike(mil, world, u, date) {
-            nu::fallout(mil, world, neighbours, &s.hit);
+            nu::fallout(mil, world, neighbours, &s.hit, u.mode);
             if let Some(a) = nu::answer(mil, world, u, &s, player) {
                 answers.push(a);
             }

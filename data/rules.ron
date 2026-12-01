@@ -70,6 +70,10 @@
     fiscal_capacity: false,
     // The method the government fixes for a building kind (`econ::industry`, owner's decisions
     // M1 and M2 of 2026-11-28): every plant of the kind moves to it; never under laissez-faire.
+    // N8 by the burst (docs/war.pt-BR.md, "Passo 4b"; Glasstone and Dolan, ch. IX): a countervalue
+    // strike bursts in the air over the cities, with no local fallout; a counterforce strike
+    // bursts on the ground and leaves it. Off: every strike as a ground burst.
+    fallout_by_burst: false,
     fixed_methods: false,
     // The player's fleet missions: the whole navy holds a zone, blockades an enemy or stays in
     // port. Off: every navy follows the natural rule.
