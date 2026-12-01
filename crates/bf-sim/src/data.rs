@@ -1454,6 +1454,28 @@ impl GameData {
             if !self.switches.reserve_cohorts {
                 peace.reserve_cohorts = None;
             }
+            // The standard of 1925 (IA10): with the quality's data and switch.
+            if self.switches.forces_1925_standard
+                && self.switches.forces_1925_quality
+                && let (Some(q), Some(forces)) = (&w.quality_1925, &w.forces_1925)
+            {
+                let start =
+                    crate::war::WarState::initial(&w.military, forces, &self.countries.countries);
+                let tags: Vec<String> = self
+                    .countries
+                    .countries
+                    .iter()
+                    .map(|c| c.tag.clone())
+                    .collect();
+                let doctrine = self
+                    .tree
+                    .as_ref()
+                    .and_then(|t| t.tech(&w.military.rules.command.doctrine_tech))
+                    .map(|t| t as u16);
+                peace.standard = Some(Arc::new(crate::war::forces::Standard::new(
+                    q, &start, &tags, doctrine,
+                )));
+            }
             let mut military = w.military.clone();
             military.equip_abroad = self.switches.equip_abroad;
             (Arc::new(military), Arc::new(peace))

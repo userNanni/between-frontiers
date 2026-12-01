@@ -250,3 +250,92 @@ pub fn apply_quality(
         }
     }
 }
+
+/// The standard of 1925 (the owner's IA10, `Switches::forces_1925_standard`): the share of the full
+/// equipment each land formation keeps as the army's establishment, the one the peace rule makes
+/// good, while it stays on the generation of 1925 and the country has not reached the doctrine.
+/// A newer generation, or the doctrine's research industrial, is the modernization that ends it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Standard {
+    /// By market index: the equipment share of `forces_quality.ron` (1 without a row).
+    pub share: Vec<laplace_schelling::Fixed>,
+    /// (country, unit type, generation of 1925), sorted: the generations the armies started on.
+    pub gens: Vec<(u16, u16, u8)>,
+    /// The doctrine's research (`command.doctrine_tech`), index in the tree.
+    pub doctrine: Option<u16>,
+}
+
+impl Standard {
+    /// Built from the quality file and the armies on the start date.
+    pub fn new(
+        quality: &QualityFile,
+        start: &crate::war::WarState,
+        tags: &[String],
+        doctrine: Option<u16>,
+    ) -> Self {
+        use laplace_schelling::Fixed;
+        let share = tags
+            .iter()
+            .map(|t| {
+                quality
+                    .countries
+                    .iter()
+                    .find(|q| &q.tag == t)
+                    .map_or(Fixed::ONE, |q| {
+                        Fixed::from_ratio(i64::from(q.equipment.min(1000)), 1000)
+                    })
+            })
+            .collect();
+        let mut gens: Vec<(u16, u16, u8)> = start
+            .countries
+            .iter()
+            .enumerate()
+            .flat_map(|(ci, c)| {
+                c.formations
+                    .iter()
+                    .map(move |f| (ci as u16, f.unit, f.generation))
+            })
+            .collect();
+        gens.sort_unstable();
+        gens.dedup_by_key(|g| (g.0, g.1));
+        Self {
+            share,
+            gens,
+            doctrine,
+        }
+    }
+
+    /// The share of the full equipment country `ci`'s land formation of `unit` and `generation`
+    /// keeps: the 1925 share while it is on its 1925 generation (or an older one) and the
+    /// doctrine is not industrial; else the whole.
+    pub fn of(
+        &self,
+        world: &crate::game::GameWorld,
+        ci: usize,
+        unit: u16,
+        generation: u8,
+    ) -> laplace_schelling::Fixed {
+        use laplace_schelling::Fixed;
+        let share = self.share.get(ci).copied().unwrap_or(Fixed::ONE);
+        if share >= Fixed::ONE {
+            return Fixed::ONE;
+        }
+        let modern = self.doctrine.is_some_and(|t| {
+            world
+                .research
+                .stage
+                .get(ci)
+                .and_then(|s| s.get(usize::from(t)))
+                .is_some_and(|&st| st >= crate::research::Stage::Industrial)
+        });
+        let of_1925 = self
+            .gens
+            .binary_search_by_key(&(ci as u16, unit), |g| (g.0, g.1))
+            .ok()
+            .map(|i| self.gens[i].2);
+        match of_1925 {
+            Some(g) if !modern && generation <= g => share,
+            _ => Fixed::ONE,
+        }
+    }
+}

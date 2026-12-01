@@ -206,12 +206,15 @@ pub fn newest_generation(mil: &Military, world: &GameWorld, country: usize, ty: 
 pub type Goods = Vec<(u16, Fixed)>;
 
 /// What the forces of `c` need this week: what they consume, and the replacement of what they
-/// lack over `replace_weeks`; the second list is the replacement alone.
+/// lack over `replace_weeks`; the second list is the replacement alone. With the standard of 1925
+/// (`PeaceRules::standard`, IA10) and `at` (the world and the country's index), a land formation
+/// makes good only its standard's share of the full equipment.
 pub fn needs_of(
     mil: &Military,
     peace: &PeaceRules,
     c: &CountryWar,
     combat: bool,
+    at: Option<(&GameWorld, usize)>,
 ) -> (Goods, Goods) {
     let weeks = i64::from(peace.replace_weeks.max(1));
     let mut orders: Vec<(u16, Fixed)> = Vec::new();
@@ -229,13 +232,21 @@ pub fn needs_of(
             };
             add(&mut orders, *g, q * f.elements * peace.upkeep_scale);
         }
+        let keep = match (&peace.standard, at) {
+            (Some(s), Some((world, ci)))
+                if mil.types[f.unit as usize].domain == super::catalogue::Domain::Land =>
+            {
+                s.of(world, ci, f.unit, f.generation)
+            }
+            _ => Fixed::ONE,
+        };
         for (g, per) in &spec.equipment {
             let have = f
                 .equipment
                 .iter()
                 .find(|(k, _)| k == g)
                 .map_or(Fixed::ZERO, |e| e.1);
-            let lack = (*per * f.elements - have).max(Fixed::ZERO);
+            let lack = (*per * f.elements * keep - have).max(Fixed::ZERO);
             if lack.is_positive() {
                 add(&mut repair, *g, lack / weeks);
             }
@@ -943,6 +954,16 @@ impl Forces {
         {
             kept = super::reserve::serving_moves(r);
         }
+        // The standard of 1925 (IA10): the share of the full land equipment each formation is
+        // made good to, from the purchases and from the depot.
+        let keep = |f: &super::state::Formation| -> Fixed {
+            match &self.peace.standard {
+                Some(st) if mil.types[f.unit as usize].domain == Domain::Land => {
+                    st.of(world, ci, f.unit, f.generation)
+                }
+                _ => Fixed::ONE,
+            }
+        };
         // 1. Last week's purchases make good the equipment, to each formation by what it lacks.
         for (g, q) in &cw.repair {
             let got = *q * m.buy_ratio.get(*g as usize).copied().unwrap_or(Fixed::ZERO);
@@ -955,7 +976,7 @@ impl Forces {
                         .equipment
                         .iter()
                         .find(|(k, _)| k == g)
-                        .map_or(Fixed::ZERO, |(_, per)| *per * f.elements);
+                        .map_or(Fixed::ZERO, |(_, per)| *per * f.elements * keep(f));
                     let have = f
                         .equipment
                         .iter()
@@ -983,13 +1004,14 @@ impl Forces {
         }
         if !c.depot.is_empty() {
             for f in &mut c.formations {
+                let k = keep(f);
                 for (g, per) in &mil.spec(f.unit, f.generation as usize).equipment {
                     let have = f
                         .equipment
                         .iter()
                         .find(|(k, _)| k == g)
                         .map_or(Fixed::ZERO, |e| e.1);
-                    let lack = *per * f.elements - have;
+                    let lack = *per * f.elements * k - have;
                     if !lack.is_positive() {
                         continue;
                     }
@@ -1220,7 +1242,7 @@ impl Forces {
                 .wars
                 .iter()
                 .any(|w| w.side_a.contains(&(ci as u16)) || w.side_b.contains(&(ci as u16)));
-        let needs = |c: &CountryWar| needs_of(mil, &self.peace, c, combat);
+        let needs = |c: &CountryWar| needs_of(mil, &self.peace, c, combat, Some((world, ci)));
         let (first, _) = needs(&c);
         let mut spare = room - price(&first);
         // The room over the needs: what goes to the depot when nothing else takes it.

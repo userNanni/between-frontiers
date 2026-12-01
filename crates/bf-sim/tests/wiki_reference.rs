@@ -101,6 +101,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Cada exército de 1925 começa com o equipamento que o seu orçamento de defesa por soldado comprava (Armaments Year-Book da Liga) e o treino que a alfabetização dos homens dá; os desarmados pelos tratados de paz começam sem material pesado.",
     ),
     (
+        "forces_1925_standard",
+        "Com a qualidade de 1925, o exército mal armado continua mal armado: o orçamento só repõe o equipamento até a fração de 1925, até o país passar a uma geração nova de armas ou chegar à doutrina.",
+    ),
+    (
         "foreign_contract",
         "As fábricas de uma colônia continuam da antiga metrópole na independência, e o país que fecha o capital estrangeiro estatiza as de fora.",
     ),
