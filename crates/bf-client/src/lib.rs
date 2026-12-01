@@ -36,6 +36,7 @@ pub mod settings;
 pub mod sim;
 pub mod state_metric;
 pub mod state_view;
+pub mod status_view;
 pub mod tariff_view;
 pub mod text;
 pub mod trade_view;

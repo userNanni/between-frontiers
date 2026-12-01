@@ -54,6 +54,8 @@ pub enum Reason {
     Scorch,
     /// The rural people of a colonial state resettled (GC7).
     Resettle,
+    /// The citizen's status granted to a colonial community (CM3).
+    Status,
 }
 
 impl Reason {
@@ -75,6 +77,7 @@ impl Reason {
             Reason::Front => "points-reason-front",
             Reason::Scorch => "points-reason-scorch",
             Reason::Resettle => "points-reason-resettle",
+            Reason::Status => "points-reason-status",
         }
     }
 }
