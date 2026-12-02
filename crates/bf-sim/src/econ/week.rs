@@ -142,6 +142,9 @@ pub struct Week {
     /// The reach of the mass media (`game::Switches::media`): the week's purchases of the good
     /// sets are bought with.
     pub media: Option<Arc<crate::media::MediaRules>>,
+    /// The war economy (`game::Switches::war_economy`): the treasury buys the retooling of the
+    /// levels in conversion (`war::conversion::retool_orders`); `None` off.
+    pub war_economy: Option<Arc<crate::war::conversion::WarEconomyRules>>,
 }
 
 /// What a pop wants to buy this week.
@@ -579,6 +582,7 @@ fn clear_market(
     upkeep: &[(GoodIx, Fixed)],
     military: Option<&[(GoodIx, Fixed)]>,
     programme: Option<&[(GoodIx, Fixed)]>,
+    retool: Option<&[(GoodIx, Fixed)]>,
     admin: Option<(GoodIx, Fixed)>,
     stopped: Option<&[bool]>,
     propaganda: Option<(&[(GoodIx, i64)], Fixed)>,
@@ -597,6 +601,13 @@ fn clear_market(
         orders.push((gi, q));
     }
     if let Some(p) = programme {
+        orders.extend(
+            p.iter()
+                .filter(|(g, q)| exists[*g as usize] && q.is_positive()),
+        );
+    }
+    // The retooling of the war economy's levels in conversion (`war::conversion`), on top.
+    if let Some(p) = retool {
         orders.extend(
             p.iter()
                 .filter(|(g, q)| exists[*g as usize] && q.is_positive()),
@@ -1584,6 +1595,12 @@ impl System<GameWorld> for Week {
                 let military = world.war.orders(mi);
                 // A nuclear programme buys on top of the budget (`war::programme`).
                 let programme = world.war.nuclear.of(mi as u16).map(|p| p.buying.as_slice());
+                let retool = self.war_economy.as_ref().and_then(|r| {
+                    let money = world.war_economy.retool.get(mi).copied()?;
+                    money
+                        .is_positive()
+                        .then(|| crate::war::conversion::retool_orders(r, money, &m.price))
+                });
                 let office = offices[mi].map(|o| (o.0, o.1));
                 let (mut m, orders, spent) = clear_market(
                     cat,
@@ -1595,6 +1612,7 @@ impl System<GameWorld> for Week {
                     &upkeep[mi],
                     military,
                     programme,
+                    retool.as_deref(),
                     office,
                     stopped.as_deref(),
                     propaganda.and_then(|p| {
