@@ -26,6 +26,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `equip_abroad` | desligada | O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra. |
 | `fiscal_capacity` | desligada | Um Estado com menos servidores do que precisa arrecada menos imposto. |
 | `fallout_by_burst` | desligada | Um ataque nuclear às cidades explode no ar e quase não deixa precipitação local; o ataque às forças explode no solo e deixa a terra e os vizinhos menos produtivos por anos. |
+| `fallout_deaths` | desligada | A precipitação mata mais tarde: a cada ano ela condena parte da gente da região a um câncer, e essas mortes chegam aos poucos, ao longo de anos. |
 | `fixed_methods` | desligada | O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire. |
 | `fleet_missions` | desligada | Na guerra, o jogador reparte a marinha em forças-tarefa, cada uma com uma parcela de cada tipo de navio e uma missão: controlar uma zona, bloquear um inimigo, escoltar os comboios, bombardear a costa, atacar o comércio com submarinos ou ficar no porto. Mudar de zona leva semanas; os navios sem força-tarefa e a IA seguem a regra natural. |
 | `forces` | ligada | Os soldados são os homens das formações de 1925 de cada país. |

@@ -92,6 +92,10 @@
     // strike bursts in the air over the cities, with no local fallout; a counterforce strike
     // bursts on the ground and leaves it. Off: every strike as a ground burst.
     fallout_by_burst: false,
+    // N11, the late deaths of the fallout (docs/war.pt-BR.md, "Mortes tardias pela precipitação"):
+    // the fallout commits people to a death by cancer each year, and the stock of committed
+    // deaths comes out over the years. Off: the fallout takes only productivity.
+    fallout_deaths: false,
     fixed_methods: false,
     // The player's fleet missions: the whole navy holds a zone, blockades an enemy or stays in
     // port. Off: every navy follows the natural rule.

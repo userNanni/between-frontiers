@@ -1584,6 +1584,10 @@ impl GameData {
             if !self.switches.fallout_by_burst {
                 military.rules.nuclear.fallout_air = None;
             }
+            // N11, the late deaths (`Switches::fallout_deaths`): off, none.
+            if !self.switches.fallout_deaths {
+                military.rules.nuclear.late = None;
+            }
             (Arc::new(military), Arc::new(peace))
         })
     }
