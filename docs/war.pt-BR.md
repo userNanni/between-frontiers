@@ -3819,7 +3819,8 @@ respondeu MF1 a MF6 pela recomendada, MF1 com forças-tarefa e MF2 com trânsito
   a 3.600 km por semana (12 nós, **valor de desenho**, `fleet.ron`); na viagem a força-tarefa não
   luta nem controla. Sai de onde está, ou da própria zona de saída na primeira vez. A regra
   natural toma posição na hora, como antes.
-- **A IA (MF6):** segue a regra natural; as missões dela vêm com a IA estratégica.
+- **A IA (MF6):** segue a regra natural; as missões dela vêm com a IA estratégica. Com a chave
+  `ai_fleet`, escolta e ataca o comércio (FN14, "A frota da IA", abaixo).
 - **O que a tela precisa ler** (interface 2): `war::sea::fleet_view` (as forças-tarefa do país,
   com parcela, missão, onde estão e a viagem; as zonas dos portos; a própria zona de saída; a de
   cada inimigo), `WarState::sea` (frotas por força-tarefa, controle, bloqueios, pares cortados) e
@@ -3976,6 +3977,33 @@ como o exército dela se espalha pelos segmentos. Código em `war::fronts::ai_we
 - **Dependência anotada:** o objetivo é o estado reivindicado inteiro, e não há objetivo além da
   reivindicação (a capital, a região industrial). A reserva vai ao inimigo mais forte, não à
   frente que perdeu terreno (o FR4 do jogador).
+
+### A frota da IA (FN14, chave `ai_fleet`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a frota da IA escolta quando o próprio comércio é
+cortado e ataca o comércio quando é mais fraca na superfície. Código em `war::sea::ai_parts` e
+`war::sea::raid_zone`. Precisa de `war`; não precisa de `fleet_missions`. Nada novo no save:
+as partes saem da semana, sem forças-tarefa.
+- **Quem:** a marinha de um país sem jogador e sem forças-tarefa. A do jogador segue as ordens
+  dele.
+- **O ataque ao comércio (MF5):**
+  - Quando a superfície do país é menor que a do inimigo mais forte, os submarinos atacam o
+    comércio desse inimigo, e o resto fica na regra natural.
+  - Atacam na zona que mais corta pares do inimigo por mar (`raid_zone`): os parceiros em paz
+    com ele cujas rotas passam todas pela zona; no empate, a zona de número menor.
+  - A porta do inimigo quase nunca serve, porque as rotas dele contornam por outras zonas.
+  - Se nenhuma zona corta nada, os submarinos ficam com a superfície.
+  - Os submarinos tomam posição na hora, como a regra natural, sem a viagem do MF2.
+- **A escolta (MF3):** quando o comércio do próprio país foi cortado na semana anterior, a
+  superfície escolta na própria porta, em vez da regra natural. A escolta só abre os pares se
+  for ao menos tão forte quanto o inimigo presente.
+- **Medida** (`tests/ai_fleet.rs`; a Grã-Bretanha, jogada, em guerra com a Itália desde março de
+  1925):
+  - em maio, os 43 submarinos italianos atacam o comércio britânico na zona 14 e cortam 10 pares
+    britânicos;
+  - a Itália entra como bloqueadora da Grã-Bretanha;
+  - sem a chave, a Itália fica em casa e não corta nada.
+  - As regras por partes estão no teste `the_parts_of_the_ai_navy`.
 
 ### Equipamento comprado fora (atrás de `equip_abroad`, desligada)
 

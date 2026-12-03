@@ -1360,6 +1360,7 @@ impl GameData {
                         missions: switches.fleet_missions,
                         rules: self.fleet.clone().filter(|_| switches.fleet_missions),
                         fuel: self.fleet_fuel(switches.fleet_fuel),
+                        ai_fleet: switches.ai_fleet,
                     })
                 }),
                 // FN1: the supply by the path.

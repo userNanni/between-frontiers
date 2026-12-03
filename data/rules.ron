@@ -32,6 +32,10 @@
     // partner it is hostile to and depends little on, in steps (data/diplomacy/relations.ron,
     // pressure); embargoes only at war or in a crisis; never a supplier without a substitute.
     ai_economic_pressure: false,
+    // FN14 (`docs/war.pt-BR.md`, "A frota da IA"): a navy without a player escorts its trade when
+    // it is cut and, weaker on the surface, raids the enemy's trade with its submarines. Needs
+    // `war`. Off: the natural rule.
+    ai_fleet: false,
     // FN13 (`docs/war.pt-BR.md`, "As frentes da IA"): an army without a player aims at the
     // states it claims and keeps a reserve on the front of its most threatening enemy
     // (data/military/war.ron, ai_fronts). Needs `war`. Off: its men evenly on the line.

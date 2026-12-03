@@ -1778,6 +1778,11 @@ pub struct Switches {
     /// lowers it the same way; embargoes only at war or in a crisis; never against a supplier
     /// without a substitute. Needs the relations' data (loaded with it).
     pub ai_economic_pressure: bool,
+    /// FN14 (`war::sea::ai_parts`, docs/war.pt-BR.md, "A frota da IA"): a navy without a player
+    /// and without task forces escorts at its own gateway when its own trade was cut, and, weaker
+    /// on the surface than its strongest enemy, sends its submarines to raid that enemy's trade
+    /// at its gateway. Needs `war`. Off: the natural rule.
+    pub ai_fleet: bool,
     /// FN13 (`war::fronts::ai_weights`, docs/war.pt-BR.md, "As frentes da IA"): an army without a
     /// player weighs a segment into a state it claims as an objective, and puts a reserve on the
     /// segments of its most threatening enemy. Needs `war`. Off: its men evenly on the line.
@@ -2170,6 +2175,7 @@ impl Switches {
         "ai_cause",
         "ai_crisis",
         "ai_economic_pressure",
+        "ai_fleet",
         "ai_fronts",
         "ai_honour",
         "ai_join_war",
@@ -2256,6 +2262,7 @@ impl Switches {
             "ai_cause" => self.ai_cause = true,
             "ai_crisis" => self.ai_crisis = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
+            "ai_fleet" => self.ai_fleet = true,
             "ai_fronts" => self.ai_fronts = true,
             "ai_honour" => self.ai_honour = true,
             "ai_join_war" => self.ai_join_war = true,
