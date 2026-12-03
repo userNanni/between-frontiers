@@ -388,6 +388,64 @@ pub struct OrdersView {
     pub at_war: bool,
     /// AL10: where the secret breaches are kept, with the switch on.
     pub abroad: Option<Abroad>,
+    /// IU2: the orders by the threat, with FN17 (`threat_orders`) on.
+    pub threat: Option<ThreatOrders>,
+}
+
+/// IU2: the player's government orders ships and aircraft each January by the threat ratio
+/// (`GameCommand::SetThreatOrders`), as the AI does with FN17.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ThreatOrders {
+    /// The player asked for it (`WarLevers::threat_orders`).
+    pub on: bool,
+    /// The share of a year's room this January, and its parts (`threat_share`).
+    pub share: ThreatShare,
+    /// The share at a full ratio and the IA5 peace ceiling, per mille.
+    pub full: u32,
+    pub cap: u32,
+    /// Mobilized, no one orders by the threat.
+    pub mobilized: bool,
+}
+
+/// FN17: the share of a year's room (`spare_week`, the room over the needs, a week) ordered in
+/// January, as `war::system` reads it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ThreatShare {
+    /// The room over the needs, a year, over GDP (0–1).
+    pub room: f64,
+    /// The threat ratio and the share ordered, per mille.
+    pub ratio: u32,
+    pub share: u32,
+}
+
+/// The share `rule` orders from a week's room over the needs, with FN17 on (`by_threat`).
+pub fn threat_share(
+    rule: &bf_sim::war::ai_orders::AiOrderRule,
+    spare_week: Fixed,
+    gdp_year: Fixed,
+) -> Option<ThreatShare> {
+    let cap = rule.by_threat?;
+    if !gdp_year.is_positive() {
+        return None;
+    }
+    let year = spare_week.max(Fixed::ZERO) * 52;
+    let ceiling = gdp_year.mul_ratio(i64::from(cap.max(1)), 1000);
+    let ratio = if !year.is_positive() || !ceiling.is_positive() {
+        0
+    } else if year >= ceiling {
+        1000
+    } else {
+        (year / ceiling * 1000).to_int_floor().clamp(0, 1000) as u32
+    };
+    Some(ThreatShare {
+        room: (year / gdp_year).to_f64_lossy(),
+        ratio,
+        share: if spare_week.is_positive() {
+            rule.share_of(year, gdp_year)
+        } else {
+            0
+        },
+    })
 }
 
 /// The player's orders, or `None` without forces.
@@ -487,6 +545,16 @@ pub fn read(
         spare_week: f(v.spare),
         at_war: v.combat,
         abroad: None,
+        threat: peace.ai_orders.as_ref().and_then(|rule| {
+            let m = world.econ.markets.get(ci)?;
+            Some(ThreatOrders {
+                on: world.war_levers.orders_by_threat(ci as u16),
+                share: threat_share(rule, v.spare, m.gdp_last_year)?,
+                full: rule.threat_share,
+                cap: rule.by_threat?,
+                mobilized: world.war.countries.get(ci).is_some_and(|c| c.mobilized),
+            })
+        }),
     })
 }
 

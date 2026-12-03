@@ -65,3 +65,5 @@
 64 SetWarEconomy
 65 ArmsAbroad
 66 SetRequisition
+67 WarheadCap
+68 SetThreatOrders

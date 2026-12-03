@@ -729,6 +729,8 @@ fn outliner_and_journal() {
         gold: None,
         peace: None,
         wage_floor: false,
+        civil: None,
+        conduct: None,
     };
     let date = session.clock().date;
     let world = session.world();

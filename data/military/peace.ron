@@ -263,4 +263,17 @@
         per_1000km: 250,
         far_max: 3000,
     )),
+    // FN4, the forces age (`war::aging`; switch force_aging, off): ships and aircraft serve
+    // their life and retire; the AI replaces them in the newest generation it can equip.
+    // - ship_years: the Washington treaty lets capital ships and aircraft carriers be replaced
+    //   twenty years after their completion (chapter II, part 3, section I (a); Papers relating
+    //   to the Foreign Relations of the United States, 1922, vol. I, p. 257). The other ships
+    //   alike: DESIGN VALUE (the London treaty's ages of 1930 were not checked).
+    // - aircraft_years: DESIGN VALUE, without a source.
+    // The 1925 elements are spread evenly over the life up to 1925: DESIGN VALUE, no table of
+    // the fleets' ages by country was found.
+    aging: Some((
+        ship_years: 20,
+        aircraft_years: 8,
+    )),
 )

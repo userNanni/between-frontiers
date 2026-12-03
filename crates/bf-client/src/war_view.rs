@@ -509,6 +509,20 @@ pub struct Expedition {
     /// The sea route is cut (slice C2): the metropole's port state, the kept port state and the
     /// key of the zone the enemy holds; no man lands while it is.
     pub cut: Option<(u16, u16, String)>,
+    /// FN20 (switch `colonial_cost`): the metropole's account of the war, in money a year; `None`
+    /// without the rule or in a civil war.
+    pub account: Option<ColonyAccount>,
+}
+
+/// FN20 and FN20b: what the colony is worth to the metropole a year against what the war costs
+/// it (`war::colonial::cost_account`): an AI metropole gives up when the cost passes the value.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ColonyAccount {
+    pub value: f64,
+    pub cost: f64,
+    /// FN20b (switch `colonial_value`): the value term by term: tribute, trade, capital,
+    /// settlers.
+    pub terms: Option<[f64; 4]>,
 }
 
 /// The player's navy this week (slice C2): where it is, why, and what it blockades. The mission
@@ -1435,6 +1449,24 @@ pub fn read(
                         armed: k.armed,
                         by_land: k.by_land,
                         cut: k.cut.map(|(a, b, z)| (a, b, zone_key(z))),
+                        account: setup
+                            .colonial
+                            .as_deref()
+                            .filter(|cs| cs.civil_of(k).is_none())
+                            .and_then(|cs| {
+                                let (value, cost) =
+                                    bf_sim::war::colonial::cost_account(cs, world, k)?;
+                                Some(ColonyAccount {
+                                    value: value.to_f64_lossy(),
+                                    cost: cost.to_f64_lossy(),
+                                    terms: bf_sim::war::colonial::value_terms(cs, world, k).map(
+                                        |t| {
+                                            [t.tribute, t.trade, t.capital, t.settlers]
+                                                .map(|x| x.to_f64_lossy())
+                                        },
+                                    ),
+                                })
+                            }),
                     }),
                 resettle: resettle_rules.and_then(|r| {
                     let k = world

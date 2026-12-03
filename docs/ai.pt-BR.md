@@ -1099,3 +1099,12 @@ forças fica perto do limiar. Código em `shadow::mobilise`, chamado pela `AiCri
   (`crises_with_mobilisation`, ignorada, com `war,crisis,forces,ai_crisis`), nenhuma crise ficou
   aberta de uma semana para a outra, com ou sem a chave. A regra pesa quando o jogador é uma das
   partes, e pesará quando a resposta da IA tiver prazo.
+- **O aviso ao jogador (IU3, decisão do dono em 2026-12-03):** no painel Acompanhamento, acima
+  das seções, "{rival} mobilizou na crise" quando o outro lado de uma crise do jogador está
+  mobilizado e o jogador não (`crisis_view::CrisisLine::rival_mobilized`; a assinatura da crise
+  passa a ler quem está mobilizado). O clique, ou Z + M, abre a decisão das forças nas Agendas já
+  pedida, à espera da confirmação (a mesma de antes, com o ponto de restauração). Sem forças nem
+  reserva, o aviso diz que não há reserva e não abre nada. Vale para qualquer rival mobilizado,
+  com a FN12 ou com a guerra de outra crise. Sem a chave `crisis`, nada muda. Teste
+  `rival_mobilized_layout`; prints 423 (o aviso) e 424 (a decisão pedida). Sem comando novo: o
+  `Mobilize` já existia.
