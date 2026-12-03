@@ -121,6 +121,21 @@ pub struct ReputationLine {
     pub gdp: f64,
 }
 
+/// FN16: a pact a country left without notice (its `Denounced` breaches, the agreement ended),
+/// one line per agreement and country.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExitLine {
+    pub date: laplace_schelling::calendar::Date,
+    pub by: String,
+    pub agreement: String,
+    /// The parties it owed the clauses to.
+    pub partners: Vec<String>,
+    /// What the partners lose, real dollars (the breaches' sum).
+    pub value: f64,
+    /// The player's country is among the partners.
+    pub ours: bool,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct AgreementsView {
     pub me: String,
@@ -144,6 +159,9 @@ pub struct AgreementsView {
     /// it (`GameWorld::arms.suspected`).
     pub suspects: Vec<String>,
     pub suspected_by: Vec<String>,
+    /// FN16 (`Switches::ai_denounce`): the pacts other countries left, the latest first; `None`
+    /// with the switch off.
+    pub exits: Option<Vec<ExitLine>>,
     pub signature: Signature,
 }
 
@@ -200,8 +218,54 @@ fn suspicion(world: &GameWorld, me: &str, mine: bool) -> Vec<String> {
         .collect()
 }
 
+/// FN16: the pacts countries other than `me` left without notice, the latest first.
+fn exits(world: &GameWorld, me: &str) -> Vec<ExitLine> {
+    let t = &world.treaties;
+    let mut out: Vec<(u32, ExitLine)> = Vec::new();
+    for b in t
+        .breaches
+        .iter()
+        .rev()
+        .filter(|b| matches!(b.cause, BreachCause::Denounced) && b.by != me)
+    {
+        let Some(a) = t.ended.iter().find(|a| a.id == b.agreement) else {
+            continue;
+        };
+        let value = b.value.to_f64_lossy();
+        if let Some((_, x)) = out.iter_mut().find(|(id, x)| *id == a.id && x.by == b.by) {
+            x.value += value;
+            for h in &b.harmed {
+                if !x.partners.contains(h) {
+                    x.partners.push(h.clone());
+                }
+            }
+            x.ours |= b.harmed.iter().any(|h| h == me);
+            continue;
+        }
+        out.push((
+            a.id,
+            ExitLine {
+                date: b.date,
+                by: b.by.clone(),
+                agreement: a.key.clone(),
+                partners: b.harmed.clone(),
+                value,
+                ours: b.harmed.iter().any(|h| h == me),
+            },
+        ));
+    }
+    out.into_iter().map(|(_, x)| x).collect()
+}
+
 /// The player's agreements; `None` without a player or without any agreement on record.
-pub fn read(world: &GameWorld, me: &str, year: i32, can_denounce: bool) -> Option<AgreementsView> {
+/// `ai_denounce`: the pacts other countries left are read too (FN16).
+pub fn read(
+    world: &GameWorld,
+    me: &str,
+    year: i32,
+    can_denounce: bool,
+    ai_denounce: bool,
+) -> Option<AgreementsView> {
     let t = &world.treaties;
     if t.agreements.is_empty() && t.ended.is_empty() {
         return None;
@@ -307,6 +371,7 @@ pub fn read(world: &GameWorld, me: &str, year: i32, can_denounce: bool) -> Optio
         arms_value: None,
         suspects: suspicion(world, me, true),
         suspected_by: suspicion(world, me, false),
+        exits: ai_denounce.then(|| exits(world, me)),
         signature: signature(world, year),
     })
 }

@@ -260,3 +260,9 @@ breach-denounced = denúncia sem aviso
 agreements-parties-all = Entre { $a }, assinado em { $year }
 agreements-clause-mutual = { $clause }: de cada parte às outras
 agreements-value-unmeasured = ainda não medido
+
+# FN16: os pactos que outros países deixaram.
+agreements-exits = Pactos deixados por outros países
+agreements-exits-basis = A IA deixa o pacto de segurança cuja defesa não honraria. Sem aviso no tratado, ela o quebra, e a quebra pesa na sua reputação de segurança.
+agreements-exits-none = Nenhum pacto deixado.
+agreements-exit = { $date }: { $by } deixou { $treaty }, com { $partners }; quebra de { $value }.

@@ -799,7 +799,9 @@ fn agreements_of(
         }
         _ => {
             let negotiation = rules.as_ref().is_some_and(|r| r.switches.negotiation);
-            let mut v = crate::agreements_view::read(w, session.player()?, year, negotiation)?;
+            let ai_denounce = rules.as_ref().is_some_and(|r| r.switches.ai_denounce);
+            let mut v =
+                crate::agreements_view::read(w, session.player()?, year, negotiation, ai_denounce)?;
             // AL6: what denouncing a clause of caps by type is worth, a year of breaches.
             v.arms_value = rules
                 .as_ref()

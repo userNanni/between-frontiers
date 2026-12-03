@@ -144,6 +144,35 @@ pub fn show(
             ),
         );
     }
+    // FN16: the pacts other countries left.
+    if let Some(exits) = &view.exits {
+        bf_ui_kit::gap(ui, space::SM);
+        bf_ui_kit::heading(ui, &i18n.tr("agreements-exits"));
+        bf_ui_kit::small(ui, &i18n.tr("agreements-exits-basis"));
+        if exits.is_empty() {
+            bf_ui_kit::small(ui, &i18n.tr("agreements-exits-none"));
+        }
+        for x in exits {
+            let line = i18n.tr_args(
+                "agreements-exit",
+                &[
+                    ("date", arg(date_long(i18n, x.date))),
+                    ("by", arg(country_name(i18n, &x.by))),
+                    (
+                        "treaty",
+                        arg(super::ledger::treaty_name(i18n, &x.agreement)),
+                    ),
+                    ("partners", arg(names(i18n, &x.partners))),
+                    ("value", arg(value(i18n, x.value))),
+                ],
+            );
+            if x.ours {
+                warn(ui, &line);
+            } else {
+                ui.add(egui::Label::new(RichText::new(line).font(sans(size::SMALL))).wrap());
+            }
+        }
+    }
     // Reputation.
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::heading(ui, &i18n.tr("agreements-reputation"));

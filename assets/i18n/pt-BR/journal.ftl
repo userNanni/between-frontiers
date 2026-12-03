@@ -262,3 +262,6 @@ journal-aging-title = Navios e aviões dão baixa em janeiro
 journal-aging-cause = Chegam ao fim da vida e saem das forças em janeiro de { $year }; o equipamento vira sucata. Os países da IA repõem os seus; os seus, você encomenda em Forças.
 journal-aging-type = { $unit }
 journal-aging-cost = Repor na geração mais nova, a preços de hoje
+
+outliner-partner-left = Pacto rompido: { $treaty }
+outliner-partner-left-line = { $country } saiu sem aviso. Clique para ver.
