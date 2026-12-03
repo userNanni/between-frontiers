@@ -33,6 +33,9 @@ pub struct CrisisSetup {
     /// The neighbouring states of each state (`border_rules.neighbours`): whether a crisis is
     /// across a land border or across the sea.
     pub neighbours: std::sync::Arc<BTreeMap<u16, Vec<u16>>>,
+    /// IA13 (`Switches::ai_crisis`): the AI that demanded and heard a refusal keeps the crisis
+    /// for `shadow::AiCrisis` to declare or back down; off, it backs down at once.
+    pub ai_declares: bool,
 }
 
 /// How crises run (`data/military/crisis.ron`).
@@ -473,7 +476,7 @@ pub fn crisis_week(setup: &CrisisSetup, mil: &Military, world: &GameWorld) -> Cr
                 }
             }
             // The AI that demanded and heard a refusal backs down.
-            Stage::Refused if Some(k.by) != player => {}
+            Stage::Refused if Some(k.by) != player && !setup.ai_declares => {}
             _ => keep.push(k),
         }
     }
@@ -607,6 +610,51 @@ impl HashState for Conflicts {
             }
         }
     }
+}
+
+/// Opens a crisis: `by` demands `demand` of `to`, with `weeks` to answer (`None`: the rules'
+/// deadline). Nothing when the two are the same, at war, or already in a crisis together, or
+/// the forces are off. `GameCommand::Demand` and the AI's demands (IA13) open crises here.
+pub fn open_crisis(
+    world: &mut crate::game::GameWorld,
+    by: u16,
+    to: u16,
+    demand: crate::treaty::Proposal,
+    weeks: Option<u16>,
+) {
+    let tag = |c: u16| {
+        world
+            .countries
+            .iter()
+            .nth(usize::from(c))
+            .map(|(_, x)| x.tag.clone())
+            .unwrap_or_default()
+    };
+    let (ta, tb) = (tag(by), tag(to));
+    let casus_belli = world.treaties.cause(&ta, &tb).is_positive();
+    let c = &mut world.war.conflicts;
+    if by == to
+        || world.war.countries.is_empty()
+        || c.at_war(by, to)
+        || c.crises
+            .iter()
+            .any(|k| (k.by, k.target) == (by, to) || (k.by, k.target) == (to, by))
+    {
+        return;
+    }
+    let id = c.next_id;
+    c.next_id += 1;
+    c.crises.push(super::Crisis {
+        id,
+        by,
+        target: to,
+        demand,
+        // `None` takes the rules' deadline in the forces system's next week.
+        weeks_left: weeks.unwrap_or(RULES_DEADLINE),
+        stage: super::Stage::Waiting,
+        // A cause from a breach the target committed against the one who demands.
+        casus_belli,
+    });
 }
 
 #[cfg(test)]

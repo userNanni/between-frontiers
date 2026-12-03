@@ -1189,32 +1189,16 @@ impl Command<GameWorld> for GameCommand {
                 let (Some(by), Some(to)) = (index(tag), index(target)) else {
                     return;
                 };
-                let c = &mut world.war.conflicts;
-                if by == to
-                    || world.war.countries.is_empty()
-                    || demand.side_a != [tag.clone()]
-                    || demand.side_b != [target.clone()]
-                    || c.at_war(by as u16, to as u16)
-                    || c.crises.iter().any(|k| {
-                        (k.by, k.target) == (by as u16, to as u16)
-                            || (k.by, k.target) == (to as u16, by as u16)
-                    })
-                {
+                if demand.side_a != [tag.clone()] || demand.side_b != [target.clone()] {
                     return;
                 }
-                let id = c.next_id;
-                c.next_id += 1;
-                c.crises.push(crate::war::Crisis {
-                    id,
-                    by: by as u16,
-                    target: to as u16,
-                    demand: demand.clone(),
-                    // `None` takes the rules' deadline in the forces system's next week.
-                    weeks_left: weeks.unwrap_or(crate::war::crisis::RULES_DEADLINE),
-                    stage: crate::war::Stage::Waiting,
-                    // A cause from a breach the target committed against the one who demands.
-                    casus_belli: world.treaties.cause(tag, target).is_positive(),
-                });
+                crate::war::crisis::open_crisis(
+                    world,
+                    by as u16,
+                    to as u16,
+                    demand.clone(),
+                    *weeks,
+                );
             }
             GameCommand::AnswerCrisis {
                 tag,
@@ -1652,6 +1636,10 @@ pub struct Rules {
     pub dividend: Option<Arc<crate::econ::public::DividendRule>>,
     /// The treaty caps by type in force (`Switches::arms_by_type`, `war::arms`).
     pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
+    /// The strategic AI's crisis and war in shadow (`Switches::shadow_ai`): it only records.
+    pub shadow: Option<Arc<crate::shadow::ShadowSetup>>,
+    /// IA13: the AI's crises and wars by the shadow's thresholds (`Switches::ai_crisis`).
+    pub ai_crisis: Option<Arc<crate::shadow::ShadowSetup>>,
 }
 
 /// Rules that can be switched on, all off by default: a rule enters the main switched off, with
@@ -1669,6 +1657,12 @@ pub struct Switches {
     /// plus a part that grows with the threat in peace and with the war's support at war, through
     /// the levers of D3 and D5. Needs `relations`. Off: the military share of the state basket.
     pub ai_budget: bool,
+    /// IA13, the AI's crises and wars (`shadow::AiCrisis`; the owner's IA13, 2026-12-02): with
+    /// `war` and `crisis`, an AI country makes the demand the shadow would make, only for a
+    /// territorial claim whose states `claims.ron` names, opens a real crisis, and on a refusal
+    /// declares when its reachable power is at least `war_ratio`, or backs down. Off: the AI only
+    /// answers crises.
+    pub ai_crisis: bool,
     /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
     /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
     pub ai_honour: bool,
@@ -1904,6 +1898,11 @@ pub struct Switches {
     /// share of each region that falls to the enemy, industry first (`SetScorchedEarth`). Read
     /// with the rules (`GameData::rules_with`). Off: the order is kept and does nothing.
     pub scorched_earth: bool,
+    /// The strategic AI's crisis and war in shadow (`shadow`, docs/ai.pt-BR.md, slice 4): every
+    /// month the countries without a player weigh demands, answers and declarations and only
+    /// record them, outside the save; the world is untouched. Read with the rules
+    /// (`GameData::rules_with`). Off: nothing runs.
+    pub shadow_ai: bool,
     /// The wage floor of a small market (`econ::monthly::MIN_HANDS_FOR_A_WAGE`): a market with
     /// too few plant workers to have a wage of its own reads the lowest of the others.
     pub small_market_wage_floor: bool,
@@ -1956,6 +1955,7 @@ impl Switches {
     /// the build. `tests/trade_by_pair.rs` checks it against the fields and `data/rules.ron`.
     pub const NAMES: &'static [&'static str] = &[
         "ai_budget",
+        "ai_crisis",
         "ai_honour",
         "annual_rate_compound",
         "anti_war",
@@ -2005,6 +2005,7 @@ impl Switches {
         "resettlement",
         "schooling",
         "scorched_earth",
+        "shadow_ai",
         "small_market_wage_floor",
         "state_industry",
         "trade_by_pair",
@@ -2018,6 +2019,7 @@ impl Switches {
     pub fn switch_on(&mut self, name: &str) -> Result<(), String> {
         match name {
             "ai_budget" => self.ai_budget = true,
+            "ai_crisis" => self.ai_crisis = true,
             "ai_honour" => self.ai_honour = true,
             "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
@@ -2067,6 +2069,7 @@ impl Switches {
             "resettlement" => self.resettlement = true,
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,
+            "shadow_ai" => self.shadow_ai = true,
             "small_market_wage_floor" => self.small_market_wage_floor = true,
             "state_industry" => self.state_industry = true,
             "trade_by_pair" => self.trade_by_pair = true,
@@ -2126,8 +2129,18 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         media,
         dividend,
         arms,
+        shadow,
+        ai_crisis,
     }) = rules
     {
+        // The AI's crisis and war in shadow: reads the world, writes only its record.
+        if let Some(setup) = shadow {
+            s.add(crate::shadow::ShadowMonth { setup });
+        }
+        // IA13: the AI demands, escalates and declares (`Switches::ai_crisis`).
+        if let Some(setup) = ai_crisis {
+            s.add(crate::shadow::AiCrisis { setup });
+        }
         if let Some(p) = &politics {
             s.add(
                 crate::polity::PoliticsSystem::new(Arc::clone(p), Arc::clone(&cat))

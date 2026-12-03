@@ -23,6 +23,13 @@
 // (1939), the Shatt al-Arab, Aqaba and Maan, South Tyrol, Burgenland, Northern Epirus, the
 // Dodecanese, the Albanian frontiers, Eastern Galicia, Western Thrace, Guiana Essequiba.
 //
+// `states`: the map's states the claimant would demand (IA13, switch ai_crisis): our coding,
+// only where the claimed territory is a whole state of the map (Pomorze for the Corridor, Wilno,
+// the Saarland, Northern Ireland, Bessarabia, Mosul, the Sanjak, Ruthenia for Hungary's claim,
+// Peru's Oriente for Ecuador's, British Honduras, the Falklands, Mongolia, Tibet, and Kwantung
+// for China's claim on Manchuria, the part Japan holds in 1925). A territory smaller than a state
+// (Memel, Teschen, Southern Dobrudja, Tacna and Arica, the Chaco, Leticia, the Central American
+// strips, Walwal, Zinta) has none: the AI does not demand it in the game, only in the shadow.
 // A claim counts while it is open, from `from` to `until` (inclusive; None: open past 1945). The
 // hostility of the pair gets the claim term whole while it is open (a DESIGN scale, weight in
 // relations.ron). A claim is a pair in both directions; the claimant comes first. "Before 1925"
@@ -36,76 +43,76 @@
         // EUROPE
         // The Polish Corridor: FRUS 1931 v. I, doc. 457, pp. 600-601; FRUS 1933 v. I, doc. 70,
         // pp. 86-89. Formal to the German-Polish declaration of January 1934 (end: no source).
-        (claimant: "GER", holder: "POL", territory: "Polish Corridor", from: 1925, until: Some(1934)),
+        (claimant: "GER", holder: "POL", territory: "Polish Corridor", from: 1925, until: Some(1934), states: ["POL-POMORZE"]),
         // Memel: the German ultimatum and the cession of March 1939. FRUS 1939 v. I, doc. 83.
-        (claimant: "GER", holder: "LTU", territory: "Memel", from: 1939, until: Some(1939)),
+        (claimant: "GER", holder: "LTU", territory: "Memel", from: 1939, until: Some(1939), states: []),
         // Vilna: Lithuania's note, FRUS 1928 v. I, doc. 161, pp. 188-189. End: 1939 (end: no
         // source).
-        (claimant: "LTU", holder: "POL", territory: "Vilna", from: 1925, until: Some(1939)),
+        (claimant: "LTU", holder: "POL", territory: "Vilna", from: 1925, until: Some(1939), states: ["POL-WILNO"]),
         // Teschen: FRUS 1938 v. I, doc. 690, p. 710; ceded on 1 October 1938.
-        (claimant: "POL", holder: "CZE", territory: "Teschen", from: 1938, until: Some(1938)),
+        (claimant: "POL", holder: "CZE", territory: "Teschen", from: 1938, until: Some(1938), states: []),
         // The Saar under the League's commission, to the plebiscite of January 1935 (HL, 15
         // November 1934, vol. 94, cc. 500-509; FRUS 1935 v. I, doc. 166).
-        (claimant: "GER", holder: "SAA", territory: "Saar", from: 1925, until: Some(1935)),
+        (claimant: "GER", holder: "SAA", territory: "Saar", from: 1925, until: Some(1935), states: ["DEU-SL"]),
         // Northern Ireland: the 1937 Constitution, arts. 2-3 (the original text).
-        (claimant: "IRL", holder: "GBR", territory: "Northern Ireland", from: 1937, until: None),
+        (claimant: "IRL", holder: "GBR", territory: "Northern Ireland", from: 1937, until: None, states: ["GBR-NORTHERN-IRELAND"]),
         // Bessarabia: the Soviet Union's "disputed territory", FRUS 1932 v. II, doc. 374,
         // pp. 503-504. End: 1940 (end: no source).
-        (claimant: "SOV", holder: "ROM", territory: "Bessarabia", from: 1925, until: Some(1940)),
+        (claimant: "SOV", holder: "ROM", territory: "Bessarabia", from: 1925, until: Some(1940), states: ["MDA"]),
         // Mosul before the League Council (HL, 21 December 1925, vol. 62, cc. 1686, 1693; HC, 17
         // December 1925, vol. 189, c. 1625); the treaty of Angora, 5 June 1926 (HC, 21 June 1926,
         // vol. 197, c. 10).
-        (claimant: "TUR", holder: "IRQ", territory: "Mosul", from: 1925, until: Some(1926)),
+        (claimant: "TUR", holder: "IRQ", territory: "Mosul", from: 1925, until: Some(1926), states: ["IRQ-MOSUL"]),
         // The Sanjak of Alexandretta before the League (HC written answers, 19 July 1937, vol.
         // 326, c. 1789W); transferred in June 1939 (25 July 1939, vol. 350, cc. 1274-5W).
-        (claimant: "TUR", holder: "FRA", territory: "Alexandretta", from: 1936, until: Some(1939)),
+        (claimant: "TUR", holder: "FRA", territory: "Alexandretta", from: 1936, until: Some(1939), states: ["SYR-ALEXANDRETTE"]),
         // Southern Slovakia and Ruthenia, to the first Vienna award of 2 November 1938 (HL, 17
         // November 1938, vol. 111, c. 120).
-        (claimant: "HUN", holder: "CZE", territory: "Southern Slovakia and Ruthenia", from: 1938, until: Some(1938)),
+        (claimant: "HUN", holder: "CZE", territory: "Southern Slovakia and Ruthenia", from: 1938, until: Some(1938), states: ["CZE-PODKARPATSKA-RUS"]),
         // Southern Dobrudja: the Bulgarian Prime Minister awaits "a conference in which this
         // question could be considered" (FRUS 1939 v. I, doc. 457, p. 444). The earliest year we
         // could source.
-        (claimant: "BUL", holder: "ROM", territory: "Southern Dobrudja", from: 1939, until: None),
+        (claimant: "BUL", holder: "ROM", territory: "Southern Dobrudja", from: 1939, until: None, states: []),
         // THE AMERICAS
         // Tacna and Arica: the Coolidge award, FRUS 1925 v. I, doc. 204, pp. 306-347; settled 3
         // June 1929 (FRUS 1929 v. I, doc. 658, note).
-        (claimant: "PER", holder: "CHL", territory: "Tacna and Arica", from: 1925, until: Some(1929)),
+        (claimant: "PER", holder: "CHL", territory: "Tacna and Arica", from: 1925, until: Some(1929), states: []),
         // The Chaco Boreal before the Commission of Inquiry and Conciliation, FRUS 1929 v. I, doc.
         // 737, pp. 883-884. End: the 1938 treaty (end: no source).
-        (claimant: "BOL", holder: "PRY", territory: "Chaco Boreal", from: 1925, until: Some(1938)),
+        (claimant: "BOL", holder: "PRY", territory: "Chaco Boreal", from: 1925, until: Some(1938), states: []),
         // The Ecuador-Peru frontier: the 1936 agreement, art. 3 (FRUS 1936 v. V, doc. 96). End:
         // Rio, 1942 (end: no source).
-        (claimant: "ECU", holder: "PER", territory: "Ecuador-Peru frontier", from: 1925, until: Some(1942)),
+        (claimant: "ECU", holder: "PER", territory: "Ecuador-Peru frontier", from: 1925, until: Some(1942), states: ["PER-ORIENTE"]),
         // Leticia: FRUS 1933 v. IV, doc. 406, p. 419. End: the 1934 protocol (end: no source).
-        (claimant: "PER", holder: "COL", territory: "Leticia", from: 1932, until: Some(1934)),
+        (claimant: "PER", holder: "COL", territory: "Leticia", from: 1932, until: Some(1934), states: []),
         // The Guatemala-Honduras boundary, both ways, to the award of 23 January 1933 (RIAA vol.
         // II, pp. 1307 ff., 1325 and 1330).
-        (claimant: "HON", holder: "GUA", territory: "Motagua to Belize", from: 1925, until: Some(1933)),
-        (claimant: "GUA", holder: "HON", territory: "Omoa and Cuyamel", from: 1925, until: Some(1933)),
+        (claimant: "HON", holder: "GUA", territory: "Motagua to Belize", from: 1925, until: Some(1933), states: []),
+        (claimant: "GUA", holder: "HON", territory: "Omoa and Cuyamel", from: 1925, until: Some(1933), states: []),
         // North of the Coco: Nicaragua against the 1906 award, FRUS 1937 v. V, doc. 120, pp.
         // 106-107.
-        (claimant: "NIC", holder: "HON", territory: "North of the Coco", from: 1925, until: None),
+        (claimant: "NIC", holder: "HON", territory: "North of the Coco", from: 1925, until: None, states: []),
         // Belize: FRUS 1937 v. V, doc. 143, pp. 120-128; FRUS 1938 v. V, doc. 188, pp. 205-208.
         // The earliest year we could source.
-        (claimant: "GUA", holder: "GBR", territory: "Belize", from: 1936, until: None),
+        (claimant: "GUA", holder: "GBR", territory: "Belize", from: 1936, until: None, states: ["BLZ"]),
         // The Falklands: HC, 20 March 1933, vol. 276, c. 22; 25 July 1935, vol. 304, cc. 2013-4.
-        (claimant: "ARG", holder: "GBR", territory: "Falkland Islands", from: 1925, until: None),
+        (claimant: "ARG", holder: "GBR", territory: "Falkland Islands", from: 1925, until: None, states: ["FLK"]),
         // The strip given to the Dominican Republic by the 1929 treaty: FRUS 1931 v. I, doc.
         // 644, pp. 785-786. End: the 1936 protocol (end: no source).
-        (claimant: "HAI", holder: "DOM", territory: "1929 frontier strip", from: 1931, until: Some(1936)),
+        (claimant: "HAI", holder: "DOM", territory: "1929 frontier strip", from: 1931, until: Some(1936), states: []),
         // ASIA AND AFRICA
         // Outer Mongolia, in China's Provisional Constitution of 1931 (FRUS 1932 v. III, doc.
         // 457, pp. 423-424; FRUS 1936 v. IV, doc. 99, p. 110). The earliest year we could source.
-        (claimant: "CHN", holder: "MGL", territory: "Outer Mongolia", from: 1931, until: None),
+        (claimant: "CHN", holder: "MGL", territory: "Outer Mongolia", from: 1931, until: None, states: ["MNG"]),
         // Tibet, in the same Constitution (FRUS 1932 v. III, doc. 457, p. 423).
-        (claimant: "CHN", holder: "TIB", territory: "Tibet", from: 1931, until: None),
+        (claimant: "CHN", holder: "TIB", territory: "Tibet", from: 1931, until: None, states: ["CHN-XZ"]),
         // Manchuria: FRUS 1932 v. IV, doc. 280, pp. 263-265; the League Assembly of 24 February
         // 1933 (FRUS Japan 1931-1941 v. I, doc. 84).
-        (claimant: "CHN", holder: "JAP", territory: "Manchuria", from: 1931, until: None),
+        (claimant: "CHN", holder: "JAP", territory: "Manchuria", from: 1931, until: None, states: ["CHN-KWANTUNG"]),
         // Walwal and the Ogaden frontier before the League: FRUS 1935 v. I, doc. 480, pp. 603-605.
-        (claimant: "ETH", holder: "ITA", territory: "Walwal", from: 1934, until: Some(1936)),
+        (claimant: "ETH", holder: "ITA", territory: "Walwal", from: 1934, until: Some(1936), states: []),
         // Zinta and Baragara-Batata: FRUS 1925 v. II, doc. 391, p. 496; FRUS 1926 v. II, doc. 374,
         // pp. 602-604. End: the mixed commission from 1926 (end: no source).
-        (claimant: "LBR", holder: "FRA", territory: "Zinta and Baragara", from: 1925, until: Some(1926)),
+        (claimant: "LBR", holder: "FRA", territory: "Zinta and Baragara", from: 1925, until: Some(1926), states: []),
     ],
 )
