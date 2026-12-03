@@ -49,6 +49,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "No padrão-ouro, o país sem jogador desvaloriza uma vez quando o desemprego sobe em um ano e a cobertura segue abaixo da legal; depois, sai pela regra.",
     ),
     (
+        "ai_deterrence",
+        "A IA lê o guarda-chuva nuclear do aliado e o risco de escalada: sob a bomba testada de um aliado que a defende, não começa programa nem testa; e não declara nem entra numa guerra cuja chance de virar guerra nuclear num ano passa de um décimo.",
+    ),
+    (
         "ai_economic_pressure",
         "O país sem jogador sobe em degraus a tarifa contra quem hostiliza e de quem compra pouco, e a baixa do mesmo jeito quando a hostilidade cai; embarga só em guerra ou com crise aberta; nunca pressiona quem é o único fornecedor de algum bem.",
     ),

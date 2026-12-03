@@ -1811,6 +1811,11 @@ pub struct Switches {
     /// gold when its unemployment rose over the year and its cover has been below the legal one
     /// for weeks; else, and after it, it leaves by the rule's weeks below the floor.
     pub ai_currency: bool,
+    /// N-IA, the AI reads the ally's umbrella and the risk of escalation (the owner's N-IA,
+    /// 2026-12-03): with `ai_nuclear`, a country under an ally's tested bomb starts no programme
+    /// and does not test; with `ai_crisis` or `ai_join_war`, the AI does not declare or enter a war
+    /// whose chance of a nuclear escalation, over the weeks the rules count, passes their most.
+    pub ai_deterrence: bool,
     /// IA14, the AI's peace (the owner's IA14, 2026-12-02): an AI country also asks for peace (the
     /// declarer withdraws) when its side's combat power falls below `peace_ratio` of the enemy's,
     /// and the AI that declared accepts the peace that gives it its war's demand or part of it,
@@ -2260,6 +2265,7 @@ impl Switches {
         "ai_cause",
         "ai_crisis",
         "ai_currency",
+        "ai_deterrence",
         "ai_economic_pressure",
         "ai_fleet",
         "ai_fronts",
@@ -2356,6 +2362,7 @@ impl Switches {
             "ai_cause" => self.ai_cause = true,
             "ai_crisis" => self.ai_crisis = true,
             "ai_currency" => self.ai_currency = true,
+            "ai_deterrence" => self.ai_deterrence = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
             "ai_fleet" => self.ai_fleet = true,
             "ai_fronts" => self.ai_fronts = true,

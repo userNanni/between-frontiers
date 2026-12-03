@@ -140,6 +140,10 @@ pub fn entries(s: &ShadowSetup, rel: &Relations, world: &GameWorld, year: i32) -
                 }) {
                     continue;
                 }
+                // N-IA: no entry against a side whose nuclear escalation passes the most.
+                if crate::shadow::escalation_bars(r, &s.military, world, c, lose) {
+                    continue;
+                }
                 let mine = pw + power(c) * reach(c, against) / 1000;
                 let ratio = (mine * 1000 / pl.max(1)).min(1_000_000) as u32;
                 if ratio < r.power_ratio {

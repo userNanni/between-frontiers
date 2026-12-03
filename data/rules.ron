@@ -36,6 +36,11 @@
     // the year and its cover has been below the legal one for weeks (data/economy/gold.ron,
     // ai_currency); else, and after it, it leaves by the rule. Off: it leaves by the rule.
     ai_currency: false,
+    // N-IA (docs/ai.pt-BR.md, "O guarda-chuva e o risco de escalada"): with ai_nuclear, a country
+    // under an ally's tested bomb starts no programme and does not test; with ai_crisis or
+    // ai_join_war, the AI does not declare or enter a war whose chance of a nuclear escalation
+    // passes the most (data/diplomacy/shadow.ron, escalation).
+    ai_deterrence: false,
     // The AI answers a call to war by the account (`docs/ai.pt-BR.md`, IA4): the price of
     // betraying against the cost of entering. Needs `crisis`. Off: the AI honours every call.
     // EP1 (docs/ai.pt-BR.md): each quarter a country without a player raises its tariff on a

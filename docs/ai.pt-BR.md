@@ -714,6 +714,50 @@ Saídas: `target/ia17/plain.txt` (`war,crisis,forces,ai_nuclear`) e `target/ia17
 - **Programas que não acabam:** com a bomba de um rival, o programa não para; dez países ficam
   com um programa a 0,4 % do PIB sem testar até 2025.
 
+## O guarda-chuva e o risco de escalada (N-IA, chave `ai_deterrence`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): primeiro o guarda-chuva do aliado e o risco de
+escalada; o resto nuclear depois. Código em `war::nuclear_ai::protector` e
+`shadow::escalation_chance`; valores em `data/diplomacy/shadow.ron`, `escalation` (VALORES DE
+PROJETO).
+
+- **O guarda-chuva na proliferação (com `ai_nuclear`):**
+  - Um país é protegido quando um aliado lhe promete defesa ou guarda suas fronteiras num acordo
+    em vigor, tem ogiva inteira e já testou.
+  - O protegido não começa programa nem testa. Um programa já em curso segue as regras da IA17.
+  - É a Alemanha Ocidental, o Japão e a Coreia do Sul sob a bomba americana.
+  - A França e a Grã-Bretanha, que fizeram a própria bomba sob o mesmo guarda-chuva, ficam como
+    dependência: a regra não lê a dúvida sobre o protetor.
+- **O risco de escalada na guerra (com `ai_crisis` ou `ai_join_war`):**
+  - **A chance:** a de a guerra virar nuclear em `weeks` (52), lida pelo balanço de quem decide:
+    o risco por semana (`escalation_risk_per_week`, 5 por mil quando os dois lados são
+    nucleares), as ogivas alheias opacas antes do teste (N3) e os protetores somados (N9).
+  - **A conta:** um menos a chance de nenhuma semana escalar, cerca de 229 por mil num ano.
+  - **A regra:** a IA não declara (IA13) nem entra numa guerra em curso (FN11) quando essa chance
+    passa de `max` (100 por mil) contra o alvo ou contra qualquer país do lado que perde.
+  - **O que a regra soma:** o teto da escada já bloqueava a guerra de quem não tem segundo golpe
+    contra quem tem. A regra nova cobre os casos que o teto deixava abertos à guerra: os dois
+    lados com segundo golpe, ou nenhum garantido, mas os dois armados. É a paz armada entre as
+    potências nucleares.
+- **Teste** (`tests/ai_deterrence.rs`):
+  - `off_nothing_changes`;
+  - `the_chance_over_a_year`: 229 por mil entre dois arsenais; zero com um só;
+  - `the_risk_stops_the_declaration`: a Alemanha com arsenal exige o Sarre, que ganha duas ogivas
+    num bombardeiro quando a crise abre. Sem a chave a Alemanha declara; com ela, recua;
+  - `under_the_umbrella_no_programme`: com o degrau do programa a 1000 em 1926, a Polônia abre
+    um programa, e não abre mais quando os EUA, armados e testados, a defendem.
+- **Conferência de 101 anos** (`a_century_of_deterrence`, ignorada; IA13, FN11, IA17 e os
+  tratados de 1925, com e sem a chave): os dois séculos saem iguais.
+  - **As guerras:** as mesmas três, todas antes de qualquer bomba: Alemanha contra o Sarre
+    (1925), China contra a Mongólia (1933) e China contra o Tibete (1936).
+  - **A bomba:** o Japão abre o programa em 1931 e testa em 1952; a China testa em 1959.
+    Em 2012 há dez programas, e só esses dois testaram.
+  - **A chave fica dormente:** nenhum par com bomba chega a uma crise, e nenhum dos que abrem
+    programa tem um protetor que testou. Os dois que testam não defendem ninguém por acordo.
+  - **Dependência anotada:** a regra pesa quando houver aliança com uma potência nuclear ou
+    crise entre dois armados. As duas coisas esperam a calibração da ameaça (os EUA e a URSS
+    sem bomba no século, ver a IA17).
+
 ## Dependências da fase 6 anotadas nas fases anteriores
 
 - **O gasto militar não cai na paz:** com a guerra ligada, sem nenhuma guerra, o gasto militar
