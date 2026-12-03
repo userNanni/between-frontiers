@@ -34,3 +34,9 @@ state-panel-close-what = Closes the state's { $levels ->
 } of { $building } here: the workers lose their posts and the treasury no longer gets the profit, or covers the loss. It cannot be undone; a restore point is saved first if the Settings ask for it.
 state-panel-close-yes = Close
 state-panel-close-no = Keep
+# The resistance in occupied land.
+state-panel-resistance = Resistance against { $by }
+state-panel-resistance-support = Popular support
+state-panel-resistance-armed = Armed fighters
+state-panel-resistance-week = Last week, ambushes killed or wounded { $occupier } of the garrison, and the resistance lost { $fighters }.
+state-panel-resistance-note = Support follows the people's hostility to the occupier, little by little, and only some of those who back it take up arms. Each fighter calls for more garrison.

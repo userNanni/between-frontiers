@@ -7,7 +7,8 @@
 //!   front whose land does not reach the capital starts at a port the country controls there,
 //!   after a sea leg from its home ports (the sea graph, or `overseas_km` without it).
 //! - **Capacity of a leg:** the transport the state it enters used last week, in lots, times
-//!   `requisition` (the share the army takes) and `tkm_per_transport_lot`; the routes that
+//!   `requisition` (the share the army takes, or the one the government fixed: IU1,
+//!   `GameWorld::war_levers`) and `tkm_per_transport_lot`; the routes that
 //!   enter the same state share it by the tonne-kilometres each asks there. The sea leg has no
 //!   limit (the merchant fleet is not followed: dependency).
 //! - **Need:** `need_kg_man_day` for each man on the front, a week.
@@ -312,17 +313,26 @@ pub fn fills(
         }
     }
     let mut asked: BTreeMap<u16, Fixed> = BTreeMap::new();
+    // The country whose routes cross each state (the one that controls it).
+    let mut whose: BTreeMap<u16, u16> = BTreeMap::new();
     for (k, r) in &all {
         if let Some(r) = r {
             let t = need(men[k]);
             for &(s, d) in &r.legs {
                 *asked.entry(s).or_default() += t * d;
+                whose.entry(s).or_insert(k.0);
             }
         }
     }
     let used = transport(sp, world);
     let lot = rules.tkm_per_transport_lot;
-    let share = milli(sp.rules.requisition);
+    // IU1: the share the country's government fixed, or the rule's.
+    let share_of = |s: u16| {
+        let fixed = whose
+            .get(&s)
+            .and_then(|&c| world.war_levers.requisition_of(c));
+        milli(fixed.map_or(sp.rules.requisition, u32::from))
+    };
     // The tonne-kilometres a week the army has in each state: off FN1b a share of what the
     // state used; with it, what it orders (what its routes ask, at most the share of the other
     // buyers' demand) times the share of the demand the state met last week.
@@ -332,6 +342,7 @@ pub fn fills(
         let Some(&(r, use_, others, buy)) = used.get(&s) else {
             continue;
         };
+        let share = share_of(s);
         if sp.buys {
             let want = if lot.is_positive() {
                 tkm / lot

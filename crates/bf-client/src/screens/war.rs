@@ -57,6 +57,9 @@ pub struct Window {
     /// The expedition's goal the player set, by war, until the tick applies it (`None` inside:
     /// back to the rule).
     pub expedition: Option<(u32, Option<u64>)>,
+    /// IU1: the share of the transport the player set, until the tick applies it (`None`
+    /// inside: back to the rule).
+    pub requisition: Option<Option<u16>>,
     /// The nuclear use being drafted (step 4).
     pub strike: StrikeDraft,
     /// The "Navy" tab: the task force being set.
@@ -604,6 +607,9 @@ fn war(
     if !v.cut_ours.is_empty() {
         cut_ours(ui, i18n, &v.cut_ours);
     }
+    if let Some(r) = &v.requisition {
+        requisition(ui, i18n, v, r, &mut window.requisition, out);
+    }
     if let Some(t) = &v.army_transport {
         army_transport(ui, i18n, world, t);
     }
@@ -735,7 +741,7 @@ fn front(
         if f.drawn.is_some() && f.order().is_some() {
             bf_ui_kit::small(ui, &i18n.tr("war-posture-fronts-note"));
         }
-        supply_summary(ui, i18n, world, f);
+        supply_summary(ui, i18n, world, f, v.requisition.map(|r| r.share()));
         if f.segments.is_empty() {
             bf_ui_kit::small(ui, &i18n.tr("war-front-none"));
         } else {
@@ -1440,7 +1446,7 @@ fn route_path(i18n: &I18n, r: &crate::war_view::RouteLine) -> String {
 
 /// FN1: the front's supply by its routes, at a glance: the worst-served of our states on it,
 /// and the tonnes a week the front asks; nothing with the switch off.
-fn supply_summary(ui: &mut Ui, i18n: &I18n, world: Option<&World>, f: &Front) {
+fn supply_summary(ui: &mut Ui, i18n: &I18n, world: Option<&World>, f: &Front, share: Option<f64>) {
     let mut seen: Vec<u16> = Vec::new();
     let mut need = 0.0;
     let mut worst: Option<(&crate::war_view::RouteLine, u16)> = None;
@@ -1485,6 +1491,11 @@ fn supply_summary(ui: &mut Ui, i18n: &I18n, world: Option<&World>, f: &Front) {
             match r.bottleneck {
                 Some(b) => {
                     a.push(("bottleneck", arg(state_name(i18n, world, b))));
+                    // IU1: why the state is the bottleneck, in words.
+                    a.push((
+                        "share",
+                        arg(super::budget::pct(i18n, share.unwrap_or(0.0) * 100.0, 0)),
+                    ));
                     i18n.tr_args("war-supply-short", &a)
                 }
                 None => i18n.tr_args("war-supply-short-sea", &a),
@@ -1498,6 +1509,96 @@ fn supply_summary(ui: &mut Ui, i18n: &I18n, world: Option<&World>, f: &Front) {
     };
     ui.add(egui::Label::new(RichText::new(text).font(sans(size::SMALL)).color(tint)).wrap())
         .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-route-tip")));
+}
+
+/// IU1: a step of the share of the transport, per mille.
+const REQUISITION_STEP: u16 = 50;
+
+/// IU1: the share of each state's transport the army may take for its fronts, as a lever: the
+/// rule's or the government's, in steps of 5 %; more for the front is less for the factories.
+fn requisition(
+    ui: &mut Ui,
+    i18n: &I18n,
+    v: &WarView,
+    r: &crate::war_view::Requisition,
+    draft: &mut Option<Option<u16>>,
+    out: &mut Response,
+) {
+    let now = r.fixed.map(|x| (x * 1000.0).round() as u16);
+    // What the player set wins over the view until the tick applies it.
+    if *draft == Some(now) {
+        *draft = None;
+    }
+    let wanted = draft.unwrap_or(now);
+    let rule = (r.rule * 1000.0).round() as u16;
+    let pc = |x: u16| super::budget::pct(i18n, f64::from(x) / 10.0, 0);
+    bf_ui_kit::gap(ui, space::XS);
+    bf_ui_kit::heading(ui, &i18n.tr("war-requisition"));
+    let mut fixed = wanted.is_some();
+    let (changed, rects) = bf_ui_kit::lever_header(
+        ui,
+        &i18n.tr("war-requisition-lever"),
+        &mut fixed,
+        &i18n.tr("lever-rule"),
+        &i18n.tr("lever-fixed"),
+    );
+    let mut typed = false;
+    for (rect, (key, on)) in rects.into_iter().zip([("rule", false), ("fixed", true)]) {
+        if keys::item(ui, 'F', format!("war.requisition.{key}"), key, rect) && fixed != on {
+            fixed = on;
+            typed = true;
+        }
+    }
+    if changed || typed {
+        let share = fixed.then_some(wanted.unwrap_or(rule));
+        *draft = Some(share);
+        out.commands.push(GameCommand::SetRequisition {
+            tag: v.me.clone(),
+            share,
+        });
+    }
+    bf_ui_kit::lever_rule_line(
+        ui,
+        &if fixed {
+            i18n.tr("war-requisition-rule-line-fixed")
+        } else {
+            i18n.tr_args("war-requisition-rule-line", &[("share", arg(pc(rule)))])
+        },
+        fixed.then(|| i18n.tr("war-requisition-ordered")).as_deref(),
+    );
+    if fixed {
+        let now = wanted.unwrap_or(rule);
+        let d = super::gov_ui::control_row(ui, &i18n.tr("war-requisition-share"), |ui| {
+            super::gov_ui::stepper_typed(
+                ui,
+                &pc(now),
+                super::gov_ui::step_width(ui, &[pc(1000)]),
+                &i18n.tr("war-requisition-step-tip"),
+                now > 0,
+                now < 1000,
+                super::gov_ui::StepTips {
+                    family: 'F',
+                    id: "war.requisition.share",
+                    row: 0,
+                },
+                super::gov_ui::typed_int(i18n, i64::from(now / 10), 0, 100),
+            )
+        });
+        let share = match d {
+            super::gov_ui::StepOut::Step(d) if d < 0 => Some(now.saturating_sub(REQUISITION_STEP)),
+            super::gov_ui::StepOut::Step(_) => Some((now + REQUISITION_STEP).min(1000)),
+            super::gov_ui::StepOut::Set(x) => Some(((x.max(0.0) * 10.0) as u16).min(1000)),
+            super::gov_ui::StepOut::None => None,
+        };
+        if let Some(share) = share {
+            *draft = Some(Some(share));
+            out.commands.push(GameCommand::SetRequisition {
+                tag: v.me.clone(),
+                share: Some(share),
+            });
+        }
+    }
+    bf_ui_kit::small(ui, &i18n.tr("war-requisition-note"));
 }
 
 /// A war of the player's that ended: against whom, since when, how it ended (the peace signed
@@ -1591,6 +1692,13 @@ fn army_transport(
                     arg(super::budget::pct(i18n, t.requisition * 100.0, 0)),
                 ),
             ],
+        ),
+    );
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "war-transport-taken",
+            &[("lots", arg(i18n.int(t.taken.round() as i64)))],
         ),
     );
     for (state, lots, met) in t.states.iter().take(TRANSPORT_SHOWN) {

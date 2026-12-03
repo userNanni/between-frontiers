@@ -45,6 +45,7 @@ relations-budget-pace = It rises by steps: rearming takes years, a war economy m
 relations-budget-credit = Credit holds the spending: the budget reaches { $reach } of GDP.
 # The neutral's grievance over the blockade (NB1)
 relations-term-grievance = blockade grievance
+relations-term-memory = memory of war
 relations-grievances = Blockade grievances
 relations-grievance = { $neutral } against { $against }: { $value } ‰
 relations-grievance-note = A neutral whose trade with a blockaded country is cut builds a grievance against the blockader. Without a cut, it falls { $decay }% a month. A thousand per mille is a whole term of hostility.
@@ -67,3 +68,8 @@ relations-drive-war = At war the drive is at its maximum.
 # FN17: the orders of ships and aircraft by the threat ratio.
 relations-orders = Orders of ships and aircraft
 relations-orders-detail = Share of the year's room that becomes ships and aircraft in January. The room over the needs is { $room } of GDP a year; over the peace ceiling of { $cap } of GDP, it gives a threat ratio of { $ratio }. At a full ratio the AI orders { $full } of the room.
+
+# The memory of war.
+relations-memory = Memory of war
+relations-memory-line = Against { $against }: dead { $losses } ‰ · people under the enemy { $occupation } ‰
+relations-memory-note = Those who lived the war remember its dead and the land held; the memory falls as that generation dies. The larger of the two weighs on hostility, and that of the occupation feeds revisionism. A thousand per mille is a whole memory.

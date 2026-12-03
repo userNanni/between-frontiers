@@ -561,20 +561,30 @@ war-supply-full = Suprimento: as rotas levam tudo o que a frente pede, { $need }
     [one] { $n } estado.
    *[other] { $n } estados.
 }
-war-supply-short = Suprimento: a frente pede { $need } t por semana. O estado mais mal servido, { $state }, recebe { $fill } pela rota; o gargalo é { $bottleneck } ({ $path }).
+war-supply-short = Suprimento: a frente pede { $need } t por semana. O estado mais mal servido, { $state }, recebe { $fill } pela rota; o gargalo é { $bottleneck } ({ $path }): o exército só pode tomar { $share } do frete do estado.
 war-supply-short-sea = Suprimento: a frente pede { $need } t por semana. O estado mais mal servido, { $state }, recebe { $fill } pela rota ({ $path }).
 war-supply-cut = Suprimento: a frente pede { $need } t por semana. { $state } não tem rota desde a capital ou um porto e vive com { $fill }, o que a tropa carrega e tira da terra.
 war-transport = Transporte do exército
 war-transport-basis = Nesta semana o exército encomenda { $lots } lotes de transporte em { $count ->
     [one] { $n } estado
    *[other] { $n } estados
-} por onde passam as rotas, até { $share } do que os outros compradores pedem ali. Pago pelo Tesouro, custa cerca de { $cost } por semana; as fábricas desses estados ficam com menos frete.
+} por onde passam as rotas, até { $share } do que os outros compradores pedem ali. Pago pelo Tesouro, custa cerca de { $cost } por semana.
 war-transport-state = { $lots } lotes; o estado atendeu { $met } da demanda
 war-transport-more = { $count ->
     [one] e mais { $n } estado.
    *[other] e mais { $n } estados.
 }
 
+# IU1: a parte do frete que o exército toma.
+war-requisition = Frete do exército
+war-requisition-lever = Parte do frete de cada estado
+war-requisition-rule-line = Pela regra, o exército toma até { $share } do frete de cada estado por onde passam as rotas.
+war-requisition-rule-line-fixed = A parte que o governo fixou vale em todas as rotas a partir da próxima semana.
+war-requisition-ordered = Fixado pelo governo
+war-requisition-share = Parte do frete
+war-requisition-step-tip = Cinco pontos por clique; digite para outro valor.
+war-requisition-note = Mais frete para a frente é menos frete para as fábricas e os outros compradores dos estados por onde passam as rotas.
+war-transport-taken = As fábricas e os outros compradores desses estados ficam sem { $lots } lotes de frete por semana.
 # A guerra que acabou: o registro final no lugar de uma guerra de zeros.
 war-ended = Guerra contra { $theirs }: encerrada
 war-ended-declared = Declarada em { $date }; durou { $count ->

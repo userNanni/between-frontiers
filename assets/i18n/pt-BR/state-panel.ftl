@@ -34,3 +34,9 @@ state-panel-close-what = Fecha { $levels ->
 } do Estado de { $building } aqui: os empregados perdem o posto e o Tesouro deixa de receber o lucro, ou de cobrir o prejuízo. Não se desfaz; um ponto de restauração é salvo antes, se os Ajustes pedirem.
 state-panel-close-yes = Fechar
 state-panel-close-no = Manter
+# A resistência na terra ocupada.
+state-panel-resistance = Resistência contra { $by }
+state-panel-resistance-support = Apoio do povo
+state-panel-resistance-armed = Combatentes armados
+state-panel-resistance-week = Na última semana, as emboscadas mataram ou feriram { $occupier } da guarnição, e a resistência perdeu { $fighters }.
+state-panel-resistance-note = O apoio segue a hostilidade do povo ao ocupante, aos poucos, e só uma parte dos que apoiam pega em armas. Cada combatente pede mais guarnição.

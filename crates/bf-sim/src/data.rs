@@ -1709,6 +1709,12 @@ impl GameData {
             } else {
                 None
             },
+            // FN16: the AI denounces or breaks a defence it would not honour.
+            ai_denounce: if switches.ai_denounce && switches.ai_alliance && switches.war {
+                self.alliance_setup(switches.ai_agreements)
+            } else {
+                None
+            },
             // FN11: the AI enters a war under way, by IA13's thresholds.
             ai_join: if switches.ai_join_war && switches.war {
                 self.shadow_setup_with(false, false, switches.ai_deterrence)
