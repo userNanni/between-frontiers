@@ -48,6 +48,8 @@ pub struct ForcesChanges {
     programmes: Option<ProgrammesWeek>,
     /// The reserves by cohort (`war::reserve`), with the switch `reserve_cohorts` on.
     reserve: Option<super::reserve::ReserveState>,
+    /// FN4: the ships' and aircraft's cohorts after January, with the switch `force_aging` on.
+    ages: Option<super::aging::ForceAges>,
 }
 
 /// [`join`], for the conversions of the composition.
@@ -418,6 +420,28 @@ impl Forces {
             // This week's money.
             let money = weekly_money(m.gdp_last_year, q.share);
             let ready = warhead.is_some_and(|ty| can_equip(mil, world, ci, ty, 0));
+            // FN5: the warheads the cap still allows (`None`: no cap); at the cap the money
+            // for the stock is not spent.
+            let allowed = self
+                .peace
+                .warhead_cap
+                .then(|| {
+                    world
+                        .warhead_caps
+                        .binary_search_by_key(&p.country, |(k, _)| *k)
+                        .ok()
+                        .map(|i| world.warhead_caps[i].1)
+                })
+                .flatten()
+                .map(|cap| {
+                    let held: Fixed = c
+                        .formations
+                        .iter()
+                        .filter(|f| Some(f.unit) == warhead)
+                        .map(|f| f.elements)
+                        .sum();
+                    (Fixed::from_int(i64::from(cap)) - held).max(Fixed::ZERO)
+                });
             let for_stock = if ready {
                 money.mul_ratio(i64::from(rule.stock_share), 1000)
             } else {
@@ -425,7 +449,19 @@ impl Forces {
             };
             q.research = basket_buy(&basket, money - for_stock, &m.price);
             q.buying = q.research.clone();
-            if let (true, Some(ty)) = (ready, warhead) {
+            if let Some(a) = allowed
+                && !a.is_positive()
+            {
+                // At the cap: the open order stops where it is.
+                for o in c
+                    .queue
+                    .iter_mut()
+                    .filter(|o| o.unit == rule.warhead && o.ordered > o.delivered)
+                {
+                    o.ordered = o.delivered;
+                    o.buying.clear();
+                }
+            } else if let (true, Some(ty)) = (ready, warhead) {
                 let k = match c
                     .queue
                     .iter()
@@ -470,6 +506,10 @@ impl Forces {
                     let short = for_stock - lacking(o);
                     if short.is_positive() && unit_value.is_positive() {
                         o.ordered += Fixed::from_int((short / unit_value).to_int_floor() + 1);
+                    }
+                    // FN5: never past the cap.
+                    if let Some(a) = allowed {
+                        o.ordered = o.ordered.min(o.delivered + a);
                     }
                     let left = o.ordered - o.delivered;
                     // What the order still lacks, by good, and its value.
@@ -642,6 +682,15 @@ impl Forces {
             }
             let f = &c.formations[i];
             if f.called_up || !f.elements.is_positive() {
+                continue;
+            }
+            // FN4: a ship or an aircraft stays in the generation it was built in; it is replaced.
+            if self
+                .peace
+                .aging
+                .as_ref()
+                .is_some_and(|a| a.life(mil.types[f.unit as usize].domain).is_some())
+            {
                 continue;
             }
             let next = f.generation as usize + 1;
@@ -1512,6 +1561,7 @@ impl System<GameWorld> for Forces {
                 sea: None,
                 programmes: None,
                 reserve: None,
+                ages: None,
             };
         }
         // A country born since (a separation, a liberation, a revolt) gets its forces' entry,
@@ -1566,6 +1616,28 @@ impl System<GameWorld> for Forces {
         // The nuclear programmes (N1), with the war switched on.
         let programmes = (self.fight.is_some() && !world.war.nuclear.is_empty())
             .then(|| self.programmes_week(world, &mut countries, ctx.date.year));
+        // FN4: each January the ships and aircraft that reached their life retire, and the AI
+        // orders their replacement (paid by the military budget after the needs, as every order).
+        let ages = self
+            .peace
+            .aging
+            .as_ref()
+            .filter(|_| ctx.date.month == 1 && ctx.date.day <= 7)
+            .map(|rules| {
+                let player = world
+                    .countries
+                    .iter()
+                    .position(|(id, _)| Some(id) == world.player);
+                super::aging::year(
+                    rules,
+                    &self.military,
+                    &world.force_ages,
+                    &mut countries,
+                    ctx.date.year,
+                    player,
+                    &|ci, ty| self.newest(world, ci, ty),
+                )
+            });
         ForcesChanges {
             countries,
             soldiers,
@@ -1575,6 +1647,7 @@ impl System<GameWorld> for Forces {
             sea,
             programmes,
             reserve,
+            ages,
         }
     }
 
@@ -1590,6 +1663,9 @@ impl System<GameWorld> for Forces {
         world.war.countries = changes.countries;
         if let Some(r) = changes.reserve {
             world.war.reserve = r;
+        }
+        if let Some(a) = changes.ages {
+            world.force_ages = a;
         }
         // The week at sea: ships sunk, and the fleets, control and blockades for the trade and
         // the screen; in peace, nothing.

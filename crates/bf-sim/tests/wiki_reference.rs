@@ -189,6 +189,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na guerra, o jogador reparte a marinha em forças-tarefa, cada uma com uma parcela de cada tipo de navio e uma missão: controlar uma zona, bloquear um inimigo, escoltar os comboios, bombardear a costa, atacar o comércio com submarinos ou ficar no porto. Mudar de zona leva semanas; os navios sem força-tarefa e a IA seguem a regra natural.",
     ),
     (
+        "force_aging",
+        "Navios servem 20 anos e aviões 8; depois saem de serviço, e a IA os repõe na geração mais nova que consegue equipar.",
+    ),
+    (
         "forces",
         "Os soldados são os homens das formações de 1925 de cada país.",
     ),
@@ -387,6 +391,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "war_memory",
         "A memória da guerra: o país lembra os mortos e a terra ocupada por um inimigo; a lembrança some com a geração que viveu a guerra e pesa na hostilidade e no revisionismo.",
+    ),
+    (
+        "warhead_cap",
+        "O jogador fixa um teto de ogivas, e o programa nuclear para de encomendar quando o estoque chega a ele.",
     ),
 ];
 

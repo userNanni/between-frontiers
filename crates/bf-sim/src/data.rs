@@ -1846,6 +1846,11 @@ impl GameData {
             if !self.switches.reserve_cohorts {
                 peace.reserve_cohorts = None;
             }
+            // FN4 and FN5: the forces age, the warhead cap; off, as before.
+            if !self.switches.force_aging {
+                peace.aging = None;
+            }
+            peace.warhead_cap = self.switches.warhead_cap;
             // The standard of 1925 (IA10): with the quality's data and switch.
             if self.switches.forces_1925_standard
                 && self.switches.forces_1925_quality
