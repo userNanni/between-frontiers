@@ -123,6 +123,20 @@ pub fn show(
             &pm(i18n, f64::from(m.lost_territory), 1),
         );
     }
+    // FN18: the revisionist movement the lost territory feeds.
+    if let Some(rv) = &v.revisionism
+        && let Some(st) = rv.states.get(usize::from(c))
+        && (m.lost_territory > 0 || st.support > 0)
+    {
+        revisionism_lines(ui, i18n, rv, st);
+    }
+    // IA15 and FN21: the AI's drive to rearm.
+    if let Some(rule) = &v.drive_rule
+        && let Some(d) = v.drive.iter().find(|d| d.country == c)
+    {
+        let own = player.and_then(index) == Some(c);
+        drive_lines(ui, i18n, rule, d, own);
+    }
     // The hostility with the player, or the most hostile to the player.
     if let Some(me) = player.and_then(index) {
         let me_tag = player.unwrap_or_default();
@@ -240,6 +254,116 @@ fn grievances(ui: &mut Ui, i18n: &I18n, v: &RelationsView, c: u16, me: Option<u1
 
 /// The AI's military budget of a country (switch `ai_budget`); for the player's own, what the AI
 /// would fix in its place (its levers are the player's).
+/// FN18: the revisionist movement's support and pressure, the cause it grows on, and what
+/// holds it back.
+fn revisionism_lines(
+    ui: &mut Ui,
+    i18n: &I18n,
+    rv: &crate::sim::Revisionism,
+    st: &bf_sim::polity::MovementState,
+) {
+    use bf_sim::politics::Bound;
+    bf_ui_kit::stat_row(
+        ui,
+        &i18n.tr("relations-revisionism"),
+        &i18n.tr_args(
+            "relations-revisionism-value",
+            &[
+                ("support", arg(pm(i18n, f64::from(st.support), 1))),
+                ("pressure", arg(pm(i18n, f64::from(st.pressure), 1))),
+            ],
+        ),
+    );
+    let cause: Vec<String> = rv
+        .cause
+        .iter()
+        .map(|(measure, bound)| {
+            let (key, limit) = match *bound {
+                Bound::AtLeast(t) => ("relations-cause-at-least", t),
+                Bound::AtMost(t) => ("relations-cause-at-most", t),
+            };
+            i18n.tr_args(
+                key,
+                &[
+                    ("measure", arg(lower_first(&i18n.tr(measure)))),
+                    ("limit", arg(pm(i18n, f64::from(limit), 0))),
+                ],
+            )
+        })
+        .collect();
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "relations-revisionism-cause",
+            &[("cause", arg(cause.join(&i18n.tr("relations-cause-and"))))],
+        ),
+    );
+    if st.pressure > 0 {
+        bf_ui_kit::small(ui, &i18n.tr("relations-revisionism-grows"));
+    } else if let Some((measure, _)) = rv.cause.get(usize::from(st.weakest)) {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "relations-revisionism-held",
+                &[("measure", arg(lower_first(&i18n.tr(measure))))],
+            ),
+        );
+    }
+}
+
+/// A measure's name inside a sentence.
+fn lower_first(s: &str) -> String {
+    let mut c = s.chars();
+    c.next()
+        .map(|f| f.to_lowercase().chain(c).collect())
+        .unwrap_or_default()
+}
+
+/// IA15 and FN21: the drive to rearm the AI reads in January, what it moves, and the part the
+/// revisionist movement adds.
+fn drive_lines(
+    ui: &mut Ui,
+    i18n: &I18n,
+    rule: &bf_sim::war::mobilise::MobiliseRule,
+    d: &crate::sim::Drive,
+    own: bool,
+) {
+    let p = |x: u32| pm(i18n, f64::from(x), 0);
+    bf_ui_kit::stat_row(
+        ui,
+        &i18n.tr(if own {
+            "relations-drive-player"
+        } else {
+            "relations-drive"
+        }),
+        &pm(i18n, f64::from(d.total), 1),
+    );
+    if let Some(r) = d.revisionist {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "relations-drive-revisionism",
+                &[("part", arg(pm(i18n, f64::from(r), 1)))],
+            ),
+        );
+    }
+    if d.at_war {
+        bf_ui_kit::small(ui, &i18n.tr("relations-drive-war"));
+    } else {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "relations-drive-rule",
+                &[
+                    ("up", arg(p(rule.law_up))),
+                    ("down", arg(p(rule.law_down))),
+                    ("research", arg(p(rule.research_up))),
+                ],
+            ),
+        );
+    }
+}
+
 fn budget_lines(
     ui: &mut Ui,
     i18n: &I18n,
