@@ -853,6 +853,11 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
     - a Mongólia para a China (novembro de 1933);
     - o Tibete para a China (setembro de 1936).
     - Sem guerra, o Japão cede Kwantung à China em maio de 1937.
+      - **Por quê (dependência anotada, não mexida):** a W3 lê a força errada. O poder de combate
+        soma o exército inteiro de cada lado, sem qualidade nem alcance: a China tem 1.946.457
+        homens e o Japão 242.931, e a razão sai 7.282‰. Kwantung é 18‰ do povo do Japão, então
+        a razão exigida é 3.112‰ (3.000 × 500 / 482). A fronteira terrestre por Kwantung faz o
+        exército chinês contar inteiro, sem o mar. Medido em maio de 1937, com a mesa e o IA14.
   - **Toda exigência é união:** as reivindicações com estados no mapa que a IA exige até 1950
     (Sarre, Mongólia, Tibete) cobrem o alvo inteiro, e a exigência de todos os estados vira
     união.
