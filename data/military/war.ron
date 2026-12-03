@@ -133,6 +133,18 @@
             first: ["military_industry", "heavy_industry", "energy", "extraction",
                 "light_industry", "infrastructure"],
         )),
+        // FN7: the resistance as a movement (`war::resistance`; switch `occupation_resistance`,
+        // off). The armed share, the recruitment, the ambush and the exchange are the colonial
+        // war's below, copied at load. DESIGN VALUES, without a source:
+        // - growth: of the gap to the hostility, the share the support closes a week (about a
+        //   year to half of it, 13 ‰ a week);
+        // - fade: the same while the hostility is below it (slower: a movement lasts);
+        // - per_armed: garrison men for each armed fighter, per mille (one for one).
+        movement: Some((
+            growth: 13,
+            fade: 5,
+            per_armed: 1000,
+        )),
     ),
     // The movement against the war (`war::antiwar`; switch `anti_war`, off). The owner chose
     // the recommended AW1 to AW6 (2026-11-28). DESIGN VALUES, without a source:

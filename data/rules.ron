@@ -269,6 +269,10 @@
     // in the first week by the account the player sees, counterproposals and denunciations.
     // Off: proposals wait on the table.
     negotiation: false,
+    // FN7: the resistance in occupied land as a movement (`war::resistance`, docs/war.pt-BR.md):
+    // the support follows the hostility, a part takes up arms, the garrison needed grows with
+    // them and they ambush it (data/military/war.ron, occupation.movement). Needs war.
+    occupation_resistance: false,
     // Works and occupied land: the owner starts no work in a region it does not hold, and the
     // works there wait, embargoed, until the land comes back; the occupier builds nothing.
     occupied_works: false,

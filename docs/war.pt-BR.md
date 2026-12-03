@@ -3833,6 +3833,61 @@ censura altas: com AW6 o movimento cresce cerca de um quarto do que cresceria se
   weariness, mobilized, strike, mutiny, memory }>`, com `per_mille()`; regra em `anti_war`
   (`strike`, `mutiny`, `collapse_mobilized`, `memory`).
 
+### A resistência na terra ocupada (FN7, chave `occupation_resistance`, desligada)
+
+O dono aprovou o desenho e as duas recomendações em 2026-12-03: reusar os números da guerra
+colonial e mostrar o apoio só na região nesta fatia (o painel do país fica para a rodada de
+interface).
+
+**O processo real é gradual.** A resistência cresce com a duração e a dureza da ocupação:
+requisições, trabalho forçado, represálias. Começa como organização (rede, imprensa clandestina),
+só uma parte pega em armas, e ela some devagar.
+
+**Antes desta fatia,** cada região ocupada tinha só a hostilidade do povo (`Occupied::resistance`,
+de 0 a 1000), que cresce com o que o ocupante tira e com a guarnição que falta. A guarnição
+necessária (Quinlivan) crescia com ela. Não havia apoio, gente armada nem emboscada.
+
+**Com a chave** (`war::resistance`; números em `data/military/war.ron`, `occupation.movement`):
+- **O apoio**, a parte do povo da região que apoia a resistência, segue a hostilidade. Fecha
+  `growth` (13 ‰) da distância por semana enquanto está abaixo dela, e `fade` (5 ‰) enquanto
+  está acima. Os dois são **valores de desenho**, sem fonte: cerca de um ano até metade da
+  distância, e um movimento que dura mais do que a causa.
+- **Os armados** são os homens em idade de serviço da região × `armed_share` × o apoio. A
+  diferença até esse número fecha `recruit_week` por semana; quando o alvo cai, eles se desmobilizam
+  na hora.
+- **A guarnição necessária** soma `per_armed` homens por armado (1000 ‰, um por um, **valor de
+  desenho**) à conta de Quinlivan pela hostilidade. Isso vale também para a ordem de formações de
+  guarnição da IA.
+- **A emboscada:** por semana, a guarnição do ocupante na região perde `ambush` por mil dos armados,
+  até a guarnição que está lá.
+  - Os armados perdem isso vezes a troca da guerra colonial: `exchange_base` mais
+    `exchange_per_cover` × a cobertura. A cobertura é a guarnição na região sobre `hostile` por
+    mil habitantes.
+  - As baixas do ocupante saem do exército de terra inteiro e entram nas perdas da guerra, que o
+    apoio à guerra lê.
+  - Os mortos entre os armados são gente da região.
+- **Números reusados:** `armed_share`, `recruit_week`, `ambush`, `exchange_base`,
+  `exchange_per_cover` e `hostile` são os da guerra colonial, copiados na carga.
+- **Depois da paz:** a região sai da ocupação e o estado some com ela. O que fica é a memória
+  da guerra (FN8), pela ocupação.
+
+**Medida** (`tests/war_resistance.rs`, `resistance_measure`, ignorado; Polônia × Tchecoslováquia,
+um estado polonês ocupado pelo país 27, dois anos, uma linha por mês):
+- **O caso do jogo:**
+  - A hostilidade começa em 45 ‰ e cai até 0 em abril de 1926. A guarnição está cheia, e a calma
+    (5 por semana) vence o que a extração faz crescer (20 × 200 ‰ = 4).
+  - Com a chave, o apoio segue a hostilidade até 23 ‰ em outubro de 1925 e cai junto com ela; os
+    armados chegam a 37.
+  - Achado, regra G3 anterior a esta fatia e sem ajuste: com guarnição cheia, a hostilidade cai
+    mesmo com um quinto do PIB tirado. A França ocupada mostra o contrário.
+- **O caso forçado:** a hostilidade é posta em 600 ‰ no início. Não é história; serve para ver a
+  emboscada funcionar.
+  - O apoio sobe de 29 ‰ no primeiro mês a 382 ‰ em dois anos, e os armados de 9 a 685.
+  - O ocupante perde de 1 a 4 homens por mês na emboscada (181 no total), e os armados de 2 a 11.
+
+**Save 67:** campo novo `GameWorld::occupation_resistance`, vazio com a chave desligada; o hash
+não muda.
+
 ## Mar e ar (fatia C2, desenho)
 
 A fatia C2 traz para a guerra da fatia C o mar e o ar: `naval_step` e `air_step` (já escritos e

@@ -46,6 +46,7 @@ pub mod programme;
 pub mod record;
 pub mod reserve;
 pub mod resettle;
+pub mod resistance;
 pub mod rival_aid;
 pub mod scorch;
 pub mod sea;
