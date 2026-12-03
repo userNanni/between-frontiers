@@ -37,6 +37,8 @@ Usage: bf-bench [options]
   --out PATH            JSON report path (default bf-bench-report.json)
   --game                run the real campaign on the 1925 scenario instead of the toy world
   --history-out PATH    with --game: write every country's yearly series to PATH (JSON)
+  --confidence-out PATH with --game: write the series the confidence system will read (C1) to
+                        PATH (JSON)
   --save-at DATES       with --game: save, reload and finish from each YYYY-MM-DD in this
                         comma-separated list (default: 1 January of the middle year)
   --rule NAME           with --game: switch on a rule of data/rules.ron that is off
@@ -60,6 +62,7 @@ struct Options {
     save_at: Vec<Date>,
     game: bool,
     history_out: Option<String>,
+    confidence_out: Option<String>,
 }
 
 /// `YYYY-MM-DD`.
@@ -91,6 +94,7 @@ fn parse_args() -> Result<Options, String> {
         save_at: Vec::new(),
         game: false,
         history_out: None,
+        confidence_out: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
@@ -138,6 +142,7 @@ fn parse_args() -> Result<Options, String> {
             }
             "--out" => options.out = value("--out")?,
             "--history-out" => options.history_out = Some(value("--history-out")?),
+            "--confidence-out" => options.confidence_out = Some(value("--confidence-out")?),
             "--save-at" => {
                 options.save_at = value("--save-at")?
                     .split(',')
@@ -450,6 +455,7 @@ fn main() -> ExitCode {
             options.check_determinism,
             &options.out,
             options.history_out.as_deref(),
+            options.confidence_out.as_deref(),
             &options.save_at,
         ) {
             Ok(()) => ExitCode::SUCCESS,

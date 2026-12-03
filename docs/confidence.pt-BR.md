@@ -1,8 +1,8 @@
 # Confiança: medo do mercado e ciclo emocional
 
-Estado: desenho, **sem código**, com as decisões do dono de 2026-11-16 (fim do documento). Entra no último bloco do plano (fase 7, ver
-`architecture.pt-BR.md`), depois de política, diplomacia e guerra. A única parte que pode ser
-adiantada é guardar as séries que este sistema vai ler (fim do documento).
+Estado: desenho, **sem regra**, com as decisões do dono de 2026-11-16 (fim do documento). Entra no último bloco do plano (fase 7, ver
+`architecture.pt-BR.md`), depois de política, diplomacia e guerra. As séries que este sistema vai
+ler já são guardadas (fatia C1; fim do documento).
 
 A fatia 3c (`state.pt-BR.md`) já tem moeda, banco central, dívida, prêmio de risco, câmbio e o
 investimento privado com taxa mínima de retorno. Tudo isso reage a números do presente: o
@@ -294,6 +294,26 @@ ler, para que a calibração tenha histórico quando o sistema entrar:
 
 São campos de leitura, sem efeito na simulação: não mudam o hash do que existe além dos campos
 novos.
+
+**Feito na fatia C1** (`econ::confidence_series`, `GameWorld::confidence_series`, save 71). Fora
+do hash, como as séries da tela (`econ::series`): o hash de 10 anos é o do main. No dia do
+investimento de cada mês (o dia 8), por mercado:
+
+| Campo | O que é |
+|---|---|
+| `profit` | valor adicionado menos salários de todas as fábricas na última semana |
+| `losing_levels` | níveis das fábricas que perderam dinheiro na última semana |
+| `credit`, `pool` | crédito dos bancos ao fundo (`Money::credit`) e o caixa do fundo |
+| `bond_rate`, `policy_rate` | juro do título e taxa do banco central |
+| `utilization` | uso da capacidade das fábricas, ponderado pelos níveis (0–1) |
+| `price_level` | nível de preços ao consumidor |
+| `unemployment` | parte ociosa da força de trabalho (0–1) |
+| `reserves` | ouro e divisas em reserva (zero com `payments_settle` desligada) |
+
+Os últimos 24 meses ficam em `months`. Em `years` fica uma linha por mercado e ano: a leitura de
+janeiro e os níveis fechados por prejuízo no ano que terminou (`closed_levels`). O
+`bf-bench --game --confidence-out PATH` grava tudo em JSON, com as tags. O regime monetário entra
+quando houver regra que o leia (o padrão-ouro está em `econ::gold`).
 
 ## Decisões do dono
 

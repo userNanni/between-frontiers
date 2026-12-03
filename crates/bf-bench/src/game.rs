@@ -932,6 +932,7 @@ fn run(
 /// Rules of `data/rules.ron` switched on by `--rule`.
 pub static RULES_ON: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
+#[allow(clippy::too_many_arguments)]
 pub fn main(
     years: u32,
     seed: u64,
@@ -939,6 +940,7 @@ pub fn main(
     check: bool,
     out: &str,
     history_out: Option<&str>,
+    confidence_out: Option<&str>,
     save_at: &[Date],
 ) -> Result<(), String> {
     // The switches read at load (`radium`) go in with the data.
@@ -983,6 +985,17 @@ pub fn main(
     let main = run(&data, session, end, true, history.as_mut(), &mut saves);
     if let (Some(h), Some(path)) = (history, history_out) {
         crate::history::write(h, path)?;
+    }
+    if let Some(path) = confidence_out {
+        // The confidence series (C1) with the tags their market indices stand for.
+        let w = main.session.world();
+        let tags: Vec<&str> = w.countries.iter().map(|(_, c)| c.tag.as_str()).collect();
+        let json = serde_json::to_string(&serde_json::json!({
+            "tags": tags,
+            "series": &w.confidence_series,
+        }))
+        .map_err(|e| e.to_string())?;
+        std::fs::write(path, json).map_err(|e| format!("{path}: {e}"))?;
     }
 
     // Save at each point, reload and finish: the end must not change.
