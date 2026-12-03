@@ -94,3 +94,4 @@ crisis-ai-mobilized-stands-down = The forces of { $country } are mobilized, but 
 crisis-ai-will-mobilise = The forces of { $country } mobilize next month: the force is past { $mobilise }.
 crisis-ai-not-mobilized = The forces of { $country } do not mobilize: the force stays below { $mobilise }.
 crisis-ai-overwhelming = more than { $x }
+crisis-no-troops = the target has no troops

@@ -172,3 +172,4 @@ crisis-ai-not-mobilized = As forças { $article ->
    *[other] de
 } { $country } não mobilizam: a força fica abaixo de { $mobilise }.
 crisis-ai-overwhelming = mais de { $x }
+crisis-no-troops = o alvo não tem tropas

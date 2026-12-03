@@ -135,18 +135,20 @@ fn weighing(ui: &mut Ui, i18n: &I18n, l: &CrisisLine) {
     let w = &l.weighing;
     bf_ui_kit::caption(ui, &i18n.tr("crisis-weighing"));
     let ratio = |r: i64| format!("{}×", i18n.decimal(r as f64 / 1000.0, 1));
-    bf_ui_kit::stat_row(
-        ui,
-        &i18n.tr("crisis-force"),
-        &i18n.tr_args(
+    // A target without soldiers: no ratio to read, only that.
+    let force = if l.land_target <= 0 {
+        i18n.tr("crisis-no-troops")
+    } else {
+        i18n.tr_args(
             "crisis-force-value",
             &[
                 ("ratio", arg(ratio(w.ratio))),
                 ("by", arg(i18n.int(l.land_by))),
                 ("target", arg(i18n.int(l.land_target))),
             ],
-        ),
-    );
+        )
+    };
+    bf_ui_kit::stat_row(ui, &i18n.tr("crisis-force"), &force);
     // An annexation takes the whole country: the simulation counts it apart, as existential.
     let share = if l.union {
         i18n.tr("crisis-share-all")
@@ -206,7 +208,10 @@ fn reach(ui: &mut Ui, i18n: &I18n, l: &CrisisLine, r: &crate::crisis_view::Reach
                 ),
             ],
         ),
-        &if r.ratio >= OVERWHELMING {
+        // Without troops of its own and no one joining it, the target side weighs nothing.
+        &if l.land_target <= 0 && r.ratio >= OVERWHELMING {
+            i18n.tr("crisis-no-troops")
+        } else if r.ratio >= OVERWHELMING {
             i18n.tr_args("crisis-ai-overwhelming", &[("x", arg(x(OVERWHELMING)))])
         } else {
             x(r.ratio)
