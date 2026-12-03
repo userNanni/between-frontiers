@@ -40,16 +40,36 @@ fn side(ui: &mut Ui, i18n: &I18n, s: &PanelSide, other: &str, mine: bool) {
         let who: Vec<String> = s
             .protectors
             .iter()
-            .map(|t| crate::text::of_country(i18n, t))
+            .map(|t| {
+                if s.joining {
+                    crate::text::with_article(i18n, t)
+                } else {
+                    crate::text::of_country(i18n, t)
+                }
+            })
             .collect();
         bf_ui_kit::small(
             ui,
             &i18n.tr_args(
-                "nuclear-umbrella",
+                if s.joining {
+                    "nuclear-joining"
+                } else {
+                    "nuclear-umbrella"
+                },
                 &[
                     ("who", arg(who.join(", "))),
                     ("foe", arg(crate::text::with_article(i18n, other))),
                 ],
+            ),
+        );
+    }
+    // NU1: attacking with no ally joining, the umbrella of those who only defend does not count.
+    if s.joining && s.protectors.is_empty() && s.unarmed_allies.is_empty() {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "nuclear-joining-none",
+                &[("foe", arg(crate::text::with_article(i18n, other)))],
             ),
         );
     }
@@ -61,7 +81,14 @@ fn side(ui: &mut Ui, i18n: &I18n, s: &PanelSide, other: &str, mine: bool) {
             .collect();
         bf_ui_kit::small(
             ui,
-            &i18n.tr_args("nuclear-unarmed-allies", &[("who", arg(who.join(", ")))]),
+            &i18n.tr_args(
+                if s.joining {
+                    "nuclear-unarmed-joining"
+                } else {
+                    "nuclear-unarmed-allies"
+                },
+                &[("who", arg(who.join(", ")))],
+            ),
         );
     }
     bf_ui_kit::small(

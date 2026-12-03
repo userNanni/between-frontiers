@@ -1920,6 +1920,8 @@ impl GameData {
             if !self.switches.fallout_by_burst {
                 military.rules.nuclear.fallout_air = None;
             }
+            // NU1, the umbrella by the war's direction (`Switches::umbrella_direction`).
+            military.rules.nuclear.umbrella_direction = self.switches.umbrella_direction;
             // N11, the late deaths (`Switches::fallout_deaths`): off, none.
             if !self.switches.fallout_deaths {
                 military.rules.nuclear.late = None;

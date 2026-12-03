@@ -19,7 +19,7 @@ fn the_panel_reads_the_balance_as_the_player_does() {
     };
     let (usa, sov) = (ix(&w, "USA"), ix(&w, "SOV"));
     assert!(
-        nuclear_view::read(&w, &mil, usa, sov).is_none(),
+        nuclear_view::read(&w, &mil, usa, sov, usa).is_none(),
         "nobody armed in 1925"
     );
     for (tag, key, n) in [
@@ -42,7 +42,7 @@ fn the_panel_reads_the_balance_as_the_player_does() {
             raised: true,
         });
     }
-    let p = nuclear_view::read(&w, &mil, usa, sov).expect("a balance");
+    let p = nuclear_view::read(&w, &mil, usa, sov, usa).expect("a balance");
     assert_eq!(p.sides[0].tag, "USA");
     assert!(!p.sides[0].opaque && p.sides[1].opaque);
     assert_eq!(p.sides[0].warheads, 600);

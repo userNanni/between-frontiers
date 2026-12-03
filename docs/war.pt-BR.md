@@ -1073,6 +1073,41 @@ Atrás de `war`, com estado em `NuclearState` (save 38).
 - **Fica para o passo 4:** o risco semanal de escalada entre dois lados com segundo golpe garantido
   pesando na decisão da IA de declarar, e o custo de reputação do teste com os não nucleares.
 
+### O guarda-chuva e a direção da guerra (NU1), atrás da chave `umbrella_direction`, desligada
+Decisão do dono em 2026-12-03 (NU1, recomendada), sobre a pergunta que veio da tela do #525.
+
+- **O problema:**
+  - O N9 somava ao lado de um país os protetores que a defesa chamaria se o outro o atacasse.
+  - Também na crise em que ele exige, isto é, na guerra que ele próprio declararia.
+  - "Quem entraria" (`war::third::who_would_join`) lê a direção certa: na guerra que o país
+    declara, uma cláusula de defesa não chama ninguém.
+- **A regra:**
+  - Na guerra que o país declara, ou na crise em que exige, contam só os aliados que entrariam no
+    ataque dele: cláusula `Offence`, contra o alvo, nem suspensa nem barrada.
+  - A bomba de quem só o defende não conta.
+  - O guarda-chuva vale para o lado atacado.
+- **Onde:** `war::balance::balance_by`, com `attacker`. `balance(a, b, …)` lê `a` como quem
+  ataca, e todo chamador do sim já passa quem exige ou declara primeiro (IA13, FN11, N-IA, o teto
+  e a coerção). A tela da crise passa quem exige; a da guerra, o lado que declarou.
+- **O caso do #525** (`tests/war_umbrella_direction.rs`): a Polônia exige um estado da URSS. Os
+  EUA a defendem por acordo, com 600 ogivas testadas; a URSS tem 40.
+
+  | | sem a chave | com a chave |
+  |---|---|---|
+  | a Polônia exige: ogivas do lado dela | 600 (EUA, França, Romênia) | 0 (ninguém entra no ataque) |
+  | teto da Polônia | uso da arma | guerra convencional |
+  | chance de escalada em 52 semanas | 229 por mil | 0 |
+  | a URSS ataca: ogivas do lado da Polônia | 600 | 600 (o guarda-chuva vale) |
+
+  Com uma cláusula `Offence` dos EUA, as 600 voltam a contar no ataque
+  (`an_ally_that_joins_the_attack_counts`).
+- **Na tela** (print 436; `tests/nuclear_reach_layout.rs`,
+  `the_demand_reads_without_the_umbrella`):
+  - quem ataca vê "Entram ao lado deste país na guerra que ele declarar contra …", ou "Nenhum
+    aliado entra…" quando ninguém entra;
+  - quem é atacado segue vendo "Sob o guarda-chuva…".
+- **Hash:** desligada, o de 10 anos é igual ao do main.
+
 ### Passo 4: o uso e a consequência (N5, N6, N7)
 Está em `war::nuclear_use`, atrás de `war`, no save 39. Os parâmetros ficam em `rules.ron`
 (`nuclear`) e são estimativas de desenho, a conferir contra as fontes.

@@ -229,15 +229,61 @@ fn protectors(world: &GameWorld, attacker: u16, protected: u16) -> Vec<u16> {
     out
 }
 
-/// The nuclear balance between `a` and `b` as `viewer` reads it: its own forces whole, the
-/// others' untested arsenals at `opaque_weight` (N3); `None` for an outside reader. `None` when
-/// neither side (with its protectors) holds a warhead.
+/// NU1: the allies an agreement would call in on `attacker`'s side if it declared on `target`.
+fn joiners(world: &GameWorld, attacker: u16, target: u16) -> Vec<u16> {
+    let tag = |m: u16| {
+        world
+            .countries
+            .iter()
+            .nth(usize::from(m))
+            .map(|(_, c)| c.tag.clone())
+    };
+    let (Some(a), Some(t)) = (tag(attacker), tag(target)) else {
+        return Vec::new();
+    };
+    let mut out: Vec<u16> = super::third::who_would_join(world, &a, &t)
+        .into_iter()
+        .filter(|e| e.side == Some(super::third::CallSide::Attacker) && !e.suspended && !e.barred)
+        .filter_map(|e| {
+            world
+                .countries
+                .iter()
+                .position(|(_, c)| c.tag == e.party)
+                .map(|i| i as u16)
+        })
+        .filter(|&m| m != attacker && m != target)
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The balance of a war `a` declares on `b` (or a crisis where `a` demands): [`balance_by`]
+/// with `a` the attacker, as every caller in the simulation reads it.
 pub fn balance(
     mil: &Military,
     world: &GameWorld,
     a: u16,
     b: u16,
     viewer: Option<u16>,
+) -> Option<Balance> {
+    balance_by(mil, world, a, b, viewer, Some(a))
+}
+
+/// The nuclear balance between `a` and `b` as `viewer` reads it: its own forces whole, the
+/// others' untested arsenals at `opaque_weight` (N3); `None` for an outside reader. `None` when
+/// neither side (with its protectors) holds a warhead.
+///
+/// NU1 (`umbrella_direction`): the side of `attacker` counts only the allies that would join its
+/// attack; the other side, its protectors (N9). Off, or without an attacker, each side counts
+/// its protectors.
+pub fn balance_by(
+    mil: &Military,
+    world: &GameWorld,
+    a: u16,
+    b: u16,
+    viewer: Option<u16>,
+    attacker: Option<u16>,
 ) -> Option<Balance> {
     let n = &mil.rules.nuclear;
     let empty = CountryWar::default();
@@ -252,10 +298,12 @@ pub fn balance(
     };
     let side_of = |me: u16, foe: u16| -> (Vec<NuclearForce>, u64, Vec<u16>) {
         let mut members = vec![me];
-        let prot = if n.umbrella {
-            protectors(world, foe, me)
-        } else {
+        let prot = if !n.umbrella {
             Vec::new()
+        } else if n.umbrella_direction && attacker == Some(me) {
+            joiners(world, me, foe)
+        } else {
+            protectors(world, foe, me)
         };
         members.extend(&prot);
         let mut forces_all = Vec::new();

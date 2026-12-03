@@ -2295,6 +2295,12 @@ pub struct Switches {
     /// reads to call third parties, and what a breach is recorded against. Off: only the
     /// agreements signed in play are kept.
     pub treaties_in_force: bool,
+    /// NU1, the umbrella by the war's direction (`war::balance`, docs/war.pt-BR.md, "O
+    /// guarda-chuva e a direção da guerra"): in the war a country declares, or the crisis where
+    /// it demands, the bomb of an ally that only defends it does not count in the balance; only
+    /// the allies that would join its attack do. The umbrella (N9) holds for the side attacked.
+    /// The AI reads the same balance (IA13, FN11, N-IA). Off: each side counts its protectors.
+    pub umbrella_direction: bool,
     /// Services across a customs union in force (`econ::week::union_services`,
     /// docs/trade.pt-BR.md, section 12): between two countries bound by the customs union
     /// clause of an agreement in force (`TreatyState::customs_unions`), services and finance
@@ -2441,6 +2447,7 @@ impl Switches {
         "trade_by_pair",
         "trade_gross",
         "treaties_in_force",
+        "umbrella_direction",
         "union_services",
         "war",
         "war_economy",
@@ -2542,6 +2549,7 @@ impl Switches {
             "trade_by_pair" => self.trade_by_pair = true,
             "trade_gross" => self.trade_gross = true,
             "treaties_in_force" => self.treaties_in_force = true,
+            "umbrella_direction" => self.umbrella_direction = true,
             "union_services" => self.union_services = true,
             "war" => self.war = true,
             "war_economy" => self.war_economy = true,

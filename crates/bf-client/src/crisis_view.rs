@@ -195,7 +195,7 @@ fn line(
                 .map(|i| i as u16);
             me.and_then(|me| {
                 let other = if me == k.by { k.target } else { k.by };
-                crate::nuclear_view::read(world, mil, me, other)
+                crate::nuclear_view::read(world, mil, me, other, k.by)
             })
         },
         reach: None,

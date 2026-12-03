@@ -44,7 +44,7 @@ fn the_panel_reads_the_reach_and_the_umbrella() {
         Some(usa),
         "the United States shelter Poland"
     );
-    let mut p = nuclear_view::read(&w, &mil, pol, sov).expect("a balance");
+    let mut p = nuclear_view::read(&w, &mil, pol, sov, sov).expect("a balance");
     // France and Romania would defend it too (the alliances of 1925), without the bomb: apart.
     assert_eq!(p.sides[0].protectors, vec!["USA".to_string()]);
     assert_eq!(
@@ -72,7 +72,7 @@ fn the_panel_reads_the_reach_and_the_umbrella() {
         a.kept
             .retain(|k| !matches!(k.kind, bf_sim::treaty::ClauseKind::Base { .. }));
     }
-    let q = nuclear_view::read(&bare, &mil, pol, sov).expect("a balance");
+    let q = nuclear_view::read(&bare, &mil, pol, sov, sov).expect("a balance");
     assert_eq!(bombers(&q.sides[0]), Some((0, 300)));
     assert!(q.sides[0].bases_in.is_empty());
     let rule = d
@@ -202,6 +202,58 @@ fn the_crisis_and_the_forces_read_the_umbrella() {
             failures.push(format!("{locale}: no \"{umbrella}\""));
         }
         sizes(&mut h, &format!("{locale} forces"), &mut failures);
+        drop(h);
+        let _ = std::fs::remove_dir_all(&user);
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// NU1 (`umbrella_direction` on): Poland demands, so the American bomb that only defends it does
+/// not count; the panel says no ally joins the attack and leaves the umbrella out.
+#[test]
+fn the_demand_reads_without_the_umbrella() {
+    let env = rules_env::rules_env();
+    env.set(&format!("{},umbrella_direction", nuclear_reach_case::RULES));
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let s = nuclear_reach_case::crisis(&data);
+    let mut failures = Vec::new();
+    for (locale, line, none, shelter) in [
+        (
+            "pt-BR",
+            "Polônia exige",
+            "Nenhum aliado entra ao lado deste país na guerra que ele declarar contra a União Soviética",
+            "Sob o guarda-chuva",
+        ),
+        (
+            "en",
+            "Poland demands",
+            "No ally joins this country in the war it declares on the Soviet Union",
+            "Under the umbrella",
+        ),
+    ] {
+        let (mut h, user) = open(&s, locale);
+        h.key_press(egui::Key::J);
+        h.run_steps(4);
+        let button = |h: &H| {
+            h.query_all(egui_kittest::kittest::by().label_contains(line))
+                .any(|n| n.accesskit_node().role() == egui::accesskit::Role::Button)
+        };
+        if button(&h) {
+            h.query_all(egui_kittest::kittest::by().label_contains(line))
+                .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Button)
+                .unwrap()
+                .click();
+        } else {
+            failures.push(format!("{locale}: no crisis in the Agendas"));
+        }
+        h.run_steps(6);
+        if !has(&h, none) {
+            failures.push(format!("{locale}: no \"{none}\""));
+        }
+        if has(&h, shelter) {
+            failures.push(format!("{locale}: the umbrella still shows"));
+        }
+        sizes(&mut h, &format!("{locale} demand"), &mut failures);
         drop(h);
         let _ = std::fs::remove_dir_all(&user);
     }
