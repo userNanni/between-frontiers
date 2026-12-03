@@ -248,6 +248,25 @@ fn grievances(ui: &mut Ui, i18n: &I18n, v: &RelationsView, c: u16, me: Option<u1
                 ],
             ),
         );
+        // MF5b: the neutral's merchant ships the raider sinks this month.
+        if let Some(&(_, t)) = v.sunk.iter().find(|(k, _)| *k == (g.neutral, g.against)) {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "relations-grievance-sunk",
+                    &[
+                        ("tonnes", arg(i18n.int(t as i64))),
+                        (
+                            "added",
+                            arg(v
+                                .sunk_per_kilotonne
+                                .map_or(0, |k| (t * u64::from(k) / 1000).min(1000))
+                                .to_string()),
+                        ),
+                    ],
+                ),
+            );
+        }
     }
     if let Some(d) = v.grievance_decay {
         bf_ui_kit::small(
@@ -255,6 +274,15 @@ fn grievances(ui: &mut Ui, i18n: &I18n, v: &RelationsView, c: u16, me: Option<u1
             &i18n.tr_args(
                 "relations-grievance-note",
                 &[("decay", arg(i18n.decimal(f64::from(d) / 10.0, 0)))],
+            ),
+        );
+    }
+    if let Some(k) = v.sunk_per_kilotonne {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "relations-grievance-sunk-note",
+                &[("per", arg(k.to_string()))],
             ),
         );
     }

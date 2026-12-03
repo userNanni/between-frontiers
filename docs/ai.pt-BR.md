@@ -584,6 +584,13 @@ pela tonelagem. Código em `crates/bf-sim/src/war/grievance.rs` (`raiders`, `sun
   - só com o corte, ele fica em 28 no primeiro mês e em 168 no sexto.
   - A regra lê o comércio entre pares do jogo; os EUA de 1917 tinham pouco navio na zona de
     guerra. A parte do neutro no comércio do inimigo é a medida, não a bandeira dos navios.
+- **A tela** (painel do país, relações, "Agravos pelo bloqueio", junto do NB1).
+  - Abaixo da linha do agravo do neutro contra quem ataca vêm as toneladas de navios mercantes
+    afundadas no mês e quanto elas somam ao agravo, por exemplo "19.135 t (+382 ‰)". A conta é
+    `war::grievance::sunk`, a mesma da regra.
+  - Uma nota dá a regra: cada mil toneladas somam `per_kilotonne`.
+  - Prints 432 (`tests/shots_grievance.rs`); layout em `tests/grievance_layout.rs`, com o caso da
+    medida acima.
 
 ## Aliança contra o mesmo inimigo (IA16, chave `ai_alliance`, desligada)
 
