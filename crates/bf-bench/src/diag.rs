@@ -117,6 +117,7 @@ pub fn main() -> Result<(), String> {
             ai_join: None,
             rival_aid: None,
             lost_territory: None,
+            private_debt: None,
         }),
     );
     let world_supply = |e: &bf_sim::econ::Economy| -> Vec<f64> {

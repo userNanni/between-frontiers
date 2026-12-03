@@ -321,6 +321,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Quando o gasto militar cai, o dinheiro que sobra não vai à compra de bens do Estado: parte vira obras públicas e parte vira imposto menor, pela lei de propriedade do país, enquanto a queda é recente.",
     ),
     (
+        "private_debt",
+        "O que os bancos emprestam ao fundo de investimento vira dívida, com juro e prazo, que o fundo paga de volta aos poupadores; a deflação aumenta o peso dela.",
+    ),
+    (
         "radium",
         "As minas de urânio trabalham pelo rádio, que os hospitais compram, e o urânio sai como subproduto.",
     ),

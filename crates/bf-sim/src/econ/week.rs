@@ -152,6 +152,9 @@ pub struct Week {
     /// (`GameWorld::army_transport`) join the demand of their regions, and the treasury pays for
     /// what arrives.
     pub army_transport: bool,
+    /// C2: private debt as a stock (`game::Switches::private_debt`, `econ::private_debt`);
+    /// `None` off.
+    pub private_debt: Option<Arc<super::private_debt::PrivateDebtRule>>,
 }
 
 /// What a pop wants to buy this week.
@@ -2128,6 +2131,9 @@ impl System<GameWorld> for Week {
             self.annual_compound,
         );
         payments.record_money(year, &abroad);
+        if let Some(rule) = &self.private_debt {
+            super::private_debt::week(rule, &mut world.private_debt, econ, &abroad.bank_lending);
+        }
         if pegs.is_some() {
             // Foreign exchange is worth what its currency's exchange rate moved (PO7).
             super::gold::revalue(&mut world.gold, &mut world.reserves, &econ.markets);

@@ -317,6 +317,9 @@
     // rule's weight is not spent on the civilian goods; part lowers taxes, the rest stays for the
     // public works. Off: the civilian goods take the cut.
     peace_dividend: false,
+    // Private debt as a stock (C2, `data/economy/private_debt.ron`): what the banks lend the
+    // investment fund is a loan with interest and a term, paid back to the savers. Off: a flow.
+    private_debt: false,
     // Radium (U4, the owner, 2026-11-19; `docs/war.pt-BR.md`, "Passo 3"): before the bomb the
     // uranium mines work for radium, which the hospitals take, and the uranium is a by-product
     // (with `market_stock` it piles up). Off: the good and its place in the methods are left out
