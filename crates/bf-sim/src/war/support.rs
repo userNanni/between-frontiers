@@ -767,6 +767,12 @@ pub fn support_week(
                 || (player != Some(m) && s.value < r.peace)
                 || (m == b && disarmed)
                 || (player != Some(m) && r.peace_ratio > 0 && side_ratio(m) < r.peace_ratio)
+                // FN20: the metropole gives up a colonial war that costs more than the colony.
+                || (player != Some(m)
+                    && map
+                        .colonial
+                        .as_ref()
+                        .is_some_and(|k| super::colonial::too_costly(k, world, w.id, m)))
         };
         if wants_out(&sa, a) {
             out.withdrawn.push(w.id);

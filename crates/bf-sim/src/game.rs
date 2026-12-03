@@ -1872,6 +1872,11 @@ pub struct Switches {
     /// communities near its core, and a rival organization holds support back; the unit's support
     /// is the sum weighted by people. Needs `independence`. Off: one support by unit.
     pub community_support: bool,
+    /// FN20, the colonial war's cost (`war::colonial::too_costly`; the owner's FN20,
+    /// 2026-12-03): with `war`, a metropole without a player gives up a colonial war when the
+    /// war costs it more a year (its men tied in the unit times its military spending) than the
+    /// colony sends it. Off: it gives up only by its war support.
+    pub colonial_cost: bool,
     /// The computer as a gain in efficiency (`MethodDef::switch`, docs/research.pt-BR.md): the
     /// laboratory and the university get methods that use computers and make more research and
     /// teaching per worker (with the electronic computer, the personal computer and deep
@@ -2192,6 +2197,7 @@ impl Switches {
         "capital_follows_rate",
         "civil_war",
         "clause_tests",
+        "colonial_cost",
         "commission_territory",
         "community_support",
         "computer_efficiency",
@@ -2279,6 +2285,7 @@ impl Switches {
             "capital_follows_rate" => self.capital_follows_rate = true,
             "civil_war" => self.civil_war = true,
             "clause_tests" => self.clause_tests = true,
+            "colonial_cost" => self.colonial_cost = true,
             "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,

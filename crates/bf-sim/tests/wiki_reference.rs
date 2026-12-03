@@ -109,6 +109,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Os acordos em vigor são testados todo mês: o tributo é pago e cobrado, e o acordo com prazo acaba quando o prazo vence.",
     ),
     (
+        "colonial_cost",
+        "Na guerra colonial, a metrópole sem jogador desiste quando a guerra custa mais por ano do que a colônia rende a ela.",
+    ),
+    (
         "commission_territory",
         "A comissão de controle só inspeciona o território do próprio país: a quebra secreta guardada no território de um parceiro não é achada mais depressa por ela.",
     ),
