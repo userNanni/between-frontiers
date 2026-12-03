@@ -199,6 +199,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/propaganda.rs"],
     },
     Surface {
+        variant: "SetWarEconomy",
+        command: id::TAB_BUDGET,
+        files: &["screens/war_economy.rs"],
+    },
+    Surface {
         variant: "SetStatePurchases",
         command: id::TAB_BUDGET,
         files: &["screens/levers.rs"],
@@ -338,10 +343,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "SendDivisionsTimed",
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",
-    ),
-    (
-        "SetWarEconomy",
-        "EG1, the war economy (war_economy): its line comes with interface 2",
     ),
 ];
 

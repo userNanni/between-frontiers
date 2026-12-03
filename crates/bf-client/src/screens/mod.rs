@@ -54,6 +54,7 @@ pub mod top_bar;
 pub mod trade;
 pub mod treaty_table;
 pub mod war;
+pub mod war_economy;
 pub mod works;
 
 use egui::{Rect, Ui, UiBuilder};

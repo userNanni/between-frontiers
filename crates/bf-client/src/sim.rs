@@ -1194,6 +1194,13 @@ fn snapshot_of(
                         r.switches.media && r.switches.media_effects,
                     )
                 });
+            g.war_economy = session
+                .player()
+                .and_then(|t| w.countries.iter().position(|(_, c)| c.tag == t))
+                .and_then(|ci| {
+                    let r = rules.as_ref()?;
+                    crate::war_economy_view::read(w, &r.catalogue, ci, r.war_economy.as_deref())
+                });
             g
         })
         .map(Arc::new),
