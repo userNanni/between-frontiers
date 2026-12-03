@@ -1642,6 +1642,15 @@ impl System<GameWorld> for Forces {
             world.war.composition.conversions = c;
         }
         if let Some(mut week) = changes.fight {
+            // FN1b: the army's transport orders, for the next week of the economy.
+            if self
+                .fight
+                .as_ref()
+                .and_then(|f| f.supply_path.as_ref())
+                .is_some_and(|sp| sp.buys)
+            {
+                world.army_transport.orders = std::mem::take(&mut week.transport);
+            }
             // Aircraft lost over the fronts (slice C2).
             super::sea::sink(world, &week.air_lost);
             // The player's fronts (switch `fronts`): its losses come off the divisions on each

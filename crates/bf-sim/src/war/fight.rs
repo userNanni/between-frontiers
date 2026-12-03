@@ -244,6 +244,8 @@ pub struct FightWeek {
     /// By front: (land men lost this week, land men it had).
     pub front_losses: BTreeMap<u32, (u64, u64)>,
     pub antiwar: Option<super::antiwar::AntiWarState>,
+    /// FN1b: the army's transport orders this week, by region (`war::supply_path`).
+    pub transport: Vec<(u32, Fixed)>,
 }
 
 /// The soldiers who refuse to fight (`war::antiwar`): the fire falls by `mutiny` per mille; the
@@ -1086,7 +1088,9 @@ pub fn fight_week(
                     }
                 }
             }
-            super::supply_path::fills(sp, &mil.rules, setup, world, &men)
+            let week = super::supply_path::fills(sp, &mil.rules, setup, world, &men);
+            out.transport = week.orders;
+            week.fill
         }
     };
     let path_of = |c: u16, ri: u32| -> Option<Fixed> {

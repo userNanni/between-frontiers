@@ -17,6 +17,7 @@
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 
 use laplace_schelling::Fixed;
+use laplace_schelling::hash::{HashState, StateHasher};
 use serde::{Deserialize, Serialize};
 
 use super::calc::{self, Leg};
@@ -45,6 +46,48 @@ pub struct SupplyPathSetup {
     pub rules: SupplyPathRules,
     /// Index of the `transportation` good among the local goods.
     pub transport: usize,
+    /// FN1b (`Switches::army_transport`): the army buys the transport its routes ask in each
+    /// state it crosses, which the state's other buyers then lack; off, it reads a share of what
+    /// the state used.
+    pub buys: bool,
+}
+
+/// FN1b: the transport the army ordered in each region last week, lots, by region index (the
+/// week of the economy adds it to the region's demand and the treasury pays for what arrives).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArmyTransport {
+    pub orders: Vec<(u32, Fixed)>,
+}
+
+impl ArmyTransport {
+    pub fn is_empty(&self) -> bool {
+        self.orders.is_empty()
+    }
+
+    /// The lots ordered in region `r`.
+    pub fn lots(&self, r: u32) -> Fixed {
+        self.orders
+            .binary_search_by_key(&r, |(k, _)| *k)
+            .map_or(Fixed::ZERO, |i| self.orders[i].1)
+    }
+}
+
+impl HashState for ArmyTransport {
+    fn hash_state(&self, h: &mut StateHasher) {
+        h.write_len(self.orders.len());
+        for (r, q) in &self.orders {
+            h.write_u32(*r);
+            q.hash_state(h);
+        }
+    }
+}
+
+/// A week of the supply by the path: the share of its need each front gets, by (country, state
+/// it holds at the front), and the army's transport orders (FN1b; empty off), by region.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SupplyWeek {
+    pub fill: BTreeMap<(u16, u16), Fixed>,
+    pub orders: Vec<(u32, Fixed)>,
 }
 
 fn milli(v: u32) -> Fixed {
@@ -191,12 +234,20 @@ pub fn routes_of(
         .collect()
 }
 
-/// The transport each state used last week, lots.
-fn transport(sp: &SupplyPathSetup, world: &GameWorld) -> BTreeMap<u16, Fixed> {
-    let mut out: BTreeMap<u16, Fixed> = BTreeMap::new();
-    for r in &world.econ.regions {
+/// Each state's transport last week: (the region that stands for it, lots used, lots the other
+/// buyers asked, the share of the demand met). The army's own order is left out of the other
+/// buyers' demand.
+fn transport(sp: &SupplyPathSetup, world: &GameWorld) -> BTreeMap<u16, (u32, Fixed, Fixed, Fixed)> {
+    let mut out: BTreeMap<u16, (u32, Fixed, Fixed, Fixed)> = BTreeMap::new();
+    for (ri, r) in world.econ.regions.iter().enumerate() {
         if let Some(l) = r.local.get(sp.transport) {
-            *out.entry(r.state).or_default() += l.demand.max(Fixed::ZERO) * l.buy.max(Fixed::ZERO);
+            let (demand, buy) = (l.demand.max(Fixed::ZERO), l.buy.max(Fixed::ZERO));
+            let own = world.army_transport.lots(ri as u32);
+            let e = out
+                .entry(r.state)
+                .or_insert((ri as u32, Fixed::ZERO, Fixed::ZERO, buy));
+            e.1 += demand * buy;
+            e.2 += (demand - own).max(Fixed::ZERO);
         }
     }
     out
@@ -210,7 +261,7 @@ pub fn fills(
     setup: &FightSetup,
     world: &GameWorld,
     men: &BTreeMap<(u16, u16), u64>,
-) -> BTreeMap<(u16, u16), Fixed> {
+) -> SupplyWeek {
     let mut held: BTreeMap<u16, BTreeSet<u16>> = BTreeMap::new();
     for (ri, r) in world.econ.regions.iter().enumerate() {
         let c = world.war.fighting.controller(ri as u32, r.market);
@@ -251,8 +302,35 @@ pub fn fills(
         }
     }
     let used = transport(sp, world);
-    let share = milli(sp.rules.requisition) * rules.tkm_per_transport_lot;
-    all.into_iter()
+    let lot = rules.tkm_per_transport_lot;
+    let share = milli(sp.rules.requisition);
+    // The tonne-kilometres a week the army has in each state: off FN1b a share of what the
+    // state used; with it, what it orders (what its routes ask, at most the share of the other
+    // buyers' demand) times the share of the demand the state met last week.
+    let mut orders: Vec<(u32, Fixed)> = Vec::new();
+    let mut cap: BTreeMap<u16, Fixed> = BTreeMap::new();
+    for (&s, &tkm) in &asked {
+        let Some(&(r, use_, others, buy)) = used.get(&s) else {
+            continue;
+        };
+        if sp.buys {
+            let want = if lot.is_positive() {
+                tkm / lot
+            } else {
+                Fixed::ZERO
+            };
+            let order = want.min(others * share).max(Fixed::ZERO);
+            if order.is_positive() {
+                orders.push((r, order));
+            }
+            cap.insert(s, order * buy * lot);
+        } else {
+            cap.insert(s, use_ * (share * lot));
+        }
+    }
+    orders.sort_by_key(|(r, _)| *r);
+    let fill = all
+        .into_iter()
         .map(|(k, r)| {
             let fill = match r {
                 None => milli(sp.rules.cut_off),
@@ -268,7 +346,7 @@ pub fn fills(
                         });
                     }
                     for &(s, d) in &r.legs {
-                        let cap = used.get(&s).copied().unwrap_or(Fixed::ZERO) * share;
+                        let cap = cap.get(&s).copied().unwrap_or(Fixed::ZERO);
                         let total = asked.get(&s).copied().unwrap_or(Fixed::ZERO);
                         let mine = t * d;
                         let cap = if total > mine && total.is_positive() {
@@ -292,5 +370,6 @@ pub fn fills(
             };
             (k, fill)
         })
-        .collect()
+        .collect();
+    SupplyWeek { fill, orders }
 }

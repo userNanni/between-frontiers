@@ -1365,6 +1365,7 @@ impl GameData {
                         let g = self.catalogue.good("transportation")?;
                         Some(Arc::new(crate::war::supply_path::SupplyPathSetup {
                             rules,
+                            buys: switches.army_transport,
                             transport: crate::econ::local::local_index(&self.catalogue, g as _)?,
                         }))
                     }),

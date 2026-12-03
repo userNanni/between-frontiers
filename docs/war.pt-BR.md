@@ -157,8 +157,35 @@ abril de 1925, o atacante no ataque):
 frente cortada. A necessidade de 10 kg é a de um exército a pé; o motorizado pede mais, e a perna
 de estrada da estação à frente, onde a logística de 1941 falhou, não entra (o estado é a unidade).
 **Dependências:** a frota mercante e o bloqueio no trecho de mar (a perda extra que o desenho
-prevê); a compra do transporte pelo exército, que tiraria das fábricas o que a frente leva (o
-desenho acima; aqui o exército só lê o uso do estado); a tela do gargalo.
+prevê); a tela do gargalo.
+
+#### O exército compra o transporte (FN1b, chave `army_transport`, desligada)
+
+Com a chave, a `war` e a `supply_path`, o exército compra o transporte como qualquer comprador:
+- **A encomenda:** em cada estado por onde as rotas passam, o que elas pedem ali (toneladas-
+  quilômetro ÷ `tkm_per_transport_lot`), no máximo `requisition` da demanda dos outros
+  compradores do estado. Fica no save (`GameWorld::army_transport`, versão 64) para a semana da
+  economia seguinte.
+- **Na economia:** a encomenda entra na demanda da região, onde o transporte se fecha estado a
+  estado; os outros compradores do estado (as fábricas que pagam frete) recebem uma parte menor, e
+  o Tesouro paga o que chegou ao preço do estado, como compra do Estado.
+- **Na frente:** a capacidade do trecho é a encomenda vezes a parte da demanda que o estado
+  atendeu na semana anterior; sem a chave, a parte do uso do estado da FN1.
+
+Medida (`tests/army_transport.rs`, `wars_with_the_army_buying_transport`, ignorado; 52 semanas a
+partir de abril de 1925, com `supply_path`, com e sem a chave):
+- **URSS contra a Polônia:** o exército encomenda de 796 lotes por semana (abril de 1925) a 494
+  (março de 1926) em 30 regiões: as rotas dos dois lados e as de um terceiro país na guerra. Nos
+  estados onde a demanda já faltava, a parte atendida cai de 917 para 914 por mil e de 975 para
+  968. O PIB soviético de 1925 (lido em 1926) fica em 270,07 bilhões contra 270,15, e o Tesouro
+  termina com 15,31 bilhões contra 15,33. As baixas mudam pouco (244.430 contra 245.080
+  soviéticas).
+- **Itália contra a Etiópia:** de 69 a 257 lotes por semana até a Etiópia cair; num estado da
+  Eritreia, a parte atendida cai de 884 para 867 por mil em abril, e em junho de 845 para 833 e de
+  747 para 732.
+
+A encomenda é pequena diante do transporte de um estado: com 10 kg por homem por dia e o estado
+como unidade, o exército de 1925 pede pouco frete (ver a calibração acima).
 
 ### Terreno e clima
 
