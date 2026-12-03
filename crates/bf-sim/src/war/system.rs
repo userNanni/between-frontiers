@@ -1821,7 +1821,7 @@ impl System<GameWorld> for Forces {
                         crate::treaty_exec::queue(world, &s, ctx.date.year);
                     }
                 }
-                super::colonial::end(k, world, ended, &week.support.withdrawn);
+                super::colonial::end(k, world, ended, &week.support.withdrawn, ctx.date);
             }
             world.war.conflicts.wars.retain(|w| !ended.contains(&w.id));
             // Out of the war, out of the support; in peace, no front.
@@ -1874,6 +1874,10 @@ impl System<GameWorld> for Forces {
         // The colonial wars (G6): a revolt of the last seven days opens one; under way, the
         // metropole lands men and the new country recruits.
         if let Some(k) = &colonial {
+            // FN2: the civil wars' proclamations, and their wars a week later.
+            if let Some(c) = &k.civil {
+                super::civil::week(k, c, &self.military, world, ctx.date);
+            }
             super::colonial::open(k, &self.military, world, ctx.date);
             if !world.war.colonial.is_empty() {
                 super::colonial::week(k, &self.military, world, &ctx.date.to_string());
