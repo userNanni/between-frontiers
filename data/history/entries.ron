@@ -20,6 +20,8 @@
             window: (1928, 1938),
             enter: [Unemployment(150)],
             exit_years: 3,
+            // H3: the movements it pushes besides those whose goal is a milestone's law.
+            movements: ["revisionism", "regime_change"],
             milestones: [
                 (key: "political_police", when: [Law("political_police")], reference_date: "1933-02-28", source: "Reichstag Fire Decree of 28 February 1933"),
                 (key: "state_unions", when: [Law("state_unions")], reference_date: "1933-05-10", source: "Unions dissolved on 2 May 1933; German Labour Front founded 10 May 1933"),

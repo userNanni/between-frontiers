@@ -369,7 +369,9 @@ impl PoliticsSystem {
                 pressure = 0;
             }
             let st = &mut movements[k];
-            let pressure = Pressure::new(weakest, pressure, st).total();
+            // H3: the historical pressure's factor (zero with the switch off).
+            let history = world.history_pressure.factor(c, k);
+            let pressure = Pressure::new(weakest, pressure, st, history).total();
             let mut support = i32::from(st.support);
             if pressure > 0 {
                 let mut growth = i32::from(kind.growth);

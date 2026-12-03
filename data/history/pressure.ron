@@ -1,0 +1,6 @@
+// The historical pressure (fatia H3 of docs/history-rails.pt-BR.md; switch `history_pressure`,
+// off). DESIGN VALUE, to calibrate: an open entry at full proximity inside its window adds half
+// of the margin of each movement it pushes (two entries reach the cap, as much again: HR4).
+(
+    weight: 500,
+)

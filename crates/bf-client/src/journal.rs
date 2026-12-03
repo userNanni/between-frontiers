@@ -1853,7 +1853,8 @@ fn politics_entries(world: &GameWorld, c: usize, p: &Politics, out: &mut Vec<Ent
         });
         // The pressure term by term (`polity::Pressure`): the margin of the weakest condition,
         // then what the leader and history add when they add anything.
-        for (term, value) in bf_sim::polity::Pressure::of(state).terms {
+        let history = world.history_pressure.factor(c, usize::from(kind));
+        for (term, value) in bf_sim::polity::Pressure::of(state, history).terms {
             let share = Some(Value::Share(f64::from(value) / 1000.0));
             let force = match term {
                 PressureTerm::Weakest(i) => {

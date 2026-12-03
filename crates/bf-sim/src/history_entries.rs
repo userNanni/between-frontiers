@@ -66,6 +66,10 @@ pub struct EntryDef {
     pub enter: Vec<Condition>,
     pub exit_years: u8,
     pub milestones: Vec<MilestoneDef>,
+    /// Movements (catalogue keys) the entry pushes while open, besides those whose goal is the
+    /// law of a milestone still to come (H3, `history_pressure`).
+    #[serde(default)]
+    pub movements: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -76,7 +80,7 @@ pub struct EntriesFile {
 
 /// A condition with its catalogue keys resolved.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Resolved {
+pub(crate) enum Resolved {
     Law(u16),
     NotLaw(u16),
     Movement(u16, u16),
@@ -85,18 +89,20 @@ enum Resolved {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Entry {
-    country: usize,
-    window: (i32, i32),
-    enter: Vec<Resolved>,
+pub(crate) struct Entry {
+    pub(crate) country: usize,
+    pub(crate) window: (i32, i32),
+    pub(crate) enter: Vec<Resolved>,
     exit_years: u8,
-    milestones: Vec<Vec<Resolved>>,
+    pub(crate) milestones: Vec<Vec<Resolved>>,
+    /// The movements it pushes while open (H3): the listed ones.
+    pub(crate) movements: Vec<u16>,
 }
 
 /// The entries resolved against the catalogue and the countries, for the system.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EntriesSetup {
-    entries: Vec<Entry>,
+    pub(crate) entries: Vec<Entry>,
 }
 
 fn resolve_condition(p: &Politics, c: &Condition) -> Result<Resolved, String> {
@@ -151,12 +157,22 @@ impl EntriesFile {
                 }
                 milestones.push(all(&m.when)?);
             }
+            let movements = e
+                .movements
+                .iter()
+                .map(|k| {
+                    p.movement(k)
+                        .map(|m| m as u16)
+                        .ok_or_else(|| at(&format!("unknown movement {k}")))
+                })
+                .collect::<Result<_, _>>()?;
             entries.push(Entry {
                 country,
                 window: e.window,
                 enter: all(&e.enter)?,
                 exit_years: e.exit_years,
                 milestones,
+                movements,
             });
         }
         Ok(EntriesSetup { entries })
