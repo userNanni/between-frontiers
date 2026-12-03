@@ -313,7 +313,38 @@ fn is_player(world: &GameWorld, tag: &str) -> bool {
 }
 
 /// One week of the table (the apply half): answers, deadlines, signatures, denunciations.
+/// IA14: whether `p` asks of its receiver, the side that declared a war in course, the war's own
+/// demand or a part of it (`war::support::part_of`): the peace it fights for.
+pub fn own_victory(world: &GameWorld, p: &Pending) -> bool {
+    let index = |t: &str| {
+        world
+            .countries
+            .iter()
+            .position(|(_, c)| c.tag == t)
+            .map(|i| i as u16)
+    };
+    let (Some(to), Some(from)) = (index(&p.to), index(&p.from)) else {
+        return false;
+    };
+    world.war.conflicts.wars.iter().any(|w| {
+        w.side_a.contains(&to)
+            && w.side_b.contains(&from)
+            && (p.proposal == w.demand || p.proposal == crate::war::support::part_of(&w.demand))
+    })
+}
+
 pub fn week(world: &mut GameWorld, cat: &ClauseCatalogue, date: Date) {
+    week_with(world, cat, date, false);
+}
+
+/// [`week`]; with `own_victory_accepted` (IA14, `Switches::ai_peace`), the AI accepts the peace
+/// that gives it its war's demand, or part of it, whatever the clause's account.
+pub fn week_with(
+    world: &mut GameWorld,
+    cat: &ClauseCatalogue,
+    date: Date,
+    own_victory_accepted: bool,
+) {
     // Players' answers first, in the order given.
     let answers = std::mem::take(&mut world.treaties.table.answers);
     for (id, tag, answer) in answers {
@@ -343,7 +374,11 @@ pub fn week(world: &mut GameWorld, cat: &ClauseCatalogue, date: Date) {
                 date,
             );
         } else if !is_player(world, &p.to) {
-            let (answer, why) = respond(world, cat, &p.proposal, &p.to, p.round < MAX_ROUNDS);
+            let (answer, why) = if own_victory_accepted && own_victory(world, &p) {
+                (ProposalAnswer::Accept, None)
+            } else {
+                respond(world, cat, &p.proposal, &p.to, p.round < MAX_ROUNDS)
+            };
             settle_answer(world, cat, p, answer, why, date);
         } else if date >= p.deadline {
             close(world, &p, Outcome::Lapsed, date);
@@ -475,6 +510,8 @@ fn denounce_one(world: &mut GameWorld, agreement: u32, tag: &str, date: Date) {
 /// The weekly step of the table, on Mondays.
 pub struct TableWeek {
     pub cat: std::sync::Arc<ClauseCatalogue>,
+    /// IA14 (`Switches::ai_peace`): the AI accepts its own victory ([`own_victory`]).
+    pub own_victory: bool,
 }
 
 impl System<GameWorld> for TableWeek {
@@ -502,6 +539,6 @@ impl System<GameWorld> for TableWeek {
         if t.open.is_empty() && t.answers.is_empty() && t.denounce.is_empty() {
             return;
         }
-        week(world, &self.cat, ctx.date);
+        week_with(world, &self.cat, ctx.date, self.own_victory);
     }
 }

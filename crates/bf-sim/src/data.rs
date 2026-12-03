@@ -65,6 +65,9 @@ pub struct GameData {
     /// The relations' measures (`data/diplomacy/relations.ron`), read with
     /// `Switches::relations`.
     pub relations: Option<crate::relations::RelationsRules>,
+    /// The thresholds of the AI's shadow (`data/diplomacy/shadow.ron`), read with
+    /// `Switches::shadow_ai`.
+    pub shadow: Option<crate::shadow::ShadowRules>,
     /// The territorial claims (`data/diplomacy/claims.ron`), read with `Switches::relations`.
     pub claims: Option<crate::relations::ClaimsFile>,
     /// What the border operations read (map, communities, catalogue, the 1925 subjects).
@@ -885,13 +888,26 @@ impl GameData {
             clauses,
             independence: optional(&data.join("borders/independence.ron"))?,
             war_debts: optional(&scenario.join("war_debts.ron"))?,
+            shadow: if switches.shadow_ai || switches.ai_crisis {
+                optional(&data.join("diplomacy/shadow.ron"))?
+            } else {
+                None
+            },
             // The AI's military budget reads the relations' measures (`Switches::ai_budget`).
-            relations: if switches.relations || switches.ai_budget {
+            relations: if switches.relations
+                || switches.ai_budget
+                || switches.shadow_ai
+                || switches.ai_crisis
+            {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
                 None
             },
-            claims: if switches.relations || switches.ai_budget {
+            claims: if switches.relations
+                || switches.ai_budget
+                || switches.shadow_ai
+                || switches.ai_crisis
+            {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
                 None
@@ -1212,6 +1228,7 @@ impl GameData {
                     clauses: self.clauses.clone(),
                     state_ids: self.border_rules.state_ids.clone(),
                     neighbours: Arc::new(self.border_rules.neighbours.clone()),
+                    ai_declares: switches.ai_crisis && switches.war,
                 })
             });
         let fight = war.as_ref().filter(|_| switches.war).map(|_| {
@@ -1264,6 +1281,10 @@ impl GameData {
                         }
                         if !switches.anti_war {
                             c.anti_war = None;
+                        }
+                        // IA14 (`Switches::ai_peace`): off, only the war support decides.
+                        if !switches.ai_peace {
+                            c.support.peace_ratio = 0;
                         }
                         if let (Some(a), Some(p)) = (c.anti_war.as_mut(), self.politics.as_ref()) {
                             let ix = |list: &[String]| -> Vec<usize> {
@@ -1465,7 +1486,40 @@ impl GameData {
                         })
                     }
                 }),
+            shadow: if switches.shadow_ai {
+                self.shadow_setup()
+            } else {
+                None
+            },
+            // IA13: the AI demands, escalates and declares by the shadow's thresholds.
+            ai_crisis: if switches.ai_crisis && switches.war {
+                self.shadow_setup()
+            } else {
+                None
+            },
         }
+    }
+
+    /// What the AI's shadow needs (`shadow::ShadowSetup`), with a fresh record.
+    fn shadow_setup(&self) -> Option<Arc<crate::shadow::ShadowSetup>> {
+        let rules = self.shadow.clone()?;
+        let war = self.war.as_ref()?;
+        Some(Arc::new(crate::shadow::ShadowSetup {
+            variants: crate::shadow::ShadowSetup::variants_of(&rules),
+            rules,
+            relations: self.relations_setup()?,
+            crisis: crate::war::CrisisSetup {
+                rules: war.crisis.clone()?,
+                clauses: None,
+                state_ids: self.border_rules.state_ids.clone(),
+                neighbours: Arc::new(self.border_rules.neighbours.clone()),
+                ai_declares: false,
+            },
+            military: Arc::new(war.military.clone()),
+            cat: Arc::clone(&self.catalogue),
+            table: self.community_table.clone(),
+            log: Default::default(),
+        }))
     }
 
     /// The unit catalogue and the rules in peace, when the forces are on (the switch, or
@@ -1548,6 +1602,23 @@ impl GameData {
                     .iter()
                     .flat_map(|f| &f.claims)
                     .filter_map(|c| Some((index(&c.claimant)?, index(&c.holder)?, c.from, c.until)))
+                    .collect()
+            },
+            claim_states: {
+                let index = |t: &str| {
+                    start
+                        .countries
+                        .iter()
+                        .position(|(_, c)| c.tag == t)
+                        .map(|i| i as u16)
+                };
+                self.claims
+                    .iter()
+                    .flat_map(|f| &f.claims)
+                    .filter(|c| !c.states.is_empty())
+                    .filter_map(|c| {
+                        Some((index(&c.claimant)?, index(&c.holder)?, c.states.clone()))
+                    })
                     .collect()
             },
             warhead: self.war.as_ref().and_then(|w| {
