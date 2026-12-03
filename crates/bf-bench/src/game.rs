@@ -373,7 +373,7 @@ fn perturbed_rules(data: &GameData) -> bf_sim::game::Rules {
     rules
 }
 
-fn new_session(data: &GameData, seed: u64, threads: usize) -> Session {
+pub(crate) fn new_session(data: &GameData, seed: u64, threads: usize) -> Session {
     // No player: every country runs its own politics, so the law changes can be scored
     // against history everywhere.
     let mut world = data.new_world();
@@ -1200,6 +1200,7 @@ fn run(
     until: Date,
     report: bool,
     mut history: Option<&mut crate::history::History>,
+    mut events: Option<&mut crate::events::Events>,
     saves: &mut [(Date, Option<Vec<u8>>)],
 ) -> Run {
     let (mut yearly, mut decades) = (Vec::new(), Vec::new());
@@ -1227,6 +1228,9 @@ fn run(
         ticks += 1;
         if let Some(h) = history.as_deref_mut() {
             h.tick(data, &session);
+        }
+        if let Some(e) = events.as_deref_mut() {
+            e.tick(&session);
         }
         let d = session.clock().date;
         if report && d.day == 2 && !session.world().confidence.is_empty() {
@@ -1504,6 +1508,7 @@ pub fn main(
     out: &str,
     history_out: Option<&str>,
     confidence_out: Option<&str>,
+    events_out: Option<&str>,
     save_at: &[Date],
 ) -> Result<(), String> {
     // The switches read at load (`radium`) go in with the data.
@@ -1545,7 +1550,16 @@ pub fn main(
     let mut history = history_out.map(|_| crate::history::History::new(&data, &session));
     let mut saves: Vec<(Date, Option<Vec<u8>>)> =
         save_points.iter().map(|&at| (at, None)).collect();
-    let main = run(&data, session, end, true, history.as_mut(), &mut saves);
+    let mut events = events_out.map(|_| crate::events::Events::new(&session));
+    let main = run(
+        &data,
+        session,
+        end,
+        true,
+        history.as_mut(),
+        events.as_mut(),
+        &mut saves,
+    );
     if let (Some(h), Some(path)) = (history, history_out) {
         crate::history::write(h, path)?;
     }
@@ -1577,6 +1591,9 @@ pub fn main(
             println!("private debt / GDP: {}", line.join(", "));
         }
     }
+    if let (Some(e), Some(path)) = (events, events_out) {
+        crate::events::write(e, &data, &main.session, path)?;
+    }
 
     // Save at each point, reload and finish: the end must not change.
     let mut reloads = Vec::new();
@@ -1589,6 +1606,7 @@ pub fn main(
                 new_session(&data, seed, threads),
                 at,
                 false,
+                None,
                 None,
                 &mut [],
             )
@@ -1603,7 +1621,7 @@ pub fn main(
             capital_diag(),
         )
         .map_err(|e| e.to_string())?;
-        let resumed = run(&data, reloaded, end, false, None, &mut []);
+        let resumed = run(&data, reloaded, end, false, None, None, &mut []);
         let ok = resumed.session.state_hash() == main.session.state_hash();
         reloads.push((at, bytes.len(), ok));
     }
@@ -1617,6 +1635,7 @@ pub fn main(
             new_session(&data, seed, other),
             end,
             false,
+            None,
             None,
             &mut [],
         );

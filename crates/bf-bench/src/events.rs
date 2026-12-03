@@ -1,0 +1,293 @@
+//! `--events-out`: the closed questions of the history scorecard ("did it happen? when?") in the
+//! format of `docs/history.pt-BR.md`, "Placar de eventos" (fatia H0 of
+//! `docs/history-rails.pt-BR.md`). Read only: the run is the same with or without the file.
+//!
+//! - **`events`**: the questions with a reference date and its source.
+//!   - The dated law changes of `data/politics/laws.ron` (`history:`), each with its law as the
+//!     source.
+//!   - The independences of `data/history/borders.ron` (`Secession`, one question per heir, at
+//!     its first date), with the Wikidata item and property whose date it is.
+//! - **`unreferenced`**: what happened in the run with no reference line: the crises, the wars
+//!   (by agreement and colonial) and the law changes the reference does not list. A crisis or a
+//!   war has no reference date with a page source yet (HR12): nothing there is scored.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use bf_sim::borders::{BordersFile, ChangeKind};
+use bf_sim::data::GameData;
+use bf_sim::game::{GameWorld, Session};
+use laplace_schelling::Date;
+use serde::Serialize;
+
+/// Version of the file's format (`docs/history.pt-BR.md`).
+const VERSION: u32 = 1;
+
+/// One closed question with its reference.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Event {
+    pub id: String,
+    pub country: String,
+    pub question: String,
+    pub reference_date: Option<String>,
+    pub simulated_date: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+}
+
+/// Something that happened in the run with no reference line.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Unreferenced {
+    pub id: String,
+    pub country: String,
+    pub question: String,
+    pub simulated_date: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct EventsFile {
+    pub version: u32,
+    pub events: Vec<Event>,
+    pub unreferenced: Vec<Unreferenced>,
+}
+
+/// What the run is watched for, a tick at a time.
+pub struct Events {
+    crises: BTreeSet<u32>,
+    wars: BTreeSet<u32>,
+    colonial: BTreeSet<u32>,
+    /// The heirs of the reference's secessions, their first reference line.
+    heirs: BTreeMap<String, (String, String)>,
+    /// Whether each heir held a state at the last look, and the first day it came to hold one
+    /// having held none.
+    held: BTreeMap<String, bool>,
+    born: BTreeMap<String, Date>,
+    unreferenced: Vec<Unreferenced>,
+}
+
+fn iso(d: Date) -> String {
+    format!("{:04}-{:02}-{:02}", d.year, d.month, d.day)
+}
+
+fn tag(w: &GameWorld, c: u16) -> String {
+    w.countries
+        .iter()
+        .nth(usize::from(c))
+        .map_or_else(|| format!("#{c}"), |(_, x)| x.tag.clone())
+}
+
+/// The reference's sovereignty changes (`data/history/borders.ron`).
+fn borders() -> Option<BordersFile> {
+    let path = crate::data_root::root().join("data/history/borders.ron");
+    let text = std::fs::read_to_string(path).ok()?;
+    ron::from_str(&text).ok()
+}
+
+/// "Wikidata Q956357 P576" out of a line's sources, or the item alone.
+fn wikidata(source: &str, item: &str) -> String {
+    source
+        .split(';')
+        .map(str::trim)
+        .find(|s| s.starts_with("Wikidata "))
+        .map_or_else(|| format!("Wikidata {item}"), str::to_owned)
+}
+
+/// The tags holding at least one region now.
+fn holding(w: &GameWorld) -> BTreeSet<String> {
+    let markets: BTreeSet<u16> = w.econ.regions.iter().map(|r| r.market).collect();
+    markets.into_iter().map(|m| tag(w, m)).collect()
+}
+
+impl Events {
+    pub fn new(s: &Session) -> Self {
+        let mut heirs = BTreeMap::new();
+        for c in borders().map(|b| b.changes).unwrap_or_default() {
+            if c.kind == ChangeKind::Secession {
+                heirs
+                    .entry(c.to.clone())
+                    .or_insert((c.date.clone(), wikidata(&c.source, &c.wikidata)));
+            }
+        }
+        let now = holding(s.world());
+        let held = heirs.keys().map(|t| (t.clone(), now.contains(t))).collect();
+        Self {
+            crises: BTreeSet::new(),
+            wars: BTreeSet::new(),
+            colonial: BTreeSet::new(),
+            heirs,
+            held,
+            born: BTreeMap::new(),
+            unreferenced: Vec::new(),
+        }
+    }
+
+    pub fn tick(&mut self, s: &Session) {
+        let w = s.world();
+        let date = s.clock().date;
+        let c = &w.war.conflicts;
+        for k in &c.crises {
+            if self.crises.insert(k.id) {
+                let (by, target) = (tag(w, k.by), tag(w, k.target));
+                self.unreferenced.push(Unreferenced {
+                    id: format!("{by}-crisis-{}-{}", target.to_lowercase(), k.id),
+                    country: by.clone(),
+                    question: format!("Crise: {by} exige de {target}"),
+                    simulated_date: iso(date),
+                });
+            }
+        }
+        for war in &c.wars {
+            if self.wars.insert(war.id) {
+                let side = |s: &[u16]| s.iter().map(|&m| tag(w, m)).collect::<Vec<_>>();
+                let (a, b) = (side(&war.side_a), side(&war.side_b));
+                let first = a.first().cloned().unwrap_or_default();
+                let target = b.first().cloned().unwrap_or_default();
+                let (y, m, d) = war.since;
+                self.unreferenced.push(Unreferenced {
+                    id: format!("{first}-war-{}-{}", target.to_lowercase(), war.id),
+                    country: first,
+                    question: format!("Guerra: {} contra {}", a.join(", "), b.join(", ")),
+                    simulated_date: iso(Date::new(y, m, d)),
+                });
+            }
+        }
+        for k in &w.war.colonial {
+            if self.colonial.insert(k.war) {
+                let (owner, colony) = (tag(w, k.owner), tag(w, k.colony));
+                self.unreferenced.push(Unreferenced {
+                    id: format!("{owner}-colonial-war-{}-{}", colony.to_lowercase(), k.war),
+                    country: owner.clone(),
+                    question: format!("Guerra colonial: {owner} contra {colony}"),
+                    simulated_date: iso(date),
+                });
+            }
+        }
+        // The heirs, once a month: a country born (or restored) holds a state it did not.
+        if date.day == 1 {
+            let now = holding(w);
+            for (t, before) in self.held.iter_mut() {
+                let is = now.contains(t);
+                if is && !*before {
+                    self.born.entry(t.clone()).or_insert(date);
+                }
+                *before = is;
+            }
+        }
+    }
+
+    pub fn finish(self, data: &GameData, s: &Session) -> EventsFile {
+        let w = s.world();
+        let mut events = Vec::new();
+        let mut unreferenced = self.unreferenced;
+        if let (Some(p), Some(laws)) = (data.politics.as_ref(), data.laws_1925.as_ref()) {
+            let tags: Vec<&str> = w.countries.iter().map(|(_, c)| c.tag.as_str()).collect();
+            let board = bf_sim::polity::score_against_history(p, &laws.history, &tags, &w.politics);
+            for row in &board.rows {
+                let source = laws
+                    .history
+                    .iter()
+                    .find(|h| h.tag == row.tag && h.law == row.law && h.date == row.reference)
+                    .map(|h| h.source.clone());
+                events.push(Event {
+                    id: format!(
+                        "{}-law-{}-{}",
+                        row.tag,
+                        row.law.replace('_', "-"),
+                        &row.reference[..4]
+                    ),
+                    country: row.tag.clone(),
+                    question: format!("Lei em vigor: {}", row.law),
+                    reference_date: Some(row.reference.clone()),
+                    simulated_date: row.simulated.map(iso),
+                    source,
+                });
+            }
+            for (t, law, d) in board.extra {
+                unreferenced.push(Unreferenced {
+                    id: format!("{t}-law-{}-{}", law.replace('_', "-"), iso(d)),
+                    country: t,
+                    question: format!("Lei em vigor: {law}"),
+                    simulated_date: iso(d),
+                });
+            }
+        }
+        for (t, (date, source)) in &self.heirs {
+            events.push(Event {
+                id: format!("{t}-independence"),
+                country: t.clone(),
+                question: format!("Independência: {t}"),
+                reference_date: Some(date.clone()),
+                simulated_date: self.born.get(t).map(|&d| iso(d)),
+                source: Some(source.clone()),
+            });
+        }
+        // A country's law adopted twice in one reference year would share an id: the first
+        // keeps it.
+        let mut ids = BTreeSet::new();
+        events.retain(|e| ids.insert(e.id.clone()));
+        unreferenced.retain(|e| ids.insert(e.id.clone()));
+        EventsFile {
+            version: VERSION,
+            events,
+            unreferenced,
+        }
+    }
+}
+
+pub fn write(e: Events, data: &GameData, s: &Session, path: &str) -> Result<(), String> {
+    let json = serde_json::to_string_pretty(&e.finish(data, s)).map_err(|e| e.to_string())?;
+    std::fs::write(path, json).map_err(|e| format!("{path}: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn data() -> GameData {
+        GameData::load(&crate::data_root::root()).unwrap()
+    }
+
+    #[test]
+    fn the_source_is_the_wikidata_part_of_the_line() {
+        let line = "https://en.wikipedia.org/wiki/Manchukuo; Wikidata Q30623 P571";
+        assert_eq!(wikidata(line, "Q30623"), "Wikidata Q30623 P571");
+        assert_eq!(wikidata("https://x", "Q1"), "Wikidata Q1");
+    }
+
+    /// On 1 January 1925, before any tick: every dated law change and every heir is a question
+    /// with its reference date and source, nothing has happened yet, and ids are unique.
+    #[test]
+    fn the_questions_of_1925_carry_their_sources() {
+        let data = data();
+        let s = crate::game::new_session(&data, 1, 1);
+        let file = Events::new(&s).finish(&data, &s);
+        let laws = file
+            .events
+            .iter()
+            .filter(|e| e.id.contains("-law-"))
+            .count();
+        let heirs = file
+            .events
+            .iter()
+            .filter(|e| e.id.ends_with("-independence"))
+            .count();
+        assert!(laws >= 100, "{laws} law questions");
+        assert!(heirs >= 100, "{heirs} independences");
+        assert_eq!(laws + heirs, file.events.len());
+        for e in &file.events {
+            assert!(e.reference_date.is_some(), "{}", e.id);
+            assert!(
+                e.source.as_deref().is_some_and(|s| !s.is_empty()),
+                "{}",
+                e.id
+            );
+            assert_eq!(e.simulated_date, None, "{}", e.id);
+        }
+        let mck = file.events.iter().find(|e| e.id == "MCK-independence");
+        let mck = mck.expect("Manchukuo is an heir of the reference");
+        assert_eq!(mck.reference_date.as_deref(), Some("1932-03-01"));
+        assert_eq!(mck.source.as_deref(), Some("Wikidata Q30623 P571"));
+        assert!(file.unreferenced.is_empty());
+        let ids: BTreeSet<&str> = file.events.iter().map(|e| e.id.as_str()).collect();
+        assert_eq!(ids.len(), file.events.len());
+    }
+}

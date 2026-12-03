@@ -72,9 +72,10 @@ Todas as chaves abaixo estão desligadas em `data/rules.ron`.
    `Enactor` tem só `Command`, `Movement` e `Groups`. Acrescentar muda o save e o hash (HR8).
 3. **Chefe de governo: não há lugar.** Os líderes de movimento e de grupo existem; o chefe de
    governo não (HR8).
-4. **`events.json`: nenhum código grava.** O formato está fixado em `history.pt-BR.md`, "Placar de
-   eventos", mas a frase "a política (PR #53) já grava as 132 mudanças" está errada: o placar de
-   leis sai dentro do `game.json` (HR7).
+4. **`events.json`: gravado pela fatia H0** (`bf-bench --events-out`), no formato de
+   `history.pt-BR.md`, "Placar de eventos": as mudanças de lei de `laws.ron` e as independências de
+   `borders.ron` com fonte; crises, guerras e leis fora da referência na lista `unreferenced`. Antes
+   da H0, o placar de leis saía só dentro do `game.json` (HR7).
 5. **Território perdido não é a fronteira de 1914.** É a terra de 1925 que outro país tem mais a
    própria cultura na metrópole de um vizinho (`relations.pt-BR.md`). A fronteira de 1914 por
    estado fica como dependência (HR6).
@@ -762,9 +763,10 @@ resultado.
 
 O placar histórico já existe (`tools/history/`, `docs/history.pt-BR.md`) e já fixou o formato de
 entrada de eventos (`target/history/events.json`: `id`, `country`, `question`,
-`reference_date`, `simulated_date`, `source`). Nenhum código grava esse arquivo ainda (fatia H0):
-o placar das mudanças de lei de `laws.ron` sai dentro do `game.json` do `bf-bench`
-(`polity::score_against_history`). As entradas históricas usam o mesmo formato:
+`reference_date`, `simulated_date`, `source`). A fatia H0 grava esse arquivo
+(`bf-bench --game --events-out PATH`) com as mudanças de lei de `laws.ron`
+(`polity::score_against_history`) e as independências de `borders.ron`; o que a rodada fez sem
+referência vai na lista `unreferenced`. As entradas históricas usam o mesmo formato:
 **cada marco de cada entrada é um evento**, com `id` `<tag>-<entrada>-<marco>`, a data de
 referência e a fonte.
 
