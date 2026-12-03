@@ -1774,6 +1774,12 @@ pub struct Switches {
     /// countries without a player whose main enemy is the same sign a mutual defence when both
     /// would honour it by the account of IA4 (the enemy's power over the two together).
     pub ai_alliance: bool,
+    /// FN15 (`alliance::deals`, docs/ai.pt-BR.md, "Garantia, não agressão e o jogador"): with
+    /// `ai_alliance`, the stronger of a pair with the same main enemy guarantees the weaker's
+    /// borders when only it would honour a mutual defence; two hostile countries with their main
+    /// enemies elsewhere sign a non-aggression pact; and the pairs with the player are proposed
+    /// to the player at the table. Off: mutual defences between AIs only.
+    pub ai_agreements: bool,
     /// The AI's military budget by the threat (`war::budget`, the owner's IA5): a country
     /// without a player fixes its military spending as a share of GDP, the upkeep of its forces
     /// plus a part that grows with the threat in peace and with the war's support at war, through
@@ -2227,6 +2233,7 @@ impl Switches {
     /// length is not part of the type, so two PRs that each add a switch merge without breaking
     /// the build. `tests/trade_by_pair.rs` checks it against the fields and `data/rules.ron`.
     pub const NAMES: &'static [&'static str] = &[
+        "ai_agreements",
         "ai_alliance",
         "ai_budget",
         "ai_cause",
@@ -2320,6 +2327,7 @@ impl Switches {
     /// Switches one rule on by name; unknown names are refused.
     pub fn switch_on(&mut self, name: &str) -> Result<(), String> {
         match name {
+            "ai_agreements" => self.ai_agreements = true,
             "ai_alliance" => self.ai_alliance = true,
             "ai_budget" => self.ai_budget = true,
             "ai_cause" => self.ai_cause = true,

@@ -13,6 +13,10 @@
     // enemy is the same sign a mutual defence when both would honour it by IA4's account
     // (data/diplomacy/shadow.ron, alliance).
     ai_alliance: false,
+    // FN15 (`docs/ai.pt-BR.md`, "Garantia, não agressão e o jogador"): with ai_alliance, the
+    // guarantee by the stronger, non-aggression between hostile countries with other main
+    // enemies, and the player asked at the table. Off: mutual defences between AIs only.
+    ai_agreements: false,
     // The AI's military budget by the threat (`docs/ai.pt-BR.md`, IA5): a country without a
     // player spends its forces' upkeep plus a part that grows with the threat in peace and with
     // the war's support at war, through the levers of D3 and D5. Needs `relations`.
