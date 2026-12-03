@@ -811,6 +811,10 @@ pub struct RelationsView {
     pub budget: Vec<bf_sim::war::budget::Plan>,
     /// The peace and war ceilings of the AI's budget, per mille of GDP.
     pub budget_rule: (u32, u32),
+    /// NB1: the grievances of neutrals against blockaders (switch `blockade_grievance`), and the
+    /// share lost a month without a cut, per mille.
+    pub grievances: Vec<bf_sim::war::grievance::Grievance>,
+    pub grievance_decay: Option<u32>,
 }
 
 impl PartialEq for RelationsView {
@@ -864,6 +868,8 @@ fn relations_of(
                     .as_ref()
                     .map_or((0, 0), |b| (b.rule.peace_cap, b.rule.war_cap)),
                 weights: setup.rules.weights,
+                grievances: session.world().grievance.pairs.clone(),
+                grievance_decay: r.grievance.as_ref().map(|g| g.decay),
                 tags: session
                     .world()
                     .countries

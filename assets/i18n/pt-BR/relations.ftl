@@ -43,3 +43,8 @@ relations-budget-why-support = Em guerra, o apoio de { $support } segura a meta 
 relations-budget-why-war-ceiling = Em guerra, no teto de guerra de { $cap } do PIB.
 relations-budget-pace = Sobe aos poucos: rearmar leva anos, a economia de guerra meses.
 relations-budget-credit = O crédito segura o gasto: { $reach } do PIB é o que o orçamento alcança.
+# Agravo do neutro pelo bloqueio (NB1)
+relations-term-grievance = agravo pelo bloqueio
+relations-grievances = Agravos pelo bloqueio
+relations-grievance = { $neutral } contra { $against }: { $value } ‰
+relations-grievance-note = O neutro cujo comércio com um país bloqueado é cortado acumula agravo contra quem bloqueia. Sem corte, o agravo cai { $decay } % ao mês. Mil por mil dão um termo inteiro de hostilidade.
