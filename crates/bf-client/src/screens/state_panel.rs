@@ -256,6 +256,12 @@ pub fn show(
     ui.spacing_mut().item_spacing.y = space::MD;
     bf_ui_kit::divider(ui);
 
+    // N8 and N11: the fallout of a nuclear strike here, and the deaths it committed.
+    if f.fallout > 0 || f.committed > 0 {
+        fallout(ui, i18n, f);
+        bf_ui_kit::divider(ui);
+    }
+
     // Deposits known by now.
     bf_ui_kit::caption(ui, &i18n.tr("state-panel-deposits"));
     let mut known: Vec<&bf_sim::resources::Deposit> = world
@@ -285,6 +291,40 @@ pub fn show(
         bf_ui_kit::small(ui, &line.join(" · "));
     }
     out
+}
+
+/// The fallout here: the productivity lost (N8) and the deaths by cancer it committed, that come
+/// over the years (N11), with the country's late dead so far.
+fn fallout(ui: &mut Ui, i18n: &I18n, f: &StateFigures) {
+    bf_ui_kit::caption(ui, &i18n.tr("state-panel-fallout"));
+    if f.fallout > 0 {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "state-panel-fallout-loss",
+                &[(
+                    "share",
+                    Arg::String(crate::text::pct_text(
+                        i18n,
+                        i18n.decimal(f64::from(f.fallout) / 10.0, 1),
+                    )),
+                )],
+            ),
+        );
+    }
+    if f.committed > 0 || f.late_dead > 0 {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "state-panel-fallout-late",
+                &[
+                    ("committed", Arg::String(i18n.int(f.committed as i64))),
+                    ("dead", Arg::String(i18n.int(f.late_dead as i64))),
+                ],
+            ),
+        );
+        bf_ui_kit::small(ui, &i18n.tr("war-late-basis"));
+    }
 }
 
 /// "Close the state's levels…", then the sentence of what changes and the confirmation.
