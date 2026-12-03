@@ -1370,8 +1370,10 @@ impl Forces {
                         .unwrap_or_default();
                     let coastal = fight.colonial.as_ref().map(|k| &k.coastal);
                     let w = super::ai_orders::weights(rule, world, ci, coastal);
+                    // FN17: with `threat_orders` the share follows the threat ratio.
+                    let year = surplus.max(Fixed::ZERO) * 52;
                     let budget =
-                        (surplus.max(Fixed::ZERO) * 52).mul_ratio(i64::from(rule.share), 1000);
+                        year.mul_ratio(i64::from(rule.share_of(year, m.gdp_last_year)), 1000);
                     let caps = super::ai_orders::caps(world, &tag);
                     // By type, the caps are in the treaty's unit (AL2): the orders count elements.
                     let caps = match &self.arms {

@@ -1543,7 +1543,7 @@ impl GameData {
             },
             // IA13: the AI demands, escalates and declares by the shadow's thresholds.
             ai_crisis: if switches.ai_crisis && switches.war {
-                self.shadow_setup()
+                self.shadow_setup_with(switches.crisis_mobilise)
             } else {
                 None
             },
@@ -1638,7 +1638,15 @@ impl GameData {
 
     /// What the AI's shadow needs (`shadow::ShadowSetup`), with a fresh record.
     fn shadow_setup(&self) -> Option<Arc<crate::shadow::ShadowSetup>> {
-        let rules = self.shadow.clone()?;
+        self.shadow_setup_with(false)
+    }
+
+    /// The shadow's setup; `mobilise`: FN12 (`Switches::crisis_mobilise`), else `mobilise_at` 0.
+    fn shadow_setup_with(&self, mobilise: bool) -> Option<Arc<crate::shadow::ShadowSetup>> {
+        let mut rules = self.shadow.clone()?;
+        if !mobilise {
+            rules.mobilise_at = 0;
+        }
         let war = self.war.as_ref()?;
         Some(Arc::new(crate::shadow::ShadowSetup {
             variants: crate::shadow::ShadowSetup::variants_of(&rules),
@@ -1694,6 +1702,13 @@ impl GameData {
                 peace.standard = Some(Arc::new(crate::war::forces::Standard::new(
                     q, &start, &tags, doctrine,
                 )));
+            }
+            // FN17 (`Switches::threat_orders`): the orders by the IA5 threat ratio.
+            if self.switches.threat_orders
+                && self.switches.ai_budget
+                && let (Some(o), Some(b)) = (peace.ai_orders.as_mut(), peace.ai_budget.as_ref())
+            {
+                o.by_threat = Some(b.peace_cap);
             }
             // CF1, the fleet's fuel (`Switches::fleet_fuel`).
             peace.fleet_fuel = self.fleet_fuel(self.switches.fleet_fuel);

@@ -46,6 +46,11 @@ pub struct ShadowRules {
     pub value_weight: u32,
     /// Months before the same pair can open another crisis.
     pub cooldown_months: u32,
+    /// FN12 (`Switches::crisis_mobilise`, IA13 only): in a crisis, the parties without a player
+    /// mobilize while the demander's reachable power is at least this per mille of `war_ratio`;
+    /// 0 with the switch off.
+    #[serde(default)]
+    pub mobilise_at: u32,
     /// IA16, the AI's alliances against a common enemy (`alliance`, switch `ai_alliance`).
     #[serde(default)]
     pub alliance: Option<crate::alliance::AllianceRules>,
@@ -461,6 +466,8 @@ pub struct AiCrisis {
 pub struct AiCrisisChanges {
     open: Vec<(u16, u16, Vec<String>)>,
     decide: Vec<(u32, u16, bool)>,
+    /// FN12: the countries to mobilize (`true`) or demobilize (`false`).
+    mobilise: Vec<(u16, bool)>,
 }
 
 impl AiCrisis {
@@ -507,6 +514,41 @@ impl AiCrisis {
     }
 }
 
+/// FN12: who mobilizes and who demobilizes this month. Each crisis waiting or refused whose
+/// demander stands near the threshold (`near(by, target)`) keeps its two parties without a player
+/// mobilized; a country without a player, mobilized, at no war, that no such crisis keeps,
+/// demobilizes (only this rule mobilizes a country at peace without a player). Sorted by country.
+pub fn mobilise(
+    world: &GameWorld,
+    player: Option<u16>,
+    near: impl Fn(u16, u16) -> bool,
+) -> Vec<(u16, bool)> {
+    let mut keep = std::collections::BTreeSet::new();
+    for k in &world.war.conflicts.crises {
+        if matches!(
+            k.stage,
+            crate::war::Stage::Waiting | crate::war::Stage::Refused
+        ) && near(k.by, k.target)
+        {
+            keep.extend([k.by, k.target].into_iter().filter(|&c| Some(c) != player));
+        }
+    }
+    let mut out = Vec::new();
+    for (i, cw) in world.war.countries.iter().enumerate() {
+        let c = i as u16;
+        if Some(c) == player {
+            continue;
+        }
+        let war = crate::war::budget::at_war(world, i);
+        if keep.contains(&c) && !cw.mobilized {
+            out.push((c, true));
+        } else if !keep.contains(&c) && cw.mobilized && !war {
+            out.push((c, false));
+        }
+    }
+    out
+}
+
 impl System<GameWorld> for AiCrisis {
     type Changes = AiCrisisChanges;
 
@@ -546,6 +588,14 @@ impl System<GameWorld> for AiCrisis {
             .iter()
             .position(|(id, _)| Some(id) == world.player)
             .map(|i| i as u16);
+        // FN12: a party without a player mobilizes while a crisis it is in (waiting or refused)
+        // has the demander near the threshold of war, and demobilizes, at no war, when none does.
+        if r.mobilise_at > 0 {
+            out.mobilise = mobilise(world, player, |a, b| {
+                u64::from(self.ratio(&rel, world, a, b)) * 1000
+                    >= u64::from(r.war_ratio) * u64::from(r.mobilise_at)
+            });
+        }
         // The refused crises the AI opened: declare or back down.
         for k in &world.war.conflicts.crises {
             if k.stage == crate::war::Stage::Refused && Some(k.by) != player {
@@ -603,6 +653,11 @@ impl System<GameWorld> for AiCrisis {
     }
 
     fn apply(&self, ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
+        for (c, on) in changes.mobilise {
+            if let Some(cw) = world.war.countries.get_mut(usize::from(c)) {
+                cw.mobilized = on;
+            }
+        }
         for (id, by, declare) in changes.decide {
             crate::war::crisis_decide(world, id, Some(usize::from(by)), declare, ctx.date);
         }

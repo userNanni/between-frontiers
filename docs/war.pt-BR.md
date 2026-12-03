@@ -2232,7 +2232,8 @@ O alvo é o da geração mais nova do equipamento da infantaria que o país faz.
   que vale para a geração do exército e para a tela conta cada formação pelo equipamento que
   tem (`composition::equipped`): convertida sem caminhão, ela anda a pé.
 
-**Fica para a fase 6:** a parcela-alvo responder à ameaça (corrida armamentista).
+**Fica para a fase 6:** a parcela-alvo responder à ameaça (corrida armamentista). A encomenda de
+navios e aviões já responde (FN17, abaixo).
 
 ## A IA encomenda navios e aviões (item 11; desenho do orquestrador, 2026-11-23)
 
@@ -2295,6 +2296,42 @@ depósito.
   de uma semana de janeiro, e o produto de dois valores em bilhões estourava o `Fixed`. O caminho
   que já roda no main (necessidades, modernização, composição, depósito) não tem nenhum dos dois;
   o hash do main não muda.
+
+### A parcela pela razão de ameaça (FN17, chave `threat_orders`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a parcela de navios e aviões nas encomendas segue
+a razão de ameaça da IA5, dentro do orçamento que a IA5 fixa.
+- **A regra:** com `ai_budget`, cada janeiro a encomenda usa `threat_share` (no lugar de `share`)
+  vezes a razão de ameaça. A razão é a sobra do ano sobre as necessidades dividida pelo dinheiro do
+  teto de paz da IA5 (`peace_cap` do PIB), até 1. Com a IA5, essa sobra já é o teto vezes a
+  ameaça (com o ritmo de meio ponto do PIB por ano). O resto da regra (mar e ar, a forma da força,
+  os tetos dos tratados) não muda. O dinheiro sai da mesma sobra: o gasto militar sobre o PIB fica
+  o da IA5.
+- **`threat_share` = 100** (`data/military/peace.ron`, VALOR DE PROJETO). Com 500, o Reino Unido
+  chegava a 11.731 aviões em 1939.
+- **Medido** (`tests/threat_orders.rs`, `orders_by_the_threat_1925_to_1939`, ignorado, com `war,
+  crisis,forces,ai_budget`, sem a chave → com ela), em 1939:
+
+  | País | Aviões | Navios (mil t) | Gasto militar/PIB |
+  |---|---|---|---|
+  | Reino Unido | 577 → 2.813 | 1.376 → 1.376 | 1,49% → 1,39% |
+  | França | 1.280 → 3.197 | 551 → 551 | 1,49% → 1,59% |
+  | Japão | 548 → 2.146 | 652 → 654 | 1,92% → 1,72% |
+  | Itália | 600 → 1.447 | 493 → 493 | 1,42% → 1,31% |
+  | EUA | 750 → 798 | 1.503 → 1.503 | 0,30% → 0,30% |
+  | Alemanha | 0 → 0 | 304 → 304 | 0,80% → 1,01% |
+  | URSS | 0 → 0 | 132 → 132 | 2,05% → 2,22% |
+
+  - A RAF tinha 1.911 aviões de primeira linha em 3/9/1939 (Richards, 1953, ap. V, p. 410): o
+    jogo dá 1,5 vez isso.
+- **Dependências anotadas:**
+  - **Os navios quase não crescem:** o navio custa muito mais que o avião, e com a parcela de 100
+    a parte do mar não paga um elemento inteiro na maior parte dos anos.
+  - **A Alemanha e a URSS não têm aviação:** a encomenda segue a forma que a força tem, e as duas
+    não têm aviões em 1925 (Versalhes; o dado da URSS). A Luftwaffe de 2.916 aviões de combate em
+    1939 (Murray, 1983, tabela XXI, p. 101) precisa de uma regra para abrir um serviço novo.
+  - **Os EUA ficam parados:** o gasto americano da IA5 fica em 0,3% do PIB, e a sobra é quase
+    nula. É calibração da ameaça da IA5.
 
 **Dependências, com dono, para a calibração:**
 1. **Versalhes, no dado:** só tem o teto do exército (100 mil homens). Os navios por contagem

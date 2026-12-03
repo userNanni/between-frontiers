@@ -767,3 +767,26 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
 - **Teste** (`tests/ai_crisis.rs`, `the_ai_demands_a_claim_and_the_target_yields`): a Alemanha
   exige o Sarre e o anexa em maio de 1925 (na história, pelo plebiscito de 1935); desligada, nada.
 - **O século** (`a_century_of_ai_crises`, com e sem a qualidade e o padrão de 1925): ver o PR.
+
+## Mobilizar na crise (FN12, chave `crisis_mobilise`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a IA mobiliza quando a crise escala e a razão de
+forças fica perto do limiar. Código em `shadow::mobilise`, chamado pela `AiCrisis`; valor em
+`data/diplomacy/shadow.ron`, `mobilise_at`.
+- **A regra:** cada mês, numa crise esperando resposta ou recusada, as duas partes sem jogador
+  mobilizam enquanto o poder alcançável de quem exige (o mesmo da declaração na IA13) é ao menos
+  `mobilise_at` (900, VALOR DE PROJETO) por mil de `war_ratio`, isto é, 1,8 contra os 2,0 da
+  declaração. Um país sem jogador mobilizado, em paz, que nenhuma crise segura, desmobiliza. Fora
+  desta regra, só a guerra mobiliza um país sem jogador, e a guerra que acaba já desmobiliza.
+  Precisa de `ai_crisis`. Nada novo no save: o `mobilized` é a memória.
+- **Teste** (`tests/crisis_mobilise.rs`):
+  - `who_mobilises_and_who_stands_down`: quem mobiliza, quem desmobiliza, o jogador nunca, e o
+    país em guerra fica mobilizado;
+  - `germany_mobilises_while_the_saar_waits`: com o jogador no Sarre, a Alemanha exige o Sarre em
+    1925, e a crise dura 8 semanas até a guerra. Com a chave, a Alemanha fica mobilizada 4 delas
+    (a regra é mensal); sem ela, nenhuma.
+- **Dependência anotada:** entre dois países sem jogador a crise não dura. O alvo responde na
+  semana (W3), e a recusa é decidida no mês seguinte. Na conferência de 20 anos
+  (`crises_with_mobilisation`, ignorada, com `war,crisis,forces,ai_crisis`), nenhuma crise ficou
+  aberta de uma semana para a outra, com ou sem a chave. A regra pesa quando o jogador é uma das
+  partes, e pesará quando a resposta da IA tiver prazo.
