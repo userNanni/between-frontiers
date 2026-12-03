@@ -1723,7 +1723,14 @@ mod tests {
                 }],
                 ..Default::default()
             };
-            gold::step(&rules, &mut st, &res, std::slice::from_ref(&start), date)[0]
+            gold::step(
+                &rules,
+                &mut st,
+                &res,
+                std::slice::from_ref(&start),
+                date,
+                None,
+            )[0]
         };
         // Reserves above the legal cover (40 %): the rule is Taylor's, at the parity.
         let full = peg_with(issued);

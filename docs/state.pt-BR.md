@@ -823,6 +823,65 @@ O que se vê:
   1925 a 1926 tinham inflação alta, que o jogo não tem; com ela, as voltas se espalhariam.
 - Nada disso se liga antes da fatia 4, do sinal do comércio e da cobertura contra a base.
 
+### A IA e a moeda (FN19a), desligada
+
+Chave `ai_currency` (`data/rules.ron`, desligada; só corre com `gold_standard` e
+`payments_settle`; `econ::gold::AiMemory`). Save 65: `GameWorld::ai_currency`, o que a IA lembra
+(no hash só quando a regra correu). Escolha do dono em 2026-12-03 (FN19a), depois da medida da
+primeira versão.
+
+**A regra.** Um país no ouro sem jogador, sem regime escolhido e na postura da regra desvaloriza
+**uma vez** em cada passagem pelo ouro (a paridade sobe os 10 % de `devaluation`) quando as duas
+coisas valem juntas: a cobertura está abaixo da legal há **13 semanas** seguidas (a reserva
+caindo) e o desemprego **subiu 2 pontos ou mais** contra o mesmo mês do ano anterior. Fora disso,
+e depois da desvalorização, sai pela regra de sempre (13 semanas abaixo do piso). Ao sair do ouro
+a passagem acaba: se voltar, pode desvalorizar de novo uma vez.
+
+- **Desemprego** é ociosos sobre a força de trabalho de todas as pops do país
+  (`gold::unemployment`). A IA mede na primeira semana econômica de cada mês e guarda os 12 meses;
+  a subida é a de agora menos a do mesmo mês um ano antes, zero antes de um ano de medida.
+- **2 pontos é valor de desenho, lido do jogo e não da história.** De 1925 a 1939, sem a regra, a
+  maior subida de um ano entre os 22 países do diag é +1,2 ponto (Estados Unidos, 1933); só 6 de
+  308 anos-país sobem mais de 0,5 (`target/fn19/base.txt`). O limiar fica acima do que o jogo
+  calmo produz, para disparar só num choque de desemprego. Não foi ajustado para acertar datas.
+
+**Por que uma só (a medida da primeira versão).** Na primeira versão o gatilho era o nível do
+desemprego (30 %) e a IA podia desvalorizar a cada 13 semanas. De 1925 a 1939 foram 424
+desvalorizações; 16 países passaram de 3 (El Salvador 50, Etiópia 49, Sião 48, Haiti 38, Brasil
+35, Inglaterra 20; a paridade inglesa chegou a 610,6). Desvalorizar 10 % não devolve a cobertura
+quando a reserva líquida é negativa ou quase nula (Inglaterra em 1926: −2,56 % do PIB, cobertura
+1 % contra 30 % legal), e o déficit continua.
+
+**Dependência para a calibração: o desemprego do jogo é estrutural.** Em 1925 o Brasil tem
+53,6 %, a Colômbia 47,5 %, a Holanda 47,0 %, a Inglaterra 44,0 %, contra 11,5 % da Dinamarca e
+13,7 % da Argentina, e de 1925 a 1939 ele cai em quase todos (Austrália 21,8 → 3,1 %, Suécia
+20,1 → 1,5 %). É a mão de obra sobrando no campo, não o desemprego cíclico das estatísticas da
+época. Por isso o gatilho é a subida, não o nível; e enquanto o jogo não tiver a crise de 29 a
+regra quase não dispara.
+
+**A medida** (`BF_RULES=payments_settle,gold_standard,ai_currency`, `BF_DIAG_GOLD` com 22
+países por 15 anos, saída em `target/fn19/on-a.txt`): **nenhuma desvalorização** de 1925 a 1939;
+as saídas e voltas são as mesmas de sem a regra (a maior subida de dezembro a dezembro entre os
+22 é +1,1 ponto). Por país, até 1939:
+
+| | desvalorizações | saídas do ouro |
+|---|---|---|
+| Hungria, Alemanha, Áustria, Suíça, Inglaterra | 0 | 1 (1925) |
+| Suécia | 0 | 1 (contágio, nov. 1925) |
+| Nova Zelândia, Holanda | 0 | 1 (1928) |
+| Brasil | 0 | 1 (mar. 1936) |
+| Colômbia | 0 | 1 (mar. 1938) |
+| Estados Unidos, Austrália, África do Sul, Noruega, Argentina, França, Bélgica | 0 | 0 |
+| Itália, Dinamarca, Polônia, Japão, Espanha | 0 | 0 (não entram no ouro) |
+
+Contra a tabela de saídas acima ("Quem sai e quem volta, contra a história"), a regra não muda
+nada: as diferenças de data continuam vindo do comércio e da reserva, não da IA.
+
+**Testes:** `econ::gold` (desvaloriza uma vez com a subida e a cobertura curta, não com subida
+pequena, nunca o país do jogador, e não uma segunda vez; a subida contra o mesmo mês do ano
+anterior) e o teste de todas as versões do save (a 64 lê sem a memória da IA). Desligada, o hash
+de 10 anos é o do main.
+
 ### Fatia 4: capital que segue o juro e controle de capital (PO5), desligada
 
 **Nenhum número desta fatia saiu de fonte lida (estimativas, a conferir):** todos os de

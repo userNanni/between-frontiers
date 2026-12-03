@@ -376,6 +376,8 @@ pub fn main() -> Result<(), String> {
             }
             if d.year > year {
                 let net = w.reserves.net();
+                let unemployment =
+                    bf_sim::econ::gold::unemployment(&w.econ.regions, w.econ.markets.len());
                 for (k, (tag, i)) in idx.iter().enumerate() {
                     let m = &w.econ.markets[*i];
                     let st = &w.gold.countries[*i];
@@ -396,6 +398,20 @@ pub fn main() -> Result<(), String> {
                             }
                         })
                         .unwrap_or_default();
+                    // FN19a: the rise of unemployment the AI read this month, and whether it
+                    // devalued in this passage through gold.
+                    let ai = match w.ai_currency.rise.get(*i) {
+                        Some(r) => format!(
+                            " | rise {:+.1}{}",
+                            f(*r) * 100.0,
+                            if w.ai_currency.devalued[*i] {
+                                " [devalued]"
+                            } else {
+                                ""
+                            }
+                        ),
+                        None => String::new(),
+                    };
                     let capital = if w.capital.is_empty() {
                         String::new()
                     } else {
@@ -412,7 +428,7 @@ pub fn main() -> Result<(), String> {
                         )
                     };
                     println!(
-                        "{year} {tag}: {:?} {:.1} | reserves {:.2}/{:.2} | issued {:.1} | cover {:.0} % (legal {:.0} %) | rate {:.2} = Taylor {:.2} + {:.2} | inflation {:+.1} %{capital}",
+                        "{year} {tag}: {:?} {:.1} | reserves {:.2}/{:.2} | issued {:.1} | cover {:.0} % (legal {:.0} %) | rate {:.2} = Taylor {:.2} + {:.2} | inflation {:+.1} % | unemployment {:.1} %{ai}{capital}",
                         st.regime,
                         if st.regime == bf_sim::econ::gold::Regime::Float {
                             f(m.money.exchange_rate)
@@ -428,6 +444,7 @@ pub fn main() -> Result<(), String> {
                         (rate - add) / n,
                         add / n,
                         f(m.money.inflation_last_year),
+                        f(unemployment[*i]) * 100.0,
                     );
                 }
                 sums.iter_mut().for_each(|x| *x = (0.0, 0.0, 0.0));
