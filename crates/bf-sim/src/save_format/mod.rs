@@ -285,7 +285,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         63 => return Ok(v63_to_v64(decode_snapshot(body)?)),
         64 => return Ok(v64_to_v65(decode_snapshot(body)?)),
         65 => return Ok(v65_to_v66(decode_snapshot(body)?)),
-        66 => return Ok(v66_to_v68(decode_snapshot(body)?)),
+        66 => return Ok(v66_to_v67(decode_snapshot(body)?)),
+        67 => return Ok(v67_to_v68(decode_snapshot(body)?)),
         68 => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };

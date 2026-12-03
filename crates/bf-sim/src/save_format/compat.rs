@@ -526,6 +526,7 @@ pub fn v15_to_v16(w: V15) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -588,6 +589,7 @@ pub fn v16_to_v17(w: V16) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -651,6 +653,7 @@ pub fn v17_to_v18(w: V17) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -715,6 +718,7 @@ pub fn v18_to_v20(w: V18) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -793,6 +797,7 @@ pub fn v20_to_v21(w: V20) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -864,6 +869,7 @@ pub fn v21_to_v22(w: V21) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -928,6 +934,7 @@ pub fn v22_to_v23(w: V22) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -999,6 +1006,7 @@ pub fn v23_to_v24(w: V23) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1070,6 +1078,7 @@ pub fn v24_to_v25(w: V24) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1132,6 +1141,7 @@ pub fn v25_to_v26(w: V25) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1194,6 +1204,7 @@ pub fn v26_to_v27(w: V26) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1256,6 +1267,7 @@ pub fn v27_to_v28(w: V27) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1318,6 +1330,7 @@ pub fn v28_to_v29(w: V28) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1380,6 +1393,7 @@ pub fn v29_to_v30(w: V29) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1443,6 +1457,7 @@ pub fn v30_to_v31(w: V30) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1506,6 +1521,7 @@ pub fn v31_to_v32(w: V31) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1570,6 +1586,7 @@ pub fn v32_to_v33(w: V32) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1634,6 +1651,7 @@ pub fn v35_to_v36(w: V35) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1698,6 +1716,7 @@ pub fn v33_to_v34(w: V33) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1763,6 +1782,7 @@ pub fn v40_to_v41(w: V40) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1827,6 +1847,7 @@ pub fn v34_to_v35(w: V34) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1896,6 +1917,7 @@ pub fn v41_to_v42(w: V41) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -1964,6 +1986,7 @@ pub fn v42_to_v43(w: V42) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2034,6 +2057,7 @@ pub fn v43_to_v44(w: V43) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2131,6 +2155,7 @@ pub fn v45_to_v46(w: V45) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2199,6 +2224,7 @@ pub fn v46_to_v47(w: V46) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2240,6 +2266,7 @@ pub fn v44_to_v45(w: V44) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2305,6 +2332,7 @@ pub fn v36_to_v37(w: V36) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2370,6 +2398,7 @@ pub fn v37_to_v38(w: V37) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2435,6 +2464,7 @@ pub fn v38_to_v39(w: V38) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2500,6 +2530,7 @@ pub fn v39_to_v40(w: V39) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2570,6 +2601,7 @@ pub fn v47_to_v48(w: V47) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2640,6 +2672,7 @@ pub fn v48_to_v49(w: V48) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2713,6 +2746,7 @@ pub fn v49_to_v50(w: V49) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2784,6 +2818,7 @@ pub fn v50_to_v51(w: V50) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2855,6 +2890,7 @@ pub fn v51_to_v52(w: V51) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2926,6 +2962,7 @@ pub fn v52_to_v53(w: V52) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -2997,6 +3034,7 @@ pub fn v53_to_v54(w: V53) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3069,6 +3107,7 @@ pub fn v54_to_v55(w: V54) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3143,6 +3182,7 @@ pub fn v55_to_v56(w: V55) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3216,6 +3256,7 @@ pub fn v56_to_v57(w: V56) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3289,6 +3330,7 @@ pub fn v57_to_v58(w: V57) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3363,6 +3405,7 @@ pub fn v58_to_v59(w: V58) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3438,6 +3481,7 @@ pub fn v59_to_v60(w: V59) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3514,6 +3558,7 @@ pub fn v60_to_v61(w: V60) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3591,6 +3636,7 @@ pub fn v61_to_v62(w: V61) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3668,6 +3714,7 @@ pub fn v62_to_v63(w: V62) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3746,6 +3793,7 @@ pub fn v63_to_v64(w: V63) -> GameWorld {
         army_transport: Default::default(),
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3825,6 +3873,7 @@ pub fn v64_to_v65(w: V64) -> GameWorld {
         army_transport: w.army_transport,
         ai_currency: Default::default(),
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
@@ -3905,12 +3954,13 @@ pub fn v65_to_v66(w: V65) -> GameWorld {
         army_transport: w.army_transport,
         ai_currency: w.ai_currency,
         war_memory: Default::default(),
+        occupation_resistance: Default::default(),
         war_levers: Default::default(),
     }
 }
 
-/// Version 66: the memory of war (FN8), before the player's war levers
-/// (`GameWorld::war_levers`, IU1). 67 is FN7's (#506); the merge train renumbers.
+/// Version 66: the memory of war (FN8), before the resistance as a movement
+/// (`GameWorld::occupation_resistance`, FN7).
 #[derive(Deserialize)]
 pub struct V66 {
     scenario: String,
@@ -3949,8 +3999,8 @@ pub struct V66 {
     war_memory: crate::war::memory::WarMemory,
 }
 
-/// 66 → 68: the player's war levers (`GameWorld::war_levers`), none.
-pub fn v66_to_v68(w: V66) -> GameWorld {
+/// 66 → 67: the resistance as a movement (`GameWorld::occupation_resistance`), none.
+pub fn v66_to_v67(w: V66) -> GameWorld {
     GameWorld {
         scenario: w.scenario,
         player: w.player,
@@ -3986,6 +4036,90 @@ pub fn v66_to_v68(w: V66) -> GameWorld {
         army_transport: w.army_transport,
         ai_currency: w.ai_currency,
         war_memory: w.war_memory,
+        occupation_resistance: Default::default(),
+        war_levers: Default::default(),
+    }
+}
+
+/// Version 67: the resistance as a movement (FN7), before the player's war levers
+/// (`GameWorld::war_levers`, IU1).
+#[derive(Deserialize)]
+pub struct V67 {
+    scenario: String,
+    player: Option<Id<Country>>,
+    countries: Table<Country, CountryState>,
+    census: Vec<CensusRecord>,
+    econ: crate::econ::Economy,
+    research: crate::research::ResearchState,
+    politics: crate::polity::PoliticsState,
+    demography: crate::demography::DemographyState,
+    borders: crate::borders::BordersState,
+    foreign: crate::foreign_stakes::ForeignState,
+    influence: crate::influence::InfluenceState,
+    treaties: crate::treaty::TreatyState,
+    war: crate::war::WarState,
+    education: crate::demography::education::EducationState,
+    independence: crate::borders::independence::IndependenceState,
+    levers: crate::econ::levers::LeversState,
+    tariffs: crate::econ::customs::TariffState,
+    payments: crate::econ::payments::PaymentsState,
+    reserves: crate::econ::payments::ReservesState,
+    gold: crate::econ::gold::GoldState,
+    capital: crate::econ::capital::CapitalState,
+    stocks: crate::econ::stock::StockState,
+    series: crate::econ::series::SeriesState,
+    media: crate::media::MediaState,
+    industry: crate::econ::industry::IndustryState,
+    dividend: Vec<laplace_schelling::Fixed>,
+    arms: crate::war::arms::ArmsState,
+    community_support: crate::borders::independence::CommunityState,
+    war_economy: crate::war::conversion::WarEconomyState,
+    grievance: crate::war::grievance::GrievanceState,
+    arms_abroad: crate::war::arms::ArmsAbroad,
+    army_transport: crate::war::supply_path::ArmyTransport,
+    ai_currency: crate::econ::gold::AiMemory,
+    war_memory: crate::war::memory::WarMemory,
+    occupation_resistance: crate::war::resistance::ResistanceState,
+}
+
+/// 67 → 68: the player's war levers (`GameWorld::war_levers`), none.
+pub fn v67_to_v68(w: V67) -> GameWorld {
+    GameWorld {
+        scenario: w.scenario,
+        player: w.player,
+        countries: w.countries,
+        census: w.census,
+        econ: w.econ,
+        research: w.research,
+        politics: w.politics,
+        demography: w.demography,
+        borders: w.borders,
+        foreign: w.foreign,
+        influence: w.influence,
+        treaties: w.treaties,
+        war: w.war,
+        education: w.education,
+        independence: w.independence,
+        levers: w.levers,
+        tariffs: w.tariffs,
+        payments: w.payments,
+        reserves: w.reserves,
+        gold: w.gold,
+        capital: w.capital,
+        stocks: w.stocks,
+        series: w.series,
+        media: w.media,
+        industry: w.industry,
+        dividend: w.dividend,
+        arms: w.arms,
+        community_support: w.community_support,
+        war_economy: w.war_economy,
+        grievance: w.grievance,
+        arms_abroad: w.arms_abroad,
+        army_transport: w.army_transport,
+        ai_currency: w.ai_currency,
+        war_memory: w.war_memory,
+        occupation_resistance: w.occupation_resistance,
         war_levers: Default::default(),
     }
 }

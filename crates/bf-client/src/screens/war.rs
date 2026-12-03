@@ -222,6 +222,11 @@ pub fn show(
             return;
         };
         if v.wars.is_empty() {
+            // A war that ended reads as ended, with its record, never as a war of zeros.
+            for e in v.ended.iter().rev() {
+                ended(ui, i18n, e);
+            }
+            bf_ui_kit::gap(ui, space::XS);
             bf_ui_kit::muted(ui, &i18n.tr("war-none"));
             return;
         }
@@ -1594,6 +1599,70 @@ fn requisition(
         }
     }
     bf_ui_kit::small(ui, &i18n.tr("war-requisition-note"));
+}
+
+/// A war of the player's that ended: against whom, since when, how it ended (the peace signed
+/// at the table, its date and clauses) and the states held at the end.
+fn ended(ui: &mut Ui, i18n: &I18n, e: &crate::war_view::EndedWar) {
+    let date =
+        |d: (i32, u8, u8)| date_long(i18n, laplace_schelling::calendar::Date::new(d.0, d.1, d.2));
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::heading(
+        ui,
+        &i18n.tr_args("war-ended", &[("theirs", arg(names(i18n, &e.theirs)))]),
+    );
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            if e.declared {
+                "war-ended-declared"
+            } else {
+                "war-ended-declared-on"
+            },
+            &[
+                ("date", arg(date(e.since))),
+                ("weeks", arg(e.weeks.to_string())),
+                ("count", Arg::Num(e.weeks as f64)),
+            ],
+        ),
+    );
+    match &e.peace {
+        Some(p) => {
+            let terms: Vec<String> = p
+                .clauses
+                .iter()
+                .map(|k| i18n.tr(&format!("clause-{k}")))
+                .collect();
+            bf_ui_kit::stat_row(ui, &i18n.tr("war-ended-peace"), &date(p.date));
+            if !terms.is_empty() {
+                bf_ui_kit::stat_row(ui, &i18n.tr("war-ended-terms"), &terms.join(" · "));
+            }
+        }
+        None => {
+            // Without a peace signed, the side that declared gave up (`support::withdrawn`):
+            // the war ends as it began.
+            bf_ui_kit::stat_row(ui, &i18n.tr("war-ended-gone"), &date(e.gone));
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr(if e.declared {
+                    "war-ended-withdrawn-ours"
+                } else {
+                    "war-ended-withdrawn-theirs"
+                }),
+            );
+        }
+    }
+    bf_ui_kit::stat_row(
+        ui,
+        &i18n.tr("war-ended-states"),
+        &i18n.tr_args(
+            "war-ended-states-value",
+            &[
+                ("lost", arg(i18n.int(e.lost as i64))),
+                ("taken", arg(i18n.int(e.taken as i64))),
+            ],
+        ),
+    );
 }
 
 /// States of the army's transport listed by name.

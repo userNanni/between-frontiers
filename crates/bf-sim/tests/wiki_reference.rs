@@ -25,6 +25,10 @@ const CATALOGUE_SWITCHES: &[&str] = &["radium", "helicopter", "computer_efficien
 /// What each switch does for the player, in Portuguese. A switch without a line fails the test.
 const SWITCHES: &[(&str, &str)] = &[
     (
+        "ai_agreements",
+        "Com as alianças da IA ligadas, o mais forte garante as fronteiras do mais fraco quando só ele honraria uma defesa mútua, dois países hostis com o inimigo principal em outro lugar assinam não agressão, e a IA propõe esses acordos ao jogador pela mesa.",
+    ),
+    (
         "ai_alliance",
         "Com a guerra ligada, a cada janeiro dois países sem jogador que têm o mesmo maior inimigo assinam uma defesa mútua por dez anos, quando os dois honrariam a chamada pela conta do preço de trair contra o custo de entrar.",
     ),
@@ -123,6 +127,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "colonial_cost",
         "Na guerra colonial, a metrópole sem jogador desiste quando a guerra custa mais por ano do que a colônia rende a ela.",
+    ),
+    (
+        "colonial_value",
+        "O valor da colônia para a metrópole soma ao tributo o mercado cativo, a renda dos donos e a dos colonos.",
     ),
     (
         "commission_territory",
@@ -271,6 +279,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "negotiation",
         "A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos.",
+    ),
+    (
+        "occupation_resistance",
+        "Na terra ocupada, parte do povo passa a apoiar a resistência, alguns pegam em armas e emboscam a guarnição do ocupante.",
     ),
     (
         "occupied_works",
