@@ -895,6 +895,7 @@ impl GameData {
             },
             // The AI's military budget reads the relations' measures (`Switches::ai_budget`).
             relations: if switches.relations
+                || switches.ai_economic_pressure
                 || switches.ai_budget
                 || switches.shadow_ai
                 || switches.ai_crisis
@@ -904,6 +905,7 @@ impl GameData {
                 None
             },
             claims: if switches.relations
+                || switches.ai_economic_pressure
                 || switches.ai_budget
                 || switches.shadow_ai
                 || switches.ai_crisis
@@ -1506,6 +1508,19 @@ impl GameData {
             // IA13: the AI demands, escalates and declares by the shadow's thresholds.
             ai_crisis: if switches.ai_crisis && switches.war {
                 self.shadow_setup()
+            } else {
+                None
+            },
+            // EP1: the AI's tariffs and embargoes, by the relations' measures.
+            pressure: if switches.ai_economic_pressure {
+                self.relations.as_ref().and_then(|r| {
+                    Some(Arc::new(crate::pressure::PressureSetup {
+                        rules: r.pressure.clone()?,
+                        relations: self.relations_setup()?,
+                        cat: Arc::clone(&self.catalogue),
+                        table: self.community_table.clone(),
+                    }))
+                })
             } else {
                 None
             },

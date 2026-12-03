@@ -83,6 +83,10 @@ pub struct RelationsRules {
     /// mille of the share, that makes a country rising (or, negative, declining).
     pub trend_years: i32,
     pub rising: i32,
+    /// EP1, the AI's tariffs and embargoes as a weapon (`pressure`, switch
+    /// `ai_economic_pressure`).
+    #[serde(default)]
+    pub pressure: Option<crate::pressure::PressureRules>,
 }
 
 /// How much a country speaks for its people in a neighbour: the minority term is weighed by it.

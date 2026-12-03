@@ -469,6 +469,40 @@ ignorado).
   e o Iraque (1935) tiveram mesmo a conscrição; a Irlanda e a Nova Zelândia (que a aboliu em
   1930), não. É calibração da ameaça da IA5 para países pequenos, para a fila de equilíbrio.
 
+## Tarifa e embargo como arma (EP1, chave `ai_economic_pressure`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"): tarifa em degraus contra quem a IA hostiliza e de
+quem depende pouco; embargo só em guerra ou crise; nunca contra fornecedor sem substituto. Código
+em `crates/bf-sim/src/pressure.rs`; valores em `data/diplomacy/relations.ron`, `pressure`
+(VALORES DE PROJETO). Carrega as relações com ela.
+
+- **A tarifa:** a cada trimestre, o país sem jogador mede as relações. Contra cada parceiro, a
+  sobretaxa sobre todos os bens dele (CT2) vai em direção ao degrau que a hostilidade alcança, um
+  degrau por trimestre, para cima e para baixo: 10 pontos desde 150, 25 desde 400, 50 desde 600.
+  Só contra parceiro que lhe vende no máximo 10 % das importações (`dependence_max`, fluxos do
+  ano anterior). Preferência (valor negativo) fica como está, e os acordos em vigor seguem
+  limitando a tarifa: a IA não quebra cláusula por ela.
+- **O embargo** (CT6): só em guerra com o parceiro ou com crise aberta entre os dois; suspenso
+  quando nenhuma das duas vale.
+- **Nunca contra fornecedor sem substituto:** o parceiro que é, em algum grupo de edifícios, o
+  único vendedor acima da metade do favorito na preferência do país (`TradeState::pref`). Sem as
+  preferências (`trade_by_pair` desligada), vale só a dependência.
+- **Nada novo no save:** as tabelas e os embargos são a memória.
+
+### Medida de 101 anos
+
+Saídas: `target/ep1/plain.txt` e `target/ep1/duties.txt` (com `trade_by_pair,customs_duties`), de
+`tests/ai_pressure.rs`, `a_century_of_pressure` (ignorado); cada uma roda sem e com a chave.
+- **Sobretaxas:** 60 em vigor em 1930 (56 com as tarifas por par), 74 a 78 em 1940 e cerca de 100
+  de 1970 em diante; nenhum embargo, porque as rodadas não têm guerra nem crise. Os pares mais
+  altos são rivais: URSS e Romênia, Iugoslávia e Albânia, Paraguai e Bolívia, Polônia e Lituânia,
+  China e Tibete ou Mongólia, Japão contra a China.
+- **O comércio cai pouco:** o comércio do mundo sobre o PIB fica até 0,002 abaixo da rodada sem a
+  chave (0,0599 contra 0,0588 em 2020; com as tarifas por par, 0,0778 contra 0,0775).
+- **Dependência do modelo de comércio:** a Irlanda sobretaxa a Grã-Bretanha porque, no comércio do
+  jogo, só 3,6 % das suas importações vêm dela em 1940 (na história, cerca de metade). A regra lê
+  o que o comércio mede; o desvio é do comércio entre pares, para a fila de calibração.
+
 ## Dependências da fase 6 anotadas nas fases anteriores
 
 - **O gasto militar não cai na paz:** com a guerra ligada, sem nenhuma guerra, o gasto militar
