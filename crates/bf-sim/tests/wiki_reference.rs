@@ -253,6 +253,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O que a mídia faz: a livre acelera os movimentos, a do Estado os freia e esconde a pressão que sai no colapso, e a internet enfraquece a censura.",
     ),
     (
+        "merchant_grievance",
+        "Com o agravo do bloqueio ligado, o submarino que ataca o comércio afunda também os navios mercantes dos neutros, e cada mil toneladas afundadas aumentam o agravo do neutro contra quem atacou.",
+    ),
+    (
         "negotiation",
         "A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos.",
     ),

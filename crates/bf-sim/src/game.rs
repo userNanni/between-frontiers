@@ -2037,6 +2037,11 @@ pub struct Switches {
     /// internet weakens censorship. Needs `media`. Off: the media are measured and read by
     /// nothing.
     pub media_effects: bool,
+    /// MF5b (`war::grievance`, docs/ai.pt-BR.md, "O neutro prejudicado pelo bloqueio"): the
+    /// submarines that raid an enemy's trade (MF5) sink the neutrals' merchant ships, by the
+    /// raiders' submarines, and each thousand tonnes a neutral loses adds to its grievance
+    /// against the raider. Needs `blockade_grievance`. Off: the raid only cuts.
+    pub merchant_grievance: bool,
     /// The negotiation table (`treaty_table`, docs/treaties.pt-BR.md section 13): proposals
     /// answered by the AI in the first week by the same account the player sees, counters, and
     /// denunciations. Off: proposals wait on the table and nothing is answered.
@@ -2235,6 +2240,7 @@ impl Switches {
         "market_stock",
         "media",
         "media_effects",
+        "merchant_grievance",
         "negotiation",
         "occupied_works",
         "occupier_works",
@@ -2323,6 +2329,7 @@ impl Switches {
             "market_stock" => self.market_stock = true,
             "media" => self.media = true,
             "media_effects" => self.media_effects = true,
+            "merchant_grievance" => self.merchant_grievance = true,
             "negotiation" => self.negotiation = true,
             "occupied_works" => self.occupied_works = true,
             "occupier_works" => self.occupier_works = true,
@@ -2428,7 +2435,13 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         }
         // NB1: the grievance of the neutrals harmed by a blockade.
         if let Some(rules) = grievance {
-            s.add(crate::war::grievance::GrievanceMonth { rules });
+            // MF5b: the military counts the raiders' submarines.
+            let mil = rules
+                .sunk
+                .as_ref()
+                .and(war.as_ref())
+                .map(|(m, _)| Arc::clone(m));
+            s.add(crate::war::grievance::GrievanceMonth { rules, mil });
         }
         // IA13: the AI demands, escalates and declares (`Switches::ai_crisis`).
         if let Some(setup) = ai_crisis {

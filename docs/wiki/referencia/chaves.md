@@ -63,6 +63,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `market_stock` | desligada | O bem estocável que não acha comprador fica guardado no mercado e volta à venda depois. |
 | `media` | desligada | Mede o alcance da imprensa, do rádio, da televisão e da internet em cada país. |
 | `media_effects` | desligada | O que a mídia faz: a livre acelera os movimentos, a do Estado os freia e esconde a pressão que sai no colapso, e a internet enfraquece a censura. |
+| `merchant_grievance` | desligada | Com o agravo do bloqueio ligado, o submarino que ataca o comércio afunda também os navios mercantes dos neutros, e cada mil toneladas afundadas aumentam o agravo do neutro contra quem atacou. |
 | `negotiation` | desligada | A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos. |
 | `occupied_works` | desligada | As obras em terra ocupada ficam paradas até a terra voltar ao dono. |
 | `occupier_works` | desligada | O ocupante constrói ferrovias e estradas na terra que controla, pagas pelo tesouro dele, e elas ficam com a terra na paz. |
