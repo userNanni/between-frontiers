@@ -1255,7 +1255,11 @@ impl GameData {
                     clauses: self.clauses.clone(),
                     state_ids: self.border_rules.state_ids.clone(),
                     neighbours: Arc::new(self.border_rules.neighbours.clone()),
-                    ai_declares: switches.ai_crisis && switches.war,
+                    // IA13 needs the table: the loser's peace is signed there.
+                    ai_declares: switches.ai_crisis
+                        && switches.war
+                        && switches.negotiation
+                        && switches.ai_peace,
                 })
             });
         let fight = war.as_ref().filter(|_| switches.war).map(|_| {
@@ -1622,7 +1626,14 @@ impl GameData {
                 None
             },
             // IA13: the AI demands, escalates and declares by the shadow's thresholds.
-            ai_crisis: if switches.ai_crisis && switches.war {
+            // IA13 needs `negotiation` and `ai_peace` (the owner's NEG1, 2026-12-03): without the
+            // table a war it declares never ends in a signed peace, and without IA14 the
+            // declarer refuses its own victory there.
+            ai_crisis: if switches.ai_crisis
+                && switches.war
+                && switches.negotiation
+                && switches.ai_peace
+            {
                 self.shadow_setup_with(switches.ai_cause, switches.crisis_mobilise)
             } else {
                 None
