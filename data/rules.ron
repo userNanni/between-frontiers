@@ -13,6 +13,10 @@
     // enemy is the same sign a mutual defence when both would honour it by IA4's account
     // (data/diplomacy/shadow.ron, alliance).
     ai_alliance: false,
+    // FN15 (`docs/ai.pt-BR.md`, "Garantia, não agressão e o jogador"): with ai_alliance, the
+    // guarantee by the stronger, non-aggression between hostile countries with other main
+    // enemies, and the player asked at the table. Off: mutual defences between AIs only.
+    ai_agreements: false,
     // The AI's military budget by the threat (`docs/ai.pt-BR.md`, IA5): a country without a
     // player spends its forces' upkeep plus a part that grows with the threat in peace and with
     // the war's support at war, through the levers of D3 and D5. Needs `relations`.
@@ -23,8 +27,9 @@
     ai_cause: false,
     // IA13, the AI's crises and wars (docs/ai.pt-BR.md): with war and crisis, an AI country
     // makes the demand the shadow would make (data/diplomacy/shadow.ron), only for a claim whose
-    // states claims.ron names; refused, it declares at war_ratio or backs down. Off: the AI only
-    // answers crises.
+    // states claims.ron names; refused, it declares at war_ratio or backs down. Needs
+    // `negotiation` and `ai_peace` (the owner's NEG1: the loser's peace signed at the table, the
+    // declarer accepting its own victory). Off: the AI only answers crises.
     ai_crisis: false,
     // FN19a (docs/state.pt-BR.md, "A IA e a moeda"): with gold_standard, a country on gold
     // without a player devalues once in its passage through gold when its unemployment rose over
@@ -370,4 +375,9 @@
     // guerra"): civilian plants convert to the military goods at war, through months in
     // conversion, and back in peace. Off: the military goods come only from the military plants.
     war_economy: false,
+    // FN8, the memory of war (docs/war.pt-BR.md, "A memória da guerra"): with war, each country
+    // remembers its dead and its people under the enemy against the other side's leader; the
+    // memory falls with the country's deaths and weighs on hostility and on revisionism
+    // (data/diplomacy/relations.ron, war_memory and weights.memory). Off: nothing is remembered.
+    war_memory: false,
 )

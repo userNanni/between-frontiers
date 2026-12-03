@@ -2347,6 +2347,10 @@ a razão de ameaça da IA5, dentro do orçamento que a IA5 fixa.
     1939 (Murray, 1983, tabela XXI, p. 101) precisa de uma regra para abrir um serviço novo.
   - **Os EUA ficam parados:** o gasto americano da IA5 fica em 0,3% do PIB, e a sobra é quase
     nula. É calibração da ameaça da IA5.
+- **Na tela** (painel do país de cada IA, abaixo da meta militar; print 421): a parte da sobra do
+  ano que vira navios e aviões em janeiro, a sobra sobre o PIB, o teto de paz e a razão de ameaça,
+  com a conta da encomenda (`war::system`). O Reino Unido de março de 1926 encomenda 1,8 % da
+  sobra (sobra de 1,80 % do PIB, razão 18 %). Sem a chave, nada muda.
 
 **Dependências, com dono, para a calibração:**
 1. **Versalhes, no dado:** só tem o teto do exército (100 mil homens). Os navios por contagem
@@ -3194,6 +3198,52 @@ sair, pela inércia política, e não só como valor.
 **Teste:** `the_colony_is_worth_more_than_its_tribute`. Com as duas chaves, cada termo é positivo
 e a conta usa a soma deles; só com `colonial_cost`, não há termos.
 
+### A memória da guerra (FN8), desligada
+
+Chave `war_memory` (`data/rules.ron`, desligada; só com `war`; `war::memory`). Save 66:
+`GameWorld::war_memory` (no hash só quando há memória). Escolha do dono em 2026-12-03 (FN8).
+
+**O processo real é por coorte.** Quem viveu a guerra guarda a lembrança e a leva quando morre;
+quem nasce depois não a traz (nesta primeira versão, nada é transmitido). Por isso a memória não
+some num prazo fixo: cai a cada mês na proporção das mortes do país no mês, a taxa que a demografia
+do jogo mede (`demography::Vital::deaths`, ponderada pelas pessoas de cada região).
+
+**A regra.**
+- Por par (país, contra quem), duas memórias, de 0 a 1 (guardadas em milionésimos para o decaimento
+  mensal não se perder no arredondamento): a das **perdas** e a da **ocupação**.
+- Em guerra, todo mês, a memória do país contra o líder do outro lado é no mínimo o que a guerra
+  já fez: os mortos do país na guerra por milhão de habitantes (inteira em `killed_full`, 30.000 por
+  milhão, valor de desenho da ordem das piores perdas nacionais da Primeira Guerra) e a parte do
+  povo sob o inimigo (inteira com todo o povo). São as mesmas medidas que o apoio à guerra lê
+  (`war::record`).
+- **Hostilidade:** termo próprio nas relações (`weights.memory`, 300, valor de desenho igual ao da
+  minoria): a maior memória de um contra o outro.
+- **Revisionismo:** a memória de ocupação é uma ferida como a terra perdida. Em janeiro, o
+  `lost_territory` que a política lê é no mínimo a maior memória de ocupação do país. Entra por
+  ali, e não como indicador novo, porque as causas de um movimento valem todas juntas: um indicador
+  a mais seria mais uma condição, e o revisionismo ficaria mais difícil, não mais fácil.
+- O antiguerra em paz (a memória das perdas de quem venceu) fica para a fatia seguinte.
+
+**A medida** (`war_colonial.rs`, `memory_measure`, e `war_memory.rs`, `occupation_measure`; saídas
+em `target/fn8/`):
+- **Argélia** (revolta em fev. 1925, a França desiste em dez. 1930): a memória das perdas da
+  Argélia contra a França sobe a 135 ‰ (jan. 1931) e cai a 100 em 1941, 79 em 1950 e 62 em 1960.
+  As mortes da Argélia no jogo vão de 2.788 a 1.621 por milhão ao mês. A da França é quase nula
+  (0 ‰), porque seus mortos são poucos para o tamanho do país. A Argélia não tem memória de
+  ocupação: os estados que a França segura são franceses de direito.
+- **Polônia** (declara à Tchecoslováquia em mar. 1925; um aliado dela toma terra polonesa): 2,9 %
+  do povo sob o inimigo dão memória de ocupação de 29 ‰, que cai a 25 em 1932 e 20 em 1945
+  (paz forçada em out. 1925). O revisionismo polonês fica em zero: a causa pede terra perdida de
+  ao menos 50 ‰ e desemprego de ao menos 80 ‰.
+- **O ritmo do decaimento sai das mortes do jogo:** nas medidas, de 16 a 33 mortes por mil ao ano
+  (1.366 a 2.788 por milhão ao mês). A memória da Argélia cai à metade em 26 anos (135 em 1931,
+  66 em 1957); a da Polônia, de 29 a 20 em 20 anos. É a ordem de uma geração.
+
+**Testes:** `war::memory` (o termo é a maior memória de qualquer um contra o outro),
+`war_colonial.rs::the_war_leaves_a_memory_on_both_sides` e
+`war_memory.rs::an_occupation_leaves_its_memory` (com a chave há memória; sem ela, nada). Desligada,
+o hash de 10 anos é o do main.
+
 ### Tela (esboço, para o thread de interface)
 
 Lida do estado que o tick grava, sem refazer a semana:
@@ -3428,6 +3478,17 @@ primeiro lugar, termo a termo e grupo a grupo.
 **Ponto de partida, na declaração** (dados, valores de desenho):
 - atacado: 800 (o efeito de união em torno da bandeira; Mueller, 1973);
 - atacante com causa registrada (`casus_belli`): 600; sem causa: 400;
+  - A causa é lida dos tratados a cada semana (`TreatyState::cause` de quem declarou contra algum
+    país do outro lado), como a crise a lê ao abrir. Antes o apoio procurava a crise da guerra, que
+    some na declaração (`crisis_decide`), e nenhuma guerra começava em 600. Teste:
+    `a_cause_on_record_helps_the_declarer`.
+  - **Reivindicação não é causa (desenho).** A causa nasce só de quebra de tratado (o registro
+    de quebras). A reivindicação, a terra de 1925 e a minoria são motivos da IA para exigir
+    (IA13), não causa. A Alemanha que exige o Sarre em 1925 o faz sem causa, e a tela da crise
+    diz isso ("Sem motivo reconhecido"). Isso vale também quando a exigência é a união do alvo
+    inteiro. O caminho previsto para a terra de Versalhes valer como causa são as entradas
+    históricas da fase 7 (`history-rails.pt-BR.md`, "Casus belli e pressão popular"). Fazer a
+    reivindicação valer como causa já é decisão do dono.
 - guerra colonial: metrópole 550; o país novo começa com a mobilização do movimento.
 - Cada grupo parte daí com o seu viés: o militar acima; os trabalhadores e os camponeses, que dão
   os soldados, abaixo; os negócios conforme a sua parte na indústria de guerra.

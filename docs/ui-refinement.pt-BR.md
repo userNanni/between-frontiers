@@ -131,7 +131,7 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
   - A aba Frentes tem a postura por frente (`SetFrontPosture`).
 
   Com a regra `fronts` ligada, as duas aparecem juntas e podem discordar: no caso da passada, a
-  aba Guerra mostrava "Atacar" e as frentes, "manter". Ver o achado abaixo.
+  aba Guerra mostrava "Atacar" e as frentes, "manter".
 
 ### Suprimento pela rota (prints 400 e 401, FN1 e FN1b)
 
@@ -164,12 +164,15 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
 
 Apareceram na passada e vão para o thread da guerra ou de interface, sem esperar a rodada:
 
-- **Atacar sem efeito com `fronts` ligada.** Com a regra ligada, a Polônia "atacando" a
-  Tchecoslováquia por 36 semanas não teve nenhuma baixa: 0 mortos por milhão, termo de baixas
-  zerado. Sem a regra, o mesmo caso tem 1.377 mortos por milhão e o termo de baixas em −186. Medi
-  `fronts` sozinha e `scorched_earth` sozinha; só `fronts` zera. A causa provável é que o
-  `SetPosture` da aba Guerra não chega às frentes, que ficam em "manter", mas não conferi no
-  código da guerra.
+- **Atacar sem efeito com `fronts` ligada (era a tela; feito, print 403).** Com a regra ligada, a
+  guerra da Polônia contra a Tchecoslováquia acaba em 22/09/1925: a Polônia desiste, sem paz
+  assinada e sem território. Não é defeito do sim. A aba Guerra seguia mostrando os zeros de uma
+  guerra que não existia mais. Agora ela mostra a guerra encerrada: quando foi declarada, quanto
+  durou, a data do fim, como terminou (paz e cláusulas, ou quem desistiu) e os estados ocupados no
+  fim. O registro fica só na memória do cliente: some ao carregar um save.
+- **Histórico de guerras no save (registro em `war`).** Para a rodada final: o sim guardar as
+  guerras encerradas (datas, como terminou, estados ocupados no fim), para que a aba Guerra mostre
+  o registro também depois de carregar um save.
 
 ## Anotados antes
 

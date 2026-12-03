@@ -919,6 +919,7 @@ impl GameData {
                 || switches.ai_join_war
                 || switches.rival_aid
                 || switches.lost_territory
+                || switches.war_memory
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -1255,7 +1256,11 @@ impl GameData {
                     clauses: self.clauses.clone(),
                     state_ids: self.border_rules.state_ids.clone(),
                     neighbours: Arc::new(self.border_rules.neighbours.clone()),
-                    ai_declares: switches.ai_crisis && switches.war,
+                    // IA13 needs the table: the loser's peace is signed there.
+                    ai_declares: switches.ai_crisis
+                        && switches.war
+                        && switches.negotiation
+                        && switches.ai_peace,
                 })
             });
         let fight = war.as_ref().filter(|_| switches.war).map(|_| {
@@ -1624,7 +1629,14 @@ impl GameData {
                 None
             },
             // IA13: the AI demands, escalates and declares by the shadow's thresholds.
-            ai_crisis: if switches.ai_crisis && switches.war {
+            // IA13 needs `negotiation` and `ai_peace` (the owner's NEG1, 2026-12-03): without the
+            // table a war it declares never ends in a signed peace, and without IA14 the
+            // declarer refuses its own victory there.
+            ai_crisis: if switches.ai_crisis
+                && switches.war
+                && switches.negotiation
+                && switches.ai_peace
+            {
                 self.shadow_setup_with(switches.ai_cause, switches.crisis_mobilise)
             } else {
                 None
@@ -1663,9 +1675,15 @@ impl GameData {
             } else {
                 None
             },
+            // FN8: the memory of war.
+            war_memory: if switches.war_memory && switches.war {
+                self.relations.as_ref().and_then(|r| r.war_memory.clone())
+            } else {
+                None
+            },
             // IA16: the AI's alliances, by the honour account of IA4.
             ai_alliance: if switches.ai_alliance && switches.war {
-                self.alliance_setup()
+                self.alliance_setup(switches.ai_agreements)
             } else {
                 None
             },
@@ -1732,9 +1750,10 @@ impl GameData {
     }
 
     /// What the AI's alliances need (`alliance::AllianceSetup`).
-    fn alliance_setup(&self) -> Option<Arc<crate::alliance::AllianceSetup>> {
+    fn alliance_setup(&self, more: bool) -> Option<Arc<crate::alliance::AllianceSetup>> {
         let shadow = self.shadow_setup()?;
         Some(Arc::new(crate::alliance::AllianceSetup {
+            more,
             rules: shadow.rules.alliance.clone()?,
             honour: self.war.as_ref()?.crisis.as_ref()?.ai_honour?,
             clauses: Arc::new(self.clauses.clone()?),

@@ -559,3 +559,21 @@ war-transport-more = { $count ->
     [one] and { $n } more state.
    *[other] and { $n } more states.
 }
+
+# The war that ended: the final record in place of a war of zeros.
+war-ended = War against { $theirs }: ended
+war-ended-declared = Declared on { $date }; it lasted { $count ->
+    [one] { $weeks } week.
+   *[other] { $weeks } weeks.
+}
+war-ended-declared-on = Declared on us on { $date }; it lasted { $count ->
+    [one] { $weeks } week.
+   *[other] { $weeks } weeks.
+}
+war-ended-peace = Peace signed on
+war-ended-terms = Terms of the peace
+war-ended-gone = Ended on
+war-ended-states = States occupied at the end
+war-ended-states-value = { $lost } of ours, { $taken } of theirs
+war-ended-withdrawn-ours = No peace signed: we gave up the war, and it ended as it began, without clauses. The occupations end.
+war-ended-withdrawn-theirs = No peace signed: the enemy gave up the war, and it ended as it began, without clauses. The occupations end.

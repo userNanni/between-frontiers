@@ -64,3 +64,6 @@ relations-drive-player = Drive to rearm (if it were the AI's)
 relations-drive-revisionism = Of which { $part } comes from revisionism.
 relations-drive-rule = In January the AI asks for a stronger conscription law above { $up } and a weaker one below { $down }; from { $research } it puts new science into weapons.
 relations-drive-war = At war the drive is at its maximum.
+# FN17: the orders of ships and aircraft by the threat ratio.
+relations-orders = Orders of ships and aircraft
+relations-orders-detail = Share of the year's room that becomes ships and aircraft in January. The room over the needs is { $room } of GDP a year; over the peace ceiling of { $cap } of GDP, it gives a threat ratio of { $ratio }. At a full ratio the AI orders { $full } of the room.
