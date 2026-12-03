@@ -45,8 +45,12 @@ fn the_panel_reads_the_reach_and_the_umbrella() {
         "the United States shelter Poland"
     );
     let mut p = nuclear_view::read(&w, &mil, pol, sov).expect("a balance");
-    // France and Romania shelter it too (the alliances of 1925), unarmed.
-    assert!(p.sides[0].protectors.contains(&"USA".to_string()));
+    // France and Romania would defend it too (the alliances of 1925), without the bomb: apart.
+    assert_eq!(p.sides[0].protectors, vec!["USA".to_string()]);
+    assert_eq!(
+        p.sides[0].unarmed_allies,
+        vec!["FRA".to_string(), "ROM".to_string()]
+    );
     // The American bases: Cuba's (1903) and Poland's.
     assert_eq!(
         p.sides[0].bases_in,
@@ -136,7 +140,7 @@ fn the_crisis_and_the_forces_read_the_umbrella() {
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = nuclear_reach_case::crisis(&data);
     let mut failures = Vec::new();
-    for (locale, line, reach, bases, escalation, umbrella) in [
+    for (locale, line, reach, bases, escalation, umbrella, shelter, unarmed) in [
         (
             "pt-BR",
             "Polônia exige",
@@ -144,6 +148,8 @@ fn the_crisis_and_the_forces_read_the_umbrella() {
             "bases no exterior (Cuba, Polônia)",
             "de chance de escalar ao uso da arma",
             "Sob o guarda-chuva dos Estados Unidos",
+            "Sob o guarda-chuva dos Estados Unidos: se a União Soviética atacar",
+            "Aliados sem bomba que a mesma defesa chama: a França, a Romênia.",
         ),
         (
             "en",
@@ -152,6 +158,8 @@ fn the_crisis_and_the_forces_read_the_umbrella() {
             "bases in Cuba, Poland",
             "chance of escalating to use of the weapon",
             "The United States defends you",
+            "Under the umbrella of the United States: if the Soviet Union attacks",
+            "Allies without the bomb that the same defence calls in: France, Romania.",
         ),
     ] {
         let (mut h, user) = open(&s, locale);
@@ -177,7 +185,7 @@ fn the_crisis_and_the_forces_read_the_umbrella() {
             failures.push(format!("{locale}: no crisis in the Agendas"));
         }
         h.run_steps(6);
-        for part in [reach, bases, escalation] {
+        for part in [reach, bases, escalation, shelter, unarmed] {
             if !has(&h, part) {
                 failures.push(format!("{locale}: no \"{part}\""));
             }

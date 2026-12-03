@@ -167,11 +167,14 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   100 bombardeiros", com o motivo ("falta base a menos de 2.600 km"), sem mapa de raios.
   **Feito (print 433):** a linha por tipo de lançador entrou, com os países das bases; o motivo
   em km segue candidato.
-- **O guarda-chuva que lista aliados sem bomba.** No balanço da crise da Polônia (print 433), "Sob
-  o guarda-chuva de França, Romênia, Estados Unidos" lista os aliados que entrariam pela defesa,
-  armados ou não, e sem artigo ("da França"). Logo acima, "Quem entraria e por qual cláusula" diz
-  que nenhum acordo chama terceiros nesta crise: as duas leituras se contradizem para o jogador.
-  Ideia: listar só os protetores armados, com artigo, e alinhar as duas listas.
+- **O guarda-chuva que lista aliados sem bomba (feito no #525, print 433).** No balanço da crise
+  da Polônia, "Sob o guarda-chuva de França, Romênia, Estados Unidos" listava os aliados que
+  entrariam pela defesa, armados ou não, e sem artigo. Logo acima, "Quem entraria e por qual
+  cláusula" dizia que nenhum acordo chama terceiros. As duas leem a mesma regra
+  (`war::third::who_would_join`), em direções opostas: "Quem entraria" é a guerra que o jogador
+  declara (a defesa não chama ninguém); o guarda-chuva do N9 é o ataque do outro (a defesa chama).
+  Agora a linha diz a direção ("se a União Soviética atacar"), lista só quem tem ogiva, com
+  artigo ("dos Estados Unidos"), e os aliados sem bomba vêm numa linha à parte.
 
 ## Achados que não são da tela
 

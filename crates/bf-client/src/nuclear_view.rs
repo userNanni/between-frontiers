@@ -13,8 +13,11 @@ pub struct PanelSide {
     pub warheads: u64,
     /// Untested: read at the opacity (N3).
     pub opaque: bool,
-    /// The protectors whose arsenals the umbrella adds (N9).
+    /// The protectors whose arsenals the umbrella adds (N9): the allies a defence clause would
+    /// call in if the other attacked, those holding a warhead.
     pub protectors: Vec<String>,
+    /// The allies the same clauses would call in that hold no warhead.
+    pub unarmed_allies: Vec<String>,
     /// What it still delivers after the other strikes first, and what the other holds as
     /// unacceptable.
     pub delivered: f64,
@@ -217,6 +220,15 @@ pub fn read(world: &GameWorld, mil: &Military, me: u16, other: u16) -> Option<Pa
         hosts.dedup();
         (lines, hosts)
     };
+    // Whether a country holds a whole warhead.
+    let warhead = mil.unit("nuclear_warhead");
+    let armed = |m: u16| {
+        world.war.countries.get(usize::from(m)).is_some_and(|c| {
+            c.formations
+                .iter()
+                .any(|f| Some(f.unit) == warhead && f.elements >= laplace_schelling::Fixed::ONE)
+        })
+    };
     let side = |i: usize| {
         let s = &b.sides[i];
         let (reach, bases_in) = reach(i);
@@ -226,7 +238,18 @@ pub fn read(world: &GameWorld, mil: &Military, me: u16, other: u16) -> Option<Pa
             tag: tag(s.country),
             warheads: s.warheads,
             opaque: s.opaque,
-            protectors: s.protectors.iter().map(|&p| tag(p)).collect(),
+            protectors: s
+                .protectors
+                .iter()
+                .filter(|&&p| armed(p))
+                .map(|&p| tag(p))
+                .collect(),
+            unarmed_allies: s
+                .protectors
+                .iter()
+                .filter(|&&p| !armed(p))
+                .map(|&p| tag(p))
+                .collect(),
             delivered: b.deterrence.second_strike[i].delivered.to_f64_lossy(),
             unacceptable_to_other: b.sides[1 - i].unacceptable.to_f64_lossy(),
             secure: b.deterrence.secure[i],

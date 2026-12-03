@@ -34,11 +34,34 @@ fn side(ui: &mut Ui, i18n: &I18n, s: &PanelSide, other: &str, mine: bool) {
         )
     };
     bf_ui_kit::small(ui, &warheads);
+    // N9: the armed allies a defence clause would call in if the other attacked, and apart
+    // those without the bomb.
     if !s.protectors.is_empty() {
-        let who: Vec<String> = s.protectors.iter().map(|t| country_name(i18n, t)).collect();
+        let who: Vec<String> = s
+            .protectors
+            .iter()
+            .map(|t| crate::text::of_country(i18n, t))
+            .collect();
         bf_ui_kit::small(
             ui,
-            &i18n.tr_args("nuclear-umbrella", &[("who", arg(who.join(", ")))]),
+            &i18n.tr_args(
+                "nuclear-umbrella",
+                &[
+                    ("who", arg(who.join(", "))),
+                    ("foe", arg(crate::text::with_article(i18n, other))),
+                ],
+            ),
+        );
+    }
+    if !s.unarmed_allies.is_empty() {
+        let who: Vec<String> = s
+            .unarmed_allies
+            .iter()
+            .map(|t| crate::text::with_article(i18n, t))
+            .collect();
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args("nuclear-unarmed-allies", &[("who", arg(who.join(", ")))]),
         );
     }
     bf_ui_kit::small(
