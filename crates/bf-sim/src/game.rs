@@ -200,6 +200,10 @@ pub struct GameWorld {
     /// (`war::supply_path::ArmyTransport`, switch `army_transport`); empty out of war.
     #[serde(default)]
     pub army_transport: crate::war::supply_path::ArmyTransport,
+    /// FN19a: what the AI remembers of each country's unemployment and devaluation on gold
+    /// (`econ::gold::AiMemory`, switch `ai_currency`); empty while the switch is off.
+    #[serde(default)]
+    pub ai_currency: crate::econ::gold::AiMemory,
 }
 
 impl HashState for GameWorld {
@@ -344,6 +348,11 @@ impl HashState for GameWorld {
             h.section("army_transport");
             self.army_transport.hash_state(h);
         }
+        // Worlds without the AI's currency rule keep their hash.
+        if !self.ai_currency.is_empty() {
+            h.section("ai_currency");
+            self.ai_currency.hash_state(h);
+        }
     }
 }
 
@@ -382,6 +391,7 @@ impl GameWorld {
             grievance: Default::default(),
             arms_abroad: Default::default(),
             army_transport: Default::default(),
+            ai_currency: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1767,6 +1777,11 @@ pub struct Switches {
     /// declares when its reachable power is at least `war_ratio`, or backs down. Off: the AI only
     /// answers crises.
     pub ai_crisis: bool,
+    /// FN19a, the AI's currency (`econ::gold::AiCurrency`; the owner's FN19a, 2026-12-03): with
+    /// `gold_standard`, a country on gold without a player devalues once in its passage through
+    /// gold when its unemployment rose over the year and its cover has been below the legal one
+    /// for weeks; else, and after it, it leaves by the rule's weeks below the floor.
+    pub ai_currency: bool,
     /// IA14, the AI's peace (the owner's IA14, 2026-12-02): an AI country also asks for peace (the
     /// declarer withdraws) when its side's combat power falls below `peace_ratio` of the enemy's,
     /// and the AI that declared accepts the peace that gives it its war's demand or part of it,
@@ -1861,6 +1876,13 @@ pub struct Switches {
     /// tribute paid and tested, and the agreements whose fixed term ran out end in January.
     /// Off: agreements never end by their term and nothing is paid.
     pub clause_tests: bool,
+    /// FN9 (`war::support::coalition`, `treaty_table::week_full`, docs/treaties.pt-BR.md, "A paz
+    /// entre coalizões"): the losing leader proposes the peace for its whole side, each clause
+    /// naming the leader it touches; every member of the other side without a player answers
+    /// its own part, and the AI's account of a proposal with an enemy adds the forces' cost the
+    /// end of the war saves (`end_years`). Needs `war` and `negotiation`. Off: only the leaders
+    /// sign, by the clauses' account.
+    pub coalition_peace: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2030,6 +2052,11 @@ pub struct Switches {
     /// internet weakens censorship. Needs `media`. Off: the media are measured and read by
     /// nothing.
     pub media_effects: bool,
+    /// MF5b (`war::grievance`, docs/ai.pt-BR.md, "O neutro prejudicado pelo bloqueio"): the
+    /// submarines that raid an enemy's trade (MF5) sink the neutrals' merchant ships, by the
+    /// raiders' submarines, and each thousand tonnes a neutral loses adds to its grievance
+    /// against the raider. Needs `blockade_grievance`. Off: the raid only cuts.
+    pub merchant_grievance: bool,
     /// The negotiation table (`treaty_table`, docs/treaties.pt-BR.md section 13): proposals
     /// answered by the AI in the first week by the same account the player sees, counters, and
     /// denunciations. Off: proposals wait on the table and nothing is answered.
@@ -2175,6 +2202,7 @@ impl Switches {
         "ai_budget",
         "ai_cause",
         "ai_crisis",
+        "ai_currency",
         "ai_economic_pressure",
         "ai_fronts",
         "ai_honour",
@@ -2192,6 +2220,7 @@ impl Switches {
         "capital_follows_rate",
         "civil_war",
         "clause_tests",
+        "coalition_peace",
         "commission_territory",
         "community_support",
         "computer_efficiency",
@@ -2227,6 +2256,7 @@ impl Switches {
         "market_stock",
         "media",
         "media_effects",
+        "merchant_grievance",
         "negotiation",
         "occupied_works",
         "occupier_works",
@@ -2262,6 +2292,7 @@ impl Switches {
             "ai_budget" => self.ai_budget = true,
             "ai_cause" => self.ai_cause = true,
             "ai_crisis" => self.ai_crisis = true,
+            "ai_currency" => self.ai_currency = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
             "ai_fronts" => self.ai_fronts = true,
             "ai_honour" => self.ai_honour = true,
@@ -2279,6 +2310,7 @@ impl Switches {
             "capital_follows_rate" => self.capital_follows_rate = true,
             "civil_war" => self.civil_war = true,
             "clause_tests" => self.clause_tests = true,
+            "coalition_peace" => self.coalition_peace = true,
             "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,
@@ -2314,6 +2346,7 @@ impl Switches {
             "market_stock" => self.market_stock = true,
             "media" => self.media = true,
             "media_effects" => self.media_effects = true,
+            "merchant_grievance" => self.merchant_grievance = true,
             "negotiation" => self.negotiation = true,
             "occupied_works" => self.occupied_works = true,
             "occupier_works" => self.occupier_works = true,
@@ -2419,7 +2452,13 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         }
         // NB1: the grievance of the neutrals harmed by a blockade.
         if let Some(rules) = grievance {
-            s.add(crate::war::grievance::GrievanceMonth { rules });
+            // MF5b: the military counts the raiders' submarines.
+            let mil = rules
+                .sunk
+                .as_ref()
+                .and(war.as_ref())
+                .map(|(m, _)| Arc::clone(m));
+            s.add(crate::war::grievance::GrievanceMonth { rules, mil });
         }
         // IA13: the AI demands, escalates and declares (`Switches::ai_crisis`).
         if let Some(setup) = ai_crisis {
@@ -2466,6 +2505,11 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
                 combat: fight.is_some(),
             });
         }
+        // FN9: the table reads the end of the war from the war's support rules.
+        let end_years = fight
+            .as_ref()
+            .and_then(|f| f.conduct.as_ref())
+            .map_or(0, |k| k.rules.support.end_years);
         if let Some((military, peace)) = war {
             let mut forces = crate::war::Forces::new(
                 Arc::clone(&cat),
@@ -2583,6 +2627,8 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
                 s.add(crate::treaty_table::TableWeek {
                     cat,
                     own_victory: switches.ai_peace,
+                    // FN9: read from the war's support rules (0 with the switch off).
+                    end_years,
                 });
             }
             if switches.clause_tests || switches.reputation {
@@ -3666,9 +3712,84 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(64, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(65, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 64, the army's transport orders, before the AI's currency memory (FN19a).
+        {
+            #[derive(Serialize)]
+            struct BeforeAiCurrency64<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+            }
+            let w = &with_ledger;
+            let v64 = encode_snapshot(&BeforeAiCurrency64 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(64, &v64)), hash_of(&with_ledger));
+        }
         // Version 63, the secret breaches abroad, before the army's transport orders (FN1b).
         {
             #[derive(Serialize)]

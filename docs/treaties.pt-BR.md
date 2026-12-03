@@ -757,6 +757,49 @@ de 1947), a mesa precisa de cinco coisas:
 Nada disso muda o hash enquanto `negotiation` e `war` estiverem desligadas. É uma fatia própria,
 com a guerra.
 
+### A paz entre coalizões (FN9, chave `coalition_peace`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): o fim do custo da guerra entra em qualquer
+proposta, e cada membro aceita a sua parte. Código em `war::support::coalition` e
+`treaty_table::week_full`; valor em `data/military/war.ron`, `support.end_years` (VALOR DE
+PROJETO). Precisa de `war` e `negotiation`.
+- **A proposta das duas coalizões:**
+  - O líder que perde propõe pelo seu lado inteiro: todo membro de cada lado da guerra vira
+    parte.
+  - Cada cláusula da exigência passa a nomear o líder que a dá ou recebe
+    (`Side::Parties([líder])`), e a ponte segue recebendo cessões com um só país de cada lado
+    (item 3 acima).
+  - Um membro que nenhuma cláusula nomeia só ganha o fim da guerra.
+  - Guerra com um país de cada lado: a proposta é a de antes.
+- **Cada membro responde:** a proposta aceita pelo destinatário só é assinada quando todo
+  membro do lado dele sem jogador aceita a sua parte pela própria conta. A recusa de um vale
+  como recusa da proposta, com o termo que mais pesou para ele (item 1 e item 2 acima).
+- **O fim da guerra na conta:**
+  - Na proposta com um inimigo, a conta da IA soma o custo das suas forças por `end_years`
+    milésimos de ano (1.000: um ano), a preço da semana (`war::third::forces_cost_year`).
+  - Vale para qualquer proposta, não só para a própria exigência (pendência do IA14 em
+    `ai.pt-BR.md`).
+- **A paz assinada** entre os líderes acaba a guerra de todos os membros, como antes.
+- **Fica para depois:**
+  - a paz em separado (item 4) e a cláusula de não paz em separado (item 5);
+  - a resposta de um membro jogador que não é o destinatário (a tela pede a resposta dele; hoje
+    só os membros sem jogador respondem).
+
+**Medida** (`tests/coalition_peace.rs`; França e Bélgica contra a Tchecoslováquia em fevereiro de
+1925):
+- **O fim da guerra:** vale 9,84 bilhões para a França e 2,00 bilhões para a Bélgica, contra 0
+  para a Grã-Bretanha em paz.
+  - A França pagando 1.000 para sair: recusado sem a chave, assinado com ela.
+- **Cada membro:**
+  - A paz das duas coalizões é assinada; a Bélgica, que nenhuma cláusula nomeia, aceita pelo
+    fim da guerra.
+  - Com a Bélgica pagando três vezes o que o fim da guerra lhe vale, ela recusa, e a proposta
+    não é assinada, embora a França aceite.
+- **O pedido de paz:** com `ai_peace`, a Tchecoslováquia pede a paz antes de maio de 1925 e a
+  guerra acaba nas duas rodadas.
+  - Sem a chave, a proposta tem só a França do outro lado.
+  - Com a chave, tem a França e a Bélgica.
+
 ### A fazer: a IA recusa a própria vitória (pendência do thread dos tratados, aberta pela guerra)
 
 A IA avalia a proposta de paz só pela conta da cláusula (`treaty_table::respond`, que chama

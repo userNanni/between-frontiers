@@ -2058,13 +2058,33 @@ impl System<GameWorld> for Week {
             .as_ref()
             .filter(|_| self.settle.is_some())
             .map(|rules| {
-                super::gold::step(
+                // FN19a: the AI's choice reads each country's rise of unemployment over a
+                // year, measured in the first economy week of each month.
+                let player = world
+                    .player
+                    .and_then(|p| world.countries.iter().position(|(id, _)| id == p));
+                if rules.ai.is_some() {
+                    let u = super::gold::unemployment(&econ.regions, econ.markets.len());
+                    world.ai_currency.measure(ctx.date.month, &u);
+                }
+                let before = world.gold.events.len();
+                let mem = &world.ai_currency;
+                let pegs = super::gold::step(
                     rules,
                     &mut world.gold,
                     &world.reserves,
                     &econ.markets,
                     ctx.date,
-                )
+                    rules.ai.map(|_| super::gold::AiInput {
+                        rise: &mem.rise,
+                        devalued: &mem.devalued,
+                        player,
+                    }),
+                );
+                if rules.ai.is_some() {
+                    world.ai_currency.after(&world.gold, before, player);
+                }
+                pegs
             });
         // Private capital (`econ::capital`): the controls of the week, the rule's where the
         // country holds its parity behind exchange control, and the risk of each parity.

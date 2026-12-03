@@ -231,6 +231,23 @@ pub fn respond(
     party: &str,
     may_counter: bool,
 ) -> (ProposalAnswer, Option<ValueTerm>) {
+    respond_with(world, cat, p, party, may_counter, Fixed::ZERO)
+}
+
+/// [`respond`] with `bonus` added to every balance: FN9's end of the war ([`war_end`]).
+pub fn respond_with(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    p: &Proposal,
+    party: &str,
+    may_counter: bool,
+    bonus: Fixed,
+) -> (ProposalAnswer, Option<ValueTerm>) {
+    let account = |world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal, party: &str| {
+        let mut v = account(world, cat, p, party);
+        v.total += bonus;
+        v
+    };
     let v = account(world, cat, p, party);
     if v.total > Fixed::ZERO {
         return (ProposalAnswer::Accept, None);
@@ -336,15 +353,92 @@ pub fn own_victory(world: &GameWorld, p: &Pending) -> bool {
     let (Some(to), Some(from)) = (index(&p.to), index(&p.from)) else {
         return false;
     };
+    let tag = |m: u16| {
+        world
+            .countries
+            .iter()
+            .nth(usize::from(m))
+            .map(|(_, c)| c.tag.clone())
+    };
     world.war.conflicts.wars.iter().any(|w| {
+        let part = crate::war::support::part_of(&w.demand);
         w.side_a.contains(&to)
             && w.side_b.contains(&from)
-            && (p.proposal == w.demand || p.proposal == crate::war::support::part_of(&w.demand))
+            && (p.proposal == w.demand
+                || p.proposal == part
+                // FN9: the same, as the peace of the whole sides.
+                || p.proposal == crate::war::support::coalition(&w.demand, w, &tag)
+                || p.proposal == crate::war::support::coalition(&part, w, &tag))
     })
 }
 
 pub fn week(world: &mut GameWorld, cat: &ClauseCatalogue, date: Date) {
     week_with(world, cat, date, false);
+}
+
+fn index_of(world: &GameWorld, t: &str) -> Option<u16> {
+    world
+        .countries
+        .iter()
+        .position(|(_, c)| c.tag == t)
+        .map(|i| i as u16)
+}
+
+/// FN9: what `party` gains by a peace with the other side of `p`: if it is at war with a party
+/// of the other side, its forces' cost (`war::third::forces_cost_year`) for `end_years`
+/// thousandths of a year, the war that stops; else nothing.
+pub fn war_end(world: &GameWorld, p: &Proposal, party: &str, end_years: u32) -> Fixed {
+    if end_years == 0 {
+        return Fixed::ZERO;
+    }
+    let Some(me) = index_of(world, party) else {
+        return Fixed::ZERO;
+    };
+    let others: Vec<u16> = if p.side_a.iter().any(|t| t == party) {
+        &p.side_b
+    } else {
+        &p.side_a
+    }
+    .iter()
+    .filter_map(|t| index_of(world, t))
+    .collect();
+    let at_war = world.war.conflicts.wars.iter().any(|w| {
+        let theirs = if w.side_a.contains(&me) {
+            &w.side_b
+        } else if w.side_b.contains(&me) {
+            &w.side_a
+        } else {
+            return false;
+        };
+        others.iter().any(|o| theirs.contains(o))
+    });
+    if !at_war {
+        return Fixed::ZERO;
+    }
+    crate::war::third::forces_cost_year(world, me).mul_ratio(i64::from(end_years), 1000)
+}
+
+/// FN9: the members of `to`'s side of `p` without a player, `to` left out, each answering its
+/// own part: the first that refuses, with the term that weighed most; `None` when all accept.
+fn members_refuse(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    p: &Pending,
+    end_years: u32,
+) -> Option<Option<ValueTerm>> {
+    let side = if p.proposal.side_a.contains(&p.to) {
+        &p.proposal.side_a
+    } else {
+        &p.proposal.side_b
+    };
+    for m in side.iter().filter(|m| **m != p.to && !is_player(world, m)) {
+        let bonus = war_end(world, &p.proposal, m, end_years);
+        let (answer, why) = respond_with(world, cat, &p.proposal, m, false, bonus);
+        if answer != ProposalAnswer::Accept {
+            return Some(why);
+        }
+    }
+    None
 }
 
 /// [`week`]; with `own_victory_accepted` (IA14, `Switches::ai_peace`), the AI accepts the peace
@@ -354,6 +448,19 @@ pub fn week_with(
     cat: &ClauseCatalogue,
     date: Date,
     own_victory_accepted: bool,
+) {
+    week_full(world, cat, date, own_victory_accepted, 0);
+}
+
+/// [`week_with`]; with `end_years` above 0 (FN9, `Switches::coalition_peace`), the AI adds the end
+/// of its war to the account of a proposal with an enemy, and a proposal accepted by `to` is
+/// signed only when every member of its side without a player accepts its own part.
+pub fn week_full(
+    world: &mut GameWorld,
+    cat: &ClauseCatalogue,
+    date: Date,
+    own_victory_accepted: bool,
+    end_years: u32,
 ) {
     // Players' answers first, in the order given.
     let answers = std::mem::take(&mut world.treaties.table.answers);
@@ -366,7 +473,8 @@ pub fn week_with(
             .position(|p| p.id == id && p.to == tag)
         {
             let p = world.treaties.table.open.remove(i);
-            settle_answer(world, cat, p, answer, None, date);
+            let (answer, why) = coalition_answer(world, cat, &p, answer, None, end_years);
+            settle_answer(world, cat, p, answer, why, date);
         }
     }
     // The AI answers what is addressed to it; deadlines lapse. A proposal outside the
@@ -387,8 +495,10 @@ pub fn week_with(
             let (answer, why) = if own_victory_accepted && own_victory(world, &p) {
                 (ProposalAnswer::Accept, None)
             } else {
-                respond(world, cat, &p.proposal, &p.to, p.round < MAX_ROUNDS)
+                let bonus = war_end(world, &p.proposal, &p.to, end_years);
+                respond_with(world, cat, &p.proposal, &p.to, p.round < MAX_ROUNDS, bonus)
             };
+            let (answer, why) = coalition_answer(world, cat, &p, answer, why, end_years);
             settle_answer(world, cat, p, answer, why, date);
         } else if date >= p.deadline {
             close(world, &p, Outcome::Lapsed, date);
@@ -407,6 +517,24 @@ pub fn week_with(
     // The cooldown forgets what is older than its months (30 days to the month).
     let limit = Date::from_days(date.to_days() - i64::from(COOLDOWN_MONTHS) * 30);
     world.treaties.table.closed.retain(|c| c.date >= limit);
+}
+
+/// FN9: an acceptance by `to` stands only if the other members of its side accept their parts.
+fn coalition_answer(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    p: &Pending,
+    answer: ProposalAnswer,
+    why: Option<ValueTerm>,
+    end_years: u32,
+) -> (ProposalAnswer, Option<ValueTerm>) {
+    if end_years == 0 || answer != ProposalAnswer::Accept {
+        return (answer, why);
+    }
+    match members_refuse(world, cat, p, end_years) {
+        Some(w) => (ProposalAnswer::Refuse, w),
+        None => (answer, why),
+    }
 }
 
 fn close(world: &mut GameWorld, p: &Pending, outcome: Outcome, date: Date) {
@@ -531,6 +659,9 @@ pub struct TableWeek {
     pub cat: std::sync::Arc<ClauseCatalogue>,
     /// IA14 (`Switches::ai_peace`): the AI accepts its own victory ([`own_victory`]).
     pub own_victory: bool,
+    /// FN9 (`Switches::coalition_peace`): the end of the war in the account, thousandths of a
+    /// year of the forces' cost, and every member answers; 0 off.
+    pub end_years: u32,
 }
 
 impl System<GameWorld> for TableWeek {
@@ -558,6 +689,6 @@ impl System<GameWorld> for TableWeek {
         if t.open.is_empty() && t.answers.is_empty() && t.denounce.is_empty() {
             return;
         }
-        week_with(world, &self.cat, ctx.date, self.own_victory);
+        week_full(world, &self.cat, ctx.date, self.own_victory, self.end_years);
     }
 }

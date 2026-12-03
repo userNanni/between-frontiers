@@ -355,10 +355,144 @@ pub struct GoldRules {
     pub return_cover: Fixed,
     /// Share by which a devaluation moves the parity.
     pub devaluation: Fixed,
+    /// FN19 (`Switches::ai_currency`): how the AI meets a run on its parity; `None` (off): by
+    /// the rule's exit.
+    pub ai: Option<AiCurrency>,
     /// Each market's monetary base at the end of 1925 (notes in circulation and the central
     /// bank's sight liabilities), reference units; zero where the data has none
     /// (`data/economy/reserves.ron`).
     pub base_1925: Vec<Fixed>,
+}
+
+/// Each market's unemployment (FN19): the idle over the workforce of all its pops (the
+/// `unemployment` indicator of politics with every profession), as a ratio.
+pub fn unemployment(regions: &[super::state::Region], markets: usize) -> Vec<Fixed> {
+    let mut idle = vec![0i128; markets];
+    let mut force = vec![0i128; markets];
+    for r in regions {
+        let mi = usize::from(r.market);
+        if mi >= markets {
+            continue;
+        }
+        for p in &r.pops {
+            let f = i128::from(super::workers(p.size));
+            force[mi] += f;
+            idle[mi] += (f - i128::from(p.employed.max(0))).max(0);
+        }
+    }
+    idle.iter()
+        .zip(&force)
+        .map(|(&i, &f)| {
+            if f > 0 {
+                Fixed::from_raw((i * 1000 / f) as i64)
+            } else {
+                Fixed::ZERO
+            }
+        })
+        .collect()
+}
+
+/// FN19a (owner's choice, 2026-12-03): a country on gold the AI governs devalues once in its
+/// passage through gold, when its cover has been below the legal one for `weeks` weeks in a
+/// row and its unemployment rose by `rise` or more against the same month a year before. Else,
+/// and after that one devaluation, it leaves by the rule (weeks below the floor).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AiCurrency {
+    /// Points of unemployment (as a ratio) above the same month of the year before.
+    pub rise: Fixed,
+    pub weeks: u16,
+}
+
+/// What the AI's choice reads (FN19): each market's rise of unemployment over a year
+/// ([`AiMemory::rise`]), whether it already devalued in this passage through gold, and the
+/// player's market, which the AI does not govern.
+#[derive(Clone, Copy)]
+pub struct AiInput<'a> {
+    pub rise: &'a [Fixed],
+    pub devalued: &'a [bool],
+    pub player: Option<usize>,
+}
+
+/// Unemployment not measured yet in a month's slot.
+const UNMEASURED: Fixed = Fixed::from_raw(-1);
+
+/// FN19a, what the AI remembers (`GameWorld::ai_currency`, saved; empty while the switch is
+/// off): each market's unemployment in the first economy week of each month of the last year,
+/// the rise of this month against the same month a year before, and whether it devalued in
+/// this passage through gold.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AiMemory {
+    /// The month (1 to 12) last measured, zero before the first.
+    pub month: u8,
+    /// By market, the unemployment of each month (index month − 1), [`UNMEASURED`] before.
+    pub months: Vec<[Fixed; 12]>,
+    /// By market, this month's unemployment less the same month's a year before; zero while
+    /// there is no year to compare.
+    pub rise: Vec<Fixed>,
+    /// By market, devalued by the AI since it last went on gold.
+    pub devalued: Vec<bool>,
+}
+
+impl AiMemory {
+    pub fn is_empty(&self) -> bool {
+        self.months.is_empty()
+    }
+
+    /// The first economy week of a month: each market's rise against the same month a year
+    /// before, and this month's unemployment kept for the next year.
+    pub fn measure(&mut self, month: u8, unemployment: &[Fixed]) {
+        let n = unemployment.len();
+        self.months.resize(n, [UNMEASURED; 12]);
+        self.rise.resize(n, Fixed::ZERO);
+        self.devalued.resize(n, false);
+        if self.month == month || !(1..=12).contains(&month) {
+            return;
+        }
+        self.month = month;
+        let m = usize::from(month - 1);
+        for (mi, &u) in unemployment.iter().enumerate() {
+            let before = self.months[mi][m];
+            self.rise[mi] = if before == UNMEASURED {
+                Fixed::ZERO
+            } else {
+                u - before
+            };
+            self.months[mi][m] = u;
+        }
+    }
+
+    /// After the week's step: the AI's devaluations mark their country; a country off gold
+    /// starts a new passage.
+    pub fn after(&mut self, gold: &GoldState, events_before: usize, player: Option<usize>) {
+        for e in &gold.events[events_before.min(gold.events.len())..] {
+            let mi = usize::from(e.market);
+            if e.change == Change::Devalue
+                && player != Some(mi)
+                && let (Some(d), Some(s)) = (self.devalued.get_mut(mi), gold.countries.get(mi))
+            {
+                *d |= s.posture == Posture::Rule && !s.chosen;
+            }
+        }
+        for (d, s) in self.devalued.iter_mut().zip(&gold.countries) {
+            if s.regime != Regime::Gold {
+                *d = false;
+            }
+        }
+    }
+}
+
+impl HashState for AiMemory {
+    fn hash_state(&self, h: &mut StateHasher) {
+        h.write_u8(self.month);
+        h.write_len(self.months.len());
+        for (mi, months) in self.months.iter().enumerate() {
+            for v in months {
+                v.hash_state(h);
+            }
+            self.rise[mi].hash_state(h);
+            h.write_u8(u8::from(self.devalued[mi]));
+        }
+    }
 }
 
 /// The cover of one central bank (module doc): its reserves (gold and foreign exchange) at the
@@ -434,8 +568,16 @@ pub fn step(
     reserves: &ReservesState,
     markets: &[Market],
     date: laplace_schelling::Date,
+    ai: Option<AiInput<'_>>,
 ) -> Vec<Peg> {
     let n = markets.len();
+    // FN19: the countries on gold the AI governs, and how it meets a run.
+    let ai_rule = rules.ai.zip(ai);
+    let governed = |mi: usize, s: &Standing| {
+        ai_rule.is_some_and(|(_, a)| a.player != Some(mi))
+            && !s.chosen
+            && s.posture == Posture::Rule
+    };
     if state.is_empty() {
         state.countries = (0..n)
             .map(|mi| {
@@ -571,7 +713,31 @@ pub fn step(
                     .markets
                     .get(mi)
                     .map_or(Fixed::ZERO, super::payments::Reserve::total);
+                let ai_gov = governed(mi, s);
                 let out = match s.posture {
+                    // FN19a: the AI devalues once in a passage through gold, when the cover
+                    // has been short for its weeks and unemployment rose over the year; else,
+                    // and after it, out by the rule.
+                    Posture::Rule if ai_gov => {
+                        if let Some((a, input)) = ai_rule {
+                            let rise = input.rise.get(mi).copied().unwrap_or(Fixed::ZERO);
+                            let done = input.devalued.get(mi).copied().unwrap_or(false);
+                            if !done && s.weeks_short >= a.weeks && rise >= a.rise {
+                                s.parity += s.parity * rules.devaluation;
+                                s.weeks_short = 0;
+                                s.weeks_floor = 0;
+                                events.push(GoldEvent {
+                                    year: date.year,
+                                    month: date.month,
+                                    market: mi as u16,
+                                    change: Change::Devalue,
+                                    regime: Regime::Gold,
+                                    parity: s.parity,
+                                });
+                            }
+                        }
+                        s.weeks_floor >= rules.exit_weeks
+                    }
                     Posture::Rule => s.weeks_floor >= rules.exit_weeks,
                     Posture::Defend => s.weeks_floor >= rules.exit_weeks && gross <= Fixed::ZERO,
                     Posture::Devalue => {
@@ -865,6 +1031,7 @@ pub(crate) mod tests {
             calm_weeks: 104,
             return_cover: Fixed::ONE,
             devaluation: Fixed::from_ratio(1, 10),
+            ai: None,
         }
     }
 
@@ -937,6 +1104,7 @@ pub(crate) mod tests {
             &res,
             &markets,
             laplace_schelling::Date::new(1926, 1, 4),
+            None,
         );
         assert_eq!(pegs[0].rate_add, Fixed::ZERO);
         assert_eq!(pegs[0].creation, Creation::Rule);
@@ -956,11 +1124,11 @@ pub(crate) mod tests {
         res.markets[2].fx.push((1, Fixed::from_int(40)));
         let mut date = laplace_schelling::Date::new(1926, 1, 4);
         for week in 0..12 {
-            step(&r, &mut st, &res, &markets, date);
+            step(&r, &mut st, &res, &markets, date, None);
             assert_eq!(st.countries[1].regime, Regime::Gold, "week {week}");
             date = laplace_schelling::Date::from_days(date.to_days() + 7);
         }
-        let pegs = step(&r, &mut st, &res, &markets, date);
+        let pegs = step(&r, &mut st, &res, &markets, date, None);
         assert_eq!(st.countries[1].regime, Regime::Float);
         assert_eq!(st.countries[2].regime, Regime::Float, "contagion");
         assert_eq!(st.countries[0].regime, Regime::Gold);
@@ -983,6 +1151,7 @@ pub(crate) mod tests {
             &res,
             &markets,
             laplace_schelling::Date::new(1926, 1, 4),
+            None,
         );
         st.countries[0].posture = Posture::Defend;
         for _ in 0..30 {
@@ -992,6 +1161,7 @@ pub(crate) mod tests {
                 &res,
                 &markets,
                 laplace_schelling::Date::new(1926, 1, 4),
+                None,
             );
         }
         assert_eq!(st.countries[0].regime, Regime::Gold);
@@ -1002,8 +1172,89 @@ pub(crate) mod tests {
             &res,
             &markets,
             laplace_schelling::Date::new(1926, 1, 4),
+            None,
         );
         assert_eq!(st.countries[0].regime, Regime::Float);
+    }
+
+    /// FN19a: a country the AI governs, short of cover for the rule's weeks, devalues once
+    /// when its unemployment rose over the year, and not when it did not; the player's country
+    /// is left alone; a second run on the parity finds no second devaluation.
+    #[test]
+    fn the_ai_devalues_once_when_unemployment_rises() {
+        let mut r = rules(3);
+        r.ai = Some(AiCurrency {
+            rise: Fixed::from_ratio(2, 100),
+            weeks: 13,
+        });
+        let mut st = GoldState::default();
+        let markets = vec![market(100), market(100), market(100)];
+        // All three cover 30 %, short of 40 % but above the floor of 20 %.
+        let res = reserves(&[30, 30, 30]);
+        // Market 0's unemployment rose 3 points, market 1's 1 point, market 2's (played) 3.
+        let up = Fixed::from_ratio(3, 100);
+        let rise = [up, Fixed::from_ratio(1, 100), up];
+        let mut devalued = vec![false; 3];
+        let mut date = laplace_schelling::Date::new(1926, 1, 4);
+        let week = |st: &mut GoldState, devalued: &mut Vec<bool>, date| {
+            let before = st.events.len();
+            let ai = AiInput {
+                rise: &rise,
+                devalued,
+                player: Some(2),
+            };
+            step(&r, st, &res, &markets, date, Some(ai));
+            let mut mem = AiMemory {
+                devalued: devalued.clone(),
+                ..AiMemory::default()
+            };
+            mem.after(st, before, Some(2));
+            *devalued = mem.devalued;
+        };
+        for _ in 0..12 {
+            week(&mut st, &mut devalued, date);
+            date = laplace_schelling::Date::from_days(date.to_days() + 7);
+        }
+        assert!(st.events.is_empty());
+        week(&mut st, &mut devalued, date);
+        let once = INDEX_BASE + INDEX_BASE.mul_ratio(1, 10);
+        assert_eq!(st.countries[0].parity, once, "unemployment rose: devalue");
+        assert_eq!(st.countries[0].regime, Regime::Gold);
+        assert_eq!(st.countries[1].parity, INDEX_BASE, "it did not rise enough");
+        assert_eq!(
+            st.countries[2].parity, INDEX_BASE,
+            "the player's is left alone"
+        );
+        assert_eq!(devalued, [true, false, false]);
+        // Another 13 weeks short: no second devaluation.
+        for _ in 0..13 {
+            date = laplace_schelling::Date::from_days(date.to_days() + 7);
+            week(&mut st, &mut devalued, date);
+        }
+        assert_eq!(st.countries[0].parity, once, "one devaluation a passage");
+        let changes: Vec<(u16, Change)> = st.events.iter().map(|e| (e.market, e.change)).collect();
+        assert_eq!(changes, [(0, Change::Devalue)]);
+    }
+
+    /// FN19a: the rise is against the same month a year before, measured in its first economy
+    /// week; none before a year of measure.
+    #[test]
+    fn the_rise_is_against_the_same_month_a_year_before() {
+        let mut m = AiMemory::default();
+        let pc = |p: i64| Fixed::from_ratio(p, 100);
+        m.measure(1, &[pc(10)]);
+        assert_eq!(m.rise, [Fixed::ZERO]);
+        // Later weeks of January do not measure again.
+        m.measure(1, &[pc(50)]);
+        assert_eq!(m.months[0][0], pc(10));
+        for month in 2..=12 {
+            m.measure(month, &[pc(11)]);
+        }
+        assert_eq!(m.rise, [Fixed::ZERO]);
+        m.measure(1, &[pc(13)]);
+        assert_eq!(m.rise, [pc(3)]);
+        m.measure(2, &[pc(10)]);
+        assert_eq!(m.rise, [-pc(1)]);
     }
 
     #[test]
@@ -1018,6 +1269,7 @@ pub(crate) mod tests {
             &res,
             &markets,
             laplace_schelling::Date::new(1926, 1, 4),
+            None,
         );
         let net_before: Fixed = res.net().iter().copied().sum();
         // Market 1's currency falls a fifth: 100 → 125 units per reference unit.
@@ -1044,7 +1296,7 @@ pub(crate) mod tests {
         res.markets[2].fx.push((1, Fixed::from_int(80)));
         let mut date = laplace_schelling::Date::new(1926, 1, 4);
         for _ in 0..13 {
-            step(&r, &mut st, &res, &markets, date);
+            step(&r, &mut st, &res, &markets, date, None);
             date = laplace_schelling::Date::from_days(date.to_days() + 7);
         }
         assert_eq!(st.countries[1].regime, Regime::Float);
@@ -1071,6 +1323,7 @@ pub(crate) mod tests {
                 &res,
                 &markets,
                 laplace_schelling::Date::new(1927, 1, 3),
+                None,
             );
             assert_eq!(st.countries[0].regime, Regime::Float);
         }
@@ -1080,6 +1333,7 @@ pub(crate) mod tests {
             &res,
             &markets,
             laplace_schelling::Date::new(1927, 1, 3),
+            None,
         );
         assert_eq!(st.countries[0].regime, Regime::Gold);
         assert_eq!(st.countries[0].parity, Fixed::from_int(120));

@@ -70,6 +70,14 @@
     return_cover: 1000,
     // The parity a devaluation within the standard moves (the posture "devalue").
     devaluation: 100,
+    // FN19a, the AI's currency (switch ai_currency): a country on gold without a player
+    // devalues by `devaluation` once in its passage through gold, when its cover has been below
+    // the legal one for this many weeks (the second number) and its unemployment (idle over
+    // labour force, all pops) rose by the first number, in thousandths, against the same month
+    // a year before; else, and after it, it leaves by the rule. 20 (two points) is a design
+    // value read from the game, not from history: from 1925 to 1939 the game's own drift is at
+    // most +1.2 points in a year (docs/state.pt-BR.md, "A IA e a moeda (FN19a)").
+    ai_currency: Some((20, 13)),
     // Legal cover of a bank the list does not name: the game's choice, between the Bank of
     // France's 35 % and the 40 % of most of the 1920s statutes.
     legal_cover: 350,

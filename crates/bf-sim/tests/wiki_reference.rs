@@ -41,6 +41,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam.",
     ),
     (
+        "ai_currency",
+        "No padrão-ouro, o país sem jogador desvaloriza uma vez quando o desemprego sobe em um ano e a cobertura segue abaixo da legal; depois, sai pela regra.",
+    ),
+    (
         "ai_economic_pressure",
         "O país sem jogador sobe em degraus a tarifa contra quem hostiliza e de quem compra pouco, e a baixa do mesmo jeito quando a hostilidade cai; embarga só em guerra ou com crise aberta; nunca pressiona quem é o único fornecedor de algum bem.",
     ),
@@ -107,6 +111,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "clause_tests",
         "Os acordos em vigor são testados todo mês: o tributo é pago e cobrado, e o acordo com prazo acaba quando o prazo vence.",
+    ),
+    (
+        "coalition_peace",
+        "Com a guerra e a negociação ligadas, a paz é entre as coalizões: quem perde propõe pelo seu lado inteiro, cada membro do outro lado responde pela sua parte, e a IA conta como ganho o custo das forças que o fim da guerra poupa.",
     ),
     (
         "commission_territory",
@@ -247,6 +255,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "media_effects",
         "O que a mídia faz: a livre acelera os movimentos, a do Estado os freia e esconde a pressão que sai no colapso, e a internet enfraquece a censura.",
+    ),
+    (
+        "merchant_grievance",
+        "Com o agravo do bloqueio ligado, o submarino que ataca o comércio afunda também os navios mercantes dos neutros, e cada mil toneladas afundadas aumentam o agravo do neutro contra quem atacou.",
     ),
     (
         "negotiation",
