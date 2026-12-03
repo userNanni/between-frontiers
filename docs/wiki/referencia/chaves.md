@@ -8,6 +8,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 |---|---|---|
 | `ai_budget` | desligada | O país sem jogador decide o gasto militar como parcela do PIB: a manutenção das forças mais uma parte que cresce com a ameaça na paz e com o apoio à guerra na guerra, pelas mesmas alavancas do orçamento que o jogador usa. |
 | `ai_honour` | desligada | O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra. |
+| `ai_peace` | desligada | O país sem jogador aceita a paz que é a própria exigência da guerra (ou parte dela) e pede a paz quando o seu lado tem menos de um terço da força de combate do inimigo. |
 | `annual_rate_compound` | desligada | A inflação anual vale como taxa do ano: os preços sobem por semana o que, composto, dá a taxa anual, e o teto de inflação passa a segurar de fato. |
 | `anti_war` | desligada | A guerra longa faz crescer um movimento contra ela: greve na indústria de guerra, motim no exército e um governo que cai mais cedo; censura e repressão o freiam. |
 | `arms_by_type` | desligada | Os tratados limitam também tanques, aviões militares, submarinos e canhões, e Versalhes proíbe à Alemanha os três primeiros. A encomenda acima do teto é cortada, a não ser que o jogador confirme a quebra; cada mês acima do teto custa reputação e dá causa aos outros signatários, e o jogador pode denunciar os tetos nas Agendas. |

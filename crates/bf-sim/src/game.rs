@@ -1669,6 +1669,12 @@ pub struct Switches {
     /// plus a part that grows with the threat in peace and with the war's support at war, through
     /// the levers of D3 and D5. Needs `relations`. Off: the military share of the state basket.
     pub ai_budget: bool,
+    /// IA14, the AI's peace (the owner's IA14, 2026-12-02): an AI country also asks for peace (the
+    /// declarer withdraws) when its side's combat power falls below `peace_ratio` of the enemy's,
+    /// and the AI that declared accepts the peace that gives it its war's demand or part of it,
+    /// whatever the clause's account (the AI no longer refuses its own victory). Off: only the
+    /// war support decides, and the account answers every proposal.
+    pub ai_peace: bool,
     /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
     /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
     pub ai_honour: bool,
@@ -1957,6 +1963,7 @@ impl Switches {
     pub const NAMES: &'static [&'static str] = &[
         "ai_budget",
         "ai_honour",
+        "ai_peace",
         "annual_rate_compound",
         "anti_war",
         "arms_by_type",
@@ -2019,6 +2026,7 @@ impl Switches {
         match name {
             "ai_budget" => self.ai_budget = true,
             "ai_honour" => self.ai_honour = true,
+            "ai_peace" => self.ai_peace = true,
             "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
             "arms_by_type" => self.arms_by_type = true,
@@ -2247,7 +2255,10 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
             if let (true, Some(cat)) = (switches.negotiation, setup.clauses.clone()) {
-                s.add(crate::treaty_table::TableWeek { cat });
+                s.add(crate::treaty_table::TableWeek {
+                    cat,
+                    own_victory: switches.ai_peace,
+                });
             }
             if switches.clause_tests || switches.reputation {
                 s.add(crate::treaty_system::TreatyMonth {

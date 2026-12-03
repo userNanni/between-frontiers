@@ -33,6 +33,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra.",
     ),
     (
+        "ai_peace",
+        "O país sem jogador aceita a paz que é a própria exigência da guerra (ou parte dela) e pede a paz quando o seu lado tem menos de um terço da força de combate do inimigo.",
+    ),
+    (
         "annual_rate_compound",
         "A inflação anual vale como taxa do ano: os preços sobem por semana o que, composto, dá a taxa anual, e o teto de inflação passa a segurar de fato.",
     ),

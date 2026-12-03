@@ -1255,6 +1255,10 @@ impl GameData {
                         if !switches.anti_war {
                             c.anti_war = None;
                         }
+                        // IA14 (`Switches::ai_peace`): off, only the war support decides.
+                        if !switches.ai_peace {
+                            c.support.peace_ratio = 0;
+                        }
                         if let (Some(a), Some(p)) = (c.anti_war.as_mut(), self.politics.as_ref()) {
                             let ix = |list: &[String]| -> Vec<usize> {
                                 list.iter()
