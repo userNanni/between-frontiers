@@ -47,6 +47,7 @@ pub mod rival_aid;
 pub mod scorch;
 pub mod sea;
 pub mod state;
+pub mod supply_path;
 pub mod support;
 pub mod system;
 pub mod target;

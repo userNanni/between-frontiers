@@ -1149,6 +1149,7 @@ pub(crate) mod tests {
             reserved_share: pm(200),
             mode_loss: [pm(10), pm(100), pm(20), pm(10), pm(50)],
             tkm_per_transport_lot: Fixed::from_int(50_000),
+            supply_path: None,
             defense: [
                 Fixed::ONE,
                 pm(1250),
