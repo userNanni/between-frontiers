@@ -48,3 +48,7 @@ relations-term-grievance = agravo pelo bloqueio
 relations-grievances = Agravos pelo bloqueio
 relations-grievance = { $neutral } contra { $against }: { $value } ‰
 relations-grievance-note = O neutro cujo comércio com um país bloqueado é cortado acumula agravo contra quem bloqueia. Sem corte, o agravo cai { $decay } % ao mês. Mil por mil dão um termo inteiro de hostilidade.
+
+# FN17: as encomendas de navios e aviões pela razão de ameaça.
+relations-orders = Encomenda de navios e aviões
+relations-orders-detail = Parte da sobra do ano que vira navios e aviões em janeiro. A sobra sobre as necessidades é { $room } do PIB por ano; sobre o teto de paz de { $cap } do PIB, dá a razão de ameaça de { $ratio }. Com a razão cheia, a IA encomenda { $full } da sobra.

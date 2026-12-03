@@ -48,3 +48,7 @@ relations-term-grievance = blockade grievance
 relations-grievances = Blockade grievances
 relations-grievance = { $neutral } against { $against }: { $value } ‰
 relations-grievance-note = A neutral whose trade with a blockaded country is cut builds a grievance against the blockader. Without a cut, it falls { $decay }% a month. A thousand per mille is a whole term of hostility.
+
+# FN17: the orders of ships and aircraft by the threat ratio.
+relations-orders = Orders of ships and aircraft
+relations-orders-detail = Share of the year's room that becomes ships and aircraft in January. The room over the needs is { $room } of GDP a year; over the peace ceiling of { $cap } of GDP, it gives a threat ratio of { $ratio }. At a full ratio the AI orders { $full } of the room.
