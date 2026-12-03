@@ -602,3 +602,15 @@ war-ended-states = Estados ocupados no fim
 war-ended-states-value = { $lost } nossos, { $taken } deles
 war-ended-withdrawn-ours = Sem paz assinada: desistimos da guerra, e ela acabou como começou, sem cláusulas. As ocupações acabam.
 war-ended-withdrawn-theirs = Sem paz assinada: o inimigo desistiu da guerra, e ela acabou como começou, sem cláusulas. As ocupações acabam.
+
+# A conta da colônia: o valor contra o custo da guerra.
+war-colony-account = A conta da colônia
+war-colony-value = Vale por ano
+war-colony-cost = A guerra custa por ano
+war-colony-term = { $term } { $value }
+war-colony-term-tribute = tributo
+war-colony-term-trade = comércio
+war-colony-term-capital = capital
+war-colony-term-settlers = colonos
+war-colony-costlier = A guerra custa mais do que a colônia vale: um governo da IA desistiria dela.
+war-colony-worth = A colônia ainda vale mais do que a guerra custa: um governo da IA seguiria lutando.

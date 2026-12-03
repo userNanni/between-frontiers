@@ -3212,6 +3212,13 @@ sair, pela inércia política, e não só como valor.
 **Teste:** `the_colony_is_worth_more_than_its_tribute`. Com as duas chaves, cada termo é positivo
 e a conta usa a soma deles; só com `colonial_cost`, não há termos.
 
+**Tela (FN20 e FN20b):** na janela Guerra, no cartão da expedição da guerra colonial do jogador,
+"A conta da colônia" põe o valor por ano contra o custo por ano, em duas barras na mesma escala.
+Com `colonial_value`, as quatro parcelas vêm embaixo (tributo, comércio, capital e colonos). Uma
+frase diz o que um governo da IA faria. Não aparece na guerra civil (FN2). Testes `bf-client`
+`colony_account` e `colony_account_layout`, print 424. Na Malásia, em fevereiro de 1925, a
+colônia vale US$ 5,4 bilhões por ano e a guerra custa US$ 71,9 milhões; os colonos dão zero.
+
 ### A memória da guerra (FN8), desligada
 
 Chave `war_memory` (`data/rules.ron`, desligada; só com `war`; `war::memory`). Save 66:
