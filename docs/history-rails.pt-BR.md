@@ -94,7 +94,8 @@ Todas as chaves abaixo estão desligadas em `data/rules.ron`.
     `revisionism_with_the_lost_territory`). A pressão histórica só multiplica a margem que existe:
     sem o desemprego da Depressão a margem é pequena, e a pressão não a cria. A ordem das fatias
     leva isso em conta (HR13).
-11. **A confiança segue sem código** (`confidence.pt-BR.md`). O fio 1 depende dela.
+11. **A confiança segue sem regra** (`confidence.pt-BR.md`); desde a C1 as séries que ela vai ler
+    são guardadas (`econ::confidence_series`). O fio 1 depende dela.
 12. **Fontes dos fios:** quase todas são artigos da Wikipedia em inglês sem página. Pela regra de
     hoje, citação sem página fica de fora e a Wikipedia não serve de fonte de número (HR12).
 

@@ -8,6 +8,7 @@ pub mod biomass;
 pub mod capital;
 pub mod catalogue;
 pub(crate) mod compat;
+pub mod confidence_series;
 pub mod construction;
 pub mod customs;
 pub mod gold;

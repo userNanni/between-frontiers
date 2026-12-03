@@ -1295,7 +1295,11 @@ impl System<GameWorld> for Investment {
             let state = world.industry.state_level(ri, kind);
             p.levels -= ((p.levels - state) / 10).max(1).min(p.levels - state);
             p.losing_weeks = 0;
+            let closed = before - p.levels;
             foreign.plant_shrank(ri as u32, kind, before, p.levels);
+            world
+                .confidence_series
+                .closed(econ.regions[ri].market, closed);
         }
         for b in changes.builds {
             if let Some(farm) = b.clears {
@@ -1376,6 +1380,10 @@ impl System<GameWorld> for Investment {
         if self.occupied_works && self.occupier_works {
             super::occupier::drop_after_peace(world);
         }
+        // C1: what the confidence system will read, a record only (out of the hash).
+        world
+            .confidence_series
+            .month(ctx.date, &world.econ, &world.reserves);
     }
 }
 

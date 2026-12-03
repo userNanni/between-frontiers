@@ -224,6 +224,10 @@ pub struct GameWorld {
     /// sorted; read with the switch `warhead_cap`.
     #[serde(default)]
     pub warhead_caps: Vec<(u16, u32)>,
+    /// C1: the series the confidence system will read (`econ::confidence_series`), by month and
+    /// by year. A record only: nothing reads it and the hash leaves it out.
+    #[serde(default)]
+    pub confidence_series: crate::econ::confidence_series::ConfidenceSeries,
 }
 
 impl HashState for GameWorld {
@@ -445,6 +449,7 @@ impl GameWorld {
             war_levers: Default::default(),
             force_ages: Default::default(),
             warhead_caps: Default::default(),
+            confidence_series: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -3921,7 +3926,7 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(70, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(71, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
         // The war levers as versions 68 and 69 wrote them: without the staff school (FN6).
@@ -3935,6 +3940,95 @@ mod tests {
                 requisition: &l.requisition,
                 threat_orders: &l.threat_orders,
             }
+        }
+        // Version 70, the staff school in the war levers (FN6), before the confidence series (C1).
+        {
+            #[derive(Serialize)]
+            struct BeforeConfidence70<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+                war_memory: &'a crate::war::memory::WarMemory,
+                occupation_resistance: &'a crate::war::resistance::ResistanceState,
+                war_levers: &'a crate::war::levers::WarLevers,
+                force_ages: &'a crate::war::aging::ForceAges,
+                warhead_caps: &'a Vec<(u16, u32)>,
+            }
+            let w = &with_ledger;
+            let v70 = encode_snapshot(&BeforeConfidence70 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+                war_memory: &w.war_memory,
+                occupation_resistance: &w.occupation_resistance,
+                war_levers: &w.war_levers,
+                force_ages: &w.force_ages,
+                warhead_caps: &w.warhead_caps,
+            })
+            .unwrap();
+            let read = headed(70, &v70);
+            assert_eq!(hash_of(&read), hash_of(&with_ledger));
+            assert!(read.confidence_series.years.is_empty());
         }
         // Version 69, the forces' ages and the warhead caps (FN4, FN5), before the staff school
         // in the war levers (FN6).
