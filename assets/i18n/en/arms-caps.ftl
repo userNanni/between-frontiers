@@ -54,3 +54,11 @@ orders-arms-secret-suspected = { $count ->
 }
 agreements-suspects = The country suspects these of rearming in secret: { $countries }.
 agreements-suspected-by = These suspect the country of rearming in secret: { $countries }.
+## AL10: making arms abroad, under a military cooperation clause
+orders-arms-where = Where the country makes arms and trains in secret
+orders-arms-where-home = At home: { $evidence } evidence a month
+orders-arms-where-host = On the territory of { $named }: { $evidence } evidence a month
+orders-arms-where-host-party = On the territory of { $named }: { $evidence } evidence a month (a party to the agreement that sets the cap, it sees as at home)
+orders-arms-where-lapsed = Military cooperation with { $named } has ended: what is kept there leaves evidence as at home.
+orders-arms-where-none = No country gives ours military cooperation. It is asked for at the negotiation table, as the USSR gave it to Germany after Rapallo.
+orders-arms-where-note = Abroad, out of the signatories' sight, each month leaves { $share } of the evidence at home. The choice holds for every cap passed in secret; the chance of discovery and the control commission stay the same.

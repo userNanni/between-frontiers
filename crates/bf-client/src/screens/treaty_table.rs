@@ -65,6 +65,7 @@ const DRAFTABLE: &[&str] = &[
     "troops_quota",
     "offence",
     "neutrality",
+    "military_cooperation",
 ];
 
 /// Terms the editor steps through: none, then years.
@@ -220,6 +221,7 @@ pub fn default_kind(cat: &ClauseCatalogue, key: &str, giver_gdp: f64) -> Option<
         "intervention" => Intervention,
         "troops_quota" => TroopsQuota,
         "neutrality" => Neutrality,
+        "military_cooperation" => MilitaryCooperation,
         _ => return None,
     })
 }

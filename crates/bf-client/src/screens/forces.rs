@@ -14,7 +14,7 @@ use super::budget::{WEEKS, of_gdp, pct};
 use super::government::TabContext;
 use crate::forces_view::ForcesView;
 use crate::keys;
-use crate::text::money;
+use crate::text::{country_name, money};
 
 fn arg(s: String) -> Arg<'static> {
     Arg::String(s)
@@ -773,6 +773,8 @@ pub struct OrdersUi {
     pub breach_confirm: bool,
     /// The second step of passing it in secret (AL5) is open.
     pub secret_confirm: bool,
+    /// AL10: the host just chosen (`None`: at home), until the view shows it.
+    pub abroad_sent: Option<Option<String>>,
 }
 
 /// The disband step of one row of the forces' table.
@@ -1307,6 +1309,10 @@ fn new_order(
     // AL1–AL3: a treaty cap by type on it.
     if let Some(cap) = o.cap {
         arms_cap(ui, i18n, &cap, count, st, tag, commands);
+        // AL10: where the secret breach is made.
+        if let (true, Some(s), Some(a)) = (cap.allowed, cap.secret, view.abroad.as_ref()) {
+            where_lines(ui, i18n, &s, a, st, tag, commands);
+        }
     }
     let large = crate::orders_view::is_large(o, count, view.military_year);
     let order = GameCommand::OrderForces {
@@ -1610,6 +1616,104 @@ fn secret_lines(ui: &mut Ui, i18n: &I18n, s: &crate::orders_view::Secret) {
                 &[("count", Arg::Num(s.suspected_by as f64))],
             ),
         );
+    }
+}
+
+/// AL10: where the secret breaches are made, at home or on the territory of a partner that gives
+/// the country a military cooperation clause in force, with the evidence a month in each place;
+/// `GameCommand::ArmsAbroad`. The choice is the country's, for all its secret breaches.
+fn where_lines(
+    ui: &mut Ui,
+    i18n: &I18n,
+    s: &crate::orders_view::Secret,
+    a: &crate::orders_view::Abroad,
+    st: &mut OrdersUi,
+    tag: &str,
+    commands: &mut Vec<GameCommand>,
+) {
+    // What the player chose wins over the view until the simulation carries it out.
+    if st.abroad_sent.as_ref() == Some(&a.host) {
+        st.abroad_sent = None;
+    }
+    let now = st.abroad_sent.clone().unwrap_or_else(|| a.host.clone());
+    bf_ui_kit::caption(ui, &i18n.tr("orders-arms-where"));
+    let month = |x: f64| pct(i18n, x * 100.0, 1);
+    let mut choice: Option<Option<String>> = None;
+    let home = ui.radio(
+        now.is_none(),
+        i18n.tr_args(
+            "orders-arms-where-home",
+            &[("evidence", arg(month(s.home_month)))],
+        ),
+    );
+    if home.clicked() || keys::item(ui, 'W', "orders.arms.where.home".into(), "0", home.rect) {
+        choice = Some(None);
+    }
+    for (i, (h, party)) in a.hosts.iter().enumerate() {
+        let e = if *party { s.home_month } else { s.abroad_month };
+        let r = ui.radio(
+            now.as_deref() == Some(h.as_str()),
+            i18n.tr_args(
+                if *party {
+                    "orders-arms-where-host-party"
+                } else {
+                    "orders-arms-where-host"
+                },
+                &[
+                    ("country", arg(country_name(i18n, h))),
+                    ("article", arg(crate::text::country_article(i18n, h))),
+                    ("named", arg(crate::text::with_article(i18n, h))),
+                    ("evidence", arg(month(e))),
+                ],
+            ),
+        );
+        if r.clicked()
+            || keys::item(
+                ui,
+                'W',
+                format!("orders.arms.where.{h}"),
+                &(i + 1).to_string(),
+                r.rect,
+            )
+        {
+            choice = Some(Some(h.clone()));
+        }
+    }
+    // A host whose clause lapsed: the breach still sits there, growing as at home.
+    if let Some(h) = &a.host
+        && !a.host_cooperates
+    {
+        warn(
+            ui,
+            &i18n.tr_args(
+                "orders-arms-where-lapsed",
+                &[
+                    ("country", arg(country_name(i18n, h))),
+                    ("article", arg(crate::text::country_article(i18n, h))),
+                    ("named", arg(crate::text::with_article(i18n, h))),
+                ],
+            ),
+        );
+    }
+    if a.hosts.is_empty() {
+        bf_ui_kit::small(ui, &i18n.tr("orders-arms-where-none"));
+    } else {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "orders-arms-where-note",
+                &[("share", arg(pct(i18n, f64::from(a.per_mille) / 10.0, 0)))],
+            ),
+        );
+    }
+    if let Some(c) = choice
+        && c != now
+    {
+        commands.push(GameCommand::ArmsAbroad {
+            tag: tag.to_owned(),
+            host: c.clone(),
+        });
+        st.abroad_sent = Some(c);
     }
 }
 
