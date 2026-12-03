@@ -171,6 +171,15 @@ Cláusula que depende de frente que ainda não existe **pode ser assinada e fica
 no acordo, aparece na tela com "sem efeito até a fase 5", não tem teste. Assim os tratados de 1925
 (Washington, Locarno) entram inteiros desde já.
 
+**A frente `War` acorda com a chave `war`:** com ela, o catálogo das regras marca a guerra como
+viva (`ClauseCatalogue::war_live`, `treaty_table::Inputs::with`), e as cláusulas de guerra
+(`defence`, `military_cooperation`, `arms_limit` e as outras com `needs: [War]`) entram na conta da
+mesa e da IA. Hoje o catálogo só lhes dá preço de soberania, pago por quem dá. Exemplo
+(`tests/treaty_war_front.rs`): a União Soviética que dá à Alemanha cooperação militar e defesa
+cede 2,5 bilhões em soberania por cláusula, e a Alemanha que recebe não tem linha. Sem a chave,
+a mesa fica como antes: as cláusulas dormem e valem zero. **Dependência:** o valor para quem recebe
+uma cláusula de guerra (segurança, ameaça da IA5) não tem preço no catálogo.
+
 ## 5. Dívida entre Estados
 
 ### O que existe hoje

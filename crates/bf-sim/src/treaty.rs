@@ -393,6 +393,10 @@ pub struct ClauseCatalogue {
     pub policy: Policy,
     /// Weights that turn the unpriced terms into reference units, shown on the screen.
     pub weights: Weights,
+    /// Forces, crises and war run (`Switches::war`): the clauses that need `Front::War` count
+    /// on the table. Set with the rules, not read from the file.
+    #[serde(skip)]
+    pub war_live: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

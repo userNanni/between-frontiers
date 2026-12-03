@@ -161,11 +161,21 @@ impl Inputs {
             ],
         }
     }
+
+    /// The inputs, with the fronts the catalogue's rules make live: `Front::War` with
+    /// `Switches::war` (`ClauseCatalogue::war_live`).
+    pub fn with(world: &GameWorld, cat: &ClauseCatalogue) -> Self {
+        let mut i = Self::of(world);
+        if cat.war_live {
+            i.live.push(Front::War);
+        }
+        i
+    }
 }
 
 /// The account of `party` for `p` in `world`.
 pub fn account(world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal, party: &str) -> Valuation {
-    let i = Inputs::of(world);
+    let i = Inputs::with(world, cat);
     evaluate(
         cat,
         &EvalInputs {
@@ -301,7 +311,7 @@ pub fn blocked(world: &GameWorld, from: &str, to: &str, p: &Proposal) -> Option<
 /// The front a clause of kind `kind` waits for in `world` (`None`: it acts), the same reading
 /// the account uses. For the "sem efeito até…" of the table's screen.
 pub fn dormant(world: &GameWorld, cat: &ClauseCatalogue, kind: &ClauseKind) -> Option<Front> {
-    cat.dormant(kind.key(), &Inputs::of(world).live)
+    cat.dormant(kind.key(), &Inputs::with(world, cat).live)
 }
 
 /// Whether `tag` is governed by a player (`GameWorld::player`).
