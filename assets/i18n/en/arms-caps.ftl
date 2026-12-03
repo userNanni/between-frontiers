@@ -48,6 +48,7 @@ orders-arms-secret-state = In secret: evidence at { $evidence }, hidden for { $c
 }
 orders-arms-secret-chance = Chance of being found this month: { $chance }.
 orders-arms-secret-chance-inspected = Chance of being found this month: { $chance }, with the agreement's control commission at work.
+orders-arms-secret-chance-blind = Chance of being found this month: { $chance }. The agreement's control commission inspects only the country itself: the breach kept abroad escapes it, and only the others' intelligence can find it.
 orders-arms-secret-suspected = { $count ->
     [one] One signatory already suspects.
    *[other] { $count } signatories already suspect.
@@ -62,3 +63,4 @@ orders-arms-where-host-party = On the territory of { $named }: { $evidence } evi
 orders-arms-where-lapsed = Military cooperation with { $named } has ended: what is kept there leaves evidence as at home.
 orders-arms-where-none = No country gives ours military cooperation. It is asked for at the negotiation table, as the USSR gave it to Germany after Rapallo.
 orders-arms-where-note = Abroad, out of the signatories' sight, each month leaves { $share } of the evidence at home. The choice holds for every cap passed in secret; the chance of discovery and the control commission stay the same.
+orders-arms-where-note-blind = Abroad, out of the signatories' sight, each month leaves { $share } of the evidence at home, and the control commission does not see it. The choice holds for every cap passed in secret.
