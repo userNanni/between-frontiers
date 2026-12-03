@@ -21,6 +21,10 @@
     // The AI answers a call to war by the account (`docs/ai.pt-BR.md`, IA4): the price of
     // betraying against the cost of entering. Needs `crisis`. Off: the AI honours every call.
     ai_honour: false,
+    // IA15 (docs/ai.pt-BR.md): each January a country without a player moves its conscription
+    // law, its months of service and its research focus by its military budget over its forces'
+    // floor (data/military/peace.ron, ai_mobilise). Needs ai_budget.
+    ai_mobilise: false,
     // Prices grow by the weekly rate that compounds to the annual inflation, not by a
     // fifty-second of it (which at the ceiling of 20,000 % gives about 10^35 a year).
     annual_rate_compound: false,

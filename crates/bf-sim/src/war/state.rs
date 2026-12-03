@@ -60,6 +60,9 @@ pub struct PeaceRules {
     /// The AI's military budget by the threat (`war::budget`, switch `ai_budget`).
     #[serde(default)]
     pub ai_budget: Option<super::budget::AiBudgetRule>,
+    /// Conscription, service and research by the budget (`war::mobilise`, switch `ai_mobilise`).
+    #[serde(default)]
+    pub ai_mobilise: Option<super::mobilise::MobiliseRule>,
 }
 
 fn default_raise_weeks() -> u32 {

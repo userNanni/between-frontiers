@@ -1379,6 +1379,17 @@ impl GameData {
                     relations: self.relations_setup()?,
                 }))
             });
+        // IA15 (`Switches::ai_mobilise`): with the budget it reads.
+        let ai_mobilise = ai_budget
+            .as_ref()
+            .filter(|_| switches.ai_mobilise)
+            .zip(war.as_ref())
+            .and_then(|(b, (_, peace))| {
+                Some(Arc::new(crate::war::mobilise::MobiliseSetup {
+                    rule: peace.ai_mobilise.clone()?,
+                    budget: b.rule.clone(),
+                }))
+            });
         crate::game::Rules {
             catalogue: Arc::clone(&self.catalogue),
             tree: self.tree.clone(),
@@ -1388,6 +1399,7 @@ impl GameData {
             influence,
             war,
             ai_budget,
+            ai_mobilise,
             crisis,
             fight,
             trade: switches.trade_by_pair.then(|| self.trade_geography()),

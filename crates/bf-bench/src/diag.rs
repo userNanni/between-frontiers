@@ -104,6 +104,7 @@ pub fn main() -> Result<(), String> {
             dividend: None,
             arms: None,
             ai_budget: None,
+            ai_mobilise: None,
             shadow: None,
             ai_crisis: None,
         }),
