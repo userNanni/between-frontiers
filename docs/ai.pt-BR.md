@@ -802,6 +802,15 @@ PROJETO).
     num bombardeiro quando a crise abre. Sem a chave a Alemanha declara; com ela, recua;
   - `under_the_umbrella_no_programme`: com o degrau do programa a 1000 em 1926, a Polônia abre
     um programa, e não abre mais quando os EUA, armados e testados, a defendem.
+- **Na tela** (prints 433 e 434; `tests/nuclear_reach_layout.rs`, no caso da Polônia que exige
+  um estado soviético sob o guarda-chuva americano):
+  - na aba Forças, a seção "Guarda-chuva nuclear" diz qual aliado defende o país por acordo e já
+    testou, e que o arsenal dele conta do lado do país no balanço. Com `ai_nuclear`, uma segunda
+    linha diz que, sob o guarda-chuva, a IA não abre programa nem testa;
+  - no "Balanço de dissuasão" da crise e da guerra, com `ai_deterrence`, uma linha dá a chance de
+    a guerra direta escalar ao uso da arma em `weeks` semanas, lida do lado do jogador, contra o
+    `max` em que a IA para (22,9 % contra 10,0 % no caso de teste). Passou do `max`, a linha fica
+    em destaque.
 - **Conferência de 101 anos** (`a_century_of_deterrence`, ignorada; IA13, FN11, IA17 e os
   tratados de 1925, com e sem a chave): os dois séculos saem iguais.
   - **As guerras:** as mesmas três, todas antes de qualquer bomba: Alemanha contra o Sarre

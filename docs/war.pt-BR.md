@@ -634,6 +634,14 @@ a conferir:
     7.400 a 12.000);
   - não há reabastecimento em voo;
   - o alvo é só a capital: as outras cidades do alvo (`war::target`) não pesam no alcance.
+- **Na tela** (prints 433 e 434; `tests/nuclear_reach_layout.rs`):
+  - no "Balanço de dissuasão" da crise e da guerra, cada lado diz, por tipo de lançador, quantos
+    dos armados chegam à capital do outro ("Até Moscou, a capital da União Soviética:
+    bombardeiros: 300 de 300 armados chegam"). A linha fica em destaque quando nem todos chegam;
+  - embaixo, de onde saem: do próprio território ou também de bases no exterior, com os países
+    que as cedem, as do lado e as dos protetores (no caso de teste, as bases americanas em Cuba e
+    na Polônia, do lado da Polônia);
+  - com a chave desligada, as linhas não aparecem: todo lançador alcança.
 
 ### Passo 2, feito: o programa e o estoque (N1, N2)
 `war::programme`, atrás de `war`; o estado é `WarState::nuclear` (save 37). O comando é

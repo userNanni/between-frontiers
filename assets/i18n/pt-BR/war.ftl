@@ -22,6 +22,15 @@ forces-col-equipment = Equipamento
 forces-col-training = Treino
 forces-called-up = { $unit } (reservistas)
 forces-decision-hint = Mobilizar é decisão do diário, em Agendas, com confirmação. Dissolver tira elementos inteiros de um tipo: escolha o número e confirme.
+forces-umbrella-title = Guarda-chuva nuclear
+forces-umbrella = Sob o guarda-chuva { $country_article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $country }: ele defende você por acordo e tem arma testada; no balanço de dissuasão, o arsenal dele conta do seu lado.
+forces-umbrella-ai = Sob um guarda-chuva, a IA não abre programa nuclear nem testa a arma.
 forces-disband = Dissolver…
 forces-disband-title = Dissolver: { $unit }
 forces-disband-count = Elementos
@@ -364,12 +373,27 @@ composition-tracks = Em lagarta
 nuclear-balance = Balanço de dissuasão
 nuclear-warheads = { $n } ogivas
 nuclear-warheads-opaque = { $n } ogivas, como você lê um arsenal que não foi testado
-nuclear-umbrella = Sob o guarda-chuva de { $who }: os arsenais deles contam deste lado
+nuclear-umbrella = Sob o guarda-chuva { $who }: se { $foe } atacar, a defesa por acordo os chama, e os arsenais deles contam deste lado.
+nuclear-unarmed-allies = Aliados sem bomba que a mesma defesa chama: { $who }.
 nuclear-second-strike = Depois de sofrer o primeiro golpe, ainda entrega { $delivered } ogivas; o outro tem por inaceitável { $needed }.
 nuclear-secure = Segundo golpe garantido: o outro não escapa da resposta.
 nuclear-not-secure = Sem segundo golpe garantido: um primeiro golpe do outro o deixa sem resposta que pese.
 nuclear-first-strike = Ganha golpeando primeiro: só ele tem segundo golpe garantido.
 nuclear-ceiling = Até onde pode subir contra o outro: { $rung }.
+nuclear-reach = Até { $capital }, a capital { $country_article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $country }:
+nuclear-reach-bomber = bombardeiros: { $reaching } de { $armed } armados chegam
+nuclear-reach-missile = mísseis: { $reaching } de { $armed } armados chegam
+nuclear-reach-submarine = submarinos: { $reaching } de { $armed } armados chegam (da costa mais próxima)
+nuclear-reach-mobile = lançadores móveis: { $reaching } de { $armed } armados chegam
+nuclear-reach-from-home = Os bombardeiros e os mísseis saem do próprio território; o submarino, do mar.
+nuclear-reach-from-bases = Os bombardeiros e os mísseis saem do próprio território e de bases no exterior ({ $hosts }); o submarino, do mar.
+nuclear-escalation = Em { $weeks } semanas de guerra direta, { $chance } % de chance de escalar ao uso da arma. Acima de { $max } %, a IA não declara nem entra na guerra.
 nuclear-mutual = Dissuasão mútua: a guerra direta fica aberta, mas carrega { $risk } % por semana de risco de escalada; a coerção não tem crédito.
 nuclear-not-mutual = A dissuasão não é mútua: o teto de cada lado está acima.
 nuclear-opacity-note = Um arsenal não testado conta { $share } % para os outros; o seu conta inteiro para você. As ogivas cabem nos lançadores (submarinos, mísseis, bombardeiros); sem lançador, não contam.

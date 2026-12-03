@@ -423,6 +423,16 @@ fn forces_of(
                     v.programme =
                         crate::forces_view::programme_view(w, &r.catalogue, mil, ps, tree, ci);
                 }
+                // N-IA: the ally whose tested arsenal shelters the country.
+                v.umbrella = ci
+                    .and_then(|c| bf_sim::war::nuclear_ai::protector(mil, w, c as u16))
+                    .and_then(|p| w.countries.iter().nth(usize::from(p)))
+                    .map(|(_, c)| {
+                        (
+                            c.tag.clone(),
+                            r.ai_nuclear.as_ref().is_some_and(|s| s.umbrella),
+                        )
+                    });
             }
             Some(Arc::new(v))
         }
@@ -678,6 +688,12 @@ fn war_of(
                 days,
             )
             .map(|mut v| {
+                // N-IA: the chance of escalation the AI weighs, on each nuclear panel.
+                if let (Some(e), Some((mil, _))) = (escalation_rule(rules), rules.war.as_ref()) {
+                    for p in v.wars.iter_mut().filter_map(|x| x.nuclear.as_mut()) {
+                        crate::nuclear_view::add_escalation(p, w, mil, e);
+                    }
+                }
                 // The wars that ended since the last reading, kept to say so.
                 if let Some(l) = last.as_deref().filter(|l| l.me == v.me) {
                     let d = session.clock().date;
@@ -1127,9 +1143,24 @@ fn crises_of(
                     session.clock().date.year,
                 );
             }
+            // N-IA: the chance of escalation the AI weighs, on each nuclear panel.
+            if let (Some(e), Some((mil, _))) = (escalation_rule(r), r.war.as_ref()) {
+                for p in v.crises.iter_mut().filter_map(|k| k.nuclear.as_mut()) {
+                    crate::nuclear_view::add_escalation(p, session.world(), mil, e);
+                }
+            }
             Arc::new(v)
         }),
     }
+}
+
+/// N-IA (`Switches::ai_deterrence`): the AI's escalation rule, from the crisis's or the joining's
+/// setup; `None` off.
+fn escalation_rule(r: &bf_sim::game::Rules) -> Option<bf_sim::shadow::EscalationRules> {
+    r.ai_crisis
+        .as_deref()
+        .or(r.ai_join.as_deref())
+        .and_then(|s| s.rules.escalation)
 }
 
 /// The draft's weighing, again when the draft or the conflicts changed.
