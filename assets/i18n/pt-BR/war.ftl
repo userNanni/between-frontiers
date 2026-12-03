@@ -461,6 +461,17 @@ war-fleet-pairs-more = e mais { $count ->
    *[other] { $n } pares
 }
 war-fleet-blockade-note = O valor é o que o par trocou no último ano, nos dois sentidos, antes do corte. Pares por terra e rotas que não passam pelas zonas que você controla seguem abertos.
+# FN14: the enemy navies against the player.
+war-against-us = Frotas inimigas contra nós
+war-against-us-blockade = { $country } bloqueia a nossa porta na zona { $zone }, com { $ships } { $count ->
+    [one] navio.
+   *[other] navios.
+}
+war-against-us-raid = { $country } ataca o nosso comércio com submarinos na zona { $zone }, com { $ships } { $count ->
+    [one] navio
+   *[other] navios
+}: corta as rotas que só passam por lá. Uma escolta na zona os enfrenta.
+war-against-us-held = Nada nosso está cortado nesta semana: a nossa frota ou a escolta segura as rotas.
 war-blockaded = Bloqueio contra nós
 war-blockaded-basis = A frota inimiga corta { $count ->
     [one] { $pairs } par
