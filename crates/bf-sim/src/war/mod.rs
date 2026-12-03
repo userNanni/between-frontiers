@@ -31,6 +31,7 @@ pub mod fight;
 pub mod forces;
 pub mod fronts;
 pub mod ledger;
+pub mod mobilise;
 pub mod nuclear;
 pub mod nuclear_use;
 pub mod occupation;

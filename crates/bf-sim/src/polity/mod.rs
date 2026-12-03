@@ -417,7 +417,9 @@ pub fn effects_in_force(
 pub(crate) mod measure;
 mod system;
 
-pub use system::{PoliticsSystem, ScoreRow, Scoreboard, score_against_history};
+pub use system::{
+    COOLDOWN_YEARS, PoliticsSystem, ScoreRow, Scoreboard, backing, score_against_history,
+};
 
 #[cfg(test)]
 mod tests {

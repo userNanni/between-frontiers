@@ -423,6 +423,52 @@ Decisão do dono em 2026-12-02 ("recomendadas"). Duas regras, só para o país s
   proposta, e não só à própria demanda; a paz entre coalizões continua como está em
   `treaties.pt-BR.md`.
 
+## Conscrição, serviço e pesquisa pela ameaça (IA15, chave `ai_mobilise`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"): a conscrição, o prazo de serviço e a pesquisa
+seguem a meta de gasto pela ameaça (IA5), com atraso de anos. Código em `war/mobilise.rs`;
+valores em `data/military/peace.ron`, `ai_mobilise` (todos VALORES DE PROJETO).
+
+- **O impulso:** a cada janeiro, o país sem jogador lê quanto o seu gasto militar está acima do
+  piso das forças, como parcela do teto de paz (`peace_cap`), de 0 a 1000; em guerra, 1000. O
+  gasto da IA5 sobe no máximo meio ponto do PIB por ano, e por isso o impulso vem anos depois da
+  ameaça. Lê só as alavancas que a IA5 fixou: sem `ai_budget`, nada se move. O primeiro janeiro é
+  o de 1926 (`first_year`), porque no primeiro mês o orçamento salta direto para a meta.
+- **A lei:** num país de ao menos 1 milhão de habitantes (`min_population`), acima de `law_up`
+  (500) o governo pede a lei de conscrição seguinte, mais dura, se os grupos que contam não a
+  barram (apoio de ao menos `up_backing`, −300); abaixo de `law_down` (100), em paz, a mais
+  branda, se eles a apoiam (ao menos 300). Um degrau por vez e não dentro dos cinco anos de
+  descanso do grupo (`polity::COOLDOWN_YEARS`). A lei passa pelo pedido de lei (`SetLaw`) e o
+  exército de paz cresce pela regra que já existe (`law_scaling`).
+- **O serviço:** com a reserva por coorte (`reserve_cohorts`), os meses de serviço vão dos da lei
+  (ou do número de 1925 do país, sob a lei de 1925) até `months_full` (24) pelo impulso, no
+  máximo `months_step` (6) por ano, para cima e para baixo. Exército de voluntários não tem
+  serviço.
+- **A pesquisa:** com impulso de ao menos `research_up` (300), a ciência nova vai para a técnica
+  militar aberta mais barata (o foco da pesquisa); abaixo, o foco militar é solto. É o primeiro
+  passo: o foco muda a direção da ciência nova, não o esforço total.
+- **Nada novo no save:** a lei, os meses e o foco são a memória.
+
+### Medida de 101 anos (IA15 com `ai_budget` e `reserve_cohorts`)
+
+Saídas: `target/ia15/plain.txt` e, com `war,crisis,ai_crisis,forces_1925_quality,
+forces_1925_standard`, `target/ia15/war.txt` (`tests/ai_mobilise.rs`, `a_century_of_mobilisation`,
+ignorado).
+- **A guerra move tudo:** a China entra na guerra contra o Japão em 1942. Em 1943 passa ao serviço
+  seletivo; os meses vão a 18 em 1944 (os 12 da lei mais um passo de 6) e, com a paz, descem a 16
+  em 1946 e a 13 em 1951. A China põe a ciência nova em mísseis de 1943 a 1946, e o Japão em
+  foguetes e mísseis de 1943 a 1951.
+- **As grandes potências não mudam a lei em paz:** o impulso fica abaixo de 500 (a URSS 420 em
+  1926, a Polônia 360 em 1933, o Japão 330 em 1956). A pesquisa militar entra quando passa de 300.
+- **A Alemanha de 1935 não acontece:** o impulso alemão fica entre 60 e 110, porque a ameaça da
+  IA5 mede o poder hostil que alcança o país, não o revisionismo. A conscrição alemã depende de o
+  orçamento ler a reivindicação (IA13) como motivo de rearmar. Fica anotado como dependência.
+- **Países médios e fracos se armam em 1926:** 14 países, entre eles Irlanda, México, Pérsia,
+  Iraque, Etiópia, África do Sul e Nova Zelândia, endurecem a lei em 1926 e de novo em 1931–36.
+  Eles estão no teto de paz da IA5 (a ameaça é a de vizinhos muito mais fortes). A Pérsia (1925)
+  e o Iraque (1935) tiveram mesmo a conscrição; a Irlanda e a Nova Zelândia (que a aboliu em
+  1930), não. É calibração da ameaça da IA5 para países pequenos, para a fila de equilíbrio.
+
 ## Dependências da fase 6 anotadas nas fases anteriores
 
 - **O gasto militar não cai na paz:** com a guerra ligada, sem nenhuma guerra, o gasto militar
@@ -432,7 +478,8 @@ Decisão do dono em 2026-12-02 ("recomendadas"). Duas regras, só para o país s
   menos de um quinto do que encomenda, porque o mercado faz poucos bens militares. Falta uma regra
   que converta a indústria civil (os anos de 1940 a 1942).
 - **A conscrição alemã de 1935:** a Alemanha fica com 95 mil homens em 1939, porque a lei e o prazo
-  não mudam sem jogador (reserva por coorte, #356).
+  não mudam sem jogador (reserva por coorte, #356). A IA15 (`ai_mobilise`) os move pelo
+  orçamento, mas o orçamento alemão não sobe sem uma ameaça medida (ver a IA15).
 - **Rearmamento:** a encomenda da IA (`ai_orders`) está em `share` 0 até o orçamento militar ser
   recalibrado; a fatia 2 a liga pela ameaça.
 - **Orçamento militar pela ameaça:** citado nas forças em paz e na encomenda.
@@ -445,7 +492,8 @@ Decisão do dono em 2026-12-02 ("recomendadas"). Duas regras, só para o país s
 - **A IA recusa a própria vitória** (defeito aberto em `treaties.pt-BR.md`): a fatia 5 o corrige,
   com a correção já proposta lá.
 - **`lost_territory` sem medida:** o revisionismo não cresce pela terra perdida; a fatia 1 o mede.
-- **A pesquisa militar não responde à ameaça** (`war.pt-BR.md`): entra na fatia 2.
+- **A pesquisa militar não responde à ameaça** (`war.pt-BR.md`): a IA15 (`ai_mobilise`) põe a
+  ciência nova na técnica militar pelo orçamento.
 - **Neutros prejudicados pelo bloqueio como casus belli** (os EUA de 1917): entra na fatia 4.
 
 ## Custo de CPU

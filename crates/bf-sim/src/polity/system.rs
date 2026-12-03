@@ -408,16 +408,7 @@ impl PoliticsSystem {
         let repression = effects[0][self.wired.repression].clamp(0, 1000);
         let threshold = THRESHOLD * legitimacy / 1000;
         let clout = &s.clout[c];
-        let backing = |l: usize| -> i32 {
-            stances(p, s, c, l)
-                .iter()
-                .enumerate()
-                .map(|(ig, st)| {
-                    let unit = (st.total * 1000 / STANCE_UNIT).clamp(-1000, 1000);
-                    i64::from(clout.get(ig).copied().unwrap_or(0)) * unit / 1000
-                })
-                .sum::<i64>() as i32
-        };
+        let backing = |l: usize| -> i32 { backing_with(p, s, c, l, clout) };
         let mut push = vec![0i32; p.laws.len()];
         let mut pusher = vec![None; p.laws.len()];
         for &(k, goal, mob) in &unanswered {
@@ -511,6 +502,24 @@ impl PoliticsSystem {
                 && date.year - r.date.year < COOLDOWN_YEARS
         })
     }
+}
+
+/// How the interest groups of `c` back enacting `law`, weighted by their clout: from −1000
+/// (every group that counts against it, by a full stance unit) to 1000.
+pub fn backing(p: &Politics, s: &PoliticsState, c: usize, law: usize) -> i32 {
+    let clout = s.clout.get(c).map_or(&[][..], Vec::as_slice);
+    backing_with(p, s, c, law, clout)
+}
+
+fn backing_with(p: &Politics, s: &PoliticsState, c: usize, law: usize, clout: &[u16]) -> i32 {
+    stances(p, s, c, law)
+        .iter()
+        .enumerate()
+        .map(|(ig, st)| {
+            let unit = (st.total * 1000 / STANCE_UNIT).clamp(-1000, 1000);
+            i64::from(clout.get(ig).copied().unwrap_or(0)) * unit / 1000
+        })
+        .sum::<i64>() as i32
 }
 
 /// What a movement's leader adds to the margin of a cause that holds (phase 7: characters).

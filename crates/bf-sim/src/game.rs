@@ -1612,6 +1612,9 @@ pub struct Rules {
     /// The AI's military budget by the threat (`Switches::ai_budget`, with forces and
     /// `relations`): its rule and what the relations' measures need.
     pub ai_budget: Option<Arc<crate::war::budget::BudgetSetup>>,
+    /// IA15: conscription, service and research by the military budget (`Switches::ai_mobilise`,
+    /// with `ai_budget`).
+    pub ai_mobilise: Option<Arc<crate::war::mobilise::MobiliseSetup>>,
     /// Crises and declaration (slice B): their rules and the clause catalogue that carries out
     /// a demand accepted. Only with forces.
     pub crisis: Option<Arc<crate::war::CrisisSetup>>,
@@ -1694,6 +1697,12 @@ pub struct Switches {
     /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
     /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
     pub ai_honour: bool,
+    /// IA15 (`war::mobilise`, the owner's IA15): each January a country without a player reads
+    /// its military budget over its forces' floor (the drive) and, by it, asks for a stronger or
+    /// weaker conscription law when the interest groups do not block it, moves its months of
+    /// service (with `reserve_cohorts`) and turns its new science to military technology. Needs
+    /// `ai_budget`, whose budget moves slowly: the drive lags the threat by years.
+    pub ai_mobilise: bool,
     /// The annual inflation as a rate a year (`econ::money::weekly_compound`): prices grow by the
     /// weekly rate that compounds to it. Off, a fifty-second of the annual rate a week, which
     /// compounds to more (at the ceiling of 20,000 %, about 10^35 a year: Andorra and
@@ -1990,6 +1999,7 @@ impl Switches {
         "ai_budget",
         "ai_crisis",
         "ai_honour",
+        "ai_mobilise",
         "ai_peace",
         "annual_rate_compound",
         "anti_war",
@@ -2056,6 +2066,7 @@ impl Switches {
             "ai_budget" => self.ai_budget = true,
             "ai_crisis" => self.ai_crisis = true,
             "ai_honour" => self.ai_honour = true,
+            "ai_mobilise" => self.ai_mobilise = true,
             "ai_peace" => self.ai_peace = true,
             "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
@@ -2150,6 +2161,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         influence,
         war,
         ai_budget,
+        ai_mobilise,
         trade,
         duties,
         switches,
@@ -2186,6 +2198,17 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             );
         }
         let programme = fight.as_ref().and_then(|f| f.programme.clone());
+        if let (Some(setup), Some((military, peace))) = (ai_mobilise, &war) {
+            s.add(crate::war::mobilise::AiMobilise {
+                setup,
+                mil: Arc::clone(military),
+                peace: Arc::clone(peace),
+                cat: Arc::clone(&cat),
+                politics: politics.clone(),
+                tree: tree.clone(),
+                combat: fight.is_some(),
+            });
+        }
         if let (Some(setup), Some((military, peace))) = (ai_budget, &war) {
             s.add(crate::war::budget::AiBudget {
                 setup,
