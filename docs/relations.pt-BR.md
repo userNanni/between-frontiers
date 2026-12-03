@@ -65,6 +65,10 @@ motivo de rearmar (ou a reivindicação da IA13, como `ai.pt-BR.md` anota) fica 
 dono. O apoio alemão sobe devagar (23 em 1940) porque a pressão fica entre 14 e 45 por mil (a margem
 da causa mais fraca, `polity/system.rs`): é calibração, para a fila de equilíbrio.
 
+**Na tela** (painel do país, abaixo de "Território perdido"; print 420): com a chave, o apoio e a
+pressão do `revisionism`, as condições da causa com os limites (5 % de território perdido, 8 % de
+desemprego) e, se ela não vale, a que falta. Aparece onde há território perdido ou apoio.
+
 ## Hostilidade por par
 
 De 0 a 1000, termo a termo, cada termo de 0 a 1000 vezes o seu peso (por mil). Todos os pesos são

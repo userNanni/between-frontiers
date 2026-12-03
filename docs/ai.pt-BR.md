@@ -492,6 +492,10 @@ rearmar da IA15. Código em `war/mobilise.rs` (`MobiliseSetup::drive`); valor em
   da FN18 é de 17 por mil em 1935; o NSDAP teve 37 % dos votos em julho de 1932. O gargalo é o
   crescimento do movimento (o desemprego e a perda de território da FN18), que fica para a fila
   de equilíbrio, não o peso deste passo.
+- **Na tela** (painel do país, print 420): com `ai_mobilise`, o "Impulso de rearmar" de cada país
+  da IA, com os limites da lei (`law_up`, `law_down`) e da pesquisa (`research_up`); com a chave,
+  a parte que vem do revisionismo. O país do jogador não tem impulso: a IA não fixa o orçamento
+  dele.
 
 ## Tarifa e embargo como arma (EP1, chave `ai_economic_pressure`, desligada)
 

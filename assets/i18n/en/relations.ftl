@@ -48,3 +48,19 @@ relations-term-grievance = blockade grievance
 relations-grievances = Blockade grievances
 relations-grievance = { $neutral } against { $against }: { $value } ‰
 relations-grievance-note = A neutral whose trade with a blockaded country is cut builds a grievance against the blockader. Without a cut, it falls { $decay }% a month. A thousand per mille is a whole term of hostility.
+
+# FN18: the revisionist movement the lost territory feeds.
+relations-revisionism = Revisionism
+relations-revisionism-value = { $support } support, pressure { $pressure }
+relations-revisionism-cause = It grows while this holds: { $cause }.
+relations-cause-at-least = { $measure } of at least { $limit }
+relations-cause-at-most = { $measure } of at most { $limit }
+relations-cause-and = {" "}and{" "}
+relations-revisionism-grows = The cause holds: support grows every month.
+relations-revisionism-held = Not growing now: the condition that fails is { $measure }.
+# IA15 and FN21: the AI's drive to rearm.
+relations-drive = Drive to rearm
+relations-drive-player = Drive to rearm (if it were the AI's)
+relations-drive-revisionism = Of which { $part } comes from revisionism.
+relations-drive-rule = In January the AI asks for a stronger conscription law above { $up } and a weaker one below { $down }; from { $research } it puts new science into weapons.
+relations-drive-war = At war the drive is at its maximum.
