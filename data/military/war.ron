@@ -264,4 +264,13 @@
         // FR3: a segment into the objective weighs twice another. DESIGN VALUE.
         objective_weight: 2000,
     )),
+    // FN13, the AI's fronts (`war::fronts::ai_weights`; switch `ai_fronts`, off; the owner's
+    // FN13, 2026-12-03): an army without a player weighs a segment into a state it claims
+    // (claims.ron, states) as the player's objective (objective_weight, FR3's 2000) and holds
+    // reserve_share of its men as the reserve, put on the segments of the enemy with the most
+    // fire for each of its segments. DESIGN VALUES.
+    ai_fronts: Some((
+        objective_weight: 2000,
+        reserve_share: 200,
+    )),
 )

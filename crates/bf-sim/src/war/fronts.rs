@@ -50,6 +50,73 @@ pub struct FrontRules {
     pub objective_weight: u32,
 }
 
+/// FN13 (`Switches::ai_fronts`; `data/military/war.ron`, `ai_fronts`): how an army without a
+/// player spreads its men on the line. DESIGN VALUES.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AiFrontRules {
+    /// Weight of a segment into a state the country claims, per mille of the others'.
+    pub objective_weight: u32,
+    /// Share of the men, per mille, held as the reserve and put on the segments of the most
+    /// threatening enemy (the most fire for each of its segments).
+    pub reserve_share: u32,
+}
+
+/// FN13, resolved: the rules and, by country, the map states it claims with the claim's years
+/// (`claims.ron`, `states`, `from`, `until`).
+#[derive(Clone, Debug)]
+pub struct AiFronts {
+    pub rules: AiFrontRules,
+    pub claims: BTreeMap<u16, Vec<(u16, i32, Option<i32>)>>,
+}
+
+impl AiFronts {
+    /// Whether country `c` claims map state `state` in `year`.
+    pub fn claims(&self, c: u16, state: u16, year: i32) -> bool {
+        self.claims.get(&c).is_some_and(|l| {
+            l.iter().any(|&(s, from, until)| {
+                s == state && from <= year && until.is_none_or(|u| year <= u)
+            })
+        })
+    }
+}
+
+/// FN13: the weights of an AI army's segments, in the loop's order: `objective_weight` on a
+/// segment into a claimed state (`objective`), the rest 1; then `reserve_share` of the whole put,
+/// evenly, on the segments with the most enemy fire (`enemy`). Sums to the segments' count.
+pub fn ai_weights(rules: &AiFrontRules, objective: &[bool], enemy: &[Fixed]) -> Vec<Fixed> {
+    let n = objective.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    let base: Vec<Fixed> = objective
+        .iter()
+        .map(|&o| {
+            if o {
+                Fixed::from_ratio(i64::from(rules.objective_weight), 1000)
+            } else {
+                Fixed::ONE
+            }
+        })
+        .collect();
+    let total: Fixed = base.iter().copied().sum();
+    let whole = Fixed::from_int(n as i64);
+    let reserve = Fixed::from_ratio(i64::from(rules.reserve_share.min(1000)), 1000);
+    let top = enemy.iter().copied().max().unwrap_or(Fixed::ZERO);
+    let threat: Vec<bool> = enemy.iter().map(|&e| e == top).collect();
+    let k = threat.iter().filter(|&&t| t).count().max(1) as i64;
+    base.iter()
+        .zip(&threat)
+        .map(|(&b, &t)| {
+            let line = b / total * whole * (Fixed::ONE - reserve);
+            if t {
+                line + whole * reserve / Fixed::from_int(k)
+            } else {
+                line
+            }
+        })
+        .collect()
+}
+
 /// The kind of formation a division is part of: its unit, generation, and how it was raised.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Kind {

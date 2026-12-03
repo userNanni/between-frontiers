@@ -69,6 +69,8 @@ pub struct FightSetup {
     pub programme: Option<Arc<super::programme::ProgrammeSetup>>,
     /// FN1, the supply by the path (`Switches::supply_path`); `None` off.
     pub supply_path: Option<Arc<super::supply_path::SupplyPathSetup>>,
+    /// FN13, the AI's fronts (`Switches::ai_fronts`); `None` off.
+    pub ai_fronts: Option<Arc<super::fronts::AiFronts>>,
 }
 
 /// The war on land, saved and hashed only when not empty.
@@ -888,13 +890,20 @@ pub fn fight_week(
                 .filter(|(k, _)| k.0 == enemy)
                 .map(|(_, n)| *n)
                 .sum();
+            // FN13: an AI army's segment into a state it claims is its objective.
+            let into_state = if me == a { sb } else { sa };
+            let objective = Some(me) != player
+                && setup
+                    .ai_fronts
+                    .as_ref()
+                    .is_some_and(|f| f.claims(me, into_state, date.year));
             segs_of
                 .entry((me, theatre(me, enemy)))
                 .or_default()
                 .push(Segment {
                     length_km: width,
                     enemy_power: e.fire / Fixed::from_int(enemy_segments.max(1) as i64),
-                    objective: false,
+                    objective,
                 });
         }
     }
@@ -929,6 +938,13 @@ pub fn fight_week(
                     focus_of.insert((c, t), i);
                 }
                 ((c, t), shares.iter().map(|x| x.elements).collect())
+            } else if let Some(f) = setup.ai_fronts.as_ref().filter(|_| Some(c) != player) {
+                // FN13: the objective weighed, and the reserve on the most threatening enemy.
+                let segs = &segs_of[&(c, t)];
+                let objective: Vec<bool> = segs.iter().map(|s| s.objective).collect();
+                let enemy: Vec<Fixed> = segs.iter().map(|s| s.enemy_power).collect();
+                let w = super::fronts::ai_weights(&f.rules, &objective, &enemy);
+                ((c, t), apportion(men, &w))
             } else {
                 ((c, t), apportion(men, &vec![Fixed::ONE; n as usize]))
             }

@@ -3913,6 +3913,33 @@ mapa.
     `record::by_building` soma tudo. A região sai da lista quando tudo volta;
   - o transporte devastado só entra quando a infraestrutura tiver estado por região.
 
+### As frentes da IA (FN13, chave `ai_fronts`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): objetivo nos estados reivindicados e reserva na
+frente de maior ameaça. A IA continua sem divisões nem frentes desenhadas (FR6); a regra muda só
+como o exército dela se espalha pelos segmentos. Código em `war::fronts::ai_weights` e
+`war::fight`; valores em `data/military/war.ron`, `ai_fronts` (VALORES DE PROJETO).
+- **O objetivo:** o segmento que entra num estado que o país reivindica (`claims.ron`, `states`,
+  nos anos da reivindicação) pesa `objective_weight` (2000, o mesmo do FR3 do jogador). No
+  exército de terceira geração, esse segmento vira o objetivo do `allocate_front`, que já
+  concentra no caminho dele.
+- **A reserva:** `reserve_share` (200 por mil) dos homens fica de reserva e vai, por igual, aos
+  segmentos do inimigo mais forte (o de mais fogo por segmento). O resto se espalha pelos pesos.
+- **Precisa de `war`.** Desligada, o exército da IA se espalha por igual, como antes. O jogador
+  segue com as frentes dele.
+- **Teste** (`tests/ai_fronts.rs`):
+  - `the_weights`: quatro segmentos, o segundo no objetivo e os dois últimos contra o inimigo mais
+    forte, dão 0,64, 1,28, 1,04 e 1,04;
+  - `germany_aims_at_the_corridor`: numa guerra alemã contra a Polônia aberta em janeiro de 1925,
+    depois de duas semanas, a parte do poder alemão nos segmentos que entram na Pomerânia (o
+    Corredor) vai de 19,6% para 30,1% com a chave.
+- **Conferência** (`wars_with_ai_fronts`, ignorada, 1925–1950, com `ai_crisis` e as forças de
+  1925): a guerra da China contra o Japão, de 1942, é igual com e sem a chave. A China toma a
+  única região de Kwantung, num segmento só, e o peso não muda nada nele.
+- **Dependência anotada:** o objetivo é o estado reivindicado inteiro, e não há objetivo além da
+  reivindicação (a capital, a região industrial). A reserva vai ao inimigo mais forte, não à
+  frente que perdeu terreno (o FR4 do jogador).
+
 ### Equipamento comprado fora (atrás de `equip_abroad`, desligada)
 
 Achado da encomenda parada (#395). Em 1925 nenhum país tem a metralhadora, a aviação, o tanque ou
