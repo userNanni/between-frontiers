@@ -29,6 +29,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O país sem jogador decide o gasto militar como parcela do PIB: a manutenção das forças mais uma parte que cresce com a ameaça na paz e com o apoio à guerra na guerra, pelas mesmas alavancas do orçamento que o jogador usa.",
     ),
     (
+        "ai_crisis",
+        "Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam.",
+    ),
+    (
         "ai_honour",
         "O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra.",
     ),
@@ -223,6 +227,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "schooling",
         "A escola por turma e por nível, e a campanha de alfabetização de adultos.",
+    ),
+    (
+        "shadow_ai",
+        "A IA pesa, todo mês, que exigências faria, quem cederia e quem declararia guerra, e só anota: nada muda no mundo.",
     ),
     (
         "small_market_wage_floor",
