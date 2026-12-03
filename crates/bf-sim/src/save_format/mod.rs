@@ -102,7 +102,7 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written.
-pub const WORLD_VERSION: u32 = 69;
+pub const WORLD_VERSION: u32 = 70;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -288,7 +288,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         66 => return Ok(v66_to_v67(decode_snapshot(body)?)),
         67 => return Ok(v67_to_v68(decode_snapshot(body)?)),
         68 => return Ok(v68_to_v69(decode_snapshot(body)?)),
-        69 => return decode_snapshot(body),
+        69 => return Ok(v69_to_v70(decode_snapshot(body)?)),
+        70 => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))

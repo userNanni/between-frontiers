@@ -258,7 +258,11 @@ pub fn army_reading(
         Some(k) => k.generation,
         None => next_generation(&mil.rules, Generation::Second, &r),
     };
-    let tradition = tradition_1925(world, mil, country).is_some();
+    // A school founded in the game (FN6) counts as a tradition from then on.
+    let tradition = kept.map_or_else(
+        || tradition_1925(world, mil, country).is_some(),
+        |k| k.tradition,
+    );
     let stage = tree
         .and_then(|t| t.tech(&mil.rules.command.doctrine_tech))
         .and_then(|t| world.research.stage.get(country)?.get(t).copied());

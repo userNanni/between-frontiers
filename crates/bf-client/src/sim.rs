@@ -407,6 +407,10 @@ fn forces_of(
                     &vehicles,
                     ci,
                     date.to_days(),
+                    // FN6: the military budget of the week, for the school's cost.
+                    w.econ.markets.get(ci).map(|m| {
+                        bf_sim::econ::public::military_room(m, &r.catalogue).to_f64_lossy()
+                    }),
                 ));
             }
             // The nuclear programme, with the war switched on.

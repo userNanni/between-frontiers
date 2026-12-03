@@ -45,6 +45,9 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     if let Some(a) = &f.army {
         bf_ui_kit::gap(ui, space::MD);
         army(ui, i18n, a);
+        if let Some(s) = &a.school {
+            school(ui, i18n, s, cx.tag, cx.orders, cx.commands);
+        }
     }
     bf_ui_kit::gap(ui, space::MD);
     // IA10: the standard of 1925, above the table its cells refer to.
@@ -888,6 +891,9 @@ pub struct OrdersUi {
     /// The composition being set: wheels and tracks per mille, while "fixed by the government"
     /// is being edited.
     pub composition: Option<[u16; 2]>,
+    /// FN6: the school's share being set, per mille (`Some(None)`: back to the rule), until the
+    /// simulation applies it.
+    pub school: Option<Option<u16>>,
     /// The second step of passing a treaty cap by type (AL3) is open.
     pub breach_confirm: bool,
     /// The second step of passing it in secret (AL5) is open.
@@ -1630,6 +1636,115 @@ fn army(ui: &mut Ui, i18n: &I18n, a: &crate::army_view::ArmyView) {
             .wrap(),
         );
     }
+}
+
+/// FN6: a step of the school's share, per mille.
+const SCHOOL_STEP: u16 = 10;
+
+/// FN6: the staff school as a line of the military budget: the rule (a class of a career's
+/// share of the corps a year, at no cost) or the government's share, in steps of 1 %, with
+/// what it costs a week and how fast the class comes out.
+fn school(
+    ui: &mut Ui,
+    i18n: &I18n,
+    s: &crate::army_view::SchoolView,
+    tag: &str,
+    st: &mut OrdersUi,
+    commands: &mut Vec<GameCommand>,
+) {
+    // What the player set wins over the view until the tick applies it.
+    if st.school == Some(s.fixed) {
+        st.school = None;
+    }
+    let wanted = st.school.unwrap_or(s.fixed);
+    let pc = |x: u16| pct(i18n, f64::from(x) / 10.0, 0);
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::heading(ui, &i18n.tr("school-title"));
+    let mut fixed = wanted.is_some();
+    let (changed, rects) = bf_ui_kit::lever_header(
+        ui,
+        &i18n.tr("school-lever"),
+        &mut fixed,
+        &i18n.tr("lever-rule"),
+        &i18n.tr("lever-fixed"),
+    );
+    let mut typed = false;
+    for (rect, (key, on)) in rects.into_iter().zip([("rule", false), ("fixed", true)]) {
+        if keys::item(ui, 'O', format!("forces.school.{key}"), key, rect) && fixed != on {
+            fixed = on;
+            typed = true;
+        }
+    }
+    if changed || typed {
+        let share = fixed.then_some(wanted.unwrap_or(s.reference));
+        st.school = Some(share);
+        commands.push(GameCommand::SetOfficerSchool {
+            tag: tag.to_owned(),
+            share,
+        });
+    }
+    bf_ui_kit::lever_rule_line(
+        ui,
+        &i18n.tr_args(
+            "school-rule-line",
+            &[("years", arg(s.career_years.to_string()))],
+        ),
+        fixed.then(|| i18n.tr("school-fixed-note")).as_deref(),
+    );
+    if fixed {
+        let now = wanted.unwrap_or(s.reference);
+        let d = super::gov_ui::control_row(ui, &i18n.tr("school-share"), |ui| {
+            super::gov_ui::stepper_typed(
+                ui,
+                &pc(now),
+                super::gov_ui::step_width(ui, &[pc(1000)]),
+                &i18n.tr("school-step-tip"),
+                now > 0,
+                now < 1000,
+                super::gov_ui::StepTips {
+                    family: 'O',
+                    id: "forces.school.share",
+                    row: 0,
+                },
+                super::gov_ui::typed_int(i18n, i64::from(now / 10), 0, 100),
+            )
+        });
+        let share = match d {
+            super::gov_ui::StepOut::Step(d) if d < 0 => Some(now.saturating_sub(SCHOOL_STEP)),
+            super::gov_ui::StepOut::Step(_) => Some((now + SCHOOL_STEP).min(1000)),
+            super::gov_ui::StepOut::Set(x) => Some(((x.max(0.0) * 10.0) as u16).min(1000)),
+            super::gov_ui::StepOut::None => None,
+        };
+        if let Some(share) = share {
+            st.school = Some(Some(share));
+            commands.push(GameCommand::SetOfficerSchool {
+                tag: tag.to_owned(),
+                share: Some(share),
+            });
+        }
+        let speed = s.speed(now);
+        let cost = s.room_week * f64::from(now) / 1000.0;
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                if now == 0 {
+                    "school-none"
+                } else {
+                    "school-pace"
+                },
+                &[
+                    ("cost", arg(crate::text::money(i18n, cost))),
+                    ("speed", arg(i18n.decimal(speed, 1))),
+                    ("max", arg(i18n.int(i64::from(s.max_speed)))),
+                    (
+                        "at",
+                        arg(pc((u32::from(s.reference) * s.max_speed).min(1000) as u16)),
+                    ),
+                ],
+            ),
+        );
+    }
+    bf_ui_kit::small(ui, &i18n.tr("school-note"));
 }
 
 /// The treaty's unit of a category by type, as a count ("50 tanks").

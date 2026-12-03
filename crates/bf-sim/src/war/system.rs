@@ -1297,6 +1297,21 @@ impl Forces {
         // generation, and what is still left buys equipment above the needs.
         // The ceiling of lever D3: the military share the government fixed, or the basket's.
         let room = crate::econ::public::military_room(m, &self.cat);
+        // FN6 (`Switches::officer_school`): the staff school the government funds takes its
+        // share of the room first, bought in services; the forces have the rest.
+        let school = mil
+            .rules
+            .command
+            .school
+            .as_ref()
+            .zip(world.war_levers.officer_school_of(ci as u16))
+            .and_then(|(rule, share)| {
+                let g = self.cat.good(&rule.good)?;
+                let money = room.max(Fixed::ZERO).mul_ratio(i64::from(share), 1000);
+                let price = m.price[usize::from(g)];
+                (money.is_positive() && price.is_positive()).then_some((g, money, money / price))
+            });
+        let room = room - school.map_or(Fixed::ZERO, |(_, money, _)| money);
         let weeks = i64::from(self.peace.replace_weeks.max(1));
         let price = |list: &[(u16, Fixed)]| -> Fixed {
             list.iter().map(|(g, q)| *q * m.price[*g as usize]).sum()
@@ -1453,6 +1468,9 @@ impl Forces {
                     }
                 }
             }
+        }
+        if let Some((g, _, q)) = school {
+            add(&mut orders, g, q);
         }
         c.upgrade = upgrade;
         c.orders = orders;

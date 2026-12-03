@@ -309,6 +309,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O ocupante constrói ferrovias e estradas na terra que controla, pagas pelo tesouro dele, e elas ficam com a terra na paz.",
     ),
     (
+        "officer_school",
+        "O governo paga a escola de estado-maior com parte do orçamento militar, em serviços; a turma de oficiais sai mais depressa ou para, e um exército sem tradição funda uma.",
+    ),
+    (
         "payments_settle",
         "O comércio e os pagamentos entre países mexem nas reservas de cada banco central.",
     ),

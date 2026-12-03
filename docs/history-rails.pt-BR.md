@@ -1,6 +1,8 @@
 # Trilho histórico, interesses, hostilidade e IA estratégica
 
-Estado: desenho, **sem código**, com as decisões do dono de 2026-11-16. É o último bloco do plano
+Estado: desenho, **sem código**, com as decisões do dono de 2026-11-16 e a atualização de
+2026-12-03 contra o `main` (seção seguinte), com as decisões HR1 a HR15 (o dono seguiu todas as
+recomendações em 2026-12-03). É o último bloco do plano
 (fase 7, ver `architecture.pt-BR.md`): depende de política (fase 3), diplomacia (4), guerra (5) e
 da confiança (`confidence.pt-BR.md`).
 
@@ -23,7 +25,125 @@ as forças que impelem, e isso custa esforço. O resto deste documento é esse d
 - **Agendas** dos países principais primeiro, os demais aos poucos.
 
 Também decidido em 2026-11-16: **um modo só, o histórico, com uma chave** (seção "Regras de
-partida"). Não há decisão do dono em aberto neste documento.
+partida"). As decisões abertas de 2026-12-03 estão na seção seguinte.
+
+## Atualização de 2026-12-03: o desenho contra o main
+
+O texto abaixo desta seção é o desenho de 2026-11-16. Desde então as fases 4 a 6 entraram no
+`main` (`443754b7`) com regras que este documento supunha a construir. Esta seção diz o que já
+existe e serve de gancho, o que o documento supunha e mudou, a ordem proposta em fatias e as
+decisões que faltam. **Nada da fase 7 está implementado.** Ela entra depois da rodada de
+performance.
+
+### O que já existe e serve de gancho
+
+Todas as chaves abaixo estão desligadas em `data/rules.ron`.
+
+| Gancho | Onde | Chave | Como a fase 7 o usa |
+|---|---|---|---|
+| Movimentos `revisionism`, `regime_change`, `agrarian_reform`, `market_reform`, `independence`, `anti_war` | `data/politics/movements.ron`; `MovementDef` (`politics.rs`) | sempre ligada | a pressão histórica e o agitador agem na pressão do movimento |
+| Lugar reservado para o personagem na pressão do movimento | `leader_push` (`polity/system.rs`), hoje retorna 0 | — | o agitador entra aqui sem mudar a fórmula |
+| Líder por movimento e por grupo de interesse | `MovementState.leader`, `PoliticsState.leaders` (`polity/mod.rs`), `Option<u32>` vazios, com `#[serde(default)]` | — | lugares dos personagens, já no save |
+| Postura dos grupos como lista de termos | `Stance { terms, total }` (`polity/mod.rs`) | sempre ligada | o líder de grupo é mais um termo (a chave hoje é um índice de `EFFECTS`) |
+| Território perdido e revisionismo (FN18) | `relations::lost_territory`; indicador `lost_territory` | `lost_territory` | condição de entrada do fio 2 |
+| Revisionismo no impulso de rearmar (FN21) | `MobiliseSetup::drive` (`war/mobilise.rs`) | `revisionist_drive` | lugar da agenda no orçamento militar |
+| Hostilidade por par com 13 termos nomeados | `relations::Terms` (`relations.rs`); pesos em `data/diplomacy/relations.ron` | `relations` (só a tela) | substitui a seção "Hostilidade" deste documento |
+| Ameaça e papel (CINC, grande potência, em ascensão ou declínio) | `CountryMeasures` (`relations.rs`) | — | substitui a camada "Papel" da IA |
+| 26 reivindicações de 1925–39 com fonte e localizador | `data/diplomacy/claims.ron` | — | candidatas a casus belli (CB1, abaixo) |
+| Crise com exigência, resposta e declaração | `war/crisis.rs`; comandos `Demand`, `Declare` | `crisis`, `war` | a escada de hostilidade, do degrau "crise" em diante |
+| Campo `casus_belli` da crise | `Crisis.casus_belli` (`war/crisis.rs`): vem das causas (quebras de acordo) | — | **nada na simulação o lê**; só a tela mostra |
+| A IA exige e declara (IA13), por causa e agravo (FN10), entra em guerra em curso (FN11) | `shadow::AiCrisis` (`shadow.rs`), `Motive { Claim, Minority, LostLand, Cause, Grievance }`; `war/join.rs` | `ai_crisis` (com `negotiation` e `ai_peace`), `ai_cause`, `ai_join_war` | a pressão popular é um termo a mais no valor da exigência; o motivo histórico, uma variante de `Motive` |
+| Aliança (IA16), acordos (FN15), denúncia (FN16), paz (IA14), dissuasão (N-IA) | `war/alliance.rs`, `war/denounce.rs`, `war/support.rs`, `war/nuclear_ai.rs` | `ai_alliance`, `ai_agreements`, `ai_denounce`, `ai_peace`, `ai_deterrence` | lugares da agenda nas outras decisões |
+| Memória de guerra (FN8) | `war/memory.rs`, termo `memory` da hostilidade | `war_memory` | a aversão à guerra de 1938 (fio 3) |
+| Reparações | o Plano Dawes em `data/scenario/1925/diplomacy.ron` (`Reparations`, `Debt`, `FinancialControl`); `DebtTerms.deferrable`, `transfer_cap` (`treaty.rs`); dívidas de guerra em `war_debts.ron` | `treaties_in_force` (ligada) | força do fio 2; o perdão é uma cláusula `ReviseDebt` que já existe |
+| Padrão-ouro e a IA da moeda | `econ/gold.rs` | `gold_standard`, `ai_currency` | correia de contágio da Depressão (`confidence.pt-BR.md`) |
+| Tarifa, embargo, união aduaneira e moeda comum | `econ/customs.rs`; cláusulas `CustomsUnion`, `MonetaryUnion` | `customs_duties` | fios 1, 7 e 11 |
+| Guerra civil (FN2), independência e revolta, guerra colonial | `war/civil.rs`, `borders/independence.rs`, `war/colonial.rs` | `civil_war`, `independence`, `war` | fios 5 e 6 |
+| Corrente de sorteio determinística por entidade | `Rng::stream(seed, tick, stream, entity)` (`laplace-schelling/src/rng.rs`) | — | o sorteio dos personagens, sem tocar outra corrente |
+| Placar de leis contra a história | `polity::score_against_history`, gravado no `game.json` do `bf-bench`; as 133 linhas de `history:` em `laws.ron` | — | o placar das entradas |
+
+### O que este documento supunha e mudou
+
+1. **Termos abertos na margem do movimento: não feito.** A pressão é a margem da condição mais
+   fraca (o mínimo das margens), e a tela mostra só essa condição. Sobrou um lugar aditivo,
+   `leader_push`. A pressão histórica não tem lugar (HR3).
+2. **Variantes "personagem" e "entrada histórica" em quem mudou a lei: não reservadas.**
+   `Enactor` tem só `Command`, `Movement` e `Groups`. Acrescentar muda o save e o hash (HR8).
+3. **Chefe de governo: não há lugar.** Os líderes de movimento e de grupo existem; o chefe de
+   governo não (HR8).
+4. **`events.json`: nenhum código grava.** O formato está fixado em `history.pt-BR.md`, "Placar de
+   eventos", mas a frase "a política (PR #53) já grava as 132 mudanças" está errada: o placar de
+   leis sai dentro do `game.json` (HR7).
+5. **Território perdido não é a fronteira de 1914.** É a terra de 1925 que outro país tem mais a
+   própria cultura na metrópole de um vizinho (`relations.pt-BR.md`). A fronteira de 1914 por
+   estado fica como dependência (HR6).
+6. **A hostilidade e o papel já existem**, com pesos de desenho e fontes (`relations.pt-BR.md`).
+   Os "incidentes" viraram `causes` (quebra) e `grievance` (bloqueio); a "memória", FN8. A "troca
+   de governo" baixa a reputação de segurança, não a hostilidade.
+7. **Interesses: em parte.** Território, minoria, regime, posição e colônias (FN20) têm medida.
+   Matéria-prima, mercado e capital, dívida e segurança não têm. **"Quem pesa" não existe:** nenhum
+   interesse é ponderado pelos grupos no poder (HR5).
+8. **Não há pontuador único da IA.** Cada decisão (IA13, FN11, IA15, IA16, IA14) é uma conta
+   própria com filtros em sequência. A agenda entra em cada uma, não numa soma geral (HR14).
+9. **A exigência sem motivo não custa nada.** A decisão W1 (`war.pt-BR.md`) permite e só registra.
+   O casus belli "sem o custo de legitimidade e de hostilidade" supõe um custo que o jogo não
+   cobra, e o campo `casus_belli` não é lido (HR1, HR2).
+10. **A Alemanha de 1932 não acontece pela causa.** Com `lost_territory` e `revisionist_drive`, o
+    apoio revisionista é de 17 por mil em 1935 (`ai.pt-BR.md`, FN21; teste
+    `revisionism_with_the_lost_territory`). A pressão histórica só multiplica a margem que existe:
+    sem o desemprego da Depressão a margem é pequena, e a pressão não a cria. A ordem das fatias
+    leva isso em conta (HR13).
+11. **A confiança segue sem código** (`confidence.pt-BR.md`). O fio 1 depende dela.
+12. **Fontes dos fios:** quase todas são artigos da Wikipedia em inglês sem página. Pela regra de
+    hoje, citação sem página fica de fora e a Wikipedia não serve de fonte de número (HR12).
+
+### Ordem proposta, em fatias pequenas
+
+Cada fatia tem a sua chave, desligada e neutra: com ela desligada, o hash de 10 anos não muda. A
+chave única "pressão histórica" das regras de partida é o fim do caminho (HR11). Custos de CPU são
+estimativa minha (conta por país e por mês, ao lado do mercado semanal). Os minutos de CI são
+estimativa minha, pelo tamanho dos testes parecidos de hoje (`ai_crisis.rs`, `lost_territory.rs`).
+
+| # | Fatia | Chave | Como se testa | Custo de manter |
+|---|---|---|---|---|
+| H0 | Gravar `events.json` no `bf-bench` (`--events-out`): mudanças de lei, crises, guerras, independências, com as datas de referência que já têm fonte | nenhuma (só saída da ferramenta) | o hash não muda; o arquivo segue o formato de `history.pt-BR.md` | baixo: um escritor na ferramenta; cada evento novo é uma linha com fonte |
+| H1 | Pressão do movimento como lista de termos nomeados: a condição mais fraca, o `leader_push` e um lugar vazio da pressão histórica | nenhuma (refatoração neutra) | hash de 10 anos igual; a tela lê os termos | baixo: troca a fórmula fechada por uma lista |
+| C1 | Séries da confiança no `YearRecord` (o que `confidence.pt-BR.md` diz que pode adiantar) | nenhuma (só leitura) | hash igual fora dos campos novos | baixo |
+| C2 | Dívida privada como estoque | `private_debt` | regra: o crédito do banco ao fundo vira estoque com juro e prazo; desligada, igual | médio: um estoque por mercado no save |
+| C3 | Confiança, pânico e corrida bancária | `confidence` | os testes de regra de `confidence.pt-BR.md` (fragilidade alta e perda pequena dão pânico; seguro de depósito e emprestador cortam a corrida; contágio na ordem certa; 1 e 16 threads) | médio: 7 números por mercado; calibração contra a ordem das quedas de 1929–33 |
+| H2 | Entradas históricas que só medem: `data/history/entries.ron` com janela, condição de entrada, marcos e saída; grava cada marco no `events.json` | `history_entries` | regra: uma entrada abre e fecha pela condição; desligada, nada é lido | médio: cada entrada é dado com fonte por marco; começa pela onda 1 |
+| H3 | Pressão histórica na pressão do movimento: o termo da H1, que multiplica a margem que existe | `history_pressure` | regra: margem zero continua zero; o desvio (mudar uma condição) baixa a proximidade e o termo | baixo em código; o risco é de calibração, que vai para a fila de equilíbrio |
+| H4 | Casus belli: reivindicação aberta, causa e marco de guerra abrem o casus belli; a exigência sem casus belli tem custo | `casus_belli` | regra: com casus belli, sem custo; sem ele, o custo de HR2; desligada, como hoje (W1) | baixo: lê o que existe (`claims.ron`, `causes`) |
+| H5 | Pressão popular e motivo histórico na IA13 e na FN11 | `history_war_push` (ou dentro da H4, HR1) | regra: o termo soma ao valor da exigência e aparece pelo nome; nunca toca o resultado | baixo |
+| H6 | Agendas da onda 1 (GER, ITA, JAP, SOV, USA, GBR, FRA, CHN) no valor da IA13, FN11, IA15 e IA16 | `history_agendas` | regra por país: a agenda soma quando a condição vale e cai quando sai; o teste do desvio da seção "O teste do desvio" | alto: dado por país, texto em pt-BR e en; cada onda é uma fatia |
+| H7 | Personagens: dados (nome, nascimento, janela, condição, agenda), sorteio pela corrente própria, agitador no `leader_push`, líder de grupo na postura, chefe de governo; save novo com o lugar do chefe e as variantes de `Enactor` | `characters` | regra: sem condição, não surge; mesma semente, mesma rodada; rodada periódica com cinco sementes | alto: dados por linha com fonte; save novo; variância entre sementes no placar |
+| H8 | Testes do desvio no CI (os cinco da seção "O teste do desvio") e a chave única "pressão histórica" juntando H3 a H7 | `historical_pressure` (regra de partida) | os testes do desvio com a chave ligada; fumaça de 100 anos e determinismo com ela desligada | médio: uma rodada de fumaça por noite; só o padrão é calibrado |
+
+As fatias C1 a C3 são o documento `confidence.pt-BR.md`; estão na tabela porque o fio 1 e a
+margem do fio 2 dependem delas (HR13).
+
+### Decisões (todas recomendadas pelo dono em 2026-12-03)
+
+"Fonte" quer dizer um arquivo do repositório com fonte por linha ou uma medida gravada. "Conta
+minha" quer dizer julgamento ou estimativa minha, sem medida.
+
+| Código | Decisão | Recomendo | Alternativa | Base |
+|---|---|---|---|---|
+| HR1 (é a CB1) | A reivindicação aberta vale como casus belli? | Sim, na fatia H4: casus belli é causa aberta, reivindicação aberta ou marco de guerra de uma entrada | Só causa e marco; a reivindicação fica como motivo da IA13 sem casus belli | as 26 reivindicações seguem um critério com fonte e localizador (`claims.ron`); que o critério sirva de casus belli é conta minha |
+| HR2 | A exigência sem casus belli passa a custar? | Sim: corte na reputação geral de quem exige e um termo de hostilidade dos terceiros contra ele, com valores de desenho para a calibração | Manter a W1 (permitida, só registro); o casus belli dá só a pressão popular à IA | conta minha; sem fonte de magnitude |
+| HR3 | Pressão do movimento como lista de termos (fatia H1) | Sim, refatoração neutra antes de qualquer regra da fase 7 | Manter o mínimo e pôr a pressão histórica como multiplicador escondido | conta minha (o pedido do documento de 2026-11-16, item 1) |
+| HR4 | Forma da pressão histórica | Multiplicar a margem que existe, com teto de ×2 (valor de desenho); margem zero continua zero | Somar um termo limitado à margem | o teto é conta minha |
+| HR5 | Interesses que faltam e o peso dos grupos | Medir só o que uma entrada da onda 1 pede: dívida e reparações sobre a receita (fio 2), dependência de matéria-prima (Japão); o peso pelos grupos no poder fica para a rodada de simplificação | A tabela inteira de interesses e o peso dos grupos antes das entradas | conta minha |
+| HR6 | Território perdido contra 1914 | Manter a medida de 1925 com a minoria, que já cobre os tratados de 1919–23 | Montar a fronteira de 1914 por estado de um atlas com página (nunca de dado do Correlates of War) | a medida de hoje está em `relations.pt-BR.md`; o custo do atlas é conta minha |
+| HR7 | Placar de eventos | Fatia H0 antes das entradas: o `bf-bench` grava o `events.json` | Manter o placar de leis dentro do `game.json` e as entradas gravam lá | conta minha |
+| HR8 | Lugar do chefe de governo e variantes de `Enactor` | Num save só, na fatia H7, quando forem usados | Reservar já num save pequeno, sem uso | conta minha |
+| HR9 | Fonte dos personagens | Wikidata (CC0) com o identificador do item como localizador por linha, e só quem move uma entrada | Dicionário biográfico com página por linha (mais caro) | a licença do Wikidata é CC0; o resto é conta minha |
+| HR10 | Sorteio do personagem | 1/24 por mês dentro da janela e da condição (média de dois anos); CI com uma semente e rodada periódica com cinco | Sem sorteio: surge no primeiro mês em que a condição vale | o 1/24 é valor de desenho de 2026-11-16, sem fonte |
+| HR11 | Chaves durante o desenvolvimento | Uma chave por fatia (H2 a H7), juntadas na regra de partida "pressão histórica" na H8 | A chave única desde a H2 | conta minha (o padrão das fases 4 a 6) |
+| HR12 | Fontes dos fios | Cada entrada só entra no dado com fonte de página por marco; as citações da Wikipedia deste documento valem como narrativa, não como dado | Aceitar a Wikipedia para datas de marco | regra do repositório |
+| HR13 | Ordem entre confiança e trilho | C1 a C3 antes da H3: sem a Depressão a margem do revisionismo é pequena (17 por mil em 1935, medido na FN21), e a pressão só multiplica o que existe | H2 a H5 primeiro, a confiança depois | a medida está em `ai.pt-BR.md` (FN21); a ordem é conta minha |
+| HR14 | Onde a agenda entra | Um termo nomeado no valor da IA13, FN11, IA15 e IA16, mostrado pelo nome | Construir antes o pontuador único de `ai.pt-BR.md` ("O que decide") e pôr a agenda nele | conta minha |
+| HR15 | Pressão histórica no país do jogador | Vale nos movimentos (a política não é do jogador); na guerra, só o casus belli, como decidido | Nenhuma pressão no país do jogador | conta minha |
 
 ## Entradas históricas: o roteiro com pontos
 
@@ -139,6 +259,10 @@ nosso (chefes de governo e líderes de movimento dos 83 países de 1925 a 2025 q
 entrada), não copiada da lista de nenhum jogo ou mod.
 
 ### O que os personagens e as entradas pedem da política agora
+
+Estado em 2026-12-03: só o item 3 foi feito em parte (líder por movimento e por grupo; falta o
+chefe de governo) e o item 4 vale. Os itens 1, 2 e 6 não foram feitos (seção "Atualização de
+2026-12-03").
 
 A política da fase 3d (PR #53, em andamento) já tem estado por país, forma de governo como lei,
 movimentos com margem medida, legitimidade e o registro de cada mudança. Para os personagens e as
@@ -636,8 +760,9 @@ resultado.
 
 O placar histórico já existe (`tools/history/`, `docs/history.pt-BR.md`) e já fixou o formato de
 entrada de eventos (`target/history/events.json`: `id`, `country`, `question`,
-`reference_date`, `simulated_date`, `source`). A política (PR #53) já grava as 132 mudanças de lei
-de `laws.ron` como perguntas com janela de ± 5 anos. As entradas históricas usam o mesmo formato:
+`reference_date`, `simulated_date`, `source`). Nenhum código grava esse arquivo ainda (fatia H0):
+o placar das mudanças de lei de `laws.ron` sai dentro do `game.json` do `bf-bench`
+(`polity::score_against_history`). As entradas históricas usam o mesmo formato:
 **cada marco de cada entrada é um evento**, com `id` `<tag>-<entrada>-<marco>`, a data de
 referência e a fonte.
 
@@ -746,4 +871,6 @@ Decididas em 2026-11-16:
 7. ~~Regras de partida~~: um modo só, o histórico, com a chave da pressão histórica; só o padrão é
    calibrado; desligada, só fumaça e determinismo e nenhuma promessa histórica, dita na tela.
 
-Nenhuma decisão aberta.
+Decididas em 2026-12-03: HR1 a HR15, todas pela coluna "Recomendo" da seção "Atualização de
+2026-12-03" (HR1 é a CB1). A fase 7 entra depois da rodada de performance, na ordem H0, H1, C1 a C3,
+H2 a H8.

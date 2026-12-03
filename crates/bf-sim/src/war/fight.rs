@@ -524,16 +524,47 @@ pub fn doctrine_month(
         if f.support_of(ci as u16).is_some_and(|s| s.fallen.is_some()) {
             d.reform_until = today + 365 * i64::from(cmd.reform_years);
         }
-        if let Some(t) = tradition
-            && january
-        {
+        // FN6 (`Switches::officer_school`): the share of the military budget the government put
+        // in the staff school, in place of the rule.
+        let funded = cmd
+            .school
+            .as_ref()
+            .zip(world.war_levers.officer_school_of(ci as u16));
+        // An army without a recorded tradition founds one with a funded school: its officers
+        // from then on are the corps it has (a share of the people's schooling), moving a class
+        // a year toward what the school teaches.
+        if funded.is_some_and(|(_, s)| s > 0) && !d.tradition {
+            d.tradition = true;
+            d.intent = super::army::doctrine_inputs(
+                world,
+                mil,
+                setup.politics.as_deref(),
+                &setup.vehicles,
+                ci,
+                Fixed::ZERO,
+                today,
+            )
+            .officer_education;
+        }
+        if d.tradition && january {
             // What the schools teach: the doctrine once the country makes its research, the
-            // tradition until then. A class a year leaves the schools, a career's share of the
-            // corps, spread as far as the army trains.
-            let school = if industrial(ci) { Fixed::ONE } else { t };
+            // tradition until then (for a school founded in the game, the corps it had). A class
+            // a year leaves the schools, a career's share of the corps, spread as far as the
+            // army trains.
+            let school = if industrial(ci) {
+                Fixed::ONE
+            } else {
+                tradition.unwrap_or(d.intent)
+            };
             let mut rate = Fixed::from_ratio(1, i64::from(cmd.officer_career_years.max(1)));
             if d.reform_until != 0 && today < d.reform_until {
                 rate *= Fixed::from_int(i64::from(cmd.defeat_reform_speed.max(1)));
+            }
+            // FN6: the class goes as fast as the school's share over the reference, up to
+            // `max_speed`; nothing in the school, nothing new taught.
+            if let Some((rule, share)) = funded {
+                rate *= Fixed::from_ratio(i64::from(share), i64::from(rule.reference.max(1)))
+                    .min(Fixed::from_int(i64::from(rule.max_speed)));
             }
             let training = super::army::land_training(mil, c);
             d.intent += (school - d.intent) * rate * training;

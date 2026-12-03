@@ -646,3 +646,13 @@ programme-cap-step-tip = Moves the cap by ten warheads.
 programme-cap-line = The programme orders warheads only up to the cap, counting those it holds.
 programme-cap-line-none = Without a cap, the programme orders warheads while there are money and cores.
 programme-cap-reached = At the cap: the warhead order closes at what was delivered, and the stock's money is not spent.
+
+school-title = Staff school
+school-lever = Officer training
+school-rule-line = Historical rule: each year a class of 1/{ $years } of the officer corps leaves the schools, at no cost to the budget.
+school-fixed-note = Fixed by the government: the school buys services (instructors and courses) from the military budget, before the rest of the forces.
+school-share = Share of the military budget
+school-step-tip = Changes the share by 1%.
+school-pace = Costs { $cost } a week; the year's class comes out { $speed }× as fast as by the rule (at most { $max }×, from { $at }).
+school-none = Nothing in the school: no new class; the corps stays as it is.
+school-note = The class learns what the school teaches: the new doctrine once armored warfare reaches the industrial stage, the tradition until then. An army without a recorded tradition that pays for the school founds one, from the corps it has.

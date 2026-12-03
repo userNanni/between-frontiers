@@ -264,6 +264,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/forces.rs"],
     },
     Surface {
+        variant: "SetOfficerSchool",
+        command: id::TAB_FORCES,
+        files: &["screens/forces.rs"],
+    },
+    Surface {
         variant: "NuclearUse",
         command: id::WAR,
         files: &["screens/war.rs", "screens/game.rs"],

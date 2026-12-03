@@ -667,3 +667,13 @@ programme-cap-step-tip = Muda o teto em dez ogivas.
 programme-cap-line = O programa só encomenda ogivas até o teto, contando as que já tem.
 programme-cap-line-none = Sem teto, o programa encomenda ogivas enquanto houver dinheiro e núcleos.
 programme-cap-reached = No teto: a encomenda de ogivas fecha no que já foi entregue, e o dinheiro do estoque não é gasto.
+
+school-title = Escola de estado-maior
+school-lever = Formação dos oficiais
+school-rule-line = Regra histórica: a cada ano sai das escolas uma turma de 1/{ $years } do corpo de oficiais, sem custo no orçamento.
+school-fixed-note = Fixado pelo governo: a escola compra serviços (instrutores e cursos) do orçamento militar, antes do resto das forças.
+school-share = Parte do orçamento militar
+school-step-tip = Muda a parte em 1 %.
+school-pace = Custa { $cost } por semana; a turma do ano sai { $speed }× mais depressa que pela regra (no máximo { $max }×, a partir de { $at }).
+school-none = Nada na escola: nenhuma turma nova; o corpo fica como está.
+school-note = A turma aprende o que a escola ensina: a doutrina nova quando a guerra blindada chega ao estágio industrial, a tradição até lá. Um exército sem tradição registrada que paga a escola funda uma, a partir do corpo que tem.

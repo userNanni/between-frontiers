@@ -1719,13 +1719,13 @@ impl GameData {
             },
             // IA16: the AI's alliances, by the honour account of IA4.
             ai_alliance: if switches.ai_alliance && switches.war {
-                self.alliance_setup(switches.ai_agreements)
+                self.alliance_setup(switches.ai_agreements, switches.negotiation)
             } else {
                 None
             },
             // FN16: the AI denounces or breaks a defence it would not honour.
             ai_denounce: if switches.ai_denounce && switches.ai_alliance && switches.war {
-                self.alliance_setup(switches.ai_agreements)
+                self.alliance_setup(switches.ai_agreements, switches.negotiation)
             } else {
                 None
             },
@@ -1792,10 +1792,15 @@ impl GameData {
     }
 
     /// What the AI's alliances need (`alliance::AllianceSetup`).
-    fn alliance_setup(&self, more: bool) -> Option<Arc<crate::alliance::AllianceSetup>> {
+    fn alliance_setup(
+        &self,
+        more: bool,
+        ask_player: bool,
+    ) -> Option<Arc<crate::alliance::AllianceSetup>> {
         let shadow = self.shadow_setup()?;
         Some(Arc::new(crate::alliance::AllianceSetup {
             more,
+            ask_player,
             rules: shadow.rules.alliance.clone()?,
             honour: self.war.as_ref()?.crisis.as_ref()?.ai_honour?,
             clauses: Arc::new(self.clauses.clone()?),
@@ -1923,6 +1928,10 @@ impl GameData {
             // N11, the late deaths (`Switches::fallout_deaths`): off, none.
             if !self.switches.fallout_deaths {
                 military.rules.nuclear.late = None;
+            }
+            // FN6, the staff school in the budget (`Switches::officer_school`): off, by the rule.
+            if !self.switches.officer_school {
+                military.rules.command.school = None;
             }
             // FN3, the launchers' range (`Switches::launcher_range`): off, every launcher reaches.
             if self.switches.launcher_range {

@@ -3478,8 +3478,49 @@ Quem não tem dado lê metade da alfabetização do povo (`untraditioned_share`,
 um corpo escolarizado, sem a doutrina de uma escola de estado-maior. Sem esse desconto, a Polônia
 de 1939 (alfabetização 0,79) passaria a Reichswehr (0,7). Na tela, aparece como "sem tradição
 registrada".
-A formação dos oficiais é automática nesta fatia. Como decisão, ela seria uma linha do orçamento
-militar ("Regra histórica" ou "Fixado pelo governo"), desenho para depois.
+A formação dos oficiais segue a regra acima. Com a chave `officer_school`, vira decisão do
+orçamento militar (FN6, abaixo).
+
+#### Escola de estado-maior (FN6), atrás da chave `officer_school`, desligada
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a formação de oficiais vira decisão de orçamento,
+depois das fases 5 e 6. Código em `war::fight::doctrine_month` e no passo 5 do sistema das forças;
+valores em `data/military/rules.ron`, `command.school` (VALORES DE PROJETO).
+
+- **A alavanca** (`GameCommand::SetOfficerSchool`, Governo → Forças, "Escola de estado-maior"):
+  - **Regra histórica**, como hoje: uma turma de 1/25 do corpo por ano, sem custo;
+  - **Fixado pelo governo**: uma parte do orçamento militar, em passos de 1 %.
+- **O custo:** a escola compra serviços (instrutores e cursos) com a parte dela do orçamento
+  militar da semana, antes do resto das forças. O que sobra paga as necessidades, as encomendas,
+  a composição e a modernização.
+- **O ritmo:**
+  - a turma do ano sai na proporção da parte sobre a referência (`reference`, 2 %): 2 % mantém
+    o ritmo da regra; 4 %, o dobro;
+  - o máximo é `max_speed` (3×), a partir de 6 %. A Reichswehr punha todo oficial num curso de
+    estado-maior (Corum, 1992): é o teto de quem paga caro;
+  - com 0 %, nenhuma turma nova: o corpo fica como está.
+- **O que a turma aprende** não muda: a doutrina nova quando `armored_warfare` chega ao estágio
+  industrial, a tradição até lá. Pagar a escola não ensina a doutrina antes da pesquisa: só
+  espalha mais depressa o que a escola ensina.
+- **Sem tradição registrada:** o exército que paga a escola funda uma. O corpo parte do que tinha
+  (metade da alfabetização da metrópole) e passa a andar uma turma por ano para o que a escola
+  ensina. A tela deixa de mostrar "sem tradição registrada".
+- **Teste** (`tests/war_officer_school.rs`), com a França ensinando a doutrina nova desde 1925:
+  - `off_the_share_does_nothing`;
+  - `the_school_buys_services_from_the_budget`;
+  - `the_share_sets_the_pace`. O ganho de 1925 a fevereiro de 1927 (três turmas) é:
+    - 0,092 pela regra e com 2 %;
+    - 0,254 com 6 % e com 20 % (o teto);
+    - zero com 0 %;
+  - `an_army_without_a_tradition_founds_a_school`: a Polônia funda a escola a partir do corpo que
+    tinha.
+- **Na tela** (print 435; `tests/officer_school_layout.rs`): a alavanca, a parte, o custo por
+  semana (4 % da França em 1925: US$ 7,5 milhões) e o ritmo da turma.
+- **Hash:** desligada, o de 10 anos é igual ao do main.
+- **Lacunas:**
+  - a escola não para na guerra nem na mobilização;
+  - a IA não usa a alavanca (segue a regra);
+  - o custo não depende do tamanho do corpo, só do orçamento.
 
 **Leitura para a tela:** `war::army::army_reading(world, mil, politics, país, dia)` devolve a
 geração, a prontidão termo a termo, as entradas, se há tradição, a experiência e os limiares.

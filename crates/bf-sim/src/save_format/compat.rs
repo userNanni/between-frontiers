@@ -4228,6 +4228,23 @@ pub fn v67_to_v68(w: V67) -> GameWorld {
     }
 }
 
+/// The player's war levers before the staff school (FN6): versions 68 and 69.
+#[derive(Deserialize)]
+pub struct WarLeversBeforeSchool {
+    requisition: Vec<(u16, u16)>,
+    threat_orders: Vec<u16>,
+}
+
+impl From<WarLeversBeforeSchool> for crate::war::levers::WarLevers {
+    fn from(l: WarLeversBeforeSchool) -> Self {
+        Self {
+            requisition: l.requisition,
+            threat_orders: l.threat_orders,
+            officer_school: Vec::new(),
+        }
+    }
+}
+
 /// Version 68: the player's war levers (IU1), before the forces' ages and the warhead cap
 /// (`GameWorld::force_ages`, `GameWorld::warhead_caps`; FN4, FN5).
 #[derive(Deserialize)]
@@ -4267,7 +4284,7 @@ pub struct V68 {
     ai_currency: crate::econ::gold::AiMemory,
     war_memory: crate::war::memory::WarMemory,
     occupation_resistance: crate::war::resistance::ResistanceState,
-    war_levers: crate::war::levers::WarLevers,
+    war_levers: WarLeversBeforeSchool,
 }
 
 /// 68 → 69: the forces' ages and the warhead caps (FN4, FN5), none.
@@ -4308,8 +4325,96 @@ pub fn v68_to_v69(w: V68) -> GameWorld {
         ai_currency: w.ai_currency,
         war_memory: w.war_memory,
         occupation_resistance: w.occupation_resistance,
-        war_levers: w.war_levers,
+        war_levers: w.war_levers.into(),
         force_ages: Default::default(),
         warhead_caps: Default::default(),
+    }
+}
+
+/// Version 69: the forces' ages and the warhead caps (FN4, FN5), before the staff school in the
+/// war levers (`WarLevers::officer_school`, FN6).
+#[derive(Deserialize)]
+pub struct V69 {
+    scenario: String,
+    player: Option<Id<Country>>,
+    countries: Table<Country, CountryState>,
+    census: Vec<CensusRecord>,
+    econ: crate::econ::Economy,
+    research: crate::research::ResearchState,
+    politics: crate::polity::PoliticsState,
+    demography: crate::demography::DemographyState,
+    borders: crate::borders::BordersState,
+    foreign: crate::foreign_stakes::ForeignState,
+    influence: crate::influence::InfluenceState,
+    treaties: crate::treaty::TreatyState,
+    war: crate::war::WarState,
+    education: crate::demography::education::EducationState,
+    independence: crate::borders::independence::IndependenceState,
+    levers: crate::econ::levers::LeversState,
+    tariffs: crate::econ::customs::TariffState,
+    payments: crate::econ::payments::PaymentsState,
+    reserves: crate::econ::payments::ReservesState,
+    gold: crate::econ::gold::GoldState,
+    capital: crate::econ::capital::CapitalState,
+    stocks: crate::econ::stock::StockState,
+    series: crate::econ::series::SeriesState,
+    media: crate::media::MediaState,
+    industry: crate::econ::industry::IndustryState,
+    dividend: Vec<laplace_schelling::Fixed>,
+    arms: crate::war::arms::ArmsState,
+    community_support: crate::borders::independence::CommunityState,
+    war_economy: crate::war::conversion::WarEconomyState,
+    grievance: crate::war::grievance::GrievanceState,
+    arms_abroad: crate::war::arms::ArmsAbroad,
+    army_transport: crate::war::supply_path::ArmyTransport,
+    ai_currency: crate::econ::gold::AiMemory,
+    war_memory: crate::war::memory::WarMemory,
+    occupation_resistance: crate::war::resistance::ResistanceState,
+    war_levers: WarLeversBeforeSchool,
+    force_ages: crate::war::aging::ForceAges,
+    warhead_caps: Vec<(u16, u32)>,
+}
+
+/// 69 → 70: no government fixed its staff school yet (FN6).
+pub fn v69_to_v70(w: V69) -> GameWorld {
+    GameWorld {
+        scenario: w.scenario,
+        player: w.player,
+        countries: w.countries,
+        census: w.census,
+        econ: w.econ,
+        research: w.research,
+        politics: w.politics,
+        demography: w.demography,
+        borders: w.borders,
+        foreign: w.foreign,
+        influence: w.influence,
+        treaties: w.treaties,
+        war: w.war,
+        education: w.education,
+        independence: w.independence,
+        levers: w.levers,
+        tariffs: w.tariffs,
+        payments: w.payments,
+        reserves: w.reserves,
+        gold: w.gold,
+        capital: w.capital,
+        stocks: w.stocks,
+        series: w.series,
+        media: w.media,
+        industry: w.industry,
+        dividend: w.dividend,
+        arms: w.arms,
+        community_support: w.community_support,
+        war_economy: w.war_economy,
+        grievance: w.grievance,
+        arms_abroad: w.arms_abroad,
+        army_transport: w.army_transport,
+        ai_currency: w.ai_currency,
+        war_memory: w.war_memory,
+        occupation_resistance: w.occupation_resistance,
+        war_levers: w.war_levers.into(),
+        force_ages: w.force_ages,
+        warhead_caps: w.warhead_caps,
     }
 }
