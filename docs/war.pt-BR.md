@@ -187,6 +187,20 @@ partir de abril de 1925, com `supply_path`, com e sem a chave):
 A encomenda é pequena diante do transporte de um estado: com 10 kg por homem por dia e o estado
 como unidade, o exército de 1925 pede pouco frete (ver a calibração acima).
 
+#### A parte do frete como alavanca (IU1, decisão do dono de 2026-12-03)
+
+O governo fixa a parte do frete de cada estado que o exército pode tomar
+(`GameCommand::SetRequisition`, em `GameWorld::war_levers`, save 68), no lugar de `requisition`
+(30 %). Vale para as rotas do país (o país que controla o estado); a IA segue a regra. Na janela
+Guerra, "Frete do exército": regra ou fixado, em passos de 5 pontos. A frase do suprimento da
+frente diz o gargalo em palavras ("o exército só pode tomar 30 % do frete do estado"), e o
+"Transporte do exército" diz os lotes que as fábricas e os outros compradores perdem por semana
+(print 402).
+
+- **Medido** (`tests/army_transport.rs`, `the_government_fixes_the_share_of_the_transport`): a
+  URSS contra a Polônia, até 4 de maio de 1925, encomenda 780,8 lotes na última semana pela regra
+  e 672,1 com 1 %. Com 10 %, nada muda: as rotas soviéticas pedem menos que essa parte.
+
 ### Terreno e clima
 
 Cada estado tem a sua mistura de terreno, montada por `war::state_terrain`:

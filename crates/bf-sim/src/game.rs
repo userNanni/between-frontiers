@@ -212,6 +212,10 @@ pub struct GameWorld {
     /// switch `occupation_resistance`); empty while the switch is off.
     #[serde(default)]
     pub occupation_resistance: crate::war::resistance::ResistanceState,
+    /// IU1 and IU2: the player's war levers in place of the rules (`war::levers::WarLevers`);
+    /// empty while no government set one.
+    #[serde(default)]
+    pub war_levers: crate::war::levers::WarLevers,
 }
 
 impl HashState for GameWorld {
@@ -371,6 +375,11 @@ impl HashState for GameWorld {
             h.section("occupation_resistance");
             self.occupation_resistance.hash_state(h);
         }
+        // Worlds where no government set a war lever keep their hash.
+        if !self.war_levers.is_empty() {
+            h.section("war_levers");
+            self.war_levers.hash_state(h);
+        }
     }
 }
 
@@ -412,6 +421,7 @@ impl GameWorld {
             ai_currency: Default::default(),
             war_memory: Default::default(),
             occupation_resistance: Default::default(),
+            war_levers: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -841,6 +851,10 @@ pub enum GameCommand {
     /// A host without the clause in force is refused; kept and without effect with the switch
     /// off.
     ArmsAbroad { tag: String, host: Option<String> },
+    /// IU1: `tag` fixes the share of each state's transport its army may take for the routes to
+    /// its fronts, per mille (at most 1,000); `None` returns to the rule's `requisition`
+    /// (`docs/war.pt-BR.md`, "Suprimento: o que chega à frente").
+    SetRequisition { tag: String, share: Option<u16> },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1108,6 +1122,11 @@ impl Command<GameWorld> for GameCommand {
             GameCommand::SetComposition { tag, composition } => {
                 if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
                     world.war.composition.set(ci as u16, *composition);
+                }
+            }
+            GameCommand::SetRequisition { tag, share } => {
+                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
+                    world.war_levers.set_requisition(ci as u16, *share);
                 }
             }
             GameCommand::CancelOrder { tag, index } => {
@@ -3799,9 +3818,90 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(67, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(68, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 67, the resistance as a movement (FN7), before the player's war levers (IU1).
+        {
+            #[derive(Serialize)]
+            struct BeforeWarLevers67<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+                war_memory: &'a crate::war::memory::WarMemory,
+                occupation_resistance: &'a crate::war::resistance::ResistanceState,
+            }
+            let w = &with_ledger;
+            let v67 = encode_snapshot(&BeforeWarLevers67 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+                war_memory: &w.war_memory,
+                occupation_resistance: &w.occupation_resistance,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(67, &v67)), hash_of(&with_ledger));
+        }
         // Version 66, the memory of war, before the resistance as a movement (FN7).
         {
             #[derive(Serialize)]
