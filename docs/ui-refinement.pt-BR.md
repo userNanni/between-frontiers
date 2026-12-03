@@ -158,7 +158,9 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   parte que o exército pode tomar dele (30 %, `requisition`). O jogador não tem como adivinhar
   isso nem o que fazer. Ideia: dizer o motivo do gargalo em palavras ("o exército só pode tomar
   30 % do frete do estado") e oferecer a alavanca, se ela vier a existir, ou dar à frente um
-  suprimento por faixas (bom, apertado, cortado) no lugar de toneladas-quilômetro.
+  suprimento por faixas (bom, apertado, cortado) no lugar de toneladas-quilômetro. **Feito em
+  parte (IU1, print 402):** a frase e a alavanca entraram na janela Guerra; as faixas seguem
+  candidatas.
 
 ## Achados que não são da tela
 

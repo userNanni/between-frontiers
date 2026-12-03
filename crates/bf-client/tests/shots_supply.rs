@@ -39,7 +39,7 @@ fn supply() {
     let _ = std::fs::remove_dir_all(&user);
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = supply_case::at_war(&data, "ITA", "ETH", Date::new(1925, 4, 20));
-    for (locale, size, name, show, front, transport) in [
+    for (locale, size, name, show, front, transport, fixed) in [
         (
             "pt-BR",
             egui::vec2(1600.0, 900.0),
@@ -47,6 +47,7 @@ fn supply() {
             "Ver ",
             "Suprimento: a frente pede",
             "Transporte do exército",
+            "Fixado",
         ),
         (
             "en",
@@ -55,6 +56,7 @@ fn supply() {
             "Show ",
             "Supply: the front asks",
             "The army's transport",
+            "Fixed",
         ),
     ] {
         let home = user.join(name);
@@ -101,6 +103,25 @@ fn supply() {
             .scroll_to_me();
         settle(&mut h);
         shot(&mut h, THEME, &format!("401-supply-transport-{name}"));
+        // IU1: the share of the freight fixed by the government.
+        let radio = || {
+            egui_kittest::kittest::by()
+                .label(fixed)
+                .role(egui::accesskit::Role::RadioButton)
+        };
+        h.query_all(radio())
+            .next()
+            .expect("the freight's lever")
+            .scroll_to_me();
+        settle(&mut h);
+        h.query_all(radio()).next().unwrap().click();
+        settle(&mut h);
+        h.query_all(egui_kittest::kittest::by().label_contains(transport))
+            .next()
+            .expect("the army's transport")
+            .scroll_to_me();
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("402-supply-requisition-{name}"));
     }
     let _ = std::fs::remove_dir_all(&user);
 }

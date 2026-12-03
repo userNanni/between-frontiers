@@ -89,8 +89,27 @@ pub struct ArmyTransportLine {
     pub states: Vec<(u16, f64, f64)>,
     /// What it costs a week at last week's price and share met.
     pub cost: f64,
-    /// The share of its need the army takes at most from a state's other buyers, 0–1.
+    /// The share of its need the army takes at most from a state's other buyers, 0–1 (the
+    /// government's, IU1, or the rule's).
     pub requisition: f64,
+    /// IU1: the lots the army got this week, the freight the factories and the other buyers
+    /// of those states lack.
+    pub taken: f64,
+}
+
+/// IU1: the share of each state's transport the army may take for its fronts: the rule's and
+/// the government's, 0–1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Requisition {
+    pub rule: f64,
+    pub fixed: Option<f64>,
+}
+
+impl Requisition {
+    /// The share in force.
+    pub fn share(&self) -> f64 {
+        self.fixed.unwrap_or(self.rule)
+    }
 }
 
 impl Segment {
@@ -538,6 +557,8 @@ pub struct WarView {
     /// FN1b: the army's transport orders in the player's states; `None` with the switch off or
     /// nothing ordered.
     pub army_transport: Option<ArmyTransportLine>,
+    /// IU1 (switch `supply_path`): the share of the transport the army may take.
+    pub requisition: Option<Requisition>,
 }
 
 pub type Signature = (usize, usize, usize, usize, i64, usize, usize);
@@ -1411,6 +1432,13 @@ pub fn read(
             0.0
         }
     };
+    let requisition = setup.supply_path.as_deref().map(|sp| Requisition {
+        rule: f64::from(sp.rules.requisition) / 1000.0,
+        fixed: world
+            .war_levers
+            .requisition_of(me)
+            .map(|x| f64::from(x) / 1000.0),
+    });
     let army_transport = setup
         .supply_path
         .as_deref()
@@ -1443,13 +1471,15 @@ pub fn read(
             states.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
             (!states.is_empty()).then(|| ArmyTransportLine {
                 lots: states.iter().map(|x| x.1).sum(),
+                taken: states.iter().map(|x| x.1 * x.2).sum(),
                 states,
                 cost,
-                requisition: f64::from(sp.rules.requisition) / 1000.0,
+                requisition: requisition.map_or(0.0, |r| r.share()),
             })
         });
     Some(WarView {
         army_transport,
+        requisition,
         me: tag.to_owned(),
         wars,
         losses: lost_of(me),

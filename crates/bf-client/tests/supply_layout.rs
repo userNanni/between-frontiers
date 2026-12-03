@@ -74,11 +74,12 @@ fn sizes(h: &mut H, case: &str, overlaps: bool, failures: &mut Vec<String>) {
         h.run_steps(4);
         let c = format!("{case} {w}×{hh}");
         // Scrolled up under the HUD, the war window's lines read as out of the HUD's panels.
-        failures.extend(
-            check(h, &c).into_iter().filter(|f| {
-                overlaps || !(f.contains(" cut to ") || f.contains(" out of country-"))
-            }),
-        );
+        failures.extend(check(h, &c).into_iter().filter(|f| {
+            overlaps
+                || !(f.contains(" cut to ")
+                    || f.contains(" out of country-")
+                    || f.contains(" out of time "))
+        }));
         if overlaps {
             failures.extend(
                 no_overlapping_text(h, &c)
@@ -174,6 +175,105 @@ fn the_route_to_the_front_reads_in_the_war_window() {
         }
         h.run_steps(4);
         sizes(&mut h, &format!("{locale} war"), false, &mut failures);
+        drop(h);
+        let _ = std::fs::remove_dir_all(&user);
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// IU1: the share of the freight the army takes, as a lever in the war window: by the rule (30 %)
+/// at first, said in words in the front's bottleneck; fixed, the share's stepper, and it holds
+/// after a week of the game, once the simulation applied it. The factories' lost freight reads
+/// in the army's transport.
+#[test]
+fn the_share_of_the_freight_is_a_lever() {
+    let env = rules_env::rules_env();
+    env.set(supply_case::RULES);
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let s = supply_case::at_war(&data, "ITA", "ETH", Date::new(1925, 4, 20));
+    let mut failures = Vec::new();
+    for (locale, show, route, parts, fixed, share, ordered) in [
+        (
+            "pt-BR",
+            "Ver ",
+            "Rota: chega",
+            [
+                "Frete do exército",
+                "Pela regra, o exército toma até 30 %",
+                "o exército só pode tomar 30 % do frete do estado",
+                "lotes de frete por semana",
+            ],
+            "Fixado",
+            "Parte do frete",
+            "Fixado pelo governo",
+        ),
+        (
+            "en",
+            "Show ",
+            "Route: ",
+            [
+                "The army's freight",
+                "By the rule, the army takes up to 30%",
+                "the army may take only 30% of the state's freight",
+                "lots of freight a week",
+            ],
+            "Fixed",
+            "Share of the freight",
+            "Fixed by the government",
+        ),
+    ] {
+        let (mut h, user) = open(&s, locale, "lever");
+        h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::W);
+        h.run_steps(4);
+        press(&mut h, show);
+        if !run_until(&mut h, route) {
+            failures.push(format!("{locale}: no route on a segment"));
+        }
+        for part in parts {
+            if !has(&h, part) {
+                failures.push(format!("{locale}: no \"{part}\""));
+            }
+        }
+        let radio = || {
+            egui_kittest::kittest::by()
+                .label(fixed)
+                .role(egui::accesskit::Role::RadioButton)
+        };
+        match h.query_all(radio()).next() {
+            Some(n) => n.scroll_to_me(),
+            None => failures.push(format!("{locale}: no \"{fixed}\" choice")),
+        }
+        h.run_steps(4);
+        if let Some(n) = h.query_all(radio()).next() {
+            n.click();
+        }
+        h.run_steps(4);
+        if !has(&h, share) {
+            failures.push(format!("{locale}: no stepper after the click"));
+        }
+        sizes(&mut h, &format!("{locale} lever"), false, &mut failures);
+        // A week of the game: the simulation applied it, and the lever stays fixed.
+        let date = |h: &H| match &h.state().screen {
+            bf_client::screens::Screen::Game(g) => Some(g.snapshot().date),
+            _ => None,
+        };
+        let week = date(&h);
+        h.key_press(egui::Key::Space);
+        for _ in 0..2400 {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            h.run_steps(1);
+            if date(&h) > week {
+                break;
+            }
+        }
+        h.key_press(egui::Key::Space);
+        for _ in 0..20 {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            h.run_steps(1);
+        }
+        if !has(&h, ordered) {
+            failures.push(format!("{locale}: not fixed after a week"));
+        }
         drop(h);
         let _ = std::fs::remove_dir_all(&user);
     }
