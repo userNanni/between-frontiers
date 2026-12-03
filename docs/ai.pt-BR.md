@@ -469,6 +469,30 @@ ignorado).
   e o Iraque (1935) tiveram mesmo a conscrição; a Irlanda e a Nova Zelândia (que a aboliu em
   1930), não. É calibração da ameaça da IA5 para países pequenos, para a fila de equilíbrio.
 
+## O neutro prejudicado pelo bloqueio (NB1, chave `blockade_grievance`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"): o neutro prejudicado por bloqueio acumula
+ressentimento e a relação piora; entrar na guerra fica com a IA13. É o caso dos EUA de 1915–17.
+Código em `crates/bf-sim/src/war/grievance.rs`; valores em `data/diplomacy/relations.ron`
+(VALORES DE PROJETO). Precisa de `war`. Guarda os agravos: save 61.
+
+- **O agravo:** a cada mês, o país em paz cujo comércio com um país bloqueado é cortado
+  (`SeaWar::cut`: os pares cujas rotas por mar passam todas por uma zona do bloqueador) acumula
+  um agravo contra o bloqueador. O agravo cresce pela parte do seu comércio que o corte leva (os
+  fluxos do ano anterior, nos dois sentidos): `gain` (300) por mês com todo o comércio cortado.
+  Sem corte, cai `decay` (50) por mil por mês, no mínimo 1. Vai de 0 a 1000.
+- **A relação:** o maior agravo entre os dois é um termo próprio da hostilidade (`weights.
+  grievance`, 400: um agravo inteiro sozinho leva o par ao limiar da exigência da sombra). Só o
+  neutro guarda agravo: o bloqueado está em guerra.
+- **A guerra:** não há guerra automática; a hostilidade maior pode virar exigência pela IA13.
+- **Medida** (`tests/blockade_grievance.rs`): a Grã-Bretanha bloqueia a Alemanha em 1926, e os EUA,
+  em paz, perdem o comércio com ela (cerca de 8 % do seu comércio). O agravo dos EUA contra a
+  Grã-Bretanha sobe 24 por mês, a 288 em um ano, e a hostilidade do par vai de 48 a 163. Um ano
+  depois de o bloqueio acabar, o agravo está em 160. No ritmo, o agravo inteiro leva três anos e
+  meio (os EUA de 1914 a 1917).
+- **Fica para depois:** o ataque ao comércio (MF5) como corte, e o agravo do neutro que perde
+  navios.
+
 ## Aliança contra o mesmo inimigo (IA16, chave `ai_alliance`, desligada)
 
 Decisão do dono em 2026-12-02 ("recomendadas"): a IA propõe aliança a quem tem o mesmo maior
@@ -535,7 +559,8 @@ Saídas: `target/ia16/plain.txt` (`war,crisis,forces,ai_alliance`) e `target/ia1
 - **`lost_territory` sem medida:** o revisionismo não cresce pela terra perdida; a fatia 1 o mede.
 - **A pesquisa militar não responde à ameaça** (`war.pt-BR.md`): a IA15 (`ai_mobilise`) põe a
   ciência nova na técnica militar pelo orçamento.
-- **Neutros prejudicados pelo bloqueio como casus belli** (os EUA de 1917): entra na fatia 4.
+- **Neutros prejudicados pelo bloqueio como casus belli** (os EUA de 1917): o agravo é a NB1
+  (`blockade_grievance`); entrar na guerra fica com a IA13.
 
 ## Custo de CPU
 
