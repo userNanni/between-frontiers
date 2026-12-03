@@ -3783,6 +3783,25 @@ nova leva anos.
   - O custo da reconversão contra uma fábrica nova: **sem fonte**; o ¼ é valor de desenho.
 - **Valores de desenho** (`war_economy.ron`): os pares, os seis meses, ¼ do capital, a cesta da
   reconversão, 80 % de compra, 10 % ao mês, o teto de 80 %, 80 % de uso e três meses de calma.
+- **Medida: um ano de guerra URSS × Polônia** (o do #406, com `ai_budget`; teste
+  `war_economy::a_year_of_war_with_and_without_the_war_economy`, ignorado). Sem a regra, a URSS
+  compra 3 % do que encomenda em abril de 1925 e 18 % em abril de 1926 (3,3 a 4,0 % do PIB). Com
+  ela:
+  - 254 níveis entram em conversão no primeiro mês e 498 já são militares em abril de 1926, com
+    249 ainda a caminho;
+  - a compra militar sobe de 13 % da encomenda em outubro de 1925 a 29 % em novembro, quando o
+    primeiro lote chega, e a 36 % em abril de 1926 (8,8 % do PIB contra 4,0 % sem a regra);
+  - o outro lado é a falta dos bens civis de origem e da reconversão. Em abril de 1926, sem →
+    com a regra: máquinas a 1,07 → 2,52 vezes o preço base, sem comprar 0 → 67 %; ferramentas
+    1,33 → 3,15, sem comprar 24 → 73 %; utensílios 1,07 → 1,37, sem comprar 8 → 32 %;
+    eletrodomésticos 1,16 → 1,43, sem comprar 17 → 36 %. Os automóveis quase não mudam (1,02 →
+    1,03), porque a URSS de 1925 quase não os faz;
+  - o PIB de 1925 (o que o jogo mede em janeiro de 1926) fica 0,9 % abaixo: 269,0 contra 271,4
+    bilhões.
+  A falta de máquinas e ferramentas vem dos dois lados: a fábrica de máquinas converte, e a
+  reconversão compra máquinas e ferramentas.
+- **Neutra:** desligada, 10 anos dão o hash do main. Ligada, sem guerra, também: 101 anos dão o
+  hash do main de 101 anos, porque sem guerra nada converte.
 - **Esboço da tela** (interface 2, Governo → Orçamento, perto de "Compras do Estado"; ou a aba
   Forças):
 
