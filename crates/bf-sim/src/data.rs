@@ -1407,6 +1407,7 @@ impl GameData {
                     }),
                 colonial: colonial_rules.clone().map(|rules| {
                     let b = &self.border_rules;
+                    let civil = self.civil_setup(&rules, &switches);
                     Arc::new(crate::war::colonial::ColonialSetup {
                         rules,
                         coastal: (*coastal).clone(),
@@ -1430,6 +1431,7 @@ impl GameData {
                         irregular: self.war.as_ref().and_then(|w| w.military.unit("irregular")),
                         names: b.state_ids.iter().map(|(k, v)| (*v, k.clone())).collect(),
                         seas: self.seas.clone().map(Arc::new),
+                        civil,
                     })
                 }),
                 programme: self
@@ -1654,6 +1656,29 @@ impl GameData {
                 None
             },
         }
+    }
+
+    /// What the civil war needs (`war::civil::CivilSetup`; FN2, `Switches::civil_war`).
+    fn civil_setup(
+        &self,
+        rules: &crate::war::colonial::ColonialRules,
+        switches: &crate::game::Switches,
+    ) -> Option<Arc<crate::war::civil::CivilSetup>> {
+        if !switches.civil_war {
+            return None;
+        }
+        let p = self.politics.as_ref()?;
+        let movement = p.movements.iter().position(|m| m.key == "regime_change")?;
+        let crate::politics::GoalRef::Law(regime) = p.movements[movement].goal else {
+            return None;
+        };
+        Some(Arc::new(crate::war::civil::CivilSetup {
+            rules: rules.civil.clone()?,
+            movement,
+            regime,
+            group: p.group(crate::politics::GOVERNMENT_GROUP)?,
+            capitals: self.capital_states(),
+        }))
     }
 
     /// What the rival's aid needs (`war::rival_aid::RivalAidSetup`).

@@ -22,6 +22,7 @@ pub mod balance;
 pub mod budget;
 pub mod calc;
 pub mod catalogue;
+pub mod civil;
 pub mod colonial;
 pub mod composition;
 pub mod conversion;

@@ -88,6 +88,9 @@ pub struct ColonialRules {
     /// the switch on.
     #[serde(default)]
     pub rival_aid: Option<super::rival_aid::RivalAidRules>,
+    /// FN2 (`Switches::civil_war`): the civil war; read only with the switch on.
+    #[serde(default)]
+    pub civil: Option<super::civil::CivilRules>,
 }
 
 /// What the colonial war needs from the map and the independence, built at load.
@@ -109,6 +112,15 @@ pub struct ColonialSetup {
     pub names: BTreeMap<u16, String>,
     /// The sea zones (slice C2): the men land only by an open sea route.
     pub seas: Option<std::sync::Arc<crate::sea::SeaGraph>>,
+    /// FN2 (`Switches::civil_war`): the civil wars, fought as colonial ones; `None` off.
+    pub civil: Option<std::sync::Arc<super::civil::CivilSetup>>,
+}
+
+impl ColonialSetup {
+    /// The civil war's setup, if `c` is a civil war (FN2).
+    pub fn civil_of(&self, c: &Colonial) -> Option<&super::civil::CivilSetup> {
+        self.civil.as_deref().filter(|s| s.is_rebel(&c.unit))
+    }
 }
 
 /// A colonial war under way (`WarState::colonial`).
@@ -590,10 +602,29 @@ fn birth_forces(
             cw.formations.extend(gone);
         }
     }
+    birth_irregulars(setup, mil, world, colony, regions, 1000);
+}
+
+/// The irregulars of the proclaimed country at birth: `initial_share` of its combatants at the
+/// support of a proclaimed country, times `scale` per mille (a civil war's movement, FN2), with
+/// `equipment_at_birth` of their arms.
+pub(crate) fn birth_irregulars(
+    setup: &ColonialSetup,
+    mil: &Military,
+    world: &mut GameWorld,
+    colony: u16,
+    regions: &[u32],
+    scale: u16,
+) {
+    let r = &setup.rules;
+    let n = world.countries.len().max(world.war.countries.len());
+    world.war.countries.resize_with(n, CountryWar::default);
     let Some(ty) = setup.irregular else {
         return;
     };
-    let want = combatants_of(r, mil, world, regions, r.proclaimed.clamp(0, 1000) as u16);
+    let want = combatants_of(r, mil, world, regions, r.proclaimed.clamp(0, 1000) as u16)
+        * u64::from(scale.min(1000))
+        / 1000;
     let first = (u128::from(want) * u128::from(r.initial_share) / 1000) as i64;
     if first <= 0 {
         return;
@@ -722,8 +753,16 @@ pub fn week(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: 
                 ),
                 _ => (support, 0),
             };
-            let want =
-                combatants_of(r, mil, world, &c.regions, support as u16) * (1000 - cut) / 1000;
+            // FN2: in a civil war the rebels recruit among the movement's people only.
+            let scale = if setup.civil_of(&c).is_some() {
+                u64::from(c.mobilization.min(1000))
+            } else {
+                1000
+            };
+            let want = combatants_of(r, mil, world, &c.regions, support as u16) * (1000 - cut)
+                / 1000
+                * scale
+                / 1000;
             let short = if r.shortfall_recruit > 0 {
                 shortfall(r, world, &c)
             } else {
@@ -1023,7 +1062,13 @@ fn lose(world: &mut GameWorld, m: u16, n: u64) {
 /// still holds in the unit go to the new country, which it recognises. Otherwise a peace was
 /// signed: if the union went through (the new country is gone), the unit is a colony again and
 /// its movement starts from `movement_after_reconquest` of the mark (GC5).
-pub fn end(setup: &ColonialSetup, world: &mut GameWorld, ended: &[u32], withdrawn: &[u32]) {
+pub fn end(
+    setup: &ColonialSetup,
+    world: &mut GameWorld,
+    ended: &[u32],
+    withdrawn: &[u32],
+    date: Date,
+) {
     let wars = std::mem::take(&mut world.war.colonial);
     let mut keep = Vec::with_capacity(wars.len());
     for mut c in wars {
@@ -1039,6 +1084,11 @@ pub fn end(setup: &ColonialSetup, world: &mut GameWorld, ended: &[u32], withdraw
             // unit waits for it (`reconquered`).
             c.peace = true;
             keep.push(c);
+            continue;
+        }
+        // FN2: the government of a civil war gave up; the rebels' regime is the country's.
+        if let Some(s) = setup.civil_of(&c) {
+            super::civil::won(s, world, &c, date);
             continue;
         }
         let states: Vec<String> = c
@@ -1078,6 +1128,11 @@ pub fn reconquered(setup: &ColonialSetup, world: &mut GameWorld) {
         // A week after the peace the union has gone through, or the peace was another: the
         // new country standing, nothing to reconquer.
         if world.econ.regions.iter().any(|r| r.market == c.colony) {
+            continue;
+        }
+        // FN2: a civil war lost by the rebels: no colony, the movement starts again.
+        if let Some(s) = setup.civil_of(&c) {
+            super::civil::lost(s, world, &c);
             continue;
         }
         for &r in &c.regions {

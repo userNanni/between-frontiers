@@ -1848,6 +1848,12 @@ pub struct Switches {
     /// the flows go through settlement and the reserves; capital controls close a country's
     /// financial account. Needs `payments_settle`; off, only government bonds cross borders.
     pub capital_follows_rate: bool,
+    /// FN2 (`war::civil`, docs/war.pt-BR.md, "Guerra civil"): when the movement for a change of
+    /// regime passes its mark in a country with a rebel candidate and low legitimacy, the rebels
+    /// proclaim themselves in the states where the government has the fewest soldiers per person,
+    /// and fight it as a colonial war inside the country (irregulars, the share of the army that
+    /// goes over, two endings). Needs `war`. Off: the movement only pushes its law.
+    pub civil_war: bool,
     /// Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): demands with a
     /// deadline, answered by the AI by the force against the share asked for, and war declared
     /// on a refusal. Needs `forces`. Off: no crisis opens.
@@ -2184,6 +2190,7 @@ impl Switches {
         "army_transport",
         "blockade_grievance",
         "capital_follows_rate",
+        "civil_war",
         "clause_tests",
         "commission_territory",
         "community_support",
@@ -2270,6 +2277,7 @@ impl Switches {
             "arms_abroad" => self.arms_abroad = true,
             "blockade_grievance" => self.blockade_grievance = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
+            "civil_war" => self.civil_war = true,
             "clause_tests" => self.clause_tests = true,
             "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,

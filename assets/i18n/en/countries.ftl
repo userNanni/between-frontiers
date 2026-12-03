@@ -967,3 +967,11 @@ country-XKX-capital = Pristina
 country-SSD = South Sudan
     .article = {""}
 country-SSD-capital = Juba
+
+country-CSR = Chinese Soviet Republic
+    .article = the
+country-CSR-capital = Ruijin
+
+country-NSP = Nationalist Spain
+    .article = {""}
+country-NSP-capital = Burgos

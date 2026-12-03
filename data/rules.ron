@@ -85,6 +85,11 @@
     // reserves (`data/economy/capital.ron`); capital controls close a country's financial
     // account. Needs `payments_settle`. Off: only government bonds cross borders.
     capital_follows_rate: false,
+    // FN2 (`docs/war.pt-BR.md`, "Guerra civil"): the movement for a change of regime past its
+    // mark, with low legitimacy, proclaims a rebel country inside the country and fights it as a
+    // colonial war (data/military/war.ron, colonial.civil). Needs `war`. Off: the movement only
+    // pushes its law.
+    civil_war: false,
     // The monthly step of the agreements in force (`docs/treaties.pt-BR.md`, "o teste mensal"):
     // tribute paid and tested, and an agreement with a fixed term ends when it runs out.
     // Off: nothing is paid and agreements never end by their term.

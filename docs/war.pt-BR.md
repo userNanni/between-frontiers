@@ -3041,6 +3041,54 @@ como em `war_colonial.rs`. Saídas: `target/tg1/data-rung.txt` (degrau de 150) e
   (GC3) e o recrutamento é o que falta. O rival de 1925 sai das relações de 1925, sem a Guerra
   Fria, que é o caso histórico da regra.
 
+#### Guerra civil com território (FN2, chave `civil_war`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a guerra civil reusa a guerra colonial dentro do
+país. Código em `crates/bf-sim/src/war/civil.rs`; valores em `data/military/war.ron`,
+`colonial.civil` (VALORES DE PROJETO). Precisa de `war` e da política.
+
+- **A proclamação:**
+  - O gatilho é o movimento por mudança de regime (`regime_change`) passar de `mark` (400 por
+    mil) num país com legitimidade de no máximo `legitimacy_max` (500).
+  - O país precisa ter um candidato rebelde (`pairs`), não estar em guerra e não ter já a forma
+    de governo do movimento.
+  - Os pares de hoje: China com a República Soviética da China (`CSR`) e Espanha com a Espanha
+    Nacionalista (`NSP`), candidatos novos em `data/borders/candidates.ron`.
+  - Os rebeldes tomam os estados onde o governo tem menos soldados por pessoa, até a gente
+    deles chegar à parte do movimento no país. A capital fica sempre com o governo, e os
+    rebeldes levam ao menos um estado.
+- **A guerra, uma semana depois:**
+  - Abre como a guerra colonial: o governo exige a união de volta e a frente é por terra.
+  - Os rebeldes lutam com irregulares, recrutados só entre a gente do movimento (o
+    recrutamento colonial vezes o apoio na proclamação).
+  - A parte do exército que passa para os rebeldes é `defect` vezes o movimento: com 1.000,
+    toda a parte do movimento. As formações coloniais ficam nas colônias.
+- **As duas saídas:**
+  - **O governo desiste** (o apoio abaixo do limiar de paz): os rebeldes vencem. O país toma a
+    forma de governo do movimento e os estados rebeldes voltam a ele. O país rebelde é o regime
+    novo do país, não um país novo.
+  - **Os rebeldes perdem** (a união, assinada na mesa): o movimento recomeça de
+    `after_defeat` (metade) do apoio que tinha na proclamação. Nenhum estado vira colônia.
+- **Nada novo no save:** a guerra civil é o registro colonial cujo candidato é um rebelde de
+  `pairs`.
+
+**Medida.** Testes em `tests/civil_war.rs`. A Espanha recebe o movimento em 600 por mil em
+fevereiro de 1925, posto à mão; legitimidade fora do teste.
+- **Proclamação:** os rebeldes tomam 10 regiões, com 632 por mil da gente; o governo fica com 9,
+  Madri entre elas. Nascem com 4.349 irregulares (1.957 armados) e uma parte do exército.
+- **Saídas:** as duas foram cobertas.
+  - Com o limiar colonial do apoio em 250, o governo desiste em março de 1925 e a Espanha passa
+    à forma de governo do movimento.
+  - Com o apoio inicial dos rebeldes em 200, eles pedem a união; depois dela o movimento fica
+    em 300 por mil.
+- **Rodada natural de 1925 a 1950** (teste ignorado `conference`,
+  em `tests/civil_war.rs`): nenhuma guerra civil.
+  - O movimento fica em 0 na China e na Espanha os 25 anos.
+  - A legitimidade espanhola cai de 955 para 0 em 1940, mas a causa do movimento pede também
+    desemprego de ao menos 15 %, e o desemprego da rodada não chega lá.
+  - **Dependência:** a regra espera o movimento crescer, isto é, a calibração do desemprego e da
+    crise de 29 (thread de calibração).
+
 ### Tela (esboço, para o thread de interface)
 
 Lida do estado que o tick grava, sem refazer a semana:

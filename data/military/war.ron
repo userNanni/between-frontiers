@@ -250,6 +250,27 @@
             lack_share: 100,
             pressure: 10,
         )),
+        // FN2 (switch civil_war, off; docs/war.pt-BR.md, "Guerra civil"): the civil war with
+        // territory, fought as a colonial war inside the country. Every number is a DESIGN
+        // VALUE; the cases that bound them:
+        // - mark 400, legitimacy_max 500: the movement for a change of regime holding two
+        //   fifths of the people, against a government that no longer answers the movements.
+        //   Spain, July 1936: the rising held about a third of the country and of its people at
+        //   first (Preston, *The Spanish Civil War*, 2006, NO PAGE).
+        // - defect 1000: of the army, the movement's share goes over. Spain: about half of the
+        //   peninsular army and the whole Army of Africa went with the rising (Preston, 2006,
+        //   NO PAGE); China's Red Army began from the Nanchang mutiny of the Nationalist army
+        //   (1927).
+        // - after_defeat 500: after a defeat the movement starts again at half its support, as
+        //   the colonial war's GC5.
+        // - pairs: the countries with a rebel candidate (data/borders/candidates.ron).
+        civil: Some((
+            mark: 400,
+            legitimacy_max: 500,
+            defect: 1000,
+            after_defeat: 500,
+            pairs: [("CHN", "CSR"), ("ESP", "NSP")],
+        )),
     )),
     // Fronts drawn by the player and divisions sent one by one (`war::fronts`; switch `fronts`,
     // off; the owner's FR1 to FR11, 2026-11-28).
