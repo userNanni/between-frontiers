@@ -13,6 +13,11 @@
     // player spends its forces' upkeep plus a part that grows with the threat in peace and with
     // the war's support at war, through the levers of D3 and D5. Needs `relations`.
     ai_budget: false,
+    // IA13, the AI's crises and wars (docs/ai.pt-BR.md): with war and crisis, an AI country
+    // makes the demand the shadow would make (data/diplomacy/shadow.ron), only for a claim whose
+    // states claims.ron names; refused, it declares at war_ratio or backs down. Off: the AI only
+    // answers crises.
+    ai_crisis: false,
     // The AI answers a call to war by the account (`docs/ai.pt-BR.md`, IA4): the price of
     // betraying against the cost of entering. Needs `crisis`. Off: the AI honours every call.
     ai_honour: false,
@@ -217,6 +222,9 @@
     // Scorched earth (`war::scorch`): a country that ordered it burns a share of each region
     // that falls to the enemy, industry first. Off: the order is kept and does nothing.
     scorched_earth: false,
+    // The strategic AI's crisis and war in shadow: every month the countries without a player
+    // weigh demands, answers and declarations and only record them; the world is untouched.
+    shadow_ai: false,
     // The wage floor of a small market (`econ::monthly::MIN_HANDS_FOR_A_WAGE`): a market with too
     // few plant workers to have a wage of its own reads the lowest of the others.
     small_market_wage_floor: false,
