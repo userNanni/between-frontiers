@@ -14,6 +14,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use laplace_schelling::Fixed;
 use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use serde::{Deserialize, Serialize};
 
@@ -46,9 +47,88 @@ pub struct ShadowRules {
     pub value_weight: u32,
     /// Months before the same pair can open another crisis.
     pub cooldown_months: u32,
+    /// FN10 (`Switches::ai_cause`): a reparation demanded for a breach or a grievance, when no
+    /// territorial motive holds; `None` with the switch off.
+    #[serde(default)]
+    pub cause: Option<CauseRules>,
+    /// FN12 (`Switches::crisis_mobilise`, IA13 only): in a crisis, the parties without a player
+    /// mobilize while the demander's reachable power is at least this per mille of `war_ratio`;
+    /// 0 with the switch off.
+    #[serde(default)]
+    pub mobilise_at: u32,
     /// IA16, the AI's alliances against a common enemy (`alliance`, switch `ai_alliance`).
     #[serde(default)]
     pub alliance: Option<crate::alliance::AllianceRules>,
+}
+
+/// FN10: the motives besides the territorial ones (`data/diplomacy/shadow.ron`, `cause`). DESIGN
+/// VALUES.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CauseRules {
+    /// Years a breach stays a cause for a demand.
+    pub years: i32,
+    /// The NB1 grievance (0 to 1000) from which it is a motive.
+    pub grievance_min: u16,
+    /// The reparation a full grievance (1000) asks, per mille of the demander's GDP.
+    pub grievance_money: u32,
+}
+
+/// FN10: the reparation `a` would demand of `b` this year and why: the breaches `b` committed
+/// against `a` in the last `years` (each its share of the harmed), else the NB1 grievance of `a`
+/// against `b` from `grievance_min`, priced at `grievance_money`. `None` without either.
+pub fn reparation(
+    c: &CauseRules,
+    world: &GameWorld,
+    a: u16,
+    b: u16,
+    year: i32,
+) -> Option<(Motive, Fixed)> {
+    let (ta, tb) = (tag(world, a), tag(world, b));
+    let breaches: Fixed = world
+        .treaties
+        .breaches
+        .iter()
+        .filter(|x| x.by == tb && x.date.year > year - c.years && x.harmed.contains(&ta))
+        .map(|x| {
+            x.value
+                .max(Fixed::ZERO)
+                .mul_ratio(1, x.harmed.len().max(1) as i64)
+        })
+        .sum();
+    if breaches.is_positive() {
+        return Some((Motive::Cause, breaches));
+    }
+    let g = world.grievance.of(a, b);
+    if g >= c.grievance_min.max(1) {
+        let gdp = world
+            .econ
+            .markets
+            .get(usize::from(a))
+            .map_or(Fixed::ZERO, |m| m.gdp_last_year);
+        let money = gdp
+            .mul_ratio(i64::from(c.grievance_money), 1000)
+            .mul_ratio(i64::from(g), 1000);
+        if money.is_positive() {
+            return Some((Motive::Grievance, money));
+        }
+    }
+    None
+}
+
+/// `money` per mille of `c`'s GDP, at most 1000.
+pub fn of_gdp(world: &GameWorld, c: u16, money: Fixed) -> u32 {
+    let gdp = world
+        .econ
+        .markets
+        .get(usize::from(c))
+        .map_or(Fixed::ZERO, |m| m.gdp_last_year);
+    if !gdp.is_positive() {
+        return 0;
+    }
+    if money >= gdp {
+        return 1000;
+    }
+    (money / gdp * 1000).to_int_floor().clamp(0, 1000) as u32
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -59,6 +139,10 @@ pub enum Motive {
     Minority,
     /// Its land of 1925 held by the other.
     LostLand,
+    /// FN10: a breach the other committed against it; a reparation (stake per mille of its GDP).
+    Cause,
+    /// FN10: its NB1 grievance against the other; a reparation (stake per mille of its GDP).
+    Grievance,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -222,6 +306,11 @@ fn month(
                 (Motive::LostLand, taken)
             } else if abroad >= r.stake_min {
                 (Motive::Minority, abroad.min(1000))
+            } else if let Some(c) = &r.cause
+                && let Some((m, money)) = reparation(c, world, a, b, year)
+                && of_gdp(world, a, money) >= r.stake_min
+            {
+                (m, of_gdp(world, a, money))
             } else {
                 continue;
             };
@@ -337,6 +426,12 @@ fn month(
         let land_ratio = crate::war::crisis::force_ratio(&s.crisis, &s.military, world, a, b);
         let share = i64::from(match demand.motive {
             Motive::Claim => r.claim_share,
+            // FN10: the reparation over the target's GDP, as W3 weighs money.
+            Motive::Cause | Motive::Grievance => r
+                .cause
+                .as_ref()
+                .and_then(|c| reparation(c, world, a, b, year))
+                .map_or(0, |(_, money)| of_gdp(world, b, money)),
             _ => demand.stake.min(1000) * u32::try_from(own_over(world, a, b)).unwrap_or(0) / 1000,
         });
         let w = crate::war::crisis::weigh(&s.crisis.rules, land_ratio, share, false);
@@ -441,6 +536,12 @@ impl System<GameWorld> for ShadowMonth {
     }
 }
 
+/// What the AI demands: a claim's states, or (FN10) a reparation.
+enum Ask {
+    States(Vec<String>),
+    Payment(Fixed),
+}
+
 /// IA13 (`Switches::ai_crisis`): the AI acts on the shadow's decision, by the data's thresholds
 /// (`data/diplomacy/shadow.ron`), only for a territorial claim with its states
 /// (`claims.ron`, `states`). Monthly:
@@ -459,8 +560,10 @@ pub struct AiCrisis {
 /// crises to settle (crisis id, demander, declare).
 #[derive(Default)]
 pub struct AiCrisisChanges {
-    open: Vec<(u16, u16, Vec<String>)>,
+    open: Vec<(u16, u16, Ask)>,
     decide: Vec<(u32, u16, bool)>,
+    /// FN12: the countries to mobilize (`true`) or demobilize (`false`).
+    mobilise: Vec<(u16, bool)>,
 }
 
 impl AiCrisis {
@@ -507,6 +610,41 @@ impl AiCrisis {
     }
 }
 
+/// FN12: who mobilizes and who demobilizes this month. Each crisis waiting or refused whose
+/// demander stands near the threshold (`near(by, target)`) keeps its two parties without a player
+/// mobilized; a country without a player, mobilized, at no war, that no such crisis keeps,
+/// demobilizes (only this rule mobilizes a country at peace without a player). Sorted by country.
+pub fn mobilise(
+    world: &GameWorld,
+    player: Option<u16>,
+    near: impl Fn(u16, u16) -> bool,
+) -> Vec<(u16, bool)> {
+    let mut keep = std::collections::BTreeSet::new();
+    for k in &world.war.conflicts.crises {
+        if matches!(
+            k.stage,
+            crate::war::Stage::Waiting | crate::war::Stage::Refused
+        ) && near(k.by, k.target)
+        {
+            keep.extend([k.by, k.target].into_iter().filter(|&c| Some(c) != player));
+        }
+    }
+    let mut out = Vec::new();
+    for (i, cw) in world.war.countries.iter().enumerate() {
+        let c = i as u16;
+        if Some(c) == player {
+            continue;
+        }
+        let war = crate::war::budget::at_war(world, i);
+        if keep.contains(&c) && !cw.mobilized {
+            out.push((c, true));
+        } else if !keep.contains(&c) && cw.mobilized && !war {
+            out.push((c, false));
+        }
+    }
+    out
+}
+
 impl System<GameWorld> for AiCrisis {
     type Changes = AiCrisisChanges;
 
@@ -546,6 +684,14 @@ impl System<GameWorld> for AiCrisis {
             .iter()
             .position(|(id, _)| Some(id) == world.player)
             .map(|i| i as u16);
+        // FN12: a party without a player mobilizes while a crisis it is in (waiting or refused)
+        // has the demander near the threshold of war, and demobilizes, at no war, when none does.
+        if r.mobilise_at > 0 {
+            out.mobilise = mobilise(world, player, |a, b| {
+                u64::from(self.ratio(&rel, world, a, b)) * 1000
+                    >= u64::from(r.war_ratio) * u64::from(r.mobilise_at)
+            });
+        }
         // The refused crises the AI opened: declare or back down.
         for k in &world.war.conflicts.crises {
             if k.stage == crate::war::Stage::Refused && Some(k.by) != player {
@@ -566,10 +712,11 @@ impl System<GameWorld> for AiCrisis {
             &BTreeMap::new(),
             (ctx.date.year, ctx.date.month),
         );
-        for e in events
-            .iter()
-            .filter(|e| e.step == Step::Demand && e.motive == Motive::Claim)
-        {
+        for e in events.iter().filter(|e| {
+            e.step == Step::Demand
+                && (e.motive == Motive::Claim
+                    || (r.cause.is_some() && matches!(e.motive, Motive::Cause | Motive::Grievance)))
+        }) {
             let index = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
             let (Some(a), Some(b)) = (index(&e.by), index(&e.target)) else {
                 continue;
@@ -578,13 +725,20 @@ impl System<GameWorld> for AiCrisis {
             if (i32::from(a) * 31 + i32::from(b) * 17).rem_euclid(cycle) != now.rem_euclid(cycle) {
                 continue;
             }
-            let Some(states) = s
-                .relations
-                .claim_states
-                .iter()
-                .find(|(x, y, _)| (*x, *y) == (a, b))
-                .map(|(_, _, st)| st.clone())
-            else {
+            let ask = if e.motive == Motive::Claim {
+                s.relations
+                    .claim_states
+                    .iter()
+                    .find(|(x, y, _)| (*x, *y) == (a, b))
+                    .map(|(_, _, st)| Ask::States(st.clone()))
+            } else {
+                // FN10: the reparation, in reference units.
+                r.cause
+                    .as_ref()
+                    .and_then(|c| reparation(c, world, a, b, ctx.date.year))
+                    .map(|(_, money)| Ask::Payment(money))
+            };
+            let Some(ask) = ask else {
                 continue;
             };
             if world.war.conflicts.at_war(a, b)
@@ -597,17 +751,42 @@ impl System<GameWorld> for AiCrisis {
             {
                 continue;
             }
-            out.open.push((a, b, states));
+            out.open.push((a, b, ask));
         }
         out
     }
 
     fn apply(&self, ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
+        for (c, on) in changes.mobilise {
+            if let Some(cw) = world.war.countries.get_mut(usize::from(c)) {
+                cw.mobilized = on;
+            }
+        }
         for (id, by, declare) in changes.decide {
             crate::war::crisis_decide(world, id, Some(usize::from(by)), declare, ctx.date);
         }
-        for (a, b, states) in changes.open {
+        for (a, b, ask) in changes.open {
             let (ta, tb) = (tag(world, a), tag(world, b));
+            let states = match ask {
+                Ask::States(st) => st,
+                Ask::Payment(amount) => {
+                    let demand = crate::treaty::Proposal {
+                        side_a: vec![ta.clone()],
+                        side_b: vec![tb.clone()],
+                        clauses: vec![crate::treaty::Clause {
+                            kind: crate::treaty::ClauseKind::Payment { amount },
+                            giver: crate::treaty::Side::Parties(vec![tb]),
+                            receiver: crate::treaty::Side::Parties(vec![ta]),
+                            until: None,
+                            note: None,
+                        }],
+                        term_years: None,
+                        notice_years: 0,
+                    };
+                    crate::war::crisis::open_crisis(world, a, b, demand, None);
+                    continue;
+                }
+            };
             // A claim on every state of the target (the Saar, Mongolia, Tibet) is its union with
             // the claimant; a claim on some of them, their cession.
             let ids: Vec<u16> = states

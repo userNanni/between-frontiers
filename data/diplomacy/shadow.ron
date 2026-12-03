@@ -23,6 +23,20 @@
     value_weight: 2000,
     // Months before the same pair opens another crisis.
     cooldown_months: 60,
+    // FN10 (switch ai_cause, with ai_crisis): with no territorial motive, the AI demands a
+    // reparation for the breaches the other committed against it in the last `years` (their
+    // value, its share of the harmed), else for its NB1 grievance from grievance_min, a full
+    // grievance asking grievance_money per mille of its GDP; under the same thresholds of IA13
+    // (stake_min, hostility_min, power_ratio, threat_max, value_weight). DESIGN VALUES.
+    cause: Some((
+        years: 5,
+        grievance_min: 300,
+        grievance_money: 50,
+    )),
+    // FN12 (switch crisis_mobilise, with ai_crisis): in a crisis, the parties without a player
+    // mobilize while the demander's reachable power is at least this per mille of war_ratio
+    // (900: 1.8 against the 2.0 of a declaration). DESIGN VALUE.
+    mobilise_at: 900,
     // IA16, the AI's alliances against a common enemy (switch ai_alliance, off): a main enemy
     // from hostility_min, a rivalry (in 1925 Germany and Poland stand at 263, the Soviet Union and
     // China or Japan at 154 to 172; the demand's 400 leaves almost no common enemy); the agreement
