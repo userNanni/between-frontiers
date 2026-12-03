@@ -242,7 +242,8 @@ fn group_key(kind: &Kind) -> &'static str {
         Kind::Forces { .. }
         | Kind::Revolt(_)
         | Kind::CivilWar(_)
-        | Kind::NuclearProgramme { .. } => "journal-group-forces",
+        | Kind::NuclearProgramme { .. }
+        | Kind::Aging => "journal-group-forces",
     }
 }
 
