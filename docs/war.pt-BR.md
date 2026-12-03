@@ -3095,6 +3095,27 @@ fevereiro de 1925, posto à mão; legitimidade fora do teste.
     desemprego de ao menos 15 %, e o desemprego da rodada não chega lá.
   - **Dependência:** a regra espera o movimento crescer, isto é, a calibração do desemprego e da
     crise de 29 (thread de calibração).
+- **A tela** (Agendas, grupo Forças armadas; `bf-client/src/journal.rs`, `civil_entries`).
+  Todos os jogadores veem uma entrada própria, "Guerra civil em {país}: {rebeldes} se proclamou".
+  Antes, a guerra civil aparecia como "país nasceu em revolta", com o texto da independência.
+  A entrada mostra:
+  - **a proclamação**, em "O que abre": o apoio ao movimento na proclamação contra `mark` e a
+    legitimidade do governo contra `legitimacy_max`;
+  - **os lados**, na causa: o governo na forma de governo em vigor quer a união de volta, e os
+    rebeldes querem a forma do movimento;
+  - **as forças**:
+    - os estados de cada lado, só os da metrópole;
+    - os irregulares dos rebeldes e quantos deles estão armados;
+    - os soldados do exército que passaram aos rebeldes;
+    - os soldados do governo;
+  - **as duas saídas**, em "O que fecha":
+    - o governo desiste: o apoio à guerra fica abaixo do limiar de paz do apoio à guerra, e o
+      país passa à forma do movimento;
+    - os rebeldes perdem: os irregulares armados chegam a zero e a união é assinada na mesa. O
+      movimento recomeça de `after_defeat` do apoio da proclamação;
+  - como jogar pelo outro lado: o menu "⋯" da tela de Campanhas.
+  - Prints 430 (`tests/shots_civil_war.rs`). Teste de layout e do leitor em
+    `tests/civil_war_layout.rs`: a Espanha, com o movimento posto à mão acima da marca.
 
 ### A metrópole desiste pela conta (FN20), desligada
 
