@@ -34,6 +34,35 @@ pub struct AiOrderRule {
     pub sea_colonies: u32,
     /// The air's weight.
     pub air_base: u32,
+    /// FN17 (`Switches::threat_orders`): the share of a year of the room ordered at a full threat
+    /// ratio, in place of `share`.
+    #[serde(default)]
+    pub threat_share: u32,
+    /// FN17: the IA5 peace ceiling (`AiBudgetRule::peace_cap`, per mille of GDP) the threat ratio
+    /// is read against; set by the switch with `ai_budget`, never read from the data.
+    #[serde(skip)]
+    pub by_threat: Option<u32>,
+}
+
+impl AiOrderRule {
+    /// The share of a year's room (`room_year`, the room over the needs times 52) ordered, per
+    /// mille: `share`, or with FN17 `threat_share` times the threat ratio, the room over the
+    /// peace ceiling's money (`gdp_year` × `peace_cap`), at most whole.
+    pub fn share_of(&self, room_year: Fixed, gdp_year: Fixed) -> u32 {
+        let Some(cap) = self.by_threat else {
+            return self.share;
+        };
+        let ceiling = gdp_year.mul_ratio(i64::from(cap.max(1)), 1000);
+        if !ceiling.is_positive() || !room_year.is_positive() {
+            return 0;
+        }
+        let ratio = if room_year >= ceiling {
+            1000
+        } else {
+            (room_year / ceiling * 1000).to_int_floor().clamp(0, 1000)
+        };
+        (i64::from(self.threat_share) * ratio / 1000) as u32
+    }
 }
 
 /// The caps the treaties in force put on `tag`: (category, max), the lowest of each.

@@ -33,6 +33,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O país sem jogador decide o gasto militar como parcela do PIB: a manutenção das forças mais uma parte que cresce com a ameaça na paz e com o apoio à guerra na guerra, pelas mesmas alavancas do orçamento que o jogador usa.",
     ),
     (
+        "ai_cause",
+        "A IA também exige reparação em dinheiro por um acordo quebrado contra ela ou pelo ressentimento do bloqueio, com os mesmos limiares das exigências por território.",
+    ),
+    (
         "ai_crisis",
         "Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam.",
     ),
@@ -47,6 +51,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "ai_honour",
         "O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra.",
+    ),
+    (
+        "ai_join_war",
+        "Um país da IA entra numa guerra em curso, sem acordo que o chame, do lado que ganha, quando o lado que perde tem o que ele reivindica e a conta compensa.",
     ),
     (
         "ai_mobilise",
@@ -115,6 +123,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "crisis",
         "Crises com prazo: um país exige, o outro aceita ou recusa pela força de cada lado, e a recusa pode virar guerra.",
+    ),
+    (
+        "crisis_mobilise",
+        "Na crise, a IA mobiliza quando a força de quem exige fica perto do limiar de guerra, e desmobiliza quando a crise passa sem guerra.",
     ),
     (
         "customs_duties",
@@ -307,6 +319,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "supply_path",
         "O que chega à frente é o que o caminho desde a capital leva, pelo transporte de cada estado.",
+    ),
+    (
+        "threat_orders",
+        "A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente.",
     ),
     (
         "trade_by_pair",

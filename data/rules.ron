@@ -17,6 +17,10 @@
     // player spends its forces' upkeep plus a part that grows with the threat in peace and with
     // the war's support at war, through the levers of D3 and D5. Needs `relations`.
     ai_budget: false,
+    // FN10 (`docs/ai.pt-BR.md`, "Exigir por causa e agravo"): the AI also demands a reparation
+    // for a breach or a grievance (data/diplomacy/shadow.ron, cause). Needs `ai_crisis`. Off:
+    // only territorial claims.
+    ai_cause: false,
     // IA13, the AI's crises and wars (docs/ai.pt-BR.md): with war and crisis, an AI country
     // makes the demand the shadow would make (data/diplomacy/shadow.ron), only for a claim whose
     // states claims.ron names; refused, it declares at war_ratio or backs down. Off: the AI only
@@ -33,6 +37,10 @@
     // (data/military/war.ron, ai_fronts). Needs `war`. Off: its men evenly on the line.
     ai_fronts: false,
     ai_honour: false,
+    // FN11 (`docs/ai.pt-BR.md`, "Entrar na guerra em curso"): a country without a player enters a
+    // war under way on the winning side when the losing side holds its stake (thresholds of
+    // data/diplomacy/shadow.ron). Needs `war`. Off: only the agreements' calls.
+    ai_join_war: false,
     // IA15 (docs/ai.pt-BR.md): each January a country without a player moves its conscription
     // law, its months of service and its research focus by its military budget over its forces'
     // floor (data/military/peace.ron, ai_mobilise). Needs ai_budget.
@@ -99,6 +107,10 @@
     // deadline, the AI answering by the force against the share asked for, war on a refusal.
     // Needs `forces`. Off: no crisis opens.
     crisis: false,
+    // FN12 (`docs/ai.pt-BR.md`, "Mobilizar na crise"): the AI's parties to a crisis mobilize
+    // while the demander's force is near the threshold of war (data/diplomacy/shadow.ron,
+    // mobilise_at). Needs `ai_crisis`. Off: the AI mobilizes when the war opens.
+    crisis_mobilise: false,
     // Customs duties (`docs/trade.pt-BR.md`, section 13): the tariff is collected by the
     // treasury and makes imports dearer, and each country's 1925 rate comes from `diplomacy.ron`,
     // each by its datum in `data/economy/purchases.ron` (`trade.customs`). Needs `trade_by_pair`.
@@ -296,6 +308,10 @@
     // `war`, each front gets what the route from the capital carries, by the transport of the
     // states it crosses. Off: the ammunition the market delivered alone.
     supply_path: false,
+    // FN17 (`docs/war.pt-BR.md`, "A IA encomenda navios e aviões"): the AI's orders of ships and
+    // aircraft take a share of the room over the needs by its threat ratio (peace.ron,
+    // ai_orders.threat_share). Needs `ai_budget`. Off: the fixed `share`.
+    threat_orders: false,
     // Trade by pair (`docs/trade.pt-BR.md`): each buyer splits what it seeks among the sellers by
     // the cost of arrival. Off: the world pool shares trade pro rata. On since the PR that switched
     // it, judged by the eight-sample band of main (docs/trade.pt-BR.md, section 8a).

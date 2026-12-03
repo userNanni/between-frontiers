@@ -790,3 +790,88 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
 - **Teste** (`tests/ai_crisis.rs`, `the_ai_demands_a_claim_and_the_target_yields`): a Alemanha
   exige o Sarre e o anexa em maio de 1925 (na história, pelo plebiscito de 1935); desligada, nada.
 - **O século** (`a_century_of_ai_crises`, com e sem a qualidade e o padrão de 1925): ver o PR.
+
+### Exigir por causa e agravo (FN10, chave `ai_cause`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a mesma sombra, com os motivos "causa" e
+"agravo" e os limiares da IA13. Código em `shadow::reparation`; valores em
+`data/diplomacy/shadow.ron`, `cause` (VALORES DE PROJETO).
+- **Os motivos:** sem motivo territorial (reivindicação, terra de 1925, minoria), o país exige
+  reparação em dinheiro (`Payment`):
+  - **causa:** as quebras que o outro cometeu contra ele nos últimos `years` (5), cada uma pela
+    parte que lhe cabe entre os prejudicados. Passado o prazo, a quebra não é mais motivo, e a
+    exigência não se repete sem fim;
+  - **agravo:** o ressentimento do NB1 contra o outro, de `grievance_min` (300) em diante. Um agravo
+    cheio (1000) pede `grievance_money` (50) por mil do PIB de quem exige (os EUA de 1917).
+- **Os limiares:** os da IA13. A participação (o dinheiro por mil do PIB de quem exige) entra no
+  lugar da participação no povo: passa de `stake_min` (20) e vale `value_weight` contra o custo
+  da guerra; e há a hostilidade, a razão de forças e a ameaça de terceiros. O alvo pesa o dinheiro
+  sobre o próprio PIB, como o W3 já pesa uma exigência em dinheiro.
+- **Precisa de `ai_crisis`.** A sombra que só registra (`shadow_ai`) fica sem os motivos novos.
+- **Teste** (`tests/ai_cause.rs`):
+  - `the_reparation_asked`: a parte da quebra, o prazo, só o prejudicado, e o piso e o preço do
+    agravo;
+  - `france_demands_the_reparation`: com os limiares abertos (o teste é do motivo), a França exige
+    do Sião, que é o jogador, a reparação de uma quebra de um décimo do PIB francês. Sem a chave,
+    nada.
+- **Conferência** (`crises_by_cause`, ignorada, 1925–1950, com `clause_tests` e
+  `blockade_grievance`): as mesmas seis crises, com e sem a chave (a Alemanha e o Sarre; a China
+  com a Mongólia, o Tibete e três vezes o Japão por Kwantung). Não há nenhuma quebra nem agravo em
+  25 anos.
+- **Dependência anotada:** as causas nascem de quebras e o agravo de bloqueios. Sem guerra e sem
+  acordos novos no jogo natural, nenhum dos dois aparece. A regra pesa quando houver guerra com
+  bloqueio, quando o jogador quebrar um acordo e quando a IA quebrar acordos (FN16).
+
+## Entrar na guerra em curso (FN11, chave `ai_join_war`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a conta da IA4 aplicada a uma guerra em curso,
+com o ganho pelo que o país reivindica do lado que perde. É a entrada oportunista: a Itália em
+junho de 1940, a URSS em agosto de 1945. Código em `war::join`; os limiares são os da IA13
+(`data/diplomacy/shadow.ron`).
+- **Quem pesa:** cada mês, cada país sem jogador, fora de qualquer guerra, com forças e com o custo
+  delas já medido.
+- **A conta, por guerra:**
+  - **o lado que ganha:** o de maior poder de combate agora; o país só entra nele;
+  - **o ganho:** a participação da IA13 contra um membro do lado que perde (reivindicação, terra
+    de 1925, minoria), de `stake_min` em diante, vezes `value_weight`;
+  - **a razão:** o lado que ganha com o país (o poder dele pelo alcance) sobre o lado que perde,
+    de `power_ratio` (1,5) em diante;
+  - **o custo:** o da IA13, as forças de um ano sobre o PIB vezes `war_years` sobre a razão;
+  - **sem quebra:** não entra contra quem tem a promessa de não agressão dele.
+- **A escolha:** a guerra de maior ganho menos custo; entra pela `third::join`, mobilizado.
+- **Precisa de `war`.** Desligada, só os acordos chamam terceiros.
+- **Teste** (`tests/ai_join_war.rs`): numa guerra da URSS contra a Polônia aberta em janeiro de
+  1925, com a chave, a Alemanha (pelo Corredor) e a Lituânia (por Vilna) entram do lado
+  soviético até abril. Sem a chave, ninguém entra. Lidas em fevereiro, as razões são 2,28 e 1,97,
+  os custos 34 e 36 por mil, e o ganho 200 nos dois casos.
+- **Conferência** (`wars_with_entries`, ignorada, 1925–1950, com `ai_crisis` e as forças de
+  1925): a única guerra é a da China contra o Japão, de 1942, e ninguém entra nela, com ou sem a
+  chave.
+- **Dependências anotadas:**
+  - **o que ganha na paz:** a paz é a exigência da guerra. A parte de quem entrou espera a paz
+    entre coalizões (FN9);
+  - **o lado que perde:** é lido pelo poder de combate agora, não pelo andamento da guerra (as
+    frentes, o apoio). Na Itália de 1940, quem perdia era quem recuava.
+
+## Mobilizar na crise (FN12, chave `crisis_mobilise`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a IA mobiliza quando a crise escala e a razão de
+forças fica perto do limiar. Código em `shadow::mobilise`, chamado pela `AiCrisis`; valor em
+`data/diplomacy/shadow.ron`, `mobilise_at`.
+- **A regra:** cada mês, numa crise esperando resposta ou recusada, as duas partes sem jogador
+  mobilizam enquanto o poder alcançável de quem exige (o mesmo da declaração na IA13) é ao menos
+  `mobilise_at` (900, VALOR DE PROJETO) por mil de `war_ratio`, isto é, 1,8 contra os 2,0 da
+  declaração. Um país sem jogador mobilizado, em paz, que nenhuma crise segura, desmobiliza. Fora
+  desta regra, só a guerra mobiliza um país sem jogador, e a guerra que acaba já desmobiliza.
+  Precisa de `ai_crisis`. Nada novo no save: o `mobilized` é a memória.
+- **Teste** (`tests/crisis_mobilise.rs`):
+  - `who_mobilises_and_who_stands_down`: quem mobiliza, quem desmobiliza, o jogador nunca, e o
+    país em guerra fica mobilizado;
+  - `germany_mobilises_while_the_saar_waits`: com o jogador no Sarre, a Alemanha exige o Sarre em
+    1925, e a crise dura 8 semanas até a guerra. Com a chave, a Alemanha fica mobilizada 4 delas
+    (a regra é mensal); sem ela, nenhuma.
+- **Dependência anotada:** entre dois países sem jogador a crise não dura. O alvo responde na
+  semana (W3), e a recusa é decidida no mês seguinte. Na conferência de 20 anos
+  (`crises_with_mobilisation`, ignorada, com `war,crisis,forces,ai_crisis`), nenhuma crise ficou
+  aberta de uma semana para a outra, com ou sem a chave. A regra pesa quando o jogador é uma das
+  partes, e pesará quando a resposta da IA tiver prazo.

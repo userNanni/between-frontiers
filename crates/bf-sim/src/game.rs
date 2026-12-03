@@ -1729,6 +1729,8 @@ pub struct Rules {
     pub grievance: Option<crate::war::grievance::GrievanceRules>,
     /// IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
     pub ai_alliance: Option<Arc<crate::alliance::AllianceSetup>>,
+    /// FN11: the AI enters a war under way without a duty (`Switches::ai_join_war`).
+    pub ai_join: Option<Arc<crate::shadow::ShadowSetup>>,
     /// TG1: the metropole's rival helps the new country of a colonial war
     /// (`Switches::rival_aid`).
     pub rival_aid: Option<Arc<crate::war::rival_aid::RivalAidSetup>>,
@@ -1755,6 +1757,10 @@ pub struct Switches {
     /// plus a part that grows with the threat in peace and with the war's support at war, through
     /// the levers of D3 and D5. Needs `relations`. Off: the military share of the state basket.
     pub ai_budget: bool,
+    /// FN10 (`shadow`, docs/ai.pt-BR.md, "Exigir por causa e agravo"): with no territorial
+    /// motive, the AI demands a reparation for the breaches the other committed against it, or
+    /// for its NB1 grievance, under IA13's thresholds. Needs `ai_crisis`. Off: only claims.
+    pub ai_cause: bool,
     /// IA13, the AI's crises and wars (`shadow::AiCrisis`; the owner's IA13, 2026-12-02): with
     /// `war` and `crisis`, an AI country makes the demand the shadow would make, only for a
     /// territorial claim whose states `claims.ron` names, opens a real crisis, and on a refusal
@@ -1779,6 +1785,11 @@ pub struct Switches {
     /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
     /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
     pub ai_honour: bool,
+    /// FN11 (`war::join`, docs/ai.pt-BR.md, "Entrar na guerra em curso"): each month a country
+    /// without a player and at no war enters a war under way on the winning side when the losing
+    /// side holds its stake, by IA4's account with the stake's gain and IA13's thresholds. Needs
+    /// `war`. Off: only the calls of the agreements bring a third party in.
+    pub ai_join_war: bool,
     /// IA15 (`war::mobilise`, the owner's IA15): each January a country without a player reads
     /// its military budget over its forces' floor (the drive) and, by it, asks for a stronger or
     /// weaker conscription law when the interest groups do not block it, moves its months of
@@ -1863,6 +1874,11 @@ pub struct Switches {
     /// Acts when the data load. Off: the methods are not in the catalogue.
     pub computer_efficiency: bool,
     pub crisis: bool,
+    /// FN12 (`shadow::AiCrisis`, docs/ai.pt-BR.md, "Mobilizar na crise"): in a crisis, a party
+    /// without a player mobilizes while the demander's reachable power over the target side's is
+    /// at least `mobilise_at` per mille of `war_ratio`, and demobilizes when no crisis keeps it
+    /// and it is at no war. Needs `ai_crisis`. Off: the AI mobilizes only when the war opens.
+    pub crisis_mobilise: bool,
     /// Customs duties (`econ::customs`, docs/trade.pt-BR.md, section 13): the tariff is
     /// collected by the treasury and makes imports dearer, and the 1925 rate of each country
     /// comes from `diplomacy.ron`, each by its datum in `purchases.ron` (`trade.customs`).
@@ -2091,6 +2107,11 @@ pub struct Switches {
     /// of each state, times the ammunition the market delivered. Read with the rules. Off: the
     /// ammunition alone.
     pub supply_path: bool,
+    /// FN17 (`war::ai_orders`, docs/war.pt-BR.md, "A IA encomenda navios e aviões"): each January
+    /// a country without a player orders new ships and aircraft with `threat_share` of the room
+    /// over its needs times its threat ratio (that room over the IA5 peace ceiling), instead of
+    /// the fixed `share`. Needs `ai_budget`. Off: the fixed `share` (0 in the data).
+    pub threat_orders: bool,
     /// Trade by pair (`econ::trade`, docs/trade.pt-BR.md): each buyer splits what it seeks among
     /// the sellers by the cost of arrival. Off, the world pool shares trade pro rata.
     pub trade_by_pair: bool,
@@ -2146,10 +2167,12 @@ impl Switches {
     pub const NAMES: &'static [&'static str] = &[
         "ai_alliance",
         "ai_budget",
+        "ai_cause",
         "ai_crisis",
         "ai_economic_pressure",
         "ai_fronts",
         "ai_honour",
+        "ai_join_war",
         "ai_mobilise",
         "ai_nuclear",
         "ai_peace",
@@ -2167,6 +2190,7 @@ impl Switches {
         "computer_efficiency",
         "construction_loop_fix",
         "crisis",
+        "crisis_mobilise",
         "customs_duties",
         "equip_abroad",
         "fiscal_capacity",
@@ -2215,6 +2239,7 @@ impl Switches {
         "small_market_wage_floor",
         "state_industry",
         "supply_path",
+        "threat_orders",
         "trade_by_pair",
         "trade_gross",
         "treaties_in_force",
@@ -2228,10 +2253,12 @@ impl Switches {
         match name {
             "ai_alliance" => self.ai_alliance = true,
             "ai_budget" => self.ai_budget = true,
+            "ai_cause" => self.ai_cause = true,
             "ai_crisis" => self.ai_crisis = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
             "ai_fronts" => self.ai_fronts = true,
             "ai_honour" => self.ai_honour = true,
+            "ai_join_war" => self.ai_join_war = true,
             "ai_mobilise" => self.ai_mobilise = true,
             "ai_nuclear" => self.ai_nuclear = true,
             "ai_peace" => self.ai_peace = true,
@@ -2249,6 +2276,7 @@ impl Switches {
             "computer_efficiency" => self.computer_efficiency = true,
             "construction_loop_fix" => self.construction_loop_fix = true,
             "crisis" => self.crisis = true,
+            "crisis_mobilise" => self.crisis_mobilise = true,
             "customs_duties" => self.customs_duties = true,
             "equip_abroad" => self.equip_abroad = true,
             "fiscal_capacity" => self.fiscal_capacity = true,
@@ -2297,6 +2325,7 @@ impl Switches {
             "small_market_wage_floor" => self.small_market_wage_floor = true,
             "state_industry" => self.state_industry = true,
             "supply_path" => self.supply_path = true,
+            "threat_orders" => self.threat_orders = true,
             "trade_by_pair" => self.trade_by_pair = true,
             "trade_gross" => self.trade_gross = true,
             "treaties_in_force" => self.treaties_in_force = true,
@@ -2363,6 +2392,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         pressure,
         grievance,
         ai_alliance,
+        ai_join,
         rival_aid,
         lost_territory,
     }) = rules
@@ -2390,6 +2420,10 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         // IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
         if let Some(setup) = ai_alliance {
             s.add(crate::alliance::AiAlliance { setup });
+        }
+        // FN11: the AI enters a war under way without a duty (`Switches::ai_join_war`).
+        if let Some(setup) = ai_join {
+            s.add(crate::war::join::AiJoin { setup });
         }
         // TG1: the metropole's rival helps the new country (`Switches::rival_aid`).
         if let Some(setup) = rival_aid {
