@@ -2347,6 +2347,10 @@ a razão de ameaça da IA5, dentro do orçamento que a IA5 fixa.
     1939 (Murray, 1983, tabela XXI, p. 101) precisa de uma regra para abrir um serviço novo.
   - **Os EUA ficam parados:** o gasto americano da IA5 fica em 0,3% do PIB, e a sobra é quase
     nula. É calibração da ameaça da IA5.
+- **Na tela** (painel do país de cada IA, abaixo da meta militar; print 421): a parte da sobra do
+  ano que vira navios e aviões em janeiro, a sobra sobre o PIB, o teto de paz e a razão de ameaça,
+  com a conta da encomenda (`war::system`). O Reino Unido de março de 1926 encomenda 1,8 % da
+  sobra (sobra de 1,80 % do PIB, razão 18 %). Sem a chave, nada muda.
 
 **Dependências, com dono, para a calibração:**
 1. **Versalhes, no dado:** só tem o teto do exército (100 mil homens). Os navios por contagem
