@@ -650,10 +650,14 @@ Precisa de `ai_alliance`. Desligada, a IA16 fica como era.
 - **Um acordo novo por país por ano**, de qualquer tipo: primeiro as alianças e garantias contra o
   inimigo comum, depois a não agressão.
 - **O jogador:** o par com o jogador vira proposta na mesa (`treaty_table`), e o jogador responde
-  lá, no prazo da mesa. Só a conta do lado da IA decide se ela propõe:
-  - aliança, se a IA honraria;
-  - se não honraria e é a mais fraca, ela pede a garantia do jogador;
-  - não agressão, como entre países sem jogador.
+  lá, no prazo da mesa.
+  - **Só com `negotiation` ligada** (decisão do orquestrador em 2026-12-03, pelo critério da
+    NEG1): sem a mesa, o jogador não tem onde responder, e a IA não lhe propõe nada
+    (`AllianceSetup::ask_player`). Entre IAs, nada muda: a escolha dos pares é a mesma.
+  - Só a conta do lado da IA decide se ela propõe:
+    - aliança, se a IA honraria;
+    - se não honraria e é a mais fraca, ela pede a garantia do jogador;
+    - não agressão, como entre países sem jogador.
   - Uma proposta recusada ou vencida não se repete (`refused_recently` da mesa).
 - **Teste** (`tests/ai_agreements.rs`):
   - `it_needs_the_alliances`;
@@ -662,6 +666,8 @@ Precisa de `ai_alliance`. Desligada, a IA16 fica como era.
   - `the_clauses_of_each_kind`;
   - `the_player_is_asked_at_the_table`: com a Polônia jogando, a Alemanha lhe propõe a não
     agressão, que fica aberta na mesa, sem assinar.
+  - `without_the_table_the_player_is_not_asked`: sem `negotiation`, nenhuma proposta à Polônia,
+    e os acordos entre IAs são os mesmos que com a mesa.
 - **Conferência 1925–1950** (`agreements_1925_1950`, ignorada, `war,crisis,forces,ai_alliance,
   ai_agreements`): 21 acordos, 8 defesas e 13 de não agressão.
   - **As defesas são as da IA16**, menos Grã-Bretanha e Chile (1934), que entra no lugar de uma
