@@ -129,6 +129,66 @@ Lições para sistema novo:
   49 s para o mesmo binário. Os pares que valem saem de uma unidade que roda as formas
   intercaladas uma depois da outra, sem build na máquina.
 
+### Rodada de 2026-12-03: o perfil cheio
+
+O **perfil cheio** liga as 63 chaves de guerra, IA e diplomacia de uma vez: as do perfil padrão
+(`rules.ron`) mais estas, em `BF_RULES` separadas por vírgula: `war` `crisis` `crisis_mobilise` `negotiation` `reputation` `relations` `clause_tests` `ledger_record` `ai_alliance` `ai_agreements` `ai_budget` `ai_cause` `ai_crisis` `ai_denounce` `ai_deterrence` `ai_economic_pressure` `ai_fleet` `ai_fronts` `ai_honour` `ai_join_war` `ai_mobilise` `ai_nuclear` `ai_peace` `anti_war` `arms_abroad` `arms_by_type` `arms_secret` `army_transport` `blockade_grievance` `civil_war` `coalition_peace` `colonial_cost` `colonial_value` `commission_territory` `equip_abroad` `fallout_by_burst` `fallout_deaths` `fleet_fuel` `fleet_missions` `force_aging` `forces_1925_standard` `fronts` `guerrilla_garrison` `loyal_local_forces` `helicopter` `launcher_range` `lost_territory` `merchant_grievance` `occupation_resistance` `occupied_works` `occupier_works` `reserve_cohorts` `resettlement` `revisionist_drive` `rival_aid` `scorched_earth` `shadow_ai` `supply_path` `threat_orders` `war_economy` `war_memory` `warhead_cap` `independence`.
+
+Primeira medida, sobre `2fab01a2`, 101 anos, 2 threads:
+
+| perfil | hash | CPU | simulação |
+|---|---|---|---|
+| padrão | `facbc89b` | 310 s, com carga de 12 a 13 | 119 s |
+| cheio | `ce4035a7` | 1 819 s | 1 213 s |
+
+- No perfil padrão o hash é o mesmo de 30/11. A medida com a máquina carregada não vale
+  como comparação; a de 30/11, limpa, deu 246 s.
+- No perfil cheio o custo por década crescia: 27 s em 1935, 173 a 219 s depois de 1995.
+- Quatro sistemas mensais passavam do orçamento de 8 ms: `ai_crisis` com 284 ms por execução,
+  `shadow-ai` com 262 ms, `ai_economic_pressure` com 87 ms e `ai_budget` com 86 ms.
+- No perfil de 60 anos com 1 thread, `memcmp` era 49,8 % das amostras.
+
+A causa era uma só: `relations::measure`, chamada por 9 sistemas de IA todo mês, percorria para
+cada par de países as listas de causas e de acordos, que só crescem, comparando tags.
+
+| PR | mudança | CPU (perfil cheio, 60 anos, par de 3 rodadas) |
+|---|---|---|
+| #535 | causas, acordos, suspeitas e reivindicações viram conjuntos montados uma vez por chamada | 577 → 252 s (−56 %) |
+| #539 | quebras de tratado agrupadas por quem quebrou, uma vez por mês (`shadow::reparation`) | 214 → 203 s (−5,0 %) |
+| #540 | inimigo comum por linhas de bits por país, não por n³ buscas em `BTreeMap` | 220 → 197 s (−10,5 %) |
+| #542 | `Lands::of` lê as comunidades de cada região uma vez e só os países da cultura | 182 → 179 s (−1,8 %) |
+
+Depois da rodada, com #535, #539, #540 e #542, 101 anos com 2 threads:
+
+| perfil | hash | CPU | simulação |
+|---|---|---|---|
+| cheio | `ce4035a7` | 366 s | 175 s |
+| padrão | `facbc89b` | 249 s | 103 s |
+
+- O perfil cheio passou de 1 213 para 175 s de simulação. Por década, em segundos de parede,
+  o custo era 27, 45, 85, 113, 77, 112, 173, 219, 173 e 173; agora é 12, 12, 13, 17, 15, 16, 16,
+  27, 18 e 20.
+- No perfil cheio, `ai_crisis` caiu para 8,5 ms por execução e `shadow-ai` para 10,5 ms. Os
+  outros sistemas de IA ficaram abaixo de 4 ms.
+- O padrão ficou igual ao de 30/11.
+- O `economy-week` custa 75 s no perfil padrão e 82 s no cheio, com carga baixa. A guerra quase
+  não pesa no semanal, que continua sendo o núcleo já tratado em 30/11.
+
+Lições:
+- **Lista que só cresce, lida por par.** A regra 7 abaixo não vale só para o laço por planta. Uma
+  varredura de `causes`, `breaches` ou `agreements` dentro do laço de pares de países é O(n² × k),
+  e k cresce com o século. Monte o conjunto (ou o índice por quem) uma vez antes do laço. Se o
+  conjunto guarda só o sim/não de "existe", o resultado não muda.
+- **Tag no laço quente.** `countries.iter().nth(c)` e a comparação de `String` por par custaram
+  metade da CPU do perfil cheio. Resolva a tag para índice uma vez; dentro do laço, compare `u16`.
+- **Meça o perfil cheio, não só o padrão.** Com as chaves desligadas, o custo dos sistemas de
+  IA não aparece. Um perfil de 60 anos com 1 thread e todas as chaves ligadas acha o que o
+  perfil padrão esconde.
+- **`measure` é chamada 9 vezes por mês.** Sistema de IA novo que precise de `Relations` paga a
+  medida inteira de novo. Hoje ela custa pouco, mas a próxima candidata é medir uma vez por mês e
+  repartir entre os sistemas que leem o mesmo mundo. Isso exige conferir que nenhum `apply` do
+  mês muda o que a medida lê entre um sistema e outro.
+
 ## Orçamento de CPU por sistema novo
 
 - **Sistema novo:** até **5 % da simulação** (cerca de 10 s em 101 anos).
@@ -207,6 +267,8 @@ diga no PR quanto o `economy-week` subiu, em 10 anos e nos últimos anos do séc
      um teto ou pode.
    - Fundir coortes ou podar uma lista quase sempre muda o hash (a regra 9 vale). Então entra
      atrás de regra desligada, como toda mudança de resultado, e se julga pelos agregados.
+   - Também vale para listas de tratados lidas dentro do laço de pares de países: o #535 tirou
+     56 % da CPU do perfil cheio só montando o conjunto antes do laço.
    - Exemplo medido: plantas que perderam todos os níveis ficavam na lista do estado e eram
      custeadas toda semana, 11 % das plantas a partir de 2000. Pular as somas de zero, sem tirar a
      planta da lista, não mudou o hash e tirou 18 % da CPU de 101 anos (#155).
