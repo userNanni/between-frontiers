@@ -438,6 +438,17 @@ war-fleet-pairs-more = and { $count ->
    *[other] { $n } more pairs
 }
 war-fleet-blockade-note = The value is what the pair traded in the last year, both ways, before the cut. Pairs by land, and routes that do not pass the zones you control, stay open.
+# FN14: the enemy navies against the player.
+war-against-us = Enemy navies against us
+war-against-us-blockade = { $country } blockades our gateway in the { $zone }, with { $ships } { $count ->
+    [one] ship.
+   *[other] ships.
+}
+war-against-us-raid = { $country } raids our trade with submarines in the { $zone }, with { $ships } { $count ->
+    [one] boat
+   *[other] boats
+}: it cuts the routes that pass only there. An escort in the zone takes them on.
+war-against-us-held = Nothing of ours is cut this week: our navy or the escort keeps the routes open.
 war-blockaded = Blockade against us
 war-blockaded-basis = The enemy fleet cuts { $count ->
     [one] { $pairs } pair

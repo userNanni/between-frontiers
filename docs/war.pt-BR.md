@@ -4296,6 +4296,13 @@ as partes saem da semana, sem forças-tarefa.
   - a Itália entra como bloqueadora da Grã-Bretanha;
   - sem a chave, a Itália fica em casa e não corta nada.
   - As regras por partes estão no teste `the_parts_of_the_ai_navy`.
+- **Na tela** (janela Guerra, "Bloqueio contra nós"; print 404): cada frota inimiga contra o
+  jogador nesta semana, com o país, a zona e os navios, e o modo. Na porta do jogador é bloqueio;
+  em outra zona, são submarinos atacando o comércio que só passa por lá (`war_view::Raider`).
+  Quando nada está cortado (a escolta ou a frota segura as rotas), a seção sai com o título
+  "Frotas inimigas contra nós". Sem a chave, nada muda. Testes `raid_layout` (com e sem a chave).
+  No caso do teste (a Grã-Bretanha em 4/5/1925), a Itália ataca o comércio com 43 submarinos no
+  Mar do Norte, e 10 pares britânicos estão cortados.
 
 ### Equipamento comprado fora (atrás de `equip_abroad`, desligada)
 
