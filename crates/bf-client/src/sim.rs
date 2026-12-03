@@ -262,6 +262,12 @@ fn journal_of(
                 gold: r.gold.as_deref(),
                 peace: r.war.as_ref().map(|(_, p)| p.as_ref()),
                 wage_floor: r.switches.small_market_wage_floor,
+                civil: r
+                    .fight
+                    .as_ref()
+                    .and_then(|f| f.colonial.as_deref())
+                    .and_then(|c| c.civil.as_deref()),
+                conduct: r.fight.as_ref().and_then(|f| f.conduct.as_deref()),
             };
             crate::journal::read(session.world(), session.player(), date, rules).map(Arc::new)
         }
