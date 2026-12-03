@@ -790,3 +790,34 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
 - **Teste** (`tests/ai_crisis.rs`, `the_ai_demands_a_claim_and_the_target_yields`): a Alemanha
   exige o Sarre e o anexa em maio de 1925 (na história, pelo plebiscito de 1935); desligada, nada.
 - **O século** (`a_century_of_ai_crises`, com e sem a qualidade e o padrão de 1925): ver o PR.
+
+### Exigir por causa e agravo (FN10, chave `ai_cause`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a mesma sombra, com os motivos "causa" e
+"agravo" e os limiares da IA13. Código em `shadow::reparation`; valores em
+`data/diplomacy/shadow.ron`, `cause` (VALORES DE PROJETO).
+- **Os motivos:** sem motivo territorial (reivindicação, terra de 1925, minoria), o país exige
+  reparação em dinheiro (`Payment`):
+  - **causa:** as quebras que o outro cometeu contra ele nos últimos `years` (5), cada uma pela
+    parte que lhe cabe entre os prejudicados. Passado o prazo, a quebra não é mais motivo, e a
+    exigência não se repete sem fim;
+  - **agravo:** o ressentimento do NB1 contra o outro, de `grievance_min` (300) em diante. Um agravo
+    cheio (1000) pede `grievance_money` (50) por mil do PIB de quem exige (os EUA de 1917).
+- **Os limiares:** os da IA13. A participação (o dinheiro por mil do PIB de quem exige) entra no
+  lugar da participação no povo: passa de `stake_min` (20) e vale `value_weight` contra o custo
+  da guerra; e há a hostilidade, a razão de forças e a ameaça de terceiros. O alvo pesa o dinheiro
+  sobre o próprio PIB, como o W3 já pesa uma exigência em dinheiro.
+- **Precisa de `ai_crisis`.** A sombra que só registra (`shadow_ai`) fica sem os motivos novos.
+- **Teste** (`tests/ai_cause.rs`):
+  - `the_reparation_asked`: a parte da quebra, o prazo, só o prejudicado, e o piso e o preço do
+    agravo;
+  - `france_demands_the_reparation`: com os limiares abertos (o teste é do motivo), a França exige
+    do Sião, que é o jogador, a reparação de uma quebra de um décimo do PIB francês. Sem a chave,
+    nada.
+- **Conferência** (`crises_by_cause`, ignorada, 1925–1950, com `clause_tests` e
+  `blockade_grievance`): as mesmas seis crises, com e sem a chave (a Alemanha e o Sarre; a China
+  com a Mongólia, o Tibete e três vezes o Japão por Kwantung). Não há nenhuma quebra nem agravo em
+  25 anos.
+- **Dependência anotada:** as causas nascem de quebras e o agravo de bloqueios. Sem guerra e sem
+  acordos novos no jogo natural, nenhum dos dois aparece. A regra pesa quando houver guerra com
+  bloqueio, quando o jogador quebrar um acordo e quando a IA quebrar acordos (FN16).

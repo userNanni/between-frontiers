@@ -1559,7 +1559,7 @@ impl GameData {
             },
             // IA13: the AI demands, escalates and declares by the shadow's thresholds.
             ai_crisis: if switches.ai_crisis && switches.war {
-                self.shadow_setup()
+                self.shadow_setup_with(switches.ai_cause)
             } else {
                 None
             },
@@ -1654,7 +1654,15 @@ impl GameData {
 
     /// What the AI's shadow needs (`shadow::ShadowSetup`), with a fresh record.
     fn shadow_setup(&self) -> Option<Arc<crate::shadow::ShadowSetup>> {
-        let rules = self.shadow.clone()?;
+        self.shadow_setup_with(false)
+    }
+
+    /// The shadow's setup; `cause`: FN10 (`Switches::ai_cause`), else no reparation motive.
+    fn shadow_setup_with(&self, cause: bool) -> Option<Arc<crate::shadow::ShadowSetup>> {
+        let mut rules = self.shadow.clone()?;
+        if !cause {
+            rules.cause = None;
+        }
         let war = self.war.as_ref()?;
         Some(Arc::new(crate::shadow::ShadowSetup {
             variants: crate::shadow::ShadowSetup::variants_of(&rules),
