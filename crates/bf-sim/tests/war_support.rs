@@ -88,6 +88,28 @@ fn each_side_has_a_support_term_by_term() {
     assert!(!h.groups.is_empty());
 }
 
+/// A cause on record helps the declarer: Hungary, holding a cause against Czechoslovakia for a
+/// breach, starts at `attacker_cause`. The crisis is gone once the war is declared, so the
+/// support reads the cause from the treaties (it read none before, the interface's finding of
+/// 2026-12-03).
+#[test]
+fn a_cause_on_record_helps_the_declarer() {
+    let d = data(no_overrun);
+    let mut s = at_war_with(&d, |w| {
+        w.treaties.causes.push(bf_sim::treaty::Cause {
+            holder: "HUN".into(),
+            against: "CZE".into(),
+            value: Fixed::from_int(1),
+            breach: 0,
+        })
+    });
+    s.sim.run_until(Date::new(1925, 4, 1));
+    let w = s.world();
+    let hun = index(w, "HUN");
+    let h = w.war.fighting.support_of(hun).unwrap();
+    assert_eq!(h.terms.start, 600, "Hungary declared with a cause");
+}
+
 /// Below the collapse the countdown runs, then the government falls: Hungary's form of
 /// government gives way to a republic (a change of regime the treaties read), and the government
 /// that follows gives the war up.

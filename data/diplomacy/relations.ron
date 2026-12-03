@@ -40,6 +40,9 @@
         // weighs as the shadow's threshold to demand (400): alone, it brings the pair to the
         // brink. DESIGN VALUE.
         grievance: 400,
+        // FN8: a whole memory of war of either against the other (switch war_memory) weighs as
+        // a people abroad (the minority term). DESIGN VALUE.
+        memory: 300,
     ),
     // Lost territory or people abroad, per mille of the own people, for a whole term.
     people_full: 200,
@@ -91,4 +94,8 @@
     //   February to March 1917 (some 30,000 tonnes) came on top of the grievance of 1915-16 and
     //   brought the declaration of April: 30,000 tonnes are 600, three fifths of a whole grievance.
     grievance: Some((gain: 300, decay: 50, sunk: Some((per_sub: 5000, per_kilotonne: 20)))),
+    // FN8 (switch war_memory, off; crates/bf-sim/src/war/memory.rs): the dead of a war per million
+    // of the country's people that give a whole memory of losses. DESIGN VALUE: about three
+    // per cent of the people, the order of the worst national losses of the First World War.
+    war_memory: Some((killed_full: 30000)),
 )

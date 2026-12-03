@@ -114,6 +114,10 @@ pub struct ColonialSetup {
     pub seas: Option<std::sync::Arc<crate::sea::SeaGraph>>,
     /// FN2 (`Switches::civil_war`): the civil wars, fought as colonial ones; `None` off.
     pub civil: Option<std::sync::Arc<super::civil::CivilSetup>>,
+    /// FN20 (`Switches::colonial_cost`): the economy's catalogue, with which the metropole
+    /// without a player weighs the colony's value against the war's cost ([`cost_account`]);
+    /// `None` off.
+    pub cost: Option<std::sync::Arc<crate::econ::Catalogue>>,
 }
 
 impl ColonialSetup {
@@ -1056,6 +1060,41 @@ fn lose(world: &mut GameWorld, m: u16, n: u64) {
     }
     let killed = (n as i64 * super::fight::KILLED_PER_MILLE / 1000).max(0) as u64;
     super::fight::bury(world, m, killed);
+}
+
+/// FN20, the metropole's account of colonial war `c`, each term in money a year: (value, cost).
+/// The value is what the whole unit would send it (`independence::colony_income`, its value
+/// added times the colonial tribute); the cost is its men tied in the unit
+/// (`Colonial::commitment`, per mille of its land men) times its military spending (the week's
+/// military ceiling, `econ::public::military_room`, over a year). In money, not in shares of
+/// GDP: a tenth of a point of GDP, the resolution of a share, is about the size of either.
+/// `None` without the rule.
+pub fn cost_account(
+    setup: &ColonialSetup,
+    world: &GameWorld,
+    c: &Colonial,
+) -> Option<(Fixed, Fixed)> {
+    let cat = setup.cost.as_ref()?;
+    let o = usize::from(c.owner);
+    let m = world.econ.markets.get(o)?;
+    let value = crate::borders::independence::colony_income(cat, world, o, &c.regions);
+    let cost =
+        (crate::econ::public::military_room(m, cat) * 52).mul_ratio(i64::from(c.commitment), 1000);
+    Some((value, cost))
+}
+
+/// FN20 (`Switches::colonial_cost`): the metropole `m` without a player gives up colonial war
+/// `war` when the war costs it more a year than the colony is worth ([`cost_account`]); not a
+/// civil war (FN2).
+pub fn too_costly(setup: &ColonialSetup, world: &GameWorld, war: u32, m: u16) -> bool {
+    world
+        .war
+        .colonial
+        .iter()
+        // A civil war (FN2) is not a colony: the government does not weigh it so.
+        .find(|c| c.war == war && c.owner == m && !c.peace && setup.civil_of(c).is_none())
+        .and_then(|c| cost_account(setup, world, c))
+        .is_some_and(|(value, cost)| cost > value)
 }
 
 /// The colonial wars that ended this week. `withdrawn`: the metropole gave up, and the states it

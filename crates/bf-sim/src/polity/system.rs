@@ -609,6 +609,16 @@ impl System<GameWorld> for PoliticsSystem {
                 f[0].lost_territory = Some(v.min(1000) as i32);
             }
         }
+        // FN8: the memory of occupation is a wound like the land lost: revisionism reads the
+        // larger (empty while `war_memory` is off).
+        if ctx.date.month == 1 && !world.war_memory.is_empty() {
+            for (c, f) in facts.iter_mut().enumerate() {
+                let m = world.war_memory.occupation(c as u16);
+                if m > 0 {
+                    f[0].lost_territory = Some(f[0].lost_territory.unwrap_or(0).max(m));
+                }
+            }
+        }
         let n = s.laws.len().min(facts.len());
         out.taxes = Some(
             (0..n)

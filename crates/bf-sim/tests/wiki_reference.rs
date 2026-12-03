@@ -38,7 +38,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "ai_crisis",
-        "Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam.",
+        "Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam. Precisa da mesa de negociação e da paz da IA: a paz de quem perde é assinada na mesa, e quem declarou aceita a própria vitória.",
     ),
     (
         "ai_currency",
@@ -47,6 +47,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "ai_economic_pressure",
         "O país sem jogador sobe em degraus a tarifa contra quem hostiliza e de quem compra pouco, e a baixa do mesmo jeito quando a hostilidade cai; embarga só em guerra ou com crise aberta; nunca pressiona quem é o único fornecedor de algum bem.",
+    ),
+    (
+        "ai_fleet",
+        "Com a guerra ligada, a marinha da IA escolta o próprio comércio quando ele é cortado e, mais fraca na superfície que o inimigo, manda os submarinos atacar o comércio dele.",
     ),
     (
         "ai_fronts",
@@ -115,6 +119,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "coalition_peace",
         "Com a guerra e a negociação ligadas, a paz é entre as coalizões: quem perde propõe pelo seu lado inteiro, cada membro do outro lado responde pela sua parte, e a IA conta como ganho o custo das forças que o fim da guerra poupa.",
+    ),
+    (
+        "colonial_cost",
+        "Na guerra colonial, a metrópole sem jogador desiste quando a guerra custa mais por ano do que a colônia rende a ela.",
     ),
     (
         "commission_territory",
@@ -367,6 +375,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "war_economy",
         "A economia de guerra: fábricas civis de bens próximos passam meses em conversão e viram fábricas militares, e voltam na paz.",
+    ),
+    (
+        "war_memory",
+        "A memória da guerra: o país lembra os mortos e a terra ocupada por um inimigo; a lembrança some com a geração que viveu a guerra e pesa na hostilidade e no revisionismo.",
     ),
 ];
 
