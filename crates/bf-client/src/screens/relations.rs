@@ -116,6 +116,12 @@ pub fn show(
         let own = player.and_then(index) == Some(c);
         budget_lines(ui, i18n, v, p, own);
     }
+    // FN17: the January orders of ships and aircraft by the threat ratio.
+    if let Some((full, cap)) = v.orders_rule
+        && let Some(o) = v.orders.iter().find(|o| o.country == c)
+    {
+        orders_lines(ui, i18n, o, full, cap);
+    }
     if m.lost_territory > 0 {
         bf_ui_kit::stat_row(
             ui,
@@ -252,8 +258,6 @@ fn grievances(ui: &mut Ui, i18n: &I18n, v: &RelationsView, c: u16, me: Option<u1
     }
 }
 
-/// The AI's military budget of a country (switch `ai_budget`); for the player's own, what the AI
-/// would fix in its place (its levers are the player's).
 /// FN18: the revisionist movement's support and pressure, the cause it grows on, and what
 /// holds it back.
 fn revisionism_lines(
@@ -364,6 +368,31 @@ fn drive_lines(
     }
 }
 
+/// FN17: the share of the year's room the AI turns into ships and aircraft in January, and the
+/// threat ratio behind it.
+fn orders_lines(ui: &mut Ui, i18n: &I18n, o: &crate::sim::OrdersShare, full: u32, cap: u32) {
+    let p = |x: u32| pm(i18n, f64::from(x), 0);
+    bf_ui_kit::stat_row(
+        ui,
+        &i18n.tr("relations-orders"),
+        &pm(i18n, f64::from(o.share), 1),
+    );
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "relations-orders-detail",
+            &[
+                ("room", arg(super::budget::pct(i18n, o.room * 100.0, 2))),
+                ("cap", arg(p(cap))),
+                ("ratio", arg(pm(i18n, f64::from(o.ratio), 0))),
+                ("full", arg(p(full))),
+            ],
+        ),
+    );
+}
+
+/// The AI's military budget of a country (switch `ai_budget`); for the player's own, what the AI
+/// would fix in its place (its levers are the player's).
 fn budget_lines(
     ui: &mut Ui,
     i18n: &I18n,

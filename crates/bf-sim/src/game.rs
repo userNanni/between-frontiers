@@ -204,6 +204,14 @@ pub struct GameWorld {
     /// (`econ::gold::AiMemory`, switch `ai_currency`); empty while the switch is off.
     #[serde(default)]
     pub ai_currency: crate::econ::gold::AiMemory,
+    /// FN8: what each country remembers of its wars (`war::memory::WarMemory`, switch
+    /// `war_memory`); empty while the switch is off.
+    #[serde(default)]
+    pub war_memory: crate::war::memory::WarMemory,
+    /// FN7: the resistance in each occupied region (`war::resistance::ResistanceState`,
+    /// switch `occupation_resistance`); empty while the switch is off.
+    #[serde(default)]
+    pub occupation_resistance: crate::war::resistance::ResistanceState,
 }
 
 impl HashState for GameWorld {
@@ -353,6 +361,16 @@ impl HashState for GameWorld {
             h.section("ai_currency");
             self.ai_currency.hash_state(h);
         }
+        // Worlds without a memory of war keep their hash.
+        if !self.war_memory.is_empty() {
+            h.section("war_memory");
+            self.war_memory.hash_state(h);
+        }
+        // Worlds without the resistance as a movement keep their hash.
+        if !self.occupation_resistance.is_empty() {
+            h.section("occupation_resistance");
+            self.occupation_resistance.hash_state(h);
+        }
     }
 }
 
@@ -392,6 +410,8 @@ impl GameWorld {
             arms_abroad: Default::default(),
             army_transport: Default::default(),
             ai_currency: Default::default(),
+            war_memory: Default::default(),
+            occupation_resistance: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1737,6 +1757,8 @@ pub struct Rules {
     pub pressure: Option<Arc<crate::pressure::PressureSetup>>,
     /// NB1: the grievance of the neutrals harmed by a blockade (`Switches::blockade_grievance`).
     pub grievance: Option<crate::war::grievance::GrievanceRules>,
+    /// FN8: the memory of war (`Switches::war_memory`).
+    pub war_memory: Option<crate::war::memory::MemoryRules>,
     /// IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
     pub ai_alliance: Option<Arc<crate::alliance::AllianceSetup>>,
     /// FN16: the AI leaves a defence it would not honour (`Switches::ai_denounce`).
@@ -1764,6 +1786,12 @@ pub struct Switches {
     /// countries without a player whose main enemy is the same sign a mutual defence when both
     /// would honour it by the account of IA4 (the enemy's power over the two together).
     pub ai_alliance: bool,
+    /// FN15 (`alliance::deals`, docs/ai.pt-BR.md, "Garantia, não agressão e o jogador"): with
+    /// `ai_alliance`, the stronger of a pair with the same main enemy guarantees the weaker's
+    /// borders when only it would honour a mutual defence; two hostile countries with their main
+    /// enemies elsewhere sign a non-aggression pact; and the pairs with the player are proposed
+    /// to the player at the table. Off: mutual defences between AIs only.
+    pub ai_agreements: bool,
     /// The AI's military budget by the threat (`war::budget`, the owner's IA5): a country
     /// without a player fixes its military spending as a share of GDP, the upkeep of its forces
     /// plus a part that grows with the threat in peace and with the war's support at war, through
@@ -1776,8 +1804,9 @@ pub struct Switches {
     /// IA13, the AI's crises and wars (`shadow::AiCrisis`; the owner's IA13, 2026-12-02): with
     /// `war` and `crisis`, an AI country makes the demand the shadow would make, only for a
     /// territorial claim whose states `claims.ron` names, opens a real crisis, and on a refusal
-    /// declares when its reachable power is at least `war_ratio`, or backs down. Off: the AI only
-    /// answers crises.
+    /// declares when its reachable power is at least `war_ratio`, or backs down. Needs
+    /// `negotiation` and `ai_peace` (the loser's peace is signed at the table, and the declarer
+    /// accepts its own victory; the owner's NEG1). Off: the AI only answers crises.
     pub ai_crisis: bool,
     /// FN19a, the AI's currency (`econ::gold::AiCurrency`; the owner's FN19a, 2026-12-03): with
     /// `gold_standard`, a country on gold without a player devalues once in its passage through
@@ -1911,6 +1940,11 @@ pub struct Switches {
     /// war costs it more a year (its men tied in the unit times its military spending) than the
     /// colony sends it. Off: it gives up only by its war support.
     pub colonial_cost: bool,
+    /// FN20b, the colony's value (`borders::independence::colony_terms`; the owner's FN20b,
+    /// 2026-12-03): with `colonial_cost`, the value the metropole weighs reads, besides the
+    /// tribute, the captive market, the income of the colony's owners and that of its settlers.
+    /// Off: the tribute alone.
+    pub colonial_value: bool,
     /// The computer as a gain in efficiency (`MethodDef::switch`, docs/research.pt-BR.md): the
     /// laboratory and the university get methods that use computers and make more research and
     /// teaching per worker (with the electronic computer, the personal computer and deep
@@ -2084,6 +2118,12 @@ pub struct Switches {
     /// queue, embargoed, until the land comes back; the occupier builds nothing. Off: the owner
     /// builds wherever its regions are, held or not.
     pub occupied_works: bool,
+    /// The resistance in occupied land as a political movement (`war::resistance`,
+    /// docs/war.pt-BR.md, "A resistência na terra ocupada (FN7)"): in each occupied region the
+    /// share of the people who back the resistance follows their hostility a little each week,
+    /// a part of them take up arms, the garrison needed grows with the armed and they ambush it.
+    /// Off: the hostility alone, as before.
+    pub occupation_resistance: bool,
     /// The occupier's works (`econ::occupier`, docs/war.pt-BR.md, "Obras do ocupante (OC1)"),
     /// with `occupied_works`: in the foreign regions it holds, an occupier builds railways and
     /// roads, paid by its treasury with its construction points; a finished level is the land's
@@ -2189,6 +2229,12 @@ pub struct Switches {
     /// conversion paid by the treasury, and come back in peace. Off: the military goods come
     /// only from the military plants.
     pub war_economy: bool,
+    /// FN8, the memory of war (`war::memory`; the owner's FN8, 2026-12-03): with `war`, each
+    /// country remembers its dead and its people under the enemy in a war against the other
+    /// side's leader; the memory falls with the country's deaths (the cohort that lived it) and
+    /// weighs on the relations' hostility and on revisionism. Saves the memories. Off: nothing is
+    /// remembered.
+    pub war_memory: bool,
 }
 
 impl Switches {
@@ -2215,6 +2261,7 @@ impl Switches {
     /// length is not part of the type, so two PRs that each add a switch merge without breaking
     /// the build. `tests/trade_by_pair.rs` checks it against the fields and `data/rules.ron`.
     pub const NAMES: &'static [&'static str] = &[
+        "ai_agreements",
         "ai_alliance",
         "ai_budget",
         "ai_cause",
@@ -2241,6 +2288,7 @@ impl Switches {
         "clause_tests",
         "coalition_peace",
         "colonial_cost",
+        "colonial_value",
         "commission_territory",
         "community_support",
         "computer_efficiency",
@@ -2278,6 +2326,7 @@ impl Switches {
         "media_effects",
         "merchant_grievance",
         "negotiation",
+        "occupation_resistance",
         "occupied_works",
         "occupier_works",
         "payments_settle",
@@ -2303,11 +2352,13 @@ impl Switches {
         "union_services",
         "war",
         "war_economy",
+        "war_memory",
     ];
 
     /// Switches one rule on by name; unknown names are refused.
     pub fn switch_on(&mut self, name: &str) -> Result<(), String> {
         match name {
+            "ai_agreements" => self.ai_agreements = true,
             "ai_alliance" => self.ai_alliance = true,
             "ai_denounce" => self.ai_denounce = true,
             "ai_budget" => self.ai_budget = true,
@@ -2334,6 +2385,7 @@ impl Switches {
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,
+            "colonial_value" => self.colonial_value = true,
             "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,
@@ -2371,6 +2423,7 @@ impl Switches {
             "media_effects" => self.media_effects = true,
             "merchant_grievance" => self.merchant_grievance = true,
             "negotiation" => self.negotiation = true,
+            "occupation_resistance" => self.occupation_resistance = true,
             "occupied_works" => self.occupied_works = true,
             "occupier_works" => self.occupier_works = true,
             "payments_settle" => self.payments_settle = true,
@@ -2396,6 +2449,7 @@ impl Switches {
             "union_services" => self.union_services = true,
             "war" => self.war = true,
             "war_economy" => self.war_economy = true,
+            "war_memory" => self.war_memory = true,
             other => {
                 return Err(format!(
                     "unknown rule switch {other} (known: {})",
@@ -2455,6 +2509,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         ai_nuclear,
         pressure,
         grievance,
+        war_memory,
         ai_alliance,
         ai_denounce,
         ai_join,
@@ -2483,6 +2538,10 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
                 .and(war.as_ref())
                 .map(|(m, _)| Arc::clone(m));
             s.add(crate::war::grievance::GrievanceMonth { rules, mil });
+        }
+        // FN8: the memory of war.
+        if let Some(rules) = war_memory {
+            s.add(crate::war::memory::MemoryMonth { rules });
         }
         // IA13: the AI demands, escalates and declares (`Switches::ai_crisis`).
         if let Some(setup) = ai_crisis {
@@ -3740,9 +3799,165 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(65, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(67, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 66, the memory of war, before the resistance as a movement (FN7).
+        {
+            #[derive(Serialize)]
+            struct BeforeResistance66<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+                war_memory: &'a crate::war::memory::WarMemory,
+            }
+            let w = &with_ledger;
+            let v66 = encode_snapshot(&BeforeResistance66 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+                war_memory: &w.war_memory,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(66, &v66)), hash_of(&with_ledger));
+        }
+        // Version 65, the AI's currency memory, before the memory of war (FN8).
+        {
+            #[derive(Serialize)]
+            struct BeforeMemory65<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+            }
+            let w = &with_ledger;
+            let v65 = encode_snapshot(&BeforeMemory65 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(65, &v65)), hash_of(&with_ledger));
+        }
         // Version 64, the army's transport orders, before the AI's currency memory (FN19a).
         {
             #[derive(Serialize)]

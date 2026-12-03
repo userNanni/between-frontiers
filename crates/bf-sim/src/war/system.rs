@@ -1706,6 +1706,19 @@ impl System<GameWorld> for Forces {
                 let killed = (*men as i64 * super::fight::KILLED_PER_MILLE / 1000).max(0) as u64;
                 super::fight::bury(world, *c, killed);
             }
+            // FN7: the occupiers' casualties to the resistance's ambushes, off the whole land
+            // army.
+            if let Some(rw) = week.resistance.take() {
+                for (c, men, share) in &rw.ambushed {
+                    if let Some(cw) = world.war.countries.get_mut(*c as usize) {
+                        super::fight::take_losses(&self.military, cw, *share);
+                    }
+                    let killed =
+                        (*men as i64 * super::fight::KILLED_PER_MILLE / 1000).max(0) as u64;
+                    super::fight::bury(world, *c, killed);
+                }
+                world.occupation_resistance = rw.state;
+            }
             // Occupation money, from the owner's treasury to the occupier's (G3).
             for (owner, by, amount) in &week.transfers {
                 if let Some(m) = world.econ.markets.get_mut(*owner as usize) {

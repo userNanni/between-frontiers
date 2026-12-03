@@ -253,6 +253,8 @@ pub struct FightWeek {
     pub antiwar: Option<super::antiwar::AntiWarState>,
     /// FN1b: the army's transport orders this week, by region (`war::supply_path`).
     pub transport: Vec<(u32, Fixed)>,
+    /// FN7: the resistance after the week, with its switch on (`war::resistance`).
+    pub resistance: Option<super::resistance::ResistanceWeek>,
 }
 
 /// The soldiers who refuse to fight (`war::antiwar`): the fire falls by `mutiny` per mille; the
@@ -1604,6 +1606,24 @@ fn conduct_week(
         &mut out.fighting,
         &out.segments,
     );
+    // FN7: the resistance in the occupied regions, after the week's occupation.
+    if let Some(m) = k.rules.occupation.movement.as_ref() {
+        let rw = super::resistance::week(&k.rules.occupation, m, mil, world, &out.fighting, |c| {
+            world
+                .war
+                .countries
+                .get(c as usize)
+                .map_or(0, |cw| strength(mil, cw).men)
+        });
+        for &(c, men, _) in &rw.ambushed {
+            match out.fighting.losses.binary_search_by_key(&c, |(x, _)| *x) {
+                Ok(i) => out.fighting.losses[i].1 += men,
+                Err(i) => out.fighting.losses.insert(i, (c, men)),
+            }
+        }
+        out.devastation.civilians.extend(rw.killed.iter().copied());
+        out.resistance = Some(rw);
+    }
     // Scorched earth: the regions taken in this week's combat, before any peace hands them back.
     if let Some(rules) = k.rules.occupation.scorched.as_ref() {
         let regions = &world.econ.regions;

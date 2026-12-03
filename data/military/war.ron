@@ -133,6 +133,18 @@
             first: ["military_industry", "heavy_industry", "energy", "extraction",
                 "light_industry", "infrastructure"],
         )),
+        // FN7: the resistance as a movement (`war::resistance`; switch `occupation_resistance`,
+        // off). The armed share, the recruitment, the ambush and the exchange are the colonial
+        // war's below, copied at load. DESIGN VALUES, without a source:
+        // - growth: of the gap to the hostility, the share the support closes a week (about a
+        //   year to half of it, 13 ‰ a week);
+        // - fade: the same while the hostility is below it (slower: a movement lasts);
+        // - per_armed: garrison men for each armed fighter, per mille (one for one).
+        movement: Some((
+            growth: 13,
+            fade: 5,
+            per_armed: 1000,
+        )),
     ),
     // The movement against the war (`war::antiwar`; switch `anti_war`, off). The owner chose
     // the recommended AW1 to AW6 (2026-11-28). DESIGN VALUES, without a source:
@@ -204,6 +216,13 @@
         // per thousand of the people it holds there), never past the cap; 0 lands up to the cap.
         // The player decides how many to send (`SetExpedition`).
         cover_target: 1000,
+        // FN20b (switch colonial_value, off): of what the colony's people spend, the share bought
+        // from the metropole. DESIGN VALUE, my own account: Algeria bought 82 % of its imports
+        // from France in 1961 (Bienek, 2024, "The effect of the nature of the decolonisation
+        // process on postcolonial trade", LSE Economic History Student Working Papers 024,
+        // p. 14, from the IMF's Direction of Trade Statistics); with imports of some two fifths
+        // of what it spends (no source found), about 300.
+        trade_share: 300,
         // GC8 (switch guerrilla_garrison, off): the irregulars recruit up to this much faster,
         // per mille, with the whole unit's people where the metropole's men fall short of the
         // O3 cover; in proportion to the people short of it. DESIGN VALUE: twice the pace with
