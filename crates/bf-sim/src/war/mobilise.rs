@@ -50,6 +50,10 @@ pub struct MobiliseRule {
     /// The first January read: the budget goes straight to its target in its first month, and
     /// that is no drive.
     pub first_year: i32,
+    /// FN21 (`Switches::revisionist_drive`): the drive added per mille of support of the
+    /// `revisionism` movement, per mille (2000: a quarter of its people behind it adds 500).
+    #[serde(default)]
+    pub revisionism_weight: u32,
 }
 
 /// What the system reads.
@@ -57,6 +61,39 @@ pub struct MobiliseRule {
 pub struct MobiliseSetup {
     pub rule: MobiliseRule,
     pub budget: AiBudgetRule,
+    /// FN21 (`Switches::revisionist_drive`): the index of the `revisionism` movement in the
+    /// politics; `None` with the switch off.
+    pub revisionism: Option<usize>,
+}
+
+impl MobiliseSetup {
+    /// The drive of `ci` ([`drive`]), with FN21's revisionism on top, at most 1000.
+    pub fn drive(
+        &self,
+        mil: &Military,
+        peace: &PeaceRules,
+        cat: &Catalogue,
+        world: &GameWorld,
+        ci: usize,
+        combat: bool,
+    ) -> Option<u32> {
+        let d = drive(&self.budget, mil, peace, cat, world, ci, combat)?;
+        Some(d.saturating_add(self.revisionist(world, ci)).min(1000))
+    }
+
+    /// FN21: the drive the revisionist movement adds in `ci`; 0 with the switch off.
+    pub fn revisionist(&self, world: &GameWorld, ci: usize) -> u32 {
+        let Some(k) = self.revisionism else {
+            return 0;
+        };
+        let support = world
+            .politics
+            .movements
+            .get(ci)
+            .and_then(|m| m.get(k))
+            .map_or(0, |m| u64::from(m.support));
+        (support * u64::from(self.rule.revisionism_weight) / 1000).min(1000) as u32
+    }
 }
 
 /// One country's year: its drive and what it asks.
@@ -186,15 +223,9 @@ impl AiMobilise {
         (0..world.countries.len())
             .filter(|&ci| Some(ci) != player)
             .filter_map(|ci| {
-                let d = drive(
-                    &self.setup.budget,
-                    &self.mil,
-                    &self.peace,
-                    &self.cat,
-                    world,
-                    ci,
-                    self.combat,
-                )?;
+                let d =
+                    self.setup
+                        .drive(&self.mil, &self.peace, &self.cat, world, ci, self.combat)?;
                 let war = at_war(world, ci);
                 let law = self
                     .politics

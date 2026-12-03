@@ -93,6 +93,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Os acordos em vigor são testados todo mês: o tributo é pago e cobrado, e o acordo com prazo acaba quando o prazo vence.",
     ),
     (
+        "commission_territory",
+        "A comissão de controle só inspeciona o território do próprio país: a quebra secreta guardada no território de um parceiro não é achada mais depressa por ela.",
+    ),
+    (
         "community_support",
         "Nas colônias, o apoio ao movimento de independência é medido em cada comunidade: quem é cidadão não tem causa, a organização do movimento chega mais às comunidades próximas do seu núcleo, e uma organização leal construída pela metrópole segura o apoio.",
     ),
@@ -271,6 +275,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "resettlement",
         "Na guerra colonial, o jogador pode mudar o povo do campo de um estado para aldeias guardadas: a guerrilha recruta menos ali, mas custa dinheiro, mata gente nos campos e faz o país novo ganhar apoio.",
+    ),
+    (
+        "revisionist_drive",
+        "O apoio ao movimento revisionista empurra a IA a se armar: soma-se ao impulso que sobe a lei de conscrição, o serviço e a pesquisa militar.",
     ),
     (
         "rival_aid",

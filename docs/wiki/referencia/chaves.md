@@ -23,6 +23,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `blockade_grievance` | desligada | Com a guerra ligada, o país em paz que perde o comércio com um país bloqueado guarda um agravo contra quem bloqueia, pela parte do comércio que perdeu; o agravo piora a relação entre os dois e cai devagar quando o bloqueio acaba. |
 | `capital_follows_rate` | desligada | O capital privado vai para onde o juro rende mais, e o país pode fechar a conta de capital (controle de capital). Precisa da liquidação em reservas. |
 | `clause_tests` | desligada | Os acordos em vigor são testados todo mês: o tributo é pago e cobrado, e o acordo com prazo acaba quando o prazo vence. |
+| `commission_territory` | desligada | A comissão de controle só inspeciona o território do próprio país: a quebra secreta guardada no território de um parceiro não é achada mais depressa por ela. |
 | `community_support` | desligada | Nas colônias, o apoio ao movimento de independência é medido em cada comunidade: quem é cidadão não tem causa, a organização do movimento chega mais às comunidades próximas do seu núcleo, e uma organização leal construída pela metrópole segura o apoio. |
 | `computer_efficiency` | desligada | O computador rende mais por pessoa: laboratórios e universidades ganham métodos com computador, e, com a capacidade fiscal, cada servidor arrecada mais. |
 | `construction_loop_fix` | desligada | Quando falta um bem de construção, o dinheiro já prometido às obras é contado a preço-base, e a fábrica que faz o bem em falta pode ser ampliada mesmo assim: a falta de um bem não para mais todas as obras novas. |
@@ -67,6 +68,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `reputation` | desligada | Cada país guarda a reputação dos acordos que quebrou, que pesa na mesa de negociação. |
 | `reserve_cohorts` | desligada | A reserva militar por turma: quem termina o serviço entra na reserva, perde treino com o tempo e a mobilização chama os mais novos primeiro. |
 | `resettlement` | desligada | Na guerra colonial, o jogador pode mudar o povo do campo de um estado para aldeias guardadas: a guerrilha recruta menos ali, mas custa dinheiro, mata gente nos campos e faz o país novo ganhar apoio. |
+| `revisionist_drive` | desligada | O apoio ao movimento revisionista empurra a IA a se armar: soma-se ao impulso que sobe a lei de conscrição, o serviço e a pesquisa militar. |
 | `rival_aid` | desligada | Na guerra colonial, o país sem jogador mais hostil à metrópole manda armas do próprio estoque aos irregulares do país novo e pressiona a metrópole, cujo apoio à guerra cai; ele nunca entra na guerra. |
 | `schooling` | desligada | A escola por turma e por nível, e a campanha de alfabetização de adultos. |
 | `scorched_earth` | desligada | O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada. |

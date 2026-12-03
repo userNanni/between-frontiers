@@ -69,6 +69,11 @@ pub struct SecretRules {
 pub struct AbroadRules {
     /// The evidence a month abroad, per mille of the evidence at home.
     pub evidence_per_mille: u32,
+    /// AL11 (`Switches::commission_territory`): the control commission works only on the
+    /// country's own territory, so a breach kept abroad is found at the intelligence's rate, never
+    /// at `inspection_factor` times it. Not read from the data; set by the switch.
+    #[serde(default, skip_serializing)]
+    pub commission_blind: bool,
 }
 
 /// AL10: where each country keeps its secret breach, (country, host), sorted (`GameWorld::
@@ -485,12 +490,15 @@ fn secret_month(
             Fixed::from_int(o.elements).mul_ratio(i64::from(rules.evidence_per_element), 1);
         // AL10: kept on a partner's territory under a military cooperation clause, out of the
         // sight of the agreement's parties, it grows a third.
+        let mut unseen = false;
         if let Some(a) = &rules.abroad
             && let Some(host) = world.arms_abroad.host_of(o.country)
             && cooperates(world, host, o.country)
             && !party_to(world, o.agreement, host)
         {
             gain = gain.mul_ratio(i64::from(a.evidence_per_mille), 1000);
+            // AL11: the commission inspects only the country's own territory.
+            unseen = a.commission_blind;
         }
         let grown = (before + gain).min(Fixed::from_int(1000));
         let months = months.saturating_add(1);
@@ -505,7 +513,7 @@ fn secret_month(
             .inspections
             .iter()
             .any(|(k, until)| k == key && date.as_str() <= until.as_str());
-        let factor = if inspected {
+        let factor = if inspected && !unseen {
             i64::from(rules.inspection_factor.max(1))
         } else {
             1

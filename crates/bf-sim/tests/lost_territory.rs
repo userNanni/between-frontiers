@@ -153,16 +153,10 @@ fn revisionism_with_the_lost_territory() {
                     w.politics.legitimacy(ci)
                 );
                 if let (Some(m), Some((mil, peace))) = (&mobilise, &war) {
-                    let dr = bf_sim::war::mobilise::drive(
-                        &m.budget,
-                        mil,
-                        peace,
-                        &r.catalogue,
-                        w,
-                        ci,
-                        r.fight.is_some(),
-                    )
-                    .map_or("-".into(), |x| x.to_string());
+                    // With FN21 (`revisionist_drive` in `BF_EXTRA`) the revisionism on top.
+                    let dr = m
+                        .drive(mil, peace, &r.catalogue, w, ci, r.fight.is_some())
+                        .map_or("-".into(), |x| x.to_string());
                     let lw = w
                         .politics
                         .law_in_force(ci, g)
