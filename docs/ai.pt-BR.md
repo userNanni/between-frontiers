@@ -422,7 +422,8 @@ Decisão do dono em 2026-12-02 ("recomendadas"). Duas regras, só para o país s
   um pagamento: sem a chave a Bélgica não propõe a paz até abril de 1925; com ela, propõe.
 - **Fica para depois:** a conta que soma o fim da guerra (o custo semanal que para) a qualquer
   proposta, e não só à própria demanda; a paz entre coalizões continua como está em
-  `treaties.pt-BR.md`.
+  `treaties.pt-BR.md`. Feito no FN9 (chave `coalition_peace`, `treaties.pt-BR.md`, "A paz entre
+  coalizões").
 
 ## Conscrição, serviço e pesquisa pela ameaça (IA15, chave `ai_mobilise`, desligada)
 

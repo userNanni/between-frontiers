@@ -93,6 +93,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Os acordos em vigor são testados todo mês: o tributo é pago e cobrado, e o acordo com prazo acaba quando o prazo vence.",
     ),
     (
+        "coalition_peace",
+        "Com a guerra e a negociação ligadas, a paz é entre as coalizões: quem perde propõe pelo seu lado inteiro, cada membro do outro lado responde pela sua parte, e a IA conta como ganho o custo das forças que o fim da guerra poupa.",
+    ),
+    (
         "commission_territory",
         "A comissão de controle só inspeciona o território do próprio país: a quebra secreta guardada no território de um parceiro não é achada mais depressa por ela.",
     ),

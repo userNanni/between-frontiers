@@ -77,6 +77,11 @@
     // tribute paid and tested, and an agreement with a fixed term ends when it runs out.
     // Off: nothing is paid and agreements never end by their term.
     clause_tests: false,
+    // FN9 (`docs/treaties.pt-BR.md`, "A paz entre coalizões"): the losing leader proposes for its
+    // whole side, every member of the other side answers its own part, and the AI counts the end
+    // of the war's cost (data/military/war.ron, support.end_years). Needs `war` and
+    // `negotiation`. Off: only the leaders sign, by the clauses' account.
+    coalition_peace: false,
     // AL11 (`docs/war.pt-BR.md`, AL11): the control commission inspects only the country's own
     // territory, so a secret breach kept abroad is found without its factor. Needs
     // `arms_abroad`. Off: the commission multiplies the chance wherever the breach is.

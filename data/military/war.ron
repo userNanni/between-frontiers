@@ -61,6 +61,11 @@
         // its side's combat power falls below this share of the enemy's, per mille. DESIGN
         // VALUE: a third, the side that faces three times its power.
         peace_ratio: 333,
+        // FN9 (switch coalition_peace, off; the owner's FN9, 2026-12-03): the AI's account of a
+        // proposal with an enemy adds its forces' cost for this many thousandths of a year, the
+        // war that stops. DESIGN VALUE: one year, the horizon a peace saves before the next
+        // account.
+        end_years: 1000,
         // From the collapse to the fall: Ludendorff asked for an armistice at the end of
         // September 1918, the Kaiser abdicated on 9 November.
         revolution_weeks: 6,

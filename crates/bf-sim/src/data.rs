@@ -1296,6 +1296,10 @@ impl GameData {
                         if !switches.ai_peace {
                             c.support.peace_ratio = 0;
                         }
+                        // FN9 (`Switches::coalition_peace`): off, the leaders' peace alone.
+                        if !switches.coalition_peace {
+                            c.support.end_years = 0;
+                        }
                         if let (Some(a), Some(p)) = (c.anti_war.as_mut(), self.politics.as_ref()) {
                             let ix = |list: &[String]| -> Vec<usize> {
                                 list.iter()
