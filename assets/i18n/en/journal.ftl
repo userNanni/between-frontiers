@@ -224,9 +224,3 @@ journal-programme-end-explain = The money stops at once; the research already do
 journal-programme-test = Test the weapon…
 journal-programme-test-confirm = Confirm the test
 journal-programme-test-explain = The test makes the arsenal known to all: until it, the others count half your warheads. The whole world hears it, and it cannot be undone. A restore point is saved first.
-
-# Ships and aircraft that retire in January.
-journal-aging-title = Ships and aircraft retire in January
-journal-aging-cause = They reach the end of their service and leave the forces in January { $year }; their equipment is scrapped. AI countries replace theirs; you order yours in Forces.
-journal-aging-type = { $unit }
-journal-aging-cost = Replacing them in the newest generation, at today's prices

@@ -62,6 +62,31 @@ pub struct ArmyView {
     pub terms: Vec<Term>,
     pub tradition: bool,
     pub experience_weeks: f64,
+    /// FN6 (`Switches::officer_school`): the staff school as a line of the military budget;
+    /// `None` with the switch off.
+    pub school: Option<SchoolView>,
+}
+
+/// FN6: the staff school the government funds, or the rule's.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SchoolView {
+    /// The share of the military budget the government fixed, per mille; `None`: the rule.
+    pub fixed: Option<u16>,
+    /// The share at which the class comes out at the rule's pace, per mille.
+    pub reference: u16,
+    /// The most times the rule's pace.
+    pub max_speed: u32,
+    /// Years of a career: the rule's class is 1 / this of the corps a year.
+    pub career_years: u32,
+    /// The military budget this week, in money, for the cost of a share.
+    pub room_week: f64,
+}
+
+impl SchoolView {
+    /// The pace of the class over the rule's at `share` per mille.
+    pub fn speed(&self, share: u16) -> f64 {
+        (f64::from(share) / f64::from(self.reference.max(1))).min(f64::from(self.max_speed))
+    }
 }
 
 impl ArmyView {
@@ -80,6 +105,7 @@ const KEYS: [&str; 6] = [
     "central_control",
 ];
 
+#[allow(clippy::too_many_arguments)]
 pub fn read(
     world: &GameWorld,
     mil: &bf_sim::war::Military,
@@ -88,6 +114,7 @@ pub fn read(
     vehicles: &[u16],
     country: usize,
     today: i64,
+    room_week: Option<f64>,
 ) -> ArmyView {
     let r = army_reading(world, mil, politics, tree, vehicles, country, today);
     let d = &mil.rules.doctrine;
@@ -139,5 +166,12 @@ pub fn read(
         terms,
         tradition: r.tradition,
         experience_weeks: f(r.experience_weeks),
+        school: mil.rules.command.school.as_ref().map(|s| SchoolView {
+            fixed: world.war_levers.officer_school_of(country as u16),
+            reference: s.reference.min(1000) as u16,
+            max_speed: s.max_speed,
+            career_years: mil.rules.command.officer_career_years,
+            room_week: room_week.unwrap_or(0.0),
+        }),
     }
 }

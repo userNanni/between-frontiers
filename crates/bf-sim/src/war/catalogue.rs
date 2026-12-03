@@ -496,6 +496,24 @@ pub struct CommandRule {
     /// fast for `reform_years`.
     pub defeat_reform_speed: u32,
     pub reform_years: u32,
+    /// FN6 (`Switches::officer_school`): the staff school as a line of the military budget;
+    /// `None` with the switch off.
+    #[serde(default)]
+    pub school: Option<SchoolRule>,
+}
+
+/// FN6: what the staff school costs and how fast its classes go (`data/military/rules.ron`,
+/// `command.school`). DESIGN VALUES.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct SchoolRule {
+    /// The share of the military budget, per mille, at which the class of each year comes out
+    /// at the rule's pace (a career's share of the corps).
+    pub reference: u32,
+    /// The most times the rule's pace a larger share buys (more officers through the staff
+    /// course, shorter tours).
+    pub max_speed: u32,
+    /// The good the school buys: the instructors' and the students' work.
+    pub good: String,
 }
 
 /// Nuclear deterrence (`docs/war.pt-BR.md`, "Arma nuclear"). Per mille unless said. Design

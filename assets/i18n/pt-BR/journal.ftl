@@ -251,9 +251,3 @@ journal-programme-end-explain = O dinheiro para na hora; a pesquisa feita fica, 
 journal-programme-test = Testar a arma…
 journal-programme-test-confirm = Confirmar o teste
 journal-programme-test-explain = O teste torna o arsenal conhecido de todos: até ele, os outros contam metade das suas ogivas. Ele é ouvido no mundo inteiro e não se desfaz. Um ponto de restauração é gravado antes.
-
-# Navios e aviões que saem em janeiro.
-journal-aging-title = Navios e aviões dão baixa em janeiro
-journal-aging-cause = Chegam ao fim da vida e saem das forças em janeiro de { $year }; o equipamento vira sucata. Os países da IA repõem os seus; os seus, você encomenda em Forças.
-journal-aging-type = { $unit }
-journal-aging-cost = Repor na geração mais nova, a preços de hoje

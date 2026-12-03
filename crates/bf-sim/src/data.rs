@@ -1924,6 +1924,10 @@ impl GameData {
             if !self.switches.fallout_deaths {
                 military.rules.nuclear.late = None;
             }
+            // FN6, the staff school in the budget (`Switches::officer_school`): off, by the rule.
+            if !self.switches.officer_school {
+                military.rules.command.school = None;
+            }
             // FN3, the launchers' range (`Switches::launcher_range`): off, every launcher reaches.
             if self.switches.launcher_range {
                 military.range = Some(Arc::new(self.launcher_range(&military)));

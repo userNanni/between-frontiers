@@ -382,11 +382,3 @@ cmd-window-scroll-down = Rolar a janela para baixo
     .short = Rolar ↓
 cmd-window-scroll-up = Rolar a janela para cima
     .short = Rolar ↑
-
-country-of = { $article ->
-    [o] do { $name }
-    [a] da { $name }
-    [os] dos { $name }
-    [as] das { $name }
-   *[other] de { $name }
-}

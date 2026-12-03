@@ -48,9 +48,7 @@ relations-term-grievance = agravo pelo bloqueio
 relations-term-memory = memória da guerra
 relations-grievances = Agravos pelo bloqueio
 relations-grievance = { $neutral } contra { $against }: { $value } ‰
-relations-grievance-sunk = Navios mercantes afundados pelos submarinos neste mês: { $tonnes } t (+{ $added } ‰)
 relations-grievance-note = O neutro cujo comércio com um país bloqueado é cortado acumula agravo contra quem bloqueia. Sem corte, o agravo cai { $decay } % ao mês. Mil por mil dão um termo inteiro de hostilidade.
-relations-grievance-sunk-note = Os submarinos que atacam o comércio de um inimigo afundam também navios dos neutros que comerciam com ele; cada mil toneladas afundadas somam { $per } ‰ ao agravo do neutro contra quem afunda.
 
 # FN18: o movimento revisionista que o território perdido alimenta.
 relations-revisionism = Revisionismo

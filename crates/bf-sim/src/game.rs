@@ -886,6 +886,10 @@ pub enum GameCommand {
     /// (`docs/war.pt-BR.md`, "Encomendar pela ameaça"). Kept and without effect with the switch
     /// `threat_orders` off.
     SetThreatOrders { tag: String, on: bool },
+    /// FN6: `tag`'s government fixes the share of its military budget that goes to the staff
+    /// school, per mille, or returns it to the rule (`None`; `docs/war.pt-BR.md`, "Escola de
+    /// estado-maior"). Kept and without effect with the switch `officer_school` off.
+    SetOfficerSchool { tag: String, share: Option<u16> },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1177,6 +1181,11 @@ impl Command<GameWorld> for GameCommand {
             GameCommand::SetThreatOrders { tag, on } => {
                 if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
                     world.war_levers.set_threat_orders(ci as u16, *on);
+                }
+            }
+            GameCommand::SetOfficerSchool { tag, share } => {
+                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
+                    world.war_levers.set_officer_school(ci as u16, *share);
                 }
             }
             GameCommand::CancelOrder { tag, index } => {
@@ -2161,6 +2170,12 @@ pub struct Switches {
     /// balance counts only the launchers that reach the other side's capital. Off: every launcher
     /// reaches.
     pub launcher_range: bool,
+    /// FN6, the staff school as a line of the military budget (`docs/war.pt-BR.md`, "Escola de
+    /// estado-maior"): the government fixes a share of the military budget for its officers'
+    /// schooling (`GameCommand::SetOfficerSchool`), bought in services before the rest; the class
+    /// of each year leaves the schools faster or slower by that share, and an army without a
+    /// recorded tradition founds one. Off: the schooling runs by the rule, at no cost.
+    pub officer_school: bool,
     /// The record of each line of the ledger of debts between governments (`treaty::Ledger`,
     /// docs/treaties.pt-BR.md): what was paid and written off, and a line that ends stays in
     /// `Ledger::closed`. Off, a line that ends leaves the ledger and nothing is recorded.
@@ -2421,6 +2436,7 @@ impl Switches {
         "occupation_resistance",
         "occupied_works",
         "occupier_works",
+        "officer_school",
         "payments_settle",
         "peace_dividend",
         "radium",
@@ -2512,6 +2528,7 @@ impl Switches {
             "influence_ties" => self.influence_ties = true,
             "jobs_follow_use" => self.jobs_follow_use = true,
             "launcher_range" => self.launcher_range = true,
+            "officer_school" => self.officer_school = true,
             "ledger_record" => self.ledger_record = true,
             "lost_territory" => self.lost_territory = true,
             "market_stock" => self.market_stock = true,

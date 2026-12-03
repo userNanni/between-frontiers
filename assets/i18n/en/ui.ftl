@@ -370,8 +370,3 @@ cmd-window-scroll-down = Scroll the window down
     .short = Scroll ↓
 cmd-window-scroll-up = Scroll the window up
     .short = Scroll ↑
-
-country-of = { $article ->
-    [the] the { $name }
-   *[other] { $name }
-}
