@@ -23,10 +23,11 @@ fn regions_of(w: &GameWorld, tag: &str) -> usize {
 }
 
 /// Germany claims the Saar (1925–1935, the League's commission) and, the shadow says, demands
-/// it; the Saar yields, and its state passes to Germany. Off, the Saar keeps it.
+/// it: the demand is the Saar's union, read as such (the clause names the Saar), so the Saar
+/// weighs an existential demand, refuses, and Germany declares. Off, nobody demands.
 #[test]
-fn the_ai_demands_a_claim_and_the_target_yields() {
-    let run = |rules: &str| -> usize {
+fn the_ai_demands_a_claim_and_the_target_weighs_it() {
+    let run = |rules: &str| -> (usize, bool) {
         let d = data(rules);
         let mut s = Session::new(
             d.new_world(),
@@ -35,16 +36,26 @@ fn the_ai_demands_a_claim_and_the_target_yields() {
             2,
             Some(d.rules()),
         );
-        s.sim.run_until(Date::new(1936, 1, 1));
-        regions_of(s.world(), "SAA")
+        s.sim.run_until(Date::new(1925, 7, 1));
+        let w = s.world();
+        let ix = |t: &str| w.countries.iter().position(|(_, c)| c.tag == t).unwrap() as u16;
+        let war = w.war.conflicts.wars.iter().any(|x| {
+            x.side_a.first() == Some(&ix("GER"))
+                && x.side_b.first() == Some(&ix("SAA"))
+                && bf_sim::war::crisis::states_asked(&x.demand).1
+        });
+        (regions_of(w, "SAA"), war)
     };
     let start = regions_of(&data("war,crisis,forces").new_world(), "SAA");
     assert!(start > 0);
     let off = run("war,crisis,forces");
     let on = run("war,crisis,forces,ai_crisis");
-    println!("the Saar's regions: start {start}, off {off}, on {on}");
-    assert_eq!(off, start, "off, nobody demands");
-    assert_eq!(on, 0, "on, Germany demands the Saar and it yields");
+    println!("the Saar: start {start} regions, off {off:?}, on {on:?}");
+    assert_eq!(off, (start, false), "off, nobody demands");
+    assert!(
+        on.1,
+        "on, Germany demands the Saar's union, the Saar refuses, Germany declares"
+    );
 }
 
 /// The century with the AI acting, for the PR: by decade, the crises the AI opened, the wars
@@ -126,4 +137,194 @@ fn a_century_of_ai_crises() {
     for l in &lines {
         println!("  {l}");
     }
+}
+
+/// The AI's demands read by the crisis (`war::crisis::states_asked`, `money_asked`): the clauses
+/// name the target (`Side::Parties`), and the states and the money asked are read; before the fix
+/// the demand read as empty.
+#[test]
+fn the_ai_demand_is_read_with_its_named_target() {
+    use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
+    use laplace_schelling::Fixed;
+    let demand = |kind: ClauseKind, giver: Side| Proposal {
+        side_a: vec!["GER".into()],
+        side_b: vec!["SAA".into()],
+        clauses: vec![Clause {
+            kind,
+            giver,
+            receiver: Side::Parties(vec!["GER".into()]),
+            until: None,
+            note: None,
+        }],
+        term_years: None,
+        notice_years: 0,
+    };
+    let cede = ClauseKind::CedeStates {
+        states: vec!["SAA-SAAR".into()],
+    };
+    let ceded = demand(cede.clone(), Side::Parties(vec!["SAA".into()]));
+    let (states, union) = bf_sim::war::crisis::states_asked(&ceded);
+    assert_eq!(states, vec!["SAA-SAAR"]);
+    assert!(!union);
+    let united = demand(ClauseKind::Union, Side::Parties(vec!["SAA".into()]));
+    assert!(bf_sim::war::crisis::states_asked(&united).1);
+    let pay = ClauseKind::Payment {
+        amount: Fixed::from_int(500),
+    };
+    assert_eq!(
+        bf_sim::war::crisis::money_asked(
+            &demand(pay.clone(), Side::Parties(vec!["SAA".into()])),
+            1
+        ),
+        Fixed::from_int(500)
+    );
+    // The demander giving is not the target giving.
+    assert_eq!(
+        bf_sim::war::crisis::money_asked(&demand(pay, Side::Parties(vec!["GER".into()])), 1),
+        Fixed::ZERO
+    );
+    let senior = demand(cede, Side::Senior);
+    assert!(bf_sim::war::crisis::states_asked(&senior).0.is_empty());
+}
+
+/// The conference of IA13 from 1925 to 1950 (`--ignored`): every crisis the AI opened with what
+/// it asks (states, union, money), every war, and every state that changed hands with whether a
+/// war between the two was under way (no war: the target yielded).
+#[test]
+#[ignore = "long: 25 years, run in the slot"]
+fn ai_crises_1925_1950() {
+    let d = data("war,crisis,forces,ai_crisis");
+    let mut s = Session::new(
+        d.new_world(),
+        1925,
+        Date::new(1925, 1, 1),
+        2,
+        Some(d.rules()),
+    );
+    let tag = |w: &GameWorld, c: u16| {
+        w.countries
+            .iter()
+            .nth(usize::from(c))
+            .map(|(_, x)| x.tag.clone())
+            .unwrap_or_default()
+    };
+    let key = |id: u16| {
+        d.border_rules
+            .state_ids
+            .iter()
+            .find(|(_, v)| **v == id)
+            .map(|(k, _)| k.clone())
+            .unwrap_or_default()
+    };
+    let mut seen = std::collections::BTreeSet::new();
+    let mut wars = std::collections::BTreeSet::new();
+    let mut pairs = std::collections::BTreeSet::new();
+    let mut live = std::collections::BTreeSet::new();
+    let mut owners: Vec<(u16, u16)> = s
+        .world()
+        .econ
+        .regions
+        .iter()
+        .map(|r| (r.state, r.market))
+        .collect();
+    let mut next = s.world().war.conflicts.next_id;
+    let (mut crises, mut quick, mut yielded, mut by_war) = (0, 0, 0, 0);
+    let mut day = Date::new(1925, 1, 1).to_days();
+    while Date::from_days(day) < Date::new(1950, 1, 1) {
+        day += 7;
+        s.sim.run_until(Date::from_days(day));
+        let w = s.world();
+        let dt = Date::from_days(day);
+        for k in &w.war.conflicts.crises {
+            if seen.insert(k.id) {
+                crises += 1;
+                let (st, union) = bf_sim::war::crisis::states_asked(&k.demand);
+                let money = bf_sim::war::crisis::money_asked(&k.demand, 1);
+                println!(
+                    "{}-{:02} crisis {} {} -> {}: states {:?}, union {union}, money {}",
+                    dt.year,
+                    dt.month,
+                    k.id,
+                    tag(w, k.by),
+                    tag(w, k.target),
+                    st,
+                    money.to_int_floor()
+                );
+            }
+        }
+        for id in next..w.war.conflicts.next_id {
+            if !seen.contains(&id) && !w.war.conflicts.wars.iter().any(|x| x.id == id) {
+                quick += 1;
+                println!(
+                    "{}-{:02} crisis {id} opened and closed within the week",
+                    dt.year, dt.month
+                );
+            }
+        }
+        next = w.war.conflicts.next_id;
+        for x in &w.war.conflicts.wars {
+            for &p in &x.side_a {
+                for &q in &x.side_b {
+                    pairs.insert((p.min(q), p.max(q)));
+                }
+            }
+            if wars.insert(x.id) {
+                println!(
+                    "{}-{:02} war {:?} against {:?} (crisis {})",
+                    dt.year,
+                    dt.month,
+                    x.side_a.iter().map(|c| tag(w, *c)).collect::<Vec<_>>(),
+                    x.side_b.iter().map(|c| tag(w, *c)).collect::<Vec<_>>(),
+                    x.crisis
+                );
+            }
+        }
+        for id in live.iter().copied().collect::<Vec<_>>() {
+            if !w.war.conflicts.wars.iter().any(|x| x.id == id) {
+                live.remove(&id);
+                let signed = w
+                    .treaties
+                    .table
+                    .closed
+                    .iter()
+                    .rev()
+                    .find(|c| c.date.to_days() > day - 14)
+                    .map(|c| format!("{} -> {}: {:?}", c.from, c.to, c.outcome));
+                println!(
+                    "{}-{:02} war {id} ended; last at the table: {signed:?}",
+                    dt.year, dt.month
+                );
+            }
+        }
+        for x in &w.war.conflicts.wars {
+            live.insert(x.id);
+        }
+        let now: Vec<(u16, u16)> = w.econ.regions.iter().map(|r| (r.state, r.market)).collect();
+        if now.len() == owners.len() {
+            for (a, b) in owners.iter().zip(&now) {
+                if a.1 != b.1 {
+                    let fought = pairs.contains(&(a.1.min(b.1), a.1.max(b.1)));
+                    if fought {
+                        by_war += 1;
+                    } else {
+                        yielded += 1;
+                    }
+                    println!(
+                        "{}-{:02} {} {} -> {}{}",
+                        dt.year,
+                        dt.month,
+                        key(b.0),
+                        tag(w, a.1),
+                        tag(w, b.1),
+                        if fought { " (a war between them)" } else { "" }
+                    );
+                }
+            }
+        }
+        owners = now;
+    }
+    println!(
+        "1925-1950: {crises} crises seen open, {quick} closed within the week, {} wars; regions changed hands {yielded} without war, {by_war} at war",
+        wars.len()
+    );
 }

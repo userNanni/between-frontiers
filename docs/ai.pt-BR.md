@@ -817,8 +817,28 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
   se o poder alcançável (o da sombra: poder de combate, quem entraria, o alcance) é ao menos
   `war_ratio` (2.000) e a dissuasão nuclear não a barra; senão recua.
 - **Desligada:** a IA só responde a crises, como antes.
-- **Teste** (`tests/ai_crisis.rs`, `the_ai_demands_a_claim_and_the_target_yields`): a Alemanha
-  exige o Sarre e o anexa em maio de 1925 (na história, pelo plebiscito de 1935); desligada, nada.
+- **Teste** (`tests/ai_crisis.rs`, `the_ai_demands_a_claim_and_the_target_weighs_it`): a
+  Alemanha exige a união do Sarre, o Sarre a pesa como existencial, recusa, e a Alemanha declara
+  em junho de 1925; desligada, nada.
+- **Conserto da leitura da exigência (2026-12-03):**
+  - **O defeito:** a exigência da IA nomeia o alvo na cláusula (`Side::Parties([alvo])`), e
+    `war::crisis::target_gives` só lia `Junior` e `All`. A crise lia a exigência como vazia
+    ("Parcela do país pedida 0,0 %", "Nenhuma cláusula ainda"), e o alvo cedia de graça: o Sarre
+    em maio de 1925, a Mongólia em 1933, o Tibete em 1936.
+  - **O conserto:** `target_gives` lê também as partes nomeadas do lado B. Teste:
+    `the_ai_demand_is_read_with_its_named_target`.
+  - **Conferência de 1925 a 1950** (`ai_crises_1925_1950`, `war,crisis,forces,ai_crisis`):
+    - **Antes:** 6 crises, todas fechadas na mesma semana e sem guerra. Quatro mudanças de dono:
+      Sarre para a Alemanha (1925), Mongólia para a China (1933), Tibete para a China (1936) e
+      Kwantung do Japão para a China (1937).
+    - **Depois:** 11 crises, das quais 9 viram guerra: Alemanha contra o Sarre em 1925, 1930 e
+      1935; China contra a Mongólia em 1933, 1938, 1943 e 1948; China contra o Tibete em 1941 e
+      1946. Todas pedem a união.
+    - **Nenhuma guerra anexa:** as oito que acabam até 1950 duram de um ano e meio a quatro anos
+      e meio e acabam sem nada assinado na mesa, quando quem declarou desiste. A única mudança de dono é Kwantung do Japão para a
+      China, cedida sem guerra em 1942.
+    - **Dependência:** sem `negotiation`, a mesa não roda e o pedido de paz de quem perde nunca
+      é assinado. A anexação pela guerra espera a negociação ligada junto com a IA13.
 - **O século** (`a_century_of_ai_crises`, com e sem a qualidade e o padrão de 1925): ver o PR.
 
 ### Exigir por causa e agravo (FN10, chave `ai_cause`, desligada)

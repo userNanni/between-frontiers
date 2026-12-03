@@ -200,9 +200,14 @@ pub fn weigh(rules: &CrisisRules, ratio: i64, share: i64, union: bool) -> Weighi
     }
 }
 
-/// Whether the clause has the target (the junior side) give it.
-fn target_gives(side: &Side) -> bool {
-    matches!(side, Side::Junior | Side::All)
+/// Whether the clause has the target (the junior side, side B) give it: `Junior`, `All`, or named
+/// parties among side B (the AI's demands name the target, `shadow::AiCrisis`).
+pub fn target_gives(demand: &Proposal, side: &Side) -> bool {
+    match side {
+        Side::Junior | Side::All => true,
+        Side::Senior => false,
+        Side::Parties(t) => t.iter().any(|x| demand.side_b.contains(x)),
+    }
 }
 
 /// The states (map keys) a demand takes from the target, and whether it absorbs the target.
@@ -210,7 +215,7 @@ pub fn states_asked(demand: &Proposal) -> (Vec<&str>, bool) {
     let mut states = Vec::new();
     let mut union = false;
     for c in &demand.clauses {
-        if !target_gives(&c.giver) {
+        if !target_gives(demand, &c.giver) {
             continue;
         }
         match &c.kind {
@@ -231,7 +236,7 @@ pub fn money_asked(demand: &Proposal, years: i64) -> Fixed {
     demand
         .clauses
         .iter()
-        .filter(|c| target_gives(&c.giver))
+        .filter(|c| target_gives(demand, &c.giver))
         .map(|c| match &c.kind {
             ClauseKind::Payment { amount } => *amount,
             ClauseKind::Tribute { yearly } => *yearly * years,
