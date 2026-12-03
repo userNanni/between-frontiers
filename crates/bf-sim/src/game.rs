@@ -1775,7 +1775,8 @@ pub struct Switches {
     /// `war` and `crisis`, an AI country makes the demand the shadow would make, only for a
     /// territorial claim whose states `claims.ron` names, opens a real crisis, and on a refusal
     /// declares when its reachable power is at least `war_ratio`, or backs down. Needs
-    /// `negotiation` (the loser's peace is signed at the table). Off: the AI only answers crises.
+    /// `negotiation` and `ai_peace` (the loser's peace is signed at the table, and the declarer
+    /// accepts its own victory; the owner's NEG1). Off: the AI only answers crises.
     pub ai_crisis: bool,
     /// FN19a, the AI's currency (`econ::gold::AiCurrency`; the owner's FN19a, 2026-12-03): with
     /// `gold_standard`, a country on gold without a player devalues once in its passage through

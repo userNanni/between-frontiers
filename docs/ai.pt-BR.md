@@ -819,7 +819,8 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
 - **Desligada:** a IA só responde a crises, como antes.
 - **Teste** (`tests/ai_crisis.rs`, `the_ai_demands_a_claim_and_the_target_weighs_it`): a
   Alemanha exige a união do Sarre, o Sarre a pesa como existencial, recusa, e a Alemanha declara
-  em junho de 1925; desligada, nada.
+  em junho de 1925; o Sarre pede a paz da união, a Alemanha aceita (IA14), e o Sarre é alemão
+  antes de julho. Desligada, nada.
 - **Conserto da leitura da exigência (2026-12-03):**
   - **O defeito:** a exigência da IA nomeia o alvo na cláusula (`Side::Parties([alvo])`), e
     `war::crisis::target_gives` só lia `Junior` e `All`. A crise lia a exigência como vazia
@@ -854,7 +855,11 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
     - Sem guerra, o Japão cede Kwantung à China em maio de 1937.
   - **Toda exigência é união:** as reivindicações com estados no mapa que a IA exige até 1950
     (Sarre, Mongólia, Tibete) cobrem o alvo inteiro, e a exigência de todos os estados vira
-    união. A decisão sobre isso e sobre ligar o IA14 junto está com o dono.
+    união.
+- **Decisões do dono (2026-12-03):**
+  - **NEG1 (a):** `ai_crisis` exige também `ai_peace`. Teste: `ai_crisis_needs_the_table`. A
+    conferência que vale é a com o IA14.
+  - **NEG2 (a):** a reivindicação que cobre o alvo inteiro segue pedindo a união.
 - **O século** (`a_century_of_ai_crises`, com e sem a qualidade e o padrão de 1925): ver o PR.
 
 ### Exigir por causa e agravo (FN10, chave `ai_cause`, desligada)

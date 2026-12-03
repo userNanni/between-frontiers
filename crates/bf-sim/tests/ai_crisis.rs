@@ -24,7 +24,9 @@ fn regions_of(w: &GameWorld, tag: &str) -> usize {
 
 /// Germany claims the Saar (1925–1935, the League's commission) and, the shadow says, demands
 /// it: the demand is the Saar's union, read as such (the clause names the Saar), so the Saar
-/// weighs an existential demand, refuses, and Germany declares. Off, nobody demands.
+/// weighs an existential demand, refuses, and Germany declares; the Saar, far weaker, asks for
+/// the peace of the union, which Germany accepts (IA14), and the Saar is German by July 1925.
+/// Off, nobody demands.
 #[test]
 fn the_ai_demands_a_claim_and_the_target_weighs_it() {
     let run = |rules: &str| -> (usize, bool) {
@@ -36,39 +38,46 @@ fn the_ai_demands_a_claim_and_the_target_weighs_it() {
             2,
             Some(d.rules()),
         );
-        s.sim.run_until(Date::new(1925, 7, 1));
-        let w = s.world();
-        let ix = |t: &str| w.countries.iter().position(|(_, c)| c.tag == t).unwrap() as u16;
-        let war = w.war.conflicts.wars.iter().any(|x| {
-            x.side_a.first() == Some(&ix("GER"))
-                && x.side_b.first() == Some(&ix("SAA"))
-                && bf_sim::war::crisis::states_asked(&x.demand).1
-        });
-        (regions_of(w, "SAA"), war)
+        let mut war = false;
+        let mut day = Date::new(1925, 1, 1).to_days();
+        while Date::from_days(day) < Date::new(1925, 7, 1) {
+            day += 7;
+            s.sim.run_until(Date::from_days(day));
+            let w = s.world();
+            let ix = |t: &str| w.countries.iter().position(|(_, c)| c.tag == t).unwrap() as u16;
+            war |= w.war.conflicts.wars.iter().any(|x| {
+                x.side_a.first() == Some(&ix("GER"))
+                    && x.side_b.first() == Some(&ix("SAA"))
+                    && bf_sim::war::crisis::states_asked(&x.demand).1
+            });
+        }
+        (regions_of(s.world(), "SAA"), war)
     };
     let start = regions_of(&data("war,crisis,forces").new_world(), "SAA");
     assert!(start > 0);
     let off = run("war,crisis,forces");
-    let on = run("war,crisis,forces,negotiation,ai_crisis");
+    let on = run("war,crisis,forces,negotiation,ai_peace,ai_crisis");
     println!("the Saar: start {start} regions, off {off:?}, on {on:?}");
     assert_eq!(off, (start, false), "off, nobody demands");
-    assert!(
-        on.1,
-        "on, Germany demands the Saar's union, the Saar refuses, Germany declares"
+    assert_eq!(
+        on,
+        (0, true),
+        "on, Germany demands the Saar's union, declares, and the peace gives it the Saar"
     );
 }
 
-/// IA13 needs the table (`negotiation`): without it, no AI crisis.
+/// IA13 needs the table (`negotiation`) and the AI's peace (`ai_peace`; the owner's NEG1).
 #[test]
 fn ai_crisis_needs_the_table() {
+    for rules in [
+        "war,crisis,forces,ai_crisis",
+        "war,crisis,forces,negotiation,ai_crisis",
+        "war,crisis,forces,ai_peace,ai_crisis",
+    ] {
+        assert!(data(rules).rules().ai_crisis.is_none(), "{rules}");
+    }
     assert!(
-        data("war,crisis,forces,ai_crisis")
-            .rules()
-            .ai_crisis
-            .is_none()
-    );
-    assert!(
-        data("war,crisis,forces,negotiation,ai_crisis")
+        data("war,crisis,forces,negotiation,ai_peace,ai_crisis")
             .rules()
             .ai_crisis
             .is_some()
@@ -83,9 +92,9 @@ fn ai_crisis_needs_the_table() {
 fn a_century_of_ai_crises() {
     let extra = std::env::var("BF_AI_RULES").unwrap_or_default();
     let rules = if extra.is_empty() {
-        "war,crisis,forces,negotiation,ai_crisis".to_owned()
+        "war,crisis,forces,negotiation,ai_peace,ai_crisis".to_owned()
     } else {
-        format!("war,crisis,forces,negotiation,ai_crisis,{extra}")
+        format!("war,crisis,forces,negotiation,ai_peace,ai_crisis,{extra}")
     };
     let d = data(&rules);
     let mut s = Session::new(
@@ -212,9 +221,9 @@ fn the_ai_demand_is_read_with_its_named_target() {
 fn ai_crises_1925_1950() {
     let extra = std::env::var("BF_AI_RULES").unwrap_or_default();
     let rules = if extra.is_empty() {
-        "war,crisis,forces,negotiation,ai_crisis".to_owned()
+        "war,crisis,forces,negotiation,ai_peace,ai_crisis".to_owned()
     } else {
-        format!("war,crisis,forces,negotiation,ai_crisis,{extra}")
+        format!("war,crisis,forces,negotiation,ai_peace,ai_crisis,{extra}")
     };
     println!("rules: {rules}");
     let d = data(&rules);
