@@ -504,6 +504,109 @@ pub fn colony_income(cat: &Catalogue, world: &GameWorld, o: usize, regions: &[u3
     va * tribute
 }
 
+/// FN20b (`Switches::colonial_value`): what a colony is worth to its owner a year, term by term,
+/// in money.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ColonyTerms {
+    /// [`colony_income`]: the value added times the colonial tribute.
+    pub tribute: Fixed,
+    /// The captive market: what the colony's people spend × `trade_share` (bought from the
+    /// metropole) × the profit margin of the metropole's plants (profit over value added).
+    pub trade: Fixed,
+    /// The income of the colony's capitalists and landowners: where the profit of its plants
+    /// and land goes, the companies and the settlers who own them.
+    pub capital: Fixed,
+    /// The income of the colony's other people of the metropole's main culture: the settlers.
+    pub settlers: Fixed,
+}
+
+impl ColonyTerms {
+    pub fn total(&self) -> Fixed {
+        self.tribute + self.trade + self.capital + self.settlers
+    }
+}
+
+/// [`ColonyTerms`] of `regions` for their owner `o`. `trade_share` per mille; `table` the
+/// communities (no settlers without them).
+pub fn colony_terms(
+    cat: &Catalogue,
+    world: &GameWorld,
+    o: usize,
+    regions: &[u32],
+    trade_share: u32,
+    table: Option<&crate::demography::communities::CommunityTable>,
+) -> ColonyTerms {
+    use crate::econ::prof;
+    let set: BTreeSet<u32> = regions.iter().copied().collect();
+    let week = Fixed::from_int(52);
+    // The metropole's margin: its plants' profit over their value added, out of the colony.
+    let (mut profit, mut va) = (Fixed::ZERO, Fixed::ZERO);
+    for (ri, r) in world.econ.regions.iter().enumerate() {
+        if usize::from(r.market) != o || r.colony || set.contains(&(ri as u32)) {
+            continue;
+        }
+        for p in r.plants.iter().filter(|p| p.levels > 0) {
+            profit += p.profit;
+            va += crate::econ::monthly::base_value_added(cat, p.kind as usize, p.method as usize)
+                * p.levels
+                * p.staffing;
+        }
+    }
+    let margin = if va.is_positive() {
+        (profit / va).clamp(Fixed::ZERO, Fixed::ONE)
+    } else {
+        Fixed::ZERO
+    };
+    let main = table.and_then(|t| {
+        crate::influence::main_cultures(world, t)
+            .get(o)
+            .copied()
+            .flatten()
+            .map(|c| (t, c))
+    });
+    let (mut spend, mut capital, mut settlers) = (Fixed::ZERO, Fixed::ZERO, Fixed::ZERO);
+    for &ri in regions {
+        let Some(r) = world.econ.regions.get(ri as usize) else {
+            continue;
+        };
+        for (k, p) in r.pops.iter().enumerate() {
+            // `Pop::income` is the whole pop's.
+            let income = p.income;
+            spend += income;
+            if k == prof::CAPITALIST || k == prof::LANDOWNER {
+                capital += income;
+            }
+        }
+        let Some((t, culture)) = main else {
+            continue;
+        };
+        let Some(rows) = world.demography.communities.get(ri as usize) else {
+            continue;
+        };
+        for (i, id) in rows.ids.iter().enumerate() {
+            // The "other minorities" row is no culture of its own: left out.
+            if *id == crate::demography::communities::OTHERS || t.culture(*id) != culture {
+                continue;
+            }
+            for (k, &n) in rows.people[i].iter().enumerate() {
+                if k == prof::CAPITALIST || k == prof::LANDOWNER || n <= 0 {
+                    continue;
+                }
+                let pop = &r.pops[k];
+                if pop.size > 0 {
+                    settlers += pop.income.mul_ratio(n.min(pop.size), pop.size);
+                }
+            }
+        }
+    }
+    ColonyTerms {
+        tribute: colony_income(cat, world, o, regions),
+        trade: spend * week * Fixed::from_ratio(i64::from(trade_share), 1000) * margin,
+        capital: capital * week,
+        settlers: settlers * week,
+    }
+}
+
 /// The account of holding `unit`: value against legitimacy, international and material cost
 /// (`material`, from [`material`]), with the goodwill each anticolonial country withdraws this
 /// year (country, share of its GDP).

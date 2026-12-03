@@ -12,7 +12,7 @@ use bf_sim::borders::{Operation, Terms};
 use bf_sim::data::GameData;
 use bf_sim::game::{GameCommand, GameWorld, Session};
 use bf_sim::war::colonial;
-use laplace_schelling::Date;
+use laplace_schelling::{Date, Fixed};
 
 fn load(tweak: impl FnOnce(&mut GameData)) -> GameData {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -194,6 +194,20 @@ fn to_the_end(d: &GameData, unit: &str, owner: &str, years: i32) {
                         )
                     },
                 );
+            // FN20b: the value term by term, % of the metropole's GDP.
+            let terms = rec
+                .and_then(|x| colonial::value_terms(&k, w, x))
+                .map_or_else(String::new, |t| {
+                    let gdp = w.econ.markets[o as usize].gdp_last_year.to_f64_lossy();
+                    let p = |v: Fixed| v.to_f64_lossy() / gdp * 100.0;
+                    format!(
+                        " [tribute {:.3} trade {:.3} capital {:.3} settlers {:.3}]",
+                        p(t.tribute),
+                        p(t.trade),
+                        p(t.capital),
+                        p(t.settlers)
+                    )
+                });
             let lost = |m: u16| {
                 w.war
                     .fighting
@@ -204,7 +218,7 @@ fn to_the_end(d: &GameData, unit: &str, owner: &str, years: i32) {
             };
             let dt = s.sim.clock().date;
             eprintln!(
-                "{}-{:02} | {} {} | {}/{} | {} ({}) | {} | {} ({}) | {} {} | {}",
+                "{}-{:02} | {} {} | {}/{} | {} ({}) | {} | {} ({}) | {} {} | {}{}",
                 dt.year,
                 dt.month,
                 sup(o),
@@ -218,7 +232,8 @@ fn to_the_end(d: &GameData, unit: &str, owner: &str, years: i32) {
                 commitment,
                 lost(o),
                 lost(c),
-                account
+                account,
+                terms
             );
         }
         if !going {
@@ -294,6 +309,54 @@ fn algeria_to_the_end_cost() {
 #[ignore = "long: the G6 conference with FN20 (the metropole's account), run in the slot"]
 fn malaya_to_the_end_cost() {
     to_the_end(cost(), "MYS", "GBR", 15);
+}
+
+/// FN20b: the account with the colony's whole value (`Switches::colonial_value`).
+fn value() -> &'static GameData {
+    static D: OnceLock<GameData> = OnceLock::new();
+    D.get_or_init(|| {
+        load(|d| {
+            d.switches.colonial_cost = true;
+            d.switches.colonial_value = true;
+        })
+    })
+}
+
+#[test]
+#[ignore = "long: the G6 conference with FN20b (the colony's whole value), run in the slot"]
+fn algeria_to_the_end_value() {
+    to_the_end(value(), "DZA", "FRA", 15);
+}
+
+#[test]
+#[ignore = "long: the G6 conference with FN20b (the colony's whole value), run in the slot"]
+fn malaya_to_the_end_value() {
+    to_the_end(value(), "MYS", "GBR", 15);
+}
+
+/// FN20b: the colony's value reads more than the tribute, and each term is its own.
+#[test]
+fn the_colony_is_worth_more_than_its_tribute() {
+    let d = value();
+    let (mut s, _, _) = revolt_of(d, "DZA", "FRA");
+    week(&mut s);
+    let w = s.world();
+    let k = setup(d);
+    let c = w.war.colonial.first().expect("the colonial war");
+    let t = colonial::value_terms(&k, w, c).expect("the rule is on");
+    eprintln!("{t:?}");
+    assert!(t.tribute.is_positive());
+    assert!(t.trade.is_positive() && t.capital.is_positive() && t.settlers.is_positive());
+    let (value, _) = colonial::cost_account(&k, w, c).unwrap();
+    assert_eq!(value, t.total());
+    // Without the child switch the value is the tribute alone.
+    let off = cost();
+    let (mut s, _, _) = revolt_of(off, "DZA", "FRA");
+    week(&mut s);
+    let w = s.world();
+    let k = setup(off);
+    let c = w.war.colonial.first().unwrap();
+    assert!(colonial::value_terms(&k, w, c).is_none());
 }
 
 #[test]

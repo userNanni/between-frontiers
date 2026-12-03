@@ -31,6 +31,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `clause_tests` | desligada | Os acordos em vigor são testados todo mês: o tributo é pago e cobrado, e o acordo com prazo acaba quando o prazo vence. |
 | `coalition_peace` | desligada | Com a guerra e a negociação ligadas, a paz é entre as coalizões: quem perde propõe pelo seu lado inteiro, cada membro do outro lado responde pela sua parte, e a IA conta como ganho o custo das forças que o fim da guerra poupa. |
 | `colonial_cost` | desligada | Na guerra colonial, a metrópole sem jogador desiste quando a guerra custa mais por ano do que a colônia rende a ela. |
+| `colonial_value` | desligada | O valor da colônia para a metrópole soma ao tributo o mercado cativo, a renda dos donos e a dos colonos. |
 | `commission_territory` | desligada | A comissão de controle só inspeciona o território do próprio país: a quebra secreta guardada no território de um parceiro não é achada mais depressa por ela. |
 | `community_support` | desligada | Nas colônias, o apoio ao movimento de independência é medido em cada comunidade: quem é cidadão não tem causa, a organização do movimento chega mais às comunidades próximas do seu núcleo, e uma organização leal construída pela metrópole segura o apoio. |
 | `computer_efficiency` | desligada | O computador rende mais por pessoa: laboratórios e universidades ganham métodos com computador, e, com a capacidade fiscal, cada servidor arrecada mais. |

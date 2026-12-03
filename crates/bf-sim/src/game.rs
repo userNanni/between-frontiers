@@ -1904,6 +1904,11 @@ pub struct Switches {
     /// war costs it more a year (its men tied in the unit times its military spending) than the
     /// colony sends it. Off: it gives up only by its war support.
     pub colonial_cost: bool,
+    /// FN20b, the colony's value (`borders::independence::colony_terms`; the owner's FN20b,
+    /// 2026-12-03): with `colonial_cost`, the value the metropole weighs reads, besides the
+    /// tribute, the captive market, the income of the colony's owners and that of its settlers.
+    /// Off: the tribute alone.
+    pub colonial_value: bool,
     /// The computer as a gain in efficiency (`MethodDef::switch`, docs/research.pt-BR.md): the
     /// laboratory and the university get methods that use computers and make more research and
     /// teaching per worker (with the electronic computer, the personal computer and deep
@@ -2233,6 +2238,7 @@ impl Switches {
         "clause_tests",
         "coalition_peace",
         "colonial_cost",
+        "colonial_value",
         "commission_territory",
         "community_support",
         "computer_efficiency",
@@ -2325,6 +2331,7 @@ impl Switches {
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,
+            "colonial_value" => self.colonial_value = true,
             "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,
