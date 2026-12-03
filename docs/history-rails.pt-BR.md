@@ -1,7 +1,8 @@
 # Trilho histórico, interesses, hostilidade e IA estratégica
 
 Estado: desenho, **sem código**, com as decisões do dono de 2026-11-16 e a atualização de
-2026-12-03 contra o `main` (seção seguinte), que tem decisões abertas (HR1 a HR15). É o último bloco do plano
+2026-12-03 contra o `main` (seção seguinte), com as decisões HR1 a HR15 (o dono seguiu todas as
+recomendações em 2026-12-03). É o último bloco do plano
 (fase 7, ver `architecture.pt-BR.md`): depende de política (fase 3), diplomacia (4), guerra (5) e
 da confiança (`confidence.pt-BR.md`).
 
@@ -121,7 +122,7 @@ estimativa minha, pelo tamanho dos testes parecidos de hoje (`ai_crisis.rs`, `lo
 As fatias C1 a C3 são o documento `confidence.pt-BR.md`; estão na tabela porque o fio 1 e a
 margem do fio 2 dependem delas (HR13).
 
-### Decisões que faltam
+### Decisões (todas recomendadas pelo dono em 2026-12-03)
 
 "Fonte" quer dizer um arquivo do repositório com fonte por linha ou uma medida gravada. "Conta
 minha" quer dizer julgamento ou estimativa minha, sem medida.
@@ -870,4 +871,6 @@ Decididas em 2026-11-16:
 7. ~~Regras de partida~~: um modo só, o histórico, com a chave da pressão histórica; só o padrão é
    calibrado; desligada, só fumaça e determinismo e nenhuma promessa histórica, dita na tela.
 
-Abertas em 2026-12-03: HR1 a HR15, na seção "Atualização de 2026-12-03".
+Decididas em 2026-12-03: HR1 a HR15, todas pela coluna "Recomendo" da seção "Atualização de
+2026-12-03" (HR1 é a CB1). A fase 7 entra depois da rodada de performance, na ordem H0, H1, C1 a C3,
+H2 a H8.
