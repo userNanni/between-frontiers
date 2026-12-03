@@ -36,6 +36,11 @@
     // the year and its cover has been below the legal one for weeks (data/economy/gold.ron,
     // ai_currency); else, and after it, it leaves by the rule. Off: it leaves by the rule.
     ai_currency: false,
+    // FN16 (docs/ai.pt-BR.md, "Denunciar ou quebrar pela conta"): each January a country without
+    // a player leaves a security pact whose defence it would not honour by IA4's account against
+    // the partner's main enemy, by that enemy's hostility; with notice it denounces, without it
+    // breaks (a breach at its forces' cost for a year). Needs ai_alliance.
+    ai_denounce: false,
     // The AI answers a call to war by the account (`docs/ai.pt-BR.md`, IA4): the price of
     // betraying against the cost of entering. Needs `crisis`. Off: the AI honours every call.
     // EP1 (docs/ai.pt-BR.md): each quarter a country without a player raises its tariff on a

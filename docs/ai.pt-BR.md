@@ -677,6 +677,55 @@ Precisa de `ai_alliance`. Desligada, a IA16 fica como era.
     já é quebra registrada (`third`, `NotAttack`). Quem entra numa guerra não entra contra o
     parceiro do pacto (`join`).
 
+### Denunciar ou quebrar pela conta (FN16, chave `ai_denounce`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a IA denuncia ou quebra um acordo quando ele
+custa mais que a reputação perdida. Código em `crates/bf-sim/src/denounce.rs`; os valores são os
+da IA16 e da IA4. Precisa de `ai_alliance`.
+
+- **Quem pesa:** a cada janeiro, o país sem jogador pesa cada pacto em que promete defesa
+  (`Defence` ou `BorderGuarantee`). Fora ficam o súdito que deu a política externa e o pacto
+  contra um inimigo com quem ele já está em guerra.
+- **Só pactos de segurança:** acordos feitos apenas de defesa, garantia, não agressão e consulta.
+  Sair de um deles nunca leva junto uma base, uma dívida ou uma fronteira.
+- **O custo de manter:** o custo de entrar da IA4 contra o maior inimigo do parceiro, pela
+  chance de a chamada vir. A chance é a hostilidade desse inimigo ao parceiro, por mil; é valor
+  de desenho meu, e a decisão diz só "pela conta".
+- **O preço de sair:** o preço de trair da IA4, a reputação perdida. Os dois termos são a conta
+  da IA4 (`third::would_honour`) com o poder do inimigo pesado pela chance. Sai quem não honraria.
+- **Como sai:**
+  - **com aviso** (`notice_years` acima de zero), denuncia: o prazo do pacto passa a acabar quando
+    o aviso vence, sem quebra;
+  - **sem aviso**, quebra agora: uma quebra (`Denounced`) por cláusula que dá, e a de defesa vale
+    o custo de um ano das suas forças. É o valor da cláusula na conta da IA4, e com `reputation`
+    pesa na reputação de segurança.
+- **A mesa não serve para essa conta:** ela dá valor zero à defesa e ao limite de armas para
+  todas as partes. Só a soberania e o controle financeiro têm preço, e o prejudicado não perde
+  nada. Pela mesa, a Alemanha sairia do Plano Dawes e Cuba do tratado de 1903 sem custo nenhum de
+  reputação. Por isso a FN16 cobre só os pactos de segurança.
+- **Teste** (`tests/ai_denounce.rs`):
+  - `it_needs_the_alliances`;
+  - `a_pact_it_would_not_honour_is_broken`: em janeiro de 1925 a Iugoslávia quebra o pacto com a
+    Romênia. A quebra tem valor e pesa na sua reputação de segurança. Desligada, nada;
+  - `with_notice_it_is_denounced`: o mesmo pacto com um ano de aviso é denunciado em 1925, segue
+    em vigor e acaba em 1926 sem quebra.
+- **Conferência 1925–1950** (`exits_1925_1950`, ignorada; `war,crisis,forces,treaties_in_force,
+  reputation,ai_alliance,ai_denounce`): quatro saídas, todas pelo maior inimigo do parceiro ser a
+  URSS, e todas quebras (os pactos de 1925 não têm aviso):
+  - a Iugoslávia deixa a Romênia (1925);
+  - a Tchecoslováquia deixa a Romênia (1926);
+  - a Estônia e a Letônia deixam uma à outra (1926).
+  - O sistema francês fica inteiro até 1950, e as oito alianças da IA16 também.
+- **Dependências anotadas:**
+  - **A cláusula de defesa não diz contra quem.** A Pequena Entente era só contra a Hungria; o
+    pacto romeno da Tchecoslováquia e o da Iugoslávia excluíam a URSS. Como o dado não tem
+    `against` na defesa, a conta lê o maior inimigo da Romênia, a URSS, e a Pequena Entente se
+    parte em 1925–1926. Os bálticos fazem o mesmo, e o pacto deles durou até 1940.
+  - **O prazo só vence com `clause_tests`** (o `TreatyMonth`). Sem ela, um pacto denunciado com
+    aviso não acaba nunca. É a mesma dependência da IA16.
+  - **A quebra pela mesa** (Dawes, os tratados com os súditos) espera a mesa dar preço à
+    cláusula para o prejudicado.
+
 ## A escada nuclear pela ameaça (IA17, chave `ai_nuclear`, desligada)
 
 Decisão do dono em 2026-12-02 ("recomendadas"): programa nuclear, teste e escada pela razão de
