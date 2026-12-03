@@ -242,6 +242,11 @@
     // GC7: the player resettles the rural people of a state of a colonial war's unit into
     // guarded villages (`war::resettle`). Needs `war`. Off: the order does nothing.
     resettlement: false,
+    // TG1 (docs/war.pt-BR.md, "O rival da metrópole na guerra colonial"): with war, the
+    // metropole's most hostile rival sends the new country's irregulars arms from its stocks and
+    // presses the metropole's war support, without joining the war (data/military/war.ron,
+    // colonial, rival_aid).
+    rival_aid: false,
     // Schooling by cohort and level, and the adult literacy campaign
     // (`docs/population.pt-BR.md`, "Ensino por coorte"). Off: literacy follows the economy's
     // yearly rule and mothers' schooling the 240-month lag.

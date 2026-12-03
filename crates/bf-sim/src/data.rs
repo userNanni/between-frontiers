@@ -902,6 +902,7 @@ impl GameData {
                 || switches.shadow_ai
                 || switches.ai_crisis
                 || switches.ai_alliance
+                || switches.rival_aid
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -914,6 +915,7 @@ impl GameData {
                 || switches.shadow_ai
                 || switches.ai_crisis
                 || switches.ai_alliance
+                || switches.rival_aid
             {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
@@ -1547,7 +1549,26 @@ impl GameData {
             } else {
                 None
             },
+            // TG1: the metropole's rival helps the new country of a colonial war.
+            rival_aid: if switches.rival_aid && switches.war {
+                self.rival_aid_setup()
+            } else {
+                None
+            },
         }
+    }
+
+    /// What the rival's aid needs (`war::rival_aid::RivalAidSetup`).
+    fn rival_aid_setup(&self) -> Option<Arc<crate::war::rival_aid::RivalAidSetup>> {
+        let war = self.war.as_ref()?;
+        Some(Arc::new(crate::war::rival_aid::RivalAidSetup {
+            rules: war.conduct.as_ref()?.colonial.as_ref()?.rival_aid.clone()?,
+            relations: self.relations_setup()?,
+            cat: Arc::clone(&self.catalogue),
+            table: self.community_table.clone(),
+            mil: Arc::new(war.military.clone()),
+            irregular: war.military.unit("irregular")?,
+        }))
     }
 
     /// What the AI's alliances need (`alliance::AllianceSetup`).

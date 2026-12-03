@@ -230,6 +230,26 @@
             deaths_per_mille: 20,
             resentment: 300,
         )),
+        // TG1 (switch rival_aid, off; the owner's TG1, 2026-12-02): the country without a player
+        // most hostile to the metropole helps the new country without joining the war. Cases:
+        // China's arms to the Viet Minh from 1950 (some hundreds of tons a month, more than 4,000
+        // by 1953-54), Egypt's and the Eastern bloc's to the FLN, the American pressure on the
+        // Netherlands in Indonesia (1949) and on Britain and France at Suez (1956). Every number
+        // here is a DESIGN VALUE.
+        // - hostility_min 150: the relations' scale, as IA16's alliances and IA17's rival.
+        // - gdp_min 100: the rival's GDP at least a tenth of the metropole's (Egypt's against
+        //   France's in 1954 was about that).
+        // - stock_share 10: of what the rival holds of each good, at most 1 % a month.
+        // - lack_share 100: a tenth of what the irregulars lack arrives a month (about two years
+        //   to most of it, as the Chinese aid that armed the Viet Minh's divisions in 1950-52).
+        // - pressure 10: points of the metropole's war support a month.
+        rival_aid: Some((
+            hostility_min: 150,
+            gdp_min: 100,
+            stock_share: 10,
+            lack_share: 100,
+            pressure: 10,
+        )),
     )),
     // Fronts drawn by the player and divisions sent one by one (`war::fronts`; switch `fronts`,
     // off; the owner's FR1 to FR11, 2026-11-28).
