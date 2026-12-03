@@ -39,8 +39,31 @@ Por país, por mil da própria população:
 O segundo termo cobre os tratados de 1919–23 sem a fronteira de 1914, que o jogo não tem.
 **Dependência:** a fronteira de 1914 por estado, com fonte, faria o termo exato.
 
-**Não alimenta a política nesta fatia:** o indicador `lost_territory` do revisionismo segue sem
-função. Ligá-lo faria o movimento crescer, e a fatia deixaria de ser neutra.
+### Na política (FN18, chave `lost_territory`, desligada)
+
+Com a chave, todo janeiro a política mede o território perdido de cada país
+(`relations::lost_territory`, a mesma conta das medidas acima) e o põe no indicador
+`lost_territory` da metrópole. O `revisionism` cresce onde ele passa de 50 por mil e o desemprego
+de 80 por mil (`data/politics/movements.ron`); a mobilização do movimento tira legitimidade, como
+a de qualquer movimento sem resposta. Desligada, o indicador fica sem medida e o movimento não
+cresce. A medida lê quem controla cada região (`war`), por isso a política passa a ler o estado da
+guerra só com a chave.
+
+Medida de 1925 a 1940, com a IA15 ligada (`ai_budget,ai_mobilise,reserve_cohorts`), com e sem a
+chave (`tests/lost_territory.rs`, `revisionism_with_the_lost_territory`, ignorado):
+
+| 1935 | perdido (‰) | revisionismo: apoio / pressão | legitimidade (sem → com) |
+|---|---|---|---|
+| Alemanha | 94 | 17 / 39 | 997 → 988 |
+| Hungria | 360 | 56 / 101 | 706 → 670 |
+| Bulgária | 61 | 10 / 11 | 901 → 898 |
+
+**A Alemanha de 1935 não muda na IA15:** o impulso alemão fica em 100 com e sem a chave, e a lei
+segue `volunteer_army`. O impulso da IA15 lê a ameaça da IA5, não o revisionismo; nada no código lê
+o apoio do movimento no orçamento militar ou na ameaça. **Dependência:** o revisionismo como
+motivo de rearmar (ou a reivindicação da IA13, como `ai.pt-BR.md` anota) fica para a decisão do
+dono. O apoio alemão sobe devagar (23 em 1940) porque a pressão fica entre 14 e 45 por mil (a margem
+da causa mais fraca, `polity/system.rs`): é calibração, para a fila de equilíbrio.
 
 ## Hostilidade por par
 

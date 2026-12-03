@@ -29,6 +29,7 @@ pub const GDP_GROWTH: usize = 17;
 pub const WAR_WEARINESS: usize = 18;
 pub const IMMIGRANT_SHARE: usize = 13;
 pub const MEDIA_REACH: usize = 12;
+pub const LOST_TERRITORY: usize = 15;
 
 /// Share of the people of `country` of foreign origin, per mille: the one place politics reads
 /// it. The demography's stock of migrants by origin (metropole and colonies, as of the last
@@ -67,6 +68,10 @@ pub struct Facts {
     /// The share of the people the media reach, per mille (`media::MediaState::reached`, with
     /// `Switches::media`); `None` while it is off, so the indicator stays unmeasured.
     pub media_reach: Option<i32>,
+    /// The 1925 land another holds and the country's people in a neighbour's metropole, per
+    /// mille of its people (`relations::lost_territory`, with `Switches::lost_territory`), in
+    /// the metropole; `None` while it is off, so the indicator stays unmeasured.
+    pub lost_territory: Option<i32>,
 }
 
 impl Facts {
@@ -184,6 +189,7 @@ impl Facts {
             GDP_GROWTH => self.gdp_growth,
             IMMIGRANT_SHARE => self.immigrant_share?,
             MEDIA_REACH => self.media_reach?,
+            LOST_TERRITORY => self.lost_territory?,
             // Measured by the war, every week (`war::antiwar::week`).
             WAR_WEARINESS => return None,
             LANDOWNER_INCOME_SHARE => Self::ratio(
@@ -280,6 +286,7 @@ mod tests {
             (FISCAL_STRESS, "fiscal_stress"),
             (GDP_GROWTH, "gdp_growth"),
             (IMMIGRANT_SHARE, "immigrant_share"),
+            (LOST_TERRITORY, "lost_territory"),
             (MEDIA_REACH, "media_reach"),
             (WAR_WEARINESS, "war_weariness"),
         ] {

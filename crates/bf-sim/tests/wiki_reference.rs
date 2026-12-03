@@ -197,6 +197,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Cada linha do livro de dívidas entre governos guarda o que foi pago e perdoado, e a que acaba fica no registro.",
     ),
     (
+        "lost_territory",
+        "O território perdido desde 1925 e o povo do país no vizinho alimentam o movimento revisionista.",
+    ),
+    (
         "market_stock",
         "O bem estocável que não acha comprador fica guardado no mercado e volta à venda depois.",
     ),

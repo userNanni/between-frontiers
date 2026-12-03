@@ -433,8 +433,8 @@ pub const INDICATORS: [IndicatorKind; 19] = [
         System::Politics,
         Some("polity::PoliticsState::legitimacy"),
     ),
-    // Share of the people of the country's 1914 lands now under another state (needs the
-    // borders of phase 4).
+    // Share of the country's people in its 1925 lands now under another state and in a
+    // neighbour's metropole (`relations::lost_territory`, with `Switches::lost_territory`).
     indicator("lost_territory", 1000, System::Borders, None),
     // How far the treasury has to cut what it buys and pays (1000 less `econ::public::austerity`):
     // cash it could not borrow, and interest eating the revenue.

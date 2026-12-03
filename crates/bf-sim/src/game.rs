@@ -1689,6 +1689,8 @@ pub struct Rules {
     /// TG1: the metropole's rival helps the new country of a colonial war
     /// (`Switches::rival_aid`).
     pub rival_aid: Option<Arc<crate::war::rival_aid::RivalAidSetup>>,
+    /// FN18: the lost territory feeds politics (`Switches::lost_territory`).
+    pub lost_territory: Option<Arc<crate::relations::LostSetup>>,
 }
 
 /// Rules that can be switched on, all off by default: a rule enters the main switched off, with
@@ -1913,6 +1915,13 @@ pub struct Switches {
     /// docs/treaties.pt-BR.md): what was paid and written off, and a line that ends stays in
     /// `Ledger::closed`. Off, a line that ends leaves the ledger and nothing is recorded.
     pub ledger_record: bool,
+    /// FN18, the lost territory feeds politics (`relations::lost_territory`,
+    /// docs/relations.pt-BR.md, "Território perdido"): each January the indicator
+    /// `lost_territory` of the metropole is the 1925 land another holds and the country's people
+    /// in a neighbour's metropole, per mille of its people, so `revisionism` grows where it and
+    /// the unemployment pass their bars. Read at load (`data/diplomacy/relations.ron`). Off: the
+    /// indicator is not measured and the movement does not grow.
+    pub lost_territory: bool,
     /// Stocks by market (`econ::stock`, owner's decision U4): a storable good that finds no
     /// buyer is kept, up to some weeks of the market's output, and offered again with the next
     /// week's; its price does not fall below a floor. Off: what is not sold is lost.
@@ -2098,6 +2107,7 @@ impl Switches {
         "influence_ties",
         "jobs_follow_use",
         "ledger_record",
+        "lost_territory",
         "market_stock",
         "media",
         "media_effects",
@@ -2172,6 +2182,7 @@ impl Switches {
             "influence_ties" => self.influence_ties = true,
             "jobs_follow_use" => self.jobs_follow_use = true,
             "ledger_record" => self.ledger_record = true,
+            "lost_territory" => self.lost_territory = true,
             "market_stock" => self.market_stock = true,
             "media" => self.media = true,
             "media_effects" => self.media_effects = true,
@@ -2259,6 +2270,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         grievance,
         ai_alliance,
         rival_aid,
+        lost_territory,
     }) = rules
     {
         // The AI's crisis and war in shadow: reads the world, writes only its record.
@@ -2292,7 +2304,8 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         if let Some(p) = &politics {
             s.add(
                 crate::polity::PoliticsSystem::new(Arc::clone(p), Arc::clone(&cat))
-                    .with_media(media.clone().filter(|_| switches.media_effects)),
+                    .with_media(media.clone().filter(|_| switches.media_effects))
+                    .with_lost_territory(lost_territory.clone()),
             );
         }
         let programme = fight.as_ref().and_then(|f| f.programme.clone());

@@ -78,8 +78,9 @@ guerra começa.
   com comércio, acordos e tempo.
 - **Ameaça:** o poder militar dos vizinhos hostis (terra por fronteira, mar por zona, ar, arma
   nuclear) contra o próprio, e a tendência.
-- **Território perdido:** o indicador `lost_territory` está declarado sem função que o calcule;
-  o `revisionism` não cresce por isso.
+- **Território perdido:** com a chave `lost_territory` (FN18, desligada) o indicador do
+  revisionismo é a medida da fatia 1 (`relations.pt-BR.md`, "Território perdido"); desligada, fica
+  sem medida e o `revisionism` não cresce por isso.
 - **Papel:** a posição no sistema (ranking e tendência), como `history-rails.pt-BR.md` descreve.
 
 ## O que decide, e com que frequência
@@ -627,7 +628,8 @@ Saídas: `target/ia17/plain.txt` (`war,crisis,forces,ai_nuclear`) e `target/ia17
   "Dependências de outros donos").
 - **A IA recusa a própria vitória** (defeito aberto em `treaties.pt-BR.md`): a fatia 5 o corrige,
   com a correção já proposta lá.
-- **`lost_territory` sem medida:** o revisionismo não cresce pela terra perdida; a fatia 1 o mede.
+- **`lost_territory` sem medida:** o revisionismo não cresce pela terra perdida; a fatia 1 o mede,
+  e a FN18 (chave `lost_territory`, desligada) o leva à política.
 - **A pesquisa militar não responde à ameaça** (`war.pt-BR.md`): a IA15 (`ai_mobilise`) põe a
   ciência nova na técnica militar pelo orçamento.
 - **Neutros prejudicados pelo bloqueio como casus belli** (os EUA de 1917): o agravo é a NB1

@@ -178,6 +178,10 @@
     // (`docs/treaties.pt-BR.md`, "o registro de cada linha"): what was paid and written off, and a
     // line that ends stays closed in the record. Off: a line that ends leaves the ledger.
     ledger_record: false,
+    // FN18, the lost territory feeds politics (`docs/relations.pt-BR.md`, "Território perdido"):
+    // each January the indicator `lost_territory` is the 1925 land another holds and the
+    // country's people in a neighbour's metropole, so `revisionism` can grow. Off: unmeasured.
+    lost_territory: false,
     // Stocks by market (`econ::stock`, owner's decision U4): a storable good
     // (`data/economy/goods.ron`, `stock`) that finds no buyer is kept, up to some weeks of the
     // market's output, offered again with the next week's, its price held at a floor; the uranium

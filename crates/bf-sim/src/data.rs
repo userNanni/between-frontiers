@@ -903,6 +903,7 @@ impl GameData {
                 || switches.ai_crisis
                 || switches.ai_alliance
                 || switches.rival_aid
+                || switches.lost_territory
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -1552,6 +1553,17 @@ impl GameData {
             // TG1: the metropole's rival helps the new country of a colonial war.
             rival_aid: if switches.rival_aid && switches.war {
                 self.rival_aid_setup()
+            } else {
+                None
+            },
+            // FN18: the lost territory feeds politics.
+            lost_territory: if switches.lost_territory {
+                self.relations_setup().map(|relations| {
+                    Arc::new(crate::relations::LostSetup {
+                        relations,
+                        table: self.community_table.clone(),
+                    })
+                })
             } else {
                 None
             },
