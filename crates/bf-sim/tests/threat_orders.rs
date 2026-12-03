@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use bf_sim::data::GameData;
-use bf_sim::game::Session;
+use bf_sim::game::{GameCommand, Session};
 use bf_sim::war::ai_orders::AiOrderRule;
 use bf_sim::war::catalogue::Domain;
 use laplace_schelling::{Date, Fixed};
@@ -53,6 +53,52 @@ fn the_share_follows_the_ratio() {
     assert_eq!(r.share_of(Fixed::ZERO, gdp), 0);
     r.by_threat = None;
     assert_eq!(r.share_of(Fixed::from_int(25), gdp), r.share);
+}
+
+/// IU2: the player's government orders by the threat only when it asks
+/// (`GameCommand::SetThreatOrders`), and only with the switch on: the orders in its queue after
+/// the January of 1926, off, on and on without the switch.
+#[test]
+fn the_player_orders_by_the_threat_when_it_asks() {
+    let queue = |rules: &str, on: bool| {
+        let d = data(rules);
+        let mut s = Session::new(
+            d.new_world(),
+            1925,
+            Date::new(1925, 1, 1),
+            2,
+            Some(d.rules()),
+        );
+        s.submit(GameCommand::ChoosePlayer { tag: "GBR".into() });
+        if on {
+            s.submit(GameCommand::SetThreatOrders {
+                tag: "GBR".into(),
+                on: true,
+            });
+        }
+        s.sim.run_until(Date::new(1926, 1, 15));
+        let w = s.world();
+        let ci = w
+            .countries
+            .iter()
+            .position(|(_, c)| c.tag == "GBR")
+            .unwrap();
+        assert_eq!(w.war_levers.orders_by_threat(ci as u16), on);
+        w.war.countries[ci].queue.len()
+    };
+    let rules = "war,forces,ai_budget,threat_orders";
+    let (off, on) = (queue(rules, false), queue(rules, true));
+    println!("GBR's queue in January 1926: off {off}, on {on}");
+    assert!(
+        on > off,
+        "the orders by the threat add to the queue: {on} vs {off}"
+    );
+    let without = "war,forces,ai_budget";
+    assert_eq!(
+        queue(without, true),
+        queue(without, false),
+        "without the switch"
+    );
 }
 
 /// The conference: the great powers in 1925, 1930, 1935 and 1939, with `ai_budget` and without
