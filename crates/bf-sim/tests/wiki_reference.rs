@@ -41,6 +41,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam.",
     ),
     (
+        "ai_currency",
+        "No padrão-ouro, o país sem jogador desvaloriza uma vez quando o desemprego sobe em um ano e a cobertura segue abaixo da legal; depois, sai pela regra.",
+    ),
+    (
         "ai_economic_pressure",
         "O país sem jogador sobe em degraus a tarifa contra quem hostiliza e de quem compra pouco, e a baixa do mesmo jeito quando a hostilidade cai; embarga só em guerra ou com crise aberta; nunca pressiona quem é o único fornecedor de algum bem.",
     ),
