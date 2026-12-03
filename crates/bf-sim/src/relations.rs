@@ -651,14 +651,37 @@ pub fn measure(
             })
         })
         .collect();
-    let tag = |c: u16| {
-        world
-            .countries
-            .iter()
-            .nth(usize::from(c))
-            .map(|(_, x)| x.tag.as_str())
-            .unwrap_or("")
-    };
+    let tags: Vec<&str> = world
+        .countries
+        .iter()
+        .map(|(_, x)| x.tag.as_str())
+        .collect();
+    let tag = |c: u16| tags.get(usize::from(c)).copied().unwrap_or("");
+    // The lists below only grow over a century; they are read once here instead of once per
+    // pair, as sets of who against whom (the same yes or no as scanning them for each pair).
+    let causes: BTreeSet<(&str, &str)> = world
+        .treaties
+        .causes
+        .iter()
+        .map(|x| (x.holder.as_str(), x.against.as_str()))
+        .collect();
+    let suspected: BTreeSet<(u16, u16)> = world.arms.suspected.iter().copied().collect();
+    let claims: BTreeSet<(u16, u16)> = s
+        .claims
+        .iter()
+        .filter(|&&(_, _, from, until)| from <= year && until.is_none_or(|u| year <= u))
+        .map(|&(x, y, _, _)| (x, y))
+        .collect();
+    let agreements: BTreeSet<(&str, &str)> = world
+        .treaties
+        .agreements
+        .iter()
+        .flat_map(|x| {
+            x.side_a
+                .iter()
+                .flat_map(|p| x.side_b.iter().map(move |q| (p.as_str(), q.as_str())))
+        })
+        .collect();
     let laws = &world.politics.laws;
     let ties = crate::influence::Ties::of(world, Some(cat), year);
     let flows = |a: usize, b: usize| -> i128 {
@@ -724,26 +747,16 @@ pub fn measure(
                 }
             }
             let (ga, gb) = (tag(a), tag(b));
-            t.causes = if world.treaties.causes.iter().any(|x| {
-                (x.holder.as_str() == ga && x.against.as_str() == gb)
-                    || (x.holder.as_str() == gb && x.against.as_str() == ga)
-            }) {
+            t.causes = if causes.contains(&(ga, gb)) || causes.contains(&(gb, ga)) {
                 1000
-            } else if world.arms.suspected.iter().any(|&(x, y)| {
-                (usize::from(x), usize::from(y)) == (a as usize, b as usize)
-                    || (usize::from(x), usize::from(y)) == (b as usize, a as usize)
-            }) {
+            } else if suspected.contains(&(a, b)) || suspected.contains(&(b, a)) {
                 // AL9: a suspicion of secret rearmament, part of a cause.
                 r.weights.suspicion.clamp(0, 1000)
             } else {
                 0
             };
             // An open claim between the two, either way.
-            t.claim = if s.claims.iter().any(|&(x, y, from, until)| {
-                ((x == a && y == b) || (x == b && y == a))
-                    && from <= year
-                    && until.is_none_or(|u| year <= u)
-            }) {
+            t.claim = if claims.contains(&(a, b)) || claims.contains(&(b, a)) {
                 1000
             } else {
                 0
@@ -774,10 +787,7 @@ pub fn measure(
                 ),
                 r.trade_full,
             );
-            t.agreement = if world.treaties.agreements.iter().any(|x| {
-                let on = |s: &[String], k: &str| s.iter().any(|y| y == k);
-                (on(&x.side_a, ga) && on(&x.side_b, gb)) || (on(&x.side_a, gb) && on(&x.side_b, ga))
-            }) {
+            t.agreement = if agreements.contains(&(ga, gb)) || agreements.contains(&(gb, ga)) {
                 1000
             } else {
                 0
