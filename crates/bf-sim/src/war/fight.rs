@@ -67,6 +67,8 @@ pub struct FightSetup {
     pub sea: Option<Arc<super::sea::SeaSetup>>,
     /// The nuclear programme's technologies, resolved (N1, N2).
     pub programme: Option<Arc<super::programme::ProgrammeSetup>>,
+    /// FN1, the supply by the path (`Switches::supply_path`); `None` off.
+    pub supply_path: Option<Arc<super::supply_path::SupplyPathSetup>>,
 }
 
 /// The war on land, saved and hashed only when not empty.
@@ -1067,6 +1069,30 @@ pub fn fight_week(
             width_km,
         }
     };
+    // FN1: the share of its need each side's route carries, by (country, state it holds at the
+    // segment), for the men there (`war::supply_path`); empty with the switch off.
+    let path: BTreeMap<(u16, u16), Fixed> = match setup.supply_path.as_deref() {
+        None => BTreeMap::new(),
+        Some(sp) => {
+            let mut at: BTreeMap<(u16, u16), usize> = BTreeMap::new();
+            let mut men: BTreeMap<(u16, u16), u64> = BTreeMap::new();
+            for &(from, into, a, b) in &segments {
+                for (c, k, ri) in [(a, (a, theatre(a, b)), from), (b, (b, theatre(b, a)), into)] {
+                    let i = at.entry(k).or_default();
+                    let m = men_on.get(&k).and_then(|v| v.get(*i)).copied().unwrap_or(0);
+                    *i += 1;
+                    if let Some(r) = regions.get(ri as usize) {
+                        *men.entry((c, r.state)).or_default() += m;
+                    }
+                }
+            }
+            super::supply_path::fills(sp, &mil.rules, setup, world, &men)
+        }
+    };
+    let path_of = |c: u16, ri: u32| -> Option<Fixed> {
+        let s = regions.get(ri as usize)?.state;
+        path.get(&(c, s)).copied()
+    };
     let supply: BTreeMap<u16, Fixed> = fighters
         .iter()
         .map(|&c| {
@@ -1148,7 +1174,13 @@ pub fn fight_week(
         )
     };
     let mut air_lost: BTreeMap<(u16, u16, u8), u64> = BTreeMap::new();
-    let side = |c: u16, men_here: u64, attack: bool, dug: Fixed, mobility: Mobility| -> LandSide {
+    let side = |c: u16,
+                men_here: u64,
+                attack: bool,
+                dug: Fixed,
+                mobility: Mobility,
+                route: Option<Fixed>|
+     -> LandSide {
         let s = &strengths[&c];
         let part = if s.men > 0 {
             Fixed::from_ratio(men_here as i64, s.men as i64)
@@ -1160,8 +1192,12 @@ pub fn fight_week(
             fire: s.fire * part,
             protection: s.protection,
             training: s.training,
-            // The share of the ammunition of combat the market delivered last week.
-            supply: supply.get(&c).copied().unwrap_or(Fixed::ONE),
+            // The share of the ammunition of combat the market delivered last week, times what
+            // the route carries (FN1).
+            supply: match route {
+                Some(r) => supply.get(&c).copied().unwrap_or(Fixed::ONE) * r,
+                None => supply.get(&c).copied().unwrap_or(Fixed::ONE),
+            },
             // Neutral until the air enters (slice C2).
             air: Fixed::from_ratio(1, 2),
             posture: if attack {
@@ -1236,8 +1272,8 @@ pub fn fight_week(
         let ((mob_a, share_a), (mob_b, share_b)) =
             (mobility_on(a, ka, ia, ma), mobility_on(b, kb, ib, mb));
         let (mut sa, mut sb) = (
-            side(a, ma, att_a, dug, mob_a),
-            side(b, mb, att_b, dug, mob_b),
+            side(a, ma, att_a, dug, mob_a, path_of(a, from)),
+            side(b, mb, att_b, dug, mob_b, path_of(b, into)),
         );
         for (k, i, me, fire) in [(ka, ia, &mut sa, fa), (kb, ib, &mut sb, fb)] {
             if let Some(id) = front_here(k, i) {

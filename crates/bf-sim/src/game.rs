@@ -2008,6 +2008,12 @@ pub struct Switches {
     /// The wage floor of a small market (`econ::monthly::MIN_HANDS_FOR_A_WAGE`): a market with
     /// too few plant workers to have a wage of its own reads the lowest of the others.
     pub small_market_wage_floor: bool,
+    /// FN1, the supply by the path (`war::supply_path`, docs/war.pt-BR.md, "Suprimento: o que
+    /// chega à frente"): with `war`, what reaches each front is what the route from the capital
+    /// (or a port, overseas) through the states the country controls carries, by the transport
+    /// of each state, times the ammunition the market delivered. Read with the rules. Off: the
+    /// ammunition alone.
+    pub supply_path: bool,
     /// Trade by pair (`econ::trade`, docs/trade.pt-BR.md): each buyer splits what it seeks among
     /// the sellers by the cost of arrival. Off, the world pool shares trade pro rata.
     pub trade_by_pair: bool,
@@ -2125,6 +2131,7 @@ impl Switches {
         "shadow_ai",
         "small_market_wage_floor",
         "state_industry",
+        "supply_path",
         "trade_by_pair",
         "trade_gross",
         "treaties_in_force",
@@ -2200,6 +2207,7 @@ impl Switches {
             "shadow_ai" => self.shadow_ai = true,
             "small_market_wage_floor" => self.small_market_wage_floor = true,
             "state_industry" => self.state_industry = true,
+            "supply_path" => self.supply_path = true,
             "trade_by_pair" => self.trade_by_pair = true,
             "trade_gross" => self.trade_gross = true,
             "treaties_in_force" => self.treaties_in_force = true,

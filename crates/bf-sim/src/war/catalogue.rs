@@ -310,6 +310,9 @@ pub struct RulesFile {
     pub mode_loss: Vec<(Mode, u32)>,
     /// Tonne-kilometres one lot of the `transportation` good moves.
     pub tkm_per_transport_lot: Fixed,
+    /// FN1, the supply by the path (`war::supply_path`, switch `supply_path`).
+    #[serde(default)]
+    pub supply_path: Option<super::supply_path::SupplyPathRules>,
     pub terrain: Vec<TerrainRule>,
     /// Köppen climate class of `land.ron` → terrain class.
     pub climate_terrain: Vec<(String, Terrain)>,
@@ -756,6 +759,8 @@ pub struct Rules {
     /// Per [`Mode`], share lost per 1,000 km.
     pub mode_loss: [Fixed; 5],
     pub tkm_per_transport_lot: Fixed,
+    /// FN1, the supply by the path, as read (the switch decides at load).
+    pub supply_path: Option<super::supply_path::SupplyPathRules>,
     /// Per [`Terrain`]: defence, and attack and speed per land [`Mobility`].
     pub defense: [Fixed; 8],
     pub attack: [[Fixed; 6]; 8],
@@ -1160,6 +1165,7 @@ fn resolve_rules(file: &RulesFile, cat: &Catalogue, errors: &mut Vec<String>) ->
         reserved_share: per_mille(file.reserved_share),
         mode_loss: mode_loss.map(|m| m.expect("checked")),
         tkm_per_transport_lot: file.tkm_per_transport_lot,
+        supply_path: file.supply_path.clone(),
         defense: defense.map(|d| d.expect("checked")),
         attack,
         speed,

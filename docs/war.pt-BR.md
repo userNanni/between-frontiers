@@ -123,6 +123,43 @@ parte do exército em serviço. `war::call_up` chama a reserva:
 
 Mais capacidade nunca entrega menos (teste de propriedade).
 
+#### O caminho até a frente (FN1, chave `supply_path`, desligada)
+
+Com a chave e a `war`, o suprimento de cada lado em cada segmento é a munição que o mercado
+entregou vezes o que a rota leva até ali (`war::supply_path`, `calc::supply`):
+
+- **Rota:** da capital, pelos estados que o país controla, até o estado que ele tem no segmento,
+  a mais curta pela distância entre os centros dos estados. A frente cuja terra não chega à
+  capital começa num porto que o país controla lá, depois de um trecho de mar desde os portos de
+  casa (o grafo das zonas de mar; `overseas_km` sem ele).
+- **Capacidade de um trecho:** o transporte que o estado em que o trecho entra usou na semana
+  anterior, em lotes, vezes `requisition` (a parte que o exército toma) e
+  `tkm_per_transport_lot`. As rotas que entram no mesmo estado dividem a capacidade pelas
+  toneladas-quilômetro que cada uma pede ali. O trecho de mar não tem limite.
+- **Necessidade:** `need_kg_man_day` por homem no segmento, por semana.
+- **Cortada:** a frente sem rota recebe `cut_off` da necessidade (o que a tropa leva e tira da
+  terra).
+
+Valores de desenho em `data/military/rules.ron`: 10 kg por homem por dia, o exército toma 30 % do
+transporte do estado, a frente cortada recebe 25 %, 3.000 km de mar sem o grafo.
+
+Medida (`tests/supply_path.rs`, `wars_with_the_supply_path`, ignorado; 52 semanas a partir de
+abril de 1925, o atacante no ataque):
+- **URSS contra a Polônia:** as rotas dos dois lados levam tudo (1000 por mil); um milhão de homens
+  em cada uma das três frentes soviéticas também recebe tudo (`more_men_ask_more_of_the_same_rails`).
+  O resultado da guerra é igual com e sem a chave.
+- **Itália contra a Etiópia:** com o exército italiano inteiro nas frentes que saem da Eritreia, a
+  rota (mar e depois o transporte colonial) leva de 366 a 743 por mil; a Etiópia, sem exército em
+  1925, não combate, e o resultado é igual.
+- **Hungria contra a Tchecoslováquia:** a Hungria cai na primeira semana; igual.
+
+**Calibração (fila de equilíbrio):** em 1925 a rota só morde no fim de rede fina (colônias) e na
+frente cortada. A necessidade de 10 kg é a de um exército a pé; o motorizado pede mais, e a perna
+de estrada da estação à frente, onde a logística de 1941 falhou, não entra (o estado é a unidade).
+**Dependências:** a frota mercante e o bloqueio no trecho de mar (a perda extra que o desenho
+prevê); a compra do transporte pelo exército, que tiraria das fábricas o que a frente leva (o
+desenho acima; aqui o exército só lê o uso do estado); a tela do gargalo.
+
 ### Terreno e clima
 
 Cada estado tem a sua mistura de terreno, montada por `war::state_terrain`:

@@ -268,6 +268,10 @@
     // The state builds industry (`econ::industry`, owner's decisions E0 to E4 of 2026-11-28): a
     // productive level the treasury paid for is the state's; its profit or loss is the treasury's.
     state_industry: false,
+    // FN1, the supply by the path (`docs/war.pt-BR.md`, "Suprimento: o que chega à frente"): with
+    // `war`, each front gets what the route from the capital carries, by the transport of the
+    // states it crosses. Off: the ammunition the market delivered alone.
+    supply_path: false,
     // Trade by pair (`docs/trade.pt-BR.md`): each buyer splits what it seeks among the sellers by
     // the cost of arrival. Off: the world pool shares trade pro rata. On since the PR that switched
     // it, judged by the eight-sample band of main (docs/trade.pt-BR.md, section 8a).

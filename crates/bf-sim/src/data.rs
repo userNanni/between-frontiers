@@ -1274,7 +1274,7 @@ impl GameData {
                     .and_then(|c| c.fronts.clone())
                     .filter(|_| switches.fronts)
                     .map(Arc::new),
-                centre_km: if switches.fronts {
+                centre_km: if switches.fronts || switches.supply_path {
                     self.state_centres_km()
                 } else {
                     BTreeMap::new()
@@ -1354,6 +1354,19 @@ impl GameData {
                         fuel: self.fleet_fuel(switches.fleet_fuel),
                     })
                 }),
+                // FN1: the supply by the path.
+                supply_path: self
+                    .war
+                    .as_ref()
+                    .and_then(|w| w.military.rules.supply_path.clone())
+                    .filter(|_| switches.supply_path)
+                    .and_then(|rules| {
+                        let g = self.catalogue.good("transportation")?;
+                        Some(Arc::new(crate::war::supply_path::SupplyPathSetup {
+                            rules,
+                            transport: crate::econ::local::local_index(&self.catalogue, g as _)?,
+                        }))
+                    }),
                 colonial: colonial_rules.clone().map(|rules| {
                     let b = &self.border_rules;
                     Arc::new(crate::war::colonial::ColonialSetup {
