@@ -377,7 +377,13 @@ impl WarEconomy {
                 }
             }
         }
-        let calm = !at_war || (all_bought && idle);
+        // Counted only where something converted: elsewhere the state stays empty (and the
+        // world keeps its hash).
+        let has = st
+            .converted
+            .iter()
+            .any(|c| world.econ.regions[c.region as usize].market as usize == ci);
+        let calm = has && (!at_war || (all_bought && idle));
         plan.calm = if calm {
             st.calm.get(ci).copied().unwrap_or(0).saturating_add(1)
         } else {
@@ -514,11 +520,13 @@ impl System<GameWorld> for WarEconomy {
                 st.add_converted(b.region, b.from, b.to, b.levels);
             }
         }
-        if st.calm.len() < n {
+        if st.calm.len() < n && changes.plans.iter().any(|p| p.calm > 0) {
             st.calm.resize(n, 0);
         }
         for (ci, plan) in changes.plans.into_iter().enumerate() {
-            st.calm[ci] = plan.calm;
+            if let Some(c) = st.calm.get_mut(ci) {
+                *c = plan.calm;
+            }
             // A treasury in the red starts no retooling.
             let can = world.econ.markets[ci].treasury.is_positive();
             let tfp = world.econ.markets[ci].tfp;
