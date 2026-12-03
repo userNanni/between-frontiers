@@ -310,6 +310,17 @@ pub struct Fallout {
     pub half_years: u32,
     /// The January in which the loss falls under 1 % (10 per mille), as the simulation decays it.
     pub under_1pc: i32,
+    /// N11 (`fallout_deaths`): the people of the state committed to a death by cancer that has
+    /// not come yet; `None` with the rule off.
+    pub committed: Option<u64>,
+}
+
+/// N11: the late deaths of the fallout, each side's (its countries'), apart from the strikes'
+/// dead: the committed stock on its land and the late dead so far.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LateLine {
+    pub committed: [u64; 2],
+    pub dead: [u64; 2],
 }
 
 /// One war of the player's.
@@ -341,6 +352,9 @@ pub struct WarLine {
     pub rebuild: [Vec<RebuildRow>; 2],
     /// N8: the fallout on either side's land, the worst first.
     pub fallout: Vec<Fallout>,
+    /// N11: the late deaths, the player's side first; `None` with `fallout_deaths` off or none
+    /// committed nor dead.
+    pub late: Option<LateLine>,
     /// The nuclear balance with the other side's leader, as the player reads it; `None` when
     /// neither holds a warhead.
     pub nuclear: Option<crate::nuclear_view::Panel>,
@@ -1116,6 +1130,8 @@ pub fn read(
                 }
                 year + n
             };
+            // N11: the late deaths' rule on.
+            let late_on = mil.is_some_and(|m| m.rules.nuclear.late.is_some());
             let mut fallout: Vec<Fallout> = world
                 .war
                 .nuclear
@@ -1136,10 +1152,33 @@ pub fn read(
                         per_mille,
                         half_years,
                         under_1pc: under_1pc(per_mille),
+                        committed: late_on.then(|| world.war.late.committed_of(r)),
                     })
                 })
                 .collect();
             fallout.sort_by(|a, b| b.per_mille.cmp(&a.per_mille).then(a.state.cmp(&b.state)));
+            let late = late_on
+                .then(|| {
+                    let mut l = LateLine::default();
+                    for &(r, n) in &world.war.late.committed {
+                        if let Some((_, owner)) = state(r) {
+                            if ours.contains(&owner) {
+                                l.committed[0] += n;
+                            } else if theirs.contains(&owner) {
+                                l.committed[1] += n;
+                            }
+                        }
+                    }
+                    for &(c, n) in &world.war.late.dead {
+                        if ours.contains(&c) {
+                            l.dead[0] += n;
+                        } else if theirs.contains(&c) {
+                            l.dead[1] += n;
+                        }
+                    }
+                    l
+                })
+                .filter(|l| l.committed.iter().chain(&l.dead).any(|n| *n > 0));
             let conduct = setup.conduct.as_deref();
             let anti = setup
                 .conduct
@@ -1210,6 +1249,7 @@ pub fn read(
                 wrecks,
                 rebuild,
                 fallout,
+                late,
                 nuclear: mil.and_then(|m| {
                     theirs.first().and_then(|&e| {
                         let mut p = crate::nuclear_view::read(world, m, me, e)?;

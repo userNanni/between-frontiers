@@ -67,6 +67,12 @@ pub struct StateFigures {
     pub plants: Vec<StatePlant>,
     /// Works under way here: public, private.
     pub works: [usize; 2],
+    /// N8: per mille of the productivity lost to a nuclear strike's fallout.
+    pub fallout: u32,
+    /// N11: the people here committed to a death by the fallout's cancer, not dead yet; and the
+    /// late dead of the fallout of the country it trades in, apart from the strikes' dead.
+    pub committed: u64,
+    pub late_dead: u64,
 }
 
 impl StateFigures {
@@ -196,6 +202,15 @@ pub fn read(world: &GameWorld, cat: &Catalogue, date: Date) -> Option<StatesView
             gdp: None,
             plants,
             works,
+            fallout: world
+                .war
+                .nuclear
+                .fallout
+                .iter()
+                .find(|(x, _)| *x as usize == ri)
+                .map_or(0, |(_, l)| *l),
+            committed: world.war.late.committed_of(ri as u32),
+            late_dead: world.war.late.dead_of(r.market),
         };
     }
     // Last year's GDP of each country, shared by household income.

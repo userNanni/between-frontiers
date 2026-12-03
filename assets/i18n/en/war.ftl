@@ -521,3 +521,11 @@ war-rebuild-done = { $count ->
     [one] 1 building rebuilt
    *[other] { $n } buildings rebuilt
 }
+# Late deaths of the fallout (N11)
+war-late-ours = Our land: { $committed } deaths committed by the fallout; { $dead } late dead so far, apart from the strikes' dead.
+war-late-theirs = Their land: { $committed } deaths committed by the fallout; { $dead } late dead so far, apart from the strikes' dead.
+war-late-basis = Radiation cancer comes years later: each year's dose commits deaths, and the stock falls as the deaths come, a tenth a year.
+war-late-state = { $line }; { $committed } deaths committed
+state-panel-fallout = Nuclear fallout
+state-panel-fallout-loss = It lost { $share } of its productivity to the fallout.
+state-panel-fallout-late = { $committed } deaths committed here by radiation cancer. The country has had { $dead } late dead so far, apart from the strikes' dead.

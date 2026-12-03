@@ -584,8 +584,8 @@ fn war(
             );
         }
     }
-    if !w.fallout.is_empty() {
-        fallout(ui, i18n, world, &w.fallout);
+    if !w.fallout.is_empty() || w.late.is_some() {
+        fallout(ui, i18n, world, &w.fallout, w.late.as_ref());
     }
     if let Some(p) = &w.nuclear {
         super::nuclear::show(ui, i18n, p);
@@ -1530,10 +1530,41 @@ fn expedition(
 }
 
 /// N8: the fallout, state by state: the productivity lost, a stock that halves in 30 years.
-fn fallout(ui: &mut Ui, i18n: &I18n, world: Option<&World>, list: &[crate::war_view::Fallout]) {
+/// N11: with the late deaths on, each state's deaths committed, and each side's committed and
+/// late dead, apart from the strikes' dead.
+fn fallout(
+    ui: &mut Ui,
+    i18n: &I18n,
+    world: Option<&World>,
+    list: &[crate::war_view::Fallout],
+    late: Option<&crate::war_view::LateLine>,
+) {
     bf_ui_kit::gap(ui, space::XS);
     bf_ui_kit::heading(ui, &i18n.tr("war-fallout"));
     bf_ui_kit::small(ui, &i18n.tr("war-fallout-basis"));
+    if let Some(l) = late {
+        for (side, key) in [(0, "war-late-ours"), (1, "war-late-theirs")] {
+            if l.committed[side] + l.dead[side] == 0 {
+                continue;
+            }
+            let line = i18n.tr_args(
+                key,
+                &[
+                    ("committed", arg(i18n.int(l.committed[side] as i64))),
+                    ("dead", arg(i18n.int(l.dead[side] as i64))),
+                ],
+            );
+            ui.add(
+                egui::Label::new(
+                    RichText::new(line)
+                        .font(sans(size::SMALL))
+                        .color(color::DANGER),
+                )
+                .wrap(),
+            );
+        }
+        bf_ui_kit::small(ui, &i18n.tr("war-late-basis"));
+    }
     for f in list.iter().take(WRECKS_SHOWN) {
         let line = i18n.tr_args(
             if f.ours {
@@ -1552,6 +1583,13 @@ fn fallout(ui: &mut Ui, i18n: &I18n, world: Option<&World>, list: &[crate::war_v
                 ("year", arg(f.under_1pc.to_string())),
             ],
         );
+        let line = match f.committed.filter(|n| *n > 0) {
+            Some(n) => i18n.tr_args(
+                "war-late-state",
+                &[("line", arg(line)), ("committed", arg(i18n.int(n as i64)))],
+            ),
+            None => line,
+        };
         ui.add(egui::Label::new(RichText::new(line).font(sans(size::SMALL))).wrap());
     }
     if list.len() > WRECKS_SHOWN {

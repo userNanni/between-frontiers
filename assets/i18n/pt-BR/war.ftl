@@ -536,3 +536,11 @@ war-rebuild-done = { $count ->
     [one] 1 prédio reconstruído
    *[other] { $n } prédios reconstruídos
 }
+# Mortes tardias pela precipitação (N11)
+war-late-ours = Nossa terra: { $committed } mortes comprometidas pela precipitação; { $dead } mortos tardios até agora, à parte dos mortos do ataque.
+war-late-theirs = Terra deles: { $committed } mortes comprometidas pela precipitação; { $dead } mortos tardios até agora, à parte dos mortos do ataque.
+war-late-basis = O câncer da radiação aparece anos depois: a dose de cada ano compromete mortes, e o estoque cai à medida que as mortes chegam, um décimo por ano.
+war-late-state = { $line }; { $committed } mortes comprometidas
+state-panel-fallout = Precipitação nuclear
+state-panel-fallout-loss = Perdeu { $share } da produtividade para a precipitação.
+state-panel-fallout-late = { $committed } mortes comprometidas aqui pelo câncer da radiação. O país já teve { $dead } mortos tardios, à parte dos mortos do ataque.
