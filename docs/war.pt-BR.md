@@ -634,14 +634,6 @@ a conferir:
     7.400 a 12.000);
   - não há reabastecimento em voo;
   - o alvo é só a capital: as outras cidades do alvo (`war::target`) não pesam no alcance.
-- **Na tela** (prints 433 e 434; `tests/nuclear_reach_layout.rs`):
-  - no "Balanço de dissuasão" da crise e da guerra, cada lado diz, por tipo de lançador, quantos
-    dos armados chegam à capital do outro ("Até Moscou, a capital da União Soviética:
-    bombardeiros: 300 de 300 armados chegam"). A linha fica em destaque quando nem todos chegam;
-  - embaixo, de onde saem: do próprio território ou também de bases no exterior, com os países
-    que as cedem, as do lado e as dos protetores (no caso de teste, as bases americanas em Cuba e
-    na Polônia, do lado da Polônia);
-  - com a chave desligada, as linhas não aparecem: todo lançador alcança.
 
 ### Passo 2, feito: o programa e o estoque (N1, N2)
 `war::programme`, atrás de `war`; o estado é `WarState::nuclear` (save 37). O comando é
@@ -3478,8 +3470,49 @@ Quem não tem dado lê metade da alfabetização do povo (`untraditioned_share`,
 um corpo escolarizado, sem a doutrina de uma escola de estado-maior. Sem esse desconto, a Polônia
 de 1939 (alfabetização 0,79) passaria a Reichswehr (0,7). Na tela, aparece como "sem tradição
 registrada".
-A formação dos oficiais é automática nesta fatia. Como decisão, ela seria uma linha do orçamento
-militar ("Regra histórica" ou "Fixado pelo governo"), desenho para depois.
+A formação dos oficiais segue a regra acima. Com a chave `officer_school`, vira decisão do
+orçamento militar (FN6, abaixo).
+
+#### Escola de estado-maior (FN6), atrás da chave `officer_school`, desligada
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a formação de oficiais vira decisão de orçamento,
+depois das fases 5 e 6. Código em `war::fight::doctrine_month` e no passo 5 do sistema das forças;
+valores em `data/military/rules.ron`, `command.school` (VALORES DE PROJETO).
+
+- **A alavanca** (`GameCommand::SetOfficerSchool`, Governo → Forças, "Escola de estado-maior"):
+  - **Regra histórica**, como hoje: uma turma de 1/25 do corpo por ano, sem custo;
+  - **Fixado pelo governo**: uma parte do orçamento militar, em passos de 1 %.
+- **O custo:** a escola compra serviços (instrutores e cursos) com a parte dela do orçamento
+  militar da semana, antes do resto das forças. O que sobra paga as necessidades, as encomendas,
+  a composição e a modernização.
+- **O ritmo:**
+  - a turma do ano sai na proporção da parte sobre a referência (`reference`, 2 %): 2 % mantém
+    o ritmo da regra; 4 %, o dobro;
+  - o máximo é `max_speed` (3×), a partir de 6 %. A Reichswehr punha todo oficial num curso de
+    estado-maior (Corum, 1992): é o teto de quem paga caro;
+  - com 0 %, nenhuma turma nova: o corpo fica como está.
+- **O que a turma aprende** não muda: a doutrina nova quando `armored_warfare` chega ao estágio
+  industrial, a tradição até lá. Pagar a escola não ensina a doutrina antes da pesquisa: só
+  espalha mais depressa o que a escola ensina.
+- **Sem tradição registrada:** o exército que paga a escola funda uma. O corpo parte do que tinha
+  (metade da alfabetização da metrópole) e passa a andar uma turma por ano para o que a escola
+  ensina. A tela deixa de mostrar "sem tradição registrada".
+- **Teste** (`tests/war_officer_school.rs`), com a França ensinando a doutrina nova desde 1925:
+  - `off_the_share_does_nothing`;
+  - `the_school_buys_services_from_the_budget`;
+  - `the_share_sets_the_pace`. O ganho de 1925 a fevereiro de 1927 (três turmas) é:
+    - 0,092 pela regra e com 2 %;
+    - 0,254 com 6 % e com 20 % (o teto);
+    - zero com 0 %;
+  - `an_army_without_a_tradition_founds_a_school`: a Polônia funda a escola a partir do corpo que
+    tinha.
+- **Na tela** (print 435; `tests/officer_school_layout.rs`): a alavanca, a parte, o custo por
+  semana (4 % da França em 1925: US$ 7,5 milhões) e o ritmo da turma.
+- **Hash:** desligada, o de 10 anos é igual ao do main.
+- **Lacunas:**
+  - a escola não para na guerra nem na mobilização;
+  - a IA não usa a alavanca (segue a regra);
+  - o custo não depende do tamanho do corpo, só do orçamento.
 
 **Leitura para a tela:** `war::army::army_reading(world, mil, politics, país, dia)` devolve a
 geração, a prontidão termo a termo, as entradas, se há tradição, a experiência e os limiares.
@@ -4383,13 +4416,6 @@ as partes saem da semana, sem forças-tarefa.
   - a Itália entra como bloqueadora da Grã-Bretanha;
   - sem a chave, a Itália fica em casa e não corta nada.
   - As regras por partes estão no teste `the_parts_of_the_ai_navy`.
-- **Na tela** (janela Guerra, "Bloqueio contra nós"; print 404): cada frota inimiga contra o
-  jogador nesta semana, com o país, a zona e os navios, e o modo. Na porta do jogador é bloqueio;
-  em outra zona, são submarinos atacando o comércio que só passa por lá (`war_view::Raider`).
-  Quando nada está cortado (a escolta ou a frota segura as rotas), a seção sai com o título
-  "Frotas inimigas contra nós". Sem a chave, nada muda. Testes `raid_layout` (com e sem a chave).
-  No caso do teste (a Grã-Bretanha em 4/5/1925), a Itália ataca o comércio com 43 submarinos no
-  Mar do Norte, e 10 pares britânicos estão cortados.
 
 ### As forças envelhecem (FN4, chave `force_aging`, desligada)
 
@@ -4462,14 +4488,6 @@ ficam em `GameWorld::force_ages`.
     (orçamento da semana ou fábrica).
   - **Os quatro valores de desenho:** (a) terra e estratégicos fora, (b) idades espalhadas por
     igual, (c) sucata, (d) aviões 8 anos.
-- **Tela:**
-  - Nas Agendas, grupo Forças armadas: "Navios e aviões dão baixa em janeiro", de outubro a
-    dezembro. Traz os elementos de cada tipo que chegam ao fim da vida e o custo de repô-los na
-    geração mais nova, a preço de hoje.
-  - Só o jogador a lê como aviso, porque a IA repõe sozinha. Dá para fixar no Acompanhamento.
-  - A janela de três meses é VALOR DE DESENHO: sempre ligada, a entrada nunca sairia, porque
-    todo ano alguma coorte sai.
-  - Teste `bf-client` `aging_warheads` e `aging_warheads_layout`; print 425.
 
 ### O teto de ogivas do jogador (FN5, chave `warhead_cap`, desligada)
 
@@ -4482,9 +4500,8 @@ fica em `GameWorld::warhead_caps` e entra pelo comando `GameCommand::WarheadCap 
 - **No teto:** as encomendas de ogiva abertas fecham no que já foi entregue, e o dinheiro do
   estoque não é gasto.
 - **Sem a chave:** o teto posto fica guardado, mas não é lido.
-- **A tela:** na aba Forças, na seção do programa nuclear, logo abaixo das ogivas: o seletor
-  "Sem teto | Com teto" e o teto em passos de dez (ou digitado). Um teto novo começa nas ogivas
-  que o país já tem, arredondadas para cima. Só com a chave.
+- **A tela:** vem com a rodada de interface, na seção do programa nuclear. Até lá o comando
+  está nas exceções de `player_commands` e em `docs/wiki/o-que-o-jogador-decide.md`.
 - **Teste:** `the_warhead_cap_is_set_and_lifted`.
 
 ### Equipamento comprado fora (atrás de `equip_abroad`, desligada)

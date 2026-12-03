@@ -886,6 +886,10 @@ pub enum GameCommand {
     /// (`docs/war.pt-BR.md`, "Encomendar pela ameaça"). Kept and without effect with the switch
     /// `threat_orders` off.
     SetThreatOrders { tag: String, on: bool },
+    /// FN6: `tag`'s government fixes the share of its military budget that goes to the staff
+    /// school, per mille, or returns it to the rule (`None`; `docs/war.pt-BR.md`, "Escola de
+    /// estado-maior"). Kept and without effect with the switch `officer_school` off.
+    SetOfficerSchool { tag: String, share: Option<u16> },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1177,6 +1181,11 @@ impl Command<GameWorld> for GameCommand {
             GameCommand::SetThreatOrders { tag, on } => {
                 if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
                     world.war_levers.set_threat_orders(ci as u16, *on);
+                }
+            }
+            GameCommand::SetOfficerSchool { tag, share } => {
+                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
+                    world.war_levers.set_officer_school(ci as u16, *share);
                 }
             }
             GameCommand::CancelOrder { tag, index } => {
@@ -2161,6 +2170,12 @@ pub struct Switches {
     /// balance counts only the launchers that reach the other side's capital. Off: every launcher
     /// reaches.
     pub launcher_range: bool,
+    /// FN6, the staff school as a line of the military budget (`docs/war.pt-BR.md`, "Escola de
+    /// estado-maior"): the government fixes a share of the military budget for its officers'
+    /// schooling (`GameCommand::SetOfficerSchool`), bought in services before the rest; the class
+    /// of each year leaves the schools faster or slower by that share, and an army without a
+    /// recorded tradition founds one. Off: the schooling runs by the rule, at no cost.
+    pub officer_school: bool,
     /// The record of each line of the ledger of debts between governments (`treaty::Ledger`,
     /// docs/treaties.pt-BR.md): what was paid and written off, and a line that ends stays in
     /// `Ledger::closed`. Off, a line that ends leaves the ledger and nothing is recorded.
@@ -2421,6 +2436,7 @@ impl Switches {
         "occupation_resistance",
         "occupied_works",
         "occupier_works",
+        "officer_school",
         "payments_settle",
         "peace_dividend",
         "radium",
@@ -2512,6 +2528,7 @@ impl Switches {
             "influence_ties" => self.influence_ties = true,
             "jobs_follow_use" => self.jobs_follow_use = true,
             "launcher_range" => self.launcher_range = true,
+            "officer_school" => self.officer_school = true,
             "ledger_record" => self.ledger_record = true,
             "lost_territory" => self.lost_territory = true,
             "market_stock" => self.market_stock = true,
@@ -3896,9 +3913,109 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(69, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(70, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // The war levers as versions 68 and 69 wrote them: without the staff school (FN6).
+        #[derive(Serialize)]
+        struct Levers69<'a> {
+            requisition: &'a Vec<(u16, u16)>,
+            threat_orders: &'a Vec<u16>,
+        }
+        fn levers69(l: &crate::war::levers::WarLevers) -> Levers69<'_> {
+            Levers69 {
+                requisition: &l.requisition,
+                threat_orders: &l.threat_orders,
+            }
+        }
+        // Version 69, the forces' ages and the warhead caps (FN4, FN5), before the staff school
+        // in the war levers (FN6).
+        {
+            #[derive(Serialize)]
+            struct BeforeSchool69<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+                war_memory: &'a crate::war::memory::WarMemory,
+                occupation_resistance: &'a crate::war::resistance::ResistanceState,
+                war_levers: Levers69<'a>,
+                force_ages: &'a crate::war::aging::ForceAges,
+                warhead_caps: &'a Vec<(u16, u32)>,
+            }
+            let w = &with_ledger;
+            let v69 = encode_snapshot(&BeforeSchool69 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+                war_memory: &w.war_memory,
+                occupation_resistance: &w.occupation_resistance,
+                war_levers: levers69(&w.war_levers),
+                force_ages: &w.force_ages,
+                warhead_caps: &w.warhead_caps,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(69, &v69)), hash_of(&with_ledger));
+        }
         // Version 68, the player's war levers (IU1), before the forces' ages and the warhead cap
         // (FN4, FN5).
         {
@@ -3939,7 +4056,7 @@ mod tests {
                 ai_currency: &'a crate::econ::gold::AiMemory,
                 war_memory: &'a crate::war::memory::WarMemory,
                 occupation_resistance: &'a crate::war::resistance::ResistanceState,
-                war_levers: &'a crate::war::levers::WarLevers,
+                war_levers: Levers69<'a>,
             }
             let w = &with_ledger;
             let v68 = encode_snapshot(&BeforeAging68 {
@@ -3978,7 +4095,7 @@ mod tests {
                 ai_currency: &w.ai_currency,
                 war_memory: &w.war_memory,
                 occupation_resistance: &w.occupation_resistance,
-                war_levers: &w.war_levers,
+                war_levers: levers69(&w.war_levers),
             })
             .unwrap();
             assert_eq!(hash_of(&headed(68, &v68)), hash_of(&with_ledger));

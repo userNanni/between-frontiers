@@ -22,15 +22,6 @@ forces-col-equipment = Equipamento
 forces-col-training = Treino
 forces-called-up = { $unit } (reservistas)
 forces-decision-hint = Mobilizar é decisão do diário, em Agendas, com confirmação. Dissolver tira elementos inteiros de um tipo: escolha o número e confirme.
-forces-umbrella-title = Guarda-chuva nuclear
-forces-umbrella = Sob o guarda-chuva { $country_article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country }: ele defende você por acordo e tem arma testada; no balanço de dissuasão, o arsenal dele conta do seu lado.
-forces-umbrella-ai = Sob um guarda-chuva, a IA não abre programa nuclear nem testa a arma.
 forces-disband = Dissolver…
 forces-disband-title = Dissolver: { $unit }
 forces-disband-count = Elementos
@@ -373,27 +364,12 @@ composition-tracks = Em lagarta
 nuclear-balance = Balanço de dissuasão
 nuclear-warheads = { $n } ogivas
 nuclear-warheads-opaque = { $n } ogivas, como você lê um arsenal que não foi testado
-nuclear-umbrella = Sob o guarda-chuva { $who }: se { $foe } atacar, a defesa por acordo os chama, e os arsenais deles contam deste lado.
-nuclear-unarmed-allies = Aliados sem bomba que a mesma defesa chama: { $who }.
+nuclear-umbrella = Sob o guarda-chuva de { $who }: os arsenais deles contam deste lado
 nuclear-second-strike = Depois de sofrer o primeiro golpe, ainda entrega { $delivered } ogivas; o outro tem por inaceitável { $needed }.
 nuclear-secure = Segundo golpe garantido: o outro não escapa da resposta.
 nuclear-not-secure = Sem segundo golpe garantido: um primeiro golpe do outro o deixa sem resposta que pese.
 nuclear-first-strike = Ganha golpeando primeiro: só ele tem segundo golpe garantido.
 nuclear-ceiling = Até onde pode subir contra o outro: { $rung }.
-nuclear-reach = Até { $capital }, a capital { $country_article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country }:
-nuclear-reach-bomber = bombardeiros: { $reaching } de { $armed } armados chegam
-nuclear-reach-missile = mísseis: { $reaching } de { $armed } armados chegam
-nuclear-reach-submarine = submarinos: { $reaching } de { $armed } armados chegam (da costa mais próxima)
-nuclear-reach-mobile = lançadores móveis: { $reaching } de { $armed } armados chegam
-nuclear-reach-from-home = Os bombardeiros e os mísseis saem do próprio território; o submarino, do mar.
-nuclear-reach-from-bases = Os bombardeiros e os mísseis saem do próprio território e de bases no exterior ({ $hosts }); o submarino, do mar.
-nuclear-escalation = Em { $weeks } semanas de guerra direta, { $chance } % de chance de escalar ao uso da arma. Acima de { $max } %, a IA não declara nem entra na guerra.
 nuclear-mutual = Dissuasão mútua: a guerra direta fica aberta, mas carrega { $risk } % por semana de risco de escalada; a coerção não tem crédito.
 nuclear-not-mutual = A dissuasão não é mútua: o teto de cada lado está acima.
 nuclear-opacity-note = Um arsenal não testado conta { $share } % para os outros; o seu conta inteiro para você. As ogivas cabem nos lançadores (submarinos, mísseis, bombardeiros); sem lançador, não contam.
@@ -485,17 +461,6 @@ war-fleet-pairs-more = e mais { $count ->
    *[other] { $n } pares
 }
 war-fleet-blockade-note = O valor é o que o par trocou no último ano, nos dois sentidos, antes do corte. Pares por terra e rotas que não passam pelas zonas que você controla seguem abertos.
-# FN14: the enemy navies against the player.
-war-against-us = Frotas inimigas contra nós
-war-against-us-blockade = { $country } bloqueia a nossa porta na zona { $zone }, com { $ships } { $count ->
-    [one] navio.
-   *[other] navios.
-}
-war-against-us-raid = { $country } ataca o nosso comércio com submarinos na zona { $zone }, com { $ships } { $count ->
-    [one] navio
-   *[other] navios
-}: corta as rotas que só passam por lá. Uma escolta na zona os enfrenta.
-war-against-us-held = Nada nosso está cortado nesta semana: a nossa frota ou a escolta segura as rotas.
 war-blockaded = Bloqueio contra nós
 war-blockaded-basis = A frota inimiga corta { $count ->
     [one] { $pairs } par
@@ -658,12 +623,12 @@ war-colony-term-settlers = colonos
 war-colony-costlier = A guerra custa mais do que a colônia vale: um governo da IA desistiria dela.
 war-colony-worth = A colônia ainda vale mais do que a guerra custa: um governo da IA seguiria lutando.
 
-# O teto de ogivas do jogador.
-programme-cap = Teto de ogivas
-programme-cap-none = Sem teto
-programme-cap-set = Com teto
-programme-cap-value = Ogivas no teto
-programme-cap-step-tip = Muda o teto em dez ogivas.
-programme-cap-line = O programa só encomenda ogivas até o teto, contando as que já tem.
-programme-cap-line-none = Sem teto, o programa encomenda ogivas enquanto houver dinheiro e núcleos.
-programme-cap-reached = No teto: a encomenda de ogivas fecha no que já foi entregue, e o dinheiro do estoque não é gasto.
+school-title = Escola de estado-maior
+school-lever = Formação dos oficiais
+school-rule-line = Regra histórica: a cada ano sai das escolas uma turma de 1/{ $years } do corpo de oficiais, sem custo no orçamento.
+school-fixed-note = Fixado pelo governo: a escola compra serviços (instrutores e cursos) do orçamento militar, antes do resto das forças.
+school-share = Parte do orçamento militar
+school-step-tip = Muda a parte em 1 %.
+school-pace = Custa { $cost } por semana; a turma do ano sai { $speed }× mais depressa que pela regra (no máximo { $max }×, a partir de { $at }).
+school-none = Nada na escola: nenhuma turma nova; o corpo fica como está.
+school-note = A turma aprende o que a escola ensina: a doutrina nova quando a guerra blindada chega ao estágio industrial, a tradição até lá. Um exército sem tradição registrada que paga a escola funda uma, a partir do corpo que tem.

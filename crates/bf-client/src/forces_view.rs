@@ -80,9 +80,6 @@ pub struct ForcesView {
     pub standard: Option<StandardLine>,
     /// The nuclear programme (N1), while the war is switched on and the rule is in the data.
     pub programme: Option<ProgrammeView>,
-    /// N-IA: the ally whose tested arsenal shelters the country (a defence or border guarantee
-    /// it gives), and whether the AI reads the shelter (`ai_deterrence`: no programme, no test).
-    pub umbrella: Option<(String, bool)>,
     /// The length of service and the reserve by cohort, with the switch `reserve_cohorts`.
     pub service: Option<ServiceView>,
 }
@@ -123,9 +120,6 @@ pub struct ProgrammeView {
     /// N3: the country tested a weapon; or asked for a test, to go through next week.
     pub tested: bool,
     pub test_asked: bool,
-    /// FN5: the switch `warhead_cap` is on (the cap is read), and the cap the player set.
-    pub cap_rule: bool,
-    pub cap: Option<u32>,
 }
 
 /// The weapon core plants of one method.
@@ -403,12 +397,6 @@ pub fn programme_view(
         fissile_delivered: fissile.map_or(0.0, |g| f(m.buy_ratio[g])),
         tested: world.war.nuclear.tested(ci as u16),
         test_asked: world.war.nuclear.test_requests.contains(&(ci as u16)),
-        cap_rule: false,
-        cap: world
-            .warhead_caps
-            .binary_search_by_key(&(ci as u16), |(c, _)| *c)
-            .ok()
-            .map(|i| world.warhead_caps[i].1),
     })
 }
 
@@ -774,7 +762,6 @@ pub fn read(
         }),
         rows,
         programme: None,
-        umbrella: None,
         service: service_view(world, cat, military, peace, ci, wage_floor),
     })
 }
@@ -846,7 +833,6 @@ mod tests {
                 .collect(),
             prices: vec![0.0, 0.0, 0.0, 2.0],
             programme: None,
-            umbrella: None,
             service: None,
             war,
         }

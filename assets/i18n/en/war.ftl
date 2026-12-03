@@ -22,12 +22,6 @@ forces-col-equipment = Equipment
 forces-col-training = Training
 forces-called-up = { $unit } (reservists)
 forces-decision-hint = Mobilizing is a decision of the journal, in Agendas, with a confirmation step. Disbanding takes whole elements of a type: pick how many and confirm.
-forces-umbrella-title = Nuclear umbrella
-forces-umbrella = { $country_article ->
-    [the] The { $country }
-   *[other] { $country }
-} defends you by agreement and has a tested weapon: in the balance of deterrence, its arsenal counts on your side.
-forces-umbrella-ai = Under an umbrella, the AI opens no nuclear programme and does not test the weapon.
 forces-disband = Disband…
 forces-disband-title = Disband: { $unit }
 forces-disband-count = Elements
@@ -367,24 +361,12 @@ composition-tracks = On tracks
 nuclear-balance = Balance of deterrence
 nuclear-warheads = { $n } warheads
 nuclear-warheads-opaque = { $n } warheads, as you read an arsenal never tested
-nuclear-umbrella = Under the umbrella of { $who }: if { $foe } attacks, the defence by agreement calls them in, and their arsenals count on this side.
-nuclear-unarmed-allies = Allies without the bomb that the same defence calls in: { $who }.
+nuclear-umbrella = Under the umbrella of { $who }: their arsenals count on this side
 nuclear-second-strike = After suffering the first strike, it still delivers { $delivered } warheads; the other holds { $needed } as unacceptable.
 nuclear-secure = A secure second strike: the other cannot escape the answer.
 nuclear-not-secure = No secure second strike: a first strike by the other leaves it without an answer that counts.
 nuclear-first-strike = It gains by striking first: only it holds a secure second strike.
 nuclear-ceiling = How far it can climb against the other: { $rung }.
-nuclear-reach = To { $capital }, the capital of { $country_article ->
-    [the] the { $country }
-   *[other] { $country }
-}:
-nuclear-reach-bomber = bombers: { $reaching } of { $armed } armed reach it
-nuclear-reach-missile = missiles: { $reaching } of { $armed } armed reach it
-nuclear-reach-submarine = submarines: { $reaching } of { $armed } armed reach it (from the nearest coast)
-nuclear-reach-mobile = mobile launchers: { $reaching } of { $armed } armed reach it
-nuclear-reach-from-home = The bombers and missiles launch from home territory; the submarine, from the sea.
-nuclear-reach-from-bases = The bombers and missiles launch from home territory and from bases in { $hosts }; the submarine, from the sea.
-nuclear-escalation = In { $weeks } weeks of direct war, a { $chance }% chance of escalating to use of the weapon. Above { $max }%, the AI neither declares nor joins the war.
 nuclear-mutual = Mutual deterrence: direct war stays open, but carries { $risk }% a week of escalation risk; coercion has no credit.
 nuclear-not-mutual = Deterrence is not mutual: each side's ceiling is above.
 nuclear-opacity-note = An arsenal never tested counts { $share }% for the others; yours counts whole for you. Warheads fit on launchers (submarines, missiles, bombers); without a launcher, they do not count.
@@ -464,17 +446,6 @@ war-fleet-pairs-more = and { $count ->
    *[other] { $n } more pairs
 }
 war-fleet-blockade-note = The value is what the pair traded in the last year, both ways, before the cut. Pairs by land, and routes that do not pass the zones you control, stay open.
-# FN14: the enemy navies against the player.
-war-against-us = Enemy navies against us
-war-against-us-blockade = { $country } blockades our gateway in the { $zone }, with { $ships } { $count ->
-    [one] ship.
-   *[other] ships.
-}
-war-against-us-raid = { $country } raids our trade with submarines in the { $zone }, with { $ships } { $count ->
-    [one] boat
-   *[other] boats
-}: it cuts the routes that pass only there. An escort in the zone takes them on.
-war-against-us-held = Nothing of ours is cut this week: our navy or the escort keeps the routes open.
 war-blockaded = Blockade against us
 war-blockaded-basis = The enemy fleet cuts { $count ->
     [one] { $pairs } pair
@@ -637,12 +608,12 @@ war-colony-term-settlers = settlers
 war-colony-costlier = The war costs more than the colony is worth: an AI government would give it up.
 war-colony-worth = The colony is still worth more than the war costs: an AI government would fight on.
 
-# The player's warhead cap.
-programme-cap = Warhead cap
-programme-cap-none = No cap
-programme-cap-set = Capped
-programme-cap-value = Warheads at the cap
-programme-cap-step-tip = Moves the cap by ten warheads.
-programme-cap-line = The programme orders warheads only up to the cap, counting those it holds.
-programme-cap-line-none = Without a cap, the programme orders warheads while there are money and cores.
-programme-cap-reached = At the cap: the warhead order closes at what was delivered, and the stock's money is not spent.
+school-title = Staff school
+school-lever = Officer training
+school-rule-line = Historical rule: each year a class of 1/{ $years } of the officer corps leaves the schools, at no cost to the budget.
+school-fixed-note = Fixed by the government: the school buys services (instructors and courses) from the military budget, before the rest of the forces.
+school-share = Share of the military budget
+school-step-tip = Changes the share by 1%.
+school-pace = Costs { $cost } a week; the year's class comes out { $speed }× as fast as by the rule (at most { $max }×, from { $at }).
+school-none = Nothing in the school: no new class; the corps stays as it is.
+school-note = The class learns what the school teaches: the new doctrine once armored warfare reaches the industrial stage, the tradition until then. An army without a recorded tradition that pays for the school founds one, from the corps it has.

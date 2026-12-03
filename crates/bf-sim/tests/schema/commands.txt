@@ -67,3 +67,4 @@
 66 SetRequisition
 67 WarheadCap
 68 SetThreatOrders
+69 SetOfficerSchool

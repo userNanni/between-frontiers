@@ -53,18 +53,6 @@ pub fn country_article(i18n: &I18n, tag: &str) -> String {
         .unwrap_or_default()
 }
 
-/// The country's name after "of", with the article contracted ("da Polônia", "dos Estados
-/// Unidos", "de Portugal"; "the Soviet Union"), from `.article` and `country-of` in `ui.ftl`.
-pub fn of_country(i18n: &I18n, tag: &str) -> String {
-    i18n.tr_args(
-        "country-of",
-        &[
-            ("name", bf_i18n::Arg::String(country_name(i18n, tag))),
-            ("article", bf_i18n::Arg::String(country_article(i18n, tag))),
-        ],
-    )
-}
-
 /// The country's name with its definite article for running text ("a Polônia", "the Soviet
 /// Union"; "Portugal" alone), from `.article` in `countries.ftl`: for titles such as "contra X".
 pub fn with_article(i18n: &I18n, tag: &str) -> String {

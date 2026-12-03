@@ -253,6 +253,12 @@
         // twice as fast for ten years (design values).
         defeat_reform_speed: 2,
         reform_years: 10,
+        // FN6 (switch officer_school, off): the staff school as a line of the military budget,
+        // in services (docs/war.pt-BR.md, "Escola de estado-maior"). DESIGN VALUES: 2 % of the
+        // military budget keeps the rule's pace, a class of a twenty-fifth of the corps a year;
+        // three times that share at most triples it (the Reichswehr's Führergehilfenausbildung
+        // put every officer through a staff course; Corum, 1992).
+        school: Some((reference: 20, max_speed: 3, good: "services")),
     ),
 
     // Nuclear deterrence (docs/war.pt-BR.md, "Arma nuclear").

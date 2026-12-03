@@ -13,11 +13,8 @@ pub struct PanelSide {
     pub warheads: u64,
     /// Untested: read at the opacity (N3).
     pub opaque: bool,
-    /// The protectors whose arsenals the umbrella adds (N9): the allies a defence clause would
-    /// call in if the other attacked, those holding a warhead.
+    /// The protectors whose arsenals the umbrella adds (N9).
     pub protectors: Vec<String>,
-    /// The allies the same clauses would call in that hold no warhead.
-    pub unarmed_allies: Vec<String>,
     /// What it still delivers after the other strikes first, and what the other holds as
     /// unacceptable.
     pub delivered: f64,
@@ -26,30 +23,6 @@ pub struct PanelSide {
     pub first_strike_incentive: bool,
     /// The highest rung it can climb against the other.
     pub ceiling: Rung,
-    /// FN3 (switch `launcher_range`): its launchers that reach the other's capital, by kind, and
-    /// where they launch from; empty with the switch off (every launcher reaches).
-    pub reach: Vec<ReachLine>,
-    /// The countries whose states its bases abroad stand in (`ClauseKind::Base`).
-    pub bases_in: Vec<String>,
-}
-
-/// FN3: one kind of launcher of a side against the other's capital.
-#[derive(Clone, Debug, PartialEq)]
-pub struct ReachLine {
-    pub basing: bf_sim::war::nuclear::Basing,
-    /// Launchers armed, and of them those that reach.
-    pub armed: u64,
-    pub reaching: u64,
-}
-
-/// N-IA (switch `ai_deterrence`): the chance a war between the two climbs to nuclear use within
-/// the rule's weeks, as the player reads the balance, and the mark above which the AI neither
-/// declares nor joins.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Escalation {
-    pub chance: u32,
-    pub weeks: u32,
-    pub max: u32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -63,32 +36,6 @@ pub struct Panel {
     pub opaque_weight: u32,
     /// In a war, what a use would do (step 4): `None` in a crisis or without a warhead ready.
     pub strike: Option<StrikeView>,
-    /// N-IA: the chance of escalation the AI weighs; `None` with `ai_deterrence` off.
-    pub escalation: Option<Escalation>,
-}
-
-/// N-IA: fills the panel's chance of escalation with the AI's rule (`shadow.ron`,
-/// `escalation`), from the player's side (`sides[0]`).
-pub fn add_escalation(
-    p: &mut Panel,
-    world: &GameWorld,
-    mil: &Military,
-    rule: bf_sim::shadow::EscalationRules,
-) {
-    let ix = |t: &str| {
-        world
-            .countries
-            .iter()
-            .position(|(_, c)| c.tag == t)
-            .map(|i| i as u16)
-    };
-    if let (Some(a), Some(b)) = (ix(&p.sides[0].tag), ix(&p.sides[1].tag)) {
-        p.escalation = Some(Escalation {
-            chance: bf_sim::shadow::escalation_chance(mil, world, a, b, rule.weeks),
-            weeks: rule.weeks,
-            max: rule.max,
-        });
-    }
 }
 
 /// What the player reads before a use (step 4; N5–N7).
@@ -174,82 +121,13 @@ pub fn read(world: &GameWorld, mil: &Military, me: u16, other: u16) -> Option<Pa
             .nth(usize::from(m))
             .map_or_else(String::new, |(_, c)| c.tag.clone())
     };
-    // FN3: the launchers that reach the other's capital, and the hosts of the bases.
-    let reach = |i: usize| -> (Vec<ReachLine>, Vec<String>) {
-        let Some(range) = mil.range.as_deref() else {
-            return (Vec::new(), Vec::new());
-        };
-        let s = &b.sides[i];
-        let mut lines: Vec<ReachLine> = Vec::new();
-        for f in &s.side.forces {
-            let reaching = (laplace_schelling::Fixed::from_int(f.launchers as i64) * f.reach)
-                .to_int_floor()
-                .max(0) as u64;
-            match lines.iter_mut().find(|l| l.basing == f.basing) {
-                Some(l) => {
-                    l.armed += f.launchers;
-                    l.reaching += reaching;
-                }
-                None => lines.push(ReachLine {
-                    basing: f.basing,
-                    armed: f.launchers,
-                    reaching,
-                }),
-            }
-        }
-        // The side's own and its protectors' launch states abroad (bases): their hosts.
-        let mut hosts: Vec<String> = Vec::new();
-        for m in std::iter::once(s.country).chain(s.protectors.iter().copied()) {
-            let own: std::collections::BTreeSet<u16> = world
-                .econ
-                .regions
-                .iter()
-                .filter(|r| r.market == m)
-                .map(|r| r.state)
-                .collect();
-            hosts.extend(
-                range
-                    .launch_states(world, m)
-                    .into_iter()
-                    .filter(|st| !own.contains(st))
-                    .filter_map(|st| world.econ.regions.iter().find(|r| r.state == st))
-                    .map(|r| tag(r.market)),
-            );
-        }
-        hosts.sort();
-        hosts.dedup();
-        (lines, hosts)
-    };
-    // Whether a country holds a whole warhead.
-    let warhead = mil.unit("nuclear_warhead");
-    let armed = |m: u16| {
-        world.war.countries.get(usize::from(m)).is_some_and(|c| {
-            c.formations
-                .iter()
-                .any(|f| Some(f.unit) == warhead && f.elements >= laplace_schelling::Fixed::ONE)
-        })
-    };
     let side = |i: usize| {
         let s = &b.sides[i];
-        let (reach, bases_in) = reach(i);
         PanelSide {
-            reach,
-            bases_in,
             tag: tag(s.country),
             warheads: s.warheads,
             opaque: s.opaque,
-            protectors: s
-                .protectors
-                .iter()
-                .filter(|&&p| armed(p))
-                .map(|&p| tag(p))
-                .collect(),
-            unarmed_allies: s
-                .protectors
-                .iter()
-                .filter(|&&p| !armed(p))
-                .map(|&p| tag(p))
-                .collect(),
+            protectors: s.protectors.iter().map(|&p| tag(p)).collect(),
             delivered: b.deterrence.second_strike[i].delivered.to_f64_lossy(),
             unacceptable_to_other: b.sides[1 - i].unacceptable.to_f64_lossy(),
             secure: b.deterrence.secure[i],
@@ -263,7 +141,6 @@ pub fn read(world: &GameWorld, mil: &Military, me: u16, other: u16) -> Option<Pa
         risk_per_week: b.limits.risk_per_week,
         opaque_weight: mil.rules.nuclear.opaque_weight,
         strike: None,
-        escalation: None,
     })
 }
 

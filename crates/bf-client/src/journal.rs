@@ -191,8 +191,6 @@ pub enum Kind {
     /// The gold standard: the country's cover below the legal one, or changes of regime in the
     /// world in the last twelve months.
     Gold,
-    /// FN4: the ships and aircraft that retire next January (from October).
-    Aging,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -232,7 +230,6 @@ impl Kind {
             Kind::CivilWar(tag) => format!("civil-war-{tag}"),
             Kind::NuclearProgramme { .. } => "nuclear-programme".into(),
             Kind::Gold => "gold".into(),
-            Kind::Aging => "aging".into(),
         }
     }
 }
@@ -422,9 +419,6 @@ pub fn read_country(world: &GameWorld, c: usize, date: Date, rules: Rules<'_>) -
         if let Some(cs) = rules.civil {
             civil_entries(world, mil, cs, rules.politics, rules.conduct, &mut entries);
         }
-        if let Some(aging) = rules.peace.and_then(|p| p.aging.as_ref()) {
-            aging_entry(world, c, mil, aging, date, &mut entries);
-        }
         if let (Some(ps), Some(tree)) = (rules.programme, rules.tree) {
             programme_entry(world, c, mil, ps, tree, rules.catalogue, &mut entries);
         }
@@ -438,87 +432,6 @@ pub fn read_country(world: &GameWorld, c: usize, date: Date, rules: Rules<'_>) -
         works,
         research,
     })
-}
-
-/// The month from which the journal warns of next January's retirements (FN4). DESIGN VALUE:
-/// a quarter ahead, time to order; always on, the entry would never leave, every year some
-/// cohort retires.
-const AGING_FROM_MONTH: u8 = 10;
-
-/// FN4 (switch `force_aging`): from October, the country's ships and aircraft that reach their
-/// life and retire next January, type by type, and what ordering them again costs at this week's
-/// prices in the newest generation it can equip. The AI orders its own; the player orders them
-/// in Forces.
-fn aging_entry(
-    world: &GameWorld,
-    c: usize,
-    mil: &bf_sim::war::Military,
-    aging: &bf_sim::war::aging::AgingRules,
-    date: Date,
-    out: &mut Vec<Entry>,
-) {
-    if date.month < AGING_FROM_MONTH {
-        return;
-    }
-    let Some(m) = world.econ.markets.get(c) else {
-        return;
-    };
-    let next = date.year + 1;
-    let mut lines: Vec<(String, f64)> = Vec::new();
-    let mut cost = 0.0;
-    for t in world
-        .force_ages
-        .types
-        .iter()
-        .filter(|t| usize::from(t.country) == c)
-    {
-        let ty = &mil.types[usize::from(t.unit)];
-        let Some(life) = aging.life(ty.domain) else {
-            continue;
-        };
-        let n: f64 = t
-            .cohorts
-            .iter()
-            .filter(|(y, _)| next - *y >= i32::from(life))
-            .map(|(_, e)| f(*e))
-            .sum();
-        if n < 0.05 {
-            continue;
-        }
-        if let Some(g) = bf_sim::war::system::newest_generation(mil, world, c, t.unit) {
-            let each: f64 = mil
-                .spec(t.unit, usize::from(g))
-                .equipment
-                .iter()
-                .map(|(good, q)| f(*q * m.price[usize::from(*good)]))
-                .sum();
-            cost += each * n;
-        }
-        lines.push((ty.key.clone(), n));
-    }
-    if lines.is_empty() {
-        return;
-    }
-    let mut e = entry(
-        Kind::Aging,
-        Tone::Warning,
-        label("journal-aging-title"),
-        label("journal-aging-cause").value("year", Value::Year(next)),
-        Screen::Forces,
-    );
-    for (key, n) in lines {
-        e.forces.push(Force {
-            label: label("journal-aging-type").key("unit", format!("unit-{key}")),
-            value: Some(Value::Number(n)),
-            helps: false,
-        });
-    }
-    e.forces.push(Force {
-        label: label("journal-aging-cost"),
-        value: Some(Value::Money(cost)),
-        helps: false,
-    });
-    out.push(e);
 }
 
 /// A country born in revolt (G6): the colonial war under way, its irregulars and the men the
