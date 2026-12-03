@@ -1682,6 +1682,9 @@ pub struct Rules {
     pub grievance: Option<crate::war::grievance::GrievanceRules>,
     /// IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
     pub ai_alliance: Option<Arc<crate::alliance::AllianceSetup>>,
+    /// TG1: the metropole's rival helps the new country of a colonial war
+    /// (`Switches::rival_aid`).
+    pub rival_aid: Option<Arc<crate::war::rival_aid::RivalAidSetup>>,
 }
 
 /// Rules that can be switched on, all off by default: a rule enters the main switched off, with
@@ -1963,6 +1966,11 @@ pub struct Switches {
     /// recruits less from them, at a cost in money, lives and the new country's support. Read
     /// with the rules. Off: the order is kept and does nothing.
     pub resettlement: bool,
+    /// TG1, the metropole's rival in a colonial war (`war::rival_aid`, docs/war.pt-BR.md): with
+    /// `war`, each month the country without a player most hostile to the metropole sends the
+    /// new country's irregulars arms from its own stocks and presses the metropole, whose war
+    /// support falls; it never joins the war.
+    pub rival_aid: bool,
     /// Schooling by cohort and level and the adult literacy campaign (`demography::education`,
     /// docs/population.pt-BR.md, "Ensino por coorte"). Off, literacy follows the economy's yearly
     /// rule; a world that already has schooling keeps it.
@@ -2087,6 +2095,7 @@ impl Switches {
         "reputation",
         "reserve_cohorts",
         "resettlement",
+        "rival_aid",
         "schooling",
         "scorched_earth",
         "shadow_ai",
@@ -2158,6 +2167,7 @@ impl Switches {
             "reputation" => self.reputation = true,
             "reserve_cohorts" => self.reserve_cohorts = true,
             "resettlement" => self.resettlement = true,
+            "rival_aid" => self.rival_aid = true,
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,
             "shadow_ai" => self.shadow_ai = true,
@@ -2227,6 +2237,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         ai_crisis,
         grievance,
         ai_alliance,
+        rival_aid,
     }) = rules
     {
         // The AI's crisis and war in shadow: reads the world, writes only its record.
@@ -2244,6 +2255,10 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         // IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
         if let Some(setup) = ai_alliance {
             s.add(crate::alliance::AiAlliance { setup });
+        }
+        // TG1: the metropole's rival helps the new country (`Switches::rival_aid`).
+        if let Some(setup) = rival_aid {
+            s.add(crate::war::rival_aid::RivalAid { setup });
         }
         if let Some(p) = &politics {
             s.add(

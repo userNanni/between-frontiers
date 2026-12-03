@@ -249,6 +249,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na guerra colonial, o jogador pode mudar o povo do campo de um estado para aldeias guardadas: a guerrilha recruta menos ali, mas custa dinheiro, mata gente nos campos e faz o país novo ganhar apoio.",
     ),
     (
+        "rival_aid",
+        "Na guerra colonial, o país sem jogador mais hostil à metrópole manda armas do próprio estoque aos irregulares do país novo e pressiona a metrópole, cujo apoio à guerra cai; ele nunca entra na guerra.",
+    ),
+    (
         "schooling",
         "A escola por turma e por nível, e a campanha de alfabetização de adultos.",
     ),
