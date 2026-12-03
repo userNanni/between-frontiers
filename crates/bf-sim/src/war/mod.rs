@@ -24,6 +24,7 @@ pub mod calc;
 pub mod catalogue;
 pub mod colonial;
 pub mod composition;
+pub mod conversion;
 pub mod crisis;
 pub mod doctrine;
 pub mod fight;

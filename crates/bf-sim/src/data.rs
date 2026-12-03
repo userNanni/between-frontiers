@@ -101,6 +101,9 @@ pub struct GameData {
     /// The treaty caps by type in force (`data/military/arms.ron`); read only with
     /// `Switches::arms_by_type`.
     pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
+    /// The war economy (`data/military/war_economy.ron`); read only with
+    /// `Switches::war_economy`.
+    pub war_economy: Option<Arc<crate::war::conversion::WarEconomyRules>>,
     /// The task forces' voyage and bombardment (`data/military/fleet.ron`).
     pub fleet: Option<crate::war::sea::FleetRules>,
 }
@@ -840,7 +843,14 @@ impl GameData {
         let arms =
             optional::<crate::war::arms::ArmsRules>(&data.join("military/arms.ron"))?.map(Arc::new);
         let fleet = optional::<crate::war::sea::FleetRules>(&data.join("military/fleet.ron"))?;
+        let war_economy = optional::<crate::war::conversion::WarEconomyFile>(
+            &data.join("military/war_economy.ron"),
+        )?
+        .map(|f| f.resolve(&catalogue))
+        .transpose()?
+        .map(Arc::new);
         let data = Self {
+            war_economy,
             fleet,
             admin,
             media,
@@ -1461,6 +1471,7 @@ impl GameData {
                 }
             }),
             dividend: self.dividend.clone().filter(|_| switches.peace_dividend),
+            war_economy: self.war_economy.clone().filter(|_| switches.war_economy),
             arms: self
                 .arms
                 .clone()

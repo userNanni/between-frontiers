@@ -66,3 +66,4 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `treaties_in_force` | ligada | Os tratados de 1925 valem como acordos: chamam aliados para as crises e a quebra fica registrada. |
 | `union_services` | desligada | Em uma união aduaneira, serviços e finanças também se negociam entre os países. |
 | `war` | desligada | A guerra em terra: frentes, combate, avanço e controle do território. |
+| `war_economy` | desligada | A economia de guerra: fábricas civis de bens próximos passam meses em conversão e viram fábricas militares, e voltam na paz. |

@@ -83,6 +83,9 @@ Exceções:
   fila e abre a encomenda, para que o nível seja do Estado quando ficar pronto.
 - `SendDivisionsTimed` é a forma que a sessão dá ao `SendDivisions` no clique: grava as semanas
   de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
+- `SetWarEconomy` (EG1, economia de guerra, regra `war_economy`) ainda não tem tela: a linha
+  "Economia de guerra", com regra histórica ou fixado em ‰ dos níveis civis de origem, vem com a
+  interface 2 (esboço em `docs/war.pt-BR.md`, "Economia de guerra").
 
 ## Desenhadas, sem comando ainda
 

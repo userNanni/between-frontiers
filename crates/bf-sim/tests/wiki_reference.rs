@@ -264,6 +264,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "war",
         "A guerra em terra: frentes, combate, avanço e controle do território.",
     ),
+    (
+        "war_economy",
+        "A economia de guerra: fábricas civis de bens próximos passam meses em conversão e viram fábricas militares, e voltam na paz.",
+    ),
 ];
 
 /// The pt-BR names of the `.ftl` files: `key = value` lines.
