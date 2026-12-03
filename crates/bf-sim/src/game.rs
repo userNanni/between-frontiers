@@ -1755,6 +1755,10 @@ pub struct Switches {
     /// plus a part that grows with the threat in peace and with the war's support at war, through
     /// the levers of D3 and D5. Needs `relations`. Off: the military share of the state basket.
     pub ai_budget: bool,
+    /// FN10 (`shadow`, docs/ai.pt-BR.md, "Exigir por causa e agravo"): with no territorial
+    /// motive, the AI demands a reparation for the breaches the other committed against it, or
+    /// for its NB1 grievance, under IA13's thresholds. Needs `ai_crisis`. Off: only claims.
+    pub ai_cause: bool,
     /// IA13, the AI's crises and wars (`shadow::AiCrisis`; the owner's IA13, 2026-12-02): with
     /// `war` and `crisis`, an AI country makes the demand the shadow would make, only for a
     /// territorial claim whose states `claims.ron` names, opens a real crisis, and on a refusal
@@ -2152,6 +2156,7 @@ impl Switches {
     pub const NAMES: &'static [&'static str] = &[
         "ai_alliance",
         "ai_budget",
+        "ai_cause",
         "ai_crisis",
         "ai_economic_pressure",
         "ai_honour",
@@ -2235,6 +2240,7 @@ impl Switches {
         match name {
             "ai_alliance" => self.ai_alliance = true,
             "ai_budget" => self.ai_budget = true,
+            "ai_cause" => self.ai_cause = true,
             "ai_crisis" => self.ai_crisis = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
             "ai_honour" => self.ai_honour = true,

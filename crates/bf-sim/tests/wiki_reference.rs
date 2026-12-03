@@ -33,6 +33,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O país sem jogador decide o gasto militar como parcela do PIB: a manutenção das forças mais uma parte que cresce com a ameaça na paz e com o apoio à guerra na guerra, pelas mesmas alavancas do orçamento que o jogador usa.",
     ),
     (
+        "ai_cause",
+        "A IA também exige reparação em dinheiro por um acordo quebrado contra ela ou pelo ressentimento do bloqueio, com os mesmos limiares das exigências por território.",
+    ),
+    (
         "ai_crisis",
         "Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam.",
     ),

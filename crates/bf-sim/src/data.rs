@@ -1559,7 +1559,7 @@ impl GameData {
             },
             // IA13: the AI demands, escalates and declares by the shadow's thresholds.
             ai_crisis: if switches.ai_crisis && switches.war {
-                self.shadow_setup_with(switches.crisis_mobilise)
+                self.shadow_setup_with(switches.ai_cause, switches.crisis_mobilise)
             } else {
                 None
             },
@@ -1654,12 +1654,20 @@ impl GameData {
 
     /// What the AI's shadow needs (`shadow::ShadowSetup`), with a fresh record.
     fn shadow_setup(&self) -> Option<Arc<crate::shadow::ShadowSetup>> {
-        self.shadow_setup_with(false)
+        self.shadow_setup_with(false, false)
     }
 
-    /// The shadow's setup; `mobilise`: FN12 (`Switches::crisis_mobilise`), else `mobilise_at` 0.
-    fn shadow_setup_with(&self, mobilise: bool) -> Option<Arc<crate::shadow::ShadowSetup>> {
+    /// The shadow's setup; `cause`: FN10 (`Switches::ai_cause`), else no reparation motive;
+    /// `mobilise`: FN12 (`Switches::crisis_mobilise`), else `mobilise_at` 0.
+    fn shadow_setup_with(
+        &self,
+        cause: bool,
+        mobilise: bool,
+    ) -> Option<Arc<crate::shadow::ShadowSetup>> {
         let mut rules = self.shadow.clone()?;
+        if !cause {
+            rules.cause = None;
+        }
         if !mobilise {
             rules.mobilise_at = 0;
         }

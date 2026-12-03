@@ -17,6 +17,10 @@
     // player spends its forces' upkeep plus a part that grows with the threat in peace and with
     // the war's support at war, through the levers of D3 and D5. Needs `relations`.
     ai_budget: false,
+    // FN10 (`docs/ai.pt-BR.md`, "Exigir por causa e agravo"): the AI also demands a reparation
+    // for a breach or a grievance (data/diplomacy/shadow.ron, cause). Needs `ai_crisis`. Off:
+    // only territorial claims.
+    ai_cause: false,
     // IA13, the AI's crises and wars (docs/ai.pt-BR.md): with war and crisis, an AI country
     // makes the demand the shadow would make (data/diplomacy/shadow.ron), only for a claim whose
     // states claims.ron names; refused, it declares at war_ratio or backs down. Off: the AI only
