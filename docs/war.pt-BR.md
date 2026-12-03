@@ -190,7 +190,7 @@ como unidade, o exército de 1925 pede pouco frete (ver a calibração acima).
 #### A parte do frete como alavanca (IU1, decisão do dono de 2026-12-03)
 
 O governo fixa a parte do frete de cada estado que o exército pode tomar
-(`GameCommand::SetRequisition`, em `GameWorld::war_levers`, save 66), no lugar de `requisition`
+(`GameCommand::SetRequisition`, em `GameWorld::war_levers`, save 68), no lugar de `requisition`
 (30 %). Vale para as rotas do país (o país que controla o estado); a IA segue a regra. Na janela
 Guerra, "Frete do exército": regra ou fixado, em passos de 5 pontos. A frase do suprimento da
 frente diz o gargalo em palavras ("o exército só pode tomar 30 % do frete do estado"), e o
@@ -1811,6 +1811,9 @@ seguinte, empilhada):
       nos dois casos: o sorteio daquele mês foi 6.564 por milhão, abaixo das duas chances;
     - **dependência anotada:** sem a comissão, o segredo ainda cai pela informação na chance da
       AL8. A imprensa (o *Manchester Guardian*) não é um canal à parte;
+    - **a tela** (interface 2, print 393): na encomenda, com a quebra fora, a chance do mês sai sem
+      o fator da comissão e diz que ela só inspeciona o próprio país; a nota do lugar deixa de
+      dizer que a comissão segue igual. Sem a chave, nada muda;
   - **a IA** segue a AL7: honra os tetos, não rearma em segredo;
   - **valores de desenho:** os cinco números do segredo e o peso da suspeita;
   - **contexto, sem regra:** o anúncio alemão de 16/3/1935, serviço obrigatório e "12 army corps
@@ -3119,6 +3122,154 @@ fevereiro de 1925, posto à mão; legitimidade fora do teste.
   - **Dependência:** a regra espera o movimento crescer, isto é, a calibração do desemprego e da
     crise de 29 (thread de calibração).
 
+### A metrópole desiste pela conta (FN20), desligada
+
+Chave `colonial_cost` (`data/rules.ron`, desligada; só com `war`; `war::colonial::too_costly`).
+Sem save e sem comando. Escolha do dono em 2026-12-03 (FN20).
+
+**O processo real.** O custo de segurar a colônia se acumula ano a ano (homens no ultramar, gasto
+militar, perdas); a decisão do governo é discreta, quando a conta vira. Até aqui o jogo só tinha a
+saída pelo apoio à guerra (a metrópole desiste abaixo do limiar de paz).
+
+**A regra.** Toda semana de guerra, a metrópole sem jogador numa guerra colonial desiste quando o
+custo do ano passa o valor do ano, os dois em dinheiro:
+- **valor**: o que a unidade inteira mandaria à metrópole, o valor adicionado das regiões vezes o
+  tributo colonial das leis dela (`independence::colony_income`, o mesmo valor da conta da
+  independência);
+- **custo**: os homens presos na unidade (`Colonial::commitment`, por mil dos homens de terra)
+  vezes o gasto militar do ano (o teto militar da semana, `econ::public::military_room`, vezes 52).
+
+A desistência é a mesma de hoje (`colonial::end`): os estados que a metrópole ainda tem na unidade
+vão ao país novo, que ela reconhece. A conta é em dinheiro, não em fração do PIB: as duas parcelas
+ficam perto de meio ponto do PIB, e a fração do jogo tem resolução de um décimo de ponto (na
+primeira medida, Argélia deu 0,60 contra 0,60 por cinco anos).
+
+**O gancho na guerra:** um termo a mais em `wants_out` (`war/support.rs`), só para quem não é o
+jogador, atrás da chave. A guerra civil (FN2), que corre como guerra colonial, fica de fora: o
+governo não pesa o próprio país como colônia.
+
+**A medida** (`war_colonial.rs`, conferências `algeria_to_the_end`, `malaya_to_the_end` e as
+mesmas com `_cost`; saídas em `target/fn20/`; valor e custo em % do PIB do ano anterior):
+
+| | sem a chave | com a chave | valor / custo na primeira semana |
+|---|---|---|---|
+| Argélia (revolta em fev. 1925) | França desiste em dez. 1930 (5,9 anos) | França desiste em dez. 1925 | 0,551 / 0,042 |
+| Malásia (revolta em fev. 1925) | Inglaterra desiste em out. 1930 | Inglaterra desiste em jan. 1926 | 0,296 / 0,016 |
+
+O custo começa baixo e sobe com os homens desembarcados até passar o valor em menos de um ano.
+Sem a chave, um ano depois da revolta, a França tem 135.221 homens desembarcados na Argélia e a
+Inglaterra 53.000 na Malásia (as mesmas rodadas).
+
+**Contra a história:** a França lutou na Argélia de 1954 a 1962, e a Inglaterra venceu na Malásia
+(a independência de 1957 foi por acordo). Com a chave, as duas desistem em menos de um ano. Não
+ajustei nada para acertar as datas. **Dependência para a calibração:** o valor da colônia no jogo
+é só o tributo sobre o valor adicionado. Ficam de fora o comércio com a metrópole, o capital
+investido, os colonos (a Argélia tinha departamentos franceses) e o prestígio, que pesaram mais
+que o tributo nos casos reais.
+
+**Testes:** `war_colonial.rs`, `the_metropole_gives_up_a_war_that_costs_more_than_the_colony`
+(com a chave a Inglaterra desiste da Malásia e o país novo fica com tudo; sem a chave, na mesma
+semana, a guerra segue). Desligada, o hash de 10 anos é o do main.
+
+### O valor da colônia (FN20b), desligada
+
+Chave `colonial_value` (`data/rules.ron`, desligada; só junto com `colonial_cost`;
+`borders::independence::colony_terms`). Sem save e sem comando. O dono aprovou em 2026-12-03
+(FN20b), com a chave filha e com os colonos contando só como valor.
+
+**O processo real.** O que a metrópole perde ao sair não é só o tributo. Perde também:
+- o mercado cativo (a colônia compra dela);
+- a renda dos donos das fábricas e da terra (companhias e colonos);
+- a renda dos colonos, que eram cidadãos dela: a Argélia tinha departamentos franceses.
+
+**A regra.** O valor da conta da FN20 passa a somar quatro termos, em dinheiro por ano:
+- **tributo**: o de antes (`colony_income`).
+- **comércio**: o gasto da gente da colônia (a renda das pops) × `trade_share` × a margem da
+  indústria da metrópole (lucro sobre valor adicionado das fábricas dela fora da colônia, entre 0
+  e 1). É o lucro do mercado cativo, não o comércio inteiro.
+  - `trade_share` vale 300, **valor de desenho, conta minha**: a Argélia comprou 82 % das suas
+    importações da França em 1961 (Bienek, 2024, *The effect of the nature of the decolonisation
+    process on postcolonial trade*, LSE Economic History Student Working Papers 024, p. 14,
+    tirado das *Direction of Trade Statistics* do FMI). Vezes importações de uns dois quintos do
+    gasto, número para o qual não achei fonte.
+- **capital**: a renda dos capitalistas e proprietários das regiões da colônia. No jogo, é para
+  eles que vai o lucro das fábricas e da terra de lá.
+- **colonos**: a renda das outras profissões da colônia que são da cultura principal da metrópole
+  (`influence::main_cultures`, pelas linhas de comunidade da demografia). A linha "outras
+  minorias" fica de fora, e os donos também, porque já estão no termo do capital.
+
+**A medida** (`war_colonial.rs`, `algeria_to_the_end_value` e `malaya_to_the_end_value`; saídas
+em `target/fn20b/`; % do PIB do ano anterior, em fevereiro de cada ano):
+
+| | tributo | comércio | capital | colonos | valor | custo | fim |
+|---|---|---|---|---|---|---|---|
+| Argélia 1925 | 0,551 | 0,815 | 0,706 | 0,146 | 2,218 | 0,042 | |
+| Argélia 1930 | 0,612 | 0,779 | 0,632 | 0,157 | 2,180 | 0,635 | França desiste em dez. 1930, pelo apoio à guerra |
+| Malásia 1925 | 0,296 | 0,499 | 0,438 | 0 | 1,234 | 0,016 | |
+| Malásia 1930 | 0,317 | 0,525 | 0,426 | 0 | 1,268 | 0,837 | Inglaterra desiste em out. 1930, pelo apoio à guerra |
+
+**O que muda contra a FN20.** O valor sobe a cerca de quatro vezes o tributo, e a conta deixa de
+virar. As duas metrópoles voltam a desistir na mesma data de quando a chave `colonial_cost` está
+desligada, pelo apoio à guerra. Na Malásia o custo chega a dois terços do valor em 1930. Na
+Malásia não há colonos: os britânicos de lá são poucos, e chineses e indianos não são da cultura
+da metrópole.
+
+**Contra a história,** sem ajuste: a França lutou na Argélia de 1954 a 1962, e a Inglaterra venceu
+na Malásia. No jogo, as duas desistem em menos de seis anos, agora pelo apoio à guerra, e não mais
+pela conta.
+
+**Candidato** (fatia seguinte, anotado como pediu o orquestrador): os colonos também como custo de
+sair, pela inércia política, e não só como valor.
+
+**Teste:** `the_colony_is_worth_more_than_its_tribute`. Com as duas chaves, cada termo é positivo
+e a conta usa a soma deles; só com `colonial_cost`, não há termos.
+
+### A memória da guerra (FN8), desligada
+
+Chave `war_memory` (`data/rules.ron`, desligada; só com `war`; `war::memory`). Save 66:
+`GameWorld::war_memory` (no hash só quando há memória). Escolha do dono em 2026-12-03 (FN8).
+
+**O processo real é por coorte.** Quem viveu a guerra guarda a lembrança e a leva quando morre;
+quem nasce depois não a traz (nesta primeira versão, nada é transmitido). Por isso a memória não
+some num prazo fixo: cai a cada mês na proporção das mortes do país no mês, a taxa que a demografia
+do jogo mede (`demography::Vital::deaths`, ponderada pelas pessoas de cada região).
+
+**A regra.**
+- Por par (país, contra quem), duas memórias, de 0 a 1 (guardadas em milionésimos para o decaimento
+  mensal não se perder no arredondamento): a das **perdas** e a da **ocupação**.
+- Em guerra, todo mês, a memória do país contra o líder do outro lado é no mínimo o que a guerra
+  já fez: os mortos do país na guerra por milhão de habitantes (inteira em `killed_full`, 30.000 por
+  milhão, valor de desenho da ordem das piores perdas nacionais da Primeira Guerra) e a parte do
+  povo sob o inimigo (inteira com todo o povo). São as mesmas medidas que o apoio à guerra lê
+  (`war::record`).
+- **Hostilidade:** termo próprio nas relações (`weights.memory`, 300, valor de desenho igual ao da
+  minoria): a maior memória de um contra o outro.
+- **Revisionismo:** a memória de ocupação é uma ferida como a terra perdida. Em janeiro, o
+  `lost_territory` que a política lê é no mínimo a maior memória de ocupação do país. Entra por
+  ali, e não como indicador novo, porque as causas de um movimento valem todas juntas: um indicador
+  a mais seria mais uma condição, e o revisionismo ficaria mais difícil, não mais fácil.
+- O antiguerra em paz (a memória das perdas de quem venceu) fica para a fatia seguinte.
+
+**A medida** (`war_colonial.rs`, `memory_measure`, e `war_memory.rs`, `occupation_measure`; saídas
+em `target/fn8/`):
+- **Argélia** (revolta em fev. 1925, a França desiste em dez. 1930): a memória das perdas da
+  Argélia contra a França sobe a 135 ‰ (jan. 1931) e cai a 100 em 1941, 79 em 1950 e 62 em 1960.
+  As mortes da Argélia no jogo vão de 2.788 a 1.621 por milhão ao mês. A da França é quase nula
+  (0 ‰), porque seus mortos são poucos para o tamanho do país. A Argélia não tem memória de
+  ocupação: os estados que a França segura são franceses de direito.
+- **Polônia** (declara à Tchecoslováquia em mar. 1925; um aliado dela toma terra polonesa): 2,9 %
+  do povo sob o inimigo dão memória de ocupação de 29 ‰, que cai a 25 em 1932 e 20 em 1945
+  (paz forçada em out. 1925). O revisionismo polonês fica em zero: a causa pede terra perdida de
+  ao menos 50 ‰ e desemprego de ao menos 80 ‰.
+- **O ritmo do decaimento sai das mortes do jogo:** nas medidas, de 16 a 33 mortes por mil ao ano
+  (1.366 a 2.788 por milhão ao mês). A memória da Argélia cai à metade em 26 anos (135 em 1931,
+  66 em 1957); a da Polônia, de 29 a 20 em 20 anos. É a ordem de uma geração.
+
+**Testes:** `war::memory` (o termo é a maior memória de qualquer um contra o outro),
+`war_colonial.rs::the_war_leaves_a_memory_on_both_sides` e
+`war_memory.rs::an_occupation_leaves_its_memory` (com a chave há memória; sem ela, nada). Desligada,
+o hash de 10 anos é o do main.
+
 ### Tela (esboço, para o thread de interface)
 
 Lida do estado que o tick grava, sem refazer a semana:
@@ -3353,6 +3504,17 @@ primeiro lugar, termo a termo e grupo a grupo.
 **Ponto de partida, na declaração** (dados, valores de desenho):
 - atacado: 800 (o efeito de união em torno da bandeira; Mueller, 1973);
 - atacante com causa registrada (`casus_belli`): 600; sem causa: 400;
+  - A causa é lida dos tratados a cada semana (`TreatyState::cause` de quem declarou contra algum
+    país do outro lado), como a crise a lê ao abrir. Antes o apoio procurava a crise da guerra, que
+    some na declaração (`crisis_decide`), e nenhuma guerra começava em 600. Teste:
+    `a_cause_on_record_helps_the_declarer`.
+  - **Reivindicação não é causa (desenho).** A causa nasce só de quebra de tratado (o registro
+    de quebras). A reivindicação, a terra de 1925 e a minoria são motivos da IA para exigir
+    (IA13), não causa. A Alemanha que exige o Sarre em 1925 o faz sem causa, e a tela da crise
+    diz isso ("Sem motivo reconhecido"). Isso vale também quando a exigência é a união do alvo
+    inteiro. O caminho previsto para a terra de Versalhes valer como causa são as entradas
+    históricas da fase 7 (`history-rails.pt-BR.md`, "Casus belli e pressão popular"). Fazer a
+    reivindicação valer como causa já é decisão do dono.
 - guerra colonial: metrópole 550; o país novo começa com a mobilização do movimento.
 - Cada grupo parte daí com o seu viés: o militar acima; os trabalhadores e os camponeses, que dão
   os soldados, abaixo; os negócios conforme a sua parte na indústria de guerra.
@@ -3697,6 +3859,61 @@ censura altas: com AW6 o movimento cresce cerca de um quarto do que cresceria se
   weariness, mobilized, strike, mutiny, memory }>`, com `per_mille()`; regra em `anti_war`
   (`strike`, `mutiny`, `collapse_mobilized`, `memory`).
 
+### A resistência na terra ocupada (FN7, chave `occupation_resistance`, desligada)
+
+O dono aprovou o desenho e as duas recomendações em 2026-12-03: reusar os números da guerra
+colonial e mostrar o apoio só na região nesta fatia (o painel do país fica para a rodada de
+interface).
+
+**O processo real é gradual.** A resistência cresce com a duração e a dureza da ocupação:
+requisições, trabalho forçado, represálias. Começa como organização (rede, imprensa clandestina),
+só uma parte pega em armas, e ela some devagar.
+
+**Antes desta fatia,** cada região ocupada tinha só a hostilidade do povo (`Occupied::resistance`,
+de 0 a 1000), que cresce com o que o ocupante tira e com a guarnição que falta. A guarnição
+necessária (Quinlivan) crescia com ela. Não havia apoio, gente armada nem emboscada.
+
+**Com a chave** (`war::resistance`; números em `data/military/war.ron`, `occupation.movement`):
+- **O apoio**, a parte do povo da região que apoia a resistência, segue a hostilidade. Fecha
+  `growth` (13 ‰) da distância por semana enquanto está abaixo dela, e `fade` (5 ‰) enquanto
+  está acima. Os dois são **valores de desenho**, sem fonte: cerca de um ano até metade da
+  distância, e um movimento que dura mais do que a causa.
+- **Os armados** são os homens em idade de serviço da região × `armed_share` × o apoio. A
+  diferença até esse número fecha `recruit_week` por semana; quando o alvo cai, eles se desmobilizam
+  na hora.
+- **A guarnição necessária** soma `per_armed` homens por armado (1000 ‰, um por um, **valor de
+  desenho**) à conta de Quinlivan pela hostilidade. Isso vale também para a ordem de formações de
+  guarnição da IA.
+- **A emboscada:** por semana, a guarnição do ocupante na região perde `ambush` por mil dos armados,
+  até a guarnição que está lá.
+  - Os armados perdem isso vezes a troca da guerra colonial: `exchange_base` mais
+    `exchange_per_cover` × a cobertura. A cobertura é a guarnição na região sobre `hostile` por
+    mil habitantes.
+  - As baixas do ocupante saem do exército de terra inteiro e entram nas perdas da guerra, que o
+    apoio à guerra lê.
+  - Os mortos entre os armados são gente da região.
+- **Números reusados:** `armed_share`, `recruit_week`, `ambush`, `exchange_base`,
+  `exchange_per_cover` e `hostile` são os da guerra colonial, copiados na carga.
+- **Depois da paz:** a região sai da ocupação e o estado some com ela. O que fica é a memória
+  da guerra (FN8), pela ocupação.
+
+**Medida** (`tests/war_resistance.rs`, `resistance_measure`, ignorado; Polônia × Tchecoslováquia,
+um estado polonês ocupado pelo país 27, dois anos, uma linha por mês):
+- **O caso do jogo:**
+  - A hostilidade começa em 45 ‰ e cai até 0 em abril de 1926. A guarnição está cheia, e a calma
+    (5 por semana) vence o que a extração faz crescer (20 × 200 ‰ = 4).
+  - Com a chave, o apoio segue a hostilidade até 23 ‰ em outubro de 1925 e cai junto com ela; os
+    armados chegam a 37.
+  - Achado, regra G3 anterior a esta fatia e sem ajuste: com guarnição cheia, a hostilidade cai
+    mesmo com um quinto do PIB tirado. A França ocupada mostra o contrário.
+- **O caso forçado:** a hostilidade é posta em 600 ‰ no início. Não é história; serve para ver a
+  emboscada funcionar.
+  - O apoio sobe de 29 ‰ no primeiro mês a 382 ‰ em dois anos, e os armados de 9 a 685.
+  - O ocupante perde de 1 a 4 homens por mês na emboscada (181 no total), e os armados de 2 a 11.
+
+**Save 67:** campo novo `GameWorld::occupation_resistance`, vazio com a chave desligada; o hash
+não muda.
+
 ## Mar e ar (fatia C2, desenho)
 
 A fatia C2 traz para a guerra da fatia C o mar e o ar: `naval_step` e `air_step` (já escritos e
@@ -3897,7 +4114,8 @@ respondeu MF1 a MF6 pela recomendada, MF1 com forças-tarefa e MF2 com trânsito
   a 3.600 km por semana (12 nós, **valor de desenho**, `fleet.ron`); na viagem a força-tarefa não
   luta nem controla. Sai de onde está, ou da própria zona de saída na primeira vez. A regra
   natural toma posição na hora, como antes.
-- **A IA (MF6):** segue a regra natural; as missões dela vêm com a IA estratégica.
+- **A IA (MF6):** segue a regra natural; as missões dela vêm com a IA estratégica. Com a chave
+  `ai_fleet`, escolta e ataca o comércio (FN14, "A frota da IA", abaixo).
 - **O que a tela precisa ler** (interface 2): `war::sea::fleet_view` (as forças-tarefa do país,
   com parcela, missão, onde estão e a viagem; as zonas dos portos; a própria zona de saída; a de
   cada inimigo), `WarState::sea` (frotas por força-tarefa, controle, bloqueios, pares cortados) e
@@ -4054,6 +4272,33 @@ como o exército dela se espalha pelos segmentos. Código em `war::fronts::ai_we
 - **Dependência anotada:** o objetivo é o estado reivindicado inteiro, e não há objetivo além da
   reivindicação (a capital, a região industrial). A reserva vai ao inimigo mais forte, não à
   frente que perdeu terreno (o FR4 do jogador).
+
+### A frota da IA (FN14, chave `ai_fleet`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a frota da IA escolta quando o próprio comércio é
+cortado e ataca o comércio quando é mais fraca na superfície. Código em `war::sea::ai_parts` e
+`war::sea::raid_zone`. Precisa de `war`; não precisa de `fleet_missions`. Nada novo no save:
+as partes saem da semana, sem forças-tarefa.
+- **Quem:** a marinha de um país sem jogador e sem forças-tarefa. A do jogador segue as ordens
+  dele.
+- **O ataque ao comércio (MF5):**
+  - Quando a superfície do país é menor que a do inimigo mais forte, os submarinos atacam o
+    comércio desse inimigo, e o resto fica na regra natural.
+  - Atacam na zona que mais corta pares do inimigo por mar (`raid_zone`): os parceiros em paz
+    com ele cujas rotas passam todas pela zona; no empate, a zona de número menor.
+  - A porta do inimigo quase nunca serve, porque as rotas dele contornam por outras zonas.
+  - Se nenhuma zona corta nada, os submarinos ficam com a superfície.
+  - Os submarinos tomam posição na hora, como a regra natural, sem a viagem do MF2.
+- **A escolta (MF3):** quando o comércio do próprio país foi cortado na semana anterior, a
+  superfície escolta na própria porta, em vez da regra natural. A escolta só abre os pares se
+  for ao menos tão forte quanto o inimigo presente.
+- **Medida** (`tests/ai_fleet.rs`; a Grã-Bretanha, jogada, em guerra com a Itália desde março de
+  1925):
+  - em maio, os 43 submarinos italianos atacam o comércio britânico na zona 14 e cortam 10 pares
+    britânicos;
+  - a Itália entra como bloqueadora da Grã-Bretanha;
+  - sem a chave, a Itália fica em casa e não corta nada.
+  - As regras por partes estão no teste `the_parts_of_the_ai_navy`.
 
 ### Equipamento comprado fora (atrás de `equip_abroad`, desligada)
 
