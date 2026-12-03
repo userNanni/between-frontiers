@@ -1661,7 +1661,7 @@ impl GameData {
             },
             // IA16: the AI's alliances, by the honour account of IA4.
             ai_alliance: if switches.ai_alliance && switches.war {
-                self.alliance_setup()
+                self.alliance_setup(switches.ai_agreements)
             } else {
                 None
             },
@@ -1728,9 +1728,10 @@ impl GameData {
     }
 
     /// What the AI's alliances need (`alliance::AllianceSetup`).
-    fn alliance_setup(&self) -> Option<Arc<crate::alliance::AllianceSetup>> {
+    fn alliance_setup(&self, more: bool) -> Option<Arc<crate::alliance::AllianceSetup>> {
         let shadow = self.shadow_setup()?;
         Some(Arc::new(crate::alliance::AllianceSetup {
+            more,
             rules: shadow.rules.alliance.clone()?,
             honour: self.war.as_ref()?.crisis.as_ref()?.ai_honour?,
             clauses: Arc::new(self.clauses.clone()?),
