@@ -108,6 +108,10 @@
     // of the war's cost (data/military/war.ron, support.end_years). Needs `war` and
     // `negotiation`. Off: only the leaders sign, by the clauses' account.
     coalition_peace: false,
+    // FN20 (docs/war.pt-BR.md, "A metrópole desiste pela conta"): with war, a metropole without a
+    // player gives up a colonial war when its men tied in the unit times its military spending
+    // cost it more a year than the colony sends it. Off: it gives up only by its war support.
+    colonial_cost: false,
     // AL11 (`docs/war.pt-BR.md`, AL11): the control commission inspects only the country's own
     // territory, so a secret breach kept abroad is found without its factor. Needs
     // `arms_abroad`. Off: the commission multiplies the chance wherever the breach is.

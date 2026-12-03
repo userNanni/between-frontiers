@@ -469,6 +469,41 @@ pub fn material(
     out
 }
 
+/// What `regions` send their owner `o` in a year, share of its GDP ([`colony_income`] over it):
+/// the value of the account.
+pub fn colony_value(cat: &Catalogue, world: &GameWorld, o: usize, regions: &[u32]) -> Fixed {
+    let gdp_o = gdp(world, o);
+    if gdp_o <= Fixed::ZERO {
+        return Fixed::ZERO;
+    }
+    colony_income(cat, world, o, regions) / gdp_o
+}
+
+/// What `regions` send their owner `o` in a year, in money: their value added times the colonial
+/// tribute of its laws (the account's value, and FN20's in a colonial war).
+pub fn colony_income(cat: &Catalogue, world: &GameWorld, o: usize, regions: &[u32]) -> Fixed {
+    let Some(m) = world.econ.markets.get(o) else {
+        return Fixed::ZERO;
+    };
+    let tribute = m.laws.effects[1].colonial_tribute;
+    let mut va = Fixed::ZERO;
+    for &ri in regions {
+        let Some(r) = world.econ.regions.get(ri as usize) else {
+            continue;
+        };
+        for p in &r.plants {
+            if p.levels <= 0 {
+                continue;
+            }
+            va += crate::econ::monthly::base_value_added(cat, p.kind as usize, p.method as usize)
+                * p.levels
+                * p.staffing
+                * 52;
+        }
+    }
+    va * tribute
+}
+
 /// The account of holding `unit`: value against legitimacy, international and material cost
 /// (`material`, from [`material`]), with the goodwill each anticolonial country withdraws this
 /// year (country, share of its GDP).
@@ -485,22 +520,7 @@ pub fn account(
     if gdp_o <= Fixed::ZERO {
         return (Account::default(), Vec::new());
     }
-    let cat = &setup.cat;
-    let m = &world.econ.markets[o];
-    let tribute = m.laws.effects[1].colonial_tribute;
-    let mut va = Fixed::ZERO;
-    for &ri in &unit.regions {
-        for p in &world.econ.regions[ri as usize].plants {
-            if p.levels <= 0 {
-                continue;
-            }
-            va += crate::econ::monthly::base_value_added(cat, p.kind as usize, p.method as usize)
-                * p.levels
-                * p.staffing
-                * 52;
-        }
-    }
-    let value = va * tribute / gdp_o;
+    let value = colony_value(&setup.cat, world, o, &unit.regions);
     // The unit's part of the country's colonial mobilization, at the politics' loss of 3 per
     // mille of legitimacy per mille mobilized.
     let colonial: i64 = world

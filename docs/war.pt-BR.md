@@ -3092,6 +3092,55 @@ fevereiro de 1925, posto à mão; legitimidade fora do teste.
   - **Dependência:** a regra espera o movimento crescer, isto é, a calibração do desemprego e da
     crise de 29 (thread de calibração).
 
+### A metrópole desiste pela conta (FN20), desligada
+
+Chave `colonial_cost` (`data/rules.ron`, desligada; só com `war`; `war::colonial::too_costly`).
+Sem save e sem comando. Escolha do dono em 2026-12-03 (FN20).
+
+**O processo real.** O custo de segurar a colônia se acumula ano a ano (homens no ultramar, gasto
+militar, perdas); a decisão do governo é discreta, quando a conta vira. Até aqui o jogo só tinha a
+saída pelo apoio à guerra (a metrópole desiste abaixo do limiar de paz).
+
+**A regra.** Toda semana de guerra, a metrópole sem jogador numa guerra colonial desiste quando o
+custo do ano passa o valor do ano, os dois em dinheiro:
+- **valor**: o que a unidade inteira mandaria à metrópole, o valor adicionado das regiões vezes o
+  tributo colonial das leis dela (`independence::colony_income`, o mesmo valor da conta da
+  independência);
+- **custo**: os homens presos na unidade (`Colonial::commitment`, por mil dos homens de terra)
+  vezes o gasto militar do ano (o teto militar da semana, `econ::public::military_room`, vezes 52).
+
+A desistência é a mesma de hoje (`colonial::end`): os estados que a metrópole ainda tem na unidade
+vão ao país novo, que ela reconhece. A conta é em dinheiro, não em fração do PIB: as duas parcelas
+ficam perto de meio ponto do PIB, e a fração do jogo tem resolução de um décimo de ponto (na
+primeira medida, Argélia deu 0,60 contra 0,60 por cinco anos).
+
+**O gancho na guerra:** um termo a mais em `wants_out` (`war/support.rs`), só para quem não é o
+jogador, atrás da chave. A guerra civil (FN2), que corre como guerra colonial, fica de fora: o
+governo não pesa o próprio país como colônia.
+
+**A medida** (`war_colonial.rs`, conferências `algeria_to_the_end`, `malaya_to_the_end` e as
+mesmas com `_cost`; saídas em `target/fn20/`; valor e custo em % do PIB do ano anterior):
+
+| | sem a chave | com a chave | valor / custo na primeira semana |
+|---|---|---|---|
+| Argélia (revolta em fev. 1925) | França desiste em dez. 1930 (5,9 anos) | França desiste em dez. 1925 | 0,551 / 0,042 |
+| Malásia (revolta em fev. 1925) | Inglaterra desiste em out. 1930 | Inglaterra desiste em jan. 1926 | 0,296 / 0,016 |
+
+O custo começa baixo e sobe com os homens desembarcados até passar o valor em menos de um ano.
+Sem a chave, um ano depois da revolta, a França tem 135.221 homens desembarcados na Argélia e a
+Inglaterra 53.000 na Malásia (as mesmas rodadas).
+
+**Contra a história:** a França lutou na Argélia de 1954 a 1962, e a Inglaterra venceu na Malásia
+(a independência de 1957 foi por acordo). Com a chave, as duas desistem em menos de um ano. Não
+ajustei nada para acertar as datas. **Dependência para a calibração:** o valor da colônia no jogo
+é só o tributo sobre o valor adicionado. Ficam de fora o comércio com a metrópole, o capital
+investido, os colonos (a Argélia tinha departamentos franceses) e o prestígio, que pesaram mais
+que o tributo nos casos reais.
+
+**Testes:** `war_colonial.rs`, `the_metropole_gives_up_a_war_that_costs_more_than_the_colony`
+(com a chave a Inglaterra desiste da Malásia e o país novo fica com tudo; sem a chave, na mesma
+semana, a guerra segue). Desligada, o hash de 10 anos é o do main.
+
 ### Tela (esboço, para o thread de interface)
 
 Lida do estado que o tick grava, sem refazer a semana:

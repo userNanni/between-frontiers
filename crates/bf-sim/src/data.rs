@@ -1447,6 +1447,7 @@ impl GameData {
                         names: b.state_ids.iter().map(|(k, v)| (*v, k.clone())).collect(),
                         seas: self.seas.clone().map(Arc::new),
                         civil,
+                        cost: switches.colonial_cost.then(|| self.catalogue.clone()),
                     })
                 }),
                 programme: self
