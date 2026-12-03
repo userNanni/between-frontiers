@@ -21,6 +21,11 @@
     // The AI answers a call to war by the account (`docs/ai.pt-BR.md`, IA4): the price of
     // betraying against the cost of entering. Needs `crisis`. Off: the AI honours every call.
     ai_honour: false,
+    // IA14, the AI's peace (docs/ai.pt-BR.md): the AI also asks for peace (or the declarer
+    // withdraws) when its side's combat power falls below peace_ratio of the enemy's, and the
+    // AI that declared accepts the peace that gives it its war's demand or part of it (it no
+    // longer refuses its own victory). Off: only the war support decides.
+    ai_peace: false,
     // Prices grow by the weekly rate that compounds to the annual inflation, not by a
     // fifty-second of it (which at the ceiling of 20,000 % gives about 10^35 a year).
     annual_rate_compound: false,

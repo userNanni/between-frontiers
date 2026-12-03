@@ -766,6 +766,10 @@ recusar exatamente a vitória pela qual luta.
 - **Correção proposta, para o thread dos tratados:** a parte que declarou aceita a sua demanda, ou
   uma parte dela (`part_of`), quando a recebe como paz da guerra em curso. A conta dela deve somar
   o fim da guerra (o custo semanal que para e o apoio que deixa de cair), e não só a cláusula.
+- **Corrigido atrás da chave `ai_peace` (IA14, desligada):** com a chave, `treaty_table::week_with`
+  responde `Accept` antes da conta quando a proposta vem do lado `side_b` de uma guerra em curso
+  para o lado `side_a` e é a demanda da guerra ou `part_of` dela (`treaty_table::own_victory`).
+  A conta que soma o fim da guerra fica para depois. Ver `ai.pt-BR.md`, IA14.
 
 ## 13. Interface: a mesa de negociação, em Agendas
 
