@@ -164,10 +164,6 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
 
 Apareceram na passada e vão para o thread da guerra ou de interface, sem esperar a rodada:
 
-- **Atalhos de rolagem que também mexem no zoom.** Shift+PageUp e Shift+PageDown rolam a janela
-  e, ao mesmo tempo, aproximam ou afastam o mapa por trás. A conferência das teclas mantidas
-  (`keys/mod.rs`, o laço dos comandos `held`) olha Ctrl e Alt, mas não Shift: a tecla PageUp
-  segurada com Shift conta como o zoom do mapa. É um defeito de interface.
 - **Atacar sem efeito com `fronts` ligada.** Com a regra ligada, a Polônia "atacando" a
   Tchecoslováquia por 36 semanas não teve nenhuma baixa: 0 mortos por milhão, termo de baixas
   zerado. Sem a regra, o mesmo caso tem 1.377 mortos por milhão e o termo de baixas em −186. Medi
