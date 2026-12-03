@@ -1539,7 +1539,7 @@ fn requisition(
     );
     let mut typed = false;
     for (rect, (key, on)) in rects.into_iter().zip([("rule", false), ("fixed", true)]) {
-        if keys::item(ui, 'Q', format!("war.requisition.{key}"), key, rect) && fixed != on {
+        if keys::item(ui, 'F', format!("war.requisition.{key}"), key, rect) && fixed != on {
             fixed = on;
             typed = true;
         }
@@ -1572,7 +1572,7 @@ fn requisition(
                 now > 0,
                 now < 1000,
                 super::gov_ui::StepTips {
-                    family: 'Q',
+                    family: 'F',
                     id: "war.requisition.share",
                     row: 0,
                 },
