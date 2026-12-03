@@ -1460,7 +1460,11 @@ impl GameData {
                                 Some(p.groups[g].laws.clone())
                             })
                             .unwrap_or_default(),
-                        clauses: self.clauses.clone().map(Arc::new),
+                        // The clauses that need the war count with it (`ClauseCatalogue::war_live`).
+                        clauses: self.clauses.clone().map(|mut c| {
+                            c.war_live = switches.war;
+                            Arc::new(c)
+                        }),
                     })
                 },
             ),
