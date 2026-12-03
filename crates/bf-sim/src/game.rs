@@ -1729,6 +1729,8 @@ pub struct Rules {
     pub grievance: Option<crate::war::grievance::GrievanceRules>,
     /// IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
     pub ai_alliance: Option<Arc<crate::alliance::AllianceSetup>>,
+    /// FN11: the AI enters a war under way without a duty (`Switches::ai_join_war`).
+    pub ai_join: Option<Arc<crate::shadow::ShadowSetup>>,
     /// TG1: the metropole's rival helps the new country of a colonial war
     /// (`Switches::rival_aid`).
     pub rival_aid: Option<Arc<crate::war::rival_aid::RivalAidSetup>>,
@@ -1775,6 +1777,11 @@ pub struct Switches {
     /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
     /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
     pub ai_honour: bool,
+    /// FN11 (`war::join`, docs/ai.pt-BR.md, "Entrar na guerra em curso"): each month a country
+    /// without a player and at no war enters a war under way on the winning side when the losing
+    /// side holds its stake, by IA4's account with the stake's gain and IA13's thresholds. Needs
+    /// `war`. Off: only the calls of the agreements bring a third party in.
+    pub ai_join_war: bool,
     /// IA15 (`war::mobilise`, the owner's IA15): each January a country without a player reads
     /// its military budget over its forces' floor (the drive) and, by it, asks for a stronger or
     /// weaker conscription law when the interest groups do not block it, moves its months of
@@ -2145,6 +2152,7 @@ impl Switches {
         "ai_crisis",
         "ai_economic_pressure",
         "ai_honour",
+        "ai_join_war",
         "ai_mobilise",
         "ai_nuclear",
         "ai_peace",
@@ -2226,6 +2234,7 @@ impl Switches {
             "ai_crisis" => self.ai_crisis = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
             "ai_honour" => self.ai_honour = true,
+            "ai_join_war" => self.ai_join_war = true,
             "ai_mobilise" => self.ai_mobilise = true,
             "ai_nuclear" => self.ai_nuclear = true,
             "ai_peace" => self.ai_peace = true,
@@ -2357,6 +2366,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         pressure,
         grievance,
         ai_alliance,
+        ai_join,
         rival_aid,
         lost_territory,
     }) = rules
@@ -2384,6 +2394,10 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         // IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
         if let Some(setup) = ai_alliance {
             s.add(crate::alliance::AiAlliance { setup });
+        }
+        // FN11: the AI enters a war under way without a duty (`Switches::ai_join_war`).
+        if let Some(setup) = ai_join {
+            s.add(crate::war::join::AiJoin { setup });
         }
         // TG1: the metropole's rival helps the new country (`Switches::rival_aid`).
         if let Some(setup) = rival_aid {

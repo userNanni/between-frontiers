@@ -29,6 +29,10 @@
     // pressure); embargoes only at war or in a crisis; never a supplier without a substitute.
     ai_economic_pressure: false,
     ai_honour: false,
+    // FN11 (`docs/ai.pt-BR.md`, "Entrar na guerra em curso"): a country without a player enters a
+    // war under way on the winning side when the losing side holds its stake (thresholds of
+    // data/diplomacy/shadow.ron). Needs `war`. Off: only the agreements' calls.
+    ai_join_war: false,
     // IA15 (docs/ai.pt-BR.md): each January a country without a player moves its conscription
     // law, its months of service and its research focus by its military budget over its forces'
     // floor (data/military/peace.ron, ai_mobilise). Needs ai_budget.
