@@ -761,6 +761,7 @@ Arquivo: `target/history/events.json`, gravado por `bf-bench --game --events-out
 | `reference_date` | `AAAA-MM-DD` ou `null` | Quando aconteceu na história; `null` se não aconteceu até 2025 |
 | `simulated_date` | `AAAA-MM-DD` ou `null` | Quando aconteceu na rodada; `null` se não aconteceu até o fim dela |
 | `source` | texto, opcional | Onde está a data de referência (lei, livro, base de dados) |
+| `source_kind` | `page` ou `wikidata` | Camada da fonte: página (lei, ato, livro) ou item de base de dados da Wikidata (HR12a, à espera do dono) |
 
 Datas no lugar de anos porque a simulação anda por dia; quem só souber o ano grava `AAAA-01-01`.
 
@@ -769,7 +770,12 @@ O que o `bf-bench` grava hoje em `events`, só perguntas com data de referência
 | Pergunta | `id` | Referência e fonte | Data simulada |
 |---|---|---|---|
 | Lei em vigor | `<tag>-law-<lei>-<ano de referência>` | as mudanças datadas de `data/politics/laws.ron` (`history:`), cada uma com a lei ou o ato como fonte | a primeira vez que o país adota a lei na rodada (`polity::score_against_history`) |
-| Independência | `<tag>-independence` | a primeira linha `Secession` do país em `data/history/borders.ron`, com o item e a propriedade da Wikidata de onde vem a data | o primeiro dia 1º do mês em que o país passa a ter estado, sem ter tido no mês anterior (com `--borders-history` ou pela própria simulação) |
+| Independência | `<tag>-independence` | a primeira linha `Secession` do país em `data/history/borders.ron`, com o item e a propriedade da Wikidata de onde vem a data (`source_kind: "wikidata"`) | o primeiro dia 1º do mês em que o país passa a ter estado, sem ter tido no mês anterior (com `--borders-history` ou pela própria simulação) |
+
+A lista `summary` dá o placar de cada camada (`page` e `wikidata`) em separado: perguntas,
+devidas (referência antes do fim da rodada), no prazo (até 5 anos de diferença), cedo, tarde,
+ainda não, e adiantadas (aconteceram na rodada com referência depois do fim dela). Se o dono
+escolher a regra estrita na HR12a, as independências descem para `unreferenced`.
 
 O que aconteceu na rodada sem linha de referência vai numa segunda lista, `unreferenced` (`id`,
 `country`, `question`, `simulated_date`), fora da conta de acertos: as crises (`<tag>-crisis-<alvo>-<n>`),
