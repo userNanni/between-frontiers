@@ -145,6 +145,12 @@
     // technologies lose their own effect on research, which then comes through the methods. Acts
     // when the data load. Off: the methods are not in the catalogue.
     computer_efficiency: false,
+    // C3, the confidence (`docs/confidence.pt-BR.md`, data/economy/confidence.ron): investors',
+    // banks' and households' confidence per market, the panic, the bank run and the contagion;
+    // it moves the hurdle, the banks' lending, the bonds households buy, the savings lent abroad
+    // and the precautionary saving. Reads the private debt when `private_debt` is on. Off: none of
+    // them moves.
+    confidence: false,
     // Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): a demand with a
     // deadline, the AI answering by the force against the share asked for, war on a refusal.
     // Needs `forces`. Off: no crisis opens.

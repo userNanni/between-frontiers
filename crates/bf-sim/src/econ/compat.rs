@@ -132,6 +132,7 @@ impl From<MarketBeforeResearch> for Market {
             admin_computers: None,
             propaganda_spent: None,
             issue_last: None,
+            confidence: None,
         }
     }
 }

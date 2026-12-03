@@ -1,8 +1,9 @@
 # Confiança: medo do mercado e ciclo emocional
 
-Estado: desenho, **sem regra**, com as decisões do dono de 2026-11-16 (fim do documento). Entra no último bloco do plano (fase 7, ver
-`architecture.pt-BR.md`), depois de política, diplomacia e guerra. As séries que este sistema vai
-ler já são guardadas (fatia C1; fim do documento).
+Estado: as séries que a confiança lê são a fatia C1 (`confidence_series`), a dívida privada é a
+fatia C2 (`private_debt`) e a confiança é a fatia C3 (chave `confidence`, desligada;
+`econ::confidence`; seção "C3: o que entrou", no fim). Decisões do dono de 2026-11-16 no fim do
+documento.
 
 A fatia 3c (`state.pt-BR.md`) já tem moeda, banco central, dívida, prêmio de risco, câmbio e o
 investimento privado com taxa mínima de retorno. Tudo isso reage a números do presente: o
@@ -324,6 +325,59 @@ Os últimos 24 meses ficam em `months`. Em `years` fica uma linha por mercado e 
 janeiro e os níveis fechados por prejuízo no ano que terminou (`closed_levels`). O
 `bf-bench --game --confidence-out PATH` grava tudo em JSON, com as tags. O regime monetário entra
 quando houver regra que o leia (o padrão-ouro está em `econ::gold`).
+
+## C3: o que entrou
+
+Módulo `econ::confidence`, chave `confidence` (desligada), números em
+`data/economy/confidence.ron`. Só o λ = 2,25 tem fonte (Tversky e Kahneman, 1992); o resto são os
+valores de desenho deste documento, ou nossos onde o documento não dá número (marcados no arquivo).
+Save 73.
+
+- **Estado por mercado.** As três confianças, a fragilidade, as tendências de dois anos do lucro
+  e do desemprego, o ano da última crise (começa em 1921), a corrida, o seguro de depósito, o
+  emprestador de última instância, o calote do mês e os efeitos.
+- **Quando roda.** Todo dia 1º, antes do investimento do dia 8.
+- **Sinais.**
+  - Investidores: o lucro das fábricas contra a tendência.
+  - Bancos: o calote privado vezes a alavancagem (10), mais metade da perda dos investidores.
+  - Famílias: o desemprego acima da tendência, mais 200 quando os bancos estão em pânico.
+  - Mês sem perda é calmaria.
+- **Fragilidade.** A parcela dos níveis cujo lucro da semana não paga a sua parte do juro da
+  dívida privada (zero sem `private_debt`).
+- **Calote privado.** O nível que fecha por prejuízo leva a sua parte do estoque da dívida
+  privada (a parte dos níveis do mercado); o que some é a perda dos bancos.
+- **Pânico, corrida e lição.**
+  - A corrida abre com as famílias abaixo de −600, sem seguro de depósito nem emprestador.
+  - Na corrida, os bancos não emprestam ao fundo, as famílias não compram título e 0,2 % por
+    semana dos depósitos parados some.
+  - A corrida fecha acima de −300.
+  - A corrida que termina deixa o banco central como emprestador (a memória da crise muda a
+    regra, sem data; decisão 5).
+- **Contágio.** Usa os valores do mês anterior.
+  - O pânico do credor puxa o devedor pelo peso de 300 por mil, com a parcela da dívida do
+    devedor que é dele.
+  - O pânico do devedor puxa o credor pela metade desse peso.
+  - A média mundial pesada pelo PIB puxa todos por 50 por mil.
+  - As dívidas são as entre Estados (`treaty::Ledger`) e os créditos privados (`econ::capital`).
+- **Efeitos.** Ficam em `Market::confidence`, fora do save; são copiados na carga, como as
+  alavancas.
+  - Taxa mínima: até +8 pontos em pânico, até −2 em euforia.
+  - Crédito do banco: de 0 a 2 vezes.
+  - Compra de título pelas famílias: 0 na corrida.
+  - Poupança emprestada ao exterior: de 0 a 1,5 vez.
+  - Poupança de precaução: até +10 pontos.
+- **Testes de regra** (`crates/bf-sim/tests/confidence.rs`):
+  - fragilidade alta e perda pequena dão pânico;
+  - seguro e emprestador cortam a corrida;
+  - o contágio chega primeiro ao devedor;
+  - 1 e 16 threads no `bf-bench --check-determinism`.
+- **Falta.**
+  - O seguro de depósito ainda não tem como ser ligado no jogo: é um campo do estado à espera da
+    lei. O catálogo não tem grupo financeiro, e criar a lei mexe na política (decisão C3a).
+  - O comando do emprestador (`SetLenderOfLastResort`) também falta.
+  - O banco que chama o crédito na corrida.
+  - O teto que depende do crescimento recente.
+  - O contágio pelo comércio fica implícito: a perda do exportador já aparece no lucro.
 
 ## Decisões do dono
 

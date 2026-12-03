@@ -1,0 +1,37 @@
+// Confidence (fatia C3 of docs/history-rails.pt-BR.md; docs/confidence.pt-BR.md; switch
+// `confidence`, off).
+//
+// SOURCE: `loss_aversion` is the coefficient 2.25 of Tversky and Kahneman, "Advances in
+// Prospect Theory", Journal of Risk and Uncertainty 5 (1992). Every other number is a DESIGN
+// VALUE of docs/confidence.pt-BR.md (1/36 to fill, 1/60 to recover, a half-life of the memory of
+// about 15 years, +8 points of hurdle in panic, +10 points of precautionary saving, a run below
+// −600 that ends above −300), or ours where the document gives none (marked), to calibrate
+// against the targets of the same document.
+(
+    rise_months: 36,
+    recover_months: 60,
+    loss_aversion: 2250,
+    // Ours: a month's loss of 20 % against the trend panics a market without fragility.
+    panic_loss: 200,
+    crisis_drop: 400,
+    memory_half_years: 15,
+    // The slump of 1920–21 (NBER: January 1920 to July 1921).
+    last_crisis: 1921,
+    trend_months: 24,
+    // Ours: a bank's equity of a tenth of its loans.
+    bank_leverage: 10,
+    // Ours: five points of unemployment above the trend are a loss of 200.
+    idle_weight: 40,
+    fear_hurdle: 80,
+    euphoria_hurdle: 20,
+    precaution: 100,
+    foreign_max: 1500,
+    run_at: -600,
+    run_ends: -300,
+    // Ours: 0.2 % of the idle deposits a week, about 10 % a year of run.
+    run_loss: 200,
+    // Ours: a creditor in full panic takes 300 off its debtors' confidence; the world's mean
+    // weighs 50 per mille.
+    contagion_debt: 300,
+    contagion_narrative: 50,
+)

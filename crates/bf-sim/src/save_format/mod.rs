@@ -102,7 +102,7 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written.
-pub const WORLD_VERSION: u32 = 72;
+pub const WORLD_VERSION: u32 = 73;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -197,6 +197,7 @@ pub fn decode(bytes: &[u8]) -> Result<(GameWorld, Option<CatalogKeys>), WorldErr
     .map(|(mut w, keys)| {
         // The markets carry a copy of the levers, not saved.
         w.levers.sync(&mut w.econ.markets);
+        w.confidence.sync(&mut w.econ.markets);
         (w, keys)
     })
 }
@@ -291,7 +292,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         69 => return Ok(v69_to_v70(decode_snapshot(body)?)),
         70 => return Ok(v70_to_v71(decode_snapshot(body)?)),
         71 => return Ok(v71_to_v72(decode_snapshot(body)?)),
-        72 => return decode_snapshot(body),
+        72 => return Ok(v72_to_v73(decode_snapshot(body)?)),
+        73 => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))
