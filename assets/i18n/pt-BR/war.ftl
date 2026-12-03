@@ -602,3 +602,13 @@ war-ended-states = Estados ocupados no fim
 war-ended-states-value = { $lost } nossos, { $taken } deles
 war-ended-withdrawn-ours = Sem paz assinada: desistimos da guerra, e ela acabou como começou, sem cláusulas. As ocupações acabam.
 war-ended-withdrawn-theirs = Sem paz assinada: o inimigo desistiu da guerra, e ela acabou como começou, sem cláusulas. As ocupações acabam.
+
+# O teto de ogivas do jogador.
+programme-cap = Teto de ogivas
+programme-cap-none = Sem teto
+programme-cap-set = Com teto
+programme-cap-value = Ogivas no teto
+programme-cap-step-tip = Muda o teto em dez ogivas.
+programme-cap-line = O programa só encomenda ogivas até o teto, contando as que já tem.
+programme-cap-line-none = Sem teto, o programa encomenda ogivas enquanto houver dinheiro e núcleos.
+programme-cap-reached = No teto: a encomenda de ogivas fecha no que já foi entregue, e o dinheiro do estoque não é gasto.

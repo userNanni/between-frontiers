@@ -4407,6 +4407,14 @@ ficam em `GameWorld::force_ages`.
     (orçamento da semana ou fábrica).
   - **Os quatro valores de desenho:** (a) terra e estratégicos fora, (b) idades espalhadas por
     igual, (c) sucata, (d) aviões 8 anos.
+- **Tela:**
+  - Nas Agendas, grupo Forças armadas: "Navios e aviões dão baixa em janeiro", de outubro a
+    dezembro. Traz os elementos de cada tipo que chegam ao fim da vida e o custo de repô-los na
+    geração mais nova, a preço de hoje.
+  - Só o jogador a lê como aviso, porque a IA repõe sozinha. Dá para fixar no Acompanhamento.
+  - A janela de três meses é VALOR DE DESENHO: sempre ligada, a entrada nunca sairia, porque
+    todo ano alguma coorte sai.
+  - Teste `bf-client` `aging_warheads` e `aging_warheads_layout`; print 425.
 
 ### O teto de ogivas do jogador (FN5, chave `warhead_cap`, desligada)
 
@@ -4419,8 +4427,9 @@ fica em `GameWorld::warhead_caps` e entra pelo comando `GameCommand::WarheadCap 
 - **No teto:** as encomendas de ogiva abertas fecham no que já foi entregue, e o dinheiro do
   estoque não é gasto.
 - **Sem a chave:** o teto posto fica guardado, mas não é lido.
-- **A tela:** vem com a rodada de interface, na seção do programa nuclear. Até lá o comando
-  está nas exceções de `player_commands` e em `docs/wiki/o-que-o-jogador-decide.md`.
+- **A tela:** na aba Forças, na seção do programa nuclear, logo abaixo das ogivas: o seletor
+  "Sem teto | Com teto" e o teto em passos de dez (ou digitado). Um teto novo começa nas ogivas
+  que o país já tem, arredondadas para cima. Só com a chave.
 - **Teste:** `the_warhead_cap_is_set_and_lifted`.
 
 ### Equipamento comprado fora (atrás de `equip_abroad`, desligada)

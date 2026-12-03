@@ -74,6 +74,96 @@ fn held(i18n: &I18n, o: &crate::forces_view::WarheadOrder) -> String {
     )
 }
 
+/// The warheads a step of the cap moves.
+const CAP_STEP: u32 = 10;
+
+/// FN5 (switch `warhead_cap`): the player's warhead cap as a lever, none or a number, in steps
+/// of ten (`GameCommand::WarheadCap`). What the player set wins over the view until the tick
+/// applies it.
+fn warhead_cap(ui: &mut Ui, cx: &mut TabContext<'_>, p: &crate::forces_view::ProgrammeView) {
+    let i18n = cx.i18n;
+    let id = ui.make_persistent_id("forces.programme.cap.draft");
+    let mut draft: Option<Option<u32>> = ui.data_mut(|d| d.get_temp(id));
+    if draft == Some(p.cap) {
+        draft = None;
+    }
+    let now = draft.unwrap_or(p.cap);
+    let mut set: Option<Option<u32>> = None;
+    bf_ui_kit::gap(ui, space::XS);
+    let mut capped = now.is_some();
+    let (changed, rects) = bf_ui_kit::lever_header(
+        ui,
+        &i18n.tr("programme-cap"),
+        &mut capped,
+        &i18n.tr("programme-cap-none"),
+        &i18n.tr("programme-cap-set"),
+    );
+    let mut typed = false;
+    for (r, (key, on)) in rects.into_iter().zip([("none", false), ("set", true)]) {
+        if keys::item(ui, 'U', format!("forces.programme.cap.{key}"), key, r) && capped != on {
+            capped = on;
+            typed = true;
+        }
+    }
+    if changed || typed {
+        // A new cap starts at the warheads held, rounded up to a step.
+        let held = (p.warheads.max(0.0).ceil() as u32).div_ceil(CAP_STEP) * CAP_STEP;
+        set = Some(capped.then_some(held));
+    }
+    if let Some(cap) = now.filter(|_| capped) {
+        let int = |x: u32| i18n.int(i64::from(x));
+        const MAX: u32 = 100_000;
+        let d = super::gov_ui::control_row(ui, &i18n.tr("programme-cap-value"), |ui| {
+            super::gov_ui::stepper_typed(
+                ui,
+                &int(cap),
+                super::gov_ui::step_width(ui, &[int(MAX)]),
+                &i18n.tr("programme-cap-step-tip"),
+                cap > 0,
+                cap < MAX,
+                super::gov_ui::StepTips {
+                    family: 'U',
+                    id: "forces.programme.cap",
+                    // The share's stepper is the first row (U + 1, 2).
+                    row: 1,
+                },
+                super::gov_ui::typed_int(i18n, i64::from(cap), 0, i64::from(MAX)),
+            )
+        });
+        let next = match d {
+            super::gov_ui::StepOut::Step(d) if d < 0 => Some(cap.saturating_sub(CAP_STEP)),
+            super::gov_ui::StepOut::Step(_) => Some((cap + CAP_STEP).min(MAX)),
+            super::gov_ui::StepOut::Set(v) => Some((v.max(0.0) as u32).min(MAX)),
+            super::gov_ui::StepOut::None => None,
+        };
+        if let Some(n) = next {
+            set = Some(Some(n));
+        }
+    }
+    bf_ui_kit::lever_rule_line(
+        ui,
+        &match now.filter(|_| capped) {
+            Some(cap) if p.warheads >= f64::from(cap) => i18n.tr("programme-cap-reached"),
+            Some(_) => i18n.tr("programme-cap-line"),
+            None => i18n.tr("programme-cap-line-none"),
+        },
+        None,
+    );
+    if let Some(cap) = set {
+        draft = Some(cap);
+        cx.commands.push(GameCommand::WarheadCap {
+            tag: cx.tag.to_owned(),
+            cap,
+        });
+    }
+    ui.data_mut(|d| match draft {
+        Some(x) => {
+            d.insert_temp(id, x);
+        }
+        None => d.remove::<Option<u32>>(id),
+    });
+}
+
 /// The nuclear programme (N1): its share of GDP a year (a stepper of one per mille, or start and
 /// end), what it costs and spent, the chain step by step with the months left at the month's
 /// credit, and the stock: warheads, plants and the fissile material (`GameCommand::
@@ -172,6 +262,9 @@ fn programme(ui: &mut Ui, cx: &mut TabContext<'_>) {
             ],
         ),
     );
+    if p.cap_rule {
+        warhead_cap(ui, cx, p);
+    }
     // What holds the warheads back, and the open order with what it holds.
     if let Some(l) = p.limit {
         use bf_sim::war::programme::ProgrammeLimit;

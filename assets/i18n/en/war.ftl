@@ -587,3 +587,13 @@ war-ended-states = States occupied at the end
 war-ended-states-value = { $lost } of ours, { $taken } of theirs
 war-ended-withdrawn-ours = No peace signed: we gave up the war, and it ended as it began, without clauses. The occupations end.
 war-ended-withdrawn-theirs = No peace signed: the enemy gave up the war, and it ended as it began, without clauses. The occupations end.
+
+# The player's warhead cap.
+programme-cap = Warhead cap
+programme-cap-none = No cap
+programme-cap-set = Capped
+programme-cap-value = Warheads at the cap
+programme-cap-step-tip = Moves the cap by ten warheads.
+programme-cap-line = The programme orders warheads only up to the cap, counting those it holds.
+programme-cap-line-none = Without a cap, the programme orders warheads while there are money and cores.
+programme-cap-reached = At the cap: the warhead order closes at what was delivered, and the stock's money is not spent.

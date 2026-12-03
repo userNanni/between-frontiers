@@ -239,6 +239,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/forces.rs"],
     },
     Surface {
+        variant: "WarheadCap",
+        command: id::TAB_FORCES,
+        files: &["screens/forces.rs"],
+    },
+    Surface {
         variant: "SetPosture",
         command: id::WAR,
         files: &["screens/war.rs"],
@@ -348,11 +353,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     (
         "QueueStateWork",
         "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
-    ),
-    (
-        "WarheadCap",
-        "FN5: the warhead cap is issued by tests for now; its screen comes with the interface \
-         round (the nuclear programme's section)",
     ),
     (
         "SendDivisionsTimed",

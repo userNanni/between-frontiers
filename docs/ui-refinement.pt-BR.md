@@ -166,6 +166,11 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   arsenal chega ao outro lado. Ideia: no painel de dissuasão, uma linha "chega a Moscou: 40 de
   100 bombardeiros", com o motivo ("falta base a menos de 2.600 km"), sem mapa de raios.
 
+- **Frações de navio na baixa de janeiro (print 425).** A entrada das Agendas diz "Encouraçados
+  1,10" e "Caças 14,62". As idades de 1925 foram espalhadas por igual, e as coortes guardam
+  frações de elemento. Ideia: arredondar para inteiros na tela ("1 encouraçado") e deixar a
+  fração na dica, ou juntar os aviões numa linha só, já que o jogador não encomenda caça a caça.
+
 ## Achados que não são da tela
 
 Apareceram na passada e vão para o thread da guerra ou de interface, sem esperar a rodada:
