@@ -828,6 +828,11 @@ pub struct RelationsView {
     /// share lost a month without a cut, per mille.
     pub grievances: Vec<bf_sim::war::grievance::Grievance>,
     pub grievance_decay: Option<u32>,
+    /// MF5b (switch `merchant_grievance`): the tonnes of each neutral's merchant ships the
+    /// raiders sink this month, by (neutral, raider), and the grievance each thousand tonnes
+    /// adds; `None` off.
+    pub sunk: Vec<((u16, u16), u64)>,
+    pub sunk_per_kilotonne: Option<u32>,
     /// IA15: each country's drive to rearm (switch `ai_mobilise`; for the player's, what the AI
     /// would read), and the rule's thresholds.
     pub drive: Vec<Drive>,
@@ -996,6 +1001,22 @@ fn relations_of(
                 grievances: session.world().grievance.pairs.clone(),
                 memories: session.world().war_memory.pairs.clone(),
                 grievance_decay: r.grievance.as_ref().map(|g| g.decay),
+                sunk: match (
+                    r.grievance.as_ref().and_then(|g| g.sunk.as_ref()),
+                    r.war.as_ref(),
+                ) {
+                    (Some(k), Some((mil, _))) => {
+                        bf_sim::war::grievance::sunk(k, mil, session.world())
+                            .into_iter()
+                            .collect()
+                    }
+                    _ => Vec::new(),
+                },
+                sunk_per_kilotonne: r
+                    .grievance
+                    .as_ref()
+                    .and_then(|g| g.sunk.as_ref())
+                    .map(|k| k.per_kilotonne),
                 orders: orders_of(r, session.world()),
                 orders_rule: r.war.as_ref().and_then(|(_, p)| {
                     let o = p.ai_orders.as_ref()?;
