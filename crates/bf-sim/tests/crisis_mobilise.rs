@@ -19,7 +19,7 @@ fn index(w: &GameWorld, tag: &str) -> u16 {
     w.countries.iter().position(|(_, c)| c.tag == tag).unwrap() as u16
 }
 
-const BASE: &str = "war,crisis,forces,ai_crisis";
+const BASE: &str = "war,crisis,forces,negotiation,ai_crisis";
 
 #[test]
 fn off_nobody_mobilises_in_a_crisis() {

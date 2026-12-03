@@ -49,12 +49,29 @@ fn the_ai_demands_a_claim_and_the_target_weighs_it() {
     let start = regions_of(&data("war,crisis,forces").new_world(), "SAA");
     assert!(start > 0);
     let off = run("war,crisis,forces");
-    let on = run("war,crisis,forces,ai_crisis");
+    let on = run("war,crisis,forces,negotiation,ai_crisis");
     println!("the Saar: start {start} regions, off {off:?}, on {on:?}");
     assert_eq!(off, (start, false), "off, nobody demands");
     assert!(
         on.1,
         "on, Germany demands the Saar's union, the Saar refuses, Germany declares"
+    );
+}
+
+/// IA13 needs the table (`negotiation`): without it, no AI crisis.
+#[test]
+fn ai_crisis_needs_the_table() {
+    assert!(
+        data("war,crisis,forces,ai_crisis")
+            .rules()
+            .ai_crisis
+            .is_none()
+    );
+    assert!(
+        data("war,crisis,forces,negotiation,ai_crisis")
+            .rules()
+            .ai_crisis
+            .is_some()
     );
 }
 
@@ -66,9 +83,9 @@ fn the_ai_demands_a_claim_and_the_target_weighs_it() {
 fn a_century_of_ai_crises() {
     let extra = std::env::var("BF_AI_RULES").unwrap_or_default();
     let rules = if extra.is_empty() {
-        "war,crisis,forces,ai_crisis".to_owned()
+        "war,crisis,forces,negotiation,ai_crisis".to_owned()
     } else {
-        format!("war,crisis,forces,ai_crisis,{extra}")
+        format!("war,crisis,forces,negotiation,ai_crisis,{extra}")
     };
     let d = data(&rules);
     let mut s = Session::new(
@@ -193,7 +210,14 @@ fn the_ai_demand_is_read_with_its_named_target() {
 #[test]
 #[ignore = "long: 25 years, run in the slot"]
 fn ai_crises_1925_1950() {
-    let d = data("war,crisis,forces,ai_crisis");
+    let extra = std::env::var("BF_AI_RULES").unwrap_or_default();
+    let rules = if extra.is_empty() {
+        "war,crisis,forces,negotiation,ai_crisis".to_owned()
+    } else {
+        format!("war,crisis,forces,negotiation,ai_crisis,{extra}")
+    };
+    println!("rules: {rules}");
+    let d = data(&rules);
     let mut s = Session::new(
         d.new_world(),
         1925,

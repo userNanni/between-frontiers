@@ -145,8 +145,9 @@ fn wars_with_ai_fronts() {
         .ok()
         .and_then(|y| y.parse().ok())
         .unwrap_or(25);
-    let extra = std::env::var("BF_AI_RULES")
-        .unwrap_or_else(|_| "ai_crisis,forces_1925_quality,forces_1925_standard".into());
+    let extra = std::env::var("BF_AI_RULES").unwrap_or_else(|_| {
+        "negotiation,ai_crisis,forces_1925_quality,forces_1925_standard".into()
+    });
     for on in [false, true] {
         let mut rules = format!("{BASE},{extra}");
         if on {

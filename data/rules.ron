@@ -23,8 +23,8 @@
     ai_cause: false,
     // IA13, the AI's crises and wars (docs/ai.pt-BR.md): with war and crisis, an AI country
     // makes the demand the shadow would make (data/diplomacy/shadow.ron), only for a claim whose
-    // states claims.ron names; refused, it declares at war_ratio or backs down. Off: the AI only
-    // answers crises.
+    // states claims.ron names; refused, it declares at war_ratio or backs down. Needs
+    // `negotiation` (the loser's peace is signed at the table). Off: the AI only answers crises.
     ai_crisis: false,
     // FN19a (docs/state.pt-BR.md, "A IA e a moeda"): with gold_standard, a country on gold
     // without a player devalues once in its passage through gold when its unemployment rose over

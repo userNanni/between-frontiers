@@ -838,7 +838,23 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
       e meio e acabam sem nada assinado na mesa, quando quem declarou desiste. A única mudança de dono é Kwantung do Japão para a
       China, cedida sem guerra em 1942.
     - **Dependência:** sem `negotiation`, a mesa não roda e o pedido de paz de quem perde nunca
-      é assinado. A anexação pela guerra espera a negociação ligada junto com a IA13.
+      é assinado.
+- **A IA13 precisa da mesa** (decisão do orquestrador, 2026-12-03): `ai_crisis` só age com
+  `negotiation` ligada (teste `ai_crisis_needs_the_table`). Conferência `ai_crises_1925_1950`
+  refeita:
+  - **Com a mesa** (`war,crisis,forces,negotiation,ai_crisis`): igual à rodada sem ela. São as
+    mesmas 9 guerras, nenhuma anexa e todas acabam sem nada assinado. O perdedor pede a união,
+    mas quem declarou a recusa pela conta da cláusula (a pendência "A IA recusa a própria
+    vitória", que o IA14 corrige), até desistir.
+  - **Com a mesa e o IA14** (`ai_peace`): 3 guerras, cada uma assinada no mês em que começa, com
+    a união:
+    - o Sarre para a Alemanha (junho de 1925);
+    - a Mongólia para a China (novembro de 1933);
+    - o Tibete para a China (setembro de 1936).
+    - Sem guerra, o Japão cede Kwantung à China em maio de 1937.
+  - **Toda exigência é união:** as reivindicações com estados no mapa que a IA exige até 1950
+    (Sarre, Mongólia, Tibete) cobrem o alvo inteiro, e a exigência de todos os estados vira
+    união. A decisão sobre isso e sobre ligar o IA14 junto está com o dono.
 - **O século** (`a_century_of_ai_crises`, com e sem a qualidade e o padrão de 1925): ver o PR.
 
 ### Exigir por causa e agravo (FN10, chave `ai_cause`, desligada)

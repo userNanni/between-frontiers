@@ -38,7 +38,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "ai_crisis",
-        "Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam.",
+        "Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam. Precisa da mesa de negociação, onde a paz de quem perde é assinada.",
     ),
     (
         "ai_currency",
