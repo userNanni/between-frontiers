@@ -923,6 +923,7 @@ impl GameData {
                 || switches.ai_alliance
                 || switches.ai_join_war
                 || switches.rival_aid
+                || switches.ai_fronts
             {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
@@ -1374,6 +1375,35 @@ impl GameData {
                             buys: switches.army_transport,
                             transport: crate::econ::local::local_index(&self.catalogue, g as _)?,
                         }))
+                    }),
+                // FN13: the AI's fronts, with the claimed states by country.
+                ai_fronts: self
+                    .war
+                    .as_ref()
+                    .and_then(|w| w.conduct.as_ref())
+                    .and_then(|c| c.ai_fronts)
+                    .filter(|_| switches.ai_fronts)
+                    .map(|rules| {
+                        let index = |t: &str| {
+                            self.countries
+                                .countries
+                                .iter()
+                                .position(|c| c.tag == t)
+                                .map(|i| i as u16)
+                        };
+                        let mut claims: BTreeMap<u16, Vec<(u16, i32, Option<i32>)>> =
+                            BTreeMap::new();
+                        for c in self.claims.iter().flat_map(|f| &f.claims) {
+                            let Some(by) = index(&c.claimant) else {
+                                continue;
+                            };
+                            for s in &c.states {
+                                if let Some(&id) = self.border_rules.state_ids.get(s) {
+                                    claims.entry(by).or_default().push((id, c.from, c.until));
+                                }
+                            }
+                        }
+                        Arc::new(crate::war::fronts::AiFronts { rules, claims })
                     }),
                 colonial: colonial_rules.clone().map(|rules| {
                     let b = &self.border_rules;

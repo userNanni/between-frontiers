@@ -34,6 +34,9 @@ pub struct ConductFile {
     /// Fronts drawn by the player (FR1 to FR11); none in older data.
     #[serde(default)]
     pub fronts: Option<super::fronts::FrontRules>,
+    /// FN13, the AI's fronts (`Switches::ai_fronts`): `None` in the data without it.
+    #[serde(default)]
+    pub ai_fronts: Option<super::fronts::AiFrontRules>,
 }
 
 /// The rules of war support. Per mille unless named otherwise.

@@ -45,6 +45,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O país sem jogador sobe em degraus a tarifa contra quem hostiliza e de quem compra pouco, e a baixa do mesmo jeito quando a hostilidade cai; embarga só em guerra ou com crise aberta; nunca pressiona quem é o único fornecedor de algum bem.",
     ),
     (
+        "ai_fronts",
+        "O exército da IA põe mais homens na frente dos estados que reivindica e guarda uma reserva na frente do inimigo mais forte.",
+    ),
+    (
         "ai_honour",
         "O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra.",
     ),

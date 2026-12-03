@@ -1778,6 +1778,10 @@ pub struct Switches {
     /// lowers it the same way; embargoes only at war or in a crisis; never against a supplier
     /// without a substitute. Needs the relations' data (loaded with it).
     pub ai_economic_pressure: bool,
+    /// FN13 (`war::fronts::ai_weights`, docs/war.pt-BR.md, "As frentes da IA"): an army without a
+    /// player weighs a segment into a state it claims as an objective, and puts a reserve on the
+    /// segments of its most threatening enemy. Needs `war`. Off: its men evenly on the line.
+    pub ai_fronts: bool,
     /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
     /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
     pub ai_honour: bool,
@@ -2166,6 +2170,7 @@ impl Switches {
         "ai_cause",
         "ai_crisis",
         "ai_economic_pressure",
+        "ai_fronts",
         "ai_honour",
         "ai_join_war",
         "ai_mobilise",
@@ -2251,6 +2256,7 @@ impl Switches {
             "ai_cause" => self.ai_cause = true,
             "ai_crisis" => self.ai_crisis = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
+            "ai_fronts" => self.ai_fronts = true,
             "ai_honour" => self.ai_honour = true,
             "ai_join_war" => self.ai_join_war = true,
             "ai_mobilise" => self.ai_mobilise = true,

@@ -32,6 +32,10 @@
     // partner it is hostile to and depends little on, in steps (data/diplomacy/relations.ron,
     // pressure); embargoes only at war or in a crisis; never a supplier without a substitute.
     ai_economic_pressure: false,
+    // FN13 (`docs/war.pt-BR.md`, "As frentes da IA"): an army without a player aims at the
+    // states it claims and keeps a reserve on the front of its most threatening enemy
+    // (data/military/war.ron, ai_fronts). Needs `war`. Off: its men evenly on the line.
+    ai_fronts: false,
     ai_honour: false,
     // FN11 (`docs/ai.pt-BR.md`, "Entrar na guerra em curso"): a country without a player enters a
     // war under way on the winning side when the losing side holds its stake (thresholds of
