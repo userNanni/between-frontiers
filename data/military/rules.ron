@@ -92,6 +92,16 @@
     // Tonne-kilometres moved by one lot of the `transportation` good (US$ 1,000 at base price):
     // about two cents a tonne-kilometre, the order of rail freight in the 1920s.
     tkm_per_transport_lot: 50000,
+    // FN1, the supply by the path (switch `supply_path`, docs/war.pt-BR.md, "Suprimento: o que
+    // chega à frente"). DESIGN VALUES: 10 kg a man a day (food, ammunition, fuel and parts); the
+    // army takes 30 % of a state's transport; a front cut off gets a quarter of its need; 3,000 km
+    // of sea to a front overseas when the sea zones are absent.
+    supply_path: Some((
+        need_kg_man_day: 10,
+        requisition: 300,
+        cut_off: 250,
+        overseas_km: 3000,
+    )),
 
     // Terrain: the defender's factor, and the attacker's and the speed by mobility.
     terrain: [

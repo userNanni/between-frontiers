@@ -289,6 +289,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O governo constrói fábricas: os níveis que o Tesouro pagou são do Estado, e o lucro ou o prejuízo deles vai ao Tesouro.",
     ),
     (
+        "supply_path",
+        "O que chega à frente é o que o caminho desde a capital leva, pelo transporte de cada estado.",
+    ),
+    (
         "trade_by_pair",
         "Cada comprador escolhe de quem compra pelo custo de chegada.",
     ),
