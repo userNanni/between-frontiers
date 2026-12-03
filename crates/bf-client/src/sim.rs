@@ -956,7 +956,18 @@ fn crises_of(
             Some(setup),
             r.war.as_ref().map(|(m, _)| m.as_ref()),
         )
-        .map(Arc::new),
+        .map(|mut v| {
+            // IA13 and FN12: how the AI reads each crisis.
+            if let Some(s) = r.ai_crisis.as_deref() {
+                crate::crisis_view::add_reach(
+                    &mut v,
+                    session.world(),
+                    s,
+                    session.clock().date.year,
+                );
+            }
+            Arc::new(v)
+        }),
     }
 }
 

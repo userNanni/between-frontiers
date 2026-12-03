@@ -125,3 +125,51 @@ crisis-coerced = Quem exige pode coagir: tem segundo golpe garantido e o alvo n�
 crisis-nuclear-term = Vantagem nuclear somada à força
 crisis-deterred = O alvo tem segundo golpe garantido e quem exige não: a vantagem nuclear do alvo é descontada da força de quem exige.
 crisis-declare-blocked = A declaração está bloqueada: o alvo (ou quem o protege por cláusula de defesa) tem segundo golpe garantido, e você não. Contra ele, o teto é a crise; só resta recuar.
+## IA13 e FN12: como a IA lê a crise
+crisis-ai = Como a IA lê a crise
+crisis-ai-reach = Força alcançável { $by_article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $by } sobre { $target_article ->
+    [o] o { $target }
+    [a] a { $target }
+    [os] os { $target }
+    [as] as { $target }
+   *[other] { $target }
+}
+crisis-ai-marks = A IA declara depois da recusa a partir de { $war }; abaixo disso, recua.
+crisis-ai-marks-mobilise = A IA declara depois da recusa a partir de { $war }, e as partes que ela joga mobilizam enquanto a crise espera a partir de { $mobilise }.
+crisis-ai-tip = A força de combate de quem exige, com quem entraria do lado dele, sobre a do alvo com quem entraria do lado do alvo. A de quem exige conta inteira contra um vizinho ou entre duas potências, e só em parte contra um país distante. A IA confere a crise no dia 1 de cada mês.
+crisis-ai-mobilized = As forças { $article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $country } estão mobilizadas: a força passa de { $mobilise }.
+crisis-ai-mobilized-stands-down = As forças { $article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $country } estão mobilizadas, mas a força caiu abaixo de { $mobilise }: desmobilizam no próximo mês, fora de guerra.
+crisis-ai-will-mobilise = As forças { $article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $country } mobilizam no próximo mês: a força passa de { $mobilise }.
+crisis-ai-not-mobilized = As forças { $article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $country } não mobilizam: a força fica abaixo de { $mobilise }.
+crisis-ai-overwhelming = mais de { $x }
+crisis-no-troops = o alvo não tem tropas

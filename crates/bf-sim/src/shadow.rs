@@ -567,47 +567,51 @@ pub struct AiCrisisChanges {
 }
 
 impl AiCrisis {
-    /// The reachable power of `a` against `b`, per mille: the shadow's ratio (W3's combat power,
-    /// those who would join, `a`'s by the reach).
+    /// The reachable power of `a` against `b`, per mille ([`reachable_ratio`]).
     fn ratio(&self, rel: &Relations, world: &GameWorld, a: u16, b: u16) -> u32 {
-        let s = &*self.setup;
-        let great = |c: u16| {
-            rel.countries
-                .iter()
-                .find(|x| x.country == c)
-                .is_some_and(|x| x.cinc >= s.relations.rules.great_power)
-        };
-        let reach = if rel.near.contains(&(a.min(b), a.max(b))) || (great(a) && great(b)) {
-            1000
-        } else {
-            s.relations.rules.reach_far
-        };
-        let (ta, tb) = (tag(world, a), tag(world, b));
-        let joins = crate::war::third::who_would_join(world, &ta, &tb);
-        let side = |want: crate::war::third::CallSide| -> Vec<usize> {
-            joins
-                .iter()
-                .filter(|e| !e.barred && !e.suspended && e.side == Some(want))
-                .filter_map(|e| world.countries.iter().position(|(_, c)| c.tag == e.party))
-                .collect()
-        };
-        let power = |first: u16, others: &[usize]| -> i128 {
-            std::iter::once(usize::from(first))
-                .chain(others.iter().copied())
-                .map(|c| {
-                    i128::from(
-                        crate::war::crisis::combat_power(&s.military, &world.war, c)
-                            .raw()
-                            .max(0),
-                    )
-                })
-                .sum()
-        };
-        let mine =
-            power(a, &side(crate::war::third::CallSide::Attacker)) * i128::from(reach) / 1000;
-        let theirs = power(b, &side(crate::war::third::CallSide::Defender)).max(1);
-        (mine * 1000 / theirs).min(1_000_000) as u32
+        reachable_ratio(&self.setup, rel, world, a, b)
     }
+}
+
+/// The reachable power of `a` against `b`, per mille: the shadow's ratio (W3's combat power,
+/// those who would join, `a`'s by the reach). IA13 declares at `war_ratio`, FN12 mobilizes at
+/// `mobilise_at` of it; public for the screen that explains them.
+pub fn reachable_ratio(s: &ShadowSetup, rel: &Relations, world: &GameWorld, a: u16, b: u16) -> u32 {
+    let great = |c: u16| {
+        rel.countries
+            .iter()
+            .find(|x| x.country == c)
+            .is_some_and(|x| x.cinc >= s.relations.rules.great_power)
+    };
+    let reach = if rel.near.contains(&(a.min(b), a.max(b))) || (great(a) && great(b)) {
+        1000
+    } else {
+        s.relations.rules.reach_far
+    };
+    let (ta, tb) = (tag(world, a), tag(world, b));
+    let joins = crate::war::third::who_would_join(world, &ta, &tb);
+    let side = |want: crate::war::third::CallSide| -> Vec<usize> {
+        joins
+            .iter()
+            .filter(|e| !e.barred && !e.suspended && e.side == Some(want))
+            .filter_map(|e| world.countries.iter().position(|(_, c)| c.tag == e.party))
+            .collect()
+    };
+    let power = |first: u16, others: &[usize]| -> i128 {
+        std::iter::once(usize::from(first))
+            .chain(others.iter().copied())
+            .map(|c| {
+                i128::from(
+                    crate::war::crisis::combat_power(&s.military, &world.war, c)
+                        .raw()
+                        .max(0),
+                )
+            })
+            .sum()
+    };
+    let mine = power(a, &side(crate::war::third::CallSide::Attacker)) * i128::from(reach) / 1000;
+    let theirs = power(b, &side(crate::war::third::CallSide::Defender)).max(1);
+    (mine * 1000 / theirs).min(1_000_000) as u32
 }
 
 /// FN12: who mobilizes and who demobilizes this month. Each crisis waiting or refused whose
