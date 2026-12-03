@@ -116,6 +116,25 @@ pub struct Secret {
     pub inspected: bool,
     /// How many of the agreement's other parties suspect (AL9).
     pub suspected_by: usize,
+    /// The evidence a month at home at today's breach, 0–1 (elements above the cap times the
+    /// evidence of one), and abroad under a military cooperation clause (AL10).
+    pub home_month: f64,
+    pub abroad_month: f64,
+}
+
+/// AL10 (`Switches::arms_abroad`): where the country keeps its secret breaches, and the partners
+/// that give it a military cooperation clause in force.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Abroad {
+    /// The host now; `None`: at home.
+    pub host: Option<String>,
+    /// The host still gives the clause: without it, the breach grows as at home.
+    pub host_cooperates: bool,
+    /// Partners giving the clause, by tag; `true`: party to an agreement that caps the country,
+    /// so the breach on its territory grows as at home.
+    pub hosts: Vec<(String, bool)>,
+    /// The evidence abroad, per mille of the evidence at home.
+    pub per_mille: u32,
 }
 
 impl ArmsCap {
@@ -133,6 +152,7 @@ impl ArmsCap {
 fn secret_of(
     world: &GameWorld,
     rules: &bf_sim::war::arms::ArmsRules,
+    military: &Military,
     c: u16,
     tag: &str,
     cat: bf_sim::treaty::ArmsCategory,
@@ -143,6 +163,37 @@ fn secret_of(
         return None;
     }
     let (evidence, months) = world.arms.evidence_of(c, cat);
+    // The month's evidence at the breach as it stands (`war::arms::secret_month`).
+    let home = world.war.countries.get(usize::from(c)).map_or(0.0, |wc| {
+        world
+            .treaties
+            .agreements
+            .iter()
+            .flat_map(|a| a.kept.iter())
+            .filter_map(|k| match &k.kind {
+                bf_sim::treaty::ClauseKind::ArmsLimit { caps } => {
+                    caps.iter().find(|x| x.party == tag && x.category == cat)
+                }
+                _ => None,
+            })
+            .map(|x| i64::from(x.max))
+            .min()
+            .map_or(0.0, |max| {
+                let have = bf_sim::war::arms::held(rules, military, wc, cat);
+                if have <= max {
+                    0.0
+                } else {
+                    (((have - max) / rules.units(cat)).max(1) as f64
+                        * f64::from(s.evidence_per_element))
+                    .min(1000.0)
+                        / 1000.0
+                }
+            })
+    });
+    let abroad = s
+        .abroad
+        .as_ref()
+        .map_or(1.0, |a| f64::from(a.evidence_per_mille) / 1000.0);
     // A control commission at work under an agreement that caps the country.
     let inspected = world.treaties.agreements.iter().any(|a| {
         let caps_me = a.kept.iter().any(|k| match &k.kind {
@@ -173,6 +224,56 @@ fn secret_of(
             .iter()
             .filter(|(_, whom)| *whom == c)
             .count(),
+        home_month: home,
+        abroad_month: home * abroad,
+    })
+}
+
+/// AL10: where country `c` keeps its secret breaches and who could host them; `None` with the
+/// switch off.
+pub fn abroad_of(
+    world: &GameWorld,
+    rules: &bf_sim::war::arms::ArmsRules,
+    c: u16,
+    tag: &str,
+) -> Option<Abroad> {
+    let a = rules.secret.as_ref()?.abroad.as_ref()?;
+    // The parties of the agreements that cap the country by type.
+    let capped_by: Vec<&str> = world
+        .treaties
+        .agreements
+        .iter()
+        .filter(|ag| {
+            ag.kept.iter().any(|k| match &k.kind {
+                bf_sim::treaty::ClauseKind::ArmsLimit { caps } => {
+                    caps.iter().any(|x| x.party == tag && x.category.by_type())
+                }
+                _ => false,
+            })
+        })
+        .flat_map(|ag| ag.side_a.iter().chain(ag.side_b.iter()))
+        .map(String::as_str)
+        .collect();
+    let mut hosts: Vec<(String, bool)> = world
+        .countries
+        .iter()
+        .enumerate()
+        .filter(|(h, _)| bf_sim::war::arms::cooperates(world, *h as u16, c))
+        .map(|(_, (_, s))| (s.tag.clone(), capped_by.contains(&s.tag.as_str())))
+        .collect();
+    hosts.sort();
+    let host = world.arms_abroad.host_of(c);
+    Some(Abroad {
+        host: host.and_then(|h| {
+            world
+                .countries
+                .iter()
+                .nth(usize::from(h))
+                .map(|(_, s)| s.tag.clone())
+        }),
+        host_cooperates: host.is_some_and(|h| bf_sim::war::arms::cooperates(world, h, c)),
+        hosts,
+        per_mille: a.evidence_per_mille,
     })
 }
 
@@ -231,9 +332,10 @@ pub fn add_caps(
             per_element: per,
             allowed: world.arms.allows(ci as u16, cat),
             secret_offered: rules.secret.is_some(),
-            secret: secret_of(world, rules, ci as u16, &country.tag, cat, date),
+            secret: secret_of(world, rules, military, ci as u16, &country.tag, cat, date),
         });
     }
+    v.abroad = abroad_of(world, rules, ci as u16, &country.tag);
 }
 
 impl Orderable {
@@ -255,6 +357,8 @@ pub struct OrdersView {
     pub spare_week: f64,
     /// At war on land: the needs are the ammunition of combat (the waiting line says so).
     pub at_war: bool,
+    /// AL10: where the secret breaches are kept, with the switch on.
+    pub abroad: Option<Abroad>,
 }
 
 /// The player's orders, or `None` without forces.
@@ -353,6 +457,7 @@ pub fn read(
         military_year: f(v.room) * WEEKS,
         spare_week: f(v.spare),
         at_war: v.combat,
+        abroad: None,
     })
 }
 

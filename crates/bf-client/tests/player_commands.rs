@@ -264,6 +264,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/forces.rs", "screens/game.rs"],
     },
     Surface {
+        variant: "ArmsAbroad",
+        command: id::TAB_FORCES,
+        files: &["screens/forces.rs"],
+    },
+    Surface {
         variant: "DenounceArms",
         command: id::JOURNAL,
         files: &["screens/game.rs", "screens/agreements.rs"],
@@ -338,12 +343,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     (
         "QueueStateWork",
         "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
-    ),
-    (
-        "ArmsAbroad",
-        "the secret breach kept on a partner's territory (AL10, switch arms_abroad, off) waits for \
-         its line in the secret order (Government → Forces) from the interface thread; that PR \
-         removes this line",
     ),
     (
         "SendDivisionsTimed",

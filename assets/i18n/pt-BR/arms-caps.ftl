@@ -54,3 +54,29 @@ orders-arms-secret-suspected = { $count ->
 }
 agreements-suspects = O país desconfia de que rearmam em segredo: { $countries }.
 agreements-suspected-by = Desconfiam de que o país rearma em segredo: { $countries }.
+## AL10: fabricar fora, sob uma cláusula de cooperação militar
+orders-arms-where = Onde o país fabrica e treina em segredo
+orders-arms-where-home = Em casa: indício de { $evidence } por mês
+orders-arms-where-host = No território { $article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $country }: indício de { $evidence } por mês
+orders-arms-where-host-party = No território { $article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $country }: indício de { $evidence } por mês (parte do acordo que põe o teto, vê como em casa)
+orders-arms-where-lapsed = Acabou a cooperação militar { $article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $country }: o que está lá deixa indício como em casa.
+orders-arms-where-none = Nenhum país dá ao nosso a cooperação militar. Ela se pede na mesa de acordos, como a URSS deu à Alemanha depois de Rapallo.
+orders-arms-where-note = Fora, longe dos olhos dos signatários, cada mês deixa { $share } do indício de casa. A escolha vale para todos os tetos passados em segredo; a chance de descoberta e a comissão de controle seguem iguais.
