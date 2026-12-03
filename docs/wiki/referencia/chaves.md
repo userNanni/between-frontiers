@@ -93,3 +93,4 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `union_services` | desligada | Em uma união aduaneira, serviços e finanças também se negociam entre os países. |
 | `war` | desligada | A guerra em terra: frentes, combate, avanço e controle do território. |
 | `war_economy` | desligada | A economia de guerra: fábricas civis de bens próximos passam meses em conversão e viram fábricas militares, e voltam na paz. |
+| `war_memory` | desligada | A memória da guerra: o país lembra os mortos e a terra ocupada por um inimigo; a lembrança some com a geração que viveu a guerra e pesa na hostilidade e no revisionismo. |

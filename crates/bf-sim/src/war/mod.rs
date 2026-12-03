@@ -36,6 +36,7 @@ pub mod grievance;
 pub mod join;
 pub mod late;
 pub mod ledger;
+pub mod memory;
 pub mod mobilise;
 pub mod nuclear;
 pub mod nuclear_ai;

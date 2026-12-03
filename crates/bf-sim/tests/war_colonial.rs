@@ -347,6 +347,97 @@ fn the_metropole_gives_up_a_war_that_costs_more_than_the_colony() {
     );
 }
 
+/// FN8: the data with the memory of war (`Switches::war_memory`).
+fn memory() -> &'static GameData {
+    static D: OnceLock<GameData> = OnceLock::new();
+    D.get_or_init(|| {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut d = GameData::load_with(&root, "war_memory").unwrap_or_else(|e| panic!("{e}"));
+        d.enable_crisis();
+        d.switches.war = true;
+        d
+    })
+}
+
+/// FN8: the war leaves a memory on both sides, against the other's leader, of their dead (the
+/// French-held states are France's in law: no Algerian people count as under the enemy). Off,
+/// nothing is remembered.
+#[test]
+fn the_war_leaves_a_memory_on_both_sides() {
+    let (mut s, _, _) = revolt(memory());
+    for _ in 0..20 {
+        week(&mut s);
+    }
+    let w = s.world();
+    let (fra, dza) = (index(w, "FRA"), index(w, "DZA"));
+    let f = *w.war_memory.of(fra, dza).expect("France remembers");
+    let a = *w.war_memory.of(dza, fra).expect("Algeria remembers");
+    eprintln!("France: {f:?}; Algeria: {a:?}");
+    assert!(f.losses > 0);
+    assert!(a.losses > 0);
+    assert!(w.war_memory.term(fra, dza) > 0);
+    let (mut off, _, _) = revolt(data());
+    for _ in 0..20 {
+        week(&mut off);
+    }
+    assert!(off.world().war_memory.is_empty());
+}
+
+/// FN8, the measure: Algeria's war to its end and thirty years after, a line a year: each side's
+/// memory (losses and occupation, per mille), the pair's hostility term and its weight, the
+/// month's deaths per million, and Algeria's revisionism (support and pressure).
+#[test]
+#[ignore = "long: FN8's measure, run in the slot"]
+fn memory_measure() {
+    let d = memory();
+    let (mut s, _, _) = revolt(d);
+    let rev = d
+        .politics
+        .as_ref()
+        .unwrap()
+        .movements
+        .iter()
+        .position(|m| m.key == "revisionism")
+        .unwrap();
+    let weight = d.relations.as_ref().unwrap().weights.memory;
+    eprintln!(
+        "date | at war | FRA→DZA losses occupation | DZA→FRA losses occupation | term (×{weight}‰) | deaths per million a month FRA DZA | DZA revisionism support pressure"
+    );
+    for year in 0..36 {
+        for _ in 0..52 {
+            week(&mut s);
+        }
+        let w = s.world();
+        let (fra, dza) = (index(w, "FRA"), index(w, "DZA"));
+        let m = |a: u16, b: u16| {
+            w.war_memory
+                .of(a, b)
+                .map_or((0, 0), |m| (m.losses / 1000, m.occupation / 1000))
+        };
+        let deaths = bf_sim::war::memory::deaths_per_million(w);
+        let mv = w
+            .politics
+            .movements
+            .get(dza as usize)
+            .and_then(|v| v.get(rev))
+            .map_or((0, 0), |m| (m.support, m.pressure));
+        let dt = s.sim.clock().date;
+        eprintln!(
+            "{}-{:02} | {} | {:?} | {:?} | {} | {} {} | {:?}",
+            dt.year,
+            dt.month,
+            w.war.conflicts.at_war(fra, dza),
+            m(fra, dza),
+            m(dza, fra),
+            w.war_memory.term(fra, dza),
+            deaths[fra as usize],
+            deaths[dza as usize],
+            mv
+        );
+        let _ = year;
+    }
+}
+
 /// At the revolt the garrison holds the ports first; the interior (the Sahara) proclaims.
 #[test]
 fn the_garrison_keeps_the_ports() {

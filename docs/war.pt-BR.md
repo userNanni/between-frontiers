@@ -3145,6 +3145,52 @@ que o tributo nos casos reais.
 (com a chave a Inglaterra desiste da Malásia e o país novo fica com tudo; sem a chave, na mesma
 semana, a guerra segue). Desligada, o hash de 10 anos é o do main.
 
+### A memória da guerra (FN8), desligada
+
+Chave `war_memory` (`data/rules.ron`, desligada; só com `war`; `war::memory`). Save 66:
+`GameWorld::war_memory` (no hash só quando há memória). Escolha do dono em 2026-12-03 (FN8).
+
+**O processo real é por coorte.** Quem viveu a guerra guarda a lembrança e a leva quando morre;
+quem nasce depois não a traz (nesta primeira versão, nada é transmitido). Por isso a memória não
+some num prazo fixo: cai a cada mês na proporção das mortes do país no mês, a taxa que a demografia
+do jogo mede (`demography::Vital::deaths`, ponderada pelas pessoas de cada região).
+
+**A regra.**
+- Por par (país, contra quem), duas memórias, de 0 a 1 (guardadas em milionésimos para o decaimento
+  mensal não se perder no arredondamento): a das **perdas** e a da **ocupação**.
+- Em guerra, todo mês, a memória do país contra o líder do outro lado é no mínimo o que a guerra
+  já fez: os mortos do país na guerra por milhão de habitantes (inteira em `killed_full`, 30.000 por
+  milhão, valor de desenho da ordem das piores perdas nacionais da Primeira Guerra) e a parte do
+  povo sob o inimigo (inteira com todo o povo). São as mesmas medidas que o apoio à guerra lê
+  (`war::record`).
+- **Hostilidade:** termo próprio nas relações (`weights.memory`, 300, valor de desenho igual ao da
+  minoria): a maior memória de um contra o outro.
+- **Revisionismo:** a memória de ocupação é uma ferida como a terra perdida. Em janeiro, o
+  `lost_territory` que a política lê é no mínimo a maior memória de ocupação do país. Entra por
+  ali, e não como indicador novo, porque as causas de um movimento valem todas juntas: um indicador
+  a mais seria mais uma condição, e o revisionismo ficaria mais difícil, não mais fácil.
+- O antiguerra em paz (a memória das perdas de quem venceu) fica para a fatia seguinte.
+
+**A medida** (`war_colonial.rs`, `memory_measure`, e `war_memory.rs`, `occupation_measure`; saídas
+em `target/fn8/`):
+- **Argélia** (revolta em fev. 1925, a França desiste em dez. 1930): a memória das perdas da
+  Argélia contra a França sobe a 135 ‰ (jan. 1931) e cai a 100 em 1941, 79 em 1950 e 62 em 1960.
+  As mortes da Argélia no jogo vão de 2.788 a 1.621 por milhão ao mês. A da França é quase nula
+  (0 ‰), porque seus mortos são poucos para o tamanho do país. A Argélia não tem memória de
+  ocupação: os estados que a França segura são franceses de direito.
+- **Polônia** (declara à Tchecoslováquia em mar. 1925; um aliado dela toma terra polonesa): 2,9 %
+  do povo sob o inimigo dão memória de ocupação de 29 ‰, que cai a 25 em 1932 e 20 em 1945
+  (paz forçada em out. 1925). O revisionismo polonês fica em zero: a causa pede terra perdida de
+  ao menos 50 ‰ e desemprego de ao menos 80 ‰.
+- **O ritmo do decaimento sai das mortes do jogo:** nas medidas, de 16 a 33 mortes por mil ao ano
+  (1.366 a 2.788 por milhão ao mês). A memória da Argélia cai à metade em 26 anos (135 em 1931,
+  66 em 1957); a da Polônia, de 29 a 20 em 20 anos. É a ordem de uma geração.
+
+**Testes:** `war::memory` (o termo é a maior memória de qualquer um contra o outro),
+`war_colonial.rs::the_war_leaves_a_memory_on_both_sides` e
+`war_memory.rs::an_occupation_leaves_its_memory` (com a chave há memória; sem ela, nada). Desligada,
+o hash de 10 anos é o do main.
+
 ### Tela (esboço, para o thread de interface)
 
 Lida do estado que o tick grava, sem refazer a semana:

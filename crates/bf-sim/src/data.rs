@@ -919,6 +919,7 @@ impl GameData {
                 || switches.ai_join_war
                 || switches.rival_aid
                 || switches.lost_territory
+                || switches.war_memory
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -1669,6 +1670,12 @@ impl GameData {
                         }
                         g
                     })
+            } else {
+                None
+            },
+            // FN8: the memory of war.
+            war_memory: if switches.war_memory && switches.war {
+                self.relations.as_ref().and_then(|r| r.war_memory.clone())
             } else {
                 None
             },
