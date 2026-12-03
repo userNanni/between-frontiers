@@ -128,6 +128,7 @@ pub fn show(ui: &mut Ui, rect: Rect, src: Sources<'_>, fold: &mut Fold) -> Respo
             ui.set_max_width(inner.width() - 10.0);
             let content_top = ui.min_rect().top();
             rival_mobilized(ui, &src, &mut out);
+            partner_left(ui, &src, &mut out);
             // The sections the player keeps, in their order.
             for section in src.sections {
                 match *section {
@@ -637,6 +638,72 @@ fn rival_mobilized(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
             if resp.clicked() || typed {
                 out.ask_mobilize = true;
             }
+        }
+    }
+}
+
+/// FN16: a warning above the sections for every pact a country left with the player's in the
+/// last twelve months, which opens the agreements screen. Only with `ai_denounce` (the view
+/// reads the exits only then).
+fn partner_left(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
+    let Some(exits) = src
+        .snap
+        .agreements
+        .as_deref()
+        .and_then(|v| v.exits.as_deref())
+    else {
+        return;
+    };
+    let i18n = src.i18n;
+    let now = src.snap.date;
+    let since = laplace_schelling::Date::new(now.year - 1, now.month, now.day.min(28));
+    for (k, x) in exits
+        .iter()
+        .filter(|x| x.ours && x.date > since)
+        .enumerate()
+    {
+        // The treaty leads: a country's long name would cut the line.
+        let treaty = super::ledger::treaty_name(i18n, &x.agreement);
+        let title = i18n.tr_args("outliner-partner-left", &[("treaty", Arg::String(treaty))]);
+        let by = crate::text::country_name(i18n, &x.by);
+        let line = i18n.tr_args(
+            "outliner-partner-left-line",
+            &[("country", Arg::String(by))],
+        );
+        let (rect, resp) = row(ui, 40.0, &title);
+        let p = ui.painter();
+        p.rect_filled(
+            Rect::from_min_size(rect.min + Vec2::new(0.0, 3.0), Vec2::new(3.0, 14.0)),
+            1.0,
+            tone_color(crate::journal::Tone::Warning),
+        );
+        let body = Rect::from_min_max(rect.min + Vec2::new(10.0, 0.0), rect.max);
+        let mut cut = paint_line(
+            ui,
+            Rect::from_min_size(body.min, Vec2::new(body.width(), 22.0)),
+            &title,
+            "",
+            None,
+            tone_color(crate::journal::Tone::Warning),
+        );
+        let p = ui.painter();
+        let (g, line_cut) = one_line(
+            p,
+            &line,
+            sans(size::CAPTION),
+            color::TEXT_MUTED,
+            body.width(),
+        );
+        cut |= line_cut;
+        p.galley(body.min + Vec2::new(0.0, 18.0), g, color::TEXT_MUTED);
+        let resp = if cut {
+            resp.on_hover_text(bf_ui_kit::tooltip_text(&format!("{title}\n{line}")))
+        } else {
+            resp
+        };
+        let typed = keys::item(ui, 'Z', format!("outliner.left.{k}"), "D", resp.rect);
+        if resp.clicked() || typed {
+            out.open_journal = Some(Some(super::journal::AGREEMENTS.to_owned()));
         }
     }
 }

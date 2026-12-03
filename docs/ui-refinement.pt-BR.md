@@ -147,6 +147,15 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
 Rodando com a janela aberta (dez semanas), nada pulou de lugar. Os números mudam sem reflow, e a
 rolagem fica onde estava.
 
+### Pactos deixados por outros países (FN16, prints 436 e 437)
+
+- **A saída que toca o país aparece duas vezes** na tela de acordos: em Quebras (cláusula por
+  cláusula) e em Pactos deixados (uma linha por pacto). Sugestão: em Quebras, agrupar as
+  cláusulas de uma mesma denúncia numa linha só e tirar dali o que já está em Pactos deixados.
+- **A denúncia com aviso não aparece.** O sim só encurta o prazo do pacto, sem registro de quem
+  denunciou; o pacto segue em Em vigor com o prazo novo. Os pactos de 1925 não têm aviso. Para
+  mostrar, precisa de registro no sim (quem e quando), junto com o "histórico de guerras no save".
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o

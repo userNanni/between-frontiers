@@ -251,3 +251,9 @@ breach-denounced = denounced without notice
 agreements-parties-all = Among { $a }, signed in { $year }
 agreements-clause-mutual = { $clause }: each party to the others
 agreements-value-unmeasured = not measured yet
+
+# FN16: the pacts other countries left.
+agreements-exits = Pacts other countries left
+agreements-exits-basis = The AI leaves a security pact whose defence it would not honour. Without notice in the treaty it breaks it, and the breach weighs on its security reputation.
+agreements-exits-none = No pact left.
+agreements-exit = { $date }: { $by } left { $treaty }, with { $partners }; breach worth { $value }.

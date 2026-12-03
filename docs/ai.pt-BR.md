@@ -716,6 +716,16 @@ da IA16 e da IA4. Precisa de `ai_alliance`.
     Romênia. A quebra tem valor e pesa na sua reputação de segurança. Desligada, nada;
   - `with_notice_it_is_denounced`: o mesmo pacto com um ano de aviso é denunciado em 1925, segue
     em vigor e acaba em 1926 sem quebra.
+- **Na tela** (só com a chave; prints 436 e 437):
+  - a tela de acordos (Agendas) ganha **Pactos deixados por outros países**: data, quem saiu, o
+    pacto, os parceiros e o valor da quebra, a mais nova primeiro. A que toca o país fica em
+    vermelho (`agreements_view::ExitLine`);
+  - o Acompanhamento avisa por doze meses quando um país deixa um pacto com o jogador ("Pacto
+    rompido: …"); o clique, ou Z e D, abre a tela de acordos;
+  - teste em `bf-client/tests/exit_layout.rs`: a Romênia jogando, a Iugoslávia sai em janeiro de
+    1925; vista da Polônia, a mesma saída, sem aviso; desligada, nada.
+  - **A denúncia com aviso não aparece**: o sim só encurta o prazo, sem registro de quem
+    denunciou (anotado no ui-refinement).
 - **Conferência 1925–1950** (`exits_1925_1950`, ignorada; `war,crisis,forces,treaties_in_force,
   reputation,ai_alliance,ai_denounce`): quatro saídas, todas pelo maior inimigo do parceiro ser a
   URSS, e todas quebras (os pactos de 1925 não têm aviso):

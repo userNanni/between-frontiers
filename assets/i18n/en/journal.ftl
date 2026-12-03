@@ -230,3 +230,6 @@ journal-aging-title = Ships and aircraft retire in January
 journal-aging-cause = They reach the end of their service and leave the forces in January { $year }; their equipment is scrapped. AI countries replace theirs; you order yours in Forces.
 journal-aging-type = { $unit }
 journal-aging-cost = Replacing them in the newest generation, at today's prices
+
+outliner-partner-left = Pact broken: { $treaty }
+outliner-partner-left-line = { $country } left without notice. Click to see.
