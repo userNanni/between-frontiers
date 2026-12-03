@@ -82,6 +82,10 @@ pub struct SupportRules {
     pub collapse: i32,
     /// Weeks between two proposals of peace by the same country.
     pub ask_weeks: u16,
+    /// IA14 (`Switches::ai_peace`): the AI also wants out when the combat power of its side over
+    /// the enemy's falls below this, per mille. 0 off.
+    #[serde(default)]
+    pub peace_ratio: u32,
     /// Weeks from the collapse to the fall of the government.
     pub revolution_weeks: u16,
     /// A country overrun, its government falls at once: this share of the metropolitan people
@@ -400,9 +404,11 @@ pub fn part_of(demand: &Proposal) -> Proposal {
 /// A week of war support: every country at war moves toward its target, its government falls
 /// at the end of a collapse, and the leaders below the peace threshold (or after a fall) ask for
 /// peace. `segments` is this week's combat, `ended` the wars a peace ended this week.
+#[allow(clippy::too_many_arguments)]
 pub fn support_week(
     c: &Conduct,
     map: &super::fight::FightSetup,
+    mil: &super::catalogue::Military,
     world: &GameWorld,
     f: &mut Fighting,
     segments: &[SegmentWeek],
@@ -733,8 +739,31 @@ pub fn support_week(
             .colonial
             .iter()
             .any(|k| k.war == w.id && !k.peace && k.armed == 0);
+        // IA14: the combat power of `m`'s side over the enemy's, per mille.
+        let side_ratio = |m: u16| -> u32 {
+            let power = |side: &[u16]| -> i128 {
+                side.iter()
+                    .map(|&x| {
+                        i128::from(
+                            super::crisis::combat_power(mil, &world.war, usize::from(x))
+                                .raw()
+                                .max(0),
+                        )
+                    })
+                    .sum()
+            };
+            let (mine, theirs) = if w.side_a.contains(&m) {
+                (power(&w.side_a), power(&w.side_b))
+            } else {
+                (power(&w.side_b), power(&w.side_a))
+            };
+            (mine * 1000 / theirs.max(1)).min(1_000_000) as u32
+        };
         let wants_out = |s: &Support, m: u16| {
-            s.fallen.is_some() || (player != Some(m) && s.value < r.peace) || (m == b && disarmed)
+            s.fallen.is_some()
+                || (player != Some(m) && s.value < r.peace)
+                || (m == b && disarmed)
+                || (player != Some(m) && r.peace_ratio > 0 && side_ratio(m) < r.peace_ratio)
         };
         if wants_out(&sa, a) {
             out.withdrawn.push(w.id);

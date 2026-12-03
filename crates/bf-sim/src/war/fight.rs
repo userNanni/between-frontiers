@@ -676,6 +676,7 @@ pub fn fight_week(
         });
         conduct_week(
             setup,
+            mil,
             world,
             &mut out,
             held.as_ref(),
@@ -1402,6 +1403,7 @@ pub fn fight_week(
     out.fronts = fronts.map(|(_, _, cf)| cf);
     conduct_week(
         setup,
+        mil,
         world,
         &mut out,
         held.as_ref(),
@@ -1512,6 +1514,7 @@ impl From<FightingBeforeDoctrine> for Fighting {
 /// wars the side that declared gave up end here, as a peace does.
 fn conduct_week(
     setup: &FightSetup,
+    mil: &Military,
     world: &GameWorld,
     out: &mut FightWeek,
     held: Option<&BTreeMap<u16, (u64, u64)>>,
@@ -1560,6 +1563,7 @@ fn conduct_week(
     out.support = super::support::support_week(
         k,
         setup,
+        mil,
         world,
         &mut out.fighting,
         &out.segments,

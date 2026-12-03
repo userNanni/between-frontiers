@@ -402,6 +402,27 @@ do ramo de experimento; σ da faixa de 15 amostras do `17782c2`; PIB em trilhõe
   `ai_budget` era o laço do comprometido (`economy.pt-BR.md`, "A causa medida"), não o destino
   do dinheiro militar; a compra militar do mundo é cerca de 1 % do PIB.
 
+## A paz pela razão de forças e pela própria vitória (IA14, chave `ai_peace`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"). Duas regras, só para o país sem jogador:
+
+- **Pede a paz pela razão de forças:** além do apoio à guerra abaixo de `peace` (como hoje), o
+  país quer sair quando a força de combate do seu lado cai abaixo de `peace_ratio` por mil da do
+  lado inimigo (`support.rs`, `side_ratio`; `peace_ratio: 333` em `data/military/war.ron`, um
+  terço). A força é a mesma do combate (`Military`), somada pelos dois lados da guerra. O pedido
+  segue o caminho de hoje: a proposta vai à mesa (`negotiation`).
+- **Aceita a própria vitória:** a parte que declarou aceita, sem a conta da cláusula, a proposta
+  que é a demanda da guerra ou parte dela (`part_of`), vinda do inimigo
+  (`treaty_table::own_victory`). Corrige a pendência de `treaties.pt-BR.md` ("A IA recusa a
+  própria vitória").
+- **Desligada:** `peace_ratio` vai a 0 ao carregar e a mesa chama `week_with(.., false)`; o hash de
+  dez anos com tudo desligado é o do main.
+- **Medida:** `tests/ai_peace.rs`. França contra Bélgica, as duas sem jogador, com a exigência de
+  um pagamento: sem a chave a Bélgica não propõe a paz até abril de 1925; com ela, propõe.
+- **Fica para depois:** a conta que soma o fim da guerra (o custo semanal que para) a qualquer
+  proposta, e não só à própria demanda; a paz entre coalizões continua como está em
+  `treaties.pt-BR.md`.
+
 ## Conscrição, serviço e pesquisa pela ameaça (IA15, chave `ai_mobilise`, desligada)
 
 Decisão do dono em 2026-12-02 ("recomendadas"): a conscrição, o prazo de serviço e a pesquisa

@@ -57,6 +57,10 @@
         peace: 300,
         collapse: 100,
         ask_weeks: 8,
+        // IA14 (switch ai_peace, off; the owner's IA14, 2026-12-02): the AI also wants out when
+        // its side's combat power falls below this share of the enemy's, per mille. DESIGN
+        // VALUE: a third, the side that faces three times its power.
+        peace_ratio: 333,
         // From the collapse to the fall: Ludendorff asked for an armistice at the end of
         // September 1918, the Kaiser abdicated on 9 November.
         revolution_weeks: 6,

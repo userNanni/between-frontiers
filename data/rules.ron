@@ -25,6 +25,11 @@
     // law, its months of service and its research focus by its military budget over its forces'
     // floor (data/military/peace.ron, ai_mobilise). Needs ai_budget.
     ai_mobilise: false,
+    // IA14, the AI's peace (docs/ai.pt-BR.md): the AI also asks for peace (or the declarer
+    // withdraws) when its side's combat power falls below peace_ratio of the enemy's, and the
+    // AI that declared accepts the peace that gives it its war's demand or part of it (it no
+    // longer refuses its own victory). Off: only the war support decides.
+    ai_peace: false,
     // Prices grow by the weekly rate that compounds to the annual inflation, not by a
     // fifty-second of it (which at the ceiling of 20,000 % gives about 10^35 a year).
     annual_rate_compound: false,
@@ -252,4 +257,8 @@
     // The war on land in the tick (`docs/war.pt-BR.md`, "A guerra no tick"): fronts, combat,
     // advance and control. Needs `forces`. Off: a declared war only mobilizes.
     war: false,
+    // The war economy (EG1; `data/military/war_economy.ron`, docs/war.pt-BR.md, "Economia de
+    // guerra"): civilian plants convert to the military goods at war, through months in
+    // conversion, and back in peace. Off: the military goods come only from the military plants.
+    war_economy: false,
 )

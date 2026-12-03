@@ -227,6 +227,7 @@ fn the_plants_profit_leaves_for_the_old_metropole_the_next_monday() {
         occupied_works: false,
         state_industry: false,
         media: None,
+        war_economy: None,
     };
     let at = TickCtx {
         tick: 1,

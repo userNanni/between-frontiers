@@ -41,6 +41,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com o orçamento militar da IA ligado, o país sem jogador, a cada janeiro, endurece ou afrouxa a lei de conscrição (se os grupos que contam não barram), muda os meses de serviço e volta a pesquisa nova para a técnica militar, pelo quanto o seu gasto militar está acima do piso das forças; o gasto sobe devagar, e a resposta vem anos depois da ameaça.",
     ),
     (
+        "ai_peace",
+        "O país sem jogador aceita a paz que é a própria exigência da guerra (ou parte dela) e pede a paz quando o seu lado tem menos de um terço da força de combate do inimigo.",
+    ),
+    (
         "annual_rate_compound",
         "A inflação anual vale como taxa do ano: os preços sobem por semana o que, composto, dá a taxa anual, e o teto de inflação passa a segurar de fato.",
     ),
@@ -263,6 +267,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "war",
         "A guerra em terra: frentes, combate, avanço e controle do território.",
+    ),
+    (
+        "war_economy",
+        "A economia de guerra: fábricas civis de bens próximos passam meses em conversão e viram fábricas militares, e voltam na paz.",
     ),
 ];
 
