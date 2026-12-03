@@ -130,6 +130,9 @@ journal-change-line = { $from } → { $to }
 journal-force-legitimacy = Legitimacy
 
 outliner-title = Overview
+outliner-rival-mobilized = { $rival } mobilized in the crisis
+outliner-rival-mobilized-line = We have not. Click to mobilize.
+outliner-rival-mobilized-none = We have not, and have no reserve.
 outliner-journal = Agendas →
 outliner-works = Works
 outliner-works-count = { $public } public · { $private } private

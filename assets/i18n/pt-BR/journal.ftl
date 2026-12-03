@@ -130,6 +130,9 @@ journal-change-line = { $from } → { $to }
 journal-force-legitimacy = Legitimidade
 
 outliner-title = Acompanhamento
+outliner-rival-mobilized = { $rival } mobilizou na crise
+outliner-rival-mobilized-line = Nós não. Clique para mobilizar.
+outliner-rival-mobilized-none = Nós não, e não temos reserva.
 outliner-journal = Agendas →
 outliner-works = Obras
 outliner-works-count = { $public } públicas · { $private } privadas

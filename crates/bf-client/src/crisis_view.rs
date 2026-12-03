@@ -49,6 +49,28 @@ pub struct CrisisLine {
     pub reach: Option<Reach>,
     /// The nuclear ceiling blocks the demander's declaration (`NuclearState::blocked`).
     pub blocked: bool,
+    /// The demander and the target stand mobilized (IU3: the overview warns when the rival does
+    /// and the player does not).
+    pub by_mobilized: bool,
+    pub target_mobilized: bool,
+}
+
+impl CrisisLine {
+    /// IU3: the other side stands mobilized and the player does not.
+    pub fn rival_mobilized(&self) -> bool {
+        match self.role {
+            Role::Demander => self.target_mobilized && !self.by_mobilized,
+            Role::Target => self.by_mobilized && !self.target_mobilized,
+        }
+    }
+
+    /// The other side's tag.
+    pub fn rival(&self) -> &str {
+        match self.role {
+            Role::Demander => &self.target,
+            Role::Target => &self.by,
+        }
+    }
 }
 
 /// A third party an agreement in force would call, or bar, at the declaration.
@@ -104,12 +126,26 @@ pub struct CrisisView {
     pub signature: Vec<(u32, u8, u16)>,
 }
 
-/// What the conflicts look like, cheaply: each crisis's id, stage and weeks, each war, each call.
+/// Whether the country of market index `c` stands mobilized.
+fn mobilized(world: &GameWorld, c: u16) -> bool {
+    world
+        .war
+        .countries
+        .get(usize::from(c))
+        .is_some_and(|w| w.mobilized)
+}
+
+/// What the conflicts look like, cheaply: each crisis's id, stage and weeks and who of its two
+/// sides stands mobilized, each war, each call.
 pub fn signature(world: &GameWorld) -> Vec<(u32, u8, u16)> {
     let c = &world.war.conflicts;
     c.crises
         .iter()
         .map(|k| (k.id, k.stage as u8, k.weeks_left))
+        .chain(c.crises.iter().map(|k| {
+            let m = u16::from(mobilized(world, k.by)) + 2 * u16::from(mobilized(world, k.target));
+            (k.id, 11, m)
+        }))
         .chain(c.wars.iter().map(|w| (w.id, 9, 0)))
         .chain(c.calls.iter().map(|k| (k.war, 10, k.weeks_left)))
         .collect()
@@ -149,6 +185,8 @@ fn line(
         joiners: joiners(world, &tag(k.by), &tag(k.target)),
         demand: k.demand.clone(),
         blocked: world.war.nuclear.blocked(k.by, k.target),
+        by_mobilized: mobilized(world, k.by),
+        target_mobilized: mobilized(world, k.target),
         nuclear: {
             let me = world
                 .countries
