@@ -18,6 +18,7 @@ use bf_sim::econ::public::{RESERVE_WEEKS, austerity};
 use bf_sim::econ::state::Market;
 use bf_sim::game::GameWorld;
 use bf_sim::politics::{Bound, GoalRef, Measure, Politics};
+use bf_sim::polity::PressureTerm;
 use bf_sim::research::{Stage, TechTree};
 use laplace_schelling::Fixed;
 use laplace_schelling::calendar::Date;
@@ -1850,12 +1851,34 @@ fn politics_entries(world: &GameWorld, c: usize, p: &Politics, out: &mut Vec<Ent
             value: Some(Value::Share(f64::from(k.growth) / 1000.0)),
             helps: true,
         });
-        if let Some(cond) = k.cause.get(usize::from(state.weakest)) {
-            e.forces.push(Force {
-                label: label("journal-force-weakest").key("measure", measure_key(cond.0)),
-                value: None,
-                helps: false,
-            });
+        // The pressure term by term (`polity::Pressure`): the margin of the weakest condition,
+        // then what the leader and history add when they add anything.
+        for (term, value) in bf_sim::polity::Pressure::of(state).terms {
+            let share = Some(Value::Share(f64::from(value) / 1000.0));
+            let force = match term {
+                PressureTerm::Weakest(i) => {
+                    let Some(cond) = k.cause.get(usize::from(i)) else {
+                        continue;
+                    };
+                    Force {
+                        label: label("journal-force-weakest").key("measure", measure_key(cond.0)),
+                        value: if value > 0 { share } else { None },
+                        helps: false,
+                    }
+                }
+                _ if value == 0 => continue,
+                PressureTerm::Leader => Force {
+                    label: label("journal-force-leader"),
+                    value: share,
+                    helps: value > 0,
+                },
+                PressureTerm::History => Force {
+                    label: label("journal-force-history"),
+                    value: share,
+                    helps: value > 0,
+                },
+            };
+            e.forces.push(force);
         }
         e.exit.push(
             Condition::new(
