@@ -153,7 +153,7 @@ fn to_the_end(d: &GameData, unit: &str, owner: &str, years: i32) {
     let k = setup(d);
     let mil = &d.war.as_ref().unwrap().military;
     eprintln!(
-        "date | support {owner} {unit} | regions {owner}/{unit} | irregulars (armed) | landed | tied (‰ of the army ×2) | casualties {owner} {unit}"
+        "date | support {owner} {unit} | regions {owner}/{unit} | irregulars (armed) | landed | tied (‰ of the army ×2) | casualties {owner} {unit} | FN20 value / cost a year, % of last year's GDP"
     );
     let mut end = None;
     for week_n in 0..(52 * years) {
@@ -180,6 +180,20 @@ fn to_the_end(d: &GameData, unit: &str, owner: &str, years: i32) {
             let rec = w.war.colonial.iter().find(|x| x.colony == c);
             let landed = rec.map_or(0, |x| x.landed);
             let (tied, commitment) = rec.map_or((0, 0), |x| (x.tied, x.commitment));
+            // FN20: what the colony is worth to the metropole and what the war costs it.
+            let account = rec
+                .and_then(|x| colonial::cost_account(&k, w, x))
+                .map_or_else(
+                    || "-".to_string(),
+                    |(v, c)| {
+                        let gdp = w.econ.markets[o as usize].gdp_last_year.to_f64_lossy();
+                        format!(
+                            "{:.3} / {:.3}",
+                            v.to_f64_lossy() / gdp * 100.0,
+                            c.to_f64_lossy() / gdp * 100.0
+                        )
+                    },
+                );
             let lost = |m: u16| {
                 w.war
                     .fighting
@@ -190,7 +204,7 @@ fn to_the_end(d: &GameData, unit: &str, owner: &str, years: i32) {
             };
             let dt = s.sim.clock().date;
             eprintln!(
-                "{}-{:02} | {} {} | {}/{} | {} ({}) | {} | {} ({}) | {} {}",
+                "{}-{:02} | {} {} | {}/{} | {} ({}) | {} | {} ({}) | {} {} | {}",
                 dt.year,
                 dt.month,
                 sup(o),
@@ -203,7 +217,8 @@ fn to_the_end(d: &GameData, unit: &str, owner: &str, years: i32) {
                 tied,
                 commitment,
                 lost(o),
-                lost(c)
+                lost(c),
+                account
             );
         }
         if !going {
@@ -263,6 +278,24 @@ fn malaya_to_the_end() {
     to_the_end(data(), "MYS", "GBR", 15);
 }
 
+/// FN20: the conferences with the metropole's account (`Switches::colonial_cost`).
+fn cost() -> &'static GameData {
+    static D: OnceLock<GameData> = OnceLock::new();
+    D.get_or_init(|| load(|d| d.switches.colonial_cost = true))
+}
+
+#[test]
+#[ignore = "long: the G6 conference with FN20 (the metropole's account), run in the slot"]
+fn algeria_to_the_end_cost() {
+    to_the_end(cost(), "DZA", "FRA", 15);
+}
+
+#[test]
+#[ignore = "long: the G6 conference with FN20 (the metropole's account), run in the slot"]
+fn malaya_to_the_end_cost() {
+    to_the_end(cost(), "MYS", "GBR", 15);
+}
+
 #[test]
 #[ignore = "long: the G6 conference with G8 (duration by commitment), run in the slot"]
 fn algeria_to_the_end_g8() {
@@ -273,6 +306,45 @@ fn algeria_to_the_end_g8() {
 #[ignore = "long: the G6 conference with G8 (duration by commitment), run in the slot"]
 fn malaya_to_the_end_g8() {
     to_the_end(g8(), "MYS", "GBR", 15);
+}
+
+/// FN20: with the metropole's account, Britain gives up Malaya once the war costs it more a
+/// year than the colony sends it; without it, Britain still fights on that week. The colony
+/// takes every region.
+#[test]
+fn the_metropole_gives_up_a_war_that_costs_more_than_the_colony() {
+    let run = |d: &GameData| {
+        let (mut s, _, _) = revolt_of(d, "MYS", "GBR");
+        let c = index(s.world(), "MYS");
+        let k = setup(d);
+        let mut last = None;
+        for _ in 0..80 {
+            week(&mut s);
+            let w = s.world();
+            match w.war.colonial.iter().find(|x| x.colony == c && !x.peace) {
+                Some(x) => last = colonial::cost_account(&k, w, x),
+                None => return (Some(s.sim.clock().date), last, s),
+            }
+        }
+        (None, last, s)
+    };
+    let (ended, last, s) = run(cost());
+    let at = ended.expect("Britain gave up");
+    // The account of the week before the end (the decision reads the week's own).
+    let (value, cost) = last.expect("the account with the switch");
+    eprintln!("ended {at:?}; the week before: value {value:?}, cost {cost:?}");
+    let w = s.world();
+    let gbr = index(w, "GBR");
+    let mys = index(w, "MYS");
+    assert!(!w.war.conflicts.at_war(gbr, mys));
+    // Off: the same week, the war goes on.
+    let (mut off, _, _) = revolt_of(data(), "MYS", "GBR");
+    off.sim.run_until(at);
+    let w = off.world();
+    assert!(
+        w.war.colonial.iter().any(|x| x.colony == mys && !x.peace),
+        "without the account Britain fights on"
+    );
 }
 
 /// FN8: the data with the memory of war (`Switches::war_memory`).

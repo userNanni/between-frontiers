@@ -1797,6 +1797,9 @@ seguinte, empilhada):
       nos dois casos: o sorteio daquele mês foi 6.564 por milhão, abaixo das duas chances;
     - **dependência anotada:** sem a comissão, o segredo ainda cai pela informação na chance da
       AL8. A imprensa (o *Manchester Guardian*) não é um canal à parte;
+    - **a tela** (interface 2, print 393): na encomenda, com a quebra fora, a chance do mês sai sem
+      o fator da comissão e diz que ela só inspeciona o próprio país; a nota do lugar deixa de
+      dizer que a comissão segue igual. Sem a chave, nada muda;
   - **a IA** segue a AL7: honra os tetos, não rearma em segredo;
   - **valores de desenho:** os cinco números do segredo e o peso da suspeita;
   - **contexto, sem regra:** o anúncio alemão de 16/3/1935, serviço obrigatório e "12 army corps
@@ -2344,6 +2347,10 @@ a razão de ameaça da IA5, dentro do orçamento que a IA5 fixa.
     1939 (Murray, 1983, tabela XXI, p. 101) precisa de uma regra para abrir um serviço novo.
   - **Os EUA ficam parados:** o gasto americano da IA5 fica em 0,3% do PIB, e a sobra é quase
     nula. É calibração da ameaça da IA5.
+- **Na tela** (painel do país de cada IA, abaixo da meta militar; print 421): a parte da sobra do
+  ano que vira navios e aviões em janeiro, a sobra sobre o PIB, o teto de paz e a razão de ameaça,
+  com a conta da encomenda (`war::system`). O Reino Unido de março de 1926 encomenda 1,8 % da
+  sobra (sobra de 1,80 % do PIB, razão 18 %). Sem a chave, nada muda.
 
 **Dependências, com dono, para a calibração:**
 1. **Versalhes, no dado:** só tem o teto do exército (100 mil homens). Os navios por contagem
@@ -3089,6 +3096,55 @@ fevereiro de 1925, posto à mão; legitimidade fora do teste.
   - **Dependência:** a regra espera o movimento crescer, isto é, a calibração do desemprego e da
     crise de 29 (thread de calibração).
 
+### A metrópole desiste pela conta (FN20), desligada
+
+Chave `colonial_cost` (`data/rules.ron`, desligada; só com `war`; `war::colonial::too_costly`).
+Sem save e sem comando. Escolha do dono em 2026-12-03 (FN20).
+
+**O processo real.** O custo de segurar a colônia se acumula ano a ano (homens no ultramar, gasto
+militar, perdas); a decisão do governo é discreta, quando a conta vira. Até aqui o jogo só tinha a
+saída pelo apoio à guerra (a metrópole desiste abaixo do limiar de paz).
+
+**A regra.** Toda semana de guerra, a metrópole sem jogador numa guerra colonial desiste quando o
+custo do ano passa o valor do ano, os dois em dinheiro:
+- **valor**: o que a unidade inteira mandaria à metrópole, o valor adicionado das regiões vezes o
+  tributo colonial das leis dela (`independence::colony_income`, o mesmo valor da conta da
+  independência);
+- **custo**: os homens presos na unidade (`Colonial::commitment`, por mil dos homens de terra)
+  vezes o gasto militar do ano (o teto militar da semana, `econ::public::military_room`, vezes 52).
+
+A desistência é a mesma de hoje (`colonial::end`): os estados que a metrópole ainda tem na unidade
+vão ao país novo, que ela reconhece. A conta é em dinheiro, não em fração do PIB: as duas parcelas
+ficam perto de meio ponto do PIB, e a fração do jogo tem resolução de um décimo de ponto (na
+primeira medida, Argélia deu 0,60 contra 0,60 por cinco anos).
+
+**O gancho na guerra:** um termo a mais em `wants_out` (`war/support.rs`), só para quem não é o
+jogador, atrás da chave. A guerra civil (FN2), que corre como guerra colonial, fica de fora: o
+governo não pesa o próprio país como colônia.
+
+**A medida** (`war_colonial.rs`, conferências `algeria_to_the_end`, `malaya_to_the_end` e as
+mesmas com `_cost`; saídas em `target/fn20/`; valor e custo em % do PIB do ano anterior):
+
+| | sem a chave | com a chave | valor / custo na primeira semana |
+|---|---|---|---|
+| Argélia (revolta em fev. 1925) | França desiste em dez. 1930 (5,9 anos) | França desiste em dez. 1925 | 0,551 / 0,042 |
+| Malásia (revolta em fev. 1925) | Inglaterra desiste em out. 1930 | Inglaterra desiste em jan. 1926 | 0,296 / 0,016 |
+
+O custo começa baixo e sobe com os homens desembarcados até passar o valor em menos de um ano.
+Sem a chave, um ano depois da revolta, a França tem 135.221 homens desembarcados na Argélia e a
+Inglaterra 53.000 na Malásia (as mesmas rodadas).
+
+**Contra a história:** a França lutou na Argélia de 1954 a 1962, e a Inglaterra venceu na Malásia
+(a independência de 1957 foi por acordo). Com a chave, as duas desistem em menos de um ano. Não
+ajustei nada para acertar as datas. **Dependência para a calibração:** o valor da colônia no jogo
+é só o tributo sobre o valor adicionado. Ficam de fora o comércio com a metrópole, o capital
+investido, os colonos (a Argélia tinha departamentos franceses) e o prestígio, que pesaram mais
+que o tributo nos casos reais.
+
+**Testes:** `war_colonial.rs`, `the_metropole_gives_up_a_war_that_costs_more_than_the_colony`
+(com a chave a Inglaterra desiste da Malásia e o país novo fica com tudo; sem a chave, na mesma
+semana, a guerra segue). Desligada, o hash de 10 anos é o do main.
+
 ### A memória da guerra (FN8), desligada
 
 Chave `war_memory` (`data/rules.ron`, desligada; só com `war`; `war::memory`). Save 66:
@@ -3369,6 +3425,17 @@ primeiro lugar, termo a termo e grupo a grupo.
 **Ponto de partida, na declaração** (dados, valores de desenho):
 - atacado: 800 (o efeito de união em torno da bandeira; Mueller, 1973);
 - atacante com causa registrada (`casus_belli`): 600; sem causa: 400;
+  - A causa é lida dos tratados a cada semana (`TreatyState::cause` de quem declarou contra algum
+    país do outro lado), como a crise a lê ao abrir. Antes o apoio procurava a crise da guerra, que
+    some na declaração (`crisis_decide`), e nenhuma guerra começava em 600. Teste:
+    `a_cause_on_record_helps_the_declarer`.
+  - **Reivindicação não é causa (desenho).** A causa nasce só de quebra de tratado (o registro
+    de quebras). A reivindicação, a terra de 1925 e a minoria são motivos da IA para exigir
+    (IA13), não causa. A Alemanha que exige o Sarre em 1925 o faz sem causa, e a tela da crise
+    diz isso ("Sem motivo reconhecido"). Isso vale também quando a exigência é a união do alvo
+    inteiro. O caminho previsto para a terra de Versalhes valer como causa são as entradas
+    históricas da fase 7 (`history-rails.pt-BR.md`, "Casus belli e pressão popular"). Fazer a
+    reivindicação valer como causa já é decisão do dono.
 - guerra colonial: metrópole 550; o país novo começa com a mobilização do movimento.
 - Cada grupo parte daí com o seu viés: o militar acima; os trabalhadores e os camponeses, que dão
   os soldados, abaixo; os negócios conforme a sua parte na indústria de guerra.
@@ -3913,7 +3980,8 @@ respondeu MF1 a MF6 pela recomendada, MF1 com forças-tarefa e MF2 com trânsito
   a 3.600 km por semana (12 nós, **valor de desenho**, `fleet.ron`); na viagem a força-tarefa não
   luta nem controla. Sai de onde está, ou da própria zona de saída na primeira vez. A regra
   natural toma posição na hora, como antes.
-- **A IA (MF6):** segue a regra natural; as missões dela vêm com a IA estratégica.
+- **A IA (MF6):** segue a regra natural; as missões dela vêm com a IA estratégica. Com a chave
+  `ai_fleet`, escolta e ataca o comércio (FN14, "A frota da IA", abaixo).
 - **O que a tela precisa ler** (interface 2): `war::sea::fleet_view` (as forças-tarefa do país,
   com parcela, missão, onde estão e a viagem; as zonas dos portos; a própria zona de saída; a de
   cada inimigo), `WarState::sea` (frotas por força-tarefa, controle, bloqueios, pares cortados) e
@@ -4070,6 +4138,33 @@ como o exército dela se espalha pelos segmentos. Código em `war::fronts::ai_we
 - **Dependência anotada:** o objetivo é o estado reivindicado inteiro, e não há objetivo além da
   reivindicação (a capital, a região industrial). A reserva vai ao inimigo mais forte, não à
   frente que perdeu terreno (o FR4 do jogador).
+
+### A frota da IA (FN14, chave `ai_fleet`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a frota da IA escolta quando o próprio comércio é
+cortado e ataca o comércio quando é mais fraca na superfície. Código em `war::sea::ai_parts` e
+`war::sea::raid_zone`. Precisa de `war`; não precisa de `fleet_missions`. Nada novo no save:
+as partes saem da semana, sem forças-tarefa.
+- **Quem:** a marinha de um país sem jogador e sem forças-tarefa. A do jogador segue as ordens
+  dele.
+- **O ataque ao comércio (MF5):**
+  - Quando a superfície do país é menor que a do inimigo mais forte, os submarinos atacam o
+    comércio desse inimigo, e o resto fica na regra natural.
+  - Atacam na zona que mais corta pares do inimigo por mar (`raid_zone`): os parceiros em paz
+    com ele cujas rotas passam todas pela zona; no empate, a zona de número menor.
+  - A porta do inimigo quase nunca serve, porque as rotas dele contornam por outras zonas.
+  - Se nenhuma zona corta nada, os submarinos ficam com a superfície.
+  - Os submarinos tomam posição na hora, como a regra natural, sem a viagem do MF2.
+- **A escolta (MF3):** quando o comércio do próprio país foi cortado na semana anterior, a
+  superfície escolta na própria porta, em vez da regra natural. A escolta só abre os pares se
+  for ao menos tão forte quanto o inimigo presente.
+- **Medida** (`tests/ai_fleet.rs`; a Grã-Bretanha, jogada, em guerra com a Itália desde março de
+  1925):
+  - em maio, os 43 submarinos italianos atacam o comércio britânico na zona 14 e cortam 10 pares
+    britânicos;
+  - a Itália entra como bloqueadora da Grã-Bretanha;
+  - sem a chave, a Itália fica em casa e não corta nada.
+  - As regras por partes estão no teste `the_parts_of_the_ai_navy`.
 
 ### Equipamento comprado fora (atrás de `equip_abroad`, desligada)
 

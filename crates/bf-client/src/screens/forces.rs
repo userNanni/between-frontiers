@@ -1602,6 +1602,8 @@ fn secret_lines(ui: &mut Ui, i18n: &I18n, s: &crate::orders_view::Secret) {
         &i18n.tr_args(
             if s.inspected {
                 "orders-arms-secret-chance-inspected"
+            } else if s.blind {
+                "orders-arms-secret-chance-blind"
             } else {
                 "orders-arms-secret-chance"
             },
@@ -1701,7 +1703,11 @@ fn where_lines(
         bf_ui_kit::small(
             ui,
             &i18n.tr_args(
-                "orders-arms-where-note",
+                if a.commission_blind {
+                    "orders-arms-where-note-blind"
+                } else {
+                    "orders-arms-where-note"
+                },
                 &[("share", arg(pct(i18n, f64::from(a.per_mille) / 10.0, 0)))],
             ),
         );

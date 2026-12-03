@@ -1786,8 +1786,9 @@ pub struct Switches {
     /// IA13, the AI's crises and wars (`shadow::AiCrisis`; the owner's IA13, 2026-12-02): with
     /// `war` and `crisis`, an AI country makes the demand the shadow would make, only for a
     /// territorial claim whose states `claims.ron` names, opens a real crisis, and on a refusal
-    /// declares when its reachable power is at least `war_ratio`, or backs down. Off: the AI only
-    /// answers crises.
+    /// declares when its reachable power is at least `war_ratio`, or backs down. Needs
+    /// `negotiation` and `ai_peace` (the loser's peace is signed at the table, and the declarer
+    /// accepts its own victory; the owner's NEG1). Off: the AI only answers crises.
     pub ai_crisis: bool,
     /// FN19a, the AI's currency (`econ::gold::AiCurrency`; the owner's FN19a, 2026-12-03): with
     /// `gold_standard`, a country on gold without a player devalues once in its passage through
@@ -1805,6 +1806,11 @@ pub struct Switches {
     /// lowers it the same way; embargoes only at war or in a crisis; never against a supplier
     /// without a substitute. Needs the relations' data (loaded with it).
     pub ai_economic_pressure: bool,
+    /// FN14 (`war::sea::ai_parts`, docs/war.pt-BR.md, "A frota da IA"): a navy without a player
+    /// and without task forces escorts at its own gateway when its own trade was cut, and, weaker
+    /// on the surface than its strongest enemy, sends its submarines to raid that enemy's trade
+    /// at its gateway. Needs `war`. Off: the natural rule.
+    pub ai_fleet: bool,
     /// FN13 (`war::fronts::ai_weights`, docs/war.pt-BR.md, "As frentes da IA"): an army without a
     /// player weighs a segment into a state it claims as an objective, and puts a reserve on the
     /// segments of its most threatening enemy. Needs `war`. Off: its men evenly on the line.
@@ -1906,6 +1912,11 @@ pub struct Switches {
     /// communities near its core, and a rival organization holds support back; the unit's support
     /// is the sum weighted by people. Needs `independence`. Off: one support by unit.
     pub community_support: bool,
+    /// FN20, the colonial war's cost (`war::colonial::too_costly`; the owner's FN20,
+    /// 2026-12-03): with `war`, a metropole without a player gives up a colonial war when the
+    /// war costs it more a year (its men tied in the unit times its military spending) than the
+    /// colony sends it. Off: it gives up only by its war support.
+    pub colonial_cost: bool,
     /// The computer as a gain in efficiency (`MethodDef::switch`, docs/research.pt-BR.md): the
     /// laboratory and the university get methods that use computers and make more research and
     /// teaching per worker (with the electronic computer, the personal computer and deep
@@ -2222,6 +2233,7 @@ impl Switches {
         "ai_crisis",
         "ai_currency",
         "ai_economic_pressure",
+        "ai_fleet",
         "ai_fronts",
         "ai_honour",
         "ai_join_war",
@@ -2239,6 +2251,7 @@ impl Switches {
         "civil_war",
         "clause_tests",
         "coalition_peace",
+        "colonial_cost",
         "commission_territory",
         "community_support",
         "computer_efficiency",
@@ -2313,6 +2326,7 @@ impl Switches {
             "ai_crisis" => self.ai_crisis = true,
             "ai_currency" => self.ai_currency = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
+            "ai_fleet" => self.ai_fleet = true,
             "ai_fronts" => self.ai_fronts = true,
             "ai_honour" => self.ai_honour = true,
             "ai_join_war" => self.ai_join_war = true,
@@ -2330,6 +2344,7 @@ impl Switches {
             "civil_war" => self.civil_war = true,
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
+            "colonial_cost" => self.colonial_cost = true,
             "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,

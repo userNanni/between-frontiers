@@ -268,3 +268,89 @@ fn arms_abroad_reads_and_moves() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+/// AL11 (`commission_territory`): the breach kept on Soviet territory reads that the commission
+/// does not see it; without the switch, the commission at work, as before.
+/// A text overlap of two labels in the top HUD row (both rects above y = 130).
+fn hud_row(failure: &str) -> bool {
+    let tops: Vec<f64> = failure
+        .split("[[")
+        .skip(1)
+        .filter_map(|r| r.split(']').nth(1))
+        .filter_map(|r| {
+            r.trim_start_matches([' ', '-', '['])
+                .split_whitespace()
+                .nth(1)
+        })
+        .filter_map(|y| y.parse().ok())
+        .collect();
+    tops.len() == 2 && tops.iter().all(|y| *y <= 130.0)
+}
+
+#[test]
+fn the_commission_does_not_see_abroad() {
+    for (rules, blind) in [
+        (
+            format!("{},commission_territory", arms_abroad_case::RULES),
+            true,
+        ),
+        (arms_abroad_case::RULES.to_string(), false),
+    ] {
+        let env = rules_env::rules_env();
+        env.set(&rules);
+        let data = bf_sim::data::GameData::load(&root()).expect("game data");
+        let s = arms_abroad_case::abroad(&data, true);
+        let mut failures = Vec::new();
+        for (locale, fighters, seen, unseen) in [
+            (
+                "pt-BR",
+                "Caças",
+                "com a comissão de controle do acordo trabalhando",
+                "a quebra guardada fora escapa dela",
+            ),
+            (
+                "en",
+                "Fighters",
+                "with the agreement's control commission at work",
+                "the breach kept abroad escapes it",
+            ),
+        ] {
+            let (want, not) = if blind {
+                (unseen, seen)
+            } else {
+                (seen, unseen)
+            };
+            let (mut h, user) = open(&s, locale, "GER", &format!("commission-{blind}"));
+            h.key_press(egui::Key::G);
+            h.run_steps(4);
+            h.key_press(egui::Key::T);
+            h.run_steps(4);
+            if !reach(&mut h, fighters, want) {
+                failures.push(format!("{locale} blind {blind}: no \"{want}\""));
+            }
+            if has(&h, not) {
+                failures.push(format!("{locale} blind {blind}: \"{not}\""));
+            }
+            // The place's note: the commission does not stay the same.
+            let same = if locale == "en" {
+                "the control commission stay the same"
+            } else {
+                "a comissão de controle seguem iguais"
+            };
+            if blind && has(&h, same) {
+                failures.push(format!("{locale}: the note says the commission stays"));
+            }
+            if blind {
+                // At 960 × 540 the forces' table, paged down, runs under the top HUD row before
+                // this line (not this screen's): the check here is the order panel's.
+                let mut found = Vec::new();
+                top(&mut h);
+                sizes(&mut h, &format!("{locale} commission"), &mut found);
+                failures.extend(found.into_iter().filter(|f| !hud_row(f)));
+            }
+            drop(h);
+            let _ = std::fs::remove_dir_all(&user);
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+}

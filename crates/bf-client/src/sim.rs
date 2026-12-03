@@ -815,6 +815,96 @@ pub struct RelationsView {
     /// share lost a month without a cut, per mille.
     pub grievances: Vec<bf_sim::war::grievance::Grievance>,
     pub grievance_decay: Option<u32>,
+    /// IA15: each country's drive to rearm (switch `ai_mobilise`; for the player's, what the AI
+    /// would read), and the rule's thresholds.
+    pub drive: Vec<Drive>,
+    pub drive_rule: Option<bf_sim::war::mobilise::MobiliseRule>,
+    /// FN18: the revisionist movement the lost territory feeds (switch `lost_territory`).
+    pub revisionism: Option<Revisionism>,
+    /// FN17 (switch `threat_orders`): the share of the year's room each AI country would turn
+    /// into ships and aircraft in January, and the rule (`threat_share`, the IA5 peace ceiling).
+    pub orders: Vec<OrdersShare>,
+    pub orders_rule: Option<(u32, u32)>,
+}
+
+/// IA15 and FN21: one country's drive to rearm, per mille, as the AI reads it in January.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Drive {
+    pub country: u16,
+    pub total: u32,
+    /// FN21 (switch `revisionist_drive`): the part the revisionist movement adds.
+    pub revisionist: Option<u32>,
+    pub at_war: bool,
+}
+
+/// FN18: the `revisionism` movement: its cause (measure message id, bound) and its state by
+/// country.
+#[derive(Clone, Debug)]
+pub struct Revisionism {
+    pub cause: Vec<(String, bf_sim::politics::Bound)>,
+    pub states: Vec<bf_sim::polity::MovementState>,
+}
+
+/// FN17: one AI country's orders of ships and aircraft by the threat ratio, as the January
+/// step reads them (`war::system`, `ai_orders::AiOrderRule::share_of`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct OrdersShare {
+    pub country: u16,
+    /// The room over the needs, a year, over GDP (0–1).
+    pub room: f64,
+    /// The threat ratio and the share ordered, per mille.
+    pub ratio: u32,
+    pub share: u32,
+}
+
+/// FN17: the orders' share of each country without a player, with `threat_orders` on.
+fn orders_of(r: &bf_sim::game::Rules, world: &bf_sim::game::GameWorld) -> Vec<OrdersShare> {
+    use laplace_schelling::Fixed;
+    let Some((mil, peace)) = &r.war else {
+        return Vec::new();
+    };
+    let Some(rule) = peace.ai_orders.as_ref().filter(|o| o.by_threat.is_some()) else {
+        return Vec::new();
+    };
+    let cap = rule.by_threat.unwrap_or(0);
+    let player = world
+        .countries
+        .iter()
+        .position(|(id, _)| Some(id) == world.player);
+    (0..world.countries.len())
+        .filter(|&ci| Some(ci) != player)
+        .filter_map(|ci| {
+            let m = world.econ.markets.get(ci)?;
+            let c = world.war.countries.get(ci)?;
+            if c.mobilized || !m.gdp_last_year.is_positive() {
+                return None;
+            }
+            let combat = r.fight.is_some() && bf_sim::war::budget::at_war(world, ci);
+            let (needs, _) =
+                bf_sim::war::system::needs_of(mil, peace, c, combat, Some((world, ci)));
+            let price: Fixed = needs.iter().map(|(g, q)| *q * m.price[*g as usize]).sum();
+            let room = bf_sim::econ::public::military_room(m, &r.catalogue) - price;
+            let year = room.max(Fixed::ZERO) * 52;
+            let ceiling = m.gdp_last_year.mul_ratio(i64::from(cap.max(1)), 1000);
+            let ratio = if !year.is_positive() || !ceiling.is_positive() {
+                0
+            } else if year >= ceiling {
+                1000
+            } else {
+                (year / ceiling * 1000).to_int_floor().clamp(0, 1000) as u32
+            };
+            Some(OrdersShare {
+                country: ci as u16,
+                room: (year / m.gdp_last_year).to_f64_lossy(),
+                ratio,
+                share: if room.is_positive() {
+                    rule.share_of(year, m.gdp_last_year)
+                } else {
+                    0
+                },
+            })
+        })
+        .collect()
 }
 
 impl PartialEq for RelationsView {
@@ -859,10 +949,50 @@ fn relations_of(
                 ),
                 _ => Vec::new(),
             };
+            let world = session.world();
+            let drive = match (&r.ai_mobilise, &r.war) {
+                (Some(s), Some((mil, peace))) => (0..world.countries.len())
+                    .filter_map(|ci| {
+                        let total =
+                            s.drive(mil, peace, &r.catalogue, world, ci, r.fight.is_some())?;
+                        Some(Drive {
+                            country: ci as u16,
+                            total,
+                            revisionist: s.revisionism.map(|_| s.revisionist(world, ci).min(total)),
+                            at_war: bf_sim::war::budget::at_war(world, ci),
+                        })
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            let revisionism = r
+                .lost_territory
+                .as_ref()
+                .and(r.politics.as_deref())
+                .and_then(|p| {
+                    let k = p.movement("revisionism")?;
+                    let kind = p.movements.get(k)?;
+                    Some(Revisionism {
+                        cause: kind
+                            .cause
+                            .iter()
+                            .map(|&(m, b)| (crate::journal::measure_key(m), b))
+                            .collect(),
+                        states: world
+                            .politics
+                            .movements
+                            .iter()
+                            .map(|c| c.get(k).copied().unwrap_or_default())
+                            .collect(),
+                    })
+                });
             Some(Arc::new(RelationsView {
                 month: (date.year, date.month),
                 measures,
                 budget,
+                drive,
+                drive_rule: r.ai_mobilise.as_ref().map(|s| s.rule.clone()),
+                revisionism,
                 budget_rule: r
                     .ai_budget
                     .as_ref()
@@ -870,6 +1000,11 @@ fn relations_of(
                 weights: setup.rules.weights,
                 grievances: session.world().grievance.pairs.clone(),
                 grievance_decay: r.grievance.as_ref().map(|g| g.decay),
+                orders: orders_of(r, session.world()),
+                orders_rule: r.war.as_ref().and_then(|(_, p)| {
+                    let o = p.ai_orders.as_ref()?;
+                    Some((o.threat_share, o.by_threat?))
+                }),
                 tags: session
                     .world()
                     .countries
