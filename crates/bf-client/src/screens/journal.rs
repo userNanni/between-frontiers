@@ -216,6 +216,7 @@ pub fn text(i18n: &I18n, world: Option<&World>, l: &Label) -> String {
                     .map(|s| crate::text::state_name(i18n, &s.def))
                     .unwrap_or_else(|| "—".into()),
                 Arg::Date(d) => date_long(i18n, *d),
+                Arg::Article(tag) => crate::text::country_article(i18n, tag),
             };
             (*name, I18nArg::String(s))
         })
@@ -238,9 +239,11 @@ fn group_key(kind: &Kind) -> &'static str {
         Kind::Research => "journal-group-research",
         Kind::Fiscal(_) | Kind::Gold => "journal-group-fiscal",
         Kind::Movement(_) | Kind::PendingLaw(_) | Kind::LawChanges => "journal-group-politics",
-        Kind::Forces { .. } | Kind::Revolt(_) | Kind::NuclearProgramme { .. } | Kind::Aging => {
-            "journal-group-forces"
-        }
+        Kind::Forces { .. }
+        | Kind::Revolt(_)
+        | Kind::CivilWar(_)
+        | Kind::NuclearProgramme { .. }
+        | Kind::Aging => "journal-group-forces",
     }
 }
 

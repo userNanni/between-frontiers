@@ -509,6 +509,31 @@ pub struct Expedition {
     /// The sea route is cut (slice C2): the metropole's port state, the kept port state and the
     /// key of the zone the enemy holds; no man lands while it is.
     pub cut: Option<(u16, u16, String)>,
+    /// FN20 (switch `colonial_cost`): the metropole's account of the war, in money a year; `None`
+    /// without the rule or in a civil war.
+    pub account: Option<ColonyAccount>,
+}
+
+/// FN20 and FN20b: what the colony is worth to the metropole a year against what the war costs
+/// it (`war::colonial::cost_account`): an AI metropole gives up when the cost passes the value.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ColonyAccount {
+    pub value: f64,
+    pub cost: f64,
+    /// FN20b (switch `colonial_value`): the value term by term: tribute, trade, capital,
+    /// settlers.
+    pub terms: Option<[f64; 4]>,
+}
+
+/// FN14: an enemy navy against the player this week: whose, where (`sea-zone-<key>`), how many
+/// ships, and whether it stands at the player's gateway (a blockade) or elsewhere (submarines
+/// raiding the trade that passes the zone, MF5).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Raider {
+    pub country: String,
+    pub zone: String,
+    pub ships: u64,
+    pub at_gate: bool,
 }
 
 /// The player's navy this week (slice C2): where it is, why, and what it blockades. The mission
@@ -550,6 +575,9 @@ pub struct WarView {
     /// The player's trade cut at sea by an enemy's blockade: (partner, what they traded in a
     /// year, both ways), the largest first.
     pub cut_ours: Vec<(String, f64)>,
+    /// FN14 (switch `ai_fleet`): the enemy navies against the player this week; `None` with the
+    /// switch off.
+    pub against_us: Option<Vec<Raider>>,
     /// The player's nearness to falling by occupation, at war.
     pub overrun: Option<Overrun>,
     /// The player's navy, while at war and with ships.
@@ -1435,6 +1463,24 @@ pub fn read(
                         armed: k.armed,
                         by_land: k.by_land,
                         cut: k.cut.map(|(a, b, z)| (a, b, zone_key(z))),
+                        account: setup
+                            .colonial
+                            .as_deref()
+                            .filter(|cs| cs.civil_of(k).is_none())
+                            .and_then(|cs| {
+                                let (value, cost) =
+                                    bf_sim::war::colonial::cost_account(cs, world, k)?;
+                                Some(ColonyAccount {
+                                    value: value.to_f64_lossy(),
+                                    cost: cost.to_f64_lossy(),
+                                    terms: bf_sim::war::colonial::value_terms(cs, world, k).map(
+                                        |t| {
+                                            [t.tribute, t.trade, t.capital, t.settlers]
+                                                .map(|x| x.to_f64_lossy())
+                                        },
+                                    ),
+                                })
+                            }),
                     }),
                 resettle: resettle_rules.and_then(|r| {
                     let k = world
@@ -1602,6 +1648,32 @@ pub fn read(
             v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
             v
         },
+        against_us: setup.sea.as_ref().filter(|s| s.ai_fleet).map(|sea| {
+            let mine: Vec<&bf_sim::war::sea::Fleet> = world
+                .war
+                .sea
+                .fleets
+                .iter()
+                .filter(|f| f.against == Some(me))
+                .collect();
+            if mine.is_empty() {
+                return Vec::new();
+            }
+            let d = laplace_schelling::calendar::Date::from_days(days);
+            let date = format!("{:04}-{:02}-{:02}", d.year, d.month, d.day);
+            let gate = bf_sim::war::sea::fleet_view(sea, world, me, &date).own_gateway;
+            let mut v: Vec<Raider> = mine
+                .into_iter()
+                .map(|f| Raider {
+                    country: tag_of(f.country),
+                    zone: zone_key(f.zone),
+                    ships: f.ships,
+                    at_gate: gate == Some(f.zone),
+                })
+                .collect();
+            v.sort_by(|a, b| b.ships.cmp(&a.ships).then(a.country.cmp(&b.country)));
+            v
+        }),
         fleet: {
             let sea = &world.war.sea;
             sea.fleets.iter().find(|f| f.country == me).map(|f| {

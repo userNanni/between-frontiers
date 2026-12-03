@@ -130,6 +130,9 @@ journal-change-line = { $from } → { $to }
 journal-force-legitimacy = Legitimidade
 
 outliner-title = Acompanhamento
+outliner-rival-mobilized = { $rival } mobilizou na crise
+outliner-rival-mobilized-line = Nós não. Clique para mobilizar.
+outliner-rival-mobilized-none = Nós não, e não temos reserva.
 outliner-journal = Agendas →
 outliner-works = Obras
 outliner-works-count = { $public } públicas · { $private } privadas
@@ -171,6 +174,71 @@ journal-revolt-irregulars = Combatentes irregulares
 journal-revolt-armed = Desses, armados
 journal-revolt-landed = Homens desembarcados pela metrópole
 journal-revolt-switch = Para jogar pelo país novo ou pela metrópole, troque de país no menu “…” da campanha, na tela de Campanhas.
+journal-civil-title = Guerra civil { $country_article ->
+    [o] no { $country }
+    [a] na { $country }
+    [os] nos { $country }
+    [as] nas { $country }
+   *[other] em { $country }
+}: { $rebels_article ->
+    [o] o { $rebels }
+    [a] a { $rebels }
+    [os] os { $rebels }
+    [as] as { $rebels }
+   *[other] { $rebels }
+} se proclamou
+journal-civil-cause = O movimento { $movement } passou da marca com o governo sem legitimidade, e os estados com menos soldados por pessoa se proclamaram { $rebels }, com parte do exército. Lados: o governo { $country_article ->
+    [o] do { $country }
+    [a] da { $country }
+    [os] dos { $country }
+    [as] das { $country }
+   *[other] de { $country }
+} ({ $form }) quer a união de volta; os rebeldes querem { $goal }.
+journal-civil-cond-movement = Apoio a { $movement } na proclamação
+journal-civil-cond-legitimacy = Legitimidade do governo
+journal-civil-rebel-states = Estados { $rebels_article ->
+    [o] do { $rebels }
+    [a] da { $rebels }
+    [os] dos { $rebels }
+    [as] das { $rebels }
+   *[other] de { $rebels }
+}
+journal-civil-rebel-army = Soldados do exército que passaram { $rebels_article ->
+    [o] ao { $rebels }
+    [a] à { $rebels }
+    [os] aos { $rebels }
+    [as] às { $rebels }
+   *[other] a { $rebels }
+}
+journal-civil-government-army = Soldados { $country_article ->
+    [o] do { $country }
+    [a] da { $country }
+    [os] dos { $country }
+    [as] das { $country }
+   *[other] de { $country }
+}
+journal-civil-government-states = Estados que { $country_article ->
+    [o] o { $country }
+    [a] a { $country }
+    [os] os { $country }
+    [as] as { $country }
+   *[other] { $country }
+} ainda tem
+journal-civil-exit-gives-up = O governo desiste (apoio à guerra { $country_article ->
+    [o] no { $country }
+    [a] na { $country }
+    [os] nos { $country }
+    [as] nas { $country }
+   *[other] em { $country }
+}): o país passa a { $goal } e os estados dos rebeldes voltam a ele
+journal-civil-exit-rebels-lose = { $rebels_article ->
+    [o] O { $rebels }
+    [a] A { $rebels }
+    [os] Os { $rebels }
+    [as] As { $rebels }
+   *[other] { $rebels }
+} perde (irregulares armados; a união assinada na mesa): { $movement } recomeça de { $after } de apoio
+journal-civil-switch = Para jogar pelo governo ou pelos rebeldes, troque de país no menu “…” da campanha, na tela de Campanhas.
 
 journal-programme-title = Programa nuclear
 journal-programme-cause = { $share } do PIB por ano para o Projeto: o dinheiro adianta a fissão, o enriquecimento e a bomba, e depois mantém a encomenda de ogivas, que depende do material físsil do mercado. Os controles ficam na aba Forças.

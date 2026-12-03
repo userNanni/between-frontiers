@@ -22,6 +22,12 @@ forces-col-equipment = Equipment
 forces-col-training = Training
 forces-called-up = { $unit } (reservists)
 forces-decision-hint = Mobilizing is a decision of the journal, in Agendas, with a confirmation step. Disbanding takes whole elements of a type: pick how many and confirm.
+forces-umbrella-title = Nuclear umbrella
+forces-umbrella = { $country_article ->
+    [the] The { $country }
+   *[other] { $country }
+} defends you by agreement and has a tested weapon: in the balance of deterrence, its arsenal counts on your side.
+forces-umbrella-ai = Under an umbrella, the AI opens no nuclear programme and does not test the weapon.
 forces-disband = Disband…
 forces-disband-title = Disband: { $unit }
 forces-disband-count = Elements
@@ -102,6 +108,14 @@ unit-missile_defense = Missile defence
 orders-title = Orders
 orders-rule = Orders are paid in queue order, after keeping the existing forces supplied; when the military budget is not enough, they wait.
 orders-room = Left in the military budget this week, once the forces are supplied: { $room }
+orders-threat = Order by the threat
+orders-threat-on = on
+orders-threat-off = off
+orders-threat-detail-on = In January the government orders ships and aircraft with { $share } of the year's room, as the AI does. The room over the needs is { $room } of GDP a year; over the peace ceiling of { $cap } of GDP, it gives a threat ratio of { $ratio }. At a full ratio the order is { $full } of the room.
+orders-threat-detail-off = Ships and aircraft only by your own orders. On, in January the government would order { $share } of the year's room: the room over the needs is { $room } of GDP a year, a threat ratio of { $ratio } over the peace ceiling of { $cap }; at a full ratio, { $full }.
+orders-threat-mobilized = Mobilized, the government does not order by the threat.
+orders-threat-start = Turn on the orders by the threat
+orders-threat-stop = Turn off the orders by the threat
 orders-none = No orders.
 orders-generation = { $unit }, generation { $generation }
 orders-colonial-unit = { $unit } (colonial)
@@ -353,12 +367,24 @@ composition-tracks = On tracks
 nuclear-balance = Balance of deterrence
 nuclear-warheads = { $n } warheads
 nuclear-warheads-opaque = { $n } warheads, as you read an arsenal never tested
-nuclear-umbrella = Under the umbrella of { $who }: their arsenals count on this side
+nuclear-umbrella = Under the umbrella of { $who }: if { $foe } attacks, the defence by agreement calls them in, and their arsenals count on this side.
+nuclear-unarmed-allies = Allies without the bomb that the same defence calls in: { $who }.
 nuclear-second-strike = After suffering the first strike, it still delivers { $delivered } warheads; the other holds { $needed } as unacceptable.
 nuclear-secure = A secure second strike: the other cannot escape the answer.
 nuclear-not-secure = No secure second strike: a first strike by the other leaves it without an answer that counts.
 nuclear-first-strike = It gains by striking first: only it holds a secure second strike.
 nuclear-ceiling = How far it can climb against the other: { $rung }.
+nuclear-reach = To { $capital }, the capital of { $country_article ->
+    [the] the { $country }
+   *[other] { $country }
+}:
+nuclear-reach-bomber = bombers: { $reaching } of { $armed } armed reach it
+nuclear-reach-missile = missiles: { $reaching } of { $armed } armed reach it
+nuclear-reach-submarine = submarines: { $reaching } of { $armed } armed reach it (from the nearest coast)
+nuclear-reach-mobile = mobile launchers: { $reaching } of { $armed } armed reach it
+nuclear-reach-from-home = The bombers and missiles launch from home territory; the submarine, from the sea.
+nuclear-reach-from-bases = The bombers and missiles launch from home territory and from bases in { $hosts }; the submarine, from the sea.
+nuclear-escalation = In { $weeks } weeks of direct war, a { $chance }% chance of escalating to use of the weapon. Above { $max }%, the AI neither declares nor joins the war.
 nuclear-mutual = Mutual deterrence: direct war stays open, but carries { $risk }% a week of escalation risk; coercion has no credit.
 nuclear-not-mutual = Deterrence is not mutual: each side's ceiling is above.
 nuclear-opacity-note = An arsenal never tested counts { $share }% for the others; yours counts whole for you. Warheads fit on launchers (submarines, missiles, bombers); without a launcher, they do not count.
@@ -438,6 +464,17 @@ war-fleet-pairs-more = and { $count ->
    *[other] { $n } more pairs
 }
 war-fleet-blockade-note = The value is what the pair traded in the last year, both ways, before the cut. Pairs by land, and routes that do not pass the zones you control, stay open.
+# FN14: the enemy navies against the player.
+war-against-us = Enemy navies against us
+war-against-us-blockade = { $country } blockades our gateway in the { $zone }, with { $ships } { $count ->
+    [one] ship.
+   *[other] ships.
+}
+war-against-us-raid = { $country } raids our trade with submarines in the { $zone }, with { $ships } { $count ->
+    [one] boat
+   *[other] boats
+}: it cuts the routes that pass only there. An escort in the zone takes them on.
+war-against-us-held = Nothing of ours is cut this week: our navy or the escort keeps the routes open.
 war-blockaded = Blockade against us
 war-blockaded-basis = The enemy fleet cuts { $count ->
     [one] { $pairs } pair
@@ -587,6 +624,18 @@ war-ended-states = States occupied at the end
 war-ended-states-value = { $lost } of ours, { $taken } of theirs
 war-ended-withdrawn-ours = No peace signed: we gave up the war, and it ended as it began, without clauses. The occupations end.
 war-ended-withdrawn-theirs = No peace signed: the enemy gave up the war, and it ended as it began, without clauses. The occupations end.
+
+# The colony's account: its value against the war's cost.
+war-colony-account = The colony's account
+war-colony-value = Worth a year
+war-colony-cost = The war costs a year
+war-colony-term = { $term } { $value }
+war-colony-term-tribute = tribute
+war-colony-term-trade = trade
+war-colony-term-capital = capital
+war-colony-term-settlers = settlers
+war-colony-costlier = The war costs more than the colony is worth: an AI government would give it up.
+war-colony-worth = The colony is still worth more than the war costs: an AI government would fight on.
 
 # The player's warhead cap.
 programme-cap = Warhead cap

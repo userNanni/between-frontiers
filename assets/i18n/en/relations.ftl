@@ -48,7 +48,9 @@ relations-term-grievance = blockade grievance
 relations-term-memory = memory of war
 relations-grievances = Blockade grievances
 relations-grievance = { $neutral } against { $against }: { $value } ‰
+relations-grievance-sunk = Merchant ships sunk by submarines this month: { $tonnes } t (+{ $added } ‰)
 relations-grievance-note = A neutral whose trade with a blockaded country is cut builds a grievance against the blockader. Without a cut, it falls { $decay }% a month. A thousand per mille is a whole term of hostility.
+relations-grievance-sunk-note = Submarines raiding an enemy's trade also sink the ships of the neutrals trading with it; each thousand tonnes sunk adds { $per } ‰ to the neutral's grievance against the raider.
 
 # FN18: the revisionist movement the lost territory feeds.
 relations-revisionism = Revisionism

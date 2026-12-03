@@ -139,9 +139,14 @@ fn empty(me: &str, other: &str) -> Proposal {
     }
 }
 
-/// Whether side A (the player, in a draft) gives clause `c`.
-fn a_gives(c: &Clause) -> bool {
-    matches!(c.giver, Side::Senior)
+/// Whether side A of `p` (the player, in a draft) gives clause `c`: the senior side, or (FN9, the
+/// peace of two coalitions) named parties of side A.
+fn a_gives(p: &Proposal, c: &Clause) -> bool {
+    match &c.giver {
+        Side::Senior => true,
+        Side::Parties(v) => v.iter().any(|t| p.side_a.contains(t)),
+        _ => false,
+    }
 }
 
 fn f(x: Fixed) -> f64 {
@@ -550,7 +555,7 @@ fn side(
     );
     let mut any = false;
     for (ci, c) in p.clauses.iter().enumerate() {
-        if a_gives(c) != mine {
+        if a_gives(p, c) != mine {
             continue;
         }
         any = true;
@@ -1079,6 +1084,93 @@ fn likely(ui: &mut Ui, i18n: &I18n, other: &str, l: &Likely) {
     );
 }
 
+/// FN9: the peace of two coalitions, member by member: the clauses that name it (its own part),
+/// its account with the war's end, and, for each member of the player's side without a player,
+/// whether it accepts its part: the peace is signed only if every one does.
+fn coalition(ui: &mut Ui, i18n: &I18n, w: &Weighed) {
+    if w.members.is_empty() {
+        return;
+    }
+    bf_ui_kit::heading(ui, &i18n.tr("table-coalition"));
+    bf_ui_kit::small(ui, &i18n.tr("table-coalition-hint"));
+    for mine in [true, false] {
+        bf_ui_kit::caption(
+            ui,
+            &i18n.tr(if mine {
+                "table-coalition-mine"
+            } else {
+                "table-coalition-theirs"
+            }),
+        );
+        for m in w.members.iter().filter(|m| m.mine == mine) {
+            let part = if m.clauses.is_empty() {
+                i18n.tr("table-coalition-war-end-only")
+            } else {
+                let list: Vec<String> = m
+                    .clauses
+                    .iter()
+                    .filter_map(|&ci| w.proposal.clauses.get(ci))
+                    .map(|c| i18n.tr(&format!("clause-{}", c.kind.key())))
+                    .collect();
+                let mut list = list;
+                list.dedup();
+                list.join(", ")
+            };
+            let total = m.account + m.war_end;
+            bf_ui_kit::stat_row(
+                ui,
+                &i18n.tr_args(
+                    "table-coalition-member",
+                    &[
+                        ("country", arg(country_name(i18n, &m.tag))),
+                        ("part", arg(part)),
+                    ],
+                ),
+                &signed(i18n, total),
+            );
+            if m.war_end != 0.0 {
+                bf_ui_kit::small(
+                    ui,
+                    &i18n.tr_args(
+                        "table-coalition-war-end",
+                        &[("value", arg(signed(i18n, m.war_end)))],
+                    ),
+                );
+            }
+            if let Some((yes, why)) = &m.accepts {
+                let text = if *yes {
+                    i18n.tr_args(
+                        "table-coalition-accepts",
+                        &[("country", arg(country_name(i18n, &m.tag)))],
+                    )
+                } else {
+                    i18n.tr_args(
+                        "table-coalition-refuses",
+                        &[
+                            ("country", arg(country_name(i18n, &m.tag))),
+                            (
+                                "term",
+                                arg(why.map_or_else(
+                                    || i18n.tr("table-term-unknown"),
+                                    |t| i18n.tr(&format!("term-{}", t.key())),
+                                )),
+                            ),
+                        ],
+                    )
+                };
+                ui.add(
+                    egui::Label::new(RichText::new(text).font(sans(size::SMALL)).color(if *yes {
+                        color::POSITIVE
+                    } else {
+                        color::ACCENT
+                    }))
+                    .wrap(),
+                );
+            }
+        }
+    }
+}
+
 fn warn(ui: &mut Ui, text: &str) {
     ui.add(
         egui::Label::new(
@@ -1116,22 +1208,35 @@ pub fn show_received(
             &i18n.tr_args("table-round", &[("round", arg(line.round.to_string()))]),
         );
     }
-    // The draft's orientation: the player as side A.
-    let p = swapped(&line.weighed.proposal);
+    // The draft's orientation: the player as side A (FN9: the peace of two coalitions may
+    // already have the player's side as side A).
+    let p = if line.weighed.proposal.side_a.iter().any(|t| t == me) {
+        line.weighed.proposal.clone()
+    } else {
+        swapped(&line.weighed.proposal)
+    };
     let w = &line.weighed;
     let wide = ui.available_width() >= TWO_COLUMNS;
     let column = |ui: &mut Ui, mine: bool| {
         let giver = if mine { me } else { other };
+        let several = if mine { &p.side_a } else { &p.side_b }.len() > 1;
         bf_ui_kit::heading(
             ui,
             &i18n.tr_args(
-                "table-gives",
-                &[("country", arg(country_name(i18n, giver)))],
+                if several {
+                    "table-gives-side"
+                } else {
+                    "table-gives"
+                },
+                &[
+                    ("country", arg(country_name(i18n, giver))),
+                    ("article", arg(crate::text::country_article(i18n, giver))),
+                ],
             ),
         );
         let mut any = false;
         for (ci, c) in p.clauses.iter().enumerate() {
-            if a_gives(c) != mine {
+            if a_gives(&p, c) != mine {
                 continue;
             }
             any = true;
@@ -1161,6 +1266,7 @@ pub fn show_received(
         &i18n.tr_args("table-years", &[("n", arg(p.notice_years.to_string()))]),
     );
     account(ui, i18n, me, &w.me);
+    coalition(ui, i18n, w);
     bf_ui_kit::small(
         ui,
         &i18n.tr_args(

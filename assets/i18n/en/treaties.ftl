@@ -107,6 +107,10 @@ table-off = The negotiation table is off in this game.
 table-pick-country = Pick on the map the country to propose to, or choose it by name.
 table-parties = { $me } and { $other }
 table-gives = { $country } gives
+table-gives-side = The side of { $article ->
+    [the] the { $country }
+   *[other] { $country }
+} gives
 table-gives-nothing = Nothing yet.
 table-add = Add a clause…
 table-once = Once, on signature
@@ -148,6 +152,15 @@ table-likely-counter = Likely answer: { $country } counters, with { $count ->
    *[other] { $n } clauses
 }.
 table-likely-refuse = Likely answer: { $country } refuses; { $term } weighed most.
+table-coalition = The peace of the two coalitions
+table-coalition-hint = Each member accepts its own part by its own account, which adds the war's end. The peace is signed only if every member of your side without a player accepts.
+table-coalition-mine = On your side
+table-coalition-theirs = On the other side
+table-coalition-member = { $country }: { $part }
+table-coalition-war-end-only = the war's end alone
+table-coalition-war-end = Includes the war's end: { $value }
+table-coalition-accepts = { $country } accepts its part.
+table-coalition-refuses = { $country } refuses its part; { $term } weighed most. The peace is not signed.
 table-term-unknown = the whole
 table-blocked = An identical proposal was refused on { $refused }; it may come back to the table on { $back }.
 table-deadline = { $country } has { $weeks } weeks to answer; its government answers the next Monday.

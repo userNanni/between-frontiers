@@ -2244,6 +2244,14 @@ fn overview(
     if let Some(id) = res.unpin {
         state.toggle_pin(shared, &id, now);
     }
+    if res.ask_mobilize {
+        // IU3: the forces' agenda with the mobilization asked; the click there confirms it.
+        state.journal = Some(super::journal::Window {
+            picked: Some("forces".into()),
+            confirm: Some("forces".into()),
+            ..Default::default()
+        });
+    }
 }
 
 /// Reads the sea lens' layer and uploads its overlay; why not, when it cannot.

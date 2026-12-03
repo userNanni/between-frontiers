@@ -1400,7 +1400,8 @@ impl Forces {
             let left = room - cost;
             // Each January a country without a player turns a share of the room over its needs
             // (what would go to the depot over the year) into new ships and aircraft
-            // (`war::ai_orders`), with the war switched on.
+            // (`war::ai_orders`), with the war switched on; the player too when its government
+            // orders by the threat (IU2, `GameCommand::SetThreatOrders`, with FN17 on).
             if new_year
                 && surplus.is_positive()
                 && !c.mobilized
@@ -1410,7 +1411,9 @@ impl Forces {
                     .countries
                     .iter()
                     .position(|(id, _)| Some(id) == world.player);
-                if player != Some(ci) {
+                let by_threat =
+                    rule.by_threat.is_some() && world.war_levers.orders_by_threat(ci as u16);
+                if player != Some(ci) || by_threat {
                     let tag = world
                         .countries
                         .iter()

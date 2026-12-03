@@ -22,6 +22,15 @@ forces-col-equipment = Equipamento
 forces-col-training = Treino
 forces-called-up = { $unit } (reservistas)
 forces-decision-hint = Mobilizar é decisão do diário, em Agendas, com confirmação. Dissolver tira elementos inteiros de um tipo: escolha o número e confirme.
+forces-umbrella-title = Guarda-chuva nuclear
+forces-umbrella = Sob o guarda-chuva { $country_article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $country }: ele defende você por acordo e tem arma testada; no balanço de dissuasão, o arsenal dele conta do seu lado.
+forces-umbrella-ai = Sob um guarda-chuva, a IA não abre programa nuclear nem testa a arma.
 forces-disband = Dissolver…
 forces-disband-title = Dissolver: { $unit }
 forces-disband-count = Elementos
@@ -102,6 +111,14 @@ unit-missile_defense = Defesa antimíssil
 orders-title = Encomendas
 orders-rule = As encomendas são pagas na ordem da fila, depois de manter abastecidas as forças que já existem; quando o orçamento militar não basta, elas esperam.
 orders-room = Sobra do orçamento militar nesta semana, depois de abastecer as forças: { $room }
+orders-threat = Encomendar pela ameaça
+orders-threat-on = ligado
+orders-threat-off = desligado
+orders-threat-detail-on = Em janeiro o governo encomenda navios e aviões com { $share } da sobra do ano, como a IA. A sobra sobre as necessidades é { $room } do PIB por ano; sobre o teto de paz de { $cap } do PIB, dá a razão de ameaça de { $ratio }. Com a razão cheia, a encomenda é { $full } da sobra.
+orders-threat-detail-off = Navios e aviões só pelas suas encomendas. Ligado, em janeiro o governo encomendaria { $share } da sobra do ano: a sobra sobre as necessidades é { $room } do PIB por ano, razão de ameaça de { $ratio } sobre o teto de paz de { $cap }; com a razão cheia, { $full }.
+orders-threat-mobilized = Mobilizado, o governo não encomenda pela ameaça.
+orders-threat-start = Ligar a encomenda pela ameaça
+orders-threat-stop = Desligar a encomenda pela ameaça
 orders-none = Nenhuma encomenda.
 orders-generation = { $unit }, geração { $generation }
 orders-colonial-unit = { $unit } (colonial)
@@ -356,12 +373,27 @@ composition-tracks = Em lagarta
 nuclear-balance = Balanço de dissuasão
 nuclear-warheads = { $n } ogivas
 nuclear-warheads-opaque = { $n } ogivas, como você lê um arsenal que não foi testado
-nuclear-umbrella = Sob o guarda-chuva de { $who }: os arsenais deles contam deste lado
+nuclear-umbrella = Sob o guarda-chuva { $who }: se { $foe } atacar, a defesa por acordo os chama, e os arsenais deles contam deste lado.
+nuclear-unarmed-allies = Aliados sem bomba que a mesma defesa chama: { $who }.
 nuclear-second-strike = Depois de sofrer o primeiro golpe, ainda entrega { $delivered } ogivas; o outro tem por inaceitável { $needed }.
 nuclear-secure = Segundo golpe garantido: o outro não escapa da resposta.
 nuclear-not-secure = Sem segundo golpe garantido: um primeiro golpe do outro o deixa sem resposta que pese.
 nuclear-first-strike = Ganha golpeando primeiro: só ele tem segundo golpe garantido.
 nuclear-ceiling = Até onde pode subir contra o outro: { $rung }.
+nuclear-reach = Até { $capital }, a capital { $country_article ->
+    [o] do
+    [a] da
+    [os] dos
+    [as] das
+   *[other] de
+} { $country }:
+nuclear-reach-bomber = bombardeiros: { $reaching } de { $armed } armados chegam
+nuclear-reach-missile = mísseis: { $reaching } de { $armed } armados chegam
+nuclear-reach-submarine = submarinos: { $reaching } de { $armed } armados chegam (da costa mais próxima)
+nuclear-reach-mobile = lançadores móveis: { $reaching } de { $armed } armados chegam
+nuclear-reach-from-home = Os bombardeiros e os mísseis saem do próprio território; o submarino, do mar.
+nuclear-reach-from-bases = Os bombardeiros e os mísseis saem do próprio território e de bases no exterior ({ $hosts }); o submarino, do mar.
+nuclear-escalation = Em { $weeks } semanas de guerra direta, { $chance } % de chance de escalar ao uso da arma. Acima de { $max } %, a IA não declara nem entra na guerra.
 nuclear-mutual = Dissuasão mútua: a guerra direta fica aberta, mas carrega { $risk } % por semana de risco de escalada; a coerção não tem crédito.
 nuclear-not-mutual = A dissuasão não é mútua: o teto de cada lado está acima.
 nuclear-opacity-note = Um arsenal não testado conta { $share } % para os outros; o seu conta inteiro para você. As ogivas cabem nos lançadores (submarinos, mísseis, bombardeiros); sem lançador, não contam.
@@ -453,6 +485,17 @@ war-fleet-pairs-more = e mais { $count ->
    *[other] { $n } pares
 }
 war-fleet-blockade-note = O valor é o que o par trocou no último ano, nos dois sentidos, antes do corte. Pares por terra e rotas que não passam pelas zonas que você controla seguem abertos.
+# FN14: the enemy navies against the player.
+war-against-us = Frotas inimigas contra nós
+war-against-us-blockade = { $country } bloqueia a nossa porta na zona { $zone }, com { $ships } { $count ->
+    [one] navio.
+   *[other] navios.
+}
+war-against-us-raid = { $country } ataca o nosso comércio com submarinos na zona { $zone }, com { $ships } { $count ->
+    [one] navio
+   *[other] navios
+}: corta as rotas que só passam por lá. Uma escolta na zona os enfrenta.
+war-against-us-held = Nada nosso está cortado nesta semana: a nossa frota ou a escolta segura as rotas.
 war-blockaded = Bloqueio contra nós
 war-blockaded-basis = A frota inimiga corta { $count ->
     [one] { $pairs } par
@@ -602,6 +645,18 @@ war-ended-states = Estados ocupados no fim
 war-ended-states-value = { $lost } nossos, { $taken } deles
 war-ended-withdrawn-ours = Sem paz assinada: desistimos da guerra, e ela acabou como começou, sem cláusulas. As ocupações acabam.
 war-ended-withdrawn-theirs = Sem paz assinada: o inimigo desistiu da guerra, e ela acabou como começou, sem cláusulas. As ocupações acabam.
+
+# A conta da colônia: o valor contra o custo da guerra.
+war-colony-account = A conta da colônia
+war-colony-value = Vale por ano
+war-colony-cost = A guerra custa por ano
+war-colony-term = { $term } { $value }
+war-colony-term-tribute = tributo
+war-colony-term-trade = comércio
+war-colony-term-capital = capital
+war-colony-term-settlers = colonos
+war-colony-costlier = A guerra custa mais do que a colônia vale: um governo da IA desistiria dela.
+war-colony-worth = A colônia ainda vale mais do que a guerra custa: um governo da IA seguiria lutando.
 
 # O teto de ogivas do jogador.
 programme-cap = Teto de ogivas

@@ -59,8 +59,34 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     composition(ui, cx);
     bf_ui_kit::gap(ui, space::MD);
     programme(ui, cx);
+    umbrella(ui, i18n, f);
     bf_ui_kit::gap(ui, space::MD);
     bf_ui_kit::small(ui, &i18n.tr("forces-decision-hint"));
+}
+
+/// N-IA: the ally whose tested arsenal shelters the country, and what the AI reads of it.
+fn umbrella(ui: &mut Ui, i18n: &I18n, f: &crate::forces_view::ForcesView) {
+    let Some((who, ai)) = &f.umbrella else {
+        return;
+    };
+    bf_ui_kit::gap(ui, space::MD);
+    bf_ui_kit::heading(ui, &i18n.tr("forces-umbrella-title"));
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "forces-umbrella",
+            &[
+                ("country", Arg::String(crate::text::country_name(i18n, who))),
+                (
+                    "country_article",
+                    Arg::String(crate::text::country_article(i18n, who)),
+                ),
+            ],
+        ),
+    );
+    if *ai {
+        bf_ui_kit::small(ui, &i18n.tr("forces-umbrella-ai"));
+    }
 }
 
 /// What a warhead order holds, in a sentence.
@@ -1069,9 +1095,65 @@ pub fn orders(ui: &mut Ui, cx: &mut TabContext<'_>) {
             &[("room", arg(money(i18n, view.spare_week.max(0.0))))],
         ),
     );
+    if let Some(t) = &view.threat {
+        threat(ui, i18n, t, cx.tag, cx.commands);
+    }
     queue(ui, i18n, view, cx.orders, cx.tag, cx.commands);
     bf_ui_kit::gap(ui, space::MD);
     new_order(ui, i18n, view, cx.orders, cx.tag, cx.commands);
+}
+
+/// IU2: the orders by the threat, a lever of the government (off at first): what it orders this
+/// January at the threat ratio, and the button that turns it on or off.
+fn threat(
+    ui: &mut Ui,
+    i18n: &I18n,
+    t: &crate::orders_view::ThreatOrders,
+    tag: &str,
+    commands: &mut Vec<GameCommand>,
+) {
+    let pm = |x: u32| pct(i18n, f64::from(x) / 10.0, 1);
+    bf_ui_kit::stat_row(
+        ui,
+        &i18n.tr("orders-threat"),
+        &i18n.tr(if t.on {
+            "orders-threat-on"
+        } else {
+            "orders-threat-off"
+        }),
+    );
+    let detail = i18n.tr_args(
+        if t.on {
+            "orders-threat-detail-on"
+        } else {
+            "orders-threat-detail-off"
+        },
+        &[
+            ("share", arg(pm(t.share.share))),
+            ("room", arg(pct(i18n, t.share.room * 100.0, 2))),
+            ("cap", arg(pm(t.cap))),
+            ("ratio", arg(pm(t.share.ratio))),
+            ("full", arg(pm(t.full))),
+        ],
+    );
+    bf_ui_kit::small(ui, &detail);
+    if t.mobilized {
+        bf_ui_kit::small(ui, &i18n.tr("orders-threat-mobilized"));
+    }
+    let b = Button::ghost(&i18n.tr(if t.on {
+        "orders-threat-stop"
+    } else {
+        "orders-threat-start"
+    }))
+    .size(ButtonSize::Small)
+    .show(ui);
+    if b.clicked() || keys::single(ui, "orders.threat", 'H', b.rect) {
+        commands.push(GameCommand::SetThreatOrders {
+            tag: tag.to_owned(),
+            on: !t.on,
+        });
+    }
+    bf_ui_kit::gap(ui, space::SM);
 }
 
 fn unit_name(i18n: &I18n, unit: &str) -> String {

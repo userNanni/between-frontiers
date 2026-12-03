@@ -57,6 +57,8 @@ pub enum Arg {
     Key(String),
     /// A map state, by id (1-based), named from the map.
     State(u16),
+    /// The definite article of a country's name (`.article` in `countries.ftl`), by tag.
+    Article(String),
     Date(Date),
 }
 
@@ -87,6 +89,12 @@ impl Label {
 
     pub fn key(self, name: &'static str, id: String) -> Self {
         self.arg(name, Arg::Key(id))
+    }
+
+    /// The country `tag` as `{name}` and its article as `{name}_article`.
+    pub fn country(self, name: &'static str, article: &'static str, tag: &str) -> Self {
+        self.key(name, format!("country-{tag}"))
+            .arg(article, Arg::Article(tag.to_owned()))
     }
 }
 
@@ -173,6 +181,8 @@ pub enum Kind {
     },
     /// A country born in revolt, at war with its metropole (G6), by its tag.
     Revolt(String),
+    /// A civil war with territory (FN2), by the rebels' tag.
+    CivilWar(String),
     /// The nuclear programme under way (N1); whether a test may be asked (N3: a warhead, no test
     /// yet, none asked).
     NuclearProgramme {
@@ -219,6 +229,7 @@ impl Kind {
             Kind::LawChanges => "law-changes".into(),
             Kind::Forces { .. } => "forces".into(),
             Kind::Revolt(tag) => format!("revolt-{tag}"),
+            Kind::CivilWar(tag) => format!("civil-war-{tag}"),
             Kind::NuclearProgramme { .. } => "nuclear-programme".into(),
             Kind::Gold => "gold".into(),
             Kind::Aging => "aging".into(),
@@ -358,6 +369,10 @@ pub struct Rules<'a> {
     /// `small_market_wage_floor` for the pay of a soldier.
     pub peace: Option<&'a bf_sim::war::PeaceRules>,
     pub wage_floor: bool,
+    /// The civil war's rules (FN2, switch `civil_war`), and the war support's, for its two
+    /// endings.
+    pub civil: Option<&'a bf_sim::war::civil::CivilSetup>,
+    pub conduct: Option<&'a bf_sim::war::support::Conduct>,
 }
 
 fn f(x: Fixed) -> f64 {
@@ -403,7 +418,10 @@ pub fn read_country(world: &GameWorld, c: usize, date: Date, rules: Rules<'_>) -
                 rules.wage_floor,
             );
         }
-        revolt_entries(world, mil, &mut entries);
+        revolt_entries(world, mil, rules.civil, &mut entries);
+        if let Some(cs) = rules.civil {
+            civil_entries(world, mil, cs, rules.politics, rules.conduct, &mut entries);
+        }
         if let Some(aging) = rules.peace.and_then(|p| p.aging.as_ref()) {
             aging_entry(world, c, mil, aging, date, &mut entries);
         }
@@ -506,7 +524,12 @@ fn aging_entry(
 /// A country born in revolt (G6): the colonial war under way, its irregulars and the men the
 /// metropole landed, with the way to play the new country (switch countries in the "⋯" of the
 /// Campaigns screen, decision C4). Every player sees it.
-fn revolt_entries(world: &GameWorld, mil: &bf_sim::war::Military, out: &mut Vec<Entry>) {
+fn revolt_entries(
+    world: &GameWorld,
+    mil: &bf_sim::war::Military,
+    civil: Option<&bf_sim::war::civil::CivilSetup>,
+    out: &mut Vec<Entry>,
+) {
     let tag = |m: u16| {
         world
             .countries
@@ -514,7 +537,16 @@ fn revolt_entries(world: &GameWorld, mil: &bf_sim::war::Military, out: &mut Vec<
             .nth(usize::from(m))
             .map(|(_, c)| c.tag.clone())
     };
-    for k in world.war.colonial.iter().filter(|k| !k.peace) {
+    // A civil war is a colonial record of a rebel tag: it has its own entry (`civil_entries`).
+    let is_civil =
+        |k: &&bf_sim::war::colonial::Colonial| civil.is_some_and(|c| c.is_rebel(&k.unit));
+    for k in world
+        .war
+        .colonial
+        .iter()
+        .filter(|k| !k.peace)
+        .filter(|k| !is_civil(k))
+    {
         let (Some(colony), Some(owner)) = (tag(k.colony), tag(k.owner)) else {
             continue;
         };
@@ -552,6 +584,185 @@ fn revolt_entries(world: &GameWorld, mil: &bf_sim::war::Military, out: &mut Vec<
             });
         }
         e.completes = Some(label("journal-revolt-switch"));
+        out.push(e);
+    }
+}
+
+/// A civil war with territory (FN2): the proclamation (the movement for a change of regime past
+/// its mark), the two sides (the government in its form, the rebels in the movement's), their
+/// forces and the two endings. Every player sees it.
+fn civil_entries(
+    world: &GameWorld,
+    mil: &bf_sim::war::Military,
+    cs: &bf_sim::war::civil::CivilSetup,
+    politics: Option<&Politics>,
+    conduct: Option<&bf_sim::war::support::Conduct>,
+    out: &mut Vec<Entry>,
+) {
+    let tag = |m: u16| {
+        world
+            .countries
+            .iter()
+            .nth(usize::from(m))
+            .map(|(_, c)| c.tag.clone())
+    };
+    let law = |i: u16| {
+        politics
+            .and_then(|p| p.laws.get(usize::from(i)))
+            .map(|l| format!("law-{}", l.key))
+    };
+    let movement = politics
+        .and_then(|p| p.movements.get(cs.movement))
+        .map_or_else(String::new, |m| format!("movement-{}", m.key));
+    let r = &cs.rules;
+    for k in world
+        .war
+        .colonial
+        .iter()
+        .filter(|k| !k.peace && cs.is_rebel(&k.unit))
+    {
+        let (Some(rebels), Some(owner)) = (tag(k.colony), tag(k.owner)) else {
+            continue;
+        };
+        let goal = law(cs.regime).unwrap_or_default();
+        let form = world
+            .politics
+            .law_in_force(usize::from(k.owner), cs.group)
+            .and_then(law)
+            .unwrap_or_default();
+        let mut e = entry(
+            Kind::CivilWar(rebels.clone()),
+            Tone::Danger,
+            label("journal-civil-title")
+                .country("country", "country_article", &owner)
+                .country("rebels", "rebels_article", &rebels),
+            label("journal-civil-cause")
+                .country("country", "country_article", &owner)
+                .country("rebels", "rebels_article", &rebels)
+                .key("movement", movement.clone())
+                .key("form", form)
+                .key("goal", goal.clone()),
+            Screen::Forces,
+        );
+        // The proclamation: the movement past its mark.
+        e.enter.push(
+            Condition::new(label("journal-civil-cond-movement").key("movement", movement.clone()))
+                .measured(Value::Share(f64::from(k.mobilization) / 1000.0))
+                .limit(Cmp::AtLeast, Value::Share(f64::from(r.mark) / 1000.0))
+                .holds(true),
+        );
+        let legitimacy = world
+            .politics
+            .legitimacy
+            .get(usize::from(k.owner))
+            .copied()
+            .unwrap_or(1000);
+        e.enter.push(
+            Condition::new(label("journal-civil-cond-legitimacy"))
+                .measured(Value::Share(f64::from(legitimacy) / 1000.0))
+                .limit(
+                    Cmp::AtMost,
+                    Value::Share(f64::from(r.legitimacy_max) / 1000.0),
+                )
+                .holds(legitimacy <= r.legitimacy_max),
+        );
+        let (men, armed) = world
+            .war
+            .countries
+            .get(usize::from(k.colony))
+            .map_or((0, 0), |cw| {
+                bf_sim::war::colonial::irregulars(mil, mil.unit("irregular"), cw)
+            });
+        // Metropolitan states: the rebels proclaim none in the colonies.
+        let states = |m: u16| -> i64 {
+            let mut s: Vec<u16> = world
+                .econ
+                .regions
+                .iter()
+                .filter(|x| x.market == m && !x.colony)
+                .map(|x| x.state)
+                .collect();
+            s.sort_unstable();
+            s.dedup();
+            s.len() as i64
+        };
+        e.forces.push(Force {
+            label: label("journal-civil-rebel-states").country("rebels", "rebels_article", &rebels),
+            value: Some(Value::Count(states(k.colony))),
+            helps: false,
+        });
+        e.forces.push(Force {
+            label: label("journal-revolt-irregulars"),
+            value: Some(Value::Count(men as i64)),
+            helps: false,
+        });
+        e.forces.push(Force {
+            label: label("journal-revolt-armed"),
+            value: Some(Value::Count(armed as i64)),
+            helps: false,
+        });
+        // The army on each side: the regulars that went over, and the government's.
+        let land = |m: u16| {
+            world
+                .war
+                .countries
+                .get(usize::from(m))
+                .map_or(0, |cw| bf_sim::war::nuclear_use::land_men(mil, cw).max(0))
+        };
+        e.forces.push(Force {
+            label: label("journal-civil-rebel-army").country("rebels", "rebels_article", &rebels),
+            value: Some(Value::Count((land(k.colony) - men as i64).max(0))),
+            helps: false,
+        });
+        e.forces.push(Force {
+            label: label("journal-civil-government-army").country(
+                "country",
+                "country_article",
+                &owner,
+            ),
+            value: Some(Value::Count(land(k.owner))),
+            helps: true,
+        });
+        e.forces.push(Force {
+            label: label("journal-civil-government-states").country(
+                "country",
+                "country_article",
+                &owner,
+            ),
+            value: Some(Value::Count(states(k.owner))),
+            helps: true,
+        });
+        // The two endings.
+        let support = world.war.fighting.support_of(k.owner).map(|s| s.value);
+        let mut gives_up = Condition::new(
+            label("journal-civil-exit-gives-up")
+                .country("country", "country_article", &owner)
+                .key("goal", goal),
+        );
+        if let Some(v) = support {
+            gives_up = gives_up.measured(Value::Share(f64::from(v) / 1000.0));
+        }
+        if let Some(c) = conduct {
+            let peace = c.rules.support.peace;
+            gives_up = gives_up.limit(Cmp::AtMost, Value::Share(f64::from(peace) / 1000.0));
+            if let Some(v) = support {
+                gives_up = gives_up.holds(v < peace);
+            }
+        }
+        e.exit.push(gives_up);
+        let after = u32::from(k.mobilization) * r.after_defeat / 1000;
+        e.exit.push(
+            Condition::new(
+                label("journal-civil-exit-rebels-lose")
+                    .country("rebels", "rebels_article", &rebels)
+                    .key("movement", movement.clone())
+                    .value("after", Value::Share(f64::from(after) / 1000.0)),
+            )
+            .measured(Value::Count(armed as i64))
+            .limit(Cmp::AtMost, Value::Count(0))
+            .holds(armed == 0),
+        );
+        e.completes = Some(label("journal-civil-switch"));
         out.push(e);
     }
 }

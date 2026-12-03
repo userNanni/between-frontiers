@@ -881,6 +881,11 @@ pub enum GameCommand {
     /// FN5: `tag` stops its warhead order at `cap` warheads held (`None`: no cap). Read with the
     /// switch `warhead_cap`; the programme's money for the stock is then not spent.
     WarheadCap { tag: String, cap: Option<u32> },
+    /// IU2: `tag`'s government orders ships and aircraft each January by the threat ratio, as a
+    /// country without a player does (FN17, `war::ai_orders::AiOrderRule::share_of`), or stops
+    /// (`docs/war.pt-BR.md`, "Encomendar pela ameaça"). Kept and without effect with the switch
+    /// `threat_orders` off.
+    SetThreatOrders { tag: String, on: bool },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1167,6 +1172,11 @@ impl Command<GameWorld> for GameCommand {
             GameCommand::SetRequisition { tag, share } => {
                 if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
                     world.war_levers.set_requisition(ci as u16, *share);
+                }
+            }
+            GameCommand::SetThreatOrders { tag, on } => {
+                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
+                    world.war_levers.set_threat_orders(ci as u16, *on);
                 }
             }
             GameCommand::CancelOrder { tag, index } => {

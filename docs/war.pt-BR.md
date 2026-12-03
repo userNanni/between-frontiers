@@ -634,6 +634,14 @@ a conferir:
     7.400 a 12.000);
   - não há reabastecimento em voo;
   - o alvo é só a capital: as outras cidades do alvo (`war::target`) não pesam no alcance.
+- **Na tela** (prints 433 e 434; `tests/nuclear_reach_layout.rs`):
+  - no "Balanço de dissuasão" da crise e da guerra, cada lado diz, por tipo de lançador, quantos
+    dos armados chegam à capital do outro ("Até Moscou, a capital da União Soviética:
+    bombardeiros: 300 de 300 armados chegam"). A linha fica em destaque quando nem todos chegam;
+  - embaixo, de onde saem: do próprio território ou também de bases no exterior, com os países
+    que as cedem, as do lado e as dos protetores (no caso de teste, as bases americanas em Cuba e
+    na Polônia, do lado da Polônia);
+  - com a chave desligada, as linhas não aparecem: todo lançador alcança.
 
 ### Passo 2, feito: o programa e o estoque (N1, N2)
 `war::programme`, atrás de `war`; o estado é `WarState::nuclear` (save 37). O comando é
@@ -2404,6 +2412,18 @@ a razão de ameaça da IA5, dentro do orçamento que a IA5 fixa.
   ano que vira navios e aviões em janeiro, a sobra sobre o PIB, o teto de paz e a razão de ameaça,
   com a conta da encomenda (`war::system`). O Reino Unido de março de 1926 encomenda 1,8 % da
   sobra (sobra de 1,80 % do PIB, razão 18 %). Sem a chave, nada muda.
+- **Encomendar pela ameaça, para o jogador (IU2, decisão do dono em 2026-12-03):** a IA segue a
+  regra; o jogador escolhe. `GameCommand::SetThreatOrders` liga ou desliga
+  (`GameWorld::war_levers.threat_orders`, save 68 do IU1; desligado no começo). Ligado e com a
+  chave, o governo do jogador encomenda em janeiro como a IA, pela mesma conta (`war::system`).
+  Sem a chave, o comando fica guardado e não tem efeito. Medido
+  (`tests/threat_orders.rs`, `the_player_orders_by_the_threat_when_it_asks`): o Reino Unido
+  jogado tem 0 encomendas na fila em 15/1/1926 desligado e 4 ligado.
+  - **Na tela** (Governo → Forças → "Encomendas", "Encomendar pela ameaça"; atalho H; print 422):
+    ligado ou desligado. A linha diz a parte da sobra que vai (ou iria) a navios e aviões, a sobra
+    sobre o PIB, a razão de ameaça e o teto de paz. O Reino Unido de março de 1926 iria encomendar
+    2,8 % da sobra (sobra de 2,80 % do PIB, razão 28,4 %). Mobilizado, ninguém encomenda pela
+    ameaça.
 
 **Dependências, com dono, para a calibração:**
 1. **Versalhes, no dado:** só tem o teto do exército (100 mil homens). Os navios por contagem
@@ -3148,6 +3168,27 @@ fevereiro de 1925, posto à mão; legitimidade fora do teste.
     desemprego de ao menos 15 %, e o desemprego da rodada não chega lá.
   - **Dependência:** a regra espera o movimento crescer, isto é, a calibração do desemprego e da
     crise de 29 (thread de calibração).
+- **A tela** (Agendas, grupo Forças armadas; `bf-client/src/journal.rs`, `civil_entries`).
+  Todos os jogadores veem uma entrada própria, "Guerra civil na Espanha: a Espanha Nacionalista se proclamou", com o artigo do nome do país (`.article`).
+  Antes, a guerra civil aparecia como "país nasceu em revolta", com o texto da independência.
+  A entrada mostra:
+  - **a proclamação**, em "O que abre": o apoio ao movimento na proclamação contra `mark` e a
+    legitimidade do governo contra `legitimacy_max`;
+  - **os lados**, na causa: o governo na forma de governo em vigor quer a união de volta, e os
+    rebeldes querem a forma do movimento;
+  - **as forças**:
+    - os estados de cada lado, só os da metrópole;
+    - os irregulares dos rebeldes e quantos deles estão armados;
+    - os soldados do exército que passaram aos rebeldes;
+    - os soldados do governo;
+  - **as duas saídas**, em "O que fecha":
+    - o governo desiste: o apoio à guerra fica abaixo do limiar de paz do apoio à guerra, e o
+      país passa à forma do movimento;
+    - os rebeldes perdem: os irregulares armados chegam a zero e a união é assinada na mesa. O
+      movimento recomeça de `after_defeat` do apoio da proclamação;
+  - como jogar pelo outro lado: o menu "⋯" da tela de Campanhas.
+  - Prints 430 (`tests/shots_civil_war.rs`). Teste de layout e do leitor em
+    `tests/civil_war_layout.rs`: a Espanha, com o movimento posto à mão acima da marca.
 
 ### A metrópole desiste pela conta (FN20), desligada
 
@@ -3250,6 +3291,13 @@ sair, pela inércia política, e não só como valor.
 
 **Teste:** `the_colony_is_worth_more_than_its_tribute`. Com as duas chaves, cada termo é positivo
 e a conta usa a soma deles; só com `colonial_cost`, não há termos.
+
+**Tela (FN20 e FN20b):** na janela Guerra, no cartão da expedição da guerra colonial do jogador,
+"A conta da colônia" põe o valor por ano contra o custo por ano, em duas barras na mesma escala.
+Com `colonial_value`, as quatro parcelas vêm embaixo (tributo, comércio, capital e colonos). Uma
+frase diz o que um governo da IA faria. Não aparece na guerra civil (FN2). Testes `bf-client`
+`colony_account` e `colony_account_layout`, print 424. Na Malásia, em fevereiro de 1925, a
+colônia vale US$ 5,4 bilhões por ano e a guerra custa US$ 71,9 milhões; os colonos dão zero.
 
 ### A memória da guerra (FN8), desligada
 
@@ -4335,6 +4383,13 @@ as partes saem da semana, sem forças-tarefa.
   - a Itália entra como bloqueadora da Grã-Bretanha;
   - sem a chave, a Itália fica em casa e não corta nada.
   - As regras por partes estão no teste `the_parts_of_the_ai_navy`.
+- **Na tela** (janela Guerra, "Bloqueio contra nós"; print 404): cada frota inimiga contra o
+  jogador nesta semana, com o país, a zona e os navios, e o modo. Na porta do jogador é bloqueio;
+  em outra zona, são submarinos atacando o comércio que só passa por lá (`war_view::Raider`).
+  Quando nada está cortado (a escolta ou a frota segura as rotas), a seção sai com o título
+  "Frotas inimigas contra nós". Sem a chave, nada muda. Testes `raid_layout` (com e sem a chave).
+  No caso do teste (a Grã-Bretanha em 4/5/1925), a Itália ataca o comércio com 43 submarinos no
+  Mar do Norte, e 10 pares britânicos estão cortados.
 
 ### As forças envelhecem (FN4, chave `force_aging`, desligada)
 

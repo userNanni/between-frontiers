@@ -80,6 +80,9 @@ pub struct ForcesView {
     pub standard: Option<StandardLine>,
     /// The nuclear programme (N1), while the war is switched on and the rule is in the data.
     pub programme: Option<ProgrammeView>,
+    /// N-IA: the ally whose tested arsenal shelters the country (a defence or border guarantee
+    /// it gives), and whether the AI reads the shelter (`ai_deterrence`: no programme, no test).
+    pub umbrella: Option<(String, bool)>,
     /// The length of service and the reserve by cohort, with the switch `reserve_cohorts`.
     pub service: Option<ServiceView>,
 }
@@ -771,6 +774,7 @@ pub fn read(
         }),
         rows,
         programme: None,
+        umbrella: None,
         service: service_view(world, cat, military, peace, ci, wage_floor),
     })
 }
@@ -842,6 +846,7 @@ mod tests {
                 .collect(),
             prices: vec![0.0, 0.0, 0.0, 2.0],
             programme: None,
+            umbrella: None,
             service: None,
             war,
         }

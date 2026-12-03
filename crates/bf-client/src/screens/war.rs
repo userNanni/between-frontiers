@@ -604,8 +604,11 @@ fn war(
     if let Some(f) = &v.fleet {
         fleet(ui, i18n, f);
     }
+    let raiders = v.against_us.as_deref().filter(|r| !r.is_empty());
     if !v.cut_ours.is_empty() {
-        cut_ours(ui, i18n, &v.cut_ours);
+        cut_ours(ui, i18n, &v.cut_ours, raiders);
+    } else if let Some(r) = raiders {
+        against_us(ui, i18n, r, true);
     }
     if let Some(r) = &v.requisition {
         requisition(ui, i18n, v, r, &mut window.requisition, out);
@@ -1894,6 +1897,54 @@ fn expedition(
         }
     }
     bf_ui_kit::small(ui, &i18n.tr("war-expedition-note"));
+    if let Some(a) = &e.account {
+        colony_account(ui, i18n, a);
+    }
+}
+
+/// FN20 and FN20b: the colony's value a year against the war's cost, as two bars on one scale,
+/// the value's terms below, and what an AI government would do.
+fn colony_account(ui: &mut Ui, i18n: &I18n, a: &crate::war_view::ColonyAccount) {
+    bf_ui_kit::gap(ui, space::XS);
+    bf_ui_kit::caption(ui, &i18n.tr("war-colony-account"));
+    let max = a.value.max(a.cost).max(1.0);
+    let width = ui.available_width().min(420.0);
+    for (key, x, fill) in [
+        ("war-colony-value", a.value, color::ACCENT),
+        ("war-colony-cost", a.cost, color::DANGER),
+    ] {
+        bf_ui_kit::stat_row(ui, &i18n.tr(key), &crate::text::money(i18n, x));
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
+        let p = ui.painter();
+        p.rect_filled(rect, 3.0, color::SURFACE_SUNKEN);
+        let mut bar = rect;
+        bar.set_width(rect.width() * (x.max(0.0) / max) as f32);
+        p.rect_filled(bar, 3.0, fill);
+    }
+    if let Some(t) = a.terms {
+        let parts: Vec<String> = ["tribute", "trade", "capital", "settlers"]
+            .iter()
+            .zip(t)
+            .map(|(k, x)| {
+                i18n.tr_args(
+                    "war-colony-term",
+                    &[
+                        ("term", arg(i18n.tr(&format!("war-colony-term-{k}")))),
+                        ("value", arg(crate::text::money(i18n, x))),
+                    ],
+                )
+            })
+            .collect();
+        bf_ui_kit::small(ui, &parts.join(" · "));
+    }
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr(if a.cost > a.value {
+            "war-colony-costlier"
+        } else {
+            "war-colony-worth"
+        }),
+    );
 }
 
 /// N8: the fallout, state by state: the productivity lost, a stock that halves in 30 years.
@@ -2227,7 +2278,44 @@ fn pair_value(i18n: &I18n, value: f64) -> String {
 }
 
 /// The player's trade cut at sea by an enemy's blockade: each partner and what they traded.
-fn cut_ours(ui: &mut Ui, i18n: &I18n, cut: &[(String, f64)]) {
+/// FN14: the enemy navies against the player: a blockade at its gateway, or submarines raiding
+/// its trade where its routes pass. Under the blockade's heading, or under its own when nothing
+/// is cut (an escort holds the zone open).
+fn against_us(ui: &mut Ui, i18n: &I18n, list: &[crate::war_view::Raider], heading: bool) {
+    if heading {
+        bf_ui_kit::gap(ui, space::XS);
+        bf_ui_kit::heading(ui, &i18n.tr("war-against-us"));
+    }
+    for r in list {
+        let args = [
+            ("country", arg(country_name(i18n, &r.country))),
+            ("zone", arg(i18n.tr(&format!("sea-zone-{}", r.zone)))),
+            ("ships", arg(i18n.int(r.ships as i64))),
+            ("count", Arg::Num(r.ships as f64)),
+        ];
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                if r.at_gate {
+                    "war-against-us-blockade"
+                } else {
+                    "war-against-us-raid"
+                },
+                &args,
+            ),
+        );
+    }
+    if heading {
+        bf_ui_kit::small(ui, &i18n.tr("war-against-us-held"));
+    }
+}
+
+fn cut_ours(
+    ui: &mut Ui,
+    i18n: &I18n,
+    cut: &[(String, f64)],
+    raiders: Option<&[crate::war_view::Raider]>,
+) {
     bf_ui_kit::gap(ui, space::XS);
     bf_ui_kit::heading(ui, &i18n.tr("war-blockaded"));
     let total: f64 = cut.iter().map(|(_, v)| v).sum();
@@ -2242,6 +2330,10 @@ fn cut_ours(ui: &mut Ui, i18n: &I18n, cut: &[(String, f64)]) {
             ],
         ),
     );
+    // FN14: whose navies cut it, and how.
+    if let Some(r) = raiders {
+        against_us(ui, i18n, r, false);
+    }
     for (partner, value) in cut.iter().take(PAIRS_SHOWN) {
         bf_ui_kit::stat_row(ui, &country_name(i18n, partner), &pair_value(i18n, *value));
     }

@@ -248,6 +248,25 @@ fn grievances(ui: &mut Ui, i18n: &I18n, v: &RelationsView, c: u16, me: Option<u1
                 ],
             ),
         );
+        // MF5b: the neutral's merchant ships the raider sinks this month.
+        if let Some(&(_, t)) = v.sunk.iter().find(|(k, _)| *k == (g.neutral, g.against)) {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "relations-grievance-sunk",
+                    &[
+                        ("tonnes", arg(i18n.int(t as i64))),
+                        (
+                            "added",
+                            arg(v
+                                .sunk_per_kilotonne
+                                .map_or(0, |k| (t * u64::from(k) / 1000).min(1000))
+                                .to_string()),
+                        ),
+                    ],
+                ),
+            );
+        }
     }
     if let Some(d) = v.grievance_decay {
         bf_ui_kit::small(
@@ -255,6 +274,15 @@ fn grievances(ui: &mut Ui, i18n: &I18n, v: &RelationsView, c: u16, me: Option<u1
             &i18n.tr_args(
                 "relations-grievance-note",
                 &[("decay", arg(i18n.decimal(f64::from(d) / 10.0, 0)))],
+            ),
+        );
+    }
+    if let Some(k) = v.sunk_per_kilotonne {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "relations-grievance-sunk-note",
+                &[("per", arg(k.to_string()))],
             ),
         );
     }
@@ -407,16 +435,19 @@ fn orders_lines(ui: &mut Ui, i18n: &I18n, o: &crate::sim::OrdersShare, full: u32
     bf_ui_kit::stat_row(
         ui,
         &i18n.tr("relations-orders"),
-        &pm(i18n, f64::from(o.share), 1),
+        &pm(i18n, f64::from(o.share.share), 1),
     );
     bf_ui_kit::small(
         ui,
         &i18n.tr_args(
             "relations-orders-detail",
             &[
-                ("room", arg(super::budget::pct(i18n, o.room * 100.0, 2))),
+                (
+                    "room",
+                    arg(super::budget::pct(i18n, o.share.room * 100.0, 2)),
+                ),
                 ("cap", arg(p(cap))),
-                ("ratio", arg(pm(i18n, f64::from(o.ratio), 0))),
+                ("ratio", arg(pm(i18n, f64::from(o.share.ratio), 0))),
                 ("full", arg(p(full))),
             ],
         ),
