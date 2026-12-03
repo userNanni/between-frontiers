@@ -215,6 +215,12 @@ por renda: sem voto só o dinheiro fala; com sufrágio universal, cabeça e dinh
   efeitos pelas leis em vigor). Indicador que a simulação ainda não mede (preço, desigualdade,
   alcance da mídia, imigrantes, território perdido) dá margem zero: o movimento não cresce. O
   território perdido é medido com a chave `lost_territory` (FN18, `relations.pt-BR.md`).
+- **Pressão em termos nomeados** (`polity::Pressure`, fatia H1 de `history-rails.pt-BR.md`): a
+  margem da condição mais fraca, o que o líder soma e o que a pressão histórica soma. A soma vale
+  enquanto a margem é positiva, com teto de 1000; margem zero continua zero. Hoje o líder e a
+  pressão histórica são lugares vazios (zero), e a pressão é a margem, como antes. A tela do
+  Acompanhamento lê os termos: a margem da condição mais fraca com o valor, e o líder e a pressão
+  histórica quando somam algo.
 - **Apoio** (milésimos de quem ele recruta): sobe `growth × pressão` por ano (pelo menos 1), cai pela
   meia-vida `persistence` sem causa ou com a meta em vigor.
 - **Mobilização:** apoio × recrutas ÷ população. **Legitimidade** = 1000 − 3 × a soma da
@@ -258,7 +264,7 @@ Em 1º de janeiro, para cada país sem jogador e cada grupo de leis que não mud
   `GROUPS_THRESHOLD`, `COOLDOWN_YEARS`, `REGIME_YEARS`), calibradas pelo placar abaixo.
 - Nenhum evento datado nem pressão histórica: as 132 mudanças de `laws.ron` só medem.
 - **Portas abertas para a fase 7.** `MovementState::leader` e `PoliticsState::leaders` (por grupo
-  de interesse) guardam o personagem que lidera, e `system::leader_push` é o ponto onde o empurrão
+  de interesse) guardam o personagem que lidera, e `pressure::leader_push` (termo `Leader` de `Pressure`) é o ponto onde o empurrão
   dele se soma à margem de uma causa que já vale (hoje zero; nunca cria causa). O `revisionism` é o
   movimento que a pressão histórica e o casus belli vão alimentar quando houver fronteira e guerra.
 

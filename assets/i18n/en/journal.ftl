@@ -116,6 +116,8 @@ journal-goal-peace = End the war
 journal-force-pressure = Pressure of the cause
 journal-force-growth = Growth a year at full pressure
 journal-force-weakest = Weakest condition: { $measure }
+journal-force-leader = Movement leader
+journal-force-history = Historical pressure
 
 journal-pending-title = Law requested: { $law }
 journal-pending-cause = The government asked for this law; the politics system enacts it.

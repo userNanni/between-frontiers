@@ -116,6 +116,8 @@ journal-goal-peace = Acabar com a guerra
 journal-force-pressure = Pressão da causa
 journal-force-growth = Crescimento por ano com pressão máxima
 journal-force-weakest = Condição mais fraca: { $measure }
+journal-force-leader = Líder do movimento
+journal-force-history = Pressão histórica
 
 journal-pending-title = Lei pedida: { $law }
 journal-pending-cause = O governo pediu esta lei; o sistema de política a aprova.

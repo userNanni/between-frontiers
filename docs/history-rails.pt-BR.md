@@ -64,9 +64,10 @@ Todas as chaves abaixo estão desligadas em `data/rules.ron`.
 
 ### O que este documento supunha e mudou
 
-1. **Termos abertos na margem do movimento: não feito.** A pressão é a margem da condição mais
-   fraca (o mínimo das margens), e a tela mostra só essa condição. Sobrou um lugar aditivo,
-   `leader_push`. A pressão histórica não tem lugar (HR3).
+1. **Termos abertos na margem do movimento: feito na H1.** `polity::Pressure` guarda a margem da
+   condição mais fraca, o termo do líder (`leader_push`) e o da pressão histórica
+   (`history_push`), os dois zero até a H3 e a H7. O sistema soma os termos e a tela do
+   Acompanhamento os lê pelo nome (HR3).
 2. **Variantes "personagem" e "entrada histórica" em quem mudou a lei: não reservadas.**
    `Enactor` tem só `Command`, `Movement` e `Groups`. Acrescentar muda o save e o hash (HR8).
 3. **Chefe de governo: não há lugar.** Os líderes de movimento e de grupo existem; o chefe de

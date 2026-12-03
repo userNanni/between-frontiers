@@ -32,7 +32,7 @@ pub struct MovementState {
     /// interface names as holding the movement back.
     pub weakest: u8,
     /// The character leading it (agitator, phase 7); none yet. A leader's push will add to the
-    /// pressure of a cause that holds, never create one (`system::leader_push`).
+    /// pressure of a cause that holds, never create one (`pressure::leader_push`).
     #[serde(default)]
     pub leader: Option<u32>,
 }
@@ -415,7 +415,10 @@ pub fn effects_in_force(
 }
 
 pub(crate) mod measure;
+mod pressure;
 mod system;
+
+pub use pressure::{Pressure, PressureTerm};
 
 pub use system::{
     COOLDOWN_YEARS, PoliticsSystem, ScoreRow, Scoreboard, backing, score_against_history,

@@ -9,7 +9,8 @@ use laplace_schelling::{Date, Fixed};
 
 use super::measure::{self, Facts};
 use super::{
-    Enactor, LawChangeRecord, MILLE, MovementState, POLITY, PoliticsState, TaxContext, stances,
+    Enactor, LawChangeRecord, MILLE, MovementState, POLITY, PoliticsState, Pressure, TaxContext,
+    stances,
 };
 use crate::econ::catalogue::Catalogue;
 use crate::econ::prof::P;
@@ -368,10 +369,7 @@ impl PoliticsSystem {
                 pressure = 0;
             }
             let st = &mut movements[k];
-            if pressure > 0 {
-                pressure += leader_push(st);
-            }
-            let pressure = pressure.clamp(0, 1000);
+            let pressure = Pressure::new(weakest, pressure, st).total();
             let mut support = i32::from(st.support);
             if pressure > 0 {
                 let mut growth = i32::from(kind.growth);
@@ -529,12 +527,6 @@ fn backing_with(p: &Politics, s: &PoliticsState, c: usize, law: usize, clout: &[
             i64::from(clout.get(ig).copied().unwrap_or(0)) * unit / 1000
         })
         .sum::<i64>() as i32
-}
-
-/// What a movement's leader adds to the margin of a cause that holds (phase 7: characters).
-/// Zero while there are no characters; a leader never creates a cause.
-fn leader_push(_movement: &MovementState) -> i32 {
-    0
 }
 
 #[derive(Default)]
