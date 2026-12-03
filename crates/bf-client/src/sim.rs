@@ -671,7 +671,14 @@ fn war_of(
                 Some(&rules.catalogue),
                 days,
             )
-            .map(Arc::new)
+            .map(|mut v| {
+                // The wars that ended since the last reading, kept to say so.
+                if let Some(l) = last.as_deref().filter(|l| l.me == v.me) {
+                    let d = session.clock().date;
+                    v.ended = crate::war_view::ended_since(w, l, &v, (d.year, d.month, d.day));
+                }
+                Arc::new(v)
+            })
         }
     }
 }
