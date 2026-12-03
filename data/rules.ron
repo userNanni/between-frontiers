@@ -43,6 +43,10 @@
     // with arms_by_type, a cap passed in secret leaves evidence that an inspection or the others'
     // intelligence finds; above a threshold the other parties suspect. Off: a breach at once.
     arms_secret: false,
+    // NB1 (docs/ai.pt-BR.md): with war, a neutral whose trade with a blockaded country is cut
+    // accumulates a grievance against the blockader (data/diplomacy/relations.ron, grievance),
+    // a term of the hostility. Saves the grievances (version 61).
+    blockade_grievance: false,
     // Capital that follows interest, and capital controls (`docs/state.pt-BR.md`, "Padrão-ouro,
     // reservas e balanço de pagamentos", slice 4, PO5): private claims abroad, long and short,
     // spread by each country's expected return and moved gradually through settlement and the

@@ -188,6 +188,10 @@ pub struct GameWorld {
     /// converted, and the shares the governments fixed; empty while nothing converted.
     #[serde(default)]
     pub war_economy: crate::war::conversion::WarEconomyState,
+    /// The grievances of the neutrals harmed by a blockade (`war::grievance`, switch
+    /// `blockade_grievance`, NB1); empty while it is off.
+    #[serde(default)]
+    pub grievance: crate::war::grievance::GrievanceState,
 }
 
 impl HashState for GameWorld {
@@ -317,6 +321,11 @@ impl HashState for GameWorld {
             h.section("war_economy");
             self.war_economy.hash_state(h);
         }
+        // Worlds without a grievance keep their hash.
+        if !self.grievance.is_empty() {
+            h.section("grievance");
+            self.grievance.hash_state(h);
+        }
     }
 }
 
@@ -352,6 +361,7 @@ impl GameWorld {
             arms: Default::default(),
             community_support: Default::default(),
             war_economy: Default::default(),
+            grievance: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1665,6 +1675,8 @@ pub struct Rules {
     pub shadow: Option<Arc<crate::shadow::ShadowSetup>>,
     /// IA13: the AI's crises and wars by the shadow's thresholds (`Switches::ai_crisis`).
     pub ai_crisis: Option<Arc<crate::shadow::ShadowSetup>>,
+    /// NB1: the grievance of the neutrals harmed by a blockade (`Switches::blockade_grievance`).
+    pub grievance: Option<crate::war::grievance::GrievanceRules>,
 }
 
 /// Rules that can be switched on, all off by default: a rule enters the main switched off, with
@@ -1725,6 +1737,11 @@ pub struct Switches {
     /// inspection or the others' intelligence finds it (a breach worth the months hidden), and
     /// above a threshold the other parties suspect. Off: every cap passed is a breach at once.
     pub arms_secret: bool,
+    /// NB1, the neutral harmed by a blockade (`war::grievance`): with `war`, a country at peace
+    /// whose trade with a blockaded one is cut accumulates a grievance against the blockader by
+    /// the share of its trade cut, which falls slowly without a cut; it is a term of the relations'
+    /// hostility. Going to war over it is the AI's crisis (IA13). Saves the grievances (version 61).
+    pub blockade_grievance: bool,
     /// Capital that follows interest, and capital controls (`econ::capital`,
     /// docs/state.pt-BR.md, gold standard slice 4, PO5): each country's savers hold private
     /// claims abroad, long and short, spread by the expected return of each country (its rate,
@@ -2005,6 +2022,7 @@ impl Switches {
         "anti_war",
         "arms_by_type",
         "arms_secret",
+        "blockade_grievance",
         "capital_follows_rate",
         "clause_tests",
         "community_support",
@@ -2072,6 +2090,7 @@ impl Switches {
             "anti_war" => self.anti_war = true,
             "arms_by_type" => self.arms_by_type = true,
             "arms_secret" => self.arms_secret = true,
+            "blockade_grievance" => self.blockade_grievance = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "clause_tests" => self.clause_tests = true,
             "community_support" => self.community_support = true,
@@ -2181,11 +2200,16 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         war_economy,
         shadow,
         ai_crisis,
+        grievance,
     }) = rules
     {
         // The AI's crisis and war in shadow: reads the world, writes only its record.
         if let Some(setup) = shadow {
             s.add(crate::shadow::ShadowMonth { setup });
+        }
+        // NB1: the grievance of the neutrals harmed by a blockade.
+        if let Some(rules) = grievance {
+            s.add(crate::war::grievance::GrievanceMonth { rules });
         }
         // IA13: the AI demands, escalates and declares (`Switches::ai_crisis`).
         if let Some(setup) = ai_crisis {
@@ -3353,9 +3377,78 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(60, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(61, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 60, the war economy, before the grievances of the neutrals.
+        {
+            #[derive(Serialize)]
+            struct BeforeGrievance60<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+            }
+            let w = &with_ledger;
+            let v60 = encode_snapshot(&BeforeGrievance60 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(60, &v60)), hash_of(&with_ledger));
+        }
         // Version 59, the support by community, before the war economy.
         {
             #[derive(Serialize)]

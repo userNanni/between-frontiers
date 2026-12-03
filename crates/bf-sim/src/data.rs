@@ -895,6 +895,7 @@ impl GameData {
             },
             // The AI's military budget reads the relations' measures (`Switches::ai_budget`).
             relations: if switches.relations
+                || switches.blockade_grievance
                 || switches.ai_budget
                 || switches.shadow_ai
                 || switches.ai_crisis
@@ -1506,6 +1507,12 @@ impl GameData {
             // IA13: the AI demands, escalates and declares by the shadow's thresholds.
             ai_crisis: if switches.ai_crisis && switches.war {
                 self.shadow_setup()
+            } else {
+                None
+            },
+            // NB1: the grievance of the neutrals harmed by a blockade, with the war at sea.
+            grievance: if switches.blockade_grievance && switches.war {
+                self.relations.as_ref().and_then(|r| r.grievance.clone())
             } else {
                 None
             },

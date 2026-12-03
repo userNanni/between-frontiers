@@ -47,6 +47,10 @@ pub struct Weights {
     /// without the switch's data.
     #[serde(default)]
     pub suspicion: i32,
+    /// NB1: the grievance of a neutral harmed by a blockade (`war::grievance`), a whole term at
+    /// 1000; nothing while no grievance is kept.
+    #[serde(default)]
+    pub grievance: i32,
 }
 
 /// `data/diplomacy/relations.ron`.
@@ -83,6 +87,10 @@ pub struct RelationsRules {
     /// mille of the share, that makes a country rising (or, negative, declining).
     pub trend_years: i32,
     pub rising: i32,
+    /// NB1, the grievance of the neutrals harmed by a blockade (`war::grievance`, switch
+    /// `blockade_grievance`).
+    #[serde(default)]
+    pub grievance: Option<crate::war::grievance::GrievanceRules>,
 }
 
 /// How much a country speaks for its people in a neighbour: the minority term is weighed by it.
@@ -202,6 +210,8 @@ pub struct Terms {
     pub agreement: i32,
     pub common_enemy: i32,
     pub deterrence: i32,
+    /// NB1: the larger grievance of either against the other's blockade.
+    pub grievance: i32,
 }
 
 impl Terms {
@@ -213,7 +223,8 @@ impl Terms {
             + self.regime * w.regime
             + self.causes * w.causes
             + self.arms_race * w.arms_race
-            + self.war * w.war;
+            + self.war * w.war
+            + self.grievance * w.grievance;
         let down = self.trade * w.trade
             + self.agreement * w.agreement
             + self.common_enemy * w.common_enemy
@@ -657,6 +668,7 @@ pub fn measure(
             let smaller = world.econ.markets[usize::from(a)]
                 .gdp_last_year
                 .min(world.econ.markets[usize::from(b)].gdp_last_year);
+            t.grievance = i32::from(world.grievance.of(a, b).max(world.grievance.of(b, a)));
             t.trade = scaled(
                 per_mille(
                     flows(usize::from(a), usize::from(b)),
@@ -779,6 +791,7 @@ mod tests {
             common_enemy: 150,
             deterrence: 200,
             suspicion: 0,
+            grievance: 0,
         }
     }
 
