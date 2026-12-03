@@ -32,6 +32,7 @@ fn terms(t: &Terms, w: &Weights) -> Vec<(&'static str, i32)> {
         ("arms_race", t.arms_race * w.arms_race / 1000),
         ("war", t.war * w.war / 1000),
         ("grievance", t.grievance * w.grievance / 1000),
+        ("memory", t.memory * w.memory / 1000),
         ("trade", -(t.trade * w.trade / 1000)),
         ("agreement", -(t.agreement * w.agreement / 1000)),
         ("common_enemy", -(t.common_enemy * w.common_enemy / 1000)),
@@ -183,6 +184,7 @@ pub fn show(
         }
     }
     grievances(ui, i18n, v, c, player.and_then(index));
+    memories(ui, i18n, v, c);
     // The six shares of the world, as bars.
     let max = m.shares.iter().copied().max().unwrap_or(1).max(1) as f32;
     const LABEL: f32 = 140.0;
@@ -256,6 +258,36 @@ fn grievances(ui: &mut Ui, i18n: &I18n, v: &RelationsView, c: u16, me: Option<u1
             ),
         );
     }
+}
+
+/// FN8: what the country shown remembers of its wars, against whom, the largest first: of its
+/// dead and of its people under the enemy, each per mille of a whole memory.
+fn memories(ui: &mut Ui, i18n: &I18n, v: &RelationsView, c: u16) {
+    let mut lines: Vec<&bf_sim::war::memory::Memory> = v
+        .memories
+        .iter()
+        .filter(|m| m.country == c && m.term() > 0)
+        .collect();
+    if lines.is_empty() {
+        return;
+    }
+    lines.sort_by_key(|m| std::cmp::Reverse(m.term()));
+    let tag = |i: u16| v.tags.get(usize::from(i)).map_or("", String::as_str);
+    bf_ui_kit::caption(ui, &i18n.tr("relations-memory"));
+    for m in lines.into_iter().take(5) {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "relations-memory-line",
+                &[
+                    ("against", arg(country_name(i18n, tag(m.against)))),
+                    ("losses", arg((m.losses / 1000).to_string())),
+                    ("occupation", arg((m.occupation / 1000).to_string())),
+                ],
+            ),
+        );
+    }
+    bf_ui_kit::small(ui, &i18n.tr("relations-memory-note"));
 }
 
 /// FN18: the revisionist movement's support and pressure, the cause it grows on, and what
