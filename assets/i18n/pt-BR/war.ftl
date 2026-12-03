@@ -544,3 +544,33 @@ war-late-state = { $line }; { $committed } mortes comprometidas
 state-panel-fallout = Precipitação nuclear
 state-panel-fallout-loss = Perdeu { $share } da produtividade para a precipitação.
 state-panel-fallout-late = { $committed } mortes comprometidas aqui pelo câncer da radiação. O país já teve { $dead } mortos tardios, à parte dos mortos do ataque.
+## FN1 e FN1b: o caminho até a frente e o transporte que o exército compra
+war-route-path = { $states ->
+    [0] { $sea }sem trecho por terra
+    [one] { $sea }{ $n } estado, { $km } km por terra
+   *[other] { $sea }{ $n } estados, { $km } km por terra
+}
+war-route-sea = { $km } km de mar, depois{" "}
+war-route-full = Rota: chega tudo o que a frente pede ({ $path }).
+war-route-short = Rota: chega { $fill } do que a frente pede; o gargalo é { $state } ({ $path }).
+war-route-short-sea = Rota: chega { $fill } do que a frente pede ({ $path }).
+war-route-cut = Sem rota desde a capital ou um porto: a frente vive com { $fill } do que pede, o que a tropa carrega e tira da terra.
+war-route-theirs = Deles: { $fill }.
+war-route-tip = O suprimento é a munição que o mercado entregou vezes o que a rota leva. A rota vai da capital, pelos estados que o país controla, até o estado da frente; a frente sem ligação por terra começa num porto, depois do mar. Em cada estado, o exército usa uma parte do transporte dele, dividida entre as rotas que passam ali. O gargalo é o estado cujo trecho leva menos.
+war-supply-full = Suprimento: as rotas levam tudo o que a frente pede, { $need } t por semana em { $count ->
+    [one] { $n } estado.
+   *[other] { $n } estados.
+}
+war-supply-short = Suprimento: a frente pede { $need } t por semana. O estado mais mal servido, { $state }, recebe { $fill } pela rota; o gargalo é { $bottleneck } ({ $path }).
+war-supply-short-sea = Suprimento: a frente pede { $need } t por semana. O estado mais mal servido, { $state }, recebe { $fill } pela rota ({ $path }).
+war-supply-cut = Suprimento: a frente pede { $need } t por semana. { $state } não tem rota desde a capital ou um porto e vive com { $fill }, o que a tropa carrega e tira da terra.
+war-transport = Transporte do exército
+war-transport-basis = Nesta semana o exército encomenda { $lots } lotes de transporte em { $count ->
+    [one] { $n } estado
+   *[other] { $n } estados
+} por onde passam as rotas, até { $share } do que os outros compradores pedem ali. Pago pelo Tesouro, custa cerca de { $cost } por semana; as fábricas desses estados ficam com menos frete.
+war-transport-state = { $lots } lotes; o estado atendeu { $met } da demanda
+war-transport-more = { $count ->
+    [one] e mais { $n } estado.
+   *[other] e mais { $n } estados.
+}
