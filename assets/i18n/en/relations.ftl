@@ -43,3 +43,8 @@ relations-budget-why-support = At war, a support of { $support } holds the targe
 relations-budget-why-war-ceiling = At war, at the war ceiling of { $cap } of GDP.
 relations-budget-pace = It rises by steps: rearming takes years, a war economy months.
 relations-budget-credit = Credit holds the spending: the budget reaches { $reach } of GDP.
+# The neutral's grievance over the blockade (NB1)
+relations-term-grievance = blockade grievance
+relations-grievances = Blockade grievances
+relations-grievance = { $neutral } against { $against }: { $value } ‰
+relations-grievance-note = A neutral whose trade with a blockaded country is cut builds a grievance against the blockader. Without a cut, it falls { $decay }% a month. A thousand per mille is a whole term of hostility.

@@ -31,6 +31,7 @@ fn terms(t: &Terms, w: &Weights) -> Vec<(&'static str, i32)> {
         ("causes", t.causes * w.causes / 1000),
         ("arms_race", t.arms_race * w.arms_race / 1000),
         ("war", t.war * w.war / 1000),
+        ("grievance", t.grievance * w.grievance / 1000),
         ("trade", -(t.trade * w.trade / 1000)),
         ("agreement", -(t.agreement * w.agreement / 1000)),
         ("common_enemy", -(t.common_enemy * w.common_enemy / 1000)),
@@ -161,6 +162,7 @@ pub fn show(
             }
         }
     }
+    grievances(ui, i18n, v, c, player.and_then(index));
     // The six shares of the world, as bars.
     let max = m.shares.iter().copied().max().unwrap_or(1).max(1) as f32;
     const LABEL: f32 = 140.0;
@@ -191,6 +193,48 @@ pub fn show(
                 color::TEXT,
             );
         });
+    }
+}
+
+/// NB1: the grievances of the country shown, as a neutral harmed by a blockade or as the
+/// blockader, the player's first; each 0 to 1000 ‰ (a whole grievance is a whole term of the
+/// hostility).
+fn grievances(ui: &mut Ui, i18n: &I18n, v: &RelationsView, c: u16, me: Option<u16>) {
+    let mut lines: Vec<&bf_sim::war::grievance::Grievance> = v
+        .grievances
+        .iter()
+        .filter(|g| g.value > 0 && (g.neutral == c || g.against == c))
+        .collect();
+    if lines.is_empty() {
+        return;
+    }
+    lines.sort_by_key(|g| {
+        let mine = me.is_some_and(|m| g.neutral == m || g.against == m);
+        (!mine, std::cmp::Reverse(g.value))
+    });
+    let tag = |i: u16| v.tags.get(usize::from(i)).map_or("", String::as_str);
+    bf_ui_kit::caption(ui, &i18n.tr("relations-grievances"));
+    for g in lines.into_iter().take(5) {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "relations-grievance",
+                &[
+                    ("neutral", arg(country_name(i18n, tag(g.neutral)))),
+                    ("against", arg(country_name(i18n, tag(g.against)))),
+                    ("value", arg(g.value.to_string())),
+                ],
+            ),
+        );
+    }
+    if let Some(d) = v.grievance_decay {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "relations-grievance-note",
+                &[("decay", arg(i18n.decimal(f64::from(d) / 10.0, 0)))],
+            ),
+        );
     }
 }
 
