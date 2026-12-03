@@ -355,6 +355,11 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
     ),
     (
+        "WarheadCap",
+        "FN5: the warhead cap is issued by tests for now; its screen comes with the interface \
+         round (the nuclear programme's section)",
+    ),
+    (
         "SendDivisionsTimed",
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",

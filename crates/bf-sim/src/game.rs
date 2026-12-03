@@ -216,6 +216,14 @@ pub struct GameWorld {
     /// empty while no government set one.
     #[serde(default)]
     pub war_levers: crate::war::levers::WarLevers,
+    /// FN4: the ships' and aircraft's cohorts (`war::aging::ForceAges`, switch `force_aging`);
+    /// empty while the switch is off.
+    #[serde(default)]
+    pub force_ages: crate::war::aging::ForceAges,
+    /// FN5: the warhead caps the players set (`GameCommand::WarheadCap`), (country, cap),
+    /// sorted; read with the switch `warhead_cap`.
+    #[serde(default)]
+    pub warhead_caps: Vec<(u16, u32)>,
 }
 
 impl HashState for GameWorld {
@@ -380,6 +388,19 @@ impl HashState for GameWorld {
             h.section("war_levers");
             self.war_levers.hash_state(h);
         }
+        // Worlds without the forces' ages or a warhead cap keep their hash.
+        if !self.force_ages.is_empty() {
+            h.section("force_ages");
+            self.force_ages.hash_state(h);
+        }
+        if !self.warhead_caps.is_empty() {
+            h.section("warhead_caps");
+            h.write_len(self.warhead_caps.len());
+            for (c, n) in &self.warhead_caps {
+                h.write_u16(*c);
+                h.write_u32(*n);
+            }
+        }
     }
 }
 
@@ -422,6 +443,8 @@ impl GameWorld {
             war_memory: Default::default(),
             occupation_resistance: Default::default(),
             war_levers: Default::default(),
+            force_ages: Default::default(),
+            warhead_caps: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -855,6 +878,9 @@ pub enum GameCommand {
     /// its fronts, per mille (at most 1,000); `None` returns to the rule's `requisition`
     /// (`docs/war.pt-BR.md`, "Suprimento: o que chega à frente").
     SetRequisition { tag: String, share: Option<u16> },
+    /// FN5: `tag` stops its warhead order at `cap` warheads held (`None`: no cap). Read with the
+    /// switch `warhead_cap`; the programme's money for the stock is then not spent.
+    WarheadCap { tag: String, cap: Option<u32> },
     /// IU2: `tag`'s government orders ships and aircraft each January by the threat ratio, as a
     /// country without a player does (FN17, `war::ai_orders::AiOrderRule::share_of`), or stops
     /// (`docs/war.pt-BR.md`, "Encomendar pela ameaça"). Kept and without effect with the switch
@@ -1078,6 +1104,20 @@ impl Command<GameWorld> for GameCommand {
                         .find(|c| c.war == *war && c.owner as usize == ci && !c.peace)
                 {
                     c.wanted = *men;
+                }
+            }
+            GameCommand::WarheadCap { tag, cap } => {
+                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
+                    let caps = &mut world.warhead_caps;
+                    let ci = ci as u16;
+                    match (caps.binary_search_by_key(&ci, |(c, _)| *c), cap) {
+                        (Ok(i), Some(n)) => caps[i].1 = *n,
+                        (Ok(i), None) => {
+                            caps.remove(i);
+                        }
+                        (Err(i), Some(n)) => caps.insert(i, (ci, *n)),
+                        (Err(_), None) => {}
+                    }
                 }
             }
             GameCommand::NuclearTest { tag } => {
@@ -2034,6 +2074,11 @@ pub struct Switches {
     /// frota pelo jogador"): the whole navy holds a zone, blockades an enemy or stays in port.
     /// Read with the rules. Off: every navy follows the natural rule.
     pub fleet_missions: bool,
+    /// FN4, the forces age (`war::aging`, docs/war.pt-BR.md, "As forças envelhecem (FN4)"):
+    /// ships serve 20 years and aircraft 8, then retire; they no longer move to a newer
+    /// generation in place, and the AI replaces what retired in the newest it can equip. Off:
+    /// the 1925 fleets and air forces never leave and modernize in place.
+    pub force_aging: bool,
     /// Armed forces in peace (`war`, docs/war.pt-BR.md, "Forças em paz"): the soldiers are the
     /// men of the formations. Off, the old rule of `data/military/peace.ron` (`soldiers`).
     pub forces: bool,
@@ -2110,6 +2155,12 @@ pub struct Switches {
     /// could make lays off part of its crew each month. Off, every level employs its full crew
     /// whatever it sells.
     pub jobs_follow_use: bool,
+    /// FN3, the range of the nuclear launchers (`war::range`, docs/war.pt-BR.md, "Alcance dos
+    /// lançadores"): each launcher type and generation reaches so many km from the country's
+    /// states and the bases its agreements give it, the missile submarine from any coast; the
+    /// balance counts only the launchers that reach the other side's capital. Off: every launcher
+    /// reaches.
+    pub launcher_range: bool,
     /// The record of each line of the ledger of debts between governments (`treaty::Ledger`,
     /// docs/treaties.pt-BR.md): what was paid and written off, and a line that ends stays in
     /// `Ledger::closed`. Off, a line that ends leaves the ledger and nothing is recorded.
@@ -2269,6 +2320,10 @@ pub struct Switches {
     /// weighs on the relations' hostility and on revisionism. Saves the memories. Off: nothing is
     /// remembered.
     pub war_memory: bool,
+    /// FN5, the warhead cap (`GameCommand::WarheadCap`, docs/war.pt-BR.md): the nuclear
+    /// programme stops its warhead order at the cap the player set. Off: a cap set is kept but
+    /// not read.
+    pub warhead_cap: bool,
 }
 
 impl Switches {
@@ -2338,6 +2393,7 @@ impl Switches {
         "fixed_methods",
         "fleet_fuel",
         "fleet_missions",
+        "force_aging",
         "forces",
         "forces_1925_minor",
         "forces_1925_quality",
@@ -2354,6 +2410,7 @@ impl Switches {
         "independence",
         "influence_ties",
         "jobs_follow_use",
+        "launcher_range",
         "ledger_record",
         "lost_territory",
         "market_stock",
@@ -2388,6 +2445,7 @@ impl Switches {
         "war",
         "war_economy",
         "war_memory",
+        "warhead_cap",
     ];
 
     /// Switches one rule on by name; unknown names are refused.
@@ -2436,6 +2494,7 @@ impl Switches {
             "fixed_methods" => self.fixed_methods = true,
             "fleet_fuel" => self.fleet_fuel = true,
             "fleet_missions" => self.fleet_missions = true,
+            "force_aging" => self.force_aging = true,
             "forces" => self.forces = true,
             "forces_1925_minor" => self.forces_1925_minor = true,
             "forces_1925_quality" => self.forces_1925_quality = true,
@@ -2452,6 +2511,7 @@ impl Switches {
             "independence" => self.independence = true,
             "influence_ties" => self.influence_ties = true,
             "jobs_follow_use" => self.jobs_follow_use = true,
+            "launcher_range" => self.launcher_range = true,
             "ledger_record" => self.ledger_record = true,
             "lost_territory" => self.lost_territory = true,
             "market_stock" => self.market_stock = true,
@@ -2486,6 +2546,7 @@ impl Switches {
             "war" => self.war = true,
             "war_economy" => self.war_economy = true,
             "war_memory" => self.war_memory = true,
+            "warhead_cap" => self.warhead_cap = true,
             other => {
                 return Err(format!(
                     "unknown rule switch {other} (known: {})",
@@ -3835,9 +3896,93 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(68, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(69, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 68, the player's war levers (IU1), before the forces' ages and the warhead cap
+        // (FN4, FN5).
+        {
+            #[derive(Serialize)]
+            struct BeforeAging68<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+                war_memory: &'a crate::war::memory::WarMemory,
+                occupation_resistance: &'a crate::war::resistance::ResistanceState,
+                war_levers: &'a crate::war::levers::WarLevers,
+            }
+            let w = &with_ledger;
+            let v68 = encode_snapshot(&BeforeAging68 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+                war_memory: &w.war_memory,
+                occupation_resistance: &w.occupation_resistance,
+                war_levers: &w.war_levers,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(68, &v68)), hash_of(&with_ledger));
+        }
         // Version 67, the resistance as a movement (FN7), before the player's war levers (IU1).
         {
             #[derive(Serialize)]

@@ -14,6 +14,7 @@
 //!   it leaves open.
 //! - [`ledger`]: the war's cost, week by week and in total.
 
+pub mod aging;
 pub mod ai_orders;
 pub mod antiwar;
 pub mod arms;
@@ -44,6 +45,7 @@ pub mod nuclear_ai;
 pub mod nuclear_use;
 pub mod occupation;
 pub mod programme;
+pub mod range;
 pub mod record;
 pub mod reserve;
 pub mod resettle;

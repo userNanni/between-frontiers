@@ -113,6 +113,13 @@ table-off = A mesa de negociação está desligada nesta partida.
 table-pick-country = Selecione no mapa o país a quem propor, ou escolha pelo nome.
 table-parties = { $me } e { $other }
 table-gives = { $country } dá
+table-gives-side = O lado { $article ->
+    [o] do { $country }
+    [a] da { $country }
+    [os] dos { $country }
+    [as] das { $country }
+   *[other] de { $country }
+} dá
 table-gives-nothing = Nada por enquanto.
 table-add = Acrescentar cláusula…
 table-once = De uma vez, na assinatura
@@ -154,6 +161,15 @@ table-likely-counter = Resposta provável: { $country } faz uma contraproposta, 
    *[other] { $n } cláusulas
 }.
 table-likely-refuse = Resposta provável: { $country } recusa; pesou { $term }.
+table-coalition = A paz das duas coalizões
+table-coalition-hint = Cada membro aceita a sua parte pela própria conta, que soma o fim da guerra. A paz só é assinada se todo membro do seu lado sem jogador aceitar.
+table-coalition-mine = Do seu lado
+table-coalition-theirs = Do outro lado
+table-coalition-member = { $country }: { $part }
+table-coalition-war-end-only = só o fim da guerra
+table-coalition-war-end = Inclui o fim da guerra: { $value }
+table-coalition-accepts = { $country } aceita a sua parte.
+table-coalition-refuses = { $country } recusa a sua parte; pesou { $term }. A paz não é assinada.
 table-term-unknown = o conjunto
 table-blocked = Uma proposta igual foi recusada em { $refused }; ela só volta à mesa em { $back }.
 table-deadline = { $country } tem { $weeks } semanas para responder; o governo responde na segunda-feira seguinte.

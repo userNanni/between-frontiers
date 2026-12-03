@@ -780,6 +780,19 @@ PROJETO). Precisa de `war` e `negotiation`.
   - Vale para qualquer proposta, não só para a própria exigência (pendência do IA14 em
     `ai.pt-BR.md`).
 - **A paz assinada** entre os líderes acaba a guerra de todos os membros, como antes.
+- **A tela** (`bf-client`, `treaty_view::members` e "A paz das duas coalizões" na proposta
+  recebida). Na proposta de paz das duas coalizões, a mesa mostra, membro por membro, de cada
+  lado:
+  - a sua parte: as cláusulas que o nomeiam, ou "só o fim da guerra";
+  - a conta dele, já com o fim da guerra, e quanto o fim da guerra vale;
+  - para cada membro do lado do jogador sem jogador, se aceita a sua parte. Se recusa, a tela
+    mostra o termo que mais pesou e avisa que a paz não é assinada.
+  - As colunas "dá" passam a ler o lado inteiro ("O lado da França dá"). A proposta que já
+    traz o lado do jogador como lado A não é mais invertida. Antes, a cláusula de um membro
+    (`Side::Parties`) caía na coluna errada.
+  - Prints 431 (`tests/shots_coalition_peace.rs`). Teste de layout e do leitor em
+    `tests/coalition_peace_layout.rs`: França e Bélgica contra a Tchecoslováquia, com a Bélgica
+    pagando três vezes o que o fim da guerra lhe vale, por isso ela recusa.
 - **Fica para depois:**
   - a paz em separado (item 4) e a cláusula de não paz em separado (item 5);
   - a resposta de um membro jogador que não é o destinatário (a tela pede a resposta dele; hoje

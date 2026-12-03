@@ -262,6 +262,12 @@ fn journal_of(
                 gold: r.gold.as_deref(),
                 peace: r.war.as_ref().map(|(_, p)| p.as_ref()),
                 wage_floor: r.switches.small_market_wage_floor,
+                civil: r
+                    .fight
+                    .as_ref()
+                    .and_then(|f| f.colonial.as_deref())
+                    .and_then(|c| c.civil.as_deref()),
+                conduct: r.fight.as_ref().and_then(|f| f.conduct.as_deref()),
             };
             crate::journal::read(session.world(), session.player(), date, rules).map(Arc::new)
         }
@@ -1030,7 +1036,16 @@ fn treaty_table_of(
         {
             Some(Arc::clone(v))
         }
-        _ => crate::treaty_view::read(session.world(), session.player()?, cat, date).map(Arc::new),
+        _ => {
+            // FN9: the war's end in the account, zero with `coalition_peace` off.
+            let end_years = rules
+                .as_ref()
+                .and_then(|r| r.fight.as_ref())
+                .and_then(|f| f.conduct.as_ref())
+                .map_or(0, |c| c.rules.support.end_years);
+            crate::treaty_view::read(session.world(), session.player()?, cat, date, end_years)
+                .map(Arc::new)
+        }
     }
 }
 

@@ -335,6 +335,10 @@ pub struct RulesFile {
     #[serde(default)]
     pub command: CommandRule,
     pub nuclear: NuclearRule,
+    /// FN3 (`Switches::launcher_range`): the range of each nuclear launcher, km, by generation
+    /// (the base type first), as (unit key, [km, ...]). A launcher not listed reaches anywhere.
+    #[serde(default)]
+    pub launcher_range: Vec<(String, Vec<u32>)>,
     pub reserve: ReserveRule,
     pub front: FrontRule,
     /// The catalogue counts these goods in lots of 1925 dollars; the economy prices them in
@@ -780,6 +784,8 @@ pub struct Rules {
     pub doctrine: DoctrineRule,
     pub command: CommandRule,
     pub nuclear: NuclearRule,
+    /// FN3: (unit key, km by generation); see [`RulesFile::launcher_range`].
+    pub launcher_range: Vec<(String, Vec<u32>)>,
     pub reserve: ReserveRule,
     pub front: FrontRule,
 }
@@ -793,6 +799,9 @@ pub struct Military {
     pub good_keys: Vec<String>,
     /// The switch `equip_abroad` (`game::Switches`): set when the rules are built.
     pub equip_abroad: bool,
+    /// FN3 (`Switches::launcher_range`): the geometry of the ranges, set when the rules are
+    /// built; `None` with the switch off (every launcher reaches).
+    pub range: Option<std::sync::Arc<super::range::LauncherRange>>,
 }
 
 pub(crate) fn per_mille(n: u32) -> Fixed {
@@ -864,6 +873,7 @@ impl Military {
                 rules: rules.expect("rules resolve when there are no errors"),
                 good_keys: cat.goods.iter().map(|g| g.key.clone()).collect(),
                 equip_abroad: false,
+                range: None,
             })
         } else {
             Err(errors)
@@ -1183,6 +1193,7 @@ fn resolve_rules(file: &RulesFile, cat: &Catalogue, errors: &mut Vec<String>) ->
         doctrine: file.doctrine,
         command: file.command.clone(),
         nuclear: file.nuclear,
+        launcher_range: file.launcher_range.clone(),
         reserve: file.reserve,
         front: file.front,
     })

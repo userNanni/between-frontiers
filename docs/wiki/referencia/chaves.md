@@ -49,6 +49,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `fixed_methods` | desligada | O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire. |
 | `fleet_fuel` | desligada | Os navios da primeira geração queimam carvão em parte do combustível; na guerra, a esquadra gasta mais quanto mais longe dos próprios portos, e combate pior quando o mercado não entrega o combustível. |
 | `fleet_missions` | desligada | Na guerra, o jogador reparte a marinha em forças-tarefa, cada uma com uma parcela de cada tipo de navio e uma missão: controlar uma zona, bloquear um inimigo, escoltar os comboios, bombardear a costa, atacar o comércio com submarinos ou ficar no porto. Mudar de zona leva semanas; os navios sem força-tarefa e a IA seguem a regra natural. |
+| `force_aging` | desligada | Navios servem 20 anos e aviões 8; depois saem de serviço, e a IA os repõe na geração mais nova que consegue equipar. |
 | `forces` | ligada | Os soldados são os homens das formações de 1925 de cada país. |
 | `forces_1925_minor` | desligada | A Etiópia, sem exército no dado de 1925, começa com a sua guarda permanente; os outros países sem exército no Armaments Year-Book da Liga seguem sem. |
 | `forces_1925_quality` | desligada | Cada exército de 1925 começa com o equipamento que o seu orçamento de defesa por soldado comprava (Armaments Year-Book da Liga) e o treino que a alfabetização dos homens dá; os desarmados pelos tratados de paz começam sem material pesado. |
@@ -65,6 +66,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `independence` | desligada | Os movimentos de independência das colônias pedem resposta à metrópole, e a recusa pode virar revolta. |
 | `influence_ties` | desligada | O que um país vende a outro e o que tem investido nele pesam na influência que tem sobre ele. |
 | `jobs_follow_use` | desligada | A fábrica que vende menos do que pode fazer demite parte da equipe a cada mês. |
+| `launcher_range` | desligada | Cada lançador nuclear alcança tantos km a partir do país, das bases no exterior ou, o submarino, do mar; o equilíbrio conta só os que chegam à capital do outro lado. |
 | `ledger_record` | desligada | Cada linha do livro de dívidas entre governos guarda o que foi pago e perdoado, e a que acaba fica no registro. |
 | `lost_territory` | desligada | O território perdido desde 1925 e o povo do país no vizinho alimentam o movimento revisionista. |
 | `market_stock` | desligada | O bem estocável que não acha comprador fica guardado no mercado e volta à venda depois. |
@@ -99,3 +101,4 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `war` | desligada | A guerra em terra: frentes, combate, avanço e controle do território. |
 | `war_economy` | desligada | A economia de guerra: fábricas civis de bens próximos passam meses em conversão e viram fábricas militares, e voltam na paz. |
 | `war_memory` | desligada | A memória da guerra: o país lembra os mortos e a terra ocupada por um inimigo; a lembrança some com a geração que viveu a guerra e pesa na hostilidade e no revisionismo. |
+| `warhead_cap` | desligada | O jogador fixa um teto de ogivas, e o programa nuclear para de encomendar quando o estoque chega a ele. |

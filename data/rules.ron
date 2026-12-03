@@ -187,6 +187,10 @@
     // The player's fleet missions: the whole navy holds a zone, blockades an enemy or stays in
     // port. Off: every navy follows the natural rule.
     fleet_missions: false,
+    // FN4 (docs/war.pt-BR.md, "As forças envelhecem (FN4)"): ships serve 20 years and aircraft 8,
+    // then retire; the AI replaces them in the newest generation it can equip (peace.ron, aging).
+    // Off: the 1925 fleets and air forces never leave and modernize in place.
+    force_aging: false,
     // Armed forces in peace (`docs/war.pt-BR.md`, "Forças em paz"): the soldiers are the men of
     // the formations of `data/scenario/1925/forces.ron`. Off: the old rule of
     // `data/military/peace.ron` (`soldiers`). On since the PR that switched it, judged by the
@@ -249,6 +253,11 @@
     // Jobs follow use (`econ::monthly::LAYOFF_PER_MONTH`): a plant that sells less than it could
     // make lays off part of its crew each month. Off: every level employs its full crew.
     jobs_follow_use: false,
+    // FN3, the range of the nuclear launchers (`docs/war.pt-BR.md`, "Alcance dos lançadores"):
+    // each type and generation reaches so many km from the country's states and its bases abroad,
+    // the missile submarine from any coast; the balance counts the launchers that reach the
+    // other side's capital. Off: every launcher reaches.
+    launcher_range: false,
     // The record of each line of the ledger of debts between governments
     // (`docs/treaties.pt-BR.md`, "o registro de cada linha"): what was paid and written off, and a
     // line that ends stays closed in the record. Off: a line that ends leaves the ledger.
@@ -394,4 +403,7 @@
     // memory falls with the country's deaths and weighs on hostility and on revisionism
     // (data/diplomacy/relations.ron, war_memory and weights.memory). Off: nothing is remembered.
     war_memory: false,
+    // FN5: the nuclear programme stops its warhead order at the cap the player set
+    // (GameCommand::WarheadCap). Off: the cap is not read.
+    warhead_cap: false,
 )

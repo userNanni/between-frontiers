@@ -85,6 +85,8 @@ Exceções:
   põe na fila na hora (#392). As telas emitem `AddWork`.
 - `QueueStateWork` é o mesmo para uma fábrica do Estado (regra `state_industry`): põe a obra na
   fila e abre a encomenda, para que o nível seja do Estado quando ficar pronto.
+- `WarheadCap` (FN5, regra `warhead_cap`): o teto de ogivas do jogador. Por enquanto só os testes
+  o emitem; a tela entra na rodada de interface, na seção do programa nuclear.
 - `SendDivisionsTimed` é a forma que a sessão dá ao `SendDivisions` no clique: grava as semanas
   de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
 

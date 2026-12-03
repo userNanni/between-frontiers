@@ -572,7 +572,8 @@ fatia do físsil"), `ballistic_missile`,
   a doutrina.
 - Defesa: `missile_defense` × 100 interceptores × 50% sobre o que chega.
 - Comando: 90% sobrevive.
-- Todo lançador alcança: ainda não há alcance no mapa.
+- Alcance: com a chave `launcher_range` (FN3), só contam os lançadores que chegam à capital do
+  outro lado; desligada, todo lançador alcança. Ver "Alcance dos lançadores" logo abaixo.
 - **Dano inaceitável:** 25% da população, a 185 mil mortos por ogiva de 1 Mt equivalente.
   - Fonte: Enthoven e Smith, *How Much Is Enough?* (1971), a destruição assegurada de McNamara,
     com 400 megatons equivalentes para cerca de um quarto a um terço dos soviéticos.
@@ -595,6 +596,44 @@ fatia do físsil"), `ballistic_missile`,
   - bombardeiros no chão não dão segundo golpe, e os submarinos no mar dão;
   - dissuasão mútua com o risco;
   - o guarda-chuva da França sobre a Tchecoslováquia pelos tratados de 1925.
+
+### Alcance dos lançadores (FN3), atrás da chave `launcher_range`, desligada
+`war::range` põe no mapa o alcance de cada lançador, por tipo e geração
+(`data/military/rules.ron`, `launcher_range`). Valores de projeto, do tipo que abre cada geração,
+a conferir:
+
+| Lançador | Geração | Alcance | Referência |
+|---|---|---|---|
+| Bombardeiro estratégico | base | 2.600 km | raio de combate do B-29 |
+| | `jet_engine` | 7.200 km | raio do B-52 (o B-47 de 1951 tinha metade; com reabastecimento, mais) |
+| | `cruise_missile`, `stealth_aircraft` | 9.600 km | o do B-52 mais os 2.400 km do AGM-86B |
+| Míssil balístico | base | 10.000 km | Atlas D, 1959 (o R-7 de 1957 chegava a 8.000) |
+| | `hypersonic_glide_vehicle` | qualquer lugar | |
+| Submarino lançador | base | 2.200 km da costa | Polaris A1, 1960 |
+
+- **De onde sai:**
+  - o bombardeiro e o míssil saem dos estados do país (colônias inclusive) e dos estados onde um
+    acordo em vigor lhe dá base (`ClauseKind::Base`);
+  - o submarino sai do mar: alcança o alvo se o centro do alvo estiver a até o alcance do centro
+    de algum estado com porto em mar aberto. Portos do Cáspio não contam.
+- **O alvo** é o estado da capital do outro lado.
+- **No equilíbrio** (`war::balance`), as ogivas vão primeiro aos lançadores que alcançam. `reach`
+  é a parte dos lançadores armados que chega.
+- **No uso** (`nuclear_use::deliverable_on`), lança-se só o que alcança. O painel continua
+  mostrando tudo o que o país tem.
+- **A conta**, para o resultado não depender de máquina:
+  - na carga, em ponto flutuante como as outras distâncias do mapa, saem o vetor unitário de
+    cada estado e o cosseno do ângulo de cada alcance;
+  - a cada semana, a conta é só produto escalar de inteiros.
+- **O que a chave muda:**
+  - o B-29 não chega a Moscou saindo da América; com uma base na Polônia, chega;
+  - o B-52 chega;
+  - o Polaris A1 cobre todo o mapa. O estado mais longe de um porto em mar aberto fica a 1.928 km.
+- **Lacunas:**
+  - não há geração do míssil de submarino (Polaris A3 com 4.600 km em 1964, Trident II com
+    7.400 a 12.000);
+  - não há reabastecimento em voo;
+  - o alvo é só a capital: as outras cidades do alvo (`war::target`) não pesam no alcance.
 
 ### Passo 2, feito: o programa e o estoque (N1, N2)
 `war::programme`, atrás de `war`; o estado é `WarState::nuclear` (save 37). O comando é
@@ -3121,6 +3160,27 @@ fevereiro de 1925, posto à mão; legitimidade fora do teste.
     desemprego de ao menos 15 %, e o desemprego da rodada não chega lá.
   - **Dependência:** a regra espera o movimento crescer, isto é, a calibração do desemprego e da
     crise de 29 (thread de calibração).
+- **A tela** (Agendas, grupo Forças armadas; `bf-client/src/journal.rs`, `civil_entries`).
+  Todos os jogadores veem uma entrada própria, "Guerra civil na Espanha: a Espanha Nacionalista se proclamou", com o artigo do nome do país (`.article`).
+  Antes, a guerra civil aparecia como "país nasceu em revolta", com o texto da independência.
+  A entrada mostra:
+  - **a proclamação**, em "O que abre": o apoio ao movimento na proclamação contra `mark` e a
+    legitimidade do governo contra `legitimacy_max`;
+  - **os lados**, na causa: o governo na forma de governo em vigor quer a união de volta, e os
+    rebeldes querem a forma do movimento;
+  - **as forças**:
+    - os estados de cada lado, só os da metrópole;
+    - os irregulares dos rebeldes e quantos deles estão armados;
+    - os soldados do exército que passaram aos rebeldes;
+    - os soldados do governo;
+  - **as duas saídas**, em "O que fecha":
+    - o governo desiste: o apoio à guerra fica abaixo do limiar de paz do apoio à guerra, e o
+      país passa à forma do movimento;
+    - os rebeldes perdem: os irregulares armados chegam a zero e a união é assinada na mesa. O
+      movimento recomeça de `after_defeat` do apoio da proclamação;
+  - como jogar pelo outro lado: o menu "⋯" da tela de Campanhas.
+  - Prints 430 (`tests/shots_civil_war.rs`). Teste de layout e do leitor em
+    `tests/civil_war_layout.rs`: a Espanha, com o movimento posto à mão acima da marca.
 
 ### A metrópole desiste pela conta (FN20), desligada
 
@@ -3223,6 +3283,13 @@ sair, pela inércia política, e não só como valor.
 
 **Teste:** `the_colony_is_worth_more_than_its_tribute`. Com as duas chaves, cada termo é positivo
 e a conta usa a soma deles; só com `colonial_cost`, não há termos.
+
+**Tela (FN20 e FN20b):** na janela Guerra, no cartão da expedição da guerra colonial do jogador,
+"A conta da colônia" põe o valor por ano contra o custo por ano, em duas barras na mesma escala.
+Com `colonial_value`, as quatro parcelas vêm embaixo (tributo, comércio, capital e colonos). Uma
+frase diz o que um governo da IA faria. Não aparece na guerra civil (FN2). Testes `bf-client`
+`colony_account` e `colony_account_layout`, print 424. Na Malásia, em fevereiro de 1925, a
+colônia vale US$ 5,4 bilhões por ano e a guerra custa US$ 71,9 milhões; os colonos dão zero.
 
 ### A memória da guerra (FN8), desligada
 
@@ -4308,6 +4375,93 @@ as partes saem da semana, sem forças-tarefa.
   - a Itália entra como bloqueadora da Grã-Bretanha;
   - sem a chave, a Itália fica em casa e não corta nada.
   - As regras por partes estão no teste `the_parts_of_the_ai_navy`.
+
+### As forças envelhecem (FN4, chave `force_aging`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"), desenho aprovado pelo orquestrador com (a) a (d)
+abaixo. Código em `war::aging`; o gancho fica em `war::system` (`compute` em janeiro, `apply`,
+e `modernize`, que pula os navios e aviões com a chave). Precisa de `war`. Muda o save: as coortes
+ficam em `GameWorld::force_ages`.
+
+- **O que envelhece:** navios e aviões. Cada elemento entra numa geração e fica nela: não vira uma
+  geração nova no lugar, é substituído. Sem a regra, as esquadras de 1925 nunca saíam e
+  `modernize` as passava de geração em geração.
+- **O que fica fora:** (a) o exército de terra (o equipamento se gasta e é reposto toda semana, e
+  homens não envelhecem como cascos) e os tipos estratégicos, nesta fatia. VALOR DE DESENHO.
+- **As coortes:** por país e tipo, o ano em que o elemento entrou.
+  - Em 1925 (o primeiro janeiro com a regra) os elementos de cada tipo se espalham por igual
+    pelos anos de vida até 1925: (b), VALOR DE DESENHO. Não achei tabela das idades das esquadras
+    por país.
+  - Cada janeiro as coortes seguem as formações: o que se perdeu sai de todas na proporção, o que
+    cresceu entra como coorte do ano anterior.
+- **A vida:**
+  - navios 20 anos. O Tratado de Washington deixa repor encouraçados e porta-aviões vinte anos
+    depois de prontos (cap. II, parte 3, seção I (a); FRUS 1922, vol. I, p. 257). Os outros
+    navios, o mesmo número: VALOR DE DESENHO.
+  - aviões 8 anos: (d), VALOR DE DESENHO, sem fonte.
+- **A baixa:** a coorte que chega à vida sai das formações do tipo, a geração mais antiga
+  primeiro. O equipamento dela vira sucata: (c), VALOR DE DESENHO.
+- **A reposição da IA:**
+  - Um país sem jogador encomenda o que deu baixa, tipo a tipo, na geração mais nova que
+    consegue equipar (a fila A2).
+  - É um por um, que é o que o tratado permitia: os tetos de tonelagem não são lidos e a força
+    não cresce por ela.
+  - Encomenda elementos inteiros; a fração fica para o janeiro seguinte (`owed`).
+  - A força só cresce pela ameaça (`ai_orders`, FN17), como antes.
+  - O jogador repõe o que quiser pelas encomendas dele.
+- **O teto do orçamento:**
+  - A encomenda de reposição vai para a mesma fila das outras.
+  - A fila se paga com o que sobra do orçamento militar da semana depois das necessidades
+    (`place_orders`).
+  - Se o custo passa do espaço, tudo é cortado por igual.
+  - A reposição, portanto, não passa do teto da semana.
+- **Medida** (`tests/war_aging.rs`, `aging_1925_to_1939`, ignorado; saída em
+  `target/fn4/measure.txt`):
+  - Sem a chave, as esquadras ficam iguais de 1925 a 1939.
+  - Com a chave, os encouraçados de 1925 que ainda servem em 1939:
+
+    | Marinha | 1925 | 1939, total | 1939, dos de 1925 |
+    |---|---|---|---|
+    | GBR | 22 | 18,6 | 6,6 |
+    | USA | 18 | 14,4 | 5,4 |
+    | JAP | 10 | 8,0 | 3,0 |
+    | FRA | 9 | 6,7 | 2,7 |
+    | ITA | 5 | 3,5 | 1,5 |
+    | GER | 8 | 6,4 | 2,4 |
+    | SOV | 3 | 1,9 | 0,9 |
+
+  - Os aviões caem com a chave: GBR de 577 para 505, JAP de 548 para 347, FRA de 1.280 para
+    1.120. Os porta-aviões britânicos caem de 4 para 3,2.
+  - A geração média dos aviões fica em 0 nos dois casos, menos nos EUA (0,34 sem a chave, 0,45
+    com ela).
+- **Para a calibração (anotado, sem ajustar):**
+  - **Modernização longa.** Pelo espalhamento por igual, a regra aposenta um vigésimo dos
+    capitais de 1925 por ano, e em 1939 só resta perto de um terço deles. Na história, boa parte
+    dos capitais de 1915–20 ainda servia em 1939, modernizados. Candidato: deixar o capital
+    modernizado estender a vida, ou espalhar as idades de 1925 pelos anos reais de cada navio.
+  - **A tonelagem genérica.** Com 30 mil t por encouraçado, as esquadras de 1925 do jogo passam
+    dos tetos de Washington (GBR 660 mil t contra 525 mil t). É por isso que a reposição não lê
+    os tetos: lendo, nada seria reposto.
+  - **A reposição não chega toda.** A esquadra britânica cai de 22 para 18,6 encouraçados e os
+    aviões japoneses perdem um terço, mesmo com a encomenda um por um. Não medi a causa
+    (orçamento da semana ou fábrica).
+  - **Os quatro valores de desenho:** (a) terra e estratégicos fora, (b) idades espalhadas por
+    igual, (c) sucata, (d) aviões 8 anos.
+
+### O teto de ogivas do jogador (FN5, chave `warhead_cap`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"). Código em `war::system::programmes_week`; o teto
+fica em `GameWorld::warhead_caps` e entra pelo comando `GameCommand::WarheadCap { tag, cap }`
+(`None` tira o teto).
+
+- **Com a chave:** o programa nuclear de um país com teto só encomenda ogivas até o teto menos
+  as que já tem.
+- **No teto:** as encomendas de ogiva abertas fecham no que já foi entregue, e o dinheiro do
+  estoque não é gasto.
+- **Sem a chave:** o teto posto fica guardado, mas não é lido.
+- **A tela:** vem com a rodada de interface, na seção do programa nuclear. Até lá o comando
+  está nas exceções de `player_commands` e em `docs/wiki/o-que-o-jogador-decide.md`.
+- **Teste:** `the_warhead_cap_is_set_and_lifted`.
 
 ### Equipamento comprado fora (atrás de `equip_abroad`, desligada)
 
