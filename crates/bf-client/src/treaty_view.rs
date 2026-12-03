@@ -79,6 +79,25 @@ pub struct Weighed {
     /// An identical proposal was refused or lapsed: when, and when it may come back.
     pub blocked: Option<(Date, Date)>,
     pub notes: Vec<ClauseNote>,
+    /// FN9 (`Switches::coalition_peace`): the peace of two coalitions, member by member; empty
+    /// for a proposal with one country a side or with the switch off.
+    pub members: Vec<MemberPart>,
+}
+
+/// FN9: one member's part of the peace of two coalitions.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MemberPart {
+    pub tag: String,
+    /// On the player's side of the proposal.
+    pub mine: bool,
+    /// The clauses that name it as giver or receiver (its own part); none: the war's end alone.
+    pub clauses: Vec<usize>,
+    /// Its account of the proposal, and what the war's end is worth to it on top, real dollars.
+    pub account: f64,
+    pub war_end: f64,
+    /// For a member of the player's side without a player: whether it accepts its part (the
+    /// peace is signed only if every one does), and if not, the term that weighed most.
+    pub accepts: Option<(bool, Option<ValueTerm>)>,
 }
 
 impl Weighed {
@@ -159,8 +178,70 @@ pub fn weigh(
             None
         },
         notes,
+        members: Vec::new(),
         proposal: proposal.clone(),
     }
+}
+
+/// The parties a clause's side names in `p`.
+fn named<'a>(p: &'a Proposal, s: &'a bf_sim::treaty::Side) -> &'a [String] {
+    use bf_sim::treaty::Side;
+    match s {
+        Side::Senior => &p.side_a,
+        Side::Junior => &p.side_b,
+        Side::All => &[],
+        Side::Parties(v) => v,
+    }
+}
+
+/// FN9: each member's part of `p` as the player `me` reads it, with `end_years` (thousandths of a
+/// year of the forces' cost, `support.end_years`) for the war's end; empty off or for a proposal
+/// with one country a side.
+pub fn members(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    me: &str,
+    p: &Proposal,
+    end_years: u32,
+) -> Vec<MemberPart> {
+    if end_years == 0 || (p.side_a.len() < 2 && p.side_b.len() < 2) {
+        return Vec::new();
+    }
+    let mine_a = p.side_a.iter().any(|t| t == me);
+    let player = world
+        .player
+        .and_then(|id| world.countries.get(id))
+        .map(|c| c.tag.clone());
+    let f = |x: Fixed| x.to_f64_lossy();
+    let mut out = Vec::new();
+    for (in_a, side) in [(true, &p.side_a), (false, &p.side_b)] {
+        for t in side {
+            let mine = in_a == mine_a;
+            let clauses = p
+                .clauses
+                .iter()
+                .enumerate()
+                .filter(|(_, c)| {
+                    named(p, &c.giver).contains(t) || named(p, &c.receiver).contains(t)
+                })
+                .map(|(i, _)| i)
+                .collect();
+            let bonus = treaty_table::war_end(world, p, t, end_years);
+            let accepts = (mine && Some(t) != player.as_ref()).then(|| {
+                let (answer, why) = treaty_table::respond_with(world, cat, p, t, false, bonus);
+                (answer == ProposalAnswer::Accept, why)
+            });
+            out.push(MemberPart {
+                tag: t.clone(),
+                mine,
+                clauses,
+                account: f(treaty_table::account(world, cat, p, t).total),
+                war_end: f(bonus),
+                accepts,
+            });
+        }
+    }
+    out
 }
 
 /// A proposal waiting for an answer, sent by the player or to it.
@@ -220,7 +301,15 @@ pub fn signature(world: &GameWorld, date: Date) -> Signature {
 }
 
 /// The table of the player's country; `None` without a player.
-pub fn read(world: &GameWorld, me: &str, cat: &ClauseCatalogue, date: Date) -> Option<TableView> {
+/// `end_years`: FN9's war's end in the account (`support.end_years`; 0 with `coalition_peace`
+/// off).
+pub fn read(
+    world: &GameWorld,
+    me: &str,
+    cat: &ClauseCatalogue,
+    date: Date,
+    end_years: u32,
+) -> Option<TableView> {
     let t = &world.treaties.table;
     let line = |p: &treaty_table::Pending, other: &str| OpenLine {
         id: p.id,
@@ -229,7 +318,10 @@ pub fn read(world: &GameWorld, me: &str, cat: &ClauseCatalogue, date: Date) -> O
         sent: p.sent,
         deadline: p.deadline,
         round: p.round,
-        weighed: weigh(world, cat, me, other, &p.proposal, false),
+        weighed: Weighed {
+            members: members(world, cat, me, &p.proposal, end_years),
+            ..weigh(world, cat, me, other, &p.proposal, false)
+        },
     };
     let incoming = t
         .open
