@@ -216,6 +216,7 @@ pub fn text(i18n: &I18n, world: Option<&World>, l: &Label) -> String {
                     .map(|s| crate::text::state_name(i18n, &s.def))
                     .unwrap_or_else(|| "—".into()),
                 Arg::Date(d) => date_long(i18n, *d),
+                Arg::Article(tag) => crate::text::country_article(i18n, tag),
             };
             (*name, I18nArg::String(s))
         })

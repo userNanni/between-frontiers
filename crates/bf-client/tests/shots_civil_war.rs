@@ -37,7 +37,7 @@ fn civil_war() {
             "pt-BR",
             egui::vec2(1600.0, 900.0),
             "pt",
-            "Guerra civil em Espanha",
+            "Guerra civil na Espanha",
         ),
         (
             "en",

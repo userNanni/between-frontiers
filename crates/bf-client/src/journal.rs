@@ -57,6 +57,8 @@ pub enum Arg {
     Key(String),
     /// A map state, by id (1-based), named from the map.
     State(u16),
+    /// The definite article of a country's name (`.article` in `countries.ftl`), by tag.
+    Article(String),
     Date(Date),
 }
 
@@ -87,6 +89,12 @@ impl Label {
 
     pub fn key(self, name: &'static str, id: String) -> Self {
         self.arg(name, Arg::Key(id))
+    }
+
+    /// The country `tag` as `{name}` and its article as `{name}_article`.
+    pub fn country(self, name: &'static str, article: &'static str, tag: &str) -> Self {
+        self.key(name, format!("country-{tag}"))
+            .arg(article, Arg::Article(tag.to_owned()))
     }
 }
 
@@ -539,11 +547,11 @@ fn civil_entries(
             Kind::CivilWar(rebels.clone()),
             Tone::Danger,
             label("journal-civil-title")
-                .key("country", format!("country-{owner}"))
-                .key("rebels", format!("country-{rebels}")),
+                .country("country", "country_article", &owner)
+                .country("rebels", "rebels_article", &rebels),
             label("journal-civil-cause")
-                .key("country", format!("country-{owner}"))
-                .key("rebels", format!("country-{rebels}"))
+                .country("country", "country_article", &owner)
+                .country("rebels", "rebels_article", &rebels)
                 .key("movement", movement.clone())
                 .key("form", form)
                 .key("goal", goal.clone()),
@@ -592,7 +600,7 @@ fn civil_entries(
             s.len() as i64
         };
         e.forces.push(Force {
-            label: label("journal-civil-rebel-states").key("rebels", format!("country-{rebels}")),
+            label: label("journal-civil-rebel-states").country("rebels", "rebels_article", &rebels),
             value: Some(Value::Count(states(k.colony))),
             helps: false,
         });
@@ -615,19 +623,25 @@ fn civil_entries(
                 .map_or(0, |cw| bf_sim::war::nuclear_use::land_men(mil, cw).max(0))
         };
         e.forces.push(Force {
-            label: label("journal-civil-rebel-army").key("rebels", format!("country-{rebels}")),
+            label: label("journal-civil-rebel-army").country("rebels", "rebels_article", &rebels),
             value: Some(Value::Count((land(k.colony) - men as i64).max(0))),
             helps: false,
         });
         e.forces.push(Force {
-            label: label("journal-civil-government-army")
-                .key("country", format!("country-{owner}")),
+            label: label("journal-civil-government-army").country(
+                "country",
+                "country_article",
+                &owner,
+            ),
             value: Some(Value::Count(land(k.owner))),
             helps: true,
         });
         e.forces.push(Force {
-            label: label("journal-civil-government-states")
-                .key("country", format!("country-{owner}")),
+            label: label("journal-civil-government-states").country(
+                "country",
+                "country_article",
+                &owner,
+            ),
             value: Some(Value::Count(states(k.owner))),
             helps: true,
         });
@@ -635,7 +649,7 @@ fn civil_entries(
         let support = world.war.fighting.support_of(k.owner).map(|s| s.value);
         let mut gives_up = Condition::new(
             label("journal-civil-exit-gives-up")
-                .key("country", format!("country-{owner}"))
+                .country("country", "country_article", &owner)
                 .key("goal", goal),
         );
         if let Some(v) = support {
@@ -653,7 +667,7 @@ fn civil_entries(
         e.exit.push(
             Condition::new(
                 label("journal-civil-exit-rebels-lose")
-                    .key("rebels", format!("country-{rebels}"))
+                    .country("rebels", "rebels_article", &rebels)
                     .key("movement", movement.clone())
                     .value("after", Value::Share(f64::from(after) / 1000.0)),
             )

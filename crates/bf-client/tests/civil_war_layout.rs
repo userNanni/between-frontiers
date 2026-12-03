@@ -120,9 +120,9 @@ fn the_civil_war_reads_its_sides_and_endings() {
     for (locale, title, parts) in [
         (
             "pt-BR",
-            "Guerra civil em Espanha",
+            "Guerra civil na Espanha",
             [
-                "Lados: o governo de Espanha",
+                "Lados: o governo da Espanha",
                 "os rebeldes querem Estado de partido único",
                 "Para jogar pelo governo ou pelos rebeldes",
             ],

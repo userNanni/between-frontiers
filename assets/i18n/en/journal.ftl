@@ -171,16 +171,43 @@ journal-revolt-irregulars = Irregular combatants
 journal-revolt-armed = Of them, armed
 journal-revolt-landed = Men landed by the metropole
 journal-revolt-switch = To play the new country or the metropole, switch countries in the campaign's “…” menu, on the Campaigns screen.
-journal-civil-title = Civil war in { $country }: { $rebels } proclaimed itself
-journal-civil-cause = The movement { $movement } passed its mark with the government out of legitimacy, and the states with the fewest soldiers per person proclaimed themselves { $rebels }, with part of the army. Sides: the government of { $country } ({ $form }) wants the union back; the rebels want { $goal }.
+journal-civil-title = Civil war in { $country_article ->
+    [the] the { $country }
+   *[other] { $country }
+}: { $rebels_article ->
+    [the] the { $rebels }
+   *[other] { $rebels }
+} proclaimed itself
+journal-civil-cause = The movement { $movement } passed its mark with the government out of legitimacy, and the states with the fewest soldiers per person proclaimed themselves { $rebels }, with part of the army. Sides: the government of { $country_article ->
+    [the] the { $country }
+   *[other] { $country }
+} ({ $form }) wants the union back; the rebels want { $goal }.
 journal-civil-cond-movement = Support for { $movement } at the proclamation
 journal-civil-cond-legitimacy = Legitimacy of the government
-journal-civil-rebel-states = States of { $rebels }
-journal-civil-rebel-army = Army soldiers who went over to { $rebels }
-journal-civil-government-army = Soldiers of { $country }
-journal-civil-government-states = States { $country } still holds
-journal-civil-exit-gives-up = The government gives up (war support in { $country }): the country becomes { $goal } and the rebels' states go back to it
-journal-civil-exit-rebels-lose = { $rebels } loses (armed irregulars; the union signed at the table): { $movement } starts again from { $after } support
+journal-civil-rebel-states = States of { $rebels_article ->
+    [the] the { $rebels }
+   *[other] { $rebels }
+}
+journal-civil-rebel-army = Army soldiers who went over to { $rebels_article ->
+    [the] the { $rebels }
+   *[other] { $rebels }
+}
+journal-civil-government-army = Soldiers of { $country_article ->
+    [the] the { $country }
+   *[other] { $country }
+}
+journal-civil-government-states = States { $country_article ->
+    [the] the { $country }
+   *[other] { $country }
+} still holds
+journal-civil-exit-gives-up = The government gives up (war support in { $country_article ->
+    [the] the { $country }
+   *[other] { $country }
+}): the country becomes { $goal } and the rebels' states go back to it
+journal-civil-exit-rebels-lose = { $rebels_article ->
+    [the] The { $rebels }
+   *[other] { $rebels }
+} loses (armed irregulars; the union signed at the table): { $movement } starts again from { $after } support
 journal-civil-switch = To play the government or the rebels, switch countries in the campaign's “…” menu, on the Campaigns screen.
 
 journal-programme-title = Nuclear programme

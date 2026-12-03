@@ -3096,7 +3096,7 @@ fevereiro de 1925, posto à mão; legitimidade fora do teste.
   - **Dependência:** a regra espera o movimento crescer, isto é, a calibração do desemprego e da
     crise de 29 (thread de calibração).
 - **A tela** (Agendas, grupo Forças armadas; `bf-client/src/journal.rs`, `civil_entries`).
-  Todos os jogadores veem uma entrada própria, "Guerra civil em {país}: {rebeldes} se proclamou".
+  Todos os jogadores veem uma entrada própria, "Guerra civil na Espanha: a Espanha Nacionalista se proclamou", com o artigo do nome do país (`.article`).
   Antes, a guerra civil aparecia como "país nasceu em revolta", com o texto da independência.
   A entrada mostra:
   - **a proclamação**, em "O que abre": o apoio ao movimento na proclamação contra `mark` e a
