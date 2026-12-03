@@ -49,6 +49,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra.",
     ),
     (
+        "ai_join_war",
+        "Um país da IA entra numa guerra em curso, sem acordo que o chame, do lado que ganha, quando o lado que perde tem o que ele reivindica e a conta compensa.",
+    ),
+    (
         "ai_mobilise",
         "Com o orçamento militar da IA ligado, o país sem jogador, a cada janeiro, endurece ou afrouxa a lei de conscrição (se os grupos que contam não barram), muda os meses de serviço e volta a pesquisa nova para a técnica militar, pelo quanto o seu gasto militar está acima do piso das forças; o gasto sobe devagar, e a resposta vem anos depois da ameaça.",
     ),

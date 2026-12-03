@@ -888,7 +888,11 @@ impl GameData {
             clauses,
             independence: optional(&data.join("borders/independence.ron"))?,
             war_debts: optional(&scenario.join("war_debts.ron"))?,
-            shadow: if switches.shadow_ai || switches.ai_crisis || switches.ai_alliance {
+            shadow: if switches.shadow_ai
+                || switches.ai_crisis
+                || switches.ai_alliance
+                || switches.ai_join_war
+            {
                 optional(&data.join("diplomacy/shadow.ron"))?
             } else {
                 None
@@ -902,6 +906,7 @@ impl GameData {
                 || switches.shadow_ai
                 || switches.ai_crisis
                 || switches.ai_alliance
+                || switches.ai_join_war
                 || switches.rival_aid
                 || switches.lost_territory
             {
@@ -916,6 +921,7 @@ impl GameData {
                 || switches.shadow_ai
                 || switches.ai_crisis
                 || switches.ai_alliance
+                || switches.ai_join_war
                 || switches.rival_aid
             {
                 optional(&data.join("diplomacy/claims.ron"))?
@@ -1591,6 +1597,12 @@ impl GameData {
             // IA16: the AI's alliances, by the honour account of IA4.
             ai_alliance: if switches.ai_alliance && switches.war {
                 self.alliance_setup()
+            } else {
+                None
+            },
+            // FN11: the AI enters a war under way, by IA13's thresholds.
+            ai_join: if switches.ai_join_war && switches.war {
+                self.shadow_setup()
             } else {
                 None
             },

@@ -822,6 +822,37 @@ Decisão do dono em 2026-12-03 ("recomendadas"): a mesma sombra, com os motivos 
   acordos novos no jogo natural, nenhum dos dois aparece. A regra pesa quando houver guerra com
   bloqueio, quando o jogador quebrar um acordo e quando a IA quebrar acordos (FN16).
 
+## Entrar na guerra em curso (FN11, chave `ai_join_war`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a conta da IA4 aplicada a uma guerra em curso,
+com o ganho pelo que o país reivindica do lado que perde. É a entrada oportunista: a Itália em
+junho de 1940, a URSS em agosto de 1945. Código em `war::join`; os limiares são os da IA13
+(`data/diplomacy/shadow.ron`).
+- **Quem pesa:** cada mês, cada país sem jogador, fora de qualquer guerra, com forças e com o custo
+  delas já medido.
+- **A conta, por guerra:**
+  - **o lado que ganha:** o de maior poder de combate agora; o país só entra nele;
+  - **o ganho:** a participação da IA13 contra um membro do lado que perde (reivindicação, terra
+    de 1925, minoria), de `stake_min` em diante, vezes `value_weight`;
+  - **a razão:** o lado que ganha com o país (o poder dele pelo alcance) sobre o lado que perde,
+    de `power_ratio` (1,5) em diante;
+  - **o custo:** o da IA13, as forças de um ano sobre o PIB vezes `war_years` sobre a razão;
+  - **sem quebra:** não entra contra quem tem a promessa de não agressão dele.
+- **A escolha:** a guerra de maior ganho menos custo; entra pela `third::join`, mobilizado.
+- **Precisa de `war`.** Desligada, só os acordos chamam terceiros.
+- **Teste** (`tests/ai_join_war.rs`): numa guerra da URSS contra a Polônia aberta em janeiro de
+  1925, com a chave, a Alemanha (pelo Corredor) e a Lituânia (por Vilna) entram do lado
+  soviético até abril. Sem a chave, ninguém entra. Lidas em fevereiro, as razões são 2,28 e 1,97,
+  os custos 34 e 36 por mil, e o ganho 200 nos dois casos.
+- **Conferência** (`wars_with_entries`, ignorada, 1925–1950, com `ai_crisis` e as forças de
+  1925): a única guerra é a da China contra o Japão, de 1942, e ninguém entra nela, com ou sem a
+  chave.
+- **Dependências anotadas:**
+  - **o que ganha na paz:** a paz é a exigência da guerra. A parte de quem entrou espera a paz
+    entre coalizões (FN9);
+  - **o lado que perde:** é lido pelo poder de combate agora, não pelo andamento da guerra (as
+    frentes, o apoio). Na Itália de 1940, quem perdia era quem recuava.
+
 ## Mobilizar na crise (FN12, chave `crisis_mobilise`, desligada)
 
 Decisão do dono em 2026-12-03 ("recomendadas"): a IA mobiliza quando a crise escala e a razão de
