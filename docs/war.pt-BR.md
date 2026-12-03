@@ -634,6 +634,14 @@ a conferir:
     7.400 a 12.000);
   - não há reabastecimento em voo;
   - o alvo é só a capital: as outras cidades do alvo (`war::target`) não pesam no alcance.
+- **Na tela** (prints 433 e 434; `tests/nuclear_reach_layout.rs`):
+  - no "Balanço de dissuasão" da crise e da guerra, cada lado diz, por tipo de lançador, quantos
+    dos armados chegam à capital do outro ("Até Moscou, a capital da União Soviética:
+    bombardeiros: 300 de 300 armados chegam"). A linha fica em destaque quando nem todos chegam;
+  - embaixo, de onde saem: do próprio território ou também de bases no exterior, com os países
+    que as cedem, as do lado e as dos protetores (no caso de teste, as bases americanas em Cuba e
+    na Polônia, do lado da Polônia);
+  - com a chave desligada, as linhas não aparecem: todo lançador alcança.
 
 ### Passo 2, feito: o programa e o estoque (N1, N2)
 `war::programme`, atrás de `war`; o estado é `WarState::nuclear` (save 37). O comando é
@@ -4416,6 +4424,13 @@ as partes saem da semana, sem forças-tarefa.
   - a Itália entra como bloqueadora da Grã-Bretanha;
   - sem a chave, a Itália fica em casa e não corta nada.
   - As regras por partes estão no teste `the_parts_of_the_ai_navy`.
+- **Na tela** (janela Guerra, "Bloqueio contra nós"; print 404): cada frota inimiga contra o
+  jogador nesta semana, com o país, a zona e os navios, e o modo. Na porta do jogador é bloqueio;
+  em outra zona, são submarinos atacando o comércio que só passa por lá (`war_view::Raider`).
+  Quando nada está cortado (a escolta ou a frota segura as rotas), a seção sai com o título
+  "Frotas inimigas contra nós". Sem a chave, nada muda. Testes `raid_layout` (com e sem a chave).
+  No caso do teste (a Grã-Bretanha em 4/5/1925), a Itália ataca o comércio com 43 submarinos no
+  Mar do Norte, e 10 pares britânicos estão cortados.
 
 ### As forças envelhecem (FN4, chave `force_aging`, desligada)
 
@@ -4488,6 +4503,14 @@ ficam em `GameWorld::force_ages`.
     (orçamento da semana ou fábrica).
   - **Os quatro valores de desenho:** (a) terra e estratégicos fora, (b) idades espalhadas por
     igual, (c) sucata, (d) aviões 8 anos.
+- **Tela:**
+  - Nas Agendas, grupo Forças armadas: "Navios e aviões dão baixa em janeiro", de outubro a
+    dezembro. Traz os elementos de cada tipo que chegam ao fim da vida e o custo de repô-los na
+    geração mais nova, a preço de hoje.
+  - Só o jogador a lê como aviso, porque a IA repõe sozinha. Dá para fixar no Acompanhamento.
+  - A janela de três meses é VALOR DE DESENHO: sempre ligada, a entrada nunca sairia, porque
+    todo ano alguma coorte sai.
+  - Teste `bf-client` `aging_warheads` e `aging_warheads_layout`; print 425.
 
 ### O teto de ogivas do jogador (FN5, chave `warhead_cap`, desligada)
 
@@ -4500,8 +4523,9 @@ fica em `GameWorld::warhead_caps` e entra pelo comando `GameCommand::WarheadCap 
 - **No teto:** as encomendas de ogiva abertas fecham no que já foi entregue, e o dinheiro do
   estoque não é gasto.
 - **Sem a chave:** o teto posto fica guardado, mas não é lido.
-- **A tela:** vem com a rodada de interface, na seção do programa nuclear. Até lá o comando
-  está nas exceções de `player_commands` e em `docs/wiki/o-que-o-jogador-decide.md`.
+- **A tela:** na aba Forças, na seção do programa nuclear, logo abaixo das ogivas: o seletor
+  "Sem teto | Com teto" e o teto em passos de dez (ou digitado). Um teto novo começa nas ogivas
+  que o país já tem, arredondadas para cima. Só com a chave.
 - **Teste:** `the_warhead_cap_is_set_and_lifted`.
 
 ### Equipamento comprado fora (atrás de `equip_abroad`, desligada)

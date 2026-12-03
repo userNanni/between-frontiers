@@ -175,6 +175,21 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   de míssil tem um alcance em km, e as bases do aliado contam. O jogador só quer saber se o
   arsenal chega ao outro lado. Ideia: no painel de dissuasão, uma linha "chega a Moscou: 40 de
   100 bombardeiros", com o motivo ("falta base a menos de 2.600 km"), sem mapa de raios.
+  **Feito (print 433):** a linha por tipo de lançador entrou, com os países das bases; o motivo
+  em km segue candidato.
+- **O guarda-chuva que lista aliados sem bomba (feito no #525, print 433).** No balanço da crise
+  da Polônia, "Sob o guarda-chuva de França, Romênia, Estados Unidos" listava os aliados que
+  entrariam pela defesa, armados ou não, e sem artigo. Logo acima, "Quem entraria e por qual
+  cláusula" dizia que nenhum acordo chama terceiros. As duas leem a mesma regra
+  (`war::third::who_would_join`), em direções opostas: "Quem entraria" é a guerra que o jogador
+  declara (a defesa não chama ninguém); o guarda-chuva do N9 é o ataque do outro (a defesa chama).
+  Agora a linha diz a direção ("se a União Soviética atacar"), lista só quem tem ogiva, com
+  artigo ("dos Estados Unidos"), e os aliados sem bomba vêm numa linha à parte.
+
+- **Frações de navio na baixa de janeiro (print 425).** A entrada das Agendas diz "Encouraçados
+  1,10" e "Caças 14,62". As idades de 1925 foram espalhadas por igual, e as coortes guardam
+  frações de elemento. Ideia: arredondar para inteiros na tela ("1 encouraçado") e deixar a
+  fração na dica, ou juntar os aviões numa linha só, já que o jogador não encomenda caça a caça.
 
 ## Achados que não são da tela
 
