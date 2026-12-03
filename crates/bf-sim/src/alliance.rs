@@ -49,6 +49,10 @@ pub struct AllianceSetup {
     pub shadow: Arc<ShadowSetup>,
     /// FN15 (`Switches::ai_agreements`): guarantees, non-aggression and the player asked.
     pub more: bool,
+    /// FN15: the player is asked only with the negotiation table (`Switches::negotiation`), where
+    /// it answers; without it, a deal with the player is not proposed (the AI's choices stay the
+    /// same).
+    pub ask_player: bool,
     pub rules: AllianceRules,
     pub honour: crate::war::crisis::HonourRules,
     pub clauses: Arc<ClauseCatalogue>,
@@ -478,6 +482,10 @@ impl System<GameWorld> for AiAlliance {
                     .nth(usize::from(i))
                     .map(|(_, c)| c.tag.clone())
             };
+            // Without the table the player could not answer: no proposal to it.
+            if to_player && !self.setup.ask_player {
+                continue;
+            }
             let (Some(ta), Some(tb)) = (tag(a), tag(b)) else {
                 continue;
             };

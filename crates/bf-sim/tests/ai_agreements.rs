@@ -12,6 +12,8 @@ use bf_sim::treaty::ClauseKind;
 use laplace_schelling::Date;
 
 const ON: &str = "war,crisis,forces,ai_alliance,ai_agreements";
+/// With the negotiation table, where the player answers (FN15 asks the player only with it).
+const ON_TABLE: &str = "war,crisis,forces,negotiation,ai_alliance,ai_agreements";
 
 fn data(rules: &str) -> GameData {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -129,7 +131,7 @@ fn the_clauses_of_each_kind() {
 /// proposal open two weeks later, not signed; the AI's other deals go on.
 #[test]
 fn the_player_is_asked_at_the_table() {
-    let d = data(ON);
+    let d = data(ON_TABLE);
     let s = session(&d, None);
     let free = january(&d, &s);
     let w = s.world();
@@ -211,4 +213,30 @@ fn agreements_1925_1950() {
     let w = s.world();
     println!("signed by kind: {by_kind:?}");
     println!("in force at the end: {:?}", signed(w));
+}
+
+/// Without the negotiation table the player could not answer: the AI proposes nothing to it, and
+/// the AI's own agreements are the same as with the table.
+#[test]
+fn without_the_table_the_player_is_not_asked() {
+    let open_to = |rules: &str| {
+        let d = data(rules);
+        let mut s = session(&d, Some("POL"));
+        s.sim.run_until(Date::new(1925, 1, 15));
+        let w = s.world();
+        let mine = w
+            .treaties
+            .table
+            .open
+            .iter()
+            .filter(|p| p.to == "POL")
+            .count();
+        (mine, signed(w))
+    };
+    let (with_table, signed_with) = open_to(ON_TABLE);
+    let (without, signed_without) = open_to(ON);
+    println!("open to Poland: with the table {with_table}, without {without}");
+    assert!(with_table > 0, "asked with the table");
+    assert_eq!(without, 0, "not asked without it");
+    assert_eq!(signed_with, signed_without, "the AI's own agreements");
 }
