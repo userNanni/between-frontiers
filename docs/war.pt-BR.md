@@ -3270,6 +3270,11 @@ em `target/fn8/`):
 `war_memory.rs::an_occupation_leaves_its_memory` (com a chave há memória; sem ela, nada). Desligada,
 o hash de 10 anos é o do main.
 
+**Tela:** no painel do país, em "Poder e relações", a seção "Memória da guerra" lista contra quem
+o país lembra, os mortos e o povo sob o inimigo, em ‰ de uma memória inteira, os maiores
+primeiro (até cinco). O termo "memória da guerra" entra na linha de hostilidade do par. Teste
+`bf-client` `occupation_layout`, print 423.
+
 ### Tela (esboço, para o thread de interface)
 
 Lida do estado que o tick grava, sem refazer a semana:
@@ -3913,6 +3918,10 @@ um estado polonês ocupado pelo país 27, dois anos, uma linha por mês):
 
 **Save 67:** campo novo `GameWorld::occupation_resistance`, vazio com a chave desligada; o hash
 não muda.
+
+**Tela:** no painel do estado ocupado, a seção "Resistência contra" o ocupante mostra o apoio do
+povo, os combatentes armados e as baixas da última semana dos dois lados. Lida uma vez por mês,
+com as outras cifras do estado. Teste `bf-client` `occupation_layout`, print 422.
 
 ## Mar e ar (fatia C2, desenho)
 

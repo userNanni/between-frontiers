@@ -262,6 +262,12 @@ pub fn show(
         bf_ui_kit::divider(ui);
     }
 
+    // FN7: the resistance against the occupier here.
+    if let Some(r) = &f.resistance {
+        resistance(ui, i18n, r);
+        bf_ui_kit::divider(ui);
+    }
+
     // Deposits known by now.
     bf_ui_kit::caption(ui, &i18n.tr("state-panel-deposits"));
     let mut known: Vec<&bf_sim::resources::Deposit> = world
@@ -325,6 +331,41 @@ fn fallout(ui: &mut Ui, i18n: &I18n, f: &StateFigures) {
         );
         bf_ui_kit::small(ui, &i18n.tr("war-late-basis"));
     }
+}
+
+/// FN7: the resistance here: its occupier, the people who back it, its armed fighters and the
+/// last week's ambush.
+fn resistance(ui: &mut Ui, i18n: &I18n, r: &crate::state_view::StateResistance) {
+    bf_ui_kit::caption(
+        ui,
+        &i18n.tr_args(
+            "state-panel-resistance",
+            &[("by", Arg::String(country_name(i18n, &r.by)))],
+        ),
+    );
+    bf_ui_kit::stat_row(
+        ui,
+        &i18n.tr("state-panel-resistance-support"),
+        &crate::text::pct_text(i18n, i18n.decimal(f64::from(r.support) / 10.0, 1)),
+    );
+    bf_ui_kit::stat_row(
+        ui,
+        &i18n.tr("state-panel-resistance-armed"),
+        &i18n.int(r.armed as i64),
+    );
+    if r.ambushed > 0 || r.lost > 0 {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "state-panel-resistance-week",
+                &[
+                    ("occupier", Arg::String(i18n.int(r.ambushed as i64))),
+                    ("fighters", Arg::String(i18n.int(r.lost as i64))),
+                ],
+            ),
+        );
+    }
+    bf_ui_kit::small(ui, &i18n.tr("state-panel-resistance-note"));
 }
 
 /// "Close the state's levels…", then the sentence of what changes and the confirmation.

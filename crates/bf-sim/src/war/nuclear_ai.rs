@@ -46,6 +46,39 @@ pub struct NuclearAiSetup {
     pub cat: Arc<crate::econ::Catalogue>,
     pub table: Option<Arc<crate::demography::communities::CommunityTable>>,
     pub mil: Arc<super::Military>,
+    /// N-IA (`Switches::ai_deterrence`): a country under an ally's tested bomb starts no
+    /// programme and does not test ([`protector`]).
+    pub umbrella: bool,
+}
+
+/// N-IA: an ally that shelters `c`: a country that promises it defence or guards its borders in
+/// an agreement in force, holds a whole warhead and has tested (its arsenal is known).
+pub fn protector(mil: &super::Military, world: &GameWorld, c: u16) -> Option<u16> {
+    let tag = world
+        .countries
+        .iter()
+        .nth(usize::from(c))
+        .map(|(_, x)| x.tag.as_str())?;
+    world.treaties.agreements.iter().find_map(|a| {
+        a.kept
+            .iter()
+            .filter(|k| {
+                matches!(
+                    k.kind,
+                    crate::treaty::ClauseKind::Defence | crate::treaty::ClauseKind::BorderGuarantee
+                ) && a.side(&k.receiver).contains(&tag)
+            })
+            .flat_map(|k| a.side(&k.giver))
+            .filter(|g| *g != tag)
+            .filter_map(|g| {
+                world
+                    .countries
+                    .iter()
+                    .position(|(_, x)| x.tag == g)
+                    .map(|i| i as u16)
+            })
+            .find(|&p| world.war.nuclear.tested(p) && holds_warhead(mil, world, p))
+    })
 }
 
 /// One country's step this year.
@@ -107,6 +140,9 @@ pub fn steps(
         let big = world_gdp.is_positive() && gdp * 1000 >= world_gdp * i64::from(r.gdp_floor);
         let now = world.war.nuclear.of(c).map(|p| p.share);
         let held = holds_warhead(&setup.mil, world, c);
+        // N-IA: under an ally's tested bomb, no programme starts and none tests; one under way
+        // keeps the rules below.
+        let sheltered = setup.umbrella && protector(&setup.mil, world, c).is_some();
         // The arsenal's rung holds down to the test's: a budget does not swing year by year.
         let arsenal =
             threat >= r.threat_arsenal || (now == Some(setup.max_share) && threat >= r.threat_test);
@@ -121,10 +157,15 @@ pub fn steps(
         } else {
             None
         };
+        let want = if sheltered && now.is_none() {
+            None
+        } else {
+            want
+        };
         if want != now {
             out.push(Step::Programme(c, want));
         }
-        if threat >= r.threat_test && held && !world.war.nuclear.tested(c) {
+        if threat >= r.threat_test && held && !sheltered && !world.war.nuclear.tested(c) {
             out.push(Step::Test(c));
         }
     }

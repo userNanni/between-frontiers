@@ -832,6 +832,8 @@ pub struct RelationsView {
     /// into ships and aircraft in January, and the rule (`threat_share`, the IA5 peace ceiling).
     pub orders: Vec<OrdersShare>,
     pub orders_rule: Option<(u32, u32)>,
+    /// FN8 (switch `war_memory`): what each country remembers of its wars against another.
+    pub memories: Vec<bf_sim::war::memory::Memory>,
 }
 
 /// IA15 and FN21: one country's drive to rearm, per mille, as the AI reads it in January.
@@ -986,6 +988,7 @@ fn relations_of(
                     .map_or((0, 0), |b| (b.rule.peace_cap, b.rule.war_cap)),
                 weights: setup.rules.weights,
                 grievances: session.world().grievance.pairs.clone(),
+                memories: session.world().war_memory.pairs.clone(),
                 grievance_decay: r.grievance.as_ref().map(|g| g.decay),
                 orders: orders_of(r, session.world()),
                 orders_rule: r.war.as_ref().and_then(|(_, p)| {

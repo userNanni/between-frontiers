@@ -1790,6 +1790,8 @@ pub struct Rules {
     pub war_memory: Option<crate::war::memory::MemoryRules>,
     /// IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
     pub ai_alliance: Option<Arc<crate::alliance::AllianceSetup>>,
+    /// FN16: the AI leaves a defence it would not honour (`Switches::ai_denounce`).
+    pub ai_denounce: Option<Arc<crate::alliance::AllianceSetup>>,
     /// FN11: the AI enters a war under way without a duty (`Switches::ai_join_war`).
     pub ai_join: Option<Arc<crate::shadow::ShadowSetup>>,
     /// TG1: the metropole's rival helps the new country of a colonial war
@@ -1840,6 +1842,16 @@ pub struct Switches {
     /// gold when its unemployment rose over the year and its cover has been below the legal one
     /// for weeks; else, and after it, it leaves by the rule's weeks below the floor.
     pub ai_currency: bool,
+    /// FN16, the AI denounces or breaks a pact (`denounce`, the owner's FN16): each January a
+    /// country without a player leaves a security pact whose defence it would not honour by IA4's
+    /// account against the partner's main enemy, weighted by that enemy's hostility; with notice
+    /// it denounces, without it breaks. Needs `ai_alliance`.
+    pub ai_denounce: bool,
+    /// N-IA, the AI reads the ally's umbrella and the risk of escalation (the owner's N-IA,
+    /// 2026-12-03): with `ai_nuclear`, a country under an ally's tested bomb starts no programme
+    /// and does not test; with `ai_crisis` or `ai_join_war`, the AI does not declare or enter a war
+    /// whose chance of a nuclear escalation, over the weeks the rules count, passes their most.
+    pub ai_deterrence: bool,
     /// IA14, the AI's peace (the owner's IA14, 2026-12-02): an AI country also asks for peace (the
     /// declarer withdraws) when its side's combat power falls below `peace_ratio` of the enemy's,
     /// and the AI that declared accepts the peace that gives it its war's demand or part of it,
@@ -2289,6 +2301,8 @@ impl Switches {
         "ai_cause",
         "ai_crisis",
         "ai_currency",
+        "ai_denounce",
+        "ai_deterrence",
         "ai_economic_pressure",
         "ai_fleet",
         "ai_fronts",
@@ -2381,10 +2395,12 @@ impl Switches {
         match name {
             "ai_agreements" => self.ai_agreements = true,
             "ai_alliance" => self.ai_alliance = true,
+            "ai_denounce" => self.ai_denounce = true,
             "ai_budget" => self.ai_budget = true,
             "ai_cause" => self.ai_cause = true,
             "ai_crisis" => self.ai_crisis = true,
             "ai_currency" => self.ai_currency = true,
+            "ai_deterrence" => self.ai_deterrence = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
             "ai_fleet" => self.ai_fleet = true,
             "ai_fronts" => self.ai_fronts = true,
@@ -2531,6 +2547,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         grievance,
         war_memory,
         ai_alliance,
+        ai_denounce,
         ai_join,
         rival_aid,
         lost_territory,
@@ -2569,6 +2586,10 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         // IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
         if let Some(setup) = ai_alliance {
             s.add(crate::alliance::AiAlliance { setup });
+        }
+        // FN16: the AI leaves a defence it would not honour (`Switches::ai_denounce`).
+        if let Some(setup) = ai_denounce {
+            s.add(crate::denounce::AiDenounce { setup });
         }
         // FN11: the AI enters a war under way without a duty (`Switches::ai_join_war`).
         if let Some(setup) = ai_join {

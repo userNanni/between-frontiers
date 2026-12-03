@@ -45,6 +45,7 @@ relations-budget-pace = Sobe aos poucos: rearmar leva anos, a economia de guerra
 relations-budget-credit = O crédito segura o gasto: { $reach } do PIB é o que o orçamento alcança.
 # Agravo do neutro pelo bloqueio (NB1)
 relations-term-grievance = agravo pelo bloqueio
+relations-term-memory = memória da guerra
 relations-grievances = Agravos pelo bloqueio
 relations-grievance = { $neutral } contra { $against }: { $value } ‰
 relations-grievance-note = O neutro cujo comércio com um país bloqueado é cortado acumula agravo contra quem bloqueia. Sem corte, o agravo cai { $decay } % ao mês. Mil por mil dão um termo inteiro de hostilidade.
@@ -67,3 +68,8 @@ relations-drive-war = Em guerra o impulso é o máximo.
 # FN17: as encomendas de navios e aviões pela razão de ameaça.
 relations-orders = Encomenda de navios e aviões
 relations-orders-detail = Parte da sobra do ano que vira navios e aviões em janeiro. A sobra sobre as necessidades é { $room } do PIB por ano; sobre o teto de paz de { $cap } do PIB, dá a razão de ameaça de { $ratio }. Com a razão cheia, a IA encomenda { $full } da sobra.
+
+# A memória da guerra.
+relations-memory = Memória da guerra
+relations-memory-line = Contra { $against }: mortos { $losses } ‰ · povo sob o inimigo { $occupation } ‰
+relations-memory-note = Quem viveu a guerra lembra os mortos e a terra ocupada; a lembrança cai com as mortes dessa geração. A maior das duas pesa na hostilidade, e a da ocupação alimenta o revisionismo. Mil por mil dão uma memória inteira.
