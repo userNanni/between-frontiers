@@ -593,3 +593,20 @@ war-requisition-share = Parte do frete
 war-requisition-step-tip = Cinco pontos por clique; digite para outro valor.
 war-requisition-note = Mais frete para a frente é menos frete para as fábricas e os outros compradores dos estados por onde passam as rotas.
 war-transport-taken = As fábricas e os outros compradores desses estados ficam sem { $lots } lotes de frete por semana.
+# A guerra que acabou: o registro final no lugar de uma guerra de zeros.
+war-ended = Guerra contra { $theirs }: encerrada
+war-ended-declared = Declarada em { $date }; durou { $count ->
+    [one] { $weeks } semana.
+   *[other] { $weeks } semanas.
+}
+war-ended-declared-on = Declarada contra nós em { $date }; durou { $count ->
+    [one] { $weeks } semana.
+   *[other] { $weeks } semanas.
+}
+war-ended-peace = Paz assinada em
+war-ended-terms = Termos da paz
+war-ended-gone = Encerrada em
+war-ended-states = Estados ocupados no fim
+war-ended-states-value = { $lost } nossos, { $taken } deles
+war-ended-withdrawn-ours = Sem paz assinada: desistimos da guerra, e ela acabou como começou, sem cláusulas. As ocupações acabam.
+war-ended-withdrawn-theirs = Sem paz assinada: o inimigo desistiu da guerra, e ela acabou como começou, sem cláusulas. As ocupações acabam.

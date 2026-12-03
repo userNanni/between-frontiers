@@ -143,3 +143,68 @@ fn arms_abroad() {
     }
     let _ = std::fs::remove_dir_all(&user);
 }
+
+/// AL11 (`commission_territory`): the same order, the breach on Soviet territory out of the
+/// commission's sight. Portuguese at 1600 × 900, English at 1280 × 720.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn commission_blind() {
+    let env = rules_env::rules_env();
+    env.set(&format!("{},commission_territory", arms_abroad_case::RULES));
+    let user = std::env::temp_dir().join(format!("bf-shots-commission-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&user);
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let s = arms_abroad_case::abroad(&data, true);
+    for (locale, size, name, fighters, line) in [
+        (
+            "pt-BR",
+            egui::vec2(1600.0, 900.0),
+            "pt",
+            "Caças",
+            "a quebra guardada fora escapa dela",
+        ),
+        (
+            "en",
+            egui::vec2(1280.0, 720.0),
+            "en-1280",
+            "Fighters",
+            "the breach kept abroad escapes it",
+        ),
+    ] {
+        let home = user.join(name);
+        let save = write_campaign(&home, &s, "Lipetsk", "GER");
+        let mut h = harness(home, locale, size);
+        open(&mut h, save);
+        h.key_press(egui::Key::G);
+        h.run_steps(4);
+        h.key_press(egui::Key::T);
+        h.run_steps(4);
+        let mut found = false;
+        for _ in 0..16 {
+            let b = h
+                .query_all(egui_kittest::kittest::by().label(fighters))
+                .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Button)
+                .map(|n| n.click())
+                .is_some();
+            h.run_steps(4);
+            if b && h
+                .query_all(egui_kittest::kittest::by().label_contains(line))
+                .next()
+                .is_some()
+            {
+                found = true;
+                break;
+            }
+            h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::PageDown);
+            h.run_steps(2);
+        }
+        assert!(found, "{locale}: no line of the commission");
+        h.query_all(egui_kittest::kittest::by().label_contains(line))
+            .next()
+            .unwrap()
+            .scroll_to_me();
+        h.run_steps(4);
+        shot(&mut h, "arms", &format!("393-commission-blind-{name}"));
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}

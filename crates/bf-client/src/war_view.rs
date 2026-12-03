@@ -559,6 +559,92 @@ pub struct WarView {
     pub army_transport: Option<ArmyTransportLine>,
     /// IU1 (switch `supply_path`): the share of the transport the army may take.
     pub requisition: Option<Requisition>,
+    /// The player's wars that ended while the game ran, as the window last read them, the
+    /// latest last; the screen says they ended in place of an empty war.
+    pub ended: Vec<EndedWar>,
+}
+
+/// A war of the player's that ended: what the window last read of it and the peace signed at
+/// the table that ended it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EndedWar {
+    pub id: u32,
+    pub theirs: Vec<String>,
+    pub declared: bool,
+    pub since: (i32, u8, u8),
+    pub weeks: i64,
+    /// The peace signed at the table between the two leaders: its date and its clauses' keys;
+    /// `None` when none is found (the war ended otherwise).
+    pub peace: Option<EndedPeace>,
+    /// When the window saw it gone, for a war without a signed peace.
+    pub gone: (i32, u8, u8),
+    /// States of ours the enemy held, and of the enemy's we held, at the last reading.
+    pub lost: usize,
+    pub taken: usize,
+}
+
+/// The peace that ended a war: its date and its clauses' keys.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EndedPeace {
+    pub date: (i32, u8, u8),
+    pub clauses: Vec<&'static str>,
+}
+
+/// How many ended wars the window keeps.
+const ENDED_KEPT: usize = 3;
+
+/// The wars of `last` gone from `now`, added to those `last` kept: the peace each ended by, from
+/// the table's closed proposals.
+pub fn ended_since(
+    world: &GameWorld,
+    last: &WarView,
+    now: &WarView,
+    date: (i32, u8, u8),
+) -> Vec<EndedWar> {
+    let mut out = last.ended.clone();
+    for w in last
+        .wars
+        .iter()
+        .filter(|w| !now.wars.iter().any(|x| x.id == w.id))
+    {
+        let leaders = (w.ours.first(), w.theirs.first());
+        let since =
+            laplace_schelling::calendar::Date::new(w.since.0, w.since.1, w.since.2).to_days();
+        let peace = world
+            .treaties
+            .table
+            .closed
+            .iter()
+            .filter(|c| {
+                matches!(c.outcome, bf_sim::treaty_table::Outcome::Signed(_))
+                    && c.date.to_days() >= since
+                    && match leaders {
+                        (Some(a), Some(b)) => {
+                            (c.from == *a && c.to == *b) || (c.from == *b && c.to == *a)
+                        }
+                        _ => false,
+                    }
+            })
+            .max_by_key(|c| c.date.to_days())
+            .map(|c| EndedPeace {
+                date: (c.date.year, c.date.month, c.date.day),
+                clauses: c.proposal.clauses.iter().map(|k| k.kind.key()).collect(),
+            });
+        out.push(EndedWar {
+            id: w.id,
+            theirs: w.theirs.clone(),
+            declared: w.declared,
+            since: w.since,
+            weeks: w.weeks,
+            peace,
+            gone: date,
+            lost: w.lost.len(),
+            taken: w.taken.len(),
+        });
+    }
+    let drop = out.len().saturating_sub(ENDED_KEPT);
+    out.drain(..drop);
+    out
 }
 
 pub type Signature = (usize, usize, usize, usize, i64, usize, usize);
@@ -1480,6 +1566,7 @@ pub fn read(
     Some(WarView {
         army_transport,
         requisition,
+        ended: Vec::new(),
         me: tag.to_owned(),
         wars,
         losses: lost_of(me),

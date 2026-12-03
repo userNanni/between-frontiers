@@ -8,7 +8,7 @@ use bf_sim::game::{GameCommand, Session};
 use laplace_schelling::calendar::Date;
 
 /// The rules the case needs, for `BF_RULES`.
-pub const RULES: &str = "war,crisis,forces,ai_crisis,crisis_mobilise";
+pub const RULES: &str = "war,crisis,forces,negotiation,ai_peace,ai_crisis,crisis_mobilise";
 
 pub fn mobilised(d: &bf_sim::data::GameData) -> Session {
     let mut s = Session::new(

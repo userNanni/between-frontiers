@@ -41,6 +41,10 @@ pub struct SeaSetup {
     pub rules: Option<FleetRules>,
     /// CF1 (`Switches::fleet_fuel`): the navy's supply is the fuel its market delivered.
     pub fuel: Option<Arc<super::fleet_fuel::FleetFuel>>,
+    /// FN14 (`Switches::ai_fleet`): a navy without a player and without task forces escorts its
+    /// own trade when it is cut, and raids the enemy's with its submarines when weaker on the
+    /// surface ([`ai_parts`]).
+    pub ai_fleet: bool,
 }
 
 /// `data/military/fleet.ron` (switch `fleet_missions`).
@@ -443,7 +447,7 @@ struct Squadron {
 }
 
 /// Ships by formation: (formation index, group).
-type Groups = Vec<(usize, ShipGroup)>;
+pub type Groups = Vec<(usize, ShipGroup)>;
 
 /// The ships of `n` split among the country's task forces by their shares of each type, the rest
 /// to the natural rule: (task force index or `None`, groups).
@@ -480,6 +484,75 @@ fn split(
     out
 }
 
+/// FN14: the zone where a raid on `enemy`'s trade cuts the most of its pairs by sea (partners at
+/// peace with it whose every route would pass the zone), ties to the lower zone; `None` when no
+/// zone cuts any.
+pub fn raid_zone(
+    graph: &SeaGraph,
+    geo: &crate::econ::trade::Geography,
+    ports: &BTreeMap<u16, Vec<u16>>,
+    world: &GameWorld,
+    enemy: u16,
+    o: &RouteOptions,
+) -> Option<u16> {
+    let sources = ports.get(&enemy)?;
+    let zones = graph.reach(sources, &BTreeSet::new(), o).0.len();
+    let partners: Vec<&Vec<u16>> = ports
+        .iter()
+        .filter(|(x, _)| {
+            **x != enemy
+                && !world.war.conflicts.at_war(enemy, **x)
+                && geo.by_sea(enemy as usize, **x as usize)
+        })
+        .map(|(_, z)| z)
+        .collect();
+    let mut best: Option<(usize, u16)> = None;
+    for z in 0..zones as u16 {
+        let blocked = BTreeSet::from([z]);
+        let (dist, _) = graph.reach(sources, &blocked, o);
+        let n = partners
+            .iter()
+            .filter(|zs| zs.iter().all(|q| dist[*q as usize] == u32::MAX))
+            .count();
+        if n > 0 && best.is_none_or(|(m, _)| n > m) {
+            best = Some((n, z));
+        }
+    }
+    best.map(|(_, z)| z)
+}
+
+/// FN14: a navy without a player, as the AI orders it: its submarines raid the trade of its
+/// strongest enemy, at the zone that cuts the most of it ([`raid_zone`]), when it is weaker on
+/// the surface; its surface ships
+/// escort at its own gateway when its own trade was cut last week (`SeaWar::cut`), and follow
+/// the natural rule otherwise. Each part as (groups, mission), the missions taken at once.
+pub fn ai_parts(
+    world: &GameWorld,
+    c: u16,
+    n: &[(usize, ShipGroup)],
+    raid: Option<(u16, u16)>,
+    gate: &mut dyn FnMut(u16) -> Option<u16>,
+) -> Vec<(Groups, FleetMission)> {
+    let (subs, surface): (Groups, Groups) = n.iter().cloned().partition(|(_, g)| g.submerged);
+    let mut out = Vec::new();
+    let mut rest = surface;
+    match raid {
+        Some((enemy, zone)) if !subs.is_empty() => {
+            out.push((subs, FleetMission::AttackTrade { zone, enemy }));
+        }
+        _ => rest.extend(subs),
+    }
+    let cut = world.war.sea.cut.iter().any(|&(a, b)| a == c || b == c);
+    let mission = match gate(c) {
+        Some(zone) if cut => FleetMission::Escort { zone },
+        _ => FleetMission::Natural,
+    };
+    if !rest.is_empty() {
+        out.push((rest, mission));
+    }
+    out
+}
+
 /// One week of the war at sea. Pure: reads the world.
 pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str) -> SeaWeek {
     let mut out = SeaWeek::default();
@@ -488,6 +561,12 @@ pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str)
         return out;
     }
     let at_war = |a: u16, b: u16| world.war.conflicts.at_war(a, b);
+    // FN14: the player's country, whose navy the AI does not order.
+    let player = world
+        .countries
+        .iter()
+        .position(|(id, _)| Some(id) == world.player)
+        .map(|i| i as u16);
     let fighting: BTreeSet<u16> = wars
         .iter()
         .flat_map(|w| w.side_a.iter().chain(&w.side_b).copied())
@@ -539,11 +618,30 @@ pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str)
             .enumerate()
             .filter(|(_, t)| t.country == c)
             .collect();
-        for (fi, groups) in split(mil, world, c, n, &mine_forces) {
+        // FN14: the AI's navy, without task forces, by its own rule.
+        let parts: Vec<(Option<usize>, Groups, FleetMission)> =
+            if setup.ai_fleet && mine_forces.is_empty() && Some(c) != player {
+                let raid = enemy
+                    .filter(|e| mine < power.get(e).copied().unwrap_or(Fixed::ZERO))
+                    .filter(|_| n.iter().any(|(_, g)| g.submerged))
+                    .and_then(|e| Some((e, raid_zone(graph, &setup.geo, &ports, world, e, &o)?)));
+                ai_parts(world, c, n, raid, &mut gate)
+                    .into_iter()
+                    .map(|(g, m)| (None, g, m))
+                    .collect()
+            } else {
+                split(mil, world, c, n, &mine_forces)
+                    .into_iter()
+                    .map(|(fi, g)| {
+                        let m = fi.map_or(FleetMission::Natural, |i| forces[i].mission);
+                        (fi, g, m)
+                    })
+                    .collect()
+            };
+        for (fi, groups, mission) in parts {
             if groups.is_empty() {
                 continue;
             }
-            let mission = fi.map_or(FleetMission::Natural, |i| forces[i].mission);
             let (target, against) = match mission {
                 FleetMission::Natural => natural(&mut gate),
                 FleetMission::InPort => (None, None),

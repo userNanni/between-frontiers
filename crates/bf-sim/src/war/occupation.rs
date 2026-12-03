@@ -90,7 +90,8 @@ pub fn garrisons(
             .occupied
             .binary_search_by_key(&region, |o| o.region)
             .map_or(r.resistance_start, |i| f.occupied[i].resistance);
-        *need.entry(by).or_default() += garrison_need(r, people, resistance);
+        *need.entry(by).or_default() += garrison_need(r, people, resistance)
+            + super::resistance::extra_need(r, world, region, by);
     }
     need.into_iter()
         .map(|(by, n)| {
@@ -128,7 +129,8 @@ pub fn garrison_order(
         .filter(|o| usize::from(o.by) == ci && o.weeks >= r.garrison_order_weeks)
         .map(|o| {
             let people = world.econ.regions[o.region as usize].population();
-            let need = garrison_need(r, people, o.resistance);
+            let need = garrison_need(r, people, o.resistance)
+                + super::resistance::extra_need(r, world, o.region, o.by);
             need * (1000 - o.garrison.clamp(0, 1000)) as u64 / 1000
         })
         .sum();

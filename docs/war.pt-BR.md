@@ -2364,7 +2364,7 @@ a razão de ameaça da IA5, dentro do orçamento que a IA5 fixa.
   sobra (sobra de 1,80 % do PIB, razão 18 %). Sem a chave, nada muda.
 - **Encomendar pela ameaça, para o jogador (IU2, decisão do dono em 2026-12-03):** a IA segue a
   regra; o jogador escolhe. `GameCommand::SetThreatOrders` liga ou desliga
-  (`GameWorld::war_levers.threat_orders`, save 66 do IU1; desligado no começo). Ligado e com a
+  (`GameWorld::war_levers.threat_orders`, save 68 do IU1; desligado no começo). Ligado e com a
   chave, o governo do jogador encomenda em janeiro como a IA, pela mesma conta (`war::system`).
   Sem a chave, o comando fica guardado e não tem efeito. Medido
   (`tests/threat_orders.rs`, `the_player_orders_by_the_threat_when_it_asks`): o Reino Unido

@@ -607,7 +607,7 @@ em `data/diplomacy/shadow.ron`, `alliance` (VALORES DE PROJETO). Precisa de `war
   assinado: o registro e os deveres (`duties`, a chamada da W4) são os da mesa. O prazo vence pelo
   `TreatyMonth`, que roda com `clause_tests` ou `reputation`; vencido, o par que ainda tem o mesmo
   inimigo assina de novo.
-- **Fica para depois:** a proposta ao jogador (hoje só entre países sem jogador), o alcance no
+- **Fica para depois:** a proposta ao jogador (feita pela FN15, abaixo), o alcance no
   lugar do poder de combate total (a conta da IA4 também não o lê) e os aliados do inimigo.
 
 ### Medida de 101 anos
@@ -625,6 +625,57 @@ Saídas: `target/ia16/plain.txt` (`war,crisis,forces,ai_alliance`) e `target/ia1
 - **Nenhuma aliança depois de 1943:** as relações mudam pouco depois disso no jogo, e os pares
   com inimigo comum já estão aliados. Nenhuma vence nas duas rodadas, que não ligam
   `clause_tests` nem `reputation`.
+
+### Garantia, não agressão e o jogador (FN15, chave `ai_agreements`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a IA16 se estende a garantia e não agressão, e a
+IA propõe acordos ao jogador pela mesa. Código em `alliance::deals`; os mesmos valores da IA16.
+Precisa de `ai_alliance`. Desligada, a IA16 fica como era.
+
+- **Garantia:** o par com o mesmo maior inimigo em que só o mais forte honraria a defesa mútua
+  (a conta da IA4 de cada um). O mais forte garante as fronteiras do mais fraco
+  (`BorderGuarantee`, de um lado só), como a Grã-Bretanha e a França à Polônia em 1939. Se os dois
+  honram, é aliança, como na IA16.
+- **Não agressão:** dois países hostis entre si (desde `hostility_min`), cada um com o maior
+  inimigo em outro lugar, prometem não se atacar (`NonAggression`, de todos para todos). Cada um
+  fica com as mãos livres contra o seu maior inimigo, como no pacto soviético-polonês de 1932 e no
+  germano-soviético de 1939. O par mais hostil vai primeiro.
+- **Um acordo novo por país por ano**, de qualquer tipo: primeiro as alianças e garantias contra o
+  inimigo comum, depois a não agressão.
+- **O jogador:** o par com o jogador vira proposta na mesa (`treaty_table`), e o jogador responde
+  lá, no prazo da mesa. Só a conta do lado da IA decide se ela propõe:
+  - aliança, se a IA honraria;
+  - se não honraria e é a mais fraca, ela pede a garantia do jogador;
+  - não agressão, como entre países sem jogador.
+  - Uma proposta recusada ou vencida não se repete (`refused_recently` da mesa).
+- **Teste** (`tests/ai_agreements.rs`):
+  - `it_needs_the_alliances`;
+  - `guarantees_and_non_aggression_are_signed`: em janeiro de 1925, ligada, sai não agressão
+    além das defesas da IA16;
+  - `the_clauses_of_each_kind`;
+  - `the_player_is_asked_at_the_table`: com a Polônia jogando, a Alemanha lhe propõe a não
+    agressão, que fica aberta na mesa, sem assinar.
+- **Conferência 1925–1950** (`agreements_1925_1950`, ignorada, `war,crisis,forces,ai_alliance,
+  ai_agreements`): 21 acordos, 8 defesas e 13 de não agressão.
+  - **As defesas são as da IA16**, menos Grã-Bretanha e Chile (1934), que entra no lugar de uma
+    não agressão.
+  - **Não agressão:**
+    - Alemanha e Polônia, e Grã-Bretanha e URSS (1925);
+    - Polônia e URSS (1926; a história a assinou em 1932);
+    - França e Itália, e Hungria e Romênia (1939);
+    - URSS e Romênia (1942);
+    - e pares sul-americanos (Bolívia e Chile, Argentina e Uruguai, Chile e Argentina).
+  - **França e Iraque (1925) e Turquia e Iraque (1934):** o Iraque é mandato britânico, mas não é
+    súdito que deu a política externa no dado, então assina.
+  - **A Alemanha e a Polônia assinam em 1925**, nove anos antes da história, porque a
+    hostilidade de 263 passa o mínimo de 150 e cada uma tem o maior inimigo em outro lugar.
+- **Dependências anotadas:**
+  - **Nenhuma garantia em 25 anos.** A conta da IA4 só difere entre os dois do par pela confiança
+    e pela prontidão de cada um, e em nenhum par o mais forte honra sozinho.
+  - **Nenhum acordo vence.** Os prazos vencem pelo `TreatyMonth`, que a conferência não liga.
+  - **A não agressão ainda não pesa na escolha da IA de exigir (IA13).** Quebrá-la ao declarar
+    já é quebra registrada (`third`, `NotAttack`). Quem entra numa guerra não entra contra o
+    parceiro do pacto (`join`).
 
 ## A escada nuclear pela ameaça (IA17, chave `ai_nuclear`, desligada)
 
@@ -823,7 +874,8 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
 - **Desligada:** a IA só responde a crises, como antes.
 - **Teste** (`tests/ai_crisis.rs`, `the_ai_demands_a_claim_and_the_target_weighs_it`): a
   Alemanha exige a união do Sarre, o Sarre a pesa como existencial, recusa, e a Alemanha declara
-  em junho de 1925; desligada, nada.
+  em junho de 1925; o Sarre pede a paz da união, a Alemanha aceita (IA14), e o Sarre é alemão
+  antes de julho. Desligada, nada.
 - **Conserto da leitura da exigência (2026-12-03):**
   - **O defeito:** a exigência da IA nomeia o alvo na cláusula (`Side::Parties([alvo])`), e
     `war::crisis::target_gives` só lia `Junior` e `All`. A crise lia a exigência como vazia
@@ -842,7 +894,32 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
       e meio e acabam sem nada assinado na mesa, quando quem declarou desiste. A única mudança de dono é Kwantung do Japão para a
       China, cedida sem guerra em 1942.
     - **Dependência:** sem `negotiation`, a mesa não roda e o pedido de paz de quem perde nunca
-      é assinado. A anexação pela guerra espera a negociação ligada junto com a IA13.
+      é assinado.
+- **A IA13 precisa da mesa** (decisão do orquestrador, 2026-12-03): `ai_crisis` só age com
+  `negotiation` ligada (teste `ai_crisis_needs_the_table`). Conferência `ai_crises_1925_1950`
+  refeita:
+  - **Com a mesa** (`war,crisis,forces,negotiation,ai_crisis`): igual à rodada sem ela. São as
+    mesmas 9 guerras, nenhuma anexa e todas acabam sem nada assinado. O perdedor pede a união,
+    mas quem declarou a recusa pela conta da cláusula (a pendência "A IA recusa a própria
+    vitória", que o IA14 corrige), até desistir.
+  - **Com a mesa e o IA14** (`ai_peace`): 3 guerras, cada uma assinada no mês em que começa, com
+    a união:
+    - o Sarre para a Alemanha (junho de 1925);
+    - a Mongólia para a China (novembro de 1933);
+    - o Tibete para a China (setembro de 1936).
+    - Sem guerra, o Japão cede Kwantung à China em maio de 1937.
+      - **Por quê (dependência anotada, não mexida):** a W3 lê a força errada. O poder de combate
+        soma o exército inteiro de cada lado, sem qualidade nem alcance: a China tem 1.946.457
+        homens e o Japão 242.931, e a razão sai 7.282‰. Kwantung é 18‰ do povo do Japão, então
+        a razão exigida é 3.112‰ (3.000 × 500 / 482). A fronteira terrestre por Kwantung faz o
+        exército chinês contar inteiro, sem o mar. Medido em maio de 1937, com a mesa e o IA14.
+  - **Toda exigência é união:** as reivindicações com estados no mapa que a IA exige até 1950
+    (Sarre, Mongólia, Tibete) cobrem o alvo inteiro, e a exigência de todos os estados vira
+    união.
+- **Decisões do dono (2026-12-03):**
+  - **NEG1 (a):** `ai_crisis` exige também `ai_peace`. Teste: `ai_crisis_needs_the_table`. A
+    conferência que vale é a com o IA14.
+  - **NEG2 (a):** a reivindicação que cobre o alvo inteiro segue pedindo a união.
 - **O século** (`a_century_of_ai_crises`, com e sem a qualidade e o padrão de 1925): ver o PR.
 
 ### Exigir por causa e agravo (FN10, chave `ai_cause`, desligada)
