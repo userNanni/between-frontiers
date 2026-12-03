@@ -1861,6 +1861,13 @@ pub struct Switches {
     /// tribute paid and tested, and the agreements whose fixed term ran out end in January.
     /// Off: agreements never end by their term and nothing is paid.
     pub clause_tests: bool,
+    /// FN9 (`war::support::coalition`, `treaty_table::week_full`, docs/treaties.pt-BR.md, "A paz
+    /// entre coalizões"): the losing leader proposes the peace for its whole side, each clause
+    /// naming the leader it touches; every member of the other side without a player answers
+    /// its own part, and the AI's account of a proposal with an enemy adds the forces' cost the
+    /// end of the war saves (`end_years`). Needs `war` and `negotiation`. Off: only the leaders
+    /// sign, by the clauses' account.
+    pub coalition_peace: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2192,6 +2199,7 @@ impl Switches {
         "capital_follows_rate",
         "civil_war",
         "clause_tests",
+        "coalition_peace",
         "commission_territory",
         "community_support",
         "computer_efficiency",
@@ -2279,6 +2287,7 @@ impl Switches {
             "capital_follows_rate" => self.capital_follows_rate = true,
             "civil_war" => self.civil_war = true,
             "clause_tests" => self.clause_tests = true,
+            "coalition_peace" => self.coalition_peace = true,
             "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,
@@ -2466,6 +2475,11 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
                 combat: fight.is_some(),
             });
         }
+        // FN9: the table reads the end of the war from the war's support rules.
+        let end_years = fight
+            .as_ref()
+            .and_then(|f| f.conduct.as_ref())
+            .map_or(0, |k| k.rules.support.end_years);
         if let Some((military, peace)) = war {
             let mut forces = crate::war::Forces::new(
                 Arc::clone(&cat),
@@ -2583,6 +2597,8 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
                 s.add(crate::treaty_table::TableWeek {
                     cat,
                     own_victory: switches.ai_peace,
+                    // FN9: read from the war's support rules (0 with the switch off).
+                    end_years,
                 });
             }
             if switches.clause_tests || switches.reputation {
