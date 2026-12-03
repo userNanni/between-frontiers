@@ -407,16 +407,19 @@ fn orders_lines(ui: &mut Ui, i18n: &I18n, o: &crate::sim::OrdersShare, full: u32
     bf_ui_kit::stat_row(
         ui,
         &i18n.tr("relations-orders"),
-        &pm(i18n, f64::from(o.share), 1),
+        &pm(i18n, f64::from(o.share.share), 1),
     );
     bf_ui_kit::small(
         ui,
         &i18n.tr_args(
             "relations-orders-detail",
             &[
-                ("room", arg(super::budget::pct(i18n, o.room * 100.0, 2))),
+                (
+                    "room",
+                    arg(super::budget::pct(i18n, o.share.room * 100.0, 2)),
+                ),
                 ("cap", arg(p(cap))),
-                ("ratio", arg(pm(i18n, f64::from(o.ratio), 0))),
+                ("ratio", arg(pm(i18n, f64::from(o.share.ratio), 0))),
                 ("full", arg(p(full))),
             ],
         ),

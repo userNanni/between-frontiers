@@ -865,11 +865,7 @@ pub struct Revisionism {
 #[derive(Clone, Debug, PartialEq)]
 pub struct OrdersShare {
     pub country: u16,
-    /// The room over the needs, a year, over GDP (0–1).
-    pub room: f64,
-    /// The threat ratio and the share ordered, per mille.
-    pub ratio: u32,
-    pub share: u32,
+    pub share: crate::orders_view::ThreatShare,
 }
 
 /// FN17: the orders' share of each country without a player, with `threat_orders` on.
@@ -881,7 +877,6 @@ fn orders_of(r: &bf_sim::game::Rules, world: &bf_sim::game::GameWorld) -> Vec<Or
     let Some(rule) = peace.ai_orders.as_ref().filter(|o| o.by_threat.is_some()) else {
         return Vec::new();
     };
-    let cap = rule.by_threat.unwrap_or(0);
     let player = world
         .countries
         .iter()
@@ -891,7 +886,7 @@ fn orders_of(r: &bf_sim::game::Rules, world: &bf_sim::game::GameWorld) -> Vec<Or
         .filter_map(|ci| {
             let m = world.econ.markets.get(ci)?;
             let c = world.war.countries.get(ci)?;
-            if c.mobilized || !m.gdp_last_year.is_positive() {
+            if c.mobilized {
                 return None;
             }
             let combat = r.fight.is_some() && bf_sim::war::budget::at_war(world, ci);
@@ -899,24 +894,9 @@ fn orders_of(r: &bf_sim::game::Rules, world: &bf_sim::game::GameWorld) -> Vec<Or
                 bf_sim::war::system::needs_of(mil, peace, c, combat, Some((world, ci)));
             let price: Fixed = needs.iter().map(|(g, q)| *q * m.price[*g as usize]).sum();
             let room = bf_sim::econ::public::military_room(m, &r.catalogue) - price;
-            let year = room.max(Fixed::ZERO) * 52;
-            let ceiling = m.gdp_last_year.mul_ratio(i64::from(cap.max(1)), 1000);
-            let ratio = if !year.is_positive() || !ceiling.is_positive() {
-                0
-            } else if year >= ceiling {
-                1000
-            } else {
-                (year / ceiling * 1000).to_int_floor().clamp(0, 1000) as u32
-            };
             Some(OrdersShare {
                 country: ci as u16,
-                room: (year / m.gdp_last_year).to_f64_lossy(),
-                ratio,
-                share: if room.is_positive() {
-                    rule.share_of(year, m.gdp_last_year)
-                } else {
-                    0
-                },
+                share: crate::orders_view::threat_share(rule, room, m.gdp_last_year)?,
             })
         })
         .collect()
