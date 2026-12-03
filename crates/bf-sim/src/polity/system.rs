@@ -117,6 +117,8 @@ pub struct PoliticsSystem {
     media: Option<Arc<crate::media::MediaRules>>,
     /// The movement for a change of regime, where the pressure the state's media hide goes.
     regime_change: Option<usize>,
+    /// FN18, the lost territory (`Switches::lost_territory`); `None` off.
+    lost: Option<Arc<crate::relations::LostSetup>>,
 }
 
 impl PoliticsSystem {
@@ -165,6 +167,7 @@ impl PoliticsSystem {
             wired: Wired::new(),
             government: politics.group(crate::politics::GOVERNMENT_GROUP),
             media: None,
+            lost: None,
             regime_change: politics
                 .movements
                 .iter()
@@ -172,6 +175,12 @@ impl PoliticsSystem {
             politics,
             cat,
         }
+    }
+
+    /// The same system with the lost territory measured (`Switches::lost_territory`).
+    pub fn with_lost_territory(mut self, lost: Option<Arc<crate::relations::LostSetup>>) -> Self {
+        self.lost = lost;
+        self
     }
 
     /// The same system with the mass media's effects (`Switches::media_effects`).
@@ -552,13 +561,19 @@ impl System<GameWorld> for PoliticsSystem {
     }
 
     fn access(&self) -> Access {
-        Access::new()
+        let a = Access::new()
             .read(ECON)
             .write(ECON)
             .read(POLITY)
             .write(POLITY)
             // The immigrant share (`measure::immigrant_share`).
-            .read(crate::demography::DEMOGRAPHY)
+            .read(crate::demography::DEMOGRAPHY);
+        // The lost territory reads who controls each region (FN18).
+        if self.lost.is_some() {
+            a.read(crate::war::state::WAR)
+        } else {
+            a
+        }
     }
 
     fn compute(&self, ctx: &TickCtx, world: &GameWorld) -> Changes {
@@ -586,7 +601,14 @@ impl System<GameWorld> for PoliticsSystem {
         }
         out.refresh = true;
         let econ = &world.econ;
-        let facts = measure::facts(&self.cat, self.kinds, &self.manufactures, world);
+        let mut facts = measure::facts(&self.cat, self.kinds, &self.manufactures, world);
+        // The lost territory, for the year's movements (FN18).
+        if let Some(l) = self.lost.as_deref().filter(|_| ctx.date.month == 1) {
+            let lost = crate::relations::lost_territory(&l.relations, world, l.table.as_deref());
+            for (f, v) in facts.iter_mut().zip(lost) {
+                f[0].lost_territory = Some(v.min(1000) as i32);
+            }
+        }
         let n = s.laws.len().min(facts.len());
         out.taxes = Some(
             (0..n)

@@ -213,7 +213,8 @@ por renda: sem voto só o dinheiro fala; com sufrágio universal, cabeça e dinh
 - **Pressão:** a margem da condição mais fraca (`margin`), medida em quem o movimento recruta
   (alfabetização, desemprego e necessidades pela profissão; os outros indicadores pelo país;
   efeitos pelas leis em vigor). Indicador que a simulação ainda não mede (preço, desigualdade,
-  alcance da mídia, imigrantes, território perdido) dá margem zero: o movimento não cresce.
+  alcance da mídia, imigrantes, território perdido) dá margem zero: o movimento não cresce. O
+  território perdido é medido com a chave `lost_territory` (FN18, `relations.pt-BR.md`).
 - **Apoio** (milésimos de quem ele recruta): sobe `growth × pressão` por ano (pelo menos 1), cai pela
   meia-vida `persistence` sem causa ou com a meta em vigor.
 - **Mobilização:** apoio × recrutas ÷ população. **Legitimidade** = 1000 − 3 × a soma da

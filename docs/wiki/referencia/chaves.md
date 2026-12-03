@@ -51,6 +51,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `influence_ties` | desligada | O que um país vende a outro e o que tem investido nele pesam na influência que tem sobre ele. |
 | `jobs_follow_use` | desligada | A fábrica que vende menos do que pode fazer demite parte da equipe a cada mês. |
 | `ledger_record` | desligada | Cada linha do livro de dívidas entre governos guarda o que foi pago e perdoado, e a que acaba fica no registro. |
+| `lost_territory` | desligada | O território perdido desde 1925 e o povo do país no vizinho alimentam o movimento revisionista. |
 | `market_stock` | desligada | O bem estocável que não acha comprador fica guardado no mercado e volta à venda depois. |
 | `media` | desligada | Mede o alcance da imprensa, do rádio, da televisão e da internet em cada país. |
 | `media_effects` | desligada | O que a mídia faz: a livre acelera os movimentos, a do Estado os freia e esconde a pressão que sai no colapso, e a internet enfraquece a censura. |

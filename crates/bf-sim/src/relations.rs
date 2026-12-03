@@ -400,6 +400,145 @@ fn neighbours(s: &RelationsSetup, world: &GameWorld) -> BTreeSet<(u16, u16)> {
     out
 }
 
+/// Who lives where, against the map of 1925: what the lost territory and the minority term
+/// read (`measure`, and politics' `lost_territory` with `Switches::lost_territory`).
+struct Lands {
+    near: BTreeSet<(u16, u16)>,
+    /// Each country's main culture.
+    cultures: Option<Vec<Option<u16>>>,
+    /// Each country's people.
+    people: Vec<i128>,
+    /// (country, region's owner) -> people of the country's culture there.
+    abroad: BTreeMap<(u16, u16), i128>,
+    /// Each culture's people in the world.
+    culture_all: BTreeMap<u16, i128>,
+    /// Each country's main culture at home (its metropole).
+    home: Vec<i128>,
+    /// (country, holder) -> people of the regions the country held in 1925 that the holder
+    /// owns or controls now.
+    taken: BTreeMap<(u16, u16), i128>,
+}
+
+impl Lands {
+    fn of(
+        s: &RelationsSetup,
+        world: &GameWorld,
+        table: Option<&crate::demography::communities::CommunityTable>,
+    ) -> Self {
+        let n = world.countries.len();
+        let near = neighbours(s, world);
+        let is_near = |a: u16, b: u16| near.contains(&(a.min(b), a.max(b)));
+        // Each country's main culture, and its people.
+        let cultures = table.map(|t| crate::influence::main_cultures(world, t));
+        let mut people = vec![0i128; n];
+        for reg in &world.econ.regions {
+            if usize::from(reg.market) < n {
+                people[usize::from(reg.market)] += i128::from(reg.population().max(0));
+            }
+        }
+        // (country, region's owner) -> people of the country's culture there.
+        let mut abroad: BTreeMap<(u16, u16), i128> = BTreeMap::new();
+        // Each culture's people in the world, and each country's main culture at home (its
+        // metropole): who speaks for a people abroad.
+        let mut culture_all: BTreeMap<u16, i128> = BTreeMap::new();
+        let mut home = vec![0i128; n];
+        if let (Some(t), Some(cult)) = (table, cultures.as_ref()) {
+            for (reg, rows) in world.econ.regions.iter().zip(&world.demography.communities) {
+                for (id, k) in rows.by_community() {
+                    let culture = t.culture(id);
+                    *culture_all.entry(culture).or_default() += i128::from(k.max(0));
+                    let m = usize::from(reg.market);
+                    if !reg.colony && m < n && cult[m] == Some(culture) {
+                        home[m] += i128::from(k.max(0));
+                    }
+                }
+            }
+            for (reg, rows) in world.econ.regions.iter().zip(&world.demography.communities) {
+                for (id, k) in rows.by_community() {
+                    let culture = t.culture(id);
+                    for (c, main) in cult.iter().enumerate() {
+                        // A minority: the country's culture in a neighbour's metropole where it is
+                        // not the neighbour's own (the Germans of Germany are no Swiss minority, the
+                        // Arabs of a French colony no minority of a neighbour in France).
+                        let theirs = cult.get(usize::from(reg.market)).copied().flatten();
+                        if *main == Some(culture)
+                            && c as u16 != reg.market
+                            && !reg.colony
+                            && theirs != Some(culture)
+                            && is_near(c as u16, reg.market)
+                        {
+                            *abroad.entry((c as u16, reg.market)).or_default() +=
+                                i128::from(k.max(0));
+                        }
+                    }
+                }
+            }
+        }
+        // (country, holder) -> people of the regions the country held in 1925 that the holder
+        // owns or controls now.
+        let mut taken: BTreeMap<(u16, u16), i128> = BTreeMap::new();
+        for (ri, reg) in world.econ.regions.iter().enumerate() {
+            let Some(&was) = s.owner_1925.get(ri) else {
+                continue;
+            };
+            let holder = world.war.fighting.controller(ri as u32, reg.market);
+            if holder != was {
+                *taken.entry((was, holder)).or_default() += i128::from(reg.population().max(0));
+            }
+        }
+        Self {
+            near,
+            cultures,
+            people,
+            abroad,
+            culture_all,
+            home,
+            taken,
+        }
+    }
+
+    /// What `a` lost to `b`, per mille of `a`'s people: (its 1925 land `b` holds, its people
+    /// in `b`'s metropole).
+    fn lost(&self, a: u16, b: u16) -> (u32, u32) {
+        let own = self.people[usize::from(a)];
+        (
+            per_mille(self.taken.get(&(a, b)).copied().unwrap_or(0), own),
+            per_mille(self.abroad.get(&(a, b)).copied().unwrap_or(0), own),
+        )
+    }
+
+    /// What `c` lost to everyone, per mille of its own people.
+    fn lost_all(&self, c: u16, n: usize) -> u32 {
+        (0..n as u16)
+            .filter(|&o| o != c)
+            .map(|o| {
+                let (t, m) = self.lost(c, o);
+                t + m
+            })
+            .sum()
+    }
+}
+
+/// What politics needs to measure the lost territory (`Switches::lost_territory`).
+#[derive(Clone, Debug)]
+pub struct LostSetup {
+    pub relations: RelationsSetup,
+    pub table: Option<std::sync::Arc<crate::demography::communities::CommunityTable>>,
+}
+
+/// Each country's lost territory, per mille of its own people, in country order: the 1925
+/// land another holds now, and its people in a neighbour's metropole (`CountryMeasures::
+/// lost_territory`, without the rest of the measures).
+pub fn lost_territory(
+    s: &RelationsSetup,
+    world: &GameWorld,
+    table: Option<&crate::demography::communities::CommunityTable>,
+) -> Vec<u32> {
+    let lands = Lands::of(s, world, table);
+    let n = world.countries.len();
+    (0..n as u16).map(|c| lands.lost_all(c, n)).collect()
+}
+
 /// Measures the world.
 pub fn measure(
     s: &RelationsSetup,
@@ -452,72 +591,16 @@ pub fn measure(
             _ => 0,
         }
     };
-    let near = neighbours(s, world);
+    let lands = Lands::of(s, world, table);
+    let near = &lands.near;
     let is_near = |a: u16, b: u16| near.contains(&(a.min(b), a.max(b)));
-    // Each country's main culture, and its people.
-    let cultures = table.map(|t| crate::influence::main_cultures(world, t));
-    let mut people = vec![0i128; n];
-    for reg in &world.econ.regions {
-        if usize::from(reg.market) < n {
-            people[usize::from(reg.market)] += i128::from(reg.population().max(0));
-        }
-    }
-    // (country, region's owner) -> people of the country's culture there.
-    let mut abroad: BTreeMap<(u16, u16), i128> = BTreeMap::new();
-    // Each culture's people in the world, and each country's main culture at home (its
-    // metropole): who speaks for a people abroad.
-    let mut culture_all: BTreeMap<u16, i128> = BTreeMap::new();
-    let mut home = vec![0i128; n];
-    if let (Some(t), Some(cult)) = (table, cultures.as_ref()) {
-        for (reg, rows) in world.econ.regions.iter().zip(&world.demography.communities) {
-            for (id, k) in rows.by_community() {
-                let culture = t.culture(id);
-                *culture_all.entry(culture).or_default() += i128::from(k.max(0));
-                let m = usize::from(reg.market);
-                if !reg.colony && m < n && cult[m] == Some(culture) {
-                    home[m] += i128::from(k.max(0));
-                }
-            }
-        }
-        for (reg, rows) in world.econ.regions.iter().zip(&world.demography.communities) {
-            for (id, k) in rows.by_community() {
-                let culture = t.culture(id);
-                for (c, main) in cult.iter().enumerate() {
-                    // A minority: the country's culture in a neighbour's metropole where it is
-                    // not the neighbour's own (the Germans of Germany are no Swiss minority, the
-                    // Arabs of a French colony no minority of a neighbour in France).
-                    let theirs = cult.get(usize::from(reg.market)).copied().flatten();
-                    if *main == Some(culture)
-                        && c as u16 != reg.market
-                        && !reg.colony
-                        && theirs != Some(culture)
-                        && is_near(c as u16, reg.market)
-                    {
-                        *abroad.entry((c as u16, reg.market)).or_default() += i128::from(k.max(0));
-                    }
-                }
-            }
-        }
-    }
-    // (country, holder) -> people of the regions the country held in 1925 that the holder
-    // owns or controls now.
-    let mut taken: BTreeMap<(u16, u16), i128> = BTreeMap::new();
-    for (ri, reg) in world.econ.regions.iter().enumerate() {
-        let Some(&was) = s.owner_1925.get(ri) else {
-            continue;
-        };
-        let holder = world.war.fighting.controller(ri as u32, reg.market);
-        if holder != was {
-            *taken.entry((was, holder)).or_default() += i128::from(reg.population().max(0));
-        }
-    }
-    let lost = |a: u16, b: u16| -> (u32, u32) {
-        let own = people[usize::from(a)];
-        (
-            per_mille(taken.get(&(a, b)).copied().unwrap_or(0), own),
-            per_mille(abroad.get(&(a, b)).copied().unwrap_or(0), own),
-        )
-    };
+    let (cultures, people, culture_all, home) = (
+        &lands.cultures,
+        &lands.people,
+        &lands.culture_all,
+        &lands.home,
+    );
+    let lost = |a: u16, b: u16| lands.lost(a, b);
     // How much `a` speaks for its people in `b`, per mille (`MinorityBy`).
     let voice = |a: u16, b: u16| -> u32 {
         let (ai, bi) = (usize::from(a), usize::from(b));
@@ -736,13 +819,7 @@ pub fn measure(
                         / 1_000_000
                 })
                 .sum();
-            let lost_all: u32 = (0..n as u16)
-                .filter(|&o| o != c)
-                .map(|o| {
-                    let (t, m) = lost(c, o);
-                    t + m
-                })
-                .sum();
+            let lost_all = lands.lost_all(c, n);
             let great = cinc[ci] >= r.great_power;
             let tr = trend(c);
             let role = if rank[ci] == 1 {
@@ -773,7 +850,7 @@ pub fn measure(
         countries,
         pairs: rel.pairs,
         stakes,
-        near,
+        near: near.clone(),
     }
 }
 
