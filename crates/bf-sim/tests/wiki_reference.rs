@@ -37,6 +37,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam.",
     ),
     (
+        "ai_economic_pressure",
+        "O país sem jogador sobe em degraus a tarifa contra quem hostiliza e de quem compra pouco, e a baixa do mesmo jeito quando a hostilidade cai; embarga só em guerra ou com crise aberta; nunca pressiona quem é o único fornecedor de algum bem.",
+    ),
+    (
         "ai_honour",
         "O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra.",
     ),
@@ -67,6 +71,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "arms_secret",
         "O jogador pode passar de um teto de armas em segredo: a quebra deixa indício, as outras partes do tratado passam a desconfiar, e uma comissão de inspeção ou o serviço de informação dos outros acaba descobrindo; descoberta, custa os meses em que ficou escondida.",
+    ),
+    (
+        "blockade_grievance",
+        "Com a guerra ligada, o país em paz que perde o comércio com um país bloqueado guarda um agravo contra quem bloqueia, pela parte do comércio que perdeu; o agravo piora a relação entre os dois e cai devagar quando o bloqueio acaba.",
     ),
     (
         "capital_follows_rate",
@@ -107,6 +115,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "fallout_by_burst",
         "Um ataque nuclear às cidades explode no ar e quase não deixa precipitação local; o ataque às forças explode no solo e deixa a terra e os vizinhos menos produtivos por anos.",
+    ),
+    (
+        "fallout_deaths",
+        "A precipitação mata mais tarde: a cada ano ela condena parte da gente da região a um câncer, e essas mortes chegam aos poucos, ao longo de anos.",
     ),
     (
         "fixed_methods",

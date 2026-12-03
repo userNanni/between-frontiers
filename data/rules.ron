@@ -24,6 +24,10 @@
     ai_crisis: false,
     // The AI answers a call to war by the account (`docs/ai.pt-BR.md`, IA4): the price of
     // betraying against the cost of entering. Needs `crisis`. Off: the AI honours every call.
+    // EP1 (docs/ai.pt-BR.md): each quarter a country without a player raises its tariff on a
+    // partner it is hostile to and depends little on, in steps (data/diplomacy/relations.ron,
+    // pressure); embargoes only at war or in a crisis; never a supplier without a substitute.
+    ai_economic_pressure: false,
     ai_honour: false,
     // IA15 (docs/ai.pt-BR.md): each January a country without a player moves its conscription
     // law, its months of service and its research focus by its military budget over its forces'
@@ -51,6 +55,10 @@
     // with arms_by_type, a cap passed in secret leaves evidence that an inspection or the others'
     // intelligence finds; above a threshold the other parties suspect. Off: a breach at once.
     arms_secret: false,
+    // NB1 (docs/ai.pt-BR.md): with war, a neutral whose trade with a blockaded country is cut
+    // accumulates a grievance against the blockader (data/diplomacy/relations.ron, grievance),
+    // a term of the hostility. Saves the grievances (version 61).
+    blockade_grievance: false,
     // Capital that follows interest, and capital controls (`docs/state.pt-BR.md`, "Padrão-ouro,
     // reservas e balanço de pagamentos", slice 4, PO5): private claims abroad, long and short,
     // spread by each country's expected return and moved gradually through settlement and the
@@ -96,6 +104,10 @@
     // strike bursts in the air over the cities, with no local fallout; a counterforce strike
     // bursts on the ground and leaves it. Off: every strike as a ground burst.
     fallout_by_burst: false,
+    // N11, the late deaths of the fallout (docs/war.pt-BR.md, "Mortes tardias pela precipitação"):
+    // the fallout commits people to a death by cancer each year, and the stock of committed
+    // deaths comes out over the years. Off: the fallout takes only productivity.
+    fallout_deaths: false,
     fixed_methods: false,
     // The player's fleet missions: the whole navy holds a zone, blockades an enemy or stays in
     // port. Off: every navy follows the natural rule.

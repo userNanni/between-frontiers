@@ -371,6 +371,10 @@ fn set_fallout(world: &mut GameWorld, region: u32, old: u32, new: u32) {
 /// N8: a year passes. The fallout of every region decays by `fallout_keep` (the half-life of
 /// caesium-137), and the productivity comes back with it; under 1 per mille it is gone.
 pub fn fallout_year(mil: &Military, world: &mut GameWorld) {
+    // N11: the late deaths of the stock, then the year's dose of the fallout before it decays.
+    if let Some(late) = &mil.rules.nuclear.late {
+        super::late::year(late, world);
+    }
     let keep = mil.rules.nuclear.fallout_keep;
     let list = world.war.nuclear.fallout.clone();
     for (ri, old) in list {

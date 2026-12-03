@@ -1251,6 +1251,7 @@ pub(crate) mod tests {
                 fallout_cap: 900,
                 fallout_keep: 977,
                 fallout_air: None,
+                late: None,
             },
         }
     }

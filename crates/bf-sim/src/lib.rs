@@ -17,6 +17,7 @@ pub mod initial;
 pub mod media;
 pub mod politics;
 pub mod polity;
+pub mod pressure;
 pub mod relations;
 pub mod research;
 pub mod research_system;

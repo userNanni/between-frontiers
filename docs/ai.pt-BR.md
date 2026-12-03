@@ -469,6 +469,64 @@ ignorado).
   e o Iraque (1935) tiveram mesmo a conscrição; a Irlanda e a Nova Zelândia (que a aboliu em
   1930), não. É calibração da ameaça da IA5 para países pequenos, para a fila de equilíbrio.
 
+## Tarifa e embargo como arma (EP1, chave `ai_economic_pressure`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"): tarifa em degraus contra quem a IA hostiliza e de
+quem depende pouco; embargo só em guerra ou crise; nunca contra fornecedor sem substituto. Código
+em `crates/bf-sim/src/pressure.rs`; valores em `data/diplomacy/relations.ron`, `pressure`
+(VALORES DE PROJETO). Carrega as relações com ela.
+
+- **A tarifa:** a cada trimestre, o país sem jogador mede as relações. Contra cada parceiro, a
+  sobretaxa sobre todos os bens dele (CT2) vai em direção ao degrau que a hostilidade alcança, um
+  degrau por trimestre, para cima e para baixo: 10 pontos desde 150, 25 desde 400, 50 desde 600.
+  Só contra parceiro que lhe vende no máximo 10 % das importações (`dependence_max`, fluxos do
+  ano anterior). Preferência (valor negativo) fica como está, e os acordos em vigor seguem
+  limitando a tarifa: a IA não quebra cláusula por ela.
+- **O embargo** (CT6): só em guerra com o parceiro ou com crise aberta entre os dois; suspenso
+  quando nenhuma das duas vale.
+- **Nunca contra fornecedor sem substituto:** o parceiro que é, em algum grupo de edifícios, o
+  único vendedor acima da metade do favorito na preferência do país (`TradeState::pref`). Sem as
+  preferências (`trade_by_pair` desligada), vale só a dependência.
+- **Nada novo no save:** as tabelas e os embargos são a memória.
+
+### Medida de 101 anos
+
+Saídas: `target/ep1/plain.txt` e `target/ep1/duties.txt` (com `trade_by_pair,customs_duties`), de
+`tests/ai_pressure.rs`, `a_century_of_pressure` (ignorado); cada uma roda sem e com a chave.
+- **Sobretaxas:** 60 em vigor em 1930 (56 com as tarifas por par), 74 a 78 em 1940 e cerca de 100
+  de 1970 em diante; nenhum embargo, porque as rodadas não têm guerra nem crise. Os pares mais
+  altos são rivais: URSS e Romênia, Iugoslávia e Albânia, Paraguai e Bolívia, Polônia e Lituânia,
+  China e Tibete ou Mongólia, Japão contra a China.
+- **O comércio cai pouco:** o comércio do mundo sobre o PIB fica até 0,002 abaixo da rodada sem a
+  chave (0,0599 contra 0,0588 em 2020; com as tarifas por par, 0,0778 contra 0,0775).
+- **Dependência do modelo de comércio:** a Irlanda sobretaxa a Grã-Bretanha porque, no comércio do
+  jogo, só 3,6 % das suas importações vêm dela em 1940 (na história, cerca de metade). A regra lê
+  o que o comércio mede; o desvio é do comércio entre pares, para a fila de calibração.
+
+## O neutro prejudicado pelo bloqueio (NB1, chave `blockade_grievance`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"): o neutro prejudicado por bloqueio acumula
+ressentimento e a relação piora; entrar na guerra fica com a IA13. É o caso dos EUA de 1915–17.
+Código em `crates/bf-sim/src/war/grievance.rs`; valores em `data/diplomacy/relations.ron`
+(VALORES DE PROJETO). Precisa de `war`. Guarda os agravos: save 61.
+
+- **O agravo:** a cada mês, o país em paz cujo comércio com um país bloqueado é cortado
+  (`SeaWar::cut`: os pares cujas rotas por mar passam todas por uma zona do bloqueador) acumula
+  um agravo contra o bloqueador. O agravo cresce pela parte do seu comércio que o corte leva (os
+  fluxos do ano anterior, nos dois sentidos): `gain` (300) por mês com todo o comércio cortado.
+  Sem corte, cai `decay` (50) por mil por mês, no mínimo 1. Vai de 0 a 1000.
+- **A relação:** o maior agravo entre os dois é um termo próprio da hostilidade (`weights.
+  grievance`, 400: um agravo inteiro sozinho leva o par ao limiar da exigência da sombra). Só o
+  neutro guarda agravo: o bloqueado está em guerra.
+- **A guerra:** não há guerra automática; a hostilidade maior pode virar exigência pela IA13.
+- **Medida** (`tests/blockade_grievance.rs`): a Grã-Bretanha bloqueia a Alemanha em 1926, e os EUA,
+  em paz, perdem o comércio com ela (cerca de 8 % do seu comércio). O agravo dos EUA contra a
+  Grã-Bretanha sobe 24 por mês, a 288 em um ano, e a hostilidade do par vai de 48 a 163. Um ano
+  depois de o bloqueio acabar, o agravo está em 160. No ritmo, o agravo inteiro leva três anos e
+  meio (os EUA de 1914 a 1917).
+- **Fica para depois:** o ataque ao comércio (MF5) como corte, e o agravo do neutro que perde
+  navios.
+
 ## Aliança contra o mesmo inimigo (IA16, chave `ai_alliance`, desligada)
 
 Decisão do dono em 2026-12-02 ("recomendadas"): a IA propõe aliança a quem tem o mesmo maior
@@ -572,7 +630,8 @@ Saídas: `target/ia17/plain.txt` (`war,crisis,forces,ai_nuclear`) e `target/ia17
 - **`lost_territory` sem medida:** o revisionismo não cresce pela terra perdida; a fatia 1 o mede.
 - **A pesquisa militar não responde à ameaça** (`war.pt-BR.md`): a IA15 (`ai_mobilise`) põe a
   ciência nova na técnica militar pelo orçamento.
-- **Neutros prejudicados pelo bloqueio como casus belli** (os EUA de 1917): entra na fatia 4.
+- **Neutros prejudicados pelo bloqueio como casus belli** (os EUA de 1917): o agravo é a NB1
+  (`blockade_grievance`); entrar na guerra fica com a IA13.
 
 ## Custo de CPU
 

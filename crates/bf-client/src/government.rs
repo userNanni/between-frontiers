@@ -68,6 +68,8 @@ pub struct GovernmentView {
     pub admin: Option<AdminLine>,
     /// Paid propaganda (MD4); `None` without the media's rules.
     pub propaganda: Option<crate::propaganda_view::PropagandaView>,
+    /// The war economy (EG1); `None` with `war_economy` off.
+    pub war_economy: Option<crate::war_economy_view::WarEconomyView>,
 }
 
 /// The budget rule that sets the state's purchases (`econ::public::goods_budget`), term by
@@ -264,6 +266,7 @@ pub fn read(
         gold: None,
         admin: None,
         propaganda: None,
+        war_economy: None,
         goods_rule: {
             use bf_sim::econ::public::{GOODS_PER_PAYROLL, austerity, goods_budget};
             let b = &m.budget;
@@ -311,6 +314,7 @@ mod tests {
             gold: None,
             admin: None,
             propaganda: None,
+            war_economy: None,
             levers: None,
             purchases: None,
             issuance: None,
