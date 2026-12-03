@@ -170,6 +170,9 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
   guerra que não existia mais. Agora ela mostra a guerra encerrada: quando foi declarada, quanto
   durou, a data do fim, como terminou (paz e cláusulas, ou quem desistiu) e os estados ocupados no
   fim. O registro fica só na memória do cliente: some ao carregar um save.
+- **Histórico de guerras no save (registro em `war`).** Para a rodada final: o sim guardar as
+  guerras encerradas (datas, como terminou, estados ocupados no fim), para que a aba Guerra mostre
+  o registro também depois de carregar um save.
 
 ## Anotados antes
 
