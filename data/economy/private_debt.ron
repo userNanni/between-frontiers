@@ -1,0 +1,11 @@
+// Private debt as a stock (fatia C2; switch `private_debt`, off; `docs/confidence.pt-BR.md`,
+// "Dívida privada"): what the banks lend the investment fund out of the idle savings is a loan the
+// fund pays back to the savers, with interest and a term.
+// DESIGN VALUES, to calibrate with the confidence (C3): no source fixes one premium or one term
+// for the bank loans of 1925 across the countries.
+(
+    // The banks' premium over the government bond's rate, in tenths of a point (2 points).
+    premium: 20,
+    // Weeks to pay a loan back (ten years).
+    term_weeks: 520,
+)

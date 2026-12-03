@@ -997,6 +997,23 @@ pub fn main(
         .map_err(|e| e.to_string())?;
         std::fs::write(path, json).map_err(|e| format!("{path}: {e}"))?;
     }
+    // C2 (`private_debt`): what the investment funds owe the savers, over the last year's GDP.
+    {
+        let w = main.session.world();
+        if !w.private_debt.is_empty() {
+            let line: Vec<String> = ["USA", "GBR", "GER", "FRA", "JAP", "ITA"]
+                .iter()
+                .filter_map(|tag| {
+                    let mi = w.countries.iter().position(|(_, c)| c.tag == *tag)?;
+                    let gdp = w.econ.markets[mi].gdp_last_year;
+                    let debt = w.private_debt.stock[mi];
+                    (gdp > laplace_schelling::Fixed::ZERO)
+                        .then(|| format!("{tag} {:.3}", debt.to_f64_lossy() / gdp.to_f64_lossy()))
+                })
+                .collect();
+            println!("private debt / GDP: {}", line.join(", "));
+        }
+    }
 
     // Save at each point, reload and finish: the end must not change.
     let mut reloads = Vec::new();

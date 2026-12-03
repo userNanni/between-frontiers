@@ -120,7 +120,7 @@ pub const NEUTRAL_MONEY: Fixed = pct(15);
 const MAX_GAP: Fixed = Fixed::from_int(5);
 const MAX_HEAT: Fixed = Fixed::from_int(10);
 /// Bounds on the inflation rate, in percent a year.
-const INFLATION_FLOOR: Fixed = pct(-100);
+pub(crate) const INFLATION_FLOOR: Fixed = pct(-100);
 const INFLATION_CEILING: Fixed = pct(20_000);
 /// Inflation closes 1/13 of its gap to the target each week; expectations, 1/52; the trends of
 /// utilization and prices, 1/104 (two years).
@@ -643,6 +643,9 @@ pub struct AbroadFlows {
     pub ledger: Vec<(u16, u16, Fixed, Fixed)>,
     /// Private capital's lines by market (`econ::capital`); empty with the rule off.
     pub capital: Vec<super::capital::Flows>,
+    /// What the banks lent each market's investment fund out of the idle savings
+    /// (`BANK_LENDING`): the flow the private debt keeps as a stock (`econ::private_debt`).
+    pub bank_lending: Vec<Fixed>,
 }
 
 /// What private capital needs of the week (`econ::capital`, `Switches::capital_follows_rate`).
@@ -675,6 +678,7 @@ pub fn week(
         principal_repaid: vec![Fixed::ZERO; nm],
         interest_received: vec![Fixed::ZERO; nm],
         principal_received: vec![Fixed::ZERO; nm],
+        bank_lending: vec![Fixed::ZERO; nm],
         ..AbroadFlows::default()
     };
     let mut idle = vec![Fixed::ZERO; nm];
@@ -881,6 +885,7 @@ pub fn week(
         // Banks lend what is left of this week's share to the investment pool.
         let to_pool = (plan.idle * BANK_LENDING - plan.from_households - out).max(Fixed::ZERO);
         m.pool += to_pool;
+        flows.bank_lending[mi] = to_pool;
         // What leaves the households: bonds bought at home, loans abroad and to the pool.
         take[mi] = if plan.idle > Fixed::ZERO {
             crate::econ::fill(plan.from_households + out + to_pool, plan.idle)

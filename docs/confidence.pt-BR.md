@@ -52,7 +52,17 @@ E três estoques medidos, também por mercado:
 - **Dívida privada** (`private_debt`): o que os bancos emprestaram ao fundo de investimento menos o
   que voltou. Hoje esse dinheiro passa da poupança ao fundo sem deixar rastro; passa a ser um
   empréstimo com juro (o do título mais um prêmio bancário) e prazo. Sem esse estoque não há
-  Minsky nem Fisher.
+  Minsky nem Fisher. **Feito na fatia C2** (`econ::private_debt`, chave `private_debt`,
+  desligada; save 72):
+  - **Estoque.** Cresce com o empréstimo da semana (`BANK_LENDING`).
+  - **Serviço.** O fundo paga por semana o juro do título mais 2 pontos e o principal (o estoque
+    sobre 520 semanas, dez anos) aos poupadores, na proporção da poupança de cada um. O que o
+    caixa não cobre vira atraso, somado ao estoque.
+  - **Nominal.** A inflação corrói o estoque, e a deflação (até o piso de −10 %) o aumenta.
+  - **Fonte dos números.** O prêmio e o prazo são valores de desenho
+    (`data/economy/private_debt.ron`), para calibrar na C3.
+  - **O que a C2 não faz.** Nada lê o estoque ainda. A fragilidade, o calote privado no
+    fechamento e o crédito que encolhe são da C3.
 - **Fragilidade** (0 a 1000): a parcela da dívida privada cujos níveis financiados rendem menos
   que o juro corrente do empréstimo. É a passagem de *hedge* a Ponzi, contada nível a nível com o
   lucro que a simulação já calcula (`week.rs`).

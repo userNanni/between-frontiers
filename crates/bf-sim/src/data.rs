@@ -98,6 +98,9 @@ pub struct GameData {
     pub media: Option<Arc<crate::media::MediaRules>>,
     /// The peace dividend (`data/economy/dividend.ron`); read only with `Switches::peace_dividend`.
     pub dividend: Option<Arc<crate::econ::public::DividendRule>>,
+    /// Private debt as a stock (`data/economy/private_debt.ron`); read only with
+    /// `Switches::private_debt`.
+    pub private_debt: Option<Arc<crate::econ::private_debt::PrivateDebtRule>>,
     /// The treaty caps by type in force (`data/military/arms.ron`); read only with
     /// `Switches::arms_by_type`.
     pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
@@ -850,6 +853,10 @@ impl GameData {
         let dividend =
             optional::<crate::econ::public::DividendRule>(&data.join("economy/dividend.ron"))?
                 .map(Arc::new);
+        let private_debt = optional::<crate::econ::private_debt::PrivateDebtRule>(
+            &data.join("economy/private_debt.ron"),
+        )?
+        .map(Arc::new);
         let arms =
             optional::<crate::war::arms::ArmsRules>(&data.join("military/arms.ron"))?.map(Arc::new);
         let fleet = optional::<crate::war::sea::FleetRules>(&data.join("military/fleet.ron"))?;
@@ -865,6 +872,7 @@ impl GameData {
             admin,
             media,
             dividend,
+            private_debt,
             arms,
             settle,
             gold,
@@ -1752,6 +1760,7 @@ impl GameData {
             } else {
                 None
             },
+            private_debt: self.private_debt.clone().filter(|_| switches.private_debt),
         }
     }
 
