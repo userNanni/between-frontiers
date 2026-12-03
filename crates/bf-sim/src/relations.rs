@@ -453,32 +453,33 @@ impl Lands {
         let mut culture_all: BTreeMap<u16, i128> = BTreeMap::new();
         let mut home = vec![0i128; n];
         if let (Some(t), Some(cult)) = (table, cultures.as_ref()) {
-            for (reg, rows) in world.econ.regions.iter().zip(&world.demography.communities) {
-                for (id, k) in rows.by_community() {
-                    let culture = t.culture(id);
-                    *culture_all.entry(culture).or_default() += i128::from(k.max(0));
-                    let m = usize::from(reg.market);
-                    if !reg.colony && m < n && cult[m] == Some(culture) {
-                        home[m] += i128::from(k.max(0));
-                    }
+            // The countries whose main culture each culture is, in id order: a region's people of
+            // a culture are a minority only of those.
+            let mut speaks: BTreeMap<u16, Vec<u16>> = BTreeMap::new();
+            for (c, main) in cult.iter().enumerate() {
+                if let Some(culture) = main {
+                    speaks.entry(*culture).or_default().push(c as u16);
                 }
             }
             for (reg, rows) in world.econ.regions.iter().zip(&world.demography.communities) {
+                let m = usize::from(reg.market);
+                let theirs = cult.get(m).copied().flatten();
                 for (id, k) in rows.by_community() {
                     let culture = t.culture(id);
-                    for (c, main) in cult.iter().enumerate() {
-                        // A minority: the country's culture in a neighbour's metropole where it is
-                        // not the neighbour's own (the Germans of Germany are no Swiss minority, the
-                        // Arabs of a French colony no minority of a neighbour in France).
-                        let theirs = cult.get(usize::from(reg.market)).copied().flatten();
-                        if *main == Some(culture)
-                            && c as u16 != reg.market
-                            && !reg.colony
-                            && theirs != Some(culture)
-                            && is_near(c as u16, reg.market)
-                        {
-                            *abroad.entry((c as u16, reg.market)).or_default() +=
-                                i128::from(k.max(0));
+                    let k = i128::from(k.max(0));
+                    *culture_all.entry(culture).or_default() += k;
+                    if !reg.colony && m < n && cult[m] == Some(culture) {
+                        home[m] += k;
+                    }
+                    // A minority: the country's culture in a neighbour's metropole where it is
+                    // not the neighbour's own (the Germans of Germany are no Swiss minority, the
+                    // Arabs of a French colony no minority of a neighbour in France).
+                    if reg.colony || theirs == Some(culture) {
+                        continue;
+                    }
+                    for &c in speaks.get(&culture).into_iter().flatten() {
+                        if c != reg.market && is_near(c, reg.market) {
+                            *abroad.entry((c, reg.market)).or_default() += k;
                         }
                     }
                 }
