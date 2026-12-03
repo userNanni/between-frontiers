@@ -340,6 +340,12 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "the session's form of AddWork for a factory of the state's own; the screens issue AddWork",
     ),
     (
+        "ArmsAbroad",
+        "the secret breach kept on a partner's territory (AL10, switch arms_abroad, off) waits for \
+         its line in the secret order (Government → Forces) from the interface thread; that PR \
+         removes this line",
+    ),
+    (
         "SendDivisionsTimed",
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",

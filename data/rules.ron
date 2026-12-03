@@ -48,6 +48,10 @@
     // The movement against the war (`war::antiwar`): grows every week of war in which its
     // recruits are weary, takes legitimacy, strikes in the war industry, mutinies at the front.
     anti_war: false,
+    // AL10 (docs/war.pt-BR.md, "Limites de armas por tipo nos tratados"): with arms_secret, a
+    // secret breach kept on the territory of a partner that gives a military cooperation clause
+    // grows a third of the evidence (data/military/arms.ron, secret.abroad). Off: as at home.
+    arms_abroad: false,
     // Treaty caps by type of arms: tanks, military aircraft and submarines in `arms_limit`, and
     // Versailles's bans (arts. 171, 198, 191). Read at load.
     arms_by_type: false,

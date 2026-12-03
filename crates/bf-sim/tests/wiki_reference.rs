@@ -65,6 +65,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A guerra longa faz crescer um movimento contra ela: greve na indústria de guerra, motim no exército e um governo que cai mais cedo; censura e repressão o freiam.",
     ),
     (
+        "arms_abroad",
+        "Com o rearmamento secreto, o país pode manter a quebra no território de um parceiro que lhe dá cláusula de cooperação militar, como a Alemanha em Lipetsk: longe dos olhos das partes do tratado, o indício cresce num terço do que cresceria em casa.",
+    ),
+    (
         "arms_by_type",
         "Os tratados limitam também tanques, aviões militares, submarinos e canhões, e Versalhes proíbe à Alemanha os três primeiros. A encomenda acima do teto é cortada, a não ser que o jogador confirme a quebra; cada mês acima do teto custa reputação e dá causa aos outros signatários, e o jogador pode denunciar os tetos nas Agendas.",
     ),

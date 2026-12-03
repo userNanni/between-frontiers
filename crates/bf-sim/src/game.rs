@@ -192,6 +192,10 @@ pub struct GameWorld {
     /// `blockade_grievance`, NB1); empty while it is off.
     #[serde(default)]
     pub grievance: crate::war::grievance::GrievanceState,
+    /// AL10: where each country keeps its secret breach abroad (`war::arms::ArmsAbroad`, switch
+    /// `arms_abroad`); empty while nobody moved one.
+    #[serde(default)]
+    pub arms_abroad: crate::war::arms::ArmsAbroad,
 }
 
 impl HashState for GameWorld {
@@ -326,6 +330,11 @@ impl HashState for GameWorld {
             h.section("grievance");
             self.grievance.hash_state(h);
         }
+        // Worlds without a breach abroad keep their hash.
+        if !self.arms_abroad.is_empty() {
+            h.section("arms_abroad");
+            self.arms_abroad.hash_state(h);
+        }
     }
 }
 
@@ -362,6 +371,7 @@ impl GameWorld {
             community_support: Default::default(),
             war_economy: Default::default(),
             grievance: Default::default(),
+            arms_abroad: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -786,6 +796,11 @@ pub enum GameCommand {
     /// way back follows the rule (`war::conversion`); kept and without effect unless
     /// `Switches::war_economy` is on.
     SetWarEconomy { tag: String, share: Option<u16> },
+    /// AL10: the country `tag` keeps its secret breaches on the territory of `host`, which gives
+    /// it a military cooperation clause (`Switches::arms_abroad`), or (`None`) brings them home.
+    /// A host without the clause in force is refused; kept and without effect with the switch
+    /// off.
+    ArmsAbroad { tag: String, host: Option<String> },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1140,6 +1155,24 @@ impl Command<GameWorld> for GameCommand {
             }
             GameCommand::DenounceArms { tag, agreement } => {
                 crate::war::arms::denounce(world, tag, *agreement);
+            }
+            GameCommand::ArmsAbroad { tag, host } => {
+                let index = |t: &str| {
+                    world
+                        .countries
+                        .iter()
+                        .position(|(_, c)| c.tag == t)
+                        .map(|i| i as u16)
+                };
+                if let Some(ci) = index(tag) {
+                    match host.as_deref().map(index) {
+                        None => world.arms_abroad.set(ci, None),
+                        Some(Some(h)) if crate::war::arms::cooperates(world, h, ci) => {
+                            world.arms_abroad.set(ci, Some(h));
+                        }
+                        Some(_) => {}
+                    }
+                }
             }
             GameCommand::ConcealArmsBreach { tag, category } => {
                 if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag)
@@ -1754,6 +1787,11 @@ pub struct Switches {
     /// the rules (`GameData::rules_with`) and at load (the movement leaves the catalogue). Off:
     /// main's politics and war.
     pub anti_war: bool,
+    /// AL10, the breach abroad (`war::arms::AbroadRules`, the owner's AL10): with `arms_secret`,
+    /// a country keeps its secret breach on the territory of a partner that gives it a military
+    /// cooperation clause (`ArmsAbroad`), out of the sight of the agreement's parties: the
+    /// evidence grows a third. Saves where (version 63). Off: the order is kept and does nothing.
+    pub arms_abroad: bool,
     /// Treaty caps by type of arms (docs/war.pt-BR.md, "Limites de armas por tipo nos
     /// tratados"): tanks, military aircraft and submarines as categories of `arms_limit`, and
     /// Versailles's bans on them (arts. 171, 198, 191). Read at load (the scenario's treaties).
@@ -2071,6 +2109,7 @@ impl Switches {
         "ai_peace",
         "annual_rate_compound",
         "anti_war",
+        "arms_abroad",
         "arms_by_type",
         "arms_secret",
         "blockade_grievance",
@@ -2148,6 +2187,7 @@ impl Switches {
             "anti_war" => self.anti_war = true,
             "arms_by_type" => self.arms_by_type = true,
             "arms_secret" => self.arms_secret = true,
+            "arms_abroad" => self.arms_abroad = true,
             "blockade_grievance" => self.blockade_grievance = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "clause_tests" => self.clause_tests = true,
@@ -3524,9 +3564,80 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(62, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(63, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 62, the late deaths of the fallout, before the secret breaches abroad (AL10).
+        {
+            #[derive(Serialize)]
+            struct BeforeAbroad62<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+            }
+            let w = &with_ledger;
+            let v62 = encode_snapshot(&BeforeAbroad62 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(62, &v62)), hash_of(&with_ledger));
+        }
         // Version 61, the grievances of the neutrals, before the late deaths of the fallout (N11).
         {
             #[derive(Serialize)]

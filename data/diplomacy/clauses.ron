@@ -131,6 +131,10 @@
         (key: "neutrality", once: false, needs: [War], sovereignty: 0,
             concerns: [],
             source: "ATOP v5.1 neutrality obligation (Leeds and others 2002); COW Formal Alliances v4.1 type IIa (Gibler 2009)"),
+        // AL10: the giver hosts the receiver's arms works and training (switch arms_abroad).
+        (key: "military_cooperation", once: false, needs: [War], sovereignty: 1,
+            concerns: [("sovereignty", -1)],
+            source: "German-Soviet military cooperation after Rapallo: Lipetsk air school (1925-1933), Kama tank school (1926-1933), Tomka gas works (1928-1933); Bundesarchiv, 'Lipezk - Die geheime Fliegerschule'"),
     ],
     // Subject grades as bundles of clauses: the subject gives, the overlord receives, unless the
     // line says `overlord_gives`. Docs: treaties.pt-BR.md, section 7.

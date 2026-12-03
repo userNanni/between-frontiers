@@ -68,6 +68,8 @@ clause-offence = Offensive alliance
 clause-offence-effect = The giver joins the war the receiver starts, against the parties named.
 clause-neutrality = Neutrality
 clause-neutrality-effect = The giver does not help whoever is at war with the receiver.
+clause-military_cooperation = Military cooperation
+clause-military_cooperation-effect = The giver lets the receiver make and test arms and train men on its territory, out of sight of the receiver's other treaties.
 
 ## Fronts: why the clause has no effect and what wakes it
 front-borders = No effect until the border operations enter the game (borders, part B).

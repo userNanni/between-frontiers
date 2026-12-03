@@ -1699,7 +1699,28 @@ seguinte, empilhada):
     partes do acordo desconfiam (`arms.suspected`: quem, de quem); a suspeita entra nas relações
     como parte de uma causa (`relations.ron`, `suspicion`, 300 por mil do termo de causas), sem a
     reputação nem a causa inteira;
-  - **AL10:** fabricar fora (Lipetsk) fica para depois;
+  - **AL10, fabricar fora, feita** (chave `arms_abroad`, desligada, com `arms_secret`; o dono
+    respondeu "recomendadas" em 2026-12-02; **save 63**, comando 65 `ArmsAbroad`):
+    - **a cláusula:** `ClauseKind::MilitaryCooperation` (`military_cooperation`). Quem dá deixa
+      quem recebe fabricar e testar armas e treinar homens no seu território, como a URSS deu à
+      Alemanha depois de Rapallo: Lipetsk (aviação, 1925–1933), Kama (blindados, 1926–1933) e Tomka
+      (gás, 1928–1933). Entra pela mesa de negociação; não há acordo assim no dado de 1925;
+    - **a ordem:** `ArmsAbroad { tag, host }` manda as quebras secretas do país ao território de
+      `host`, ou as traz de volta com `None`. Ela é recusada sem a cláusula em vigor, dada por
+      `host` a `tag`. Onde fica: `GameWorld::arms_abroad`;
+    - **o indício cresce num terço:** cada mês, a quebra fora soma 333 por mil do indício que
+      somaria em casa (`secret.abroad.evidence_per_mille`, VALOR DE PROJETO). Só vale se o
+      anfitrião não for parte do acordo quebrado; a URSS não assinou Versalhes;
+    - **sem mudança:** a chance de descoberta, a comissão de controle e a suspeita seguem a AL8 e a
+      AL9;
+    - **medido** (`tests/arms_abroad.rs`): os cinco elementos de blindados da Alemanha deixam 100
+      por mil de indício por mês em casa e 33,3 na URSS. Com a chance do dado e a comissão até
+      janeiro de 1927, a descoberta vem em julho de 1925 em casa e em setembro de 1925 fora;
+    - **dependência anotada:** a comissão de controle multiplica a chance mesmo com a quebra fora
+      da Alemanha. Na história, ela não via a Rússia, e o segredo só caiu pela imprensa (*Manchester
+      Guardian*, 3/12/1926). Separar a comissão por território fica para uma pergunta ao dono;
+    - **a tela** (interface 2): a linha do anfitrião na encomenda em segredo, ainda sem tela
+      (`player_commands`, exceção);
   - **a IA** segue a AL7: honra os tetos, não rearma em segredo;
   - **valores de desenho:** os cinco números do segredo e o peso da suspeita;
   - **contexto, sem regra:** o anúncio alemão de 16/3/1935, serviço obrigatório e "12 army corps

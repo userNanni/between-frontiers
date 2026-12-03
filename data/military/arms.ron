@@ -32,5 +32,13 @@
         inspections: [("treaty_of_versailles", "1927-01-31")],
         // AL9: evidence, per mille, from which the agreement's other parties suspect. DESIGN VALUE.
         suspicion: 300,
+        // AL10 (switch arms_abroad, off; the owner's AL10, 2026-12-02): a secret breach kept on
+        // the territory of a partner that gives a military cooperation clause, out of the sight of
+        // the agreement's parties, grows a third of the evidence it would at home. DESIGN VALUE;
+        // the case is Lipetsk (1925-1933) and Kama (1926-1933), unknown to the Allied commission
+        // until it left in 1927 and to the public until the Manchester Guardian of 3 December 1926.
+        abroad: Some((
+            evidence_per_mille: 333,
+        )),
     )),
 )

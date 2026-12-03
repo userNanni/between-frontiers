@@ -84,6 +84,10 @@ Exceções:
   fila e abre a encomenda, para que o nível seja do Estado quando ficar pronto.
 - `SendDivisionsTimed` é a forma que a sessão dá ao `SendDivisions` no clique: grava as semanas
   de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
+- `ArmsAbroad` (AL10, regra `arms_abroad`, desligada): manter a quebra secreta no território de
+  um parceiro que dá cláusula de cooperação militar, ou trazê-la de volta. Ainda não tem tela; a
+  linha deve ficar na encomenda em segredo (Governo → Forças), com o anfitrião e o indício que
+  cresce num terço, e sai desta lista quando a interface a fizer.
 
 ## Desenhadas, sem comando ainda
 
