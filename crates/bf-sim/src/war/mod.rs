@@ -43,6 +43,7 @@ pub mod nuclear_ai;
 pub mod nuclear_use;
 pub mod occupation;
 pub mod programme;
+pub mod range;
 pub mod record;
 pub mod reserve;
 pub mod resettle;

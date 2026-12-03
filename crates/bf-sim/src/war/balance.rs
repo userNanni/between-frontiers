@@ -13,7 +13,9 @@
 //!   exists yet in the game: every arsenal is opaque.
 //! - N9 (to the owner): with `umbrella`, the protectors that a defence clause would call in add
 //!   their forces to the protected side.
-//! - Every launcher reaches (no ranges on the map yet).
+//! - FN3 (`Switches::launcher_range`): with the ranges (`war::range`), a side's warheads go
+//!   first on the launchers that reach the other side's capital, and `reach` is the share of the
+//!   armed ones that do. Off: every launcher reaches.
 
 /// Warheads held as never enough: the cities of a country do not hold its unacceptable share.
 pub const UNREACHABLE: u64 = 100_000;
@@ -62,9 +64,61 @@ fn count(mil: &Military, c: &CountryWar, key: &str) -> u64 {
         .sum()
 }
 
+/// Count of the elements of `key` a country holds that reach `aim` (FN3: the launch states and
+/// the target state); all of them without an aim.
+fn count_reaching(mil: &Military, c: &CountryWar, key: &str, aim: Option<Aim>) -> u64 {
+    let (Some(ty), Some(aim)) = (mil.unit(key), aim) else {
+        return count(mil, c, key);
+    };
+    c.formations
+        .iter()
+        .filter(|f| f.unit == ty)
+        .filter(|f| aim.range.reaches(ty, f.generation, aim.from, aim.target))
+        .map(|f| f.elements.to_int_floor().max(0) as u64)
+        .sum()
+}
+
+/// FN3: where a country launches from and the state it aims at.
+#[derive(Clone, Copy)]
+pub(crate) struct Aim<'a> {
+    pub range: &'a super::range::LauncherRange,
+    pub from: &'a [u16],
+    pub target: u16,
+}
+
+/// FN3: the aim of `by` at `target` with the ranges on (`Military::range`); `None` off, or when
+/// the target has no capital.
+pub(crate) fn aim<'a>(
+    mil: &'a Military,
+    world: &GameWorld,
+    by: u16,
+    target: u16,
+    from: &'a mut Vec<u16>,
+) -> Option<Aim<'a>> {
+    let range = mil.range.as_deref()?;
+    let t = range.target(world, target)?;
+    *from = range.launch_states(world, by);
+    Some(Aim {
+        range,
+        from: from.as_slice(),
+        target: t,
+    })
+}
+
 /// A country's forces as launchers with their warheads, and its warheads, scaled by `weight`
 /// per mille (the opacity of N3).
 fn forces(mil: &Military, c: &CountryWar, weight: u32) -> (Vec<NuclearForce>, u64) {
+    forces_aimed(mil, c, weight, None)
+}
+
+/// [`forces`] aimed (FN3): the warheads go first on the launchers that reach, and `reach` is the
+/// share of the armed launchers that do.
+pub(crate) fn forces_aimed(
+    mil: &Military,
+    c: &CountryWar,
+    weight: u32,
+    aim: Option<Aim>,
+) -> (Vec<NuclearForce>, u64) {
     let n = &mil.rules.nuclear;
     let scale = |x: u64| x * u64::from(weight) / 1000;
     let mut warheads = scale(count(mil, c, "nuclear_warhead"));
@@ -93,12 +147,19 @@ fn forces(mil: &Military, c: &CountryWar, weight: u32) -> (Vec<NuclearForce>, u6
         let armed = launchers.min(warheads / u64::from(per)).max(1);
         let load = (warheads / armed).min(u64::from(per)) as u32;
         warheads -= armed * u64::from(load);
+        // FN3: the ones that reach are armed first.
+        let reach = if aim.is_some() {
+            let reaching = scale(count_reaching(mil, c, key, aim)).min(armed);
+            Fixed::from_ratio(reaching as i64, armed as i64)
+        } else {
+            Fixed::ONE
+        };
         out.push(NuclearForce {
             basing,
             launchers: armed,
             warheads_per_launcher: load,
             alert: Fixed::from_ratio(i64::from(alert), 1000),
-            reach: Fixed::ONE,
+            reach,
         });
     }
     (out, total)
@@ -200,7 +261,9 @@ pub fn balance(
         let mut forces_all = Vec::new();
         let mut warheads = 0;
         for m in members {
-            let (f, w) = forces(mil, cw(m), weight(m));
+            let mut from = Vec::new();
+            let aimed = aim(mil, world, m, foe, &mut from);
+            let (f, w) = forces_aimed(mil, cw(m), weight(m), aimed);
             forces_all.extend(f);
             warheads += w;
         }

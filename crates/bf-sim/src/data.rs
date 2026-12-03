@@ -1204,7 +1204,21 @@ impl GameData {
         let coastal: Arc<std::collections::BTreeSet<u16>> = Arc::new(
             self.seas
                 .as_ref()
-                .map(|g| g.file.ports.iter().map(|p| p.state).collect())
+                .map(|g| {
+                    // A sea with no way out (the Caspian) launches nothing at the open world.
+                    let open = |z: u16| {
+                        g.file
+                            .zones
+                            .get(usize::from(z).wrapping_sub(1))
+                            .is_some_and(|z| !z.isolated)
+                    };
+                    g.file
+                        .ports
+                        .iter()
+                        .filter(|p| open(p.zone))
+                        .map(|p| p.state)
+                        .collect()
+                })
                 .unwrap_or_default(),
         );
         let independence = match (&self.independence, &self.politics) {
@@ -1887,8 +1901,47 @@ impl GameData {
             if !self.switches.fallout_deaths {
                 military.rules.nuclear.late = None;
             }
+            // FN3, the launchers' range (`Switches::launcher_range`): off, every launcher reaches.
+            if self.switches.launcher_range {
+                military.range = Some(Arc::new(self.launcher_range(&military)));
+            }
             (Arc::new(military), Arc::new(peace))
         })
+    }
+
+    /// FN3: the ranges of the launchers on the map (`war::range`).
+    fn launcher_range(&self, military: &crate::war::Military) -> crate::war::range::LauncherRange {
+        let meta = &self.map.meta;
+        let miller = |lat: f64| {
+            1.25 * (std::f64::consts::FRAC_PI_4 + 0.4 * lat.to_radians())
+                .tan()
+                .ln()
+        };
+        let (top, bottom) = (miller(meta.lat_top), miller(meta.lat_bottom));
+        let lon_lat = self
+            .map
+            .states
+            .iter()
+            .map(|s| {
+                let lon = f64::from(s.center.0) / f64::from(meta.width.max(1)) * 360.0 - 180.0;
+                let y =
+                    top - f64::from(s.center.1) / f64::from(meta.height.max(1)) * (top - bottom);
+                let lat = ((y / 1.25).exp().atan() - std::f64::consts::FRAC_PI_4) / 0.4;
+                (s.id, (lon, lat.to_degrees()))
+            })
+            .collect();
+        let ports = self
+            .seas
+            .as_ref()
+            .map(|g| g.file.ports.iter().map(|p| p.state).collect())
+            .unwrap_or_default();
+        crate::war::range::LauncherRange::new(
+            military,
+            &lon_lat,
+            &ports,
+            self.capital_states(),
+            self.border_rules.state_ids.clone(),
+        )
     }
 
     /// CF1: the fleet's fuel resolved, with `Switches::fleet_fuel`, its rule in `peace.ron` and

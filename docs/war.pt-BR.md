@@ -558,7 +558,8 @@ fatia do físsil"), `ballistic_missile`,
   a doutrina.
 - Defesa: `missile_defense` × 100 interceptores × 50% sobre o que chega.
 - Comando: 90% sobrevive.
-- Todo lançador alcança: ainda não há alcance no mapa.
+- Alcance: com a chave `launcher_range` (FN3), só contam os lançadores que chegam à capital do
+  outro lado; desligada, todo lançador alcança. Ver "Alcance dos lançadores" logo abaixo.
 - **Dano inaceitável:** 25% da população, a 185 mil mortos por ogiva de 1 Mt equivalente.
   - Fonte: Enthoven e Smith, *How Much Is Enough?* (1971), a destruição assegurada de McNamara,
     com 400 megatons equivalentes para cerca de um quarto a um terço dos soviéticos.
@@ -581,6 +582,44 @@ fatia do físsil"), `ballistic_missile`,
   - bombardeiros no chão não dão segundo golpe, e os submarinos no mar dão;
   - dissuasão mútua com o risco;
   - o guarda-chuva da França sobre a Tchecoslováquia pelos tratados de 1925.
+
+### Alcance dos lançadores (FN3), atrás da chave `launcher_range`, desligada
+`war::range` põe no mapa o alcance de cada lançador, por tipo e geração
+(`data/military/rules.ron`, `launcher_range`). Valores de projeto, do tipo que abre cada geração,
+a conferir:
+
+| Lançador | Geração | Alcance | Referência |
+|---|---|---|---|
+| Bombardeiro estratégico | base | 2.600 km | raio de combate do B-29 |
+| | `jet_engine` | 7.200 km | raio do B-52 (o B-47 de 1951 tinha metade; com reabastecimento, mais) |
+| | `cruise_missile`, `stealth_aircraft` | 9.600 km | o do B-52 mais os 2.400 km do AGM-86B |
+| Míssil balístico | base | 10.000 km | Atlas D, 1959 (o R-7 de 1957 chegava a 8.000) |
+| | `hypersonic_glide_vehicle` | qualquer lugar | |
+| Submarino lançador | base | 2.200 km da costa | Polaris A1, 1960 |
+
+- **De onde sai:**
+  - o bombardeiro e o míssil saem dos estados do país (colônias inclusive) e dos estados onde um
+    acordo em vigor lhe dá base (`ClauseKind::Base`);
+  - o submarino sai do mar: alcança o alvo se o centro do alvo estiver a até o alcance do centro
+    de algum estado com porto em mar aberto. Portos do Cáspio não contam.
+- **O alvo** é o estado da capital do outro lado.
+- **No equilíbrio** (`war::balance`), as ogivas vão primeiro aos lançadores que alcançam. `reach`
+  é a parte dos lançadores armados que chega.
+- **No uso** (`nuclear_use::deliverable_on`), lança-se só o que alcança. O painel continua
+  mostrando tudo o que o país tem.
+- **A conta**, para o resultado não depender de máquina:
+  - na carga, em ponto flutuante como as outras distâncias do mapa, saem o vetor unitário de
+    cada estado e o cosseno do ângulo de cada alcance;
+  - a cada semana, a conta é só produto escalar de inteiros.
+- **O que a chave muda:**
+  - o B-29 não chega a Moscou saindo da América; com uma base na Polônia, chega;
+  - o B-52 chega;
+  - o Polaris A1 cobre todo o mapa. O estado mais longe de um porto em mar aberto fica a 1.928 km.
+- **Lacunas:**
+  - não há geração do míssil de submarino (Polaris A3 com 4.600 km em 1964, Trident II com
+    7.400 a 12.000);
+  - não há reabastecimento em voo;
+  - o alvo é só a capital: as outras cidades do alvo (`war::target`) não pesam no alcance.
 
 ### Passo 2, feito: o programa e o estoque (N1, N2)
 `war::programme`, atrás de `war`; o estado é `WarState::nuclear` (save 37). O comando é

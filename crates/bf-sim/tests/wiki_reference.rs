@@ -253,6 +253,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A fábrica que vende menos do que pode fazer demite parte da equipe a cada mês.",
     ),
     (
+        "launcher_range",
+        "Cada lançador nuclear alcança tantos km a partir do país, das bases no exterior ou, o submarino, do mar; o equilíbrio conta só os que chegam à capital do outro lado.",
+    ),
+    (
         "ledger_record",
         "Cada linha do livro de dívidas entre governos guarda o que foi pago e perdoado, e a que acaba fica no registro.",
     ),
