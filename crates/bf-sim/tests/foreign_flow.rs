@@ -172,6 +172,7 @@ fn the_foreign_share_of_profit_leaves_for_the_owners_fund() {
         occupier_works: false,
         state_industry: false,
         media: None,
+        war_economy: None,
     };
     // The plant with the largest profit last week, of a kind with owners.
     let cat = &rules.catalogue;

@@ -112,6 +112,29 @@
         war_step: 20,
         war_deficit: 100,
     )),
+    // Conscription, service and research by the budget (`war::mobilise`, IA15; switch
+    // `ai_mobilise`, off). The drive is the military budget over the forces' floor as a share of
+    // peace_cap, per mille (1000 at war). All DESIGN VALUES:
+    // - law_up 500: half the peace ceiling above the floor (5 % of GDP) asks for the next
+    //   stronger conscription law; law_down 100: below a tenth, in peace, the next weaker.
+    // - up_backing -300: the threat lets the government pass a law that the groups that count
+    //   oppose a little; down_backing 300: dropping conscription needs them for it.
+    // - months_full 24: two years of service at a full drive (France and Germany 1935-36);
+    //   months_step 6: half a year of change a year at most.
+    // - research_up 300: the new science goes to military technology.
+    // - min_population 1 000 000: a microstate keeps its law (Luxembourg, Iceland, Andorra).
+    // - first_year 1926: the budget jumps to its target in its first month (IA5), no drive.
+    ai_mobilise: Some((
+        law_up: 500,
+        law_down: 100,
+        up_backing: -300,
+        down_backing: 300,
+        months_full: 24,
+        months_step: 6,
+        research_up: 300,
+        min_population: 1000000,
+        first_year: 1926,
+    )),
     // The reserve by cohort (`war::reserve`, item 9; switch `reserve_cohorts`, off).
     // - training_loss: training a cohort loses a year out of service, per mille. DESIGN VALUE,
     //   without a source (the 1920s laws had refresher courses: Czechoslovakia 14 weeks in all,

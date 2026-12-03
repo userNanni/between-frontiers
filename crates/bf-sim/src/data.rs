@@ -101,6 +101,9 @@ pub struct GameData {
     /// The treaty caps by type in force (`data/military/arms.ron`); read only with
     /// `Switches::arms_by_type`.
     pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
+    /// The war economy (`data/military/war_economy.ron`); read only with
+    /// `Switches::war_economy`.
+    pub war_economy: Option<Arc<crate::war::conversion::WarEconomyRules>>,
     /// The task forces' voyage and bombardment (`data/military/fleet.ron`).
     pub fleet: Option<crate::war::sea::FleetRules>,
 }
@@ -840,7 +843,14 @@ impl GameData {
         let arms =
             optional::<crate::war::arms::ArmsRules>(&data.join("military/arms.ron"))?.map(Arc::new);
         let fleet = optional::<crate::war::sea::FleetRules>(&data.join("military/fleet.ron"))?;
+        let war_economy = optional::<crate::war::conversion::WarEconomyFile>(
+            &data.join("military/war_economy.ron"),
+        )?
+        .map(|f| f.resolve(&catalogue))
+        .transpose()?
+        .map(Arc::new);
         let data = Self {
+            war_economy,
             fleet,
             admin,
             media,
@@ -1383,6 +1393,17 @@ impl GameData {
                     relations: self.relations_setup()?,
                 }))
             });
+        // IA15 (`Switches::ai_mobilise`): with the budget it reads.
+        let ai_mobilise = ai_budget
+            .as_ref()
+            .filter(|_| switches.ai_mobilise)
+            .zip(war.as_ref())
+            .and_then(|(b, (_, peace))| {
+                Some(Arc::new(crate::war::mobilise::MobiliseSetup {
+                    rule: peace.ai_mobilise.clone()?,
+                    budget: b.rule.clone(),
+                }))
+            });
         crate::game::Rules {
             catalogue: Arc::clone(&self.catalogue),
             tree: self.tree.clone(),
@@ -1392,6 +1413,7 @@ impl GameData {
             influence,
             war,
             ai_budget,
+            ai_mobilise,
             crisis,
             fight,
             trade: switches.trade_by_pair.then(|| self.trade_geography()),
@@ -1461,6 +1483,7 @@ impl GameData {
                 }
             }),
             dividend: self.dividend.clone().filter(|_| switches.peace_dividend),
+            war_economy: self.war_economy.clone().filter(|_| switches.war_economy),
             arms: self
                 .arms
                 .clone()

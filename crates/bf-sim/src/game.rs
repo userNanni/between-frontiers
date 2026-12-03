@@ -184,6 +184,10 @@ pub struct GameWorld {
     /// (`borders::independence`, switch `community_support`); empty while it is off.
     #[serde(default)]
     pub community_support: crate::borders::independence::CommunityState,
+    /// The war economy (`war::conversion`, switch `war_economy`): the levels in conversion and
+    /// converted, and the shares the governments fixed; empty while nothing converted.
+    #[serde(default)]
+    pub war_economy: crate::war::conversion::WarEconomyState,
 }
 
 impl HashState for GameWorld {
@@ -308,6 +312,11 @@ impl HashState for GameWorld {
             h.section("community_support");
             self.community_support.hash_state(h);
         }
+        // Worlds where nothing converted keep their hash.
+        if !self.war_economy.is_empty() {
+            h.section("war_economy");
+            self.war_economy.hash_state(h);
+        }
     }
 }
 
@@ -342,6 +351,7 @@ impl GameWorld {
             dividend: Vec::new(),
             arms: Default::default(),
             community_support: Default::default(),
+            war_economy: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -761,6 +771,11 @@ pub enum GameCommand {
     /// gains a loyal organization (CM4). Acted on the next January 2nd by the `independence`
     /// system, with `community_support` on; otherwise it waits.
     GrantStatus { unit: String, community: u16 },
+    /// EG1: the country `tag` fixes the share of the civilian sources' levels its war economy
+    /// converts, per mille, at war or not, or puts it back on the historical rule (`None`). The
+    /// way back follows the rule (`war::conversion`); kept and without effect unless
+    /// `Switches::war_economy` is on.
+    SetWarEconomy { tag: String, share: Option<u16> },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1465,6 +1480,11 @@ impl Command<GameWorld> for GameCommand {
                 .table
                 .denounce
                 .push((*agreement, tag.clone())),
+            GameCommand::SetWarEconomy { tag, share } => {
+                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
+                    world.war_economy.set(ci, *share);
+                }
+            }
             GameCommand::GrantStatus { unit, community } => world
                 .community_support
                 .grants
@@ -1595,6 +1615,9 @@ pub struct Rules {
     /// The AI's military budget by the threat (`Switches::ai_budget`, with forces and
     /// `relations`): its rule and what the relations' measures need.
     pub ai_budget: Option<Arc<crate::war::budget::BudgetSetup>>,
+    /// IA15: conscription, service and research by the military budget (`Switches::ai_mobilise`,
+    /// with `ai_budget`).
+    pub ai_mobilise: Option<Arc<crate::war::mobilise::MobiliseSetup>>,
     /// Crises and declaration (slice B): their rules and the clause catalogue that carries out
     /// a demand accepted. Only with forces.
     pub crisis: Option<Arc<crate::war::CrisisSetup>>,
@@ -1639,6 +1662,8 @@ pub struct Rules {
     pub dividend: Option<Arc<crate::econ::public::DividendRule>>,
     /// The treaty caps by type in force (`Switches::arms_by_type`, `war::arms`).
     pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
+    /// The war economy (`Switches::war_economy`, `war::conversion`).
+    pub war_economy: Option<Arc<crate::war::conversion::WarEconomyRules>>,
     /// The strategic AI's crisis and war in shadow (`Switches::shadow_ai`): it only records.
     pub shadow: Option<Arc<crate::shadow::ShadowSetup>>,
     /// IA13: the AI's crises and wars by the shadow's thresholds (`Switches::ai_crisis`).
@@ -1675,6 +1700,12 @@ pub struct Switches {
     /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
     /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
     pub ai_honour: bool,
+    /// IA15 (`war::mobilise`, the owner's IA15): each January a country without a player reads
+    /// its military budget over its forces' floor (the drive) and, by it, asks for a stronger or
+    /// weaker conscription law when the interest groups do not block it, moves its months of
+    /// service (with `reserve_cohorts`) and turns its new science to military technology. Needs
+    /// `ai_budget`, whose budget moves slowly: the drive lags the threat by years.
+    pub ai_mobilise: bool,
     /// The annual inflation as a rate a year (`econ::money::weekly_compound`): prices grow by the
     /// weekly rate that compounds to it. Off, a fifty-second of the annual rate a week, which
     /// compounds to more (at the ceiling of 20,000 %, about 10^35 a year: Andorra and
@@ -1942,6 +1973,11 @@ pub struct Switches {
     /// fronts, combat, advance and control. Needs `forces`; a declared war without it only
     /// mobilizes.
     pub war: bool,
+    /// The war economy (EG1, `war::conversion`, docs/war.pt-BR.md, "Economia de guerra"):
+    /// civilian plants of goods close to a military one convert to it, through months in
+    /// conversion paid by the treasury, and come back in peace. Off: the military goods come
+    /// only from the military plants.
+    pub war_economy: bool,
 }
 
 impl Switches {
@@ -1971,6 +2007,7 @@ impl Switches {
         "ai_budget",
         "ai_crisis",
         "ai_honour",
+        "ai_mobilise",
         "ai_peace",
         "annual_rate_compound",
         "anti_war",
@@ -2029,6 +2066,7 @@ impl Switches {
         "treaties_in_force",
         "union_services",
         "war",
+        "war_economy",
     ];
 
     /// Switches one rule on by name; unknown names are refused.
@@ -2037,6 +2075,7 @@ impl Switches {
             "ai_budget" => self.ai_budget = true,
             "ai_crisis" => self.ai_crisis = true,
             "ai_honour" => self.ai_honour = true,
+            "ai_mobilise" => self.ai_mobilise = true,
             "ai_peace" => self.ai_peace = true,
             "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
@@ -2095,6 +2134,7 @@ impl Switches {
             "treaties_in_force" => self.treaties_in_force = true,
             "union_services" => self.union_services = true,
             "war" => self.war = true,
+            "war_economy" => self.war_economy = true,
             other => {
                 return Err(format!(
                     "unknown rule switch {other} (known: {})",
@@ -2131,6 +2171,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         influence,
         war,
         ai_budget,
+        ai_mobilise,
         trade,
         duties,
         switches,
@@ -2147,6 +2188,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         media,
         dividend,
         arms,
+        war_economy,
         shadow,
         ai_crisis,
     }) = rules
@@ -2166,6 +2208,17 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             );
         }
         let programme = fight.as_ref().and_then(|f| f.programme.clone());
+        if let (Some(setup), Some((military, peace))) = (ai_mobilise, &war) {
+            s.add(crate::war::mobilise::AiMobilise {
+                setup,
+                mil: Arc::clone(military),
+                peace: Arc::clone(peace),
+                cat: Arc::clone(&cat),
+                politics: politics.clone(),
+                tree: tree.clone(),
+                combat: fight.is_some(),
+            });
+        }
         if let (Some(setup), Some((military, peace))) = (ai_budget, &war) {
             s.add(crate::war::budget::AiBudget {
                 setup,
@@ -2222,7 +2275,15 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             occupier_works: switches.occupier_works,
             state_industry: switches.state_industry,
             media: media.clone(),
+            war_economy: war_economy.clone(),
         });
+        // The war economy (EG1): civilian plants convert to the military goods and back.
+        if let Some(rules) = &war_economy {
+            s.add(crate::war::conversion::WarEconomy {
+                cat: Arc::clone(&cat),
+                rules: Arc::clone(rules),
+            });
+        }
         s.add(crate::econ::monthly::Labour {
             cat: Arc::clone(&cat),
             jobs_follow_use: switches.jobs_follow_use,
@@ -3327,9 +3388,76 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(59, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(60, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 59, the support by community, before the war economy.
+        {
+            #[derive(Serialize)]
+            struct BeforeWarEconomy59<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+            }
+            let w = &with_ledger;
+            let v59 = encode_snapshot(&BeforeWarEconomy59 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(59, &v59)), hash_of(&with_ledger));
+        }
         // Version 58, secret rearmament, before the support by community.
         {
             #[derive(Serialize)]

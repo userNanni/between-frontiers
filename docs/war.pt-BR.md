@@ -3753,3 +3753,108 @@ uma proposta de `treaty_exec::settle` e `queue`, e valem as regras do reconhecim
 - na fatia seguinte deles, `queue` devolve o id do acordo e o grava em
   `GameWorld::treaties.agreements` com as cláusulas contínuas. A ocupação e o desarmamento da paz
   moram ali, e o teste mensal de cumprimento lê deles; a guerra não guarda cópia própria.
+
+## Economia de guerra (EG1, atrás de `war_economy`, desligada)
+
+Decisão do dono de 2026-12-02 (EG1, a recomendada): fábricas civis de bens próximos passam a fazer
+o bem militar, com custo e semanas de conversão, e voltam do mesmo jeito. Código em
+`war/conversion.rs`, regras em `data/military/war_economy.ron`, estado em
+`GameWorld::war_economy`. O comando é o `SetWarEconomy`, com o save 60 e o comando 64
+provisórios; os reservados são 61 e 65, para depois do 60 e do 64 da guerra.
+
+**Por que mover níveis e não trocar o método:** no jogo, o bem militar só sai dos prédios de
+`military_industry`. Então converter é tirar níveis da fábrica civil e pô-los na militar da mesma
+região, e voltar é o caminho inverso, para o prédio de origem. Isso cumpre o "mudam de método"
+da decisão.
+
+**O problema que resolve** (`docs/ai.pt-BR.md`): com o orçamento de guerra da IA5, a URSS compra
+menos de um quinto do que encomenda, porque os seis prédios militares fazem pouco e uma fábrica
+nova leva anos.
+
+- **Pares** (por proximidade de insumos e de ofício):
+  - automóveis → blindados;
+  - máquinas → blindados e artilharia;
+  - aviões → aviões militares;
+  - estaleiro → base naval;
+  - ferramentas → armas leves;
+  - eletrodomésticos e utensílios → munição (cartucho e espoleta).
+- **Gradual:** os níveis passam seis meses num estoque **em conversão** (`WarEconomyState::batches`),
+  parados, e só então chegam à fábrica militar. É o número intermediário que a tela mostra. A
+  conta (`converted`) guarda de que prédio veio cada nível, para ele voltar ao mesmo lugar.
+- **Fábrica militar nova na região:** nasce com o método da fábrica do tipo com mais níveis no
+  país, ou com o primeiro método (a E1). Os níveis que o Estado possui (`econ::industry`) não se
+  convertem.
+- **Custo:** a reconversão custa ¼ do capital de um nível da fábrica militar. O Tesouro paga em
+  compras de máquinas e ferramentas (7 para 3), semana a semana, durante os seis meses, por cima
+  da cesta do Estado (`retool`), como o programa nuclear; não há caminho novo de dinheiro. Com o
+  Tesouro no vermelho, nenhuma conversão começa.
+- **Mão de obra:** os empregados dos níveis em conversão saem da fábrica e vão ao mercado de
+  trabalho. O mercado os recoloca, inclusive nas fábricas militares que crescem. Foi assim em
+  Detroit: os pedidos iniciais de seguro-desemprego em Michigan foram de 26.800 em novembro a
+  192.400 em dezembro de 1941 (*Monthly Labor Review*, mar. 1942, pp. 669–670). Em abril de 1942
+  ainda havia cerca de 70 mil desempregados na área de Detroit, uns 60 mil deslocados pela
+  conversão ("The Effect of War Displacements on the Detroit General Assistance Program",
+  *Social Security Bulletin* 5(11), nov. 1942, p. 27; página contada a partir do início do artigo,
+  porque o scan não traz número). Manter a folha pediria um caminho de salário sem posto que a
+  economia não tem.
+- **Regra histórica** (IA e jogador na regra):
+  - **Converter:** em guerra, com um bem militar comprado abaixo de 80 % do pedido, o Estado
+    converte por mês até 10 % dos níveis civis de origem daquele bem. Converte no máximo o que
+    falta (o pedido que não comprou ÷ o que um nível faz, menos o que já está a caminho) e no
+    máximo 80 % de cada prédio civil.
+  - **Voltar:** depois de três meses de paz, ou de bens comprados com as fábricas militares abaixo
+    de 80 % de uso, voltam 10 % ao mês dos níveis convertidos, com os mesmos seis meses parados.
+- **Jogador:** `SetWarEconomy { tag, share }` fixa a parte dos níveis civis de origem a converter,
+  de 0 a 1000 ‰, em guerra ou não. Acima do fixado, os níveis voltam. Fixar 0 segura a indústria
+  civil mesmo em guerra.
+- **Fontes dos pares e do tempo:**
+  - Automóveis: a produção de carros para civis parou em fevereiro de 1942, e a indústria passou a
+    fazer mais de 200 itens de guerra (War Production Board, *War Production in 1942*, pp. 3 e
+    12). Cerca de 60 % da produção de guerra da indústria saía de prédios e máquinas que faziam
+    carros (mesma obra, p. 12, estimativa do próprio WPB).
+  - O tempo: nas indústrias de bens duráveis a produção de guerra "só começou no meio do verão",
+    uns cinco meses depois da parada (mesma obra, p. 13). Daí os seis meses parados.
+  - O primeiro M5 da Cadillac, em Detroit, saiu no fim de março de 1942, feito quase à mão
+    (Thomson e Mayo, *The Ordnance Department: Procurement and Supply*, 1960, p. 251). Uma
+    fábrica de tanques nova levou de sete a oito meses da obra ao primeiro tanque (pp. 228–230),
+    **conta minha** sobre as datas do livro.
+  - Tratores e máquinas → tanques (Tcheliabinsk): a fábrica Kirov foi evacuada para Tcheliabinsk
+    em setembro de 1941 (CIA, *The Tank and Assault Gun Industry of the USSR*, CIA/RR PR-25, 1953;
+    **sem página**, o OCR não a mostra). Quando a fábrica de tratores parou e quanto durou a
+    reconversão ficou **sem fonte verificada**.
+  - O custo da reconversão contra uma fábrica nova: **sem fonte**; o ¼ é valor de desenho.
+- **Valores de desenho** (`war_economy.ron`): os pares, os seis meses, ¼ do capital, a cesta da
+  reconversão, 80 % de compra, 10 % ao mês, o teto de 80 %, 80 % de uso e três meses de calma.
+- **Medida: um ano de guerra URSS × Polônia** (o do #406, com `ai_budget`; teste
+  `war_economy::a_year_of_war_with_and_without_the_war_economy`, ignorado). Sem a regra, a URSS
+  compra 3 % do que encomenda em abril de 1925 e 18 % em abril de 1926 (3,3 a 4,0 % do PIB). Com
+  ela:
+  - 254 níveis entram em conversão no primeiro mês e 498 já são militares em abril de 1926, com
+    249 ainda a caminho;
+  - a compra militar sobe de 13 % da encomenda em outubro de 1925 a 29 % em novembro, quando o
+    primeiro lote chega, e a 36 % em abril de 1926 (8,8 % do PIB contra 4,0 % sem a regra);
+  - o outro lado é a falta dos bens civis de origem e da reconversão. Em abril de 1926, sem →
+    com a regra: máquinas a 1,07 → 2,52 vezes o preço base, sem comprar 0 → 67 %; ferramentas
+    1,33 → 3,15, sem comprar 24 → 73 %; utensílios 1,07 → 1,37, sem comprar 8 → 32 %;
+    eletrodomésticos 1,16 → 1,43, sem comprar 17 → 36 %. Os automóveis quase não mudam (1,02 →
+    1,03), porque a URSS de 1925 quase não os faz;
+  - o PIB de 1925 (o que o jogo mede em janeiro de 1926) fica 0,9 % abaixo: 269,0 contra 271,4
+    bilhões.
+  A falta de máquinas e ferramentas vem dos dois lados: a fábrica de máquinas converte, e a
+  reconversão compra máquinas e ferramentas.
+- **Neutra:** desligada, 10 anos dão o hash do main. Ligada, sem guerra, também: 101 anos dão o
+  hash do main de 101 anos, porque sem guerra nada converte.
+- **Esboço da tela** (interface 2, Governo → Orçamento, perto de "Compras do Estado"; ou a aba
+  Forças):
+
+  ```
+  Economia de guerra                      (•) Regra histórica   ( ) Fixado
+    Regra histórica: em guerra, converte 10 % ao mês das fábricas civis próximas
+    quando falta bem militar; volta na paz.
+    Fixado, ‰ dos níveis civis de origem:  [ 300 ]   de 0 a 1000
+    Em conversão: 249 níveis (6 meses parados)   Convertidos: 498 níveis
+      automóveis → blindados 120 · máquinas → artilharia 80 · …
+    Reconversão desta semana: 12 mi em máquinas e ferramentas
+  ```
+
+  A tela lê `WarEconomyState::batches`, `converted`, `fixed` e `retool`.

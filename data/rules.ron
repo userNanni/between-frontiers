@@ -21,6 +21,10 @@
     // The AI answers a call to war by the account (`docs/ai.pt-BR.md`, IA4): the price of
     // betraying against the cost of entering. Needs `crisis`. Off: the AI honours every call.
     ai_honour: false,
+    // IA15 (docs/ai.pt-BR.md): each January a country without a player moves its conscription
+    // law, its months of service and its research focus by its military budget over its forces'
+    // floor (data/military/peace.ron, ai_mobilise). Needs ai_budget.
+    ai_mobilise: false,
     // IA14, the AI's peace (docs/ai.pt-BR.md): the AI also asks for peace (or the declarer
     // withdraws) when its side's combat power falls below peace_ratio of the enemy's, and the
     // AI that declared accepts the peace that gives it its war's demand or part of it (it no
@@ -256,4 +260,8 @@
     // The war on land in the tick (`docs/war.pt-BR.md`, "A guerra no tick"): fronts, combat,
     // advance and control. Needs `forces`. Off: a declared war only mobilizes.
     war: false,
+    // The war economy (EG1; `data/military/war_economy.ron`, docs/war.pt-BR.md, "Economia de
+    // guerra"): civilian plants convert to the military goods at war, through months in
+    // conversion, and back in peace. Off: the military goods come only from the military plants.
+    war_economy: false,
 )
