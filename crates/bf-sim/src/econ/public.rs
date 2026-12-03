@@ -482,9 +482,9 @@ pub fn level_points(cat: &Catalogue, kind: usize, construction: u16, tfp: Fixed)
 }
 
 /// Most public works a country starts in a month.
-const MAX_PUBLIC_BUILDS: usize = 200;
+pub const MAX_PUBLIC_BUILDS: usize = 200;
 /// Infrastructure is built when its output trades this far above its base price.
-const SCARCE_PRICE: Fixed = milli(1100);
+pub const SCARCE_PRICE: Fixed = milli(1100);
 
 /// Public works each country starts this month, from the treasury above its reserve.
 /// `wage_floor`: the floor of a small market's wage (`game::Switches::small_market_wage_floor`).

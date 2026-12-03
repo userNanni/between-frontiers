@@ -225,6 +225,7 @@ fn the_plants_profit_leaves_for_the_old_metropole_the_next_monday() {
         biomass: None,
         admin: None,
         occupied_works: false,
+        occupier_works: false,
         state_industry: false,
         media: None,
     };
