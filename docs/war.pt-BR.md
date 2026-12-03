@@ -1797,6 +1797,9 @@ seguinte, empilhada):
       nos dois casos: o sorteio daquele mês foi 6.564 por milhão, abaixo das duas chances;
     - **dependência anotada:** sem a comissão, o segredo ainda cai pela informação na chance da
       AL8. A imprensa (o *Manchester Guardian*) não é um canal à parte;
+    - **a tela** (interface 2, print 393): na encomenda, com a quebra fora, a chance do mês sai sem
+      o fator da comissão e diz que ela só inspeciona o próprio país; a nota do lugar deixa de
+      dizer que a comissão segue igual. Sem a chave, nada muda;
   - **a IA** segue a AL7: honra os tetos, não rearma em segredo;
   - **valores de desenho:** os cinco números do segredo e o peso da suspeita;
   - **contexto, sem regra:** o anúncio alemão de 16/3/1935, serviço obrigatório e "12 army corps

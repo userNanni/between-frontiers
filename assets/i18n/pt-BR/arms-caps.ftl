@@ -48,6 +48,7 @@ orders-arms-secret-state = Em segredo: indício de { $evidence }, escondido há 
 }
 orders-arms-secret-chance = Chance de ser descoberto neste mês: { $chance }.
 orders-arms-secret-chance-inspected = Chance de ser descoberto neste mês: { $chance }, com a comissão de controle do acordo trabalhando.
+orders-arms-secret-chance-blind = Chance de ser descoberto neste mês: { $chance }. A comissão de controle do acordo só inspeciona o próprio país: a quebra guardada fora escapa dela, e só a informação dos outros pode achá-la.
 orders-arms-secret-suspected = { $count ->
     [one] Um signatário já desconfia.
    *[other] { $count } signatários já desconfiam.
@@ -80,3 +81,4 @@ orders-arms-where-lapsed = Acabou a cooperação militar { $article ->
 } { $country }: o que está lá deixa indício como em casa.
 orders-arms-where-none = Nenhum país dá ao nosso a cooperação militar. Ela se pede na mesa de acordos, como a URSS deu à Alemanha depois de Rapallo.
 orders-arms-where-note = Fora, longe dos olhos dos signatários, cada mês deixa { $share } do indício de casa. A escolha vale para todos os tetos passados em segredo; a chance de descoberta e a comissão de controle seguem iguais.
+orders-arms-where-note-blind = Fora, longe dos olhos dos signatários, cada mês deixa { $share } do indício de casa, e a comissão de controle não o vê. A escolha vale para todos os tetos passados em segredo.
