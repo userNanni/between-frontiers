@@ -2222,6 +2222,7 @@ fn overview(
             snap,
             pinned: &state.save.meta.pinned,
             sections: &sections,
+            proposals: state.rules.switches.ai_agreements,
         },
         &mut state.fold,
     );

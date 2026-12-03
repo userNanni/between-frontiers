@@ -60,6 +60,9 @@ pub struct Sources<'a> {
     pub pinned: &'a [String],
     /// Sections shown, in order (`tiles::SECTIONS` keys).
     pub sections: &'a [&'static str],
+    /// FN15 (`Switches::ai_agreements`): the proposals waiting for the player's answer are
+    /// warned of above the sections.
+    pub proposals: bool,
 }
 
 /// Shows the panel between `top` and `bottom`, at the left of `screen`.
@@ -128,6 +131,9 @@ pub fn show(ui: &mut Ui, rect: Rect, src: Sources<'_>, fold: &mut Fold) -> Respo
             ui.set_max_width(inner.width() - 10.0);
             let content_top = ui.min_rect().top();
             rival_mobilized(ui, &src, &mut out);
+            if src.proposals {
+                proposals(ui, &src, &mut out);
+            }
             // The sections the player keeps, in their order.
             for section in src.sections {
                 match *section {
@@ -574,6 +580,84 @@ fn pinned(ui: &mut Ui, src: &Sources<'_>, fold: &mut Fold, out: &mut Response) {
                     });
                 });
             }
+        }
+    }
+}
+
+/// FN15: each proposal waiting for the player's answer at the negotiation table: who proposes
+/// what, and the weeks left; the click opens it in the journal.
+fn proposals(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
+    let Some(table) = src.snap.treaty_table.as_deref() else {
+        return;
+    };
+    let i18n = src.i18n;
+    let today = src.snap.date;
+    for l in &table.incoming {
+        let mut kinds: Vec<String> = Vec::new();
+        for c in &l.weighed.proposal.clauses {
+            let k = i18n.tr(&format!("clause-{}", c.kind.key()));
+            if !kinds.contains(&k) {
+                kinds.push(k);
+            }
+        }
+        let title = i18n.tr_args(
+            "outliner-proposal",
+            &[
+                (
+                    "country",
+                    Arg::String(crate::text::country_name(i18n, &l.from)),
+                ),
+                ("kinds", Arg::String(kinds.join(", "))),
+            ],
+        );
+        let weeks = ((l.deadline.to_days() - today.to_days()).max(0) + 6) / 7;
+        let line = i18n.tr_args(
+            "outliner-proposal-line",
+            &[
+                ("weeks", Arg::String(i18n.int(weeks))),
+                ("count", Arg::Num(weeks as f64)),
+            ],
+        );
+        let (rect, resp) = row(ui, 40.0, &title);
+        let p = ui.painter();
+        p.rect_filled(
+            Rect::from_min_size(rect.min + Vec2::new(0.0, 3.0), Vec2::new(3.0, 14.0)),
+            1.0,
+            color::ACCENT,
+        );
+        let body = Rect::from_min_max(rect.min + Vec2::new(10.0, 0.0), rect.max);
+        let mut cut = paint_line(
+            ui,
+            Rect::from_min_size(body.min, Vec2::new(body.width(), 22.0)),
+            &title,
+            "",
+            None,
+            color::ACCENT,
+        );
+        let p = ui.painter();
+        let (g, line_cut) = one_line(
+            p,
+            &line,
+            sans(size::CAPTION),
+            color::TEXT_MUTED,
+            body.width(),
+        );
+        cut |= line_cut;
+        p.galley(body.min + Vec2::new(0.0, 18.0), g, color::TEXT_MUTED);
+        let resp = if cut {
+            resp.on_hover_text(bf_ui_kit::tooltip_text(&format!("{title}\n{line}")))
+        } else {
+            resp
+        };
+        let typed = keys::item(
+            ui,
+            'Z',
+            format!("outliner.proposal.{}", l.id),
+            "A",
+            resp.rect,
+        );
+        if resp.clicked() || typed {
+            out.open_journal = Some(Some(format!("{}{}", super::journal::RECEIVED, l.id)));
         }
     }
 }

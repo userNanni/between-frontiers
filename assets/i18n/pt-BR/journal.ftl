@@ -133,6 +133,11 @@ outliner-title = Acompanhamento
 outliner-rival-mobilized = { $rival } mobilizou na crise
 outliner-rival-mobilized-line = Nós não. Clique para mobilizar.
 outliner-rival-mobilized-none = Nós não, e não temos reserva.
+outliner-proposal = { $country } propõe: { $kinds }
+outliner-proposal-line = { $count ->
+    [one] Responder em { $weeks } semana. Clique para ver.
+   *[other] Responder em { $weeks } semanas. Clique para ver.
+}
 outliner-journal = Agendas →
 outliner-works = Obras
 outliner-works-count = { $public } públicas · { $private } privadas

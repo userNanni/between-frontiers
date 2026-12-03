@@ -147,6 +147,16 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
 Rodando com a janela aberta (dez semanas), nada pulou de lugar. Os números mudam sem reflow, e a
 rolagem fica onde estava.
 
+### Proposta recebida da IA (FN15, print 426)
+
+- **A não agressão parece de um lado só.** A cláusula é de todos para todos, mas a tela põe
+  "Não agressão" só em "Alemanha dá", e "Polônia dá" fica "Nada ainda". A conta da Polônia sai
+  US$ 0 com "Nada a pesar ainda": a promessa não tem valor na conta. Sugestão: a cláusula
+  recíproca nos dois lados, ou uma linha "recíproca", e um valor na conta (a mão livre contra o
+  maior inimigo).
+- **"1 years" em inglês** (`table-years`, aviso de denúncia e prazo): a chave recebe o número já
+  como texto, sem plural.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o

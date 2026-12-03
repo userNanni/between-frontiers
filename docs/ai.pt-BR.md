@@ -676,6 +676,13 @@ Precisa de `ai_alliance`. Desligada, a IA16 fica como era.
   - **A não agressão ainda não pesa na escolha da IA de exigir (IA13).** Quebrá-la ao declarar
     já é quebra registrada (`third`, `NotAttack`). Quem entra numa guerra não entra contra o
     parceiro do pacto (`join`).
+- **Na tela** (prints 425 e 426): no painel Acompanhamento, acima das seções, cada proposta à
+  espera da resposta do jogador ("Alemanha propõe: Não agressão", "Responder em 3 semanas"). O
+  clique, ou Z + A, abre a proposta nas Agendas, onde o jogador aceita, recusa ou contrapropõe.
+  Só com a chave; a mesa só aparece no cliente com `negotiation` (ver a dependência abaixo). Teste
+  `proposal_layout` (com e sem a chave).
+  - **Dependência:** com `ai_agreements` e sem `negotiation`, a IA propõe ao jogador, mas o
+    cliente não mostra a mesa, e a proposta vence sem resposta.
 
 ### Denunciar ou quebrar pela conta (FN16, chave `ai_denounce`, desligada)
 
