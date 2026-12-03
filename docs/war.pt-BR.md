@@ -4336,6 +4336,93 @@ as partes saem da semana, sem forças-tarefa.
   - sem a chave, a Itália fica em casa e não corta nada.
   - As regras por partes estão no teste `the_parts_of_the_ai_navy`.
 
+### As forças envelhecem (FN4, chave `force_aging`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"), desenho aprovado pelo orquestrador com (a) a (d)
+abaixo. Código em `war::aging`; o gancho fica em `war::system` (`compute` em janeiro, `apply`,
+e `modernize`, que pula os navios e aviões com a chave). Precisa de `war`. Muda o save: as coortes
+ficam em `GameWorld::force_ages`.
+
+- **O que envelhece:** navios e aviões. Cada elemento entra numa geração e fica nela: não vira uma
+  geração nova no lugar, é substituído. Sem a regra, as esquadras de 1925 nunca saíam e
+  `modernize` as passava de geração em geração.
+- **O que fica fora:** (a) o exército de terra (o equipamento se gasta e é reposto toda semana, e
+  homens não envelhecem como cascos) e os tipos estratégicos, nesta fatia. VALOR DE DESENHO.
+- **As coortes:** por país e tipo, o ano em que o elemento entrou.
+  - Em 1925 (o primeiro janeiro com a regra) os elementos de cada tipo se espalham por igual
+    pelos anos de vida até 1925: (b), VALOR DE DESENHO. Não achei tabela das idades das esquadras
+    por país.
+  - Cada janeiro as coortes seguem as formações: o que se perdeu sai de todas na proporção, o que
+    cresceu entra como coorte do ano anterior.
+- **A vida:**
+  - navios 20 anos. O Tratado de Washington deixa repor encouraçados e porta-aviões vinte anos
+    depois de prontos (cap. II, parte 3, seção I (a); FRUS 1922, vol. I, p. 257). Os outros
+    navios, o mesmo número: VALOR DE DESENHO.
+  - aviões 8 anos: (d), VALOR DE DESENHO, sem fonte.
+- **A baixa:** a coorte que chega à vida sai das formações do tipo, a geração mais antiga
+  primeiro. O equipamento dela vira sucata: (c), VALOR DE DESENHO.
+- **A reposição da IA:**
+  - Um país sem jogador encomenda o que deu baixa, tipo a tipo, na geração mais nova que
+    consegue equipar (a fila A2).
+  - É um por um, que é o que o tratado permitia: os tetos de tonelagem não são lidos e a força
+    não cresce por ela.
+  - Encomenda elementos inteiros; a fração fica para o janeiro seguinte (`owed`).
+  - A força só cresce pela ameaça (`ai_orders`, FN17), como antes.
+  - O jogador repõe o que quiser pelas encomendas dele.
+- **O teto do orçamento:**
+  - A encomenda de reposição vai para a mesma fila das outras.
+  - A fila se paga com o que sobra do orçamento militar da semana depois das necessidades
+    (`place_orders`).
+  - Se o custo passa do espaço, tudo é cortado por igual.
+  - A reposição, portanto, não passa do teto da semana.
+- **Medida** (`tests/war_aging.rs`, `aging_1925_to_1939`, ignorado; saída em
+  `target/fn4/measure.txt`):
+  - Sem a chave, as esquadras ficam iguais de 1925 a 1939.
+  - Com a chave, os encouraçados de 1925 que ainda servem em 1939:
+
+    | Marinha | 1925 | 1939, total | 1939, dos de 1925 |
+    |---|---|---|---|
+    | GBR | 22 | 18,6 | 6,6 |
+    | USA | 18 | 14,4 | 5,4 |
+    | JAP | 10 | 8,0 | 3,0 |
+    | FRA | 9 | 6,7 | 2,7 |
+    | ITA | 5 | 3,5 | 1,5 |
+    | GER | 8 | 6,4 | 2,4 |
+    | SOV | 3 | 1,9 | 0,9 |
+
+  - Os aviões caem com a chave: GBR de 577 para 505, JAP de 548 para 347, FRA de 1.280 para
+    1.120. Os porta-aviões britânicos caem de 4 para 3,2.
+  - A geração média dos aviões fica em 0 nos dois casos, menos nos EUA (0,34 sem a chave, 0,45
+    com ela).
+- **Para a calibração (anotado, sem ajustar):**
+  - **Modernização longa.** Pelo espalhamento por igual, a regra aposenta um vigésimo dos
+    capitais de 1925 por ano, e em 1939 só resta perto de um terço deles. Na história, boa parte
+    dos capitais de 1915–20 ainda servia em 1939, modernizados. Candidato: deixar o capital
+    modernizado estender a vida, ou espalhar as idades de 1925 pelos anos reais de cada navio.
+  - **A tonelagem genérica.** Com 30 mil t por encouraçado, as esquadras de 1925 do jogo passam
+    dos tetos de Washington (GBR 660 mil t contra 525 mil t). É por isso que a reposição não lê
+    os tetos: lendo, nada seria reposto.
+  - **A reposição não chega toda.** A esquadra britânica cai de 22 para 18,6 encouraçados e os
+    aviões japoneses perdem um terço, mesmo com a encomenda um por um. Não medi a causa
+    (orçamento da semana ou fábrica).
+  - **Os quatro valores de desenho:** (a) terra e estratégicos fora, (b) idades espalhadas por
+    igual, (c) sucata, (d) aviões 8 anos.
+
+### O teto de ogivas do jogador (FN5, chave `warhead_cap`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"). Código em `war::system::programmes_week`; o teto
+fica em `GameWorld::warhead_caps` e entra pelo comando `GameCommand::WarheadCap { tag, cap }`
+(`None` tira o teto).
+
+- **Com a chave:** o programa nuclear de um país com teto só encomenda ogivas até o teto menos
+  as que já tem.
+- **No teto:** as encomendas de ogiva abertas fecham no que já foi entregue, e o dinheiro do
+  estoque não é gasto.
+- **Sem a chave:** o teto posto fica guardado, mas não é lido.
+- **A tela:** vem com a rodada de interface, na seção do programa nuclear. Até lá o comando
+  está nas exceções de `player_commands` e em `docs/wiki/o-que-o-jogador-decide.md`.
+- **Teste:** `the_warhead_cap_is_set_and_lifted`.
+
 ### Equipamento comprado fora (atrás de `equip_abroad`, desligada)
 
 Achado da encomenda parada (#395). Em 1925 nenhum país tem a metralhadora, a aviação, o tanque ou

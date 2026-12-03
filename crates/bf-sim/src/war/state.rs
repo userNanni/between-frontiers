@@ -73,6 +73,13 @@ pub struct PeaceRules {
     /// The AI's nuclear ladder (`war::nuclear_ai`, switch `ai_nuclear`).
     #[serde(default)]
     pub ai_nuclear: Option<super::nuclear_ai::NuclearAiRules>,
+    /// FN4, the forces age (`war::aging`, switch `force_aging`); `None` off.
+    #[serde(default)]
+    pub aging: Option<super::aging::AgingRules>,
+    /// FN5 (switch `warhead_cap`): the programme stops its warhead order at the cap the player
+    /// set (`GameWorld::warhead_caps`). Set at load, never read from the file.
+    #[serde(skip)]
+    pub warhead_cap: bool,
 }
 
 fn default_raise_weeks() -> u32 {
