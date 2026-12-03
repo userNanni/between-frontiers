@@ -29,6 +29,10 @@
     // law, its months of service and its research focus by its military budget over its forces'
     // floor (data/military/peace.ron, ai_mobilise). Needs ai_budget.
     ai_mobilise: false,
+    // IA17 (docs/ai.pt-BR.md): with war, each January a country without a player above a share
+    // of the world's GDP opens a nuclear programme, tests and builds its arsenal as its threat
+    // climbs (data/military/peace.ron, ai_nuclear). The first use stays N7's.
+    ai_nuclear: false,
     // IA14, the AI's peace (docs/ai.pt-BR.md): the AI also asks for peace (or the declarer
     // withdraws) when its side's combat power falls below peace_ratio of the enemy's, and the
     // AI that declared accepts the peace that gives it its war's demand or part of it (it no

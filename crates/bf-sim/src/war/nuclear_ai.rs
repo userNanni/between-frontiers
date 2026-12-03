@@ -1,0 +1,191 @@
+//! The AI's nuclear ladder (switch `ai_nuclear`, the owner's IA17; `docs/ai.pt-BR.md`, "A escada
+//! nuclear pela ameaça"). Each January a country without a player measures its threat (the
+//! hostile power that reaches it over its own, `relations::CountryMeasures::threat`) and climbs
+//! or steps down a ladder of three rungs:
+//!
+//! 1. **the programme** (`NuclearProgramme`, N1): from `threat_programme`, at `share` of GDP;
+//! 2. **the test** (`NuclearTest`, N3): from `threat_test`, once it holds a warhead;
+//! 3. **the arsenal:** from `threat_arsenal`, the programme's money goes to the most a
+//!    government may set (`ProgrammeRule::max_share`), and stays there down to `threat_test`.
+//!
+//! A rival (hostility at least `rival_hostility`) that tested counts as a threat of at least
+//! `threat_test`: a rival's bomb calls for one's own. Below `gdp_floor` of the
+//! world's GDP no programme starts; under `threat_stop`, with no rival's bomb and no warhead
+//! yet, the programme stops. The first use stays the rule of N7 (`nuclear_use::first_uses`).
+//! Nothing new is saved: the programmes and the tests are the memory.
+
+use std::sync::Arc;
+
+use laplace_schelling::Fixed;
+use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
+use serde::{Deserialize, Serialize};
+
+use crate::game::GameWorld;
+
+/// `data/military/peace.ron`, `ai_nuclear`. DESIGN VALUES; threats per mille of the own power,
+/// shares per mille of GDP a year.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NuclearAiRules {
+    pub threat_programme: u32,
+    pub threat_test: u32,
+    pub threat_arsenal: u32,
+    pub threat_stop: u32,
+    /// The least share of the world's GDP for a programme, per mille.
+    pub gdp_floor: u32,
+    /// The programme's share of GDP below the arsenal rung.
+    pub share: u16,
+    /// The hostility (relations' scale) from which a country's tested bomb counts as a rival's.
+    pub rival_hostility: i32,
+}
+
+/// What the system reads.
+pub struct NuclearAiSetup {
+    pub rules: NuclearAiRules,
+    pub max_share: u16,
+    pub relations: crate::relations::RelationsSetup,
+    pub cat: Arc<crate::econ::Catalogue>,
+    pub table: Option<Arc<crate::demography::communities::CommunityTable>>,
+    pub mil: Arc<super::Military>,
+}
+
+/// One country's step this year.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Step {
+    /// Start, change or (`None`) stop the programme at this share.
+    Programme(u16, Option<u16>),
+    Test(u16),
+}
+
+/// Whether `c` holds a whole warhead.
+fn holds_warhead(mil: &super::Military, world: &GameWorld, c: u16) -> bool {
+    let Some(ty) = mil.unit("nuclear_warhead") else {
+        return false;
+    };
+    world.war.countries.get(usize::from(c)).is_some_and(|cw| {
+        cw.formations
+            .iter()
+            .any(|f| f.unit == ty && f.elements >= Fixed::ONE)
+    })
+}
+
+/// This year's steps, from the relations' measures.
+pub fn steps(
+    setup: &NuclearAiSetup,
+    world: &GameWorld,
+    rel: &crate::relations::Relations,
+) -> Vec<Step> {
+    let r = &setup.rules;
+    let player = world
+        .countries
+        .iter()
+        .position(|(id, _)| Some(id) == world.player)
+        .map(|i| i as u16);
+    let world_gdp: Fixed = world.econ.markets.iter().map(|m| m.gdp_last_year).sum();
+    let mut out = Vec::new();
+    for m in &rel.countries {
+        let c = m.country;
+        if Some(c) == player {
+            continue;
+        }
+        // A hostile country's tested bomb.
+        let rival_bomb = world.war.nuclear.tested.iter().any(|&t| {
+            t != c
+                && rel
+                    .pair(c, t)
+                    .is_some_and(|p| p.hostility >= r.rival_hostility)
+        });
+        let threat = if rival_bomb {
+            m.threat.max(r.threat_test)
+        } else {
+            m.threat
+        };
+        let gdp = world
+            .econ
+            .markets
+            .get(usize::from(c))
+            .map_or(Fixed::ZERO, |x| x.gdp_last_year);
+        let big = world_gdp.is_positive() && gdp * 1000 >= world_gdp * i64::from(r.gdp_floor);
+        let now = world.war.nuclear.of(c).map(|p| p.share);
+        let held = holds_warhead(&setup.mil, world, c);
+        // The arsenal's rung holds down to the test's: a budget does not swing year by year.
+        let arsenal =
+            threat >= r.threat_arsenal || (now == Some(setup.max_share) && threat >= r.threat_test);
+        let want = if arsenal && (now.is_some() || big) {
+            Some(setup.max_share)
+        } else if threat >= r.threat_programme && (now.is_some() || big) {
+            Some(r.share)
+        } else if now.is_some() && (threat >= r.threat_stop || rival_bomb || held) {
+            // Between the stop and the programme's rung, a programme under way keeps its share
+            // and one that holds a warhead keeps going.
+            now.map(|s| s.min(r.share).max(1))
+        } else {
+            None
+        };
+        if want != now {
+            out.push(Step::Programme(c, want));
+        }
+        if threat >= r.threat_test && held && !world.war.nuclear.tested(c) {
+            out.push(Step::Test(c));
+        }
+    }
+    out
+}
+
+/// The January step (`Switches::ai_nuclear`).
+pub struct AiNuclear {
+    pub setup: Arc<NuclearAiSetup>,
+}
+
+impl System<GameWorld> for AiNuclear {
+    type Changes = Vec<Step>;
+
+    fn name(&self) -> &'static str {
+        "ai_nuclear"
+    }
+
+    fn cadence(&self) -> Cadence {
+        Cadence::Monthly { day: 10 }
+    }
+
+    fn access(&self) -> Access {
+        Access::new()
+            .read(crate::econ::week::ECON)
+            .read(crate::polity::POLITY)
+            .read(crate::demography::DEMOGRAPHY)
+            .read(super::state::WAR)
+            .write(super::state::WAR)
+            .read(crate::treaty_system::TREATIES)
+    }
+
+    fn compute(&self, ctx: &TickCtx, world: &GameWorld) -> Self::Changes {
+        if ctx.date.month != 1 || world.war.is_empty() {
+            return Vec::new();
+        }
+        let s = &*self.setup;
+        let rel = crate::relations::measure(
+            &s.relations,
+            &s.cat,
+            world,
+            s.table.as_deref(),
+            ctx.date.year,
+        );
+        steps(s, world, &rel)
+    }
+
+    fn apply(&self, ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
+        let d = ctx.date;
+        for s in changes {
+            match s {
+                Step::Programme(c, share) => {
+                    world.war.nuclear.set(c, share, (d.year, d.month, d.day));
+                }
+                Step::Test(c) => {
+                    let r = &mut world.war.nuclear.test_requests;
+                    if !r.contains(&c) {
+                        r.push(c);
+                    }
+                }
+            }
+        }
+    }
+}

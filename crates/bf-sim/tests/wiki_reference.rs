@@ -45,6 +45,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com o orçamento militar da IA ligado, o país sem jogador, a cada janeiro, endurece ou afrouxa a lei de conscrição (se os grupos que contam não barram), muda os meses de serviço e volta a pesquisa nova para a técnica militar, pelo quanto o seu gasto militar está acima do piso das forças; o gasto sobe devagar, e a resposta vem anos depois da ameaça.",
     ),
     (
+        "ai_nuclear",
+        "Com a guerra ligada, o país sem jogador com ao menos 1 % do PIB do mundo abre um programa nuclear, testa e monta o arsenal conforme a ameaça que mede sobe; a bomba testada de um rival conta como ameaça bastante para o teste.",
+    ),
+    (
         "ai_peace",
         "O país sem jogador aceita a paz que é a própria exigência da guerra (ou parte dela) e pede a paz quando o seu lado tem menos de um terço da força de combate do inimigo.",
     ),

@@ -63,6 +63,9 @@ pub struct PeaceRules {
     /// Conscription, service and research by the budget (`war::mobilise`, switch `ai_mobilise`).
     #[serde(default)]
     pub ai_mobilise: Option<super::mobilise::MobiliseRule>,
+    /// The AI's nuclear ladder (`war::nuclear_ai`, switch `ai_nuclear`).
+    #[serde(default)]
+    pub ai_nuclear: Option<super::nuclear_ai::NuclearAiRules>,
 }
 
 fn default_raise_weeks() -> u32 {

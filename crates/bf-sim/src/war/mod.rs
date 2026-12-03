@@ -33,6 +33,7 @@ pub mod fronts;
 pub mod ledger;
 pub mod mobilise;
 pub mod nuclear;
+pub mod nuclear_ai;
 pub mod nuclear_use;
 pub mod occupation;
 pub mod programme;

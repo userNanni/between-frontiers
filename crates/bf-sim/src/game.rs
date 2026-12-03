@@ -1668,6 +1668,8 @@ pub struct Rules {
     pub shadow: Option<Arc<crate::shadow::ShadowSetup>>,
     /// IA13: the AI's crises and wars by the shadow's thresholds (`Switches::ai_crisis`).
     pub ai_crisis: Option<Arc<crate::shadow::ShadowSetup>>,
+    /// IA17: the AI's nuclear ladder (`Switches::ai_nuclear`).
+    pub ai_nuclear: Option<Arc<crate::war::nuclear_ai::NuclearAiSetup>>,
     /// IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
     pub ai_alliance: Option<Arc<crate::alliance::AllianceSetup>>,
 }
@@ -1712,6 +1714,12 @@ pub struct Switches {
     /// service (with `reserve_cohorts`) and turns its new science to military technology. Needs
     /// `ai_budget`, whose budget moves slowly: the drive lags the threat by years.
     pub ai_mobilise: bool,
+    /// IA17, the AI's nuclear ladder (`war::nuclear_ai`, the owner's IA17): with `war`, each
+    /// January a country without a player above a share of the world's GDP opens a nuclear
+    /// programme, tests and builds its arsenal as its threat climbs three rungs (a hostile
+    /// country's tested bomb counts as the test's rung), and stops a programme without a warhead
+    /// when the threat falls. The first use stays N7's.
+    pub ai_nuclear: bool,
     /// The annual inflation as a rate a year (`econ::money::weekly_compound`): prices grow by the
     /// weekly rate that compounds to it. Off, a fifty-second of the annual rate a week, which
     /// compounds to more (at the ceiling of 20,000 %, about 10^35 a year: Andorra and
@@ -2015,6 +2023,7 @@ impl Switches {
         "ai_crisis",
         "ai_honour",
         "ai_mobilise",
+        "ai_nuclear",
         "ai_peace",
         "annual_rate_compound",
         "anti_war",
@@ -2084,6 +2093,7 @@ impl Switches {
             "ai_crisis" => self.ai_crisis = true,
             "ai_honour" => self.ai_honour = true,
             "ai_mobilise" => self.ai_mobilise = true,
+            "ai_nuclear" => self.ai_nuclear = true,
             "ai_peace" => self.ai_peace = true,
             "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
@@ -2199,12 +2209,17 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         war_economy,
         shadow,
         ai_crisis,
+        ai_nuclear,
         ai_alliance,
     }) = rules
     {
         // The AI's crisis and war in shadow: reads the world, writes only its record.
         if let Some(setup) = shadow {
             s.add(crate::shadow::ShadowMonth { setup });
+        }
+        // IA17: the AI's nuclear ladder.
+        if let Some(setup) = ai_nuclear {
+            s.add(crate::war::nuclear_ai::AiNuclear { setup });
         }
         // IA13: the AI demands, escalates and declares (`Switches::ai_crisis`).
         if let Some(setup) = ai_crisis {
