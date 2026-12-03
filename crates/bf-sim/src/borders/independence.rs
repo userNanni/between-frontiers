@@ -810,6 +810,21 @@ impl System<GameWorld> for IndependenceSystem {
                 .as_ref()
                 .map(|cs| crate::influence::main_cultures(world, &cs.table))
                 .unwrap_or_default();
+            // Before the demography's first month the rows by community are not built yet: the
+            // 1925 rows, as the demography builds them (`CommunityTable::initial_rows`).
+            let initial: Option<Vec<crate::demography::communities::RegionRows>> = s
+                .community
+                .as_ref()
+                .filter(|_| world.demography.communities.len() != world.econ.regions.len())
+                .map(|cs| {
+                    cs.table.initial_rows(&world.econ.regions, |id| {
+                        cs.table
+                            .catalogue
+                            .states
+                            .get(usize::from(id).wrapping_sub(1))
+                            .map(|m| m.state.clone())
+                    })
+                });
             for u in units.iter_mut() {
                 if gone.contains(&u.key) {
                     continue;
@@ -849,6 +864,7 @@ impl System<GameWorld> for IndependenceSystem {
                                 .filter(|(k, _)| *k == u.key)
                                 .map(|(_, id)| *id)
                                 .collect(),
+                            initial.as_deref(),
                         );
                         community_out.units.insert(u.key.clone(), lines);
                         m
@@ -1338,9 +1354,17 @@ impl laplace_schelling::hash::HashState for CommunityState {
 
 /// The people of `unit` by community and profession, from the regions' rows.
 fn unit_rows(world: &GameWorld, unit: &Unit) -> BTreeMap<CommunityId, Vec<(usize, [i64; P])>> {
+    unit_rows_in(&world.demography.communities, unit)
+}
+
+/// The people of `unit` by community and profession, from the given rows of every region.
+fn unit_rows_in(
+    regions: &[crate::demography::communities::RegionRows],
+    unit: &Unit,
+) -> BTreeMap<CommunityId, Vec<(usize, [i64; P])>> {
     let mut out: BTreeMap<CommunityId, Vec<(usize, [i64; P])>> = BTreeMap::new();
     for &ri in &unit.regions {
-        let Some(rows) = world.demography.communities.get(ri as usize) else {
+        let Some(rows) = regions.get(ri as usize) else {
             continue;
         };
         for (k, id) in rows.ids.iter().enumerate() {
@@ -1463,6 +1487,7 @@ impl IndependenceSystem {
         main_culture: Option<u16>,
         previous: Option<&Vec<CommunitySupport>>,
         granted: &BTreeSet<CommunityId>,
+        initial: Option<&[crate::demography::communities::RegionRows]>,
     ) -> (u16, Vec<CommunitySupport>) {
         let s = &self.setup;
         let p = &*s.politics;
@@ -1472,6 +1497,45 @@ impl IndependenceSystem {
         let row = recruits(kind);
         let owner_tag = Self::tag(world, usize::from(u.owner));
         let discrimination = crate::politics::effect_index("discrimination");
+        // The first pass of 1925 comes before the demography's first month, which builds the
+        // rows by community (day 15): the lines are written from the 1925 rows, and the year
+        // is not moved, as when there were no rows (the unit at zero). From 1926 on, nothing
+        // changes.
+        if let Some(initial) = initial {
+            let rows = unit_rows_in(initial, u);
+            let lines = rows
+                .keys()
+                .map(|id| {
+                    let known = usize::from(*id) < cs.table.catalogue.communities.len();
+                    let grant = granted.contains(id);
+                    let citizen = grant
+                        || known && main_culture.is_some_and(|c| cs.table.culture(*id) == c)
+                        || cs.citizens.contains(&(owner_tag.clone(), *id));
+                    let seed = known
+                        && cs
+                            .table
+                            .catalogue
+                            .factors(&owner_tag, true, *id)
+                            .contains(&crate::communities::Factor::Organization);
+                    CommunitySupport {
+                        id: *id,
+                        citizen,
+                        support: 0,
+                        organization: if seed { s.rules.community.org_seed } else { 0 },
+                        rival: if grant {
+                            s.rules.community.rival_on_status
+                        } else {
+                            0
+                        },
+                        carry: 0,
+                    }
+                })
+                .collect();
+            u.movement.support = 0;
+            u.movement.pressure = 0;
+            u.movement.weakest = 0;
+            return (0, lines);
+        }
         let rows = unit_rows(world, u);
         let mut lines = Vec::new();
         let mut facts = Vec::new();

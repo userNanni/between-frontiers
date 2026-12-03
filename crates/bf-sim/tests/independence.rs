@@ -314,3 +314,39 @@ fn a_separation_conserves_by_revolt_and_by_agreement() {
         assert_eq!(after, before, "agreement {agreement}: totals changed");
     }
 }
+
+/// The support by community has its lines from the first pass of 1925, before the demography
+/// builds the rows by community (day 15): the 1925 rows, the citizens and the 1925 organization.
+#[test]
+fn the_lines_by_community_exist_from_the_start_of_1925() {
+    let d = data();
+    let mut on = bf_sim::game::Switches::default();
+    on.switch_on("independence").unwrap();
+    on.switch_on("community_support").unwrap();
+    let mut s = Session::new(
+        d.new_world(),
+        1925,
+        Date::new(1925, 1, 1),
+        2,
+        Some(d.rules_with(on)),
+    );
+    s.sim.run_until(Date::new(1925, 1, 3));
+    let w = s.world();
+    let table = d.community_table.as_ref().unwrap();
+    let key = |id: u16| table.keys.get(usize::from(id)).cloned().unwrap_or_default();
+    let lines = |unit: &str| {
+        w.community_support
+            .units
+            .get(unit)
+            .unwrap_or_else(|| panic!("{unit} has no lines in 1925"))
+            .clone()
+    };
+    let mys = lines("MYS");
+    assert!(mys.iter().any(|l| key(l.id) == "malay-sunni" && l.citizen));
+    let ken = lines("KEN");
+    let kikuyu = ken.iter().find(|l| key(l.id) == "kikuyu-folk").unwrap();
+    let luo = ken.iter().find(|l| key(l.id) == "luo-folk").unwrap();
+    assert!(kikuyu.organization > luo.organization, "{kikuyu:?} {luo:?}");
+    // The year is not moved: nobody's support yet.
+    assert!(ken.iter().all(|l| l.support == 0));
+}
