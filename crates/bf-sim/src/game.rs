@@ -1678,6 +1678,8 @@ pub struct Rules {
     pub shadow: Option<Arc<crate::shadow::ShadowSetup>>,
     /// IA13: the AI's crises and wars by the shadow's thresholds (`Switches::ai_crisis`).
     pub ai_crisis: Option<Arc<crate::shadow::ShadowSetup>>,
+    /// EP1: the AI's tariffs and embargoes as a weapon (`Switches::ai_economic_pressure`).
+    pub pressure: Option<Arc<crate::pressure::PressureSetup>>,
     /// NB1: the grievance of the neutrals harmed by a blockade (`Switches::blockade_grievance`).
     pub grievance: Option<crate::war::grievance::GrievanceRules>,
     /// IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
@@ -1715,6 +1717,11 @@ pub struct Switches {
     /// whatever the clause's account (the AI no longer refuses its own victory). Off: only the
     /// war support decides, and the account answers every proposal.
     pub ai_peace: bool,
+    /// EP1, the AI's economic pressure (`pressure`): each quarter a country without a player
+    /// raises its tariff on a partner it is hostile to and depends little on, in steps, and
+    /// lowers it the same way; embargoes only at war or in a crisis; never against a supplier
+    /// without a substitute. Needs the relations' data (loaded with it).
+    pub ai_economic_pressure: bool,
     /// The AI answers a call to war by the account (`war::third::honour_account`, the owner's
     /// IA4): the price of betraying against the cost of entering. Off: the AI honours every call.
     pub ai_honour: bool,
@@ -2035,6 +2042,7 @@ impl Switches {
         "ai_alliance",
         "ai_budget",
         "ai_crisis",
+        "ai_economic_pressure",
         "ai_honour",
         "ai_mobilise",
         "ai_peace",
@@ -2106,6 +2114,7 @@ impl Switches {
             "ai_alliance" => self.ai_alliance = true,
             "ai_budget" => self.ai_budget = true,
             "ai_crisis" => self.ai_crisis = true,
+            "ai_economic_pressure" => self.ai_economic_pressure = true,
             "ai_honour" => self.ai_honour = true,
             "ai_mobilise" => self.ai_mobilise = true,
             "ai_peace" => self.ai_peace = true,
@@ -2225,6 +2234,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         war_economy,
         shadow,
         ai_crisis,
+        pressure,
         grievance,
         ai_alliance,
     }) = rules
@@ -2232,6 +2242,10 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         // The AI's crisis and war in shadow: reads the world, writes only its record.
         if let Some(setup) = shadow {
             s.add(crate::shadow::ShadowMonth { setup });
+        }
+        // EP1: the AI's tariffs and embargoes as a weapon.
+        if let Some(setup) = pressure {
+            s.add(crate::pressure::AiPressure { setup });
         }
         // NB1: the grievance of the neutrals harmed by a blockade.
         if let Some(rules) = grievance {

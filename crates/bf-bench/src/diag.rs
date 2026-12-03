@@ -108,6 +108,7 @@ pub fn main() -> Result<(), String> {
             ai_mobilise: None,
             shadow: None,
             ai_crisis: None,
+            pressure: None,
             grievance: None,
             ai_alliance: None,
         }),

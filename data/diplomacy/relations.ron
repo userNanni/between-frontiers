@@ -65,6 +65,19 @@
     // Rising or declining: the share of the world's GDP changed by 15 % in 10 years.
     trend_years: 10,
     rising: 150,
+    // EP1 (switch ai_economic_pressure, off; crates/bf-sim/src/pressure.rs). DESIGN VALUES:
+    // - steps: the surcharge on every good from a partner, in thousandths of points, by the
+    //   hostility reached: 10 points from a rivalry (150), 25 from the threshold of an enemy
+    //   (400), 50 above (600). The Smoot-Hawley rates of 1930 rose about 20 points on dutiable
+    //   goods; France's surtaxes and quotas of 1931-32 were aimed by partner.
+    // - dependence_max 100: only against a partner that sells it at most a tenth of its imports.
+    // - substitute_min 32768: in a building group, a seller above half of the favourite is a
+    //   substitute; a partner that is the only one is never pressed.
+    pressure: Some((
+        steps: [(150, 100), (400, 250), (600, 500)],
+        dependence_max: 100,
+        substitute_min: 32768,
+    )),
     // NB1 (switch blockade_grievance, off; crates/bf-sim/src/war/grievance.rs): the grievance a
     // month at a whole share of the neutral's trade cut, and the share of it lost a month without
     // a cut. DESIGN VALUES: a cut of a tenth of the trade fills it in about three years (the
