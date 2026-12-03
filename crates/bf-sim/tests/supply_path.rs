@@ -196,8 +196,8 @@ fn more_men_ask_more_of_the_same_rails() {
             .collect();
         println!("SOV front state {st}: {r:?}; transport lots used: {lots:?}");
     }
-    let few = fills(&sp, &mil.rules, &fight, w, &men(10_000));
-    let many = fills(&sp, &mil.rules, &fight, w, &men(1_000_000));
+    let few = fills(&sp, &mil.rules, &fight, w, &men(10_000)).fill;
+    let many = fills(&sp, &mil.rules, &fight, w, &men(1_000_000)).fill;
     let show = |f: &BTreeMap<(u16, u16), Fixed>| -> Vec<(u16, i64)> {
         f.iter()
             .map(|(k, v)| (k.1, (*v * Fixed::from_int(1000)).to_int_floor()))
@@ -222,7 +222,8 @@ fn more_men_ask_more_of_the_same_rails() {
         &fight,
         w,
         &BTreeMap::from([((sov, pol_state), 1000)]),
-    );
+    )
+    .fill;
     assert_eq!(
         cut[&(sov, pol_state)],
         Fixed::from_ratio(i64::from(sp.rules.cut_off), 1000)
@@ -274,7 +275,7 @@ fn wars_with_the_supply_path() {
                     let per = land(c) / front.len() as u64;
                     let men: BTreeMap<(u16, u16), u64> =
                         front.iter().map(|&s| ((c, s), per)).collect();
-                    let f = fills(&sp, &mil.rules, &fight, w, &men);
+                    let f = fills(&sp, &mil.rules, &fight, w, &men).fill;
                     let v: Vec<i64> = f
                         .values()
                         .map(|x| (*x * Fixed::from_int(1000)).to_int_floor())

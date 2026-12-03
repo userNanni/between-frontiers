@@ -77,6 +77,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O jogador pode passar de um teto de armas em segredo: a quebra deixa indício, as outras partes do tratado passam a desconfiar, e uma comissão de inspeção ou o serviço de informação dos outros acaba descobrindo; descoberta, custa os meses em que ficou escondida.",
     ),
     (
+        "army_transport",
+        "Na guerra, o exército compra o transporte dos estados por onde passa o suprimento, e falta às fábricas desses estados.",
+    ),
+    (
         "blockade_grievance",
         "Com a guerra ligada, o país em paz que perde o comércio com um país bloqueado guarda um agravo contra quem bloqueia, pela parte do comércio que perdeu; o agravo piora a relação entre os dois e cai devagar quando o bloqueio acaba.",
     ),

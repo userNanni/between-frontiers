@@ -59,6 +59,10 @@
     // with arms_by_type, a cap passed in secret leaves evidence that an inspection or the others'
     // intelligence finds; above a threshold the other parties suspect. Off: a breach at once.
     arms_secret: false,
+    // FN1b (docs/war.pt-BR.md, "O caminho até a frente"): with war and supply_path, the army buys
+    // in each state its routes cross the transport they ask; the state's other buyers get less
+    // and the treasury pays. Off: the army reads a share of what the state used.
+    army_transport: false,
     // NB1 (docs/ai.pt-BR.md): with war, a neutral whose trade with a blockaded country is cut
     // accumulates a grievance against the blockader (data/diplomacy/relations.ron, grievance),
     // a term of the hostility. Saves the grievances (version 61).

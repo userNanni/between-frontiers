@@ -148,6 +148,10 @@ pub struct Week {
     /// The war economy (`game::Switches::war_economy`): the treasury buys the retooling of the
     /// levels in conversion (`war::conversion::retool_orders`); `None` off.
     pub war_economy: Option<Arc<crate::war::conversion::WarEconomyRules>>,
+    /// FN1b (`game::Switches::army_transport`): the army's transport orders
+    /// (`GameWorld::army_transport`) join the demand of their regions, and the treasury pays for
+    /// what arrives.
+    pub army_transport: bool,
 }
 
 /// What a pop wants to buy this week.
@@ -219,6 +223,8 @@ pub struct WeekChanges {
     duties: Option<Vec<Fixed>>,
     /// Each market's new stocks (`econ::stock`); `None` with the switch off.
     stocks: Option<Vec<Vec<(u16, Fixed)>>>,
+    /// What each treasury pays for the transport the army got (FN1b); empty off.
+    army_cost: Vec<Fixed>,
 }
 
 /// Cost-weighted choice among the goods that meet a need: shares fall with the square of the
@@ -1514,7 +1520,7 @@ impl System<GameWorld> for Week {
             &world.research,
             econ.markets.len(),
         );
-        let orders: Vec<RegionOrders> = econ
+        let mut orders: Vec<RegionOrders> = econ
             .regions
             .par_iter()
             .map(|r| {
@@ -1523,6 +1529,25 @@ impl System<GameWorld> for Week {
                 region_orders::<true>(cat, econ, r, exists, &national[mi], gathered, &fade[mi])
             })
             .collect();
+        // FN1b: the army's transport orders join their regions' demand, where the transport
+        // clears state by state.
+        let army = cat
+            .freight
+            .filter(|_| self.army_transport && !world.army_transport.is_empty())
+            .and_then(|g| Some((g as usize, super::local::local_index(cat, g)?)));
+        if let Some((g, li)) = army {
+            for &(r, q) in &world.army_transport.orders {
+                let Some(reg) = econ.regions.get(r as usize) else {
+                    continue;
+                };
+                if national[reg.market as usize][li] {
+                    continue;
+                }
+                if let Some(o) = orders.get_mut(r as usize) {
+                    o.demand[g] += q;
+                }
+            }
+        }
         let g = cat.goods.len();
         let mut demand = vec![vec![Fixed::ZERO; g]; econ.markets.len()];
         let mut supply = vec![vec![Fixed::ZERO; g]; econ.markets.len()];
@@ -1537,6 +1562,22 @@ impl System<GameWorld> for Week {
         let region_demand: Vec<&[Fixed]> = orders.iter().map(|o| &o.demand[..]).collect();
         let region_supply: Vec<&[Fixed]> = orders.iter().map(|o| &o.supply[..]).collect();
         let mut cleared = super::local::clear(cat, econ, &region_demand, &region_supply, &national);
+        // What the army got of its orders, at the state's price, by market.
+        let mut army_cost = Vec::new();
+        if let Some((_, li)) = army {
+            army_cost = vec![Fixed::ZERO; econ.markets.len()];
+            for &(r, q) in &world.army_transport.orders {
+                let (Some(reg), Some(l)) = (
+                    econ.regions.get(r as usize),
+                    cleared.regions.get(r as usize).and_then(|x| x.get(li)),
+                ) else {
+                    continue;
+                };
+                if !national[reg.market as usize][li] {
+                    army_cost[reg.market as usize] += q * l.buy * l.price;
+                }
+            }
+        }
         for (ri, (r, o)) in econ.regions.iter().zip(&orders).enumerate() {
             let mi = r.market as usize;
             for (li, &lg) in cat.local.iter().enumerate() {
@@ -1758,6 +1799,7 @@ impl System<GameWorld> for Week {
             trade_pref,
             duties,
             stocks,
+            army_cost,
         }
     }
 
@@ -1868,6 +1910,8 @@ impl System<GameWorld> for Week {
                     (paid, cost - paid)
                 })
                 .fold((Fixed::ZERO, Fixed::ZERO), |(a, b), (p, f)| (a + p, b + f));
+            // The transport the army got (FN1b) is a purchase of the state's.
+            let goods = goods + changes.army_cost.get(mi).copied().unwrap_or(Fixed::ZERO);
             m.treasury -= goods + services;
             m.pool -= fees;
             m.budget.goods = goods;

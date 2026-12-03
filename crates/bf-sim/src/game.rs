@@ -196,6 +196,10 @@ pub struct GameWorld {
     /// `arms_abroad`); empty while nobody moved one.
     #[serde(default)]
     pub arms_abroad: crate::war::arms::ArmsAbroad,
+    /// FN1b: the transport the army ordered in each region last week
+    /// (`war::supply_path::ArmyTransport`, switch `army_transport`); empty out of war.
+    #[serde(default)]
+    pub army_transport: crate::war::supply_path::ArmyTransport,
 }
 
 impl HashState for GameWorld {
@@ -335,6 +339,11 @@ impl HashState for GameWorld {
             h.section("arms_abroad");
             self.arms_abroad.hash_state(h);
         }
+        // Worlds where the army orders no transport keep their hash.
+        if !self.army_transport.is_empty() {
+            h.section("army_transport");
+            self.army_transport.hash_state(h);
+        }
     }
 }
 
@@ -372,6 +381,7 @@ impl GameWorld {
             war_economy: Default::default(),
             grievance: Default::default(),
             arms_abroad: Default::default(),
+            army_transport: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1804,6 +1814,13 @@ pub struct Switches {
     /// inspection or the others' intelligence finds it (a breach worth the months hidden), and
     /// above a threshold the other parties suspect. Off: every cap passed is a breach at once.
     pub arms_secret: bool,
+    /// FN1b, the army buys its transport (`war::supply_path`, docs/war.pt-BR.md, "O caminho até a
+    /// frente"): with `war` and `supply_path`, the army orders in each state its routes cross the
+    /// transport they ask (at most `requisition` of the other buyers' demand); the order joins
+    /// the state's demand, the state's other buyers get less, the treasury pays for what arrives,
+    /// and the front gets what arrived. Saves the orders (version 64). Off: the army reads a
+    /// share of what the state used, and nobody lacks it.
+    pub army_transport: bool,
     /// NB1, the neutral harmed by a blockade (`war::grievance`): with `war`, a country at peace
     /// whose trade with a blockaded one is cut accumulates a grievance against the blockader by
     /// the share of its trade cut, which falls slowly without a cut; it is a term of the relations'
@@ -2127,6 +2144,7 @@ impl Switches {
         "arms_abroad",
         "arms_by_type",
         "arms_secret",
+        "army_transport",
         "blockade_grievance",
         "capital_follows_rate",
         "clause_tests",
@@ -2204,6 +2222,7 @@ impl Switches {
             "anti_war" => self.anti_war = true,
             "arms_by_type" => self.arms_by_type = true,
             "arms_secret" => self.arms_secret = true,
+            "army_transport" => self.army_transport = true,
             "arms_abroad" => self.arms_abroad = true,
             "blockade_grievance" => self.blockade_grievance = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
@@ -2433,6 +2452,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             state_industry: switches.state_industry,
             media: media.clone(),
             war_economy: war_economy.clone(),
+            army_transport: switches.army_transport && switches.supply_path && switches.war,
         });
         // The war economy (EG1): civilian plants convert to the military goods and back.
         if let Some(rules) = &war_economy {
@@ -3585,9 +3605,82 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(63, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(64, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 63, the secret breaches abroad, before the army's transport orders (FN1b).
+        {
+            #[derive(Serialize)]
+            struct BeforeTransport63<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+            }
+            let w = &with_ledger;
+            let v63 = encode_snapshot(&BeforeTransport63 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(63, &v63)), hash_of(&with_ledger));
+        }
         // Version 62, the late deaths of the fallout, before the secret breaches abroad (AL10).
         {
             #[derive(Serialize)]
