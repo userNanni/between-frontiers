@@ -105,6 +105,11 @@
     // deaths comes out over the years. Off: the fallout takes only productivity.
     fallout_deaths: false,
     fixed_methods: false,
+    // CF1 (docs/war.pt-BR.md, "Combustível da esquadra"): the first generation of the coal-fired
+    // ships burns part of its fuel as coal, a navy at its station burns more the farther it is
+    // from its own ports, and short of the fuel its market delivers it fights worse
+    // (data/military/peace.ron, fleet_fuel). Off: every ship burns the oil of units.ron.
+    fleet_fuel: false,
     // The player's fleet missions: the whole navy holds a zone, blockades an enemy or stays in
     // port. Off: every navy follows the natural rule.
     fleet_missions: false,

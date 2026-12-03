@@ -1347,6 +1347,7 @@ impl GameData {
                         geo: self.trade_geography(),
                         missions: switches.fleet_missions,
                         rules: self.fleet.clone().filter(|_| switches.fleet_missions),
+                        fuel: self.fleet_fuel(switches.fleet_fuel),
                     })
                 }),
                 colonial: colonial_rules.clone().map(|rules| {
@@ -1612,6 +1613,8 @@ impl GameData {
                     q, &start, &tags, doctrine,
                 )));
             }
+            // CF1, the fleet's fuel (`Switches::fleet_fuel`).
+            peace.fleet_fuel = self.fleet_fuel(self.switches.fleet_fuel);
             let mut military = w.military.clone();
             military.equip_abroad = self.switches.equip_abroad;
             // N8 by the burst (`Switches::fallout_by_burst`): off, every strike as a ground burst.
@@ -1624,6 +1627,26 @@ impl GameData {
             }
             (Arc::new(military), Arc::new(peace))
         })
+    }
+
+    /// CF1: the fleet's fuel resolved, with `Switches::fleet_fuel`, its rule in `peace.ron` and
+    /// the sea graph.
+    fn fleet_fuel(&self, on: bool) -> Option<Arc<crate::war::fleet_fuel::FleetFuel>> {
+        if !on {
+            return None;
+        }
+        let w = self.war.as_ref()?;
+        let rules = w.peace.as_ref()?.fleet_fuel_rule.clone()?;
+        Some(Arc::new(crate::war::fleet_fuel::FleetFuel {
+            coal: self.catalogue.good("coal")?,
+            coal_types: rules
+                .coal_types
+                .iter()
+                .filter_map(|k| w.military.unit(k))
+                .collect(),
+            graph: Arc::new(self.seas.clone()?),
+            rules,
+        }))
     }
 
     /// The world on the start date, economy included.

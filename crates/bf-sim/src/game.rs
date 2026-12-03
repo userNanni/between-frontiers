@@ -1818,6 +1818,12 @@ pub struct Switches {
     /// goes to the treasury, it does not close for losses (only the player closes it,
     /// `CloseStateLevels`), and it wears out as any, the treasury replacing it. Off: the level joins the plant as a private one.
     pub state_industry: bool,
+    /// CF1, the fleet's fuel (`war::fleet_fuel`, docs/war.pt-BR.md, "Combustível da esquadra"):
+    /// the first generation of the coal-fired ships burns part of its fuel as coal, a navy at its
+    /// station burns more the farther it is from its own ports, and short of the fuel its market
+    /// delivers it fights worse. Needs `forces`; the distance and the combat, `war`. Off: every
+    /// ship burns the oil of `units.ron` and fights with full fuel.
+    pub fleet_fuel: bool,
     /// The player's fleet missions (`war::sea::FleetMission`; docs/war.pt-BR.md, "Comando da
     /// frota pelo jogador"): the whole navy holds a zone, blockades an enemy or stays in port.
     /// Read with the rules. Off: every navy follows the natural rule.
@@ -2063,6 +2069,7 @@ impl Switches {
         "fallout_by_burst",
         "fallout_deaths",
         "fixed_methods",
+        "fleet_fuel",
         "fleet_missions",
         "forces",
         "forces_1925_minor",
@@ -2135,6 +2142,7 @@ impl Switches {
             "fallout_by_burst" => self.fallout_by_burst = true,
             "fallout_deaths" => self.fallout_deaths = true,
             "fixed_methods" => self.fixed_methods = true,
+            "fleet_fuel" => self.fleet_fuel = true,
             "fleet_missions" => self.fleet_missions = true,
             "forces" => self.forces = true,
             "forces_1925_minor" => self.forces_1925_minor = true,

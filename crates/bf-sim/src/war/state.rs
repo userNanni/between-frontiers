@@ -23,6 +23,10 @@ pub struct PeaceRules {
     /// never read from the file.
     #[serde(skip)]
     pub standard: Option<std::sync::Arc<super::forces::Standard>>,
+    /// CF1, the fleet's fuel (`Switches::fleet_fuel`): resolved at load from `fleet_fuel_rule`
+    /// with the switch and the sea graph, never read from the file.
+    #[serde(skip)]
+    pub fleet_fuel: Option<std::sync::Arc<super::fleet_fuel::FleetFuel>>,
     pub soldiers: SoldierRule,
     pub peace_size: PeaceSize,
     /// Scale the size in peace by the `conscription` effect in force over the one of 1925.
@@ -63,6 +67,9 @@ pub struct PeaceRules {
     /// Conscription, service and research by the budget (`war::mobilise`, switch `ai_mobilise`).
     #[serde(default)]
     pub ai_mobilise: Option<super::mobilise::MobiliseRule>,
+    /// CF1 (`fleet_fuel` in the file): the fleet's coal and oil, and the distance from the ports.
+    #[serde(default, rename = "fleet_fuel")]
+    pub fleet_fuel_rule: Option<super::fleet_fuel::FleetFuelRules>,
 }
 
 fn default_raise_weeks() -> u32 {

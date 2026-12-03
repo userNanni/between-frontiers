@@ -3537,6 +3537,47 @@ com uma guerra aberta: com `war` ligada e em paz, o custo é zero.
   (`feat/embargo-war`, do thread do comércio). Para a tela, `blockaded(world)` dá (A, B).
 - Os pares de quem está em guerra fecham pelo CT7 (`war_pairs`), e por isso não entram aqui.
 
+### Combustível da esquadra (CF1, chave `fleet_fuel`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"): a esquadra gasta carvão ou óleo por semana,
+comprado no mercado; sem combustível combate pior; longe dos portos gasta mais. Código em
+`crates/bf-sim/src/war/fleet_fuel.rs`; valores em `data/military/peace.ron`, `fleet_fuel`
+(VALORES DE PROJETO). Precisa de `forces`; a distância e o combate, de `war`.
+
+- **Carvão ou óleo:** o combustível semanal dos navios (o `upkeep` de `units.ron`, comprado com
+  o resto das necessidades das forças) passa a ser:
+  - na primeira geração dos tipos a carvão (`coal_types`: encouraçado, cruzador, contratorpedeiro,
+    escolta, costeiro, caça-minas, transporte), 40 % de carvão (`coal_share`), a 1,4 t de carvão
+    por tonelada de óleo (`coal_per_oil`);
+  - óleo no resto: os submarinos, os porta-aviões e as gerações seguintes.
+
+  Em 1925 as esquadras de batalha britânica e americana queimavam óleo; as francesas, italianas e
+  japonesas, a maior parte dos cruzadores, contratorpedeiros e mercantes ainda muito carvão.
+- **Longe dos portos:** na guerra, a esquadra no seu posto gasta 25 % a mais para cada 1.000 km
+  entre a zona dela e a zona mais próxima dos seus portos, colônias incluídas (`per_1000km`), até
+  o triplo (`far_max`). No porto e na paz, o combustível de `units.ron`.
+  - Os postos são os da última semana da guerra no mar (`SeaWar::fleets`).
+  - Todos os canais contam como abertos: o mundo não guarda a data.
+- **Sem combustível combate pior:** a parte do óleo e do carvão que o mercado entregou na semana
+  anterior, pesada pelo óleo que cada um representa, é o `supply` da esquadra no combate naval.
+  O `supply_floor` (250) já o levanta: sem nada, a esquadra combate a um quarto.
+- **Nada novo no save.**
+
+**Medida de um ano.** A Grã-Bretanha declara à Alemanha e o Japão aos EUA em março de 1925, com e
+sem a chave. Saída: `target/cf1/year.txt`, de `tests/fleet_fuel.rs`, `a_year_at_sea_with_the_fuel`
+(ignorado).
+- **As compras da França por semana:** o óleo cai de 6.626 t para 4.596 t e entram 2.843 t de
+  carvão.
+- **No primeiro trimestre o mercado não dá conta:**
+  - A esquadra britânica recebe 85 % do combustível e fecha o ano com 240 navios, contra 246
+    sem a chave.
+  - O Japão recebe 87 %. Os EUA acabam com 318 navios contra 313.
+  - Do segundo trimestre em diante, todos recebem acima de 93 %.
+- **A distância só pesa para os EUA:** no posto japonês os EUA gastam 1,4 vez, porque as Filipinas
+  e Guam contam como portos. A Grã-Bretanha no mar do Norte e o Japão em casa gastam o normal.
+- **Dependência anotada:** o carvão de 40 % vale para todos os países. Uma tabela por marinha, a
+  partir das listas de navios de 1925, fica para a calibração.
+
 ### Comando da frota pelo jogador: missão por zona (desenho; perguntas ao dono)
 
 A fatia que a janela "Guerra" promete ("vem na próxima fatia"). O dono pôs mar e ar depois da
