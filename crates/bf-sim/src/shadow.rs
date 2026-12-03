@@ -133,18 +133,44 @@ pub fn reparation(
     b: u16,
     year: i32,
 ) -> Option<(Motive, Fixed)> {
+    reparation_in(&Breachers::of(world), c, world, a, b, year)
+}
+
+/// The breaches by who broke them, in the record's order: read once for a month of pairs
+/// instead of once per pair.
+pub struct Breachers<'a>(BTreeMap<&'a str, Vec<&'a crate::treaty::Breach>>);
+
+impl<'a> Breachers<'a> {
+    pub fn of(world: &'a GameWorld) -> Self {
+        let mut by: BTreeMap<&str, Vec<_>> = BTreeMap::new();
+        for x in &world.treaties.breaches {
+            by.entry(x.by.as_str()).or_default().push(x);
+        }
+        Self(by)
+    }
+}
+
+/// [`reparation`] with the breaches already sorted by who broke them.
+pub fn reparation_in(
+    by: &Breachers,
+    c: &CauseRules,
+    world: &GameWorld,
+    a: u16,
+    b: u16,
+    year: i32,
+) -> Option<(Motive, Fixed)> {
     let (ta, tb) = (tag(world, a), tag(world, b));
-    let breaches: Fixed = world
-        .treaties
-        .breaches
-        .iter()
-        .filter(|x| x.by == tb && x.date.year > year - c.years && x.harmed.contains(&ta))
-        .map(|x| {
-            x.value
-                .max(Fixed::ZERO)
-                .mul_ratio(1, x.harmed.len().max(1) as i64)
-        })
-        .sum();
+    let breaches: Fixed =
+        by.0.get(tb.as_str())
+            .into_iter()
+            .flatten()
+            .filter(|x| x.date.year > year - c.years && x.harmed.contains(&ta))
+            .map(|x| {
+                x.value
+                    .max(Fixed::ZERO)
+                    .mul_ratio(1, x.harmed.len().max(1) as i64)
+            })
+            .sum();
     if breaches.is_positive() {
         return Some((Motive::Cause, breaches));
     }
@@ -304,6 +330,7 @@ fn month(
 ) -> Vec<ShadowEvent> {
     let now = year * 12 + i32::from(month);
     let n = world.countries.len() as u16;
+    let breachers = Breachers::of(world);
     let player = world
         .countries
         .iter()
@@ -357,7 +384,7 @@ fn month(
             } else if abroad >= r.stake_min {
                 (Motive::Minority, abroad.min(1000))
             } else if let Some(c) = &r.cause
-                && let Some((m, money)) = reparation(c, world, a, b, year)
+                && let Some((m, money)) = reparation_in(&breachers, c, world, a, b, year)
                 && of_gdp(world, a, money) >= r.stake_min
             {
                 (m, of_gdp(world, a, money))
@@ -480,7 +507,7 @@ fn month(
             Motive::Cause | Motive::Grievance => r
                 .cause
                 .as_ref()
-                .and_then(|c| reparation(c, world, a, b, year))
+                .and_then(|c| reparation_in(&breachers, c, world, a, b, year))
                 .map_or(0, |(_, money)| of_gdp(world, b, money)),
             _ => demand.stake.min(1000) * u32::try_from(own_over(world, a, b)).unwrap_or(0) / 1000,
         });
