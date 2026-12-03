@@ -68,6 +68,8 @@ clause-offence = Aliança ofensiva
 clause-offence-effect = Quem dá entra na guerra que quem recebe começar, contra as partes nomeadas.
 clause-neutrality = Neutralidade
 clause-neutrality-effect = Quem dá não ajuda quem estiver em guerra com quem recebe.
+clause-military_cooperation = Cooperação militar
+clause-military_cooperation-effect = Quem dá deixa quem recebe fabricar e testar armas e treinar homens no seu território, longe dos olhos dos outros tratados de quem recebe.
 
 ## Frentes: por que a cláusula está sem efeito e o que a acorda
 front-borders = Sem efeito até as operações de fronteira entrarem no jogo (fronteiras, parte B).

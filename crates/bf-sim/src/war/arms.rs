@@ -56,6 +56,85 @@ pub struct SecretRules {
     pub inspections: Vec<(String, String)>,
     /// Evidence, per mille, from which the agreement's other parties suspect (AL9).
     pub suspicion: u32,
+    /// AL10 (`Switches::arms_abroad`): the breach kept on a partner's territory under a military
+    /// cooperation clause; `None` with the switch off.
+    #[serde(default)]
+    pub abroad: Option<AbroadRules>,
+}
+
+/// AL10: a secret breach made on the territory of a partner that gives the country a military
+/// cooperation clause (`ClauseKind::MilitaryCooperation`) grows evidence slower
+/// (`data/military/arms.ron`, `secret.abroad`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AbroadRules {
+    /// The evidence a month abroad, per mille of the evidence at home.
+    pub evidence_per_mille: u32,
+}
+
+/// AL10: where each country keeps its secret breach, (country, host), sorted (`GameWorld::
+/// arms_abroad`); empty while nobody moved one abroad.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArmsAbroad {
+    pub at: Vec<(u16, u16)>,
+}
+
+impl ArmsAbroad {
+    pub fn is_empty(&self) -> bool {
+        self.at.is_empty()
+    }
+
+    /// The host of country `c`'s secret breach, if it keeps it abroad.
+    pub fn host_of(&self, c: u16) -> Option<u16> {
+        self.at
+            .binary_search_by_key(&c, |e| e.0)
+            .ok()
+            .map(|i| self.at[i].1)
+    }
+
+    /// Keeps `c`'s breach at `host`, or (`None`) brings it home.
+    pub fn set(&mut self, c: u16, host: Option<u16>) {
+        match (self.at.binary_search_by_key(&c, |e| e.0), host) {
+            (Ok(i), Some(h)) => self.at[i].1 = h,
+            (Ok(i), None) => {
+                self.at.remove(i);
+            }
+            (Err(i), Some(h)) => self.at.insert(i, (c, h)),
+            (Err(_), None) => {}
+        }
+    }
+}
+
+impl HashState for ArmsAbroad {
+    fn hash_state(&self, h: &mut StateHasher) {
+        h.write_len(self.at.len());
+        for (c, x) in &self.at {
+            h.write_u16(*c);
+            h.write_u16(*x);
+        }
+    }
+}
+
+/// AL10: whether `host` gives `guest` a military cooperation clause in an agreement in force.
+pub fn cooperates(world: &GameWorld, host: u16, guest: u16) -> bool {
+    let tag = |c: u16| {
+        world
+            .countries
+            .iter()
+            .nth(usize::from(c))
+            .map(|(_, s)| s.tag.clone())
+    };
+    let (Some(h), Some(g)) = (tag(host), tag(guest)) else {
+        return false;
+    };
+    host != guest
+        && world.treaties.agreements.iter().any(|a| {
+            matches!(a.status, crate::treaty::AgreementStatus::InForce)
+                && a.kept.iter().any(|k| {
+                    k.kind == ClauseKind::MilitaryCooperation
+                        && a.side(&k.giver).contains(&h.as_str())
+                        && a.side(&k.receiver).contains(&g.as_str())
+                })
+        })
 }
 
 impl ArmsRules {
@@ -353,6 +432,19 @@ pub struct ArmsChanges {
     secret: Option<SecretMonth>,
 }
 
+/// Whether country `c` is a party to agreement `id`.
+fn party_to(world: &GameWorld, id: u32, c: u16) -> bool {
+    let Some((_, s)) = world.countries.iter().nth(usize::from(c)) else {
+        return false;
+    };
+    world
+        .treaties
+        .agreements
+        .iter()
+        .find(|a| a.id == id)
+        .is_some_and(|a| a.side_a.contains(&s.tag) || a.side_b.contains(&s.tag))
+}
+
 /// AL5's month: the caps passed in secret grow evidence instead of a breach; the evidence is
 /// found by a roll proportional to it, much likelier with a control commission (AL8), and found
 /// it is a breach worth the months it was hidden; above the threshold the other parties suspect
@@ -389,9 +481,18 @@ fn secret_month(
             continue;
         }
         let (before, months) = world.arms.evidence_of(o.country, o.category);
-        let grown = (before
-            + Fixed::from_int(o.elements).mul_ratio(i64::from(rules.evidence_per_element), 1))
-        .min(Fixed::from_int(1000));
+        let mut gain =
+            Fixed::from_int(o.elements).mul_ratio(i64::from(rules.evidence_per_element), 1);
+        // AL10: kept on a partner's territory under a military cooperation clause, out of the
+        // sight of the agreement's parties, it grows a third.
+        if let Some(a) = &rules.abroad
+            && let Some(host) = world.arms_abroad.host_of(o.country)
+            && cooperates(world, host, o.country)
+            && !party_to(world, o.agreement, host)
+        {
+            gain = gain.mul_ratio(i64::from(a.evidence_per_mille), 1000);
+        }
+        let grown = (before + gain).min(Fixed::from_int(1000));
         let months = months.saturating_add(1);
         let key = world
             .treaties

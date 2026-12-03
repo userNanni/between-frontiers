@@ -63,3 +63,4 @@
 62 ConcealArmsBreach
 63 GrantStatus
 64 SetWarEconomy
+65 ArmsAbroad

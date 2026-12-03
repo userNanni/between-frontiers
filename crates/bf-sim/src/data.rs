@@ -1498,13 +1498,22 @@ impl GameData {
                 .clone()
                 .filter(|_| switches.arms_by_type)
                 .map(|a| {
-                    if switches.arms_secret || a.secret.is_none() {
-                        a
-                    } else {
+                    if !switches.arms_secret && a.secret.is_some() {
                         Arc::new(crate::war::arms::ArmsRules {
                             secret: None,
                             ..(*a).clone()
                         })
+                    } else if !switches.arms_abroad
+                        && a.secret.as_ref().is_some_and(|s| s.abroad.is_some())
+                    {
+                        // AL10 (`Switches::arms_abroad`): off, a breach abroad grows as at home.
+                        let mut x = (*a).clone();
+                        if let Some(s) = x.secret.as_mut() {
+                            s.abroad = None;
+                        }
+                        Arc::new(x)
+                    } else {
+                        a
                     }
                 }),
             shadow: if switches.shadow_ai {

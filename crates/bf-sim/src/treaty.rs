@@ -180,6 +180,10 @@ pub enum ClauseKind {
     /// The giver does not help whoever is at war with the receiver. ATOP's neutrality (Leeds and
     /// others, 2002); type IIa of the COW Formal Alliances (Gibler, 2009).
     Neutrality,
+    /// AL10: the giver lets the receiver make and test arms and train men on its territory, out
+    /// of the sight of the receiver's other treaties (the German-Soviet military cooperation after
+    /// Rapallo: Lipetsk, 1925–1933; Kama, 1926–1933). Behind `Switches::arms_abroad`.
+    MilitaryCooperation,
 }
 
 /// Terms of a debt between states, in reference units (the economy's 2011 dollars at 1925 base
@@ -268,11 +272,12 @@ impl ClauseKind {
             TroopsQuota => "troops_quota",
             Offence { .. } => "offence",
             Neutrality => "neutrality",
+            MilitaryCooperation => "military_cooperation",
         }
     }
 
     /// Every catalogue key, in declaration order.
-    pub const KEYS: [&'static str; 32] = [
+    pub const KEYS: [&'static str; 33] = [
         "cede_states",
         "release_country",
         "union",
@@ -305,6 +310,7 @@ impl ClauseKind {
         "troops_quota",
         "offence",
         "neutrality",
+        "military_cooperation",
     ];
 }
 
