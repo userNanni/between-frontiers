@@ -385,6 +385,10 @@
     // them. On since the PR that switched it (judged by the aggregates of the band); off, only
     // the agreements signed in play are kept.
     treaties_in_force: true,
+    // NU1, the umbrella by the war's direction (`docs/war.pt-BR.md`, "O guarda-chuva e a direção
+    // da guerra"): in the war a country declares, the bomb of an ally that only defends it does
+    // not count in the balance. Off: each side counts its protectors.
+    umbrella_direction: false,
     // Services across a customs union in force (`docs/trade.pt-BR.md`, section 12): between two
     // countries bound by the customs union clause of an agreement in force, services and
     // finance trade by pair (the microstates' economy). Needs `trade_by_pair`, and the 1925

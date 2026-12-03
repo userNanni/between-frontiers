@@ -1229,6 +1229,7 @@ pub(crate) mod tests {
                 escalation_risk_per_week: 5,
                 opaque_weight: 500,
                 umbrella: true,
+                umbrella_direction: false,
                 unacceptable_share: 250,
                 lethal_km2_per_emt: 132,
                 core_density: 9_900,

@@ -94,3 +94,58 @@ fn nuclear_reach_and_umbrella() {
     unsafe { std::env::remove_var("BF_RULES") };
     let _ = std::fs::remove_dir_all(&user);
 }
+
+/// NU1 (`umbrella_direction` on): the same demand, without the American umbrella on Poland's
+/// side. Portuguese at 1600 × 900, English at 1280 × 720.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn the_demand_without_the_umbrella() {
+    let rules = format!("{},umbrella_direction", nuclear_reach_case::RULES);
+    // SAFETY: the client takes its switches from `BF_RULES`; one thread.
+    unsafe { std::env::set_var("BF_RULES", &rules) };
+    let user = std::env::temp_dir().join(format!("bf-shots-nu1-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&user);
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let s = nuclear_reach_case::crisis(&data);
+    for (locale, size, tag, line, at) in [
+        (
+            "pt-BR",
+            egui::vec2(1600.0, 900.0),
+            "pt",
+            "Polônia exige",
+            "de chance de escalar",
+        ),
+        (
+            "en",
+            egui::vec2(1280.0, 720.0),
+            "en-1280",
+            "Poland demands",
+            "chance of escalating",
+        ),
+    ] {
+        let home = user.join(tag);
+        let save = write_campaign(&home, &s, "Direção", "POL");
+        let mut h = harness(home, locale, size);
+        open(&mut h, save);
+        settle(&mut h);
+        h.key_press(egui::Key::J);
+        settle(&mut h);
+        for _ in 0..2 {
+            h.query_all(egui_kittest::kittest::by().label_contains(line))
+                .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Button)
+                .expect("the crisis")
+                .scroll_to_me();
+            settle(&mut h);
+        }
+        h.query_all(egui_kittest::kittest::by().label_contains(line))
+            .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Button)
+            .expect("the crisis")
+            .click();
+        settle(&mut h);
+        scroll_to(&mut h, at);
+        shot(&mut h, THEME, &format!("436-demand-no-umbrella-{tag}"));
+    }
+    // SAFETY: as above.
+    unsafe { std::env::remove_var("BF_RULES") };
+    let _ = std::fs::remove_dir_all(&user);
+}

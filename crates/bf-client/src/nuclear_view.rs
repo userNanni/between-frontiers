@@ -18,6 +18,9 @@ pub struct PanelSide {
     pub protectors: Vec<String>,
     /// The allies the same clauses would call in that hold no warhead.
     pub unarmed_allies: Vec<String>,
+    /// NU1 (switch `umbrella_direction`): the side attacks, and its allies are those that would
+    /// join its attack, not its protectors.
+    pub joining: bool,
     /// What it still delivers after the other strikes first, and what the other holds as
     /// unacceptable.
     pub delivered: f64,
@@ -164,9 +167,17 @@ pub fn strike_view(
     })
 }
 
-/// The balance between `me` and `other`; `None` when neither holds a warhead.
-pub fn read(world: &GameWorld, mil: &Military, me: u16, other: u16) -> Option<Panel> {
-    let b = bf_sim::war::balance::balance(mil, world, me, other, Some(me))?;
+/// The balance between `me` and `other` in the war (or crisis) `attacker` opens; `None` when
+/// neither holds a warhead.
+pub fn read(
+    world: &GameWorld,
+    mil: &Military,
+    me: u16,
+    other: u16,
+    attacker: u16,
+) -> Option<Panel> {
+    let b = bf_sim::war::balance::balance_by(mil, world, me, other, Some(me), Some(attacker))?;
+    let directed = mil.rules.nuclear.umbrella_direction;
     let tag = |m: u16| {
         world
             .countries
@@ -250,6 +261,7 @@ pub fn read(world: &GameWorld, mil: &Military, me: u16, other: u16) -> Option<Pa
                 .filter(|&&p| !armed(p))
                 .map(|&p| tag(p))
                 .collect(),
+            joining: directed && s.country == attacker,
             delivered: b.deterrence.second_strike[i].delivered.to_f64_lossy(),
             unacceptable_to_other: b.sides[1 - i].unacceptable.to_f64_lossy(),
             secure: b.deterrence.secure[i],

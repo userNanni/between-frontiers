@@ -393,6 +393,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Os tratados de 1925 valem como acordos: chamam aliados para as crises e a quebra fica registrada.",
     ),
     (
+        "umbrella_direction",
+        "Na guerra que o país declara, ou na crise em que exige, a bomba do aliado que só o defende não conta no equilíbrio; contam os aliados que entram no ataque. O guarda-chuva vale para quem é atacado.",
+    ),
+    (
         "union_services",
         "Em uma união aduaneira, serviços e finanças também se negociam entre os países.",
     ),

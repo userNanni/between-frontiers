@@ -539,6 +539,11 @@ pub struct NuclearRule {
     /// protected side (the umbrella).
     #[serde(default = "nuclear_defaults::umbrella")]
     pub umbrella: bool,
+    /// NU1 (`Switches::umbrella_direction`, the owner, 2026-12-03): the umbrella holds for the
+    /// side attacked; the side that declares (or demands) counts only the allies that would
+    /// join its attack. Set when the rules are built; off, every side counts its protectors.
+    #[serde(default)]
+    pub umbrella_direction: bool,
     /// Unacceptable damage: this share of the people, per mille, killed in its cities
     /// (`war::target`).
     #[serde(default = "nuclear_defaults::unacceptable_share")]
