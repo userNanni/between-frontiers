@@ -212,6 +212,10 @@ pub struct GameWorld {
     /// switch `occupation_resistance`); empty while the switch is off.
     #[serde(default)]
     pub occupation_resistance: crate::war::resistance::ResistanceState,
+    /// IU1 and IU2: the player's war levers in place of the rules (`war::levers::WarLevers`);
+    /// empty while no government set one.
+    #[serde(default)]
+    pub war_levers: crate::war::levers::WarLevers,
 }
 
 impl HashState for GameWorld {
@@ -371,6 +375,11 @@ impl HashState for GameWorld {
             h.section("occupation_resistance");
             self.occupation_resistance.hash_state(h);
         }
+        // Worlds where no government set a war lever keep their hash.
+        if !self.war_levers.is_empty() {
+            h.section("war_levers");
+            self.war_levers.hash_state(h);
+        }
     }
 }
 
@@ -412,6 +421,7 @@ impl GameWorld {
             ai_currency: Default::default(),
             war_memory: Default::default(),
             occupation_resistance: Default::default(),
+            war_levers: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -841,6 +851,10 @@ pub enum GameCommand {
     /// A host without the clause in force is refused; kept and without effect with the switch
     /// off.
     ArmsAbroad { tag: String, host: Option<String> },
+    /// IU1: `tag` fixes the share of each state's transport its army may take for the routes to
+    /// its fronts, per mille (at most 1,000); `None` returns to the rule's `requisition`
+    /// (`docs/war.pt-BR.md`, "Suprimento: o que chega à frente").
+    SetRequisition { tag: String, share: Option<u16> },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1108,6 +1122,11 @@ impl Command<GameWorld> for GameCommand {
             GameCommand::SetComposition { tag, composition } => {
                 if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
                     world.war.composition.set(ci as u16, *composition);
+                }
+            }
+            GameCommand::SetRequisition { tag, share } => {
+                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
+                    world.war_levers.set_requisition(ci as u16, *share);
                 }
             }
             GameCommand::CancelOrder { tag, index } => {
@@ -1761,6 +1780,8 @@ pub struct Rules {
     pub war_memory: Option<crate::war::memory::MemoryRules>,
     /// IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
     pub ai_alliance: Option<Arc<crate::alliance::AllianceSetup>>,
+    /// FN16: the AI leaves a defence it would not honour (`Switches::ai_denounce`).
+    pub ai_denounce: Option<Arc<crate::alliance::AllianceSetup>>,
     /// FN11: the AI enters a war under way without a duty (`Switches::ai_join_war`).
     pub ai_join: Option<Arc<crate::shadow::ShadowSetup>>,
     /// TG1: the metropole's rival helps the new country of a colonial war
@@ -1811,6 +1832,16 @@ pub struct Switches {
     /// gold when its unemployment rose over the year and its cover has been below the legal one
     /// for weeks; else, and after it, it leaves by the rule's weeks below the floor.
     pub ai_currency: bool,
+    /// FN16, the AI denounces or breaks a pact (`denounce`, the owner's FN16): each January a
+    /// country without a player leaves a security pact whose defence it would not honour by IA4's
+    /// account against the partner's main enemy, weighted by that enemy's hostility; with notice
+    /// it denounces, without it breaks. Needs `ai_alliance`.
+    pub ai_denounce: bool,
+    /// N-IA, the AI reads the ally's umbrella and the risk of escalation (the owner's N-IA,
+    /// 2026-12-03): with `ai_nuclear`, a country under an ally's tested bomb starts no programme
+    /// and does not test; with `ai_crisis` or `ai_join_war`, the AI does not declare or enter a war
+    /// whose chance of a nuclear escalation, over the weeks the rules count, passes their most.
+    pub ai_deterrence: bool,
     /// IA14, the AI's peace (the owner's IA14, 2026-12-02): an AI country also asks for peace (the
     /// declarer withdraws) when its side's combat power falls below `peace_ratio` of the enemy's,
     /// and the AI that declared accepts the peace that gives it its war's demand or part of it,
@@ -2266,6 +2297,8 @@ impl Switches {
         "ai_cause",
         "ai_crisis",
         "ai_currency",
+        "ai_denounce",
+        "ai_deterrence",
         "ai_economic_pressure",
         "ai_fleet",
         "ai_fronts",
@@ -2359,10 +2392,12 @@ impl Switches {
         match name {
             "ai_agreements" => self.ai_agreements = true,
             "ai_alliance" => self.ai_alliance = true,
+            "ai_denounce" => self.ai_denounce = true,
             "ai_budget" => self.ai_budget = true,
             "ai_cause" => self.ai_cause = true,
             "ai_crisis" => self.ai_crisis = true,
             "ai_currency" => self.ai_currency = true,
+            "ai_deterrence" => self.ai_deterrence = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
             "ai_fleet" => self.ai_fleet = true,
             "ai_fronts" => self.ai_fronts = true,
@@ -2510,6 +2545,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         grievance,
         war_memory,
         ai_alliance,
+        ai_denounce,
         ai_join,
         rival_aid,
         lost_territory,
@@ -2548,6 +2584,10 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         // IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
         if let Some(setup) = ai_alliance {
             s.add(crate::alliance::AiAlliance { setup });
+        }
+        // FN16: the AI leaves a defence it would not honour (`Switches::ai_denounce`).
+        if let Some(setup) = ai_denounce {
+            s.add(crate::denounce::AiDenounce { setup });
         }
         // FN11: the AI enters a war under way without a duty (`Switches::ai_join_war`).
         if let Some(setup) = ai_join {
@@ -3793,9 +3833,90 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(67, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(68, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 67, the resistance as a movement (FN7), before the player's war levers (IU1).
+        {
+            #[derive(Serialize)]
+            struct BeforeWarLevers67<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+                war_memory: &'a crate::war::memory::WarMemory,
+                occupation_resistance: &'a crate::war::resistance::ResistanceState,
+            }
+            let w = &with_ledger;
+            let v67 = encode_snapshot(&BeforeWarLevers67 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+                war_memory: &w.war_memory,
+                occupation_resistance: &w.occupation_resistance,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(67, &v67)), hash_of(&with_ledger));
+        }
         // Version 66, the memory of war, before the resistance as a movement (FN7).
         {
             #[derive(Serialize)]
