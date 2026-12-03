@@ -1655,13 +1655,17 @@ impl GameData {
                 && switches.negotiation
                 && switches.ai_peace
             {
-                self.shadow_setup_with(switches.ai_cause, switches.crisis_mobilise)
+                self.shadow_setup_with(
+                    switches.ai_cause,
+                    switches.crisis_mobilise,
+                    switches.ai_deterrence,
+                )
             } else {
                 None
             },
             // IA17: the AI's nuclear ladder, with the war on land (the programme runs in it).
             ai_nuclear: if switches.ai_nuclear && switches.war {
-                self.nuclear_ai_setup()
+                self.nuclear_ai_setup(switches.ai_deterrence)
             } else {
                 None
             },
@@ -1713,7 +1717,7 @@ impl GameData {
             },
             // FN11: the AI enters a war under way, by IA13's thresholds.
             ai_join: if switches.ai_join_war && switches.war {
-                self.shadow_setup()
+                self.shadow_setup_with(false, false, switches.ai_deterrence)
             } else {
                 None
             },
@@ -1786,7 +1790,10 @@ impl GameData {
     }
 
     /// What the AI's nuclear ladder needs (`war::nuclear_ai::NuclearAiSetup`).
-    fn nuclear_ai_setup(&self) -> Option<Arc<crate::war::nuclear_ai::NuclearAiSetup>> {
+    fn nuclear_ai_setup(
+        &self,
+        umbrella: bool,
+    ) -> Option<Arc<crate::war::nuclear_ai::NuclearAiSetup>> {
         let war = self.war.as_ref()?;
         let peace = war.peace.as_ref()?;
         Some(Arc::new(crate::war::nuclear_ai::NuclearAiSetup {
@@ -1796,12 +1803,13 @@ impl GameData {
             cat: Arc::clone(&self.catalogue),
             table: self.community_table.clone(),
             mil: Arc::new(war.military.clone()),
+            umbrella,
         }))
     }
 
     /// What the AI's shadow needs (`shadow::ShadowSetup`), with a fresh record.
     fn shadow_setup(&self) -> Option<Arc<crate::shadow::ShadowSetup>> {
-        self.shadow_setup_with(false, false)
+        self.shadow_setup_with(false, false, false)
     }
 
     /// The shadow's setup; `cause`: FN10 (`Switches::ai_cause`), else no reparation motive;
@@ -1810,8 +1818,12 @@ impl GameData {
         &self,
         cause: bool,
         mobilise: bool,
+        deterrence: bool,
     ) -> Option<Arc<crate::shadow::ShadowSetup>> {
         let mut rules = self.shadow.clone()?;
+        if !deterrence {
+            rules.escalation = None;
+        }
         if !cause {
             rules.cause = None;
         }

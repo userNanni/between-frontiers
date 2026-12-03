@@ -53,6 +53,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com as alianças da IA ligadas, a cada janeiro o país sem jogador sai de um pacto de defesa que não honraria contra o maior inimigo do parceiro, pesado pela hostilidade desse inimigo: com aviso denuncia, e o pacto acaba quando o aviso vence; sem aviso quebra, e perde reputação pelo custo de um ano das suas forças.",
     ),
     (
+        "ai_deterrence",
+        "A IA lê o guarda-chuva nuclear do aliado e o risco de escalada: sob a bomba testada de um aliado que a defende, não começa programa nem testa; e não declara nem entra numa guerra cuja chance de virar guerra nuclear num ano passa de um décimo.",
+    ),
+    (
         "ai_economic_pressure",
         "O país sem jogador sobe em degraus a tarifa contra quem hostiliza e de quem compra pouco, e a baixa do mesmo jeito quando a hostilidade cai; embarga só em guerra ou com crise aberta; nunca pressiona quem é o único fornecedor de algum bem.",
     ),
