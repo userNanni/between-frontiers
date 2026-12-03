@@ -1306,6 +1306,24 @@ impl GameData {
                         if !switches.scorched_earth {
                             c.occupation.scorched = None;
                         }
+                        // FN7 (`Switches::occupation_resistance`): the colonial war's numbers
+                        // copied in; off, or without them, the hostility alone.
+                        let colonial = c.colonial.clone();
+                        c.occupation.movement = c
+                            .occupation
+                            .movement
+                            .take()
+                            .filter(|_| switches.occupation_resistance)
+                            .zip(colonial)
+                            .map(|(mut m, k)| {
+                                m.armed_share = k.armed_share;
+                                m.recruit_week = k.recruit_week;
+                                m.ambush = k.ambush;
+                                m.exchange_base = k.exchange_base;
+                                m.exchange_per_cover = k.exchange_per_cover;
+                                m.hostile = k.hostile;
+                                m
+                            });
                         if !switches.anti_war {
                             c.anti_war = None;
                         }

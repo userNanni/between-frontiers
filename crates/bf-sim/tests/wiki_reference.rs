@@ -265,6 +265,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos.",
     ),
     (
+        "occupation_resistance",
+        "Na terra ocupada, parte do povo passa a apoiar a resistência, alguns pegam em armas e emboscam a guarnição do ocupante.",
+    ),
+    (
         "occupied_works",
         "As obras em terra ocupada ficam paradas até a terra voltar ao dono.",
     ),

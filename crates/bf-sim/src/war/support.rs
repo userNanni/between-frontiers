@@ -149,6 +149,10 @@ pub struct OccupationRules {
     /// Scorched earth (`war::scorch`); `None` with the switch `scorched_earth` off.
     #[serde(default)]
     pub scorched: Option<super::scorch::ScorchRules>,
+    /// FN7: the resistance as a movement (`war::resistance`); `None` with the switch
+    /// `occupation_resistance` off.
+    #[serde(default)]
+    pub movement: Option<super::resistance::ResistanceRules>,
 }
 
 /// What a country's support was made of in a week, per mille: the screen shows it term by term.

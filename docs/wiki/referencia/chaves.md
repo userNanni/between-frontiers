@@ -66,6 +66,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `media_effects` | desligada | O que a mídia faz: a livre acelera os movimentos, a do Estado os freia e esconde a pressão que sai no colapso, e a internet enfraquece a censura. |
 | `merchant_grievance` | desligada | Com o agravo do bloqueio ligado, o submarino que ataca o comércio afunda também os navios mercantes dos neutros, e cada mil toneladas afundadas aumentam o agravo do neutro contra quem atacou. |
 | `negotiation` | desligada | A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos. |
+| `occupation_resistance` | desligada | Na terra ocupada, parte do povo passa a apoiar a resistência, alguns pegam em armas e emboscam a guarnição do ocupante. |
 | `occupied_works` | desligada | As obras em terra ocupada ficam paradas até a terra voltar ao dono. |
 | `occupier_works` | desligada | O ocupante constrói ferrovias e estradas na terra que controla, pagas pelo tesouro dele, e elas ficam com a terra na paz. |
 | `payments_settle` | desligada | O comércio e os pagamentos entre países mexem nas reservas de cada banco central. |

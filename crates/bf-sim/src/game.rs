@@ -204,6 +204,10 @@ pub struct GameWorld {
     /// (`econ::gold::AiMemory`, switch `ai_currency`); empty while the switch is off.
     #[serde(default)]
     pub ai_currency: crate::econ::gold::AiMemory,
+    /// FN7: the resistance in each occupied region (`war::resistance::ResistanceState`,
+    /// switch `occupation_resistance`); empty while the switch is off.
+    #[serde(default)]
+    pub occupation_resistance: crate::war::resistance::ResistanceState,
 }
 
 impl HashState for GameWorld {
@@ -353,6 +357,11 @@ impl HashState for GameWorld {
             h.section("ai_currency");
             self.ai_currency.hash_state(h);
         }
+        // Worlds without the resistance as a movement keep their hash.
+        if !self.occupation_resistance.is_empty() {
+            h.section("occupation_resistance");
+            self.occupation_resistance.hash_state(h);
+        }
     }
 }
 
@@ -392,6 +401,7 @@ impl GameWorld {
             arms_abroad: Default::default(),
             army_transport: Default::default(),
             ai_currency: Default::default(),
+            occupation_resistance: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2067,6 +2077,12 @@ pub struct Switches {
     /// queue, embargoed, until the land comes back; the occupier builds nothing. Off: the owner
     /// builds wherever its regions are, held or not.
     pub occupied_works: bool,
+    /// The resistance in occupied land as a political movement (`war::resistance`,
+    /// docs/war.pt-BR.md, "A resistência na terra ocupada (FN7)"): in each occupied region the
+    /// share of the people who back the resistance follows their hostility a little each week,
+    /// a part of them take up arms, the garrison needed grows with the armed and they ambush it.
+    /// Off: the hostility alone, as before.
+    pub occupation_resistance: bool,
     /// The occupier's works (`econ::occupier`, docs/war.pt-BR.md, "Obras do ocupante (OC1)"),
     /// with `occupied_works`: in the foreign regions it holds, an occupier builds railways and
     /// roads, paid by its treasury with its construction points; a finished level is the land's
@@ -2258,6 +2274,7 @@ impl Switches {
         "media_effects",
         "merchant_grievance",
         "negotiation",
+        "occupation_resistance",
         "occupied_works",
         "occupier_works",
         "payments_settle",
@@ -2348,6 +2365,7 @@ impl Switches {
             "media_effects" => self.media_effects = true,
             "merchant_grievance" => self.merchant_grievance = true,
             "negotiation" => self.negotiation = true,
+            "occupation_resistance" => self.occupation_resistance = true,
             "occupied_works" => self.occupied_works = true,
             "occupier_works" => self.occupier_works = true,
             "payments_settle" => self.payments_settle = true,
@@ -3712,9 +3730,86 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(65, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(66, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 65, the AI's currency memory, before the resistance as a movement (FN7).
+        {
+            #[derive(Serialize)]
+            struct BeforeResistance65<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+            }
+            let w = &with_ledger;
+            let v65 = encode_snapshot(&BeforeResistance65 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(65, &v65)), hash_of(&with_ledger));
+        }
         // Version 64, the army's transport orders, before the AI's currency memory (FN19a).
         {
             #[derive(Serialize)]
