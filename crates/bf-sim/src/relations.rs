@@ -807,13 +807,44 @@ pub fn measure(
             }
         }
     }
-    let first: BTreeMap<(u16, u16), i32> =
-        pairs.iter().map(|p| ((p.a, p.b), p.hostility)).collect();
-    let h0 = |x: u16, y: u16| first.get(&(x.min(y), x.max(y))).copied().unwrap_or(0);
+    // Who each country counts as an enemy before the common enemy, one bit per country: a pair
+    // has a common enemy when the two rows share a bit other than their own.
+    let words = n.div_ceil(64);
+    let mut enemies = vec![0u64; n * words];
+    let mut mark = |x: usize, y: usize| enemies[x * words + y / 64] |= 1 << (y % 64);
+    if r.enemy_from <= 0 {
+        // Even a pair with no terms is an enemy at such a threshold.
+        for x in 0..n {
+            for y in 0..n {
+                mark(x, y);
+            }
+        }
+    }
+    for p in &pairs {
+        let (x, y) = (usize::from(p.a), usize::from(p.b));
+        let on = p.hostility >= r.enemy_from;
+        for (u, v) in [(x, y), (y, x)] {
+            let bit = 1u64 << (v % 64);
+            if on {
+                enemies[u * words + v / 64] |= bit;
+            } else {
+                enemies[u * words + v / 64] &= !bit;
+            }
+        }
+    }
+    let row = |x: u16| &enemies[usize::from(x) * words..usize::from(x) * words + words];
     for p in &mut pairs {
-        if (0..n as u16).any(|c| {
-            c != p.a && c != p.b && h0(p.a, c) >= r.enemy_from && h0(p.b, c) >= r.enemy_from
-        }) {
+        let (ra, rb) = (row(p.a), row(p.b));
+        let shared = |k: usize| {
+            let mut w = ra[k] & rb[k];
+            for c in [p.a, p.b] {
+                if usize::from(c) / 64 == k {
+                    w &= !(1u64 << (c % 64));
+                }
+            }
+            w
+        };
+        if (0..words).any(|k| shared(k) != 0) {
             p.terms.common_enemy = 1000;
             p.hostility = p.terms.hostility(&r.weights);
         }
