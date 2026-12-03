@@ -43,6 +43,14 @@
     // for term_years,
     // denounced with notice_years. DESIGN VALUES (the Franco-Czechoslovak treaty of 1924 had no
     // term; the Little Entente's treaties ran 2 to 3 years and were renewed).
+    // N-IA (switch ai_deterrence, with ai_crisis or ai_join_war): the AI does not declare or
+    // enter a war whose chance of a nuclear escalation over `weeks` passes `max` per mille, at
+    // the balance's risk per week (5 per mille between two nuclear sides: 23 % in a year).
+    // DESIGN VALUES.
+    escalation: Some((
+        weeks: 52,
+        max: 100,
+    )),
     alliance: Some((
         hostility_min: 150,
         term_years: 10,

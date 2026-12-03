@@ -59,6 +59,56 @@ pub struct ShadowRules {
     /// IA16, the AI's alliances against a common enemy (`alliance`, switch `ai_alliance`).
     #[serde(default)]
     pub alliance: Option<crate::alliance::AllianceRules>,
+    /// N-IA (`Switches::ai_deterrence`): the most chance of a nuclear escalation the AI accepts
+    /// to declare or enter a war; `None` with the switch off.
+    #[serde(default)]
+    pub escalation: Option<EscalationRules>,
+}
+
+/// N-IA: the chance of an escalation the AI weighs before a war (`data/diplomacy/shadow.ron`,
+/// `escalation`). DESIGN VALUES.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EscalationRules {
+    /// Weeks of war the risk is counted over.
+    pub weeks: u32,
+    /// The most chance of a nuclear escalation over those weeks, per mille.
+    pub max: u32,
+}
+
+/// N-IA: the chance, per mille, that a war of `a` on `b` climbs to nuclear use within `weeks`,
+/// as `a` reads the balance (N3's opacity, N9's umbrellas): one minus the chance that no week
+/// escalates, at the balance's risk per week. Zero unless both sides are nuclear.
+pub fn escalation_chance(
+    mil: &crate::war::Military,
+    world: &GameWorld,
+    a: u16,
+    b: u16,
+    weeks: u32,
+) -> u32 {
+    let Some(bal) = crate::war::balance::balance(mil, world, a, b, Some(a)) else {
+        return 0;
+    };
+    let r = i64::from(bal.limits.risk_per_week.min(1000));
+    let mut none: i64 = 1_000_000;
+    for _ in 0..weeks {
+        none = none * (1000 - r) / 1000;
+    }
+    ((1_000_000 - none) / 1000) as u32
+}
+
+/// N-IA: whether the escalation `a` reads against any of `foes` passes the rules' most (always
+/// within with the switch off).
+pub fn escalation_bars(
+    rules: &ShadowRules,
+    mil: &crate::war::Military,
+    world: &GameWorld,
+    a: u16,
+    foes: &[u16],
+) -> bool {
+    rules.escalation.is_some_and(|e| {
+        foes.iter()
+            .any(|&b| escalation_chance(mil, world, a, b, e.weeks) > e.max)
+    })
 }
 
 /// FN10: the motives besides the territorial ones (`data/diplomacy/shadow.ron`, `cause`). DESIGN
@@ -700,7 +750,8 @@ impl System<GameWorld> for AiCrisis {
         for k in &world.war.conflicts.crises {
             if k.stage == crate::war::Stage::Refused && Some(k.by) != player {
                 let declare = self.ratio(&rel, world, k.by, k.target) >= r.war_ratio
-                    && !world.war.nuclear.blocked(k.by, k.target);
+                    && !world.war.nuclear.blocked(k.by, k.target)
+                    && !escalation_bars(r, &s.military, world, k.by, &[k.target]);
                 out.decide.push((k.id, k.by, declare));
             }
         }

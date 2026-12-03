@@ -73,6 +73,22 @@ pub struct StateFigures {
     /// late dead of the fallout of the country it trades in, apart from the strikes' dead.
     pub committed: u64,
     pub late_dead: u64,
+    /// FN7 (switch `occupation_resistance`): the resistance here against its occupier.
+    pub resistance: Option<StateResistance>,
+}
+
+/// FN7: the resistance in an occupied state, as of the month's reading.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StateResistance {
+    /// The occupier's tag.
+    pub by: String,
+    /// Per mille of the people who back the resistance.
+    pub support: i32,
+    /// Its armed fighters.
+    pub armed: u64,
+    /// The last week: the occupier's casualties to the ambush, and the fighters'.
+    pub ambushed: u64,
+    pub lost: u64,
 }
 
 impl StateFigures {
@@ -211,6 +227,21 @@ pub fn read(world: &GameWorld, cat: &Catalogue, date: Date) -> Option<StatesView
                 .map_or(0, |(_, l)| *l),
             committed: world.war.late.committed_of(ri as u32),
             late_dead: world.war.late.dead_of(r.market),
+            resistance: world
+                .occupation_resistance
+                .regions
+                .binary_search_by_key(&(ri as u32), |x| x.region)
+                .ok()
+                .map(|i| &world.occupation_resistance.regions[i])
+                .and_then(|x| {
+                    Some(StateResistance {
+                        by: world.countries.iter().nth(usize::from(x.by))?.1.tag.clone(),
+                        support: x.support,
+                        armed: x.armed,
+                        ambushed: x.ambushed,
+                        lost: x.lost,
+                    })
+                }),
         };
     }
     // Last year's GDP of each country, shared by household income.

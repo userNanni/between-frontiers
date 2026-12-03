@@ -546,20 +546,30 @@ war-supply-full = Supply: the routes carry all the front asks, { $need } t a wee
     [one] { $n } state.
    *[other] { $n } states.
 }
-war-supply-short = Supply: the front asks { $need } t a week. The worst-served state, { $state }, gets { $fill } by its route; the bottleneck is { $bottleneck } ({ $path }).
+war-supply-short = Supply: the front asks { $need } t a week. The worst-served state, { $state }, gets { $fill } by its route; the bottleneck is { $bottleneck } ({ $path }): the army may take only { $share } of the state's freight.
 war-supply-short-sea = Supply: the front asks { $need } t a week. The worst-served state, { $state }, gets { $fill } by its route ({ $path }).
 war-supply-cut = Supply: the front asks { $need } t a week. { $state } has no route from the capital or a port and lives on { $fill }, what the troops carry and take from the land.
 war-transport = The army's transport
 war-transport-basis = This week the army orders { $lots } lots of transport in { $count ->
     [one] { $n } state
    *[other] { $n } states
-} its routes cross, up to { $share } of what the other buyers ask there. Paid by the treasury, it costs about { $cost } a week; the plants of those states get less freight.
+} its routes cross, up to { $share } of what the other buyers ask there. Paid by the treasury, it costs about { $cost } a week.
 war-transport-state = { $lots } lots; the state met { $met } of its demand
 war-transport-more = { $count ->
     [one] and { $n } more state.
    *[other] and { $n } more states.
 }
 
+# IU1: the share of the freight the army takes.
+war-requisition = The army's freight
+war-requisition-lever = Share of each state's freight
+war-requisition-rule-line = By the rule, the army takes up to { $share } of the freight of each state its routes cross.
+war-requisition-rule-line-fixed = The share the government fixed holds on every route from next week.
+war-requisition-ordered = Fixed by the government
+war-requisition-share = Share of the freight
+war-requisition-step-tip = Five points a click; type for another value.
+war-requisition-note = More freight for the front is less freight for the factories and the other buyers of the states the routes cross.
+war-transport-taken = The factories and the other buyers of those states go without { $lots } lots of freight a week.
 # The war that ended: the final record in place of a war of zeros.
 war-ended = War against { $theirs }: ended
 war-ended-declared = Declared on { $date }; it lasted { $count ->

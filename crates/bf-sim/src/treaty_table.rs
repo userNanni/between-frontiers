@@ -615,6 +615,12 @@ fn swap_side(s: &mut crate::treaty::Side) {
 /// ends when the notice runs out, without a breach; without notice it ends now, a breach of
 /// every clause `tag` gives (valued at zero until the table prices each clause for the harmed).
 fn denounce_one(world: &mut GameWorld, agreement: u32, tag: &str, date: Date) {
+    denounce_valued(world, agreement, tag, date, Fixed::ZERO);
+}
+
+/// [`denounce_one`] with the breach of each defence or border guarantee `tag` gives valued at
+/// `value` when there is no notice (FN16, `denounce`: the AI's forces' cost for a year).
+pub fn denounce_valued(world: &mut GameWorld, agreement: u32, tag: &str, date: Date, value: Fixed) {
     let Some(a) = world.treaties.in_force(agreement) else {
         return;
     };
@@ -634,19 +640,29 @@ fn denounce_one(world: &mut GameWorld, agreement: u32, tag: &str, date: Date) {
         }
         return;
     }
-    let given: Vec<usize> = a
+    let given: Vec<(usize, Fixed)> = a
         .kept
         .iter()
         .enumerate()
         .filter(|(_, c)| a.side(&c.giver).contains(&tag))
-        .map(|(i, _)| i)
+        .map(|(i, c)| {
+            let v = if matches!(
+                c.kind,
+                crate::treaty::ClauseKind::Defence | crate::treaty::ClauseKind::BorderGuarantee
+            ) {
+                value
+            } else {
+                Fixed::ZERO
+            };
+            (i, v)
+        })
         .collect();
-    for i in given {
+    for (i, v) in given {
         world.treaties.record_breach(
             agreement,
             i,
             tag,
-            Fixed::ZERO,
+            v,
             date,
             crate::treaty::BreachCause::Denounced,
         );

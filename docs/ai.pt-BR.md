@@ -677,6 +677,55 @@ Precisa de `ai_alliance`. Desligada, a IA16 fica como era.
     já é quebra registrada (`third`, `NotAttack`). Quem entra numa guerra não entra contra o
     parceiro do pacto (`join`).
 
+### Denunciar ou quebrar pela conta (FN16, chave `ai_denounce`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): a IA denuncia ou quebra um acordo quando ele
+custa mais que a reputação perdida. Código em `crates/bf-sim/src/denounce.rs`; os valores são os
+da IA16 e da IA4. Precisa de `ai_alliance`.
+
+- **Quem pesa:** a cada janeiro, o país sem jogador pesa cada pacto em que promete defesa
+  (`Defence` ou `BorderGuarantee`). Fora ficam o súdito que deu a política externa e o pacto
+  contra um inimigo com quem ele já está em guerra.
+- **Só pactos de segurança:** acordos feitos apenas de defesa, garantia, não agressão e consulta.
+  Sair de um deles nunca leva junto uma base, uma dívida ou uma fronteira.
+- **O custo de manter:** o custo de entrar da IA4 contra o maior inimigo do parceiro, pela
+  chance de a chamada vir. A chance é a hostilidade desse inimigo ao parceiro, por mil; é valor
+  de desenho meu, e a decisão diz só "pela conta".
+- **O preço de sair:** o preço de trair da IA4, a reputação perdida. Os dois termos são a conta
+  da IA4 (`third::would_honour`) com o poder do inimigo pesado pela chance. Sai quem não honraria.
+- **Como sai:**
+  - **com aviso** (`notice_years` acima de zero), denuncia: o prazo do pacto passa a acabar quando
+    o aviso vence, sem quebra;
+  - **sem aviso**, quebra agora: uma quebra (`Denounced`) por cláusula que dá, e a de defesa vale
+    o custo de um ano das suas forças. É o valor da cláusula na conta da IA4, e com `reputation`
+    pesa na reputação de segurança.
+- **A mesa não serve para essa conta:** ela dá valor zero à defesa e ao limite de armas para
+  todas as partes. Só a soberania e o controle financeiro têm preço, e o prejudicado não perde
+  nada. Pela mesa, a Alemanha sairia do Plano Dawes e Cuba do tratado de 1903 sem custo nenhum de
+  reputação. Por isso a FN16 cobre só os pactos de segurança.
+- **Teste** (`tests/ai_denounce.rs`):
+  - `it_needs_the_alliances`;
+  - `a_pact_it_would_not_honour_is_broken`: em janeiro de 1925 a Iugoslávia quebra o pacto com a
+    Romênia. A quebra tem valor e pesa na sua reputação de segurança. Desligada, nada;
+  - `with_notice_it_is_denounced`: o mesmo pacto com um ano de aviso é denunciado em 1925, segue
+    em vigor e acaba em 1926 sem quebra.
+- **Conferência 1925–1950** (`exits_1925_1950`, ignorada; `war,crisis,forces,treaties_in_force,
+  reputation,ai_alliance,ai_denounce`): quatro saídas, todas pelo maior inimigo do parceiro ser a
+  URSS, e todas quebras (os pactos de 1925 não têm aviso):
+  - a Iugoslávia deixa a Romênia (1925);
+  - a Tchecoslováquia deixa a Romênia (1926);
+  - a Estônia e a Letônia deixam uma à outra (1926).
+  - O sistema francês fica inteiro até 1950, e as oito alianças da IA16 também.
+- **Dependências anotadas:**
+  - **A cláusula de defesa não diz contra quem.** A Pequena Entente era só contra a Hungria; o
+    pacto romeno da Tchecoslováquia e o da Iugoslávia excluíam a URSS. Como o dado não tem
+    `against` na defesa, a conta lê o maior inimigo da Romênia, a URSS, e a Pequena Entente se
+    parte em 1925–1926. Os bálticos fazem o mesmo, e o pacto deles durou até 1940.
+  - **O prazo só vence com `clause_tests`** (o `TreatyMonth`). Sem ela, um pacto denunciado com
+    aviso não acaba nunca. É a mesma dependência da IA16.
+  - **A quebra pela mesa** (Dawes, os tratados com os súditos) espera a mesa dar preço à
+    cláusula para o prejudicado.
+
 ## A escada nuclear pela ameaça (IA17, chave `ai_nuclear`, desligada)
 
 Decisão do dono em 2026-12-02 ("recomendadas"): programa nuclear, teste e escada pela razão de
@@ -713,6 +762,50 @@ Saídas: `target/ia17/plain.txt` (`war,crisis,forces,ai_nuclear`) e `target/ia17
   entram na ameaça (a mesma dependência da IA15).
 - **Programas que não acabam:** com a bomba de um rival, o programa não para; dez países ficam
   com um programa a 0,4 % do PIB sem testar até 2025.
+
+## O guarda-chuva e o risco de escalada (N-IA, chave `ai_deterrence`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): primeiro o guarda-chuva do aliado e o risco de
+escalada; o resto nuclear depois. Código em `war::nuclear_ai::protector` e
+`shadow::escalation_chance`; valores em `data/diplomacy/shadow.ron`, `escalation` (VALORES DE
+PROJETO).
+
+- **O guarda-chuva na proliferação (com `ai_nuclear`):**
+  - Um país é protegido quando um aliado lhe promete defesa ou guarda suas fronteiras num acordo
+    em vigor, tem ogiva inteira e já testou.
+  - O protegido não começa programa nem testa. Um programa já em curso segue as regras da IA17.
+  - É a Alemanha Ocidental, o Japão e a Coreia do Sul sob a bomba americana.
+  - A França e a Grã-Bretanha, que fizeram a própria bomba sob o mesmo guarda-chuva, ficam como
+    dependência: a regra não lê a dúvida sobre o protetor.
+- **O risco de escalada na guerra (com `ai_crisis` ou `ai_join_war`):**
+  - **A chance:** a de a guerra virar nuclear em `weeks` (52), lida pelo balanço de quem decide:
+    o risco por semana (`escalation_risk_per_week`, 5 por mil quando os dois lados são
+    nucleares), as ogivas alheias opacas antes do teste (N3) e os protetores somados (N9).
+  - **A conta:** um menos a chance de nenhuma semana escalar, cerca de 229 por mil num ano.
+  - **A regra:** a IA não declara (IA13) nem entra numa guerra em curso (FN11) quando essa chance
+    passa de `max` (100 por mil) contra o alvo ou contra qualquer país do lado que perde.
+  - **O que a regra soma:** o teto da escada já bloqueava a guerra de quem não tem segundo golpe
+    contra quem tem. A regra nova cobre os casos que o teto deixava abertos à guerra: os dois
+    lados com segundo golpe, ou nenhum garantido, mas os dois armados. É a paz armada entre as
+    potências nucleares.
+- **Teste** (`tests/ai_deterrence.rs`):
+  - `off_nothing_changes`;
+  - `the_chance_over_a_year`: 229 por mil entre dois arsenais; zero com um só;
+  - `the_risk_stops_the_declaration`: a Alemanha com arsenal exige o Sarre, que ganha duas ogivas
+    num bombardeiro quando a crise abre. Sem a chave a Alemanha declara; com ela, recua;
+  - `under_the_umbrella_no_programme`: com o degrau do programa a 1000 em 1926, a Polônia abre
+    um programa, e não abre mais quando os EUA, armados e testados, a defendem.
+- **Conferência de 101 anos** (`a_century_of_deterrence`, ignorada; IA13, FN11, IA17 e os
+  tratados de 1925, com e sem a chave): os dois séculos saem iguais.
+  - **As guerras:** as mesmas três, todas antes de qualquer bomba: Alemanha contra o Sarre
+    (1925), China contra a Mongólia (1933) e China contra o Tibete (1936).
+  - **A bomba:** o Japão abre o programa em 1931 e testa em 1952; a China testa em 1959.
+    Em 2012 há dez programas, e só esses dois testaram.
+  - **A chave fica dormente:** nenhum par com bomba chega a uma crise, e nenhum dos que abrem
+    programa tem um protetor que testou. Os dois que testam não defendem ninguém por acordo.
+  - **Dependência anotada:** a regra pesa quando houver aliança com uma potência nuclear ou
+    crise entre dois armados. As duas coisas esperam a calibração da ameaça (os EUA e a URSS
+    sem bomba no século, ver a IA17).
 
 ## Dependências da fase 6 anotadas nas fases anteriores
 

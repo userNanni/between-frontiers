@@ -64,3 +64,5 @@
 63 GrantStatus
 64 SetWarEconomy
 65 ArmsAbroad
+66 SetRequisition
+67 WarheadCap

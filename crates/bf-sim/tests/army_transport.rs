@@ -125,6 +125,48 @@ fn the_army_takes_the_transport_of_the_states_behind_the_front() {
     assert!(ga > gb, "the treasury pays for the army's transport");
 }
 
+/// IU1: the government fixes the share of each state's transport its army may take. At 1 %
+/// in place of the rule's 30 % the army orders less in the states behind its fronts (at 10 %
+/// the Soviet routes ask less than the share, and nothing changes), and the
+/// command returns it to the rule with `None`.
+#[test]
+fn the_government_fixes_the_share_of_the_transport() {
+    let d = data("war,supply_path,army_transport");
+    let end = Date::new(1925, 5, 4);
+    let total = |share: Option<u16>| {
+        let mut s = at_war(&d, "SOV", "POL");
+        if share.is_some() {
+            s.submit(GameCommand::SetRequisition {
+                tag: "SOV".into(),
+                share,
+            });
+        }
+        s.sim.run_until(end);
+        let w = s.world();
+        assert_eq!(w.war_levers.requisition_of(index(w, "SOV")), share);
+        w.army_transport
+            .orders
+            .iter()
+            .map(|(_, q)| *q)
+            .sum::<Fixed>()
+    };
+    let (rule, low) = (total(None), total(Some(10)));
+    println!("SOV transport ordered: rule {rule:?}, 1 % {low:?}");
+    assert!(low.is_positive() && low < rule, "a lower share orders less");
+    let mut s = at_war(&d, "SOV", "POL");
+    s.submit(GameCommand::SetRequisition {
+        tag: "SOV".into(),
+        share: Some(100),
+    });
+    s.sim.step();
+    s.submit(GameCommand::SetRequisition {
+        tag: "SOV".into(),
+        share: None,
+    });
+    s.sim.step();
+    assert!(s.world().war_levers.is_empty(), "None returns to the rule");
+}
+
 /// The conference: the Soviet war on Poland and the Italian on Ethiopia for `BF_WEEKS` (52)
 /// weeks with `supply_path`, without and with `army_transport`, a line every four weeks: the
 /// army's orders (lots) and the share of the demand met in the states where it orders, the
