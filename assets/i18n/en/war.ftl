@@ -636,3 +636,13 @@ war-colony-term-capital = capital
 war-colony-term-settlers = settlers
 war-colony-costlier = The war costs more than the colony is worth: an AI government would give it up.
 war-colony-worth = The colony is still worth more than the war costs: an AI government would fight on.
+
+# The player's warhead cap.
+programme-cap = Warhead cap
+programme-cap-none = No cap
+programme-cap-set = Capped
+programme-cap-value = Warheads at the cap
+programme-cap-step-tip = Moves the cap by ten warheads.
+programme-cap-line = The programme orders warheads only up to the cap, counting those it holds.
+programme-cap-line-none = Without a cap, the programme orders warheads while there are money and cores.
+programme-cap-reached = At the cap: the warhead order closes at what was delivered, and the stock's money is not spent.

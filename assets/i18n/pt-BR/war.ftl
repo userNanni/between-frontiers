@@ -657,3 +657,13 @@ war-colony-term-capital = capital
 war-colony-term-settlers = colonos
 war-colony-costlier = A guerra custa mais do que a colônia vale: um governo da IA desistiria dela.
 war-colony-worth = A colônia ainda vale mais do que a guerra custa: um governo da IA seguiria lutando.
+
+# O teto de ogivas do jogador.
+programme-cap = Teto de ogivas
+programme-cap-none = Sem teto
+programme-cap-set = Com teto
+programme-cap-value = Ogivas no teto
+programme-cap-step-tip = Muda o teto em dez ogivas.
+programme-cap-line = O programa só encomenda ogivas até o teto, contando as que já tem.
+programme-cap-line-none = Sem teto, o programa encomenda ogivas enquanto houver dinheiro e núcleos.
+programme-cap-reached = No teto: a encomenda de ogivas fecha no que já foi entregue, e o dinheiro do estoque não é gasto.

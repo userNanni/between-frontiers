@@ -421,7 +421,12 @@ fn forces_of(
                     ci,
                 ) {
                     v.programme =
-                        crate::forces_view::programme_view(w, &r.catalogue, mil, ps, tree, ci);
+                        crate::forces_view::programme_view(w, &r.catalogue, mil, ps, tree, ci).map(
+                            |mut p| {
+                                p.cap_rule = r.switches.warhead_cap;
+                                p
+                            },
+                        );
                 }
                 // N-IA: the ally whose tested arsenal shelters the country.
                 v.umbrella = ci
