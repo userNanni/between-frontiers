@@ -51,6 +51,10 @@ pub struct Weights {
     /// 1000; nothing while no grievance is kept.
     #[serde(default)]
     pub grievance: i32,
+    /// FN8: the memory of war of either against the other (`war::memory`), a whole term at 1000;
+    /// nothing while no memory is kept.
+    #[serde(default)]
+    pub memory: i32,
 }
 
 /// `data/diplomacy/relations.ron`.
@@ -95,6 +99,9 @@ pub struct RelationsRules {
     /// `blockade_grievance`).
     #[serde(default)]
     pub grievance: Option<crate::war::grievance::GrievanceRules>,
+    /// FN8, the memory of war (`war::memory`, switch `war_memory`).
+    #[serde(default)]
+    pub war_memory: Option<crate::war::memory::MemoryRules>,
 }
 
 /// How much a country speaks for its people in a neighbour: the minority term is weighed by it.
@@ -216,6 +223,8 @@ pub struct Terms {
     pub deterrence: i32,
     /// NB1: the larger grievance of either against the other's blockade.
     pub grievance: i32,
+    /// FN8: the larger memory of war of either against the other.
+    pub memory: i32,
 }
 
 impl Terms {
@@ -228,7 +237,8 @@ impl Terms {
             + self.causes * w.causes
             + self.arms_race * w.arms_race
             + self.war * w.war
-            + self.grievance * w.grievance;
+            + self.grievance * w.grievance
+            + self.memory * w.memory;
         let down = self.trade * w.trade
             + self.agreement * w.agreement
             + self.common_enemy * w.common_enemy
@@ -756,6 +766,7 @@ pub fn measure(
                 .gdp_last_year
                 .min(world.econ.markets[usize::from(b)].gdp_last_year);
             t.grievance = i32::from(world.grievance.of(a, b).max(world.grievance.of(b, a)));
+            t.memory = world.war_memory.term(a, b);
             t.trade = scaled(
                 per_mille(
                     flows(usize::from(a), usize::from(b)),
@@ -873,6 +884,7 @@ mod tests {
             deterrence: 200,
             suspicion: 0,
             grievance: 0,
+            memory: 0,
         }
     }
 

@@ -364,6 +364,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "war_economy",
         "A economia de guerra: fábricas civis de bens próximos passam meses em conversão e viram fábricas militares, e voltam na paz.",
     ),
+    (
+        "war_memory",
+        "A memória da guerra: o país lembra os mortos e a terra ocupada por um inimigo; a lembrança some com a geração que viveu a guerra e pesa na hostilidade e no revisionismo.",
+    ),
 ];
 
 /// The pt-BR names of the `.ftl` files: `key = value` lines.

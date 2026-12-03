@@ -358,4 +358,9 @@
     // guerra"): civilian plants convert to the military goods at war, through months in
     // conversion, and back in peace. Off: the military goods come only from the military plants.
     war_economy: false,
+    // FN8, the memory of war (docs/war.pt-BR.md, "A memória da guerra"): with war, each country
+    // remembers its dead and its people under the enemy against the other side's leader; the
+    // memory falls with the country's deaths and weighs on hostility and on revisionism
+    // (data/diplomacy/relations.ron, war_memory and weights.memory). Off: nothing is remembered.
+    war_memory: false,
 )
