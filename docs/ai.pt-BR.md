@@ -823,7 +823,8 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
 - **Desligada:** a IA só responde a crises, como antes.
 - **Teste** (`tests/ai_crisis.rs`, `the_ai_demands_a_claim_and_the_target_weighs_it`): a
   Alemanha exige a união do Sarre, o Sarre a pesa como existencial, recusa, e a Alemanha declara
-  em junho de 1925; desligada, nada.
+  em junho de 1925; o Sarre pede a paz da união, a Alemanha aceita (IA14), e o Sarre é alemão
+  antes de julho. Desligada, nada.
 - **Conserto da leitura da exigência (2026-12-03):**
   - **O defeito:** a exigência da IA nomeia o alvo na cláusula (`Side::Parties([alvo])`), e
     `war::crisis::target_gives` só lia `Junior` e `All`. A crise lia a exigência como vazia
@@ -842,7 +843,32 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
       e meio e acabam sem nada assinado na mesa, quando quem declarou desiste. A única mudança de dono é Kwantung do Japão para a
       China, cedida sem guerra em 1942.
     - **Dependência:** sem `negotiation`, a mesa não roda e o pedido de paz de quem perde nunca
-      é assinado. A anexação pela guerra espera a negociação ligada junto com a IA13.
+      é assinado.
+- **A IA13 precisa da mesa** (decisão do orquestrador, 2026-12-03): `ai_crisis` só age com
+  `negotiation` ligada (teste `ai_crisis_needs_the_table`). Conferência `ai_crises_1925_1950`
+  refeita:
+  - **Com a mesa** (`war,crisis,forces,negotiation,ai_crisis`): igual à rodada sem ela. São as
+    mesmas 9 guerras, nenhuma anexa e todas acabam sem nada assinado. O perdedor pede a união,
+    mas quem declarou a recusa pela conta da cláusula (a pendência "A IA recusa a própria
+    vitória", que o IA14 corrige), até desistir.
+  - **Com a mesa e o IA14** (`ai_peace`): 3 guerras, cada uma assinada no mês em que começa, com
+    a união:
+    - o Sarre para a Alemanha (junho de 1925);
+    - a Mongólia para a China (novembro de 1933);
+    - o Tibete para a China (setembro de 1936).
+    - Sem guerra, o Japão cede Kwantung à China em maio de 1937.
+      - **Por quê (dependência anotada, não mexida):** a W3 lê a força errada. O poder de combate
+        soma o exército inteiro de cada lado, sem qualidade nem alcance: a China tem 1.946.457
+        homens e o Japão 242.931, e a razão sai 7.282‰. Kwantung é 18‰ do povo do Japão, então
+        a razão exigida é 3.112‰ (3.000 × 500 / 482). A fronteira terrestre por Kwantung faz o
+        exército chinês contar inteiro, sem o mar. Medido em maio de 1937, com a mesa e o IA14.
+  - **Toda exigência é união:** as reivindicações com estados no mapa que a IA exige até 1950
+    (Sarre, Mongólia, Tibete) cobrem o alvo inteiro, e a exigência de todos os estados vira
+    união.
+- **Decisões do dono (2026-12-03):**
+  - **NEG1 (a):** `ai_crisis` exige também `ai_peace`. Teste: `ai_crisis_needs_the_table`. A
+    conferência que vale é a com o IA14.
+  - **NEG2 (a):** a reivindicação que cobre o alvo inteiro segue pedindo a união.
 - **O século** (`a_century_of_ai_crises`, com e sem a qualidade e o padrão de 1925): ver o PR.
 
 ### Exigir por causa e agravo (FN10, chave `ai_cause`, desligada)

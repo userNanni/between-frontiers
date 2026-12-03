@@ -23,8 +23,9 @@
     ai_cause: false,
     // IA13, the AI's crises and wars (docs/ai.pt-BR.md): with war and crisis, an AI country
     // makes the demand the shadow would make (data/diplomacy/shadow.ron), only for a claim whose
-    // states claims.ron names; refused, it declares at war_ratio or backs down. Off: the AI only
-    // answers crises.
+    // states claims.ron names; refused, it declares at war_ratio or backs down. Needs
+    // `negotiation` and `ai_peace` (the owner's NEG1: the loser's peace signed at the table, the
+    // declarer accepting its own victory). Off: the AI only answers crises.
     ai_crisis: false,
     // FN19a (docs/state.pt-BR.md, "A IA e a moeda"): with gold_standard, a country on gold
     // without a player devalues once in its passage through gold when its unemployment rose over
@@ -37,6 +38,10 @@
     // partner it is hostile to and depends little on, in steps (data/diplomacy/relations.ron,
     // pressure); embargoes only at war or in a crisis; never a supplier without a substitute.
     ai_economic_pressure: false,
+    // FN14 (`docs/war.pt-BR.md`, "A frota da IA"): a navy without a player escorts its trade when
+    // it is cut and, weaker on the surface, raids the enemy's trade with its submarines. Needs
+    // `war`. Off: the natural rule.
+    ai_fleet: false,
     // FN13 (`docs/war.pt-BR.md`, "As frentes da IA"): an army without a player aims at the
     // states it claims and keeps a reserve on the front of its most threatening enemy
     // (data/military/war.ron, ai_fronts). Needs `war`. Off: its men evenly on the line.
@@ -104,6 +109,10 @@
     // of the war's cost (data/military/war.ron, support.end_years). Needs `war` and
     // `negotiation`. Off: only the leaders sign, by the clauses' account.
     coalition_peace: false,
+    // FN20 (docs/war.pt-BR.md, "A metrópole desiste pela conta"): with war, a metropole without a
+    // player gives up a colonial war when its men tied in the unit times its military spending
+    // cost it more a year than the colony sends it. Off: it gives up only by its war support.
+    colonial_cost: false,
     // AL11 (`docs/war.pt-BR.md`, AL11): the control commission inspects only the country's own
     // territory, so a secret breach kept abroad is found without its factor. Needs
     // `arms_abroad`. Off: the commission multiplies the chance wherever the breach is.
@@ -358,4 +367,9 @@
     // guerra"): civilian plants convert to the military goods at war, through months in
     // conversion, and back in peace. Off: the military goods come only from the military plants.
     war_economy: false,
+    // FN8, the memory of war (docs/war.pt-BR.md, "A memória da guerra"): with war, each country
+    // remembers its dead and its people under the enemy against the other side's leader; the
+    // memory falls with the country's deaths and weighs on hostility and on revisionism
+    // (data/diplomacy/relations.ron, war_memory and weights.memory). Off: nothing is remembered.
+    war_memory: false,
 )
