@@ -3323,6 +3323,17 @@ primeiro lugar, termo a termo e grupo a grupo.
 **Ponto de partida, na declaração** (dados, valores de desenho):
 - atacado: 800 (o efeito de união em torno da bandeira; Mueller, 1973);
 - atacante com causa registrada (`casus_belli`): 600; sem causa: 400;
+  - A causa é lida dos tratados a cada semana (`TreatyState::cause` de quem declarou contra algum
+    país do outro lado), como a crise a lê ao abrir. Antes o apoio procurava a crise da guerra, que
+    some na declaração (`crisis_decide`), e nenhuma guerra começava em 600. Teste:
+    `a_cause_on_record_helps_the_declarer`.
+  - **Reivindicação não é causa (desenho).** A causa nasce só de quebra de tratado (o registro
+    de quebras). A reivindicação, a terra de 1925 e a minoria são motivos da IA para exigir
+    (IA13), não causa. A Alemanha que exige o Sarre em 1925 o faz sem causa, e a tela da crise
+    diz isso ("Sem motivo reconhecido"). Isso vale também quando a exigência é a união do alvo
+    inteiro. O caminho previsto para a terra de Versalhes valer como causa são as entradas
+    históricas da fase 7 (`history-rails.pt-BR.md`, "Casus belli e pressão popular"). Fazer a
+    reivindicação valer como causa já é decisão do dono.
 - guerra colonial: metrópole 550; o país novo começa com a mobilização do movimento.
 - Cada grupo parte daí com o seu viés: o militar acima; os trabalhadores e os camponeses, que dão
   os soldados, abaixo; os negócios conforme a sua parte na indústria de guerra.
