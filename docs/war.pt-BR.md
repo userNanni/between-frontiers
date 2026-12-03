@@ -1181,6 +1181,8 @@ novo.
     seguem chegando; 34.928 deles na Polônia, o resto nos vizinhos de outros países.
   - **Leitura minha, sem fonte para comparar:** a ordem de grandeza depende quase toda da dose
     por ‰ (valor de desenho). É o número a calibrar com Semipalatinsk.
+- **Neutra:** desligada, 10 anos dão o hash do main; ligada, 101 anos também, porque sem ataque
+  nuclear não há precipitação.
 - **Fontes que faltam:** Glasstone e Dolan e Simon e Bouville (2002, Semipalatinsk) para a dose
   por precipitação e para a latência; sem página, os dois valores seguem marcados como desenho.
 - **Tela** (interface 2, janela "Guerra", na lista da precipitação por estado): ao lado da perda de
