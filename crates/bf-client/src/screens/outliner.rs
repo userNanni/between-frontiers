@@ -46,6 +46,9 @@ pub struct Response {
     /// Opens the journal, on this entry when given.
     pub open_journal: Option<Option<String>>,
     pub unpin: Option<String>,
+    /// IU3: opens the journal on the forces' agenda with the mobilization asked, waiting for
+    /// its confirmation.
+    pub ask_mobilize: bool,
 }
 
 pub struct Sources<'a> {
@@ -124,6 +127,7 @@ pub fn show(ui: &mut Ui, rect: Rect, src: Sources<'_>, fold: &mut Fold) -> Respo
         .show(ui, |ui| {
             ui.set_max_width(inner.width() - 10.0);
             let content_top = ui.min_rect().top();
+            rival_mobilized(ui, &src, &mut out);
             // The sections the player keeps, in their order.
             for section in src.sections {
                 match *section {
@@ -569,6 +573,69 @@ fn pinned(ui: &mut Ui, src: &Sources<'_>, fold: &mut Fold, out: &mut Response) {
                         }
                     });
                 });
+            }
+        }
+    }
+}
+
+/// IU3: a warning above the sections when the rival of a crisis of the player's stands
+/// mobilized and the player does not, with the way to mobilize (the journal's decision, asked
+/// and waiting for its confirmation) when the country has forces or a reserve. Only with the
+/// crisis switch on.
+fn rival_mobilized(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
+    let Some(crises) = src.snap.crises.as_deref() else {
+        return;
+    };
+    let i18n = src.i18n;
+    // The forces' agenda holds the decision; a country without forces or reserve has none.
+    let can = src
+        .snap
+        .journal
+        .as_deref()
+        .is_some_and(|j| j.entry("forces").is_some());
+    for l in crises.crises.iter().filter(|l| l.rival_mobilized()) {
+        let rival = crate::text::country_name(i18n, l.rival());
+        let title = i18n.tr_args("outliner-rival-mobilized", &[("rival", Arg::String(rival))]);
+        let line = i18n.tr(if can {
+            "outliner-rival-mobilized-line"
+        } else {
+            "outliner-rival-mobilized-none"
+        });
+        let (rect, resp) = row(ui, 40.0, &title);
+        let p = ui.painter();
+        p.rect_filled(
+            Rect::from_min_size(rect.min + Vec2::new(0.0, 3.0), Vec2::new(3.0, 14.0)),
+            1.0,
+            tone_color(crate::journal::Tone::Warning),
+        );
+        let body = Rect::from_min_max(rect.min + Vec2::new(10.0, 0.0), rect.max);
+        let mut cut = paint_line(
+            ui,
+            Rect::from_min_size(body.min, Vec2::new(body.width(), 22.0)),
+            &title,
+            "",
+            None,
+            tone_color(crate::journal::Tone::Warning),
+        );
+        let p = ui.painter();
+        let (g, line_cut) = one_line(
+            p,
+            &line,
+            sans(size::CAPTION),
+            color::TEXT_MUTED,
+            body.width(),
+        );
+        cut |= line_cut;
+        p.galley(body.min + Vec2::new(0.0, 18.0), g, color::TEXT_MUTED);
+        let resp = if cut {
+            resp.on_hover_text(bf_ui_kit::tooltip_text(&format!("{title}\n{line}")))
+        } else {
+            resp
+        };
+        if can {
+            let typed = keys::item(ui, 'Z', format!("outliner.rival.{}", l.id), "M", resp.rect);
+            if resp.clicked() || typed {
+                out.ask_mobilize = true;
             }
         }
     }
