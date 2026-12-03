@@ -472,16 +472,24 @@ pub fn support_week(
         .iter()
         .filter(|w| !ended.contains(&w.id))
         .collect();
-    // (country, start): declared on beats declaring; a cause on record helps the declarer.
+    // (country, start): declared on beats declaring; a cause on record helps the declarer. The
+    // cause is read from the treaties, as the crisis reads it when it opens: the crisis itself
+    // is gone once the war is declared (`crisis_decide`).
+    let tag_at = |m: u16| {
+        world
+            .countries
+            .iter()
+            .nth(usize::from(m))
+            .map(|(_, c)| c.tag.as_str())
+            .unwrap_or_default()
+    };
     let mut at_war: std::collections::BTreeMap<u16, i32> = std::collections::BTreeMap::new();
     for w in &wars {
-        let cause = world
-            .war
-            .conflicts
-            .crises
-            .iter()
-            .find(|k| k.id == w.crisis)
-            .is_some_and(|k| k.casus_belli);
+        let cause_of = |m: u16| {
+            w.side_b
+                .iter()
+                .any(|&e| world.treaties.cause(tag_at(m), tag_at(e)).is_positive())
+        };
         // A colonial war (G6): the metropole starts at `colonial`, the proclaimed country at
         // the colonial rules' `proclaimed` (GC2).
         let colonial = world.war.colonial.iter().any(|k| k.war == w.id);
@@ -493,7 +501,7 @@ pub fn support_week(
         for &m in &w.side_a {
             let s = if colonial {
                 r.colonial
-            } else if cause {
+            } else if cause_of(m) {
                 r.attacker_cause
             } else {
                 r.attacker_no_cause
