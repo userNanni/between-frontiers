@@ -102,6 +102,8 @@ pub struct Drafts {
     pub controls_confirm: bool,
     /// Paid propaganda as set this tick (`Some(None)`: back to the rule).
     pub propaganda: Option<Option<u16>>,
+    /// The war economy's share as set this tick (`Some(None)`: back to the rule).
+    pub war_economy: Option<Option<u16>>,
 }
 
 impl Drafts {

@@ -476,7 +476,11 @@ fn controls(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     if let Some(p) = &v.propaganda {
         super::propaganda::show(ui, cx, p);
     }
-    if v.levers.is_some() || v.propaganda.is_some() {
+    // EG1, the war economy, below the propaganda.
+    if let Some(w) = &v.war_economy {
+        super::war_economy::show(ui, cx, w);
+    }
+    if v.levers.is_some() || v.propaganda.is_some() || v.war_economy.is_some() {
         bf_ui_kit::gap(ui, space::MD);
     }
 
