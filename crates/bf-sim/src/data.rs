@@ -1453,6 +1453,8 @@ impl GameData {
                         seas: self.seas.clone().map(Arc::new),
                         civil,
                         cost: switches.colonial_cost.then(|| self.catalogue.clone()),
+                        value: (switches.colonial_cost && switches.colonial_value)
+                            .then(|| self.community_table.clone()),
                     })
                 }),
                 programme: self

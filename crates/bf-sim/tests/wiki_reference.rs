@@ -129,6 +129,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na guerra colonial, a metrópole sem jogador desiste quando a guerra custa mais por ano do que a colônia rende a ela.",
     ),
     (
+        "colonial_value",
+        "O valor da colônia para a metrópole soma ao tributo o mercado cativo, a renda dos donos e a dos colonos.",
+    ),
+    (
         "commission_territory",
         "A comissão de controle só inspeciona o território do próprio país: a quebra secreta guardada no território de um parceiro não é achada mais depressa por ela.",
     ),

@@ -67,6 +67,10 @@ pub struct ColonialRules {
     /// thousand of the people it holds there); 0 lands up to the cap.
     #[serde(default)]
     pub cover_target: u32,
+    /// FN20b (`Switches::colonial_value`): of what the colony's people spend, the share bought
+    /// from the metropole, per mille. DESIGN VALUE.
+    #[serde(default)]
+    pub trade_share: u32,
     /// GC8 (`Switches::guerrilla_garrison`): the irregulars recruit this much faster, per mille,
     /// with the whole unit's people where the metropole's men fall short of the O3 cover; in
     /// proportion to the people short of it. 0 with the switch off.
@@ -118,6 +122,10 @@ pub struct ColonialSetup {
     /// without a player weighs the colony's value against the war's cost ([`cost_account`]);
     /// `None` off.
     pub cost: Option<std::sync::Arc<crate::econ::Catalogue>>,
+    /// FN20b (`Switches::colonial_value`, with `colonial_cost`): the colony's value reads trade,
+    /// capital and settlers besides the tribute, with the communities for the settlers; `None`
+    /// off (the tribute alone).
+    pub value: Option<Option<std::sync::Arc<crate::demography::communities::CommunityTable>>>,
 }
 
 impl ColonialSetup {
@@ -1077,10 +1085,32 @@ pub fn cost_account(
     let cat = setup.cost.as_ref()?;
     let o = usize::from(c.owner);
     let m = world.econ.markets.get(o)?;
-    let value = crate::borders::independence::colony_income(cat, world, o, &c.regions);
+    let value = match value_terms(setup, world, c) {
+        Some(t) => t.total(),
+        None => crate::borders::independence::colony_income(cat, world, o, &c.regions),
+    };
     let cost =
         (crate::econ::public::military_room(m, cat) * 52).mul_ratio(i64::from(c.commitment), 1000);
     Some((value, cost))
+}
+
+/// FN20b, the colony's value term by term (`independence::colony_terms`); `None` without the
+/// rule.
+pub fn value_terms(
+    setup: &ColonialSetup,
+    world: &GameWorld,
+    c: &Colonial,
+) -> Option<crate::borders::independence::ColonyTerms> {
+    let cat = setup.cost.as_ref()?;
+    let table = setup.value.as_ref()?;
+    Some(crate::borders::independence::colony_terms(
+        cat,
+        world,
+        usize::from(c.owner),
+        &c.regions,
+        setup.rules.trade_share,
+        table.as_deref(),
+    ))
 }
 
 /// FN20 (`Switches::colonial_cost`): the metropole `m` without a player gives up colonial war

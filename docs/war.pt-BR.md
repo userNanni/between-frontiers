@@ -3145,6 +3145,59 @@ que o tributo nos casos reais.
 (com a chave a Inglaterra desiste da Malásia e o país novo fica com tudo; sem a chave, na mesma
 semana, a guerra segue). Desligada, o hash de 10 anos é o do main.
 
+### O valor da colônia (FN20b), desligada
+
+Chave `colonial_value` (`data/rules.ron`, desligada; só junto com `colonial_cost`;
+`borders::independence::colony_terms`). Sem save e sem comando. O dono aprovou em 2026-12-03
+(FN20b), com a chave filha e com os colonos contando só como valor.
+
+**O processo real.** O que a metrópole perde ao sair não é só o tributo. Perde também:
+- o mercado cativo (a colônia compra dela);
+- a renda dos donos das fábricas e da terra (companhias e colonos);
+- a renda dos colonos, que eram cidadãos dela: a Argélia tinha departamentos franceses.
+
+**A regra.** O valor da conta da FN20 passa a somar quatro termos, em dinheiro por ano:
+- **tributo**: o de antes (`colony_income`).
+- **comércio**: o gasto da gente da colônia (a renda das pops) × `trade_share` × a margem da
+  indústria da metrópole (lucro sobre valor adicionado das fábricas dela fora da colônia, entre 0
+  e 1). É o lucro do mercado cativo, não o comércio inteiro.
+  - `trade_share` vale 300, **valor de desenho, conta minha**: a Argélia comprou 82 % das suas
+    importações da França em 1961 (Bienek, 2024, *The effect of the nature of the decolonisation
+    process on postcolonial trade*, LSE Economic History Student Working Papers 024, p. 14,
+    tirado das *Direction of Trade Statistics* do FMI). Vezes importações de uns dois quintos do
+    gasto, número para o qual não achei fonte.
+- **capital**: a renda dos capitalistas e proprietários das regiões da colônia. No jogo, é para
+  eles que vai o lucro das fábricas e da terra de lá.
+- **colonos**: a renda das outras profissões da colônia que são da cultura principal da metrópole
+  (`influence::main_cultures`, pelas linhas de comunidade da demografia). A linha "outras
+  minorias" fica de fora, e os donos também, porque já estão no termo do capital.
+
+**A medida** (`war_colonial.rs`, `algeria_to_the_end_value` e `malaya_to_the_end_value`; saídas
+em `target/fn20b/`; % do PIB do ano anterior, em fevereiro de cada ano):
+
+| | tributo | comércio | capital | colonos | valor | custo | fim |
+|---|---|---|---|---|---|---|---|
+| Argélia 1925 | 0,551 | 0,815 | 0,706 | 0,146 | 2,218 | 0,042 | |
+| Argélia 1930 | 0,612 | 0,779 | 0,632 | 0,157 | 2,180 | 0,635 | França desiste em dez. 1930, pelo apoio à guerra |
+| Malásia 1925 | 0,296 | 0,499 | 0,438 | 0 | 1,234 | 0,016 | |
+| Malásia 1930 | 0,317 | 0,525 | 0,426 | 0 | 1,268 | 0,837 | Inglaterra desiste em out. 1930, pelo apoio à guerra |
+
+**O que muda contra a FN20.** O valor sobe a cerca de quatro vezes o tributo, e a conta deixa de
+virar. As duas metrópoles voltam a desistir na mesma data de quando a chave `colonial_cost` está
+desligada, pelo apoio à guerra. Na Malásia o custo chega a dois terços do valor em 1930. Na
+Malásia não há colonos: os britânicos de lá são poucos, e chineses e indianos não são da cultura
+da metrópole.
+
+**Contra a história,** sem ajuste: a França lutou na Argélia de 1954 a 1962, e a Inglaterra venceu
+na Malásia. No jogo, as duas desistem em menos de seis anos, agora pelo apoio à guerra, e não mais
+pela conta.
+
+**Candidato** (fatia seguinte, anotado como pediu o orquestrador): os colonos também como custo de
+sair, pela inércia política, e não só como valor.
+
+**Teste:** `the_colony_is_worth_more_than_its_tribute`. Com as duas chaves, cada termo é positivo
+e a conta usa a soma deles; só com `colonial_cost`, não há termos.
+
 ### A memória da guerra (FN8), desligada
 
 Chave `war_memory` (`data/rules.ron`, desligada; só com `war`; `war::memory`). Save 66:
