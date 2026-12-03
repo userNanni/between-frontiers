@@ -8,8 +8,8 @@
 //! - By year and market ([`ConfidenceYear`]): the reading of January's investment day and the
 //!   levels the investment closed for their losses over the year that ended.
 //!
-//! The reading: the profit of the plants' last week and the levels running at a loss, the banks'
-//! credit to the investment fund and the fund's cash, the government bond's and the central
+//! The reading: the profit of the plants' last week and the levels running at a loss, the central
+//! bank's credit to the investment fund and the fund's cash, the government bond's and the central
 //! bank's rates, the utilization of the plants and the price level, unemployment, and the
 //! reserves of gold and currency (zero while `payments_settle` is off).
 
@@ -29,8 +29,8 @@ pub struct Reading {
     pub profit: Fixed,
     /// Levels of the plants that lost money in their last week.
     pub losing_levels: i64,
-    /// The banks' credit to the investment fund (`Money::credit`) and the fund's cash
-    /// (`Market::pool`).
+    /// The central bank's loans to the banks, which went to the investment fund
+    /// (`Money::credit`), and the fund's cash (`Market::pool`).
     pub credit: Fixed,
     pub pool: Fixed,
     /// The government bond's rate and the central bank's rate, as `Money` keeps them.

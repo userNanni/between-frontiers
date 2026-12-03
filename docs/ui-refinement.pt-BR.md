@@ -213,6 +213,17 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
 - **Histórico de guerras no save (registro em `war`).** Para a rodada final: o sim guardar as
   guerras encerradas (datas, como terminou, estados ocupados no fim), para que a aba Guerra mostre
   o registro também depois de carregar um save.
+- **Desemprego alto em 1925 e caindo com o juro a zero (achado de dado, C1, #534; para o
+  equilíbrio).** As séries da confiança (`bf-bench --game --years 10 --confidence-out`, todas as
+  chaves desligadas, hash `71d55cda…`) leem o desemprego de `gold::unemployment`, a parte ociosa
+  da força de trabalho. Na linha de 1925 (leitura de janeiro de 1926) ele sai 0,440 na Grã-Bretanha
+  e 0,439 na França. Os Estados Unidos têm 0,222 e a Alemanha 0,180. De lá ele cai até 1933
+  (Grã-Bretanha 0,366, França 0,362, Estados Unidos 0,152, Alemanha 0,110). No mesmo período o
+  juro do título e a taxa do banco central vão quase a zero (Estados Unidos: título de 3,59 para
+  0,698 e taxa de 2,906 para 0; Grã-Bretanha: título de 5,793 para 1,359 e taxa de 4,87 para 0).
+  É o que a confiança (C3) vai ler. Conferir se a medida conta como ociosos os que vivem da
+  própria terra, e por que o juro vai a zero sem crise. Arquivo de origem:
+  `confidence.json` da rodada da C1 (scratchpad do thread da guerra, pasta `c1m`).
 
 ## Anotados antes
 

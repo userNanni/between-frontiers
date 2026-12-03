@@ -303,7 +303,7 @@ investimento de cada mês (o dia 8), por mercado:
 |---|---|
 | `profit` | valor adicionado menos salários de todas as fábricas na última semana |
 | `losing_levels` | níveis das fábricas que perderam dinheiro na última semana |
-| `credit`, `pool` | crédito dos bancos ao fundo (`Money::credit`) e o caixa do fundo |
+| `credit`, `pool` | crédito do banco central aos bancos, que vai para o fundo (`Money::credit`), e o caixa do fundo. O empréstimo dos bancos ao fundo (`BANK_LENDING`) é um fluxo sem estoque até a C2 (`private_debt`) |
 | `bond_rate`, `policy_rate` | juro do título e taxa do banco central |
 | `utilization` | uso da capacidade das fábricas, ponderado pelos níveis (0–1) |
 | `price_level` | nível de preços ao consumidor |
