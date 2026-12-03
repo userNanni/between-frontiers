@@ -70,6 +70,9 @@ pub struct PeaceRules {
     /// CF1 (`fleet_fuel` in the file): the fleet's coal and oil, and the distance from the ports.
     #[serde(default, rename = "fleet_fuel")]
     pub fleet_fuel_rule: Option<super::fleet_fuel::FleetFuelRules>,
+    /// The AI's nuclear ladder (`war::nuclear_ai`, switch `ai_nuclear`).
+    #[serde(default)]
+    pub ai_nuclear: Option<super::nuclear_ai::NuclearAiRules>,
 }
 
 fn default_raise_weeks() -> u32 {

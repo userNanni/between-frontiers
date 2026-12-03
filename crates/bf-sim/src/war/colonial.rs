@@ -84,6 +84,10 @@ pub struct ColonialRules {
     /// switch off, and an order does nothing.
     #[serde(default)]
     pub resettle: Option<super::resettle::ResettleRules>,
+    /// TG1 (`Switches::rival_aid`): the metropole's rival helps the new country; read only with
+    /// the switch on.
+    #[serde(default)]
+    pub rival_aid: Option<super::rival_aid::RivalAidRules>,
 }
 
 /// What the colonial war needs from the map and the independence, built at load.

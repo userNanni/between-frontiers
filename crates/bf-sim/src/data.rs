@@ -895,23 +895,27 @@ impl GameData {
             },
             // The AI's military budget reads the relations' measures (`Switches::ai_budget`).
             relations: if switches.relations
+                || switches.ai_nuclear
                 || switches.ai_economic_pressure
                 || switches.blockade_grievance
                 || switches.ai_budget
                 || switches.shadow_ai
                 || switches.ai_crisis
                 || switches.ai_alliance
+                || switches.rival_aid
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
                 None
             },
             claims: if switches.relations
+                || switches.ai_nuclear
                 || switches.ai_economic_pressure
                 || switches.ai_budget
                 || switches.shadow_ai
                 || switches.ai_crisis
                 || switches.ai_alliance
+                || switches.rival_aid
             {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
@@ -1515,6 +1519,12 @@ impl GameData {
             } else {
                 None
             },
+            // IA17: the AI's nuclear ladder, with the war on land (the programme runs in it).
+            ai_nuclear: if switches.ai_nuclear && switches.war {
+                self.nuclear_ai_setup()
+            } else {
+                None
+            },
             // EP1: the AI's tariffs and embargoes, by the relations' measures.
             pressure: if switches.ai_economic_pressure {
                 self.relations.as_ref().and_then(|r| {
@@ -1540,7 +1550,26 @@ impl GameData {
             } else {
                 None
             },
+            // TG1: the metropole's rival helps the new country of a colonial war.
+            rival_aid: if switches.rival_aid && switches.war {
+                self.rival_aid_setup()
+            } else {
+                None
+            },
         }
+    }
+
+    /// What the rival's aid needs (`war::rival_aid::RivalAidSetup`).
+    fn rival_aid_setup(&self) -> Option<Arc<crate::war::rival_aid::RivalAidSetup>> {
+        let war = self.war.as_ref()?;
+        Some(Arc::new(crate::war::rival_aid::RivalAidSetup {
+            rules: war.conduct.as_ref()?.colonial.as_ref()?.rival_aid.clone()?,
+            relations: self.relations_setup()?,
+            cat: Arc::clone(&self.catalogue),
+            table: self.community_table.clone(),
+            mil: Arc::new(war.military.clone()),
+            irregular: war.military.unit("irregular")?,
+        }))
     }
 
     /// What the AI's alliances need (`alliance::AllianceSetup`).
@@ -1551,6 +1580,20 @@ impl GameData {
             honour: self.war.as_ref()?.crisis.as_ref()?.ai_honour?,
             clauses: Arc::new(self.clauses.clone()?),
             shadow,
+        }))
+    }
+
+    /// What the AI's nuclear ladder needs (`war::nuclear_ai::NuclearAiSetup`).
+    fn nuclear_ai_setup(&self) -> Option<Arc<crate::war::nuclear_ai::NuclearAiSetup>> {
+        let war = self.war.as_ref()?;
+        let peace = war.peace.as_ref()?;
+        Some(Arc::new(crate::war::nuclear_ai::NuclearAiSetup {
+            rules: peace.ai_nuclear.clone()?,
+            max_share: peace.nuclear_programme.as_ref()?.max_share.min(1000) as u16,
+            relations: self.relations_setup()?,
+            cat: Arc::clone(&self.catalogue),
+            table: self.community_table.clone(),
+            mil: Arc::new(war.military.clone()),
         }))
     }
 

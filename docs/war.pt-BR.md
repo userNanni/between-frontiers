@@ -2861,6 +2861,52 @@ dosa a expedição; isso fica anotado para a fase 6.
 `IndependenceSetup::partition` (com `war`), o corte em `release(How::Revolt)` e
 `DemandView::held`.
 
+#### O rival da metrópole na guerra colonial (TG1, chave `rival_aid`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"): o rival da metrópole ajuda o país novo com
+equipamento e pressão diplomática, sem entrar na guerra. A alternativa, os acordos chamarem
+aliados como numa guerra entre Estados, ficou de fora. Código em `crates/bf-sim/src/war/rival_aid.rs`;
+valores em `data/military/war.ron`, `colonial.rival_aid` (VALORES DE PROJETO). Precisa de `war`;
+carrega as relações com ela.
+
+- **O rival:** a cada mês, para cada guerra colonial em curso, é o país sem jogador mais hostil
+  à metrópole (escala das relações, ao menos `hostility_min`, 150), com PIB de ao menos um décimo
+  do dela (`gdp_min`), e que não luta nessa guerra. Exemplos: o Egito e o bloco do Leste com a
+  FLN; a China com o Viet Minh desde 1950; a pressão americana sobre a Holanda na Indonésia
+  (1949) e sobre a Grã-Bretanha e a França em Suez (1956).
+- **O equipamento:**
+  - O rival manda aos irregulares as armas que lhes faltam, do próprio estoque (o depósito
+    primeiro, depois as formações).
+  - Por mês e por bem, manda no máximo 1 % do que tem (`stock_share`) e um décimo do que falta
+    (`lack_share`).
+  - As forças do rival recompram no próprio mercado o que deram: a ajuda custa ao rival o preço
+    das armas.
+- **A pressão:** o apoio à guerra da metrópole cai 10 pontos por mês (`pressure`), nos grupos e
+  no valor nacional. O passo semanal rumo à meta puxa o apoio de volta; enquanto a pressão dura,
+  ele fica mais baixo.
+- **Fora da regra:**
+  - O rival nunca entra na guerra.
+  - O jogador não é rival pela regra: decide a própria ajuda quando houver o comando.
+  - A rota até a colônia não conta: a ajuda chega mesmo com o mar fechado.
+- **Nada novo no save:** o rival sai das relações a cada mês.
+
+**Medida de 1925 a 1933.** A Argélia (FRA) e a Malásia (GBR) revoltam-se em fevereiro de 1925,
+como em `war_colonial.rs`. Saídas: `target/tg1/data-rung.txt` (degrau de 150) e
+`target/tg1/rung-100.txt` (degrau de 100), do teste ignorado `a_colonial_war_with_the_rival` em
+`tests/rival_aid.rs`.
+- **Com o degrau de 150, a França não tem rival em 1925:** a URSS e a China ficam em 141 de
+  hostilidade.
+- **A Grã-Bretanha tem a Argentina como rival:** é a reivindicação das Malvinas, já que só entram
+  os países com PIB acima do piso.
+  - O apoio britânico fica 49 a 64 pontos mais baixo.
+  - A Grã-Bretanha desiste em 1930, um ano antes da rodada sem a chave.
+- **Com o degrau de 100, o Japão é o rival da França:**
+  - Em 1927 a Argélia tem 5.578 irregulares armados de 8.108, contra 4.226 de 8.065 sem a chave.
+  - A França desiste em 1930, também um ano antes.
+- **O que pesa é a pressão:** as armas mudam pouco, porque o país novo nasce com metade delas
+  (GC3) e o recrutamento é o que falta. O rival de 1925 sai das relações de 1925, sem a Guerra
+  Fria, que é o caso histórico da regra.
+
 ### Tela (esboço, para o thread de interface)
 
 Lida do estado que o tick grava, sem refazer a semana:

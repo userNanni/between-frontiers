@@ -33,6 +33,10 @@
     // law, its months of service and its research focus by its military budget over its forces'
     // floor (data/military/peace.ron, ai_mobilise). Needs ai_budget.
     ai_mobilise: false,
+    // IA17 (docs/ai.pt-BR.md): with war, each January a country without a player above a share
+    // of the world's GDP opens a nuclear programme, tests and builds its arsenal as its threat
+    // climbs (data/military/peace.ron, ai_nuclear). The first use stays N7's.
+    ai_nuclear: false,
     // IA14, the AI's peace (docs/ai.pt-BR.md): the AI also asks for peace (or the declarer
     // withdraws) when its side's combat power falls below peace_ratio of the enemy's, and the
     // AI that declared accepts the peace that gives it its war's demand or part of it (it no
@@ -243,6 +247,11 @@
     // GC7: the player resettles the rural people of a state of a colonial war's unit into
     // guarded villages (`war::resettle`). Needs `war`. Off: the order does nothing.
     resettlement: false,
+    // TG1 (docs/war.pt-BR.md, "O rival da metrópole na guerra colonial"): with war, the
+    // metropole's most hostile rival sends the new country's irregulars arms from its stocks and
+    // presses the metropole's war support, without joining the war (data/military/war.ron,
+    // colonial, rival_aid).
+    rival_aid: false,
     // Schooling by cohort and level, and the adult literacy campaign
     // (`docs/population.pt-BR.md`, "Ensino por coorte"). Off: literacy follows the economy's
     // yearly rule and mothers' schooling the 240-month lag.
