@@ -22,6 +22,12 @@ forces-col-equipment = Equipment
 forces-col-training = Training
 forces-called-up = { $unit } (reservists)
 forces-decision-hint = Mobilizing is a decision of the journal, in Agendas, with a confirmation step. Disbanding takes whole elements of a type: pick how many and confirm.
+forces-umbrella-title = Nuclear umbrella
+forces-umbrella = { $country_article ->
+    [the] The { $country }
+   *[other] { $country }
+} defends you by agreement and has a tested weapon: in the balance of deterrence, its arsenal counts on your side.
+forces-umbrella-ai = Under an umbrella, the AI opens no nuclear programme and does not test the weapon.
 forces-disband = Disband…
 forces-disband-title = Disband: { $unit }
 forces-disband-count = Elements
@@ -359,6 +365,17 @@ nuclear-secure = A secure second strike: the other cannot escape the answer.
 nuclear-not-secure = No secure second strike: a first strike by the other leaves it without an answer that counts.
 nuclear-first-strike = It gains by striking first: only it holds a secure second strike.
 nuclear-ceiling = How far it can climb against the other: { $rung }.
+nuclear-reach = To { $capital }, the capital of { $country_article ->
+    [the] the { $country }
+   *[other] { $country }
+}:
+nuclear-reach-bomber = bombers: { $reaching } of { $armed } armed reach it
+nuclear-reach-missile = missiles: { $reaching } of { $armed } armed reach it
+nuclear-reach-submarine = submarines: { $reaching } of { $armed } armed reach it (from the nearest coast)
+nuclear-reach-mobile = mobile launchers: { $reaching } of { $armed } armed reach it
+nuclear-reach-from-home = The bombers and missiles launch from home territory; the submarine, from the sea.
+nuclear-reach-from-bases = The bombers and missiles launch from home territory and from bases in { $hosts }; the submarine, from the sea.
+nuclear-escalation = In { $weeks } weeks of direct war, a { $chance }% chance of escalating to use of the weapon. Above { $max }%, the AI neither declares nor joins the war.
 nuclear-mutual = Mutual deterrence: direct war stays open, but carries { $risk }% a week of escalation risk; coercion has no credit.
 nuclear-not-mutual = Deterrence is not mutual: each side's ceiling is above.
 nuclear-opacity-note = An arsenal never tested counts { $share }% for the others; yours counts whole for you. Warheads fit on launchers (submarines, missiles, bombers); without a launcher, they do not count.

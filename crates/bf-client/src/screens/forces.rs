@@ -59,8 +59,34 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     composition(ui, cx);
     bf_ui_kit::gap(ui, space::MD);
     programme(ui, cx);
+    umbrella(ui, i18n, f);
     bf_ui_kit::gap(ui, space::MD);
     bf_ui_kit::small(ui, &i18n.tr("forces-decision-hint"));
+}
+
+/// N-IA: the ally whose tested arsenal shelters the country, and what the AI reads of it.
+fn umbrella(ui: &mut Ui, i18n: &I18n, f: &crate::forces_view::ForcesView) {
+    let Some((who, ai)) = &f.umbrella else {
+        return;
+    };
+    bf_ui_kit::gap(ui, space::MD);
+    bf_ui_kit::heading(ui, &i18n.tr("forces-umbrella-title"));
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "forces-umbrella",
+            &[
+                ("country", Arg::String(crate::text::country_name(i18n, who))),
+                (
+                    "country_article",
+                    Arg::String(crate::text::country_article(i18n, who)),
+                ),
+            ],
+        ),
+    );
+    if *ai {
+        bf_ui_kit::small(ui, &i18n.tr("forces-umbrella-ai"));
+    }
 }
 
 /// What a warhead order holds, in a sentence.

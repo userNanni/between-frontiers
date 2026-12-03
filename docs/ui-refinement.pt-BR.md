@@ -165,6 +165,13 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   de míssil tem um alcance em km, e as bases do aliado contam. O jogador só quer saber se o
   arsenal chega ao outro lado. Ideia: no painel de dissuasão, uma linha "chega a Moscou: 40 de
   100 bombardeiros", com o motivo ("falta base a menos de 2.600 km"), sem mapa de raios.
+  **Feito (print 433):** a linha por tipo de lançador entrou, com os países das bases; o motivo
+  em km segue candidato.
+- **O guarda-chuva que lista aliados sem bomba.** No balanço da crise da Polônia (print 433), "Sob
+  o guarda-chuva de França, Romênia, Estados Unidos" lista os aliados que entrariam pela defesa,
+  armados ou não, e sem artigo ("da França"). Logo acima, "Quem entraria e por qual cláusula" diz
+  que nenhum acordo chama terceiros nesta crise: as duas leituras se contradizem para o jogador.
+  Ideia: listar só os protetores armados, com artigo, e alinhar as duas listas.
 
 ## Achados que não são da tela
 

@@ -15,7 +15,7 @@ fn arg(s: String) -> Arg<'static> {
     Arg::String(s)
 }
 
-fn side(ui: &mut Ui, i18n: &I18n, s: &PanelSide, mine: bool) {
+fn side(ui: &mut Ui, i18n: &I18n, s: &PanelSide, other: &str, mine: bool) {
     let name = country_name(i18n, &s.tag);
     ui.strong(if mine {
         i18n.tr_args("war-support-you", &[("country", arg(name))])
@@ -74,6 +74,60 @@ fn side(ui: &mut Ui, i18n: &I18n, s: &PanelSide, mine: bool) {
             &[("rung", arg(i18n.tr(rung_key(s.ceiling))))],
         ),
     );
+    reach(ui, i18n, s, other);
+}
+
+/// FN3: the launchers that reach the other's capital, by kind, and where they launch from.
+fn reach(ui: &mut Ui, i18n: &I18n, s: &PanelSide, other: &str) {
+    use bf_sim::war::nuclear::Basing;
+    if s.reach.is_empty() {
+        return;
+    }
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "nuclear-reach",
+            &[
+                ("capital", arg(i18n.tr(&format!("country-{other}-capital")))),
+                ("country", arg(country_name(i18n, other))),
+                (
+                    "country_article",
+                    arg(crate::text::country_article(i18n, other)),
+                ),
+            ],
+        ),
+    );
+    for l in &s.reach {
+        let kind = match l.basing {
+            Basing::Submarine => "nuclear-reach-submarine",
+            Basing::Silo => "nuclear-reach-missile",
+            Basing::Bomber => "nuclear-reach-bomber",
+            Basing::Mobile => "nuclear-reach-mobile",
+        };
+        let all = l.reaching >= l.armed;
+        ui.label(
+            RichText::new(i18n.tr_args(
+                kind,
+                &[
+                    ("reaching", arg(i18n.int(l.reaching as i64))),
+                    ("armed", arg(i18n.int(l.armed as i64))),
+                    ("count", Arg::Num(l.armed as f64)),
+                ],
+            ))
+            .font(sans(size::SMALL))
+            .color(if all { color::TEXT } else { color::ACCENT }),
+        );
+    }
+    let from = if s.bases_in.is_empty() {
+        i18n.tr("nuclear-reach-from-home")
+    } else {
+        let who: Vec<String> = s.bases_in.iter().map(|t| country_name(i18n, t)).collect();
+        i18n.tr_args(
+            "nuclear-reach-from-bases",
+            &[("hosts", arg(who.join(", ")))],
+        )
+    };
+    bf_ui_kit::small(ui, &from);
 }
 
 /// The panel, under a heading.
@@ -87,16 +141,16 @@ pub fn show(ui: &mut Ui, i18n: &I18n, p: &Panel) {
             .stroke(egui::Stroke::new(1.0, color::ACCENT))
             .corner_radius(4.0)
             .inner_margin(egui::Margin::same(8))
-            .show(ui, |ui| side(ui, i18n, &p.sides[0], true));
+            .show(ui, |ui| side(ui, i18n, &p.sides[0], &p.sides[1].tag, true));
     };
     if ui.available_width() >= 680.0 {
         bf_ui_kit::columns(ui, 2, |cols| {
             mine(&mut cols[0]);
-            side(&mut cols[1], i18n, &p.sides[1], false);
+            side(&mut cols[1], i18n, &p.sides[1], &p.sides[0].tag, false);
         });
     } else {
         mine(ui);
-        side(ui, i18n, &p.sides[1], false);
+        side(ui, i18n, &p.sides[1], &p.sides[0].tag, false);
     }
     let summary = if p.mutual {
         i18n.tr_args(
@@ -110,6 +164,28 @@ pub fn show(ui: &mut Ui, i18n: &I18n, p: &Panel) {
         i18n.tr("nuclear-not-mutual")
     };
     bf_ui_kit::small(ui, &summary);
+    // N-IA: the chance of escalation the AI weighs before it declares or joins.
+    if let Some(e) = p.escalation {
+        let pm = |x: u32| i18n.decimal(f64::from(x) / 10.0, 1);
+        let line = i18n.tr_args(
+            "nuclear-escalation",
+            &[
+                ("chance", arg(pm(e.chance))),
+                ("weeks", arg(e.weeks.to_string())),
+                ("max", arg(pm(e.max))),
+            ],
+        );
+        ui.add(
+            egui::Label::new(RichText::new(line).font(sans(size::SMALL)).color(
+                if e.chance > e.max {
+                    color::ACCENT
+                } else {
+                    color::TEXT_MUTED
+                },
+            ))
+            .wrap(),
+        );
+    }
     bf_ui_kit::small(
         ui,
         &i18n.tr_args(
