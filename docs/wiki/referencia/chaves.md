@@ -10,6 +10,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `ai_budget` | desligada | O país sem jogador decide o gasto militar como parcela do PIB: a manutenção das forças mais uma parte que cresce com a ameaça na paz e com o apoio à guerra na guerra, pelas mesmas alavancas do orçamento que o jogador usa. |
 | `ai_crisis` | desligada | Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam. |
 | `ai_honour` | desligada | O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra. |
+| `ai_mobilise` | desligada | Com o orçamento militar da IA ligado, o país sem jogador, a cada janeiro, endurece ou afrouxa a lei de conscrição (se os grupos que contam não barram), muda os meses de serviço e volta a pesquisa nova para a técnica militar, pelo quanto o seu gasto militar está acima do piso das forças; o gasto sobe devagar, e a resposta vem anos depois da ameaça. |
 | `ai_peace` | desligada | O país sem jogador aceita a paz que é a própria exigência da guerra (ou parte dela) e pede a paz quando o seu lado tem menos de um terço da força de combate do inimigo. |
 | `annual_rate_compound` | desligada | A inflação anual vale como taxa do ano: os preços sobem por semana o que, composto, dá a taxa anual, e o teto de inflação passa a segurar de fato. |
 | `anti_war` | desligada | A guerra longa faz crescer um movimento contra ela: greve na indústria de guerra, motim no exército e um governo que cai mais cedo; censura e repressão o freiam. |
@@ -49,6 +50,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `media_effects` | desligada | O que a mídia faz: a livre acelera os movimentos, a do Estado os freia e esconde a pressão que sai no colapso, e a internet enfraquece a censura. |
 | `negotiation` | desligada | A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos. |
 | `occupied_works` | desligada | As obras em terra ocupada ficam paradas até a terra voltar ao dono. |
+| `occupier_works` | desligada | O ocupante constrói ferrovias e estradas na terra que controla, pagas pelo tesouro dele, e elas ficam com a terra na paz. |
 | `payments_settle` | desligada | O comércio e os pagamentos entre países mexem nas reservas de cada banco central. |
 | `peace_dividend` | desligada | Quando o gasto militar cai, o dinheiro que sobra não vai à compra de bens do Estado: parte vira obras públicas e parte vira imposto menor, pela lei de propriedade do país, enquanto a queda é recente. |
 | `radium` | desligada | As minas de urânio trabalham pelo rádio, que os hospitais compram, e o urânio sai como subproduto. |
@@ -67,3 +69,4 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `treaties_in_force` | ligada | Os tratados de 1925 valem como acordos: chamam aliados para as crises e a quebra fica registrada. |
 | `union_services` | desligada | Em uma união aduaneira, serviços e finanças também se negociam entre os países. |
 | `war` | desligada | A guerra em terra: frentes, combate, avanço e controle do território. |
+| `war_economy` | desligada | A economia de guerra: fábricas civis de bens próximos passam meses em conversão e viram fábricas militares, e voltam na paz. |

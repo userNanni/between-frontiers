@@ -1,0 +1,35 @@
+// The war economy (EG1, the owner's recommended answer of 2026-12-02; `war::conversion`,
+// docs/war.pt-BR.md, "Economia de guerra"). Read only with `war_economy` on.
+//
+// DESIGN VALUES, not from a source (the sources of the pairs and of the time are in the doc, as
+// context; what has none is marked there):
+// - the pairs, by how close the inputs and the trades are: cars to tanks (Detroit, 1942), tractors
+//   and machines to tanks and guns (Chelyabinsk, 1941), civil to military aircraft, merchant to
+//   naval yards, tools to small arms, appliances and household goods to munitions (cases, fuzes);
+// - six months in conversion each way, idle;
+// - the retooling costs a quarter of the capital of a level of the military building, bought as
+//   machinery and tools, 7 to 3;
+// - the rule converts at war when a military good is bought below 80 % of what was asked, a tenth
+//   of the sources' levels a month, no more than what is missing and at most 80 % of a source;
+// - after three months at peace, or with the goods bought and the military plants below 80 % of
+//   their use, a tenth of the converted levels a month go back.
+(
+    pairs: [
+        ("automobile_plant", "armor_plant"),
+        ("machinery_plant", "armor_plant"),
+        ("machinery_plant", "artillery_foundry"),
+        ("aircraft_plant", "military_aircraft_plant"),
+        ("shipyard", "naval_yard"),
+        ("tool_works", "small_arms_factory"),
+        ("appliance_factory", "munitions_plant"),
+        ("household_goods_factory", "munitions_plant"),
+    ],
+    months: 6,
+    retool_share: 0.25,
+    retool_goods: [("machinery", 700), ("tools", 300)],
+    short_ratio: 0.8,
+    per_month: 0.1,
+    ceiling: 0.8,
+    idle_use: 0.8,
+    calm_months: 3,
+)

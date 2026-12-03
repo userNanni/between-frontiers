@@ -137,11 +137,17 @@ pub struct Week {
     pub biomass: Option<Arc<super::biomass::BiomassRules>>,
     /// `game::Switches::occupied_works`: the works in a region its owner does not hold wait.
     pub occupied_works: bool,
+    /// `game::Switches::occupier_works` (OC1): the occupier's railways and roads on the land it
+    /// holds go on while it holds it, as the owner's at home.
+    pub occupier_works: bool,
     /// `Switches::state_industry`: a productive level the treasury paid for is the state's.
     pub state_industry: bool,
     /// The reach of the mass media (`game::Switches::media`): the week's purchases of the good
     /// sets are bought with.
     pub media: Option<Arc<crate::media::MediaRules>>,
+    /// The war economy (`game::Switches::war_economy`): the treasury buys the retooling of the
+    /// levels in conversion (`war::conversion::retool_orders`); `None` off.
+    pub war_economy: Option<Arc<crate::war::conversion::WarEconomyRules>>,
 }
 
 /// What a pop wants to buy this week.
@@ -579,8 +585,9 @@ fn clear_market(
     upkeep: &[(GoodIx, Fixed)],
     military: Option<&[(GoodIx, Fixed)]>,
     programme: Option<&[(GoodIx, Fixed)]>,
+    retool: Option<&[(GoodIx, Fixed)]>,
     admin: Option<(GoodIx, Fixed)>,
-    stopped: Option<&[bool]>,
+    waiting: super::construction::Waiting<'_>,
     propaganda: Option<(&[(GoodIx, i64)], Fixed)>,
     dividend: Option<Fixed>,
 ) -> (Market, Vec<(GoodIx, Fixed)>, Fixed) {
@@ -602,6 +609,13 @@ fn clear_market(
                 .filter(|(g, q)| exists[*g as usize] && q.is_positive()),
         );
     }
+    // The retooling of the war economy's levels in conversion (`war::conversion`), on top.
+    if let Some(p) = retool {
+        orders.extend(
+            p.iter()
+                .filter(|(g, q)| exists[*g as usize] && q.is_positive()),
+        );
+    }
     for (gi, q) in &orders {
         demand[*gi as usize] += *q;
     }
@@ -610,7 +624,7 @@ fn clear_market(
         demand[gi as usize] += supply[gi as usize];
     }
     if let Some(cg) = cat.construction {
-        demand[cg as usize] += super::construction::queue_want(&m, stopped);
+        demand[cg as usize] += super::construction::queue_want(&m, waiting);
     }
     for (gi, &left) in m.construction.iter().enumerate() {
         if left > Fixed::ZERO {
@@ -1478,6 +1492,10 @@ impl System<GameWorld> for Week {
             .occupied_works
             .then(|| super::construction::stopped(world))
             .flatten();
+        // The occupier's works (OC1): a work goes on while its queue's market holds the land.
+        let holders = (self.occupied_works && self.occupier_works)
+            .then(|| super::construction::holders(world))
+            .flatten();
         // The rural households' fuel gathered by market (`econ::biomass`); empty off.
         let biomass = self
             .biomass
@@ -1584,6 +1602,12 @@ impl System<GameWorld> for Week {
                 let military = world.war.orders(mi);
                 // A nuclear programme buys on top of the budget (`war::programme`).
                 let programme = world.war.nuclear.of(mi as u16).map(|p| p.buying.as_slice());
+                let retool = self.war_economy.as_ref().and_then(|r| {
+                    let money = world.war_economy.retool.get(mi).copied()?;
+                    money
+                        .is_positive()
+                        .then(|| crate::war::conversion::retool_orders(r, money, &m.price))
+                });
                 let office = offices[mi].map(|o| (o.0, o.1));
                 let (mut m, orders, spent) = clear_market(
                     cat,
@@ -1595,8 +1619,12 @@ impl System<GameWorld> for Week {
                     &upkeep[mi],
                     military,
                     programme,
+                    retool.as_deref(),
                     office,
-                    stopped.as_deref(),
+                    super::construction::Waiting {
+                        stopped: stopped.as_deref(),
+                        holders: holders.as_deref().map(|h| (h, mi as u16)),
+                    },
                     propaganda.and_then(|p| {
                         crate::media::propaganda_want(p, &world.media, mi, m.gdp_last_year)
                             .map(|want| (p.basket.as_slice(), want))
@@ -1738,6 +1766,10 @@ impl System<GameWorld> for Week {
             .occupied_works
             .then(|| super::construction::stopped(world))
             .flatten();
+        // The occupier's works (OC1): a work goes on while its queue's market holds the land.
+        let holders = (self.occupied_works && self.occupier_works)
+            .then(|| super::construction::holders(world))
+            .flatten();
         let cat = &*self.cat;
         let econ = &mut world.econ;
         let levers = &world.levers;
@@ -1860,7 +1892,10 @@ impl System<GameWorld> for Week {
                     m,
                     m.buy_ratio[cg],
                     m.price[cg],
-                    stopped.as_deref(),
+                    super::construction::Waiting {
+                        stopped: stopped.as_deref(),
+                        holders: holders.as_deref().map(|h| (h, mi as u16)),
+                    },
                 );
                 m.pool -= d.private_cost;
                 m.treasury -= d.public_cost;

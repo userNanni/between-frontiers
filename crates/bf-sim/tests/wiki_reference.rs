@@ -41,6 +41,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra.",
     ),
     (
+        "ai_mobilise",
+        "Com o orçamento militar da IA ligado, o país sem jogador, a cada janeiro, endurece ou afrouxa a lei de conscrição (se os grupos que contam não barram), muda os meses de serviço e volta a pesquisa nova para a técnica militar, pelo quanto o seu gasto militar está acima do piso das forças; o gasto sobe devagar, e a resposta vem anos depois da ameaça.",
+    ),
+    (
         "ai_peace",
         "O país sem jogador aceita a paz que é a própria exigência da guerra (ou parte dela) e pede a paz quando o seu lado tem menos de um terço da força de combate do inimigo.",
     ),
@@ -197,6 +201,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "As obras em terra ocupada ficam paradas até a terra voltar ao dono.",
     ),
     (
+        "occupier_works",
+        "O ocupante constrói ferrovias e estradas na terra que controla, pagas pelo tesouro dele, e elas ficam com a terra na paz.",
+    ),
+    (
         "payments_settle",
         "O comércio e os pagamentos entre países mexem nas reservas de cada banco central.",
     ),
@@ -267,6 +275,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "war",
         "A guerra em terra: frentes, combate, avanço e controle do território.",
+    ),
+    (
+        "war_economy",
+        "A economia de guerra: fábricas civis de bens próximos passam meses em conversão e viram fábricas militares, e voltam na paz.",
     ),
 ];
 

@@ -40,17 +40,52 @@ pub fn stopped(world: &crate::game::GameWorld) -> Option<Vec<bool>> {
     )
 }
 
-fn waits(p: &Project, stopped: Option<&[bool]>) -> bool {
-    stopped.is_some_and(|s| s.get(p.region as usize).copied().unwrap_or(false))
+/// By region, the market that holds it (`Switches::occupier_works`, OC1): a work goes on only
+/// while the market whose queue it is in holds its region, its owner at home or the occupier
+/// on the land it holds. `None` with nothing occupied.
+pub fn holders(world: &crate::game::GameWorld) -> Option<Vec<u16>> {
+    if world.war.fighting.control.is_empty() {
+        return None;
+    }
+    Some(
+        world
+            .econ
+            .regions
+            .iter()
+            .enumerate()
+            .map(|(ri, r)| world.war.fighting.controller(ri as u32, r.market))
+            .collect(),
+    )
+}
+
+/// Which works of a queue wait: those on land the owner does not hold (`stopped`), or, with
+/// the occupier's works (`holders`), those on land the queue's market (`.1`) does not hold.
+#[derive(Clone, Copy, Default)]
+pub struct Waiting<'a> {
+    pub stopped: Option<&'a [bool]>,
+    pub holders: Option<(&'a [u16], u16)>,
+}
+
+impl<'a> Waiting<'a> {
+    pub fn new(stopped: Option<&'a [bool]>) -> Self {
+        Self {
+            stopped,
+            holders: None,
+        }
+    }
+}
+
+fn waits(p: &Project, w: Waiting<'_>) -> bool {
+    if let Some((h, mi)) = w.holders {
+        return h.get(p.region as usize).is_some_and(|&by| by != mi);
+    }
+    w.stopped
+        .is_some_and(|s| s.get(p.region as usize).copied().unwrap_or(false))
 }
 
 /// Points the whole queue asks for this week; the stopped works ask for none.
-pub fn queue_want(m: &Market, stopped: Option<&[bool]>) -> Fixed {
-    m.queue
-        .iter()
-        .filter(|p| !waits(p, stopped))
-        .map(want)
-        .sum()
+pub fn queue_want(m: &Market, w: Waiting<'_>) -> Fixed {
+    m.queue.iter().filter(|p| !waits(p, w)).map(want).sum()
 }
 
 /// What a week of deliveries did to the queue.
@@ -65,8 +100,8 @@ pub struct Delivery {
 /// Hands out the points bought this week (`share` of what the queue asked for) in queue
 /// order, at `price` each, and takes the finished works out of the queue. The stopped works
 /// keep their place and what they have.
-pub fn deliver(m: &mut Market, share: Fixed, price: Fixed, stopped: Option<&[bool]>) -> Delivery {
-    let mut points = queue_want(m, stopped) * share;
+pub fn deliver(m: &mut Market, share: Fixed, price: Fixed, w: Waiting<'_>) -> Delivery {
+    let mut points = queue_want(m, w) * share;
     let mut out = Delivery {
         done: Vec::new(),
         private_cost: Fixed::ZERO,
@@ -76,7 +111,7 @@ pub fn deliver(m: &mut Market, share: Fixed, price: Fixed, stopped: Option<&[boo
         if points <= Fixed::ZERO {
             break;
         }
-        if waits(p, stopped) {
+        if waits(p, w) {
             continue;
         }
         let got = want(p).min(points);
@@ -123,7 +158,7 @@ mod tests {
         let mut m = market(vec![project(2600, false)]);
         let mut weeks = 0;
         while !m.queue.is_empty() {
-            let d = deliver(&mut m, Fixed::ONE, Fixed::ONE, None);
+            let d = deliver(&mut m, Fixed::ONE, Fixed::ONE, Waiting::default());
             weeks += 1;
             assert!(d.public_cost == Fixed::ZERO);
         }
@@ -134,7 +169,7 @@ mod tests {
     fn a_shortage_delays_in_queue_order() {
         let mut m = market(vec![project(2600, false), project(2600, true)]);
         // Half the points: the first work gets its full share, the second nothing.
-        let d = deliver(&mut m, milli_half(), Fixed::ONE, None);
+        let d = deliver(&mut m, milli_half(), Fixed::ONE, Waiting::default());
         assert_eq!(m.queue[0].left, Fixed::from_int(2500));
         assert_eq!(m.queue[1].left, Fixed::from_int(2600));
         assert_eq!(d.private_cost, Fixed::from_int(100));
@@ -148,14 +183,42 @@ mod tests {
         far.region = 1;
         let mut m = market(vec![project(2600, false), far]);
         let stopped = [false, true];
-        assert_eq!(queue_want(&m, Some(&stopped)), Fixed::from_int(100));
-        let d = deliver(&mut m, Fixed::ONE, Fixed::ONE, Some(&stopped));
+        assert_eq!(
+            queue_want(&m, Waiting::new(Some(&stopped))),
+            Fixed::from_int(100)
+        );
+        let d = deliver(&mut m, Fixed::ONE, Fixed::ONE, Waiting::new(Some(&stopped)));
         assert_eq!(m.queue[0].left, Fixed::from_int(2500));
         assert_eq!(m.queue[1].left, Fixed::from_int(2600));
         assert_eq!(d.private_cost, Fixed::from_int(100));
         // Retaken: it takes its points again.
-        deliver(&mut m, Fixed::ONE, Fixed::ONE, None);
+        deliver(&mut m, Fixed::ONE, Fixed::ONE, Waiting::default());
         assert_eq!(m.queue[1].left, Fixed::from_int(2500));
+    }
+
+    /// With the occupier's works, a work goes on while its queue's market holds the land: the
+    /// owner's at home, the occupier's abroad.
+    #[test]
+    fn a_work_goes_on_where_its_market_holds_the_land() {
+        let mut far = project(2600, true);
+        far.region = 1;
+        let mut m = market(vec![project(2600, false), far]);
+        // Region 0 held by market 0, region 1 by market 1: market 0's work abroad waits.
+        let holders = [0u16, 1];
+        let w = Waiting {
+            stopped: None,
+            holders: Some((&holders, 0)),
+        };
+        assert_eq!(queue_want(&m, w), Fixed::from_int(100));
+        // Market 0 now holds region 1: its work there takes points.
+        let holders = [0u16, 0];
+        let w = Waiting {
+            stopped: None,
+            holders: Some((&holders, 0)),
+        };
+        let d = deliver(&mut m, Fixed::ONE, Fixed::ONE, w);
+        assert_eq!(m.queue[1].left, Fixed::from_int(2500));
+        assert_eq!(d.public_cost, Fixed::from_int(100));
     }
 
     fn milli_half() -> Fixed {

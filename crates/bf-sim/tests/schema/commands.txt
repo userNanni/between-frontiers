@@ -62,3 +62,4 @@
 61 SetFleetMission
 62 ConcealArmsBreach
 63 GrantStatus
+64 SetWarEconomy

@@ -17,6 +17,7 @@ pub mod local;
 pub mod migration;
 pub mod money;
 pub mod monthly;
+pub mod occupier;
 pub mod payments;
 pub mod public;
 pub mod series;
