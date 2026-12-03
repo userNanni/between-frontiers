@@ -216,6 +216,11 @@
     // and MD6 of 2026-11-28): movements, war support, the hidden pressure of the state's media,
     // and the internet against censorship. Needs `media`. Off: the media are read by nothing.
     media_effects: false,
+    // MF5b (`docs/ai.pt-BR.md`, "O neutro prejudicado pelo bloqueio"): the raiding submarines
+    // sink the neutrals' merchant ships, and the tonnage adds to the neutral's grievance
+    // (data/diplomacy/relations.ron, grievance.sunk). Needs `blockade_grievance`. Off: the raid
+    // only cuts.
+    merchant_grievance: false,
     // The negotiation table (`docs/treaties.pt-BR.md` section 13): proposals answered by the AI
     // in the first week by the account the player sees, counterproposals and denunciations.
     // Off: proposals wait on the table.

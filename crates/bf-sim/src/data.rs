@@ -1584,7 +1584,16 @@ impl GameData {
             },
             // NB1: the grievance of the neutrals harmed by a blockade, with the war at sea.
             grievance: if switches.blockade_grievance && switches.war {
-                self.relations.as_ref().and_then(|r| r.grievance.clone())
+                self.relations
+                    .as_ref()
+                    .and_then(|r| r.grievance.clone())
+                    // MF5b (`Switches::merchant_grievance`): off, no ship is sunk.
+                    .map(|mut g| {
+                        if !switches.merchant_grievance {
+                            g.sunk = None;
+                        }
+                        g
+                    })
             } else {
                 None
             },

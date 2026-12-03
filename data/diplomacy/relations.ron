@@ -82,5 +82,13 @@
     // month at a whole share of the neutral's trade cut, and the share of it lost a month without
     // a cut. DESIGN VALUES: a cut of a tenth of the trade fills it in about three years (the
     // United States, 1914 to 1917); without a cut it halves in about fourteen months.
-    grievance: Some((gain: 300, decay: 50)),
+    // MF5b (switch merchant_grievance, off): the neutrals' merchant ships the raiding submarines
+    // sink. DESIGN VALUES, near the cases:
+    // - per_sub 5000: tonnes a month for each raiding submarine. April 1917, the worst month of
+    //   the U-boat war: some 860,000 tonnes sunk by about 130 boats in service (Gibson and
+    //   Prendergast, *The German Submarine War 1914-1918*, 1931, NO PAGE), some 6,600 a boat.
+    // - per_kilotonne 20: the grievance of a thousand tonnes. The American ships sunk from
+    //   February to March 1917 (some 30,000 tonnes) came on top of the grievance of 1915-16 and
+    //   brought the declaration of April: 30,000 tonnes are 600, three fifths of a whole grievance.
+    grievance: Some((gain: 300, decay: 50, sunk: Some((per_sub: 5000, per_kilotonne: 20)))),
 )

@@ -549,7 +549,36 @@ Código em `crates/bf-sim/src/war/grievance.rs`; valores em `data/diplomacy/rela
   depois de o bloqueio acabar, o agravo está em 160. No ritmo, o agravo inteiro leva três anos e
   meio (os EUA de 1914 a 1917).
 - **Fica para depois:** o ataque ao comércio (MF5) como corte, e o agravo do neutro que perde
-  navios.
+  navios. O ataque ao comércio já entra como bloqueio (o atacante é bloqueador do país que
+  ataca); o navio perdido entrou no MF5b, abaixo.
+
+### O mercante afundado (MF5b, chave `merchant_grievance`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): o navio mercante afundado soma ao agravo do NB1
+pela tonelagem. Código em `crates/bf-sim/src/war/grievance.rs` (`raiders`, `sunk`); valores em
+`data/diplomacy/relations.ron`, `grievance.sunk` (VALORES DE PROJETO). Precisa de
+`blockade_grievance`. Nada novo no save: a tonelagem sai das missões e do corte a cada mês.
+
+- **Quem afunda:** a força-tarefa com a missão de atacar o comércio (MF5), na zona, sem viagem, e
+  com o ataque cortando (o atacante está nos bloqueios contra o inimigo). Conta a parte dela dos
+  submarinos do país.
+- **Quanto:** `per_sub` (5.000) toneladas por mês por submarino, sobre todas as bandeiras que
+  comerciam com o inimigo. Cada neutro perde a sua parte do comércio do inimigo, entre os pares
+  que o ataque corta.
+  - Caso: em abril de 1917, o pior mês dos U-boats, foram afundadas cerca de 860 mil toneladas
+    por cerca de 130 submarinos em serviço, umas 6.600 por submarino.
+- **O agravo:** cada mil toneladas valem `per_kilotonne` (20), somados ao agravo do corte contra
+  quem atacou.
+  - Caso: os navios americanos afundados de fevereiro a março de 1917 (umas 30 mil toneladas)
+    vieram sobre o agravo de 1915 e 1916 e trouxeram a declaração de abril. As 30 mil toneladas
+    valem 600, três quintos de um agravo inteiro.
+- **Medida** (`tests/merchant_grievance.rs`; a Itália ataca o comércio britânico em janeiro de
+  1926, e os EUA, em paz, perdem o comércio com a Grã-Bretanha):
+  - os 43 submarinos italianos afundam 19.135 toneladas americanas por mês;
+  - o agravo dos EUA contra a Itália vai a 410 no primeiro mês e ao teto de 1.000 no terceiro;
+  - só com o corte, ele fica em 28 no primeiro mês e em 168 no sexto.
+  - A regra lê o comércio entre pares do jogo; os EUA de 1917 tinham pouco navio na zona de
+    guerra. A parte do neutro no comércio do inimigo é a medida, não a bandeira dos navios.
 
 ## Aliança contra o mesmo inimigo (IA16, chave `ai_alliance`, desligada)
 
