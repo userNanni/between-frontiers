@@ -1254,6 +1254,7 @@ pub(crate) mod tests {
                 fallout_air: None,
                 late: None,
             },
+            launcher_range: Vec::new(),
         }
     }
 

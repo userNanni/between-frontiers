@@ -161,6 +161,10 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   suprimento por faixas (bom, apertado, cortado) no lugar de toneladas-quilômetro. **Feito em
   parte (IU1, print 402):** a frase e a alavanca entraram na janela Guerra; as faixas seguem
   candidatas.
+- **O alcance dos lançadores em km (FN3).** Com `launcher_range`, cada geração de bombardeiro e
+  de míssil tem um alcance em km, e as bases do aliado contam. O jogador só quer saber se o
+  arsenal chega ao outro lado. Ideia: no painel de dissuasão, uma linha "chega a Moscou: 40 de
+  100 bombardeiros", com o motivo ("falta base a menos de 2.600 km"), sem mapa de raios.
 
 ## Achados que não são da tela
 

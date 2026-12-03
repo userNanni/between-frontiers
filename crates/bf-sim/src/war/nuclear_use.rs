@@ -63,6 +63,28 @@ pub fn deliverable(mil: &Military, c: &CountryWar) -> u64 {
         .sum()
 }
 
+/// The warheads `by` holds on launchers that reach `target` (FN3, `war::range`); all of them
+/// ([`deliverable`]) with the ranges off.
+pub fn deliverable_on(mil: &Military, world: &GameWorld, by: u16, target: u16) -> u64 {
+    let Some(c) = world.war.countries.get(usize::from(by)) else {
+        return 0;
+    };
+    let mut from = Vec::new();
+    let Some(aim) = super::balance::aim(mil, world, by, target, &mut from) else {
+        return deliverable(mil, c);
+    };
+    let (forces, _) = super::balance::forces_aimed(mil, c, 1000, Some(aim));
+    forces
+        .iter()
+        .map(|f| {
+            (Fixed::from_int(f.launchers as i64) * f.reach)
+                .to_int_floor()
+                .max(0) as u64
+                * u64::from(f.warheads_per_launcher)
+        })
+        .sum()
+}
+
 /// N7: the taboo's threshold for a first use, per mille of the home people under the enemy.
 pub fn first_use_threshold(first_use_occupied: u32, taboo: u32) -> u32 {
     let base = first_use_occupied.min(1000);
@@ -148,8 +170,8 @@ pub fn strike(mil: &Military, world: &mut GameWorld, u: &Use, date: Date) -> Opt
         return None;
     }
     let by = usize::from(u.by);
-    let launched =
-        (u64::from(u.warheads)).min(deliverable(mil, world.war.countries.get(by)?)) as u32;
+    world.war.countries.get(by)?;
+    let launched = (u64::from(u.warheads)).min(deliverable_on(mil, world, u.by, u.target)) as u32;
     if launched == 0 {
         return None;
     }
@@ -242,7 +264,7 @@ pub fn answer(
         return None;
     }
     let t = world.war.countries.get(usize::from(u.target))?;
-    let can = deliverable(mil, t);
+    let can = deliverable_on(mil, world, u.target, u.by);
     if can == 0 {
         return None;
     }
@@ -275,10 +297,7 @@ pub fn first_uses(mil: &Military, world: &GameWorld, player: Option<u16>) -> Vec
             if Some(m) == player || out.iter().any(|u: &Use| u.by == m) {
                 continue;
             }
-            let Some(c) = world.war.countries.get(usize::from(m)) else {
-                continue;
-            };
-            let can = deliverable(mil, c);
+            let can = deliverable_on(mil, world, m, attacker);
             if can == 0 || occupied(world, m) < line {
                 continue;
             }

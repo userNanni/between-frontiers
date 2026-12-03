@@ -2100,6 +2100,12 @@ pub struct Switches {
     /// could make lays off part of its crew each month. Off, every level employs its full crew
     /// whatever it sells.
     pub jobs_follow_use: bool,
+    /// FN3, the range of the nuclear launchers (`war::range`, docs/war.pt-BR.md, "Alcance dos
+    /// lançadores"): each launcher type and generation reaches so many km from the country's
+    /// states and the bases its agreements give it, the missile submarine from any coast; the
+    /// balance counts only the launchers that reach the other side's capital. Off: every launcher
+    /// reaches.
+    pub launcher_range: bool,
     /// The record of each line of the ledger of debts between governments (`treaty::Ledger`,
     /// docs/treaties.pt-BR.md): what was paid and written off, and a line that ends stays in
     /// `Ledger::closed`. Off, a line that ends leaves the ledger and nothing is recorded.
@@ -2344,6 +2350,7 @@ impl Switches {
         "independence",
         "influence_ties",
         "jobs_follow_use",
+        "launcher_range",
         "ledger_record",
         "lost_territory",
         "market_stock",
@@ -2442,6 +2449,7 @@ impl Switches {
             "independence" => self.independence = true,
             "influence_ties" => self.influence_ties = true,
             "jobs_follow_use" => self.jobs_follow_use = true,
+            "launcher_range" => self.launcher_range = true,
             "ledger_record" => self.ledger_record = true,
             "lost_territory" => self.lost_territory = true,
             "market_stock" => self.market_stock = true,
