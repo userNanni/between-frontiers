@@ -5,6 +5,8 @@
 //! worked out again), how far each segment has gone into its state, and the losses since the
 //! first war. Read in the simulation's thread when the week changes.
 
+use std::collections::BTreeMap;
+
 use bf_sim::game::GameWorld;
 use bf_sim::treaty::Proposal;
 use bf_sim::war::fight::FightSetup;
@@ -41,6 +43,54 @@ pub struct Segment {
     /// The mobility each side moved at here and the share of its men here in its mobile class,
     /// 0–1, ours first; `None` until a week is fought after a load (`SegmentWeek::mobility`).
     pub pace: Option<[(bf_sim::war::Mobility, f64); 2]>,
+    /// FN1 (switch `supply_path`): what the route to each side's state here carried this week,
+    /// ours first; `None` with the switch off, or until a week is fought after a load.
+    pub route: [Option<RouteLine>; 2],
+}
+
+/// What a front's route carried this week (FN1, `war::supply_path::RouteFill`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct RouteLine {
+    /// Share of the need that arrived, 0–1.
+    pub fill: f64,
+    /// No route reached the front: it lives on what the troops carry and take from the land.
+    pub cut: bool,
+    pub sea_km: Option<i64>,
+    /// States entered from the base, and the km by land.
+    pub states: usize,
+    pub land_km: i64,
+    /// The state whose leg carries least.
+    pub bottleneck: Option<u16>,
+    /// Tonnes a week the front needs.
+    pub need_t: f64,
+}
+
+impl RouteLine {
+    fn of(r: &bf_sim::war::supply_path::RouteFill) -> Self {
+        RouteLine {
+            fill: r.fill.to_f64_lossy().clamp(0.0, 1.0),
+            cut: r.cut,
+            sea_km: r.sea_km,
+            states: r.legs.len(),
+            land_km: r.legs.iter().map(|l| l.1).sum(),
+            bottleneck: r.bottleneck,
+            need_t: r.need_t.to_f64_lossy(),
+        }
+    }
+}
+
+/// FN1b (switch `army_transport`): the transport the army ordered this week in the states the
+/// country holds, which their other buyers then lack, and what the treasury pays for it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ArmyTransportLine {
+    /// Lots a week in all, and by state (map state id, lots, share of the state's transport
+    /// demand met last week), the largest first.
+    pub lots: f64,
+    pub states: Vec<(u16, f64, f64)>,
+    /// What it costs a week at last week's price and share met.
+    pub cost: f64,
+    /// The share of its need the army takes at most from a state's other buyers, 0–1.
+    pub requisition: f64,
 }
 
 impl Segment {
@@ -485,6 +535,9 @@ pub struct WarView {
     pub overrun: Option<Overrun>,
     /// The player's navy, while at war and with ships.
     pub fleet: Option<FleetLine>,
+    /// FN1b: the army's transport orders in the player's states; `None` with the switch off or
+    /// nothing ordered.
+    pub army_transport: Option<ArmyTransportLine>,
 }
 
 pub type Signature = (usize, usize, usize, usize, i64, usize, usize);
@@ -872,6 +925,8 @@ pub fn read(
                                 } else {
                                     0.0
                                 },
+                                route: [g.route[us].as_ref(), g.route[them].as_ref()]
+                                    .map(|r| r.map(RouteLine::of)),
                                 pace: g.mobility.map(|m| {
                                     let at = |side: usize| {
                                         (m[side], f64::from(g.mobile_share[side]) / 1000.0)
@@ -1356,7 +1411,45 @@ pub fn read(
             0.0
         }
     };
+    let army_transport = setup
+        .supply_path
+        .as_deref()
+        .filter(|sp| sp.buys)
+        .and_then(|sp| {
+            // By state: lots, and lots met (for the share met, weighted by the lots).
+            let mut by: BTreeMap<u16, (f64, f64)> = BTreeMap::new();
+            let mut cost = 0.0;
+            for &(r, q) in &world.army_transport.orders {
+                let Some(reg) = world.econ.regions.get(r as usize) else {
+                    continue;
+                };
+                if world.war.fighting.controller(r, reg.market) != me {
+                    continue;
+                }
+                let (buy, price) = reg
+                    .local
+                    .get(sp.transport)
+                    .map_or((1.0, 0.0), |l| (f(l.buy), f(l.price)));
+                let q = f(q);
+                cost += q * buy * price;
+                let e = by.entry(reg.state).or_insert((0.0, 0.0));
+                e.0 += q;
+                e.1 += q * buy;
+            }
+            let mut states: Vec<(u16, f64, f64)> = by
+                .into_iter()
+                .map(|(s, (q, met))| (s, q, if q > 0.0 { met / q } else { 1.0 }))
+                .collect();
+            states.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+            (!states.is_empty()).then(|| ArmyTransportLine {
+                lots: states.iter().map(|x| x.1).sum(),
+                states,
+                cost,
+                requisition: f64::from(sp.rules.requisition) / 1000.0,
+            })
+        });
     Some(WarView {
+        army_transport,
         me: tag.to_owned(),
         wars,
         losses: lost_of(me),

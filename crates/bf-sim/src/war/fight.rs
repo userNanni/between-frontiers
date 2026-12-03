@@ -216,6 +216,11 @@ pub struct SegmentWeek {
     pub mobility: Option<[Mobility; 2]>,
     #[serde(skip)]
     pub mobile_share: [u16; 2],
+    /// FN1 (`Switches::supply_path`), for the screen, sides A and B: what the route to the
+    /// state each holds here carried this week. Not saved: after a load they read the next
+    /// week's.
+    #[serde(skip)]
+    pub route: [Option<super::supply_path::RouteFill>; 2],
 }
 
 /// What a week of fighting does, worked out in the forces system's compute.
@@ -1073,6 +1078,7 @@ pub fn fight_week(
     };
     // FN1: the share of its need each side's route carries, by (country, state it holds at the
     // segment), for the men there (`war::supply_path`); empty with the switch off.
+    let mut route_of: BTreeMap<(u16, u16), super::supply_path::RouteFill> = BTreeMap::new();
     let path: BTreeMap<(u16, u16), Fixed> = match setup.supply_path.as_deref() {
         None => BTreeMap::new(),
         Some(sp) => {
@@ -1090,6 +1096,7 @@ pub fn fight_week(
             }
             let week = super::supply_path::fills(sp, &mil.rules, setup, world, &men);
             out.transport = week.orders;
+            route_of = week.routes;
             week.fill
         }
     };
@@ -1387,6 +1394,10 @@ pub fn fight_week(
             outcome: o,
             mobility: Some([mob_a, mob_b]),
             mobile_share: [share_a, share_b],
+            route: [(a, from), (b, into)].map(|(c, ri)| {
+                let s = regions.get(ri as usize)?.state;
+                route_of.get(&(c, s)).cloned()
+            }),
         });
     }
     // Advance and control.

@@ -529,3 +529,33 @@ war-late-state = { $line }; { $committed } deaths committed
 state-panel-fallout = Nuclear fallout
 state-panel-fallout-loss = It lost { $share } of its productivity to the fallout.
 state-panel-fallout-late = { $committed } deaths committed here by radiation cancer. The country has had { $dead } late dead so far, apart from the strikes' dead.
+## FN1 and FN1b: the path to the front and the transport the army buys
+war-route-path = { $states ->
+    [0] { $sea }no land leg
+    [one] { $sea }{ $n } state, { $km } km by land
+   *[other] { $sea }{ $n } states, { $km } km by land
+}
+war-route-sea = { $km } km by sea, then{" "}
+war-route-full = Route: all the front asks arrives ({ $path }).
+war-route-short = Route: { $fill } of what the front asks arrives; the bottleneck is { $state } ({ $path }).
+war-route-short-sea = Route: { $fill } of what the front asks arrives ({ $path }).
+war-route-cut = No route from the capital or a port: the front lives on { $fill } of what it asks, what the troops carry and take from the land.
+war-route-theirs = Theirs: { $fill }.
+war-route-tip = Supply is the ammunition the market delivered times what the route carries. The route runs from the capital, through the states the country controls, to the front's state; a front with no land link starts at a port, after the sea. In each state the army uses a share of its transport, split among the routes that pass there. The bottleneck is the state whose leg carries least.
+war-supply-full = Supply: the routes carry all the front asks, { $need } t a week in { $count ->
+    [one] { $n } state.
+   *[other] { $n } states.
+}
+war-supply-short = Supply: the front asks { $need } t a week. The worst-served state, { $state }, gets { $fill } by its route; the bottleneck is { $bottleneck } ({ $path }).
+war-supply-short-sea = Supply: the front asks { $need } t a week. The worst-served state, { $state }, gets { $fill } by its route ({ $path }).
+war-supply-cut = Supply: the front asks { $need } t a week. { $state } has no route from the capital or a port and lives on { $fill }, what the troops carry and take from the land.
+war-transport = The army's transport
+war-transport-basis = This week the army orders { $lots } lots of transport in { $count ->
+    [one] { $n } state
+   *[other] { $n } states
+} its routes cross, up to { $share } of what the other buyers ask there. Paid by the treasury, it costs about { $cost } a week; the plants of those states get less freight.
+war-transport-state = { $lots } lots; the state met { $met } of its demand
+war-transport-more = { $count ->
+    [one] and { $n } more state.
+   *[other] and { $n } more states.
+}

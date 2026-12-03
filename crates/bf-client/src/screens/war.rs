@@ -599,6 +599,9 @@ fn war(
     if !v.cut_ours.is_empty() {
         cut_ours(ui, i18n, &v.cut_ours);
     }
+    if let Some(t) = &v.army_transport {
+        army_transport(ui, i18n, world, t);
+    }
     if let Some(e) = &w.expedition {
         expedition(ui, i18n, world, v, w.id, e, &mut window.expedition, out);
     }
@@ -727,6 +730,7 @@ fn front(
         if f.drawn.is_some() && f.order().is_some() {
             bf_ui_kit::small(ui, &i18n.tr("war-posture-fronts-note"));
         }
+        supply_summary(ui, i18n, world, f);
         if f.segments.is_empty() {
             bf_ui_kit::small(ui, &i18n.tr("war-front-none"));
         } else {
@@ -1346,6 +1350,7 @@ fn segment(ui: &mut Ui, i18n: &I18n, world: Option<&World>, v: &WarView, s: &Seg
         )
         .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-segment-pace-tip")));
     }
+    segment_route(ui, i18n, world, s);
     if v.dig_weeks > 0 && s.still_weeks > 0 {
         bf_ui_kit::small(
             ui,
@@ -1359,6 +1364,191 @@ fn segment(ui: &mut Ui, i18n: &I18n, world: Option<&World>, v: &WarView, s: &Seg
             ),
         );
         super::journal::bar(ui, s.dug as f32, color::TEXT_MUTED, width);
+    }
+}
+
+/// FN1: the share of its need the route carries to our side of the segment, with its bottleneck
+/// or the sea leg, and the enemy's share; nothing with the switch off.
+fn segment_route(ui: &mut Ui, i18n: &I18n, world: Option<&World>, s: &Segment) {
+    let Some(r) = &s.route[0] else {
+        return;
+    };
+    let text = route_text(i18n, world, r);
+    let theirs = s.route[1].as_ref().map(|t| {
+        i18n.tr_args(
+            "war-route-theirs",
+            &[("fill", arg(super::budget::pct(i18n, t.fill * 100.0, 0)))],
+        )
+    });
+    let line = match theirs {
+        Some(t) => format!("{text} {t}"),
+        None => text,
+    };
+    let tint = if r.fill < 0.999 {
+        color::ACCENT
+    } else {
+        color::TEXT_MUTED
+    };
+    ui.add(egui::Label::new(RichText::new(line).font(sans(size::SMALL)).color(tint)).wrap())
+        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-route-tip")));
+}
+
+/// "Rota: 74 % da necessidade, gargalo em X" (or cut off, or full).
+fn route_text(i18n: &I18n, world: Option<&World>, r: &crate::war_view::RouteLine) -> String {
+    let fill = arg(super::budget::pct(i18n, r.fill * 100.0, 0));
+    if r.cut {
+        return i18n.tr_args("war-route-cut", &[("fill", fill)]);
+    }
+    let path = route_path(i18n, r);
+    match r.bottleneck.filter(|_| r.fill < 0.999) {
+        Some(b) => i18n.tr_args(
+            "war-route-short",
+            &[
+                ("fill", fill),
+                ("path", arg(path)),
+                ("state", arg(state_name(i18n, world, b))),
+            ],
+        ),
+        None if r.fill < 0.999 => i18n.tr_args(
+            "war-route-short-sea",
+            &[("fill", fill), ("path", arg(path))],
+        ),
+        None => i18n.tr_args("war-route-full", &[("path", arg(path))]),
+    }
+}
+
+/// "3.135 km de mar, depois 1 estado, 555 km por terra".
+fn route_path(i18n: &I18n, r: &crate::war_view::RouteLine) -> String {
+    let sea = r.sea_km.map_or_else(String::new, |km| {
+        i18n.tr_args("war-route-sea", &[("km", arg(i18n.int(km)))])
+    });
+    i18n.tr_args(
+        "war-route-path",
+        &[
+            ("states", Arg::Num(r.states as f64)),
+            ("n", arg(i18n.int(r.states as i64))),
+            ("km", arg(i18n.int(r.land_km))),
+            ("sea", arg(sea)),
+        ],
+    )
+}
+
+/// FN1: the front's supply by its routes, at a glance: the worst-served of our states on it,
+/// and the tonnes a week the front asks; nothing with the switch off.
+fn supply_summary(ui: &mut Ui, i18n: &I18n, world: Option<&World>, f: &Front) {
+    let mut seen: Vec<u16> = Vec::new();
+    let mut need = 0.0;
+    let mut worst: Option<(&crate::war_view::RouteLine, u16)> = None;
+    for s in &f.segments {
+        let Some(r) = &s.route[0] else {
+            continue;
+        };
+        if seen.contains(&s.ours) {
+            continue;
+        }
+        seen.push(s.ours);
+        need += r.need_t;
+        if worst.is_none_or(|(w, _)| r.fill < w.fill) {
+            worst = Some((r, s.ours));
+        }
+    }
+    let Some((r, at)) = worst else {
+        return;
+    };
+    let text = if r.fill >= 0.999 {
+        i18n.tr_args(
+            "war-supply-full",
+            &[
+                ("need", arg(i18n.int(need.round() as i64))),
+                ("n", arg(i18n.int(seen.len() as i64))),
+                ("count", Arg::Num(seen.len() as f64)),
+            ],
+        )
+    } else {
+        let base = || {
+            vec![
+                ("need", arg(i18n.int(need.round() as i64))),
+                ("state", arg(state_name(i18n, world, at))),
+                ("fill", arg(super::budget::pct(i18n, r.fill * 100.0, 0))),
+            ]
+        };
+        if r.cut {
+            i18n.tr_args("war-supply-cut", &base())
+        } else {
+            let mut a = base();
+            a.push(("path", arg(route_path(i18n, r))));
+            match r.bottleneck {
+                Some(b) => {
+                    a.push(("bottleneck", arg(state_name(i18n, world, b))));
+                    i18n.tr_args("war-supply-short", &a)
+                }
+                None => i18n.tr_args("war-supply-short-sea", &a),
+            }
+        }
+    };
+    let tint = if r.fill < 0.999 {
+        color::ACCENT
+    } else {
+        color::TEXT_MUTED
+    };
+    ui.add(egui::Label::new(RichText::new(text).font(sans(size::SMALL)).color(tint)).wrap())
+        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-route-tip")));
+}
+
+/// States of the army's transport listed by name.
+const TRANSPORT_SHOWN: usize = 5;
+
+/// FN1b: the transport the army buys this week in the player's states, what it costs, and the
+/// share of the freight those states' other buyers got.
+fn army_transport(
+    ui: &mut Ui,
+    i18n: &I18n,
+    world: Option<&World>,
+    t: &crate::war_view::ArmyTransportLine,
+) {
+    bf_ui_kit::gap(ui, space::XS);
+    bf_ui_kit::heading(ui, &i18n.tr("war-transport"));
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "war-transport-basis",
+            &[
+                ("lots", arg(i18n.int(t.lots.round() as i64))),
+                ("n", arg(i18n.int(t.states.len() as i64))),
+                ("count", Arg::Num(t.states.len() as f64)),
+                ("cost", arg(crate::text::money(i18n, t.cost))),
+                (
+                    "share",
+                    arg(super::budget::pct(i18n, t.requisition * 100.0, 0)),
+                ),
+            ],
+        ),
+    );
+    for (state, lots, met) in t.states.iter().take(TRANSPORT_SHOWN) {
+        bf_ui_kit::stat_row(
+            ui,
+            &state_name(i18n, world, *state),
+            &i18n.tr_args(
+                "war-transport-state",
+                &[
+                    ("lots", arg(i18n.int(lots.round() as i64))),
+                    ("met", arg(super::budget::pct(i18n, met * 100.0, 0))),
+                ],
+            ),
+        );
+    }
+    if t.states.len() > TRANSPORT_SHOWN {
+        let more = t.states.len() - TRANSPORT_SHOWN;
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "war-transport-more",
+                &[
+                    ("n", arg(i18n.int(more as i64))),
+                    ("count", Arg::Num(more as f64)),
+                ],
+            ),
+        );
     }
 }
 
