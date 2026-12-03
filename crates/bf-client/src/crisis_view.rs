@@ -45,6 +45,8 @@ pub struct CrisisLine {
     /// The nuclear balance with the other side, as the player reads it; `None` when neither
     /// holds a warhead.
     pub nuclear: Option<crate::nuclear_view::Panel>,
+    /// IA13 and FN12 (switch `ai_crisis`): how the AI reads the crisis; `None` with it off.
+    pub reach: Option<Reach>,
     /// The nuclear ceiling blocks the demander's declaration (`NuclearState::blocked`).
     pub blocked: bool,
 }
@@ -158,6 +160,59 @@ fn line(
                 crate::nuclear_view::read(world, mil, me, other)
             })
         },
+        reach: None,
+    }
+}
+
+/// How the AI reads a crisis (IA13, FN12): the demander's reachable power over the target, with
+/// those who would join each side (`shadow::reachable_ratio`), against the marks at which the AI
+/// declares after a refusal and, with `crisis_mobilise`, mobilizes while it waits; and who stands
+/// mobilized.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Reach {
+    /// Per mille.
+    pub ratio: u32,
+    /// The AI declares after a refusal from this ratio, per mille.
+    pub war: u32,
+    /// FN12: the parties without a player mobilize from this ratio, per mille; `None` with
+    /// `crisis_mobilise` off.
+    pub mobilise: Option<u32>,
+    /// The demander and the target stand mobilized, and which of them the AI plays.
+    pub by_mobilized: bool,
+    pub target_mobilized: bool,
+    pub by_ai: bool,
+    pub target_ai: bool,
+}
+
+/// IA13 and FN12: the AI's reading of each crisis of `v`, with the shadow's setup of the switch
+/// `ai_crisis`.
+pub fn add_reach(
+    v: &mut CrisisView,
+    world: &GameWorld,
+    s: &bf_sim::shadow::ShadowSetup,
+    year: i32,
+) {
+    if v.crises.is_empty() {
+        return;
+    }
+    let rel = bf_sim::relations::measure(&s.relations, &s.cat, world, s.table.as_deref(), year);
+    let index = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
+    for l in &mut v.crises {
+        let (Some(by), Some(target)) = (index(&l.by), index(&l.target)) else {
+            continue;
+        };
+        let mobilized = |c: usize| world.war.countries.get(c).is_some_and(|w| w.mobilized);
+        l.reach = Some(Reach {
+            ratio: bf_sim::shadow::reachable_ratio(s, &rel, world, by as u16, target as u16),
+            war: s.rules.war_ratio,
+            mobilise: (s.rules.mobilise_at > 0).then(|| {
+                (u64::from(s.rules.war_ratio) * u64::from(s.rules.mobilise_at) / 1000) as u32
+            }),
+            by_mobilized: mobilized(by),
+            target_mobilized: mobilized(target),
+            by_ai: l.by != v.me,
+            target_ai: l.target != v.me,
+        });
     }
 }
 

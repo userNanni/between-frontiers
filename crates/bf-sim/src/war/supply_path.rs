@@ -83,11 +83,30 @@ impl HashState for ArmyTransport {
 }
 
 /// A week of the supply by the path: the share of its need each front gets, by (country, state
-/// it holds at the front), and the army's transport orders (FN1b; empty off), by region.
+/// it holds at the front), with the route that carries it, and the army's transport orders
+/// (FN1b; empty off), by region.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SupplyWeek {
     pub fill: BTreeMap<(u16, u16), Fixed>,
+    pub routes: BTreeMap<(u16, u16), RouteFill>,
     pub orders: Vec<(u32, Fixed)>,
+}
+
+/// What a front's route carried this week, for the screen (the bottleneck the design leaves to
+/// it): the share of the need, whether no route reached it, the sea leg, the states entered, and
+/// the state whose leg carries least.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RouteFill {
+    pub fill: Fixed,
+    /// No route reached the front: it gets `cut_off`.
+    pub cut: bool,
+    pub sea_km: Option<i64>,
+    /// The states entered from the base, in order, with the km of each leg.
+    pub legs: Vec<(u16, i64)>,
+    /// The state of the leg that carries least (none on a sea-only route).
+    pub bottleneck: Option<u16>,
+    /// Tonnes a week the front needs.
+    pub need_t: Fixed,
 }
 
 fn milli(v: u32) -> Fixed {
@@ -329,47 +348,72 @@ pub fn fills(
         }
     }
     orders.sort_by_key(|(r, _)| *r);
-    let fill = all
-        .into_iter()
-        .map(|(k, r)| {
-            let fill = match r {
-                None => milli(sp.rules.cut_off),
-                Some(r) => {
-                    let t = need(men[&k]);
-                    let mut legs: Vec<Leg> = Vec::new();
-                    if let Some(d) = r.sea_km {
-                        legs.push(Leg {
-                            mode: Mode::Sea,
-                            km: Fixed::from_int(d),
-                            capacity_tkm: Fixed::MAX,
-                            interdiction: Fixed::ZERO,
-                        });
-                    }
-                    for &(s, d) in &r.legs {
-                        let cap = cap.get(&s).copied().unwrap_or(Fixed::ZERO);
-                        let total = asked.get(&s).copied().unwrap_or(Fixed::ZERO);
-                        let mine = t * d;
-                        let cap = if total > mine && total.is_positive() {
-                            cap * (mine / total)
-                        } else {
-                            cap
-                        };
-                        legs.push(Leg {
-                            mode: Mode::Rail,
-                            km: Fixed::from_int(d),
-                            capacity_tkm: cap,
-                            interdiction: Fixed::ZERO,
-                        });
-                    }
-                    if t.is_positive() {
-                        calc::supply(rules, t, &legs).fill
-                    } else {
-                        Fixed::ONE
-                    }
+    let mut fill = BTreeMap::new();
+    let mut routes = BTreeMap::new();
+    for (k, r) in all {
+        let t = need(men[&k]);
+        let out = match r {
+            None => RouteFill {
+                fill: milli(sp.rules.cut_off),
+                cut: true,
+                need_t: t,
+                ..RouteFill::default()
+            },
+            Some(r) => {
+                let mut legs: Vec<Leg> = Vec::new();
+                if let Some(d) = r.sea_km {
+                    legs.push(Leg {
+                        mode: Mode::Sea,
+                        km: Fixed::from_int(d),
+                        capacity_tkm: Fixed::MAX,
+                        interdiction: Fixed::ZERO,
+                    });
                 }
-            };
-            (k, fill)
-        })
-        .collect();
-    SupplyWeek { fill, orders }
+                for &(s, d) in &r.legs {
+                    let cap = cap.get(&s).copied().unwrap_or(Fixed::ZERO);
+                    let total = asked.get(&s).copied().unwrap_or(Fixed::ZERO);
+                    let mine = t * d;
+                    let cap = if total > mine && total.is_positive() {
+                        cap * (mine / total)
+                    } else {
+                        cap
+                    };
+                    legs.push(Leg {
+                        mode: Mode::Rail,
+                        km: Fixed::from_int(d),
+                        capacity_tkm: cap,
+                        interdiction: Fixed::ZERO,
+                    });
+                }
+                let (f, bottleneck) = if t.is_positive() {
+                    let s = calc::supply(rules, t, &legs);
+                    let land = usize::from(r.sea_km.is_some());
+                    (
+                        s.fill,
+                        s.bottleneck
+                            .and_then(|b| b.checked_sub(land))
+                            .and_then(|b| r.legs.get(b))
+                            .map(|l| l.0),
+                    )
+                } else {
+                    (Fixed::ONE, None)
+                };
+                RouteFill {
+                    fill: f,
+                    cut: false,
+                    sea_km: r.sea_km,
+                    legs: r.legs,
+                    bottleneck,
+                    need_t: t,
+                }
+            }
+        };
+        fill.insert(k, out.fill);
+        routes.insert(k, out);
+    }
+    SupplyWeek {
+        fill,
+        routes,
+        orders,
+    }
 }

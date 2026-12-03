@@ -133,19 +133,37 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
   Com a regra `fronts` ligada, as duas aparecem juntas e podem discordar: no caso da passada, a
   aba Guerra mostrava "Atacar" e as frentes, "manter". Ver o achado abaixo.
 
+### Suprimento pela rota (prints 400 e 401, FN1 e FN1b)
+
+- **Texto corrido denso.** O cartão da frente ganha uma linha longa: as toneladas por semana, o
+  estado mais mal servido, a parte que chega, o gargalo e o caminho (mar e terra). Cada segmento
+  repete a rota em mais uma linha. Sugestão: um ícone de suprimento colorido pela parte que chega,
+  com o resto na dica; nos segmentos, só a porcentagem.
+- **A lista do transporte do exército** fica entre a Frota e as Frentes, longe da frente que ela
+  abastece. Sugestão: mostrá-la dentro do cartão da frente, ou numa aba de logística.
+
 ### Pausado e rodando
 
 Rodando com a janela aberta (dez semanas), nada pulou de lugar. Os números mudam sem reflow, e a
 rolagem fica onde estava.
 
+## Candidatos a simplificação
+
+Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o
+jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra muda por isso agora.
+
+- **O gargalo da rota contra o estado "atendido".** Na Itália contra a Etiópia (print 400), Danakil
+  é o gargalo e a frente recebe 42 % do que pede. Na lista do transporte do exército, porém, o
+  mesmo estado "atendeu 100 % da demanda". O limite não está no transporte do estado: está na
+  parte que o exército pode tomar dele (30 %, `requisition`). O jogador não tem como adivinhar
+  isso nem o que fazer. Ideia: dizer o motivo do gargalo em palavras ("o exército só pode tomar
+  30 % do frete do estado") e oferecer a alavanca, se ela vier a existir, ou dar à frente um
+  suprimento por faixas (bom, apertado, cortado) no lugar de toneladas-quilômetro.
+
 ## Achados que não são da tela
 
 Apareceram na passada e vão para o thread da guerra ou de interface, sem esperar a rodada:
 
-- **Atalhos de rolagem que também mexem no zoom.** Shift+PageUp e Shift+PageDown rolam a janela
-  e, ao mesmo tempo, aproximam ou afastam o mapa por trás. A conferência das teclas mantidas
-  (`keys/mod.rs`, o laço dos comandos `held`) olha Ctrl e Alt, mas não Shift: a tecla PageUp
-  segurada com Shift conta como o zoom do mapa. É um defeito de interface.
 - **Atacar sem efeito com `fronts` ligada.** Com a regra ligada, a Polônia "atacando" a
   Tchecoslováquia por 36 semanas não teve nenhuma baixa: 0 mortos por milhão, termo de baixas
   zerado. Sem a regra, o mesmo caso tem 1.377 mortos por milhão e o termo de baixas em −186. Medi

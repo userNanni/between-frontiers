@@ -422,7 +422,8 @@ Decisão do dono em 2026-12-02 ("recomendadas"). Duas regras, só para o país s
   um pagamento: sem a chave a Bélgica não propõe a paz até abril de 1925; com ela, propõe.
 - **Fica para depois:** a conta que soma o fim da guerra (o custo semanal que para) a qualquer
   proposta, e não só à própria demanda; a paz entre coalizões continua como está em
-  `treaties.pt-BR.md`.
+  `treaties.pt-BR.md`. Feito no FN9 (chave `coalition_peace`, `treaties.pt-BR.md`, "A paz entre
+  coalizões").
 
 ## Conscrição, serviço e pesquisa pela ameaça (IA15, chave `ai_mobilise`, desligada)
 
@@ -492,6 +493,10 @@ rearmar da IA15. Código em `war/mobilise.rs` (`MobiliseSetup::drive`); valor em
   da FN18 é de 17 por mil em 1935; o NSDAP teve 37 % dos votos em julho de 1932. O gargalo é o
   crescimento do movimento (o desemprego e a perda de território da FN18), que fica para a fila
   de equilíbrio, não o peso deste passo.
+- **Na tela** (painel do país, print 420): com `ai_mobilise`, o "Impulso de rearmar" de cada país
+  da IA, com os limites da lei (`law_up`, `law_down`) e da pesquisa (`research_up`); com a chave,
+  a parte que vem do revisionismo. O país do jogador não tem impulso: a IA não fixa o orçamento
+  dele.
 
 ## Tarifa e embargo como arma (EP1, chave `ai_economic_pressure`, desligada)
 
@@ -549,7 +554,36 @@ Código em `crates/bf-sim/src/war/grievance.rs`; valores em `data/diplomacy/rela
   depois de o bloqueio acabar, o agravo está em 160. No ritmo, o agravo inteiro leva três anos e
   meio (os EUA de 1914 a 1917).
 - **Fica para depois:** o ataque ao comércio (MF5) como corte, e o agravo do neutro que perde
-  navios.
+  navios. O ataque ao comércio já entra como bloqueio (o atacante é bloqueador do país que
+  ataca); o navio perdido entrou no MF5b, abaixo.
+
+### O mercante afundado (MF5b, chave `merchant_grievance`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): o navio mercante afundado soma ao agravo do NB1
+pela tonelagem. Código em `crates/bf-sim/src/war/grievance.rs` (`raiders`, `sunk`); valores em
+`data/diplomacy/relations.ron`, `grievance.sunk` (VALORES DE PROJETO). Precisa de
+`blockade_grievance`. Nada novo no save: a tonelagem sai das missões e do corte a cada mês.
+
+- **Quem afunda:** a força-tarefa com a missão de atacar o comércio (MF5), na zona, sem viagem, e
+  com o ataque cortando (o atacante está nos bloqueios contra o inimigo). Conta a parte dela dos
+  submarinos do país.
+- **Quanto:** `per_sub` (5.000) toneladas por mês por submarino, sobre todas as bandeiras que
+  comerciam com o inimigo. Cada neutro perde a sua parte do comércio do inimigo, entre os pares
+  que o ataque corta.
+  - Caso: em abril de 1917, o pior mês dos U-boats, foram afundadas cerca de 860 mil toneladas
+    por cerca de 130 submarinos em serviço, umas 6.600 por submarino.
+- **O agravo:** cada mil toneladas valem `per_kilotonne` (20), somados ao agravo do corte contra
+  quem atacou.
+  - Caso: os navios americanos afundados de fevereiro a março de 1917 (umas 30 mil toneladas)
+    vieram sobre o agravo de 1915 e 1916 e trouxeram a declaração de abril. As 30 mil toneladas
+    valem 600, três quintos de um agravo inteiro.
+- **Medida** (`tests/merchant_grievance.rs`; a Itália ataca o comércio britânico em janeiro de
+  1926, e os EUA, em paz, perdem o comércio com a Grã-Bretanha):
+  - os 43 submarinos italianos afundam 19.135 toneladas americanas por mês;
+  - o agravo dos EUA contra a Itália vai a 410 no primeiro mês e ao teto de 1.000 no terceiro;
+  - só com o corte, ele fica em 28 no primeiro mês e em 168 no sexto.
+  - A regra lê o comércio entre pares do jogo; os EUA de 1917 tinham pouco navio na zona de
+    guerra. A parte do neutro no comércio do inimigo é a medida, não a bandeira dos navios.
 
 ## Aliança contra o mesmo inimigo (IA16, chave `ai_alliance`, desligada)
 
@@ -787,8 +821,28 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
   se o poder alcançável (o da sombra: poder de combate, quem entraria, o alcance) é ao menos
   `war_ratio` (2.000) e a dissuasão nuclear não a barra; senão recua.
 - **Desligada:** a IA só responde a crises, como antes.
-- **Teste** (`tests/ai_crisis.rs`, `the_ai_demands_a_claim_and_the_target_yields`): a Alemanha
-  exige o Sarre e o anexa em maio de 1925 (na história, pelo plebiscito de 1935); desligada, nada.
+- **Teste** (`tests/ai_crisis.rs`, `the_ai_demands_a_claim_and_the_target_weighs_it`): a
+  Alemanha exige a união do Sarre, o Sarre a pesa como existencial, recusa, e a Alemanha declara
+  em junho de 1925; desligada, nada.
+- **Conserto da leitura da exigência (2026-12-03):**
+  - **O defeito:** a exigência da IA nomeia o alvo na cláusula (`Side::Parties([alvo])`), e
+    `war::crisis::target_gives` só lia `Junior` e `All`. A crise lia a exigência como vazia
+    ("Parcela do país pedida 0,0 %", "Nenhuma cláusula ainda"), e o alvo cedia de graça: o Sarre
+    em maio de 1925, a Mongólia em 1933, o Tibete em 1936.
+  - **O conserto:** `target_gives` lê também as partes nomeadas do lado B. Teste:
+    `the_ai_demand_is_read_with_its_named_target`.
+  - **Conferência de 1925 a 1950** (`ai_crises_1925_1950`, `war,crisis,forces,ai_crisis`):
+    - **Antes:** 6 crises, todas fechadas na mesma semana e sem guerra. Quatro mudanças de dono:
+      Sarre para a Alemanha (1925), Mongólia para a China (1933), Tibete para a China (1936) e
+      Kwantung do Japão para a China (1937).
+    - **Depois:** 11 crises, das quais 9 viram guerra: Alemanha contra o Sarre em 1925, 1930 e
+      1935; China contra a Mongólia em 1933, 1938, 1943 e 1948; China contra o Tibete em 1941 e
+      1946. Todas pedem a união.
+    - **Nenhuma guerra anexa:** as oito que acabam até 1950 duram de um ano e meio a quatro anos
+      e meio e acabam sem nada assinado na mesa, quando quem declarou desiste. A única mudança de dono é Kwantung do Japão para a
+      China, cedida sem guerra em 1942.
+    - **Dependência:** sem `negotiation`, a mesa não roda e o pedido de paz de quem perde nunca
+      é assinado. A anexação pela guerra espera a negociação ligada junto com a IA13.
 - **O século** (`a_century_of_ai_crises`, com e sem a qualidade e o padrão de 1925): ver o PR.
 
 ### Exigir por causa e agravo (FN10, chave `ai_cause`, desligada)

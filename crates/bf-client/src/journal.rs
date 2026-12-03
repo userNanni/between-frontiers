@@ -1473,7 +1473,7 @@ fn fiscal_entries(m: &Market, works: Option<WorksBudget>, date: Date, out: &mut 
 // Politics
 
 /// The measure a movement's condition reads, as a message id.
-fn measure_key(m: Measure) -> String {
+pub(crate) fn measure_key(m: Measure) -> String {
     match m {
         Measure::Indicator(i) => format!(
             "indicator-{}",

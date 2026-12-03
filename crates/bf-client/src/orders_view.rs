@@ -114,6 +114,9 @@ pub struct Secret {
     pub chance: f64,
     /// A control commission works under the agreement (the chance is many times higher).
     pub inspected: bool,
+    /// AL11 (`Switches::commission_territory`): a commission works, but the breach is kept
+    /// abroad, out of its sight (the chance is the intelligence's alone).
+    pub blind: bool,
     /// How many of the agreement's other parties suspect (AL9).
     pub suspected_by: usize,
     /// The evidence a month at home at today's breach, 0–1 (elements above the cap times the
@@ -135,6 +138,8 @@ pub struct Abroad {
     pub hosts: Vec<(String, bool)>,
     /// The evidence abroad, per mille of the evidence at home.
     pub per_mille: u32,
+    /// AL11 (`Switches::commission_territory`): the control commission does not see abroad.
+    pub commission_blind: bool,
 }
 
 impl ArmsCap {
@@ -194,19 +199,41 @@ fn secret_of(
         .abroad
         .as_ref()
         .map_or(1.0, |a| f64::from(a.evidence_per_mille) / 1000.0);
-    // A control commission at work under an agreement that caps the country.
-    let inspected = world.treaties.agreements.iter().any(|a| {
-        let caps_me = a.kept.iter().any(|k| match &k.kind {
-            bf_sim::treaty::ClauseKind::ArmsLimit { caps } => {
-                caps.iter().any(|x| x.party == tag && x.category == cat)
-            }
-            _ => false,
+    // AL11: kept on a cooperating partner's territory, out of the agreement's sight, the
+    // commission does not see it (`war::arms::secret_month`).
+    let unseen_by = |a: &bf_sim::treaty::Agreement| {
+        s.abroad.as_ref().is_some_and(|ab| ab.commission_blind)
+            && world.arms_abroad.host_of(c).is_some_and(|h| {
+                let host = world
+                    .countries
+                    .iter()
+                    .nth(usize::from(h))
+                    .map(|(_, x)| &x.tag);
+                bf_sim::war::arms::cooperates(world, h, c)
+                    && host.is_some_and(|t| !a.side_a.contains(t) && !a.side_b.contains(t))
+            })
+    };
+    // A control commission at work under an agreement that caps the country: (it sees the
+    // breach, it does not).
+    let (inspected, blind) = world
+        .treaties
+        .agreements
+        .iter()
+        .filter(|a| {
+            let caps_me = a.kept.iter().any(|k| match &k.kind {
+                bf_sim::treaty::ClauseKind::ArmsLimit { caps } => {
+                    caps.iter().any(|x| x.party == tag && x.category == cat)
+                }
+                _ => false,
+            });
+            caps_me
+                && s.inspections
+                    .iter()
+                    .any(|(k, until)| *k == a.key && date <= until.as_str())
+        })
+        .fold((false, false), |(i, b), a| {
+            if unseen_by(a) { (i, true) } else { (true, b) }
         });
-        caps_me
-            && s.inspections
-                .iter()
-                .any(|(k, until)| *k == a.key && date <= until.as_str())
-    });
     let factor = if inspected {
         f64::from(s.inspection_factor.max(1))
     } else {
@@ -218,6 +245,7 @@ fn secret_of(
         months,
         chance: (e * f64::from(s.found_per_mille) * factor / 1_000_000.0).clamp(0.0, 1.0),
         inspected,
+        blind: blind && !inspected,
         suspected_by: world
             .arms
             .suspected
@@ -274,6 +302,7 @@ pub fn abroad_of(
         host_cooperates: host.is_some_and(|h| bf_sim::war::arms::cooperates(world, h, c)),
         hosts,
         per_mille: a.evidence_per_mille,
+        commission_blind: a.commission_blind,
     })
 }
 

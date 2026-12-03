@@ -48,3 +48,19 @@ relations-term-grievance = agravo pelo bloqueio
 relations-grievances = Agravos pelo bloqueio
 relations-grievance = { $neutral } contra { $against }: { $value } ‰
 relations-grievance-note = O neutro cujo comércio com um país bloqueado é cortado acumula agravo contra quem bloqueia. Sem corte, o agravo cai { $decay } % ao mês. Mil por mil dão um termo inteiro de hostilidade.
+
+# FN18: o movimento revisionista que o território perdido alimenta.
+relations-revisionism = Revisionismo
+relations-revisionism-value = { $support } de apoio, pressão { $pressure }
+relations-revisionism-cause = Cresce enquanto valer: { $cause }.
+relations-cause-at-least = { $measure } de pelo menos { $limit }
+relations-cause-at-most = { $measure } de no máximo { $limit }
+relations-cause-and = {" "}e{" "}
+relations-revisionism-grows = A causa vale: o apoio cresce a cada mês.
+relations-revisionism-held = Não cresce agora: a condição que falta é { $measure }.
+# IA15 e FN21: o impulso de rearmar da IA.
+relations-drive = Impulso de rearmar
+relations-drive-player = Impulso de rearmar (se fosse a IA)
+relations-drive-revisionism = Dos quais { $part } vêm do revisionismo.
+relations-drive-rule = Em janeiro a IA pede lei de conscrição mais forte acima de { $up } e mais fraca abaixo de { $down }; a partir de { $research } põe a ciência nova em armas.
+relations-drive-war = Em guerra o impulso é o máximo.

@@ -89,6 +89,12 @@ pub struct SupportRules {
     /// the enemy's falls below this, per mille. 0 off.
     #[serde(default)]
     pub peace_ratio: u32,
+    /// FN9 (`Switches::coalition_peace`): the peace between coalitions. The AI's account of a
+    /// proposal with an enemy adds its forces' cost for this many thousandths of a year (the war
+    /// that stops), and the losing leader proposes for its whole side, each member of the other
+    /// side answering its part (`treaty_table`). 0 off.
+    #[serde(default)]
+    pub end_years: u32,
     /// Weeks from the collapse to the fall of the government.
     pub revolution_weeks: u16,
     /// A country overrun, its government falls at once: this share of the metropolitan people
@@ -390,6 +396,45 @@ pub fn duration_weight(r: &SupportRules, share: u32) -> u32 {
 }
 
 /// Part of a demand: the first half of its clauses (at least one), the amounts halved.
+/// FN9: `p` (a war's demand, or part of it) as the peace of both sides of war `w`: every member
+/// of each side becomes a party, and each clause names the leader that gave or received it, so
+/// a member's own part is what names it (none: the war's end alone). A war with one country a
+/// side keeps `p`.
+pub fn coalition(
+    p: &Proposal,
+    w: &super::crisis::War,
+    tag: &impl Fn(u16) -> Option<String>,
+) -> Proposal {
+    if w.side_a.len() < 2 && w.side_b.len() < 2 {
+        return p.clone();
+    }
+    let mut q = p.clone();
+    let name = |s: &crate::treaty::Side| -> crate::treaty::Side {
+        match s {
+            crate::treaty::Side::Senior => crate::treaty::Side::Parties(p.side_a.clone()),
+            crate::treaty::Side::Junior => crate::treaty::Side::Parties(p.side_b.clone()),
+            other => other.clone(),
+        }
+    };
+    for c in &mut q.clauses {
+        c.giver = name(&c.giver);
+        c.receiver = name(&c.receiver);
+    }
+    // The demand's side A is the side that declared.
+    let members = |side: &[u16], first: &[String]| -> Vec<String> {
+        let mut out: Vec<String> = first.to_vec();
+        for t in side.iter().filter_map(|&m| tag(m)) {
+            if !out.contains(&t) {
+                out.push(t);
+            }
+        }
+        out
+    };
+    q.side_a = members(&w.side_a, &p.side_a);
+    q.side_b = members(&w.side_b, &p.side_b);
+    q
+}
+
 pub fn part_of(demand: &Proposal) -> Proposal {
     let mut p = demand.clone();
     let keep = p.clauses.len().div_ceil(2).max(1);
@@ -795,11 +840,15 @@ pub fn support_week(
             if open {
                 continue;
             }
-            let proposal = if sb.fallen.is_some() {
+            let mut proposal = if sb.fallen.is_some() {
                 w.demand.clone()
             } else {
                 part_of(&w.demand)
             };
+            // FN9: the peace of the whole sides.
+            if r.end_years > 0 {
+                proposal = coalition(&proposal, w, &tag);
+            }
             out.proposals.push((b, a, proposal));
             if let Ok(i) = f.support.binary_search_by_key(&b, |s| s.country) {
                 f.support[i].asked = 0;

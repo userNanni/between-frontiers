@@ -135,18 +135,20 @@ fn weighing(ui: &mut Ui, i18n: &I18n, l: &CrisisLine) {
     let w = &l.weighing;
     bf_ui_kit::caption(ui, &i18n.tr("crisis-weighing"));
     let ratio = |r: i64| format!("{}×", i18n.decimal(r as f64 / 1000.0, 1));
-    bf_ui_kit::stat_row(
-        ui,
-        &i18n.tr("crisis-force"),
-        &i18n.tr_args(
+    // A target without soldiers: no ratio to read, only that.
+    let force = if l.land_target <= 0 {
+        i18n.tr("crisis-no-troops")
+    } else {
+        i18n.tr_args(
             "crisis-force-value",
             &[
                 ("ratio", arg(ratio(w.ratio))),
                 ("by", arg(i18n.int(l.land_by))),
                 ("target", arg(i18n.int(l.land_target))),
             ],
-        ),
-    );
+        )
+    };
+    bf_ui_kit::stat_row(ui, &i18n.tr("crisis-force"), &force);
     // An annexation takes the whole country: the simulation counts it apart, as existential.
     let share = if l.union {
         i18n.tr("crisis-share-all")
@@ -180,6 +182,92 @@ fn weighing(ui: &mut Ui, i18n: &I18n, l: &CrisisLine) {
     ui.label(RichText::new(i18n.tr(key)).font(sans(size::SMALL)).color(c));
     bf_ui_kit::caption(ui, &i18n.tr("crisis-third-parties"));
     third_parties(ui, i18n, l);
+}
+
+/// A reachable force from which the screen says "more than" instead of the number (a target
+/// without forces gives a ratio of a thousand).
+const OVERWHELMING: u32 = 100_000;
+
+/// IA13 and FN12: how the AI reads the crisis: the demander's reachable power with those who
+/// would join each side, the marks at which it declares after a refusal and mobilizes while it
+/// waits, and whether each party the AI plays stands mobilized.
+fn reach(ui: &mut Ui, i18n: &I18n, l: &CrisisLine, r: &crate::crisis_view::Reach) {
+    let x = |v: u32| format!("{}×", i18n.decimal(f64::from(v) / 1000.0, 2));
+    bf_ui_kit::caption(ui, &i18n.tr("crisis-ai"));
+    bf_ui_kit::stat_row(
+        ui,
+        &i18n.tr_args(
+            "crisis-ai-reach",
+            &[
+                ("by", arg(country_name(i18n, &l.by))),
+                ("by_article", arg(crate::text::country_article(i18n, &l.by))),
+                ("target", arg(country_name(i18n, &l.target))),
+                (
+                    "target_article",
+                    arg(crate::text::country_article(i18n, &l.target)),
+                ),
+            ],
+        ),
+        // Without troops of its own and no one joining it, the target side weighs nothing.
+        &if l.land_target <= 0 && r.ratio >= OVERWHELMING {
+            i18n.tr("crisis-no-troops")
+        } else if r.ratio >= OVERWHELMING {
+            i18n.tr_args("crisis-ai-overwhelming", &[("x", arg(x(OVERWHELMING)))])
+        } else {
+            x(r.ratio)
+        },
+    );
+    let marks = match r.mobilise {
+        Some(m) => i18n.tr_args(
+            "crisis-ai-marks-mobilise",
+            &[("war", arg(x(r.war))), ("mobilise", arg(x(m)))],
+        ),
+        None => i18n.tr_args("crisis-ai-marks", &[("war", arg(x(r.war)))]),
+    };
+    ui.add(
+        egui::Label::new(
+            RichText::new(marks)
+                .font(sans(size::SMALL))
+                .color(color::TEXT_MUTED),
+        )
+        .wrap(),
+    )
+    .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("crisis-ai-tip")));
+    // FN12: each party the AI plays, mobilized or not, and why.
+    let Some(m) = r.mobilise else {
+        return;
+    };
+    let near = r.ratio >= m;
+    for (tag, ai, on) in [
+        (&l.by, r.by_ai, r.by_mobilized),
+        (&l.target, r.target_ai, r.target_mobilized),
+    ] {
+        if !ai {
+            continue;
+        }
+        let key = match (on, near) {
+            (true, true) => "crisis-ai-mobilized",
+            (true, false) => "crisis-ai-mobilized-stands-down",
+            (false, true) => "crisis-ai-will-mobilise",
+            (false, false) => "crisis-ai-not-mobilized",
+        };
+        let tint = if on { color::DANGER } else { color::TEXT_MUTED };
+        ui.add(
+            egui::Label::new(
+                RichText::new(i18n.tr_args(
+                    key,
+                    &[
+                        ("country", arg(country_name(i18n, tag))),
+                        ("article", arg(crate::text::country_article(i18n, tag))),
+                        ("mobilise", arg(x(m))),
+                    ],
+                ))
+                .font(sans(size::SMALL))
+                .color(tint),
+            )
+            .wrap(),
+        );
+    }
 }
 
 /// The deadline as a bar.
@@ -267,6 +355,9 @@ pub fn show_crisis(
     }
     bf_ui_kit::gap(ui, space::SM);
     weighing(ui, i18n, l);
+    if let Some(r) = &l.reach {
+        reach(ui, i18n, l, r);
+    }
     if let Some(p) = &l.nuclear {
         super::nuclear::show(ui, i18n, p);
     }

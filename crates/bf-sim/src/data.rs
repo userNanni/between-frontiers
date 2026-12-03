@@ -172,6 +172,10 @@ struct GoldFile {
     calm_weeks: u16,
     return_cover: i64,
     devaluation: i64,
+    /// FN19a (`ai_currency`): the rise of unemployment over a year, per mille, and the weeks
+    /// with the cover below the legal one at which the AI devalues once.
+    #[serde(default)]
+    ai_currency: Option<(i64, u16)>,
     /// Legal cover of a central bank the list does not name.
     legal_cover: i64,
     /// (tag, legal cover).
@@ -243,6 +247,12 @@ impl GoldFile {
             calm_weeks: self.calm_weeks,
             return_cover: milli(self.return_cover),
             devaluation: milli(self.devaluation),
+            ai: self
+                .ai_currency
+                .map(|(u, weeks)| crate::econ::gold::AiCurrency {
+                    rise: milli(u),
+                    weeks,
+                }),
             base_1925: Vec::new(),
         })
     }
@@ -1303,6 +1313,10 @@ impl GameData {
                         if !switches.ai_peace {
                             c.support.peace_ratio = 0;
                         }
+                        // FN9 (`Switches::coalition_peace`): off, the leaders' peace alone.
+                        if !switches.coalition_peace {
+                            c.support.end_years = 0;
+                        }
                         if let (Some(a), Some(p)) = (c.anti_war.as_mut(), self.politics.as_ref()) {
                             let ix = |list: &[String]| -> Vec<usize> {
                                 list.iter()
@@ -1360,6 +1374,7 @@ impl GameData {
                         missions: switches.fleet_missions,
                         rules: self.fleet.clone().filter(|_| switches.fleet_missions),
                         fuel: self.fleet_fuel(switches.fleet_fuel),
+                        ai_fleet: switches.ai_fleet,
                     })
                 }),
                 // FN1: the supply by the path.
@@ -1535,7 +1550,17 @@ impl GameData {
             gold: self
                 .gold
                 .clone()
-                .filter(|_| switches.gold_standard && switches.payments_settle),
+                .filter(|_| switches.gold_standard && switches.payments_settle)
+                .map(|g| {
+                    // FN19, the AI's currency (`Switches::ai_currency`): off, by the rule's exit.
+                    if switches.ai_currency || g.ai.is_none() {
+                        g
+                    } else {
+                        let mut r = (*g).clone();
+                        r.ai = None;
+                        std::sync::Arc::new(r)
+                    }
+                }),
             capital: self
                 .capital
                 .clone()
@@ -1623,7 +1648,16 @@ impl GameData {
             },
             // NB1: the grievance of the neutrals harmed by a blockade, with the war at sea.
             grievance: if switches.blockade_grievance && switches.war {
-                self.relations.as_ref().and_then(|r| r.grievance.clone())
+                self.relations
+                    .as_ref()
+                    .and_then(|r| r.grievance.clone())
+                    // MF5b (`Switches::merchant_grievance`): off, no ship is sunk.
+                    .map(|mut g| {
+                        if !switches.merchant_grievance {
+                            g.sunk = None;
+                        }
+                        g
+                    })
             } else {
                 None
             },
