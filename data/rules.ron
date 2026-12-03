@@ -77,6 +77,10 @@
     // tribute paid and tested, and an agreement with a fixed term ends when it runs out.
     // Off: nothing is paid and agreements never end by their term.
     clause_tests: false,
+    // AL11 (`docs/war.pt-BR.md`, AL11): the control commission inspects only the country's own
+    // territory, so a secret breach kept abroad is found without its factor. Needs
+    // `arms_abroad`. Off: the commission multiplies the chance wherever the breach is.
+    commission_territory: false,
     // Support for the independence movement by community (`docs/borders.pt-BR.md`, section 12):
     // the cause, the movement's organization and a rival organization measured community by
     // community in every colonial unit, the unit's support their sum. Needs `independence`. Off:
@@ -259,6 +263,10 @@
     // GC7: the player resettles the rural people of a state of a colonial war's unit into
     // guarded villages (`war::resettle`). Needs `war`. Off: the order does nothing.
     resettlement: false,
+    // FN21 (`docs/ai.pt-BR.md`, "O revisionismo no impulso"): the support of the revisionist
+    // movement raises the AI's drive to rearm (IA15). Needs `ai_mobilise`. Off: the budget's
+    // drive alone.
+    revisionist_drive: false,
     // TG1 (docs/war.pt-BR.md, "O rival da metrópole na guerra colonial"): with war, the
     // metropole's most hostile rival sends the new country's irregulars arms from its stocks and
     // presses the metropole's war support, without joining the war (data/military/war.ron,

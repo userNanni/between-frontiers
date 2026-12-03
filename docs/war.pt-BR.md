@@ -1780,11 +1780,23 @@ seguinte, empilhada):
     - **medido** (`tests/arms_abroad.rs`): os cinco elementos de blindados da Alemanha deixam 100
       por mil de indício por mês em casa e 33,3 na URSS. Com a chance do dado e a comissão até
       janeiro de 1927, a descoberta vem em julho de 1925 em casa e em setembro de 1925 fora;
-    - **dependência anotada:** a comissão de controle multiplica a chance mesmo com a quebra fora
-      da Alemanha. Na história, ela não via a Rússia, e o segredo só caiu pela imprensa (*Manchester
-      Guardian*, 3/12/1926). Separar a comissão por território fica para uma pergunta ao dono;
+    - **sem a AL11:** a comissão de controle multiplica a chance mesmo com a quebra fora da
+      Alemanha. Na história, ela não via a Rússia, e o segredo só caiu pela imprensa (*Manchester
+      Guardian*, 3/12/1926). A AL11, abaixo, separa a comissão por território;
     - **a tela** (interface 2): a linha do anfitrião na encomenda em segredo, ainda sem tela
       (`player_commands`, exceção);
+  - **AL11, a comissão só vê o próprio território, feita** (chave `commission_territory`,
+    desligada, com `arms_abroad`; o dono, "recomendadas", 2026-12-03):
+    - **a regra:** a comissão de controle inspeciona só o território do país. A quebra guardada
+      fora, nas condições da AL10, é achada só pela informação dos outros, sem o fator 10
+      (`inspection_factor`). Em casa nada muda. O dado guarda a marca em
+      `secret.abroad.commission_blind`, posta pela chave e nunca lida do arquivo;
+    - **medido** (`tests/commission_territory.rs`): os blindados da Alemanha na URSS, com a chance
+      do dado e o indício de cada mês, têm 99,8 % de chance de serem achados até o fim de janeiro de
+      1927 sem a chave e 42,2 % com ela. Na semente do teste, a descoberta cai em setembro de 1925
+      nos dois casos: o sorteio daquele mês foi 6.564 por milhão, abaixo das duas chances;
+    - **dependência anotada:** sem a comissão, o segredo ainda cai pela informação na chance da
+      AL8. A imprensa (o *Manchester Guardian*) não é um canal à parte;
   - **a IA** segue a AL7: honra os tetos, não rearma em segredo;
   - **valores de desenho:** os cinco números do segredo e o peso da suspeita;
   - **contexto, sem regra:** o anúncio alemão de 16/3/1935, serviço obrigatório e "12 army corps

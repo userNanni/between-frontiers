@@ -1840,6 +1840,11 @@ pub struct Switches {
     /// tribute paid and tested, and the agreements whose fixed term ran out end in January.
     /// Off: agreements never end by their term and nothing is paid.
     pub clause_tests: bool,
+    /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
+    /// country's own territory, so a secret breach kept abroad (AL10) is found at the
+    /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
+    /// commission multiplies the chance wherever the breach is.
+    pub commission_territory: bool,
     /// Support for the independence movement by community (`borders::independence`,
     /// docs/borders.pt-BR.md section 12, CM1 to CM5): in every colonial unit the cause is measured
     /// in each community (a citizen community has none), the movement's organization reaches the
@@ -2051,6 +2056,10 @@ pub struct Switches {
     /// recruits less from them, at a cost in money, lives and the new country's support. Read
     /// with the rules. Off: the order is kept and does nothing.
     pub resettlement: bool,
+    /// FN21 (`war::mobilise`, docs/ai.pt-BR.md, "O revisionismo no impulso"): the IA15 drive
+    /// adds the support of the `revisionism` movement (FN18) times `revisionism_weight`. Needs
+    /// `ai_mobilise`. Off: the drive is the budget's alone.
+    pub revisionist_drive: bool,
     /// TG1, the metropole's rival in a colonial war (`war::rival_aid`, docs/war.pt-BR.md): with
     /// `war`, each month the country without a player most hostile to the metropole sends the
     /// new country's irregulars arms from its own stocks and presses the metropole, whose war
@@ -2148,6 +2157,7 @@ impl Switches {
         "blockade_grievance",
         "capital_follows_rate",
         "clause_tests",
+        "commission_territory",
         "community_support",
         "computer_efficiency",
         "construction_loop_fix",
@@ -2192,6 +2202,7 @@ impl Switches {
         "reputation",
         "reserve_cohorts",
         "resettlement",
+        "revisionist_drive",
         "rival_aid",
         "schooling",
         "scorched_earth",
@@ -2227,6 +2238,7 @@ impl Switches {
             "blockade_grievance" => self.blockade_grievance = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "clause_tests" => self.clause_tests = true,
+            "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,
             "construction_loop_fix" => self.construction_loop_fix = true,
@@ -2271,6 +2283,7 @@ impl Switches {
             "reputation" => self.reputation = true,
             "reserve_cohorts" => self.reserve_cohorts = true,
             "resettlement" => self.resettlement = true,
+            "revisionist_drive" => self.revisionist_drive = true,
             "rival_aid" => self.rival_aid = true,
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,

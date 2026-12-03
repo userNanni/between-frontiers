@@ -463,12 +463,35 @@ ignorado).
   1926, a Polônia 360 em 1933, o Japão 330 em 1956). A pesquisa militar entra quando passa de 300.
 - **A Alemanha de 1935 não acontece:** o impulso alemão fica entre 60 e 110, porque a ameaça da
   IA5 mede o poder hostil que alcança o país, não o revisionismo. A conscrição alemã depende de o
-  orçamento ler a reivindicação (IA13) como motivo de rearmar. Fica anotado como dependência.
+  orçamento ler a reivindicação (IA13) como motivo de rearmar. Fica anotado como dependência; a
+  FN21, abaixo, soma o revisionismo ao impulso.
 - **Países médios e fracos se armam em 1926:** 14 países, entre eles Irlanda, México, Pérsia,
   Iraque, Etiópia, África do Sul e Nova Zelândia, endurecem a lei em 1926 e de novo em 1931–36.
   Eles estão no teto de paz da IA5 (a ameaça é a de vizinhos muito mais fortes). A Pérsia (1925)
   e o Iraque (1935) tiveram mesmo a conscrição; a Irlanda e a Nova Zelândia (que a aboliu em
   1930), não. É calibração da ameaça da IA5 para países pequenos, para a fila de equilíbrio.
+
+## O revisionismo no impulso (FN21, chave `revisionist_drive`, desligada)
+
+Decisão do dono em 2026-12-03 ("recomendadas"): o revisionismo da FN18 alimenta o impulso de
+rearmar da IA15. Código em `war/mobilise.rs` (`MobiliseSetup::drive`); valor em
+`data/military/peace.ron`, `ai_mobilise.revisionism_weight`.
+
+- **A regra:** ao impulso do orçamento soma-se o apoio do movimento `revisionism` (por mil de
+  quem ele atrai) vezes `revisionism_weight` (2000, VALOR DE PROJETO), até 1000. Com um quarto
+  desse povo atrás do movimento, o impulso ganha 500, o `law_up`. Precisa de `ai_mobilise`; o
+  apoio só cresce com `lost_territory` (FN18). A lei, o serviço e a pesquisa leem o impulso
+  somado, como antes.
+- **Medido** (`tests/revisionist_drive.rs`): a Alemanha de fevereiro de 1926, com o apoio posto
+  em 100 por mil, vai de 60 a 260 com a chave e fica em 60 sem ela.
+- **Conferência** (`tests/lost_territory.rs`, `revisionism_with_the_lost_territory`, ignorado,
+  `BF_YEARS=10`, com `lost_territory,ai_budget,ai_mobilise,reserve_cohorts`): o apoio
+  revisionista alemão sobe de 2 por mil em 1926 a 17 em 1935. O impulso alemão vai de 100 a 134
+  em 1935 com a chave (de 60 a 64 em 1926), e a Alemanha segue no exército de voluntários.
+- **Dependência anotada:** a regra funciona, mas a Alemanha de 1935 ainda não acontece. O apoio
+  da FN18 é de 17 por mil em 1935; o NSDAP teve 37 % dos votos em julho de 1932. O gargalo é o
+  crescimento do movimento (o desemprego e a perda de território da FN18), que fica para a fila
+  de equilíbrio, não o peso deste passo.
 
 ## Tarifa e embargo como arma (EP1, chave `ai_economic_pressure`, desligada)
 

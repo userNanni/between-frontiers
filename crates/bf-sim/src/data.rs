@@ -1427,6 +1427,12 @@ impl GameData {
                 Some(Arc::new(crate::war::mobilise::MobiliseSetup {
                     rule: peace.ai_mobilise.clone()?,
                     budget: b.rule.clone(),
+                    // FN21 (`Switches::revisionist_drive`).
+                    revisionism: self
+                        .politics
+                        .as_ref()
+                        .filter(|_| switches.revisionist_drive)
+                        .and_then(|p| p.movements.iter().position(|m| m.key == "revisionism")),
                 }))
             });
         crate::game::Rules {
@@ -1530,6 +1536,16 @@ impl GameData {
                         let mut x = (*a).clone();
                         if let Some(s) = x.secret.as_mut() {
                             s.abroad = None;
+                        }
+                        Arc::new(x)
+                    } else if switches.commission_territory
+                        && a.secret.as_ref().is_some_and(|s| s.abroad.is_some())
+                    {
+                        // AL11 (`Switches::commission_territory`): the commission does not see
+                        // the breach kept abroad.
+                        let mut x = (*a).clone();
+                        if let Some(b) = x.secret.as_mut().and_then(|s| s.abroad.as_mut()) {
+                            b.commission_blind = true;
                         }
                         Arc::new(x)
                     } else {

@@ -134,6 +134,10 @@
         research_up: 300,
         min_population: 1000000,
         first_year: 1926,
+        // FN21 (switch revisionist_drive): the drive added per mille of revisionist support;
+        // 2000, a quarter of the people it draws from behind it adds 500, the law_up. DESIGN
+        // VALUE.
+        revisionism_weight: 2000,
     )),
     // The AI's nuclear ladder (`war::nuclear_ai`, IA17; switch `ai_nuclear`, off). DESIGN
     // VALUES: threats per mille of the own power (`relations`), from which the programme opens
