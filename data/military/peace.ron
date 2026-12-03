@@ -75,6 +75,11 @@
         sea_coast: 400,
         sea_colonies: 400,
         air_base: 500,
+        // FN17 (switch threat_orders, with ai_budget): the share at a full threat ratio, where
+        // the room over the needs is the whole IA5 peace ceiling. DESIGN VALUE: at 500 the
+        // United Kingdom held 11,731 aircraft in 1939 against the RAF's 1,911 of the first line
+        // (docs/war.pt-BR.md, FN17).
+        threat_share: 100,
     )),
     // The AI's military budget by the threat (`war::budget`, IA5; switch `ai_budget`, off). The
     // military goods of a country without a player, as a share of GDP: its forces' upkeep, plus

@@ -113,6 +113,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Crises com prazo: um país exige, o outro aceita ou recusa pela força de cada lado, e a recusa pode virar guerra.",
     ),
     (
+        "crisis_mobilise",
+        "Na crise, a IA mobiliza quando a força de quem exige fica perto do limiar de guerra, e desmobiliza quando a crise passa sem guerra.",
+    ),
+    (
         "customs_duties",
         "O imposto de importação vai para o Tesouro e encarece o que vem de fora.",
     ),
@@ -303,6 +307,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "supply_path",
         "O que chega à frente é o que o caminho desde a capital leva, pelo transporte de cada estado.",
+    ),
+    (
+        "threat_orders",
+        "A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente.",
     ),
     (
         "trade_by_pair",

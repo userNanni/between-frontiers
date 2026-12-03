@@ -28,6 +28,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `computer_efficiency` | desligada | O computador rende mais por pessoa: laboratórios e universidades ganham métodos com computador, e, com a capacidade fiscal, cada servidor arrecada mais. |
 | `construction_loop_fix` | desligada | Quando falta um bem de construção, o dinheiro já prometido às obras é contado a preço-base, e a fábrica que faz o bem em falta pode ser ampliada mesmo assim: a falta de um bem não para mais todas as obras novas. |
 | `crisis` | desligada | Crises com prazo: um país exige, o outro aceita ou recusa pela força de cada lado, e a recusa pode virar guerra. |
+| `crisis_mobilise` | desligada | Na crise, a IA mobiliza quando a força de quem exige fica perto do limiar de guerra, e desmobiliza quando a crise passa sem guerra. |
 | `customs_duties` | desligada | O imposto de importação vai para o Tesouro e encarece o que vem de fora. |
 | `equip_abroad` | desligada | O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra. |
 | `fiscal_capacity` | desligada | Um Estado com menos servidores do que precisa arrecada menos imposto. |
@@ -76,6 +77,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `small_market_wage_floor` | desligada | Um país pequeno demais para ter salário próprio usa o menor salário dos outros. |
 | `state_industry` | desligada | O governo constrói fábricas: os níveis que o Tesouro pagou são do Estado, e o lucro ou o prejuízo deles vai ao Tesouro. |
 | `supply_path` | desligada | O que chega à frente é o que o caminho desde a capital leva, pelo transporte de cada estado. |
+| `threat_orders` | desligada | A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente. |
 | `trade_by_pair` | ligada | Cada comprador escolhe de quem compra pelo custo de chegada. |
 | `trade_gross` | ligada | Cada país compra de fora uma parte do que também produz, não só o que falta. |
 | `treaties_in_force` | ligada | Os tratados de 1925 valem como acordos: chamam aliados para as crises e a quebra fica registrada. |
