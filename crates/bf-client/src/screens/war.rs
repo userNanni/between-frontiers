@@ -1894,6 +1894,54 @@ fn expedition(
         }
     }
     bf_ui_kit::small(ui, &i18n.tr("war-expedition-note"));
+    if let Some(a) = &e.account {
+        colony_account(ui, i18n, a);
+    }
+}
+
+/// FN20 and FN20b: the colony's value a year against the war's cost, as two bars on one scale,
+/// the value's terms below, and what an AI government would do.
+fn colony_account(ui: &mut Ui, i18n: &I18n, a: &crate::war_view::ColonyAccount) {
+    bf_ui_kit::gap(ui, space::XS);
+    bf_ui_kit::caption(ui, &i18n.tr("war-colony-account"));
+    let max = a.value.max(a.cost).max(1.0);
+    let width = ui.available_width().min(420.0);
+    for (key, x, fill) in [
+        ("war-colony-value", a.value, color::ACCENT),
+        ("war-colony-cost", a.cost, color::DANGER),
+    ] {
+        bf_ui_kit::stat_row(ui, &i18n.tr(key), &crate::text::money(i18n, x));
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
+        let p = ui.painter();
+        p.rect_filled(rect, 3.0, color::SURFACE_SUNKEN);
+        let mut bar = rect;
+        bar.set_width(rect.width() * (x.max(0.0) / max) as f32);
+        p.rect_filled(bar, 3.0, fill);
+    }
+    if let Some(t) = a.terms {
+        let parts: Vec<String> = ["tribute", "trade", "capital", "settlers"]
+            .iter()
+            .zip(t)
+            .map(|(k, x)| {
+                i18n.tr_args(
+                    "war-colony-term",
+                    &[
+                        ("term", arg(i18n.tr(&format!("war-colony-term-{k}")))),
+                        ("value", arg(crate::text::money(i18n, x))),
+                    ],
+                )
+            })
+            .collect();
+        bf_ui_kit::small(ui, &parts.join(" · "));
+    }
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr(if a.cost > a.value {
+            "war-colony-costlier"
+        } else {
+            "war-colony-worth"
+        }),
+    );
 }
 
 /// N8: the fallout, state by state: the productivity lost, a stock that halves in 30 years.

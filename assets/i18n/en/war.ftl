@@ -587,3 +587,15 @@ war-ended-states = States occupied at the end
 war-ended-states-value = { $lost } of ours, { $taken } of theirs
 war-ended-withdrawn-ours = No peace signed: we gave up the war, and it ended as it began, without clauses. The occupations end.
 war-ended-withdrawn-theirs = No peace signed: the enemy gave up the war, and it ended as it began, without clauses. The occupations end.
+
+# The colony's account: its value against the war's cost.
+war-colony-account = The colony's account
+war-colony-value = Worth a year
+war-colony-cost = The war costs a year
+war-colony-term = { $term } { $value }
+war-colony-term-tribute = tribute
+war-colony-term-trade = trade
+war-colony-term-capital = capital
+war-colony-term-settlers = settlers
+war-colony-costlier = The war costs more than the colony is worth: an AI government would give it up.
+war-colony-worth = The colony is still worth more than the war costs: an AI government would fight on.
