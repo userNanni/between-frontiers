@@ -145,8 +145,16 @@ pub fn read(
     occupied_works: bool,
     state_industry: bool,
 ) -> Option<WorksView> {
-    let stopped = |region: u32| occupied_works && !bf_sim::econ::construction::held(world, region);
     let ci = world.countries.iter().position(|(_, c)| c.tag == tag)?;
+    // A work waits on land the country does not hold: its own the enemy holds, or (OC1, the
+    // occupier's works) foreign land it no longer holds.
+    let stopped =
+        |region: u32| {
+            occupied_works
+                && world.econ.regions.get(region as usize).is_some_and(|r| {
+                    usize::from(world.war.fighting.controller(region, r.market)) != ci
+                })
+        };
     let m = world.econ.markets.get(ci)?;
     let order = world.levers.order(ci);
     let building = |kind: u16| {

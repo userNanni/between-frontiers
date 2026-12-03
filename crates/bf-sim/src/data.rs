@@ -888,7 +888,7 @@ impl GameData {
             clauses,
             independence: optional(&data.join("borders/independence.ron"))?,
             war_debts: optional(&scenario.join("war_debts.ron"))?,
-            shadow: if switches.shadow_ai || switches.ai_crisis {
+            shadow: if switches.shadow_ai || switches.ai_crisis || switches.ai_alliance {
                 optional(&data.join("diplomacy/shadow.ron"))?
             } else {
                 None
@@ -899,6 +899,7 @@ impl GameData {
                 || switches.ai_budget
                 || switches.shadow_ai
                 || switches.ai_crisis
+                || switches.ai_alliance
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -908,6 +909,7 @@ impl GameData {
                 || switches.ai_budget
                 || switches.shadow_ai
                 || switches.ai_crisis
+                || switches.ai_alliance
             {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
@@ -1516,7 +1518,24 @@ impl GameData {
             } else {
                 None
             },
+            // IA16: the AI's alliances, by the honour account of IA4.
+            ai_alliance: if switches.ai_alliance && switches.war {
+                self.alliance_setup()
+            } else {
+                None
+            },
         }
+    }
+
+    /// What the AI's alliances need (`alliance::AllianceSetup`).
+    fn alliance_setup(&self) -> Option<Arc<crate::alliance::AllianceSetup>> {
+        let shadow = self.shadow_setup()?;
+        Some(Arc::new(crate::alliance::AllianceSetup {
+            rules: shadow.rules.alliance.clone()?,
+            honour: self.war.as_ref()?.crisis.as_ref()?.ai_honour?,
+            clauses: Arc::new(self.clauses.clone()?),
+            shadow,
+        }))
     }
 
     /// What the AI's shadow needs (`shadow::ShadowSetup`), with a fresh record.
