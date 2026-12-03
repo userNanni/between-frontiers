@@ -895,6 +895,7 @@ impl GameData {
             },
             // The AI's military budget reads the relations' measures (`Switches::ai_budget`).
             relations: if switches.relations
+                || switches.ai_nuclear
                 || switches.ai_economic_pressure
                 || switches.blockade_grievance
                 || switches.ai_budget
@@ -907,6 +908,7 @@ impl GameData {
                 None
             },
             claims: if switches.relations
+                || switches.ai_nuclear
                 || switches.ai_economic_pressure
                 || switches.ai_budget
                 || switches.shadow_ai
@@ -1514,6 +1516,12 @@ impl GameData {
             } else {
                 None
             },
+            // IA17: the AI's nuclear ladder, with the war on land (the programme runs in it).
+            ai_nuclear: if switches.ai_nuclear && switches.war {
+                self.nuclear_ai_setup()
+            } else {
+                None
+            },
             // EP1: the AI's tariffs and embargoes, by the relations' measures.
             pressure: if switches.ai_economic_pressure {
                 self.relations.as_ref().and_then(|r| {
@@ -1550,6 +1558,20 @@ impl GameData {
             honour: self.war.as_ref()?.crisis.as_ref()?.ai_honour?,
             clauses: Arc::new(self.clauses.clone()?),
             shadow,
+        }))
+    }
+
+    /// What the AI's nuclear ladder needs (`war::nuclear_ai::NuclearAiSetup`).
+    fn nuclear_ai_setup(&self) -> Option<Arc<crate::war::nuclear_ai::NuclearAiSetup>> {
+        let war = self.war.as_ref()?;
+        let peace = war.peace.as_ref()?;
+        Some(Arc::new(crate::war::nuclear_ai::NuclearAiSetup {
+            rules: peace.ai_nuclear.clone()?,
+            max_share: peace.nuclear_programme.as_ref()?.max_share.min(1000) as u16,
+            relations: self.relations_setup()?,
+            cat: Arc::clone(&self.catalogue),
+            table: self.community_table.clone(),
+            mil: Arc::new(war.military.clone()),
         }))
     }
 

@@ -135,6 +135,22 @@
         min_population: 1000000,
         first_year: 1926,
     )),
+    // The AI's nuclear ladder (`war::nuclear_ai`, IA17; switch `ai_nuclear`, off). DESIGN
+    // VALUES: threats per mille of the own power (`relations`), from which the programme opens
+    // (1500), the test is asked for (2000) and the programme goes to the most a government may
+    // set (3000, held down to the test's rung); under 750, with no rival's bomb and no warhead,
+    // it stops. No programme starts under 1 % of the world's GDP (`gdp_floor`, per mille); the
+    // programme runs at 0.4 % of GDP a year (`share`, per mille, the Manhattan Project's pace).
+    // A country that tested counts as a rival from hostility 150 (`rival_hostility`).
+    ai_nuclear: Some((
+        threat_programme: 1500,
+        threat_test: 2000,
+        threat_arsenal: 3000,
+        threat_stop: 750,
+        gdp_floor: 10,
+        share: 4,
+        rival_hostility: 150,
+    )),
     // The reserve by cohort (`war::reserve`, item 9; switch `reserve_cohorts`, off).
     // - training_loss: training a cohort loses a year out of service, per mille. DESIGN VALUE,
     //   without a source (the 1920s laws had refresher courses: Czechoslovakia 14 weeks in all,

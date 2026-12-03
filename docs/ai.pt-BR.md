@@ -568,6 +568,43 @@ Saídas: `target/ia16/plain.txt` (`war,crisis,forces,ai_alliance`) e `target/ia1
   com inimigo comum já estão aliados. Nenhuma vence nas duas rodadas, que não ligam
   `clause_tests` nem `reputation`.
 
+## A escada nuclear pela ameaça (IA17, chave `ai_nuclear`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"): programa nuclear, teste e escada pela razão de
+ameaça, com piso de PIB. Código em `crates/bf-sim/src/war/nuclear_ai.rs`; valores em
+`data/military/peace.ron`, `ai_nuclear` (VALORES DE PROJETO). Precisa de `war`; carrega as
+relações com ela.
+
+- **A ameaça:** a cada janeiro, o país sem jogador mede a sua (o poder hostil que o alcança sobre
+  o próprio, por mil, `relations::CountryMeasures::threat`). Um rival (hostilidade de ao menos
+  `rival_hostility`, 150) que testou conta como ameaça de ao menos o degrau do teste: a bomba do
+  rival pede a própria.
+- **Os degraus:** desde 1500, o programa (`NuclearProgramme`) a 0,4 % do PIB por ano (`share`, o
+  ritmo do Projeto Manhattan); desde 2000, o teste (`NuclearTest`) assim que tiver uma ogiva;
+  desde 3000, o arsenal, com o programa no máximo que um governo pode fixar (2 % do PIB). O
+  arsenal só desce abaixo do degrau do teste, para o orçamento não oscilar ano a ano.
+- **O piso de PIB:** nenhum programa começa abaixo de 1 % do PIB do mundo (`gdp_floor`).
+- **A parada:** abaixo de `threat_stop` (750), sem bomba de rival e sem ogiva, o programa para.
+- **O uso** fica com a regra da N7 (`nuclear_use::first_uses`).
+- **Nada novo no save:** os programas e os testes são a memória.
+
+### Medida de 101 anos
+
+Saídas: `target/ia17/plain.txt` (`war,crisis,forces,ai_nuclear`) e `target/ia17/crisis.txt` (com
+`ai_crisis,forces_1925_quality,forces_1925_standard`), de `tests/ai_nuclear.rs`,
+`a_century_of_the_nuclear_ladder` (ignorado).
+- **A cadeia:** o Japão abre o programa em 1931 (ameaça acima de 1500; na história, o Ni-Go de
+  1941) e testa em 1951 (1952 com a crise). A China, sua rival, abre em 1952–53 e testa em 1958.
+  O México testa em 1976–77, e os EUA, rivais dele, abrem o programa no ano seguinte. A URSS abre
+  em 1959–60.
+- **Em 2025:** 12 programas, 3 testes (Japão, China, México) na rodada simples; na história,
+  nove países testaram.
+- **Os EUA e a URSS chegam tarde:** a ameaça medida dos EUA fica abaixo de 100 o século inteiro,
+  e a bomba de 1945 não acontece sem um rival com bomba. O revisionismo e a guerra mundial não
+  entram na ameaça (a mesma dependência da IA15).
+- **Programas que não acabam:** com a bomba de um rival, o programa não para; dez países ficam
+  com um programa a 0,4 % do PIB sem testar até 2025.
+
 ## Dependências da fase 6 anotadas nas fases anteriores
 
 - **O gasto militar não cai na paz:** com a guerra ligada, sem nenhuma guerra, o gasto militar
