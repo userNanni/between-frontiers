@@ -3300,6 +3300,48 @@ jogada, declara à Tchecoslováquia e perde uma das 16 regiões (602) na primeir
 **Tela:** a obra da fila numa região que o dono não controla mostra "parada: território ocupado"
 (`econ::construction::held(world, região)` falso, com a regra ligada).
 
+#### O ocupante constrói ferrovia e estrada (OC1 do dono, 2026-12-02; atrás de `occupier_works`, desligada)
+
+O dono decidiu na recomendada (2026-12-02) o que a tabela acima deixava para depois (o ocupante,
+OC3 do orquestrador): o ocupante constrói **só ferrovia e estrada** (`railway`, `road_transport`)
+na terra que controla, pagas por ele; na paz, o que ficou pronto fica com quem fica com a terra.
+Precisa de `occupied_works` ligada. Código em `econ::occupier`, na espera da fila
+(`econ::construction::Waiting`, `holders`), no investimento mensal e no pedido do jogador
+(`econ::monthly`). Sem estado novo e sem save novo.
+
+| Peça | No jogo |
+|---|---|
+| Fila e dinheiro | a obra entra na fila **do ocupante**, pública, e recebe os pontos de construção do mercado dele; o tesouro dele paga |
+| Espera | com a regra, uma obra anda enquanto o mercado da fila controla a região: o dono em casa, o ocupante na terra que segura. Para a obra em casa é o mesmo teste de antes (`held`) |
+| IA | uma vez por mês, depois das obras de casa, a mesma regra de infraestrutura de casa (`public::public_works`): onde falta transporte (o da região, quando ele se compra estado a estado; senão o preço do mercado do dono acima de 1,1 vez o base) e onde há gente e pouco do prédio. Do tesouro acima da reserva, menos o que a fila pública já prometeu |
+| Teto | 50 obras por mês por ocupante, um quarto das obras públicas que um país começa (`MAX_PUBLIC_BUILDS`): **valor de desenho** |
+| Jogador | o `AddWork` de sempre aceita uma região estrangeira que o país controla, só para ferrovia e estrada; sem comando novo. Outro prédio, ou região que ele não controla, cai como antes |
+| Nível pronto | entra no prédio da região, como qualquer nível: é da terra. Na paz, fica com quem fica com a região (devolvida ou cedida) |
+| Obra inacabada na paz | quando a guerra entre o ocupante e o dono acaba e a região não está com o ocupante, a obra sai da fila dele e o que foi pago se perde. Alternativa para a calibração: o dono herda a obra com os pontos já feitos |
+
+**Medido** (`occupier_works`, o caso do `war_occupied_works`): a Polônia declara à
+Tchecoslováquia, e a Romênia, aliada dela, ocupa a região 602 em 10 de abril de 1925.
+- Desligada, o pedido de ferrovia da Romênia na 602 cai e nada entra na fila dela.
+- Ligada, a ferrovia (47.771 pontos) entra na fila romena e a escola pedida junto cai. A Romênia
+  compra cerca de metade dos pontos que a fila pede, e a fila anda em ordem; posta na frente
+  (como a ordem de obras do governo, D8, poria), a ferrovia fica pronta em 11 de outubro de 1925,
+  na região que segue polonesa, com um nível a mais.
+- Na paz (guerra e controle apagados no teste), a obra inacabada sai da fila romena.
+- A regra do mês não pôs obra na 602 em seis meses: o transporte da região é todo comprado (100 %
+  da demanda) e o preço no mercado polonês fica entre 1,08 e 1,01 vez o base, abaixo de 1,1. Pela
+  regra, o ocupante só constrói onde falta transporte.
+
+**Pendência:** o transporte da região ocupada ainda não alimenta o suprimento da frente (hoje o
+suprimento lê só a munição comprada, `fight.rs`). O ganho do ocupante nesta fatia é econômico (o que
+a ocupação tira e a terra, se ficar com ele). Ligar ferrovia ao suprimento fica para outra fatia.
+
+**Exemplo histórico:** a troca de bitola das ferrovias soviéticas pela Reichsbahn em 1941 não
+entra: sem fonte com página.
+
+**Tela** (interface 2): na tela de obras, a região ocupada aparece entre as que aceitam ferrovia e
+estrada, e a obra do ocupante na fila mostra "na terra ocupada"; parada quando ele perde a região.
+A linha "parada" da tela já lê o controle pelo mercado da fila (`works_view`).
+
 #### Terra arrasada (atrás de `scorched_earth`, desligada)
 
 Desenho do orquestrador (2026-11-24), save 48. O dono decidiu TE1 a TE5 nas recomendadas

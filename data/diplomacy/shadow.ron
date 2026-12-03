@@ -23,4 +23,15 @@
     value_weight: 2000,
     // Months before the same pair opens another crisis.
     cooldown_months: 60,
+    // IA16, the AI's alliances against a common enemy (switch ai_alliance, off): a main enemy
+    // from hostility_min, a rivalry (in 1925 Germany and Poland stand at 263, the Soviet Union and
+    // China or Japan at 154 to 172; the demand's 400 leaves almost no common enemy); the agreement
+    // for term_years,
+    // denounced with notice_years. DESIGN VALUES (the Franco-Czechoslovak treaty of 1924 had no
+    // term; the Little Entente's treaties ran 2 to 3 years and were renewed).
+    alliance: Some((
+        hostility_min: 150,
+        term_years: 10,
+        notice_years: 1,
+    )),
 )

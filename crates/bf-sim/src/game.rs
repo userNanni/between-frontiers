@@ -1381,7 +1381,10 @@ impl Command<GameWorld> for GameCommand {
                     .regions
                     .get(*region as usize)
                     .is_some_and(|r| usize::from(r.market) == ci);
-                if theirs {
+                // A railway or a road on land it holds (OC1): the daily `WorkRequests` queue it
+                // with the occupier's works on, and drop it with them off.
+                let held = !theirs && crate::econ::occupier::occupies(world, ci, *region);
+                if theirs || held {
                     world
                         .levers
                         .requests
@@ -1677,6 +1680,8 @@ pub struct Rules {
     pub ai_crisis: Option<Arc<crate::shadow::ShadowSetup>>,
     /// NB1: the grievance of the neutrals harmed by a blockade (`Switches::blockade_grievance`).
     pub grievance: Option<crate::war::grievance::GrievanceRules>,
+    /// IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
+    pub ai_alliance: Option<Arc<crate::alliance::AllianceSetup>>,
 }
 
 /// Rules that can be switched on, all off by default: a rule enters the main switched off, with
@@ -1689,6 +1694,10 @@ pub struct Rules {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Switches {
+    /// IA16, the AI's alliances (`alliance`, the owner's IA16): with `war`, each January two
+    /// countries without a player whose main enemy is the same sign a mutual defence when both
+    /// would honour it by the account of IA4 (the enemy's power over the two together).
+    pub ai_alliance: bool,
     /// The AI's military budget by the threat (`war::budget`, the owner's IA5): a country
     /// without a player fixes its military spending as a share of GDP, the upkeep of its forces
     /// plus a part that grows with the threat in peace and with the war's support at war, through
@@ -1912,6 +1921,11 @@ pub struct Switches {
     /// queue, embargoed, until the land comes back; the occupier builds nothing. Off: the owner
     /// builds wherever its regions are, held or not.
     pub occupied_works: bool,
+    /// The occupier's works (`econ::occupier`, docs/war.pt-BR.md, "Obras do ocupante (OC1)"),
+    /// with `occupied_works`: in the foreign regions it holds, an occupier builds railways and
+    /// roads, paid by its treasury with its construction points; a finished level is the land's
+    /// and stays with whoever keeps the region at the peace. Off: the occupier builds nothing.
+    pub occupier_works: bool,
     /// Settlement in money and reserves (`econ::payments::settle`, docs/state.pt-BR.md, gold
     /// standard slice 2): each week goods and services move between the pools, the balance
     /// moves the reserves (gold and foreign exchange, from the 1925 stocks of
@@ -2018,6 +2032,7 @@ impl Switches {
     /// length is not part of the type, so two PRs that each add a switch merge without breaking
     /// the build. `tests/trade_by_pair.rs` checks it against the fields and `data/rules.ron`.
     pub const NAMES: &'static [&'static str] = &[
+        "ai_alliance",
         "ai_budget",
         "ai_crisis",
         "ai_honour",
@@ -2063,6 +2078,7 @@ impl Switches {
         "media_effects",
         "negotiation",
         "occupied_works",
+        "occupier_works",
         "payments_settle",
         "peace_dividend",
         "radium",
@@ -2087,6 +2103,7 @@ impl Switches {
     /// Switches one rule on by name; unknown names are refused.
     pub fn switch_on(&mut self, name: &str) -> Result<(), String> {
         match name {
+            "ai_alliance" => self.ai_alliance = true,
             "ai_budget" => self.ai_budget = true,
             "ai_crisis" => self.ai_crisis = true,
             "ai_honour" => self.ai_honour = true,
@@ -2132,6 +2149,7 @@ impl Switches {
             "media_effects" => self.media_effects = true,
             "negotiation" => self.negotiation = true,
             "occupied_works" => self.occupied_works = true,
+            "occupier_works" => self.occupier_works = true,
             "payments_settle" => self.payments_settle = true,
             "peace_dividend" => self.peace_dividend = true,
             "radium" => self.radium = true,
@@ -2208,6 +2226,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         shadow,
         ai_crisis,
         grievance,
+        ai_alliance,
     }) = rules
     {
         // The AI's crisis and war in shadow: reads the world, writes only its record.
@@ -2221,6 +2240,10 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         // IA13: the AI demands, escalates and declares (`Switches::ai_crisis`).
         if let Some(setup) = ai_crisis {
             s.add(crate::shadow::AiCrisis { setup });
+        }
+        // IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
+        if let Some(setup) = ai_alliance {
+            s.add(crate::alliance::AiAlliance { setup });
         }
         if let Some(p) = &politics {
             s.add(
@@ -2293,6 +2316,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             biomass,
             admin,
             occupied_works: switches.occupied_works,
+            occupier_works: switches.occupier_works,
             state_industry: switches.state_industry,
             media: media.clone(),
             war_economy: war_economy.clone(),
@@ -2318,6 +2342,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             cat: Arc::clone(&cat),
             tree: tree.clone(),
             occupied_works: switches.occupied_works,
+            occupier_works: switches.occupier_works,
             state: state_rule(&switches),
         });
         s.add(crate::econ::monthly::Investment {
@@ -2326,6 +2351,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             wage_floor: switches.small_market_wage_floor,
             foreign_flow: switches.foreign_flow,
             occupied_works: switches.occupied_works,
+            occupier_works: switches.occupier_works,
             fixed_methods: switches.fixed_methods,
             state_industry: switches.state_industry,
             loop_fix: switches.construction_loop_fix,
@@ -2473,6 +2499,8 @@ struct WorkRules {
     cat: Arc<Catalogue>,
     tree: Option<Arc<crate::research::TechTree>>,
     occupied_works: bool,
+    /// `Switches::occupier_works` (OC1).
+    occupier_works: bool,
     /// The state's factories (`Switches::state_industry`).
     state: Option<crate::econ::monthly::StateRule>,
 }
@@ -2483,6 +2511,7 @@ impl WorkRules {
             cat: Arc::clone(&rules.catalogue),
             tree: rules.tree.clone(),
             occupied_works: rules.switches.occupied_works,
+            occupier_works: rules.switches.occupier_works,
             state: state_rule(&rules.switches),
         }
     }
@@ -2526,7 +2555,21 @@ impl WorkRules {
                 kind,
             },
             self.state.as_ref(),
+            false,
         )
+    }
+
+    /// Whether `tag` asks for a work on foreign land it holds, with the occupier's works on
+    /// (OC1): it goes to the daily `WorkRequests` as asked, which queue it in the occupier's
+    /// queue.
+    fn abroad(&self, world: &GameWorld, tag: &str, region: u32) -> bool {
+        self.occupied_works
+            && self.occupier_works
+            && world
+                .countries
+                .iter()
+                .position(|(_, c)| c.tag == tag)
+                .is_some_and(|ci| crate::econ::occupier::occupies(world, ci, region))
     }
 }
 
@@ -2631,6 +2674,11 @@ impl Session {
         // A work asked for is checked now and joins the queue at once, as a line the player can
         // move or cancel; one the state may not build there is dropped, as the daily check would.
         let command = match (&command, &self.works) {
+            (GameCommand::AddWork { tag, region, .. }, Some(w))
+                if w.abroad(self.sim.world(), tag, *region) =>
+            {
+                command
+            }
             (GameCommand::AddWork { tag, region, kind }, Some(w)) => {
                 let year = self.sim.clock().date.year;
                 match w.check(self.sim.world(), year, tag, *region, *kind) {

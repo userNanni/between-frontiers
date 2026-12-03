@@ -9,6 +9,10 @@
 //
 // In alphabetical order, as `game::Switches`: a new rule goes in its place, not at the end.
 (
+    // IA16 (docs/ai.pt-BR.md): with war, each January two countries without a player whose main
+    // enemy is the same sign a mutual defence when both would honour it by IA4's account
+    // (data/diplomacy/shadow.ron, alliance).
+    ai_alliance: false,
     // The AI's military budget by the threat (`docs/ai.pt-BR.md`, IA5): a country without a
     // player spends its forces' upkeep plus a part that grows with the threat in peace and with
     // the war's support at war, through the levers of D3 and D5. Needs `relations`.
@@ -186,6 +190,9 @@
     // Works and occupied land: the owner starts no work in a region it does not hold, and the
     // works there wait, embargoed, until the land comes back; the occupier builds nothing.
     occupied_works: false,
+    // OC1: the occupier builds railways and roads on the land it holds, paid by its treasury;
+    // they stay with the land (`occupier_works`, docs/war.pt-BR.md). Needs occupied_works.
+    occupier_works: false,
     // Settlement in money and reserves (`docs/state.pt-BR.md`, "Padrão-ouro, reservas e balanço
     // de pagamentos", slice 2): each week goods and services move between the pools at base
     // prices, the balance of payments moves the reserves (gold and foreign exchange, the 1925

@@ -518,6 +518,9 @@ pub struct Investment {
     pub foreign_flow: bool,
     /// `Switches::occupied_works`: no work starts in a region its owner does not hold.
     pub occupied_works: bool,
+    /// `Switches::occupier_works` (OC1): the occupier builds railways and roads on the land it
+    /// holds.
+    pub occupier_works: bool,
     /// `Switches::fixed_methods`: new plants of a kind whose method is fixed run it.
     pub fixed_methods: bool,
     /// `Switches::state_industry`: the state's plants start on the country's method.
@@ -630,6 +633,8 @@ pub struct InvestmentChanges {
     public: Vec<super::state::Project>,
     /// Productive works the government ordered this month (`econ::industry`): (region, kind).
     ordered: Vec<(u32, u16)>,
+    /// The occupier's works on the land it holds (OC1): (occupier, work).
+    abroad: Vec<(u16, super::state::Project)>,
 }
 
 /// Value added per level per week at base prices of a method (used for capital cost).
@@ -1246,7 +1251,9 @@ impl System<GameWorld> for Investment {
         // the state's own factories among them (`econ::industry`) will be its levels.
         let state = self.state_rule();
         let mut ordered: Vec<(u32, u16)> = Vec::new();
-        for (p, own) in accept_requests(
+        let occupier = self.occupied_works && self.occupier_works;
+        let mut abroad: Vec<(u16, super::state::Project)> = Vec::new();
+        for (p, own, market) in accept_requests(
             cat,
             world,
             &unlocks,
@@ -1254,11 +1261,20 @@ impl System<GameWorld> for Investment {
             &is_stopped,
             &public,
             state.as_ref(),
+            occupier,
         ) {
             if own {
                 ordered.push((p.region, p.kind));
             }
-            public.push(p);
+            if econ.regions[p.region as usize].market == market {
+                public.push(p);
+            } else {
+                abroad.push((market, p));
+            }
+        }
+        // The occupier's railways and roads on the land it holds (OC1).
+        if occupier {
+            abroad.extend(super::occupier::works(cat, world, &unlocks, &public));
         }
         InvestmentChanges {
             builds,
@@ -1266,6 +1282,7 @@ impl System<GameWorld> for Investment {
             closes,
             public,
             ordered,
+            abroad,
         }
     }
     fn apply(&self, ctx: &TickCtx, changes: InvestmentChanges, world: &mut GameWorld) {
@@ -1327,6 +1344,9 @@ impl System<GameWorld> for Investment {
             let market = econ.regions[p.region as usize].market as usize;
             econ.markets[market].queue.push(p);
         }
+        for (market, p) in changes.abroad {
+            econ.markets[usize::from(market)].queue.push(p);
+        }
         world.levers.requests.clear();
         for (r, kind) in changes.ordered {
             world.industry.add_order(r, kind);
@@ -1351,6 +1371,10 @@ impl System<GameWorld> for Investment {
             econ.markets[host as usize].pool -= out;
             econ.markets[owner as usize].pool += out;
             foreign.retain(owner, host, -out);
+        }
+        // A work on land the peace left to another leaves the occupier's queue (OC1).
+        if self.occupied_works && self.occupier_works {
+            super::occupier::drop_after_peace(world);
         }
     }
 }
@@ -1788,6 +1812,7 @@ fn abroad(
 /// The public works the governments asked for (D8, `GameCommand::AddWork`), each checked
 /// against what the state may build there; one it may not build is dropped. `rule` holds the
 /// public works the rule queues this month, counted against the state's ceiling.
+#[allow(clippy::too_many_arguments)]
 pub fn accept_requests(
     cat: &Catalogue,
     world: &GameWorld,
@@ -1796,14 +1821,15 @@ pub fn accept_requests(
     is_stopped: &dyn Fn(usize) -> bool,
     rule: &[super::state::Project],
     state: Option<&StateRule>,
-) -> Vec<(super::state::Project, bool)> {
-    let mut public: Vec<(super::state::Project, bool)> = Vec::new();
+    occupier: bool,
+) -> Vec<(super::state::Project, bool, u16)> {
+    let mut public: Vec<(super::state::Project, bool, u16)> = Vec::new();
     for q in &world.levers.requests {
         let earlier: Vec<super::state::Project> = public.iter().map(|e| e.0.clone()).collect();
-        if let Some(p) = accept_one(
-            cat, world, unlocks, year, is_stopped, rule, &earlier, q, state,
+        if let Some((p, own)) = accept_one(
+            cat, world, unlocks, year, is_stopped, rule, &earlier, q, state, occupier,
         ) {
-            public.push(p);
+            public.push((p, own, q.market));
         }
     }
     public
@@ -1824,8 +1850,29 @@ pub fn accept_one(
     earlier: &[super::state::Project],
     q: &super::levers::WorkRequest,
     state: Option<&StateRule>,
+    occupier: bool,
 ) -> Option<(super::state::Project, bool)> {
     let econ = &world.econ;
+    // A work on land the country does not own: only a railway or a road on land it holds, with
+    // the occupier's works (`Switches::occupier_works`, OC1).
+    if econ
+        .regions
+        .get(q.region as usize)
+        .is_some_and(|r| r.market != q.market)
+    {
+        if !occupier {
+            return None;
+        }
+        return super::occupier::work(
+            cat,
+            world,
+            unlocks,
+            usize::from(q.market),
+            q.region,
+            usize::from(q.kind),
+        )
+        .map(|p| (p, false));
+    }
     if is_stopped(q.region as usize) {
         return None;
     }
@@ -1906,12 +1953,15 @@ pub struct WorkRequests {
     pub tree: Option<Arc<crate::research::TechTree>>,
     /// `Switches::occupied_works`: no work starts in a region its owner does not hold.
     pub occupied_works: bool,
+    /// `Switches::occupier_works` (OC1): the occupier builds railways and roads on the land it
+    /// holds.
+    pub occupier_works: bool,
     /// `Switches::state_industry`: the factories the state orders are its own.
     pub state: Option<StateRule>,
 }
 
 impl System<GameWorld> for WorkRequests {
-    type Changes = Vec<(super::state::Project, bool)>;
+    type Changes = Vec<(super::state::Project, bool, u16)>;
     fn name(&self) -> &'static str {
         "economy-work-requests"
     }
@@ -1947,18 +1997,18 @@ impl System<GameWorld> for WorkRequests {
             &is_stopped,
             &[],
             self.state.as_ref(),
+            self.occupied_works && self.occupier_works,
         )
     }
     fn apply(&self, _ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
         if world.levers.requests.is_empty() {
             return;
         }
-        for (p, own) in changes {
+        for (p, own, market) in changes {
             if own {
                 world.industry.add_order(p.region, p.kind);
             }
-            let market = world.econ.regions[p.region as usize].market as usize;
-            world.econ.markets[market].queue.push(p);
+            world.econ.markets[usize::from(market)].queue.push(p);
         }
         world.levers.requests.clear();
     }
