@@ -125,6 +125,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire.",
     ),
     (
+        "fleet_fuel",
+        "Os navios da primeira geração queimam carvão em parte do combustível; na guerra, a esquadra gasta mais quanto mais longe dos próprios portos, e combate pior quando o mercado não entrega o combustível.",
+    ),
+    (
         "fleet_missions",
         "Na guerra, o jogador reparte a marinha em forças-tarefa, cada uma com uma parcela de cada tipo de navio e uma missão: controlar uma zona, bloquear um inimigo, escoltar os comboios, bombardear a costa, atacar o comércio com submarinos ou ficar no porto. Mudar de zona leva semanas; os navios sem força-tarefa e a IA seguem a regra natural.",
     ),

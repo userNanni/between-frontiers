@@ -31,6 +31,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `fallout_by_burst` | desligada | Um ataque nuclear às cidades explode no ar e quase não deixa precipitação local; o ataque às forças explode no solo e deixa a terra e os vizinhos menos produtivos por anos. |
 | `fallout_deaths` | desligada | A precipitação mata mais tarde: a cada ano ela condena parte da gente da região a um câncer, e essas mortes chegam aos poucos, ao longo de anos. |
 | `fixed_methods` | desligada | O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire. |
+| `fleet_fuel` | desligada | Os navios da primeira geração queimam carvão em parte do combustível; na guerra, a esquadra gasta mais quanto mais longe dos próprios portos, e combate pior quando o mercado não entrega o combustível. |
 | `fleet_missions` | desligada | Na guerra, o jogador reparte a marinha em forças-tarefa, cada uma com uma parcela de cada tipo de navio e uma missão: controlar uma zona, bloquear um inimigo, escoltar os comboios, bombardear a costa, atacar o comércio com submarinos ou ficar no porto. Mudar de zona leva semanas; os navios sem força-tarefa e a IA seguem a regra natural. |
 | `forces` | ligada | Os soldados são os homens das formações de 1925 de cada país. |
 | `forces_1925_minor` | desligada | A Etiópia, sem exército no dado de 1925, começa com a sua guarda permanente; os outros países sem exército no Armaments Year-Book da Liga seguem sem. |

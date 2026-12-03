@@ -219,6 +219,11 @@ pub fn needs_of(
     let weeks = i64::from(peace.replace_weeks.max(1));
     let mut orders: Vec<(u16, Fixed)> = Vec::new();
     let mut repair: Vec<(u16, Fixed)> = Vec::new();
+    // CF1: the fleet's coal and oil, more far from the ports.
+    let fleet = peace.fleet_fuel.as_deref().map(|x| {
+        let far = at.map_or(Fixed::ONE, |(world, ci)| x.far(world, ci as u16));
+        (x, far)
+    });
     for f in &c.formations {
         let spec = mil.spec(f.unit, f.generation as usize);
         // At war on land, the land forces fire `combat_ammunition` times their training rounds.
@@ -230,7 +235,20 @@ pub fn needs_of(
             } else {
                 *q
             };
-            add(&mut orders, *g, q * f.elements * peace.upkeep_scale);
+            let q = q * f.elements * peace.upkeep_scale;
+            match fleet {
+                Some((x, far))
+                    if *g == mil.rules.fuel
+                        && mil.types[f.unit as usize].domain == super::catalogue::Domain::Sea =>
+                {
+                    let (oil, coal) = x.split(f.unit, f.generation, q * far);
+                    add(&mut orders, *g, oil);
+                    if coal.is_positive() {
+                        add(&mut orders, x.coal, coal);
+                    }
+                }
+                _ => add(&mut orders, *g, q),
+            }
         }
         let keep = match (&peace.standard, at) {
             (Some(s), Some((world, ci)))

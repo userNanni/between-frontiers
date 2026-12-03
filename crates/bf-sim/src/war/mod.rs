@@ -28,6 +28,7 @@ pub mod conversion;
 pub mod crisis;
 pub mod doctrine;
 pub mod fight;
+pub mod fleet_fuel;
 pub mod forces;
 pub mod fronts;
 pub mod grievance;

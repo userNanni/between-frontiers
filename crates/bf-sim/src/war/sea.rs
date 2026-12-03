@@ -39,6 +39,8 @@ pub struct SeaSetup {
     pub missions: bool,
     /// `data/military/fleet.ron`, with the missions.
     pub rules: Option<FleetRules>,
+    /// CF1 (`Switches::fleet_fuel`): the navy's supply is the fuel its market delivered.
+    pub fuel: Option<Arc<super::fleet_fuel::FleetFuel>>,
 }
 
 /// `data/military/fleet.ron` (switch `fleet_missions`).
@@ -661,10 +663,17 @@ pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str)
                 let mut groups = Vec::new();
                 let mut index = Vec::new();
                 let (mut trained, mut ships) = (Fixed::ZERO, 0i64);
+                let mut fed = Fixed::ZERO;
                 for &m in members {
+                    // CF1: the fuel its market delivered; full without the switch.
+                    let fill = setup
+                        .fuel
+                        .as_ref()
+                        .map_or(Fixed::ONE, |x| x.fill(mil, world, m));
                     for (fi, g) in groups_in(m, zone) {
                         let t = world.war.countries[m as usize].formations[fi].training;
                         trained += t * g.count as i64;
+                        fed += fill * g.count as i64;
                         ships += g.count as i64;
                         index.push((m, fi, g.submerged, g.count));
                         groups.push(g);
@@ -679,8 +688,12 @@ pub fn sea_week(setup: &SeaSetup, mil: &Military, world: &GameWorld, date: &str)
                     NavalSide {
                         groups,
                         training,
-                        // Fuel is not followed yet: full.
-                        supply: Fixed::ONE,
+                        // The fuel delivered, by ship (CF1); full without the switch.
+                        supply: if ships > 0 {
+                            fed / Fixed::from_int(ships)
+                        } else {
+                            Fixed::ONE
+                        },
                     },
                     index,
                 )

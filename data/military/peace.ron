@@ -234,4 +234,24 @@
         ("ballistic_missile", 104), ("nuclear_warhead", 52), ("satellite", 156),
         ("missile_defense", 208),
     ],
+    // CF1, the fleet's fuel (`war::fleet_fuel`; switch `fleet_fuel`, off; the owner's CF1,
+    // 2026-12-02). DESIGN VALUES:
+    // - coal_types: the types whose first generation burns coal. Submarines ran on diesel and
+    //   the carriers came after the oil.
+    // - coal_share 400: in 1925 the British and American battle fleets burned oil, the French,
+    //   Italian and Japanese ones and most cruisers, destroyers and merchant ships still much
+    //   coal; two fifths of the first generation's fuel is taken as coal.
+    // - coal_per_oil 1400: a tonne of fuel oil gives about 41 GJ, of bunker coal about 29;
+    //   the Royal Navy's oil gave its ships some 40 % more range per tonne.
+    // - per_1000km 250: a quarter more fuel for each 1,000 km from the nearest own port (the
+    //   steaming to and from the station, and on it instead of at anchor), up to three times
+    //   (far_max 3000): the Russian Baltic fleet's voyage of 1904-05 and the Japanese fleet at
+    //   Lingga in 1944, next to the oil, are the cases.
+    fleet_fuel: Some((
+        coal_types: ["battleship", "cruiser", "destroyer", "escort", "coastal", "mine_warfare", "transport"],
+        coal_share: 400,
+        coal_per_oil: 1400,
+        per_1000km: 250,
+        far_max: 3000,
+    )),
 )
