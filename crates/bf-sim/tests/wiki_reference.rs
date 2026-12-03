@@ -197,6 +197,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "As obras em terra ocupada ficam paradas até a terra voltar ao dono.",
     ),
     (
+        "occupier_works",
+        "O ocupante constrói ferrovias e estradas na terra que controla, pagas pelo tesouro dele, e elas ficam com a terra na paz.",
+    ),
+    (
         "payments_settle",
         "O comércio e os pagamentos entre países mexem nas reservas de cada banco central.",
     ),
