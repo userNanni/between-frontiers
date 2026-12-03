@@ -26,6 +26,21 @@ fn data() -> &'static GameData {
     })
 }
 
+/// [`data`] with the late deaths of the fallout (N11, `fallout_deaths`).
+fn data_late() -> &'static GameData {
+    static DATA: OnceLock<GameData> = OnceLock::new();
+    DATA.get_or_init(|| {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut d = GameData::load(&root).unwrap_or_else(|e| panic!("{e}"));
+        d.enable_crisis();
+        d.switches.war = true;
+        d.switches.treaties_in_force = false;
+        d.switches.reputation = true;
+        d.switches.fallout_deaths = true;
+        d
+    })
+}
+
 fn mil() -> &'static bf_sim::war::Military {
     &data().war.as_ref().unwrap().military
 }
@@ -93,7 +108,11 @@ fn levels(w: &GameWorld, tag: &str) -> i64 {
 /// off). Hungary against Czechoslovakia ends in two weeks (the shallow capital falls), Germany
 /// against Poland lasts.
 fn at_war(world: GameWorld) -> Session {
-    let d = data();
+    at_war_with(data(), world)
+}
+
+/// [`at_war`] with the data `d`.
+fn at_war_with(d: &GameData, world: GameWorld) -> Session {
     let mut s = Session::new(world, 1925, Date::new(1925, 1, 1), 2, Some(d.rules()));
     s.submit(GameCommand::ChoosePlayer { tag: "GER".into() });
     s.sim.run_until(Date::new(1925, 3, 2));
@@ -560,4 +579,101 @@ fn the_burst_decides_the_local_fallout() {
         100,
         "off: as a ground burst"
     );
+}
+
+/// N11: the fallout commits people to a late death each January, and the stock dies over the
+/// years, counted apart from the strike's dead; off, nobody dies of it.
+#[test]
+fn the_fallout_commits_late_deaths_that_come_over_years() {
+    let mut w = data().new_world();
+    bombers(&mut w, "GER", 4);
+    let mut off = at_war_with(data(), w.clone());
+    let mut on = at_war_with(data_late(), w);
+    launch(&mut off, Mode::Counterforce, 1);
+    launch(&mut on, Mode::Counterforce, 1);
+    let pol = index(on.world(), "POL");
+    let hit = on
+        .world()
+        .war
+        .nuclear
+        .fallout
+        .iter()
+        .find(|&&(r, l)| l == 100 && on.world().econ.regions[r as usize].market == pol)
+        .map(|&(r, _)| r)
+        .unwrap();
+    let strike = on.world().war.nuclear.dead_of(pol);
+    // The first January: the year's dose commits, nobody has died of it yet.
+    off.sim.run_until(Date::new(1926, 1, 20));
+    on.sim.run_until(Date::new(1926, 1, 20));
+    let late = &on.world().war.late;
+    let first = late.committed_of(hit);
+    eprintln!(
+        "1926: committed in the region hit {first}, of {} people; late dead {}",
+        on.world().econ.regions[hit as usize].population(),
+        late.dead_of(pol)
+    );
+    assert!(first > 0, "the dose commits");
+    assert_eq!(late.dead_of(pol), 0, "none dies the year of the dose");
+    assert!(off.world().war.late.is_empty(), "off, nobody is committed");
+    // The second January: a tenth of the stock dies, and the dose of the year adds to it.
+    on.sim.run_until(Date::new(1927, 1, 20));
+    off.sim.run_until(Date::new(1927, 1, 20));
+    let late = &on.world().war.late;
+    eprintln!(
+        "1927: committed {}, late dead of Poland {}",
+        late.committed_of(hit),
+        late.dead_of(pol)
+    );
+    assert!(late.dead_of(pol) > 0, "the committed die over the years");
+    assert!(
+        late.committed_of(hit) > first - first / 10,
+        "the year's dose adds to the stock"
+    );
+    // Apart from the strike's dead.
+    assert_eq!(on.world().war.nuclear.dead_of(pol), strike);
+    assert!(off.world().war.late.is_empty());
+}
+
+/// N11, the measure for the PR (no target): one counterforce warhead of Germany's on Poland in
+/// March 1925, and each January to 1945 the fallout of the region hit, its committed and the
+/// late dead of Poland.
+#[test]
+#[ignore = "long: twenty years; the N11 measure"]
+fn late_deaths_measure() {
+    let mut w = data().new_world();
+    bombers(&mut w, "GER", 4);
+    let mut on = at_war_with(data_late(), w);
+    launch(&mut on, Mode::Counterforce, 1);
+    let pol = index(on.world(), "POL");
+    let (hit, strike) = {
+        let n = &on.world().war.nuclear;
+        (
+            n.fallout
+                .iter()
+                .find(|&&(r, l)| l == 100 && on.world().econ.regions[r as usize].market == pol)
+                .map(|&(r, _)| r)
+                .unwrap(),
+            n.dead_of(pol),
+        )
+    };
+    let w = on.world();
+    println!(
+        "strike dead {strike}; region hit {hit}, {} people; neighbours with fallout {:?}",
+        w.econ.regions[hit as usize].population(),
+        w.war.nuclear.fallout
+    );
+    for y in 1926..=1945 {
+        on.sim.run_until(Date::new(y, 1, 20));
+        let w = on.world();
+        let late = &w.war.late;
+        let committed: u64 = late.committed.iter().map(|c| c.1).sum();
+        println!(
+            "{y}: fallout of the region hit {} per mille; committed there {}, everywhere {committed}; late dead of Poland {}, of all {}; people there {}",
+            w.war.nuclear.fallout_of(hit),
+            late.committed_of(hit),
+            late.dead_of(pol),
+            late.dead.iter().map(|d| d.1).sum::<u64>(),
+            w.econ.regions[hit as usize].population()
+        );
+    }
 }

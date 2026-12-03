@@ -1837,6 +1837,11 @@ pub struct Switches {
     /// local fallout; a counterforce strike bursts on the ground. Off: every strike as a ground
     /// burst.
     pub fallout_by_burst: bool,
+    /// N11, the late deaths of the fallout (`war::late`, docs/war.pt-BR.md, "Mortes tardias pela
+    /// precipitação (N11)"): each year the fallout of a region commits some of its people to a
+    /// death by cancer, and the stock of committed deaths comes out over the years. Off: the
+    /// fallout takes only productivity.
+    pub fallout_deaths: bool,
     /// The contract and the expropriation of foreign plants, and the colony's plants that stay
     /// the old metropole's at independence (`foreign_stakes::january`, `colonial_stakes`,
     /// docs/foreign-capital.pt-BR.md, step 4a).
@@ -2048,6 +2053,7 @@ impl Switches {
         "equip_abroad",
         "fiscal_capacity",
         "fallout_by_burst",
+        "fallout_deaths",
         "fixed_methods",
         "fleet_missions",
         "forces",
@@ -2118,6 +2124,7 @@ impl Switches {
             "equip_abroad" => self.equip_abroad = true,
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fallout_by_burst" => self.fallout_by_burst = true,
+            "fallout_deaths" => self.fallout_deaths = true,
             "fixed_methods" => self.fixed_methods = true,
             "fleet_missions" => self.fleet_missions = true,
             "forces" => self.forces = true,
@@ -3064,6 +3071,46 @@ mod tests {
                 resettled: &w.resettled,
             }
         }
+        // `WarState` as versions 57 to 61 wrote it: without the late deaths (N11).
+        #[derive(Serialize)]
+        struct War59<'a> {
+            countries: &'a Vec<crate::war::state::CountryWar>,
+            soldiers: &'a Vec<i64>,
+            conflicts: &'a crate::war::crisis::Conflicts,
+            fighting: &'a crate::war::fight::Fighting,
+            composition: &'a crate::war::composition::CompositionState,
+            colonial: &'a Vec<crate::war::colonial::Colonial>,
+            sea: &'a crate::war::sea::SeaWar,
+            nuclear: &'a crate::war::programme::NuclearState,
+            reserve: &'a crate::war::reserve::ReserveState,
+            scorch: &'a crate::war::scorch::ScorchState,
+            antiwar: &'a crate::war::antiwar::AntiWarState,
+            fronts: &'a crate::war::fronts::FrontsState,
+            record: &'a crate::war::record::WarRecord,
+            resettled: &'a Vec<crate::war::resettle::Resettlement>,
+            fleet_missions: &'a Vec<crate::war::sea::TaskForce>,
+            bombard: &'a Vec<(u16, u16, Fixed)>,
+        }
+        fn war59(w: &crate::war::WarState) -> War59<'_> {
+            War59 {
+                countries: &w.countries,
+                soldiers: &w.soldiers,
+                conflicts: &w.conflicts,
+                fighting: &w.fighting,
+                composition: &w.composition,
+                colonial: &w.colonial,
+                sea: &w.sea,
+                nuclear: &w.nuclear,
+                reserve: &w.reserve,
+                scorch: &w.scorch,
+                antiwar: &w.antiwar,
+                fronts: &w.fronts,
+                record: &w.record,
+                resettled: &w.resettled,
+                fleet_missions: &w.fleet_missions,
+                bombard: &w.bombard,
+            }
+        }
         #[derive(Serialize)]
         struct OldEconomy<'a> {
             regions: &'a Vec<crate::econ::Region>,
@@ -3425,9 +3472,80 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(61, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(62, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
+        // Version 61, the grievances of the neutrals, before the late deaths of the fallout (N11).
+        {
+            #[derive(Serialize)]
+            struct BeforeLate61<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: War59<'a>,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+            }
+            let w = &with_ledger;
+            let v61 = encode_snapshot(&BeforeLate61 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: war59(&w.war),
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+            })
+            .unwrap();
+            assert_eq!(hash_of(&headed(61, &v61)), hash_of(&with_ledger));
+        }
         // Version 60, the war economy, before the grievances of the neutrals.
         {
             #[derive(Serialize)]
@@ -3444,7 +3562,7 @@ mod tests {
                 foreign: &'a crate::foreign_stakes::ForeignState,
                 influence: &'a crate::influence::InfluenceState,
                 treaties: &'a crate::treaty::TreatyState,
-                war: &'a crate::war::WarState,
+                war: War59<'a>,
                 education: &'a crate::demography::education::EducationState,
                 independence: &'a crate::borders::independence::IndependenceState,
                 levers: &'a crate::econ::levers::LeversState,
@@ -3476,7 +3594,7 @@ mod tests {
                 foreign: &w.foreign,
                 influence: &w.influence,
                 treaties: &w.treaties,
-                war: &w.war,
+                war: war59(&w.war),
                 education: &w.education,
                 independence: &w.independence,
                 levers: &w.levers,
@@ -3513,7 +3631,7 @@ mod tests {
                 foreign: &'a crate::foreign_stakes::ForeignState,
                 influence: &'a crate::influence::InfluenceState,
                 treaties: &'a crate::treaty::TreatyState,
-                war: &'a crate::war::WarState,
+                war: War59<'a>,
                 education: &'a crate::demography::education::EducationState,
                 independence: &'a crate::borders::independence::IndependenceState,
                 levers: &'a crate::econ::levers::LeversState,
@@ -3544,7 +3662,7 @@ mod tests {
                 foreign: &w.foreign,
                 influence: &w.influence,
                 treaties: &w.treaties,
-                war: &w.war,
+                war: war59(&w.war),
                 education: &w.education,
                 independence: &w.independence,
                 levers: &w.levers,
@@ -3580,7 +3698,7 @@ mod tests {
                 foreign: &'a crate::foreign_stakes::ForeignState,
                 influence: &'a crate::influence::InfluenceState,
                 treaties: &'a crate::treaty::TreatyState,
-                war: &'a crate::war::WarState,
+                war: War59<'a>,
                 education: &'a crate::demography::education::EducationState,
                 independence: &'a crate::borders::independence::IndependenceState,
                 levers: &'a crate::econ::levers::LeversState,
@@ -3610,7 +3728,7 @@ mod tests {
                 foreign: &w.foreign,
                 influence: &w.influence,
                 treaties: &w.treaties,
-                war: &w.war,
+                war: war59(&w.war),
                 education: &w.education,
                 independence: &w.independence,
                 levers: &w.levers,
@@ -3650,7 +3768,7 @@ mod tests {
                 foreign: &'a crate::foreign_stakes::ForeignState,
                 influence: &'a crate::influence::InfluenceState,
                 treaties: &'a crate::treaty::TreatyState,
-                war: &'a crate::war::WarState,
+                war: War59<'a>,
                 education: &'a crate::demography::education::EducationState,
                 independence: &'a crate::borders::independence::IndependenceState,
                 levers: &'a crate::econ::levers::LeversState,
@@ -3680,7 +3798,7 @@ mod tests {
                 foreign: &w.foreign,
                 influence: &w.influence,
                 treaties: &w.treaties,
-                war: &w.war,
+                war: war59(&w.war),
                 education: &w.education,
                 independence: &w.independence,
                 levers: &w.levers,

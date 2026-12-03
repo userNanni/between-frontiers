@@ -1099,7 +1099,7 @@ rascunho).
     rodada longa).
 - **A tela:** a janela "Guerra" lista, estado por estado, quanto da produtividade cada lado perdeu,
   com a meia-vida.
-- **Fica de fora:** a saúde (os mortos tardios por câncer, Semipalatinsk) e o vento.
+- **Fica de fora:** o vento. Os mortos tardios por câncer são a N11, logo abaixo.
 - **A perda chega à produção:** a `tfp` da região é a que todas as usinas leem (`econ::plant_tfp`).
   A região produz menos com os mesmos trabalhadores. A população que sobra continua consumindo, e
   o mercado fecha pelo preço. Nada é criado nem destruído pela regra; só a produtividade muda.
@@ -1128,6 +1128,66 @@ rascunho).
   - uma ogiva leva a região atingida a 0,900 da produtividade do mundo sem o ataque;
   - os vizinhos perdem 30‰, inclusive um estado alemão;
   - um ano depois, o estoque é de 97‰ e a produtividade volta a 0,906.
+
+### Mortes tardias pela precipitação (N11, atrás de `fallout_deaths`, desligada)
+O dono decidiu na recomendada (2026-12-02); o orquestrador pediu o estoque intermediário (gradual
+como na vida real). Código em `war::late`, chamado no passo anual do N8 (`fallout_year`), antes do
+decaimento. Estado em `WarState::late`, no save 62 (60 é o da EG1, 61 o da NB1). Sem comando
+novo.
+- **Por que um estoque:** o câncer por radiação tem latência. A leucemia aparece em poucos anos, o
+  tumor sólido em uma década ou mais. Morrer no mesmo ano da dose ignora isso. Então a dose do ano
+  entra num estoque de **mortes comprometidas** por região, e o estoque sai aos poucos.
+- **A dose:** a cada janeiro, a gente da região recebe `dose` microsieverts por ‰ de precipitação
+  (`NuclearState::fallout`). **Valor de desenho:** 100 µSv por ‰, ou seja, 10 mSv por ano numa
+  região com 100‰ (uma explosão no solo). O N8 guarda perda de produtividade, não dose; a ponte
+  entre os dois é esse número, a calibrar com Semipalatinsk.
+- **O risco:** cada sievert compromete `risk` mortes por mil pessoas: 57. Fonte: BEIR VII (National
+  Research Council, 2006), *report in brief*, Tabela 1, p. 3: mortes a mais por 100 mil pessoas
+  expostas a 100 mSv, câncer sólido e leucemia, 410 + 70 nos homens e 610 + 50 nas mulheres. A
+  média dos dois, 570 por 100 mil a 0,1 Sv, dá 57 por mil por Sv (**conta minha**). O modelo é
+  linear sem limiar, como o relatório sustenta.
+- **A saída:** o estoque morre a `release` = 100‰ por ano (**valor de desenho**: média de dez anos,
+  entre os poucos anos da leucemia e a década ou mais do tumor sólido). Sem fonte com página para
+  a latência, fica marcado.
+- **A ordem em janeiro:** primeiro morre a parte do ano do estoque, depois a dose do ano soma ao
+  estoque, depois a precipitação decai (`fallout_keep`). Quem morre sai da população da região e
+  da pirâmide de idades (`occupation::kill_civilians`).
+- **A conta dos mortos:** os mortos tardios ficam por país em `WarState::late.dead`, à parte dos
+  mortos do ataque (`NuclearState::dead`). Por isso **não** pesam no apoio à guerra: chegam anos
+  depois, quase sempre na paz.
+- **Teste** (`war_nuclear_use::the_fallout_commits_late_deaths_that_come_over_years`, Alemanha
+  contra a Polônia, uma ogiva contraforça):
+  - em janeiro de 1926, a região atingida (3.619.339 pessoas, 100‰) tem 2.059 mortes comprometidas
+    e nenhum morto ainda (a conta: 3,62 milhões × 100 × 100 × 57 / 10⁹ ≈ 2.063);
+  - em janeiro de 1927, já morreram 344 poloneses (a região e os vizinhos), e o estoque da região
+    sobe a 3.889, porque a dose do ano soma mais do que sai;
+  - os mortos do ataque não mudam; desligada, nada é comprometido.
+- **Medida** (`war_nuclear_use::late_deaths_measure`, ignorada; saída em
+  `target/n11/measure.txt` do ramo): a mesma ogiva contraforça, com 77.576 mortos do ataque. A
+  região atingida (603) fica com 100‰ e seis regiões vizinhas com 30‰.
+
+  | janeiro | precipitação na região (‰) | comprometidas na região | comprometidas em todas | mortos tardios (todos) |
+  |---|---|---|---|---|
+  | 1926 | 97 | 2.059 | 3.847 | 0 |
+  | 1927 | 94 | 3.889 | 7.258 | 381 |
+  | 1930 | 85 | 8.195 | 15.211 | 3.414 |
+  | 1935 | 75 | 12.561 | 22.893 | 12.762 |
+  | 1940 | 65 | 14.772 | 26.066 | 24.970 |
+  | 1945 | 55 | 15.566 | 26.265 | 38.126 |
+
+  - O estoque sobe por uns quinze anos e para de crescer perto de 1943 (26.477), quando a dose
+    do ano, que cai com a precipitação, se iguala ao décimo que sai.
+  - Em vinte anos, os mortos tardios chegam a 38.126, cerca de metade dos mortos do ataque, e
+    seguem chegando; 34.928 deles na Polônia, o resto nos vizinhos de outros países.
+  - **Leitura minha, sem fonte para comparar:** a ordem de grandeza depende quase toda da dose
+    por ‰ (valor de desenho). É o número a calibrar com Semipalatinsk.
+- **Neutra:** desligada, 10 anos dão o hash do main; ligada, 101 anos também, porque sem ataque
+  nuclear não há precipitação.
+- **Fontes que faltam:** Glasstone e Dolan e Simon e Bouville (2002, Semipalatinsk) para a dose
+  por precipitação e para a latência; sem página, os dois valores seguem marcados como desenho.
+- **Tela** (interface 2, janela "Guerra", na lista da precipitação por estado): ao lado da perda de
+  produtividade, "mortes comprometidas" (o estoque) e "mortos tardios até agora", com a frase "o
+  câncer da radiação aparece anos depois; o estoque cai à medida que as mortes chegam".
 
 ### Decisões do jogador, cada uma com tela e `player_commands`
 - `NuclearProgram` (Agendas → Forças): parcela, anos estimados, custo.

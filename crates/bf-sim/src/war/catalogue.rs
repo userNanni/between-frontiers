@@ -586,6 +586,10 @@ pub struct NuclearRule {
     /// forces. `None`: no difference (off).
     #[serde(default)]
     pub fallout_air: Option<u32>,
+    /// N11 (`Switches::fallout_deaths`): the late deaths of the fallout, by a stock of
+    /// committed deaths (`war::late`). `None`: none (off).
+    #[serde(default)]
+    pub late: Option<super::late::LateRule>,
 }
 
 mod nuclear_defaults {
