@@ -1640,6 +1640,8 @@ pub struct Rules {
     pub shadow: Option<Arc<crate::shadow::ShadowSetup>>,
     /// IA13: the AI's crises and wars by the shadow's thresholds (`Switches::ai_crisis`).
     pub ai_crisis: Option<Arc<crate::shadow::ShadowSetup>>,
+    /// IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
+    pub ai_alliance: Option<Arc<crate::alliance::AllianceSetup>>,
 }
 
 /// Rules that can be switched on, all off by default: a rule enters the main switched off, with
@@ -1652,6 +1654,10 @@ pub struct Rules {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Switches {
+    /// IA16, the AI's alliances (`alliance`, the owner's IA16): with `war`, each January two
+    /// countries without a player whose main enemy is the same sign a mutual defence when both
+    /// would honour it by the account of IA4 (the enemy's power over the two together).
+    pub ai_alliance: bool,
     /// The AI's military budget by the threat (`war::budget`, the owner's IA5): a country
     /// without a player fixes its military spending as a share of GDP, the upkeep of its forces
     /// plus a part that grows with the threat in peace and with the war's support at war, through
@@ -1960,6 +1966,7 @@ impl Switches {
     /// length is not part of the type, so two PRs that each add a switch merge without breaking
     /// the build. `tests/trade_by_pair.rs` checks it against the fields and `data/rules.ron`.
     pub const NAMES: &'static [&'static str] = &[
+        "ai_alliance",
         "ai_budget",
         "ai_crisis",
         "ai_honour",
@@ -2025,6 +2032,7 @@ impl Switches {
     /// Switches one rule on by name; unknown names are refused.
     pub fn switch_on(&mut self, name: &str) -> Result<(), String> {
         match name {
+            "ai_alliance" => self.ai_alliance = true,
             "ai_budget" => self.ai_budget = true,
             "ai_crisis" => self.ai_crisis = true,
             "ai_honour" => self.ai_honour = true,
@@ -2139,6 +2147,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         arms,
         shadow,
         ai_crisis,
+        ai_alliance,
     }) = rules
     {
         // The AI's crisis and war in shadow: reads the world, writes only its record.
@@ -2148,6 +2157,10 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
         // IA13: the AI demands, escalates and declares (`Switches::ai_crisis`).
         if let Some(setup) = ai_crisis {
             s.add(crate::shadow::AiCrisis { setup });
+        }
+        // IA16: the AI's alliances against a common enemy (`Switches::ai_alliance`).
+        if let Some(setup) = ai_alliance {
+            s.add(crate::alliance::AiAlliance { setup });
         }
         if let Some(p) = &politics {
             s.add(

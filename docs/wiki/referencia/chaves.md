@@ -6,6 +6,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 
 | Chave | Estado | O que faz |
 |---|---|---|
+| `ai_alliance` | desligada | Com a guerra ligada, a cada janeiro dois países sem jogador que têm o mesmo maior inimigo assinam uma defesa mútua por dez anos, quando os dois honrariam a chamada pela conta do preço de trair contra o custo de entrar. |
 | `ai_budget` | desligada | O país sem jogador decide o gasto militar como parcela do PIB: a manutenção das forças mais uma parte que cresce com a ameaça na paz e com o apoio à guerra na guerra, pelas mesmas alavancas do orçamento que o jogador usa. |
 | `ai_crisis` | desligada | Os países da IA passam a exigir de verdade os territórios que reivindicam: abrem a crise, e, recusados, declaram guerra quando o poder que alcançam basta, ou recuam. |
 | `ai_honour` | desligada | O país sem jogador chamado à guerra por um acordo honra pela conta: entra quando o preço de trair cobre o custo de entrar; senão, fica de fora e paga a quebra. |

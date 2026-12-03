@@ -423,6 +423,47 @@ Decisão do dono em 2026-12-02 ("recomendadas"). Duas regras, só para o país s
   proposta, e não só à própria demanda; a paz entre coalizões continua como está em
   `treaties.pt-BR.md`.
 
+## Aliança contra o mesmo inimigo (IA16, chave `ai_alliance`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"): a IA propõe aliança a quem tem o mesmo maior
+inimigo, pela conta que decide se honra (IA4). Código em `crates/bf-sim/src/alliance.rs`; valores
+em `data/diplomacy/shadow.ron`, `alliance` (VALORES DE PROJETO). Precisa de `war`.
+
+- **O maior inimigo:** a cada janeiro as relações são medidas. O maior inimigo de um país é aquele
+  contra quem a hostilidade é a maior, desde `hostility_min` (150: uma rivalidade; em 1925 a
+  Alemanha e a Polônia estão em 263, a URSS e a China ou o Japão entre 154 e 172). Com o 400 da
+  exigência quase não há inimigo comum: em 1925, só o Peru, de Equador e Chile, e ele não tem
+  forças.
+- **O par:** dois países sem jogador com o mesmo maior inimigo, nenhum deles súdito que deu a
+  política externa (o Raj, um protetorado), sem guerra entre eles e sem defesa mútua já em vigor.
+- **A conta:** cada um honraria a chamada pela conta da IA4 (`third::would_honour`): o poder de
+  combate do inimigo sobre o dos dois juntos, vezes os anos de guerra, no máximo a confiança vezes
+  a prontidão de cada um. Os dois precisam passar. Cada país assina no máximo uma aliança nova por
+  ano, o par mais hostil ao inimigo primeiro.
+- **O acordo:** defesa mútua (`Defence`, de todos para todos) por `term_years` (10), com
+  `notice_years` (1) de aviso. Passa pela mesa (`treaty_table::sign_now`), que o fecha como
+  assinado: o registro e os deveres (`duties`, a chamada da W4) são os da mesa. O prazo vence pelo
+  `TreatyMonth`, que roda com `clause_tests` ou `reputation`; vencido, o par que ainda tem o mesmo
+  inimigo assina de novo.
+- **Fica para depois:** a proposta ao jogador (hoje só entre países sem jogador), o alcance no
+  lugar do poder de combate total (a conta da IA4 também não o lê) e os aliados do inimigo.
+
+### Medida de 101 anos
+
+Saídas: `target/ia16/plain.txt` (`war,crisis,forces,ai_alliance`) e `target/ia16/crisis.txt`
+(com `ai_crisis,forces_1925_quality,forces_1925_standard`), de `tests/ai_alliance.rs`,
+`a_century_of_alliances` (ignorado).
+- **Sete alianças em cada:** Romênia e China contra a URSS (1925; com a qualidade, EUA e Japão),
+  Iugoslávia e Grécia contra a Albânia (1926), França e Bulgária contra a Turquia (1936), Alemanha e
+  Polônia contra a Lituânia (1939), URSS e Bulgária contra a Romênia (1939), Romênia e Turquia
+  contra a Bulgária (1941), Suécia e URSS contra a Finlândia (1941; 1943 com a crise).
+- **A guerra de 1942 some:** com `ai_crisis`, a guerra da China contra o Japão de 1942 (IA13) não
+  acontece. A causa provável, não medida termo a termo: o Japão aliado aos EUA desde 1925 conta,
+  na razão de forças da China, com quem se juntaria a ele.
+- **Nenhuma aliança depois de 1943:** as relações mudam pouco depois disso no jogo, e os pares
+  com inimigo comum já estão aliados. Nenhuma vence nas duas rodadas, que não ligam
+  `clause_tests` nem `reputation`.
+
 ## Dependências da fase 6 anotadas nas fases anteriores
 
 - **O gasto militar não cai na paz:** com a guerra ligada, sem nenhuma guerra, o gasto militar
