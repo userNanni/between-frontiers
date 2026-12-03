@@ -83,3 +83,14 @@ crisis-coerced = The demander can coerce: it holds a secure second strike and th
 crisis-nuclear-term = Nuclear advantage added to the force
 crisis-deterred = The target holds a secure second strike and the demander does not: the target's nuclear advantage is taken from the demander's force.
 crisis-declare-blocked = The declaration is blocked: the target (or who protects it by a defence clause) holds a secure second strike, and you do not. Against it the ceiling is the crisis; only backing down is left.
+## IA13 and FN12: how the AI reads the crisis
+crisis-ai = How the AI reads the crisis
+crisis-ai-reach = Reachable force of { $by } over { $target }
+crisis-ai-marks = The AI declares after a refusal from { $war }; below it, it backs down.
+crisis-ai-marks-mobilise = The AI declares after a refusal from { $war }, and the parties it plays mobilize while the crisis waits from { $mobilise }.
+crisis-ai-tip = The combat power of the side that demands, with those who would join it, over the target's with those who would join the target. The demander's counts whole against a neighbour or between two powers, and only in part against a distant country. The AI checks the crisis on the 1st of each month.
+crisis-ai-mobilized = The forces of { $country } are mobilized: the force is past { $mobilise }.
+crisis-ai-mobilized-stands-down = The forces of { $country } are mobilized, but the force fell below { $mobilise }: they stand down next month, out of war.
+crisis-ai-will-mobilise = The forces of { $country } mobilize next month: the force is past { $mobilise }.
+crisis-ai-not-mobilized = The forces of { $country } do not mobilize: the force stays below { $mobilise }.
+crisis-ai-overwhelming = more than { $x }
