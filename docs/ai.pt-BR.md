@@ -503,6 +503,71 @@ Saídas: `target/ep1/plain.txt` e `target/ep1/duties.txt` (com `trade_by_pair,cu
   jogo, só 3,6 % das suas importações vêm dela em 1940 (na história, cerca de metade). A regra lê
   o que o comércio mede; o desvio é do comércio entre pares, para a fila de calibração.
 
+## O neutro prejudicado pelo bloqueio (NB1, chave `blockade_grievance`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"): o neutro prejudicado por bloqueio acumula
+ressentimento e a relação piora; entrar na guerra fica com a IA13. É o caso dos EUA de 1915–17.
+Código em `crates/bf-sim/src/war/grievance.rs`; valores em `data/diplomacy/relations.ron`
+(VALORES DE PROJETO). Precisa de `war`. Guarda os agravos: save 61.
+
+- **O agravo:** a cada mês, o país em paz cujo comércio com um país bloqueado é cortado
+  (`SeaWar::cut`: os pares cujas rotas por mar passam todas por uma zona do bloqueador) acumula
+  um agravo contra o bloqueador. O agravo cresce pela parte do seu comércio que o corte leva (os
+  fluxos do ano anterior, nos dois sentidos): `gain` (300) por mês com todo o comércio cortado.
+  Sem corte, cai `decay` (50) por mil por mês, no mínimo 1. Vai de 0 a 1000.
+- **A relação:** o maior agravo entre os dois é um termo próprio da hostilidade (`weights.
+  grievance`, 400: um agravo inteiro sozinho leva o par ao limiar da exigência da sombra). Só o
+  neutro guarda agravo: o bloqueado está em guerra.
+- **A guerra:** não há guerra automática; a hostilidade maior pode virar exigência pela IA13.
+- **Medida** (`tests/blockade_grievance.rs`): a Grã-Bretanha bloqueia a Alemanha em 1926, e os EUA,
+  em paz, perdem o comércio com ela (cerca de 8 % do seu comércio). O agravo dos EUA contra a
+  Grã-Bretanha sobe 24 por mês, a 288 em um ano, e a hostilidade do par vai de 48 a 163. Um ano
+  depois de o bloqueio acabar, o agravo está em 160. No ritmo, o agravo inteiro leva três anos e
+  meio (os EUA de 1914 a 1917).
+- **Fica para depois:** o ataque ao comércio (MF5) como corte, e o agravo do neutro que perde
+  navios.
+
+## Aliança contra o mesmo inimigo (IA16, chave `ai_alliance`, desligada)
+
+Decisão do dono em 2026-12-02 ("recomendadas"): a IA propõe aliança a quem tem o mesmo maior
+inimigo, pela conta que decide se honra (IA4). Código em `crates/bf-sim/src/alliance.rs`; valores
+em `data/diplomacy/shadow.ron`, `alliance` (VALORES DE PROJETO). Precisa de `war`.
+
+- **O maior inimigo:** a cada janeiro as relações são medidas. O maior inimigo de um país é aquele
+  contra quem a hostilidade é a maior, desde `hostility_min` (150: uma rivalidade; em 1925 a
+  Alemanha e a Polônia estão em 263, a URSS e a China ou o Japão entre 154 e 172). Com o 400 da
+  exigência quase não há inimigo comum: em 1925, só o Peru, de Equador e Chile, e ele não tem
+  forças.
+- **O par:** dois países sem jogador com o mesmo maior inimigo, nenhum deles súdito que deu a
+  política externa (o Raj, um protetorado), sem guerra entre eles e sem defesa mútua já em vigor.
+- **A conta:** cada um honraria a chamada pela conta da IA4 (`third::would_honour`): o poder de
+  combate do inimigo sobre o dos dois juntos, vezes os anos de guerra, no máximo a confiança vezes
+  a prontidão de cada um. Os dois precisam passar. Cada país assina no máximo uma aliança nova por
+  ano, o par mais hostil ao inimigo primeiro.
+- **O acordo:** defesa mútua (`Defence`, de todos para todos) por `term_years` (10), com
+  `notice_years` (1) de aviso. Passa pela mesa (`treaty_table::sign_now`), que o fecha como
+  assinado: o registro e os deveres (`duties`, a chamada da W4) são os da mesa. O prazo vence pelo
+  `TreatyMonth`, que roda com `clause_tests` ou `reputation`; vencido, o par que ainda tem o mesmo
+  inimigo assina de novo.
+- **Fica para depois:** a proposta ao jogador (hoje só entre países sem jogador), o alcance no
+  lugar do poder de combate total (a conta da IA4 também não o lê) e os aliados do inimigo.
+
+### Medida de 101 anos
+
+Saídas: `target/ia16/plain.txt` (`war,crisis,forces,ai_alliance`) e `target/ia16/crisis.txt`
+(com `ai_crisis,forces_1925_quality,forces_1925_standard`), de `tests/ai_alliance.rs`,
+`a_century_of_alliances` (ignorado).
+- **Sete alianças em cada:** Romênia e China contra a URSS (1925; com a qualidade, EUA e Japão),
+  Iugoslávia e Grécia contra a Albânia (1926), França e Bulgária contra a Turquia (1936), Alemanha e
+  Polônia contra a Lituânia (1939), URSS e Bulgária contra a Romênia (1939), Romênia e Turquia
+  contra a Bulgária (1941), Suécia e URSS contra a Finlândia (1941; 1943 com a crise).
+- **A guerra de 1942 some:** com `ai_crisis`, a guerra da China contra o Japão de 1942 (IA13) não
+  acontece. A causa provável, não medida termo a termo: o Japão aliado aos EUA desde 1925 conta,
+  na razão de forças da China, com quem se juntaria a ele.
+- **Nenhuma aliança depois de 1943:** as relações mudam pouco depois disso no jogo, e os pares
+  com inimigo comum já estão aliados. Nenhuma vence nas duas rodadas, que não ligam
+  `clause_tests` nem `reputation`.
+
 ## Dependências da fase 6 anotadas nas fases anteriores
 
 - **O gasto militar não cai na paz:** com a guerra ligada, sem nenhuma guerra, o gasto militar
@@ -528,7 +593,8 @@ Saídas: `target/ep1/plain.txt` e `target/ep1/duties.txt` (com `trade_by_pair,cu
 - **`lost_territory` sem medida:** o revisionismo não cresce pela terra perdida; a fatia 1 o mede.
 - **A pesquisa militar não responde à ameaça** (`war.pt-BR.md`): a IA15 (`ai_mobilise`) põe a
   ciência nova na técnica militar pelo orçamento.
-- **Neutros prejudicados pelo bloqueio como casus belli** (os EUA de 1917): entra na fatia 4.
+- **Neutros prejudicados pelo bloqueio como casus belli** (os EUA de 1917): o agravo é a NB1
+  (`blockade_grievance`); entrar na guerra fica com a IA13.
 
 ## Custo de CPU
 

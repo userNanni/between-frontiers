@@ -305,6 +305,32 @@ fn full_power(mil: &super::catalogue::Military, world: &GameWorld, country: usiz
     mil.land_fire(&equipment)
 }
 
+/// Whether `party` would honour a call against an enemy of combat power `enemy`, with its side
+/// at `own` (itself included): the account of [`honour_account`] for a war not yet declared
+/// (IA16, `alliance`).
+pub fn would_honour(
+    rules: &super::crisis::HonourRules,
+    mil: &super::catalogue::Military,
+    world: &GameWorld,
+    party: u16,
+    own: Fixed,
+    enemy: Fixed,
+) -> bool {
+    let power = super::crisis::combat_power(mil, &world.war, usize::from(party));
+    let full = full_power(mil, world, usize::from(party));
+    let readiness = if full.is_positive() {
+        (power / full).min(Fixed::ONE)
+    } else {
+        Fixed::ZERO
+    };
+    let cost = if own.is_positive() {
+        enemy / own * Fixed::from_ratio(i64::from(rules.war_years), 1000)
+    } else {
+        return false;
+    };
+    Fixed::from_ratio(i64::from(rules.trust), 1000) * readiness >= cost
+}
+
 /// Whether the AI honours `call`: the price of betraying (the clause's value times `trust`) against
 /// the cost of entering (the same forces for `war_years`, by the enemy's power over its own side's,
 /// over its readiness). The value of the clause and the upkeep of the forces are both the party's

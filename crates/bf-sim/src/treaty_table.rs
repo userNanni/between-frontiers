@@ -410,6 +410,15 @@ fn close(world: &mut GameWorld, p: &Pending, outcome: Outcome, date: Date) {
     });
 }
 
+/// Signs open proposal `id` at once, as if its receiver had accepted it this week (IA16: two AIs
+/// that both weighed it by the honour account).
+pub fn sign_now(world: &mut GameWorld, cat: &ClauseCatalogue, id: u32, date: Date) {
+    if let Some(i) = world.treaties.table.open.iter().position(|p| p.id == id) {
+        let p = world.treaties.table.open.remove(i);
+        settle_answer(world, cat, p, ProposalAnswer::Accept, None, date);
+    }
+}
+
 fn settle_answer(
     world: &mut GameWorld,
     cat: &ClauseCatalogue,

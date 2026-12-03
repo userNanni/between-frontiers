@@ -46,6 +46,9 @@ pub struct ShadowRules {
     pub value_weight: u32,
     /// Months before the same pair can open another crisis.
     pub cooldown_months: u32,
+    /// IA16, the AI's alliances against a common enemy (`alliance`, switch `ai_alliance`).
+    #[serde(default)]
+    pub alliance: Option<crate::alliance::AllianceRules>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

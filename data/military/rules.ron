@@ -321,6 +321,17 @@
         // burst will generally not be significant" (§9.48, p. 409; "very little early (or local)
         // fallout", §9.122, p. 442). A countervalue strike bursts in the air: no local fallout.
         fallout_air: Some(0),
+        // N11, the late deaths (switch fallout_deaths, off; docs/war.pt-BR.md). Each January the
+        // fallout of a region gives its people a year's dose: `dose` microsieverts per mille of
+        // fallout (a DESIGN VALUE: 100 per mille, one ground burst, is 10 mSv a year). The dose
+        // commits `risk` deaths by cancer per thousand people per sievert: BEIR VII (National
+        // Research Council, 2006), report in brief, Table 1, p. 3, excess deaths in 100,000
+        // persons exposed to 100 mSv, solid cancer and leukaemia, 410 + 70 males and 610 + 50
+        // females; the mean of the two, 570, is 57 per thousand per Sv (my arithmetic; linear
+        // without threshold, as the report holds). The stock of committed deaths dies at
+        // `release` per mille a year (a DESIGN VALUE: a mean of ten years, between leukaemia's
+        // few years and the solid tumours' decade and more).
+        late: Some((dose: 100, risk: 57, release: 100)),
     ),
 
     // The reserve reports in four weeks, at seven tenths of full training (a reservist keeps

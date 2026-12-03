@@ -211,6 +211,9 @@ pub struct WarState {
     /// MF4: (country, enemy state, fire) the bombarding task forces add to the land segment, from
     /// the last week at sea; empty without a bombardment.
     pub bombard: Vec<(u16, u16, Fixed)>,
+    /// N11: the deaths the fallout committed by region and the late dead by country (switch
+    /// `fallout_deaths`); empty without fallout.
+    pub late: super::late::LateDeaths,
     /// The AI answers its calls to war by the account (switch `ai_honour`), as the forces system
     /// last set it: not saved and not hashed, a copy of the rule for the declaration to read.
     #[serde(skip)]
@@ -280,6 +283,7 @@ impl WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -449,6 +453,56 @@ impl HashState for WarState {
                 f.hash_state(h);
             }
         }
+        // Only when any: a world without late deaths hashes as before them (N11).
+        if !self.late.is_empty() {
+            self.late.hash_state(h);
+        }
+    }
+}
+
+/// [`WarState`] as versions 57 to 61 of the world wrote it, before the late deaths (N11).
+#[derive(Default, Deserialize)]
+pub(crate) struct WarStateBeforeLate {
+    countries: Vec<CountryWar>,
+    soldiers: Vec<i64>,
+    conflicts: super::crisis::Conflicts,
+    fighting: super::fight::Fighting,
+    composition: super::composition::CompositionState,
+    colonial: Vec<super::colonial::Colonial>,
+    sea: super::sea::SeaWar,
+    nuclear: super::programme::NuclearState,
+    reserve: super::reserve::ReserveState,
+    scorch: super::scorch::ScorchState,
+    antiwar: super::antiwar::AntiWarState,
+    fronts: super::fronts::FrontsState,
+    record: super::record::WarRecord,
+    resettled: Vec<super::resettle::Resettlement>,
+    fleet_missions: Vec<super::sea::TaskForce>,
+    bombard: Vec<(u16, u16, Fixed)>,
+}
+
+impl From<WarStateBeforeLate> for WarState {
+    fn from(w: WarStateBeforeLate) -> Self {
+        Self {
+            countries: w.countries,
+            soldiers: w.soldiers,
+            conflicts: w.conflicts,
+            fighting: w.fighting,
+            composition: w.composition,
+            colonial: w.colonial,
+            sea: w.sea,
+            nuclear: w.nuclear,
+            reserve: w.reserve,
+            scorch: w.scorch,
+            antiwar: w.antiwar,
+            fronts: w.fronts,
+            record: w.record,
+            resettled: w.resettled,
+            fleet_missions: w.fleet_missions,
+            bombard: w.bombard,
+            late: Default::default(),
+            ai_calls: false,
+        }
     }
 }
 
@@ -490,6 +544,7 @@ impl From<WarStateBeforeFleet> for WarState {
             resettled: w.resettled,
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -532,6 +587,7 @@ impl From<WarStateBeforeResettle> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -573,6 +629,7 @@ impl From<WarStateBeforeRecord> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -613,6 +670,7 @@ impl From<WarStateBeforeFronts> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -648,6 +706,7 @@ impl From<WarStateBeforeSea> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -682,6 +741,7 @@ impl From<WarStateBeforeColonial> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -720,6 +780,7 @@ impl From<WarStateBeforeTests> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -757,6 +818,7 @@ impl From<WarStateBeforeFallout> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -794,6 +856,7 @@ impl From<WarStateBeforeUse> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -833,6 +896,7 @@ impl From<WarStateBeforeAntiWar> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -871,6 +935,7 @@ impl From<WarStateBeforeScorch> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -908,6 +973,7 @@ impl From<WarStateBeforeReserve> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -944,6 +1010,7 @@ impl From<WarStateBeforeNuclear> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -977,6 +1044,7 @@ impl From<WarStateBeforeComposition> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -1010,6 +1078,7 @@ impl From<WarStateBeforeStill> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -1044,6 +1113,7 @@ impl From<WarStateBeforeDoctrine> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -1077,6 +1147,7 @@ impl From<WarStateBeforeSupport> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -1108,6 +1179,7 @@ impl From<WarStateBeforeCrises> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -1193,6 +1265,7 @@ impl From<WarStateBeforeOrders> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -1249,6 +1322,7 @@ impl From<WarStateBeforeCalls> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }
@@ -1339,6 +1413,7 @@ impl From<WarStateBeforeFighting> for WarState {
             resettled: Default::default(),
             fleet_missions: Default::default(),
             bombard: Default::default(),
+            late: Default::default(),
             ai_calls: false,
         }
     }

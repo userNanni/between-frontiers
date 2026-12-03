@@ -888,7 +888,7 @@ impl GameData {
             clauses,
             independence: optional(&data.join("borders/independence.ron"))?,
             war_debts: optional(&scenario.join("war_debts.ron"))?,
-            shadow: if switches.shadow_ai || switches.ai_crisis {
+            shadow: if switches.shadow_ai || switches.ai_crisis || switches.ai_alliance {
                 optional(&data.join("diplomacy/shadow.ron"))?
             } else {
                 None
@@ -896,9 +896,11 @@ impl GameData {
             // The AI's military budget reads the relations' measures (`Switches::ai_budget`).
             relations: if switches.relations
                 || switches.ai_economic_pressure
+                || switches.blockade_grievance
                 || switches.ai_budget
                 || switches.shadow_ai
                 || switches.ai_crisis
+                || switches.ai_alliance
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -909,6 +911,7 @@ impl GameData {
                 || switches.ai_budget
                 || switches.shadow_ai
                 || switches.ai_crisis
+                || switches.ai_alliance
             {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
@@ -1524,7 +1527,30 @@ impl GameData {
             } else {
                 None
             },
+            // NB1: the grievance of the neutrals harmed by a blockade, with the war at sea.
+            grievance: if switches.blockade_grievance && switches.war {
+                self.relations.as_ref().and_then(|r| r.grievance.clone())
+            } else {
+                None
+            },
+            // IA16: the AI's alliances, by the honour account of IA4.
+            ai_alliance: if switches.ai_alliance && switches.war {
+                self.alliance_setup()
+            } else {
+                None
+            },
         }
+    }
+
+    /// What the AI's alliances need (`alliance::AllianceSetup`).
+    fn alliance_setup(&self) -> Option<Arc<crate::alliance::AllianceSetup>> {
+        let shadow = self.shadow_setup()?;
+        Some(Arc::new(crate::alliance::AllianceSetup {
+            rules: shadow.rules.alliance.clone()?,
+            honour: self.war.as_ref()?.crisis.as_ref()?.ai_honour?,
+            clauses: Arc::new(self.clauses.clone()?),
+            shadow,
+        }))
     }
 
     /// What the AI's shadow needs (`shadow::ShadowSetup`), with a fresh record.
@@ -1591,6 +1617,10 @@ impl GameData {
             // N8 by the burst (`Switches::fallout_by_burst`): off, every strike as a ground burst.
             if !self.switches.fallout_by_burst {
                 military.rules.nuclear.fallout_air = None;
+            }
+            // N11, the late deaths (`Switches::fallout_deaths`): off, none.
+            if !self.switches.fallout_deaths {
+                military.rules.nuclear.late = None;
             }
             (Arc::new(military), Arc::new(peace))
         })
