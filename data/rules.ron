@@ -99,6 +99,10 @@
     // deadline, the AI answering by the force against the share asked for, war on a refusal.
     // Needs `forces`. Off: no crisis opens.
     crisis: false,
+    // FN12 (`docs/ai.pt-BR.md`, "Mobilizar na crise"): the AI's parties to a crisis mobilize
+    // while the demander's force is near the threshold of war (data/diplomacy/shadow.ron,
+    // mobilise_at). Needs `ai_crisis`. Off: the AI mobilizes when the war opens.
+    crisis_mobilise: false,
     // Customs duties (`docs/trade.pt-BR.md`, section 13): the tariff is collected by the
     // treasury and makes imports dearer, and each country's 1925 rate comes from `diplomacy.ron`,
     // each by its datum in `data/economy/purchases.ron` (`trade.customs`). Needs `trade_by_pair`.
@@ -296,6 +300,10 @@
     // `war`, each front gets what the route from the capital carries, by the transport of the
     // states it crosses. Off: the ammunition the market delivered alone.
     supply_path: false,
+    // FN17 (`docs/war.pt-BR.md`, "A IA encomenda navios e aviões"): the AI's orders of ships and
+    // aircraft take a share of the room over the needs by its threat ratio (peace.ron,
+    // ai_orders.threat_share). Needs `ai_budget`. Off: the fixed `share`.
+    threat_orders: false,
     // Trade by pair (`docs/trade.pt-BR.md`): each buyer splits what it seeks among the sellers by
     // the cost of arrival. Off: the world pool shares trade pro rata. On since the PR that switched
     // it, judged by the eight-sample band of main (docs/trade.pt-BR.md, section 8a).
