@@ -156,6 +156,10 @@
     // value reads the captive market, the income of its owners and of its settlers besides the
     // tribute. Off: the tribute alone.
     colonial_value: false,
+    // Migration between the metropole and its colonies weighs the distance (decision NLD4,
+    // docs/borders.pt-BR.md "A Holanda de 1995"), as the migration between countries. Off: the
+    // colony is next door.
+    colony_migration_distance: false,
     // AL11 (`docs/war.pt-BR.md`, AL11): the control commission inspects only the country's own
     // territory, so a secret breach kept abroad is found without its factor. Needs
     // `arms_abroad`. Off: the commission multiplies the chance wherever the breach is.

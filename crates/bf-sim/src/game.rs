@@ -2104,6 +2104,12 @@ pub struct Switches {
     /// tribute, the captive market, the income of the colony's owners and that of its settlers.
     /// Off: the tribute alone.
     pub colonial_value: bool,
+    /// NLD4, migration between the metropole and its colonies (docs/borders.pt-BR.md, "A Holanda
+    /// de 1995", item 4): the internal move from a state of the metropole to a city of a colony
+    /// of the same market, or back, weighs the distance between their centres of population as
+    /// the migration between countries does (`demography::migration::distance_weight`). Off: the
+    /// colony is next door.
+    pub colony_migration_distance: bool,
     /// The computer as a gain in efficiency (`MethodDef::switch`, docs/research.pt-BR.md): the
     /// laboratory and the university get methods that use computers and make more research and
     /// teaching per worker (with the electronic computer, the personal computer and deep
@@ -2538,6 +2544,7 @@ impl Switches {
         "coalition_peace",
         "colonial_cost",
         "colonial_value",
+        "colony_migration_distance",
         "commission_territory",
         "community_support",
         "computer_efficiency",
@@ -2657,6 +2664,7 @@ impl Switches {
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,
             "colonial_value" => self.colonial_value = true,
+            "colony_migration_distance" => self.colony_migration_distance = true,
             "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,
@@ -2965,6 +2973,7 @@ pub fn schedule_with_diag(
         s.add(crate::econ::monthly::Labour {
             cat: Arc::clone(&cat),
             jobs_follow_use: switches.jobs_follow_use,
+            colony_distance: switches.colony_migration_distance,
         });
         // C3a: the confidence reads the banking laws (`Switches::banking_law`).
         let insurance = politics.clone().filter(|_| switches.banking_law);
