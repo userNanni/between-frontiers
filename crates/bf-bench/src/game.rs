@@ -795,6 +795,225 @@ fn probe(w: &bf_sim::game::GameWorld, d: Date) {
     }
 }
 
+/// The investment gates of the kinds that make services, finance, construction, timber and
+/// tools in each probed market (`--probe`), as `econ::monthly::Investment` reads them: the
+/// market's use of the kind (busy at 0.9), the states with the hands for a level, the best
+/// yearly return against the hurdle, and the fund's pool against what it promised. A replica
+/// for the study: the methods by calendar (no tech tree), the wage as the market's average pay.
+fn probe_invest(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
+    use bf_sim::econ::{Unlocks, monthly, plant_tfp, prof, workers};
+    use laplace_schelling::Fixed;
+    let Ok(guard) = PROBE.lock() else { return };
+    let Some((tags, from, to)) = guard.as_ref() else {
+        return;
+    };
+    if d.year < *from || d.year > *to {
+        return;
+    }
+    let cat = &data.catalogue;
+    let econ = &w.econ;
+    let f = |v: Fixed| v.raw() as f64 / 1e3;
+    let unlocks = Unlocks::by_year(cat, d.year);
+    let national = bf_sim::econ::local::national(cat, None, &w.research, econ.markets.len());
+    let keys = ["services", "finance", "construction", "timber", "tools"];
+    let goods: Vec<usize> = keys
+        .iter()
+        .filter_map(|k| cat.good(k).map(usize::from))
+        .collect();
+    for (mi, (_, c)) in w.countries.iter().enumerate() {
+        if !tags.contains(&c.tag) {
+            continue;
+        }
+        let Some(m) = econ.markets.get(mi) else {
+            continue;
+        };
+        let (mut pay, mut hands) = (Fixed::ZERO, 0i64);
+        for r in econ.regions.iter().filter(|r| r.market as usize == mi) {
+            for (pi, p) in r.pops.iter().enumerate() {
+                if matches!(
+                    pi,
+                    prof::CAPITALIST
+                        | prof::LANDOWNER
+                        | prof::CIVIL_SERVANT
+                        | prof::CLERGY
+                        | prof::SOLDIER
+                ) || p.employed <= 0
+                {
+                    continue;
+                }
+                pay += p.income;
+                hands += p.employed;
+            }
+        }
+        let wage = if hands > 0 { pay / hands } else { Fixed::ZERO };
+        let hurdle = monthly::hurdle(m);
+        let mut line = format!(
+            "probe-invest {}-{:02}-{:02} {}: hurdle {:.3} pool {:.3e} committed {:.3e}/{:.3e} queue {}",
+            d.year,
+            d.month,
+            d.day,
+            c.tag,
+            f(hurdle),
+            f(m.pool),
+            f(monthly::committed(cat, m, true)),
+            f(monthly::committed(cat, m, false)),
+            m.queue.len(),
+        );
+        // What the fund chose: the private works in the queue by kind, the most first.
+        let mut queued: Vec<(usize, usize)> = Vec::new();
+        for p in m.queue.iter().filter(|p| !p.public) {
+            match queued.iter_mut().find(|q| q.0 == usize::from(p.kind)) {
+                Some(q) => q.1 += 1,
+                None => queued.push((usize::from(p.kind), 1)),
+            }
+        }
+        queued.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        line += " queued";
+        for (k, n) in queued.iter().take(8) {
+            line += &format!(" {}:{n}", cat.buildings[*k].key);
+        }
+        for (kind, b) in cat.buildings.iter().enumerate() {
+            if b.public || b.informal || b.state_firm || b.traditional {
+                continue;
+            }
+            let Some((out, _)) = b.methods[0].outputs.first() else {
+                continue;
+            };
+            if !goods.contains(&usize::from(*out)) {
+                continue;
+            }
+            let (mut levels, mut used) = (Fixed::ZERO, Fixed::ZERO);
+            let (mut states, mut with_hands, mut over_hurdle, mut no_method) = (0, 0, 0, 0);
+            let mut best = f64::MIN;
+            for r in econ.regions.iter().filter(|r| r.market as usize == mi) {
+                if let Some(p) = r.plants.iter().find(|p| p.kind as usize == kind) {
+                    levels += Fixed::from_int(p.levels);
+                    used += Fixed::from_int(p.levels) * p.utilization;
+                }
+                states += 1;
+                let view = bf_sim::econ::local::View::last_week(cat, m, r, &national[mi]);
+                let idle_of = |pi: usize| (workers(r.pops[pi].size) - r.pops[pi].employed).max(0);
+                let informal: i64 = cat.informal.map_or(0, |k| {
+                    r.plants
+                        .iter()
+                        .filter(|p| p.kind == k)
+                        .map(|p| p.levels * cat.buildings[k as usize].methods[0].workers)
+                        .sum()
+                });
+                let idle = idle_of(prof::PEASANT) + idle_of(prof::LABORER) + informal;
+                let tfp = plant_tfp(r, m, b);
+                let Some((method, profit)) = monthly::best_method(
+                    cat,
+                    kind,
+                    &unlocks,
+                    mi,
+                    &view.price,
+                    &view.buy,
+                    tfp,
+                    wage,
+                ) else {
+                    no_method += 1;
+                    continue;
+                };
+                if b.methods[method as usize].workers <= idle {
+                    with_hands += 1;
+                }
+                let level = monthly::level_capital(cat, kind, 0, tfp)
+                    * b.methods[method as usize].capital.unwrap_or(Fixed::ONE);
+                if level > Fixed::ZERO {
+                    let ret = profit * 52 / level;
+                    best = best.max(f(ret));
+                    if ret >= hurdle {
+                        over_hurdle += 1;
+                    }
+                }
+            }
+            let util = if levels > Fixed::ZERO {
+                f(used) / f(levels)
+            } else {
+                0.0
+            };
+            line += &format!(
+                " | {} lv {:.0} util {:.2} states {states} hands {with_hands} nomethod {no_method} ret>h {over_hurdle} best {:.3}",
+                b.key,
+                f(levels),
+                util,
+                if best == f64::MIN { f64::NAN } else { best },
+            );
+        }
+        println!("{line}");
+    }
+}
+
+/// The first week's market of each probed country, every good (`--probe`): the plants still at
+/// the utilization the seed gave them, so the supply is the seeded capacity (and, for a traded
+/// good, what came in). Returns whether it printed (the first tick with a supply).
+fn seed_goods(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) -> bool {
+    let Ok(guard) = PROBE.lock() else { return true };
+    let Some((tags, _, _)) = guard.as_ref() else {
+        return true;
+    };
+    if !w
+        .econ
+        .markets
+        .iter()
+        .any(|m| m.supply.iter().any(|s| *s > Fixed::ZERO))
+    {
+        return false;
+    }
+    let f = |v: Fixed| v.raw() as f64 / 1e3;
+    for (mi, (_, c)) in w.countries.iter().enumerate() {
+        if !tags.contains(&c.tag) {
+            continue;
+        }
+        let Some(m) = w.econ.markets.get(mi) else {
+            continue;
+        };
+        // The plants' inputs as `week::region_orders` asks them (no fading inputs in 1925), and
+        // the state's goods budget split by its basket (`week::state_orders`, no forces).
+        let cat = &data.catalogue;
+        let mut inputs = vec![0f64; cat.goods.len()];
+        for r in w.econ.regions.iter().filter(|r| r.market as usize == mi) {
+            for p in &r.plants {
+                let b = &cat.buildings[p.kind as usize];
+                let scale = Fixed::from_int(p.levels)
+                    * p.staffing
+                    * bf_sim::econ::plant_tfp(r, m, b)
+                    * p.utilization;
+                for (gi, q) in &b.methods[p.method as usize].inputs {
+                    inputs[usize::from(*gi)] += f(*q * scale);
+                }
+            }
+        }
+        let budget = f(bf_sim::econ::public::goods_budget(m));
+        let basket: i64 = cat.state_basket.iter().map(|x| x.1).sum::<i64>().max(1);
+        for (g, good) in data.catalogue.goods.iter().enumerate() {
+            let state = cat
+                .state_basket
+                .iter()
+                .find(|x| usize::from(x.0) == g)
+                .map_or(0.0, |x| budget * x.1 as f64 / basket as f64 / f(m.price[g]));
+            let s = f(m.supply.get(g).copied().unwrap_or_default());
+            let dm = f(m.demand.get(g).copied().unwrap_or_default());
+            if s <= 0.0 && dm <= 0.0 {
+                continue;
+            }
+            println!(
+                "seed-good {}-{:02}-{:02} {} {}: supply {s:.4e} demand {dm:.4e} price {:.3} net_import {:.4e} inputs {:.4e} state {state:.4e}",
+                d.year,
+                d.month,
+                d.day,
+                c.tag,
+                good.key,
+                f(m.price[g]),
+                f(m.net_import.get(g).copied().unwrap_or_default()),
+                inputs[g],
+            );
+        }
+    }
+    true
+}
+
 /// The probe's second line (`--probe`): what the market makes and sells, to see where the plants'
 /// utilization falls. Supply and sales valued at this week's prices; the goods with the most
 /// unsold value; the levels, the construction still to buy and the works queued. Read-only.
@@ -994,6 +1213,7 @@ fn run(
     let mut borders = crate::borders::Log::default();
     // C3 (`confidence`): each market's panic and run as they start and end.
     let mut fear: Vec<(bool, bool)> = Vec::new();
+    let mut seed_dumped = false;
     while session.clock().date < until {
         if crate::borders::on() {
             crate::borders::submit(data, &mut session, &mut borders);
@@ -1012,9 +1232,13 @@ fn run(
         if report && d.day == 2 && !session.world().confidence.is_empty() {
             confidence_changes(session.world(), d, &mut fear);
         }
+        if report && !seed_dumped {
+            seed_dumped = seed_goods(data, session.world(), d);
+        }
         if report && d.day == 2 {
             probe(session.world(), d);
             probe_goods(data, session.world(), d);
+            probe_invest(data, session.world(), d);
         }
         // Saved on the way: the save/load check resumes from here instead of simulating the
         // first half again.
