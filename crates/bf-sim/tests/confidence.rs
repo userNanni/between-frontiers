@@ -148,3 +148,25 @@ fn debt_infects_in_the_right_order() {
     assert!(second[1].investor < second[2].investor);
     assert!(second[2].contagion < 0, "the narrative reaches everyone");
 }
+
+/// The first month of the game runs before any week: its profit is zero, and the trend must not
+/// start there, or every later profit reads as a gain for years.
+#[test]
+fn the_profit_trend_starts_at_the_first_month_with_a_profit() {
+    let rule = rule();
+    let fresh = MarketConfidence {
+        last_crisis: 1921,
+        ..Default::default()
+    };
+    let first = step(&rule, &[fresh], &[month(0, 0)], &no_links(1), 1925);
+    assert_eq!(first[0].trend_profit, None);
+    let second = step(&rule, &first, &[month(1000, 0)], &no_links(1), 1925);
+    assert_eq!(second[0].trend_profit, Some(Fixed::from_int(1000)));
+    assert_eq!(
+        second[0].loss[0], 0,
+        "the first profit is no gain against itself"
+    );
+    // A tenth less profit the month after is a loss.
+    let third = step(&rule, &second, &[month(900, 0)], &no_links(1), 1925);
+    assert!(third[0].loss[0] > 0, "{:?}", third[0].loss);
+}
