@@ -795,8 +795,6 @@ fn probe(w: &bf_sim::game::GameWorld, d: Date) {
     }
 }
 
-/// Prints the markets whose investors went into panic (below −400) or out of it, and whose
-/// households started or ended a bank run, since the last month.
 /// Study only (not to merge): each unit-year refused, each colonial war as it starts.
 fn study_refusals(
     w: &bf_sim::game::GameWorld,
@@ -865,6 +863,8 @@ fn study_refusals(
     }
 }
 
+/// Prints the markets whose investors went into panic (below −400) or out of it, and whose
+/// households started or ended a bank run, since the last month.
 fn confidence_changes(w: &bf_sim::game::GameWorld, d: Date, seen: &mut Vec<(bool, bool)>) {
     let markets = &w.confidence.markets;
     seen.resize(markets.len(), (false, false));
@@ -940,6 +940,9 @@ fn run(
         let d = session.clock().date;
         if report && d.day == 2 && !session.world().confidence.is_empty() {
             confidence_changes(session.world(), d, &mut fear);
+        }
+        if report && d.day == 2 {
+            probe(session.world(), d);
         }
         if report {
             study_refusals(session.world(), d, &mut study_seen);
