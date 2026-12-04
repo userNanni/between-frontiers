@@ -859,10 +859,46 @@ pub struct PaymentsView {
     pub gdp: Fixed,
 }
 
-/// The last full year's balance of `market`.
-pub fn view(world: &crate::game::GameWorld, market: usize) -> PaymentsView {
+/// The last full year before `year` (the calendar year of the date read on) of `market`: its
+/// lines, that year, and the market's GDP of that year. The record closes a year at its first
+/// entry of the next, the first economy week (a Monday); from January 1 to that week the year it
+/// holds is already over and is the last full one, while `last_year` is one older. The GDP of a
+/// year closes on January 1 (`econ::yearly`) and then starts again from zero, so until that tick
+/// it is still the running total. A year with no record between gives empty lines, as
+/// `PaymentsState::fit` leaves them. `None` without the market.
+pub fn last_full_year(
+    world: &crate::game::GameWorld,
+    market: usize,
+    year: i32,
+) -> Option<(Lines, i32, Fixed)> {
     let p = &world.payments;
-    let Some(l) = p.markets.get(market).map(|x| x.last_year) else {
+    let m = p.markets.get(market)?;
+    let econ = world.econ.markets.get(market);
+    let last_gdp = econ.map_or(Fixed::ZERO, |e| e.gdp_last_year);
+    Some(if p.year > 0 && year > p.year {
+        let lines = if year > p.year + 1 {
+            Lines::default()
+        } else {
+            m.year
+        };
+        // Before the January 1 tick the year's GDP is still running.
+        let gdp = econ
+            .map(|e| e.gdp_running)
+            .filter(|g| *g > Fixed::ZERO)
+            .unwrap_or(last_gdp);
+        (lines, year - 1, gdp)
+    } else {
+        (
+            m.last_year,
+            if p.year > 0 { p.year - 1 } else { 0 },
+            last_gdp,
+        )
+    })
+}
+
+/// The last full year's balance of `market`, read on a date of calendar year `year`.
+pub fn view(world: &crate::game::GameWorld, market: usize, year: i32) -> PaymentsView {
+    let Some((l, closed, gdp)) = last_full_year(world, market, year) else {
         return PaymentsView::default();
     };
     PaymentsView {
@@ -882,12 +918,8 @@ pub fn view(world: &crate::game::GameWorld, market: usize) -> PaymentsView {
         capital_short: l.capital_short(),
         financial_account: l.financial_account(),
         not_settled: l.not_settled(),
-        year: if p.year > 0 { p.year - 1 } else { 0 },
-        gdp: world
-            .econ
-            .markets
-            .get(market)
-            .map_or(Fixed::ZERO, |m| m.gdp_last_year),
+        year: closed,
+        gdp,
     }
 }
 
