@@ -1060,6 +1060,46 @@ quebra da metrópole se lê na parte da metrópole (PIB em bilhões):
 A chave fica desligada até a etapa de calibração decidir, como o dono pediu ("na calibração,
 conferido no placar").
 
+### Os compradores sem estado por parte (NLD1b, 2026-12-04)
+
+Pedido do orquestrador depois da NLD1: as compras do Estado, as obras e a manutenção ainda
+somavam a colônia. A chave filha é `split_state_buyers`, desligada e neutra, lida só com
+`split_nontradeables`. É chave à parte porque muda o hash da NLD1 ligada.
+
+**A regra** (`econ::split::clear`).
+- A demanda desses compradores na semana anterior se reparte entre a metrópole e as colônias
+  pela renda do povo de cada parte.
+- Cada parte só oferece a eles a própria fatia: os impostos e a poupança da colônia compram na
+  colônia. O que sobra além da fatia fica sem venda.
+- Na primeira semana de um mercado repartido ninguém tem fatia ainda, e as partes oferecem a
+  sobra, como na NLD1. Sem esse cuidado, as obras dos EUA ficavam sem construção na primeira
+  semana de 1925, e as construtoras cortavam a produção por meses (sonda semanal).
+- Nenhum valor novo de desenho.
+
+**Medida.** 101 anos, com as 65 chaves mais a I1, mais as duas chaves. Desligada, o padrão de
+10 anos fica em `71d55cda` (data hash `e3daf4f65706709e`). Ligada com a NLD1, 10 anos dão
+`d51d2b8e`, iguais com 1 e 2 threads e com o save recarregado, e 101 anos dão `ffbe3e16`. A
+Indonésia sai em 1982.
+
+| | base | NLD1 | NLD1 + NLD1b |
+|---|---|---|---|
+| metrópole holandesa, queda em dois anos após a saída | −35 % | −20 % | −12 % (344 → 301 bilhões) |
+| PIB da Holanda em 2000 / 2025 (bilhões) | 527 / 914 | 612 / 1 035 | 639 / 1 055 |
+| população da metrópole em 2025 (milhões; Maddison 17,7) | 15,5 | 17,6 | 17,5 |
+| PIB do mundo em 2025 (tri) | 91,1 | 90,1 | 86,2 |
+| erro log. pop / PIB / PIB pc em 2025 | 0,52 / 0,90 / 0,69 | 0,51 / 0,92 / 0,73 | 0,50 / 0,92 / 0,72 |
+| correlação de ranking do PIB pc em 2025 | 0,64 | 0,59 | 0,63 |
+| PIB em 2025: EUA / Japão / Alemanha (bilhões) | 17 063 / 2 642 / 2 474 | 16 230 / 2 481 / 2 584 | 14 892 / 2 163 / 2 406 |
+
+- **A quebra da metrópole cai a um terço da base:** −12 % em dois anos.
+- **O placar do mundo fica perto do da NLD1:** o ranking volta a 0,63.
+- **As grandes metrópoles perdem mais do que o ruído medido no estudo da NLD1** (±5 %): os EUA
+  −13 % e o Japão −18 % contra a base em 2025. A hipótese, não medida, é o atrito da regra: cada
+  parte oferece só a fatia da semana anterior. Quando as obras crescem de uma semana para a
+  outra, os compradores ficam curtos enquanto sobra oferta na mesma parte.
+
+As duas chaves ficam desligadas até a etapa de calibração decidir.
+
 ### Comércio preferencial depois da separação (NLD2, 2026-12-04)
 
 O dono decidiu o item 2 acima: "recomendadas em todas". A chave é `secession_trade`, desligada e
