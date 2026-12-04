@@ -549,6 +549,8 @@ pub struct Investment {
     /// The peace dividend (`Switches::peace_dividend`, DP1): its works' part joins the public
     /// works' budget.
     pub dividend: Option<Arc<super::public::DividendRule>>,
+    /// `Switches::own_input_fix`: a plant short of its own output as input can still be built.
+    pub own_input: bool,
     /// `Switches::confidence` (C3): the private debt of the levels that close for their losses
     /// is written off, the banks' loss.
     pub private_default: bool,
@@ -801,7 +803,10 @@ fn small_market_wage(own: Fixed, floor: Fixed, hands: i64) -> Fixed {
 pub const MIN_HANDS_FOR_A_WAGE: i64 = 10_000;
 
 /// Whether a plant of `kind` can run method `mi` here: the method is known and the market can
-/// supply its inputs.
+/// supply its inputs. With `Unlocks::own_input` (`Switches::own_input_fix`), an input the
+/// method also makes does not count: the tool works that buy tools are what ends a shortage of
+/// tools, and refusing them for it locked the shortage in (`docs/confidence.pt-BR.md`, "O
+/// gargalo de ferramentas").
 pub fn method_usable(
     cat: &Catalogue,
     kind: usize,
@@ -818,7 +823,11 @@ pub fn method_usable(
         && !m
             .inputs
             .iter()
-            .any(|(g, _)| buy[*g as usize] < milli(500) || !unlocks.goods[*g as usize])
+            .any(|(g, _)| {
+                (buy[*g as usize] < milli(500)
+                    && !(unlocks.own_input && m.outputs.iter().any(|(o, _)| o == g)))
+                    || !unlocks.goods[*g as usize]
+            })
 }
 
 /// The method the government fixed for `kind` in market `country` (`econ::industry`), when the
@@ -1000,7 +1009,8 @@ impl System<GameWorld> for Investment {
         let stopped = stopped.as_deref();
         let is_stopped = |ri: usize| stopped.is_some_and(|s| s[ri]);
         let year = ctx.date.year;
-        let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research);
+        let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research)
+            .with_own_input(self.own_input);
         let national = super::local::national(
             cat,
             self.tree.as_deref(),
@@ -2131,6 +2141,8 @@ pub struct WorkRequests {
     pub occupier_works: bool,
     /// `Switches::state_industry`: the factories the state orders are its own.
     pub state: Option<StateRule>,
+    /// `Switches::own_input_fix`.
+    pub own_input: bool,
 }
 
 impl System<GameWorld> for WorkRequests {
@@ -2161,7 +2173,8 @@ impl System<GameWorld> for WorkRequests {
         let stopped = stopped.as_deref();
         let is_stopped = |ri: usize| stopped.is_some_and(|s| s[ri]);
         let year = ctx.date.year;
-        let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research);
+        let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research)
+            .with_own_input(self.own_input);
         accept_requests(
             cat,
             world,

@@ -167,6 +167,9 @@ pub struct Unlocks<'a> {
     )>,
     /// Goods that exist in the world (someone can make them).
     pub goods: Vec<bool>,
+    /// `game::Switches::own_input_fix`: a method whose input in short supply is also its own
+    /// output is not refused for it ([`monthly::method_usable`]).
+    pub own_input: bool,
 }
 
 impl<'a> Unlocks<'a> {
@@ -183,7 +186,18 @@ impl<'a> Unlocks<'a> {
                 None => cat.goods[g].available_from <= year,
             })
             .collect();
-        Self { year, tech, goods }
+        Self {
+            year,
+            tech,
+            goods,
+            own_input: false,
+        }
+    }
+
+    /// With `Switches::own_input_fix`: a plant that makes its own short input stays an option.
+    pub fn with_own_input(mut self, on: bool) -> Self {
+        self.own_input = on;
+        self
     }
 
     /// Calendar rules only: what history had made by `year`.
@@ -192,6 +206,7 @@ impl<'a> Unlocks<'a> {
             year,
             tech: None,
             goods: cat.goods.iter().map(|g| g.available_from <= year).collect(),
+            own_input: false,
         }
     }
 

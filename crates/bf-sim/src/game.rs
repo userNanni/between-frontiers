@@ -2114,6 +2114,11 @@ pub struct Switches {
     /// maker of a construction good the market is short of is not held back by it, so a good
     /// that runs short no longer stops every new work, the maker's own included. Off: as before.
     pub construction_loop_fix: bool,
+    /// The lock of the own input (`docs/confidence.pt-BR.md`, "O gargalo de ferramentas"): a
+    /// method is refused when the market buys less than half of what it asks of an input; with
+    /// this, an input the method also makes does not count, so the tool works that use tools
+    /// can still be built and switched to when tools run short. Off: as before.
+    pub own_input_fix: bool,
     /// The peace dividend (the owner's DP1, `econ::public::DividendRule`): what the military
     /// share the government fixed is below the rule's weight is not spent on the civilian goods;
     /// part lowers the taxes, the rest stays in the treasury for the public works. Off: the
@@ -2517,6 +2522,7 @@ impl Switches {
         "occupied_works",
         "occupier_works",
         "officer_school",
+        "own_input_fix",
         "payments_settle",
         "peace_dividend",
         "private_debt",
@@ -2588,6 +2594,7 @@ impl Switches {
             "computer_efficiency" => self.computer_efficiency = true,
             "confidence" => self.confidence = true,
             "construction_loop_fix" => self.construction_loop_fix = true,
+            "own_input_fix" => self.own_input_fix = true,
             "crisis" => self.crisis = true,
             "crisis_mobilise" => self.crisis_mobilise = true,
             "customs_duties" => self.customs_duties = true,
@@ -2894,6 +2901,7 @@ pub fn schedule_with_diag(
             occupied_works: switches.occupied_works,
             occupier_works: switches.occupier_works,
             state: state_rule(&switches),
+            own_input: switches.own_input_fix,
         });
         s.add(crate::econ::monthly::Investment {
             cat: Arc::clone(&cat),
@@ -2910,6 +2918,7 @@ pub fn schedule_with_diag(
             state_industry: switches.state_industry,
             loop_fix: switches.construction_loop_fix,
             dividend: dividend.clone(),
+            own_input: switches.own_input_fix,
             private_default: confidence.is_some() && !diag.no_private_default,
         });
         // C3: the confidence, on the 1st, before the investment.
@@ -2941,6 +2950,7 @@ pub fn schedule_with_diag(
             fixed_methods: switches.fixed_methods,
             loop_fix: switches.construction_loop_fix,
             dividend,
+            own_input: switches.own_input_fix,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {

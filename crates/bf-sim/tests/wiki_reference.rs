@@ -333,6 +333,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O governo paga a escola de estado-maior com parte do orçamento militar, em serviços; a turma de oficiais sai mais depressa ou para, e um exército sem tradição funda uma.",
     ),
     (
+        "own_input_fix",
+        "Um método não fica proibido por falta de um insumo que ele mesmo produz: quando faltam ferramentas, a fábrica de ferramentas, que usa ferramentas, ainda pode ser construída e adotada.",
+    ),
+    (
         "payments_settle",
         "O comércio e os pagamentos entre países mexem nas reservas de cada banco central.",
     ),

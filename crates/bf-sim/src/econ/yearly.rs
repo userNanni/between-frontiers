@@ -54,6 +54,8 @@ pub struct Yearly {
     pub loop_fix: bool,
     /// The peace dividend (`Switches::peace_dividend`, DP1): its taxes' part lowers the rates.
     pub dividend: Option<Arc<super::public::DividendRule>>,
+    /// `Switches::own_input_fix`: a method short of its own output as input can be switched to.
+    pub own_input: bool,
 }
 
 pub struct YearlyChanges {
@@ -88,7 +90,8 @@ impl System<GameWorld> for Yearly {
         let cat = &*self.cat;
         let econ = &world.econ;
         let year = ctx.date.year;
-        let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research);
+        let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research)
+            .with_own_input(self.own_input);
         let wages = super::monthly::market_wages(econ, self.wage_floor);
         let national = super::local::national(
             cat,
