@@ -33,6 +33,9 @@ pub struct Demand {
     /// I2 (`self_rule_by_bond`): the unit's bond to its owner and whether the owner already granted
     /// self-rule to that bond (`IndependenceSetup::bond_of`, `granted`); `None` with the switch off.
     pub bond: Option<(bf_sim::scenario::SubjectKind, bool)>,
+    /// NLD3 (`secession_debt`): the public debt the unit takes if it separates (independence,
+    /// dominion or revolt), its income share (`op::preview`); `None` with the switch off.
+    pub debt: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -48,6 +51,7 @@ pub struct DemandsView {
 pub fn read(
     world: &GameWorld,
     setup: Option<&IndependenceSetup>,
+    borders: Option<&bf_sim::borders::op::BorderRules>,
     tag: Option<&str>,
     date: Date,
 ) -> Option<DemandsView> {
@@ -83,6 +87,12 @@ pub fn read(
             let bond = setup
                 .bond_of(&view.unit)
                 .map(|k| (k, setup.granted(world, owner, &view.unit)));
+            let debt = borders
+                .filter(|b| b.secession_debt)
+                .and_then(|b| {
+                    bf_sim::borders::op::preview(world, b, usize::from(owner), &view.states)
+                })
+                .map(|p| p.debt.to_f64_lossy());
             Demand {
                 view,
                 effects,
@@ -90,6 +100,7 @@ pub fn read(
                 value_terms,
                 people_part,
                 bond,
+                debt,
             }
         })
         .collect();

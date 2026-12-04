@@ -366,4 +366,6 @@ trade-preference = preference of { $points } points
 trade-cap = cap of { $rate }
 trade-we-charge = On its tariff on them: { $terms }
 trade-they-charge = On their tariff on this country: { $terms }
+trade-secession = Separation preference: { $weight } of the way to home trade
+trade-secession-tip = One of the two was born of the other's separation. In the first years their trade stays close to what it was inside one country, with no freight or tariff; the weight falls in a straight line to zero 25 years after the separation (rule secession_trade).
 trade-basis = The share is of the country's trade (sales and purchases). The agreements in force change the tariff within a pair; without one, the buyer's own tariff applies.

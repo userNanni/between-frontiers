@@ -7,6 +7,7 @@ demand-answers = Answers
 demand-after = After this answer
 demand-confirm = { $answer }: { $unit }?
 demand-self-rule-note = The colony stays; the costs stay this year, while the movement fades.
+demand-secession-debt = If the colony separates (independence, dominion or revolt), it takes { $debt } of the public debt, the share that matches its income (rule secession_debt).
 points-reason-demand = Before answering a demand of independence
 demand-review = Review the answer
 demand-final = The answer goes to the colony and cannot be taken back; a restore point is saved first.

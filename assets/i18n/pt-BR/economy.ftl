@@ -366,4 +366,6 @@ trade-preference = preferência de { $points } pontos
 trade-cap = teto de { $rate }
 trade-we-charge = Na tarifa sobre ele: { $terms }
 trade-they-charge = Na tarifa dele sobre este país: { $terms }
+trade-secession = Preferência da separação: { $weight } do caminho até o comércio de dentro de casa
+trade-secession-tip = Um dos dois nasceu da separação do outro. Nos primeiros anos, o comércio entre eles fica perto do que era dentro do mesmo país, sem frete nem tarifa; o peso cai em linha reta até zero 25 anos depois da separação (regra secession_trade).
 trade-basis = A parcela é do comércio do país (vendas e compras). Os acordos em vigor mudam a tarifa entre o par; sem acordo, vale a tarifa própria de quem compra.

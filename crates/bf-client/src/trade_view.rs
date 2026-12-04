@@ -23,6 +23,9 @@ pub struct Partner {
     pub charges: Vec<TariffTerm>,
     /// What they do to the partner's tariff on the country's goods.
     pub charged: Vec<TariffTerm>,
+    /// `secession_trade`: one side was born of the other's secession less than 25 years ago;
+    /// the weight of the preference, a fraction (`trade::secession_pairs`).
+    pub secession: Option<f64>,
 }
 
 impl Partner {
@@ -52,7 +55,7 @@ pub struct TradeView {
 }
 
 /// Every country's trade; `None` before trade by pair has anything to show.
-pub fn read(world: &GameWorld, date: Date) -> Option<TradeView> {
+pub fn read(world: &GameWorld, date: Date, secession_trade: bool) -> Option<TradeView> {
     let t = &world.econ.trade;
     let n = usize::from(t.n);
     if n == 0 {
@@ -78,6 +81,17 @@ pub fn read(world: &GameWorld, date: Date) -> Option<TradeView> {
             .map(|l| l.rule)
             .collect()
     };
+    let pairs = if secession_trade {
+        bf_sim::econ::trade::secession_pairs(world, &date)
+    } else {
+        Vec::new()
+    };
+    let secession = |a: usize, b: usize| {
+        pairs
+            .iter()
+            .find(|(o, c, _)| (*o == a && *c == b) || (*o == b && *c == a))
+            .map(|(_, _, w)| w.to_f64_lossy())
+    };
     let countries = (0..n.min(tags.len()))
         .map(|c| {
             let mut partners: Vec<Partner> = (0..n)
@@ -88,6 +102,7 @@ pub fn read(world: &GameWorld, date: Date) -> Option<TradeView> {
                     imports: at(p, c),
                     charges: Vec::new(),
                     charged: Vec::new(),
+                    secession: None,
                 })
                 .filter(|p| p.exports > 0.0 || p.imports > 0.0)
                 .collect();
@@ -100,6 +115,7 @@ pub fn read(world: &GameWorld, date: Date) -> Option<TradeView> {
             for p in &mut partners {
                 p.charges = terms(c, p.country);
                 p.charged = terms(p.country, c);
+                p.secession = secession(c, p.country);
             }
             CountryTrade {
                 exports: (0..n).map(|b| at(c, b)).sum(),

@@ -123,6 +123,8 @@ pub struct LiberationView {
     pub month: (i32, u8),
     pub changes: usize,
     pub options: Vec<bf_sim::borders::op::LiberationOption>,
+    /// NLD3 (`secession_debt`): the debt leaves with every state by its income, colonies too.
+    pub debt_by_income: bool,
 }
 
 fn liberation_of(
@@ -148,6 +150,7 @@ fn liberation_of(
         month: (date.year, date.month),
         changes,
         options: bf_sim::borders::op::liberation_options(w, b, c),
+        debt_by_income: b.secession_debt,
     }))
 }
 
@@ -468,6 +471,7 @@ fn demands_of(
     crate::demands_view::read(
         w,
         rules.as_ref().and_then(|r| r.independence.as_deref()),
+        rules.as_ref().and_then(|r| r.borders.as_deref()),
         session.player(),
         date,
     )
@@ -752,12 +756,14 @@ fn control_of(
 /// Every country's trade by partner, read again on a new month.
 fn trade_of(
     session: &Session,
+    rules: &Rules,
     last: &Option<Arc<crate::trade_view::TradeView>>,
 ) -> Option<Arc<crate::trade_view::TradeView>> {
     let date = session.clock().date;
+    let secession = rules.as_ref().is_some_and(|r| r.switches.secession_trade);
     match last {
         Some(t) if t.month == (date.year, date.month) => Some(Arc::clone(t)),
-        _ => crate::trade_view::read(session.world(), date).map(Arc::new),
+        _ => crate::trade_view::read(session.world(), date, secession).map(Arc::new),
     }
 }
 
@@ -1292,7 +1298,7 @@ impl Monthly {
             states: states_of(session, rules, &last.states),
             methods: methods_of(session, rules, &last.methods),
             agreements: agreements_of(session, rules, &last.agreements),
-            trade: trade_of(session, &last.trade),
+            trade: trade_of(session, rules, &last.trade),
             tariffs: tariffs_of(session, rules, &last.tariffs),
             relations: relations_of(session, rules, extras, &last.relations),
             war: war_of(session, rules, &last.war),

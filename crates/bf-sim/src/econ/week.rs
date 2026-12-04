@@ -1168,23 +1168,7 @@ impl Week {
             );
             // NLD2: (old owner, country born of its secession, weight of the preference).
             if let Some(h) = home.filter(|_| self.secession_trade) {
-                let months_of = |d: &laplace_schelling::Date| {
-                    i64::from(ctx.date.year - d.year) * 12 + i64::from(ctx.date.month)
-                        - i64::from(d.month)
-                };
-                let pairs: Vec<(usize, usize, Fixed)> = world
-                    .independence
-                    .history
-                    .iter()
-                    .filter_map(|r| {
-                        let weight = super::trade::secession_preference(months_of(&r.date));
-                        if weight <= Fixed::ZERO {
-                            return None;
-                        }
-                        let c = world.countries.iter().position(|(_, x)| x.tag == r.unit)?;
-                        Some((usize::from(r.owner), c, weight))
-                    })
-                    .collect();
+                let pairs = super::trade::secession_pairs(world, &ctx.date);
                 super::trade::secession_preferences(cat, &econ.markets, &pairs, h, &mut eq);
             }
             let lambda = Fixed::from_f64_lossy(f64::from(cat.trade.monthly_step));

@@ -107,5 +107,15 @@ fn partner(ui: &mut Ui, i18n: &I18n, world: &World, p: &Partner, total: f64) {
             bf_ui_kit::small(ui, &i18n.tr_args(key, &[("terms", arg(said.join(" · ")))]));
         }
     }
+    if let Some(w) = p.secession {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "trade-secession",
+                &[("weight", arg(pct(i18n, w * 100.0, 0)))],
+            ),
+        )
+        .on_hover_text(i18n.tr("trade-secession-tip"));
+    }
     bf_ui_kit::gap(ui, space::XS);
 }

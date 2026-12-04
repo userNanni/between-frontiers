@@ -58,6 +58,31 @@ pub fn secession_preference(months: i64) -> Fixed {
     )
 }
 
+/// NLD2: (old owner, country born of its secession, weight of the preference) for each
+/// separation of `world.independence.history` still under [`SECESSION_PREFERENCE_MONTHS`] on
+/// `date`, by whole months.
+pub fn secession_pairs(
+    world: &crate::game::GameWorld,
+    date: &laplace_schelling::Date,
+) -> Vec<(usize, usize, Fixed)> {
+    let months_of = |d: &laplace_schelling::Date| {
+        i64::from(date.year - d.year) * 12 + i64::from(date.month) - i64::from(d.month)
+    };
+    world
+        .independence
+        .history
+        .iter()
+        .filter_map(|r| {
+            let weight = secession_preference(months_of(&r.date));
+            if weight <= Fixed::ZERO {
+                return None;
+            }
+            let c = world.countries.iter().position(|(_, x)| x.tag == r.unit)?;
+            Some((usize::from(r.owner), c, weight))
+        })
+        .collect()
+}
+
 /// NLD2: for each (old owner, new country, weight), each side's entry for the other moves toward
 /// the footing of its own product (the home bias, no freight nor tariff) by the weight, never
 /// below what the pair has without it; then the row is scaled again to its favourite. Needs gross
