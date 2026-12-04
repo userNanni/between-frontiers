@@ -688,23 +688,30 @@ pub(super) fn plan(
     for by in &mut out.arrivals {
         by.sort_unstable();
     }
+    // Where each road and culture already is in the diaspora (the first entry, as a search from
+    // the front finds it): the list only grows, and a search per arrival was a scan of it.
+    let mut at: std::collections::BTreeMap<(TerritoryId, TerritoryId, u16), usize> =
+        std::collections::BTreeMap::new();
+    for (k, d) in out.diaspora.iter().enumerate() {
+        at.entry((d.origin, d.dest, d.culture)).or_insert(k);
+    }
     for ((i, j, culture), n) in arrivals {
-        match out
-            .diaspora
-            .iter_mut()
-            .find(|d| d.origin == i && d.dest == j && d.culture == culture)
-        {
-            Some(d) => {
+        match at.get(&(i, j, culture)) {
+            Some(&k) => {
+                let d = &mut out.diaspora[k];
                 d.people += n;
                 d.arrived += n;
             }
-            None => out.diaspora.push(Diaspora {
-                origin: i,
-                dest: j,
-                culture,
-                people: n,
-                arrived: n,
-            }),
+            None => {
+                at.insert((i, j, culture), out.diaspora.len());
+                out.diaspora.push(Diaspora {
+                    origin: i,
+                    dest: j,
+                    culture,
+                    people: n,
+                    arrived: n,
+                });
+            }
         }
     }
     out.diaspora.sort_by_key(|d| (d.origin, d.dest, d.culture));
