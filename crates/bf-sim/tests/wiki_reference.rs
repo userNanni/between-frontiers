@@ -354,7 +354,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "private_debt",
-        "O que os bancos emprestam ao fundo de investimento vira dívida, com juro e prazo, que o fundo paga de volta aos poupadores; a deflação aumenta o peso dela.",
+        "O que os bancos emprestam ao fundo de investimento vira dívida, com juro e prazo, que o fundo paga de volta aos poupadores; a deflação aumenta o peso dela. Cada país começa 1925 com uma dívida que cresce com a renda por pessoa.",
     ),
     (
         "radium",
