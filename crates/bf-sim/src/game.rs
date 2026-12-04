@@ -2542,6 +2542,12 @@ pub struct Switches {
     /// in the colonies of a market separately; what each part leaves serves the country-wide
     /// buyers. Off: they clear across the market, and a colony's demand is the metropole's.
     pub split_nontradeables: bool,
+    /// NLD1b, the country-wide buyers settle apart too (docs/borders.pt-BR.md, "Os não
+    /// comerciáveis por parte do mercado"): with `split_nontradeables`, the demand of the state,
+    /// the works and upkeep for the split goods is shared between the metropole and the colonies
+    /// by their people's income, and each part offers no more than its share
+    /// (`econ::split::clear`). Off: those buyers take what both parts leave over.
+    pub split_state_buyers: bool,
     /// FN1, the supply by the path (`war::supply_path`, docs/war.pt-BR.md, "Suprimento: o que
     /// chega à frente"): with `war`, what reaches each front is what the route from the capital
     /// (or a port, overseas) through the states the country controls carries, by the transport
@@ -2734,6 +2740,7 @@ impl Switches {
         "shadow_ai",
         "small_market_wage_floor",
         "split_nontradeables",
+        "split_state_buyers",
         "state_industry",
         "supply_path",
         "threat_orders",
@@ -2863,6 +2870,7 @@ impl Switches {
             "shadow_ai" => self.shadow_ai = true,
             "small_market_wage_floor" => self.small_market_wage_floor = true,
             "split_nontradeables" => self.split_nontradeables = true,
+            "split_state_buyers" => self.split_state_buyers = true,
             "state_industry" => self.state_industry = true,
             "supply_path" => self.supply_path = true,
             "threat_orders" => self.threat_orders = true,
@@ -3114,6 +3122,7 @@ pub fn schedule_with_diag(
             army_transport: switches.army_transport && switches.supply_path && switches.war,
             private_debt,
             split: switches.split_nontradeables,
+            split_buyers: switches.split_state_buyers && switches.split_nontradeables,
         });
         // The war economy (EG1): civilian plants convert to the military goods and back.
         if let Some(rules) = &war_economy {

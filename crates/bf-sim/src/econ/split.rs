@@ -67,10 +67,13 @@ pub fn of(split: &[Vec<LocalGood>], ri: usize) -> &[LocalGood] {
 
 /// Clears the split goods part by part. `demand` and `supply` are each region's, from its
 /// plants and people; `prev` last week's state (`GameWorld::split_goods`); `national` from
-/// `local::national`.
+/// `local::national`. With `buyers` (NLD1b, `game::Switches::split_state_buyers`), the
+/// country-wide buyers' demand is also the parts', by the income of their people, and each part
+/// offers them no more than its share: the colony's taxes and savings buy in the colony.
 pub fn clear(
     cat: &Catalogue,
     econ: &Economy,
+    buyers: bool,
     prev: &[Vec<LocalGood>],
     demand: &[&[Fixed]],
     supply: &[&[Fixed]],
@@ -93,6 +96,16 @@ pub fn clear(
         .collect();
     let mut sold_here = vec![vec![Fixed::ZERO; ns]; nr];
     let mut leftover = vec![vec![Fixed::ZERO; ns]; nr];
+    // NLD1b: each part's share of the country-wide buyers, by its people's income last week.
+    let mut income = vec![[Fixed::ZERO; PARTS]; nm];
+    if buyers {
+        for r in &econ.regions {
+            let mi = r.market as usize;
+            if markets[mi] {
+                income[mi][part(r.colony)] += r.pops.iter().map(|p| p.income).sum::<Fixed>();
+            }
+        }
+    }
     for (si, &g) in cat.split.iter().enumerate() {
         let g = g as usize;
         let base = cat.goods[g].base_price;
@@ -103,6 +116,8 @@ pub fn clear(
         // Last week's demand of the states, to tell the country-wide buyers' part of the
         // market's demand (this week's before the first split week).
         let mut states_before = vec![Fixed::ZERO; nm];
+        // Whether the market split last week: in its first week nobody has a share yet.
+        let mut was_split = vec![false; nm];
         for (ri, r) in econ.regions.iter().enumerate() {
             let mi = r.market as usize;
             if !markets[mi] {
@@ -112,6 +127,7 @@ pub fn clear(
             d[mi][p] += demand[ri][g];
             s[mi][p] += supply[ri][g];
             states_before[mi] += of(prev, ri).get(si).map_or(demand[ri][g], |l| l.demand);
+            was_split[mi] |= !of(prev, ri).is_empty();
             if old[mi][p].is_none() {
                 old[mi][p] = of(prev, ri)
                     .get(si)
@@ -120,8 +136,9 @@ pub fn clear(
             }
         }
         let mut price = vec![[Fixed::ZERO; PARTS]; nm];
-        // Each part's demand with its share of the country-wide buyers'.
+        // Each part's demand with its share of the country-wide buyers', and that share.
         let mut asked = vec![[Fixed::ZERO; PARTS]; nm];
+        let mut wide_part = vec![[Fixed::ZERO; PARTS]; nm];
         for mi in 0..nm {
             if !markets[mi] || !applies(cat, national, mi, si) {
                 continue;
@@ -133,15 +150,19 @@ pub fn clear(
             let m = &econ.markets[mi];
             let wide = (m.demand[g] - states_before[mi]).max(Fixed::ZERO);
             let supply_all = s[mi][0] + s[mi][1];
+            let income_all = income[mi][0] + income[mi][1];
             for p in 0..PARTS {
                 let sp = s[mi][p];
-                let share = if supply_all.is_positive() {
+                let share = if buyers && income_all.is_positive() {
+                    fill(income[mi][p], income_all)
+                } else if supply_all.is_positive() {
                     fill(sp, supply_all)
                 } else {
                     Fixed::ONE / PARTS as i64
                 };
                 let dp = d[mi][p] + wide * share;
                 asked[mi][p] = dp;
+                wide_part[mi][p] = wide * share;
                 let was = old[mi][p].unwrap_or(m.price[g]);
                 price[mi][p] = super::week::PRICES.next(was, base, sp, dp, || {
                     (dp - sp) / dp.min(sp).max(Fixed::EPSILON)
@@ -161,7 +182,14 @@ pub fn clear(
             let sold = fill(own, sp);
             let here = supply[ri][g];
             sold_here[ri][si] = sold;
-            leftover[ri][si] = here - here * sold;
+            leftover[ri][si] = if buyers && was_split[mi] {
+                // The part offers the country-wide buyers its share and no more: a glut in the
+                // metropole does not serve the colony's works.
+                let offered = (sp - own).min(wide_part[mi][p]).max(Fixed::ZERO);
+                here * fill(offered, sp)
+            } else {
+                here - here * sold
+            };
             regions[ri][si] = LocalGood {
                 price: price[mi][p],
                 buy: fill(own, dp),
