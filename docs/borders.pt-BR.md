@@ -732,6 +732,118 @@ os chama.
 6. conservação quebrada (população, dinheiro, dívida, plantas) em qualquer separação;
 7. o hash com `enabled: false` diferente do da `main`.
 
+### Ligar a regra (RD1): estudo da onda sobre o `main` `39dffe86` (rascunho, 2026-12-04)
+
+O estudo de 2026-11-18 e as decisões I1 a I3 ficaram no branch `feat/independence-on`, que foi
+fechado sem entrar. Lá estão a I1 no commit `9e5f6b8a` e a I2 em andamento, sem teste, no
+`cc2844c0`. Este estudo refaz a rodada no `main` de hoje, que tem a regra da primeira entrega
+(limite da causa `colonial_self_rule` `AtMost(400)`) e as fases 5 e 6.
+
+**Como foi rodado.**
+- 101 anos, perfil cheio de 65 chaves (`performance.pt-BR.md`), que **já inclui `independence`**,
+  contra o mesmo perfil sem ela (64 chaves).
+- Data hash `5896489077d49509`.
+- Cada perfil rodou duas vezes:
+  - com 2 threads, `--check-determinism` e save em 1975;
+  - com 1 thread e `BF_SYSTEMS=1`, para o custo.
+- O placar de eventos veio do `--events-out` da H0 (#532), aplicado só no `bf-bench` de uma cópia
+  do `main`, sem commit.
+
+**Neutralidade e determinismo.**
+
+| perfil | hash de 101 anos | 1 contra 2 threads | save e recarga em 1975 |
+|---|---|---|---|
+| 65 chaves | `b69a83dc` (o de referência) | igual | igual |
+| 64 chaves | `ce289bcc` | igual | igual |
+
+**A onda: 9 independências, todas por acordo, de 1936 a 1956. Sobram 74 unidades.**
+
+| Unidade | Dono | Simulada | Referência (Wikidata) | Diferença |
+|---|---|---|---|---|
+| PRK | JAP | 1936-01-02 | 1948-09-09 | 12 anos cedo |
+| COD | BEL | 1940-01-02 | 1960-06-30 | 20 anos cedo |
+| ISR | GBR | 1943-01-02 | 1948-05-14 | 5 anos cedo |
+| MUS | GBR | 1943-01-02 | 1968-03-12 | 25 anos cedo |
+| LBN | FRA | 1946-01-02 | 1943-11-22 | 2 anos tarde |
+| NAM | SAF | 1948-01-02 | 1990-03-21 | 42 anos cedo |
+| SUR | NLD | 1949-01-02 | 1975-11-25 | 26 anos cedo |
+| LBY | ITA | 1951-01-02 | 1951-12-24 | no ano |
+| STP | POR | 1956-01-02 | 1975-07-12 | 19 anos cedo |
+
+- No placar da H0, a camada Wikidata fica com 3 no prazo e 6 cedo. Das 140 perguntas de
+  independência, 131 ficam sem resposta.
+- **O governo próprio apaga a causa.** As 10 unidades mais mobilizadas no fim têm todas a
+  condição mais fraca na posição 1 (`colonial_self_rule` no máximo 400). É o mesmo diagnóstico
+  de 2026-11-18. A I1, decidida pelo dono, não está no `main`.
+- **Cedo demais.** Quem sai são unidades pequenas, ou de donos pequenos, entre 1936 e 1956:
+  Namíbia, Maurício, Suriname, São Tomé, Congo. A metrópole concede no primeiro pedido.
+- **Revolta: nenhuma.** A guerra colonial do `main` (`war/colonial.rs`) lê o registro `Revolt`,
+  mas nenhum registro desses aparece.
+
+**O que quebra.**
+- **País que some:** nenhum. Em 2025 são 93 países contra 83: as 9 independências e o CSR, que
+  nasce da guerra civil chinesa.
+- **Guerras.**
+  - Crises e guerras são as mesmas até 1942. Depois, são 20 crises e 16 guerras com a regra,
+    contra 13 e 7 sem ela.
+  - Com a regra:
+    - China contra Japão a cada 5 anos, de 1962 a 1987 (sem a regra, só 1972);
+    - guerra civil na China em 1992 e 1994, contra o CSR, lida como guerra colonial;
+    - China contra Tibete e Mongólia de 1996 a 2003.
+  - Nenhuma tem país novo ou colônia de lado nenhum: é o caminho que se afasta.
+  - A crise China–Japão a cada 5 anos aparece nos dois perfis.
+- **Economia em 2025, com a regra contra sem ela.**
+  - PIB mundial −6,2 % (88 430 contra 94 133 bilhões); população −0,8 %; técnicas 149 contra 160.
+  - Donos de colônia −14 % no PIB do país (BEL −39 %, USA −34,5 %, SAF −15,5 %); os outros
+    −1,5 % (TUR −90 %, CHN +13 %).
+  - **A Bélgica perde 23 % do PIB de uma vez em 1940**, com o Congo, e a metrópole fica 12 %
+    abaixo em 2025. A população da metrópole fica 26 % abaixo: a imigração segue o PIB.
+  - **EUA e Turquia não perdem colônia.** Entram numa estagnação longa: os EUA ficam parados de
+    1965 a 2000, com deflação e a dívida pública de 15 % para 51 % do PIB; a Turquia, de 1950
+    a 2000.
+  - A armadilha não é da independência. Nos dois perfis, de 21 a 26 países passam 25 anos
+    crescendo menos de 25 % no total. A regra muda quem cai nela: com a regra entram USA, TUR,
+    IRL e CZE; sai a GER.
+
+**Custo.** 101 anos com 1 thread:
+
+| | com a regra | sem a regra |
+|---|---|---|
+| simulação | 222,5 s | 208,6 s (+6,7 %) |
+| parede por década | 19,7 a 23,1 s | 19,8 a 21,3 s |
+| `influence` | 3,45 ms por mês | 0,69 ms (orçamento: 8 ms) |
+| `independence` | 24,4 µs por dia, a mais lenta 12,8 ms | — |
+| `economy-week` | — | +4,3 % com a regra |
+
+A correção de custo da `influence` do commit `9e5f6b8a` não é mais necessária para ficar no
+orçamento.
+
+**O que precisa mudar para ligar `independence` no padrão**, na ordem. Toda regra nova vai atrás
+de chave própria, desligada e neutra:
+
+1. **I1 no `main`.** O limite da causa passa a 400 + alfabetização × 500 por mil, como no commit
+   `9e5f6b8a`, atrás de uma chave nova. Teste: Costa do Ouro com governo próprio em 1951 segue com
+   pressão.
+2. **I2, tipos de vínculo.** O `colonial_bonds.ron` e o `SubjectKind::Integrated`, com save novo.
+   O `cc2844c0` nunca foi testado, então precisa ser refeito sobre o `main`.
+3. **Por que a metrópole concede cedo.** Conferir a conta da metrópole (preço da legitimidade,
+   custo internacional, `colonial_value`) nas cinco unidades que saem 19 a 42 anos cedo. Se o
+   valor da colônia pequena é quase zero, ceder é sempre a resposta. Estudo antes de regra.
+4. **A revolta e a guerra (I3, opção A).** Com a I1 a onda volta a crescer, e então se mede se a
+   conta da metrópole com `colonial_cost` chega a recusar e se a guerra colonial abre. Em
+   2026-11-18 nunca houve revolta.
+5. **A perda de PIB.** Em 2026-11-18, com a I1 e as 83 unidades, o PIB mundial caiu 17 %. Aqui
+   caiu 6 %, com 9 unidades, quase tudo de EUA e Turquia. As hipóteses, em ordem:
+   1. o país novo nasce com a técnica limitada e sem fundo;
+   2. as plantas da metrópole na colônia (C6a a C6c; `foreign_contract`, fora do perfil cheio);
+   3. a demanda dos países novos.
+   - A armadilha de estagnação dos dois perfis é do `main` (confiança e dívida); passa para a
+     calibração.
+   - Para separar as duas coisas, falta o PIB por país no fim, inclusive dos países novos.
+6. **Placar.** As 140 perguntas de independência da H0 entram com a HR12a.
+
+Nada disso muda o padrão; `independence` continua desligada em `data/rules.ron`.
+
 ## 12. Apoio ao movimento por comunidade (para a guerra colonial; decisões CM1 a CM5 tomadas em 2026-12-01)
 
 **Para que serve.** A guerra colonial precisa saber quem, dentro da colônia, apoia o movimento e
