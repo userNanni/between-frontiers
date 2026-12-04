@@ -236,6 +236,10 @@ pub struct GameWorld {
     /// it is off.
     #[serde(default)]
     pub confidence: crate::econ::confidence::ConfidenceState,
+    /// I2 (`Switches::self_rule_by_bond`): the self-rule each owner granted, by the bond of its
+    /// units (`data/borders/colonial_bonds.ron`), in the order granted; empty while it is off.
+    #[serde(default)]
+    pub self_rule_grants: Vec<(u16, crate::scenario::SubjectKind)>,
 }
 
 impl HashState for GameWorld {
@@ -360,6 +364,15 @@ impl HashState for GameWorld {
             h.section("confidence");
             self.confidence.hash_state(h);
         }
+        // Worlds without self-rule granted by bond keep their hash.
+        if !self.self_rule_grants.is_empty() {
+            h.section("self_rule_grants");
+            h.write_len(self.self_rule_grants.len());
+            for (o, k) in &self.self_rule_grants {
+                h.write_u16(*o);
+                h.write_u8(k.clone() as u8);
+            }
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -470,6 +483,7 @@ impl GameWorld {
             confidence_series: Default::default(),
             private_debt: Default::default(),
             confidence: Default::default(),
+            self_rule_grants: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2361,6 +2375,11 @@ pub struct Switches {
     /// share of each region that falls to the enemy, industry first (`SetScorchedEarth`). Read
     /// with the rules (`GameData::rules_with`). Off: the order is kept and does nothing.
     pub scorched_earth: bool,
+    /// I2, self-rule by owner and bond (decision of 2026-11-18; `docs/borders.pt-BR.md`, "Ligar
+    /// a regra"): the metropole's self-rule holds for its units of the same bond
+    /// (`data/borders/colonial_bonds.ron`: crown colony, protectorate, mandate, integrated), not
+    /// by the law for every colony. Read only with `independence`. Off: the law `trusteeship`.
+    pub self_rule_by_bond: bool,
     /// I1, self-rule slows the independence movement and does not end it
     /// (`docs/borders.pt-BR.md`, "Ligar a regra"): the bound of the cause's self-rule condition
     /// (`colonial_self_rule` at most 400) rises with the unit's literacy by
@@ -2548,6 +2567,7 @@ impl Switches {
         "schooling",
         "scorched_earth",
         "seed_state_budget",
+        "self_rule_by_bond",
         "self_rule_literacy",
         "shadow_ai",
         "small_market_wage_floor",
@@ -2661,6 +2681,7 @@ impl Switches {
             "rival_aid" => self.rival_aid = true,
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,
+            "self_rule_by_bond" => self.self_rule_by_bond = true,
             "self_rule_literacy" => self.self_rule_literacy = true,
             "shadow_ai" => self.shadow_ai = true,
             "small_market_wage_floor" => self.small_market_wage_floor = true,
@@ -4093,6 +4114,101 @@ mod tests {
                 requisition: &l.requisition,
                 threat_orders: &l.threat_orders,
             }
+        }
+        // Version 73, the confidence (C3), before the self-rule granted by bond (I2).
+        {
+            #[derive(Serialize)]
+            struct BeforeGrants73<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+                war_memory: &'a crate::war::memory::WarMemory,
+                occupation_resistance: &'a crate::war::resistance::ResistanceState,
+                war_levers: &'a crate::war::levers::WarLevers,
+                force_ages: &'a crate::war::aging::ForceAges,
+                warhead_caps: &'a Vec<(u16, u32)>,
+                confidence_series: &'a crate::econ::confidence_series::ConfidenceSeries,
+                private_debt: &'a crate::econ::private_debt::PrivateDebtState,
+                confidence: &'a crate::econ::confidence::ConfidenceState,
+            }
+            let w = &with_ledger;
+            let v73 = encode_snapshot(&BeforeGrants73 {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+                war_memory: &w.war_memory,
+                occupation_resistance: &w.occupation_resistance,
+                war_levers: &w.war_levers,
+                force_ages: &w.force_ages,
+                warhead_caps: &w.warhead_caps,
+                confidence_series: &w.confidence_series,
+                private_debt: &w.private_debt,
+                confidence: &w.confidence,
+            })
+            .unwrap();
+            let read = headed(73, &v73);
+            assert_eq!(hash_of(&read), hash_of(&with_ledger));
+            assert!(read.self_rule_grants.is_empty());
         }
         // Version 72, the private debt (C2), before the confidence (C3).
         {

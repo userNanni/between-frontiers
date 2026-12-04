@@ -432,3 +432,48 @@ fn the_lines_by_community_exist_from_the_start_of_1925() {
     // The year is not moved: nobody's support yet.
     assert!(ken.iter().all(|l| l.support == 0));
 }
+
+/// I2 (`self_rule_by_bond`): self-rule granted to Nigeria, a protectorate, holds for Britain's
+/// protectorates (Uganda) and not for its crown colonies (the Gold Coast); off, the answer is the
+/// law `trusteeship` and nothing is granted by bond.
+#[test]
+fn self_rule_is_granted_by_bond() {
+    let switches = bf_sim::game::Switches {
+        independence: true,
+        self_rule_by_bond: true,
+        ..Default::default()
+    };
+    let rules = data().rules_with(switches);
+    let s_on = rules.independence.clone().expect("independence rules");
+    assert_eq!(
+        s_on.bond_of("NGA"),
+        Some(bf_sim::scenario::SubjectKind::Protectorate)
+    );
+    assert_eq!(
+        s_on.bond_of("DZA"),
+        Some(bf_sim::scenario::SubjectKind::Integrated)
+    );
+    assert_eq!(setup().bond_of("NGA"), None, "off, no bond");
+    let answer = |rules: bf_sim::game::Rules| -> GameWorld {
+        let (w, _) = forced("NGA", None);
+        let mut s = Session::new(w, 1925, Date::new(1926, 1, 1), 2, Some(rules));
+        s.submit(GameCommand::ChoosePlayer { tag: "GBR".into() });
+        s.sim.run_until(Date::new(1926, 1, 3));
+        s.submit(GameCommand::AnswerDemand {
+            unit: "NGA".into(),
+            answer: Answer::SelfRule,
+        });
+        s.sim.run_until(Date::new(1926, 1, 5));
+        s.world().clone()
+    };
+    let on = answer(rules);
+    let gbr = ix(&on, "GBR") as u16;
+    assert_eq!(
+        on.self_rule_grants,
+        vec![(gbr, bf_sim::scenario::SubjectKind::Protectorate)]
+    );
+    assert!(s_on.granted(&on, gbr, "UGA"), "a protectorate shares it");
+    assert!(!s_on.granted(&on, gbr, "GHA"), "a crown colony does not");
+    let off = answer(rules_on());
+    assert!(off.self_rule_grants.is_empty());
+}

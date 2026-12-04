@@ -99,6 +99,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `schooling` | desligada | A escola por turma e por nível, e a campanha de alfabetização de adultos. |
 | `scorched_earth` | desligada | O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada. |
 | `seed_state_budget` | desligada | A semente dimensiona as fábricas para o orçamento de bens do Estado da primeira semana, com o déficit que a regra da dívida permite: papel, remédios e serviços não começam 1925 em falta. |
+| `self_rule_by_bond` | desligada | Independência (decisão I2): o governo próprio que a metrópole concede vale para as colônias do mesmo tipo de vínculo (colônia da coroa, protetorado, mandato, território integrado), e não para todas pela lei. |
 | `self_rule_literacy` | desligada | Independência (decisão I1): o governo próprio freia o movimento de independência sem apagá-lo; o limite da condição de governo próprio da causa sobe com a alfabetização da colônia. |
 | `shadow_ai` | desligada | A IA pesa, todo mês, que exigências faria, quem cederia e quem declararia guerra, e só anota: nada muda no mundo. |
 | `small_market_wage_floor` | desligada | Um país pequeno demais para ter salário próprio usa o menor salário dos outros. |

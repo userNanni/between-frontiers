@@ -76,6 +76,8 @@ pub struct GameData {
     pub recognition: Option<crate::treaty::RecognitionFile>,
     /// Independence by movement (`data/borders/independence.ron`).
     pub independence: Option<crate::borders::independence::IndependenceRules>,
+    /// I2: the bond of each colonial unit in 1925 (`data/borders/colonial_bonds.ron`).
+    pub colonial_bonds: Option<crate::borders::independence::ColonialBondsFile>,
     /// The 1925 reserves and the share of new gold that goes to them, when
     /// `data/economy/reserves.ron` exists (read with `Switches::payments_settle`).
     pub settle: Option<Arc<crate::econ::payments::SettleRules>>,
@@ -912,6 +914,7 @@ impl GameData {
             influence: optional(&data.join("diplomacy/influence.ron"))?,
             clauses,
             independence: optional(&data.join("borders/independence.ron"))?,
+            colonial_bonds: optional(&data.join("borders/colonial_bonds.ron"))?,
             war_debts: optional(&scenario.join("war_debts.ron"))?,
             shadow: if switches.shadow_ai
                 || switches.ai_crisis
@@ -1252,6 +1255,18 @@ impl GameData {
                     self_rule: crate::politics::effect_index("colonial_self_rule")
                         .filter(|_| switches.self_rule_literacy && rules.self_rule_per_literacy > 0)
                         .map(|e| (e as u8, rules.self_rule_per_literacy)),
+                    bonds: self
+                        .colonial_bonds
+                        .as_ref()
+                        .filter(|_| switches.self_rule_by_bond)
+                        .map(|f| {
+                            Arc::new(
+                                f.bonds
+                                    .iter()
+                                    .map(|b| (b.unit.clone(), b.kind.clone()))
+                                    .collect(),
+                            )
+                        }),
                     by_people: switches.account_by_people,
                     full_value: colonial_rules
                         .as_ref()
