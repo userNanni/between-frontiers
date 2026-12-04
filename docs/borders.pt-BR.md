@@ -999,6 +999,47 @@ decisão):
 
 O item 1 é a causa; os itens 2 a 4 são acabamento.
 
+### Comércio preferencial depois da separação (NLD2, 2026-12-04)
+
+O dono decidiu o item 2 acima: "recomendadas em todas". A chave é `secession_trade`, desligada e
+neutra. Ela precisa de `trade_gross` e `trade_by_pair`.
+
+**A regra.** Todo mês, cada par formado pela antiga metrópole e pelo país nascido da separação
+dela (`independence.history`) recebe uma preferência no equilíbrio do comércio
+(`trade::secession_preferences`):
+- cada um põe o outro, em cada grupo de bens, mais perto do pé do próprio produto: o viés de casa,
+  sem frete nem tarifa;
+- o peso é 1 na separação e cai em linha reta até 0 em 25 anos (`SECESSION_PREFERENCE_MONTHS`);
+- a preferência nunca baixa o que o par já teria sem ela.
+
+**Valor de desenho.** O prazo de 25 anos e a queda em linha reta são valores de desenho. As
+preferências da Commonwealth duraram de 1932 a 1973, mas a margem delas se gastou nos anos 1950;
+a zona do franco seguiu, mas a parte da França no comércio das ex-colônias caiu aos poucos. Uma
+geração em linha reta é o "gradual como na vida real", sem degrau no fim.
+
+**Medida.** 101 anos, com as 65 chaves mais a I1, no main `b182d2c7`. Com a chave desligada, o
+hash de 101 anos é `25a1bb00`, igual ao do main, e o padrão de 10 anos fica em `71d55cda`. Com a
+chave ligada, o hash é `245984c5`. A data da saída muda com o caminho: a Indonésia sai em 1981 sem
+a chave e em 1983 com ela.
+
+| PIB da Holanda (bilhões) | sem | com |
+|---|---|---|
+| ano anterior à saída | 1 043 (1980) | 1 100 (1982) |
+| ano da saída | 290 (1981, −72 %) | 340 (1983, −69 %) |
+| 1990 | 364 | 330 |
+| 1995 | 444 | 453 |
+| 2000 | 512 | 546 |
+
+- **A queda quase não muda:** de −72 % para −69 % no ano da saída. Confirma o estudo acima: a
+  causa são os bens não comerciáveis do mercado único, que a preferência não alcança.
+- **A recuperação melhora um pouco:** a partir de 1996 a Holanda fica de 4 a 14 % acima.
+- **O placar do mundo piora um pouco.** O erro logarítmico médio do PIB em 2025 vai de 0,87 para
+  0,91, o do PIB por habitante de 0,69 para 0,72, e a correlação de ranking de 0,63 para 0,61. A
+  chave mexe em todos os pares de separação, não só no holandês.
+
+A chave fica desligada. Ligar depende do item 1, os não comerciáveis por parte do mercado, que é
+a causa da quebra.
+
 ### Por que a metrópole nunca recusa (estudo, 2026-12-04)
 
 A metrópole sem jogador recusa enquanto o custo de segurar a colônia é no máximo o valor dela
