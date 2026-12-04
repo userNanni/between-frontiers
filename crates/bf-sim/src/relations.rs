@@ -55,6 +55,10 @@ pub struct Weights {
     /// nothing while no memory is kept.
     #[serde(default)]
     pub memory: i32,
+    /// H4 (HR2): the others' grudge against a country that demanded without a casus belli
+    /// (`war::casus_belli`), a whole term at 1000; nothing while no grudge is kept.
+    #[serde(default)]
+    pub pretext: i32,
 }
 
 /// `data/diplomacy/relations.ron`.
@@ -102,6 +106,10 @@ pub struct RelationsRules {
     /// FN8, the memory of war (`war::memory`, switch `war_memory`).
     #[serde(default)]
     pub war_memory: Option<crate::war::memory::MemoryRules>,
+    /// H4, the casus belli and the cost of a demand without one (`war::casus_belli`, switch
+    /// `casus_belli`).
+    #[serde(default)]
+    pub casus_belli: Option<crate::war::casus_belli::CasusBelliRules>,
 }
 
 /// How much a country speaks for its people in a neighbour: the minority term is weighed by it.
@@ -225,6 +233,8 @@ pub struct Terms {
     pub grievance: i32,
     /// FN8: the larger memory of war of either against the other.
     pub memory: i32,
+    /// H4: the larger grudge of the others against either, for a demand without a casus belli.
+    pub pretext: i32,
 }
 
 impl Terms {
@@ -238,7 +248,8 @@ impl Terms {
             + self.arms_race * w.arms_race
             + self.war * w.war
             + self.grievance * w.grievance
-            + self.memory * w.memory;
+            + self.memory * w.memory
+            + self.pretext * w.pretext;
         let down = self.trade * w.trade
             + self.agreement * w.agreement
             + self.common_enemy * w.common_enemy
@@ -812,6 +823,7 @@ pub fn measure(
                 .min(world.econ.markets[usize::from(b)].gdp_last_year);
             t.grievance = i32::from(world.grievance.of(a, b).max(world.grievance.of(b, a)));
             t.memory = world.war_memory.term(a, b);
+            t.pretext = i32::from(world.casus_belli.grudge(a).max(world.casus_belli.grudge(b)));
             t.trade = scaled(
                 per_mille(
                     flows(usize::from(a), usize::from(b)),
@@ -957,6 +969,7 @@ mod tests {
             suspicion: 0,
             grievance: 0,
             memory: 0,
+            pretext: 0,
         }
     }
 

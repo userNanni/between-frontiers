@@ -50,6 +50,10 @@ pub struct MilestoneDef {
     /// The reference date, `YYYY-MM-DD`, and its page source (HR12).
     pub reference_date: String,
     pub source: String,
+    /// H4 (`casus_belli`): a war milestone, with the tag of 1925 it is against. While the
+    /// entry is open and the milestone not reached, the country holds a casus belli against it.
+    #[serde(default)]
+    pub casus_belli: Option<String>,
 }
 
 /// `data/history/entries.ron`: one entry.
@@ -97,6 +101,8 @@ pub(crate) struct Entry {
     pub(crate) milestones: Vec<Vec<Resolved>>,
     /// The movements it pushes while open (H3): the listed ones.
     pub(crate) movements: Vec<u16>,
+    /// The target of each milestone that is a war milestone (H4).
+    pub(crate) casus_belli: Vec<Option<u16>>,
 }
 
 /// The entries resolved against the catalogue and the countries, for the system.
@@ -151,7 +157,17 @@ impl EntriesFile {
                     .collect::<Result<Vec<_>, _>>()
             };
             let mut milestones = Vec::new();
+            let mut casus_belli = Vec::new();
             for m in &e.milestones {
+                casus_belli.push(match &m.casus_belli {
+                    Some(t) => Some(
+                        tags.iter()
+                            .position(|x| x == t)
+                            .ok_or_else(|| at(&format!("{}: unknown country {t}", m.key)))?
+                            as u16,
+                    ),
+                    None => None,
+                });
                 if parse_date(&m.reference_date).is_none() || m.source.trim().is_empty() {
                     return Err(at(&format!("{}: no reference date or no source", m.key)));
                 }
@@ -173,6 +189,7 @@ impl EntriesFile {
                 exit_years: e.exit_years,
                 milestones,
                 movements,
+                casus_belli,
             });
         }
         Ok(EntriesSetup { entries })

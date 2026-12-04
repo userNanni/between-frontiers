@@ -22,6 +22,7 @@ pub mod army;
 pub mod balance;
 pub mod budget;
 pub mod calc;
+pub mod casus_belli;
 pub mod catalogue;
 pub mod civil;
 pub mod colonial;
