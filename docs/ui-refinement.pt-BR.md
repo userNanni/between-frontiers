@@ -197,6 +197,20 @@ rolagem fica onde estava.
   domínio e revolta), porque a conta é a mesma. O valor é o do mês, e a dívida muda até a
   resposta.
 
+### Trilho histórico nas Agendas (H2, print 249)
+
+- **Tela mínima.** As entradas do país do jogador aparecem no fim da lista das Agendas, em texto:
+  o estado da entrada e cada marco com o dia em que veio na partida, ao lado da data histórica.
+  Falta uma linha do tempo com as duas datas lado a lado, e o atraso ou adiantamento de cada
+  marco em meses.
+- **Só o país do jogador.** As entradas dos outros países (as da onda 1 são de GER, ITA, JAP, SOV,
+  USA, GBR, FRA e CHN) não aparecem; o painel do país, no mapa, seria o lugar delas.
+- **A condição de entrada e a de saída não aparecem** (desemprego, lei, movimento). A tela diz só
+  desde quando a condição falha.
+- **Achado de dado, não de tela.** No print, a Itália em junho de 1928 tem a entrada aberta e
+  nenhum dos 4 marcos (sindicatos de Estado, censura, polícia política e lista única), que na
+  história vieram de 1925 a 1928. O H2 só mede, e o empurrão vem com o H3.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o
