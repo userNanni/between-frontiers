@@ -152,6 +152,13 @@ pub fn show(
             ],
         ),
     );
+    if let Some(m) = f.switch_month {
+        let month = i18n.tr(&format!("month-{m}"));
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args("state-panel-switch-month", &[("month", Arg::String(month))]),
+        );
+    }
     if f.plants.is_empty() {
         bf_ui_kit::muted(ui, &i18n.tr("state-panel-no-buildings"));
     }

@@ -75,6 +75,9 @@ pub struct StateFigures {
     pub late_dead: u64,
     /// FN7 (switch `occupation_resistance`): the resistance here against its occupier.
     pub resistance: Option<StateResistance>,
+    /// `gradual_switches`: the month (1 to 12) its plants look at their methods
+    /// (`yearly::switch_month`); `None` with the switch off (every plant in January).
+    pub switch_month: Option<u8>,
 }
 
 /// FN7: the resistance in an occupied state, as of the month's reading.
@@ -126,7 +129,7 @@ pub struct StatesView {
     pub states: Vec<StateFigures>,
 }
 
-pub fn read(world: &GameWorld, cat: &Catalogue, date: Date) -> Option<StatesView> {
+pub fn read(world: &GameWorld, cat: &Catalogue, date: Date, gradual: bool) -> Option<StatesView> {
     let econ = &world.econ;
     if econ.regions.is_empty() {
         return None;
@@ -194,6 +197,7 @@ pub fn read(world: &GameWorld, cat: &Catalogue, date: Date) -> Option<StatesView
             })
             .collect();
         *slot = StateFigures {
+            switch_month: gradual.then(|| bf_sim::econ::yearly::switch_month(ri)),
             known: true,
             market: r.market,
             colony: r.colony,

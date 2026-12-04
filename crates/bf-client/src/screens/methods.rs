@@ -55,6 +55,19 @@ fn show_in(
     out: &mut Option<GameCommand>,
 ) {
     bf_ui_kit::small(ui, &i18n.tr("methods-basis"));
+    if let Some((now, next, states)) = v.gradual {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "methods-gradual",
+                &[
+                    ("now", Arg::Num(now as f64)),
+                    ("next", Arg::Num(next as f64)),
+                    ("states", Arg::Num(states as f64)),
+                ],
+            ),
+        );
+    }
     bf_ui_kit::gap(ui, space::SM);
     if v.kinds.is_empty() {
         bf_ui_kit::muted(ui, &i18n.tr("methods-none"));

@@ -19,6 +19,10 @@ economy-none = Nenhum prédio neste setor.
 economy-goto-state = Abrir o painel do estado
 economy-tab-methods = Métodos
 methods-basis = Como cada prédio produz. Pela regra histórica, os donos escolhem o método que mais rende sobre o capital e trocam uma vez por ano, se outro render 10 % mais, pagando o equipamento com o fundo de investimento do país. Valores por nível e por ano, aos preços deste mês.
+methods-gradual = Troca gradual: cada estado revê os métodos num mês do ano. Neste mês { $now } { $now ->
+    [one] estado reviu
+   *[other] estados reviram
+}, no próximo { $next }, de { $states } do país.
 methods-none = O país não tem prédio com mais de um método.
 methods-kind = { $building } · { $levels }
 methods-best = Os donos escolheriam hoje, onde o estado tiver transporte e energia: { $method }

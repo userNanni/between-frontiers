@@ -614,7 +614,13 @@ fn states_of(
         Some(v) if v.month == (date.year, date.month) => Some(Arc::clone(v)),
         _ => {
             let r = rules.as_ref()?;
-            crate::state_view::read(session.world(), &r.catalogue, date).map(Arc::new)
+            crate::state_view::read(
+                session.world(),
+                &r.catalogue,
+                date,
+                r.switches.gradual_switches,
+            )
+            .map(Arc::new)
         }
     }
 }
@@ -644,6 +650,7 @@ fn methods_of(
                 r.tree.as_deref(),
                 date,
                 r.switches.fixed_methods,
+                r.switches.gradual_switches,
             )
             .map(Arc::new)
         }

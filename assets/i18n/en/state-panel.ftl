@@ -8,6 +8,7 @@ state-panel-gdp-note = share of the country's GDP by household income
 state-panel-income = Income per head
 state-panel-urban = Urbanization
 state-panel-buildings = Buildings: { $levels } levels ({ $state } state), { $output } of output a year
+state-panel-switch-month = This state's buildings review their methods in { $month } (gradual switching).
 state-panel-no-buildings = No buildings.
 state-panel-plant = { $levels } levels · { $workers } workers
 state-panel-more = and { $n } more kinds of building (Economy › Buildings)
