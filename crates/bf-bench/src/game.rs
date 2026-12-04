@@ -795,6 +795,149 @@ fn probe(w: &bf_sim::game::GameWorld, d: Date) {
     }
 }
 
+/// The probe's second line (`--probe`): what the market makes and sells, to see where the plants'
+/// utilization falls. Supply and sales valued at this week's prices; the goods with the most
+/// unsold value; the levels, the construction still to buy and the works queued. Read-only.
+fn probe_goods(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
+    let Ok(guard) = PROBE.lock() else { return };
+    let Some((tags, from, to)) = guard.as_ref() else {
+        return;
+    };
+    if d.year < *from || d.year > *to {
+        return;
+    }
+    let f = |v: laplace_schelling::Fixed| v.raw() as f64 / 1e3;
+    let econ = &w.econ;
+    for (mi, (_, c)) in w.countries.iter().enumerate() {
+        if !tags.contains(&c.tag) {
+            continue;
+        }
+        let Some(m) = econ.markets.get(mi) else {
+            continue;
+        };
+        let (mut supply, mut sold, mut demand, mut met) = (0f64, 0f64, 0f64, 0f64);
+        let mut unsold: Vec<(f64, usize)> = Vec::new();
+        let mut unmet: Vec<(f64, usize)> = Vec::new();
+        for g in 0..m.price.len() {
+            let p = f(m.price[g]);
+            let s = f(m.supply.get(g).copied().unwrap_or_default()) * p;
+            let sr = f(m.sell_ratio.get(g).copied().unwrap_or_default());
+            let dm = f(m.demand.get(g).copied().unwrap_or_default()) * p;
+            let br = f(m.buy_ratio.get(g).copied().unwrap_or_default());
+            supply += s;
+            sold += s * sr;
+            demand += dm;
+            met += dm * br;
+            unsold.push((s * (1.0 - sr), g));
+            unmet.push((dm * (1.0 - br), g));
+        }
+        unsold.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let top: Vec<String> = unsold
+            .iter()
+            .take(6)
+            .filter(|(v, _)| *v > 0.0)
+            .map(|(v, g)| {
+                format!(
+                    "{}:{:.2}/{:.0}%",
+                    data.catalogue.goods.get(*g).map_or("?", |x| x.key.as_str()),
+                    f(m.sell_ratio[*g]),
+                    100.0 * v / supply.max(1.0)
+                )
+            })
+            .collect();
+        unmet.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let short: Vec<String> = unmet
+            .iter()
+            .take(6)
+            .filter(|(v, _)| *v > 0.0)
+            .map(|(v, g)| {
+                format!(
+                    "{}:{:.2}/{:.0}%",
+                    data.catalogue.goods.get(*g).map_or("?", |x| x.key.as_str()),
+                    f(m.buy_ratio[*g]),
+                    100.0 * v / demand.max(1.0)
+                )
+            })
+            .collect();
+        let levels: i64 = econ
+            .regions
+            .iter()
+            .filter(|r| usize::from(r.market) == mi)
+            .flat_map(|r| r.plants.iter())
+            .map(|p| p.levels)
+            .sum();
+        let construction: f64 = m
+            .construction
+            .iter()
+            .zip(&m.price)
+            .map(|(q, p)| f(*q) * f(*p))
+            .sum();
+        // By building: levels, utilization weighted by levels, and the sell ratio of the main
+        // output of its first plant's method; the buildings that leave the most capacity idle.
+        let cat = &data.catalogue;
+        let mut by_kind: std::collections::BTreeMap<u16, (i64, f64, f64)> = Default::default();
+        for r in econ.regions.iter().filter(|r| usize::from(r.market) == mi) {
+            for p in &r.plants {
+                let e = by_kind.entry(p.kind).or_default();
+                e.0 += p.levels;
+                e.1 += f(p.utilization) * p.levels as f64;
+                if e.2 == 0.0 {
+                    e.2 = cat
+                        .buildings
+                        .get(usize::from(p.kind))
+                        .and_then(|b| b.methods.get(usize::from(p.method)))
+                        .and_then(|mt| mt.outputs.first())
+                        .and_then(|(g, _)| m.sell_ratio.get(usize::from(*g)))
+                        .map_or(-1.0, |v| f(*v));
+                }
+            }
+        }
+        let mut idle: Vec<(f64, u16, i64, f64, f64)> = by_kind
+            .iter()
+            .filter(|(_, e)| e.0 > 0)
+            .map(|(k, e)| (e.0 as f64 - e.1, *k, e.0, e.1 / e.0 as f64, e.2))
+            .collect();
+        idle.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let idle_total: f64 = idle.iter().map(|x| x.0).sum();
+        let worst: Vec<String> = idle
+            .iter()
+            .take(8)
+            .map(|(lost, k, lv, u, sr)| {
+                format!(
+                    "{}:{lv}lv/u{u:.2}/sell{sr:.2}/{:.0}%",
+                    cat.buildings
+                        .get(usize::from(*k))
+                        .map_or("?", |b| b.key.as_str()),
+                    100.0 * lost / idle_total.max(1.0)
+                )
+            })
+            .collect();
+        println!(
+            "probe-plants {}-{:02} {}: idle_levels {idle_total:.0} worst {}",
+            d.year,
+            d.month,
+            c.tag,
+            worst.join(" ")
+        );
+        println!(
+            "probe-goods {}-{:02} {}: supply {:.4e} sold {:.4} demand {:.4e} met {:.4} levels {} \
+             construction {:.4e} queue {} unsold {} short {}",
+            d.year,
+            d.month,
+            c.tag,
+            supply,
+            sold / supply.max(1.0),
+            demand,
+            met / demand.max(1.0),
+            levels,
+            construction,
+            m.queue.len(),
+            top.join(" "),
+            short.join(" "),
+        );
+    }
+}
+
 /// Prints the markets whose investors went into panic (below −400) or out of it, and whose
 /// households started or ended a bank run, since the last month.
 fn confidence_changes(w: &bf_sim::game::GameWorld, d: Date, seen: &mut Vec<(bool, bool)>) {
@@ -871,6 +1014,7 @@ fn run(
         }
         if report && d.day == 2 {
             probe(session.world(), d);
+            probe_goods(data, session.world(), d);
         }
         // Saved on the way: the save/load check resumes from here instead of simulating the
         // first half again.

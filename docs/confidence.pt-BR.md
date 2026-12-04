@@ -502,6 +502,99 @@ de calibração pode olhar:
 3. por que a utilização cai de 1925 a 1932 em vez de subir até 1929;
 4. o desemprego de 1925 medido sobre todas as profissões.
 
+## Por que a utilização cai de 1925 a 1932 (estudo, 2026-12-04)
+
+Estudo, sem mudar padrão nem calibrar.
+- **A pergunta:** a sonda de 1929 mostrou a utilização das fábricas caindo desde 1925, em vez de
+  subir até um boom.
+- **Sonda:** `bf-bench --probe` ganhou duas linhas por mês, só de leitura:
+  - `probe-goods`: oferta e venda pelos preços da semana, demanda atendida, os bens com mais sobra
+    e os com mais falta;
+  - `probe-plants`: por tipo de fábrica, os níveis, a utilização e a venda do produto principal.
+- **Rodada:** o perfil cheio, 9 anos, 2 threads.
+- **Saídas:** `target/util/full.txt` no worktree `bf-wt-fn4`.
+
+### A regra que decide a utilização
+
+`settle_region` (`econ/week.rs`), por fábrica e por semana:
+- com a venda do produto principal de 99 % ou mais, a utilização sobe 0,05;
+- abaixo de 99 %, ela é multiplicada por `venda + 0,03`.
+A venda de 97 % é o ponto parado. Acima dele, a utilização sobe; abaixo, cai.
+
+**Conta minha:** a utilização tende para o nível em que a oferta passa a demanda em uns 3 %. Uma
+utilização baixa mede capacidade sobrando contra a demanda; ela não é um defeito da regra.
+
+### Medido: onde está a capacidade parada
+
+Utilização média ponderada pelos níveis:
+
+| país | 1925-01 | 1925-04 | 1927-07 | 1929-07 | 1931-07 | 1932-07 |
+|---|---|---|---|---|---|---|
+| EUA | 1,000 | 0,951 | 0,937 | 0,933 | 0,896 | 0,827 |
+| Reino Unido | 1,000 | 0,990 | 0,982 | 0,951 | 0,933 | 0,944 |
+| Alemanha | 1,000 | 0,966 | 0,957 | 0,920 | 0,907 | 0,915 |
+
+A queda tem três partes:
+1. **Na largada (medido).** A semente põe todas as fábricas com utilização 1. Nos EUA ela cai para
+   0,95 já nos três primeiros meses. A capacidade parada de julho de 1925 está em fábricas cuja
+   demanda nunca chegou perto da capacidade semeada:
+   - fazenda leiteira: 1.462 níveis em 0,25 (49 % da capacidade parada);
+   - poço de petróleo: 712 níveis em 0,15 (27 %);
+   - armas, munição, estaleiro naval, artilharia e aviões militares em tempo de paz: de 0,10 a 0,22
+     (21 %).
+   A leiteira fica de 0,24 a 0,33 de 1925 a 1932. Na Alemanha, a leiteira é 80 % da capacidade
+   parada em 1925, em 0,38.
+2. **De 1926 a 1929, devagar (medido).** A capacidade parada dos EUA vai de 2.254 para 3.608
+   níveis. Entram:
+   - a fábrica de máquinas: 1.868 níveis em 0,77–0,80, com venda de 0,93–0,94;
+   - as fazendas de milho e de grão: de 0,62 a 0,75;
+   - a obra elétrica: 0,54.
+   No Reino Unido entram a pesca (0,45), as máquinas (0,81) e o material ferroviário (0,57). Na
+   Alemanha, as centrais telefônicas (0,78), as máquinas (0,73) e as minas de carvão (0,65).
+   - **Conta minha:** os bens de capital (máquinas, ferramentas, material ferroviário) vendem para
+     a construção. Quando a obra nova não cresce, eles sobram. Nas fazendas, a demanda de comida
+     cresce mais devagar que a capacidade.
+3. **Em 1931 e 1932, nos EUA, o setor de construção (medido).**
+   - A construção encomendada sobe de 9,7 bilhões em julho de 1931 para 269 bilhões em julho de
+     1932.
+   - O setor de construção, com 5.996 níveis, cai de 0,81 para 0,34 de utilização, com venda de
+     0,86. Faltam as ferramentas (só 11 % da demanda é atendida) e o material ferroviário (25 %).
+   - A demanda atendida no país cai de 0,82 para 0,51.
+   - **Conta minha:** o setor de construção não vende a obra porque ela não sai sem os insumos que
+     faltam, e a utilização dele desce pela regra acima. Não segui mais fundo nesta rodada.
+
+### Medido: falta ao mesmo tempo
+
+A venda da oferta fica em 97 % a 99 %: quase tudo o que se faz se vende. A demanda atendida, de
+1925 a 1931, fica em 64 % a 80 %. Faltam bens que não se compram de fora:
+
+| bem | EUA 1929-07 (atendido) | Reino Unido 1929-07 | Alemanha 1929-07 |
+|---|---|---|---|
+| serviços | 72 % | 78 % | 79 % |
+| finanças | 68 % | 77 % | 78 % |
+| construção | 93 % | 88 % | 66 % |
+| madeira | 82 % | 47 % | 39 % |
+
+**Conta minha:** a economia do jogo tem, ao mesmo tempo, sobra de capacidade em fazendas, armas e
+bens de capital, e falta de serviços, finanças e construção. A obra nova não chega a fechar essa
+diferença. Por isso não há boom de utilização que o banco central de Taylor aperte.
+
+**Limite da sonda:** a eletricidade e o transporte são bens locais (`local: true`), feitos e usados
+em cada estado. A venda e a demanda atendida deles no mercado (0,00 e 0,01–0,02) não querem
+dizer nada e ficam fora da leitura.
+
+### O que isto diz para a calibração (conta minha)
+
+- **A queda da largada é da semente.** A capacidade de 1925 não bate com a demanda de 1925 em
+  leite, petróleo e armas.
+- **A deriva de 1926 a 1929** é a falta de obra nova que use bens de capital, e a sobra nas
+  fazendas.
+- **Ordem de olhar:**
+  1. a capacidade semeada contra a demanda de 1925 por bem;
+  2. por que serviços, finanças e construção ficam em falta com o fundo de investimento cheio
+     (17 % do PIB nos EUA em 1925);
+  3. o gargalo de ferramentas e material ferroviário da construção dos EUA em 1931–32.
+
 ## Decisões do dono
 
 Todas decididas em 2026-11-16, como recomendado:
