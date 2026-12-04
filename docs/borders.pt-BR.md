@@ -1095,6 +1095,39 @@ Em todos os pedidos a legitimidade fica entre 0 e 0,001 e o custo material é ze
 3. Depois de 1 e 2, medir de novo: quantas revoltas, quantas guerras coloniais (I3) e o tempo da
    onda contra a história.
 
+### Dívida na separação (NLD3, 2026-12-04)
+
+O dono decidiu o item 3 de "O que mudar": "recomendadas em todas". A chave é `secession_debt`,
+desligada e neutra.
+
+**A regra.** Com a chave ligada, numa separação a dívida pública da metrópole segue a renda de
+todos os estados que saem, colônias incluídas: é o **w** do desenho, o mesmo da partilha do fundo
+(`borders::op`, `debt_share`). Desligada, como até aqui, só os estados da metrópole levam dívida
+(decisão 1), e a colônia nasce sem ela. O modelo histórico é a Mesa Redonda de 1949, em que a
+Indonésia assumiu 4,3 bilhões de florins. A prévia de libertar território mostra a mesma parte.
+Nenhum valor novo de desenho: a regra usa a renda medida da semana.
+
+**Medida.** 101 anos, com as 65 chaves mais a I1, no main `ed18c4b4`. Com a chave desligada, o
+hash de 101 anos é `25a1bb00`, igual ao do main, e o padrão de 10 anos fica em `71d55cda`. Com a
+chave ligada, o hash é `5013c1a9`. A Indonésia sai em 1981 sem a chave e em 1979 com ela.
+
+| Holanda | sem | com |
+|---|---|---|
+| PIB no ano anterior à saída (bilhões) | 1 043 (1980) | 962 (1978) |
+| PIB no ano da saída | 290 (−72 %) | 250 (−74 %) |
+| dívida pública depois da saída (fração do PIB) | 0,71 → 0,94 em dois anos | 0,25 → 0,29 |
+| PIB em 1990 / 1995 / 2000 | 364 / 444 / 512 | 368 / 434 / 534 |
+| dívida em 1990 / 2000 | 0,48 / 0,27 | 0,14 / 0,09 |
+
+A Indonésia nasce com dívida de 0,29 do PIB e fica perto de 0,2 até 2000.
+
+- **A dívida holandesa deixa de explodir:** fica perto de 0,25 do PIB em vez de passar de 0,9.
+- **A queda do PIB não muda:** −74 % contra −72 %. Confirma o estudo: a dívida não é a causa.
+- **O placar do mundo em 2025 piora pouco:** o erro logarítmico médio do PIB vai de 0,87 para 0,91,
+  o do PIB por habitante de 0,69 para 0,71, e a correlação de ranking de 0,63 para 0,62.
+
+A chave fica desligada até a etapa de calibração decidir.
+
 ### I2: governo próprio por dono e tipo de vínculo (chave `self_rule_by_bond`, 2026-12-04)
 
 Decisão do dono de 2026-11-18: o governo próprio "depende do tipo de vínculo que os países têm entre

@@ -381,6 +381,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada.",
     ),
     (
+        "secession_debt",
+        "Independência (decisão NLD3): na separação, a dívida pública da metrópole se reparte pela renda de todos os estados que saem, colônias incluídas, como a Indonésia na Mesa Redonda de 1949; desligada, a colônia nasce sem dívida.",
+    ),
+    (
         "secession_trade",
         "Independência (decisão NLD2): o país novo e a antiga metrópole compram um do outro como de casa na separação, e a preferência cai em linha reta até zero em 25 anos (preferências da Commonwealth, zona do franco). Precisa de `trade_gross` e `trade_by_pair`.",
     ),

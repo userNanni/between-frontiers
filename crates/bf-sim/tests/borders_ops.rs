@@ -174,6 +174,55 @@ fn a_colony_is_born_without_debt_and_with_capped_technique() {
     assert_eq!(w.borders.changes[0].born, Some(nga as u16));
 }
 
+/// NLD3 (`Switches::secession_debt`): a colony takes the debt by its income, as the preview of
+/// the liberation says, and the debt is conserved.
+#[test]
+fn with_secession_debt_a_colony_takes_its_income_share_of_the_debt() {
+    let mut w = world();
+    let gbr = ix(&w, "GBR");
+    let total = debt(&w, gbr);
+    let mut switches = bf_sim::game::Switches::shipped();
+    switches.secession_debt = true;
+    let rules = data().rules_with(switches).borders.expect("border rules");
+    assert!(rules.secession_debt);
+    let states = s(&[
+        "NGA-BENUE-NIGER",
+        "NGA-BORNU-ADAMAWA",
+        "NGA-EASTERN",
+        "NGA-KANO-SOKOTO",
+        "NGA-WESTERN",
+    ]);
+    let preview = op::preview(&w, &rules, gbr, &states).expect("preview");
+    assert!(preview.debt > Fixed::ZERO, "the colony takes a share");
+    w.borders.pending = vec![Operation::Secede {
+        from: "GBR".into(),
+        states,
+        tag: "NGA".into(),
+        overlord: None,
+        signatories: Vec::new(),
+        terms: Terms::default(),
+    }];
+    op::run_pending(&mut w, &rules, Date::new(1925, 2, 1));
+    assert!(w.borders.refused.is_empty(), "{:?}", w.borders.refused);
+    let nga = ix(&w, "NGA");
+    assert_eq!(debt(&w, gbr) + debt(&w, nga), total, "debt conserved");
+    // Each of the four books moves by the same share; the preview takes it of their sum.
+    let gap = (debt(&w, nga) - preview.debt).abs();
+    assert!(
+        gap <= Fixed::from_raw(4),
+        "moved {} against the preview's {}",
+        debt(&w, nga),
+        preview.debt
+    );
+    // Off, the same colony is born without debt.
+    let rules_off = data()
+        .rules_with(bf_sim::game::Switches::shipped())
+        .borders
+        .expect("border rules");
+    let off = op::preview(&world(), &rules_off, gbr, &s(&["NGA-EASTERN"])).expect("preview");
+    assert_eq!(off.debt, Fixed::ZERO);
+}
+
 #[test]
 fn a_metropole_secession_splits_the_debt() {
     let mut w = world();
