@@ -669,6 +669,132 @@ fn band() -> Option<&'static Band> {
     .as_ref()
 }
 
+/// `--probe TAGS@FROM-TO`: the countries and years of the monthly probe of the confidence's
+/// chain (`docs/confidence.pt-BR.md`, "Por que 1929 não chega"); none by default.
+pub static PROBE: std::sync::Mutex<Option<(Vec<String>, i32, i32)>> = std::sync::Mutex::new(None);
+
+/// Parses `USA,GBR,GER@1927-1932`.
+pub fn parse_probe(v: &str) -> Result<(Vec<String>, i32, i32), String> {
+    let (tags, years) = v
+        .split_once('@')
+        .ok_or_else(|| format!("--probe {v}: expected TAGS@FROM-TO"))?;
+    let (from, to) = years
+        .split_once('-')
+        .ok_or_else(|| format!("--probe {v}: expected FROM-TO"))?;
+    let year = |y: &str| {
+        y.parse::<i32>()
+            .map_err(|_| format!("--probe {v}: bad year {y}"))
+    };
+    Ok((
+        tags.split(',').map(|t| t.trim().to_string()).collect(),
+        year(from)?,
+        year(to)?,
+    ))
+}
+
+/// One line a month for each probed country: what the confidence reads (the plants' profit, the
+/// idle share and their trends), the three losses and confidences, the private debt, prices,
+/// rates and the plants' utilization. Read-only.
+fn probe(w: &bf_sim::game::GameWorld, d: Date) {
+    let Ok(guard) = PROBE.lock() else { return };
+    let Some((tags, from, to)) = guard.as_ref() else {
+        return;
+    };
+    if d.year < *from || d.year > *to {
+        return;
+    }
+    let econ = &w.econ;
+    let inputs = bf_sim::econ::confidence::inputs(w);
+    for (mi, (_, c)) in w.countries.iter().enumerate() {
+        if !tags.contains(&c.tag) {
+            continue;
+        }
+        let Some(m) = econ.markets.get(mi) else {
+            continue;
+        };
+        let x = inputs.get(mi).copied().unwrap_or_default();
+        let (mut used, mut lv) = (0i128, 0i128);
+        for r in econ.regions.iter().filter(|r| usize::from(r.market) == mi) {
+            for p in &r.plants {
+                used += i128::from(p.utilization.raw()) * i128::from(p.levels);
+                lv += i128::from(p.levels);
+            }
+        }
+        let util = if lv > 0 {
+            used as f64 / lv as f64 / 1e3
+        } else {
+            0.0
+        };
+        let (mut savings, mut idle_savings, mut income) = (0f64, 0f64, 0f64);
+        for r in econ.regions.iter().filter(|r| usize::from(r.market) == mi) {
+            for p in &r.pops {
+                savings += p.savings.raw() as f64 / 1e3;
+                idle_savings += bf_sim::econ::money::idle_savings(p).raw() as f64 / 1e3;
+                income += p.income.raw() as f64 / 1e3;
+            }
+        }
+        let service = w.private_debt.paid.get(mi).copied();
+        let stock = w
+            .private_debt
+            .stock
+            .get(mi)
+            .copied()
+            .unwrap_or(laplace_schelling::Fixed::ZERO);
+        let gdp_y = m.gdp_last_year;
+        let f = |v: laplace_schelling::Fixed| v.raw() as f64 / 1e3;
+        let share = if gdp_y.raw() > 0 {
+            f(stock) / f(gdp_y)
+        } else {
+            0.0
+        };
+        let conf = w.confidence.markets.get(mi);
+        let (tp, ti, loss, inv, bank, hh, frag, cont, run) =
+            conf.map_or((0.0, 0.0, [0; 3], 0, 0, 0, 0, 0, false), |k| {
+                (
+                    k.trend_profit.map_or(0.0, f),
+                    k.trend_idle.map_or(0.0, f),
+                    k.loss,
+                    k.investor,
+                    k.bank,
+                    k.household,
+                    k.fragility,
+                    k.contagion,
+                    k.run,
+                )
+            });
+        let mo = &m.money;
+        println!(
+            "probe {}-{:02} {}: profit {:.4e} trend {:.4e} idle {:.4} trend {:.4} loss {:?} \
+             conf {inv}/{bank}/{hh} frag {frag} contagion {cont} run {run} \
+             debt {:.4e} debt/gdp {:.4} pool {:.4e} prices {:.2} infl {:.2} policy {:.2} \
+             bond {:.2} util {:.3} gdp {:.4e} gdp_last_year {:.4e} savings {:.4e} \
+             idle_savings {:.4e} weekly_income {:.4e} service {:?}",
+            d.year,
+            d.month,
+            c.tag,
+            f(x.profit),
+            tp,
+            f(x.idle),
+            ti,
+            loss,
+            f(stock),
+            share,
+            f(m.pool),
+            f(mo.price_level),
+            f(mo.inflation),
+            f(mo.policy_rate),
+            f(mo.bond_rate),
+            util,
+            f(x.gdp),
+            f(gdp_y),
+            savings,
+            idle_savings,
+            income,
+            service.map(|(i, p, a)| (f(i), f(p), f(a))),
+        );
+    }
+}
+
 /// Prints the markets whose investors went into panic (below −400) or out of it, and whose
 /// households started or ended a bank run, since the last month.
 fn confidence_changes(w: &bf_sim::game::GameWorld, d: Date, seen: &mut Vec<(bool, bool)>) {
@@ -742,6 +868,9 @@ fn run(
         let d = session.clock().date;
         if report && d.day == 2 && !session.world().confidence.is_empty() {
             confidence_changes(session.world(), d, &mut fear);
+        }
+        if report && d.day == 2 {
+            probe(session.world(), d);
         }
         // Saved on the way: the save/load check resumes from here instead of simulating the
         // first half again.
