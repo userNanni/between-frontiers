@@ -826,6 +826,16 @@ Oferta menos demanda, sobre a demanda, na semana 1 do perfil cheio (por cento; m
   processada das forças, que faltava 20 % nos EUA, falta 4 %.
 - **O que sobra nos serviços** (de 0 a 8 %) vem das famílias, como mostra a tabela anterior.
 
+Rodada de 101 anos no perfil cheio, `ssb` contra `ssb`+`sst` (medido, uma amostra de cada):
+- **Utilização em julho, 1925–32:** nos EUA, de 0,945–0,827 para 0,963–0,831; no Reino Unido e na
+  Alemanha, até 1,1 ponto mais alta nos primeiros anos e igual depois de 1930.
+- **PIB da metrópole, 1929→33:** EUA +15,4 % → +13,9 %; Reino Unido +15,8 % → +16,3 %; Alemanha
+  +11,2 % → +11,5 %. O PIB de 1929 sobe de 1 % a 2 %.
+- **Placar de 2025:** PIB mundial de 95,7 para 93,6 trilhões, contra 133,4 da referência. O erro do
+  PIB per capita (as três medidas) vai de 0,52 / 0,94 / 0,74 para 0,52 / 0,89 / 0,69, e a
+  correlação de postos de 0,59 para 0,62.
+- **CPU:** a do usuário não se compara; outra compilação rodou junto com uma das duas.
+
 #### Depois: o fundo está prometido e o banco não dá lucro (medido, com a réplica)
 
 Portas do investimento nos EUA, no dia 2 de cada janeiro (`monthly::Investment`):
