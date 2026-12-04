@@ -386,12 +386,58 @@ Save 73.
   - o contágio chega primeiro ao devedor;
   - 1 e 16 threads no `bf-bench --check-determinism`.
 - **Falta.**
-  - O seguro de depósito ainda não tem como ser ligado no jogo: é um campo do estado à espera da
-    lei. O catálogo não tem grupo financeiro, e criar a lei mexe na política (decisão C3a).
+  - ~~O seguro de depósito ainda não tem como ser ligado no jogo~~: entrou com a C3a, atrás de
+    `banking_law` (seção "C3a: a lei de garantia de depósitos").
   - O comando do emprestador (`SetLenderOfLastResort`) também falta.
   - O banco que chama o crédito na corrida.
   - O teto que depende do crescimento recente.
   - O contágio pelo comércio fica implícito: a perda do exportador já aparece no lucro.
+
+## C3a: a lei de garantia de depósitos (decisão do dono, 2026-12-04)
+
+O dono decidiu o recomendado: um grupo de leis bancárias com a garantia de depósitos, em fatia
+própria, desligado em todo país no início. Fica atrás da chave `banking_law`. Sem ela, o grupo, as
+leis e o movimento saem do catálogo, no jogo e na tela de leis, e a hash padrão é a do main.
+
+- **O grupo `banking`** fica em `data/politics/laws.ron`, na categoria Economia, depois de todos os
+  outros grupos, para os outros não mudarem de lugar. Tem duas leis:
+  - `uninsured_deposits`: em 1925, todo país começa com ela, a primeira do grupo
+    (`first_by_default`). A garantia americana, a FDIC, é de 1933.
+  - `deposit_insurance`: o efeito novo `deposit_insurance` (Dinheiro).
+- **O efeito:** a confiança (`ConfidenceMonth`) lê a lei em vigor de cada país todo mês e marca
+  `insured`. Um país garantido não abre corrida, e a corrida em curso acaba. Não entrou campo novo
+  em `LawEffects`, então o formato do save não muda.
+- **O jogador** muda a lei pelo `SetLaw`, como as outras; não há comando novo. A lei aparece na
+  tela de leis, grupo Bancos. O que falta na tela está anotado no `ui-refinement.pt-BR.md`.
+- **A IA** muda a lei pelo movimento `deposit_guarantee`:
+  - recruta escriturários, profissionais liberais, engenheiros, operários qualificados e, menos,
+    os não qualificados;
+  - cresce enquanto o indicador novo `bank_fear` (o quanto a confiança das famílias nos bancos
+    está abaixo de zero) passa de 300; a corrida abre em 600;
+  - os interesses: profissionais liberais +2, operários +1, empresariado −1.
+  - Crescimento de 250 por mil ao ano com a causa cheia e meia-vida de 20 anos: **valores de
+    desenho**.
+- **Duas causas descartadas (medido):**
+  - Queda do PIB junto com desemprego dos recrutados de pelo menos 10 %: o movimento não
+    apareceu nos países sondados, e em 101 anos só San Marino, Liechtenstein e Andorra adotaram
+    a lei.
+  - Só a queda do PIB (`gdp_growth` no máximo 0): o indicador lê 0 também sem histórico, e a
+    primeira leva de adoções veio em 1º de janeiro de 1925 (82 adoções no total).
+
+Medido no perfil cheio com `banking_law`, 101 anos, contra o main:
+- **Hashes:** a padrão de 10 anos é a mesma, `71d55cda…`. O perfil cheio com a chave é
+  determinístico entre números de fios, e o save e o reload batem.
+- **Quem adota:** 84 mudanças para a garantia.
+  - Os EUA adotam em 1934; o apoio ao movimento é de 85 por mil em janeiro de 1934.
+  - A Alemanha adota em 1958, o Japão em 1940 e a Itália em 1937.
+  - 33 países adotam de 1926 a 1929. A confiança das famílias cai cedo demais em vários
+    mercados, o que o estudo abaixo já mostra.
+- **Economia:** a garantia muda pouco aqui, porque a corrida não abriu nos EUA de 1929 a 1933
+  (`run false` em todas as sondagens de julho).
+  - PIB dos EUA 1929→33: +16,9 % contra +15,6 %.
+  - Placar de 2025: PIB mundial de 81,9 contra 80,5 trilhões. Erro do PIB per capita
+    0,53 / 1,04 / 0,78 contra 0,52 / 0,94 / 0,69; correlação de postos 0,60 contra 0,62 (uma
+    amostra de cada).
 
 ## Por que 1929 não chega à confiança (estudo C2/C3, 2026-12-04)
 

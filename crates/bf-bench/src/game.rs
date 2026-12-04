@@ -695,6 +695,15 @@ pub fn parse_probe(v: &str) -> Result<(Vec<String>, i32, i32), String> {
 /// One line a month for each probed country: what the confidence reads (the plants' profit, the
 /// idle share and their trends), the three losses and confidences, the private debt, prices,
 /// rates and the plants' utilization. Read-only.
+/// Whether the probe names country `tag` (any year).
+fn probe_wanted(tag: &str) -> bool {
+    PROBE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|(tags, _, _)| tags.iter().any(|t| t == tag)))
+        .unwrap_or(false)
+}
+
 fn probe(w: &bf_sim::game::GameWorld, d: Date) {
     let Ok(guard) = PROBE.lock() else { return };
     let Some((tags, from, to)) = guard.as_ref() else {
@@ -948,6 +957,58 @@ fn probe_invest(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
 /// The first week's market of each probed country, every good (`--probe`): the plants still at
 /// the utilization the seed gave them, so the supply is the seeded capacity (and, for a traded
 /// good, what came in). Returns whether it printed (the first tick with a supply).
+/// Each January, the movements for a law in the probed countries: support, pressure and the
+/// condition that holds it back (per mille).
+fn movements_probe(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
+    let Some(p) = data.politics.as_ref() else {
+        return;
+    };
+    for (ci, (_, def)) in w.countries.iter().enumerate() {
+        if !probe_wanted(&def.tag) {
+            continue;
+        }
+        let Some(ms) = w.politics.movements.get(ci) else {
+            continue;
+        };
+        for (k, m) in ms.iter().enumerate() {
+            let Some(kind) = p.movements.get(k) else {
+                continue;
+            };
+            if m.support == 0 && m.pressure == 0 {
+                continue;
+            }
+            println!(
+                "movement {} {}: {} support {} pressure {} weakest {}",
+                d, def.tag, kind.key, m.support, m.pressure, m.weakest
+            );
+        }
+    }
+}
+
+/// Prints the law changes past the first `seen`, with the laws' keys, and returns how many there
+/// are now.
+fn law_changes(data: &GameData, w: &bf_sim::game::GameWorld, seen: usize) -> usize {
+    let changes = &w.politics.changes;
+    if let Some(p) = data.politics.as_ref() {
+        for c in changes.iter().skip(seen) {
+            let tag = w
+                .countries
+                .iter()
+                .nth(usize::from(c.country))
+                .map_or("?", |(_, def)| def.tag.as_str());
+            let key = |l: u16| p.laws.get(usize::from(l)).map_or("?", |x| x.key.as_str());
+            println!(
+                "law-change {} {tag}: {} -> {} by {:?}",
+                c.date,
+                key(c.from),
+                key(c.to),
+                c.by
+            );
+        }
+    }
+    changes.len()
+}
+
 fn seed_goods(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) -> bool {
     let Ok(guard) = PROBE.lock() else { return true };
     let Some((tags, _, _)) = guard.as_ref() else {
@@ -1223,6 +1284,7 @@ fn run(
     let mut borders = crate::borders::Log::default();
     // C3 (`confidence`): each market's panic and run as they start and end.
     let mut fear: Vec<(bool, bool)> = Vec::new();
+    let mut law_changes_seen = 0usize;
     let mut seed_dumped = false;
     while session.clock().date < until {
         if crate::borders::on() {
@@ -1252,6 +1314,13 @@ fn run(
             probe(session.world(), d);
             probe_goods(data, session.world(), d);
             probe_invest(data, session.world(), d);
+        }
+        // The laws the governments changed (with a probe): when the AI enacts what.
+        if report {
+            law_changes_seen = law_changes(data, session.world(), law_changes_seen);
+            if d.month == 1 && d.day == 2 {
+                movements_probe(data, session.world(), d);
+            }
         }
         // Saved on the way: the save/load check resumes from here instead of simulating the
         // first half again.

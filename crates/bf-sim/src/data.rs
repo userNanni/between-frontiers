@@ -668,6 +668,15 @@ fn optional<T: serde::de::DeserializeOwned>(path: &Path) -> Result<Option<T>, St
 }
 
 impl GameData {
+    /// The switches of `data/rules.ron` (`data` is the `data/` folder), with `BF_RULES` on as
+    /// well: what [`GameData::load`] starts with.
+    pub fn switches_in(data: &Path) -> Result<crate::game::Switches, String> {
+        optional::<crate::game::Switches>(&data.join("rules.ron"))?
+            .unwrap_or_default()
+            .with(&std::env::var("BF_RULES").unwrap_or_default())
+            .map_err(|e| format!("BF_RULES: {e}"))
+    }
+
     /// `root` holds `assets/` and `data/`.
     pub fn load(root: &Path) -> Result<Self, String> {
         Self::load_with(root, "")
@@ -678,11 +687,7 @@ impl GameData {
     pub fn load_with(root: &Path, rules: &str) -> Result<Self, String> {
         let data = root.join("data");
         let scenario = data.join("scenario/1925");
-        let switches = optional::<crate::game::Switches>(&data.join("rules.ron"))?
-            .unwrap_or_default()
-            .with(&std::env::var("BF_RULES").unwrap_or_default())
-            .map_err(|e| format!("BF_RULES: {e}"))?
-            .with(rules)?;
+        let switches = Self::switches_in(&data)?.with(rules)?;
         let mut goods: GoodsFile = read(&data.join("economy/goods.ron"))?;
         let mut buildings: BuildingsFile = read(&data.join("economy/buildings.ron"))?;
         if !switches.radium {
@@ -730,20 +735,21 @@ impl GameData {
         let literacy_campaign = optional(&data.join("economy/literacy_campaign.ron"))?;
         let countries: CountriesFile = read(&scenario.join("countries.ron"))?;
         let politics = if data.join("politics/laws.ron").is_file() {
+            // Without their switches, the banking laws and the movement against the war are not
+            // in the catalogue: the politics is main's.
+            let mut laws = read::<LawsFile>(&data.join("politics/laws.ron"))?;
+            let mut movements = read::<MovementsFile>(&data.join("politics/movements.ron"))?;
+            crate::politics::switched_catalogue(
+                &mut laws,
+                &mut movements,
+                switches.banking_law,
+                switches.anti_war,
+            );
             Some(
                 Politics::build(
-                    &read::<LawsFile>(&data.join("politics/laws.ron"))?,
+                    &laws,
                     &read::<InterestGroupsFile>(&data.join("politics/interest_groups.ron"))?,
-                    &{
-                        let mut m = read::<MovementsFile>(&data.join("politics/movements.ron"))?;
-                        // Without its switch, the movement against the war is not in the
-                        // catalogue: the politics is main's.
-                        if !switches.anti_war {
-                            m.movements
-                                .retain(|d| d.goal != crate::politics::Goal::Peace);
-                        }
-                        m
-                    },
+                    &movements,
                 )
                 .map_err(|e| format!("data/politics: {e}"))?,
             )

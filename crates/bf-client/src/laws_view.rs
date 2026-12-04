@@ -144,10 +144,21 @@ impl Catalogue {
             ron::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
         }
         let politics = data_dir.join("politics");
+        // The catalogue the game runs with: the switches leave groups and movements out
+        // (`politics::switched_catalogue`), as when the game's data load.
+        let switches = bf_sim::data::GameData::switches_in(data_dir)?;
+        let mut laws = read::<LawsFile>(&politics.join("laws.ron"))?;
+        let mut movements = read::<MovementsFile>(&politics.join("movements.ron"))?;
+        bf_sim::politics::switched_catalogue(
+            &mut laws,
+            &mut movements,
+            switches.banking_law,
+            switches.anti_war,
+        );
         let politics = Politics::build(
-            &read::<LawsFile>(&politics.join("laws.ron"))?,
+            &laws,
             &read::<InterestGroupsFile>(&politics.join("interest_groups.ron"))?,
-            &read::<MovementsFile>(&politics.join("movements.ron"))?,
+            &movements,
         )
         .map_err(|e| e.to_string())?;
         let scenario = data_dir.join("scenario").join(scenario);

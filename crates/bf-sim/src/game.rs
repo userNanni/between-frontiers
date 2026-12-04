@@ -2006,6 +2006,13 @@ pub struct Switches {
     /// the rules (`GameData::rules_with`) and at load (the movement leaves the catalogue). Off:
     /// main's politics and war.
     pub anti_war: bool,
+    /// C3a, the banking laws (`data/politics/laws.ron`, group `banking`): a country may insure
+    /// its banks' deposits; insured, its households do not run on the banks
+    /// (`econ::confidence`). Every country of 1925 holds the first law (no insurance); the player
+    /// enacts the other with `SetLaw`, the AI when the movement for it grows. Read at load (the
+    /// group, its laws and the movement leave the catalogue) and with the rules. Off: main's
+    /// politics.
+    pub banking_law: bool,
     /// AL10, the breach abroad (`war::arms::AbroadRules`, the owner's AL10): with `arms_secret`,
     /// a country keeps its secret breach on the territory of a partner that gives it a military
     /// cooperation clause (`ArmsAbroad`), out of the sight of the agreement's parties: the
@@ -2520,6 +2527,7 @@ impl Switches {
         "arms_by_type",
         "arms_secret",
         "army_transport",
+        "banking_law",
         "blockade_grievance",
         "capital_brake",
         "capital_follows_rate",
@@ -2634,6 +2642,7 @@ impl Switches {
             "ai_peace" => self.ai_peace = true,
             "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
+            "banking_law" => self.banking_law = true,
             "arms_by_type" => self.arms_by_type = true,
             "arms_secret" => self.arms_secret = true,
             "army_transport" => self.army_transport = true,
@@ -2957,6 +2966,8 @@ pub fn schedule_with_diag(
             cat: Arc::clone(&cat),
             jobs_follow_use: switches.jobs_follow_use,
         });
+        // C3a: the confidence reads the banking laws (`Switches::banking_law`).
+        let insurance = politics.clone().filter(|_| switches.banking_law);
         s.add(
             crate::demography::Demography::new(Arc::clone(&cat), politics)
                 .with_communities(communities)
@@ -2991,7 +3002,7 @@ pub fn schedule_with_diag(
         });
         // C3: the confidence, on the 1st, before the investment.
         if let Some(rule) = confidence {
-            s.add(crate::econ::confidence::ConfidenceMonth { rule });
+            s.add(crate::econ::confidence::ConfidenceMonth { rule, insurance });
         }
         if let Some(tree) = &tree {
             s.add(crate::research_system::Research {

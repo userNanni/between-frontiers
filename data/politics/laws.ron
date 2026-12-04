@@ -46,6 +46,10 @@
         // ---- Empire ----
         (key: "colonial_rule", category: "empire", colonial: true),
         (key: "colonial_labour", category: "empire", colonial: true),
+        // ---- Banking (C3a, switch `banking_law`; without it the group and its laws leave the
+        // catalogue). Last, so the other groups keep their places; every country of 1925 holds
+        // its first law (no country insured deposits before the US FDIC of 1933). ----
+        (key: "banking", category: "economy", first_by_default: true),
     ],
     laws: [
         // ---- taxation: who can be taxed how much. The caps bound the budget's class rates
@@ -370,5 +374,12 @@
             ("unfree_labour", 150),
         ]),
         (key: "free_labour", group: "colonial_labour", effects: []),
+
+        // ---- banking (C3a, switch `banking_law`): who stands behind the deposits. Without
+        // insurance and without a lender of last resort, a fall of the households' confidence
+        // starts a run on the banks (econ::confidence); with it, no run starts and one under way
+        // ends. ----
+        (key: "uninsured_deposits", group: "banking", effects: []),
+        (key: "deposit_insurance", group: "banking", effects: [("deposit_insurance", 1000)]),
     ],
 )

@@ -495,6 +495,22 @@ pub fn links(econ: &Economy, capital: &super::capital::CapitalState) -> Links {
 /// The monthly system, on the 1st (before the investment of the 8th).
 pub struct ConfidenceMonth {
     pub rule: Arc<ConfidenceRule>,
+    /// C3a (`Switches::banking_law`): the politics catalogue, to read whether each country's
+    /// banking law insures its deposits. `None`: no country insures them.
+    pub insurance: Option<Arc<crate::politics::Politics>>,
+}
+
+/// Whether the laws `laws` (one country's, by group) insure the deposits: the effect
+/// `deposit_insurance` of the metropole's laws above zero (C3a).
+pub fn insures(politics: &crate::politics::Politics, laws: &[Option<u16>]) -> bool {
+    crate::politics::effect_index("deposit_insurance").is_some_and(|i| {
+        politics
+            .declared(laws, crate::politics::Scope::Metropole)
+            .get(i)
+            .copied()
+            .flatten()
+            .is_some_and(|v| v > 0)
+    })
 }
 
 impl System<GameWorld> for ConfidenceMonth {
@@ -509,15 +525,37 @@ impl System<GameWorld> for ConfidenceMonth {
     }
 
     fn access(&self) -> Access {
-        Access::new()
+        let a = Access::new()
             .read(super::week::ECON)
-            .write(super::week::ECON)
+            .write(super::week::ECON);
+        if self.insurance.is_some() {
+            a.read(crate::polity::POLITY)
+        } else {
+            a
+        }
     }
 
     fn compute(&self, ctx: &TickCtx, world: &GameWorld) -> Self::Changes {
+        // C3a: the deposits each country's banking law insures this month.
+        let insured;
+        let prev = match &self.insurance {
+            Some(p) => {
+                let mut v = world.confidence.markets.clone();
+                for (i, c) in v.iter_mut().enumerate() {
+                    c.insured = world
+                        .politics
+                        .laws
+                        .get(i)
+                        .is_some_and(|laws| insures(p, laws));
+                }
+                insured = v;
+                &insured
+            }
+            None => &world.confidence.markets,
+        };
         step(
             &self.rule,
-            &world.confidence.markets,
+            prev,
             &inputs(world),
             &links(&world.econ, &world.capital),
             ctx.date.year,

@@ -157,7 +157,7 @@ const fn effect(
 use Combine::{Add, Cap, Multiply};
 
 /// Every effect a law may declare, per mille.
-pub const EFFECTS: [EffectKind; 42] = [
+pub const EFFECTS: [EffectKind; 43] = [
     // Share of the open migration flows let through (the `MigrationLaw` reach).
     effect(
         "migration_within_state",
@@ -314,7 +314,45 @@ pub const EFFECTS: [EffectKind; 42] = [
         System::Budget,
         Some("econ::public"),
     ),
+    // The state insures bank deposits (C3a, `Switches::banking_law`): 1000 insured, 0 not. An
+    // insured country's households do not run on the banks (`econ::confidence`).
+    effect(
+        "deposit_insurance",
+        Add,
+        System::Money,
+        Some("econ::confidence"),
+    ),
 ];
+
+/// The law group of the banking laws (C3a, `Switches::banking_law`).
+pub const BANKING_GROUP: &str = "banking";
+
+/// The catalogue as the switches leave it, before [`Politics::build`]: without `banking_law` the
+/// banking group, its laws and the movements for them leave (C3a); without `anti_war` the
+/// movement against the war. Off, the catalogue is main's.
+pub fn switched_catalogue(
+    laws: &mut LawsFile,
+    movements: &mut MovementsFile,
+    banking_law: bool,
+    anti_war: bool,
+) {
+    if !banking_law {
+        let gone: Vec<String> = laws
+            .laws
+            .iter()
+            .filter(|l| l.group == BANKING_GROUP)
+            .map(|l| l.key.clone())
+            .collect();
+        laws.groups.retain(|g| g.key != BANKING_GROUP);
+        laws.laws.retain(|l| l.group != BANKING_GROUP);
+        movements
+            .movements
+            .retain(|m| !matches!(&m.goal, Goal::Law(l) if gone.contains(l)));
+    }
+    if !anti_war {
+        movements.movements.retain(|d| d.goal != Goal::Peace);
+    }
+}
 
 pub fn effect_index(key: &str) -> Option<usize> {
     EFFECTS.iter().position(|e| e.key == key)
@@ -349,7 +387,7 @@ const fn indicator(
     }
 }
 
-pub const INDICATORS: [IndicatorKind; 19] = [
+pub const INDICATORS: [IndicatorKind; 20] = [
     indicator(
         "literacy",
         1000,
@@ -459,6 +497,9 @@ pub const INDICATORS: [IndicatorKind; 19] = [
         System::Military,
         Some("war::antiwar::week"),
     ),
+    // The households' fear for their deposits: how far their confidence in the banks is below
+    // zero, per mille (`econ::confidence`, `household`); unmeasured without the confidence (C3a).
+    indicator("bank_fear", 1000, System::Money, Some("econ::confidence")),
 ];
 
 pub fn indicator_index(key: &str) -> Option<usize> {
@@ -482,6 +523,10 @@ pub struct LawGroupDef {
     /// Held only by countries with colonies, and applied only in their colonial regions.
     #[serde(default)]
     pub colonial: bool,
+    /// A country the scenario does not give a law of this group holds its first law (a group
+    /// added after the scenario, like `banking`, C3a). Without it every country must name one.
+    #[serde(default)]
+    pub first_by_default: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -625,6 +670,8 @@ pub struct LawGroup {
     pub key: String,
     pub category: u8,
     pub colonial: bool,
+    /// See [`LawGroupDef::first_by_default`].
+    pub first_by_default: bool,
     /// Its laws, in file order.
     pub laws: Vec<u16>,
 }
@@ -924,6 +971,7 @@ impl Politics {
                 key: g.key.clone(),
                 category,
                 colonial: g.colonial,
+                first_by_default: g.first_by_default,
                 laws: Vec::new(),
             });
         }
@@ -1300,6 +1348,12 @@ impl Politics {
                 && set[g].is_none()
             {
                 set[g] = Some(lookup(&c.tag, &d.government)? as u16);
+            }
+            // A group added after the scenario: its first law where the scenario names none.
+            for (g, group) in self.groups.iter().enumerate() {
+                if set[g].is_none() && group.first_by_default && !group.colonial {
+                    set[g] = group.laws.first().copied();
+                }
             }
             let has_colonies = d.colonies.is_some();
             for (g, group) in self.groups.iter().enumerate() {
