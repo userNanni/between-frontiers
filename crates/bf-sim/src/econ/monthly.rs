@@ -1821,7 +1821,10 @@ fn abroad(
                 return plan;
             }
             let home = &econ.markets[o];
-            let home_return = hurdle(home);
+            // The return at home on the same base as the sites': a fund keeps only its owner
+            // share of a plant's profit at home too (the rest is the owners' payout), so with
+            // `capital_local_payout` both sides scale by it.
+            let home_return = hurdle(home) * owner_share;
             let mut sites = Vec::new();
             let mut rooms = Vec::new();
             for &(_, kind, method) in &fund_kinds[o] {

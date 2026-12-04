@@ -2019,7 +2019,7 @@ pub struct Switches {
     /// section 11): of a foreign plant's profit, the share a domestic plant pays its owners
     /// (`econ::PAYOUT`) goes to the host's capitalists, and the foreign owner takes the rest
     /// (`foreign_capital::LOCAL_PAYOUT_OWNER_SHARE`), remitted or kept as today; a fund weighs a
-    /// site by that share. Needs `foreign_flow`; off, the owner takes the whole profit.
+    /// site by that share, against its return at home scaled the same way. Needs `foreign_flow`; off, the owner takes the whole profit.
     pub capital_local_payout: bool,
     /// Capital that follows interest, and capital controls (`econ::capital`,
     /// docs/state.pt-BR.md, gold standard slice 4, PO5): each country's savers hold private
