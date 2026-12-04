@@ -4614,6 +4614,11 @@ Só funcionalidade, desenho antes do código; a calibração fica no roteiro de 
    para a devastação do combate). A regra pedida: o dono não constrói em terra que não controla; o
    ocupante só o que decidir. Desenho antes.
 4. **Frentes como objeto de comando (G2):** por último, com esboço de tela para a interface.
+5. **O laço China→Japão a cada 5 anos** (achado do estudo da independência, 2026-12-04;
+   `borders.pt-BR.md`, "Ligar a regra (RD1)"). No perfil cheio, a China exige do Japão e declara
+   guerra a cada 5 anos: 5 vezes de 1962 a 1987 com 65 chaves, e 16 vezes de 1947 a 2022 com a
+   I1. Os 5 anos parecem ser a espera depois de uma crise, e a guerra nunca resolve o motivo.
+   Estudar depois do item 3 da lista da independência.
 
 ### O plano original (fase 5)
 
