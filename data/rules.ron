@@ -408,6 +408,9 @@
     // metropole's self-rule holds for its units of the same bond (data/borders/colonial_bonds.ron),
     // not by the law for every colony. Read only with `independence`. Off: the law `trusteeship`.
     self_rule_by_bond: false,
+    // The debt at a secession (decision NLD3): the public debt follows the income of every state
+    // that leaves, colonies included (the Round Table of 1949). Off: a colony is born without.
+    secession_debt: false,
     // Trade preference after a secession (decision NLD2): the new country and its old owner buy
     // from each other as from home at the separation, falling to none in 25 years. Needs
     // `trade_gross` and `trade_by_pair`. Off: as any pair.

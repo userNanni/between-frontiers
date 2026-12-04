@@ -1571,7 +1571,15 @@ impl GameData {
             tree: self.tree.clone(),
             politics: self.politics.clone(),
             communities: self.community_table.clone(),
-            borders: Some(Arc::clone(&self.border_rules)),
+            // NLD3: the debt at a secession follows the income of every state that leaves.
+            borders: Some(if switches.secession_debt {
+                Arc::new(crate::borders::BorderRules {
+                    secession_debt: true,
+                    ..(*self.border_rules).clone()
+                })
+            } else {
+                Arc::clone(&self.border_rules)
+            }),
             influence,
             war,
             ai_budget,

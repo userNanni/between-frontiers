@@ -257,6 +257,10 @@ pub struct BorderRules {
     /// (`foreign_stakes::colonial_stakes`): neither farms, nor public, nor informal. Empty (no
     /// catalogue, or the rule switched off): none.
     pub colonial_kinds: Vec<bool>,
+    /// NLD3 (`Switches::secession_debt`): at a secession the public debt follows the income of
+    /// every state that leaves, colonies included (the Round Table of 1949). Off: only the
+    /// metropole states take debt, and a colony is born without.
+    pub secession_debt: bool,
 }
 
 impl BorderRules {
@@ -304,6 +308,7 @@ impl BorderRules {
                 .unwrap_or_default(),
             recognition: None,
             colonial_kinds: Vec::new(),
+            secession_debt: false,
         }
     }
 
@@ -571,6 +576,27 @@ pub fn check(world: &GameWorld, rules: &BorderRules, op: &Operation) -> Result<(
             check_terms(world, rules, terms)
         }
     }
+}
+
+/// Share of `market`'s public debt that leaves with `regions` at a secession: the income share of
+/// its metropole states only (decision 1, a colony is born without debt), or with
+/// `BorderRules::secession_debt` that of all of them, `w` (NLD3, the Round Table of 1949).
+fn debt_share(
+    world: &GameWorld,
+    rules: &BorderRules,
+    market: usize,
+    regions: &[usize],
+    w: Fixed,
+) -> Fixed {
+    if rules.secession_debt {
+        return w;
+    }
+    let metro: Vec<usize> = regions
+        .iter()
+        .copied()
+        .filter(|&r| !world.econ.regions[r].colony)
+        .collect();
+    weights(world, market, &metro).0
 }
 
 /// Share of the country's measured income held in `regions` (the **w** of the design: what the
@@ -1110,13 +1136,7 @@ fn execute(
                 .map(|&r| (r, TerritoryId::of(&world.econ.regions[r])))
                 .collect();
             let (w, p) = weights(world, f, &rs);
-            // Debt goes with the metropole states only (decision 1): a colony is born without.
-            let metro: Vec<usize> = rs
-                .iter()
-                .copied()
-                .filter(|&r| !world.econ.regions[r].colony)
-                .collect();
-            let (w_metro, _) = weights(world, f, &metro);
+            let w_metro = debt_share(world, rules, f, &rs, w);
             let c = ensure_country(world, rules, tag, f);
             {
                 let (a, b) = two(&mut world.econ.markets, f, c);
@@ -1526,7 +1546,8 @@ pub struct Preview {
     /// Share of the country's investment fund that goes with them (**w**), and the amount.
     pub fund_share: Fixed,
     pub fund: Fixed,
-    /// Public debt that leaves with the metropole states (a colony is born without debt).
+    /// Public debt that leaves with the metropole states (a colony is born without debt; with
+    /// `BorderRules::secession_debt`, with every state by its income).
     pub debt: Fixed,
     /// The country's people and plant levels now, for the shares.
     pub people_total: i64,
@@ -1546,12 +1567,7 @@ pub fn preview(
         return None;
     }
     let (w, _) = weights(world, from, &rs);
-    let metro: Vec<usize> = rs
-        .iter()
-        .copied()
-        .filter(|&r| !world.econ.regions[r].colony)
-        .collect();
-    let (w_metro, _) = weights(world, from, &metro);
+    let w_metro = debt_share(world, rules, from, &rs, w);
     let m = &world.econ.markets[from];
     let y = &m.money;
     let mut p = Preview {
