@@ -107,10 +107,11 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 /// 77. the historical pressure (`GameWorld::history_pressure`, H3), the last field of the world.
 /// 78. the casus belli (`GameWorld::casus_belli`, H4), the last field of the world.
 /// 79. the historical characters (`GameWorld::characters`, H7), the last field of the world.
+/// 80. `Enactor::Led` (H7b), a variant at the end: a version 79 world reads as an 80.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written.
-pub const WORLD_VERSION: u32 = 79;
+pub const WORLD_VERSION: u32 = 80;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -307,7 +308,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         76 => return Ok(v76_to_v77(decode_snapshot(body)?)),
         77 => return Ok(v77_to_v78(decode_snapshot(body)?)),
         78 => return Ok(v78_to_v79(decode_snapshot(body)?)),
-        79 => return decode_snapshot(body),
+        // 79 → 80 only adds `Enactor::Led` (H7b): a version 79 body reads as it is.
+        79 | 80 => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))

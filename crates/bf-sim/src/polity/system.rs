@@ -120,6 +120,8 @@ pub struct PoliticsSystem {
     regime_change: Option<usize>,
     /// FN18, the lost territory (`Switches::lost_territory`); `None` off.
     lost: Option<Arc<crate::relations::LostSetup>>,
+    /// H7b, the characters' effects (`Switches::characters`); `None` off.
+    characters: Option<Arc<crate::characters::CharactersSetup>>,
 }
 
 impl PoliticsSystem {
@@ -169,6 +171,7 @@ impl PoliticsSystem {
             government: politics.group(crate::politics::GOVERNMENT_GROUP),
             media: None,
             lost: None,
+            characters: None,
             regime_change: politics
                 .movements
                 .iter()
@@ -181,6 +184,15 @@ impl PoliticsSystem {
     /// The same system with the lost territory measured (`Switches::lost_territory`).
     pub fn with_lost_territory(mut self, lost: Option<Arc<crate::relations::LostSetup>>) -> Self {
         self.lost = lost;
+        self
+    }
+
+    /// The same system with the characters' effects (H7b, `Switches::characters`).
+    pub fn with_characters(
+        mut self,
+        characters: Option<Arc<crate::characters::CharactersSetup>>,
+    ) -> Self {
+        self.characters = characters;
         self
     }
 
@@ -405,7 +417,13 @@ impl PoliticsSystem {
         {
             st.support = (i32::from(st.support) + hidden).clamp(0, 1000) as u16;
         }
-        let legitimacy = (1000 - mobilized_total * LEGITIMACY_LOSS).clamp(0, 1000);
+        // H7b: a seated head of government adds to the consent.
+        let head = if self.characters.is_some() && world.characters.head(c).is_some() {
+            crate::characters::HEAD_LEGITIMACY
+        } else {
+            0
+        };
+        let legitimacy = (1000 - mobilized_total * LEGITIMACY_LOSS + head).clamp(0, 1000);
         out.movements.push((c, movements, legitimacy as u16));
         if !decide {
             return;
@@ -417,7 +435,22 @@ impl PoliticsSystem {
         let repression = effects[0][self.wired.repression].clamp(0, 1000);
         let threshold = THRESHOLD * legitimacy / 1000;
         let clout = &s.clout[c];
-        let backing = |l: usize| -> i32 { backing_with(p, s, c, l, clout) };
+        // H7b: a group leader moves its group's backing of the laws it pushes.
+        let led = |l: usize| -> i32 {
+            let (Some(ch), Some(leaders)) = (self.characters.as_deref(), s.leaders.get(c)) else {
+                return 0;
+            };
+            leaders
+                .iter()
+                .enumerate()
+                .filter_map(|(ig, x)| x.map(|id| (ig, id)))
+                .map(|(ig, id)| {
+                    i64::from(clout.get(ig).copied().unwrap_or(0)) * ch.group_push(id, l as u16)
+                        / 1000
+                })
+                .sum::<i64>() as i32
+        };
+        let backing = |l: usize| -> i32 { backing_with(p, s, c, l, clout) + led(l) };
         let mut push = vec![0i32; p.laws.len()];
         let mut pusher = vec![None; p.laws.len()];
         for &(k, goal, mob) in &unanswered {
@@ -485,7 +518,19 @@ impl PoliticsSystem {
                     continue;
                 }
                 let (score, by) = match pusher[li] {
-                    Some(k) if moved => (pushed * PUSH_WEIGHT + b, Enactor::Movement(k)),
+                    Some(k) if moved => (
+                        pushed * PUSH_WEIGHT + b,
+                        // H7b: a movement led by an agitator.
+                        match s
+                            .movements
+                            .get(c)
+                            .and_then(|m| m.get(usize::from(k)))
+                            .and_then(|m| m.leader)
+                        {
+                            Some(ch) => Enactor::Led(k, ch),
+                            None => Enactor::Movement(k),
+                        },
+                    ),
                     _ => (b, Enactor::Groups),
                 };
                 let bar = if by == Enactor::Groups {

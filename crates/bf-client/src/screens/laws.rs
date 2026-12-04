@@ -254,7 +254,7 @@ fn laws(ui: &mut Ui, i18n: &I18n, view: &LawsView, group: usize, law: usize, pic
             let by = match by {
                 Enactor::Command => i18n.tr("laws-by-command"),
                 Enactor::Groups => i18n.tr("laws-by-groups"),
-                Enactor::Movement(m) => i18n.tr_args(
+                Enactor::Movement(m) | Enactor::Led(m, _) => i18n.tr_args(
                     "laws-by-movement",
                     &[(
                         "movement",

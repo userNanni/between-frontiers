@@ -57,6 +57,9 @@ pub enum Enactor {
     Movement(u16),
     /// The country itself, because the interest groups that count backed the law.
     Groups,
+    /// H7b: the country itself, under the pressure of this movement kind led by this character
+    /// (an index into `data/history/characters.ron`).
+    Led(u16, u32),
 }
 
 impl HashState for Enactor {
@@ -68,6 +71,11 @@ impl HashState for Enactor {
                 h.write_u16(*m);
             }
             Enactor::Groups => h.write_u8(2),
+            Enactor::Led(m, c) => {
+                h.write_u8(3);
+                h.write_u16(*m);
+                h.write_u32(*c);
+            }
         }
     }
 }
@@ -418,7 +426,7 @@ pub(crate) mod measure;
 mod pressure;
 mod system;
 
-pub use pressure::{Pressure, PressureTerm};
+pub use pressure::{AGITATOR_SHARE, Pressure, PressureTerm};
 
 pub use system::{
     COOLDOWN_YEARS, PoliticsSystem, ScoreRow, Scoreboard, backing, score_against_history,

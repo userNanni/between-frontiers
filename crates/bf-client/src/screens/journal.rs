@@ -1310,6 +1310,10 @@ fn characters(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryView) {
                     )],
                 ),
                 CharacterRole::HeadOfGovernment => i18n.tr("history-character-head"),
+                CharacterRole::GroupLeader(g) => i18n.tr_args(
+                    "history-character-group-leader",
+                    &[("group", I18nArg::String(i18n.tr(&format!("ig-{g}"))))],
+                ),
             },
         );
         let state = match (c.appeared, c.died) {
