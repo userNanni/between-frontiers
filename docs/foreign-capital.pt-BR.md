@@ -953,3 +953,140 @@ PIB do destino, uma série do balanço de pagamentos do FMI. Pede a série com f
 2. A rodada de 101 anos com 3 amostras.
 3. O placar contra `fdi.csv` e o PIB por país.
 4. A comparação da remessa com a série do FMI, quando ela entrar.
+
+## 11. A chave `capital_local_payout` (RD1, 2026-12-04)
+
+A proposta da seção 10 é a chave `capital_local_payout`, desligada, que depende de `foreign_flow`:
+- **O lucro:** a parte do lucro de uma fábrica estrangeira que uma nacional paga aos donos
+  (`PAYOUT`, 75 %) fica com os capitalistas do destino.
+- **O dono estrangeiro:** leva o resto, `LOCAL_PAYOUT_OWNER_SHARE` = 1 − `PAYOUT`. Remete ou
+  reinveste como hoje.
+- **A escolha do sítio:** o fundo pesa cada sítio pela parte que leva.
+  `foreign_capital::site_return_for` multiplica o retorno bruto por ela; os prêmios de risco e os
+  custos ficam como estão. A taxa de casa com que o sítio é comparado também é multiplicada pela
+  mesma parte (a opção 3, abaixo).
+
+### Como se mede
+
+- **Perfil:** cheio (65 chaves), 101 anos, 2 threads.
+- **Amostras:** as três da seção 10. Cada rodada é comparada com a rodada sem capital da mesma
+  amostra.
+- **Rodadas novas** (da opção 2; as da opção 3 vêm abaixo):
+  - `lpay`: `foreign_flow`, `capital_brake` e `capital_local_payout`;
+  - `lpnobrake`: `foreign_flow` e `capital_local_payout`, sem o freio.
+- **Saídas:**
+  - `target/cap/d/lpay-<amostra>/` e `target/cap/d/lpnobrake-<amostra>/`, no worktree `bf-wt-fn4`;
+  - a leitura em `target/cap/analyse_lp.py`, que grava `target/cap/table11.txt` e
+    `target/cap/table11b.txt`.
+- **Neutralidade:** sem a chave, o hash de 10 anos do perfil padrão é `71d55cda` e o do freio é
+  `53e0dfcc`. Com a chave (e o freio), o hash é `2a8bfd06` na opção 3 (era `737a7663` na opção 2),
+  igual entre números de threads e depois de recarregar o save.
+
+### Resultado
+
+PIB de 2025 contra a rodada sem capital da mesma amostra: a média e, entre parênteses, a menor
+e a maior das três amostras.
+
+| rodada | Argentina | Brasil | Raj | China | Reino Unido | PIB do mundo 2025 (tn) |
+|---|---|---|---|---|---|---|
+| freio | −88 % (−92 a −82) | −84 % (−86 a −81) | −76 % (−78 a −73) | −57 % (−66 a −45) | +78 % (+44 a +135) | 80 a 99 |
+| freio, diagnóstico `localpayout` (sítio pesado pelo lucro inteiro) | +37 % (+30 a +42) | +66 % (+58 a +71) | +43 % (+37 a +46) | +39 % (+35 a +44) | +32 % (+31 a +34) | 117 a 120 |
+| `lpay`: freio e a chave (sítio pesado por 25 %) | −1 % (−3 a 0) | +2 % (0 a +5) | −6 % (−17 a 0) | +1 % (−2 a +3) | +3 % (−1 a +7) | 97 a 98 |
+| `lpnobrake`: a chave sem o freio | −6 % (−9 a −2) | −2 % (−5 a +1) | −4 % (−4 a −3) | 0 % (−5 a +4) | 0 % (−2 a +1) | 94 a 95 |
+
+- **Sem capital:** o PIB do mundo em 2025 vai de 84 a 95 trilhões.
+- **Os EUA** variam de +24 % a +382 % em todas as rodadas, a mesma faixa do ruído sem capital da
+  seção 10, e ficam fora da leitura.
+
+**Níveis estrangeiros sobre todos os níveis do mundo, amostra 0:**
+
+| rodada | 1935 | 1955 | 1975 | 1995 | 2005 | 2015 | 2025 |
+|---|---|---|---|---|---|---|---|
+| freio | 3,2 % | 10,7 % | 14,6 % | 15,3 % | 16,1 % | 16,8 % | 18,0 % |
+| diagnóstico `localpayout` | 3,1 % | 10,4 % | 14,5 % | 17,3 % | 18,2 % | 19,5 % | 20,9 % |
+| `lpay` | 2,7 % | 8,5 % | 4,2 % | 2,2 % | 1,8 % | 1,4 % | 1,1 % |
+| `lpnobrake` | 3,4 % | 9,2 % | 4,4 % | 2,2 % | 1,7 % | 1,3 % | 1,0 % |
+
+**Entrada de investimento estrangeiro no mundo sobre o PIB do mundo, % ao ano, amostra 0**
+(`tools/bench/fdi_compare.py`; a referência é a média ponderada pelo PIB do jogo, por isso muda
+um pouco entre as rodadas):
+
+| rodada | 1985 | 1995 | 2005 | 2015 |
+|---|---|---|---|---|
+| freio | 1,27 (ref. 0,5) | 1,37 (1,4) | 1,29 (4,7) | 1,08 (4,0) |
+| diagnóstico `localpayout` | 0,75 (0,5) | 0,66 (1,5) | 1,04 (4,2) | 0,82 (3,9) |
+| `lpay` | −0,01 (0,5) | −0,01 (1,4) | −0,01 (4,0) | 0,00 (3,9) |
+
+**Leitura:**
+- **A chave cura o destino, mas porque o capital some.** Com o sítio pesado por 25 % do retorno
+  bruto, depois de 1955 quase nenhum sítio passa da taxa de casa (`hurdle`), que continua inteira (era a opção 2; a chave agora faz a 3, abaixo).
+  Os níveis estrangeiros voltam a 1 % do mundo e o PIB fica igual ao da rodada sem capital.
+- **Por que o fluxo morre** (conta minha): a taxa de casa é uma taxa de juro real, que o fundo
+  compara com o retorno inteiro de uma fábrica em casa. Com a chave, ele compara essa mesma taxa
+  com um quarto do retorno lá fora. Antes de 1955 a taxa de casa ainda é baixa e o fluxo começa;
+  depois, não.
+- **Pesando pelo lucro inteiro, o capital flui e o destino ganha.** É o diagnóstico `localpayout`:
+  os níveis estrangeiros chegam a 21 % e a entrada fica perto da referência até 1995 e abaixo dela
+  depois.
+- **Calotes:** o México ainda tem calotes (de 11 a 56, conforme a rodada); a Argentina,
+  o Brasil e o Raj não têm nenhum.
+- **CPU de 101 anos:** de 538 a 555 s com a chave, contra 452 a 499 s com o freio e 428 a 462 s sem
+  capital (`target/cap/d/<rodada>-<amostra>/cpu.txt`).
+
+### A opção 3: a taxa de casa na mesma base
+
+Medidas as três maneiras de pesar o sítio:
+1. **Pelo retorno inteiro.** É o diagnóstico `localpayout`.
+2. **Pela parte do dono, contra a taxa de casa inteira.** É o `lpay` acima.
+3. **Pela parte do dono, contra a taxa de casa também multiplicada pela parte do dono.** Em casa,
+   o fundo também só fica com 25 % do lucro; os 75 % vão aos donos. Agora é o que a chave faz:
+   `home_return = hurdle × owner_share` em `econ::monthly::abroad`.
+
+Os valores da tabela são medidos (`target/cap/analyse_lp3.py`, que grava `target/cap/table12.txt`).
+- **Rodadas da opção 3:** `lpay3` (com o freio) e `lpnobrake3` (sem ele), com as mesmas três
+  amostras.
+- **Hash de 10 anos com a chave e o freio:** `2a8bfd06`. É o mesmo entre números de threads e depois
+  de recarregar o save.
+
+PIB de 2025 contra a rodada sem capital: a média e, entre parênteses, a menor e a maior das
+amostras. Nas outras colunas vai a menor e a maior das três amostras.
+
+| rodada | Argentina | Brasil | Raj | mundo (tn) | parte estrangeira 1955 | parte estrangeira 2025 | entrada 1985 | entrada 1995 | entrada 2005 | entrada 2015 | CPU 101 anos (s) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| sem capital | — | — | — | 84–95 | — | — | — | — | — | — | 428–462 |
+| freio, sem a chave | −88 % (−92 a −82) | −84 % (−86 a −81) | −76 % (−78 a −73) | 80–99 | 10,5–11,8 % | 18,0–22,3 % | 0,70–1,27 | 0,88–1,37 | 1,27–1,30 | 0,67–1,08 | 452–499 |
+| 1: freio, retorno inteiro | +37 % (+30 a +42) | +66 % (+58 a +71) | +43 % (+37 a +46) | 117–119 | 10,2–10,4 % | 20,3–20,9 % | 0,61–0,83 | 0,66–1,15 | 0,93–1,16 | 0,82–0,88 | 525–540 |
+| 2: freio, `lpay` | −1 % (−3 a 0) | +2 % (0 a +5) | −6 % (−17 a 0) | 97–98 | 5,8–8,5 % | 0,6–1,1 % | −0,01 | −0,01 | −0,01 a 0,00 | 0,00 | 538–555 |
+| 2: sem freio, `lpnobrake` | −6 % (−9 a −2) | −2 % (−5 a +1) | −4 % (−4 a −3) | 94–95 | 7,1–9,2 % | 0,7–1,0 % | −0,02 a −0,01 | −0,02 a 0,00 | −0,01 a 0,00 | −0,01 a 0,00 | 488–519 |
+| **3: freio, `lpay3`** | **+39 % (+34 a +45)** | **+70 % (+62 a +79)** | **+54 % (+51 a +57)** | **120–121** | **9,8–10,3 %** | **19,4–20,3 %** | **0,63–0,78** | **0,76–1,01** | **1,00–1,05** | **0,77–0,88** | **574–590** |
+| 3: sem freio, `lpnobrake3` | +51 % (+46 a +55) | +77 % (+72 a +80) | +279 % (+274 a +285) | 135–137 | 17,2–18,6 % | 50,6–51,4 % | 2,23–2,82 | 2,32–3,16 | 2,42–3,04 | 1,75–2,63 | 501–516 |
+
+- **Entrada:** investimento estrangeiro que entra no mundo, sobre o PIB do mundo, em % ao ano
+  (`tools/bench/fdi_compare.py`).
+- **Referência da entrada, média ponderada pelo PIB do jogo:** 0,5 em 1985, 1,4 a 1,5 em 1995,
+  3,9 a 4,7 em 2005 e 3,8 a 5,7 em 2015.
+- **PIB do mundo real em 2025:** 133 trilhões (seção 9).
+
+**Leitura:**
+- **Medido: a opção 3 mantém o fluxo.** Com o freio, a parte estrangeira e a entrada ficam iguais
+  às da opção 1 e às do freio sem a chave. Os destinos crescem em vez de cair, e o PIB do mundo vai
+  a 120–121 trilhões.
+- **Medido: a entrada fica na faixa de 0,5 a 4,7 %, mas abaixo da referência de 1995 em diante.**
+  Com o freio, ela fica perto de 1 % e a referência vai a 4 %. O freio sem a chave tem a mesma
+  falta.
+- **Conta minha, sobre essa falta:** o teto do freio, 2 % do PIB de cada destino por ano
+  (`MAX_INFLOW_BRAKED`), segura a entrada. Além disso, a referência inclui fusões e compras de
+  empresas e dinheiro que só passa pelo país, que o jogo não tem.
+- **Medido: sem o freio, a opção 3 passa do ponto.** Metade dos níveis do mundo fica estrangeira
+  em 2025, e o Raj cresce 279 %. O freio continua necessário.
+- **Medido: a CPU sobe.** Com a chave e o freio, 101 anos levam de 574 a 590 s, contra 452 a
+  499 s com o freio sem a chave. Mais fábricas estrangeiras dão mais trabalho a cada semana.
+
+**O que a chave faz no #555:** a opção 3. Ela continua desligada.
+
+**Para ligar o capital por padrão:**
+1. `foreign_flow`, `capital_brake` e `capital_local_payout` ligadas juntas.
+2. O placar de 1925–2025 com as três.
+3. A falta de entrada de 2005 em diante, na etapa de calibração.
+4. A remessa contra a renda de investimento direto do FMI, também na calibração, quando a série
+   entrar em `data/history/`.

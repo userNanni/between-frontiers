@@ -159,13 +159,20 @@ pub struct SiteReturn {
 
 /// The yearly return a fund expects from a level at `site`.
 pub fn site_return(site: &Site) -> SiteReturn {
+    site_return_for(site, Fixed::ONE)
+}
+
+/// [`site_return`] for an owner that takes `owner_share` of the plant's profit: the gross return
+/// scales by it, the premiums and costs do not. With `Switches::capital_local_payout` the share
+/// is [`LOCAL_PAYOUT_OWNER_SHARE`].
+pub fn site_return_for(site: &Site, owner_share: Fixed) -> SiteReturn {
     let value = site.value_added * (Fixed::ONE - site.freight.clamp(Fixed::ZERO, Fixed::ONE));
     let output = value * site.reach;
     if output <= Fixed::ZERO {
         return SiteReturn::default();
     }
     let labour_cost = (site.wage * site.workers / output).max(Fixed::ZERO);
-    let gross = (Fixed::ONE - labour_cost) / CAPITAL_YEARS;
+    let gross = (Fixed::ONE - labour_cost) / CAPITAL_YEARS * owner_share;
     let o = &site.openness;
     let law = LAW_PREMIUM * (Fixed::ONE - o.pull.min(Fixed::ONE)).max(Fixed::ZERO);
     let transfer = TRANSFER_COST * o.transfer.clamp(Fixed::ZERO, Fixed::ONE);
@@ -416,6 +423,12 @@ impl CapitalDiag {
         Ok(d)
     }
 }
+
+/// The share of a foreign plant's profit its owner takes with `Switches::capital_local_payout`
+/// (`docs/foreign-capital.pt-BR.md`, section 11): the part a domestic plant leaves to its fund,
+/// `1 − econ::PAYOUT`; the owners' payout stays with the host's capitalists. Design value.
+pub const LOCAL_PAYOUT_OWNER_SHARE: Fixed =
+    Fixed::from_raw(Fixed::ONE.raw() - crate::econ::PAYOUT.raw());
 
 /// [`MAX_INFLOW`] with the brake (`Switches::capital_brake`): about the median of the open
 /// countries' yearly inflows over GDP in `data/history/fdi.csv`, because with the ceiling at the

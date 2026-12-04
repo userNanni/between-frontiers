@@ -92,6 +92,7 @@ fn capital_abroad_moves_money_between_funds_and_keeps_the_stakes_consistent() {
         wage_floor: false,
         foreign_flow: true,
         capital_brake: false,
+        local_payout: false,
         no_crowding: false,
         no_release: false,
         occupied_works: false,
