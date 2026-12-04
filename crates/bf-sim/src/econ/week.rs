@@ -107,6 +107,8 @@ pub struct Week {
     /// Gross trade (`game::Switches::trade_gross`): every market buys abroad a share of what it
     /// both makes and uses, not only its shortage.
     pub gross: bool,
+    /// STUDY DIAGNOSTIC (`Switches::diag_secede_trade`).
+    pub diag_kin: bool,
     /// Customs duties (`game::Switches::customs_duties`): each country's 1925 gap; `None` off.
     pub duties: Option<Arc<super::customs::Duties>>,
     /// `game::Switches::small_market_wage_floor`.
@@ -1141,7 +1143,21 @@ impl Week {
             let home = self
                 .gross
                 .then(|| Fixed::from_f64_lossy(f64::from(cat.trade.home_bias)));
-            let eq = super::trade::equilibrium(
+            // STUDY DIAGNOSTIC: (old owner, country born of its secession).
+            let kin: Vec<(usize, usize)> = if self.diag_kin {
+                world
+                    .independence
+                    .history
+                    .iter()
+                    .filter_map(|r| {
+                        let c = world.countries.iter().position(|(_, x)| x.tag == r.unit)?;
+                        Some((usize::from(r.owner), c))
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            let mut eq = super::trade::equilibrium(
                 cat,
                 geo,
                 &econ.markets,
@@ -1155,6 +1171,9 @@ impl Week {
                     closed.as_deref(),
                 ),
             );
+            if let Some(h) = home {
+                super::trade::diag_kin(cat, &econ.markets, &kin, h, &mut eq);
+            }
             let lambda = Fixed::from_f64_lossy(f64::from(cat.trade.monthly_step));
             super::trade::step(&econ.trade.pref, &eq, lambda)
         });

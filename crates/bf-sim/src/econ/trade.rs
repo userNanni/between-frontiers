@@ -39,6 +39,67 @@ pub type Charges<'a> = (
     Option<&'a [bool]>,
 );
 
+/// STUDY DIAGNOSTIC (`Switches::diag_secede_trade`): each pair of `kin` buys from the other as
+/// from home (the home bias, no freight nor tariff), then the rows are scaled again.
+pub fn diag_kin(
+    cat: &super::Catalogue,
+    markets: &[super::Market],
+    kin: &[(usize, usize)],
+    home: Fixed,
+    eq: &mut [Vec<Fixed>],
+) {
+    if kin.is_empty() {
+        return;
+    }
+    let groups = crate::economy::BUILDING_GROUPS.len();
+    let mut members: Vec<Vec<usize>> = vec![Vec::new(); groups];
+    for (g, good) in cat.goods.iter().enumerate() {
+        if let Some(k) = cat.good_group[g]
+            && good.tradable
+        {
+            members[usize::from(k)].push(g);
+        }
+    }
+    let index = |m: &super::Market, k: usize| {
+        let gs = &members[k];
+        if gs.is_empty() {
+            return Fixed::ONE;
+        }
+        let sum: Fixed = gs
+            .iter()
+            .map(|&g| m.price[g] / cat.goods[g].base_price)
+            .sum();
+        sum / gs.len() as i64
+    };
+    for &(a, b) in kin {
+        for (buyer, seller) in [(a, b), (b, a)] {
+            let (Some(_), Some(ms)) = (markets.get(buyer), markets.get(seller)) else {
+                continue;
+            };
+            for k in 0..groups {
+                let Some(row) = eq.get_mut(buyer * groups + k) else {
+                    continue;
+                };
+                // The row is scaled to its favourite; home is `home × power(own index)`: put the
+                // kin seller on the same footing, relative to the buyer's own entry.
+                let own = power(cat, index(&markets[buyer], k));
+                let kin_v = power(cat, index(ms, k));
+                if own > Fixed::ZERO && row[buyer] > Fixed::ZERO {
+                    row[seller] = row[buyer] * kin_v / own;
+                } else {
+                    row[seller] = home * kin_v;
+                }
+                let top = row.iter().copied().max().unwrap_or(Fixed::ZERO);
+                if top > Fixed::ZERO {
+                    for v in row.iter_mut() {
+                        *v /= top;
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The equilibrium preferences of the month: for every buyer, group and seller, the cost of
 /// arrival to the power −σ, the cost being the seller's price index in the group (price over
 /// base price, averaged over its tradable goods) times one plus the group's freight over the

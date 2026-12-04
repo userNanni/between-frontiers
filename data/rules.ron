@@ -372,6 +372,10 @@
     // Scorched earth (`war::scorch`): a country that ordered it burns a share of each region
     // that falls to the enemy, industry first. Off: the order is kept and does nothing.
     scorched_earth: false,
+    // STUDY DIAGNOSTICS (not to merge): the colony takes its share of the debt at a secession;
+    // the old owner and the country born of its secession trade as one market.
+    diag_secede_debt: false,
+    diag_secede_trade: false,
     // Self-rule slows the independence movement and does not end it (decision I1,
     // docs/borders.pt-BR.md "Ligar a regra"): the bound of the cause's self-rule condition rises
     // with the unit's literacy (`self_rule_per_literacy` in data/borders/independence.ron). Read

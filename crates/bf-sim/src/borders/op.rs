@@ -257,6 +257,8 @@ pub struct BorderRules {
     /// (`foreign_stakes::colonial_stakes`): neither farms, nor public, nor informal. Empty (no
     /// catalogue, or the rule switched off): none.
     pub colonial_kinds: Vec<bool>,
+    /// STUDY DIAGNOSTIC (`Switches::diag_secede_debt`).
+    pub diag_secede_debt: bool,
 }
 
 impl BorderRules {
@@ -303,6 +305,7 @@ impl BorderRules {
                 .map(|p| p.groups.iter().map(|g| g.colonial).collect())
                 .unwrap_or_default(),
             recognition: None,
+            diag_secede_debt: false,
             colonial_kinds: Vec::new(),
         }
     }
@@ -1117,6 +1120,8 @@ fn execute(
                 .filter(|&r| !world.econ.regions[r].colony)
                 .collect();
             let (w_metro, _) = weights(world, f, &metro);
+            // STUDY DIAGNOSTIC (`Switches::diag_secede_debt`): the colony takes its share too.
+            let w_metro = if rules.diag_secede_debt { w } else { w_metro };
             let c = ensure_country(world, rules, tag, f);
             {
                 let (a, b) = two(&mut world.econ.markets, f, c);

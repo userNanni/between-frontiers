@@ -800,6 +800,7 @@ impl GameData {
             laplace_schelling::Date::new(1925, 1, 1),
         );
         border_rules.recognition = clauses.as_ref().map(|c| c.policy.recognition_default);
+        border_rules.diag_secede_debt = switches.diag_secede_debt;
         let border_rules = Arc::new(border_rules);
         let mut diplomacy: Option<DiplomacyFile> = optional(&scenario.join("diplomacy.ron"))?;
         // The caps by type (`Switches::arms_by_type`): off, the treaties cap as before.

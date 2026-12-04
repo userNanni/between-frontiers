@@ -2330,6 +2330,12 @@ pub struct Switches {
     /// share of each region that falls to the enemy, industry first (`SetScorchedEarth`). Read
     /// with the rules (`GameData::rules_with`). Off: the order is kept and does nothing.
     pub scorched_earth: bool,
+    /// STUDY DIAGNOSTIC (not to merge): at a secession the colony takes its share of the public
+    /// debt by income, as the metropole states do. Off: a colony is born without debt.
+    pub diag_secede_debt: bool,
+    /// STUDY DIAGNOSTIC (not to merge): a country born of a secession and its old owner trade as
+    /// one market, with the home bias and no freight nor tariff. Off: as any pair.
+    pub diag_secede_trade: bool,
     /// I1, self-rule slows the independence movement and does not end it
     /// (`docs/borders.pt-BR.md`, "Ligar a regra"): the bound of the cause's self-rule condition
     /// (`colonial_self_rule` at most 400) rises with the unit's literacy by
@@ -2511,6 +2517,8 @@ impl Switches {
         "rival_aid",
         "schooling",
         "scorched_earth",
+        "diag_secede_debt",
+        "diag_secede_trade",
         "self_rule_literacy",
         "shadow_ai",
         "small_market_wage_floor",
@@ -2618,6 +2626,8 @@ impl Switches {
             "rival_aid" => self.rival_aid = true,
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,
+            "diag_secede_debt" => self.diag_secede_debt = true,
+            "diag_secede_trade" => self.diag_secede_trade = true,
             "self_rule_literacy" => self.self_rule_literacy = true,
             "shadow_ai" => self.shadow_ai = true,
             "small_market_wage_floor" => self.small_market_wage_floor = true,
@@ -2813,6 +2823,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             union_services: switches.union_services && switches.trade_by_pair,
             war_closes: switches.war && switches.trade_by_pair,
             gross: switches.trade_gross && switches.trade_by_pair,
+            diag_kin: switches.diag_secede_trade,
             wage_floor: switches.small_market_wage_floor,
             // The week reads the stakes whenever a rule can make them: the funds abroad, or the
             // colony's plants at independence.

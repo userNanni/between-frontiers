@@ -214,6 +214,7 @@ fn the_plants_profit_leaves_for_the_old_metropole_the_next_monday() {
         union_services: false,
         war_closes: false,
         gross: false,
+        diag_kin: false,
         wage_floor: false,
         // Stakes are read whenever either rule can make them.
         foreign_flow: true,

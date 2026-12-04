@@ -353,6 +353,14 @@ const SWITCHES: &[(&str, &str)] = &[
         "A reserva militar por turma: quem termina o serviço entra na reserva, perde treino com o tempo e a mobilização chama os mais novos primeiro.",
     ),
     (
+        "diag_secede_debt",
+        "Diagnóstico de estudo: na separação, a colônia leva a sua parte da dívida pública.",
+    ),
+    (
+        "diag_secede_trade",
+        "Diagnóstico de estudo: o antigo dono e o país nascido da separação comerciam como um mercado só.",
+    ),
+    (
         "scorched_earth",
         "O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada.",
     ),
