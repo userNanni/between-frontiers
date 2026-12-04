@@ -268,15 +268,46 @@ pub struct Relations {
     pub stakes: BTreeMap<(u16, u16), (u32, u32)>,
     /// Neighbouring pairs (a < b), by their regions' states.
     pub near: BTreeSet<(u16, u16)>,
+    /// Where each pair (a < b) is in `pairs`, `a × n + b`, `u32::MAX` for none: [`Relations::pair`]
+    /// is asked for every pair of countries many times a month. Empty: the search instead.
+    index: Vec<u32>,
+    n: usize,
 }
 
 impl Relations {
     pub fn pair(&self, a: u16, b: u16) -> Option<&Pair> {
         let k = (a.min(b), a.max(b));
+        let (x, y) = (usize::from(k.0), usize::from(k.1));
+        if self.index.len() == self.n * self.n && y < self.n {
+            let i = self.index[x * self.n + y];
+            return self
+                .pairs
+                .get(i as usize)
+                .filter(|p| (p.a, p.b) == k)
+                .or_else(|| self.search(k));
+        }
+        self.search(k)
+    }
+
+    fn search(&self, k: (u16, u16)) -> Option<&Pair> {
         self.pairs
             .binary_search_by_key(&k, |p| (p.a, p.b))
             .ok()
             .map(|i| &self.pairs[i])
+    }
+
+    /// The index of [`Relations::pairs`] for `n` countries.
+    fn indexed(mut self, n: usize) -> Self {
+        let mut index = vec![u32::MAX; n * n];
+        for (i, p) in self.pairs.iter().enumerate() {
+            let (a, b) = (usize::from(p.a), usize::from(p.b));
+            if a < n && b < n {
+                index[a * n + b] = i as u32;
+            }
+        }
+        self.index = index;
+        self.n = n;
+        self
     }
 
     pub fn hostility(&self, a: u16, b: u16) -> i32 {
@@ -851,11 +882,10 @@ pub fn measure(
         }
     }
     let rel = Relations {
-        countries: Vec::new(),
         pairs,
-        stakes: BTreeMap::new(),
-        near: BTreeSet::new(),
-    };
+        ..Default::default()
+    }
+    .indexed(n);
     let countries = (0..n as u16)
         .map(|c| {
             let ci = usize::from(c);
@@ -901,9 +931,9 @@ pub fn measure(
         .collect();
     Relations {
         countries,
-        pairs: rel.pairs,
         stakes,
         near: near.clone(),
+        ..rel
     }
 }
 
