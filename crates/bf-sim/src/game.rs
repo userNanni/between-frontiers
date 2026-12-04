@@ -2385,6 +2385,12 @@ pub struct Switches {
     /// (`data/borders/colonial_bonds.ron`: crown colony, protectorate, mandate, integrated), not
     /// by the law for every colony. Read only with `independence`. Off: the law `trusteeship`.
     pub self_rule_by_bond: bool,
+    /// NLD2, trade preference after a secession (docs/borders.pt-BR.md, "Comércio preferencial
+    /// depois da separação"): a country born of a secession and its old owner buy from each other
+    /// as from home at the separation, and the preference falls in a straight line to none in
+    /// `econ::trade::SECESSION_PREFERENCE_MONTHS` (the Commonwealth's preferences, the franc
+    /// zone). Needs `trade_gross` and `trade_by_pair`. Off: as any pair.
+    pub secession_trade: bool,
     /// I1, self-rule slows the independence movement and does not end it
     /// (`docs/borders.pt-BR.md`, "Ligar a regra"): the bound of the cause's self-rule condition
     /// (`colonial_self_rule` at most 400) rises with the unit's literacy by
@@ -2572,6 +2578,7 @@ impl Switches {
         "rival_aid",
         "schooling",
         "scorched_earth",
+        "secession_trade",
         "seed_state_budget",
         "self_rule_by_bond",
         "self_rule_literacy",
@@ -2689,6 +2696,7 @@ impl Switches {
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,
             "self_rule_by_bond" => self.self_rule_by_bond = true,
+            "secession_trade" => self.secession_trade = true,
             "self_rule_literacy" => self.self_rule_literacy = true,
             "shadow_ai" => self.shadow_ai = true,
             "small_market_wage_floor" => self.small_market_wage_floor = true,
@@ -2896,6 +2904,9 @@ pub fn schedule_with_diag(
             union_services: switches.union_services && switches.trade_by_pair,
             war_closes: switches.war && switches.trade_by_pair,
             gross: switches.trade_gross && switches.trade_by_pair,
+            secession_trade: switches.secession_trade
+                && switches.trade_gross
+                && switches.trade_by_pair,
             wage_floor: switches.small_market_wage_floor,
             // The week reads the stakes whenever a rule can make them: the funds abroad, or the
             // colony's plants at independence.

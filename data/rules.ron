@@ -408,6 +408,10 @@
     // metropole's self-rule holds for its units of the same bond (data/borders/colonial_bonds.ron),
     // not by the law for every colony. Read only with `independence`. Off: the law `trusteeship`.
     self_rule_by_bond: false,
+    // Trade preference after a secession (decision NLD2): the new country and its old owner buy
+    // from each other as from home at the separation, falling to none in 25 years. Needs
+    // `trade_gross` and `trade_by_pair`. Off: as any pair.
+    secession_trade: false,
     // Self-rule slows the independence movement and does not end it (decision I1,
     // docs/borders.pt-BR.md "Ligar a regra"): the bound of the cause's self-rule condition rises
     // with the unit's literacy (`self_rule_per_literacy` in data/borders/independence.ron). Read
