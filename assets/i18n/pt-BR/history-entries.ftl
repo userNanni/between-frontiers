@@ -7,8 +7,8 @@ history-entry-open = Aberta desde { $date }; { $done } de { $total } marcos.
 history-entry-failing = A condição falha desde { $date }; com { $years } anos seguidos assim, fecha sem completar.
 history-entry-done = Concluída em { $date }: todos os marcos vieram.
 history-entry-failed = Fechou em { $date } sem completar ({ $done } de { $total } marcos).
-history-milestone-reached = ✓ { $name }: { $date } (na história, { $reference })
-history-milestone-pending = · { $name }: na história, { $reference }
+history-milestone-reached = { $name }: veio em { $date } (na história, { $reference })
+history-milestone-pending = { $name }: ainda não (na história, { $reference })
 
 history-entry-revisionist_rise = Ascensão revisionista
 history-entry-fascist_regime = Regime fascista

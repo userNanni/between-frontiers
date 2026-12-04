@@ -7,8 +7,8 @@ history-entry-open = Open since { $date }; { $done } of { $total } milestones.
 history-entry-failing = The condition has failed since { $date }; after { $years } years in a row like this, it closes unfinished.
 history-entry-done = Finished on { $date }: every milestone came.
 history-entry-failed = Closed on { $date } unfinished ({ $done } of { $total } milestones).
-history-milestone-reached = ✓ { $name }: { $date } (in history, { $reference })
-history-milestone-pending = · { $name }: in history, { $reference }
+history-milestone-reached = { $name }: came on { $date } (in history, { $reference })
+history-milestone-pending = { $name }: not yet (in history, { $reference })
 
 history-entry-revisionist_rise = Revisionist rise
 history-entry-fascist_regime = Fascist regime
