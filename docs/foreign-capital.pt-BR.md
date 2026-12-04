@@ -833,19 +833,21 @@ Em ordem; o que não é medida é conta minha.
 6. **O custo cabe:** +3,4 ms por mês no `economy-investment` e +7 % na simulação de 101 anos com
    o freio.
 
-## 10. Por que o destino do capital perde PIB (estudo da RD1, rascunho, 2026-12-04)
+## 10. Por que o destino do capital perde PIB (estudo da RD1, 2026-12-04)
 
-Estado: **rascunho**. O padrão não muda: os diagnósticos só existem pela variável de ambiente
-`BF_CAPITAL_DIAG` e não são regra de jogo. A seção 9 mostrou que, com `foreign_flow` e
-`capital_brake`, os destinos com mais estoque estrangeiro param de crescer em 2005 e caem depois.
-Esta seção mede a causa.
+O padrão não muda. Os diagnósticos não são regra de jogo: só o `bf-bench --capital-diag` os
+passa à simulação, por `game::schedule_with_diag`. O jogo usa `game::schedule`, sem nenhum
+diagnóstico, e nada no `bf-sim` os lê do ambiente, das regras ou do save.
+
+A seção 9 mostrou que, com `foreign_flow` e `capital_brake`, os destinos com mais estoque
+estrangeiro param de crescer em 2005 e caem depois. Esta seção mede a causa.
 
 ### Como se mede
 
 - **Perfil:** cheio (65 chaves) com `foreign_flow` e `capital_brake`, 101 anos, 2 threads,
   contra o mesmo perfil sem o capital.
-- **Diagnósticos** (`foreign_capital::CapitalDiag`, lidos de `BF_CAPITAL_DIAG`; sem a variável,
-  nada muda):
+- **Diagnósticos** (`foreign_capital::CapitalDiag`, pela opção `--capital-diag remit,crowd,…`
+  do `bf-bench`; sem a opção, nada muda):
 
 | diagnóstico | o que desliga |
 |---|---|

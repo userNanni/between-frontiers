@@ -362,9 +362,10 @@ pub const REINVESTED: Fixed = milli(400);
 /// not carry. Without it a microstate whose market wage reads near zero drew whole funds.
 pub const MAX_INFLOW: Fixed = milli(100);
 /// Diagnostics of capital across borders (`docs/foreign-capital.pt-BR.md`, section 10): each
-/// switches one channel off, to measure what it does to the host. Read from the environment
-/// variable `BF_CAPITAL_DIAG` (a comma-separated list of `remit`, `crowd`, `default`), never from
-/// the rules or the save; unset, every field is false and nothing changes. Not a game rule.
+/// switches one channel off, to measure what it does to the host. Passed explicitly to
+/// [`crate::game::schedule_with_diag`] by a study tool (`bf-bench --capital-diag`), never read from
+/// the environment, the rules or the save: the game's [`crate::game::schedule`] passes the
+/// default, every field false, and nothing changes. Not a game rule.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CapitalDiag {
     /// `remit`: the foreign owners take nothing from their plants' profit; it splits as at home.
@@ -393,18 +394,26 @@ pub struct CapitalDiag {
 pub const REMIT_CAP_DIAG: Fixed = milli(30);
 
 impl CapitalDiag {
-    pub fn from_env() -> Self {
-        let v = std::env::var("BF_CAPITAL_DIAG").unwrap_or_default();
-        let has = |k: &str| v.split(',').any(|x| x.trim() == k);
-        Self {
-            keep_profit: has("remit"),
-            no_crowding: has("crowd"),
-            no_private_default: has("default"),
-            no_release: has("norelease") || has("cap"),
-            remit_cap: has("cap"),
-            home_payout: has("homepayout"),
-            local_payout: has("localpayout"),
+    /// The diagnostics named in a comma-separated list: `remit`, `crowd`, `default`,
+    /// `norelease`, `cap` (which implies `norelease`), `homepayout`, `localpayout`.
+    pub fn parse(list: &str) -> Result<Self, String> {
+        let mut d = Self::default();
+        for name in list.split(',').map(str::trim).filter(|x| !x.is_empty()) {
+            match name {
+                "remit" => d.keep_profit = true,
+                "crowd" => d.no_crowding = true,
+                "default" => d.no_private_default = true,
+                "norelease" => d.no_release = true,
+                "cap" => {
+                    d.remit_cap = true;
+                    d.no_release = true;
+                }
+                "homepayout" => d.home_payout = true,
+                "localpayout" => d.local_payout = true,
+                _ => return Err(format!("unknown capital diagnostic `{name}`")),
+            }
         }
+        Ok(d)
     }
 }
 

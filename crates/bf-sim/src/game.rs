@@ -2657,11 +2657,21 @@ impl Switches {
     }
 }
 
+pub use crate::foreign_capital::CapitalDiag;
+
 pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
+    schedule_with_diag(threads, rules, CapitalDiag::default())
+}
+
+/// [`schedule`] with the diagnostics of capital across borders a study asks for
+/// (`docs/foreign-capital.pt-BR.md`, section 10): not a rule, not in the save.
+pub fn schedule_with_diag(
+    threads: usize,
+    rules: Option<Rules>,
+    diag: CapitalDiag,
+) -> Schedule<GameWorld> {
     let mut s = Schedule::new(threads);
     s.add(Census);
-    // Diagnostics of capital across borders, from the environment only (not a rule).
-    let diag = crate::foreign_capital::CapitalDiag::from_env();
     if let Some(Rules {
         catalogue: cat,
         tree,
@@ -3164,11 +3174,23 @@ impl Session {
         threads: usize,
         rules: Option<Rules>,
     ) -> Self {
+        Self::new_with_diag(world, seed, start, threads, rules, CapitalDiag::default())
+    }
+
+    /// [`Session::new`] with the diagnostics of capital across borders a study asks for.
+    pub fn new_with_diag(
+        world: GameWorld,
+        seed: u64,
+        start: Date,
+        threads: usize,
+        rules: Option<Rules>,
+        diag: CapitalDiag,
+    ) -> Self {
         let catalog = rules.as_ref().map(crate::save_format::CatalogKeys::of);
         let works = rules.as_ref().map(WorkRules::of);
         let fronts = rules.as_ref().and_then(FrontsTransit::of);
         Self {
-            sim: Simulation::new(world, seed, start, schedule(threads, rules)),
+            sim: Simulation::new(world, seed, start, schedule_with_diag(threads, rules, diag)),
             earlier: Vec::new(),
             players: Default::default(),
             catalog,
@@ -3300,6 +3322,16 @@ impl Session {
 
     /// Restores a campaign and checks the snapshot against its recorded hash.
     pub fn load(bytes: &[u8], threads: usize, rules: Option<Rules>) -> Result<Self, LoadError> {
+        Self::load_with_diag(bytes, threads, rules, CapitalDiag::default())
+    }
+
+    /// [`Session::load`] with the diagnostics of capital across borders a study asks for.
+    pub fn load_with_diag(
+        bytes: &[u8],
+        threads: usize,
+        rules: Option<Rules>,
+        diag: CapitalDiag,
+    ) -> Result<Self, LoadError> {
         let file: SaveFile<GameCommand> =
             SaveFile::decode(bytes, GAME_ID).map_err(LoadError::Save)?;
         let (mut world, saved) =
@@ -3331,7 +3363,7 @@ impl Session {
             world,
             file.header.seed,
             file.header.clock,
-            schedule(threads, rules),
+            schedule_with_diag(threads, rules, diag),
         );
         // Commands stamped for ticks not yet run go back into the queue, but for those the
         // snapshot already holds (applied as issued, `Session::submit_as`).

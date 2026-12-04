@@ -43,6 +43,10 @@ Usage: bf-bench [options]
                         comma-separated list (default: 1 January of the middle year)
   --rule NAME           with --game: switch on a rule of data/rules.ron that is off
                         (repeatable; BF_RULES=a,b does the same when the data load)
+  --capital-diag LIST   with --game: the diagnostics of capital across borders, a
+                        comma-separated list of remit, crowd, default, norelease, cap,
+                        homepayout, localpayout (docs/foreign-capital.pt-BR.md, section 10;
+                        not a rule, not in the save)
   --borders-history     with --game: apply data/history/borders.ron on its dates, only to
                         exercise the border operations (off by default; not the reference run)
 
@@ -125,6 +129,12 @@ fn parse_args() -> Result<Options, String> {
                 .lock()
                 .map_err(|e| e.to_string())?
                 .push(value("--rule")?),
+            "--capital-diag" => {
+                *crate::game::CAPITAL_DIAG
+                    .lock()
+                    .map_err(|e| e.to_string())? =
+                    bf_sim::game::CapitalDiag::parse(&value("--capital-diag")?)?
+            }
             "--diag" | "--diag-1925" => {}
             "--budget-ms" => {
                 options.budget_ms = Some(
