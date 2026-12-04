@@ -1443,6 +1443,7 @@ fn snapshot_of(
                     crate::foreign_capital_view::read(
                         w,
                         ci,
+                        session.clock().date.year,
                         s.foreign_flow,
                         s.capital_brake,
                         s.capital_local_payout,

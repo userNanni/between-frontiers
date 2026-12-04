@@ -42,10 +42,11 @@ pub struct ForeignCapitalView {
     pub local_payout: bool,
 }
 
-/// The view of country `ci`; `None` without `foreign_flow`.
+/// The view of country `ci` on a date of calendar year `year`; `None` without `foreign_flow`.
 pub fn read(
     world: &GameWorld,
     ci: usize,
+    year: i32,
     flow: bool,
     brake: bool,
     local_payout: bool,
@@ -114,13 +115,9 @@ pub fn read(
             retained_abroad += amount;
         }
     }
-    let pv = bf_sim::econ::payments::view(world, ci);
-    let last = world
-        .payments
-        .markets
-        .get(ci)
-        .map(|m| m.last_year)
-        .unwrap_or_default();
+    let pv = bf_sim::econ::payments::view(world, ci, year);
+    let last = bf_sim::econ::payments::last_full_year(world, ci, year)
+        .map_or_else(Default::default, |l| l.0);
     let (abroad_cap, max_inflow) = bf_sim::foreign_capital::caps(brake);
     Some(ForeignCapitalView {
         here_levels,

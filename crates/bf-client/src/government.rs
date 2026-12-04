@@ -268,7 +268,7 @@ pub fn read(
             bf_sim::demography::education::campaign_outlook(world, rules, price, ci)
         }),
         customs: world.tariffs.revenue.get(ci).map_or(0.0, |r| f(*r)),
-        payments: bf_sim::econ::payments::view(world, ci),
+        payments: bf_sim::econ::payments::view(world, ci, date.year),
         gold: None,
         admin: None,
         propaganda: None,
