@@ -8,8 +8,8 @@
 //!   - The independences of `data/history/borders.ron` (`Secession`, one question per heir, at
 //!     its first date), with the Wikidata item and property whose date it is.
 //! - **`source_kind`** of each question: `page` (a law, an act, a book page) or `wikidata` (a
-//!   database item, HR12a, pending the owner's decision); **`summary`** scores the two layers
-//!   apart.
+//!   database item). HR12a (the owner, 2026-12-04): **`score`**, the main one, counts only the
+//!   `page` questions; the dates from Wikidata alone count apart, in **`wikidata_only`**.
 //! - **`unreferenced`**: what happened in the run with no reference line: the crises, the wars
 //!   (by agreement and colonial) and the law changes the reference does not list. A crisis or a
 //!   war has no reference date with a page source yet (HR12): nothing there is scored.
@@ -23,7 +23,7 @@ use laplace_schelling::Date;
 use serde::Serialize;
 
 /// Version of the file's format (`docs/history.pt-BR.md`).
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 /// One closed question with its reference.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -72,7 +72,10 @@ pub struct Unreferenced {
 pub struct EventsFile {
     pub version: u32,
     pub events: Vec<Event>,
-    pub summary: Vec<Layer>,
+    /// The main score: the questions with a page source (HR12a).
+    pub score: Layer,
+    /// The questions whose date comes from Wikidata alone, outside the main score (HR12a).
+    pub wikidata_only: Layer,
     pub unreferenced: Vec<Unreferenced>,
 }
 
@@ -254,14 +257,14 @@ impl Events {
         events.retain(|e| ids.insert(e.id.clone()));
         unreferenced.retain(|e| ids.insert(e.id.clone()));
         let end = iso(s.clock().date);
-        let summary = ["page", "wikidata"]
-            .into_iter()
-            .map(|k| score(k, &events, &end))
-            .collect();
+        // HR12a: the main score is the page layer; Wikidata alone is a layer apart.
+        let main = score("page", &events, &end);
+        let wikidata_only = score("wikidata", &events, &end);
         EventsFile {
             version: VERSION,
             events,
-            summary,
+            score: main,
+            wikidata_only,
             unreferenced,
         }
     }
@@ -398,10 +401,15 @@ mod tests {
             } else {
                 "wikidata"
             }));
-        let page = &file.summary[0];
+        // HR12a: the main score counts the laws only; the independences, dated by Wikidata
+        // alone, count in their own layer.
+        let page = &file.score;
         assert_eq!((page.source_kind, page.questions), ("page", laws));
         assert_eq!((page.due, page.on_time, page.ahead), (0, 0, 0));
-        assert_eq!(file.summary[1].questions, heirs);
+        assert_eq!(
+            (file.wikidata_only.source_kind, file.wikidata_only.questions),
+            ("wikidata", heirs)
+        );
         let ids: BTreeSet<&str> = file.events.iter().map(|e| e.id.as_str()).collect();
         assert_eq!(ids.len(), file.events.len());
     }
