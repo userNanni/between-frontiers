@@ -376,7 +376,14 @@ pub fn step(
             } else if c.household < rule.run_at && !c.insured && !c.lender {
                 c.run = true;
             }
-            c.trend_profit = Some(trend(rule, c.trend_profit, x.profit));
+            // The trend starts at the first month with a profit: the first month of the game runs
+            // before any week, and a trend born at zero would read every profit after it as a gain
+            // for years (`docs/confidence.pt-BR.md`, "Por que 1929 não chega à confiança").
+            c.trend_profit = if c.trend_profit.is_none() && x.profit == Fixed::ZERO {
+                None
+            } else {
+                Some(trend(rule, c.trend_profit, x.profit))
+            };
             c.trend_idle = Some(trend(rule, c.trend_idle, x.idle));
             c.loss = [profit_loss, bank_loss, household_loss];
             c.contagion = contagion;

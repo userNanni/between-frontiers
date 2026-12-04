@@ -366,6 +366,20 @@ Save 73.
   - Compra de título pelas famílias: 0 na corrida.
   - Poupança emprestada ao exterior: de 0 a 1,5 vez.
   - Poupança de precaução: até +10 pontos.
+- **Tendência do lucro (correção de 2026-12-04).** A tendência do lucro começa no primeiro mês
+  com lucro. Antes ela nascia zero, porque a confiança roda em 1º de janeiro de 1925, antes da
+  primeira semana. Assim, todo lucro lia-se como ganho por anos: até 1929 uma queda só contava
+  como perda acima de 14 %.
+  - **Efeito no perfil cheio de 101 anos (medido):** os investidores entram em pânico na janela de
+    1927 a 1930. Alemanha em outubro de 1927, França em abril de 1928, Reino Unido em agosto de
+    1928, EUA em outubro de 1928, Itália e Argentina em junho de 1929, Japão, China, Raj e URSS em
+    maio de 1930.
+  - **O que ainda falta:** a queda não vem. O PIB por habitante dos países de colonização europeia
+    cresce 3,0 % ao ano de 1929 a 1933, contra −9,1 % no real (placar). Faltam o choque e a
+    dívida.
+  - **Ruído da largada:** Canadá, México, Brasil, Austrália, Bélgica, Espanha, Suécia, Países
+    Baixos, Polônia e Dinamarca entram em pânico no fim de 1925 e no começo de 1926, quando o lucro
+    cai da semente. Sete deles têm corrida bancária de novembro de 1926 a março de 1927.
 - **Testes de regra** (`crates/bf-sim/tests/confidence.rs`):
   - fragilidade alta e perda pequena dão pânico;
   - seguro e emprestador cortam a corrida;
