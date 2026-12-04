@@ -212,6 +212,62 @@ O custo das duas chaves fica dentro do ruído:
   diferença não aparece no par de 60 anos.
 - O custo por década fica em 13 a 15 s de parede, sem tendência.
 
+### Perfil cheio + I1 (2026-12-04)
+
+O **perfil cheio + I1** usa as 65 chaves do perfil cheio mais `self_rule_literacy` (#553). Com
+ela a onda da independência volta: 83 países novos, e o jogo passa de 93 a 166 mercados no fim do
+século. Use este perfil para medir o que cresce com o número de países.
+
+Hashes de referência:
+
+| perfil | 10 anos | 101 anos |
+|---|---|---|
+| padrão | `71d55cda` | `facbc89b` |
+| cheio, 65 chaves | `966f9ea3` | `b69a83dc` |
+| cheio + I1, 66 chaves | `38c25be1` | `4489d9b7` |
+
+O hash é o mesmo com 1, 4 e 12 threads, e a recarga confere.
+
+No perfil de 101 anos com 1 thread (main `36a9893b`), o custo estava assim:
+- a troca de variedades do comércio por par (`swap`) dava 14,6 % das amostras;
+- `relations::measure` com `Relations::pair`, perto de 7 %;
+- `by_community`, 3,8 %;
+- a busca da diáspora na migração, 2 %.
+
+| PR | mudança | CPU (cheio + I1, 101 anos, 2 threads, par de 3 rodadas) |
+|---|---|---|
+| #556 | a troca de variedades reserva a lista de valores de uma vez | 454,7 → 447,1 s (−1,7 %) |
+| #557 | `Relations::pair` por índice denso `a × n + b`, não por busca binária | 453,3 → 438,5 s (−3,3 %) |
+| #558 | `by_community` soma por lista ordenada, não por `BTreeMap` | 453,3 → 442,9 s (−2,3 %) |
+| #560 | as chegadas da migração acham a diáspora por índice, não por varredura | 420,9 → 415,1 s (−1,4 %) |
+
+Com os quatro, a simulação de 101 anos com 2 threads foi de 207,5 para 187,1 s, cerca de −10 %
+(conta: as rodadas 2 do par do #556 e do par do #560).
+
+| sistema | antes | depois |
+|---|---|---|
+| `economy-week` | 21,6 ms por semana | 21,0 ms por semana |
+| `shadow-ai` | 16,7 ms por mês | 11,1 ms por mês |
+| `ai_crisis` | 12,5 ms por mês | 10,8 ms por mês |
+| `demography` | 15,1 ms por mês | 12,0 ms por mês |
+
+O custo por década, em segundos de parede, sobe de 11–12 s em 1935 para 23–24 s depois de
+2005. Ele cresce com o número de mercados, não com o tempo de jogo.
+
+Lições:
+- **O que é n² em países dobra o custo com a independência.** De 93 para 166 mercados, os
+  sistemas de IA quase dobraram (1,8 a 2,2×) e o semanal subiu 1,4×. Sistema novo que percorra
+  pares de países precisa caber no orçamento com 166 países, não com 93.
+- **Busca por par em laço de pares vira índice.** Uma busca binária ou um `find` por pergunta,
+  dentro de um laço que pergunta por todos os pares, custa mais que montar uma vez um índice
+  denso `a × n + b`. Confira o achado pela chave e mantenha a busca como volta.
+- **Mapa pequeno montado por região é caro.** Um `BTreeMap` por chamada, para somar meia dúzia
+  de comunidades, aloca a cada nó. Uma lista ordenada uma vez dá as mesmas somas.
+- **O semanal continua o piso.** O `economy-week` é 60 % da simulação neste perfil, e a troca de
+  variedades é O(bens × compradores × vendedores). Cortá-la é trabalho de desenho (só os pares que
+  comerciam de fato, ou uma cadência mais lenta para a preferência), não de otimização com o
+  mesmo hash.
+
 ## Orçamento de CPU por sistema novo
 
 - **Sistema novo:** até **5 % da simulação** (cerca de 10 s em 101 anos).
