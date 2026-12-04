@@ -29,6 +29,7 @@ pub mod orders_view;
 pub mod paths;
 pub mod points;
 pub mod population;
+pub mod private_debt_view;
 pub mod propaganda_view;
 pub mod saves;
 pub mod screens;

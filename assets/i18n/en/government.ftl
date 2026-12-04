@@ -223,3 +223,16 @@ gov-external-bonds = Bonds sold less bought
 gov-external-principal = Principal received less paid
 gov-external-fdi = Direct investment in less out
 gov-external-not-settled = Not settled in the year
+
+## C2: private debt
+gov-private-debt = Private debt
+gov-private-debt-stock = Stock
+gov-tip-private-debt-stock = What the banks lent the investment fund out of the idle savings, against last year's GDP ({ $gdp_value }). It grows with each week's lending and with the interest left unpaid; it falls with the principal paid. It is nominal: inflation erodes its real value and deflation raises it.
+gov-private-debt-rate = Rate on the loans
+gov-tip-private-debt-rate = The rate of the government's new bond plus the banks' premium ({ $premium }). Each loan is paid back in { $weeks } weeks.
+gov-private-debt-interest = Interest last week
+gov-tip-private-debt-interest = What the fund paid in interest last week. It goes back to the savers, in proportion to their savings.
+gov-private-debt-principal = Principal last week
+gov-tip-private-debt-principal = The part of the stock the fund paid back last week: the stock over the term.
+gov-private-debt-arrears = Unpaid last week
+gov-tip-private-debt-arrears = The interest the fund could not pay last week, for lack of cash. It is added to the stock.
