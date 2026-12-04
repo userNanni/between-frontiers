@@ -422,6 +422,7 @@ pub fn show(
     journal: Option<&Journal>,
     liberation: Option<&crate::sim::LiberationView>,
     demands: Option<&crate::demands_view::DemandsView>,
+    history: Option<&crate::history_view::HistoryView>,
     crises: CrisisInput<'_>,
     table: TableInput<'_>,
     pinned: &[String],
@@ -1076,6 +1077,9 @@ pub fn show(
                         }
                         bf_ui_kit::gap(ui, space::SM);
                     }
+                    if let Some(h) = history.filter(|h| !h.entries.is_empty()) {
+                        history_entries(ui, i18n, h);
+                    }
                 });
         });
         region(ui, detail, |ui| {
@@ -1103,6 +1107,86 @@ pub fn show(
     });
     out.place_done |= super::window_grip(ui, "journal", rect, place, MIN_WINDOW);
     out
+}
+
+/// H2: the historical entries of the player's country, each with its state and milestones.
+fn history_entries(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryView) {
+    let day = |d: (i32, u8, u8)| {
+        crate::text::date_short(i18n, laplace_schelling::calendar::Date::new(d.0, d.1, d.2))
+    };
+    let num = |n: usize| I18nArg::Num(n as f64);
+    bf_ui_kit::heading(ui, &i18n.tr("journal-history"));
+    bf_ui_kit::small(ui, &i18n.tr("journal-history-hint"));
+    bf_ui_kit::gap(ui, space::XS);
+    for e in &h.entries {
+        ui.strong(i18n.tr(&format!("history-entry-{}", e.key)));
+        let done = e.milestones.iter().filter(|m| m.reached.is_some()).count();
+        let total = e.milestones.len();
+        let state = match (e.opened, e.closed) {
+            (_, Some((d, true))) => {
+                i18n.tr_args("history-entry-done", &[("date", I18nArg::String(day(d)))])
+            }
+            (_, Some((d, false))) => i18n.tr_args(
+                "history-entry-failed",
+                &[
+                    ("date", I18nArg::String(day(d))),
+                    ("done", num(done)),
+                    ("total", num(total)),
+                ],
+            ),
+            (Some(d), None) => i18n.tr_args(
+                "history-entry-open",
+                &[
+                    ("date", I18nArg::String(day(d))),
+                    ("done", num(done)),
+                    ("total", num(total)),
+                ],
+            ),
+            (None, None) => i18n.tr_args(
+                "history-entry-waiting",
+                &[
+                    ("from", I18nArg::String(e.window.0.to_string())),
+                    ("to", I18nArg::String(e.window.1.to_string())),
+                ],
+            ),
+        };
+        bf_ui_kit::small(ui, &state);
+        if let (Some(d), None) = (e.failing_since, e.closed) {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "history-entry-failing",
+                    &[
+                        ("date", I18nArg::String(day(d))),
+                        ("years", num(usize::from(e.exit_years))),
+                    ],
+                ),
+            );
+        }
+        for m in &e.milestones {
+            let name = I18nArg::String(i18n.tr(&format!("history-milestone-{}", m.key)));
+            let reference = I18nArg::String(
+                m.reference
+                    .map_or_else(|| "—".into(), |d| crate::text::date_short(i18n, d)),
+            );
+            let line = match m.reached {
+                Some(d) => i18n.tr_args(
+                    "history-milestone-reached",
+                    &[
+                        ("name", name),
+                        ("date", I18nArg::String(day(d))),
+                        ("reference", reference),
+                    ],
+                ),
+                None => i18n.tr_args(
+                    "history-milestone-pending",
+                    &[("name", name), ("reference", reference)],
+                ),
+            };
+            bf_ui_kit::small(ui, &line).on_hover_text(&m.source);
+        }
+        bf_ui_kit::gap(ui, space::SM);
+    }
 }
 
 fn list_row(

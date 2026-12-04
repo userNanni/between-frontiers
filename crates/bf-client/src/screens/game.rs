@@ -1288,6 +1288,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             snap.journal.as_deref(),
             snap.liberation.as_deref(),
             snap.demands.as_deref(),
+            snap.history.as_deref(),
             crises,
             table,
             &pinned,

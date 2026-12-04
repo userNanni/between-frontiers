@@ -53,6 +53,9 @@ pub struct Snapshot {
     pub population: Option<Arc<crate::population::PopulationView>>,
     /// The player's pending independence demands, read once a month.
     pub demands: Option<Arc<crate::demands_view::DemandsView>>,
+    /// H2: the historical entries of the player's country, read once a month; `None` with
+    /// `history_entries` off.
+    pub history: Option<Arc<crate::history_view::HistoryView>>,
     /// The player's colonial units by community, for the grant of the citizen's status (CM3);
     /// `None` with `community_support` off.
     pub status: Option<Arc<crate::status_view::StatusView>>,
@@ -453,6 +456,19 @@ fn forces_of(
 
 /// The demands, read again on a new month or when the answers changed (an answer just given
 /// takes the demand off the list).
+/// H2: the player's historical entries, read again when the month or the player changed.
+fn history_of(
+    session: &Session,
+    last: &Option<Arc<crate::history_view::HistoryView>>,
+) -> Option<Arc<crate::history_view::HistoryView>> {
+    let date = session.clock().date;
+    let tag = session.player()?;
+    match last {
+        Some(h) if h.month == (date.year, date.month) && h.tag == tag => Some(Arc::clone(h)),
+        _ => crate::history_view::read(session.world(), tag, date).map(Arc::new),
+    }
+}
+
 fn demands_of(
     session: &Session,
     rules: &Rules,
@@ -510,6 +526,7 @@ struct Monthly {
     journal: Option<Arc<Journal>>,
     population: Option<Arc<crate::population::PopulationView>>,
     demands: Option<Arc<crate::demands_view::DemandsView>>,
+    history: Option<Arc<crate::history_view::HistoryView>>,
     status: Option<Arc<crate::status_view::StatusView>>,
     ledger: Option<Arc<crate::ledger_view::LedgerView>>,
     influence: Option<Arc<crate::influence_view::InfluenceView>>,
@@ -1316,6 +1333,7 @@ impl Monthly {
             journal: journal_of(session, rules, &last.journal),
             population: population_of(session, rules, &last.population),
             demands: demands_of(session, rules, &last.demands),
+            history: history_of(session, &last.history),
             status: status_of(session, rules, &last.status),
             ledger: ledger_of(session, &last.ledger),
             influence,
@@ -1347,6 +1365,7 @@ fn snapshot_of(
         journal: monthly.journal,
         population: monthly.population,
         demands: monthly.demands,
+        history: monthly.history,
         status: monthly.status,
         ledger: monthly.ledger,
         influence: monthly.influence,

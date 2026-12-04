@@ -17,6 +17,7 @@ pub mod fronts_view;
 pub mod gold_view;
 pub mod goods_view;
 pub mod government;
+pub mod history_view;
 pub mod hud;
 pub mod influence_view;
 pub mod journal;
