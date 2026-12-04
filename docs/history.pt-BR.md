@@ -731,16 +731,15 @@ de 1991, contas públicas antes de 1972.
 
 ## Placar de eventos (formato de entrada)
 
-Para perguntas de "aconteceu? quando?" (uma lei, uma crise, um regime), outro sistema pode gravar
-um arquivo JSON que o placar vai ler ao lado das séries. Ainda sem uso: o formato fica fixado aqui
-para quem for produzir os dados (o thread de política, primeiro).
+Para perguntas de "aconteceu? quando?" (uma lei, uma crise, um regime), a rodada grava um arquivo
+JSON que o placar vai ler ao lado das séries.
 
-Arquivo: `target/history/events.json`, gravado pela rodada (por exemplo, por uma opção do
-`bf-bench` como `--events-out`), com a lista de perguntas e respostas:
+Arquivo: `target/history/events.json`, gravado por `bf-bench --game --events-out PATH` (fatia H0 de
+`history-rails.pt-BR.md`), com a lista de perguntas e respostas:
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "events": [
     {
       "id": "GBR-women-suffrage-equal",
@@ -762,8 +761,37 @@ Arquivo: `target/history/events.json`, gravado pela rodada (por exemplo, por uma
 | `reference_date` | `AAAA-MM-DD` ou `null` | Quando aconteceu na história; `null` se não aconteceu até 2025 |
 | `simulated_date` | `AAAA-MM-DD` ou `null` | Quando aconteceu na rodada; `null` se não aconteceu até o fim dela |
 | `source` | texto, opcional | Onde está a data de referência (lei, livro, base de dados) |
+| `source_kind` | `page` ou `wikidata` | Camada da fonte: página (lei, ato, livro) ou item de base de dados da Wikidata (HR12a) |
 
 Datas no lugar de anos porque a simulação anda por dia; quem só souber o ano grava `AAAA-01-01`.
+
+O que o `bf-bench` grava hoje em `events`, só perguntas com data de referência e fonte:
+
+| Pergunta | `id` | Referência e fonte | Data simulada |
+|---|---|---|---|
+| Lei em vigor | `<tag>-law-<lei>-<ano de referência>` | as mudanças datadas de `data/politics/laws.ron` (`history:`), cada uma com a lei ou o ato como fonte | a primeira vez que o país adota a lei na rodada (`polity::score_against_history`) |
+| Independência | `<tag>-independence` | a primeira linha `Secession` do país em `data/history/borders.ron`, com o item e a propriedade da Wikidata de onde vem a data (`source_kind: "wikidata"`) | o primeiro dia 1º do mês em que o país passa a ter estado, sem ter tido no mês anterior (com `--borders-history` ou pela própria simulação) |
+
+**HR12a (decidida pelo dono em 2026-12-04, recomendada):** a nota principal, `score`, conta só as
+perguntas com fonte de página (`page`). As datas que vêm só da Wikidata (hoje as 140
+independências) contam numa camada à parte, `wikidata_only`, fora da nota principal. Cada camada
+dá:
+- perguntas;
+- devidas (referência antes do fim da rodada);
+- no prazo (até 5 anos de diferença);
+- cedo, tarde e ainda não;
+- adiantadas (aconteceram na rodada, com referência depois do fim dela).
+
+A versão 2 do arquivo troca a lista `summary` da versão 1 por esses dois campos.
+
+O que aconteceu na rodada sem linha de referência vai numa segunda lista, `unreferenced` (`id`,
+`country`, `question`, `simulated_date`), fora da conta de acertos: as crises (`<tag>-crisis-<alvo>-<n>`),
+as guerras por acordo (`<tag>-war-<alvo>-<n>`), as guerras coloniais
+(`<tag>-colonial-war-<colônia>-<n>`) e as mudanças de lei que a referência não lista. Crise e
+guerra ainda não têm data de referência com fonte de página (HR12): entram em `events` quando as
+entradas históricas (H2) trouxerem cada marco com a sua fonte. As mudanças de soberania sem
+território novo (`Status` em `borders.ron`, por exemplo um domínio que vira república) também
+ficam de fora até terem pergunta própria.
 O placar vai contar acertos (os dois `null` ou as duas datas dentro de uma janela, por exemplo 5
 anos), eventos que aconteceram só de um lado, e o atraso médio em anos entre os que aconteceram dos
 dois, por país e no total. As datas de referência seguem a regra do repositório: com fonte, nunca

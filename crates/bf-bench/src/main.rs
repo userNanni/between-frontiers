@@ -10,6 +10,7 @@ mod borders;
 mod data_root;
 mod diag;
 mod diag1925;
+mod events;
 mod game;
 mod history;
 mod world;
@@ -39,6 +40,8 @@ Usage: bf-bench [options]
   --history-out PATH    with --game: write every country's yearly series to PATH (JSON)
   --confidence-out PATH with --game: write the series the confidence system will read (C1) to
                         PATH (JSON)
+  --events-out PATH     with --game: write the law changes, crises, wars and independences to PATH
+                        (JSON, docs/history.pt-BR.md \"Placar de eventos\")
   --save-at DATES       with --game: save, reload and finish from each YYYY-MM-DD in this
                         comma-separated list (default: 1 January of the middle year)
   --rule NAME           with --game: switch on a rule of data/rules.ron that is off
@@ -70,6 +73,7 @@ struct Options {
     game: bool,
     history_out: Option<String>,
     confidence_out: Option<String>,
+    events_out: Option<String>,
 }
 
 /// `YYYY-MM-DD`.
@@ -102,6 +106,7 @@ fn parse_args() -> Result<Options, String> {
         game: false,
         history_out: None,
         confidence_out: None,
+        events_out: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
@@ -160,6 +165,7 @@ fn parse_args() -> Result<Options, String> {
             "--out" => options.out = value("--out")?,
             "--history-out" => options.history_out = Some(value("--history-out")?),
             "--confidence-out" => options.confidence_out = Some(value("--confidence-out")?),
+            "--events-out" => options.events_out = Some(value("--events-out")?),
             "--save-at" => {
                 options.save_at = value("--save-at")?
                     .split(',')
@@ -473,6 +479,7 @@ fn main() -> ExitCode {
             &options.out,
             options.history_out.as_deref(),
             options.confidence_out.as_deref(),
+            options.events_out.as_deref(),
             &options.save_at,
         ) {
             Ok(()) => ExitCode::SUCCESS,
