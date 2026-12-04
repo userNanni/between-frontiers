@@ -999,6 +999,61 @@ decisão):
 
 O item 1 é a causa; os itens 2 a 4 são acabamento.
 
+### Por que a metrópole nunca recusa (estudo, 2026-12-04)
+
+A metrópole sem jogador recusa enquanto o custo de segurar a colônia é no máximo o valor dela
+(`answer`):
+- o valor é só o tributo: valor adicionado × `colonial_tribute` ÷ PIB do dono;
+- o custo é a legitimidade, mais o custo internacional, mais o material.
+
+A sonda `tests/probe_refuse.rs` (branch `study/nld-1995`) refaz a conta no 1º de janeiro, véspera
+da resposta, para cada unidade que passa da marca do pedido. Ela usou o perfil de 65 chaves mais a
+I1, de 1926 a 1990. Pega 13 dos pedidos: a unidade que passa da marca no próprio dia 2 escapa
+dela. Os valores são em fração do PIB do dono por ano:
+
+| Ano | Unidade | Tributo (o que a conta usa) | Valor completo (FN20b) | Custo internacional | Resposta |
+|---|---|---|---|---|---|
+| 1933 | Samoa (NZL) | 0,003 | 0,019 | 0,442 | concede |
+| 1936 | Coreia do Norte (JAP) | 0,004 | 0,028 | 0,016 | recusaria com o valor completo |
+| 1939 | Israel (GBR) | 0,001 | 0,005 | 0,004 | recusaria com o valor completo |
+| 1940 | Congo (BEL) | 0,014 | 0,096 | 0,053 | recusaria com o valor completo |
+| 1945 | Guiné Equatorial (ESP) | 0,001 | 0,005 | 0,039 | concede |
+| 1946 | Líbano (FRA) | 0,000 | 0,004 | 0,007 | concede |
+| 1946 | Síria (FRA) | 0,001 | 0,009 | 0,007 | recusaria com o valor completo |
+| 1947 | Suriname (NLD) | 0,000 | 0,002 | 0,022 | concede |
+| 1948 | Namíbia (SAF) | 0,005 | 0,033 | 0,200 | concede |
+| 1951 | Líbia (ITA) | 0,001 | 0,006 | 0,019 | concede |
+| 1956 | São Tomé (POR) | 0,001 | 0,003 | 0,151 | concede |
+| 1961 | Indonésia (NLD) | 0,041 | 0,308 | 0,020 | recusa |
+| 1961 | Papua (AUS) | 0,003 | 0,027 | 0,089 | concede |
+
+Em todos os pedidos a legitimidade fica entre 0 e 0,001 e o custo material é zero.
+
+**Três causas.**
+1. **O custo internacional não depende do tamanho da unidade.** Cada unidade com movimento faz
+   todos os países anticoloniais retirarem boa vontade, até 5 por mil do PIB de cada um, e a
+   soma é dividida pelo PIB do dono. Uma ilha pequena de um dono pequeno custa uma fração enorme
+   dele: Samoa custa à Nova Zelândia 44 % do PIB por ano, e São Tomé custa a Portugal 15 %. Por
+   isso as colônias pequenas saem cedo.
+2. **O valor conta só o tributo.** É cerca de 1/7 do valor completo da FN20b (mercado cativo e
+   capital), que hoje só entra na guerra colonial. Com o valor completo, 4 dos 13 pedidos seriam
+   recusados.
+3. **A conta é refeita todo ano, e o custo cresce com a mobilização.** Para haver revolta, a
+   recusa precisa durar até a marca de 200. Como o custo internacional cresce na mesma proporção
+   da mobilização, o custo na marca da revolta é 2,5 vezes o do pedido (marca 80). Só uma colônia
+   que vale mais de 2,5 vezes o custo do pedido chega à revolta.
+   - Com o tributo, a Indonésia de 1961 vale 0,041 contra um custo de cerca de 0,05 na marca de
+     200: concede antes da revolta.
+   - Com o valor completo, 0,308, ela chegaria à revolta e à guerra colonial, como em 1945–1949.
+
+**O que mudar** (conta minha; cada item é regra atrás de chave e pede decisão):
+1. O custo internacional proporcional à gente da unidade, por exemplo pela parte da unidade na
+   população colonial do mundo, e não por unidade.
+2. O valor da conta passa a ser o completo da FN20b quando `colonial_value` estiver ligada; a
+   guerra colonial já usa esse valor.
+3. Depois de 1 e 2, medir de novo: quantas revoltas, quantas guerras coloniais (I3) e o tempo da
+   onda contra a história.
+
 ## 12. Apoio ao movimento por comunidade (para a guerra colonial; decisões CM1 a CM5 tomadas em 2026-12-01)
 
 **Para que serve.** A guerra colonial precisa saber quem, dentro da colônia, apoia o movimento e
