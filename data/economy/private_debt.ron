@@ -8,4 +8,19 @@
     premium: 20,
     // Weeks to pay a loan back (ten years).
     term_weeks: 520,
+    // The stock of 1925 (the owner's DV1). DESIGN VALUE by income per capita, anchored on the US:
+    // the debt is the investment fund's, so the anchor is the US net corporate debt at the end of
+    // 1925, $72.7 billion (Historical Statistics of the United States, Colonial Times to 1970,
+    // Bicentennial Edition, US Census Bureau 1975, public domain: series X 399, p. 989), over its
+    // GNP of $93.1 billion (series F 1, p. 224): 0.78. The whole net private debt, households and
+    // farms included, was $132.3 billion, 1.42 of GNP (series X 398, p. 989). No free source gives
+    // the other countries of 1925: each holds the anchor's share times its income per capita over
+    // the anchor's, at least a tenth of it and at most all of it.
+    start: Some((
+        anchor: "USA",
+        // Per mille of GDP: 72.7 / 93.1.
+        share: 781,
+        // Per mille of the anchor's share.
+        floor: 100,
+    )),
 )

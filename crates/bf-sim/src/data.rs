@@ -2152,6 +2152,17 @@ impl GameData {
         {
             world.econ.ledger = crate::treaty::ledger_1925(debts, &cat.policy, &self.countries);
         }
+        // The private debt of 1925 (the owner's DV1, with `Switches::private_debt`): a design
+        // value by income per capita (`data/economy/private_debt.ron`).
+        if self.switches.private_debt
+            && let Some(start) = self.private_debt.as_ref().and_then(|r| r.start.as_ref())
+        {
+            let defs = &self.countries.countries;
+            let tags: Vec<&str> = defs.iter().map(|c| c.tag.as_str()).collect();
+            let gdppc: Vec<u32> = defs.iter().map(|c| c.gdp_per_capita).collect();
+            let gdp: Vec<Fixed> = world.econ.markets.iter().map(|m| m.gdp_last_year).collect();
+            world.private_debt.stock = start.stocks(&tags, &gdppc, &gdp);
+        }
         // The record of each line (`Switches::ledger_record`, off): kept by the ledger itself,
         // so that a line written in play records too.
         world.econ.ledger.record = self.switches.ledger_record;
