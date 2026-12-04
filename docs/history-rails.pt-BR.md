@@ -292,6 +292,45 @@ Decisão HR14.
     de 1948).
 - **Sem marco datado.** Nenhuma agenda tem marco com data, por isso a HR12 não se aplica.
 
+### H7: o que entrou (a parte sem efeito)
+
+`data/history/characters.ron` (chave `characters`, desligada; módulo `characters`) tem seis
+personagens, só os que movem uma entrada da onda 1 (HR9). Cada linha tem o item do Wikidata (CC0)
+como fonte: nascimento (P569), morte (P570) e o cargo (P39, com o início em P580).
+
+| Personagem | País | Tipo | Entrada que move | Janela e condição (valores de desenho) |
+|---|---|---|---|---|
+| Hitler (Q352) | GER | agitador de `revisionism` | ascensão revisionista | 1925–1933, apoio ao movimento de 5 % |
+| Mussolini (Q23559) | ITA | chefe de governo, no cargo desde 1922-10-31 | regime fascista | sentado no primeiro mês |
+| Stalin (Q855) | SOV | chefe de governo; secretário-geral desde 1922-04-03 | revolução por cima | sentado no primeiro mês |
+| Roosevelt (Q8007) | USA | chefe de governo; cargo em 1933-03-04 | New Deal | 1932–1936, desemprego de 15 % |
+| Chiang (Q16574) | CHN | chefe de governo; cargo em 1928-10-10 | década de Nanquim | 1926–1931, sem condição |
+| Tojo (Q160847) | JAP | chefe de governo; cargo em 1941-10-18 | mobilização nacional | 1940–1944, sem condição |
+
+- **Surgir.** Quem tem cargo começado antes de 1925 ocupa o lugar de chefe de governo desde o
+  primeiro mês. Os outros surgem com chance de 1/24 em cada mês da janela em que a condição vale
+  (HR10). Sem condição, não surge.
+- **Morrer.** Todo mês, pela mortalidade do país na idade do personagem: a esperança de vida do
+  país (média dos estados pesada pela população) dá o nível de saúde, e a tabela de mortalidade da
+  demografia dá a chance da faixa de idade. A data de morte do Wikidata é só referência. O chefe de
+  governo que morre deixa o lugar vazio.
+- **Corrente própria.** Os dois sorteios saem de `Rng::stream(semente, mês, corrente, hash da
+  chave)`: nenhum outro gerador é consumido, e acrescentar um personagem não muda os sorteios dos
+  outros.
+- **Lugar no save.** `GameWorld.characters` guarda, por personagem, o dia em que surgiu e o dia em
+  que morreu, e o chefe de governo de cada país (save 78, provisório).
+- **Placar.** Com a chave ligada, o `events.json` do `bf-bench` ganha uma pergunta por chefe de
+  governo de cargo depois de 1925 (`<tag>-head-<chave>`, `source_kind: "wikidata"`); o dia em que
+  cada um surgiu e morreu vai em `unreferenced`.
+- **Sem efeito.** O agitador no `leader_push`, o líder de grupo na postura, as variantes de
+  `Enactor` e a subida de Hitler ao governo (troca de regime) vêm depois da H3 e da H4.
+- **Medido (20 anos, semente padrão, com `history_entries` e `characters`).** Mussolini e Stalin
+  sentados em 1925-01-08; Chiang surgiu em 1927-02-08 (cargo em 1928-10-10) e Roosevelt em
+  1933-12-08 (cargo em 1933-03-04); Tojo morreu em 1931-12-08, antes da janela. Quatro dos seis
+  morreram até 1945: Tojo (1931), Mussolini (1931), Hitler (1936) e Stalin (1941). A mortalidade é
+  a média do país; a de quem governa era menor. Fica para a calibração (conta minha: usar a
+  mortalidade do estrato mais rico).
+
 ### Pressão histórica
 
 ```text

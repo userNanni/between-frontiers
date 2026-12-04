@@ -137,6 +137,10 @@
     // relations' data). Off: the casus belli is the cause alone and a demand without one is free
     // (W1).
     casus_belli: false,
+    // Historical characters without effect (H7, `data/history/characters.ron`): each appears with
+    // a chance of 1/24 a month in its window while its condition holds, dies with its country's
+    // mortality, and a head of government fills the country's slot. Off: none is followed.
+    characters: false,
     // FN2 (`docs/war.pt-BR.md`, "Guerra civil"): the movement for a change of regime past its
     // mark, with low legitimacy, proclaims a rebel country inside the country and fights it as a
     // colonial war (data/military/war.ron, colonial.civil). Needs `war`. Off: the movement only

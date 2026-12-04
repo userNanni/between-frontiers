@@ -13,6 +13,10 @@
 //!   - With `history_entries` on (H2): the milestones of each entry of
 //!     `data/history/entries.ron` (`<tag>-<entry>-<milestone>`), with the act as source; the day
 //!     an entry opened and closed goes to `unreferenced`.
+//!   - With `characters` on (H7): each head of government of `data/history/characters.ron`
+//!     whose office began after the start (`<tag>-head-<key>`), the day it appeared against the
+//!     office's start, with the Wikidata item as source; the day each character appeared and died
+//!     goes to `unreferenced`.
 //! - **`unreferenced`**: what happened in the run with no reference line: the crises, the wars
 //!   (by agreement and colonial) and the law changes the reference does not list. A crisis or a
 //!   war has no reference date with a page source yet (HR12): nothing there is scored.
@@ -117,6 +121,13 @@ fn borders() -> Option<BordersFile> {
 /// The historical entries (`data/history/entries.ron`), for their keys, dates and sources.
 fn entries() -> Option<bf_sim::history_entries::EntriesFile> {
     let path = crate::data_root::root().join("data/history/entries.ron");
+    let text = std::fs::read_to_string(path).ok()?;
+    ron::from_str(&text).ok()
+}
+
+/// The historical characters (`data/history/characters.ron`).
+fn characters() -> Option<bf_sim::characters::CharactersFile> {
+    let path = crate::data_root::root().join("data/history/characters.ron");
     let text = std::fs::read_to_string(path).ok()?;
     ron::from_str(&text).ok()
 }
@@ -307,6 +318,43 @@ impl Events {
                         ),
                         simulated_date: day_iso(closed),
                     });
+                }
+            }
+        }
+        // H7: the heads of government's offices, with the switch on.
+        if let Some(file) = characters().filter(|_| !w.characters.is_empty()) {
+            // Offices begun before the scenario's start are seated, not drawn: no question.
+            let start = "1925-01-01";
+            for (def, st) in file.characters.iter().zip(&w.characters.characters) {
+                let id = format!("{}-{}", def.country, def.key.replace('_', "-"));
+                if let Some(o) = def.office.as_ref().filter(|o| o.start.as_str() >= start) {
+                    events.push(Event {
+                        id: format!("{}-head-{}", def.country, def.key.replace('_', "-")),
+                        country: def.country.clone(),
+                        question: format!("Chefe de governo: {}", def.name),
+                        reference_date: Some(o.start.clone()),
+                        simulated_date: st.appeared.map(day_iso),
+                        source: Some(format!("Wikidata {} P39 {}", def.wikidata, o.position)),
+                        source_kind: "wikidata",
+                    });
+                }
+                for (what, d) in [("appeared", st.appeared), ("died", st.died)] {
+                    if let Some(d) = d {
+                        unreferenced.push(Unreferenced {
+                            id: format!("{id}-{what}"),
+                            country: def.country.clone(),
+                            question: format!(
+                                "Personagem {}: {}",
+                                if what == "appeared" {
+                                    "surgiu"
+                                } else {
+                                    "morreu"
+                                },
+                                def.name
+                            ),
+                            simulated_date: day_iso(d),
+                        });
+                    }
                 }
             }
         }

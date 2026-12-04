@@ -1,0 +1,34 @@
+// Historical characters without effect (fatia H7 of docs/history-rails.pt-BR.md; switch
+// `characters`, off). Only those who move an entry of data/history/entries.ron (HR9).
+//
+// SOURCE of every line: the Wikidata item in `wikidata` (CC0), read on 2026-12-03 from
+// query.wikidata.org: `born` is its date of birth (P569), `died` its date of death (P570), and
+// `office` a "position held" (P39) with its start time (P580), the position's item in `position`.
+//
+// - `office` before 1925-01-01: seated in the head-of-government slot from the first month.
+//   After it: the reference date of the scorecard (`bf-bench --events-out`), and the character
+//   appears by the draw.
+// - The draw: 1/24 a month inside `window` while every condition of `when` holds (HR10).
+// - Death: the country's mortality at the character's age, not `died` (the reference only).
+//
+// DESIGN VALUES: the windows and the conditions are ours, to calibrate (unemployment and support
+// in per mille, as in entries.ron).
+(
+    characters: [
+        // Leader of the NSDAP: the agitator of the revisionist rise; chancellor from 1933-01-30
+        // (P39 Q7050658), which waits for the regime change of H3/H4.
+        (key: "hitler", name: "Adolf Hitler", wikidata: "Q352", born: "1889-04-20", died: "1945-04-30", country: "GER", role: Agitator("revisionism"), moves: ["revisionist_rise"], window: (1925, 1933), when: [Movement("revisionism", 50)]),
+        // Prime Minister of the Kingdom of Italy from 1922-10-31.
+        (key: "mussolini", name: "Benito Mussolini", wikidata: "Q23559", born: "1883-07-29", died: "1945-04-28", country: "ITA", role: HeadOfGovernment, moves: ["fascist_regime"], window: (1925, 1925), when: [], office: Some((position: "Q25160174", start: "1922-10-31"))),
+        // General Secretary of the party from 1922-04-03: the post that governed; the formal head
+        // of government (Chairman of the Council of People's Commissars, Q4376682) only from
+        // 1941-05-06. The item also gives 1879-12-21 as the date of birth.
+        (key: "stalin", name: "Joseph Stalin", wikidata: "Q855", born: "1878-12-18", died: "1953-03-05", country: "SOV", role: HeadOfGovernment, moves: ["revolution_from_above"], window: (1925, 1925), when: [], office: Some((position: "Q1048744", start: "1922-04-03"))),
+        // President of the United States from 1933-03-04.
+        (key: "roosevelt", name: "Franklin Delano Roosevelt", wikidata: "Q8007", born: "1882-01-30", died: "1945-04-12", country: "USA", role: HeadOfGovernment, moves: ["new_deal"], window: (1932, 1936), when: [Unemployment(150)], office: Some((position: "Q11696", start: "1933-03-04"))),
+        // President of the National Government of the Republic of China from 1928-10-10.
+        (key: "chiang", name: "Chiang Kai-shek", wikidata: "Q16574", born: "1887-10-31", died: "1975-04-05", country: "CHN", role: HeadOfGovernment, moves: ["nanjing_decade"], window: (1926, 1931), when: [], office: Some((position: "Q10926886", start: "1928-10-10"))),
+        // Prime Minister of Japan from 1941-10-18.
+        (key: "tojo", name: "Hideki Tojo", wikidata: "Q160847", born: "1884-12-30", died: "1948-12-23", country: "JAP", role: HeadOfGovernment, moves: ["national_mobilisation"], window: (1940, 1944), when: [], office: Some((position: "Q274948", start: "1941-10-18"))),
+    ],
+)

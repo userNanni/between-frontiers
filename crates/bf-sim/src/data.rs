@@ -114,6 +114,9 @@ pub struct GameData {
     /// The agendas of wave 1 (`data/history/agendas.ron`), resolved at load; read only with
     /// `Switches::history_agendas`.
     pub agendas: Option<Arc<crate::agendas::AgendasSetup>>,
+    /// The historical characters (`data/history/characters.ron`), resolved at load; read only
+    /// with `Switches::characters`.
+    pub characters: Option<Arc<crate::characters::CharactersSetup>>,
     /// The treaty caps by type in force (`data/military/arms.ron`); read only with
     /// `Switches::arms_by_type`.
     pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
@@ -798,14 +801,24 @@ impl GameData {
             optional(&data.join("borders/candidates.ron"))?;
         let politics = politics.map(Arc::new);
         // The historical entries name laws, movements and countries: resolved here, at load.
-        let history_entries = match (
-            optional::<crate::history_entries::EntriesFile>(&data.join("history/entries.ron"))?,
+        let entries_file =
+            optional::<crate::history_entries::EntriesFile>(&data.join("history/entries.ron"))?;
+        let tags: Vec<&str> = countries.countries.iter().map(|c| c.tag.as_str()).collect();
+        let history_entries = match (&entries_file, politics.as_deref()) {
+            (Some(f), Some(p)) => Some(Arc::new(f.resolve(p, &tags)?)),
+            _ => None,
+        };
+        // The characters name movements, entries and countries: resolved here, at load.
+        let characters = match (
+            optional::<crate::characters::CharactersFile>(&data.join("history/characters.ron"))?,
             politics.as_deref(),
         ) {
-            (Some(f), Some(p)) => {
-                let tags: Vec<&str> = countries.countries.iter().map(|c| c.tag.as_str()).collect();
-                Some(Arc::new(f.resolve(p, &tags)?))
-            }
+            (Some(f), Some(p)) => Some(Arc::new(f.resolve(
+                p,
+                entries_file.as_ref(),
+                &tags,
+                laplace_schelling::Date::new(1925, 1, 1),
+            )?)),
             _ => None,
         };
         // H6: the agendas name laws, movements, goods and countries: resolved here, at load.
@@ -932,6 +945,7 @@ impl GameData {
             history_entries,
             history_pressure,
             agendas,
+            characters,
             arms,
             settle,
             gold,
@@ -1878,6 +1892,7 @@ impl GameData {
             } else {
                 None
             },
+            characters: self.characters.clone().filter(|_| switches.characters),
             // FN18: the lost territory feeds politics.
             lost_territory: if switches.lost_territory {
                 self.relations_setup().map(|relations| {
