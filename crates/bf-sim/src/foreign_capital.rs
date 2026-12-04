@@ -47,6 +47,12 @@ pub const RELATION_PREMIUM: Fixed = milli(60);
 pub const DIASPORA_TRUST: Fixed = milli(500);
 /// Most of the money left after building at home that a fund sends abroad in a month.
 pub const ABROAD_CAP: Fixed = milli(500);
+/// [`ABROAD_CAP`] with the brake (`Switches::capital_brake`, step 5 of
+/// `docs/foreign-capital.pt-BR.md`): at 0.5 the world's inflow ran at 4–5 % of world GDP for
+/// decades against 0.4–0.5 % in `data/history/fdi.csv` (1975, 1984); at 0.2, with
+/// [`MAX_INFLOW_BRAKED`], at 1.1–1.2 % in 60-year runs (PR #174, closed). Most of a rich
+/// country's idle savings went into loans and bonds, not into plants abroad.
+pub const ABROAD_CAP_BRAKED: Fixed = milli(200);
 /// Diffusion and imitation are this much faster at home when every level of the technology's
 /// buildings is foreign-owned.
 pub const FOREIGN_SPILLOVER: Fixed = milli(1000);
@@ -204,6 +210,16 @@ pub struct Placement {
 /// site that does not beat `home_return` get nothing. The result follows the order of `sites`;
 /// the split does not depend on it.
 pub fn allocate(free: Fixed, home_return: Fixed, sites: &[Site]) -> Vec<Placement> {
+    allocate_capped(free, ABROAD_CAP, home_return, sites)
+}
+
+/// [`allocate`] with `cap` in place of [`ABROAD_CAP`] (the brake, [`ABROAD_CAP_BRAKED`]).
+pub fn allocate_capped(
+    free: Fixed,
+    cap: Fixed,
+    home_return: Fixed,
+    sites: &[Site],
+) -> Vec<Placement> {
     let mut out: Vec<Placement> = sites
         .iter()
         .map(|s| {
@@ -224,7 +240,7 @@ pub fn allocate(free: Fixed, home_return: Fixed, sites: &[Site]) -> Vec<Placemen
             }
         })
         .collect();
-    let mut left = free.max(Fixed::ZERO) * ABROAD_CAP;
+    let mut left = free.max(Fixed::ZERO) * cap;
     let mut open: Vec<usize> = (0..out.len())
         .filter(|&i| out[i].weight > Fixed::ZERO)
         .collect();
@@ -345,6 +361,21 @@ pub const REINVESTED: Fixed = milli(400);
 /// financial hubs above it (Ireland, Singapore) are money passing through, which the game does
 /// not carry. Without it a microstate whose market wage reads near zero drew whole funds.
 pub const MAX_INFLOW: Fixed = milli(100);
+/// [`MAX_INFLOW`] with the brake (`Switches::capital_brake`): about the median of the open
+/// countries' yearly inflows over GDP in `data/history/fdi.csv`, because with the ceiling at the
+/// 90th percentile every open host filled it year after year (PR #174, closed): a peak is rare,
+/// the ceiling is reached every year.
+pub const MAX_INFLOW_BRAKED: Fixed = milli(20);
+
+/// The share of the money left at home a fund sends abroad in a month and the most a host takes
+/// in a year over its GDP: [`ABROAD_CAP`] and [`MAX_INFLOW`], or the braked pair.
+pub fn caps(brake: bool) -> (Fixed, Fixed) {
+    if brake {
+        (ABROAD_CAP_BRAKED, MAX_INFLOW_BRAKED)
+    } else {
+        (ABROAD_CAP, MAX_INFLOW)
+    }
+}
 
 /// Share of an owner's reinvested earnings not yet built into new levels that leaves for home
 /// each month: money kept for an expansion that does not come goes home within about a year.

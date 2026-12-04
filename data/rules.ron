@@ -103,6 +103,10 @@
     // accumulates a grievance against the blockader (data/diplomacy/relations.ron, grievance),
     // a term of the hostility. Saves the grievances (version 61).
     blockade_grievance: false,
+    // The brake on capital across borders (`docs/foreign-capital.pt-BR.md`, step 5): a fund sends
+    // abroad at most 0.2 of what it has left in a month, a host takes at most 2 % of its GDP in a
+    // year. Needs `foreign_flow`. Off: the caps of step 3 (0.5 and 10 %).
+    capital_brake: false,
     // Capital that follows interest, and capital controls (`docs/state.pt-BR.md`, "Padrão-ouro,
     // reservas e balanço de pagamentos", slice 4, PO5): private claims abroad, long and short,
     // spread by each country's expected return and moved gradually through settlement and the
