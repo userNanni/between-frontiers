@@ -47,6 +47,9 @@ Usage: bf-bench [options]
                         comma-separated list of remit, crowd, default, norelease, cap,
                         homepayout, localpayout (docs/foreign-capital.pt-BR.md, section 10;
                         not a rule, not in the save)
+  --probe TAGS@FROM-TO  with --game: a monthly line per country of the confidence's chain
+                        (profit, idle, losses, confidences, private debt, prices, rates),
+                        e.g. USA,GBR,GER@1927-1932
   --borders-history     with --game: apply data/history/borders.ron on its dates, only to
                         exercise the border operations (off by default; not the reference run)
 
@@ -134,6 +137,10 @@ fn parse_args() -> Result<Options, String> {
                     .lock()
                     .map_err(|e| e.to_string())? =
                     bf_sim::game::CapitalDiag::parse(&value("--capital-diag")?)?
+            }
+            "--probe" => {
+                *crate::game::PROBE.lock().map_err(|e| e.to_string())? =
+                    Some(crate::game::parse_probe(&value("--probe")?)?)
             }
             "--diag" | "--diag-1925" => {}
             "--budget-ms" => {

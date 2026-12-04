@@ -379,6 +379,129 @@ Save 73.
   - O teto que depende do crescimento recente.
   - O contágio pelo comércio fica implícito: a perda do exportador já aparece no lucro.
 
+## Por que 1929 não chega à confiança (estudo C2/C3, 2026-12-04)
+
+Estudo, sem mudar padrão nem calibrar.
+- **Sonda:** `bf-bench --probe USA,GBR,GER@1925-1933` imprime uma linha por mês e por país com o
+  que a confiança lê e o que dela sai. Só lê o mundo; não muda a simulação.
+- **Rodadas:**
+  - o perfil cheio (65 chaves, com `private_debt` e `confidence`), 9 anos, 2 threads;
+  - o mesmo perfil com `payments_settle` e `gold_standard`.
+- **Saídas:** `target/c23/{full2,gold}.txt` no worktree `bf-wt-fn4`. `target/c23/parse.py` monta as
+  tabelas em `target/c23/table_c23.txt`.
+- **O que é medido:** as tabelas e os itens marcados "medido".
+- **O que é conta minha:** os itens marcados assim.
+
+### A corrente, de janeiro de 1925 a julho de 1933 (perfil cheio, EUA, medido)
+
+| mês | lucro sobre a tendência | perdas (investidor, banco, família) | confiança (i/b/f) | fragilidade | desemprego / tendência | dívida privada / PIB | fundo / PIB | preços (1925 = 100) | inflação | juro do BC | título | utilização | poupança / PIB | poupança ociosa / PIB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1925-01 | — | 0, 0, 0 | 5/5/5 | 0 | 0,228 / 0,228 | 0,0000 | 0,170 | 100,0 | 0,00 | 2,00 | 4,50 | 1,000 | 0,089 | 0,0000 |
+| 1927-01 | 1,56 | −594, 0, −48 | 111/111/92 | 18 | 0,211 / 0,222 | 0,0002 | 0,126 | 103,2 | 1,97 | 1,86 | 2,91 | 0,939 | 0,200 | 0,0000 |
+| 1928-07 | 1,23 | −241, 0, −60 | 179/179/167 | 24 | 0,193 / 0,207 | 0,0001 | 0,100 | 105,7 | 1,43 | 1,76 | 2,60 | 0,931 | 0,276 | 0,0000 |
+| 1929-07 | 1,16 | −168, 0, −76 | 218/218/210 | 27 | 0,177 / 0,195 | 0,0002 | 0,078 | 107,0 | 1,33 | 3,01 | 3,17 | 0,933 | 0,309 | 0,0001 |
+| 1930-07 | 1,12 | −121, 0, −84 | 254/254/248 | 27 | 0,163 / 0,183 | 0,0006 | 0,075 | 108,0 | 0,57 | 1,95 | 2,26 | 0,922 | 0,332 | 0,0006 |
+| 1931-07 | 1,03 | −36, 0, −84 | 290/290/284 | 30 | 0,151 / 0,171 | 0,0021 | 0,074 | 108,6 | −0,13 | 0,00 | 0,93 | 0,896 | 0,349 | 0,0066 |
+| 1932-07 | 1,08 | −85, 0, −12 | 320/320/136 | 31 | 0,162 / 0,165 | 0,0056 | 0,096 | 108,3 | 0,63 | 0,00 | 1,31 | 0,827 | 0,376 | 0,0085 |
+| 1933-07 | 1,10 | −107, 0, 4 | 347/347/25 | 34 | 0,166 / 0,165 | 0,0113 | 0,104 | 108,3 | 0,09 | 1,09 | 1,58 | 0,872 | 0,425 | 0,0066 |
+
+- **Unidades:** a perda é por mil, e um valor negativo é ganho. A fragilidade é por mil dos níveis.
+  O desemprego é a fração da força de trabalho de todas as profissões (`gold::unemployment`).
+  Juros e inflação estão em % ao ano.
+- **PIB do ano dos EUA no jogo:** 1,43 trilhão em 1929 e 1,59 trilhão em 1932 (+11 %). No real o
+  PIB caiu 30 % e os preços 33 % do pico ao fundo (Romer, na seção "1929–33" acima).
+- **O Reino Unido e a Alemanha** seguem o mesmo desenho (`target/c23/table_c23.txt`). O lucro fica
+  de 6 % a 16 % acima da tendência de 1929 a 1933, o desemprego cai todo mês e a perda do
+  investidor nunca passa de zero. A dívida privada fica abaixo de 0,05 % do PIB. A fragilidade fica
+  em 6 % no Reino Unido e em 2 % na Alemanha.
+- **Com o padrão-ouro** (`payments_settle` e `gold_standard`) o desenho é o mesmo. O juro do BC
+  americano sobe de 2,45 % em 1928 para 3,92 % em 1929 e 4,12 % em 1930. Os preços seguem subindo
+  até 1932, de 1 % a 2 % ao ano, e as perdas do investidor ficam negativas.
+
+### Onde a corrente se quebra
+
+Do choque aos medidores, elo por elo:
+
+1. **Não há choque (medido).** De 1927 a 1933, nos três países e nas duas rodadas:
+   - o lucro das fábricas sobe;
+   - o PIB do ano sobe;
+   - o desemprego cai;
+   - os preços sobem devagar.
+   A economia simulada não tem a contração de 1929–33. Mesmo com medidores perfeitos, não haveria
+   o que ler.
+2. **O ciclo de Minsky não fecha (medido, com a causa como conta minha).** O desenho espera esta
+   sequência: euforia, mais obra, utilização acima da tendência, aperto de Taylor, juro acima do
+   retorno, fragilidade, queda. No jogo:
+   - a utilização cai de 1,00 em 1925 para 0,93 em 1929 e 0,83 em 1932: nunca há boom;
+   - o juro do BC fica entre 0 % e 3 % (sem ouro) ou entre 2,5 % e 4,1 % (com ouro);
+   - a fragilidade fica entre 2 % e 6 % porque não há dívida privada (C2, abaixo).
+   Sem dívida, o juro não tem sobre o que agir. Conta minha: o aperto de 1928–29 só produz Minsky
+   com um estoque de dívida que os juros mais altos tornem caro.
+3. **O sinal do investidor nasce errado (medido; defeito do primeiro mês).** A tendência do lucro é
+   uma média exponencial de 24 meses que começa com o lucro do primeiro mês. A confiança roda no
+   dia 1º de janeiro de 1925, antes da primeira semana. O lucro lido é zero e a tendência nasce
+   zero. Ela só alcança o lucro devagar:
+   - o lucro fica 4,7 vezes acima da tendência em julho de 1925, 1,17 em janeiro de 1929 e 1,03
+     em julho de 1931;
+   - por isso, uma queda de lucro lê-se como ganho até passar de 79 % (julho de 1925), de 14 %
+     (janeiro de 1929) ou de 3 % (julho de 1931).
+   É um defeito da semente da C3, não um parâmetro. A correção seria começar a tendência no
+   primeiro mês com lucro, atrás da chave `confidence`, com o hash padrão neutro. Ela muda o hash
+   do perfil cheio. Não fiz: muda a referência de todos os threads. Mesmo corrigido, não haveria
+   crise, porque o lucro sobe (elo 1).
+4. **O banco nunca perde (medido).** A perda do banco é o calote privado vezes 10 mais metade da
+   perda do investidor. Sem dívida, não há calote, e a perda do investidor é negativa. A confiança
+   do banco é igual à do investidor em todos os meses.
+5. **A família ganha com o desemprego que cai (medido).** O desemprego cai mais rápido que a
+   tendência. Os níveis são altos (22,8 % nos EUA, 44,7 % no Reino Unido e 18,9 % na Alemanha em
+   1925) porque contam como desempregado quem não tem emprego em todas as profissões. A queda vem
+   da absorção dessa reserva. Conta minha: parece muito acima do desemprego medido da época. O
+   número real com fonte fica para a calibração.
+6. **O teto da calmaria leva a confiança a +333 em 1933 (medido).** Com a última crise em 1921 e a
+   meia-vida de 15 anos, o teto em 1933 é 1000 × 12/27 = 444. A confiança sobe 1/36 da distância
+   por mês. O "+251 em julho de 1930" que a tela mostrou é este caminho.
+
+### C2: por que a dívida privada começa perto de zero
+
+**É o desenho, junto com a semente (medido).**
+- **A semente** põe o dinheiro de antes de 1925 no fundo de investimento, sem dívida contra ele: o
+  fundo é 17 % do PIB nos EUA, 14 % no Reino Unido e 13 % na Alemanha em janeiro de 1925, e a
+  dívida privada é zero. O estoque não tem valor inicial em nenhum país
+  (`PrivateDebtState::default`).
+- **O desenho** só empresta ao fundo a poupança ociosa: a que passa de 26 semanas de renda
+  (`BUFFER_WEEKS`), 2 % por semana (`BANK_LENDING`). A poupança das famílias começa em 9 % do PIB e
+  chega a 31 % em 1929 nos EUA. Isso fica abaixo de meio ano de renda, e a poupança ociosa é zero
+  ou perto disso até 1931:
+  - EUA: de 0,0000 a 0,0001 do PIB de 1926 a 1929;
+  - Reino Unido e Alemanha: 0,0000 a 0,0002 do PIB em todos os anos.
+  O estoque de US$ 0,2 bilhão (0,02 % do PIB) em 1927 vem dos primeiros meses de 1925.
+- **Depois de 1931**, nos EUA, a poupança passa do colchão e o estoque cresce: 1,1 % do PIB em
+  1933.
+
+**O que falta para consertar (conta minha; não consertei).** Começar o estoque do zero é coerente
+com o desenho, mas não com 1925. O conserto natural seria uma dívida privada inicial por país,
+atrás da chave `private_debt`, com o hash padrão neutro. Ele pede um número com fonte para cada
+país em 1925: crédito bancário ao setor privado não financeiro sobre o PIB. A base que conheço é a
+Macrohistory Database de Jordà, Schularick e Taylor, com 17 países desde 1870. Antes de usar, é
+preciso conferir a licença (o caso do COW) e a página do artigo de referência. Não pus número
+nenhum. Mesmo com o estoque inicial:
+- o colchão de 26 semanas segura o empréstimo novo;
+- o estoque se paga em dez anos (`term_weeks`).
+Se o estoque deve se renovar, esse prazo e o colchão também entram na calibração.
+
+### O que isto diz para a calibração (conta minha)
+
+A ausência de 1929 não está num número da confiança. Está antes dela:
+- a economia não tem boom (a utilização cai desde 1925);
+- não tem dívida privada;
+- não tem a queda de preços e de produção que a confiança deveria amplificar.
+Forçar a crise pelos limiares da C3 daria pânico sem causa. Na ordem do processo, o que a etapa
+de calibração pode olhar:
+1. o primeiro mês da tendência (defeito, elo 3);
+2. a dívida privada inicial com fonte (C2);
+3. por que a utilização cai de 1925 a 1932 em vez de subir até 1929;
+4. o desemprego de 1925 medido sobre todas as profissões.
+
 ## Decisões do dono
 
 Todas decididas em 2026-11-16, como recomendado:
