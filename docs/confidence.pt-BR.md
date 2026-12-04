@@ -782,6 +782,60 @@ tabela.
   folga de déficit, menos folha e obras) é maior que o da semente (`spending`: a folha × fator ou
   os impostos menos a folha). As duas contas não são a mesma.
 
+#### A divisão do orçamento do Estado (`seed_state_split`, medido)
+
+O `seed_state_budget` iguala o tamanho do orçamento de bens da semente ao da semana 1. No perfil
+cheio, a divisão continua diferente:
+- **A semana 1** compra primeiro o militar. Em `ai_budget`, a IA fixa a fatia militar no dia 3 de
+  janeiro: o piso de manutenção das forças de 1925, mais a parte da ameaça. As forças pegam desse
+  dinheiro a comida, a roupa, o combustível e os remédios que consomem, e o resto vai às armas na
+  proporção da cesta militar (`war::system`). Os bens civis ficam com o resto do orçamento, pelos
+  pesos da cesta (`public::fixed_basket`).
+- **A semente** dava os pesos fixos da cesta a todos os bens. Quando a IA fixa uma fatia militar
+  menor que o peso militar da cesta, a parte civil cresce; papel e remédios faltavam mesmo com o
+  orçamento igualado.
+
+Com a chave, a semente roda duas vezes. O primeiro mundo dá as forças de 1925 e o plano da IA; a
+semente é refeita com a divisão da semana 1: o consumo das forças primeiro, o resto da fatia
+militar nas armas da cesta, os bens civis com o resto. Isso custa uma segunda semente: um ano de
+jogo levou 10,0 s com `ssb` e 10,4 s com as duas chaves (medido, uma amostra). Sem a chave a conta
+é a de antes, e a hash padrão de 10 anos não muda.
+
+Oferta menos demanda, sobre a demanda, na semana 1 do perfil cheio (por cento; medido):
+
+| país | papel: nada | `ssb` | `ssb`+`sst` | remédios: nada | `ssb` | `ssb`+`sst` | serviços: nada | `ssb` | `ssb`+`sst` |
+|---|---|---|---|---|---|---|---|---|---|
+| EUA | −42,9 | −29,0 | −3,2 | −43,9 | −28,6 | −0,4 | −7,9 | −5,4 | −0,1 |
+| China | −32,5 | −6,6 | −0,5 | −16,3 | −3,1 | +0,2 | −9,0 | −5,8 | −4,9 |
+| Reino Unido | −32,7 | −13,7 | −4,4 | −28,1 | −10,7 | −1,6 | −8,3 | −5,6 | −4,1 |
+| Índia | −43,1 | −18,8 | −1,1 | −24,9 | −9,9 | +0,8 | −13,6 | −9,9 | −7,2 |
+| França | −28,8 | −8,7 | −3,8 | −23,1 | −5,8 | −0,4 | −6,8 | −4,0 | −3,1 |
+| Alemanha | −38,2 | −22,4 | −0,9 | −34,2 | −19,6 | +0,2 | −9,5 | −7,1 | −2,9 |
+| URSS | −16,4 | +16,0 | −0,6 | −12,4 | +11,5 | −0,6 | −9,7 | −6,5 | −8,1 |
+| Japão | −21,1 | +2,4 | −0,8 | −14,7 | +3,3 | +0,8 | −6,6 | −3,6 | −4,1 |
+| Itália | −30,9 | −11,6 | −3,4 | −22,5 | −7,5 | −0,5 | −9,8 | −7,2 | −5,8 |
+| Países Baixos | −34,7 | −15,1 | −5,5 | −24,8 | −9,2 | +0,0 | −8,5 | −5,9 | −4,7 |
+
+`ssb` é `seed_state_budget`; `sst` é `seed_state_split`.
+- **Só a divisão** (`sst` sem `ssb`) deixa papel e remédios de −15 % a −35 %. O orçamento da
+  semente continua pequeno, e as armas faltam de 35 % a 57 %.
+- **Só o orçamento** sobra armas: nos EUA, oferta de armas leves 13 vezes a demanda, de munição
+  9 vezes. A semente as fez pelo peso militar da cesta, e a semana 1 compra comida e roupa das
+  forças antes.
+- **As duas juntas** fecham papel e remédios a menos de 6 % e armas a menos de 19 %. A comida
+  processada das forças, que faltava 20 % nos EUA, falta 4 %.
+- **O que sobra nos serviços** (de 0 a 8 %) vem das famílias, como mostra a tabela anterior.
+
+Rodada de 101 anos no perfil cheio, `ssb` contra `ssb`+`sst` (medido, uma amostra de cada):
+- **Utilização em julho, 1925–32:** nos EUA, de 0,945–0,827 para 0,963–0,831; no Reino Unido e na
+  Alemanha, até 1,1 ponto mais alta nos primeiros anos e igual depois de 1930.
+- **PIB da metrópole, 1929→33:** EUA +15,4 % → +13,9 %; Reino Unido +15,8 % → +16,3 %; Alemanha
+  +11,2 % → +11,5 %. O PIB de 1929 sobe de 1 % a 2 %.
+- **Placar de 2025:** PIB mundial de 95,7 para 93,6 trilhões, contra 133,4 da referência. O erro do
+  PIB per capita (as três medidas) vai de 0,52 / 0,94 / 0,74 para 0,52 / 0,89 / 0,69, e a
+  correlação de postos de 0,59 para 0,62.
+- **CPU:** a do usuário não se compara; outra compilação rodou junto com uma das duas.
+
 #### Depois: o fundo está prometido e o banco não dá lucro (medido, com a réplica)
 
 Portas do investimento nos EUA, no dia 2 de cada janeiro (`monthly::Investment`):

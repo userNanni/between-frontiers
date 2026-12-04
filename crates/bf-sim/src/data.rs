@@ -2045,8 +2045,14 @@ impl GameData {
     /// The world on the start date, economy included.
     /// What the relations' measures need (`relations::measure`), with `Switches::relations`.
     pub fn relations_setup(&self) -> Option<crate::relations::RelationsSetup> {
+        self.relations.as_ref()?;
+        self.relations_setup_with(&self.new_world_with(None))
+    }
+
+    /// [`Self::relations_setup`] from the start's world `start` (its owners and countries; the
+    /// seed's split of the state's budget does not move them).
+    fn relations_setup_with(&self, start: &GameWorld) -> Option<crate::relations::RelationsSetup> {
         let rules = self.relations.clone()?;
-        let start = self.new_world();
         let cat = &self.catalogue;
         Some(crate::relations::RelationsSetup {
             rules,
@@ -2105,6 +2111,107 @@ impl GameData {
     }
 
     pub fn new_world(&self) -> GameWorld {
+        let world = self.new_world_with(None);
+        // The split of the state's goods budget (`Switches::seed_state_split`): a first world
+        // gives the forces of 1925 and the AI's military share, and the seed is laid again with
+        // the state buying what week 1 buys.
+        if self.switches.seed_state_split
+            && let Some(split) = self.week_one_split(&world)
+        {
+            return self.new_world_with(Some(&split));
+        }
+        world
+    }
+
+    /// The state's goods budget in week 1, by country, as each good's share by value
+    /// (`Switches::seed_state_split`): the military share the AI fixes on its first month
+    /// (`war::budget`, with `Switches::ai_budget`) or the basket's; out of it the forces' upkeep
+    /// first and the rest in the basket's military goods (`war::system`); the civilian goods the
+    /// rest of the budget by their weights (`econ::public::fixed_basket`). `None` without the
+    /// forces.
+    fn week_one_split(&self, world: &GameWorld) -> Option<Vec<Option<setup::StateShares>>> {
+        let (mil, peace) = self.war_rules(self.switches.forces)?;
+        let cat = &self.catalogue;
+        let plans = match (
+            peace.ai_budget.clone().filter(|_| self.switches.ai_budget),
+            self.relations_setup_with(world),
+        ) {
+            (Some(rule), Some(relations)) => crate::war::budget::AiBudget {
+                setup: Arc::new(crate::war::budget::BudgetSetup { rule, relations }),
+                mil: Arc::clone(&mil),
+                peace: Arc::clone(&peace),
+                cat: Arc::clone(cat),
+                communities: self.community_table.clone(),
+                combat: false,
+            }
+            .plans(world, 1925),
+            _ => Vec::new(),
+        };
+        let military = |g: u16| cat.military.get(g as usize).copied().unwrap_or(false);
+        let (civil_w, armed_w) = cat
+            .state_basket
+            .iter()
+            .fold((0i64, 0i64), |(c, a), &(g, w)| {
+                if military(g) { (c, a + w) } else { (c + w, a) }
+            });
+        Some(
+            (0..world.econ.markets.len())
+                .map(|ci| {
+                    let m = &world.econ.markets[ci];
+                    let cw = world.war.countries.get(ci)?;
+                    let levers = plans
+                        .iter()
+                        .find(|p| usize::from(p.country) == ci)
+                        .map_or(m.levers, |p| p.levers);
+                    let share = levers
+                        .military
+                        .map_or_else(|| crate::econ::public::military_weight(cat), i64::from)
+                        as f64
+                        / 1000.0;
+                    let budget = crate::econ::public::goods_budget_with(m, &levers).to_f64_lossy();
+                    if budget <= 0.0 {
+                        return None;
+                    }
+                    let mut out: Vec<(u16, f64)> = Vec::new();
+                    let mut add = |g: u16, part: f64| match out.iter_mut().find(|(x, _)| *x == g) {
+                        Some((_, p)) => *p += part,
+                        None => out.push((g, part)),
+                    };
+                    let (orders, repair) =
+                        crate::war::system::needs_of(&mil, &peace, cw, false, Some((world, ci)));
+                    let upkeep: Vec<(u16, f64)> = orders
+                        .iter()
+                        .chain(&repair)
+                        .map(|(g, q)| (*g, (*q * m.price[*g as usize]).to_f64_lossy() / budget))
+                        .filter(|(_, v)| *v > 0.0)
+                        .collect();
+                    let cost: f64 = upkeep.iter().map(|(_, v)| v).sum();
+                    let scale = if cost > share { share / cost } else { 1.0 };
+                    for (g, v) in upkeep {
+                        add(g, v * scale);
+                    }
+                    let left = (share - cost * scale).max(0.0);
+                    for &(g, w) in &cat.state_basket {
+                        let part = if military(g) {
+                            if armed_w > 0 {
+                                left * w as f64 / armed_w as f64
+                            } else {
+                                0.0
+                            }
+                        } else if civil_w > 0 {
+                            (1.0 - share) * w as f64 / civil_w as f64
+                        } else {
+                            0.0
+                        };
+                        add(g, part);
+                    }
+                    Some(out)
+                })
+                .collect(),
+        )
+    }
+
+    fn new_world_with(&self, state_split: Option<&[Option<setup::StateShares>]>) -> GameWorld {
         let mut world = GameWorld::from_scenario("1925", &self.countries.countries);
         world.econ = setup::build(
             &self.catalogue,
@@ -2121,6 +2228,7 @@ impl GameData {
                     .as_deref()
                     .filter(|_| self.switches.household_biomass),
                 state_deficit: self.switches.seed_state_budget,
+                state_split,
             },
         );
         world.demography = crate::demography::DemographyState {

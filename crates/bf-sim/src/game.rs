@@ -2148,6 +2148,12 @@ pub struct Switches {
     /// switches from what the fund has free that month, instead of every plant on 1 January
     /// with the whole free fund at once. Off: as before.
     pub gradual_switches: bool,
+    /// The split of the state's goods budget in the seed (`docs/confidence.pt-BR.md`, "A divisão
+    /// do orçamento do Estado"): the seed buys what week 1 buys, the forces' upkeep first out of
+    /// the military share the AI fixes (or the basket's), the rest of it in the military basket,
+    /// and the civilian goods the civilian share by the basket's weights. Off: the basket's fixed
+    /// weights, as before.
+    pub seed_state_split: bool,
     /// The peace dividend (the owner's DP1, `econ::public::DividendRule`): what the military
     /// share the government fixed is below the rule's weight is not spent on the civilian goods;
     /// part lowers the taxes, the rest stays in the treasury for the public works. Off: the
@@ -2580,6 +2586,7 @@ impl Switches {
         "scorched_earth",
         "secession_trade",
         "seed_state_budget",
+        "seed_state_split",
         "self_rule_by_bond",
         "self_rule_literacy",
         "shadow_ai",
@@ -2643,6 +2650,7 @@ impl Switches {
             "own_input_fix" => self.own_input_fix = true,
             "seed_state_budget" => self.seed_state_budget = true,
             "gradual_switches" => self.gradual_switches = true,
+            "seed_state_split" => self.seed_state_split = true,
             "crisis" => self.crisis = true,
             "crisis_mobilise" => self.crisis_mobilise = true,
             "customs_duties" => self.customs_duties = true,

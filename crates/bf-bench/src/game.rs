@@ -993,13 +993,22 @@ fn seed_goods(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) -> bool {
                 .iter()
                 .find(|x| usize::from(x.0) == g)
                 .map_or(0.0, |x| budget * x.1 as f64 / basket as f64 / f(m.price[g]));
+            // What the forces ordered (`war::state_purchases`, before its scale to the room).
+            let forces: f64 = w
+                .war
+                .orders(mi)
+                .unwrap_or(&[])
+                .iter()
+                .filter(|(o, _)| usize::from(*o) == g)
+                .map(|(_, q)| f(*q))
+                .sum();
             let s = f(m.supply.get(g).copied().unwrap_or_default());
             let dm = f(m.demand.get(g).copied().unwrap_or_default());
             if s <= 0.0 && dm <= 0.0 {
                 continue;
             }
             println!(
-                "seed-good {}-{:02}-{:02} {} {}: supply {s:.4e} demand {dm:.4e} price {:.3} net_import {:.4e} inputs {:.4e} state {state:.4e}",
+                "seed-good {}-{:02}-{:02} {} {}: supply {s:.4e} demand {dm:.4e} price {:.3} net_import {:.4e} inputs {:.4e} state {state:.4e} forces {forces:.4e}",
                 d.year,
                 d.month,
                 d.day,
