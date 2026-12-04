@@ -107,6 +107,9 @@ pub struct Labour {
     /// could make lays off part of its crew each month, toward the jobs of its levels ×
     /// utilization, instead of paying a full crew out of what it sells.
     pub jobs_follow_use: bool,
+    /// NLD4 (`game::Switches::colony_migration_distance`): a move between the metropole and a
+    /// colony weighs the distance between them (`econ::migration::plan`).
+    pub colony_distance: bool,
 }
 
 /// Share of the gap between the crew a plant has and the crew its use needs that it lays off
@@ -421,7 +424,10 @@ impl System<GameWorld> for Labour {
             .read(crate::demography::DEMOGRAPHY)
     }
     fn compute(&self, _ctx: &TickCtx, world: &GameWorld) -> Vec<LabourChange> {
-        let moves = super::migration::plan(&self.cat, &world.econ);
+        let territories = self
+            .colony_distance
+            .then_some(world.demography.territories.as_slice());
+        let moves = super::migration::plan(&self.cat, &world.econ, territories);
         world
             .econ
             .regions

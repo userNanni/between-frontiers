@@ -148,8 +148,16 @@ pub struct Moves {
     pub settling_in: i64,
 }
 
-/// Plans the month's migration of every region, country by country.
-pub fn plan(cat: &Catalogue, econ: &Economy) -> Vec<Moves> {
+/// Plans the month's migration of every region, country by country. With `territories`
+/// (NLD4, `game::Switches::colony_migration_distance`), a move between the metropole and a
+/// colony of the same market is weighed by the distance between their centres of population,
+/// as a move between countries (`demography::migration::distance_weight`); `None`, the colony
+/// is next door.
+pub fn plan(
+    cat: &Catalogue,
+    econ: &Economy,
+    territories: Option<&[crate::demography::Territory]>,
+) -> Vec<Moves> {
     let housing = cat.building("urban_housing");
     let n = econ.regions.len();
     let mut moves = vec![Moves::default(); n];
@@ -202,7 +210,14 @@ pub fn plan(cat: &Catalogue, econ: &Economy) -> Vec<Moves> {
                 if di == ri || idle[ri] <= 0 || rooms[di] <= 0 {
                     continue;
                 }
-                let distant = distant * laws.of(&econ.regions[ri]).migration_reach[1];
+                let mut distant = distant * laws.of(&econ.regions[ri]).migration_reach[1];
+                let (from, to) = (&econ.regions[ri], &econ.regions[di]);
+                if let Some(t) = territories.filter(|_| from.colony != to.colony) {
+                    let at = |r: &Region| t.get(crate::demography::TerritoryId::of(r).index());
+                    if let (Some(a), Some(b)) = (at(from), at(to)) {
+                        distant *= crate::demography::migration::distance_weight(a, b);
+                    }
+                }
                 let want = (Fixed::from_int(idle[ri]) * distant * pull(pays[di].0, pays[ri].1))
                     .mul_ratio(DISTANT_RATE, 10_000 * DESTINATIONS as i64)
                     .to_int_floor();

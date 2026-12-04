@@ -165,6 +165,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O valor da colônia para a metrópole soma ao tributo o mercado cativo, a renda dos donos e a dos colonos.",
     ),
     (
+        "colony_migration_distance",
+        "Independência (decisão NLD4): a migração interna entre a metrópole e uma colônia do mesmo mercado pesa a distância entre os dois centros de população, como a migração entre países; desligada, a colônia fica na porta ao lado.",
+    ),
+    (
         "commission_territory",
         "A comissão de controle só inspeciona o território do próprio país: a quebra secreta guardada no território de um parceiro não é achada mais depressa por ela.",
     ),

@@ -909,6 +909,20 @@ fn pull(
     (gap * distance * b.jobs * chain * link).mul_ratio(imm.min(1000), 1000)
 }
 
+/// NLD4 (`game::Switches::colony_migration_distance`): the distance part of [`pull`] between
+/// two territories, 1 next door and ½ at `DISTANCE_KM`: the same arithmetic as the pull between
+/// countries.
+pub fn distance_weight(a: &super::Territory, b: &super::Territory) -> Fixed {
+    let dlat = (a.lat - b.lat) * milli(111_200); // km
+    let mut dlon = (a.lon - b.lon).abs();
+    if dlon > Fixed::from_int(180) {
+        dlon = Fixed::from_int(360) - dlon;
+    }
+    let dlon = dlon * milli(111_200) * ((cos_deg(a.lat) + cos_deg(b.lat)) / 2);
+    let d2 = (dlat * dlat + dlon * dlon) / (DISTANCE_KM * DISTANCE_KM);
+    Fixed::ONE / (Fixed::ONE + d2)
+}
+
 /// Cosine of a latitude in degrees (|lat| ≤ 90), by its Taylor series.
 pub(super) fn cos_deg(lat: Fixed) -> Fixed {
     let x = lat.abs().min(Fixed::from_int(90)) * milli(17)
@@ -1076,4 +1090,29 @@ pub struct Start {
     pub homes: Vec<Home>,
     /// Cultures left out for an unclear homeland, with the largest territory's share.
     pub ambiguous: Vec<(String, f64)>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(lat: i64, lon: i64) -> super::super::Territory {
+        super::super::Territory {
+            lat: Fixed::from_int(lat),
+            lon: Fixed::from_int(lon),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn the_colony_next_door_weighs_one_and_java_about_a_third() {
+        let holland = at(52, 5);
+        assert_eq!(distance_weight(&holland, &holland), Fixed::ONE);
+        // Amsterdam to Java is some 11,400 km: 1 / (1 + (11.4 / 8)²) ≈ 0.33.
+        let w = distance_weight(&holland, &at(-7, 110));
+        assert!(w > milli(300) && w < milli(370), "{w:?}");
+        // Across the date line the short way round counts.
+        let a = distance_weight(&at(0, 179), &at(0, -179));
+        assert!(a > milli(990));
+    }
 }
