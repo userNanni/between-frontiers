@@ -107,6 +107,9 @@ pub struct Week {
     /// Gross trade (`game::Switches::trade_gross`): every market buys abroad a share of what it
     /// both makes and uses, not only its shortage.
     pub gross: bool,
+    /// NLD2 (`game::Switches::secession_trade`): a country born of a secession and its old owner
+    /// keep a trade preference that falls to none in `trade::SECESSION_PREFERENCE_MONTHS`.
+    pub secession_trade: bool,
     /// Customs duties (`game::Switches::customs_duties`): each country's 1925 gap; `None` off.
     pub duties: Option<Arc<super::customs::Duties>>,
     /// `game::Switches::small_market_wage_floor`.
@@ -1149,7 +1152,7 @@ impl Week {
             let home = self
                 .gross
                 .then(|| Fixed::from_f64_lossy(f64::from(cat.trade.home_bias)));
-            let eq = super::trade::equilibrium(
+            let mut eq = super::trade::equilibrium(
                 cat,
                 geo,
                 &econ.markets,
@@ -1163,6 +1166,27 @@ impl Week {
                     closed.as_deref(),
                 ),
             );
+            // NLD2: (old owner, country born of its secession, weight of the preference).
+            if let Some(h) = home.filter(|_| self.secession_trade) {
+                let months_of = |d: &laplace_schelling::Date| {
+                    i64::from(ctx.date.year - d.year) * 12 + i64::from(ctx.date.month)
+                        - i64::from(d.month)
+                };
+                let pairs: Vec<(usize, usize, Fixed)> = world
+                    .independence
+                    .history
+                    .iter()
+                    .filter_map(|r| {
+                        let weight = super::trade::secession_preference(months_of(&r.date));
+                        if weight <= Fixed::ZERO {
+                            return None;
+                        }
+                        let c = world.countries.iter().position(|(_, x)| x.tag == r.unit)?;
+                        Some((usize::from(r.owner), c, weight))
+                    })
+                    .collect();
+                super::trade::secession_preferences(cat, &econ.markets, &pairs, h, &mut eq);
+            }
             let lambda = Fixed::from_f64_lossy(f64::from(cat.trade.monthly_step));
             super::trade::step(&econ.trade.pref, &eq, lambda)
         });

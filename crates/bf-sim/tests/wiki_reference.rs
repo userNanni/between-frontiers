@@ -381,6 +381,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada.",
     ),
     (
+        "secession_trade",
+        "Independência (decisão NLD2): o país novo e a antiga metrópole compram um do outro como de casa na separação, e a preferência cai em linha reta até zero em 25 anos (preferências da Commonwealth, zona do franco). Precisa de `trade_gross` e `trade_by_pair`.",
+    ),
+    (
         "seed_state_budget",
         "A semente dimensiona as fábricas para o orçamento de bens do Estado da primeira semana, com o déficit que a regra da dívida permite: papel, remédios e serviços não começam 1925 em falta.",
     ),

@@ -39,6 +39,100 @@ pub type Charges<'a> = (
     Option<&'a [bool]>,
 );
 
+/// NLD2 (`Switches::secession_trade`): months the trade preference between a country born of a
+/// secession and its old owner lasts, falling in a straight line from the home footing at the
+/// separation to none at the term. Design value (docs/borders.pt-BR.md, "Comércio preferencial
+/// depois da separação"): the Commonwealth's preferences and the franc zone kept the old
+/// partner's share of trade for about a generation, eroding year by year.
+pub const SECESSION_PREFERENCE_MONTHS: i64 = 25 * 12;
+
+/// The weight of the preference `months` after the separation: one at it, falling in a straight
+/// line to zero at [`SECESSION_PREFERENCE_MONTHS`] and after.
+pub fn secession_preference(months: i64) -> Fixed {
+    if !(0..SECESSION_PREFERENCE_MONTHS).contains(&months) {
+        return Fixed::ZERO;
+    }
+    Fixed::from_ratio(
+        SECESSION_PREFERENCE_MONTHS - months,
+        SECESSION_PREFERENCE_MONTHS,
+    )
+}
+
+/// NLD2: for each (old owner, new country, weight), each side's entry for the other moves toward
+/// the footing of its own product (the home bias, no freight nor tariff) by the weight, never
+/// below what the pair has without it; then the row is scaled again to its favourite. Needs gross
+/// trade (`home`, the home bias).
+pub fn secession_preferences(
+    cat: &super::Catalogue,
+    markets: &[super::Market],
+    pairs: &[(usize, usize, Fixed)],
+    home: Fixed,
+    eq: &mut [Vec<Fixed>],
+) {
+    if pairs.is_empty() {
+        return;
+    }
+    let groups = crate::economy::BUILDING_GROUPS.len();
+    let mut members: Vec<Vec<usize>> = vec![Vec::new(); groups];
+    for (g, good) in cat.goods.iter().enumerate() {
+        if let Some(k) = cat.good_group[g]
+            && good.tradable
+        {
+            members[usize::from(k)].push(g);
+        }
+    }
+    let index = |m: &super::Market, k: usize| {
+        let gs = &members[k];
+        if gs.is_empty() {
+            return Fixed::ONE;
+        }
+        let sum: Fixed = gs
+            .iter()
+            .map(|&g| m.price[g] / cat.goods[g].base_price)
+            .sum();
+        sum / gs.len() as i64
+    };
+    for &(a, b, weight) in pairs {
+        if weight <= Fixed::ZERO {
+            continue;
+        }
+        for (buyer, seller) in [(a, b), (b, a)] {
+            let (Some(mb), Some(ms)) = (markets.get(buyer), markets.get(seller)) else {
+                continue;
+            };
+            for k in 0..groups {
+                let Some(row) = eq.get_mut(buyer * groups + k) else {
+                    continue;
+                };
+                if seller >= row.len() || buyer >= row.len() {
+                    continue;
+                }
+                // The row is scaled to its favourite; the buyer's own entry is
+                // `home × power(own index)`: the partner on the same footing is that entry times
+                // its power over the buyer's.
+                let own = power(cat, index(mb, k));
+                let partner = power(cat, index(ms, k));
+                let target = if own > Fixed::ZERO && row[buyer] > Fixed::ZERO {
+                    row[buyer] * partner / own
+                } else {
+                    home * partner
+                };
+                if target <= row[seller] {
+                    continue;
+                }
+                let gap = target - row[seller];
+                row[seller] += gap * weight;
+                let top = row.iter().copied().max().unwrap_or(Fixed::ZERO);
+                if top > Fixed::ZERO {
+                    for v in row.iter_mut() {
+                        *v /= top;
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The equilibrium preferences of the month: for every buyer, group and seller, the cost of
 /// arrival to the power −σ, the cost being the seller's price index in the group (price over
 /// base price, averaged over its tradable goods) times one plus the group's freight over the
@@ -1013,6 +1107,21 @@ impl Geography {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_secession_preference_falls_in_a_straight_line_to_none() {
+        assert_eq!(secession_preference(-1), Fixed::ZERO);
+        assert_eq!(secession_preference(0), Fixed::ONE);
+        assert_eq!(
+            secession_preference(SECESSION_PREFERENCE_MONTHS / 2),
+            Fixed::from_ratio(1, 2)
+        );
+        assert!(secession_preference(SECESSION_PREFERENCE_MONTHS - 1) > Fixed::ZERO);
+        assert_eq!(
+            secession_preference(SECESSION_PREFERENCE_MONTHS),
+            Fixed::ZERO
+        );
+    }
     use crate::econ::milli;
 
     /// The split with packed keys gives what the split with (remainder, index) pairs gave: the
