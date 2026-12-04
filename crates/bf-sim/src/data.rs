@@ -2045,8 +2045,14 @@ impl GameData {
     /// The world on the start date, economy included.
     /// What the relations' measures need (`relations::measure`), with `Switches::relations`.
     pub fn relations_setup(&self) -> Option<crate::relations::RelationsSetup> {
+        self.relations.as_ref()?;
+        self.relations_setup_with(&self.new_world_with(None))
+    }
+
+    /// [`Self::relations_setup`] from the start's world `start` (its owners and countries; the
+    /// seed's split of the state's budget does not move them).
+    fn relations_setup_with(&self, start: &GameWorld) -> Option<crate::relations::RelationsSetup> {
         let rules = self.relations.clone()?;
-        let start = self.new_world();
         let cat = &self.catalogue;
         Some(crate::relations::RelationsSetup {
             rules,
@@ -2128,7 +2134,7 @@ impl GameData {
         let cat = &self.catalogue;
         let plans = match (
             peace.ai_budget.clone().filter(|_| self.switches.ai_budget),
-            self.relations_setup(),
+            self.relations_setup_with(world),
         ) {
             (Some(rule), Some(relations)) => crate::war::budget::AiBudget {
                 setup: Arc::new(crate::war::budget::BudgetSetup { rule, relations }),
