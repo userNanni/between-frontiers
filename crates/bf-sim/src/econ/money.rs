@@ -555,12 +555,17 @@ pub fn deficit_room(m: &Market) -> Fixed {
 
 /// [`deficit_room`] with the levers `l` in place of the market's.
 pub fn deficit_room_with(m: &Market, l: &super::levers::Levers) -> Fixed {
-    let gdp = m.gdp_last_year;
-    if gdp <= Fixed::ZERO || m.money.bond_rate >= BORROWING_RATE_LIMIT {
+    deficit_room_of(m.gdp_last_year, &m.money, l)
+}
+
+/// [`deficit_room_with`] for a country with last year's GDP `gdp` and money `money`: what the
+/// seed reads for the first week (`econ::setup`, `Switches::seed_state_budget`).
+pub fn deficit_room_of(gdp: Fixed, money: &Money, l: &super::levers::Levers) -> Fixed {
+    if gdp <= Fixed::ZERO || money.bond_rate >= BORROWING_RATE_LIMIT {
         return Fixed::ZERO;
     }
-    let debt_room = (Fixed::ONE - m.money.total_debt() / (gdp * DEBT_LIMIT)).max(Fixed::ZERO);
-    let rate_room = Fixed::ONE - m.money.bond_rate / BORROWING_RATE_LIMIT;
+    let debt_room = (Fixed::ONE - money.total_debt() / (gdp * DEBT_LIMIT)).max(Fixed::ZERO);
+    let rate_room = Fixed::ONE - money.bond_rate / BORROWING_RATE_LIMIT;
     // The deficit target: the rule's, or the cap the government fixed (D5). The brakes of debt
     // and rates hold either way: the market lends no more because the government wants it.
     let target = l.deficit_cap().unwrap_or(DEFICIT_TARGET);

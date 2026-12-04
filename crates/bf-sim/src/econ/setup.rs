@@ -35,6 +35,23 @@ pub struct Inputs<'a> {
     pub rail: Option<&'a RailLines>,
     /// The rural households' fuel gathered in 1925 (`Switches::household_biomass`): `None` off.
     pub biomass: Option<&'a super::biomass::BiomassRules>,
+    /// `Switches::seed_state_budget`: the state's goods in the seed are those of the first
+    /// week's budget rule, the deficit the debt rule allows included ([`start_deficit_share`]).
+    pub state_deficit: bool,
+}
+
+/// The deficit the debt rule lets a country of 1925 borrow for its purchases in the first week,
+/// as a share of its weekly GDP: every country starts with the same debt and bond rate
+/// (`money::Money::start`), so the share is the same for all, about 2.8 %.
+fn start_deficit_share() -> f64 {
+    // A large GDP keeps the fixed-point quotient exact to well under a thousandth.
+    let gdp = Fixed::from_int(52_000_000_000);
+    let room = super::money::deficit_room_of(
+        gdp,
+        &super::money::Money::start(gdp),
+        &super::levers::Levers::default(),
+    );
+    room.to_f64_lossy() / 1_000_000_000.0
 }
 
 /// The railways by their lines in the setup: the good, the railway and the traditional
@@ -273,7 +290,10 @@ fn block_accounts(cat: &Catalogue, b: &Block, levels: &[f64]) -> Accounts {
 }
 
 /// A block's weekly final demand when its accounts are scaled by `k`: households by
-/// profession, the pool's upkeep, the state's goods and its schools and hospitals.
+/// profession, the pool's upkeep, the state's goods and its schools and hospitals. `deficit`:
+/// the share of its weekly GDP the state borrows for goods (`Switches::seed_state_budget`; 0
+/// off).
+#[allow(clippy::too_many_arguments)]
 fn spending(
     cat: &Catalogue,
     base: &[Fixed],
@@ -282,6 +302,7 @@ fn spending(
     a: &Accounts,
     k: f64,
     gathered: Fixed,
+    deficit: f64,
 ) -> (Vec<f64>, f64) {
     let mut fd = vec![0.0f64; cat.goods.len()];
     // What households cannot place on their needs goes to the pool (`week::PopPlan::unplaced`).
@@ -321,8 +342,11 @@ fn spending(
         fd[g as usize] +=
             (a.pool * k + invested) * (per_mille as f64 / 1000.0) / base_f[g as usize];
     }
+    // The first week's rule (`public::goods_budget`): revenue and the deficit the debt rule
+    // allows, less payroll and public services; at least a share of the payroll.
+    let borrowed = deficit * b.population as f64 * b.gdp_per_capita / 52.0;
     let goods = (a.payroll * k * super::public::GOODS_PER_PAYROLL.to_f64_lossy())
-        .max((a.taxes - a.payroll) * k - services_value);
+        .max((a.taxes - a.payroll) * k - services_value + borrowed);
     let households = fd.clone();
     for &(g, per_mille) in &cat.state_basket {
         if cat.goods[g as usize].available_from <= 1925 {
@@ -795,6 +819,11 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
         if round + 1 == ROUNDS {
             break;
         }
+        let deficit = if inp.state_deficit {
+            start_deficit_share()
+        } else {
+            0.0
+        };
         for (b, a) in blocks.iter_mut().zip(&accounts) {
             // Workers the plants need against the market workers the block has: the same
             // value added from fewer or more hands is a higher or lower productivity.
@@ -802,8 +831,16 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             if a.workers > 0.0 && room > 0.0 {
                 b.tfp = (b.tfp * a.workers / room).clamp(0.2, 12.0);
             }
-            (b.final_demand, b.invested) =
-                spending(cat, &base, &base_f, b, a, b.scale(a), gathered_of(b.market));
+            (b.final_demand, b.invested) = spending(
+                cat,
+                &base,
+                &base_f,
+                b,
+                a,
+                b.scale(a),
+                gathered_of(b.market),
+                deficit,
+            );
         }
         lv = solve_levels(cat, &blocks, &raw_producers, &local_producer, rail);
     }

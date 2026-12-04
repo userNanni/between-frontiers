@@ -2105,6 +2105,7 @@ impl GameData {
                     .biomass
                     .as_deref()
                     .filter(|_| self.switches.household_biomass),
+                state_deficit: self.switches.seed_state_budget,
             },
         );
         world.demography = crate::demography::DemographyState {
