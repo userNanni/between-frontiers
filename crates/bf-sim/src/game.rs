@@ -2034,6 +2034,10 @@ pub struct Switches {
     /// and fight it as a colonial war inside the country (irregulars, the share of the army that
     /// goes over, two endings). Needs `war`. Off: the movement only pushes its law.
     pub civil_war: bool,
+    /// War item 5 (`docs/war.pt-BR.md`, the China–Japan loop): IA13's claim on states moves a
+    /// demand only while the target holds one of them. Read with `ai_crisis`. Off: the claim's
+    /// dates alone, and a claim already won is demanded again every `cooldown_months`.
+    pub claim_held: bool,
     /// Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): demands with a
     /// deadline, answered by the AI by the force against the share asked for, and war declared
     /// on a refusal. Needs `forces`. Off: no crisis opens.
@@ -2457,6 +2461,7 @@ impl Switches {
         "capital_follows_rate",
         "capital_local_payout",
         "civil_war",
+        "claim_held",
         "clause_tests",
         "coalition_peace",
         "colonial_cost",
@@ -2565,6 +2570,7 @@ impl Switches {
             "capital_follows_rate" => self.capital_follows_rate = true,
             "capital_local_payout" => self.capital_local_payout = true,
             "civil_war" => self.civil_war = true,
+            "claim_held" => self.claim_held = true,
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,

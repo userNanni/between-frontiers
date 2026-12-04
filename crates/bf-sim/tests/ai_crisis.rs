@@ -361,3 +361,34 @@ fn ai_crises_1925_1950() {
         wars.len()
     );
 }
+
+/// War item 5 (`claim_held`): China claims Kwantung from Japan (`claims.ron`, from 1931, no end).
+/// The claim moves a demand while Japan holds the state; once China holds it, not any more (off,
+/// China demanded it again every five years and declared on a refusal Japan could not undo).
+#[test]
+fn a_claim_won_is_not_demanded_again() {
+    let rules = "war,crisis,forces,negotiation,ai_peace,ai_crisis,claim_held";
+    let d = data(rules);
+    let setup = d.rules().ai_crisis.expect("ai_crisis");
+    assert!(setup.rules.claim_held);
+    assert!(
+        !data("war,crisis,forces,negotiation,ai_peace,ai_crisis")
+            .rules()
+            .ai_crisis
+            .unwrap()
+            .rules
+            .claim_held
+    );
+    let mut w = d.new_world();
+    let ix =
+        |w: &GameWorld, t: &str| w.countries.iter().position(|(_, c)| c.tag == t).unwrap() as u16;
+    let (chn, jap) = (ix(&w, "CHN"), ix(&w, "JAP"));
+    assert!(bf_sim::shadow::target_holds(&setup, &w, chn, jap));
+    let kw = *d.border_rules.state_ids.get("CHN-KWANTUNG").unwrap();
+    for r in w.econ.regions.iter_mut().filter(|r| r.state == kw) {
+        r.market = chn;
+    }
+    assert!(!bf_sim::shadow::target_holds(&setup, &w, chn, jap));
+    // A pair without a claim on states counts as held: the claim's dates decide.
+    assert!(bf_sim::shadow::target_holds(&setup, &w, jap, chn));
+}

@@ -123,6 +123,10 @@
     // colonial war (data/military/war.ron, colonial.civil). Needs `war`. Off: the movement only
     // pushes its law.
     civil_war: false,
+    // War item 5 (docs/war.pt-BR.md, the China–Japan loop): IA13's claim on states moves a demand
+    // only while the target holds one of them. Read with `ai_crisis`. Off: the claim's dates
+    // alone, and a claim already won is demanded again every `cooldown_months`.
+    claim_held: false,
     // The monthly step of the agreements in force (`docs/treaties.pt-BR.md`, "o teste mensal"):
     // tribute paid and tested, and an agreement with a fixed term ends when it runs out.
     // Off: nothing is paid and agreements never end by their term.
