@@ -2123,7 +2123,7 @@ impl GameData {
     /// first and the rest in the basket's military goods (`war::system`); the civilian goods the
     /// rest of the budget by their weights (`econ::public::fixed_basket`). `None` without the
     /// forces.
-    fn week_one_split(&self, world: &GameWorld) -> Option<Vec<Option<Vec<(u16, f64)>>>> {
+    fn week_one_split(&self, world: &GameWorld) -> Option<Vec<Option<setup::StateShares>>> {
         let (mil, peace) = self.war_rules(self.switches.forces)?;
         let cat = &self.catalogue;
         let plans = match (
@@ -2156,7 +2156,7 @@ impl GameData {
                     let levers = plans
                         .iter()
                         .find(|p| usize::from(p.country) == ci)
-                        .map_or_else(|| m.levers.clone(), |p| p.levers.clone());
+                        .map_or(m.levers, |p| p.levers);
                     let share = levers
                         .military
                         .map_or_else(|| crate::econ::public::military_weight(cat), i64::from)
@@ -2205,7 +2205,7 @@ impl GameData {
         )
     }
 
-    fn new_world_with(&self, state_split: Option<&[Option<Vec<(u16, f64)>>]>) -> GameWorld {
+    fn new_world_with(&self, state_split: Option<&[Option<setup::StateShares>]>) -> GameWorld {
         let mut world = GameWorld::from_scenario("1925", &self.countries.countries);
         world.econ = setup::build(
             &self.catalogue,

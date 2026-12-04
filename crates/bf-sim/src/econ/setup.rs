@@ -41,7 +41,7 @@ pub struct Inputs<'a> {
     /// The state's goods budget split as week 1 splits it (`Switches::seed_state_split`), by
     /// country (the scenario's order): each good's share of the budget by value. `None` off, or
     /// for a country without one: the basket's fixed weights.
-    pub state_split: Option<&'a [Option<Vec<(u16, f64)>>]>,
+    pub state_split: Option<&'a [Option<StateShares>]>,
 }
 
 /// The deficit the debt rule lets a country of 1925 borrow for its purchases in the first week,
@@ -58,12 +58,12 @@ fn start_deficit_share() -> f64 {
     room.to_f64_lossy() / 1_000_000_000.0
 }
 
+/// Each good's share of the state's goods budget, by value.
+pub type StateShares = Vec<(u16, f64)>;
+
 /// The country's split of the state's goods budget ([`Inputs::state_split`]); `None`: the
 /// basket's fixed weights.
-fn state_shares<'a>(
-    split: Option<&'a [Option<Vec<(u16, f64)>>]>,
-    ci: usize,
-) -> Option<&'a [(u16, f64)]> {
+fn state_shares(split: Option<&[Option<StateShares>]>, ci: usize) -> Option<&[(u16, f64)]> {
     split.and_then(|s| s.get(ci)).and_then(Option::as_deref)
 }
 
@@ -305,7 +305,7 @@ fn block_accounts(cat: &Catalogue, b: &Block, levels: &[f64]) -> Accounts {
 /// A block's weekly final demand when its accounts are scaled by `k`: households by
 /// profession, the pool's upkeep, the state's goods and its schools and hospitals. `deficit`:
 /// the share of its weekly GDP the state borrows for goods (`Switches::seed_state_budget`; 0
-/// off).
+/// off). `state`: the split of the state's goods (`Switches::seed_state_split`; `None` off).
 #[allow(clippy::too_many_arguments)]
 fn spending(
     cat: &Catalogue,
