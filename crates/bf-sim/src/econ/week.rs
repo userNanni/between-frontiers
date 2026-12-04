@@ -2531,7 +2531,9 @@ fn swap(
     // small against its partners and a surplus for the large one (docs/trade.pt-BR.md, section
     // 14). Each pair moves no good and no money on net.
     // Each pair once, from its lower seller, in the order the wants were found (by buyer, then
-    // seller): the same order whatever the threads.
+    // seller): the same order whatever the threads. At most two entries per want, reserved once
+    // instead of growing the list by copies.
+    value.reserve(2 * touched.len());
     for &kk in touched.iter() {
         let (s, b) = (kk / nm, kk % nm);
         if s > b && want[b * nm + s] > Fixed::ZERO {
