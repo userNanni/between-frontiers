@@ -1090,3 +1090,74 @@ amostras. Nas outras colunas vai a menor e a maior das três amostras.
 3. A falta de entrada de 2005 em diante, na etapa de calibração.
 4. A remessa contra a renda de investimento direto do FMI, também na calibração, quando a série
    entrar em `data/history/`.
+
+## 12. As três chaves do capital juntas: o placar de 1925 a 2025 (RD1, 2026-12-04)
+
+O perfil é o cheio (65 chaves) com `foreign_flow`, `capital_brake` e `capital_local_payout`
+ligadas juntas. São as rodadas `lpay3` da seção 11, 101 anos, 2 threads, com as três amostras.
+Elas vão contra o perfil cheio sem capital (`full`), nas mesmas amostras, e contra o freio sem a
+chave nova (`brake`, só a amostra 0).
+- **Placar:** `tools/history/scorecard.py --sim <rodada>/history.json --out <rodada>/score`.
+- **Saídas:** em `target/cap/d/<rodada>-<amostra>/score/`, no worktree `bf-wt-fn4`. O resumo está
+  em `target/cap/table13.txt`.
+- **Valores:** tudo nesta seção é medido. Onde há três amostras, vai a menor e a maior.
+
+### Placar
+
+| perfil | PIB do mundo 1975 (tn) | 1995 | 2015 | 2025 (PIB 2022) | erro log. PIB pc 2025 | correlação de postos PIB pc 2025 | causa "convergência" | causa "sem ciclo nem guerra" |
+|---|---|---|---|---|---|---|---|---|
+| sem capital | 28,3–28,5 | 47,0–51,7 | 72,4–79,7 | 80,3–91,1 | 0,80–0,85 | 0,56–0,60 | 1,29–1,39 | 0,49–0,50 |
+| freio sem a chave (amostra 0) | 30,6 | 56,8 | 87,1 | 95,4 | 1,09 | 0,53 | 1,68 | 0,48 |
+| **as três chaves** | **31,3–32,0** | **59,0–59,9** | **101,3–101,5** | **114,4–115,8** | **0,76–0,80** | **0,50–0,52** | **1,02** | **0,48–0,49** |
+| real | 26,8 | 50,0 | 109,3 | 133,4 | — | — | — | — |
+
+**Outras linhas do placar em 2025**, sem capital / com as três chaves / real:
+- população: 7,68–7,72 / 8,07–8,14 / 8,23 bilhões;
+- emprego fora da agropecuária: 57–58 % / 53–54 % / 73 %;
+- alfabetização: 81 % / 77 % / sem dado de 2025.
+
+**Leitura:**
+- **O PIB do mundo chega mais perto do real.** Em 2015, 101 trilhões contra 109 reais; sem
+  capital, 72 a 80.
+- **A distância entre países melhora no nível.** O erro do PIB por habitante cai de 0,80–0,85 para
+  0,76–0,80, e a causa "convergência" cai de 1,29–1,39 para 1,02. É a primeira vez que o capital
+  melhora o placar por país. Na seção 9, o freio sozinho piorava os dois.
+- **A ordem dos países piora um pouco.** A correlação de postos cai de 0,56–0,60 para 0,50–0,52.
+- **O emprego fora do campo e a alfabetização caem.** Mais gente fica no campo nos destinos do
+  capital.
+- **A Depressão continua sem acontecer.** Nenhum país grande entra em pânico de 1928 a 1931 em
+  nenhuma rodada. A causa "sem ciclo nem guerra" não muda.
+
+### Crises, calotes e hash
+
+| perfil | pânicos até 2025 | corridas | calotes até 2025 (mundo) | hash de 101 anos |
+|---|---|---|---|---|
+| sem capital | 98–112 | 93–95 | 293 (amostra 0) | `b69a83dc` (amostra 0) |
+| freio sem a chave (amostra 0) | 106 | 92 | 224 | `e8ca35f2` |
+| as três chaves | 103–109 | 90–93 | 206–217 | `9920f066`, `4085c1b8`, `c09f2ebd` |
+
+- **Contagem:** os pânicos e as corridas saem das linhas `confidence` de `run.txt`, e os calotes de
+  `defaults` em `history.json`.
+- **Determinismo:** salvar em 1975 e recarregar dá o mesmo hash nas três amostras.
+- **CPU de 101 anos:** de 574 a 590 s, contra 428 a 462 s sem capital (+31 % no pior caso). Ver a
+  seção 11.
+
+### Para ligar o capital por padrão
+
+As três chaves juntas são as primeiras rodadas do estudo em que o capital estrangeiro melhora o
+PIB do mundo e o erro por país ao mesmo tempo. Ligar no padrão é decisão do dono. O que pesa,
+medido:
+- **A favor:**
+  - o PIB do mundo sobe de 80–91 para 114–116 trilhões, mais perto dos 133 reais;
+  - o erro do PIB por habitante cai;
+  - a causa "convergência" cai de 1,3 para 1,0.
+- **Contra:**
+  - a ordem dos países piora (0,58 para 0,51);
+  - o emprego fora do campo cai 4 pontos;
+  - a CPU de 101 anos sobe até 31 %;
+  - a entrada de capital fica perto de 1 % do PIB depois de 2005, contra 4 % na referência (seção
+    11).
+
+Ligar no padrão muda o hash de referência e o placar de todos os threads. Pela decisão do dono
+de 2026-11-17 (funcionalidade antes de equilíbrio), isso só entra depois das rodadas de
+performance.
