@@ -227,6 +227,14 @@ fn consequences(
             i18n.tr("liberate-debt-stays")
         },
     );
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr(if view.debt_by_income {
+            "liberate-debt-by-income"
+        } else {
+            "liberate-debt-metropole"
+        }),
+    );
     // The state list says something only when it is not the country itself under the map's
     // name of 1925 (Belarus is the state BLR, "Belorussiya").
     let whole = o.states.len() == 1 && o.tag.as_deref() == Some(o.states[0].as_str());

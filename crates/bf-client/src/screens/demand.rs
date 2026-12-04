@@ -420,6 +420,18 @@ fn price(ui: &mut Ui, i18n: &I18n, world: Option<&World>, d: &Demand, k: usize) 
         if ANSWERS[k] == Answer::SelfRule {
             bf_ui_kit::small(ui, &i18n.tr("demand-self-rule-note"));
         }
+        // NLD3: the debt the colony takes if it separates, by its income.
+        if ANSWERS[k] != Answer::SelfRule
+            && let Some(debt) = d.debt
+        {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "demand-secession-debt",
+                    &[("debt", Arg::String(crate::text::money(i18n, debt)))],
+                ),
+            );
+        }
         // With the colonial war (G6): the revolt becomes a war, and the current garrison decides
         // where the front falls.
         if ANSWERS[k] == Answer::Refused

@@ -7,6 +7,7 @@ demand-answers = Respostas
 demand-after = Depois desta resposta
 demand-confirm = { $answer }: { $unit }?
 demand-self-rule-note = A colônia fica; os custos ficam neste ano, enquanto o movimento enfraquece.
+demand-secession-debt = Se a colônia se separar (independência, domínio ou revolta), leva { $debt } da dívida pública, a parte que corresponde à renda dela (regra secession_debt).
 points-reason-demand = Antes de responder a uma exigência de independência
 demand-review = Revisar a resposta
 demand-final = A resposta vai para a colônia e não se desfaz; antes, fica salvo um ponto de restauração.
