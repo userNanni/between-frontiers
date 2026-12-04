@@ -502,7 +502,12 @@ const MAX_HURDLE: Fixed = milli(250);
 /// The least return a project needs in market `m`: tight money and risky debt stop building.
 pub fn hurdle(m: &super::Market) -> Fixed {
     let real = super::money::real_rate(m) / 100;
-    (real + RETURN_SPREAD).clamp(MIN_RETURN, MAX_HURDLE)
+    let base = (real + RETURN_SPREAD).clamp(MIN_RETURN, MAX_HURDLE);
+    // The confidence (`econ::confidence`): fear raises it, euphoria lowers it below the floor.
+    match m.confidence {
+        Some(e) => (base + e.hurdle).clamp(Fixed::ZERO, MAX_HURDLE),
+        None => base,
+    }
 }
 /// Most new levels a market starts in a month.
 const MAX_BUILDS: usize = 400;
@@ -532,6 +537,9 @@ pub struct Investment {
     /// The peace dividend (`Switches::peace_dividend`, DP1): its works' part joins the public
     /// works' budget.
     pub dividend: Option<Arc<super::public::DividendRule>>,
+    /// `Switches::confidence` (C3): the private debt of the levels that close for their losses
+    /// is written off, the banks' loss.
+    pub private_default: bool,
 }
 
 impl Investment {
@@ -1288,18 +1296,51 @@ impl System<GameWorld> for Investment {
     fn apply(&self, ctx: &TickCtx, changes: InvestmentChanges, world: &mut GameWorld) {
         let econ = &mut world.econ;
         let foreign = &mut world.foreign;
+        // C3: levels closed by market, for the private default.
+        let mut closed = vec![
+            0i64;
+            if self.private_default {
+                econ.markets.len()
+            } else {
+                0
+            }
+        ];
         for (ri, kind) in changes.closes {
+            let market = usize::from(econ.regions[ri].market);
             // A tenth of a losing plant closes each month, at least one level.
             let p = econ.regions[ri].plant_mut(kind);
             let before = p.levels;
             let state = world.industry.state_level(ri, kind);
             p.levels -= ((p.levels - state) / 10).max(1).min(p.levels - state);
             p.losing_weeks = 0;
-            let closed = before - p.levels;
+            let shut = before - p.levels;
+            if let Some(c) = closed.get_mut(market) {
+                *c += shut;
+            }
             foreign.plant_shrank(ri as u32, kind, before, p.levels);
             world
                 .confidence_series
-                .closed(econ.regions[ri].market, closed);
+                .closed(econ.regions[ri].market, shut);
+        }
+        // The private debt falls on the levels in proportion: the closed ones' part is lost.
+        if closed.iter().any(|&c| c > 0) && !world.private_debt.is_empty() {
+            let mut levels = vec![0i64; closed.len()];
+            for r in &econ.regions {
+                if let Some(l) = levels.get_mut(usize::from(r.market)) {
+                    *l += r.plants.iter().map(|p| p.levels).sum::<i64>();
+                }
+            }
+            for (mi, &c) in closed.iter().enumerate() {
+                let Some(stock) = world.private_debt.stock.get_mut(mi) else {
+                    continue;
+                };
+                if c == 0 || *stock <= Fixed::ZERO {
+                    continue;
+                }
+                let lost = stock.mul_div(Fixed::from_int(c), Fixed::from_int(levels[mi] + c));
+                *stock -= lost;
+                world.confidence.defaulted(mi, lost);
+            }
         }
         for b in changes.builds {
             if let Some(farm) = b.clears {

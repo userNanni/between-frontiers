@@ -507,6 +507,15 @@ pub fn fade_shares(
 
 /// With `SKIP_IDLE`, a plant running at scale zero (no levels left) is passed over: everything
 /// it would add is zero. The tests run both ways. `fade`: the market's [`fade_shares`].
+/// A profession's saving rate in market `m`: the precautionary saving of the confidence
+/// (`econ::confidence`) on top.
+fn save_rate(m: &Market, pi: usize) -> Fixed {
+    match m.confidence {
+        Some(e) => (SAVE_RATE[pi] + e.precaution).min(Fixed::ONE),
+        None => SAVE_RATE[pi],
+    }
+}
+
 fn region_orders<const SKIP_IDLE: bool>(
     cat: &Catalogue,
     econ: &Economy,
@@ -551,7 +560,7 @@ fn region_orders<const SKIP_IDLE: bool>(
             }
             // What people do not save they mean to spend; a little of the buffer helps when
             // income falls.
-            let budget = (pop.income * (Fixed::ONE - SAVE_RATE[pi])
+            let budget = (pop.income * (Fixed::ONE - save_rate(m, pi))
                 + pop.savings.mul_ratio(1, 100))
             .min(pop.savings);
             let own_food = staple.mul_ratio(pop.size, total);
@@ -979,7 +988,7 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
         };
         // Savings go to the country's investment pool; the buffer keeps what was meant for
         // consumption but not spent.
-        let saved = income * SAVE_RATE[pi];
+        let saved = income * save_rate(m, pi);
         // Tax on consumption, out of what is left after buying and saving.
         let before_tax = pop.savings - spent + income - saved;
         let mut consumption_tax = (spent * m.budget.indirect_rate).min(before_tax.max(Fixed::ZERO));

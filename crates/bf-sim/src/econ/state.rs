@@ -170,6 +170,11 @@ pub struct Market {
     /// the screen: not saved, not hashed.
     #[serde(skip)]
     pub issue_last: Option<super::money::IssueWeek>,
+    /// What the confidence does to the market's rules this month (`econ::confidence`, with
+    /// `Switches::confidence`; `None` off), copied from `GameWorld::confidence` (saved and hashed
+    /// there, not here).
+    #[serde(skip)]
+    pub confidence: Option<super::confidence::Effects>,
 }
 
 /// The country's laws that the economy reads.
@@ -328,6 +333,7 @@ impl Market {
             admin_computers: None,
             propaganda_spent: None,
             issue_last: None,
+            confidence: None,
         }
     }
 }

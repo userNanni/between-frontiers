@@ -883,7 +883,11 @@ pub fn week(
         let out = flows.lent[mi];
         m.money.foreign_assets = (m.money.foreign_assets + out).max(Fixed::ZERO);
         // Banks lend what is left of this week's share to the investment pool.
-        let to_pool = (plan.idle * BANK_LENDING - plan.from_households - out).max(Fixed::ZERO);
+        let lending = match m.confidence {
+            Some(e) => BANK_LENDING * e.lending,
+            None => BANK_LENDING,
+        };
+        let to_pool = (plan.idle * lending - plan.from_households - out).max(Fixed::ZERO);
         m.pool += to_pool;
         flows.bank_lending[mi] = to_pool;
         // What leaves the households: bonds bought at home, loans abroad and to the pool.
@@ -902,6 +906,17 @@ pub fn week(
         }
         for p in &mut r.pops {
             p.savings -= idle_savings(p) * take[mi];
+        }
+    }
+    // In a bank run (`econ::confidence`), deposits vanish with the banks that fail.
+    for r in &mut econ.regions {
+        let loss = econ.markets[r.market as usize]
+            .confidence
+            .map_or(Fixed::ZERO, |e| e.deposit_loss);
+        if loss > Fixed::ZERO {
+            for p in &mut r.pops {
+                p.savings -= idle_savings(p) * loss;
+            }
         }
     }
     if !econ.ledger.is_empty() {
@@ -1120,7 +1135,10 @@ fn home_step(
     } else {
         Fixed::ONE
     };
-    let cap_households = idle * HOME_ABSORB * depth;
+    let cap_households = match m.confidence {
+        Some(e) => idle * HOME_ABSORB * e.home_absorb * depth,
+        None => idle * HOME_ABSORB * depth,
+    };
     let cap_pool = m.pool.max(Fixed::ZERO) * POOL_ABSORB * depth;
     let home = need.min(cap_households + cap_pool);
     let from_households = if cap_households + cap_pool > Fixed::ZERO {
@@ -1187,7 +1205,12 @@ fn home_step(
         need: if split.is_some() { abroad_asked } else { need },
         from_households,
         idle,
-        lendable: (idle - from_households).max(Fixed::ZERO) * FOREIGN_ABSORB,
+        lendable: match m.confidence {
+            Some(e) => {
+                (idle - from_households).max(Fixed::ZERO) * FOREIGN_ABSORB * e.foreign_absorb
+            }
+            None => (idle - from_households).max(Fixed::ZERO) * FOREIGN_ABSORB,
+        },
         fx_share,
         abroad_interest,
         local_abroad,

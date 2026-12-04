@@ -662,6 +662,43 @@ fn band() -> Option<&'static Band> {
     .as_ref()
 }
 
+/// Prints the markets whose investors went into panic (below −400) or out of it, and whose
+/// households started or ended a bank run, since the last month.
+fn confidence_changes(w: &bf_sim::game::GameWorld, d: Date, seen: &mut Vec<(bool, bool)>) {
+    let markets = &w.confidence.markets;
+    seen.resize(markets.len(), (false, false));
+    for (mi, (c, was)) in markets.iter().zip(seen.iter_mut()).enumerate() {
+        let now = (c.investor < -400, c.run);
+        if now != *was {
+            let tag = w
+                .countries
+                .iter()
+                .nth(mi)
+                .map_or_else(|| format!("#{mi}"), |(_, x)| x.tag.clone());
+            println!(
+                "confidence {}-{:02} {tag}: investors {} banks {} households {} fragility {}{}{}",
+                d.year,
+                d.month,
+                c.investor,
+                c.bank,
+                c.household,
+                c.fragility,
+                if now.0 != was.0 {
+                    if now.0 { " PANIC" } else { " calm" }
+                } else {
+                    ""
+                },
+                if now.1 != was.1 {
+                    if now.1 { " RUN" } else { " run ends" }
+                } else {
+                    ""
+                },
+            );
+            *was = now;
+        }
+    }
+}
+
 fn run(
     data: &GameData,
     mut session: Session,
@@ -679,6 +716,8 @@ fn run(
         decades.push(snapshot(data, &session, 0.0, &mut log));
     }
     let mut borders = crate::borders::Log::default();
+    // C3 (`confidence`): each market's panic and run as they start and end.
+    let mut fear: Vec<(bool, bool)> = Vec::new();
     while session.clock().date < until {
         if crate::borders::on() {
             crate::borders::submit(data, &mut session, &mut borders);
@@ -694,6 +733,9 @@ fn run(
             h.tick(data, &session);
         }
         let d = session.clock().date;
+        if report && d.day == 2 && !session.world().confidence.is_empty() {
+            confidence_changes(session.world(), d, &mut fear);
+        }
         // Saved on the way: the save/load check resumes from here instead of simulating the
         // first half again.
         for (at, bytes) in saves.iter_mut() {

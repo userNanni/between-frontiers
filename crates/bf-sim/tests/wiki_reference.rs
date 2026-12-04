@@ -153,6 +153,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O computador rende mais por pessoa: laboratórios e universidades ganham métodos com computador, e, com a capacidade fiscal, cada servidor arrecada mais.",
     ),
     (
+        "confidence",
+        "A confiança de investidores, bancos e famílias de cada país sobe devagar na calmaria e cai de uma vez com a perda; com fragilidade alta uma perda pequena dá pânico, sem seguro de depósito nem emprestador de última instância vem a corrida bancária, e o pânico passa pelas dívidas aos outros países. Mexe na taxa mínima da obra, no crédito dos bancos e na poupança de precaução.",
+    ),
+    (
         "construction_loop_fix",
         "Quando falta um bem de construção, o dinheiro já prometido às obras é contado a preço-base, e a fábrica que faz o bem em falta pode ser ampliada mesmo assim: a falta de um bem não para mais todas as obras novas.",
     ),
