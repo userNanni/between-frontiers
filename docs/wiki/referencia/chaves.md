@@ -65,6 +65,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `foreign_technique` | desligada | A técnica se espalha mais depressa onde há fábricas de donos estrangeiros. |
 | `fronts` | desligada | O jogador desenha as frentes no mapa e manda as divisões uma a uma; o trecho da linha que ele deixa sem frente fica vazio. A IA segue a regra de antes. |
 | `gold_standard` | desligada | O padrão-ouro: quem está no ouro segura a paridade com os juros e as reservas, e sai quando a cobertura não dá. |
+| `gradual_switches` | desligada | A troca de método das fábricas se espalha pelo ano: a cada mês um doze avos das regiões revê seus métodos e paga a troca com o que o fundo tem livre naquele mês, em vez de todas em 1º de janeiro com o fundo livre inteiro de uma vez. |
 | `guerrilla_garrison` | desligada | Na guerra colonial, a guerrilha recruta mais depressa onde a guarnição da metrópole não chega à cobertura: a parte da população da colônia que vive sem tropa bastante alimenta o movimento armado. |
 | `loyal_local_forces` | desligada | Numa guerra colonial, as comunidades leais à metrópole levantam forças locais que contam na guarnição a meio soldado. |
 | `helicopter` | desligada | A tecnologia do helicóptero (1936/1942), de que as unidades de helicóptero e o assalto aéreo precisam. |

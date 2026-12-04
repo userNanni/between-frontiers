@@ -2129,6 +2129,11 @@ pub struct Switches {
     /// short from January 1925. With this, the seed's budget is the first week's rule. Off: as
     /// before.
     pub seed_state_budget: bool,
+    /// The method switches spread over the year (`docs/confidence.pt-BR.md`, "O gargalo de
+    /// ferramentas"): each month a twelfth of the regions looks at its methods and pays the
+    /// switches from what the fund has free that month, instead of every plant on 1 January
+    /// with the whole free fund at once. Off: as before.
+    pub gradual_switches: bool,
     /// The peace dividend (the owner's DP1, `econ::public::DividendRule`): what the military
     /// share the government fixed is below the rule's weight is not spent on the civilian goods;
     /// part lowers the taxes, the rest stays in the treasury for the public works. Off: the
@@ -2514,6 +2519,7 @@ impl Switches {
         "foreign_technique",
         "fronts",
         "gold_standard",
+        "gradual_switches",
         "guerrilla_garrison",
         "loyal_local_forces",
         "helicopter",
@@ -2609,6 +2615,7 @@ impl Switches {
             "construction_loop_fix" => self.construction_loop_fix = true,
             "own_input_fix" => self.own_input_fix = true,
             "seed_state_budget" => self.seed_state_budget = true,
+            "gradual_switches" => self.gradual_switches = true,
             "crisis" => self.crisis = true,
             "crisis_mobilise" => self.crisis_mobilise = true,
             "customs_duties" => self.customs_duties = true,
@@ -2955,6 +2962,19 @@ pub fn schedule_with_diag(
                 b
             }
         });
+        if switches.gradual_switches {
+            // Before `Yearly`, which with this on keeps the methods the plants have.
+            s.add(crate::econ::yearly::MethodSwitches {
+                rule: crate::econ::yearly::SwitchRule {
+                    cat: Arc::clone(&cat),
+                    tree: tree.clone(),
+                    wage_floor: switches.small_market_wage_floor,
+                    fixed_methods: switches.fixed_methods,
+                    loop_fix: switches.construction_loop_fix,
+                    own_input: switches.own_input_fix,
+                },
+            });
+        }
         s.add(crate::econ::yearly::Yearly {
             cat,
             tree,
@@ -2965,6 +2985,7 @@ pub fn schedule_with_diag(
             loop_fix: switches.construction_loop_fix,
             dividend,
             own_input: switches.own_input_fix,
+            gradual: switches.gradual_switches,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
