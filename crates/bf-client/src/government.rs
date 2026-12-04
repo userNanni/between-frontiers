@@ -72,6 +72,8 @@ pub struct GovernmentView {
     pub war_economy: Option<crate::war_economy_view::WarEconomyView>,
     /// The investment fund's debt (C2); `None` with `private_debt` off.
     pub private_debt: Option<crate::private_debt_view::PrivateDebtView>,
+    /// The confidence (C3) and its series (C1); `None` with `confidence` off.
+    pub confidence: Option<crate::confidence_view::ConfidenceView>,
 }
 
 /// The budget rule that sets the state's purchases (`econ::public::goods_budget`), term by
@@ -270,6 +272,7 @@ pub fn read(
         propaganda: None,
         war_economy: None,
         private_debt: None,
+        confidence: None,
         goods_rule: {
             use bf_sim::econ::public::{GOODS_PER_PAYROLL, austerity, goods_budget};
             let b = &m.budget;
@@ -319,6 +322,7 @@ mod tests {
             propaganda: None,
             war_economy: None,
             private_debt: None,
+            confidence: None,
             levers: None,
             purchases: None,
             issuance: None,

@@ -1,0 +1,75 @@
+//! Prints of the money tab's confidence (C3, with the month's reading of C1): the United States
+//! with `private_debt` and `confidence` on, to mid-1930.
+//! `cargo test -p bf-client --release --test shots_confidence -- --ignored`; images in
+//! `target/screenshots/confidence/`.
+
+#[path = "common/rules_env.rs"]
+mod rules_env;
+#[path = "common/shots.rs"]
+mod shots;
+
+use egui_kittest::kittest::Queryable;
+use laplace_schelling::calendar::Date;
+use shots::*;
+
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn confidence_section() {
+    let env = rules_env::rules_env();
+    env.set("private_debt,confidence");
+    let user = std::env::temp_dir().join(format!("bf-shots-confidence-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&user);
+    let switches = bf_sim::game::Switches::parse("private_debt,confidence").expect("switches");
+    let s = session("USA", Date::new(1930, 7, 1), switches);
+    for (locale, size, name, tab, heading, last) in [
+        (
+            "pt-BR",
+            egui::vec2(1600.0, 900.0),
+            "pt",
+            "Moeda e dívida",
+            "Confiança",
+            "Reservas",
+        ),
+        (
+            "en",
+            egui::vec2(1280.0, 720.0),
+            "en-1280",
+            "Money and debt",
+            "Confidence",
+            "Reserves",
+        ),
+    ] {
+        let home = user.join(name);
+        let save = write_campaign(&home, &s, "Confianca", "USA");
+        let mut h = harness(home.clone(), locale, size);
+        open(&mut h, save);
+        h.key_press(egui::Key::G);
+        h.run_steps(4);
+        assert!(click_containing(&mut h, tab), "no tab {tab}");
+        if let Some(n) = h
+            .query_all(egui_kittest::kittest::by().label(heading))
+            .next()
+        {
+            n.scroll_to_me();
+        }
+        h.run_steps(4);
+        assert!(
+            h.query_all(egui_kittest::kittest::by().label(heading))
+                .next()
+                .is_some(),
+            "no section {heading}"
+        );
+        shot(&mut h, "confidence", &format!("241-confidence-{name}"));
+        // Down to the month's reading, the section's end.
+        if let Some(n) = h.query_all(egui_kittest::kittest::by().label(last)).next() {
+            n.scroll_to_me();
+        }
+        h.run_steps(4);
+        shot(
+            &mut h,
+            "confidence",
+            &format!("242-confidence-reading-{name}"),
+        );
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}

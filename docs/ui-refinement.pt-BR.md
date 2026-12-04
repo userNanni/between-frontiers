@@ -225,9 +225,36 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
   própria terra, e por que o juro vai a zero sem crise. Arquivo de origem:
   `confidence.json` da rodada da C1 (scratchpad do thread da guerra, pasta `c1m`).
 
+- **Confiança sem queda em 1929–1930 (achado de dado, C3, prints 241 e 242; para o
+  equilíbrio).** Estados Unidos com `private_debt,confidence`, em 1º/7/1930:
+  - investidores, bancos e famílias estão iguais, em +251 (confiança);
+  - a última crise registrada é a de 1921;
+  - o contágio do mês é 0 e a fragilidade 2,5 %;
+  - o desemprego é 16,8 %, o uso da capacidade 92 % e a taxa do banco central 0,00 %.
+
+  A confiança sobe na calma e não leu nenhuma perda desde 1925. Conferir na calibração da C3 se
+  o lucro e o desemprego chegam a cair contra a tendência.
+- **Dívida privada pequena (achado de dado, C2, print 240).** Estados Unidos em 1º/1/1927, com
+  `private_debt`: estoque de US$ 219 milhões, 0,0 % do PIB na tela (≈ 0,02 %, conta minha),
+  contra uma dívida pública de 29 % do PIB. Conferir com a C3 se o empréstimo dos bancos ao fundo
+  é tão pequeno assim.
+
 ## Anotados antes
 
 Itens ainda abertos da lista mantida desde 2026-11-19:
+
+- **Aba Moeda e dívida com as colunas desequilibradas (C2 e C3).** Com a confiança ligada, a
+  coluna da esquerda (banco central, política, onde emitir, confiança) fica bem mais longa que a
+  da direita, que termina em Calotes, ou em Dívida privada com a C2. Repartir as seções ou dar
+  à confiança um quadro próprio.
+- **Séries da confiança em gráfico (C1).** A tela mostra só a última leitura mensal. Os 24 meses
+  guardados por mercado (lucro, desemprego, uso da capacidade, crédito, juros, preços) caberiam
+  num gráfico junto dos três medidores.
+- **Seguro de depósitos como escolha (C3a).** A tela mostra só o estado (sim/não). O botão
+  espera a decisão C3a, ainda aberta com o dono.
+- **Os medidores da confiança.** Hoje são uma barra de −1000 a +1000 e uma palavra (pânico, medo,
+  calma, confiança, euforia, nas faixas da tela). As faixas são escolha da interface, não da
+  regra; conferir com o desenho da C3.
 
 - **Gráficos das dicas** sem eixo nem anos marcados.
 - **Porcentagem com e sem casa decimal na mesma tela** ("guarnição 100 %" e "100,0 % mantida").
