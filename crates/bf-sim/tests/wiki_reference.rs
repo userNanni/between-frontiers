@@ -117,6 +117,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a guerra ligada, o país em paz que perde o comércio com um país bloqueado guarda um agravo contra quem bloqueia, pela parte do comércio que perdeu; o agravo piora a relação entre os dois e cai devagar quando o bloqueio acaba.",
     ),
     (
+        "capital_brake",
+        "O dinheiro que vai construir fábricas no exterior tem freio: cada fundo manda para fora no máximo um quinto do que sobrou em casa no mês, e cada país recebe no máximo 2 % do PIB por ano. Precisa da chave `foreign_flow`.",
+    ),
+    (
         "capital_follows_rate",
         "O capital privado vai para onde o juro rende mais, e o país pode fechar a conta de capital (controle de capital). Precisa da liquidação em reservas.",
     ),

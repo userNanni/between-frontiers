@@ -2009,6 +2009,12 @@ pub struct Switches {
     /// the share of its trade cut, which falls slowly without a cut; it is a term of the relations'
     /// hostility. Going to war over it is the AI's crisis (IA13). Saves the grievances (version 61).
     pub blockade_grievance: bool,
+    /// The brake on capital across borders (step 5 of docs/foreign-capital.pt-BR.md, PR #174):
+    /// a fund sends abroad at most `ABROAD_CAP_BRAKED` of what it has left at home in a month, a
+    /// host takes at most `MAX_INFLOW_BRAKED` of its GDP in a year, and a host whose room of the
+    /// month does not take one level of a kind is no destination for it. Needs `foreign_flow`;
+    /// off, the caps of step 3.
+    pub capital_brake: bool,
     /// Capital that follows interest, and capital controls (`econ::capital`,
     /// docs/state.pt-BR.md, gold standard slice 4, PO5): each country's savers hold private
     /// claims abroad, long and short, spread by the expected return of each country (its rate,
@@ -2435,6 +2441,7 @@ impl Switches {
         "arms_secret",
         "army_transport",
         "blockade_grievance",
+        "capital_brake",
         "capital_follows_rate",
         "civil_war",
         "clause_tests",
@@ -2540,6 +2547,7 @@ impl Switches {
             "army_transport" => self.army_transport = true,
             "arms_abroad" => self.arms_abroad = true,
             "blockade_grievance" => self.blockade_grievance = true,
+            "capital_brake" => self.capital_brake = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "civil_war" => self.civil_war = true,
             "clause_tests" => self.clause_tests = true,
@@ -2845,6 +2853,7 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             tree: tree.clone(),
             wage_floor: switches.small_market_wage_floor,
             foreign_flow: switches.foreign_flow,
+            capital_brake: switches.capital_brake,
             occupied_works: switches.occupied_works,
             occupier_works: switches.occupier_works,
             fixed_methods: switches.fixed_methods,

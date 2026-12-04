@@ -666,3 +666,169 @@ O que entrou, e onde cada parte do desenho ficou para depois.
     julga pela conservação, pela direção (o capital vai de onde sobra, com técnica alta, para
     onde o salário é baixo e a porta está aberta) e pelos agregados contra `fdi.csv`, sem
     calibrar país por país (o equilíbrio fino vem depois da fase 6).
+
+## 9. Ligar o capital no perfil cheio: o estudo da RD1 (rascunho, 2026-12-04)
+
+Estado: **rascunho**, com o padrão sem mudança (`foreign_flow` e `capital_brake` desligadas). É a
+etapa "ligar as regras juntas" (RD1, decisão do dono de 2026-12-03). Ela refaz o estudo do PR
+#174, fechado, sobre o `main` `39dffe86`, agora no perfil cheio de 65 chaves
+(`performance.pt-BR.md`).
+
+### O que entra no código
+
+- **O freio do passo 5 vira a chave `capital_brake`** (desligada; precisa de `foreign_flow`). O
+  fundo manda para fora no máximo `ABROAD_CAP_BRAKED` (0,2 do que sobrou em casa no mês, contra
+  0,5). O país recebe no máximo `MAX_INFLOW_BRAKED` (2 % do PIB do ano anterior, contra 10 %). E
+  o estado cujo espaço do mês não cabe um nível do tipo não é destino desse tipo no mês. Os
+  valores são os do #174, calibrados lá em rodadas de 60 anos contra `fdi.csv`.
+- **O custo agrupado do #174 vale sempre que `foreign_flow` está ligada.** O retorno de um sítio
+  só depende do fundo pelo tipo, pelo método do país e pela tarifa dele, então os sítios são
+  pesados uma vez por grupo e cada fundo fica com os que batem o seu retorno em casa.
+  - **A conta e a ordem são as mesmas de antes.** No perfil cheio com `foreign_flow`, 10 anos,
+    o hash é `b24ffda2` com o binário do `main` e com o deste ramo.
+- **O bench grava três séries novas por país** em `--history-out`. Elas só servem à leitura e
+  não mudam o hash: `debt_abroad` (a dívida do governo no exterior, em moeda própria e
+  estrangeira, sobre o PIB), `foreign_assets` (o que os poupadores emprestaram a outros Estados,
+  sobre o PIB) e `defaults` (quantos calotes o país deu).
+- **`tools/bench/fdi_compare.py`** (do #174) compara o fluxo da rodada com `fdi.csv`.
+
+### As rodadas
+
+São três rodadas de 101 anos com 2 threads, sobre o mesmo binário (`study/capital-flow-on`), as
+três no perfil cheio:
+- **cheio:** as 65 chaves;
+- **fluxo:** as 65 chaves mais `foreign_flow`;
+- **freio:** as 65 chaves mais `foreign_flow` e `capital_brake`.
+
+O resultado de cada rodada (hash, séries, placar) vem das rodadas paralelas, em
+`target/cap/{full,flow,brake}/`. A CPU vem de uma segunda passada, uma rodada depois da outra,
+com carga entre 2 e 3, em `target/cap/cpu-{full,brake,flow}/`.
+
+| perfil | hash de 101 anos | CPU (usuário) | simulação | `economy-investment` por mês | `economy-week` por semana |
+|---|---|---|---|---|---|
+| cheio | `b69a83dc` (o de referência) | 363 s | 161,5 s | 6,7 ms | 17,4 ms |
+| freio | `e8ca35f2` | 387 s (+6,7 %) | 173,1 s (+7,2 %) | 10,2 ms | 18,4 ms |
+| fluxo | `a81bb259` | 402 s (+10,6 %) | 179,4 s (+11,1 %) | 11,8 ms | 19,2 ms |
+
+- **Por década**, em segundos de parede, de 1935 a 2025:
+  - cheio: 13,5 a 17,3;
+  - freio: 13,9 a 18,8;
+  - fluxo: 14,0 a 20,0.
+  O custo cresce devagar com o estoque estrangeiro, sem salto.
+- **Determinismo:** salvar em 1975 e recarregar dá o mesmo hash nas três rodadas. O freio em 10
+  anos passa no `--check-determinism` (o mesmo hash com outro número de threads), hash
+  `53e0dfcc`.
+- **Os 10 anos do perfil padrão não mudam:** hash `71d55cda`, data root
+  `/home/usernanni/Projects/bf-wt-fn4` (data hash `a72bc4b80802c18e`).
+
+### Fluxo e estoque
+
+O fluxo é a entrada do ano sobre o PIB, mundo, em % (`fdi_compare.py`; a referência é a média de
+`fdi.csv` ponderada pelo PIB do jogo):
+
+| | 1935 | 1955 | 1975 | 1985 | 1995 | 2005 | 2015 |
+|---|---|---|---|---|---|---|---|
+| fluxo | 1,59 | 1,45 | 3,08 | 2,53 | 2,86 | 4,21 | 2,98 |
+| freio | 1,03 | 0,60 | 0,88 | 1,27 | 1,37 | 1,29 | 1,08 |
+| referência | — | — | 0,4 a 0,5 | 0,5 a 0,6 | 1,4 a 1,5 | 3,9 a 4,7 | 3,7 a 4,0 |
+
+- **O freio acerta a ordem de grandeza até 1995 e fica abaixo depois de 2000.** A referência
+  depois de 2000 carrega o dinheiro de passagem dos centros financeiros (Países Baixos com 30 % e
+  48 % do PIB em 2005 e 2015), que o jogo não tem.
+- **Com o freio, o fluxo é plano:** a maioria dos países recebe de 0,5 % a 2 % do PIB em toda
+  década, e o teto de 2 % segura a maior parte. Só Canadá, Austrália, México e Alemanha ficam
+  perto de zero ou abaixo em algumas décadas. Não há a diferença entre quem abre e quem fecha que
+  a referência tem: o Japão recebe de 0,7 % a 2,0 % do PIB de 1975 a 2015, contra 0,0 % a 0,1 %
+  na referência. A China e a URSS recebem o século inteiro, porque a lei de capital delas nunca
+  fecha no jogo (dependência já anotada no #174).
+- **O estoque recebido no fim, com o freio, sobre o PIB:** EUA 36 %, Reino Unido 35 %, Alemanha
+  11 %, Japão 57 %, China 119 %, Raj 159 %, Brasil 143 %, Argentina 221 %. O estoque é medido
+  pelo custo de um nível no destino, e o capital de um nível passa do valor que ele produz num
+  ano. Por isso ele não se compara direto com o estoque de investimento direto do Banco Mundial.
+  Mesmo assim, 1 a 2 vezes o PIB nos países pobres é alto (conta minha, sem referência
+  conferida).
+
+### Dívida externa e calote
+
+- **A dívida do governo no exterior fica perto de zero em todos os perfis.** Nos países grandes
+  ela é de 0 % do PIB em 1955, 1985 e 2025. As exceções são o México e a Turquia em 1955:
+  - México: 14 % (cheio), 28 % (fluxo), 16 % (freio);
+  - Turquia: 17 %, 9 % e 8 %.
+  Em 2025, nenhum dos dois passa de 2 %.
+- **O motivo:** `foreign_flow` só move fábricas. A compra de título por estrangeiro e o crédito
+  entre países ficam com `capital_follows_rate` (precisa de `payments_settle`), que não está no
+  perfil cheio.
+- **Calotes até 2025, no mundo:** 293 (cheio), 225 (fluxo), 224 (freio). O México soma 53, 1 e
+  10. Quase todos os outros são microestados.
+
+### Crises e confiança (C3)
+
+Pânicos (`PANIC`) e corridas (`RUN`) que começam, contados das linhas `confidence` da saída:
+
+| | pânicos | corridas | grandes países de 1928 a 1931 |
+|---|---|---|---|
+| cheio | 97 | 93 | nenhum (Mônaco e Arábia Saudita) |
+| fluxo | 101 | 92 | nenhum (Danzig, Irlanda, Kuwait, Arábia Saudita) |
+| freio | 106 | 92 | nenhum (Danzig, Arábia Saudita) |
+
+- **A confiança reage, mas não ao capital estrangeiro.** As três rodadas têm a mesma onda de
+  pânicos nos anos 1940, que pega quase todos os grandes países de 1941 a 1950. O capital só
+  muda as datas.
+- **A Depressão não acontece em nenhuma das três.** Na janela de 1928 a 1931 nenhum país grande
+  entra em pânico.
+- **O contágio da C3 não lê as fábricas estrangeiras.** Ele passa pela dívida entre países
+  (`confidence::links`, que lê `econ::capital`, o estado de `capital_follows_rate`). Com só
+  `foreign_flow`, o dono de uma fábrica no exterior não sente o pânico do país onde ela está.
+
+### PIB e placar de 1925 a 2025
+
+Mundo, PIB em trilhões de dólares de 2011, simulado (placar `tools/history/scorecard.py`, em
+`target/cap/*/score/`). As duas últimas colunas são o erro logarítmico médio do PIB por
+habitante e a correlação de postos dele em 2025:
+
+| | 1955 | 1975 | 1995 | 2015 | 2025 (PIB 2022) | erro log. PIB pc 2025 | correlação 2025 |
+|---|---|---|---|---|---|---|---|
+| cheio | 15,4 | 28,3 | 47,0 | 74,0 | 85,9 | 0,85 | 0,56 |
+| fluxo | 16,1 | 34,7 | 62,0 | 87,5 | 96,3 | 1,24 | 0,45 |
+| freio | 16,2 | 30,6 | 56,8 | 87,1 | 95,4 | 1,09 | 0,53 |
+| real | 10,9 | 26,8 | 50,0 | 109,3 | 133,4 | — | — |
+
+- **O PIB do mundo fica mais perto do real; a distribuição entre países fica pior.** O erro do
+  PIB por habitante sobe de 0,85 para 1,09 com o freio. A causa "convergência" do placar sobe de
+  1,29 para 1,68. "Sem ciclo nem guerra" fica em 0,48 a 0,53.
+- **O capital vai para a África e o Sudeste Asiático, não para o Leste Asiático.** Parcelas do
+  PIB do mundo em 2025, cheio / freio / real:
+  - África subsaariana: 7 % / 13 % / 3 %;
+  - Sudeste Asiático: 6 % / 11 % / 6 %;
+  - Leste Asiático: 11 % / 7 % / 27 %.
+- **Os destinos com mais estoque perdem PIB no fim do século.** Com o freio, o PIB de 2025
+  contra o da rodada cheia: Argentina −90 %, Brasil −81 %, Raj −73 %. O PIB do dono sobe: Reino
+  Unido +135 %, França +91 %, EUA +77 %. Na Argentina e no Brasil o PIB para de subir em 2005, com o
+  estoque estrangeiro em 0,6 e 0,7 vez o PIB, e cai depois.
+- **É uma rodada por perfil.** Com a guerra ligada, a trajetória de cada país é caótica, e o
+  estudo não tem a faixa de ruído de várias sementes (`tools/bench/band.py`). O mundo e as
+  regiões são a leitura firme; país por país é indício.
+
+### O que falta para ligar o capital por padrão
+
+Em ordem; o que não é medida é conta minha.
+
+1. **Entender por que o destino perde PIB quando o estoque estrangeiro cresce.** Os candidatos, nenhum
+   medido:
+   - a remessa semanal de 60 % do lucro, que sai do país;
+   - a fábrica estrangeira que tira mão de obra e mercado da nacional;
+   - o calote ou a crise que a remessa provoca.
+   É a condição para ligar: a regra não pode fazer o país que recebe investimento empobrecer.
+2. **Fechar a porta onde a história fechou.** A China de 1949 e a URSS não fecham a lei de
+   capital no jogo. Sem isso, os dois maiores destinos fechados do século recebem o tempo todo.
+   Isso é dependência da política e da fase 7 (regime), não do capital.
+3. **O fluxo plano.** Com o teto de 2 % segurando quase todo país, a diferença entre os destinos
+   sai do teto, não do retorno. A correção é calibração para a fila de equilíbrio. Os candidatos
+   são relação e diáspora (hoje zero, esperam a influência no tick) e o prêmio de risco pela
+   confiança.
+4. **Ligar junto `capital_follows_rate`** (com `payments_settle`). Sem ela não há dívida externa
+   privada nem contágio da C3 entre países, e as crises de dívida (1931, 1982, 1997) não têm por
+   onde passar. É o próximo estudo da RD1.
+5. **Uma faixa de ruído do perfil cheio** (8 sementes), para julgar país por país.
+6. **O custo cabe:** +3,4 ms por mês no `economy-investment` e +7 % na simulação de 101 anos com
+   o freio.

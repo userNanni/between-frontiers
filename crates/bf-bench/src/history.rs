@@ -118,6 +118,12 @@ pub struct Country {
     pub foreign_stock: Vec<f64>,
     /// The same, owned by this country abroad.
     pub foreign_owned: Vec<f64>,
+    /// Government debt held abroad, in the country's currency and in foreign currency, at the
+    /// year's end; and what the country's savers lent to other states. Shares of GDP.
+    pub debt_abroad: Vec<f64>,
+    pub foreign_assets: Vec<f64>,
+    /// Defaults on the government debt so far.
+    pub defaults: Vec<u16>,
     /// GDP of the year, reference units.
     pub gdp: Vec<f64>,
 }
@@ -369,6 +375,9 @@ impl History {
                 research_points: vec![0.0; years],
                 foreign_stock: vec![0.0; years],
                 foreign_owned: vec![0.0; years],
+                debt_abroad: vec![0.0; years],
+                foreign_assets: vec![0.0; years],
+                defaults: vec![0; years],
                 gdp: vec![0.0; years],
             });
         }
@@ -679,6 +688,11 @@ impl History {
             c.goods.push(o[1] / g);
             c.military_goods.push(o[2] / g);
             c.treasury.push(m.treasury.to_f64_lossy() / g);
+            c.debt_abroad
+                .push((m.money.debt_abroad + m.money.debt_fx).to_f64_lossy() / g);
+            c.foreign_assets
+                .push(m.money.foreign_assets.to_f64_lossy() / g);
+            c.defaults.push(m.money.defaults);
             c.soldiers.push(
                 w.econ
                     .regions
