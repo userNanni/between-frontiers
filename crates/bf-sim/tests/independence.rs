@@ -174,6 +174,88 @@ fn a_player_metropole_answers_and_the_agreement_releases() {
     assert!(w.treaties.recognition.recognises(gbr, nga));
 }
 
+fn setup_with(switches: bf_sim::game::Switches) -> std::sync::Arc<IndependenceSetup> {
+    data()
+        .rules_with(bf_sim::game::Switches {
+            independence: true,
+            ..switches
+        })
+        .independence
+        .expect("independence rules")
+}
+
+/// `account_by_people` (item 3 of the study): the international cost is the goodwill times the
+/// unit's share of the world's colonial people; legitimacy and value do not move.
+#[test]
+fn the_international_cost_by_the_units_people() {
+    let base_setup = setup();
+    let by = setup_with(bf_sim::game::Switches {
+        account_by_people: true,
+        ..Default::default()
+    });
+    assert!(by.by_people && !base_setup.by_people);
+    let (w, unit) = forced("NGA", None);
+    let stance = independence::stances(&base_setup.rules, &w);
+    let (whole, _) = independence::account(&base_setup, &w, &unit, &stance, Fixed::ZERO);
+    let (part, _) = independence::account(&by, &w, &unit, &stance, Fixed::ZERO);
+    assert!(part.international > Fixed::ZERO);
+    assert!(part.international < whole.international);
+    assert_eq!(part.legitimacy, whole.legitimacy);
+    assert_eq!(part.value, whole.value);
+    let people = |u: &Unit| -> i64 {
+        u.regions
+            .iter()
+            .map(|&r| w.econ.regions[r as usize].population())
+            .sum()
+    };
+    let all: i64 = w
+        .econ
+        .regions
+        .iter()
+        .filter(|r| r.colony)
+        .map(|r| r.population())
+        .sum();
+    // The share, to the resolution of the products.
+    let expected = whole.international * Fixed::from_ratio(people(&unit), all);
+    assert!(
+        (part.international - expected).abs() <= Fixed::from_ratio(1, 1000),
+        "{:?} {:?}",
+        part.international,
+        expected
+    );
+}
+
+/// `account_full_value` (item 3 of the study): with `colonial_value` the account's value is the
+/// FN20b value, more than the tribute; without `colonial_value` (and `war`, whose colonial rules
+/// give the captive market's share) it stays the tribute.
+#[test]
+fn the_accounts_value_is_the_full_value_with_colonial_value() {
+    let base_setup = setup();
+    let alone = setup_with(bf_sim::game::Switches {
+        account_full_value: true,
+        ..Default::default()
+    });
+    assert!(alone.full_value.is_none(), "needs colonial_value and war");
+    let full = setup_with(bf_sim::game::Switches {
+        account_full_value: true,
+        colonial_value: true,
+        war: true,
+        ..Default::default()
+    });
+    assert!(full.full_value.is_some());
+    let (w, unit) = forced("NGA", None);
+    let stance = independence::stances(&base_setup.rules, &w);
+    let (tribute, _) = independence::account(&base_setup, &w, &unit, &stance, Fixed::ZERO);
+    let (whole, _) = independence::account(&full, &w, &unit, &stance, Fixed::ZERO);
+    assert!(
+        whole.value > tribute.value,
+        "{:?} {:?}",
+        whole.value,
+        tribute.value
+    );
+    assert_eq!(whole.international, tribute.international);
+}
+
 #[test]
 fn the_international_cost_follows_the_anticolonial_countries_not_the_date() {
     let s = setup();

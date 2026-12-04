@@ -1252,6 +1252,11 @@ impl GameData {
                     self_rule: crate::politics::effect_index("colonial_self_rule")
                         .filter(|_| switches.self_rule_literacy && rules.self_rule_per_literacy > 0)
                         .map(|e| (e as u8, rules.self_rule_per_literacy)),
+                    by_people: switches.account_by_people,
+                    full_value: colonial_rules
+                        .as_ref()
+                        .filter(|_| switches.account_full_value && switches.colonial_value)
+                        .map(|k| (k.trade_share, self.community_table.clone())),
                     services: (
                         self.catalogue.building("school"),
                         self.catalogue.building("hospital"),

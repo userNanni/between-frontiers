@@ -9,6 +9,14 @@
 //
 // In alphabetical order, as `game::Switches`: a new rule goes in its place, not at the end.
 (
+    // Item 3 of the independence study (docs/borders.pt-BR.md, "Por que a metrópole nunca
+    // recusa"): the international cost of a unit times its share of the world's colonial people.
+    // Read only with `independence`. Off: every unit costs the whole goodwill.
+    account_by_people: false,
+    // Item 3 of the independence study: the account's value is the FN20b value (tribute, captive
+    // market, capital, settlers) with `colonial_value` and `war`. Read only with `independence`.
+    // Off: the tribute alone.
+    account_full_value: false,
     // IA16 (docs/ai.pt-BR.md): with war, each January two countries without a player whose main
     // enemy is the same sign a mutual defence when both would honour it by IA4's account
     // (data/diplomacy/shadow.ron, alliance).
