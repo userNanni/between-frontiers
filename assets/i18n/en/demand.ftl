@@ -20,3 +20,5 @@ demand-refusal-revolt-later = Refused, the colony stays for now; it breaks away 
 demand-colonial-war = Refused, the revolt becomes a colonial war (a restore point is written before the answer). With the troops you have now you hold { $held }; { $proclaimed } proclaims.
 demand-colonial-war-none = Refused, the revolt becomes a colonial war (a restore point is written before the answer). The troops you have now hold no state; { $proclaimed } proclaims.
 demand-colonial-port = You keep at least the port of { $port }: the administration and the fleet are there, and the troops land through it.
+demand-value-terms = Full value: tribute { $tribute } · captive market { $trade } · capital { $capital } · settlers { $settlers }
+demand-people-part = The international cost weighs by the colony's share of the world's colonial people: { $part }
