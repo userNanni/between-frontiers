@@ -10,6 +10,7 @@ use egui::Ui;
 use super::budget::{WEEKS, of_gdp, pct, pending_note};
 use super::gov_ui::{Account, StepTips, control_row};
 use super::government::TabContext;
+use crate::confidence_view::ConfidenceView;
 use crate::government::GovernmentView;
 use crate::keys::{self, Tip};
 use crate::private_debt_view::PrivateDebtView;
@@ -40,6 +41,10 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             c.spacing_mut().item_spacing = egui::vec2(space::SM, space::XS);
         }
         bank(&mut cols[0], cx, v);
+        if let Some(c) = &v.confidence {
+            bf_ui_kit::gap(&mut cols[0], space::MD);
+            confidence(&mut cols[0], cx.i18n, c);
+        }
         debt(&mut cols[1], cx.i18n, v);
         // Exchange and reserves, with the gold standard on.
         if let Some(g) = &v.gold {
@@ -499,4 +504,185 @@ fn external(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
         &lines.join("\n"),
     )
     .show(ui);
+}
+
+/// A confidence's word: panic, fear, calm, confidence or euphoria.
+fn mood(level: i32) -> &'static str {
+    match level {
+        ..=-500 => "conf-mood-panic",
+        -499..=-1 => "conf-mood-fear",
+        0..=199 => "conf-mood-calm",
+        200..=599 => "conf-mood-confident",
+        _ => "conf-mood-euphoria",
+    }
+}
+
+/// C3: the three confidences, the month's terms and the effects in force; C1: the month's
+/// reading they come from. Read only: the deposit insurance is a state here (C3a is open).
+fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
+    let p = |x: f64, d: usize| pct(i18n, x, d);
+    let signed = |x: i32| {
+        if x > 0 {
+            format!("+{}", i18n.int(i64::from(x)))
+        } else {
+            i18n.int(i64::from(x))
+        }
+    };
+    bf_ui_kit::heading(ui, &i18n.tr("conf-heading"));
+    if c.run {
+        let (label, value, tip) = (
+            i18n.tr("conf-run"),
+            i18n.tr("conf-run-on"),
+            i18n.tr_args(
+                "conf-tip-run",
+                &[("loss", arg(p(c.deposit_loss * 100.0, 2)))],
+            ),
+        );
+        Account::new(&label, &value, &tip)
+            .tone(color::DANGER)
+            .strong()
+            .show(ui);
+    }
+    let rows = [
+        (
+            "conf-investors",
+            "conf-tip-investors",
+            c.levels[0],
+            c.loss[0],
+        ),
+        ("conf-banks", "conf-tip-banks", c.levels[1], c.loss[1]),
+        (
+            "conf-households",
+            "conf-tip-households",
+            c.levels[2],
+            c.loss[2],
+        ),
+    ];
+    for (label, tip, level, loss) in rows {
+        let value = i18n.tr_args(
+            "conf-level-value",
+            &[
+                ("level", arg(signed(level))),
+                ("mood", arg(i18n.tr(mood(level)))),
+            ],
+        );
+        let tip = i18n.tr_args(tip, &[("loss", arg(signed(loss)))]);
+        let label = i18n.tr(label);
+        Account::new(&label, &value, &tip)
+            .share((f64::from(level) + 1000.0) / 2000.0)
+            .tone(if level < 0 {
+                color::DANGER
+            } else {
+                color::TEXT
+            })
+            .show(ui);
+    }
+    let value = p(f64::from(c.fragility) / 10.0, 1);
+    let (label, tip) = (i18n.tr("conf-fragility"), i18n.tr("conf-tip-fragility"));
+    Account::new(&label, &value, &tip).show(ui);
+    let value = signed(c.contagion);
+    let (label, tip) = (i18n.tr("conf-contagion"), i18n.tr("conf-tip-contagion"));
+    Account::new(&label, &value, &tip).show(ui);
+    let value = c.last_crisis.to_string();
+    let (label, tip) = (i18n.tr("conf-last-crisis"), i18n.tr("conf-tip-last-crisis"));
+    Account::new(&label, &value, &tip).show(ui);
+    let yes_no = |b: bool| i18n.tr(if b { "conf-yes" } else { "conf-no" });
+    let value = yes_no(c.insured);
+    let (label, tip) = (i18n.tr("conf-insured"), i18n.tr("conf-tip-insured"));
+    Account::new(&label, &value, &tip).show(ui);
+    let value = yes_no(c.lender);
+    let (label, tip) = (i18n.tr("conf-lender"), i18n.tr("conf-tip-lender"));
+    Account::new(&label, &value, &tip).show(ui);
+
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::small(ui, &i18n.tr("conf-effects"));
+    let times = |x: f64| i18n.tr_args("conf-times", &[("x", arg(i18n.decimal(x, 2)))]);
+    let effects = [
+        ("conf-hurdle", "conf-tip-hurdle", p(c.hurdle * 100.0, 2)),
+        ("conf-lending", "conf-tip-lending", times(c.lending)),
+        (
+            "conf-home-absorb",
+            "conf-tip-home-absorb",
+            times(c.home_absorb),
+        ),
+        (
+            "conf-foreign-absorb",
+            "conf-tip-foreign-absorb",
+            times(c.foreign_absorb),
+        ),
+        (
+            "conf-precaution",
+            "conf-tip-precaution",
+            p(c.precaution * 100.0, 1),
+        ),
+    ];
+    for (label, tip, value) in effects {
+        let (label, tip) = (i18n.tr(label), i18n.tr(tip));
+        Account::new(&label, &value, &tip).show(ui);
+    }
+
+    let Some(r) = &c.reading else {
+        return;
+    };
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "conf-reading",
+            &[
+                ("month", arg(format!("{:02}", r.month))),
+                ("year", arg(r.year.to_string())),
+            ],
+        ),
+    );
+    let trend = |t: Option<f64>, money_: bool| match t {
+        Some(t) if money_ => money(i18n, t),
+        Some(t) => p(t * 100.0, 1),
+        None => "—".into(),
+    };
+    let tip = i18n.tr_args(
+        "conf-tip-profit",
+        &[
+            ("trend", arg(trend(c.trend_profit, true))),
+            ("losing", arg(i18n.int(r.losing_levels))),
+        ],
+    );
+    let value = money(i18n, r.profit);
+    let label = i18n.tr("conf-profit");
+    Account::new(&label, &value, &tip).show(ui);
+    let tip = i18n.tr_args(
+        "conf-tip-unemployment",
+        &[("trend", arg(trend(c.trend_idle, false)))],
+    );
+    let value = p(r.unemployment * 100.0, 1);
+    let label = i18n.tr("conf-unemployment");
+    Account::new(&label, &value, &tip).show(ui);
+    let rows = [
+        (
+            "conf-utilization",
+            "conf-tip-utilization",
+            p(r.utilization * 100.0, 0),
+        ),
+        ("conf-credit", "conf-tip-credit", money(i18n, r.credit)),
+        ("conf-pool", "conf-tip-pool", money(i18n, r.pool)),
+        (
+            "conf-rates",
+            "conf-tip-rates",
+            format!("{} · {}", p(r.bond_rate, 2), p(r.policy_rate, 2)),
+        ),
+        (
+            "conf-price-level",
+            "conf-tip-price-level",
+            i18n.decimal(r.price_level, 1),
+        ),
+        (
+            "conf-reserves",
+            "conf-tip-reserves",
+            money(i18n, r.reserves),
+        ),
+    ];
+    for (label, tip, value) in rows {
+        let (label, tip) = (i18n.tr(label), i18n.tr(tip));
+        Account::new(&label, &value, &tip).show(ui);
+    }
 }

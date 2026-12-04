@@ -1428,6 +1428,13 @@ fn snapshot_of(
                     let r = rules.as_ref()?;
                     crate::private_debt_view::read(w, ci, r.private_debt.as_deref())
                 });
+            g.confidence = session
+                .player()
+                .and_then(|t| w.countries.iter().position(|(_, c)| c.tag == t))
+                .and_then(|ci| {
+                    let r = rules.as_ref()?;
+                    crate::confidence_view::read(w, ci, r.confidence.as_deref())
+                });
             g
         })
         .map(Arc::new),
