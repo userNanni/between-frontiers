@@ -236,3 +236,19 @@ gov-private-debt-principal = Principal last week
 gov-tip-private-debt-principal = The part of the stock the fund paid back last week: the stock over the term.
 gov-private-debt-arrears = Unpaid last week
 gov-tip-private-debt-arrears = The interest the fund could not pay last week, for lack of cash. It is added to the stock.
+
+## Foreign capital and the brake (foreign_flow, capital_brake)
+gov-foreign-capital = Foreign capital
+gov-foreign-here = Foreign plants here
+gov-foreign-here-value = { $levels } levels · { $share } of all plants
+gov-foreign-top = largest owner: { $country }, { $levels } levels
+gov-foreign-top-none = no foreign owner
+gov-tip-foreign-here = Plant levels that funds of other countries paid for and own in this country's states, and their share of every level here. { $owners } owner countries; { $top }. Building, paid from abroad: { $building } levels. Earnings the owners keep here to build with: { $retained }.
+gov-foreign-abroad = Our plants abroad
+gov-foreign-abroad-value = { $levels } levels in { $hosts } countries
+gov-tip-foreign-abroad = Levels this country's investment fund paid for and owns in other countries. Earnings kept abroad to build with: { $retained }.
+gov-foreign-brake = Capital brake
+gov-foreign-brake-value = { $state } · { $used } of the ceiling used
+gov-tip-foreign-brake = On, a fund sends abroad at most { $abroad } of what it has left at home in a month, and a country takes at most { $inflow } of its GDP a year ({ $ceiling }); a host without room this month for one level of a kind gets none. Off, the wide caps apply. The bar compares the direct investment that came in during { $year } ({ $in }; out { $out }) with the year's ceiling; each month's use is not kept.
+gov-foreign-local-payout = Payout stays here
+gov-tip-foreign-local-payout = On, of a foreign plant's profit the share a domestic plant pays its owners goes to this country's capitalists, and the foreign owner takes the rest.

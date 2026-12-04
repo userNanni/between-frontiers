@@ -1,0 +1,144 @@
+//! Capital across borders (`foreign_flow`) and its brake (`capital_brake`), read for the
+//! External section of the money tab: the plants foreign funds own here and this country's
+//! funds own abroad, the earnings kept to reinvest, the last year's direct investment, and the
+//! caps the brake sets (`foreign_capital::caps`, the same function the month runs).
+
+use bf_sim::game::GameWorld;
+use laplace_schelling::Fixed;
+
+fn f(x: Fixed) -> f64 {
+    x.to_f64_lossy()
+}
+
+/// One country's side of foreign capital.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ForeignCapitalView {
+    /// Levels foreign funds own in this country's states, the countries that own them, the
+    /// largest owner's tag and its levels, and every level of plant here (for the share).
+    pub here_levels: i64,
+    pub here_owners: usize,
+    pub top_owner: Option<(String, i64)>,
+    pub all_levels: i64,
+    /// Levels paid from abroad still in the queue here.
+    pub building_here: usize,
+    /// Earnings foreign owners keep here to build with, local real units.
+    pub retained_here: f64,
+    /// Levels this country's funds own abroad, in how many hosts, and what they keep there.
+    pub abroad_levels: i64,
+    pub abroad_hosts: usize,
+    pub retained_abroad: f64,
+    /// Last full year: works paid here by foreign funds and abroad by this country's (0 before
+    /// a full year), and that year's GDP.
+    pub year: i32,
+    pub fdi_in: f64,
+    pub fdi_out: f64,
+    pub gdp: f64,
+    /// The brake on, and the two caps in force: the share of the money left at home a fund
+    /// sends abroad in a month, and the most a host takes in a year over its GDP.
+    pub brake: bool,
+    pub abroad_cap: f64,
+    pub max_inflow: f64,
+    /// The owners' payout of a foreign plant stays in the host (`capital_local_payout`).
+    pub local_payout: bool,
+}
+
+/// The view of country `ci`; `None` without `foreign_flow`.
+pub fn read(
+    world: &GameWorld,
+    ci: usize,
+    flow: bool,
+    brake: bool,
+    local_payout: bool,
+) -> Option<ForeignCapitalView> {
+    if !flow {
+        return None;
+    }
+    let econ = &world.econ;
+    let host_of = |region: u32| econ.regions.get(region as usize).map(|r| r.market as usize);
+    let fs = &world.foreign;
+    let mut owners: Vec<(usize, i64)> = Vec::new();
+    let mut hosts: Vec<usize> = Vec::new();
+    let (mut here_levels, mut abroad_levels) = (0i64, 0i64);
+    for s in fs.stakes() {
+        let Some(host) = host_of(s.region) else {
+            continue;
+        };
+        let owner = s.owner as usize;
+        if owner == host {
+            continue;
+        }
+        if host == ci {
+            here_levels += s.levels;
+            match owners.iter_mut().find(|o| o.0 == owner) {
+                Some(o) => o.1 += s.levels,
+                None => owners.push((owner, s.levels)),
+            }
+        } else if owner == ci {
+            abroad_levels += s.levels;
+            if !hosts.contains(&host) {
+                hosts.push(host);
+            }
+        }
+    }
+    let top_owner = owners
+        .iter()
+        .max_by_key(|o| (o.1, std::cmp::Reverse(o.0)))
+        .and_then(|&(o, l)| {
+            world
+                .countries
+                .iter()
+                .nth(o)
+                .map(|(_, c)| (c.tag.to_string(), l))
+        });
+    let all_levels: i64 = econ
+        .regions
+        .iter()
+        .filter(|r| r.market as usize == ci)
+        .flat_map(|r| r.plants.iter())
+        .map(|p| p.levels)
+        .sum();
+    let building_here = fs
+        .building
+        .iter()
+        .filter(|((region, _), _)| host_of(*region) == Some(ci))
+        .map(|(_, owners)| owners.iter().filter(|&&o| o as usize != ci).count())
+        .sum();
+    let (mut retained_here, mut retained_abroad) = (Fixed::ZERO, Fixed::ZERO);
+    for (&(owner, host), &amount) in &fs.retained {
+        if owner == host {
+            continue;
+        }
+        if host as usize == ci {
+            retained_here += amount;
+        } else if owner as usize == ci {
+            retained_abroad += amount;
+        }
+    }
+    let pv = bf_sim::econ::payments::view(world, ci);
+    let last = world
+        .payments
+        .markets
+        .get(ci)
+        .map(|m| m.last_year)
+        .unwrap_or_default();
+    let (abroad_cap, max_inflow) = bf_sim::foreign_capital::caps(brake);
+    Some(ForeignCapitalView {
+        here_levels,
+        here_owners: owners.len(),
+        top_owner,
+        all_levels,
+        building_here,
+        retained_here: f(retained_here),
+        abroad_levels,
+        abroad_hosts: hosts.len(),
+        retained_abroad: f(retained_abroad),
+        year: pv.year,
+        fdi_in: f(last.fdi_in),
+        fdi_out: f(last.fdi_out),
+        gdp: f(pv.gdp),
+        brake,
+        abroad_cap: f(abroad_cap),
+        max_inflow: f(max_inflow),
+        local_payout,
+    })
+}

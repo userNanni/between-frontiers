@@ -166,6 +166,21 @@ rolagem fica onde estava.
   denunciou; o pacto segue em Em vigor com o prazo novo. Os pactos de 1925 não têm aviso. Para
   mostrar, precisa de registro no sim (quem e quando), junto com o "histórico de guerras no save".
 
+### Capital estrangeiro e freio (print 244)
+
+- **O uso do teto no mês não fica guardado.** O espaço que cada país ainda tem no mês
+  (`absorb` em `econ/monthly.rs`) é local à função, e o `held` só vai para diagnóstico. A tela
+  compara o investimento direto que entrou no último ano cheio com o teto anual
+  (PIB × `MAX_INFLOW_BRAKED`), uma aproximação do mesmo número. Para mostrar o mês, o sim
+  precisaria guardar o espaço usado por país; não acrescentei campo nesta rodada.
+- **Quem barrou o fundo do jogador** (falta de mão de obra, teto do país, retorno abaixo do de
+  casa) também não fica no estado. Seria a dica mais útil para quem quer investir fora.
+- **Lista de fábricas estrangeiras por estado e por dono.** A tela mostra só o total, o número
+  de donos e o maior deles. Um painel por estado (no mapa) ou por tipo de fábrica fica para o
+  refinamento.
+- **O dividendo que fica no país (`capital_local_payout`) aparece só como ligado ou
+  desligado**, sem o valor que ficou. O `PaymentsView` não separa essa parte das remessas.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o

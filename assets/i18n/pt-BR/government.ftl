@@ -236,3 +236,19 @@ gov-private-debt-principal = Principal na última semana
 gov-tip-private-debt-principal = A parte do estoque que o fundo devolveu na última semana: o estoque dividido pelo prazo.
 gov-private-debt-arrears = Em atraso na última semana
 gov-tip-private-debt-arrears = O juro que o fundo não conseguiu pagar na última semana, por falta de caixa. Soma-se ao estoque.
+
+## Capital estrangeiro e o freio (foreign_flow, capital_brake)
+gov-foreign-capital = Capital estrangeiro
+gov-foreign-here = Fábricas de fora aqui
+gov-foreign-here-value = { $levels } níveis · { $share } das fábricas
+gov-foreign-top = maior dono: { $country }, { $levels } níveis
+gov-foreign-top-none = nenhum dono de fora
+gov-tip-foreign-here = Níveis de fábrica que fundos de outros países pagaram e possuem nos estados do país, e a parte deles em todos os níveis daqui. { $owners } países donos; { $top }. Em obra pagas de fora: { $building } níveis. Lucro que os donos guardam aqui para construir: { $retained }.
+gov-foreign-abroad = Fábricas nossas lá fora
+gov-foreign-abroad-value = { $levels } níveis em { $hosts } países
+gov-tip-foreign-abroad = Níveis que o fundo de investimento do país pagou e possui em outros países. Lucro guardado lá fora para construir: { $retained }.
+gov-foreign-brake = Freio do capital
+gov-foreign-brake-value = { $state } · { $used } do teto usado
+gov-tip-foreign-brake = Ligado, um fundo manda para fora no máximo { $abroad } do que sobrou em casa no mês, e um país recebe no máximo { $inflow } do PIB por ano ({ $ceiling }); quem não tem espaço no mês para um nível de um tipo não o recebe. Desligado, valem os tetos largos. A barra compara o investimento direto que entrou em { $year } ({ $in }; saiu { $out }) com o teto do ano; o uso de cada mês não fica guardado.
+gov-foreign-local-payout = Dividendo fica no país
+gov-tip-foreign-local-payout = Ligado, do lucro de uma fábrica de fora a parte que uma fábrica nacional paga aos donos fica com os capitalistas daqui, e o dono estrangeiro leva o resto.
