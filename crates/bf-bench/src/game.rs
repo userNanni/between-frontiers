@@ -894,13 +894,19 @@ fn probe_invest(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
             let (mut levels, mut used) = (Fixed::ZERO, Fixed::ZERO);
             let (mut states, mut with_hands, mut over_hurdle, mut no_method) = (0, 0, 0, 0);
             let mut best = f64::MIN;
-            for r in econ.regions.iter().filter(|r| r.market as usize == mi) {
+            for (ri, r) in econ
+                .regions
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| r.market as usize == mi)
+            {
                 if let Some(p) = r.plants.iter().find(|p| p.kind as usize == kind) {
                     levels += Fixed::from_int(p.levels);
                     used += Fixed::from_int(p.levels) * p.utilization;
                 }
                 states += 1;
-                let view = bf_sim::econ::local::View::last_week(cat, m, r, &national[mi]);
+                let view = bf_sim::econ::local::View::last_week(cat, m, r, &national[mi])
+                    .with_split(cat, bf_sim::econ::split::of(&w.split_goods, ri));
                 let idle_of = |pi: usize| (workers(r.pops[pi].size) - r.pops[pi].employed).max(0);
                 let informal: i64 = cat.informal.map_or(0, |k| {
                     r.plants

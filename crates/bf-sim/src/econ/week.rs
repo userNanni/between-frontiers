@@ -17,7 +17,7 @@ use crate::game::GameWorld;
 pub const ECON: ResourceId = ResourceId(10);
 
 /// Market prices: tension (D − S) / min(D, S), held within 25%–400% of base.
-const PRICES: PriceBand = PriceBand {
+pub(crate) const PRICES: PriceBand = PriceBand {
     floor: milli(250),
     ceiling: milli(4000),
 };
@@ -166,6 +166,9 @@ pub struct Week {
     /// C2: private debt as a stock (`game::Switches::private_debt`, `econ::private_debt`);
     /// `None` off.
     pub private_debt: Option<Arc<super::private_debt::PrivateDebtRule>>,
+    /// NLD1 (`game::Switches::split_nontradeables`, `econ::split`): the goods that do not travel
+    /// settle apart in the metropole and in the colonies of a market.
+    pub split: bool,
 }
 
 /// What a pop wants to buy this week.
@@ -225,6 +228,8 @@ pub struct WeekChanges {
     world_price: Vec<Fixed>,
     /// Local goods of each region this week.
     local: Vec<Vec<super::state::LocalGood>>,
+    /// The split goods of each region this week (`econ::split`); `None` off.
+    split: Option<Vec<Vec<super::state::LocalGood>>>,
     /// What each market's pool ordered for upkeep.
     upkeep: Vec<Vec<(GoodIx, Fixed)>>,
     /// Exports by pair this week at base prices, seller × markets + buyer.
@@ -527,18 +532,20 @@ fn save_rate(m: &Market, pi: usize) -> Fixed {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn region_orders<const SKIP_IDLE: bool>(
     cat: &Catalogue,
     econ: &Economy,
     r: &Region,
     exists: &[bool],
     national: &[bool],
+    split: &[super::state::LocalGood],
     fuel_gathered: Fixed,
     fade: &[Fixed],
 ) -> RegionOrders {
     let g = cat.goods.len();
     let m = &econ.markets[r.market as usize];
-    let view = View::last_week(cat, m, r, national);
+    let view = View::last_week(cat, m, r, national).with_split(cat, split);
     let mut demand = vec![Fixed::ZERO; g];
     let mut supply = vec![Fixed::ZERO; g];
     for p in &r.plants {
@@ -1551,10 +1558,21 @@ impl System<GameWorld> for Week {
         let mut orders: Vec<RegionOrders> = econ
             .regions
             .par_iter()
-            .map(|r| {
+            .enumerate()
+            .map(|(ri, r)| {
                 let mi = r.market as usize;
                 let gathered = biomass.get(mi).copied().unwrap_or(Fixed::ZERO);
-                region_orders::<true>(cat, econ, r, exists, &national[mi], gathered, &fade[mi])
+                let split = super::split::of(&world.split_goods, ri);
+                region_orders::<true>(
+                    cat,
+                    econ,
+                    r,
+                    exists,
+                    &national[mi],
+                    split,
+                    gathered,
+                    &fade[mi],
+                )
             })
             .collect();
         // FN1b: the army's transport orders join their regions' demand, where the transport
@@ -1615,6 +1633,34 @@ impl System<GameWorld> for Week {
                 let lg = lg as usize;
                 demand[mi][lg] -= o.demand[lg];
                 supply[mi][lg] += cleared.leftover[ri][li] - o.supply[lg];
+            }
+        }
+        // NLD1: the split goods settle part by part, metropole and colonies; the country-wide
+        // buyers get what is left, as with the local goods.
+        let mut split = self.split.then(|| {
+            super::split::clear(
+                cat,
+                econ,
+                &world.split_goods,
+                &region_demand,
+                &region_supply,
+                &national,
+            )
+        });
+        if let Some(sc) = &split {
+            for (ri, (r, o)) in econ.regions.iter().zip(&orders).enumerate() {
+                let mi = r.market as usize;
+                for (si, &sg) in cat.split.iter().enumerate() {
+                    let Some(l) = sc.regions[ri].get(si) else {
+                        continue;
+                    };
+                    if !l.price.is_positive() {
+                        continue;
+                    }
+                    let sg = sg as usize;
+                    demand[mi][sg] -= o.demand[sg];
+                    supply[mi][sg] += sc.leftover[ri][si] - o.supply[sg];
+                }
             }
         }
         // The stocks join the supply before trade (`econ::stock`); what the markets made
@@ -1721,6 +1767,25 @@ impl System<GameWorld> for Week {
             &region_supply,
             &national,
         );
+        if let Some(sc) = &mut split {
+            super::split::finish(
+                cat,
+                econ,
+                &mut markets,
+                sc,
+                &region_demand,
+                &region_supply,
+                &national,
+            );
+        }
+        let split = split.map(|sc| sc.regions);
+        let no_split: &[super::state::LocalGood] = &[];
+        let split_of = |ri: usize| {
+            split
+                .as_ref()
+                .and_then(|s| s.get(ri))
+                .map_or(no_split, Vec::as_slice)
+        };
         // What the stocks sold goes to the pools, what is left is kept (`econ::stock`).
         let stocks = made.map(|made| {
             markets
@@ -1763,7 +1828,7 @@ impl System<GameWorld> for Week {
                             e.2 *= Fixed::ONE - PAYOUT;
                         }
                     }
-                    let v = View::new(cat, m, l, &[]);
+                    let v = View::new(cat, m, l, &[]).with_split(cat, split_of(ri));
                     settle_region::<true, true>(
                         cat,
                         m,
@@ -1789,7 +1854,7 @@ impl System<GameWorld> for Week {
                 .map(|(((ri, r), o), l)| {
                     let mi = r.market as usize;
                     let m = &markets[mi];
-                    let v = View::new(cat, m, l, &[]);
+                    let v = View::new(cat, m, l, &[]).with_split(cat, split_of(ri));
                     settle_region::<true, false>(
                         cat,
                         m,
@@ -1830,6 +1895,7 @@ impl System<GameWorld> for Week {
             regions,
             world_price,
             local,
+            split,
             upkeep,
             trade_value,
             services_value,
@@ -2008,6 +2074,9 @@ impl System<GameWorld> for Week {
         let activity = super::money::activity(cat, &econ.regions, &markets);
         for (r, l) in econ.regions.iter_mut().zip(changes.local) {
             r.local = l;
+        }
+        if let Some(split) = changes.split {
+            world.split_goods = split;
         }
         let mut remitted: Vec<(u16, u16, Fixed, Fixed)> = Vec::new();
         // The metropole's GDP of the week, for the yearly series (`econ::series`).
@@ -2367,9 +2436,17 @@ mod tests {
                 let nat = &national[r.market as usize];
                 let m = &econ.markets[r.market as usize];
                 let skip =
-                    region_orders::<true>(cat, econ, r, &unlocks.goods, nat, Fixed::ZERO, &[]);
-                let full =
-                    region_orders::<false>(cat, econ, r, &unlocks.goods, nat, Fixed::ZERO, &[]);
+                    region_orders::<true>(cat, econ, r, &unlocks.goods, nat, &[], Fixed::ZERO, &[]);
+                let full = region_orders::<false>(
+                    cat,
+                    econ,
+                    r,
+                    &unlocks.goods,
+                    nat,
+                    &[],
+                    Fixed::ZERO,
+                    &[],
+                );
                 assert_eq!(skip, full, "orders of state {ri}");
                 // Short of every good, so that an input's shortfall moves the input ratio.
                 let mut v = View::last_week(cat, m, r, nat);

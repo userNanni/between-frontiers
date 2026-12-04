@@ -423,7 +423,8 @@ fn method_switches(
             // Not this month's turn: the plants keep their methods.
             let turn = cohort.is_none_or(|c| usize::from(switch_month(ri)) - 1 == c);
             // Transport and power are judged at the state's price and supply.
-            let view = super::local::View::last_week(cat, m, r, &national[r.market as usize]);
+            let view = super::local::View::last_week(cat, m, r, &national[r.market as usize])
+                .with_split(cat, super::split::of(&world.split_goods, ri));
             let candidates: Vec<Option<(u8, Fixed)>> = r
                 .plants
                 .iter()
@@ -731,6 +732,7 @@ mod tests {
             available_from: 1925,
             tradable: !local,
             local,
+            split: false,
             national_with: None,
             stock: None,
         }

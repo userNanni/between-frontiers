@@ -20,6 +20,8 @@ pub struct Good {
     pub tradable: bool,
     /// Clears state by state (`GoodDef::local`).
     pub local: bool,
+    /// Settles apart in the metropole and the colonies (`GoodDef::split`, `econ::split`).
+    pub split: bool,
     /// Technology key that makes it flow across the country (`GoodDef::national_with`).
     pub national_with: Option<String>,
     /// Storable (`GoodDef::stock`, `econ::stock`): the most a market keeps, in weeks of its own
@@ -144,6 +146,9 @@ pub struct Catalogue {
     pub needs: Vec<Need>,
     /// Goods that clear state by state, in catalogue order.
     pub local: Vec<GoodIx>,
+    /// Goods that settle apart in the metropole and the colonies (`econ::split`), in catalogue
+    /// order.
+    pub split: Vec<GoodIx>,
     /// The good freight is paid in (transport).
     pub freight: Option<GoodIx>,
     /// Goods and needs the rules name, looked up once instead of by key every week.
@@ -379,6 +384,7 @@ impl Catalogue {
                 available_from: g.available_from,
                 tradable: g.tradable,
                 local: g.local,
+                split: g.split,
                 national_with: g.national_with.clone(),
                 stock: g
                     .stock
@@ -461,6 +467,7 @@ impl Catalogue {
             staple_need,
             domestic_fuel_need: ns.iter().position(|n| n.key == "domestic_fuel"),
             local: goods_where(&|g| g.local),
+            split: goods_where(&|g| g.split),
             public_goods: goods_where(&|g| g.category == "public"),
             military: goods.iter().map(|g| g.category == "military").collect(),
             research: gx("research").ok(),

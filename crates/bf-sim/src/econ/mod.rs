@@ -25,6 +25,7 @@ pub mod private_debt;
 pub mod public;
 pub mod series;
 pub mod setup;
+pub mod split;
 pub mod state;
 pub mod stock;
 pub mod trade;

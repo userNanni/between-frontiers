@@ -244,6 +244,12 @@ pub struct GameWorld {
     /// (`history_entries`, switch `history_entries`); empty while it is off.
     #[serde(default)]
     pub history_entries: crate::history_entries::EntriesState,
+    /// NLD1 (`econ::split`, `Switches::split_nontradeables`): by region, the split goods
+    /// (`Catalogue::split` order) as its part of the market, metropole or colonies, saw them
+    /// last week; a price of zero where the good does not settle apart. Empty off, and for a
+    /// region of a market without colonies.
+    #[serde(default)]
+    pub split_goods: Vec<Vec<crate::econ::state::LocalGood>>,
 }
 
 impl HashState for GameWorld {
@@ -382,6 +388,11 @@ impl HashState for GameWorld {
             h.section("history_entries");
             self.history_entries.hash_state(h);
         }
+        // Worlds that do not split the goods that do not travel keep their hash.
+        if !self.split_goods.is_empty() {
+            h.section("split_goods");
+            self.split_goods.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -494,6 +505,7 @@ impl GameWorld {
             confidence: Default::default(),
             self_rule_grants: Default::default(),
             history_entries: Default::default(),
+            split_goods: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2446,6 +2458,12 @@ pub struct Switches {
     /// The wage floor of a small market (`econ::monthly::MIN_HANDS_FOR_A_WAGE`): a market with
     /// too few plant workers to have a wage of its own reads the lowest of the others.
     pub small_market_wage_floor: bool,
+    /// NLD1, the goods that do not travel settle apart (docs/borders.pt-BR.md, "A Holanda de
+    /// 1995", item 1; `econ::split`): services, finance, construction, telecommunications and
+    /// electricity once it flows across the country (`GoodDef::split`) clear in the metropole and
+    /// in the colonies of a market separately; what each part leaves serves the country-wide
+    /// buyers. Off: they clear across the market, and a colony's demand is the metropole's.
+    pub split_nontradeables: bool,
     /// FN1, the supply by the path (`war::supply_path`, docs/war.pt-BR.md, "Suprimento: o que
     /// chega à frente"): with `war`, what reaches each front is what the route from the capital
     /// (or a port, overseas) through the states the country controls carries, by the transport
@@ -2630,6 +2648,7 @@ impl Switches {
         "self_rule_literacy",
         "shadow_ai",
         "small_market_wage_floor",
+        "split_nontradeables",
         "state_industry",
         "supply_path",
         "threat_orders",
@@ -2751,6 +2770,7 @@ impl Switches {
             "self_rule_literacy" => self.self_rule_literacy = true,
             "shadow_ai" => self.shadow_ai = true,
             "small_market_wage_floor" => self.small_market_wage_floor = true,
+            "split_nontradeables" => self.split_nontradeables = true,
             "state_industry" => self.state_industry = true,
             "supply_path" => self.supply_path = true,
             "threat_orders" => self.threat_orders = true,
@@ -2986,6 +3006,7 @@ pub fn schedule_with_diag(
             war_economy: war_economy.clone(),
             army_transport: switches.army_transport && switches.supply_path && switches.war,
             private_debt,
+            split: switches.split_nontradeables,
         });
         // The war economy (EG1): civilian plants convert to the military goods and back.
         if let Some(rules) = &war_economy {

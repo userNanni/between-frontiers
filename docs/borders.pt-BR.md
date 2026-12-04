@@ -999,6 +999,67 @@ decisão):
 
 O item 1 é a causa; os itens 2 a 4 são acabamento.
 
+### Os não comerciáveis por parte do mercado (NLD1, 2026-12-04)
+
+O dono decidiu o item 1 de "O que mudar": "recomendadas em todas". A chave é
+`split_nontradeables`, desligada e neutra.
+
+**A regra** (`econ::split`). Cada mercado com colônia tem duas partes: os estados da metrópole e
+os das colônias. Serviços, finanças, construção, telecomunicações e a eletricidade da rede
+nacional (`split: true` em `goods.ron`) passam a fechar a conta em cada parte:
+- a demanda dos estados da parte encontra primeiro a oferta da própria parte, ao preço da parte;
+- o que sobra serve os compradores sem estado (as compras do Estado, a manutenção, as obras),
+  como nos bens locais;
+- o preço de cada parte também sente a demanda desses compradores na semana anterior, rateada
+  pela oferta das partes. Na falta, a oferta da parte vai pro rata aos estados e a essa fatia,
+  como o mercado repartia;
+- o transporte já fecha estado por estado e fica como está;
+- um mercado sem colônia fecha como antes.
+
+O estado fica em `GameWorld::split_goods` (save 76; o 75 lê sem ele). Os estados veem os
+números da própria parte em `local::View::with_split`. Nenhum valor novo de desenho.
+
+**Uma correção no caminho.** A primeira versão dava a cada parte só a demanda dos seus estados. A
+construção quase não tem demanda de estado (quem compra são as obras), e o preço da parte ia ao
+piso de 25 %. Todas as metrópoles coloniais perdiam um quarto do PIB em 1926: o PIB do mundo de
+2025 caía de 91 para 48 tri, e a Alemanha, sem colônia, ficava igual. Com a demanda dos
+compradores sem estado no preço da parte, a sonda semanal dos EUA de 1925 a 1926 segue a base, e
+o Estado volta a receber 82 % dos serviços que pede, como na base.
+
+**Medida.** 101 anos, com as 65 chaves mais a I1, no main `f216e9c9`, data hash
+`245670163d1ba9a5`. Desligada, o padrão de 10 anos fica em `71d55cda` e a base de 101 anos dá
+`4479e4e7`. Ligada, 10 anos dão `2017a7ec`, iguais com 1 e 2 threads e com o save recarregado,
+e 101 anos dão `dc9ae7f8`. A Indonésia sai em 1979 na base e em 1980 com a chave.
+
+A queda de −72 % do estudo é a do PIB do mercado inteiro, que perde a colônia na separação. A
+quebra da metrópole se lê na parte da metrópole (PIB em bilhões):
+
+| Holanda, metrópole | ano antes | ano da saída | ano seguinte | 1985 |
+|---|---|---|---|---|
+| base | 338 (1978) | 272 (−20 %) | 220 (−35 % em 2 anos) | 273 |
+| com a chave | 355 (1979) | 305 (−14 %) | 284 (−20 % em 2 anos) | 328 |
+
+| | base | com a chave | referência |
+|---|---|---|---|
+| PIB da Holanda em 2000 / 2025 (bilhões) | 527 / 914 | 612 / 1 035 | — |
+| população da metrópole em 1995 / 2025 (milhões) | 15,4 / 15,5 | 17,0 / 17,6 | 15,5 / 17,7 (Maddison, 2025 = 2022) |
+| PIB do mundo em 2025 (tri) | 91,1 | 90,1 | 133,4 |
+| erro log. pop / PIB / PIB pc em 2025 | 0,52 / 0,90 / 0,69 | 0,51 / 0,92 / 0,73 | |
+| correlação de ranking do PIB pc em 2025 | 0,64 | 0,59 | |
+
+- **A quebra da metrópole cai quase à metade:** −20 % em dois anos, contra −35 %. A Holanda se
+  recupera mais depressa: em 1985 está 20 % acima da base. O resto da queda vem dos compradores
+  sem estado, cujo orçamento (impostos, poupança, obras) ainda soma o da colônia, e da metade
+  comerciável, que a NLD2 trata.
+- **A população da metrópole fica perto da real** em 2025 (17,6 contra 17,7 milhões).
+- **O placar do mundo em 2025 piora:** o erro do PIB por habitante vai de 0,69 para 0,73 e a
+  correlação de ranking de 0,64 para 0,59. Até 1995 o placar fica igual (0,65 → 0,66; ranking
+  0,70 nos dois). As metrópoles perdem de 2 a 6 % do PIB em 2025 (EUA −5 %, Japão −6 %), e a
+  Alemanha ganha 4 %. A causa da piora no fim não foi medida.
+
+A chave fica desligada até a etapa de calibração decidir, como o dono pediu ("na calibração,
+conferido no placar").
+
 ### Comércio preferencial depois da separação (NLD2, 2026-12-04)
 
 O dono decidiu o item 2 acima: "recomendadas em todas". A chave é `secession_trade`, desligada e
