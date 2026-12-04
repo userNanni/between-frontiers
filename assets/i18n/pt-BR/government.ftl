@@ -223,3 +223,16 @@ gov-external-bonds = Títulos vendidos menos comprados
 gov-external-principal = Principal recebido menos pago
 gov-external-fdi = Investimento direto que entrou menos o que saiu
 gov-external-not-settled = Sem liquidar no ano
+
+## C2: dívida privada
+gov-private-debt = Dívida privada
+gov-private-debt-stock = Estoque
+gov-tip-private-debt-stock = O que os bancos emprestaram ao fundo de investimento das poupanças paradas, contra o PIB do último ano ({ $gdp_value }). Cresce com o empréstimo de cada semana e com o juro não pago; cai com o principal pago. É nominal: a inflação corrói o valor real e a deflação o aumenta.
+gov-private-debt-rate = Juro dos empréstimos
+gov-tip-private-debt-rate = O juro do título novo do governo mais o prêmio dos bancos ({ $premium }). Cada empréstimo se paga em { $weeks } semanas.
+gov-private-debt-interest = Juros na última semana
+gov-tip-private-debt-interest = O que o fundo pagou de juros na última semana. Volta aos poupadores, na proporção das poupanças.
+gov-private-debt-principal = Principal na última semana
+gov-tip-private-debt-principal = A parte do estoque que o fundo devolveu na última semana: o estoque dividido pelo prazo.
+gov-private-debt-arrears = Em atraso na última semana
+gov-tip-private-debt-arrears = O juro que o fundo não conseguiu pagar na última semana, por falta de caixa. Soma-se ao estoque.

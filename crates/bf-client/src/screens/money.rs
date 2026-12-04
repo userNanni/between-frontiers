@@ -12,6 +12,7 @@ use super::gov_ui::{Account, StepTips, control_row};
 use super::government::TabContext;
 use crate::government::GovernmentView;
 use crate::keys::{self, Tip};
+use crate::private_debt_view::PrivateDebtView;
 use crate::text::money;
 
 /// Step of the policy rate, in thousandths a year (half a point).
@@ -366,6 +367,63 @@ fn debt(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
         &i18n.tr("gov-tip-foreign-assets"),
     )
     .show(ui);
+    if let Some(d) = &v.private_debt {
+        bf_ui_kit::gap(ui, space::MD);
+        private_debt(ui, i18n, d, gdp);
+    }
+}
+
+/// C2: what the investment fund owes the savers, and its last week of service.
+fn private_debt(ui: &mut Ui, i18n: &I18n, d: &PrivateDebtView, gdp: f64) {
+    let p = |x: f64, d: usize| pct(i18n, x, d);
+    bf_ui_kit::heading(ui, &i18n.tr("gov-private-debt"));
+    let tip = i18n.tr_args(
+        "gov-tip-private-debt-stock",
+        &[("gdp_value", arg(money(i18n, gdp)))],
+    );
+    let value = i18n.tr_args(
+        "gov-debt-total-value",
+        &[
+            ("amount", arg(money(i18n, d.stock))),
+            ("gdp", arg(of_gdp(i18n, d.stock, gdp))),
+        ],
+    );
+    Account::new(&i18n.tr("gov-private-debt-stock"), &value, &tip)
+        .strong()
+        .show(ui);
+    let tip = i18n.tr_args(
+        "gov-tip-private-debt-rate",
+        &[
+            ("premium", arg(p(d.premium, 1))),
+            ("weeks", arg(i18n.int(d.term_weeks))),
+        ],
+    );
+    let value = p(d.rate, 2);
+    Account::new(&i18n.tr("gov-private-debt-rate"), &value, &tip).show(ui);
+    let rows = [
+        (
+            d.interest,
+            "gov-private-debt-interest",
+            "gov-tip-private-debt-interest",
+        ),
+        (
+            d.principal,
+            "gov-private-debt-principal",
+            "gov-tip-private-debt-principal",
+        ),
+        (
+            d.arrears,
+            "gov-private-debt-arrears",
+            "gov-tip-private-debt-arrears",
+        ),
+    ];
+    for (amount, label, tip) in rows {
+        let (value, label_text, tip) = (money(i18n, amount), i18n.tr(label), i18n.tr(tip));
+        let late = label == "gov-private-debt-arrears" && amount > 0.0;
+        Account::new(&label_text, &value, &tip)
+            .tone(if late { color::DANGER } else { color::TEXT })
+            .show(ui);
+    }
 }
 
 /// The balance of payments of the last full year (`econ::payments::view`): the current account
