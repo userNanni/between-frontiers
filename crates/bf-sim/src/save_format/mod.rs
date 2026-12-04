@@ -99,10 +99,12 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 ///     last field of the world.
 /// 59. the support for the movement by community (`GameWorld::community_support`), now the
 ///     last field of the world.
+/// 74. the self-rule granted by bond (`GameWorld::self_rule_grants`, I2), the last field of the
+///     world.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written.
-pub const WORLD_VERSION: u32 = 73;
+pub const WORLD_VERSION: u32 = 74;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -293,7 +295,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         70 => return Ok(v70_to_v71(decode_snapshot(body)?)),
         71 => return Ok(v71_to_v72(decode_snapshot(body)?)),
         72 => return Ok(v72_to_v73(decode_snapshot(body)?)),
-        73 => return decode_snapshot(body),
+        73 => return Ok(v73_to_v74(decode_snapshot(body)?)),
+        74 => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))

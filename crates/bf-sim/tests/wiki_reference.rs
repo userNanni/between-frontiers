@@ -401,6 +401,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A escola por turma e por nível, e a campanha de alfabetização de adultos.",
     ),
     (
+        "self_rule_by_bond",
+        "Independência (decisão I2): o governo próprio que a metrópole concede vale para as colônias do mesmo tipo de vínculo (colônia da coroa, protetorado, mandato, território integrado), e não para todas pela lei.",
+    ),
+    (
         "self_rule_literacy",
         "Independência (decisão I1): o governo próprio freia o movimento de independência sem apagá-lo; o limite da condição de governo próprio da causa sobe com a alfabetização da colônia.",
     ),

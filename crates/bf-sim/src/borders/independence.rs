@@ -137,6 +137,23 @@ pub struct Record {
     pub how: How,
 }
 
+/// The bond of each colonial unit to its owner on 1925-01-01 (`data/borders/colonial_bonds.ron`):
+/// the same kinds as the subjects', and `Integrated`. Self-rule granted holds for the owner's
+/// units of one kind (decision I2 of 2026-11-18, switch `self_rule_by_bond`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ColonialBondsFile {
+    pub bonds: Vec<ColonialBond>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ColonialBond {
+    pub unit: String,
+    pub kind: crate::scenario::SubjectKind,
+    pub source: String,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
 /// `GameWorld::independence`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IndependenceState {
@@ -223,6 +240,11 @@ pub struct IndependenceSetup {
     /// I1 (`Switches::self_rule_literacy`): the effect `colonial_self_rule` and the lift of its
     /// bound per mille of literacy; `None` while it is off.
     pub self_rule: Option<(u8, u32)>,
+    /// I2 (`Switches::self_rule_by_bond`): the bond of each unit (`colonial_bonds.ron`; a unit
+    /// missing is a crown colony). Self-rule is then granted to the owner's units of one bond
+    /// (`GameWorld::self_rule_grants`), not by the law to all its colonies; `None` while it is
+    /// off.
+    pub bonds: Option<Arc<BTreeMap<String, crate::scenario::SubjectKind>>>,
     /// `Switches::account_by_people`: the international cost times the unit's share of the
     /// world's colonial people.
     pub by_people: bool,
@@ -233,6 +255,23 @@ pub struct IndependenceSetup {
         u32,
         Option<Arc<crate::demography::communities::CommunityTable>>,
     )>,
+}
+
+impl IndependenceSetup {
+    /// I2: the bond of unit `key` to its owner; `None` while `self_rule_by_bond` is off.
+    pub fn bond_of(&self, key: &str) -> Option<crate::scenario::SubjectKind> {
+        self.bonds.as_ref().map(|b| {
+            b.get(key)
+                .cloned()
+                .unwrap_or(crate::scenario::SubjectKind::CrownColony)
+        })
+    }
+
+    /// I2: whether `owner` granted self-rule to the bond of unit `key`.
+    pub fn granted(&self, world: &GameWorld, owner: u16, key: &str) -> bool {
+        self.bond_of(key)
+            .is_some_and(|k| world.self_rule_grants.contains(&(owner, k)))
+    }
 }
 
 /// The colonial units of the world as it stands: every candidate without an end, with states,
@@ -762,6 +801,8 @@ pub struct Changes {
     state: Option<IndependenceState>,
     /// Laws to ask for: (country, law).
     laws: Vec<(u16, u16)>,
+    /// I2: self-rule granted this day, (owner, bond).
+    grants: Vec<(u16, crate::scenario::SubjectKind)>,
     ops: Vec<Operation>,
     settlements: Vec<crate::treaty_exec::Settlement>,
     /// Goodwill acts: ((holder, country), value).
@@ -810,11 +851,16 @@ impl IndependenceSystem {
         gone: &mut BTreeSet<String>,
     ) {
         match a {
-            Answer::SelfRule => {
-                if let Some(l) = trusteeship {
-                    out.laws.push((u.owner, l));
+            // I2: self-rule for the owner's units of this unit's bond, not the law of every
+            // colony; the movement reads the grant.
+            Answer::SelfRule => match self.setup.bond_of(&u.key) {
+                Some(k) => out.grants.push((u.owner, k)),
+                None => {
+                    if let Some(l) = trusteeship {
+                        out.laws.push((u.owner, l));
+                    }
                 }
-            }
+            },
             Answer::Dominion | Answer::Independence => {
                 let how = if a == Answer::Dominion {
                     How::Dominion
@@ -952,8 +998,25 @@ impl System<GameWorld> for IndependenceSystem {
             .and_then(|id| world.countries.iter().position(|(i, _)| i == id));
         let p = &*s.politics;
         let trusteeship = s.trusteeship;
-        let self_rule =
-            |c: usize| trusteeship.is_some_and(|l| world.politics.laws[c].contains(&Some(l)));
+        // Self-rule holds for a unit when its owner's law says so (every colony) or, with I2,
+        // the owner granted it to the unit's bond.
+        let self_rule = |c: usize, key: &str| {
+            trusteeship.is_some_and(|l| world.politics.laws[c].contains(&Some(l)))
+                || s.granted(world, c as u16, key)
+        };
+        // I2: the colonial laws a unit lives under, the owner's with self-rule in place of its
+        // law of the same group where granted to the unit's bond.
+        let laws_of = |o: usize, key: &str| -> Vec<Option<u16>> {
+            let mut laws = world.politics.laws[o].clone();
+            if let Some(l) = trusteeship
+                && s.granted(world, o as u16, key)
+                && let Some(g) = p.laws.get(usize::from(l)).map(|x| usize::from(x.group))
+                && g < laws.len()
+            {
+                laws[g] = Some(l);
+            }
+            laws
+        };
         let mut units = if yearly {
             units_of(s, world, &state.units)
         } else {
@@ -1026,7 +1089,7 @@ impl System<GameWorld> for IndependenceSystem {
                     f.gdp_growth = of[1].gdp_growth;
                     f.immigrant_share = of[1].immigrant_share;
                 }
-                let effects = p.effects(&world.politics.laws[o], Scope::Colonies);
+                let effects = p.effects(&laws_of(o, &u.key), Scope::Colonies);
                 let legitimacy =
                     i32::from(world.politics.legitimacy.get(o).copied().unwrap_or(1000));
                 u.mobilized = match &s.community {
@@ -1113,7 +1176,7 @@ impl System<GameWorld> for IndependenceSystem {
                     }
                     continue;
                 }
-                let a = answer(&acc, self_rule(o));
+                let a = answer(&acc, self_rule(o, &u.key));
                 // CM3: refusing, the metropole grants the status to the community with the most
                 // supporters when it is a minority of the unit (Malaya, 1952).
                 if a == Answer::Refused
@@ -1187,6 +1250,11 @@ impl System<GameWorld> for IndependenceSystem {
         }
         for (c, l) in changes.laws {
             world.politics.request(c, l);
+        }
+        for g in changes.grants {
+            if !world.self_rule_grants.contains(&g) {
+                world.self_rule_grants.push(g);
+            }
         }
         world.borders.pending.extend(changes.ops);
         for s in &changes.settlements {
