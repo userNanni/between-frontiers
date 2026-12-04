@@ -190,6 +190,28 @@ Lições:
   repartir entre os sistemas que leem o mesmo mundo. Isso exige conferir que nenhum `apply` do
   mês muda o que a medida lê entre um sistema e outro.
 
+### Hashes de referência desde o #567 (2026-12-04)
+
+O #567 mudou o caminho do perfil cheio: a tendência do lucro na confiança começa no primeiro mês
+com lucro. As hashes do cheio das tabelas abaixo valem só até o main antes dele. Medidas no main
+`b182d2c7` (#574, depois do #567), 2 threads, com `BF_DATA_ROOT` numa cópia de `data/` e `assets/`
+daquele commit:
+
+| perfil | 10 anos | 60 anos | 101 anos |
+|---|---|---|---|
+| padrão | `71d55cda` | — | `facbc89b` |
+| cheio, 65 chaves | `ce9e2330` | `35a2fcf0` | `5440dcc9` |
+| cheio + I1, 66 chaves | `a3af7b1b` | — | `25a1bb00` |
+
+A padrão não mudou. Todas as rodadas conferem o determinismo com outro número de threads e a
+recarga.
+
+O bench lê `data/` da worktree quando roda, não quando compila. Trocar de branch durante uma
+rodada longa quebra a rodada: o `data/rules.ron` novo traz chaves que o binário não conhece. Para
+medir enquanto se trabalha em outro branch, copie `data/` e `assets/` do commit medido
+(`git archive <commit> data assets`, mais os arquivos gerados de `assets/map/`) e aponte
+`BF_DATA_ROOT` para a cópia.
+
 ### Perfil cheio com C1, C2 e C3 (2026-12-04)
 
 Desde o main `d238a6d5` (#534, #536 e #541), o perfil cheio tem **65 chaves**: as 63 acima mais
