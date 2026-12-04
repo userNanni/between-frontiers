@@ -541,6 +541,18 @@ Medido no perfil cheio com `private_debt` e `confidence`, 10 anos, contra o main
   fonte ela subiu: a das empresas foi de US$ 72,7 bilhões em 1925 para US$ 88,9 bilhões em 1929
   (X 399, p. 989). Prazo e colchão são da calibração.
 
+Rodada de 101 anos no perfil cheio, main contra DV1 (medido, uma amostra de cada):
+- **Utilização em julho, 1925–32:** nos EUA, até 4,5 pontos mais baixa de 1926 a 1930 (0,890
+  contra 0,935 em 1929) e igual em 1932. No Reino Unido e na Alemanha, até 2,7 pontos mais baixa.
+- **PIB da metrópole:** os EUA de 1929 ficam 7,6 % abaixo (1.358 contra 1.469 bilhões) e crescem
+  mais até 1933 (+22,0 % contra +15,6 %). Reino Unido −2,9 % em 1929 (+16,8 % contra +15,0 % até
+  1933); Alemanha −1,4 % (+11,9 % contra +10,7 %).
+- **Placar de 2025:** PIB mundial de 80,5 para 93,0 trilhões, contra 133,4 da referência. O erro do
+  PIB per capita vai de 0,52 / 0,94 / 0,69 para 0,53 / 0,95 / 0,73; a correlação de postos fica em
+  0,62.
+- **CPU do usuário:** 410 s no main, 521 s com DV1 (uma amostra de cada, máquina com outras
+  rodadas).
+
 ### O que isto diz para a calibração (conta minha)
 
 A ausência de 1929 não está num número da confiança. Está antes dela:
