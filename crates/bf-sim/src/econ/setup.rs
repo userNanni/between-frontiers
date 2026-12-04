@@ -38,6 +38,10 @@ pub struct Inputs<'a> {
     /// `Switches::seed_state_budget`: the state's goods in the seed are those of the first
     /// week's budget rule, the deficit the debt rule allows included ([`start_deficit_share`]).
     pub state_deficit: bool,
+    /// The state's goods budget split as week 1 splits it (`Switches::seed_state_split`), by
+    /// country (the scenario's order): each good's share of the budget by value. `None` off, or
+    /// for a country without one: the basket's fixed weights.
+    pub state_split: Option<&'a [Option<Vec<(u16, f64)>>]>,
 }
 
 /// The deficit the debt rule lets a country of 1925 borrow for its purchases in the first week,
@@ -52,6 +56,15 @@ fn start_deficit_share() -> f64 {
         &super::levers::Levers::default(),
     );
     room.to_f64_lossy() / 1_000_000_000.0
+}
+
+/// The country's split of the state's goods budget ([`Inputs::state_split`]); `None`: the
+/// basket's fixed weights.
+fn state_shares<'a>(
+    split: Option<&'a [Option<Vec<(u16, f64)>>]>,
+    ci: usize,
+) -> Option<&'a [(u16, f64)]> {
+    split.and_then(|s| s.get(ci)).and_then(Option::as_deref)
 }
 
 /// The railways by their lines in the setup: the good, the railway and the traditional
@@ -303,6 +316,7 @@ fn spending(
     k: f64,
     gathered: Fixed,
     deficit: f64,
+    state: Option<&[(u16, f64)]>,
 ) -> (Vec<f64>, f64) {
     let mut fd = vec![0.0f64; cat.goods.len()];
     // What households cannot place on their needs goes to the pool (`week::PopPlan::unplaced`).
@@ -348,9 +362,20 @@ fn spending(
     let goods = (a.payroll * k * super::public::GOODS_PER_PAYROLL.to_f64_lossy())
         .max((a.taxes - a.payroll) * k - services_value + borrowed);
     let households = fd.clone();
-    for &(g, per_mille) in &cat.state_basket {
-        if cat.goods[g as usize].available_from <= 1925 {
-            fd[g as usize] += goods * per_mille as f64 / 1000.0 / base_f[g as usize];
+    match state {
+        Some(state) => {
+            for &(g, part) in state {
+                if cat.goods[g as usize].available_from <= 1925 {
+                    fd[g as usize] += goods * part / base_f[g as usize];
+                }
+            }
+        }
+        None => {
+            for &(g, per_mille) in &cat.state_basket {
+                if cat.goods[g as usize].available_from <= 1925 {
+                    fd[g as usize] += goods * per_mille as f64 / 1000.0 / base_f[g as usize];
+                }
+            }
         }
     }
     if std::env::var_os("BF_SETUP_DEBUG").is_some() {
@@ -649,11 +674,24 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 }
             }
             // The state buys goods with 40% of its tax take; the rest pays its servants.
-            for &(g, per_mille) in &cat.state_basket {
-                if cat.goods[g as usize].available_from <= 1925 {
-                    final_demand[g as usize] += gdp_week * STATE_GOODS_SHARE * per_mille as f64
-                        / 1000.0
-                        / base_f[g as usize];
+            match state_shares(inp.state_split, ci) {
+                Some(state) => {
+                    for &(g, part) in state {
+                        if cat.goods[g as usize].available_from <= 1925 {
+                            final_demand[g as usize] +=
+                                gdp_week * STATE_GOODS_SHARE * part / base_f[g as usize];
+                        }
+                    }
+                }
+                None => {
+                    for &(g, per_mille) in &cat.state_basket {
+                        if cat.goods[g as usize].available_from <= 1925 {
+                            final_demand[g as usize] +=
+                                gdp_week * STATE_GOODS_SHARE * per_mille as f64
+                                    / 1000.0
+                                    / base_f[g as usize];
+                        }
+                    }
                 }
             }
             // Schools and hospitals: enrolment follows literacy, hospital care income.
@@ -840,6 +878,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 b.scale(a),
                 gathered_of(b.market),
                 deficit,
+                state_shares(inp.state_split, b.market),
             );
         }
         lv = solve_levels(cat, &blocks, &raw_producers, &local_producer, rail);

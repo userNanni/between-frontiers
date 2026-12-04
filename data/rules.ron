@@ -355,6 +355,10 @@
     // switches from what the fund has free that month, not all on 1 January. A defect's fix.
     // Off: as before.
     gradual_switches: false,
+    // The split of the state's goods budget in the seed (`docs/confidence.pt-BR.md`): the seed
+    // buys what week 1 buys, the forces' upkeep first out of the military share, the civilian goods
+    // the rest by the basket's weights. A defect's fix. Off: the basket's fixed weights.
+    seed_state_split: false,
     // The peace dividend (owner's DP1, `data/economy/dividend.ron`): the military cut below the
     // rule's weight is not spent on the civilian goods; part lowers taxes, the rest stays for the
     // public works. Off: the civilian goods take the cut.
