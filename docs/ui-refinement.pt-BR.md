@@ -181,6 +181,22 @@ rolagem fica onde estava.
 - **O dividendo que fica no país (`capital_local_payout`) aparece só como ligado ou
   desligado**, sem o valor que ficou. O `PaymentsView` não separa essa parte das remessas.
 
+### Regras sem tela desde o #570 (inventário da rodada 2, D1 a D4)
+
+- **`claim_held`, `own_input_fix`, `seed_state_budget` e `seed_state_split` ficam sem linha
+  na tela.** Mudam a conta por dentro: a reivindicação da IA só pesa enquanto o alvo ainda
+  segura o estado; o insumo que o próprio método produz não trava a troca; a semente do
+  Estado parte do orçamento e das cotas da semana 1. O jogador não decide nada sobre isso, e
+  o efeito já aparece nos números de sempre (crise, métodos, bens). Se o refinamento quiser
+  explicar, cabe uma dica na regra da crise (para `claim_held`) e outra no texto da aba de
+  métodos (para `own_input_fix`).
+- **A preferência da separação (D3, print 248) aparece só nos 8 maiores parceiros.** Um par
+  separado que comercia pouco não chega à lista, e a linha some com ele. A aba Comércio do
+  Governo (tarifa por parceiro) não mostra a preferência.
+- **A dívida que a colônia leva (D3)** sai numa linha só para as três saídas (independência,
+  domínio e revolta), porque a conta é a mesma. O valor é o do mês, e a dívida muda até a
+  resposta.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o
