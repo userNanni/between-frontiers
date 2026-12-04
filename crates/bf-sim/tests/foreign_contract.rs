@@ -217,6 +217,10 @@ fn the_plants_profit_leaves_for_the_old_metropole_the_next_monday() {
         wage_floor: false,
         // Stakes are read whenever either rule can make them.
         foreign_flow: true,
+        keep_profit: false,
+        remit_cap: false,
+        home_payout: false,
+        local_payout: false,
         fiscal_capacity: false,
         settle: None,
         gold: None,

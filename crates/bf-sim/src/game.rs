@@ -2660,6 +2660,8 @@ impl Switches {
 pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
     let mut s = Schedule::new(threads);
     s.add(Census);
+    // Diagnostics of capital across borders, from the environment only (not a rule).
+    let diag = crate::foreign_capital::CapitalDiag::from_env();
     if let Some(Rules {
         catalogue: cat,
         tree,
@@ -2817,6 +2819,10 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             // The week reads the stakes whenever a rule can make them: the funds abroad, or the
             // colony's plants at independence.
             foreign_flow: switches.foreign_flow || switches.foreign_contract,
+            keep_profit: diag.keep_profit,
+            remit_cap: diag.remit_cap,
+            home_payout: diag.home_payout,
+            local_payout: diag.local_payout,
             fiscal_capacity: switches.fiscal_capacity,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),
@@ -2862,13 +2868,15 @@ pub fn schedule(threads: usize, rules: Option<Rules>) -> Schedule<GameWorld> {
             wage_floor: switches.small_market_wage_floor,
             foreign_flow: switches.foreign_flow,
             capital_brake: switches.capital_brake,
+            no_crowding: diag.no_crowding,
+            no_release: diag.no_release,
             occupied_works: switches.occupied_works,
             occupier_works: switches.occupier_works,
             fixed_methods: switches.fixed_methods,
             state_industry: switches.state_industry,
             loop_fix: switches.construction_loop_fix,
             dividend: dividend.clone(),
-            private_default: confidence.is_some(),
+            private_default: confidence.is_some() && !diag.no_private_default,
         });
         // C3: the confidence, on the 1st, before the investment.
         if let Some(rule) = confidence {

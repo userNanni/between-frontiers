@@ -361,6 +361,53 @@ pub const REINVESTED: Fixed = milli(400);
 /// financial hubs above it (Ireland, Singapore) are money passing through, which the game does
 /// not carry. Without it a microstate whose market wage reads near zero drew whole funds.
 pub const MAX_INFLOW: Fixed = milli(100);
+/// Diagnostics of capital across borders (`docs/foreign-capital.pt-BR.md`, section 10): each
+/// switches one channel off, to measure what it does to the host. Read from the environment
+/// variable `BF_CAPITAL_DIAG` (a comma-separated list of `remit`, `crowd`, `default`), never from
+/// the rules or the save; unset, every field is false and nothing changes. Not a game rule.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CapitalDiag {
+    /// `remit`: the foreign owners take nothing from their plants' profit; it splits as at home.
+    pub keep_profit: bool,
+    /// `crowd`: the home builders do not see the foreign levels and works when they judge
+    /// whether a kind is busy and how many levels a state has.
+    pub no_crowding: bool,
+    /// `default`: the private debt does not fall on the closed levels (C3's private default).
+    pub no_private_default: bool,
+    /// `norelease`: the earnings kept in the host never go home (`RETAINED_RELEASE` is zero).
+    pub no_release: bool,
+    /// `cap`: what leaves a host in a week goes home only up to `REMIT_CAP_DIAG` of the host's
+    /// GDP a year; the rest stays as the owners' earnings kept there, which never go home.
+    pub remit_cap: bool,
+    /// `homepayout`: what an owner's fund receives from abroad arrives as at home: the owners'
+    /// payout (`econ::PAYOUT`) to the capitalists of the owner's country (into their savings,
+    /// which they spend from), the rest to its fund.
+    pub home_payout: bool,
+    /// `localpayout`: the owners' payout share of a foreign plant's profit (`econ::PAYOUT`) stays
+    /// with the host's capitalists, as a domestic plant's; the foreign owner takes the rest.
+    pub local_payout: bool,
+}
+
+/// The ceiling the diagnostic `cap` puts on what foreign owners take out of a host in a year,
+/// over the host's GDP of the year before. Design value for the diagnostic.
+pub const REMIT_CAP_DIAG: Fixed = milli(30);
+
+impl CapitalDiag {
+    pub fn from_env() -> Self {
+        let v = std::env::var("BF_CAPITAL_DIAG").unwrap_or_default();
+        let has = |k: &str| v.split(',').any(|x| x.trim() == k);
+        Self {
+            keep_profit: has("remit"),
+            no_crowding: has("crowd"),
+            no_private_default: has("default"),
+            no_release: has("norelease") || has("cap"),
+            remit_cap: has("cap"),
+            home_payout: has("homepayout"),
+            local_payout: has("localpayout"),
+        }
+    }
+}
+
 /// [`MAX_INFLOW`] with the brake (`Switches::capital_brake`): about the median of the open
 /// countries' yearly inflows over GDP in `data/history/fdi.csv`, because with the ceiling at the
 /// 90th percentile every open host filled it year after year (PR #174, closed): a peak is rare,

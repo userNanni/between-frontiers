@@ -120,6 +120,14 @@ pub struct Week {
     /// Capital crosses borders (`game::Switches::foreign_flow`); off, the week runs as before
     /// it: no foreign owner is read, no profit is remitted, no work becomes a stake.
     pub foreign_flow: bool,
+    /// Diagnostic `remit` (`foreign_capital::CapitalDiag`): the foreign owners take nothing.
+    pub keep_profit: bool,
+    /// Diagnostic `cap` (`foreign_capital::CapitalDiag`): a ceiling on what leaves a host.
+    pub remit_cap: bool,
+    /// Diagnostic `homepayout` (`foreign_capital::CapitalDiag`).
+    pub home_payout: bool,
+    /// Diagnostic `localpayout` (`foreign_capital::CapitalDiag`).
+    pub local_payout: bool,
     /// Settlement in money and reserves (`game::Switches::payments_settle`,
     /// `econ::payments::settle`); `None` off.
     pub settle: Option<Arc<super::payments::SettleRules>>,
@@ -1732,12 +1740,21 @@ impl System<GameWorld> for Week {
                     let m = &markets[mi];
                     // The foreign owners of the state's plants, in the state's own task: empty
                     // (no allocation) where nobody abroad owns a plant.
-                    let a = foreign.owners_in(ri as u32, year, |k| {
-                        r.plants
-                            .iter()
-                            .find(|p| p.kind == k)
-                            .map_or(0, |p| p.levels)
-                    });
+                    let mut a = if self.keep_profit {
+                        Vec::new()
+                    } else {
+                        foreign.owners_in(ri as u32, year, |k| {
+                            r.plants
+                                .iter()
+                                .find(|p| p.kind == k)
+                                .map_or(0, |p| p.levels)
+                        })
+                    };
+                    if self.local_payout {
+                        for e in &mut a {
+                            e.2 = e.2 * (Fixed::ONE - PAYOUT);
+                        }
+                    }
                     let v = View::new(cat, m, l, &[]);
                     settle_region::<true, true>(
                         cat,
@@ -2027,11 +2044,54 @@ impl System<GameWorld> for Week {
                 };
             }
         }
+        if self.remit_cap {
+            // Diagnostic `cap`: each host lets out at most its ceiling of the week; the owners'
+            // parts shrink in proportion and the rest stays with them in the host.
+            let mut out_of = vec![Fixed::ZERO; markets.len()];
+            for &(_, host, out, _) in &remitted {
+                out_of[host as usize] += out;
+            }
+            for e in &mut remitted {
+                let host = e.1 as usize;
+                let cap = markets[host].gdp_last_year * crate::foreign_capital::REMIT_CAP_DIAG / 52;
+                if out_of[host] > cap && out_of[host] > Fixed::ZERO {
+                    let allowed = e.2 * cap / out_of[host];
+                    e.3 += e.2 - allowed;
+                    e.2 = allowed;
+                }
+            }
+        }
+        // Diagnostic `homepayout`: the capitalists of each owner country, for the payout.
+        let capitalists: Vec<i64> = if self.home_payout {
+            let mut n = vec![0i64; markets.len()];
+            for r in econ.regions.iter().filter(|r| !r.colony) {
+                n[r.market as usize] += r.pops[prof::CAPITALIST].size;
+            }
+            n
+        } else {
+            Vec::new()
+        };
+        let mut payout = vec![Fixed::ZERO; capitalists.len()];
         for (owner, host, out, kept) in remitted {
             payments.record_remittance(year, owner as usize, host as usize, out);
-            markets[owner as usize].pool += out;
+            if capitalists.get(owner as usize).is_some_and(|&n| n > 0) {
+                let p = out * PAYOUT;
+                payout[owner as usize] += p;
+                markets[owner as usize].pool += out - p;
+            } else {
+                markets[owner as usize].pool += out;
+            }
             if kept > Fixed::ZERO {
                 world.foreign.retain(owner, host, kept);
+            }
+        }
+        if payout.iter().any(|p| *p > Fixed::ZERO) {
+            for r in econ.regions.iter_mut().filter(|r| !r.colony) {
+                let mi = r.market as usize;
+                let size = r.pops[prof::CAPITALIST].size;
+                if payout[mi] > Fixed::ZERO && size > 0 {
+                    r.pops[prof::CAPITALIST].savings += payout[mi].mul_ratio(size, capitalists[mi]);
+                }
             }
         }
         for m in &mut markets {

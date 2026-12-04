@@ -524,6 +524,12 @@ pub struct Investment {
     /// `Switches::capital_brake`: the braked caps (`foreign_capital::caps`), and a host whose
     /// room of the month does not take one level of a kind is no destination for it.
     pub capital_brake: bool,
+    /// Diagnostic `crowd` (`foreign_capital::CapitalDiag`): the home builders do not see the
+    /// foreign levels and works.
+    pub no_crowding: bool,
+    /// Diagnostic `norelease` (`foreign_capital::CapitalDiag`): the earnings kept in a host
+    /// never go home.
+    pub no_release: bool,
     /// `Switches::occupied_works`: no work starts in a region its owner does not hold.
     pub occupied_works: bool,
     /// `Switches::occupier_works` (OC1): the occupier builds railways and roads on the land it
@@ -1040,6 +1046,40 @@ impl System<GameWorld> for Investment {
                 }
             }
         }
+        // Diagnostic `crowd`: the home builders judge without the foreign levels and works; the
+        // funds abroad still see them (`queued` is theirs).
+        let mut foreign_here: Vec<Vec<(u16, i64)>> = Vec::new();
+        let mut queued_home = queued.clone();
+        if self.no_crowding {
+            foreign_here = vec![Vec::new(); econ.regions.len()];
+            for s in world.foreign.stakes() {
+                let r = &econ.regions[s.region as usize];
+                let (mi, k) = (r.market as usize, s.kind as usize);
+                let u = r
+                    .plants
+                    .iter()
+                    .find(|p| p.kind == s.kind)
+                    .map_or(Fixed::ZERO, |p| p.utilization);
+                built[mi][k] -= Fixed::from_int(s.levels);
+                used[mi][k] -= Fixed::from_int(s.levels) * u;
+                let f = &mut foreign_here[s.region as usize];
+                match f.iter_mut().find(|(k, _)| *k == s.kind) {
+                    Some(e) => e.1 += s.levels,
+                    None => f.push((s.kind, s.levels)),
+                }
+            }
+            for (&(region, kind), owners) in &world.foreign.building {
+                let r = &econ.regions[region as usize];
+                let n = owners.len() as i64;
+                built[r.market as usize][kind as usize] -= Fixed::from_int(n);
+                if let Some(e) = queued_home[region as usize]
+                    .iter_mut()
+                    .find(|(k, _)| *k == kind)
+                {
+                    e.1 = (e.1 - n).max(0);
+                }
+            }
+        }
         let construction = cat.construction;
         let busy: Vec<Vec<bool>> = used
             .iter()
@@ -1083,8 +1123,12 @@ impl System<GameWorld> for Investment {
                         continue;
                     }
                     let current = r.plants.iter().find(|p| p.kind as usize == kind);
-                    let existing = current.map_or(0, |p| p.levels)
-                        + queued[ri]
+                    let foreign = foreign_here
+                        .get(ri)
+                        .and_then(|f| f.iter().find(|(k, _)| *k as usize == kind))
+                        .map_or(0, |e| e.1);
+                    let existing = (current.map_or(0, |p| p.levels) - foreign).max(0)
+                        + queued_home[ri]
                             .iter()
                             .find(|(k, _)| *k as usize == kind)
                             .map_or(0, |e| e.1);
@@ -1411,6 +1455,7 @@ impl System<GameWorld> for Investment {
         let release: Vec<(u16, u16, Fixed)> = foreign
             .retained
             .iter()
+            .filter(|_| !self.no_release)
             .map(|(&(owner, host), &amount)| {
                 (
                     owner,
