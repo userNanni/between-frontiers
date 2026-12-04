@@ -2,7 +2,9 @@
 //! independence::demands_of`) and the price of each answer (`answer_effects`), computed by the
 //! simulation once a month.
 
-use bf_sim::borders::independence::{Answer, DemandView, Effects, IndependenceSetup};
+use bf_sim::borders::independence::{
+    Answer, DemandView, Effects, IndependenceSetup, SelfRuleBound,
+};
 use bf_sim::game::GameWorld;
 use laplace_schelling::calendar::Date;
 
@@ -19,6 +21,9 @@ pub struct Demand {
     pub view: DemandView,
     /// The price of each of [`ANSWERS`], in that order.
     pub effects: Vec<Option<Effects>>,
+    /// I1 (`self_rule_literacy`): the self-rule condition's bound lifted by the unit's literacy;
+    /// `None` with the switch off.
+    pub self_rule: Option<SelfRuleBound>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -51,7 +56,13 @@ pub fn read(
                     bf_sim::borders::independence::answer_effects(setup, world, &view.unit, *a)
                 })
                 .collect();
-            Demand { view, effects }
+            let self_rule =
+                bf_sim::borders::independence::self_rule_bound(setup, world, &view.unit);
+            Demand {
+                view,
+                effects,
+                self_rule,
+            }
         })
         .collect();
     Some(DemandsView {

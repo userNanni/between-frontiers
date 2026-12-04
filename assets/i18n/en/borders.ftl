@@ -15,3 +15,4 @@ independence-account-legitimacy = Legitimacy lost
 independence-account-international = International cost
 independence-account-material = Pressure from those with influence over us
 independence-revolt-risk = Mobilization { $mobilized } ‰; the revolt comes at { $mark } ‰
+independence-demand-self-rule = Self-rule does not end the movement: it loses its cause only with self-rule above { $bound }. The bound of { $base } rises { $lift } with the literacy of { $literacy } among those the movement recruits.

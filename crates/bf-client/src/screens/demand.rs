@@ -209,6 +209,22 @@ fn situation(ui: &mut Ui, i18n: &I18n, world: Option<&World>, tags: &[String], d
             ),
         );
     }
+    // I1: self-rule slows the movement; how far its bound rises with the unit's literacy.
+    if let Some(b) = &d.self_rule {
+        let share = |x: i32| crate::text::pct_text(i18n, i18n.decimal(f64::from(x) / 10.0, 0));
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "independence-demand-self-rule",
+                &[
+                    ("bound", Arg::String(share(b.bound))),
+                    ("base", Arg::String(share(b.base))),
+                    ("lift", Arg::String(share(b.bound - b.base))),
+                    ("literacy", Arg::String(share(b.literacy))),
+                ],
+            ),
+        );
+    }
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::heading(ui, &i18n.tr("demand-account"));
     account(ui, i18n, &v.account, Some(tags));
