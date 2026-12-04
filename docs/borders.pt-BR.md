@@ -1054,6 +1054,53 @@ Em todos os pedidos a legitimidade fica entre 0 e 0,001 e o custo material é ze
 3. Depois de 1 e 2, medir de novo: quantas revoltas, quantas guerras coloniais (I3) e o tempo da
    onda contra a história.
 
+### I2: governo próprio por dono e tipo de vínculo (chave `self_rule_by_bond`, 2026-12-04)
+
+Decisão do dono de 2026-11-18: o governo próprio "depende do tipo de vínculo que os países têm entre
+si". Refeito sobre o `main` a partir do `cc2844c0`, que nunca foi testado.
+
+- **Dado:** `data/borders/colonial_bonds.ron` dá a cada uma das 83 unidades de 1925 o vínculo com
+  o dono, com fonte: colônia da coroa, protetorado, mandato ou território integrado (os
+  departamentos da Argélia). Um condomínio conta como protetorado. Unidade fora da lista é colônia
+  da coroa. O `SubjectKind` ganha `Integrated` no fim.
+- **Regra:** a resposta `SelfRule` da metrópole deixa de ser a lei `trusteeship` para todas as
+  colônias. Ela vira uma concessão (dono, vínculo) em `GameWorld::self_rule_grants`, que vale
+  para as unidades do dono com o mesmo vínculo. Exemplo: a *loi-cadre* de 1956 valeu para a
+  África negra, mas não para a Argélia nem para os protetorados do Marrocos e da Tunísia.
+  - Para a unidade com concessão, a lei de governo próprio entra no lugar da lei colonial do
+    mesmo grupo, e a condição da I1 passa a ser lida com ela.
+  - A lei do país continua valendo como antes.
+- **Save:** versão 74. A versão 73 lê sem concessões.
+- **Chave:** `self_rule_by_bond`, lida só com `independence`. Desligada, a resposta é a lei
+  `trusteeship`, como antes.
+- **Teste:** `independence.rs`, `self_rule_is_granted_by_bond`. A Nigéria (protetorado) recebe o
+  governo próprio; Uganda (protetorado) também fica com ele; a Costa do Ouro (colônia da coroa),
+  não.
+
+**Medido (101 anos, perfil cheio + I1, `main` `c0dd5fce`, data hash `a3eefce5bf0a6588`).**
+- Desligada, 10 anos dão `71d55cda`.
+- Com 1 e 2 threads o resultado é igual, e o save com recarga em 1975 também.
+
+| | base (`25a1bb00`) | + `self_rule_by_bond` (`b9109cf2`) |
+|---|---|---|
+| independências | 83 (78 acordo, 5 domínio) | 83 (71 acordo, 12 domínio) |
+| primeira saída (quartis) | 1951 / 1960 / 1976 | 1946 / 1956 / 1974 |
+| por década, de 1930 a 1960 | 5 / 10 / 25 / 13 | 4 / 26 / 19 / 6 |
+| anos-unidade recusados (unidades) | 22 (só IDN) | 161 (7: IDN, KOR, NGA, LKA, MAR, DZA, MYS) |
+| revoltas e guerras coloniais | 0 | 0 |
+| concessões por vínculo | — | 17, de NZL/mandato em 1932 a AUS/mandato em 1960 |
+| PIB mundial em 2025 (bilhões) | 94 565 | 79 602 (−15,8 %) |
+
+- **A onda sai mais cedo**, ao contrário do que se esperava. Desligada, a primeira resposta
+  `SelfRule` põe a lei em todas as colônias do dono, e o limite da I1 freia todas. Ligada, ela
+  freia só as do mesmo vínculo, e as outras seguem sem freio. A conta é minha; o efeito da lei
+  em cada unidade não foi medido.
+- **A metrópole passa a recusar** em 7 unidades, porque a resposta muda de vínculo para vínculo.
+  Nenhuma chega à revolta.
+- **A queda do PIB vem a partir de 1975:** −3 % em 1975, −9,5 % em 1985 e −15,8 % em 2025. A
+  causa ainda não foi medida. A hipótese é a mesma da quebra holandesa (o mercado comum dos não
+  comercializáveis), com a separação mais cedo.
+
 ## 12. Apoio ao movimento por comunidade (para a guerra colonial; decisões CM1 a CM5 tomadas em 2026-12-01)
 
 **Para que serve.** A guerra colonial precisa saber quem, dentro da colônia, apoia o movimento e
