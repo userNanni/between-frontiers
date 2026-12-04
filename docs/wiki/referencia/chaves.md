@@ -96,6 +96,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `rival_aid` | desligada | Na guerra colonial, o país sem jogador mais hostil à metrópole manda armas do próprio estoque aos irregulares do país novo e pressiona a metrópole, cujo apoio à guerra cai; ele nunca entra na guerra. |
 | `schooling` | desligada | A escola por turma e por nível, e a campanha de alfabetização de adultos. |
 | `scorched_earth` | desligada | O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada. |
+| `self_rule_by_bond` | desligada | Independência (decisão I2): o governo próprio que a metrópole concede vale para as colônias do mesmo tipo de vínculo (colônia da coroa, protetorado, mandato, território integrado), e não para todas pela lei. |
 | `self_rule_literacy` | desligada | Independência (decisão I1): o governo próprio freia o movimento de independência sem apagá-lo; o limite da condição de governo próprio da causa sobe com a alfabetização da colônia. |
 | `shadow_ai` | desligada | A IA pesa, todo mês, que exigências faria, quem cederia e quem declararia guerra, e só anota: nada muda no mundo. |
 | `small_market_wage_floor` | desligada | Um país pequeno demais para ter salário próprio usa o menor salário dos outros. |
