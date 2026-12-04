@@ -948,6 +948,30 @@ fn probe_invest(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
 /// The first week's market of each probed country, every good (`--probe`): the plants still at
 /// the utilization the seed gave them, so the supply is the seeded capacity (and, for a traded
 /// good, what came in). Returns whether it printed (the first tick with a supply).
+/// Prints the law changes past the first `seen`, with the laws' keys, and returns how many there
+/// are now.
+fn law_changes(data: &GameData, w: &bf_sim::game::GameWorld, seen: usize) -> usize {
+    let changes = &w.politics.changes;
+    if let Some(p) = data.politics.as_ref() {
+        for c in changes.iter().skip(seen) {
+            let tag = w
+                .countries
+                .iter()
+                .nth(usize::from(c.country))
+                .map_or("?", |(_, def)| def.tag.as_str());
+            let key = |l: u16| p.laws.get(usize::from(l)).map_or("?", |x| x.key.as_str());
+            println!(
+                "law-change {} {tag}: {} -> {} by {:?}",
+                c.date,
+                key(c.from),
+                key(c.to),
+                c.by
+            );
+        }
+    }
+    changes.len()
+}
+
 fn seed_goods(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) -> bool {
     let Ok(guard) = PROBE.lock() else { return true };
     let Some((tags, _, _)) = guard.as_ref() else {
@@ -1223,6 +1247,7 @@ fn run(
     let mut borders = crate::borders::Log::default();
     // C3 (`confidence`): each market's panic and run as they start and end.
     let mut fear: Vec<(bool, bool)> = Vec::new();
+    let mut law_changes_seen = 0usize;
     let mut seed_dumped = false;
     while session.clock().date < until {
         if crate::borders::on() {
@@ -1252,6 +1277,10 @@ fn run(
             probe(session.world(), d);
             probe_goods(data, session.world(), d);
             probe_invest(data, session.world(), d);
+        }
+        // The laws the governments changed (with a probe): when the AI enacts what.
+        if report {
+            law_changes_seen = law_changes(data, session.world(), law_changes_seen);
         }
         // Saved on the way: the save/load check resumes from here instead of simulating the
         // first half again.

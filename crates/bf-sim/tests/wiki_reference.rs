@@ -121,6 +121,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na guerra, o exército compra o transporte dos estados por onde passa o suprimento, e falta às fábricas desses estados.",
     ),
     (
+        "banking_law",
+        "Um grupo de leis bancárias: o país pode garantir os depósitos dos bancos. Em 1925 nenhum país garante; com a garantia, o medo das famílias não vira corrida aos bancos. O jogador muda a lei na tela de leis, e a IA a muda quando o movimento pela garantia cresce.",
+    ),
+    (
         "blockade_grievance",
         "Com a guerra ligada, o país em paz que perde o comércio com um país bloqueado guarda um agravo contra quem bloqueia, pela parte do comércio que perdeu; o agravo piora a relação entre os dois e cai devagar quando o bloqueio acaba.",
     ),

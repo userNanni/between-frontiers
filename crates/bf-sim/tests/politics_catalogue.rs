@@ -49,7 +49,14 @@ fn resolve(f: &Files) -> Result<(), PoliticsError> {
 
 #[test]
 fn catalogue_loads_and_every_country_holds_one_law_per_group() {
-    let data = GameData::load(&root()).unwrap();
+    // With the banking laws too (C3a): every country holds the group's first law.
+    for rules in ["", "banking_law"] {
+        holds_one_law_per_group(rules);
+    }
+}
+
+fn holds_one_law_per_group(rules: &str) {
+    let data = GameData::load_with(&root(), rules).unwrap();
     let politics = data.politics.as_ref().expect("data/politics/laws.ron");
     let laws = data
         .laws_1925
@@ -63,14 +70,22 @@ fn catalogue_loads_and_every_country_holds_one_law_per_group() {
             assert_eq!(held.is_some(), expected, "{} {}", country.tag, group.key);
             if let Some(l) = held {
                 assert_eq!(usize::from(politics.laws[usize::from(l)].group), g);
+                if group.key == "banking" {
+                    assert_eq!(politics.laws[usize::from(l)].key, "uninsured_deposits");
+                }
             }
         }
     }
+    assert_eq!(
+        politics.groups.iter().any(|g| g.key == "banking"),
+        rules.contains("banking_law")
+    );
 }
 
 #[test]
 fn every_effect_is_used_and_every_category_has_a_group() {
-    let data = GameData::load(&root()).unwrap();
+    // `deposit_insurance` only with the banking laws (C3a).
+    let data = GameData::load_with(&root(), "banking_law").unwrap();
     let p = data.politics.as_ref().unwrap();
     for (e, kind) in EFFECTS.iter().enumerate() {
         assert!(
@@ -422,7 +437,7 @@ fn no_movement_wants_a_law_that_keeps_its_cause() {
 fn every_name_exists_in_every_language() {
     // With every switch that adds to the catalogue: the movement against the war is in it only
     // with `anti_war`.
-    let data = GameData::load_with(&root(), "anti_war").unwrap();
+    let data = GameData::load_with(&root(), "anti_war,banking_law").unwrap();
     let p = data.politics.as_ref().unwrap();
     let mut ids = BTreeSet::new();
     for c in CATEGORIES {

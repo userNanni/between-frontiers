@@ -38,7 +38,7 @@
                 ("pension", 2), ("health_state_share", 2), ("franchise", 2),
                 ("working_hours", -2), ("repression", -2), ("tax_cap_lower", -2),
                 ("child_labour", -1), ("immigration", -1), ("state_ownership", 1),
-                ("medicine_subsidy", 1),
+                ("medicine_subsidy", 1), ("deposit_insurance", 1),
             ],
         ),
         (
@@ -48,7 +48,7 @@
                 ("union_bargaining", -3), ("state_ownership", -3), ("wage_floor", -2),
                 ("tax_cap_upper", -2), ("tax_cap_middle", -1), ("state_investment_share", -1),
                 ("corruption", -1), ("working_hours", 1), ("immigration", 1),
-                ("foreign_investment", 1), ("tariff", 1),
+                ("foreign_investment", 1), ("tariff", 1), ("deposit_insurance", -1),
             ],
         ),
         (
@@ -60,7 +60,7 @@
             interests: [
                 ("censorship", -3), ("corruption", -2), ("repression", -2), ("tax_cap_middle", -2),
                 ("franchise", 2), ("school_enrolment_target", 2), ("education_state_share", 1),
-                ("health_state_share", 1), ("state_media", -1),
+                ("health_state_share", 1), ("state_media", -1), ("deposit_insurance", 2),
             ],
         ),
         (
