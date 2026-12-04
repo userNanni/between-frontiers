@@ -1752,7 +1752,7 @@ impl System<GameWorld> for Week {
                     };
                     if self.local_payout {
                         for e in &mut a {
-                            e.2 = e.2 * (Fixed::ONE - PAYOUT);
+                            e.2 *= Fixed::ONE - PAYOUT;
                         }
                     }
                     let v = View::new(cat, m, l, &[]);
