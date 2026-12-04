@@ -848,7 +848,73 @@ Nada disso muda o padrão; `independence` continua desligada em `data/rules.ron`
 `independence`). O limite da condição `colonial_self_rule` da causa passa a 400 +
 alfabetização × `self_rule_per_literacy` (500 por mil, em `data/borders/independence.ron`), por
 unidade e por comunidade. Teste: com governo próprio (500) e um quinto lendo, a causa continua;
-onde ninguém lê, não há causa (`self_rule_slows_and_does_not_end`). A rodada vem a seguir.
+onde ninguém lê, não há causa (`self_rule_slows_and_does_not_end`).
+
+**Rodada da I1** (101 anos; perfil cheio de 65 chaves mais `self_rule_literacy`, contra as 65).
+
+| | 65 chaves | 65 + I1 |
+|---|---|---|
+| hash de 101 anos | `b69a83dc` | `4489d9b7` |
+| 1 contra 2 threads, save e recarga em 1975 | iguais | iguais |
+| independências | 9 | 83 (79 por acordo, 4 como domínio) |
+| revoltas | 0 | 0 |
+| unidades no fim | 74 | 0 |
+
+Com a chave desligada, o hash de 10 anos é `71d55cda`, o do `main`.
+
+| Década | História | 65 + I1 |
+|---|---|---|
+| 1930 | 0 | 5 |
+| 1940 | 10 | 9 |
+| 1950 | 8 | 26 |
+| 1960 | 39 | 14 |
+| 1970 | 20 | 10 |
+| 1980 | 4 | 7 |
+| 1990 | 2 | 4 |
+| 2000 | 0 | 3 |
+| 2010 | 0 | 5 |
+
+- **A onda volta**, a mesma de 2026-11-18. As 83 unidades se separam, com o pico na década de
+  1950 e não na de 1960.
+  - A mediana fica 5 anos cedo: 12 unidades a até 5 anos da data, 31 mais de 10 anos cedo e 25
+    mais de 10 anos tarde.
+  - Cedo: Namíbia (1948 contra 1990), Brunei (1951 contra 1984), Belize, Samoa, Suriname, Vanuatu,
+    Salomão e Maurício, todas 25 anos ou mais cedo.
+  - Tarde: Indonésia (1995 contra 1945), Filipinas (2004 contra 1946), e Chade, Benim, Burkina
+    Faso e Níger, de 54 a 58 anos tarde.
+  - No placar da H0, a camada Wikidata vai de 3 no prazo, 6 cedo e 131 sem resposta para 13 no
+    prazo, 39 cedo, 31 tarde e 57 sem resposta.
+- **Nenhuma revolta e nenhuma guerra colonial.** A metrópole sempre concede, de modo que a I3
+  (guerra colonial) não é exercida.
+- **Guerras: 20 contra 16.** A China declara guerra ao Japão a cada 5 anos, 16 vezes de 1947 a
+  2022 (com 65 chaves, 5 vezes). O laço de crise China–Japão a cada 5 anos está nos dois perfis
+  e é da guerra, não da independência; fica com o thread da guerra.
+- **PIB em 2025**, pelo `history.json`, contra o perfil sem `independence` (64 chaves):
+  - PIB mundial −4,0 % (com 65 chaves, −6,2 %).
+  - Os 83 países novos somam 14 % do PIB mundial.
+  - No mesmo território de 1925, as metrópoles dos donos perdem 5,0 % e as colônias 6,9 %. A
+    queda do PIB dos donos contado por país (−31,5 %) é quase toda a colônia que sai da conta.
+  - **A Holanda quebra:** a metrópole perde 35 % do PIB em 1995, quando a Indonésia sai, e não se
+    recupera. Fica 74 % abaixo em 2025, e a população 47 % abaixo, porque a imigração para. É o
+    mesmo sinal da queda de 17 % de 2026-11-18, agora num caso isolado e fácil de seguir.
+  - A Turquia, que não tem colônia, fica 91 % abaixo: a armadilha de estagnação do `main`, como
+    no estudo.
+- **Custo:** 101 anos com 1 thread vão de 218,4 para 315,5 s de simulação (+44 %).
+  - O tempo de parede por década sobe com o número de países: de 19,7 s em 1935 para 49,3 s em
+    2025, contra 21,5 s sem a I1.
+  - `economy-week` vai de 26,5 para 38,2 ms por semana (166 mercados contra 93).
+  - `influence` vai de 3,46 para 4,69 ms por mês em média, e a execução mais lenta leva 36 ms.
+  - `independence` gasta 14,8 µs por dia.
+  - É o custo de 83 países a mais, não da regra; mesmo assim, passa do orçamento de 5 % e tem de
+    ser tratado antes de ligar no padrão.
+
+**Antes da I2:**
+1. Achar a causa da quebra da Holanda em 1995. É o melhor caso para separar as três hipóteses da
+   perda de PIB.
+2. Estudar o custo de 83 mercados novos no `economy-week`.
+3. Entender por que a metrópole nunca recusa, para que a I3 aconteça.
+
+A I2 (tipos de vínculo) muda o tempo de cada unidade, não esses três pontos.
 
 ## 12. Apoio ao movimento por comunidade (para a guerra colonial; decisões CM1 a CM5 tomadas em 2026-12-01)
 
