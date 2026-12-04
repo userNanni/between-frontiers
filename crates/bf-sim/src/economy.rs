@@ -70,6 +70,11 @@ pub struct GoodDef {
     /// it clears region by region, a share of each surplus reaching the neighbouring states.
     #[serde(default)]
     pub local: bool,
+    /// NLD1 (`Switches::split_nontradeables`, `econ::split`): a good that does not travel and
+    /// settles apart in the metropole and in the colonies of a market (services, finance,
+    /// construction, telecommunications, transport and electricity).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub split: bool,
     /// Technology whose industrial stage in a country lets the good flow across all of it (the
     /// national grid for electricity).
     #[serde(default)]

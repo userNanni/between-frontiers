@@ -441,6 +441,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Um país pequeno demais para ter salário próprio usa o menor salário dos outros.",
     ),
     (
+        "split_nontradeables",
+        "Independência (decisão NLD1): os bens que não viajam (serviços, finanças, construção, telecomunicações e a eletricidade depois da rede nacional) fecham a conta separados na metrópole e nas colônias de cada mercado; o que sobra serve as compras do Estado e as obras. Desligada, fecham no mercado inteiro.",
+    ),
+    (
         "state_industry",
         "O governo constrói fábricas: os níveis que o Tesouro pagou são do Estado, e o lucro ou o prejuízo deles vai ao Tesouro.",
     ),

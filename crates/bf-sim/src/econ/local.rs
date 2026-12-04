@@ -89,6 +89,21 @@ impl View {
     pub fn last_week(cat: &Catalogue, m: &Market, r: &Region, national: &[bool]) -> Self {
         Self::new(cat, m, &r.local, national)
     }
+
+    /// NLD1 (`econ::split`): `split` (in `Catalogue::split` order) in place of the goods that
+    /// settle apart in the state's part of the market; a price of zero leaves the good as is.
+    pub fn with_split(mut self, cat: &Catalogue, split: &[LocalGood]) -> Self {
+        for (&g, l) in cat.split.iter().zip(split) {
+            if !l.price.is_positive() {
+                continue;
+            }
+            let g = g as usize;
+            self.price[g] = l.price;
+            self.buy[g] = l.buy;
+            self.sell[g] = l.sell;
+        }
+        self
+    }
 }
 
 /// The outcome of one week, for every region (global order).
@@ -283,6 +298,7 @@ mod tests {
                 available_from: 1925,
                 tradable: false,
                 local: true,
+                split: false,
                 national_with: None,
                 stock: None,
             }],

@@ -441,6 +441,11 @@
     // The wage floor of a small market (`econ::monthly::MIN_HANDS_FOR_A_WAGE`): a market with too
     // few plant workers to have a wage of its own reads the lowest of the others.
     small_market_wage_floor: false,
+    // The goods that do not travel settle apart (decision NLD1, docs/borders.pt-BR.md "A Holanda
+    // de 1995"): services, finance, construction, telecommunications and the national grid's
+    // electricity clear in the metropole and in the colonies of a market separately. Off: across
+    // the market.
+    split_nontradeables: false,
     // The state builds industry (`econ::industry`, owner's decisions E0 to E4 of 2026-11-28): a
     // productive level the treasury paid for is the state's; its profit or loss is the treasury's.
     state_industry: false,

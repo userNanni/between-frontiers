@@ -115,6 +115,7 @@ mod tests {
             available_from: 1925,
             tradable: true,
             local: false,
+            split: false,
             national_with: None,
             stock,
         };
