@@ -131,7 +131,8 @@ Lições para sistema novo:
 
 ### Rodada de 2026-12-03: o perfil cheio
 
-O **perfil cheio** liga as 63 chaves de guerra, IA e diplomacia de uma vez: as do perfil padrão
+O **perfil cheio** desta rodada ligava 63 chaves de guerra, IA e diplomacia de uma vez (desde
+2026-12-04 são 65, veja abaixo): as do perfil padrão
 (`rules.ron`) mais estas, em `BF_RULES` separadas por vírgula: `war` `crisis` `crisis_mobilise` `negotiation` `reputation` `relations` `clause_tests` `ledger_record` `ai_alliance` `ai_agreements` `ai_budget` `ai_cause` `ai_crisis` `ai_denounce` `ai_deterrence` `ai_economic_pressure` `ai_fleet` `ai_fronts` `ai_honour` `ai_join_war` `ai_mobilise` `ai_nuclear` `ai_peace` `anti_war` `arms_abroad` `arms_by_type` `arms_secret` `army_transport` `blockade_grievance` `civil_war` `coalition_peace` `colonial_cost` `colonial_value` `commission_territory` `equip_abroad` `fallout_by_burst` `fallout_deaths` `fleet_fuel` `fleet_missions` `force_aging` `forces_1925_standard` `fronts` `guerrilla_garrison` `loyal_local_forces` `helicopter` `launcher_range` `lost_territory` `merchant_grievance` `occupation_resistance` `occupied_works` `occupier_works` `reserve_cohorts` `resettlement` `revisionist_drive` `rival_aid` `scorched_earth` `shadow_ai` `supply_path` `threat_orders` `war_economy` `war_memory` `warhead_cap` `independence`.
 
 Primeira medida, sobre `2fab01a2`, 101 anos, 2 threads:
@@ -188,6 +189,28 @@ Lições:
   medida inteira de novo. Hoje ela custa pouco, mas a próxima candidata é medir uma vez por mês e
   repartir entre os sistemas que leem o mesmo mundo. Isso exige conferir que nenhum `apply` do
   mês muda o que a medida lê entre um sistema e outro.
+
+### Perfil cheio com C1, C2 e C3 (2026-12-04)
+
+Desde o main `d238a6d5` (#534, #536 e #541), o perfil cheio tem **65 chaves**: as 63 acima mais
+`private_debt` e `confidence`. Use as 65 nas próximas medidas. Hashes de referência:
+
+| perfil | 10 anos | 60 anos | 101 anos |
+|---|---|---|---|
+| padrão | `71d55cda` | — | `facbc89b` |
+| cheio, 63 chaves | `6907186f` | `11e20efb` | `ce4035a7` |
+| cheio, 65 chaves | `966f9ea3` | `a53ba31b` | `b69a83dc` |
+
+O hash é o mesmo com 1, 4 e 12 threads, e a recarga confere.
+
+O custo das duas chaves fica dentro do ruído:
+- No par de 60 anos com 2 threads (3 rodadas intercaladas numa unidade, carga de 1,3 a 2,1), a
+  mediana é 178,4 s com 63 chaves e 177,6 s com 65.
+- Em 101 anos (uma rodada de cada), a simulação vai de 141,9 para 148,2 s.
+- `confidence` é mensal e custa 0,43 ms por execução, bem dentro do orçamento de 8 ms.
+- O `economy-week` vai de 15,4 para 16,0 ms por semana (+3,8 %, uma rodada só, sem par). Essa
+  diferença não aparece no par de 60 anos.
+- O custo por década fica em 13 a 15 s de parede, sem tendência.
 
 ## Orçamento de CPU por sistema novo
 
