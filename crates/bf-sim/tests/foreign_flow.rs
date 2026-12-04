@@ -101,6 +101,7 @@ fn capital_abroad_moves_money_between_funds_and_keeps_the_stakes_consistent() {
         state_industry: false,
         loop_fix: false,
         dividend: None,
+        own_input: false,
         private_default: false,
     };
     let before = pools(&w);
