@@ -1696,6 +1696,7 @@ impl GameData {
                     switches.ai_cause,
                     switches.crisis_mobilise,
                     switches.ai_deterrence,
+                    switches.claim_held,
                 )
             } else {
                 None
@@ -1754,7 +1755,7 @@ impl GameData {
             },
             // FN11: the AI enters a war under way, by IA13's thresholds.
             ai_join: if switches.ai_join_war && switches.war {
-                self.shadow_setup_with(false, false, switches.ai_deterrence)
+                self.shadow_setup_with(false, false, switches.ai_deterrence, false)
             } else {
                 None
             },
@@ -1853,18 +1854,21 @@ impl GameData {
 
     /// What the AI's shadow needs (`shadow::ShadowSetup`), with a fresh record.
     fn shadow_setup(&self) -> Option<Arc<crate::shadow::ShadowSetup>> {
-        self.shadow_setup_with(false, false, false)
+        self.shadow_setup_with(false, false, false, false)
     }
 
     /// The shadow's setup; `cause`: FN10 (`Switches::ai_cause`), else no reparation motive;
-    /// `mobilise`: FN12 (`Switches::crisis_mobilise`), else `mobilise_at` 0.
+    /// `mobilise`: FN12 (`Switches::crisis_mobilise`), else `mobilise_at` 0; `held`:
+    /// `Switches::claim_held`.
     fn shadow_setup_with(
         &self,
         cause: bool,
         mobilise: bool,
         deterrence: bool,
+        held: bool,
     ) -> Option<Arc<crate::shadow::ShadowSetup>> {
         let mut rules = self.shadow.clone()?;
+        rules.claim_held = held;
         if !deterrence {
             rules.escalation = None;
         }

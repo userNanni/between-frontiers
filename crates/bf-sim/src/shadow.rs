@@ -56,6 +56,10 @@ pub struct ShadowRules {
     /// 0 with the switch off.
     #[serde(default)]
     pub mobilise_at: u32,
+    /// `Switches::claim_held` (IA13 only): a claim on states moves a demand only while the
+    /// target holds one of them; off, the claim's dates alone (`claims.ron`).
+    #[serde(default)]
+    pub claim_held: bool,
     /// IA16, the AI's alliances against a common enemy (`alliance`, switch `ai_alliance`).
     #[serde(default)]
     pub alliance: Option<crate::alliance::AllianceRules>,
@@ -319,6 +323,28 @@ fn tag(world: &GameWorld, c: u16) -> String {
 }
 
 /// What the variant `v` would do this month.
+/// `Switches::claim_held`: whether `b` holds one of the states `a` claims from it
+/// (`claims.ron`, `states`); a claim without states always counts.
+pub fn target_holds(s: &ShadowSetup, world: &GameWorld, a: u16, b: u16) -> bool {
+    let Some((_, _, states)) = s
+        .relations
+        .claim_states
+        .iter()
+        .find(|(x, y, _)| (*x, *y) == (a, b))
+    else {
+        return true;
+    };
+    let ids: Vec<u16> = states
+        .iter()
+        .filter_map(|k| s.crisis.state_ids.get(k).copied())
+        .collect();
+    world
+        .econ
+        .regions
+        .iter()
+        .any(|r| r.market == b && ids.contains(&r.state))
+}
+
 fn month(
     s: &ShadowSetup,
     v: u8,
@@ -376,7 +402,7 @@ fn month(
             let (taken, abroad) = rel.stakes.get(&(a, b)).copied().unwrap_or((0, 0));
             let claim = s.relations.claims.iter().any(|&(x, y, from, until)| {
                 x == a && y == b && from <= year && until.is_none_or(|u| year <= u)
-            });
+            }) && (!r.claim_held || target_holds(s, world, a, b));
             let (motive, stake) = if claim {
                 (Motive::Claim, r.claim_share.max(taken).max(abroad))
             } else if taken >= abroad && taken >= r.stake_min {
