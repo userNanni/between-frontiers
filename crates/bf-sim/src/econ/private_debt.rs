@@ -30,6 +30,51 @@ pub struct PrivateDebtRule {
     pub premium: i64,
     /// Weeks to pay a loan back: the principal of a week is the stock over this.
     pub term_weeks: i64,
+    /// The stock on the start date (DV1); `None`: none, the stock starts at zero.
+    #[serde(default)]
+    pub start: Option<StartDebt>,
+}
+
+/// The private debt of 1925 (the owner's DV1), a DESIGN VALUE by income per capita: the anchor
+/// country's corporate debt as a share of its GDP, from a free source, and every other country
+/// that share times its income per capita over the anchor's, never below `floor` of it and never
+/// above it. No free source gives the debt of the other countries in 1925.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StartDebt {
+    /// The anchor country's tag.
+    pub anchor: String,
+    /// The anchor's debt, per mille of its GDP.
+    pub share: i64,
+    /// The least a country holds, per mille of the anchor's share.
+    pub floor: i64,
+}
+
+impl StartDebt {
+    /// The start's stock, per mille of GDP, of a country with income per capita `gdppc`
+    /// against the anchor's `anchor_gdppc`.
+    pub fn share_of(&self, gdppc: u32, anchor_gdppc: u32) -> i64 {
+        let ratio = (i64::from(gdppc) * 1000 / i64::from(anchor_gdppc.max(1)))
+            .clamp(self.floor.clamp(0, 1000), 1000);
+        self.share * ratio / 1000
+    }
+
+    /// The stock of each market on the start date: its share of `gdp` (the year's GDP, by market,
+    /// local units). `gdppc`: each country's income per capita (the scenario's, metropole).
+    pub fn stocks(&self, tags: &[&str], gdppc: &[u32], gdp: &[Fixed]) -> Vec<Fixed> {
+        let anchor = tags
+            .iter()
+            .position(|t| *t == self.anchor)
+            .and_then(|i| gdppc.get(i).copied())
+            .unwrap_or(1);
+        gdp.iter()
+            .enumerate()
+            .map(|(i, g)| {
+                let s = self.share_of(gdppc.get(i).copied().unwrap_or(0), anchor);
+                (*g).max(Fixed::ZERO).mul_ratio(s, 1000)
+            })
+            .collect()
+    }
 }
 
 /// The stock of each market, local real units.
@@ -133,6 +178,7 @@ mod tests {
         Arc::new(PrivateDebtRule {
             premium: 20,
             term_weeks: 520,
+            start: None,
         })
     }
 
@@ -167,6 +213,27 @@ mod tests {
         week(&rule(), &mut s, &mut e, &[Fixed::from_int(5_200)]);
         assert_eq!(s.paid[0], (Fixed::ZERO, Fixed::ZERO, Fixed::from_int(7)));
         assert_eq!(s.stock[0], Fixed::from_int(5_207));
+    }
+
+    #[test]
+    fn the_start_stock_follows_income_between_the_floor_and_the_anchor() {
+        let s = StartDebt {
+            anchor: "USA".into(),
+            share: 780,
+            floor: 100,
+        };
+        let stocks = s.stocks(
+            &["USA", "GBR", "RAJ", "LUX"],
+            &[10_000, 8_000, 500, 20_000],
+            &[Fixed::from_int(1_000); 4],
+        );
+        assert_eq!(stocks[0], Fixed::from_int(780));
+        // 0.8 of the anchor's income: 0.8 of its share.
+        assert_eq!(stocks[1], Fixed::from_int(624));
+        // Below the floor: a tenth of the anchor's share.
+        assert_eq!(stocks[2], Fixed::from_int(78));
+        // Richer than the anchor: the anchor's share.
+        assert_eq!(stocks[3], Fixed::from_int(780));
     }
 
     #[test]

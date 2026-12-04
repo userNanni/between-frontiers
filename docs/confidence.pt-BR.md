@@ -503,6 +503,56 @@ nenhum. Mesmo com o estoque inicial:
 - o estoque se paga em dez anos (`term_weeks`).
 Se o estoque deve se renovar, esse prazo e o colchão também entram na calibração.
 
+### DV1: a dívida privada de 1925 (decisão do dono, 2026-12-04)
+
+O dono decidiu o recomendado: com `private_debt` ligada, cada país começa 1925 com dívida privada,
+um **valor de desenho** por renda por pessoa (`data/economy/private_debt.ron`, `start`).
+- **A âncora são os EUA**, com fonte livre: *Historical Statistics of the United States, Colonial
+  Times to 1970*, edição do bicentenário (US Census Bureau, 1975, domínio público).
+  - A dívida privada líquida no fim de 1925 era de US$ 132,3 bilhões (série X 398, p. 989).
+    Dela, US$ 72,7 bilhões eram das empresas (X 399) e US$ 59,6 bilhões de pessoas, fazendas e
+    negócios não incorporados (X 402).
+  - O PNB de 1925 foi de US$ 93,1 bilhões (série F 1, p. 224).
+- **O estoque é do fundo de investimento**, que paga as fábricas. Por isso a âncora é a dívida das
+  empresas: 72,7 / 93,1 = 0,781 do PIB (conta minha). A dívida das famílias e das fazendas (mais
+  0,64 do PIB) não tem dono no modelo.
+- **Os outros países** não têm fonte livre para 1925; a Macrohistory Database (Jordà, Schularick
+  e Taylor) é CC BY-NC-SA e fica fora do repo. Cada um recebe a fatia da âncora vezes a sua renda
+  por pessoa sobre a dos EUA, entre um décimo e o todo da fatia (desenho).
+
+Medido no perfil cheio com `private_debt` e `confidence`, 10 anos, contra o main:
+
+| país | dívida/PIB, jan. 1925 | jan. 1929 | jan. 1933 | PIB, 1927 | PIB, 1930 |
+|---|---|---|---|---|---|
+| EUA | 0,781 | 0,502 | 0,378 | −3,2 % | −7,7 % |
+| Reino Unido | 0,574 | 0,367 | 0,213 | −2,0 % | −3,9 % |
+| França | 0,464 | 0,277 | 0,166 | −1,4 % | −5,1 % |
+| Alemanha | 0,393 | 0,242 | 0,146 | −1,6 % | −1,5 % |
+| Japão | 0,238 | 0,139 | 0,083 | −0,5 % | −1,7 % |
+| Índia | 0,078 | 0,045 | 0,025 | −0,3 % | −0,4 % |
+
+- **O fundo paga em dia.** O atraso é zero em todas as sondagens (janeiro e julho) dos seis
+  países. Nos EUA, o juro e o
+  principal tiram do fundo de US$ 2,6 bilhões por semana em julho de 1925 a US$ 1,8 bilhão em janeiro de 1929. O fundo
+  cai de US$ 223 bilhões em janeiro de 1925 para US$ 69 bilhões em janeiro de 1929, e o PIB fica
+  até 8 % abaixo do main.
+- **O estoque se paga sem se renovar.** O prazo de dez anos (`term_weeks`) e o colchão de 26
+  semanas, que segura o empréstimo novo, levam a dívida dos EUA de 0,78 a 0,50 do PIB em 1929. Na
+  fonte ela subiu: a das empresas foi de US$ 72,7 bilhões em 1925 para US$ 88,9 bilhões em 1929
+  (X 399, p. 989). Prazo e colchão são da calibração.
+
+Rodada de 101 anos no perfil cheio, main contra DV1 (medido, uma amostra de cada):
+- **Utilização em julho, 1925–32:** nos EUA, até 4,5 pontos mais baixa de 1926 a 1930 (0,890
+  contra 0,935 em 1929) e igual em 1932. No Reino Unido e na Alemanha, até 2,7 pontos mais baixa.
+- **PIB da metrópole:** os EUA de 1929 ficam 7,6 % abaixo (1.358 contra 1.469 bilhões) e crescem
+  mais até 1933 (+22,0 % contra +15,6 %). Reino Unido −2,9 % em 1929 (+16,8 % contra +15,0 % até
+  1933); Alemanha −1,4 % (+11,9 % contra +10,7 %).
+- **Placar de 2025:** PIB mundial de 80,5 para 93,0 trilhões, contra 133,4 da referência. O erro do
+  PIB per capita vai de 0,52 / 0,94 / 0,69 para 0,53 / 0,95 / 0,73; a correlação de postos fica em
+  0,62.
+- **CPU do usuário:** 410 s no main, 521 s com DV1 (uma amostra de cada, máquina com outras
+  rodadas).
+
 ### O que isto diz para a calibração (conta minha)
 
 A ausência de 1929 não está num número da confiança. Está antes dela:
