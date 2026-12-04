@@ -2324,6 +2324,12 @@ pub struct Switches {
     /// share of each region that falls to the enemy, industry first (`SetScorchedEarth`). Read
     /// with the rules (`GameData::rules_with`). Off: the order is kept and does nothing.
     pub scorched_earth: bool,
+    /// I1, self-rule slows the independence movement and does not end it
+    /// (`docs/borders.pt-BR.md`, "Ligar a regra"): the bound of the cause's self-rule condition
+    /// (`colonial_self_rule` at most 400) rises with the unit's literacy by
+    /// `self_rule_per_literacy` of `data/borders/independence.ron`. Read only with
+    /// `independence`. Off: the bound of `movements.ron`.
+    pub self_rule_literacy: bool,
     /// The strategic AI's crisis and war in shadow (`shadow`, docs/ai.pt-BR.md, slice 4): every
     /// month the countries without a player weigh demands, answers and declarations and only
     /// record them, outside the save; the world is untouched. Read with the rules
@@ -2498,6 +2504,7 @@ impl Switches {
         "rival_aid",
         "schooling",
         "scorched_earth",
+        "self_rule_literacy",
         "shadow_ai",
         "small_market_wage_floor",
         "state_industry",
@@ -2603,6 +2610,7 @@ impl Switches {
             "rival_aid" => self.rival_aid = true,
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,
+            "self_rule_literacy" => self.self_rule_literacy = true,
             "shadow_ai" => self.shadow_ai = true,
             "small_market_wage_floor" => self.small_market_wage_floor = true,
             "state_industry" => self.state_industry = true,

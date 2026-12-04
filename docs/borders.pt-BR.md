@@ -844,6 +844,12 @@ de chave própria, desligada e neutra:
 
 Nada disso muda o padrão; `independence` continua desligada em `data/rules.ron`.
 
+**Item 1 feito: a I1 atrás da chave `self_rule_literacy`** (desligada; lida só com
+`independence`). O limite da condição `colonial_self_rule` da causa passa a 400 +
+alfabetização × `self_rule_per_literacy` (500 por mil, em `data/borders/independence.ron`), por
+unidade e por comunidade. Teste: com governo próprio (500) e um quinto lendo, a causa continua;
+onde ninguém lê, não há causa (`self_rule_slows_and_does_not_end`). A rodada vem a seguir.
+
 ## 12. Apoio ao movimento por comunidade (para a guerra colonial; decisões CM1 a CM5 tomadas em 2026-12-01)
 
 **Para que serve.** A guerra colonial precisa saber quem, dentro da colônia, apoia o movimento e
