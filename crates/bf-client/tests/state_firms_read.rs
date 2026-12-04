@@ -53,7 +53,7 @@ fn a_state_firm_reads_as_the_states() {
     );
     let row = b.kinds.iter().find(|k| k.kind == kind).unwrap();
     assert!(row.state_firm);
-    let states = bf_client::state_view::read(s.world(), cat, date).unwrap();
+    let states = bf_client::state_view::read(s.world(), cat, date, false).unwrap();
     assert_eq!(
         states.states[usize::from(state) - 1].state_levels(),
         2,

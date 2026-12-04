@@ -19,6 +19,10 @@ economy-none = No buildings in this sector.
 economy-goto-state = Open the state panel
 economy-tab-methods = Methods
 methods-basis = How each building produces. Under the historical rule the owners pick the method that earns most on its capital and switch once a year if another earns 10% more, the country's investment fund paying the equipment. Figures per level and per year, at this month's prices.
+methods-gradual = Gradual switching: each state reviews its methods in one month of the year. This month { $now } { $now ->
+    [one] state did
+   *[other] states did
+}, next month { $next }, of the country's { $states }.
 methods-none = The country has no building with more than one method.
 methods-kind = { $building } · { $levels }
 methods-best = Owners would pick today, where the state has transport and power: { $method }

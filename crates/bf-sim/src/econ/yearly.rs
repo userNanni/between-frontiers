@@ -421,7 +421,7 @@ fn method_switches(
         .map(|(ri, r)| {
             let m = &econ.markets[r.market as usize];
             // Not this month's turn: the plants keep their methods.
-            let turn = cohort.is_none_or(|c| ri % 12 == c);
+            let turn = cohort.is_none_or(|c| usize::from(switch_month(ri)) - 1 == c);
             // Transport and power are judged at the state's price and supply.
             let view = super::local::View::last_week(cat, m, r, &national[r.market as usize]);
             let candidates: Vec<Option<(u8, Fixed)>> = r
@@ -488,6 +488,12 @@ fn method_switches(
         })
         .collect();
     paid_switches(cat, econ, methods, rule.loop_fix)
+}
+
+/// `Switches::gradual_switches`: the month (1 to 12) on whose first day region `ri` looks at its
+/// methods, its index modulo 12 ([`MethodSwitches`]).
+pub fn switch_month(ri: usize) -> u8 {
+    (ri % 12) as u8 + 1
 }
 
 /// `Switches::gradual_switches`: the switches of method run on the first of each month for the

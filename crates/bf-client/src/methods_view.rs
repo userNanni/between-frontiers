@@ -66,6 +66,10 @@ pub struct MethodsView {
     pub fixed: Vec<(u16, u8)>,
     /// The buildings the country has, most levels first.
     pub kinds: Vec<KindMethods>,
+    /// `gradual_switches`: the country's states whose plants looked at their methods on the
+    /// first of this month, those of next month, and all of them (`yearly::switch_month`);
+    /// `None` with the switch off.
+    pub gradual: Option<(usize, usize, usize)>,
 }
 
 pub fn read(
@@ -75,6 +79,7 @@ pub fn read(
     tree: Option<&TechTree>,
     date: Date,
     rule_on: bool,
+    gradual: bool,
 ) -> Option<MethodsView> {
     let ci = world.countries.iter().position(|(_, c)| c.tag == tag)?;
     let econ = &world.econ;
@@ -199,6 +204,20 @@ pub fn read(
     }
     kinds.sort_by(|a, b| b.levels.cmp(&a.levels).then(a.kind.cmp(&b.kind)));
     Some(MethodsView {
+        gradual: gradual.then(|| {
+            let next = date.month % 12 + 1;
+            let mut by = (0usize, 0usize, 0usize);
+            for (ri, r) in econ.regions.iter().enumerate() {
+                if usize::from(r.market) != ci {
+                    continue;
+                }
+                let at = bf_sim::econ::yearly::switch_month(ri);
+                by.0 += usize::from(at == date.month);
+                by.1 += usize::from(at == next);
+                by.2 += 1;
+            }
+            by
+        }),
         month: (date.year, date.month),
         tag: tag.to_owned(),
         rule_on,
