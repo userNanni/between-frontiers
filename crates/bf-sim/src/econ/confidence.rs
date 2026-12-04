@@ -18,7 +18,10 @@
 //!   makes the central bank a lender of last resort (the lesson, measured, not dated);
 //! - **contagion**: a creditor's panic pulls its debtors (the debts between states and the
 //!   private claims), a debtor's its creditors at half the weight, and the world's mean pulls
-//!   everyone a little (the narrative), all from last month's values.
+//!   everyone a little (the narrative), all from last month's values. Each month the contagion
+//!   adds the others' level; with `Switches::contagion_pull` it pulls a market toward the lower
+//!   level instead, so a world all in panic recovers in the calm and −1000 is no longer a trap
+//!   (`docs/confidence.pt-BR.md`, "O contágio que prende em −1000").
 //!
 //! The effects ([`Effects`]) are multipliers on the economy's rules, neutral at zero confidence:
 //! the hurdle of a new work, the banks' lending to the investment fund, the households' savings
@@ -291,6 +294,20 @@ pub fn step(
     links: &Links,
     year: i32,
 ) -> Vec<MarketConfidence> {
+    step_with(rule, prev, inputs, links, year, false)
+}
+
+/// [`step`], with `pull` (`Switches::contagion_pull`): the contagion pulls each market toward
+/// the lower confidence of its creditors, its debtors and the world's mean, by the same weights,
+/// instead of adding their level every month.
+pub fn step_with(
+    rule: &ConfidenceRule,
+    prev: &[MarketConfidence],
+    inputs: &[Inputs],
+    links: &Links,
+    year: i32,
+    pull: bool,
+) -> Vec<MarketConfidence> {
     let n = inputs.len();
     let fresh = MarketConfidence {
         last_crisis: rule.last_crisis,
@@ -345,20 +362,29 @@ pub fn step(
             let top = ceiling(rule, year, c.last_crisis);
             let investor = walk(rule, c.investor, profit_loss, c.fragility, top);
             // Contagion from last month: a creditor's panic calls the credit, a debtor's panic
-            // is the creditors' loss at half the weight, and the world's mean.
+            // is the creditors' loss at half the weight, and the world's mean. Each other's level
+            // in panic; with `pull`, only how far it lies below this market's.
+            let gap = |other: i32| {
+                let other = i64::from(other.min(0));
+                if pull {
+                    (other - i64::from(investor)).min(0)
+                } else {
+                    other
+                }
+            };
             let from_creditors: i64 = links.creditors_of.get(i).map_or(0, |cs| {
                 cs.iter()
-                    .map(|&(k, s)| s * i64::from(before.get(k).copied().unwrap_or(0).min(0)))
+                    .map(|&(k, s)| s * gap(before.get(k).copied().unwrap_or(0)))
                     .sum::<i64>()
                     / 1000
             });
             let from_debtors: i64 = debtors_of[i]
                 .iter()
-                .map(|&(k, s)| s * i64::from(before[k].min(0)))
+                .map(|&(k, s)| s * gap(before[k]))
                 .sum::<i64>()
                 / 2000;
             let contagion = ((from_creditors + from_debtors) * rule.contagion_debt / 1000
-                + i64::from(mean.min(0)) * rule.contagion_narrative / 1000)
+                + gap(mean) * rule.contagion_narrative / 1000)
                 .clamp(-1000, 0) as i32;
             let investor = (investor + contagion).max(-1000);
             if c.investor - investor > rule.crisis_drop {
@@ -498,6 +524,8 @@ pub struct ConfidenceMonth {
     /// C3a (`Switches::banking_law`): the politics catalogue, to read whether each country's
     /// banking law insures its deposits. `None`: no country insures them.
     pub insurance: Option<Arc<crate::politics::Politics>>,
+    /// `Switches::contagion_pull`: the contagion pulls toward the lower level ([`step_with`]).
+    pub pull: bool,
 }
 
 /// Whether the laws `laws` (one country's, by group) insure the deposits: the effect
@@ -553,12 +581,13 @@ impl System<GameWorld> for ConfidenceMonth {
             }
             None => &world.confidence.markets,
         };
-        step(
+        step_with(
             &self.rule,
             prev,
             &inputs(world),
             &links(&world.econ, &world.capital),
             ctx.date.year,
+            self.pull,
         )
     }
 

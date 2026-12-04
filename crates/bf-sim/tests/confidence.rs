@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use bf_sim::data::GameData;
 use bf_sim::econ::confidence::{
-    ConfidenceRule, Effects, Inputs, Links, MarketConfidence, effects, step,
+    ConfidenceRule, Effects, Inputs, Links, MarketConfidence, effects, step, step_with,
 };
 use laplace_schelling::Fixed;
 
@@ -129,7 +129,51 @@ fn insurance_and_a_lender_stop_the_run() {
 /// more than the market linked only by the world's mean, and the creditor's own panic came first.
 #[test]
 fn debt_infects_in_the_right_order() {
+    infects_in_the_right_order(false);
+}
+
+/// `contagion_pull`: the pull toward the lower level infects in the same order.
+#[test]
+fn the_pull_infects_in_the_right_order() {
+    infects_in_the_right_order(true);
+}
+
+/// A whole world in panic, linked by debt, and ten years without a loss. The contagion that
+/// adds the others' level every month (−50 from the mean alone against the calm's +17) holds
+/// everyone at −1000; the pull toward the lower level pulls only by what one climbed ahead of the others,
+/// and the calm brings them back, slower than alone (the one that climbs first is pulled back a
+/// little) (`docs/confidence.pt-BR.md`, "O contágio que prende em −1000").
+#[test]
+fn a_world_in_panic_recovers_only_with_the_pull() {
     let r = rule();
+    let links = Links {
+        creditors_of: vec![Vec::new(), vec![(0, 1000)], vec![(0, 500), (1, 500)]],
+    };
+    let x = [month(1000, 0); 3];
+    for pull in [false, true] {
+        let mut s = vec![calm(-1000), calm(-1000), calm(-1000)];
+        for _ in 0..120 {
+            s = step_with(&r, &s, &x, &links, 1960, pull);
+        }
+        for c in &s {
+            if pull {
+                assert!(
+                    c.investor > -100,
+                    "the calm brings them back: {}",
+                    c.investor
+                );
+            } else {
+                assert_eq!(c.investor, -1000, "the trap of the added level");
+            }
+        }
+    }
+}
+
+fn infects_in_the_right_order(pull: bool) {
+    let r = rule();
+    let step = |r: &ConfidenceRule, p: &[MarketConfidence], x: &[Inputs], l: &Links, y: i32| {
+        step_with(r, p, x, l, y, pull)
+    };
     let links = Links {
         creditors_of: vec![Vec::new(), vec![(0, 1000)], Vec::new()],
     };
