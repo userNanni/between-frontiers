@@ -828,8 +828,30 @@ fn study_refusals(
             );
         }
     }
+    for x in &w.war.conflicts.wars {
+        if seen.1.insert(x.id) {
+            println!(
+                "study war {}-{:02}-{:02} {} -> {} war {} crisis {}",
+                d.year,
+                d.month,
+                d.day,
+                x.side_a
+                    .iter()
+                    .map(|&c| tag(c))
+                    .collect::<Vec<_>>()
+                    .join("+"),
+                x.side_b
+                    .iter()
+                    .map(|&c| tag(c))
+                    .collect::<Vec<_>>()
+                    .join("+"),
+                x.id,
+                x.crisis
+            );
+        }
+    }
     for c in &w.war.colonial {
-        if seen.1.insert(c.war) {
+        if seen.1.insert(c.war | (1 << 31)) {
             println!(
                 "study colonial-war {}-{:02}-{:02} {} {} war {}",
                 d.year,
