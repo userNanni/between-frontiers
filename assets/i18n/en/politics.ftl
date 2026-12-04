@@ -329,6 +329,7 @@ indicator-immigrant_share = Immigrant share
 indicator-fiscal_stress = Fiscal stress
 indicator-gdp_growth = GDP growth
 indicator-war_weariness = War weariness
+indicator-bank_fear = Fear for deposits
 indicator-legitimacy = Legitimacy
 indicator-lost_territory = Lost territory
 

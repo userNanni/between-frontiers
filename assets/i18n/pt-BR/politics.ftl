@@ -329,6 +329,7 @@ indicator-immigrant_share = Parcela de imigrantes
 indicator-fiscal_stress = Aperto fiscal
 indicator-gdp_growth = Crescimento do PIB
 indicator-war_weariness = Cansaço da guerra
+indicator-bank_fear = Medo pelos depósitos
 indicator-legitimacy = Legitimidade
 indicator-lost_territory = Território perdido
 

@@ -27,6 +27,7 @@ pub const FISCAL_STRESS: usize = 16;
 pub const GDP_GROWTH: usize = 17;
 /// Measured by the war (`war::antiwar`), not here.
 pub const WAR_WEARINESS: usize = 18;
+pub const BANK_FEAR: usize = 19;
 pub const IMMIGRANT_SHARE: usize = 13;
 pub const MEDIA_REACH: usize = 12;
 pub const LOST_TERRITORY: usize = 15;
@@ -72,6 +73,9 @@ pub struct Facts {
     /// mille of its people (`relations::lost_territory`, with `Switches::lost_territory`), in
     /// the metropole; `None` while it is off, so the indicator stays unmeasured.
     pub lost_territory: Option<i32>,
+    /// The households' fear for their deposits, per mille (C3a, with `Switches::confidence`);
+    /// `None` while the confidence is off, so the indicator stays unmeasured.
+    pub bank_fear: Option<i32>,
 }
 
 impl Facts {
@@ -190,6 +194,7 @@ impl Facts {
             IMMIGRANT_SHARE => self.immigrant_share?,
             MEDIA_REACH => self.media_reach?,
             LOST_TERRITORY => self.lost_territory?,
+            BANK_FEAR => self.bank_fear?,
             // Measured by the war, every week (`war::antiwar::week`).
             WAR_WEARINESS => return None,
             LANDOWNER_INCOME_SHARE => Self::ratio(
@@ -289,6 +294,7 @@ mod tests {
             (LOST_TERRITORY, "lost_territory"),
             (MEDIA_REACH, "media_reach"),
             (WAR_WEARINESS, "war_weariness"),
+            (BANK_FEAR, "bank_fear"),
         ] {
             assert_eq!(indicator_index(key), Some(i), "{key}");
         }

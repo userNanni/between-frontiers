@@ -601,6 +601,10 @@ impl System<GameWorld> for PoliticsSystem {
                 f[0].lost_territory = Some(v.min(1000) as i32);
             }
         }
+        // C3a: the households' fear for their deposits, with the confidence.
+        for (f, c) in facts.iter_mut().zip(&world.confidence.markets) {
+            f[0].bank_fear = Some((-c.household).clamp(0, 1000));
+        }
         // FN8: the memory of occupation is a wound like the land lost: revisionism reads the
         // larger (empty while `war_memory` is off).
         if ctx.date.month == 1 && !world.war_memory.is_empty() {

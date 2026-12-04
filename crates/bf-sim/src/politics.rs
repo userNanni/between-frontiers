@@ -387,7 +387,7 @@ const fn indicator(
     }
 }
 
-pub const INDICATORS: [IndicatorKind; 19] = [
+pub const INDICATORS: [IndicatorKind; 20] = [
     indicator(
         "literacy",
         1000,
@@ -497,6 +497,9 @@ pub const INDICATORS: [IndicatorKind; 19] = [
         System::Military,
         Some("war::antiwar::week"),
     ),
+    // The households' fear for their deposits: how far their confidence in the banks is below
+    // zero, per mille (`econ::confidence`, `household`); unmeasured without the confidence (C3a).
+    indicator("bank_fear", 1000, System::Money, Some("econ::confidence")),
 ];
 
 pub fn indicator_index(key: &str) -> Option<usize> {

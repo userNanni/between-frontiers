@@ -317,10 +317,10 @@
             persistence: 40,
         ),
         // Deposit insurance (C3a, switch `banking_law`; without it the movement is not in the
-        // catalogue): the savers of the towns want the state behind their deposits in a slump,
-        // the year GDP fell with work scarce. DESIGN VALUES: the US insured deposits in 1933,
-        // after three years of falling GDP and a quarter of the workers out of work; the movement
-        // grows fast in a slump and outlives it by a generation.
+        // catalogue): the savers of the towns want the state behind their deposits when they fear
+        // for them (the households' confidence in the banks below −300; the run starts at −600,
+        // `econ::confidence`). DESIGN VALUES: the US insured deposits in 1933, after the runs of
+        // 1930–33; the movement grows fast in a panic and outlives it by a generation.
         (
             key: "deposit_guarantee",
             goal: Law("deposit_insurance"),
@@ -328,8 +328,8 @@
                 ("clerk", 1000), ("professional", 800), ("skilled_worker", 600), ("laborer", 400),
                 ("engineer", 600),
             ],
-            cause: [("gdp_growth", AtMost(0)), ("unemployment", AtLeast(100))],
-            growth: 200,
+            cause: [("bank_fear", AtLeast(300))],
+            growth: 250,
             persistence: 20,
         ),
     ],
