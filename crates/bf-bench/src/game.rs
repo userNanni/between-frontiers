@@ -671,6 +671,52 @@ fn band() -> Option<&'static Band> {
 
 /// Prints the markets whose investors went into panic (below −400) or out of it, and whose
 /// households started or ended a bank run, since the last month.
+/// Study only (not to merge): each unit-year refused, each colonial war as it starts.
+fn study_refusals(
+    w: &bf_sim::game::GameWorld,
+    d: Date,
+    seen: &mut (
+        std::collections::BTreeSet<(String, i32)>,
+        std::collections::BTreeSet<u32>,
+    ),
+) {
+    let tag = |i: u16| {
+        w.countries
+            .iter()
+            .nth(usize::from(i))
+            .map_or(String::from("?"), |(_, c)| c.tag.clone())
+    };
+    for u in &w.independence.units {
+        if let Some(dm) = &u.demand
+            && dm.answer == bf_sim::borders::independence::Answer::Refused
+            && seen.0.insert((u.key.clone(), d.year))
+        {
+            println!(
+                "study refused {} {} {} mobilized {} value {:.4} cost {:.4}",
+                d.year,
+                u.key,
+                tag(u.owner),
+                u.mobilized,
+                dm.account.value.to_f64_lossy(),
+                dm.account.cost().to_f64_lossy()
+            );
+        }
+    }
+    for c in &w.war.colonial {
+        if seen.1.insert(c.war) {
+            println!(
+                "study colonial-war {}-{:02}-{:02} {} {} war {}",
+                d.year,
+                d.month,
+                d.day,
+                c.unit,
+                tag(c.owner),
+                c.war
+            );
+        }
+    }
+}
+
 fn confidence_changes(w: &bf_sim::game::GameWorld, d: Date, seen: &mut Vec<(bool, bool)>) {
     let markets = &w.confidence.markets;
     seen.resize(markets.len(), (false, false));
@@ -725,6 +771,10 @@ fn run(
     let mut borders = crate::borders::Log::default();
     // C3 (`confidence`): each market's panic and run as they start and end.
     let mut fear: Vec<(bool, bool)> = Vec::new();
+    let mut study_seen: (
+        std::collections::BTreeSet<(String, i32)>,
+        std::collections::BTreeSet<u32>,
+    ) = Default::default();
     while session.clock().date < until {
         if crate::borders::on() {
             crate::borders::submit(data, &mut session, &mut borders);
@@ -742,6 +792,9 @@ fn run(
         let d = session.clock().date;
         if report && d.day == 2 && !session.world().confidence.is_empty() {
             confidence_changes(session.world(), d, &mut fear);
+        }
+        if report {
+            study_refusals(session.world(), d, &mut study_seen);
         }
         // Saved on the way: the save/load check resumes from here instead of simulating the
         // first half again.
