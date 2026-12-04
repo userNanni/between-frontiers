@@ -687,6 +687,7 @@ impl GameData {
             .unwrap_or_default()
             .with(&std::env::var("BF_RULES").unwrap_or_default())
             .map_err(|e| format!("BF_RULES: {e}"))
+            .map(|s| s.bundled())
     }
 
     /// `root` holds `assets/` and `data/`.
@@ -699,7 +700,7 @@ impl GameData {
     pub fn load_with(root: &Path, rules: &str) -> Result<Self, String> {
         let data = root.join("data");
         let scenario = data.join("scenario/1925");
-        let switches = Self::switches_in(&data)?.with(rules)?;
+        let switches = Self::switches_in(&data)?.with(rules)?.bundled();
         let mut goods: GoodsFile = read(&data.join("economy/goods.ron"))?;
         let mut buildings: BuildingsFile = read(&data.join("economy/buildings.ron"))?;
         if !switches.radium {
