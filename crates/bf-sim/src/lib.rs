@@ -1,5 +1,6 @@
 //! Between Frontiers game rules on top of the Laplace-Schelling engine.
 
+pub mod agendas;
 pub mod alliance;
 pub mod borders;
 pub mod communities;

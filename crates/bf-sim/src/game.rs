@@ -2260,6 +2260,13 @@ pub struct Switches {
     /// of entering a war against it (FN11), named `push` in the record; it never touches the
     /// result. Needs `casus_belli`, `history_entries` and `history_pressure`. Off: no term.
     pub history_war_push: bool,
+    /// H6, the agendas of wave 1 (`agendas`, `data/history/agendas.ron`;
+    /// `docs/history-rails.pt-BR.md`, "IA estratégica", HR14): an agenda of GER, ITA, JAP, SOV,
+    /// USA, GBR, FRA or CHN holds while its condition holds and adds a named term (`agenda`) to
+    /// the value of IA13's demand and FN11's war against its targets, to IA15's drive to rearm,
+    /// and to the hostility by which IA16 chooses the main enemy; it never picks the action.
+    /// Off: no term.
+    pub history_agendas: bool,
     /// H4, the casus belli (`war::casus_belli`, `relations.ron`, `casus_belli`;
     /// `docs/history-rails.pt-BR.md`, HR1 and HR2): a cause, an open claim or an open entry's
     /// war milestone gives a casus belli; a demand without one costs general reputation (with
@@ -2666,6 +2673,7 @@ impl Switches {
         "guerrilla_garrison",
         "loyal_local_forces",
         "helicopter",
+        "history_agendas",
         "history_entries",
         "history_pressure",
         "history_war_push",
@@ -2796,6 +2804,7 @@ impl Switches {
             "guerrilla_garrison" => self.guerrilla_garrison = true,
             "loyal_local_forces" => self.loyal_local_forces = true,
             "helicopter" => self.helicopter = true,
+            "history_agendas" => self.history_agendas = true,
             "history_entries" => self.history_entries = true,
             "history_pressure" => self.history_pressure = true,
             "history_war_push" => self.history_war_push = true,

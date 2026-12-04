@@ -289,6 +289,11 @@
     // The technology `helicopter` (1936/1942): the helicopter units need it, air assault needs
     // it with `gas_turbine`. Off: no such technology; the helicopter units need `gas_turbine`.
     helicopter: false,
+    // The agendas of wave 1 (H6, `data/history/agendas.ron`; `docs/history-rails.pt-BR.md`,
+    // HR14): an agenda holds while its condition holds and adds a named term to the AI's value
+    // of a demand and a war against its targets (IA13, FN11), to the drive to rearm (IA15) and
+    // to the choice of the main enemy (IA16). Off: no term.
+    history_agendas: false,
     // Historical entries that only measure (H2, `data/history/entries.ron`): each entry opens in
     // its window when its condition holds and records each milestone. Off: none is followed.
     history_entries: false,

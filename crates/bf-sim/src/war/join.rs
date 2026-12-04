@@ -42,6 +42,8 @@ pub struct Entry {
     /// H5: the popular pressure (`history_war_push`) added to the gain: an open entry's war
     /// milestone against `against`.
     pub push: u32,
+    /// H6: the term of its agendas against `against` (`history_agendas`), added to the gain.
+    pub agenda: i32,
 }
 
 fn tag(world: &GameWorld, c: u16) -> String {
@@ -106,6 +108,12 @@ pub fn entries(s: &ShadowSetup, rel: &Relations, world: &GameWorld, year: i32) -
             crate::history_pressure::war_push(p, world, laplace_schelling::Date::new(year, 1, 1))
         })
         .unwrap_or_default();
+    // H6: the agendas that hold, once a month.
+    let agendas = s
+        .agendas
+        .as_deref()
+        .map(|g| g.pairs(&g.active(world)))
+        .unwrap_or_default();
     let mut out = Vec::new();
     for c in 0..world.countries.len() as u16 {
         if Some(c) == player || super::budget::at_war(world, usize::from(c)) || power(c) == 0 {
@@ -163,7 +171,11 @@ pub fn entries(s: &ShadowSetup, rel: &Relations, world: &GameWorld, year: i32) -
                 let cost = (per_year * u64::from(r.war_years) * 1000 / u64::from(ratio.max(1)))
                     .min(1_000_000) as u32;
                 let push = pushes.get(&(c, against)).copied().unwrap_or(0);
-                let gain = u64::from(st) * u64::from(r.value_weight) / 1000 + u64::from(push);
+                let agenda = agendas.get(&(c, against)).copied().unwrap_or(0);
+                let gain = crate::agendas::with_term(
+                    u64::from(st) * u64::from(r.value_weight) / 1000 + u64::from(push),
+                    agenda,
+                );
                 if gain < u64::from(cost) {
                     continue;
                 }
@@ -180,6 +192,7 @@ pub fn entries(s: &ShadowSetup, rel: &Relations, world: &GameWorld, year: i32) -
                             ratio,
                             cost,
                             push,
+                            agenda,
                         },
                     ));
                 }

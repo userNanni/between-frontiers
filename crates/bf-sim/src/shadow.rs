@@ -265,6 +265,10 @@ pub struct ShadowEvent {
     /// entry's war milestone against the target.
     #[serde(default)]
     pub push: u32,
+    /// H6: the term of the demander's agendas against the target (`history_agendas`), per
+    /// mille, added to the value (negative: held back).
+    #[serde(default)]
+    pub agenda: i32,
 }
 
 /// The record and the shadow's own state, outside the world.
@@ -291,6 +295,8 @@ pub struct ShadowSetup {
     /// H5 (`Switches::history_war_push`): the historical pressure, for the popular pressure of
     /// a war milestone; `None` with the switch off.
     pub push: Option<Arc<crate::history_pressure::PressureSetup>>,
+    /// H6 (`Switches::history_agendas`): the agendas of wave 1; `None` with the switch off.
+    pub agendas: Option<Arc<crate::agendas::AgendasSetup>>,
 }
 
 impl ShadowSetup {
@@ -376,6 +382,12 @@ fn month(
             )
         })
         .unwrap_or_default();
+    // H6: the agendas that hold, once a month.
+    let agendas = s
+        .agendas
+        .as_deref()
+        .map(|g| g.pairs(&g.active(world)))
+        .unwrap_or_default();
     let player = world
         .countries
         .iter()
@@ -455,6 +467,7 @@ fn month(
                         join_by: Vec::new(),
                         join_target: Vec::new(),
                         push: 0,
+                        agenda: 0,
                     });
                 }
             };
@@ -526,7 +539,11 @@ fn month(
             };
             // H5: the popular pressure of an open entry's war milestone, named in the record.
             let push = pushes.get(&(a, b)).copied().unwrap_or(0);
-            let value = u64::from(stake) * u64::from(r.value_weight) / 1000 + u64::from(push);
+            let agenda = agendas.get(&(a, b)).copied().unwrap_or(0);
+            let value = crate::agendas::with_term(
+                u64::from(stake) * u64::from(r.value_weight) / 1000 + u64::from(push),
+                agenda,
+            );
             if value < u64::from(cost) {
                 barred(Step::BarredCost, ratio, cost);
                 continue;
@@ -550,6 +567,7 @@ fn month(
                         join_by,
                         join_target,
                         push,
+                        agenda,
                     },
                     b,
                 ));

@@ -1,0 +1,122 @@
+// The agendas of wave 1 (fatia H6 of docs/history-rails.pt-BR.md; switch `history_agendas`,
+// off; crates/bf-sim/src/agendas.rs). An agenda holds while its condition holds, measured each
+// time the AI decides, and adds its weight, by name, to:
+// - the value of the AI's demand on a country it is `against` (IA13) and the gain of entering a
+//   war against it (FN11), per mille, on the scale of the stake × value_weight;
+// - the drive to rearm (IA15, 0 to 1000), with `rearm`;
+// - the hostility (0 to 1000) by which the AI chooses its main enemy (IA16), toward `against`.
+// It never picks the action: without a motive (claim, cause, grievance) there is no demand, and
+// a demand whose value does not cover the cost is not made.
+//
+// - Condition: the measured state, as the historical entries read it (`Law`, `NotLaw`,
+//   `Movement(key, support per mille)`, `Unemployment(per mille)`, `LegitimacyAtMost`), and
+//   `Dependence(good, per mille)`: the share of the demand for the good met by imports.
+// - Text: the name and the summary in Portuguese and English.
+//
+// DESIGN VALUES, all of them: the conditions, the weights and the targets are ours, from the
+// threads of docs/history-rails.pt-BR.md ("Os grandes fios do século"), to calibrate. No dated
+// milestone is here (HR12 would ask a page source for one).
+(
+    agendas: [
+        (
+            key: "versailles_revision",
+            country: "GER",
+            name: (pt: "Revisão de Versalhes", en: "Revising Versailles"),
+            summary: (
+                pt: "Sem eleições livres, o governo quer de volta a terra e o povo perdidos em 1919 e rearma.",
+                en: "Without free elections, the government wants back the land and people lost in 1919, and rearms.",
+            ),
+            when: [Law("no_free_elections")],
+            weight: 200,
+            against: ["POL", "CZE", "AUT", "LTU", "FRA"],
+            rearm: true,
+        ),
+        (
+            key: "mare_nostrum",
+            country: "ITA",
+            name: (pt: "Mare Nostrum", en: "Mare Nostrum"),
+            summary: (
+                pt: "Sem eleições livres, o regime quer um império no Mediterrâneo e na África Oriental.",
+                en: "Without free elections, the regime wants an empire in the Mediterranean and East Africa.",
+            ),
+            when: [Law("no_free_elections")],
+            weight: 200,
+            against: ["ETH", "ALB", "YUG", "GRE"],
+            rearm: true,
+        ),
+        (
+            key: "continental_sphere",
+            country: "JAP",
+            name: (pt: "Esfera continental", en: "Continental sphere"),
+            summary: (
+                pt: "Enquanto o petróleo vem de fora, a esfera própria no continente parece a saída.",
+                en: "While its oil comes from abroad, a sphere of its own on the continent looks like the way out.",
+            ),
+            when: [Dependence("crude_oil", 500)],
+            weight: 200,
+            against: ["CHN", "MGL"],
+            rearm: true,
+        ),
+        (
+            key: "security_belt",
+            country: "SOV",
+            name: (pt: "Cinturão de segurança", en: "Security belt"),
+            summary: (
+                pt: "O partido único quer de volta as fronteiras do império e um cinturão contra a invasão.",
+                en: "The single party wants the empire's borders back and a belt against invasion.",
+            ),
+            when: [Law("one_party_state")],
+            weight: 150,
+            against: ["POL", "ROM", "FIN", "EST", "LAT", "LTU"],
+            rearm: true,
+        ),
+        (
+            key: "good_neighbour",
+            country: "USA",
+            name: (pt: "Boa vizinhança", en: "Good Neighbour"),
+            summary: (
+                pt: "Com sufrágio universal, o país deixa de intervir nos vizinhos do hemisfério.",
+                en: "With universal suffrage, the country stops intervening in its neighbours of the hemisphere.",
+            ),
+            when: [Law("universal_suffrage")],
+            weight: -300,
+            against: ["MEX", "CUB", "NIC", "HAI"],
+        ),
+        (
+            key: "balance_of_power",
+            country: "GBR",
+            name: (pt: "Equilíbrio de poder", en: "Balance of power"),
+            summary: (
+                pt: "Nenhuma potência deve mandar no continente: a Alemanha é vigiada.",
+                en: "No power may rule the continent: Germany is watched.",
+            ),
+            when: [],
+            weight: 100,
+            against: ["GER"],
+        ),
+        (
+            key: "security_against_germany",
+            country: "FRA",
+            name: (pt: "Segurança contra a Alemanha", en: "Security against Germany"),
+            summary: (
+                pt: "A vizinha derrotada em 1918 é a ameaça; a França busca aliados contra ela.",
+                en: "The neighbour beaten in 1918 is the threat; France looks for allies against it.",
+            ),
+            when: [],
+            weight: 150,
+            against: ["GER"],
+        ),
+        (
+            key: "reunification",
+            country: "CHN",
+            name: (pt: "Reunificação", en: "Reunification"),
+            summary: (
+                pt: "O governo central quer de volta a Mongólia e o Tibete.",
+                en: "The central government wants Mongolia and Tibet back.",
+            ),
+            when: [],
+            weight: 150,
+            against: ["MGL", "TIB"],
+        ),
+    ],
+)

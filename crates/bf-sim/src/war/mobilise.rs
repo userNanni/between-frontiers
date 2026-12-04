@@ -64,6 +64,9 @@ pub struct MobiliseSetup {
     /// FN21 (`Switches::revisionist_drive`): the index of the `revisionism` movement in the
     /// politics; `None` with the switch off.
     pub revisionism: Option<usize>,
+    /// H6 (`Switches::history_agendas`): the agendas whose `rearm` adds to the drive; `None`
+    /// with the switch off.
+    pub agendas: Option<std::sync::Arc<crate::agendas::AgendasSetup>>,
 }
 
 impl MobiliseSetup {
@@ -78,7 +81,18 @@ impl MobiliseSetup {
         combat: bool,
     ) -> Option<u32> {
         let d = drive(&self.budget, mil, peace, cat, world, ci, combat)?;
-        Some(d.saturating_add(self.revisionist(world, ci)).min(1000))
+        Some(
+            d.saturating_add(self.revisionist(world, ci))
+                .saturating_add(self.agenda(world, ci))
+                .min(1000),
+        )
+    }
+
+    /// H6: the drive the agendas that hold add in `ci`; 0 with the switch off.
+    pub fn agenda(&self, world: &GameWorld, ci: usize) -> u32 {
+        self.agendas
+            .as_deref()
+            .map_or(0, |g| g.rearm_of(world, ci as u16))
     }
 
     /// FN21: the drive the revisionist movement adds in `ci`; 0 with the switch off.
