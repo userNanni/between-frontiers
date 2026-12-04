@@ -832,3 +832,124 @@ Em ordem; o que não é medida é conta minha.
 5. **Uma faixa de ruído do perfil cheio** (8 sementes), para julgar país por país.
 6. **O custo cabe:** +3,4 ms por mês no `economy-investment` e +7 % na simulação de 101 anos com
    o freio.
+
+## 10. Por que o destino do capital perde PIB (estudo da RD1, 2026-12-04)
+
+O padrão não muda. Os diagnósticos não são regra de jogo: só o `bf-bench --capital-diag` os
+passa à simulação, por `game::schedule_with_diag`. O jogo usa `game::schedule`, sem nenhum
+diagnóstico, e nada no `bf-sim` os lê do ambiente, das regras ou do save.
+
+A seção 9 mostrou que, com `foreign_flow` e `capital_brake`, os destinos com mais estoque
+estrangeiro param de crescer em 2005 e caem depois. Esta seção mede a causa.
+
+### Como se mede
+
+- **Perfil:** cheio (65 chaves) com `foreign_flow` e `capital_brake`, 101 anos, 2 threads,
+  contra o mesmo perfil sem o capital.
+- **Diagnósticos** (`foreign_capital::CapitalDiag`, pela opção `--capital-diag remit,crowd,…`
+  do `bf-bench`; sem a opção, nada muda):
+
+| diagnóstico | o que desliga |
+|---|---|
+| `remit` | o dono estrangeiro não leva nada do lucro; o lucro se divide como o de uma fábrica nacional |
+| `crowd` | o construtor nacional não enxerga os níveis e as obras estrangeiras quando julga se um tipo está cheio e quantos níveis o estado tem |
+| `default` | a dívida privada (C2) não cai sobre os níveis fechados (o calote privado da C3) |
+| `norelease` | o lucro reinvestido que não vira obra nunca volta para casa |
+| `cap` | a remessa de cada destino vai até 3 % do PIB dele por ano; o resto fica lá, sem voltar (valor de desenho do diagnóstico) |
+| `homepayout` | o que chega ao dono vai como um lucro nacional: 75 % (`PAYOUT`) para os capitalistas do país dele, o resto para o fundo |
+| `localpayout` | a parte dos donos (75 %) do lucro da fábrica estrangeira fica com os capitalistas do destino; o dono estrangeiro leva só os 25 % que, em casa, iriam para o fundo |
+
+  Também entram duas regras que já existem: `payments_settle` (o comércio e os pagamentos passam
+  pelo fundo e pela reserva) e `foreign_contract` (o contrato passa a fábrica ao sócio local).
+- **Três amostras:**
+  - a rodada sem perturbação;
+  - `BF_PERTURB_SIGNED=1` e `BF_PERTURB_SIGNED=2`: cada fundo de investimento 3 por mil maior
+    ou menor, com o sinal sorteado por país, a faixa de `docs/history.pt-BR.md`.
+- **Comparação:** o PIB de cada diagnóstico é comparado com o da rodada sem capital da mesma
+  amostra.
+- **Ruído do par principal:** a rodada sem capital varia 1 % a 5 % entre as amostras na
+  Argentina, no Brasil, no Raj, no Reino Unido e na França. Nos EUA varia 316 %, por isso eles
+  ficam fora da leitura.
+- **Neutralidade:** sem a variável, o freio em 10 anos dá o mesmo hash, `53e0dfcc`, e o perfil
+  padrão também, `71d55cda`.
+- **Onde estão as saídas:** `target/cap/d/<diagnóstico>-<amostra>/` no worktree `bf-wt-fn4`.
+  `target/cap/analyse.py` faz a leitura.
+
+### Resultado
+
+PIB de 2025 contra a rodada sem capital da mesma amostra: a média das três amostras e, entre
+parênteses, a menor e a maior. O PIB do mundo é a soma do PIB dos países em unidades de
+referência. Sem capital, ele é de 84 a 95 trilhões; sem capital e com `payments_settle`, de 80 a
+81 trilhões.
+
+| rodada | Argentina | Brasil | Raj | Reino Unido | PIB do mundo 2025 |
+|---|---|---|---|---|---|
+| freio (`foreign_flow` e `capital_brake`) | −88 % (−92 a −82) | −84 % (−86 a −81) | −76 % (−78 a −73) | +78 % (+44 a +135) | 80 a 99 |
+| freio, `remit` | +33 % (+4 a +49) | +70 % (+65 a +79) | +84 % (+82 a +85) | +1 % (−1 a +3) | 118 a 120 |
+| freio, `crowd` | −85 % (−88 a −80) | −84 % (−86 a −82) | −78 % (−80 a −75) | +38 % (+35 a +43) | 68 a 77 |
+| freio, `default` | −80 % (−85 a −75) | −79 % (−81 a −76) | −75 % (−79 a −72) | +31 % (+16 a +44) | 74 a 77 |
+| freio, `norelease` | −79 % (−80 a −79) | −78 % (−82 a −74) | −77 % (−79 a −75) | +77 % (+72 a +84) | 81 a 86 |
+| freio, `cap` | −83 % (−86 a −81) | −83 % (−85 a −80) | −74 % (−79 a −66) | −17 % (−19 a −15) | 57 a 68 |
+| freio, `homepayout` | −88 % (−90 a −85) | −84 % (−86 a −83) | −79 % (−80 a −78) | +48 % (+20 a +91) | 76 a 79 |
+| freio, `localpayout` | +37 % (+30 a +42) | +66 % (+58 a +71) | +43 % (+37 a +46) | +32 % (+31 a +34) | 117 a 119 |
+| freio com `foreign_contract` | −88 % (−91 a −85) | −78 % (−86 a −69) | −77 % (−78 a −76) | +37 % (+18 a +63) | 72 a 84 |
+| freio com `payments_settle`, contra sem capital com `payments_settle` | −88 % (−90 a −84) | −80 % (−82 a −78) | −71 % (−72 a −70) | 0 % (−6 a +3) | 57 a 61 |
+
+- **A causa é a remessa:** sem ela (`remit`), os três destinos crescem mais do que sem capital,
+  e o ganho do Reino Unido some. Nas três amostras, o sinal é o mesmo.
+- **Não é o desalojamento nem o calote.** Com `crowd` e com `default`, a perda fica na faixa do
+  freio. Nos três destinos não há nenhum calote do governo até 2025, em nenhuma rodada.
+- **Não é o tamanho do que sai.** Com a remessa limitada a 3 % do PIB por ano e o resto
+  guardado no destino (`cap`), a perda é a mesma. Com o lucro reinvestido preso no destino
+  (`norelease`), também.
+- **Não é a falta de ajuste no balanço de pagamentos.** Com `payments_settle`, o comércio passa
+  pelo fundo e pela reserva, e a perda é a mesma.
+- **Não é o que o dono faz com o dinheiro.** Pôr a remessa na renda dos capitalistas do país do
+  dono (`homepayout`) não muda o destino.
+- **É a renda dos donos que some do destino.** Quando os 75 % do lucro que, numa fábrica
+  nacional, viram renda dos capitalistas do país ficam no destino (`localpayout`), ele cresce. O
+  dono estrangeiro leva os outros 25 %, e o PIB do mundo sobe de 84–95 para 117–119 trilhões.
+- **O mecanismo** (conta minha, lido das séries da amostra 0):
+  - na fábrica nacional, 75 % do lucro é salário dos capitalistas do estado
+    (`wages[CAPITALIST]`), que gastam no país;
+  - na estrangeira, a parte do dono sai inteira da divisão local. Mesmo quando o dinheiro fica no
+    destino como lucro retido (`cap`), ele fica no fundo, que é poupança, não consumo;
+  - a demanda do destino cai, as fábricas nacionais perdem e fecham, e o fundo encolhe: na
+    Argentina, de 0,20 do PIB sem capital para 0,03 com o freio em 2025;
+  - os preços caem (o nível de preços da Argentina em 2025 é 2,39 com o freio, contra 4,04 sem
+    capital);
+  - a mão de obra volta ao campo: o emprego no agro argentino vai de 1,0 para 5,1 milhões e o de
+    serviços de 15,1 para 9,7 milhões;
+  - os níveis nacionais da Argentina caem de 21.851 para 11.211 em 2025, enquanto os estrangeiros
+    são 4.916.
+- **A quebra holandesa de 1995** que a guerra estuda não aparece nestas rodadas. O PIB dos
+  Países Baixos sobe sem parar de 1985 a 2025, sem capital, com o freio e com `localpayout`.
+  Ela não vem do capital estrangeiro.
+
+### Proposta de regra (conta minha; não medida contra dado de balanço de pagamentos)
+
+**Proposta:** a parte do dono estrangeiro se divide no destino como a de um dono nacional. A
+parte que em casa vira renda dos donos (`PAYOUT`, 75 %) é paga no destino: aos sócios e
+acionistas locais, ao fisco e aos fornecedores. O dono estrangeiro leva a parte que em casa vai
+ao fundo (25 %), em parte remetida e em parte reinvestida, como hoje (`REINVESTED`,
+`RETAINED_RELEASE`). É o `localpayout` virando regra, atrás de uma chave nova, desligada.
+- **Medido:** os destinos crescem em vez de cair, e o PIB do mundo fica mais perto do real.
+- **Por que faz sentido:** o jogo não tem acionista local, imposto sobre o lucro nem gerência
+  local. No jogo, toda a renda do dono sai; na vida real, só a renda líquida de investimento
+  direto sai.
+- **Contra:**
+  - o dono estrangeiro passa a ganhar menos, e o retorno que o fundo espera ao escolher o sítio
+    (`site_return`) também tem de cair na mesma proporção, ou o fundo vai escolher sítios por
+    uma conta que não recebe;
+  - o valor de 25 % é a parte do fundo no jogo, não uma medida da renda de investimento direto
+    sobre o lucro.
+
+**Alternativa:** calibrar a remessa pela renda de investimento direto paga ao exterior sobre o
+PIB do destino, uma série do balanço de pagamentos do FMI. Pede a série com fonte em
+`data/history/`, que ainda não existe.
+
+**Antes de ligar o capital por padrão:**
+1. A chave da regra, com `site_return` ajustado.
+2. A rodada de 101 anos com 3 amostras.
+3. O placar contra `fdi.csv` e o PIB por país.
+4. A comparação da remessa com a série do FMI, quando ela entrar.

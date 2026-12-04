@@ -124,6 +124,11 @@ pub struct Country {
     pub foreign_assets: Vec<f64>,
     /// Defaults on the government debt so far.
     pub defaults: Vec<u16>,
+    /// Plant levels of the country (metropole and colonies) on 31 December, and those held by
+    /// foreign owners (whole stakes); the investment fund (`Market::pool`) over GDP.
+    pub levels: Vec<i64>,
+    pub levels_foreign: Vec<i64>,
+    pub pool: Vec<f64>,
     /// GDP of the year, reference units.
     pub gdp: Vec<f64>,
 }
@@ -378,6 +383,9 @@ impl History {
                 debt_abroad: vec![0.0; years],
                 foreign_assets: vec![0.0; years],
                 defaults: vec![0; years],
+                levels: vec![0; years],
+                levels_foreign: vec![0; years],
+                pool: vec![0.0; years],
                 gdp: vec![0.0; years],
             });
         }
@@ -693,6 +701,7 @@ impl History {
             c.foreign_assets
                 .push(m.money.foreign_assets.to_f64_lossy() / g);
             c.defaults.push(m.money.defaults);
+            c.pool.push(m.pool.to_f64_lossy() / g);
             c.soldiers.push(
                 w.econ
                     .regions
@@ -710,7 +719,22 @@ impl History {
             c.gdp.push(gdp);
         }
         let (hosted, owned) = foreign_stock(data, w, self.year);
+        let mut levels = vec![0i64; rep.countries.len()];
+        let mut levels_foreign = vec![0i64; rep.countries.len()];
+        for r in &w.econ.regions {
+            if let Some(l) = levels.get_mut(r.market as usize) {
+                *l += r.plants.iter().map(|p| p.levels).sum::<i64>();
+            }
+        }
+        for s in w.foreign.stakes() {
+            let host = w.econ.regions[s.region as usize].market as usize;
+            if let Some(l) = levels_foreign.get_mut(host) {
+                *l += s.levels;
+            }
+        }
         for (mi, c) in rep.countries.iter_mut().enumerate() {
+            c.levels.push(levels[mi]);
+            c.levels_foreign.push(levels_foreign[mi]);
             c.foreign_stock.push(hosted.get(mi).copied().unwrap_or(0.0));
             c.foreign_owned.push(owned.get(mi).copied().unwrap_or(0.0));
         }

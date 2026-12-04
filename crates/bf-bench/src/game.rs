@@ -410,7 +410,14 @@ fn new_session(data: &GameData, seed: u64, threads: usize) -> Session {
         }
     }
     let rules = perturbed_rules(data);
-    let mut s = Session::new(world, seed, Date::new(1925, 1, 1), threads, Some(rules));
+    let mut s = Session::new_with_diag(
+        world,
+        seed,
+        Date::new(1925, 1, 1),
+        threads,
+        Some(rules),
+        capital_diag(),
+    );
     // `BF_LEVERS=TAG`: the budget levers' counterfactual (`docs/state.pt-BR.md`, "Testes, por
     // alavanca"): the country's levers set against the rule from 1925 on, half its servants,
     // public pay as the private wage, twice the reserve, the surplus to repaying and no deficit.
@@ -974,6 +981,23 @@ fn run(
 /// Rules of `data/rules.ron` switched on by `--rule`.
 pub static RULES_ON: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
+/// `--capital-diag LIST`: the diagnostics of capital across borders
+/// (`docs/foreign-capital.pt-BR.md`, section 10); none by default.
+pub static CAPITAL_DIAG: std::sync::Mutex<bf_sim::game::CapitalDiag> =
+    std::sync::Mutex::new(bf_sim::game::CapitalDiag {
+        keep_profit: false,
+        no_crowding: false,
+        no_private_default: false,
+        no_release: false,
+        remit_cap: false,
+        home_payout: false,
+        local_payout: false,
+    });
+
+fn capital_diag() -> bf_sim::game::CapitalDiag {
+    CAPITAL_DIAG.lock().map(|d| *d).unwrap_or_default()
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn main(
     years: u32,
@@ -1075,8 +1099,13 @@ pub fn main(
             .save(env!("CARGO_PKG_VERSION"), "bench")
             .map_err(|e| e.to_string())?,
         };
-        let reloaded = Session::load(&bytes, threads, Some(perturbed_rules(&data)))
-            .map_err(|e| e.to_string())?;
+        let reloaded = Session::load_with_diag(
+            &bytes,
+            threads,
+            Some(perturbed_rules(&data)),
+            capital_diag(),
+        )
+        .map_err(|e| e.to_string())?;
         let resumed = run(&data, reloaded, end, false, None, &mut []);
         let ok = resumed.session.state_hash() == main.session.state_hash();
         reloads.push((at, bytes.len(), ok));
