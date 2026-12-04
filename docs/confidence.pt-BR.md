@@ -386,8 +386,8 @@ Save 73.
   - o contágio chega primeiro ao devedor;
   - 1 e 16 threads no `bf-bench --check-determinism`.
 - **Falta.**
-  - O seguro de depósito ainda não tem como ser ligado no jogo: é um campo do estado à espera da
-    lei. O catálogo não tem grupo financeiro, e criar a lei mexe na política (decisão C3a).
+  - ~~O seguro de depósito ainda não tem como ser ligado no jogo~~: entrou com a C3a, atrás de
+    `banking_law` (seção "C3a: a lei de garantia de depósitos").
   - O comando do emprestador (`SetLenderOfLastResort`) também falta.
   - O banco que chama o crédito na corrida.
   - O teto que depende do crescimento recente.

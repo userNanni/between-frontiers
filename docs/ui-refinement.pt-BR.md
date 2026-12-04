@@ -265,8 +265,12 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 - **Séries da confiança em gráfico (C1).** A tela mostra só a última leitura mensal. Os 24 meses
   guardados por mercado (lucro, desemprego, uso da capacidade, crédito, juros, preços) caberiam
   num gráfico junto dos três medidores.
-- **Seguro de depósitos como escolha (C3a).** A tela mostra só o estado (sim/não). O botão
-  espera a decisão C3a, ainda aberta com o dono.
+- **Seguro de depósitos como escolha (C3a).** Com `banking_law`, a lei entra na tela de leis,
+  grupo Bancos, na categoria Economia, e o jogador a muda como as outras. A tela do dinheiro
+  continua mostrando só o estado (sim/não). Falta, para a rodada final:
+  - um botão ao lado desse estado que leve à lei;
+  - o movimento pela garantia e a pressão dele perto da confiança das famílias;
+  - o custo da garantia, quando a regra tiver um (hoje não tem).
 - **Os medidores da confiança.** Hoje são uma barra de −1000 a +1000 e uma palavra (pânico, medo,
   calma, confiança, euforia, nas faixas da tela). As faixas são escolha da interface, não da
   regra; conferir com o desenho da C3.
