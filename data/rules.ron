@@ -328,6 +328,11 @@
     // construction good the market is short of is not held back by it. A defect's fix, off until
     // the calibration (it moves main's world GDP by +6.6 % in 2000). Off: as before.
     construction_loop_fix: false,
+    // The lock of the own input (`docs/confidence.pt-BR.md`, "O gargalo de ferramentas"): a method
+    // is refused when the market buys less than half of an input it asks; with this, an input the
+    // method also makes does not count, so tool works can be built while tools run short. A
+    // defect's fix. Off: as before.
+    own_input_fix: false,
     // The peace dividend (owner's DP1, `data/economy/dividend.ron`): the military cut below the
     // rule's weight is not spent on the civilian goods; part lowers taxes, the rest stays for the
     // public works. Off: the civilian goods take the cut.
