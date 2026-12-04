@@ -323,9 +323,23 @@ fn spending(
     }
     let goods = (a.payroll * k * super::public::GOODS_PER_PAYROLL.to_f64_lossy())
         .max((a.taxes - a.payroll) * k - services_value);
+    let households = fd.clone();
     for &(g, per_mille) in &cat.state_basket {
         if cat.goods[g as usize].available_from <= 1925 {
             fd[g as usize] += goods * per_mille as f64 / 1000.0 / base_f[g as usize];
+        }
+    }
+    if std::env::var_os("BF_SETUP_DEBUG").is_some() {
+        for key in ["services", "finance"] {
+            if let Some(g) = cat.good(key).map(usize::from) {
+                eprintln!(
+                    "spend market {} colony {} {key}: households+public+upkeep/wk {:.0}, state/wk {:.0}",
+                    b.market,
+                    b.colony,
+                    households[g],
+                    fd[g] - households[g],
+                );
+            }
         }
     }
     (fd, invested)
@@ -872,6 +886,38 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 k_other,
                 b.tfp
             );
+            // The block's demand for the goods made only at home (final, and its plants'
+            // inputs) against what its plants make, before and after `k_other`.
+            for key in [
+                "services",
+                "finance",
+                "construction",
+                "telecommunications",
+                "timber",
+            ] {
+                let Some(g) = cat.good(key) else { continue };
+                let g = g as usize;
+                let mut inputs = 0.0;
+                let (mut planned, mut placed) = (0.0, 0.0);
+                for (ki, n) in lv[bi].iter().enumerate() {
+                    for (gi, q) in &cat.buildings[ki].methods[0].inputs {
+                        if *gi as usize == g {
+                            inputs += n * q.to_f64_lossy() * b.tfp;
+                        }
+                    }
+                    let made = n * yearly_output(cat, ki, g) / 52.0 * b.tfp;
+                    planned += made;
+                    placed += made * if is_raw(ki) { 1.0 } else { k_other };
+                }
+                let demand = b.final_demand[g] + inputs;
+                eprintln!(
+                    "block-good {} market {} colony {} {key}: demand/wk {demand:.0}, planned/wk {planned:.0}, after k_other/wk {placed:.0}, final/wk {:.0}, inputs/wk {inputs:.0}",
+                    inp.countries[b.market].tag,
+                    b.market,
+                    regions[b.regions[0]].colony,
+                    b.final_demand[g],
+                );
+            }
         }
         let urban_weight: Vec<f64> = b
             .sizes

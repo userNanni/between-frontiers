@@ -609,6 +609,304 @@ dizer nada e ficam fora da leitura.
      (17 % do PIB nos EUA em 1925);
   3. o gargalo de ferramentas e material ferroviário da construção dos EUA em 1931–32.
 
+## A capacidade semeada e a falta de serviços (estudo, 2026-12-04)
+
+Estudo, sem mudar o jogo.
+- **As perguntas:**
+  1. a capacidade semeada contra a demanda de 1925, bem por bem, nos 10 maiores mercados;
+  2. por que serviços, finanças e construção ficam em falta com o fundo cheio;
+  3. junto com a NLD1, quanto da falta de serviços vem da colônia somada à metrópole.
+- **Sondas, só de leitura:**
+  - `BF_SETUP_DEBUG` (variável que a semente já lia) ganhou duas linhas:
+    - `block-good`, por bloco (metrópole ou colônias) e para serviços, finanças, construção,
+      telecomunicações e madeira: a demanda, a oferta planejada e a oferta depois do corte por
+      mão de obra (`k_other`);
+    - `spend`, de `spending`: a parte das famílias e a parte do Estado.
+  - `bf-bench --probe` ganhou:
+    - `seed-good`: na primeira semana com oferta, cada bem de cada país sondado, com oferta,
+      demanda, insumos das fábricas e compra do Estado;
+    - `probe-invest`, por mês: as portas do investimento para os tipos que fazem serviços,
+      finanças, construção, madeira e ferramentas; o fundo, o já prometido e a fila por tipo.
+- **Rodadas:** o perfil cheio, 2 threads, 1925–1933, com os 10 maiores mercados pelo PIB de 1925
+  (metrópole mais colônias): EUA, China, Reino Unido, Índia, França, Alemanha, URSS, Japão, Itália e
+  Países Baixos.
+- **Saídas:** `target/seed/` no worktree `bf-wt-fn4`.
+- **Limite da sonda de investimento:** ela refaz a conta de `Investment` fora do jogo. Os métodos
+  saem do calendário (sem a árvore de tecnologia). O salário é o pagamento médio do mercado.
+
+### 1. A capacidade semeada contra a demanda da primeira semana (medido)
+
+A leitura é a de 6 de janeiro de 1925, com as fábricas ainda na utilização da semente. O número é
+`oferta / demanda − 1`, em %: positivo é sobra, negativo é falta. A oferta inclui o que entrou de
+fora (`net_import` positivo). Ela não é a capacidade cheia: é a capacidade × a equipe × a
+utilização da semente.
+
+A coluna de origem diz de onde vem a capacidade de cada bem em `econ/setup.rs`:
+- **fazenda:** a capacidade é a terra do bloco. A comida serve primeiro o próprio bloco e o resto
+  vai pelo mundo.
+- **mina:** a capacidade é a jazida. As partes do mundo seguem o peso de 1925 (`mines_1925`).
+- **`tipo`:** o primeiro tipo de fábrica cujo primeiro método tem o bem como produto principal
+  (`local_producer`). Ele é dimensionado para a demanda do bloco, que soma a demanda final e os
+  insumos das fábricas.
+
+| bem | USA | CHN | GBR | RAJ | FRA | GER | SOV | JAP | ITA | NLD | origem na semente |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| grain | +0 | -33 | -2 | -9 | +0 | +0 | +0 | -22 | +0 | -43 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (grain_farm) |
+| maize | +0 | -16 | -22 | -2 | +0 | +0 | +0 | -22 | +0 | -19 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (maize_farm) |
+| rice | +0 | -0 | -20 | +0 | -13 | -38 | -2 | -1 | +0 | +0 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (rice_paddy) |
+| meat | +86 | +14 | +28 | +0 | +59 | +21 | +156 | +0 | +1 | +0 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (livestock_ranch, dairy_farm); também produto conjunto |
+| dairy | +302 | +18 | +93 | +0 | +201 | +182 | +574 | +0 | +105 | +0 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (dairy_farm) |
+| fish | -23 | -38 | +0 | -37 | +0 | -34 | +0 | +0 | -14 | +0 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (fishery) |
+| fruit | +0 | +0 | -1 | +0 | -1 | -2 | -0 | +0 | +0 | +0 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (fruit_plantation) |
+| sugar | -3 | +0 | -1 | +0 | -1 | -0 | -0 | -0 | -1 | -2 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (sugarcane_plantation, sugar_beet_farm) |
+| coffee | -2 | +0 | +0 | +0 | -0 | -2 | -2 | -1 | -2 | +0 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (coffee_plantation) |
+| tea | +0 | +0 | -6 | +0 | -6 | -11 | +0 | +0 | -0 | +0 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (tea_plantation) |
+| cocoa | -1 | -1 | +0 | -1 | +0 | -2 | -2 | -1 | -2 | -1 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (cocoa_plantation) |
+| tobacco | -27 | +0 | -15 | +0 | -18 | -5 | -1 | -0 | -12 | -0 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (tobacco_plantation) |
+| beverages | -2 | +0 | -1 | -2 | +0 | +0 | +0 | -1 | +0 | -43 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (vineyard) |
+| processed_food | -20 | -20 | -21 | -4 | -30 | -7 | -20 | -10 | -19 | -13 | `food_industry`: do tamanho da demanda do bloco |
+| cotton | +0 | +0 | -2 | +0 | -2 | -6 | +0 | +0 | +0 | -1 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (cotton_plantation) |
+| wool | +100 | +125 | +107 | +0 | +115 | +0 | +154 | +0 | +0 | +0 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (livestock_ranch); também produto conjunto |
+| natural_rubber | +0 | +0 | +2 | +14 | +3 | +0 | +0 | +0 | +0 | +7 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (rubber_plantation) |
+| plant_fibers | -16 | +0 | -0 | +0 | -19 | -11 | +0 | -3 | +0 | -6 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (fiber_plantation) |
+| timber | +0 | +1 | -1 | +0 | -0 | -1 | +0 | +1 | -1 | +0 | fazenda: capacidade da terra, a comida do bloco primeiro, o resto pelo mundo (forestry) |
+| iron_ore | +14 | +0 | +0 | +3 | +23 | +0 | +18 | +0 | +0 | +0 | mina: jazida, partes do mundo pelo peso de 1925 (iron_mine) |
+| copper_ore | +0 | -0 | -2 | -1 | -2 | -2 | -0 | -0 | -2 | -2 | mina: jazida, partes do mundo pelo peso de 1925 (copper_mine) |
+| bauxite | +0 | +0 | +2 | +15 | +0 | +0 | +0 | +0 | +6 | +3 | mina: jazida, partes do mundo pelo peso de 1925 (bauxite_mine) |
+| gold | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | mina: jazida, partes do mundo pelo peso de 1925 (gold_mine) |
+| lead_zinc_ore | +15 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | mina: jazida, partes do mundo pelo peso de 1925 (lead_zinc_mine) |
+| tin_ore | +0 | +4 | +5 | +0 | +0 | +0 | +0 | +0 | +0 | +6 | mina: jazida, partes do mundo pelo peso de 1925 (tin_mine) |
+| nickel_ore | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | mina: jazida, partes do mundo pelo peso de 1925 (nickel_mine) |
+| manganese_ore | +0 | +0 | +0 | +27 | +0 | +0 | +0 | +0 | +0 | +0 | mina: jazida, partes do mundo pelo peso de 1925 (manganese_mine) |
+| chromite | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | mina: jazida, partes do mundo pelo peso de 1925 (chromium_mine) |
+| tungsten_ore | -5 | +0 | -5 | +0 | -9 | -8 | -9 | -0 | -7 | -8 | mina: jazida, partes do mundo pelo peso de 1925 (tungsten_mine) |
+| sulfur | +34 | +0 | +0 | +0 | +0 | +0 | +0 | +4 | +19 | +0 | mina: jazida, partes do mundo pelo peso de 1925 (sulfur_mine) |
+| potash | +0 | +0 | +0 | +0 | +2 | +14 | +0 | +0 | +0 | +0 | mina: jazida, partes do mundo pelo peso de 1925 (potash_mine) |
+| coal | -0 | -6 | -0 | -9 | -11 | -0 | -2 | -7 | -17 | -6 | mina: jazida, partes do mundo pelo peso de 1925 (coal_mine) |
+| crude_oil | +312 | +0 | +4 | +0 | +0 | +0 | +218 | +0 | +0 | +125 | mina: jazida, partes do mundo pelo peso de 1925 (oil_well) |
+| natural_gas | +0 | -34 | -35 | -43 | -43 | -37 | -6 | -42 | -44 | -22 | mina: jazida, partes do mundo pelo peso de 1925 (oil_well, gas_field); também produto conjunto |
+| fuel | -15 | -1 | -20 | -5 | -18 | -6 | -4 | -7 | -7 | -2 | `oil_refinery`: do tamanho da demanda do bloco |
+| electricity | +17 | +28 | +107 | +43 | +89 | +13 | +583 | +44 | +42 | +146 | bem local: por estado, a leitura do mercado não vale |
+| steel | +5 | +0 | +0 | +0 | +0 | +3 | +0 | +4 | +2 | +0 | `steel_mill`: do tamanho da demanda do bloco |
+| aluminium | +0 | +0 | +0 | +0 | +0 | -0 | +0 | +0 | -1 | +0 | `aluminium_smelter`: do tamanho da demanda do bloco |
+| copper | +0 | +0 | -4 | +0 | -2 | +0 | +0 | +0 | +0 | -2 | `copper_smelter`: do tamanho da demanda do bloco |
+| base_metals | -26 | +0 | -13 | +0 | -4 | +0 | -8 | +0 | -42 | -47 | `base_metal_smelter`: do tamanho da demanda do bloco |
+| ferroalloys | -18 | -0 | -12 | -1 | +0 | -9 | +0 | -1 | -13 | +0 | `ferroalloy_plant`: do tamanho da demanda do bloco |
+| chemicals | +7 | +6 | +0 | +6 | +0 | +15 | +9 | +11 | +14 | +8 | `chemical_plant`: do tamanho da demanda do bloco; mais o conjunto de oil_refinery |
+| fertilizer | +21 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | `fertilizer_plant`: do tamanho da demanda do bloco |
+| explosives | -3 | -1 | -2 | +0 | +0 | +0 | -6 | +0 | -15 | +0 | `explosives_plant`: do tamanho da demanda do bloco |
+| cement | -12 | +0 | -13 | +0 | +0 | -1 | +0 | -1 | -12 | +0 | `cement_plant`: do tamanho da demanda do bloco |
+| glass | -1 | -0 | -2 | -0 | +0 | +0 | -0 | +0 | -5 | +0 | `glassworks`: do tamanho da demanda do bloco |
+| paper | -43 | -32 | -33 | -43 | -29 | -38 | -16 | -21 | -31 | -35 | `paper_mill`: do tamanho da demanda do bloco |
+| textiles | +24 | +2 | +0 | +0 | +9 | +23 | +0 | +12 | +11 | +6 | `textile_mill`: do tamanho da demanda do bloco |
+| plastics | -3 | -2 | -11 | +0 | +0 | +0 | -6 | +0 | -19 | +0 | `plastics_plant`: do tamanho da demanda do bloco |
+| clothes | -1 | -6 | -2 | -1 | -8 | -1 | -6 | -2 | -4 | -4 | `garment_factory`: do tamanho da demanda do bloco |
+| furniture | +0 | -1 | -3 | -0 | -1 | +0 | -3 | +0 | -2 | -3 | `furniture_workshop`: do tamanho da demanda do bloco |
+| household_goods | +4 | +0 | +0 | +2 | +2 | +2 | +0 | +2 | +2 | +0 | `household_goods_factory`: do tamanho da demanda do bloco |
+| consumer_electronics | -2 | -5 | -6 | -6 | -5 | -3 | -7 | -3 | -7 | -8 | `electronics_plant`: do tamanho da demanda do bloco |
+| appliances | -4 | -4 | -8 | -4 | -6 | -3 | -6 | -2 | -8 | -8 | `appliance_factory`: do tamanho da demanda do bloco |
+| automobiles | -1 | -4 | -5 | -10 | -4 | -0 | -2 | -0 | -0 | -5 | `automobile_plant`: do tamanho da demanda do bloco |
+| medicines | -44 | -16 | -28 | -25 | -23 | -34 | -12 | -15 | -23 | -25 | `pharmaceutical_plant`: do tamanho da demanda do bloco |
+| luxury_goods | +0 | -6 | -4 | -11 | -2 | -0 | -5 | -1 | -1 | -5 | `luxury_workshop`: do tamanho da demanda do bloco |
+| tools | -0 | +0 | -2 | -0 | -0 | +0 | +0 | +1 | +1 | -5 | `tool_works`: do tamanho da demanda do bloco |
+| machinery | -0 | +0 | -2 | -0 | -0 | +0 | +0 | +0 | -1 | -2 | `machinery_plant`: do tamanho da demanda do bloco |
+| engines | +33 | +0 | +4 | +1 | +24 | +28 | +0 | +29 | +11 | +38 | `engine_works`: do tamanho da demanda do bloco |
+| electrical_equipment | +0 | -0 | -3 | -1 | -2 | +2 | +0 | +0 | +1 | -7 | `electrical_works`: do tamanho da demanda do bloco |
+| rolling_stock | +3 | -0 | -4 | -1 | +2 | +2 | +0 | +2 | +3 | -7 | `rolling_stock_works`: do tamanho da demanda do bloco |
+| small_arms | +809 | +9 | -11 | +20 | -16 | +175 | -66 | -42 | -1 | -25 | `small_arms_factory`: do tamanho da cesta do Estado da semente; a demanda da semana 1 é das forças (conta minha) |
+| ammunition | +513 | -50 | -25 | +1 | -38 | +133 | -73 | -52 | -26 | -34 | `munitions_plant`: do tamanho da cesta do Estado da semente; a demanda da semana 1 é das forças (conta minha) |
+| artillery | +770 | +9 | -21 | +21 | -24 | +165 | -65 | -44 | -1 | -20 | `artillery_foundry`: do tamanho da cesta do Estado da semente; a demanda da semana 1 é das forças (conta minha) |
+| armored_vehicles | -100 | -100 | -100 | -100 | -100 | -100 | -100 | -100 | -100 | -100 | `armor_plant`: a semente não vê demanda (fora da cesta do Estado de 1925); a da semana 1 é das forças (conta minha) |
+| warships | +713 | +10 | -17 | +21 | -21 | +167 | -66 | -43 | -5 | -20 | `naval_yard`: do tamanho da cesta do Estado da semente; a demanda da semana 1 é das forças (conta minha) |
+| military_aircraft | +710 | +9 | -28 | +20 | -25 | +172 | -65 | -46 | -7 | -14 | `military_aircraft_plant`: do tamanho da cesta do Estado da semente; a demanda da semana 1 é das forças (conta minha) |
+| transportation | -5 | -7 | -5 | -10 | -4 | -7 | -4 | -4 | -7 | -5 | bem local: por estado, a leitura do mercado não vale |
+| services | -8 | -9 | -8 | -14 | -7 | -10 | -10 | -7 | -10 | -8 | `trade_center`: do tamanho da demanda do bloco |
+| finance | -0 | -9 | -4 | -15 | -4 | -3 | -9 | -4 | -5 | -7 | `bank`: do tamanho da demanda do bloco |
+| telecommunications | +0 | -6 | -5 | -7 | -3 | -3 | -8 | -3 | -6 | -5 | `telecom_exchange`: do tamanho da demanda do bloco |
+| construction | -1 | +0 | -2 | -0 | -1 | -0 | +0 | -0 | -1 | -1 | `construction_sector`: do tamanho da demanda do bloco |
+| schooling | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | `school`: do tamanho da demanda do bloco |
+| housing | +2 | +0 | +2 | +2 | -1 | +1 | +1 | +1 | -1 | +1 | `urban_housing`: do tamanho da demanda do bloco |
+| hospital_care | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | `hospital` (público): o Estado compra tudo |
+| research | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | +0 | `laboratory`: do tamanho da demanda do bloco |
+| phosphate_rock | +0 | – | – | – | +117 | – | – | – | – | – | mina: jazida, partes do mundo pelo peso de 1925 (phosphate_mine) |
+
+O que a tabela mostra (medido):
+- **O corte por mão de obra não pesa.** `k_other` é 1,00 em todos os blocos dos 10 mercados. No
+  mundo, o menor é 0,87 (Tuvalu).
+- **O que a semente planeja chega à primeira semana.** Nos bens de fábrica, a oferta da semana 1
+  fica de 0 % a 2 % abaixo da oferta planejada. Exemplo: serviços dos EUA, 7.220.415 planejados
+  contra 7.162.100 por semana.
+- **As sobras grandes têm três origens:**
+  - produto conjunto e terra: leite, carne e lã;
+  - minas pelo peso de 1925: petróleo dos EUA (+312 %) e da URSS (+218 %);
+  - armas: a semente dimensiona pela cesta do Estado.
+- **As faltas largas são os bens da cesta do Estado:** papel (−16 % a −43 %), remédios (−12 % a
+  −44 %), serviços (−7 % a −14 %) e transporte. Nos EUA, a falta de papel é 167.100 por semana e
+  a compra do Estado é 160.520. A de remédios é 201.260, contra 207.630 do Estado.
+- **Também faltam:** o gás natural (−22 % a −44 % em oito dos dez; produto conjunto do poço de
+  petróleo) e a comida processada (−4 % a −30 %).
+- **Os blindados (−100 %):** a semente não vê demanda deles, porque estão fora da cesta do Estado
+  de 1925.
+- **Conta minha:** nas armas, a demanda da semana 1 vem das forças (`forces_1925_standard`), não
+  da cesta. Por isso os EUA e a Alemanha sobram, e a URSS e o Japão faltam.
+
+### 2. Por que serviços e finanças faltam
+
+#### Na largada: a demanda da semana 1 passa a estimativa da semente (medido)
+
+Em cada bloco, a semente faz a oferta de serviços igual à demanda que ela estima, a menos de
+0,2 %. Na semana 1, a demanda de serviços já é de 7 % a 16 % maior. A conta da semente separa a
+demanda de serviços em famílias (com o público e a manutenção) e Estado. A semana 1 dá a compra do
+Estado (`goods_budget` pela cesta) e os insumos das fábricas; as famílias são o resto:
+
+| país | famílias, semente | famílias, semana 1 | Estado, semente | Estado, semana 1 | falta na semana 1 |
+|---|---|---|---|---|---|
+| EUA | 6.768.746 | 7.064.130 (+4,4 %) | 436.873 | 702.740 (+61 %) | −7,9 % |
+| China | 1.635.783 | 1.701.524 (+4,0 %) | 57.689 | 160.020 (+177 %) | −9,0 % |
+| Reino Unido | 2.203.752 | 2.333.241 (+5,9 %) | 125.709 | 175.640 (+40 %) | −8,3 % |
+| Índia | 1.312.618 | 1.439.176 (+9,6 %) | 57.754 | 147.320 (+155 %) | −13,6 % |
+| França | 1.710.159 | 1.785.612 (+4,4 %) | 91.981 | 139.490 (+52 %) | −6,8 % |
+| Alemanha | 1.776.543 | 1.945.140 (+9,5 %) | 101.694 | 128.470 (+26 %) | −9,5 % |
+| URSS | 1.083.254 | 1.154.940 (+6,6 %) | 29.514 | 77.153 (+161 %) | −9,7 % |
+| Japão | 1.064.810 | 1.087.926 (+2,2 %) | 52.436 | 107.460 (+105 %) | −6,6 % |
+| Itália | 889.614 | 958.575 (+7,8 %) | 52.172 | 83.303 (+60 %) | −9,8 % |
+| Países Baixos | 640.443 | 674.830 (+5,4 %) | 36.690 | 63.201 (+72 %) | −8,5 % |
+
+Unidades de serviço por semana. Os insumos das fábricas são de 0,2 % da demanda e ficam fora da
+tabela.
+- **Medido:** nos EUA, a demanda passa a semente em 560 mil por semana; metade vem do Estado e
+  metade das famílias.
+- **Finanças:** nenhuma compra do Estado nem insumo; a falta da semana 1 (de −0,2 % nos EUA a
+  −15,5 % na Índia) é toda das famílias.
+- **Conta minha:** o orçamento de bens do Estado na semana 1 (`public::goods_budget`: receita mais
+  folga de déficit, menos folha e obras) é maior que o da semente (`spending`: a folha × fator ou
+  os impostos menos a folha). As duas contas não são a mesma.
+
+#### Depois: o fundo está prometido e o banco não dá lucro (medido, com a réplica)
+
+Portas do investimento nos EUA, no dia 2 de cada janeiro (`monthly::Investment`):
+- **hurdle:** retorno mínimo;
+- **prometido:** o fundo já comprometido com bens de obra e fila, pelos preços do dia (a regra
+  do jogo, `construction_loop_fix` desligada), sobre o fundo;
+- **retorno:** o melhor retorno anual de um nível novo do tipo entre os estados;
+- **estados com mãos:** estados com gente parada que chega para um nível.
+
+| ano | hurdle | prometido / fundo | comércio (`trade_center`) | banco (`bank`) | construção | ferramentas | estados com mãos |
+|---|---|---|---|---|---|---|---|
+| 1925 | 0,065 | 0,00 | 0,32 | −0,02 | 0,51 | 0,45 | 60 de 63 |
+| 1926 | 0,049 | 1,00 | 0,38 | −0,08 | 1,02 | 0,46 | 57 |
+| 1927 | 0,048 | 1,00 | 0,40 | −0,06 | 0,90 | 0,43 | 54 |
+| 1928 | 0,047 | 1,00 | 0,42 | −0,04 | 0,79 | 0,39 | 51 |
+| 1929 | 0,046 | 1,00 | 0,44 | −0,02 | 0,66 | 0,39 | 45 |
+| 1930 | 0,045 | 1,01 | 0,44 | 0,01 | 0,54 | 0,38 | 39 |
+| 1931 | 0,045 | 1,00 | 0,46 | 0,03 | 0,49 | 0,47 | 30 |
+| 1932 | 0,044 | 1,01 | 0,48 | 0,06 | 0,47 | 0,43 | 23 |
+
+- **O hurdle não trava os serviços.** O comércio rende de 0,32 a 0,48, de 5 a 10 vezes o hurdle,
+  em 50 a 51 dos 63 estados. Ele está sempre em utilização 1,00, ocupado para a regra.
+- **O banco não passa no hurdle.**
+  - Nos EUA, o retorno é negativo até 1929 e fica abaixo do hurdle até 1931.
+  - Na Alemanha, é negativo de 1925 a 1932.
+  - No Reino Unido, passa em 21 de 109 estados.
+  - O nível do banco faz 3.000 de finanças com 970 empregos. O do comércio faz 6.000 de serviços
+    com 960 (valores de desenho de `buildings.ron`).
+  - **Conta minha:** pelos preços de base, o banco agrega metade do valor por emprego do
+    comércio. Pelo salário médio do mercado, ele dá prejuízo. As finanças só crescem quando o
+    preço delas sobe com a falta.
+- **O fundo está prometido.** De 1926 a 1932, em todo janeiro, o já prometido é 100 % do fundo.
+  Em julho, ele fica entre 46 % e 99 %. Com o fundo prometido, o orçamento do mês é zero e nada
+  novo começa. O fundo cheio, 2,2 × 10¹¹ em 1925, já está gasto em obra que espera.
+- **O que o fundo escolhe:** o maior retorno primeiro, e a construção rende mais que o comércio.
+  A fila dos EUA (de 1.400 a 2.100 obras) é puxada pelo setor de construção:
+
+  | data | primeiros da fila dos EUA (obras) |
+  |---|---|
+  | 1925-07 | construção 212, máquinas 188, centrais elétricas 119, telefonia 103, milho 99 |
+  | 1927-07 | construção 473, telefonia 175, artigos de luxo 160, comércio 116, ferramentas 93 |
+  | 1929-07 | construção 217, comércio 209, telefonia 144, luxo 138, habitação 108 |
+  | 1931-07 | habitação 114, telefonia 110, comércio 109, portos 99, material ferroviário 87, banco 86 |
+
+  No Reino Unido, a construção é de 23 % a 30 % da fila em 1927, 1931 e 1932. Em julho de 1929
+  ela não está entre as primeiras, com o setor sem método. Na Alemanha, o comércio lidera de julho
+  de 1931 em diante.
+- **Mãos:** os estados dos EUA com gente parada que chega para um nível caem de 60 para 23 de 1925
+  a janeiro de 1932, e voltam a 44 em julho de 1932.
+- **Conta minha:** a mão de obra ainda não trava o comércio, que tem mãos em 23 a 60 estados. Mas
+  a folga cai. O desemprego alto de 1930–32 mede todas as profissões, e a regra conta
+  só camponeses, operários e informais (está na fila de calibração).
+
+#### O gargalo de ferramentas da construção dos EUA em 1931–32 (medido)
+
+- **O que se encomenda:** os bens de obra ainda por comprar (`Market::construction`, valor pelos
+  preços do dia) seguem um ciclo todo ano:
+  - de dezembro para janeiro, eles sobem de 1,4 a 3,8 vezes: 6,0 × 10⁹ para 1,7 × 10¹⁰ em 1928;
+    8,3 × 10⁹ para 3,0 × 10¹⁰ em 1930;
+  - de dezembro de 1931 para janeiro de 1932, eles sobem 20 vezes: 5,5 × 10⁹ para 1,13 × 10¹¹;
+  - em fevereiro de 1932 chegam a 3,36 × 10¹¹.
+- **Quem encomenda:** só dois lugares do código somam a esse estoque.
+  - As obras novas de cada mês (`monthly.rs`). Elas não explicam o salto: a fila cai de 1.299
+    para 1.265 obras.
+  - As trocas de método de janeiro (`yearly::paid_switches`), pagas com o que sobra do fundo
+    além do prometido.
+  - **Conta minha:** o salto de janeiro de 1932 é a troca de método. Em 1931 a fila esvaziou (o
+    prometido caiu para 49 % em julho) e o fundo subiu de 9,8 × 10¹⁰ para 1,48 × 10¹¹. Sobrou
+    fundo livre na virada do ano, e ele foi todo para equipamento numa semana.
+- **As ferramentas faltam:** até janeiro de 1932, as ferramentas não estão entre as seis maiores
+  faltas dos EUA. Em fevereiro, a compra delas cai para 0,08 e fica de 0,08 a 0,11 até agosto. O
+  material ferroviário cai para 0,10.
+- **A trava:** em julho de 1932, o setor de construção e a fábrica de ferramentas não têm método
+  que possa rodar em nenhum dos 63 estados.
+  - `method_usable` recusa o método se a compra de algum insumo está abaixo de 0,5.
+  - Os dois tipos usam ferramentas como insumo: a construção usa 80 por nível no método manual e
+    50 no mecanizado; a fábrica de ferramentas usa 4 a 6.
+  - Sem ferramentas, ninguém pode construir a fábrica que faz ferramentas. A falta só acaba
+    quando as encomendas se gastam, a um oitavo por semana.
+- **Na Alemanha e no Reino Unido:** o setor de construção também fica sem método em todos os
+  estados, sem o salto de 1932: na Alemanha, nas leituras de julho de 1927 a 1931; no Reino Unido,
+  de fevereiro a maio de 1925, de outubro de 1928 a fevereiro de 1930 e de agosto de 1930 a
+  fevereiro de 1931. Não separei qual insumo fica abaixo de 0,5.
+
+### 3. A NLD1: a colônia somada à metrópole (medido)
+
+Os serviços se vendem no mercado inteiro: a metrópole e as colônias são uma oferta e uma demanda.
+- **Na semente, a soma não cria falta.** Cada bloco recebe a oferta da sua própria demanda. Nos
+  Países Baixos, as colônias têm 52 % da demanda de serviços: 353.483 por semana planejados contra
+  353.483 de demanda. A metrópole tem 325.314 contra 325.314.
+- **Na semana 1, a falta não segue o peso das colônias:**
+
+  | país | parte das colônias na demanda de serviços | falta na semana 1 |
+  |---|---|---|
+  | Países Baixos | 52,1 % | −8,5 % |
+  | França | 17,1 % | −6,8 % |
+  | Japão | 14,6 % | −6,6 % |
+  | Reino Unido | 12,5 % | −8,3 % |
+  | EUA | 1,6 % | −7,9 % |
+  | Alemanha, URSS, China, Índia | 0 % | −9,0 % a −13,6 % |
+
+- **De 1925 a 1932, também não.** A compra de serviços em julho dos Países Baixos (0,82 → 0,73)
+  anda com a da URSS (0,82 → 0,74) e da França (0,85 → 0,71). As finanças dos Países Baixos
+  (0,81 → 0,62) andam com as dos EUA (0,83 → 0,60).
+- **Resposta (medido nos 10 mercados): nada da falta de serviços vem de somar a colônia à
+  metrópole.** A falta é do Estado e das famílias na largada, e do investimento depois.
+- **Conta minha:** o que a NLD1 decide é onde fica o comércio que atende o mercado, não quanto
+  falta. Como o mercado é um só, um nível novo na metrópole atende a demanda da colônia.
+
+### O que isto diz para a calibração (conta minha)
+
+- **A semente e o primeiro mês contam o Estado de dois jeitos.** O orçamento de bens do Estado na
+  semana 1 é de 26 % a 177 % maior que o da semente. Isso basta para a falta de papel, remédios e
+  metade da de serviços. Igualar as duas contas é conserto de semente, atrás de chave, com a hash
+  neutra.
+- **O banco não se paga pelo salário do mercado.** Ou o preço das finanças, ou o valor do nível,
+  ou os empregos dele estão fora. É dado de `buildings.ron`, para a calibração, com fonte.
+- **O fundo prometido trava a obra nova o tempo todo.** A construção rende mais e vai na frente.
+  Sem construção, a fila não anda. O comércio com retorno de 0,4 espera.
+- **A troca de método de janeiro gasta o fundo livre de uma vez.** Os dois tipos que fariam
+  ferramentas e obra ficam sem método enquanto faltam ferramentas. São duas regras para olhar:
+  - espalhar a troca de método pelo ano;
+  - deixar o método de quem faz o próprio insumo rodar com a compra baixa.
+  As duas mudam o jogo e vão como proposta, não neste estudo.
+
 ## Decisões do dono
 
 Todas decididas em 2026-11-16, como recomendado:
