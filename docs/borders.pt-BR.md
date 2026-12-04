@@ -1006,7 +1006,7 @@ A metrópole sem jogador recusa enquanto o custo de segurar a colônia é no má
 - o valor é só o tributo: valor adicionado × `colonial_tribute` ÷ PIB do dono;
 - o custo é a legitimidade, mais o custo internacional, mais o material.
 
-A sonda `tests/probe_refuse.rs` (branch `study/nld-1995`) refaz a conta no 1º de janeiro, véspera
+A sonda `tests/probe_refuse.rs` (branch `study/nld-1995`, `9a0fed7e`) refaz a conta no 1º de janeiro, véspera
 da resposta, para cada unidade que passa da marca do pedido. Ela usou o perfil de 65 chaves mais a
 I1, de 1926 a 1990. Pega 13 dos pedidos: a unidade que passa da marca no próprio dia 2 escapa
 dela. Os valores são em fração do PIB do dono por ano:
