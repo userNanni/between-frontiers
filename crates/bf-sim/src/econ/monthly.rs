@@ -524,6 +524,9 @@ pub struct Investment {
     /// `Switches::capital_brake`: the braked caps (`foreign_capital::caps`), and a host whose
     /// room of the month does not take one level of a kind is no destination for it.
     pub capital_brake: bool,
+    /// `Switches::capital_local_payout`: a fund weighs a site by the share of the profit it
+    /// takes (`foreign_capital::LOCAL_PAYOUT_OWNER_SHARE`), not the whole.
+    pub local_payout: bool,
     /// Diagnostic `crowd` (`foreign_capital::CapitalDiag`): the home builders do not see the
     /// foreign levels and works.
     pub no_crowding: bool,
@@ -1286,7 +1289,14 @@ impl System<GameWorld> for Investment {
                     (&busy, &queued),
                     &leftover,
                     site,
-                    self.capital_brake,
+                    (
+                        self.capital_brake,
+                        if self.local_payout {
+                            crate::foreign_capital::LOCAL_PAYOUT_OWNER_SHARE
+                        } else {
+                            Fixed::ONE
+                        },
+                    ),
                 )
                 .into_iter()
                 .filter(|b| !is_stopped(b.region)),
@@ -1525,7 +1535,8 @@ fn abroad(
     (busy, queued): HomeWorks<'_>,
     leftover: &[Fixed],
     wages: &[Fixed],
-    brake: bool,
+    // The brake (`Switches::capital_brake`) and the share of the profit a foreign owner takes.
+    (brake, owner_share): (bool, Fixed),
 ) -> Vec<Build> {
     use crate::foreign_capital::{
         Expropriation, Openness, Site, allocate_capped, expropriation_premium,
@@ -1784,7 +1795,7 @@ fn abroad(
                 if site.openness.is_closed() || site.room <= Fixed::ZERO {
                     continue;
                 }
-                let net = crate::foreign_capital::site_return(&site).net;
+                let net = crate::foreign_capital::site_return_for(&site, owner_share).net;
                 out.push(Cand {
                     ri,
                     dest: d,

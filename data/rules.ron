@@ -107,6 +107,11 @@
     // abroad at most 0.2 of what it has left in a month, a host takes at most 2 % of its GDP in a
     // year. Needs `foreign_flow`. Off: the caps of step 3 (0.5 and 10 %).
     capital_brake: false,
+    // The owners' payout of a foreign plant stays in the host (`docs/foreign-capital.pt-BR.md`,
+    // section 11): of its profit, the 75 % a domestic plant pays its owners goes to the host's
+    // capitalists; the foreign owner takes the other 25 %, and weighs a site by it. Needs
+    // `foreign_flow`.
+    capital_local_payout: false,
     // Capital that follows interest, and capital controls (`docs/state.pt-BR.md`, "Padrão-ouro,
     // reservas e balanço de pagamentos", slice 4, PO5): private claims abroad, long and short,
     // spread by each country's expected return and moved gradually through settlement and the

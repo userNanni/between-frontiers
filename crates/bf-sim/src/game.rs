@@ -2015,6 +2015,12 @@ pub struct Switches {
     /// month does not take one level of a kind is no destination for it. Needs `foreign_flow`;
     /// off, the caps of step 3.
     pub capital_brake: bool,
+    /// The owners' payout of a foreign plant stays in the host (docs/foreign-capital.pt-BR.md,
+    /// section 11): of a foreign plant's profit, the share a domestic plant pays its owners
+    /// (`econ::PAYOUT`) goes to the host's capitalists, and the foreign owner takes the rest
+    /// (`foreign_capital::LOCAL_PAYOUT_OWNER_SHARE`), remitted or kept as today; a fund weighs a
+    /// site by that share. Needs `foreign_flow`; off, the owner takes the whole profit.
+    pub capital_local_payout: bool,
     /// Capital that follows interest, and capital controls (`econ::capital`,
     /// docs/state.pt-BR.md, gold standard slice 4, PO5): each country's savers hold private
     /// claims abroad, long and short, spread by the expected return of each country (its rate,
@@ -2449,6 +2455,7 @@ impl Switches {
         "blockade_grievance",
         "capital_brake",
         "capital_follows_rate",
+        "capital_local_payout",
         "civil_war",
         "clause_tests",
         "coalition_peace",
@@ -2556,6 +2563,7 @@ impl Switches {
             "blockade_grievance" => self.blockade_grievance = true,
             "capital_brake" => self.capital_brake = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
+            "capital_local_payout" => self.capital_local_payout = true,
             "civil_war" => self.civil_war = true,
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
@@ -2832,7 +2840,8 @@ pub fn schedule_with_diag(
             keep_profit: diag.keep_profit,
             remit_cap: diag.remit_cap,
             home_payout: diag.home_payout,
-            local_payout: diag.local_payout,
+            local_payout: diag.local_payout
+                || (switches.capital_local_payout && switches.foreign_flow),
             fiscal_capacity: switches.fiscal_capacity,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),
@@ -2878,6 +2887,7 @@ pub fn schedule_with_diag(
             wage_floor: switches.small_market_wage_floor,
             foreign_flow: switches.foreign_flow,
             capital_brake: switches.capital_brake,
+            local_payout: switches.capital_local_payout && switches.foreign_flow,
             no_crowding: diag.no_crowding,
             no_release: diag.no_release,
             occupied_works: switches.occupied_works,
