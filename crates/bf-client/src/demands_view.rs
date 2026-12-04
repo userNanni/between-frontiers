@@ -30,6 +30,9 @@ pub struct Demand {
     /// `account_by_people`: the unit's share of the world's colonial people, which weighs the
     /// international cost (`independence::world_colonial_part`); `None` with the switch off.
     pub people_part: Option<f64>,
+    /// I2 (`self_rule_by_bond`): the unit's bond to its owner and whether the owner already granted
+    /// self-rule to that bond (`IndependenceSetup::bond_of`, `granted`); `None` with the switch off.
+    pub bond: Option<(bf_sim::scenario::SubjectKind, bool)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -77,12 +80,16 @@ pub fn read(
             let people_part = unit
                 .and_then(|u| bf_sim::borders::independence::world_colonial_part(setup, world, u))
                 .map(|x| x.to_f64_lossy());
+            let bond = setup
+                .bond_of(&view.unit)
+                .map(|k| (k, setup.granted(world, owner, &view.unit)));
             Demand {
                 view,
                 effects,
                 self_rule,
                 value_terms,
                 people_part,
+                bond,
             }
         })
         .collect();

@@ -52,6 +52,19 @@ fn revolt_line(i18n: &I18n, mobilized: u16, mark: u16) -> String {
     )
 }
 
+/// I2: the name of a colonial unit's bond (`data/borders/colonial_bonds.ron`).
+fn bond_key(kind: &bf_sim::scenario::SubjectKind) -> &'static str {
+    use bf_sim::scenario::SubjectKind as K;
+    match kind {
+        K::CrownColony => "demand-bond-crown-colony",
+        K::Protectorate => "demand-bond-protectorate",
+        K::Mandate => "demand-bond-mandate",
+        K::Integrated => "demand-bond-integrated",
+        K::Dominion => "demand-bond-dominion",
+        K::Satellite => "demand-bond-satellite",
+    }
+}
+
 /// The account, term by term (shares of the metropole's GDP a year).
 fn account(ui: &mut Ui, i18n: &I18n, a: &Account, payers: Option<&[String]>) {
     let f = |x: laplace_schelling::Fixed| x.to_f64_lossy();
@@ -263,6 +276,20 @@ fn situation(ui: &mut Ui, i18n: &I18n, world: Option<&World>, tags: &[String], d
                     ("lift", Arg::String(share(b.bound - b.base))),
                     ("literacy", Arg::String(share(b.literacy))),
                 ],
+            ),
+        );
+    }
+    // I2: the unit's bond, and whether self-rule already holds for that bond.
+    if let Some((kind, granted)) = &d.bond {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                if *granted {
+                    "demand-bond-granted"
+                } else {
+                    "demand-bond-not-granted"
+                },
+                &[("bond", Arg::String(i18n.tr(bond_key(kind))))],
             ),
         );
     }
