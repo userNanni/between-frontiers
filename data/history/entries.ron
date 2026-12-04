@@ -1,0 +1,132 @@
+// Historical entries that only measure (fatia H2 of docs/history-rails.pt-BR.md; switch
+// `history_entries`, off). Wave 1: GER, ITA, JAP, SOV, USA, GBR, FRA, CHN.
+//
+// - Window: first and last year; the entry opens inside it when `enter` holds (empty: always).
+// - Milestones: each with its own condition, the reference date and the page source (HR12: a
+//   milestone only with a page source). The ones here are the dated laws of
+//   `data/scenario/1925/laws.ron` (`history:`), with the same act as source.
+// - Exit: success when every milestone came; failure when `enter` was false for `exit_years` in a
+//   row, or two years after the window.
+//
+// DESIGN VALUES: the windows and the entry conditions (unemployment in per mille of the
+// workforce, `econ::gold::unemployment`) are ours, to calibrate. The milestones that have no page
+// source yet stay out (the first territorial demand, the action in Manchuria, the wars): listed in
+// docs/history-rails.pt-BR.md, "H2".
+(
+    entries: [
+        (
+            key: "revisionist_rise",
+            country: "GER",
+            window: (1928, 1938),
+            enter: [Unemployment(150)],
+            exit_years: 3,
+            milestones: [
+                (key: "political_police", when: [Law("political_police")], reference_date: "1933-02-28", source: "Reichstag Fire Decree of 28 February 1933"),
+                (key: "state_unions", when: [Law("state_unions")], reference_date: "1933-05-10", source: "Unions dissolved on 2 May 1933; German Labour Front founded 10 May 1933"),
+                (key: "single_party", when: [Law("no_free_elections")], reference_date: "1933-07-14", source: "Law against the Formation of New Parties of 14 July 1933"),
+                (key: "conscription", when: [Law("universal_service")], reference_date: "1935-03-16", source: "Law for the Build-up of the Wehrmacht of 16 March 1935"),
+                (key: "racial_laws", when: [Law("legal_exclusion")], reference_date: "1935-09-15", source: "Reich Citizenship Law of 15 September 1935 (Nuremberg Laws: targets Jews)"),
+            ],
+        ),
+        (
+            key: "fascist_regime",
+            country: "ITA",
+            window: (1925, 1930),
+            enter: [],
+            exit_years: 3,
+            milestones: [
+                (key: "state_unions", when: [Law("state_unions")], reference_date: "1925-10-02", source: "Palazzo Vidoni pact (fascist unions only), made law by the Rocco law of 3 April 1926"),
+                (key: "censorship", when: [Law("prior_censorship")], reference_date: "1926-11-06", source: "Testo unico di pubblica sicurezza of 6 November 1926 (opposition press suppressed)"),
+                (key: "political_police", when: [Law("political_police")], reference_date: "1926-11-25", source: "Law 2008 of 25 November 1926 for the defence of the state (Special Tribunal; OVRA)"),
+                (key: "single_list", when: [Law("no_free_elections")], reference_date: "1928-05-17", source: "Electoral law of 17 May 1928 (single national list)"),
+            ],
+        ),
+        (
+            key: "peace_preservation",
+            country: "JAP",
+            window: (1925, 1928),
+            enter: [],
+            exit_years: 3,
+            milestones: [
+                (key: "political_police", when: [Law("political_police")], reference_date: "1925-04-22", source: "Peace Preservation Law of 22 April 1925"),
+            ],
+        ),
+        (
+            key: "national_mobilisation",
+            country: "JAP",
+            window: (1937, 1945),
+            enter: [],
+            exit_years: 3,
+            milestones: [
+                (key: "labour_requisition", when: [Law("forced_labour")], reference_date: "1939-07-08", source: "National Requisition Ordinance of 8 July 1939 (labour mobilization in the colonies)"),
+            ],
+        ),
+        (
+            key: "revolution_from_above",
+            country: "SOV",
+            window: (1927, 1935),
+            enter: [],
+            exit_years: 3,
+            milestones: [
+                (key: "five_year_plan", when: [Law("planned_economy")], reference_date: "1928-10-01", source: "First Five-Year Plan"),
+                (key: "collectivisation", when: [Law("collective_farming")], reference_date: "1930-01-05", source: "Central Committee resolution of 5 January 1930 on the pace of collectivization"),
+                (key: "internal_passports", when: [Law("internal_passports")], reference_date: "1932-12-27", source: "Decree of 27 December 1932 on the unified passport system and propiska"),
+                (key: "nkvd", when: [Law("police_state")], reference_date: "1934-07-10", source: "NKVD of the USSR created on 10 July 1934, absorbing the OGPU and the camps"),
+            ],
+        ),
+        (
+            key: "new_deal",
+            country: "USA",
+            window: (1932, 1940),
+            enter: [Unemployment(150)],
+            exit_years: 3,
+            milestones: [
+                (key: "tva", when: [Law("regulated_market")], reference_date: "1933-05-18", source: "Tennessee Valley Authority Act of 18 May 1933"),
+                (key: "wagner_act", when: [Law("collective_bargaining")], reference_date: "1935-07-05", source: "National Labor Relations Act (Wagner Act) of 5 July 1935"),
+                (key: "social_security", when: [Law("social_security")], reference_date: "1935-08-14", source: "Social Security Act of 14 August 1935"),
+                (key: "fair_labor", when: [Law("labour_code")], reference_date: "1938-06-25", source: "Fair Labor Standards Act of 25 June 1938"),
+            ],
+        ),
+        (
+            key: "end_of_free_trade",
+            country: "GBR",
+            window: (1930, 1935),
+            enter: [Unemployment(150)],
+            exit_years: 3,
+            milestones: [
+                (key: "import_duties", when: [Law("protective_tariffs")], reference_date: "1932-03-01", source: "Import Duties Act 1932"),
+            ],
+        ),
+        (
+            key: "rearmament",
+            country: "GBR",
+            window: (1936, 1940),
+            enter: [],
+            exit_years: 3,
+            milestones: [
+                (key: "military_training", when: [Law("selective_service")], reference_date: "1939-05-26", source: "Military Training Act 1939"),
+            ],
+        ),
+        (
+            key: "social_insurance",
+            country: "FRA",
+            window: (1928, 1932),
+            enter: [],
+            exit_years: 3,
+            milestones: [
+                (key: "health_insurance", when: [Law("health_insurance")], reference_date: "1930-07-01", source: "Social insurance laws of 5 April 1928 and 30 April 1930"),
+            ],
+        ),
+        (
+            key: "nanjing_decade",
+            country: "CHN",
+            window: (1928, 1937),
+            enter: [],
+            exit_years: 3,
+            milestones: [
+                (key: "tariff_autonomy", when: [Law("protective_tariffs")], reference_date: "1929-02-01", source: "National tariff of 1929 after tariff autonomy"),
+                (key: "factory_law", when: [Law("factory_acts")], reference_date: "1929-12-30", source: "Factory Law of 30 December 1929"),
+            ],
+        ),
+    ],
+)

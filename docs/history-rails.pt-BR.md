@@ -169,6 +169,31 @@ A entrada **nunca escreve o estado** ("a Alemanha vira partido único"): quem mu
 política, quem declara a guerra é a IA ou o jogador. A entrada só soma força ao que as regras já
 fazem e mede se o marco veio. É o que separa um roteiro com pontos de um roteiro datado.
 
+### H2: o que entrou (onda 1)
+
+`data/history/entries.ron` (chave `history_entries`, desligada; módulo `history_entries`) tem dez
+entradas da onda 1. Ascensão revisionista (GER), regime fascista (ITA), Lei de Preservação da Paz
+e mobilização nacional (JAP), revolução por cima (SOV), New Deal (USA), fim do livre-comércio e
+rearmamento (GBR), seguro social (FRA) e década de Nanquim (CHN). Cada marco é uma lei datada de
+`data/scenario/1925/laws.ron`, com o ato como fonte de página (HR12).
+
+- **Abrir.** A entrada abre no primeiro mês dentro da janela em que a condição de entrada vale.
+- **Marcos.** Cada marco é anotado no primeiro mês, com a entrada aberta, em que a lei está em
+  vigor.
+- **Fechar com sucesso.** Quando todos os marcos vieram.
+- **Fechar com falha.** Quando a condição de entrada fica falsa por `exit_years` anos seguidos, ou
+  dois anos depois do fim da janela.
+- **Valores de desenho.** As janelas e as condições de entrada são nossas: desemprego de 15 % para
+  a Alemanha, os Estados Unidos e a Grã-Bretanha; sem condição para as outras.
+- **Sem efeito.** A entrada não escreve nada além do próprio registro. A pressão vem na H3.
+
+**Fora, sem fonte de página** (HR12), até que cada um tenha a sua:
+
+- a primeira exigência territorial alemã e a guerra (fios 2 e 3);
+- a ação no continente sem ordem do gabinete e o governo militar no Japão;
+- a colônia na África Oriental (Itália);
+- os marcos da Depressão (fio 1, que é da confiança).
+
 ### Pressão histórica
 
 ```text

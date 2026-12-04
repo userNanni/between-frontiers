@@ -770,6 +770,7 @@ O que o `bf-bench` grava hoje em `events`, só perguntas com data de referência
 | Pergunta | `id` | Referência e fonte | Data simulada |
 |---|---|---|---|
 | Lei em vigor | `<tag>-law-<lei>-<ano de referência>` | as mudanças datadas de `data/politics/laws.ron` (`history:`), cada uma com a lei ou o ato como fonte | a primeira vez que o país adota a lei na rodada (`polity::score_against_history`) |
+| Marco de entrada histórica (com `history_entries`, H2) | `<tag>-<entrada>-<marco>` | o marco de `data/history/entries.ron`, com a data e a fonte de página do ato (`source_kind: "page"`) | o primeiro mês, com a entrada aberta, em que a condição do marco vale; a abertura e o fechamento da entrada vão em `unreferenced` |
 | Independência | `<tag>-independence` | a primeira linha `Secession` do país em `data/history/borders.ron`, com o item e a propriedade da Wikidata de onde vem a data (`source_kind: "wikidata"`) | o primeiro dia 1º do mês em que o país passa a ter estado, sem ter tido no mês anterior (com `--borders-history` ou pela própria simulação) |
 
 **HR12a (decidida pelo dono em 2026-12-04, recomendada):** a nota principal, `score`, conta só as

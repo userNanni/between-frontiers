@@ -240,6 +240,10 @@ pub struct GameWorld {
     /// units (`data/borders/colonial_bonds.ron`), in the order granted; empty while it is off.
     #[serde(default)]
     pub self_rule_grants: Vec<(u16, crate::scenario::SubjectKind)>,
+    /// H2: the historical entries of `data/history/entries.ron` in the run
+    /// (`history_entries`, switch `history_entries`); empty while it is off.
+    #[serde(default)]
+    pub history_entries: crate::history_entries::EntriesState,
 }
 
 impl HashState for GameWorld {
@@ -373,6 +377,11 @@ impl HashState for GameWorld {
                 h.write_u8(k.clone() as u8);
             }
         }
+        // Worlds without historical entries keep their hash.
+        if !self.history_entries.is_empty() {
+            h.section("history_entries");
+            self.history_entries.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -484,6 +493,7 @@ impl GameWorld {
             private_debt: Default::default(),
             confidence: Default::default(),
             self_rule_grants: Default::default(),
+            history_entries: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1891,6 +1901,8 @@ pub struct Rules {
     pub private_debt: Option<Arc<crate::econ::private_debt::PrivateDebtRule>>,
     /// C3: the confidence (`Switches::confidence`).
     pub confidence: Option<Arc<crate::econ::confidence::ConfidenceRule>>,
+    /// H2: the historical entries that measure (`Switches::history_entries`).
+    pub history_entries: Option<Arc<crate::history_entries::EntriesSetup>>,
 }
 
 /// Rules that can be switched on, all off by default: a rule enters the main switched off, with
@@ -2178,6 +2190,11 @@ pub struct Switches {
     /// hurdle, the banks' lending, the bonds the households buy, the savings lent abroad and the
     /// precautionary saving. Off: none of them moves.
     pub confidence: bool,
+    /// H2, historical entries that measure (`history_entries`, `data/history/entries.ron`,
+    /// `docs/history-rails.pt-BR.md`): each entry opens in its window when its condition holds,
+    /// records the month each milestone comes and closes; nothing else reads it yet. Off: no entry
+    /// is followed.
+    pub history_entries: bool,
     /// The state builds industry (`econ::industry`, owner's decisions E0 to E4): a productive
     /// level the treasury paid for (`AddWork`) is the state's, its share of the profit or loss
     /// goes to the treasury, it does not close for losses (only the player closes it,
@@ -2567,6 +2584,7 @@ impl Switches {
         "guerrilla_garrison",
         "loyal_local_forces",
         "helicopter",
+        "history_entries",
         "household_biomass",
         "independence",
         "influence_ties",
@@ -2689,6 +2707,7 @@ impl Switches {
             "guerrilla_garrison" => self.guerrilla_garrison = true,
             "loyal_local_forces" => self.loyal_local_forces = true,
             "helicopter" => self.helicopter = true,
+            "history_entries" => self.history_entries = true,
             "household_biomass" => self.household_biomass = true,
             "independence" => self.independence = true,
             "influence_ties" => self.influence_ties = true,
@@ -2815,8 +2834,13 @@ pub fn schedule_with_diag(
         lost_territory,
         private_debt,
         confidence,
+        history_entries,
     }) = rules
     {
+        // H2: the historical entries measure; they write only their own record.
+        if let Some(setup) = history_entries {
+            s.add(crate::history_entries::EntriesMonth { setup });
+        }
         // The AI's crisis and war in shadow: reads the world, writes only its record.
         if let Some(setup) = shadow {
             s.add(crate::shadow::ShadowMonth { setup });
@@ -4158,7 +4182,7 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(73, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(75, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
         // The war levers as versions 68 and 69 wrote them: without the staff school (FN6).
@@ -4172,6 +4196,103 @@ mod tests {
                 requisition: &l.requisition,
                 threat_orders: &l.threat_orders,
             }
+        }
+        // Version 74, before the historical entries (`GameWorld::history_entries`, H2).
+        {
+            #[derive(Serialize)]
+            struct Before74Step<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+                war_memory: &'a crate::war::memory::WarMemory,
+                occupation_resistance: &'a crate::war::resistance::ResistanceState,
+                war_levers: &'a crate::war::levers::WarLevers,
+                force_ages: &'a crate::war::aging::ForceAges,
+                warhead_caps: &'a Vec<(u16, u32)>,
+                confidence_series: &'a crate::econ::confidence_series::ConfidenceSeries,
+                private_debt: &'a crate::econ::private_debt::PrivateDebtState,
+                confidence: &'a crate::econ::confidence::ConfidenceState,
+                self_rule_grants: &'a Vec<(u16, crate::scenario::SubjectKind)>,
+            }
+            let w = &with_ledger;
+            let v74 = encode_snapshot(&Before74Step {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+                war_memory: &w.war_memory,
+                occupation_resistance: &w.occupation_resistance,
+                war_levers: &w.war_levers,
+                force_ages: &w.force_ages,
+                warhead_caps: &w.warhead_caps,
+                confidence_series: &w.confidence_series,
+                private_debt: &w.private_debt,
+                confidence: &w.confidence,
+                self_rule_grants: &w.self_rule_grants,
+            })
+            .unwrap();
+            let read = headed(74, &v74);
+            assert_eq!(hash_of(&read), hash_of(&with_ledger));
+            assert!(read.history_entries.is_empty());
         }
         // Version 73, the confidence (C3), before the self-rule granted by bond (I2).
         {
