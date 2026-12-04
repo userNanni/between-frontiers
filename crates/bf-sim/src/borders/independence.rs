@@ -223,6 +223,16 @@ pub struct IndependenceSetup {
     /// I1 (`Switches::self_rule_literacy`): the effect `colonial_self_rule` and the lift of its
     /// bound per mille of literacy; `None` while it is off.
     pub self_rule: Option<(u8, u32)>,
+    /// `Switches::account_by_people`: the international cost times the unit's share of the
+    /// world's colonial people.
+    pub by_people: bool,
+    /// `Switches::account_full_value` with `colonial_value` and `war`: the account's value is
+    /// [`colony_terms`] with this captive-market share (per mille, the colonial war's) and the
+    /// communities; `None` while it is off (the tribute alone).
+    pub full_value: Option<(
+        u32,
+        Option<Arc<crate::demography::communities::CommunityTable>>,
+    )>,
 }
 
 /// The colonial units of the world as it stands: every candidate without an end, with states,
@@ -641,7 +651,21 @@ pub fn account(
     if gdp_o <= Fixed::ZERO {
         return (Account::default(), Vec::new());
     }
-    let value = colony_value(&setup.cat, world, o, &unit.regions);
+    let value = match &setup.full_value {
+        Some((share, table)) => {
+            colony_terms(
+                &setup.cat,
+                world,
+                o,
+                &unit.regions,
+                *share,
+                table.as_deref(),
+            )
+            .total()
+                / gdp_o
+        }
+        None => colony_value(&setup.cat, world, o, &unit.regions),
+    };
     // The unit's part of the country's colonial mobilization, at the politics' loss of 3 per
     // mille of legitimacy per mille mobilized.
     let colonial: i64 = world
@@ -663,6 +687,21 @@ pub fn account(
         Fixed::ZERO
     };
     let legitimacy = mob * share * 3 * milli(r.legitimacy_price);
+    // `account_by_people`: the unit's share of the world's colonial people.
+    let world_part = setup.by_people.then(|| {
+        let all: i64 = world
+            .econ
+            .regions
+            .iter()
+            .filter(|x| x.colony)
+            .map(|x| x.population())
+            .sum();
+        if all > 0 {
+            Fixed::from_ratio(unit_people.min(all), all)
+        } else {
+            Fixed::ZERO
+        }
+    });
     let mut withdrawn = Vec::new();
     let mut international = Fixed::ZERO;
     if unit.movement.support > 0 {
@@ -675,7 +714,10 @@ pub fn account(
             if loss <= Fixed::ZERO {
                 continue;
             }
-            let cost = loss * gdp(world, x) / gdp_o;
+            let mut cost = loss * gdp(world, x) / gdp_o;
+            if let Some(part) = world_part {
+                cost *= part;
+            }
             international += cost;
             withdrawn.push((x as u16, loss, cost));
         }
