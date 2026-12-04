@@ -2123,6 +2123,12 @@ pub struct Switches {
     /// this, an input the method also makes does not count, so the tool works that use tools
     /// can still be built and switched to when tools run short. Off: as before.
     pub own_input_fix: bool,
+    /// The state's goods in the seed (`docs/confidence.pt-BR.md`, "A capacidade semeada e a
+    /// falta de serviços"): the seed sized the plants for a goods budget without the deficit the
+    /// debt rule allows, and the first week spends it, so paper, medicines and services ran
+    /// short from January 1925. With this, the seed's budget is the first week's rule. Off: as
+    /// before.
+    pub seed_state_budget: bool,
     /// The peace dividend (the owner's DP1, `econ::public::DividendRule`): what the military
     /// share the government fixed is below the rule's weight is not spent on the civilian goods;
     /// part lowers the taxes, the rest stays in the treasury for the public works. Off: the
@@ -2541,6 +2547,7 @@ impl Switches {
         "rival_aid",
         "schooling",
         "scorched_earth",
+        "seed_state_budget",
         "self_rule_literacy",
         "shadow_ai",
         "small_market_wage_floor",
@@ -2601,6 +2608,7 @@ impl Switches {
             "confidence" => self.confidence = true,
             "construction_loop_fix" => self.construction_loop_fix = true,
             "own_input_fix" => self.own_input_fix = true,
+            "seed_state_budget" => self.seed_state_budget = true,
             "crisis" => self.crisis = true,
             "crisis_mobilise" => self.crisis_mobilise = true,
             "customs_duties" => self.customs_duties = true,

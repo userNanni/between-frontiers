@@ -377,6 +377,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada.",
     ),
     (
+        "seed_state_budget",
+        "A semente dimensiona as fábricas para o orçamento de bens do Estado da primeira semana, com o déficit que a regra da dívida permite: papel, remédios e serviços não começam 1925 em falta.",
+    ),
+    (
         "resettlement",
         "Na guerra colonial, o jogador pode mudar o povo do campo de um estado para aldeias guardadas: a guerrilha recruta menos ali, mas custa dinheiro, mata gente nos campos e faz o país novo ganhar apoio.",
     ),
