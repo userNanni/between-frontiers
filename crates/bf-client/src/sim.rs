@@ -1435,6 +1435,19 @@ fn snapshot_of(
                     let r = rules.as_ref()?;
                     crate::confidence_view::read(w, ci, r.confidence.as_deref())
                 });
+            g.foreign_capital = session
+                .player()
+                .and_then(|t| w.countries.iter().position(|(_, c)| c.tag == t))
+                .and_then(|ci| {
+                    let s = &rules.as_ref()?.switches;
+                    crate::foreign_capital_view::read(
+                        w,
+                        ci,
+                        s.foreign_flow,
+                        s.capital_brake,
+                        s.capital_local_payout,
+                    )
+                });
             g
         })
         .map(Arc::new),

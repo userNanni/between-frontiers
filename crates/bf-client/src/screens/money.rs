@@ -11,6 +11,7 @@ use super::budget::{WEEKS, of_gdp, pct, pending_note};
 use super::gov_ui::{Account, StepTips, control_row};
 use super::government::TabContext;
 use crate::confidence_view::ConfidenceView;
+use crate::foreign_capital_view::ForeignCapitalView;
 use crate::government::GovernmentView;
 use crate::keys::{self, Tip};
 use crate::private_debt_view::PrivateDebtView;
@@ -103,6 +104,9 @@ fn bank(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     let value = i18n.decimal(fx(m.exchange_rate), 1);
     Account::new(&i18n.tr("gov-exchange"), &value, &tip).show(ui);
     external(ui, i18n, v);
+    if let Some(f) = &v.foreign_capital {
+        foreign_capital(ui, i18n, f);
+    }
     bf_ui_kit::gap(ui, space::MD);
 
     bf_ui_kit::heading(ui, &i18n.tr("gov-central-bank"));
@@ -685,4 +689,110 @@ fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
         let (label, tip) = (i18n.tr(label), i18n.tr(tip));
         Account::new(&label, &value, &tip).show(ui);
     }
+}
+
+/// Capital across borders (`foreign_flow`) and its brake (`capital_brake`), under the external
+/// accounts: the plants foreign funds own here and this country's own abroad, then the last
+/// year's direct investment against the yearly ceiling the brake sets. The month's use of the
+/// ceiling is not kept in the state, so the bar reads the last full year.
+fn foreign_capital(ui: &mut Ui, i18n: &I18n, f: &ForeignCapitalView) {
+    let p = |x: f64, d: usize| pct(i18n, x, d);
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::caption(ui, &i18n.tr("gov-foreign-capital"));
+    let share = if f.all_levels > 0 {
+        f.here_levels as f64 / f.all_levels as f64
+    } else {
+        0.0
+    };
+    let value = i18n.tr_args(
+        "gov-foreign-here-value",
+        &[
+            ("levels", arg(i18n.int(f.here_levels))),
+            ("share", arg(p(share * 100.0, 1))),
+        ],
+    );
+    let top = f.top_owner.as_ref().map_or_else(
+        || i18n.tr("gov-foreign-top-none"),
+        |(tag, levels)| {
+            i18n.tr_args(
+                "gov-foreign-top",
+                &[
+                    ("country", arg(crate::text::country_name(i18n, tag))),
+                    ("levels", arg(i18n.int(*levels))),
+                ],
+            )
+        },
+    );
+    let tip = i18n.tr_args(
+        "gov-tip-foreign-here",
+        &[
+            ("owners", arg(i18n.int(f.here_owners as i64))),
+            ("top", arg(top)),
+            ("building", arg(i18n.int(f.building_here as i64))),
+            ("retained", arg(money(i18n, f.retained_here))),
+        ],
+    );
+    let label = i18n.tr("gov-foreign-here");
+    Account::new(&label, &value, &tip).share(share).show(ui);
+    let value = i18n.tr_args(
+        "gov-foreign-abroad-value",
+        &[
+            ("levels", arg(i18n.int(f.abroad_levels))),
+            ("hosts", arg(i18n.int(f.abroad_hosts as i64))),
+        ],
+    );
+    let tip = i18n.tr_args(
+        "gov-tip-foreign-abroad",
+        &[("retained", arg(money(i18n, f.retained_abroad)))],
+    );
+    let label = i18n.tr("gov-foreign-abroad");
+    Account::new(&label, &value, &tip).show(ui);
+    let state = |on: bool| {
+        i18n.tr(if on {
+            "gold-controls-on"
+        } else {
+            "gold-controls-off"
+        })
+    };
+    // The yearly ceiling a host takes, and how much of it the last full year used.
+    let ceiling = f.gdp * f.max_inflow;
+    let used = if ceiling > 0.0 {
+        f.fdi_in / ceiling
+    } else {
+        0.0
+    };
+    let value = if f.year > 0 && ceiling > 0.0 {
+        i18n.tr_args(
+            "gov-foreign-brake-value",
+            &[
+                ("state", arg(state(f.brake))),
+                ("used", arg(p(used * 100.0, 0))),
+            ],
+        )
+    } else {
+        state(f.brake)
+    };
+    let tip = i18n.tr_args(
+        "gov-tip-foreign-brake",
+        &[
+            ("abroad", arg(p(f.abroad_cap * 100.0, 0))),
+            ("inflow", arg(p(f.max_inflow * 100.0, 0))),
+            ("ceiling", arg(money(i18n, ceiling))),
+            ("year", arg(f.year.to_string())),
+            ("in", arg(money(i18n, f.fdi_in))),
+            ("out", arg(money(i18n, f.fdi_out))),
+        ],
+    );
+    let label = i18n.tr("gov-foreign-brake");
+    let mut row = Account::new(&label, &value, &tip);
+    if f.year > 0 && ceiling > 0.0 {
+        row = row.share(used);
+    }
+    row.show(ui);
+    let value = state(f.local_payout);
+    let (label, tip) = (
+        i18n.tr("gov-foreign-local-payout"),
+        i18n.tr("gov-tip-foreign-local-payout"),
+    );
+    Account::new(&label, &value, &tip).show(ui);
 }
