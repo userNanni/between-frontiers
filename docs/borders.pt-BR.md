@@ -1128,6 +1128,53 @@ A Indonésia nasce com dívida de 0,29 do PIB e fica perto de 0,2 até 2000.
 
 A chave fica desligada até a etapa de calibração decidir.
 
+### Migração entre a metrópole e a colônia pela distância (NLD4, 2026-12-04)
+
+O dono decidiu o item 4 de "O que mudar": "recomendadas em todas". A chave é
+`colony_migration_distance`, desligada e neutra.
+
+**A regra.** A migração interna (`econ::migration::plan`) leva os camponeses sem trabalho para as
+três cidades que pagam melhor no mercado. Até aqui uma cidade da metrópole atraía um javanês como
+se ficasse no estado vizinho. Com a chave, a mudança entre a metrópole e uma colônia do mesmo
+mercado, nos dois sentidos, é multiplicada pelo peso da distância entre os centros de população
+das duas partes. O peso é o da migração entre países
+(`demography::migration::distance_weight`): 1 / (1 + (d / 8 000 km)²). Nenhum valor novo de
+desenho. De Amsterdã a Java são cerca de 11 400 km, e o peso fica perto de um terço (conta minha,
+no teste da função).
+
+**Medida.** 101 anos, com as 65 chaves mais a I1, no main `f216e9c9`, data hash
+`dfe2349db46b88ce`. Desligada, o padrão de 10 anos fica em `71d55cda`. Ligada, 10 anos dão
+`34f56721`, iguais com 1 e 2 threads e com o save recarregado. A base de 101 anos (`4479e4e7`)
+rodou no binário da NLD1 com as duas chaves desligadas, que são neutras. Com a chave, o hash de
+101 anos é `2e59f188`.
+
+População da metrópole holandesa, em milhões. A referência é Maddison 2023
+(`data/history/maddison.csv`):
+
+| | 1950 | 1980 | 1995 | 2025 |
+|---|---|---|---|---|
+| referência (2025 = 2022) | 10,1 | 14,1 | 15,5 | 17,7 |
+| sem independência, base | 11,3 | 16,0 | 19,7 | 38,8 |
+| sem independência, com a chave | 8,8 | 10,4 | 11,8 | 18,3 |
+| perfil inteiro, base | 11,3 | 15,7 | 15,4 | 15,5 |
+| perfil inteiro, com a chave | 8,8 | 10,4 | 10,9 | 10,7 |
+
+- **A base inflada some.** Sem independência, a Holanda deixa de ir a 38,8 milhões e fica com
+  18,3 em 2025, perto dos 17,7 de 2022.
+- **A chave mostra outro erro, da demografia da metrópole.** Sem a entrada de Java, a Holanda
+  cresce de menos até 1995. O crescimento natural da metrópole é quase zero desde 1950: 14,9
+  nascimentos e 14,9 mortes por mil em 1950, 13,3 e 14,1 em 1970. A emigração para outros
+  países tira cerca de 2 por mil ao ano. A entrada de Java escondia isso. O erro vai para a fila
+  de calibração; a NLD4 não mexe na demografia.
+- **A Indonésia sai mais tarde, em 1988 em vez de 1979, e a quebra continua.** O PIB da Holanda
+  vai de 1 161 a 258 bilhões no ano da saída (−78 %; base: de 982 a 274, −72 %). Continua a
+  causa do estudo: os não comerciáveis do mercado único, que a NLD1 trata.
+- **O placar do mundo em 2025 melhora um pouco.** O erro logarítmico médio da população, do PIB
+  e do PIB por habitante vai de 0,52 / 0,90 / 0,69 para 0,51 / 0,87 / 0,66. A correlação de
+  ranking vai de 0,64 para 0,66.
+
+A chave fica desligada até a etapa de calibração decidir.
+
 ### I2: governo próprio por dono e tipo de vínculo (chave `self_rule_by_bond`, 2026-12-04)
 
 Decisão do dono de 2026-11-18: o governo próprio "depende do tipo de vínculo que os países têm entre
@@ -1174,6 +1221,11 @@ si". Refeito sobre o `main` a partir do `cc2844c0`, que nunca foi testado.
 - **A queda do PIB vem a partir de 1975:** −3 % em 1975, −9,5 % em 1985 e −15,8 % em 2025. A
   causa ainda não foi medida. A hipótese é a mesma da quebra holandesa (o mercado comum dos não
   comercializáveis), com a separação mais cedo.
+- **Pendente: fragilidade dos EUA com a chave.** No perfil de 65 chaves + I1, o PIB americano cai
+  20 % entre 1963 e 1967, sem mudança de território, de lei ou de confiança nos EUA. O mecanismo
+  não foi medido. Para refazer a comparação mês a mês a partir dos saves de 1963:
+  - saídas: `~/Projects/bf-study-data/i2/` (histbase/histon.json, logs, perfis fbase/fon);
+  - branch `study/i2` (`873ebb83`), worktree `~/Projects/bf-wt-war-run`.
 
 ## 12. Apoio ao movimento por comunidade (para a guerra colonial; decisões CM1 a CM5 tomadas em 2026-12-01)
 
