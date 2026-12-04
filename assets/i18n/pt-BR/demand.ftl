@@ -20,3 +20,5 @@ demand-refusal-revolt-later = Recusada, a colônia fica por ora; ela se separa s
 demand-colonial-war = Recusada, a revolta vira guerra colonial (há um ponto de restauração antes da resposta). Com as tropas atuais você segura { $held }; { $proclaimed } proclama.
 demand-colonial-war-none = Recusada, a revolta vira guerra colonial (há um ponto de restauração antes da resposta). As tropas atuais não seguram nenhum estado; { $proclaimed } proclama.
 demand-colonial-port = Você mantém ao menos o porto de { $port }: a administração e a frota estão lá, e é por ele que as tropas desembarcam.
+demand-value-terms = Valor completo: tributo { $tribute } · mercado cativo { $trade } · capital { $capital } · colonos { $settlers }
+demand-people-part = O custo internacional pesa pela parte da colônia na população colonial do mundo: { $part }

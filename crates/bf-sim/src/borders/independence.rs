@@ -674,6 +674,55 @@ pub fn colony_terms(
     }
 }
 
+/// With `account_full_value` (`IndependenceSetup::full_value`), the terms of `unit`'s value to
+/// its owner, in money a year ([`colony_terms`]); the account divides their total by the owner's
+/// GDP. `None` with the switch off: the value is the tribute alone ([`colony_value`]).
+pub fn value_terms(
+    setup: &IndependenceSetup,
+    world: &GameWorld,
+    unit: &Unit,
+) -> Option<ColonyTerms> {
+    let (share, table) = setup.full_value.as_ref()?;
+    Some(colony_terms(
+        &setup.cat,
+        world,
+        usize::from(unit.owner),
+        &unit.regions,
+        *share,
+        table.as_deref(),
+    ))
+}
+
+/// With `account_by_people` (`IndependenceSetup::by_people`), `unit`'s share of the world's
+/// colonial people, which weighs the international cost of holding it. `None` with the switch
+/// off: the cost is not weighed.
+pub fn world_colonial_part(
+    setup: &IndependenceSetup,
+    world: &GameWorld,
+    unit: &Unit,
+) -> Option<Fixed> {
+    if !setup.by_people {
+        return None;
+    }
+    let unit_people: i64 = unit
+        .regions
+        .iter()
+        .map(|&ri| world.econ.regions[ri as usize].population())
+        .sum();
+    let all: i64 = world
+        .econ
+        .regions
+        .iter()
+        .filter(|x| x.colony)
+        .map(|x| x.population())
+        .sum();
+    Some(if all > 0 {
+        Fixed::from_ratio(unit_people.min(all), all)
+    } else {
+        Fixed::ZERO
+    })
+}
+
 /// The account of holding `unit`: value against legitimacy, international and material cost
 /// (`material`, from [`material`]), with the goodwill each anticolonial country withdraws this
 /// year (country, share of its GDP).
@@ -690,19 +739,8 @@ pub fn account(
     if gdp_o <= Fixed::ZERO {
         return (Account::default(), Vec::new());
     }
-    let value = match &setup.full_value {
-        Some((share, table)) => {
-            colony_terms(
-                &setup.cat,
-                world,
-                o,
-                &unit.regions,
-                *share,
-                table.as_deref(),
-            )
-            .total()
-                / gdp_o
-        }
+    let value = match value_terms(setup, world, unit) {
+        Some(terms) => terms.total() / gdp_o,
         None => colony_value(&setup.cat, world, o, &unit.regions),
     };
     // The unit's part of the country's colonial mobilization, at the politics' loss of 3 per
@@ -726,21 +764,7 @@ pub fn account(
         Fixed::ZERO
     };
     let legitimacy = mob * share * 3 * milli(r.legitimacy_price);
-    // `account_by_people`: the unit's share of the world's colonial people.
-    let world_part = setup.by_people.then(|| {
-        let all: i64 = world
-            .econ
-            .regions
-            .iter()
-            .filter(|x| x.colony)
-            .map(|x| x.population())
-            .sum();
-        if all > 0 {
-            Fixed::from_ratio(unit_people.min(all), all)
-        } else {
-            Fixed::ZERO
-        }
-    });
+    let world_part = world_colonial_part(setup, world, unit);
     let mut withdrawn = Vec::new();
     let mut international = Fixed::ZERO;
     if unit.movement.support > 0 {

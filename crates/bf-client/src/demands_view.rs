@@ -24,6 +24,12 @@ pub struct Demand {
     /// I1 (`self_rule_literacy`): the self-rule condition's bound lifted by the unit's literacy;
     /// `None` with the switch off.
     pub self_rule: Option<SelfRuleBound>,
+    /// `account_full_value`: the parts of the value (tribute, captive market, capital, settlers),
+    /// each its share of today's total (`independence::value_terms`); `None` with the switch off.
+    pub value_terms: Option<[f64; 4]>,
+    /// `account_by_people`: the unit's share of the world's colonial people, which weighs the
+    /// international cost (`independence::world_colonial_part`); `None` with the switch off.
+    pub people_part: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -58,10 +64,25 @@ pub fn read(
                 .collect();
             let self_rule =
                 bf_sim::borders::independence::self_rule_bound(setup, world, &view.unit);
+            let unit = world.independence.units.iter().find(|u| u.key == view.unit);
+            let value_terms = unit
+                .and_then(|u| bf_sim::borders::independence::value_terms(setup, world, u))
+                .and_then(|t| {
+                    let total = t.total().to_f64_lossy();
+                    (total > 0.0).then(|| {
+                        [t.tribute, t.trade, t.capital, t.settlers]
+                            .map(|x| x.to_f64_lossy() / total)
+                    })
+                });
+            let people_part = unit
+                .and_then(|u| bf_sim::borders::independence::world_colonial_part(setup, world, u))
+                .map(|x| x.to_f64_lossy());
             Demand {
                 view,
                 effects,
                 self_rule,
+                value_terms,
+                people_part,
             }
         })
         .collect();

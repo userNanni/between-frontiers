@@ -89,6 +89,47 @@ fn account(ui: &mut Ui, i18n: &I18n, a: &Account, payers: Option<&[String]>) {
     }
 }
 
+/// The rules behind the account, when they are on: the parts of the full value
+/// (`account_full_value`), split in the proportions of today's terms, and the unit's part of the
+/// world's colonial people that weighs the international cost (`account_by_people`).
+fn account_rules(ui: &mut Ui, i18n: &I18n, d: &Demand) {
+    let line = |ui: &mut Ui, text: String| {
+        ui.add(
+            egui::Label::new(
+                RichText::new(text)
+                    .font(sans(size::SMALL))
+                    .color(color::TEXT_MUTED),
+            )
+            .wrap(),
+        );
+    };
+    if let Some(parts) = d.value_terms {
+        let value = d.view.account.value.to_f64_lossy();
+        let [tribute, trade, capital, settlers] = parts.map(|s| pct(i18n, s * value));
+        line(
+            ui,
+            i18n.tr_args(
+                "demand-value-terms",
+                &[
+                    ("tribute", Arg::String(tribute)),
+                    ("trade", Arg::String(trade)),
+                    ("capital", Arg::String(capital)),
+                    ("settlers", Arg::String(settlers)),
+                ],
+            ),
+        );
+    }
+    if let Some(part) = d.people_part {
+        line(
+            ui,
+            i18n.tr_args(
+                "demand-people-part",
+                &[("part", Arg::String(pct(i18n, part)))],
+            ),
+        );
+    }
+}
+
 /// The unit's mobilization against the two marks, as a bar from 0 to 1000 ‰.
 fn mobilization(ui: &mut Ui, i18n: &I18n, d: &Demand) {
     let v = &d.view;
@@ -228,6 +269,7 @@ fn situation(ui: &mut Ui, i18n: &I18n, world: Option<&World>, tags: &[String], d
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::heading(ui, &i18n.tr("demand-account"));
     account(ui, i18n, &v.account, Some(tags));
+    account_rules(ui, i18n, d);
     bf_ui_kit::gap(ui, space::SM);
 }
 
