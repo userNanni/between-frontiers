@@ -352,7 +352,7 @@ fn cause(
         let b = match (m, b, self_rule) {
             (Measure::Effect(e), crate::politics::Bound::AtMost(t), Some((s, k))) if e == s => {
                 let lit = f.indicator(measure::LITERACY, row).unwrap_or(0);
-                crate::politics::Bound::AtMost(t + (i64::from(lit) * i64::from(k) / 1000) as i32)
+                crate::politics::Bound::AtMost(lifted(t, lit, k))
             }
             _ => b,
         };
@@ -1154,6 +1154,52 @@ impl System<GameWorld> for IndependenceSystem {
             world.influence.goodwill.entry(key).or_default().add(v);
         }
     }
+}
+
+/// I1: the bound `t` of the self-rule condition lifted by `literacy` (per mille) at `per_literacy`
+/// per mille of literacy.
+fn lifted(t: i32, literacy: i32, per_literacy: u32) -> i32 {
+    t + (i64::from(literacy) * i64::from(per_literacy) / 1000) as i32
+}
+
+/// I1 (`Switches::self_rule_literacy`): the self-rule condition of a unit's cause, as the yearly
+/// system measures it on the unit's people.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SelfRuleBound {
+    /// The cause's bound (per mille of the effect), the unit's literacy among the movement's
+    /// professions (per mille), and the bound it lifts to.
+    pub base: i32,
+    pub literacy: i32,
+    pub bound: i32,
+    /// Per mille of literacy that lifts the bound by a per mille.
+    pub per_literacy: u32,
+}
+
+/// [`SelfRuleBound`] of unit `key`; `None` with the switch off, without the unit or without a
+/// self-rule condition in the cause.
+pub fn self_rule_bound(
+    s: &IndependenceSetup,
+    world: &GameWorld,
+    key: &str,
+) -> Option<SelfRuleBound> {
+    let (effect, per) = s.self_rule?;
+    let u = world.independence.units.iter().find(|u| u.key == key)?;
+    let kind = s.politics.movements.get(s.borders.independence?)?;
+    let base = kind.cause.iter().find_map(|&(m, b)| match (m, b) {
+        (Measure::Effect(e), crate::politics::Bound::AtMost(t)) if e == effect => Some(t),
+        _ => None,
+    })?;
+    let mut f = Facts::default();
+    for &ri in &u.regions {
+        f.add_region(&s.cat, s.services, world.econ.regions.get(ri as usize)?);
+    }
+    let literacy = f.indicator(measure::LITERACY, &recruits(kind)).unwrap_or(0);
+    Some(SelfRuleBound {
+        base,
+        literacy,
+        bound: lifted(base, literacy, per),
+        per_literacy: per,
+    })
 }
 
 /// The Fluent key of the condition holding a movement back (`MovementState::weakest`):
