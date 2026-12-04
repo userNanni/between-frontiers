@@ -261,6 +261,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O padrão-ouro: quem está no ouro segura a paridade com os juros e as reservas, e sai quando a cobertura não dá.",
     ),
     (
+        "gradual_switches",
+        "A troca de método das fábricas se espalha pelo ano: a cada mês um doze avos das regiões revê seus métodos e paga a troca com o que o fundo tem livre naquele mês, em vez de todas em 1º de janeiro com o fundo livre inteiro de uma vez.",
+    ),
+    (
         "guerrilla_garrison",
         "Na guerra colonial, a guerrilha recruta mais depressa onde a guarnição da metrópole não chega à cobertura: a parte da população da colônia que vive sem tropa bastante alimenta o movimento armado.",
     ),

@@ -350,6 +350,11 @@
     // allows included, so the plants of paper, medicines and services are sized for what the
     // state buys in January 1925. A defect's fix. Off: as before.
     seed_state_budget: false,
+    // The method switches spread over the year (`docs/confidence.pt-BR.md`, "O gargalo de
+    // ferramentas"): each month a twelfth of the regions looks at its methods and pays the
+    // switches from what the fund has free that month, not all on 1 January. A defect's fix.
+    // Off: as before.
+    gradual_switches: false,
     // The peace dividend (owner's DP1, `data/economy/dividend.ron`): the military cut below the
     // rule's weight is not spent on the civilian goods; part lowers taxes, the rest stays for the
     // public works. Off: the civilian goods take the cut.

@@ -56,6 +56,8 @@ pub struct Yearly {
     pub dividend: Option<Arc<super::public::DividendRule>>,
     /// `Switches::own_input_fix`: a method short of its own output as input can be switched to.
     pub own_input: bool,
+    /// `Switches::gradual_switches`: [`MethodSwitches`] changes the methods month by month.
+    pub gradual: bool,
 }
 
 pub struct YearlyChanges {
@@ -90,83 +92,30 @@ impl System<GameWorld> for Yearly {
         let cat = &*self.cat;
         let econ = &world.econ;
         let year = ctx.date.year;
-        let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research)
-            .with_own_input(self.own_input);
-        let wages = super::monthly::market_wages(econ, self.wage_floor);
-        let national = super::local::national(
-            cat,
-            self.tree.as_deref(),
-            &world.research,
-            econ.markets.len(),
-        );
-        let methods = econ
-            .regions
-            .par_iter()
-            .map(|r| {
-                let m = &econ.markets[r.market as usize];
-                // Transport and power are judged at the state's price and supply.
-                let view = super::local::View::last_week(cat, m, r, &national[r.market as usize]);
-                let candidates: Vec<Option<(u8, Fixed)>> = r
-                    .plants
+        let (methods, switches) = if self.gradual {
+            // `MethodSwitches` does it month by month: the plants keep their methods here.
+            (
+                econ.regions
                     .iter()
-                    .map(|p| {
-                        let b = &cat.buildings[p.kind as usize];
-                        let (tfp, wage) = (plant_tfp(r, m, b), wages[r.market as usize]);
-                        let current = b.methods[p.method as usize].profit(&view.price, tfp, wage);
-                        // A method the government fixed (`econ::industry`, M1): the plant moves
-                        // to it whatever it earns, ahead of the market's switches, or keeps its
-                        // method while it cannot run the fixed one.
-                        if let Some(fixed) = super::monthly::fixed_method(
-                            cat,
-                            world,
-                            self.fixed_methods,
-                            p.kind as usize,
-                            &unlocks,
-                            r.market as usize,
-                            &view.price,
-                            &view.buy,
-                            tfp,
-                            wage,
-                        ) {
-                            return fixed
-                                .filter(|&(mi, _)| mi != p.method)
-                                .map(|(mi, _)| (mi, MANDATED));
-                        }
-                        match best_method(
-                            cat,
-                            p.kind as usize,
-                            &unlocks,
-                            r.market as usize,
-                            &view.price,
-                            &view.buy,
-                            tfp,
-                            wage,
-                        ) {
-                            Some((mi, profit))
-                                if mi != p.method
-                                    && super::monthly::method_score(
-                                        &b.methods[mi as usize],
-                                        profit,
-                                    ) > super::monthly::method_score(
-                                        &b.methods[p.method as usize],
-                                        current.max(Fixed::ZERO),
-                                    ) * SWITCH_MARGIN =>
-                            {
-                                Some((mi, profit - current))
-                            }
-                            _ => None,
-                        }
-                    })
-                    .collect();
-                let gains: Vec<Fixed> = candidates
-                    .iter()
-                    .map(|c| c.map_or(Fixed::ZERO, |(_, g)| g))
-                    .collect();
-                let methods = power_at_hand(cat, r, m, &national[r.market as usize], candidates);
-                (methods, gains)
-            })
-            .collect();
-        let (methods, switches) = paid_switches(cat, econ, methods, self.loop_fix);
+                    .map(|r| r.plants.iter().map(|p| p.method).collect())
+                    .collect(),
+                Vec::new(),
+            )
+        } else {
+            method_switches(
+                &SwitchRule {
+                    cat: Arc::clone(&self.cat),
+                    tree: self.tree.clone(),
+                    wage_floor: self.wage_floor,
+                    fixed_methods: self.fixed_methods,
+                    loop_fix: self.loop_fix,
+                    own_input: self.own_input,
+                },
+                world,
+                year,
+                None,
+            )
+        };
         // Schooling: literacy closes part of its gap each year, faster where people are richer
         // and where schools reach more of the children.
         let school = cat.building("school");
@@ -432,6 +381,164 @@ impl System<GameWorld> for Yearly {
 
 /// Goods a market orders: (good, quantity).
 type Orders = Vec<(u16, Fixed)>;
+
+/// What the method switches read from their system: `Yearly` once a year for every plant, or
+/// [`MethodSwitches`] each month for a twelfth of the regions (`Switches::gradual_switches`).
+pub struct SwitchRule {
+    pub cat: Arc<Catalogue>,
+    pub tree: Option<Arc<crate::research::TechTree>>,
+    pub wage_floor: bool,
+    pub fixed_methods: bool,
+    pub loop_fix: bool,
+    /// `Switches::own_input_fix`.
+    pub own_input: bool,
+}
+
+/// The methods the plants run next and the equipment the switches order, by market. `cohort`:
+/// only the regions whose index is that month modulo 12 look at their methods (the others keep
+/// theirs); `None`, all of them.
+fn method_switches(
+    rule: &SwitchRule,
+    world: &GameWorld,
+    year: i32,
+    cohort: Option<usize>,
+) -> (Vec<Vec<u8>>, Vec<Orders>) {
+    let cat = &*rule.cat;
+    let econ = &world.econ;
+    let unlocks = Unlocks::new(cat, year, rule.tree.as_deref(), &world.research)
+        .with_own_input(rule.own_input);
+    let wages = super::monthly::market_wages(econ, rule.wage_floor);
+    let national = super::local::national(
+        cat,
+        rule.tree.as_deref(),
+        &world.research,
+        econ.markets.len(),
+    );
+    let methods = econ
+        .regions
+        .par_iter()
+        .enumerate()
+        .map(|(ri, r)| {
+            let m = &econ.markets[r.market as usize];
+            // Not this month's turn: the plants keep their methods.
+            let turn = cohort.is_none_or(|c| ri % 12 == c);
+            // Transport and power are judged at the state's price and supply.
+            let view = super::local::View::last_week(cat, m, r, &national[r.market as usize]);
+            let candidates: Vec<Option<(u8, Fixed)>> = r
+                .plants
+                .iter()
+                .map(|p| {
+                    if !turn {
+                        return None;
+                    }
+                    let b = &cat.buildings[p.kind as usize];
+                    let (tfp, wage) = (plant_tfp(r, m, b), wages[r.market as usize]);
+                    let current = b.methods[p.method as usize].profit(&view.price, tfp, wage);
+                    // A method the government fixed (`econ::industry`, M1): the plant moves
+                    // to it whatever it earns, ahead of the market's switches, or keeps its
+                    // method while it cannot run the fixed one.
+                    if let Some(fixed) = super::monthly::fixed_method(
+                        cat,
+                        world,
+                        rule.fixed_methods,
+                        p.kind as usize,
+                        &unlocks,
+                        r.market as usize,
+                        &view.price,
+                        &view.buy,
+                        tfp,
+                        wage,
+                    ) {
+                        return fixed
+                            .filter(|&(mi, _)| mi != p.method)
+                            .map(|(mi, _)| (mi, MANDATED));
+                    }
+                    match best_method(
+                        cat,
+                        p.kind as usize,
+                        &unlocks,
+                        r.market as usize,
+                        &view.price,
+                        &view.buy,
+                        tfp,
+                        wage,
+                    ) {
+                        Some((mi, profit))
+                            if mi != p.method
+                                && super::monthly::method_score(
+                                    &b.methods[mi as usize],
+                                    profit,
+                                ) > super::monthly::method_score(
+                                    &b.methods[p.method as usize],
+                                    current.max(Fixed::ZERO),
+                                ) * SWITCH_MARGIN =>
+                        {
+                            Some((mi, profit - current))
+                        }
+                        _ => None,
+                    }
+                })
+                .collect();
+            let gains: Vec<Fixed> = candidates
+                .iter()
+                .map(|c| c.map_or(Fixed::ZERO, |(_, g)| g))
+                .collect();
+            let methods = power_at_hand(cat, r, m, &national[r.market as usize], candidates);
+            (methods, gains)
+        })
+        .collect();
+    paid_switches(cat, econ, methods, rule.loop_fix)
+}
+
+/// `Switches::gradual_switches`: the switches of method run on the first of each month for the
+/// regions whose index is the month (0 to 11) modulo 12, each paid from what the fund has free
+/// that month, as firms renew their equipment at different times of the year; `Yearly` leaves
+/// the methods alone. Not in the first year, whose plants were sized for the methods they
+/// start with (no year of prices behind them).
+pub struct MethodSwitches {
+    pub rule: SwitchRule,
+}
+
+pub struct SwitchChanges {
+    methods: Vec<Vec<u8>>,
+    orders: Vec<Orders>,
+}
+
+impl System<GameWorld> for MethodSwitches {
+    type Changes = Option<SwitchChanges>;
+    fn name(&self) -> &'static str {
+        "economy-method-switches"
+    }
+    fn cadence(&self) -> Cadence {
+        Cadence::Monthly { day: 1 }
+    }
+    fn access(&self) -> Access {
+        Access::new().read(ECON).write(ECON)
+    }
+    fn compute(&self, ctx: &TickCtx, world: &GameWorld) -> Option<SwitchChanges> {
+        // The first year: `Yearly` keeps the 1925 methods until it closes a year.
+        if world.econ.history.is_empty() {
+            return None;
+        }
+        let cohort = usize::from(ctx.date.month).saturating_sub(1) % 12;
+        let (methods, orders) = method_switches(&self.rule, world, ctx.date.year, Some(cohort));
+        Some(SwitchChanges { methods, orders })
+    }
+    fn apply(&self, _ctx: &TickCtx, changes: Option<SwitchChanges>, world: &mut GameWorld) {
+        let Some(changes) = changes else { return };
+        let econ = &mut world.econ;
+        for (r, methods) in econ.regions.iter_mut().zip(changes.methods) {
+            for (p, m) in r.plants.iter_mut().zip(methods) {
+                p.method = m;
+            }
+        }
+        for (m, goods) in econ.markets.iter_mut().zip(changes.orders) {
+            for (g, q) in goods {
+                m.construction[g as usize] += q;
+            }
+        }
+    }
+}
 
 /// A new method is new equipment: the switches the plants want (`wanted`: methods by region
 /// and the gain per level of each switch) are paid by the country's investment pool, the most
