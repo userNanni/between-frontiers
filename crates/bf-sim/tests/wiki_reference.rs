@@ -281,6 +281,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A tecnologia do helicóptero (1936/1942), de que as unidades de helicóptero e o assalto aéreo precisam.",
     ),
     (
+        "history_entries",
+        "As entradas históricas da onda 1 abrem na janela quando a condição vale e anotam o mês de cada marco; só medem, para o placar.",
+    ),
+    (
         "household_biomass",
         "As famílias do campo colhem a própria lenha, esterco e palha e compram só o resto do combustível.",
     ),

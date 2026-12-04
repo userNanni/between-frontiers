@@ -10,6 +10,9 @@
 //! - **`source_kind`** of each question: `page` (a law, an act, a book page) or `wikidata` (a
 //!   database item). HR12a (the owner, 2026-12-04): **`score`**, the main one, counts only the
 //!   `page` questions; the dates from Wikidata alone count apart, in **`wikidata_only`**.
+//!   - With `history_entries` on (H2): the milestones of each entry of
+//!     `data/history/entries.ron` (`<tag>-<entry>-<milestone>`), with the act as source; the day
+//!     an entry opened and closed goes to `unreferenced`.
 //! - **`unreferenced`**: what happened in the run with no reference line: the crises, the wars
 //!   (by agreement and colonial) and the law changes the reference does not list. A crisis or a
 //!   war has no reference date with a page source yet (HR12): nothing there is scored.
@@ -109,6 +112,17 @@ fn borders() -> Option<BordersFile> {
     let path = crate::data_root::root().join("data/history/borders.ron");
     let text = std::fs::read_to_string(path).ok()?;
     ron::from_str(&text).ok()
+}
+
+/// The historical entries (`data/history/entries.ron`), for their keys, dates and sources.
+fn entries() -> Option<bf_sim::history_entries::EntriesFile> {
+    let path = crate::data_root::root().join("data/history/entries.ron");
+    let text = std::fs::read_to_string(path).ok()?;
+    ron::from_str(&text).ok()
+}
+
+fn day_iso((y, m, d): bf_sim::history_entries::Day) -> String {
+    format!("{y:04}-{m:02}-{d:02}")
 }
 
 /// "Wikidata Q956357 P576" out of a line's sources, or the item alone.
@@ -250,6 +264,43 @@ impl Events {
                 source: Some(source.clone()),
                 source_kind: "wikidata",
             });
+        }
+        // H2: the entries' milestones, with the switch on.
+        if let Some(file) = entries().filter(|_| !w.history_entries.is_empty()) {
+            for (def, st) in file.entries.iter().zip(&w.history_entries.entries) {
+                let id = format!("{}-{}", def.country, def.key.replace('_', "-"));
+                for (m, reached) in def.milestones.iter().zip(&st.milestones) {
+                    events.push(Event {
+                        id: format!("{id}-{}", m.key.replace('_', "-")),
+                        country: def.country.clone(),
+                        question: format!("Marco de {}: {}", def.key, m.key),
+                        reference_date: Some(m.reference_date.clone()),
+                        simulated_date: reached.map(day_iso),
+                        source: Some(m.source.clone()),
+                        source_kind: "page",
+                    });
+                }
+                if let Some(opened) = st.opened {
+                    unreferenced.push(Unreferenced {
+                        id: format!("{id}-opened"),
+                        country: def.country.clone(),
+                        question: format!("Entrada aberta: {}", def.key),
+                        simulated_date: day_iso(opened),
+                    });
+                }
+                if let Some((closed, success)) = st.closed {
+                    unreferenced.push(Unreferenced {
+                        id: format!("{id}-closed"),
+                        country: def.country.clone(),
+                        question: format!(
+                            "Entrada fechada ({}): {}",
+                            if success { "sucesso" } else { "falha" },
+                            def.key
+                        ),
+                        simulated_date: day_iso(closed),
+                    });
+                }
+            }
         }
         // A country's law adopted twice in one reference year would share an id: the first
         // keeps it.

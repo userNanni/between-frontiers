@@ -70,6 +70,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `guerrilla_garrison` | desligada | Na guerra colonial, a guerrilha recruta mais depressa onde a guarnição da metrópole não chega à cobertura: a parte da população da colônia que vive sem tropa bastante alimenta o movimento armado. |
 | `loyal_local_forces` | desligada | Numa guerra colonial, as comunidades leais à metrópole levantam forças locais que contam na guarnição a meio soldado. |
 | `helicopter` | desligada | A tecnologia do helicóptero (1936/1942), de que as unidades de helicóptero e o assalto aéreo precisam. |
+| `history_entries` | desligada | As entradas históricas da onda 1 abrem na janela quando a condição vale e anotam o mês de cada marco; só medem, para o placar. |
 | `household_biomass` | desligada | As famílias do campo colhem a própria lenha, esterco e palha e compram só o resto do combustível. |
 | `independence` | desligada | Os movimentos de independência das colônias pedem resposta à metrópole, e a recusa pode virar revolta. |
 | `influence_ties` | desligada | O que um país vende a outro e o que tem investido nele pesam na influência que tem sobre ele. |

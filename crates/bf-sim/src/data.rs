@@ -105,6 +105,9 @@ pub struct GameData {
     pub private_debt: Option<Arc<crate::econ::private_debt::PrivateDebtRule>>,
     /// The confidence (`data/economy/confidence.ron`); read only with `Switches::confidence`.
     pub confidence: Option<Arc<crate::econ::confidence::ConfidenceRule>>,
+    /// The historical entries (`data/history/entries.ron`), resolved at load; read only with
+    /// `Switches::history_entries`.
+    pub history_entries: Option<Arc<crate::history_entries::EntriesSetup>>,
     /// The treaty caps by type in force (`data/military/arms.ron`); read only with
     /// `Switches::arms_by_type`.
     pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
@@ -788,6 +791,17 @@ impl GameData {
         let candidates: Option<crate::borders::CandidatesFile> =
             optional(&data.join("borders/candidates.ron"))?;
         let politics = politics.map(Arc::new);
+        // The historical entries name laws, movements and countries: resolved here, at load.
+        let history_entries = match (
+            optional::<crate::history_entries::EntriesFile>(&data.join("history/entries.ron"))?,
+            politics.as_deref(),
+        ) {
+            (Some(f), Some(p)) => {
+                let tags: Vec<&str> = countries.countries.iter().map(|c| c.tag.as_str()).collect();
+                Some(Arc::new(f.resolve(p, &tags)?))
+            }
+            _ => None,
+        };
         // The conduct of the war names interest groups and laws: checked here, at load.
         if let Some(c) = war.as_ref().and_then(|w| w.conduct.clone()) {
             crate::war::support::Conduct::resolve(c, politics.clone())?;
@@ -888,6 +902,7 @@ impl GameData {
             dividend,
             private_debt,
             confidence,
+            history_entries,
             arms,
             settle,
             gold,
@@ -1794,6 +1809,10 @@ impl GameData {
             } else {
                 None
             },
+            history_entries: self
+                .history_entries
+                .clone()
+                .filter(|_| switches.history_entries),
             // FN18: the lost territory feeds politics.
             lost_territory: if switches.lost_territory {
                 self.relations_setup().map(|relations| {

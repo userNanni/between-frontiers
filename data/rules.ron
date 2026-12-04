@@ -269,6 +269,9 @@
     // The technology `helicopter` (1936/1942): the helicopter units need it, air assault needs
     // it with `gas_turbine`. Off: no such technology; the helicopter units need `gas_turbine`.
     helicopter: false,
+    // Historical entries that only measure (H2, `data/history/entries.ron`): each entry opens in
+    // its window when its condition holds and records each milestone. Off: none is followed.
+    history_entries: false,
     // The household fuel the countryside gathered (`docs/trade.pt-BR.md`, the trade's sign): rural
     // households buy only the fuel they did not gather (firewood, dung, straw), each country's
     // 1925 share (`data/economy/biomass.ron`) falling as it grows richer. Acts on the week and when
