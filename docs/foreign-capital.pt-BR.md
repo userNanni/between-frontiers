@@ -1027,7 +1027,7 @@ um pouco entre as rodadas):
 - **Pesando pelo lucro inteiro, o capital flui e o destino ganha.** É o diagnóstico `localpayout`:
   os níveis estrangeiros chegam a 21 % e a entrada fica perto da referência até 1995 e abaixo dela
   depois.
-- **Mexico e a Argentina:** o México ainda tem calotes (de 11 a 56, conforme a rodada); a Argentina,
+- **Calotes:** o México ainda tem calotes (de 11 a 56, conforme a rodada); a Argentina,
   o Brasil e o Raj não têm nenhum.
 - **CPU de 101 anos:** de 538 a 555 s com a chave, contra 452 a 499 s com o freio e 428 a 462 s sem
   capital (`target/cap/d/<rodada>-<amostra>/cpu.txt`).
