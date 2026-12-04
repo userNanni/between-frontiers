@@ -202,16 +202,24 @@ impl RegionRows {
 
     /// People by community (rows and the make-up of "other minorities"), sorted by id.
     pub fn by_community(&self) -> Vec<(CommunityId, i64)> {
-        let mut out: BTreeMap<CommunityId, i64> = BTreeMap::new();
+        // A short list sorted once instead of a map: the same sums by id, in the same order.
+        let mut all: Vec<(CommunityId, i64)> =
+            Vec::with_capacity(self.ids.len() + self.others.len());
         for (k, &id) in self.ids.iter().enumerate() {
             if id != OTHERS {
-                *out.entry(id).or_default() += self.row_total(k);
+                all.push((id, self.row_total(k)));
             }
         }
-        for &(id, n) in &self.others {
-            *out.entry(id).or_default() += n;
+        all.extend_from_slice(&self.others);
+        all.sort_by_key(|&(id, _)| id);
+        let mut out: Vec<(CommunityId, i64)> = Vec::with_capacity(all.len());
+        for (id, n) in all {
+            match out.last_mut() {
+                Some((last, sum)) if *last == id => *sum += n,
+                _ => out.push((id, n)),
+            }
         }
-        out.into_iter().collect()
+        out
     }
 }
 
