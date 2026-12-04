@@ -1889,6 +1889,16 @@ pub struct Rules {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Switches {
+    /// Item 3 of the independence study (`docs/borders.pt-BR.md`, "Por que a metrópole nunca
+    /// recusa"): the international cost of holding a unit is the anticolonial countries'
+    /// goodwill times the unit's share of the world's colonial people, not the whole of it for
+    /// every unit. Read only with `independence`. Off: every unit costs the whole goodwill.
+    pub account_by_people: bool,
+    /// Item 3 of the independence study: the value in the metropole's account of a unit is the
+    /// FN20b value (`independence::colony_terms`: tribute, captive market, capital and settlers)
+    /// with `colonial_value` and `war` (the captive market's share is the colonial war's). Read
+    /// only with `independence`. Off: the tribute alone.
+    pub account_full_value: bool,
     /// IA16, the AI's alliances (`alliance`, the owner's IA16): with `war`, each January two
     /// countries without a player whose main enemy is the same sign a mutual defence when both
     /// would honour it by the account of IA4 (the enemy's power over the two together).
@@ -2424,6 +2434,8 @@ impl Switches {
     /// length is not part of the type, so two PRs that each add a switch merge without breaking
     /// the build. `tests/trade_by_pair.rs` checks it against the fields and `data/rules.ron`.
     pub const NAMES: &'static [&'static str] = &[
+        "account_by_people",
+        "account_full_value",
         "ai_agreements",
         "ai_alliance",
         "ai_budget",
@@ -2531,6 +2543,8 @@ impl Switches {
     /// Switches one rule on by name; unknown names are refused.
     pub fn switch_on(&mut self, name: &str) -> Result<(), String> {
         match name {
+            "account_by_people" => self.account_by_people = true,
+            "account_full_value" => self.account_full_value = true,
             "ai_agreements" => self.ai_agreements = true,
             "ai_alliance" => self.ai_alliance = true,
             "ai_denounce" => self.ai_denounce = true,

@@ -25,6 +25,14 @@ const CATALOGUE_SWITCHES: &[&str] = &["radium", "helicopter", "computer_efficien
 /// What each switch does for the player, in Portuguese. A switch without a line fails the test.
 const SWITCHES: &[(&str, &str)] = &[
     (
+        "account_by_people",
+        "Independência: o custo internacional de manter uma colônia cresce com a parte dela na população colonial do mundo; uma ilha pequena deixa de custar à metrópole o mesmo que uma colônia grande.",
+    ),
+    (
+        "account_full_value",
+        "Independência: com o valor colonial e a guerra ligados, a metrópole pesa contra o custo o valor completo da colônia (tributo, mercado cativo, capital e colonos), e não só o tributo.",
+    ),
+    (
         "ai_agreements",
         "Com as alianças da IA ligadas, o mais forte garante as fronteiras do mais fraco quando só ele honraria uma defesa mútua, dois países hostis com o inimigo principal em outro lugar assinam não agressão, e a IA propõe esses acordos ao jogador pela mesa.",
     ),
