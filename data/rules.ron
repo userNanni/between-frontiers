@@ -372,6 +372,11 @@
     // Scorched earth (`war::scorch`): a country that ordered it burns a share of each region
     // that falls to the enemy, industry first. Off: the order is kept and does nothing.
     scorched_earth: false,
+    // Self-rule slows the independence movement and does not end it (decision I1,
+    // docs/borders.pt-BR.md "Ligar a regra"): the bound of the cause's self-rule condition rises
+    // with the unit's literacy (`self_rule_per_literacy` in data/borders/independence.ron). Read
+    // only with `independence`. Off: the bound of movements.ron.
+    self_rule_literacy: false,
     // The strategic AI's crisis and war in shadow: every month the countries without a player
     // weigh demands, answers and declarations and only record them; the world is untouched.
     shadow_ai: false,

@@ -40,6 +40,11 @@ pub struct IndependenceRules {
     pub enabled: bool,
     /// Mobilization (per mille) at which a unit demands an answer.
     pub demand: u16,
+    /// How much a unit's literacy raises the bound of the self-rule condition of the cause, per
+    /// mille of literacy (decision I1, switch `self_rule_literacy`): the educated few ask for
+    /// more the more they are, so self-rule slows the movement and does not end it.
+    #[serde(default)]
+    pub self_rule_per_literacy: u32,
     /// Mobilization (per mille) at which a refused unit breaks away.
     pub revolt: u16,
     /// Months a player metropole has to answer.
@@ -215,6 +220,9 @@ pub struct IndependenceSetup {
     pub partition: Option<(u32, Arc<BTreeSet<u16>>)>,
     /// The support by community (`Switches::community_support`); `None` while it is off.
     pub community: Option<Arc<CommunitySetup>>,
+    /// I1 (`Switches::self_rule_literacy`): the effect `colonial_self_rule` and the lift of its
+    /// bound per mille of literacy; `None` while it is off.
+    pub self_rule: Option<(u8, u32)>,
 }
 
 /// The colonial units of the world as it stands: every candidate without an end, with states,
@@ -326,6 +334,7 @@ fn cause(
     row: &[u16; P],
     effects: &[i32],
     legitimacy: i32,
+    self_rule: Option<(u8, u32)>,
 ) -> (i32, u8) {
     let people = f.population();
     let recruits: i64 = (0..P)
@@ -338,6 +347,14 @@ fn cause(
             Measure::Indicator(x) if usize::from(x) == measure::LEGITIMACY => Some(legitimacy),
             Measure::Indicator(x) => f.indicator(usize::from(x), row),
             Measure::Effect(e) => effects.get(usize::from(e)).copied(),
+        };
+        // I1: self-rule slows the movement, it does not end it: the bound rises with literacy.
+        let b = match (m, b, self_rule) {
+            (Measure::Effect(e), crate::politics::Bound::AtMost(t), Some((s, k))) if e == s => {
+                let lit = f.indicator(measure::LITERACY, row).unwrap_or(0);
+                crate::politics::Bound::AtMost(t + (i64::from(lit) * i64::from(k) / 1000) as i32)
+            }
+            _ => b,
         };
         let mg = value.map_or(0, |v| margin(b, v, m.range()));
         if mg < pressure {
@@ -386,8 +403,9 @@ fn advance(
     row: &[u16; P],
     effects: &[i32],
     legitimacy: i32,
+    self_rule: Option<(u8, u32)>,
 ) -> u16 {
-    let (pressure, weakest) = cause(kind, f, row, effects, legitimacy);
+    let (pressure, weakest) = cause(kind, f, row, effects, legitimacy, self_rule);
     st.support = grow(kind, st.support, pressure, 1_000_000);
     st.pressure = pressure as u16;
     st.weakest = weakest;
@@ -999,6 +1017,7 @@ impl System<GameWorld> for IndependenceSystem {
                         &recruits(kind),
                         &effects,
                         legitimacy,
+                        s.self_rule,
                     ),
                 };
                 let m = *materials
@@ -1514,6 +1533,7 @@ pub(crate) fn community_year(
     effects: &[Vec<i32>],
     row: &[u16; P],
     legitimacy: i32,
+    self_rule: Option<(u8, u32)>,
     proximity: impl Fn(CommunityId, CommunityId) -> u16,
 ) -> (u16, u16, u8) {
     let orgs: Vec<(CommunityId, u16)> = lines.iter().map(|l| (l.id, l.organization)).collect();
@@ -1521,7 +1541,7 @@ pub(crate) fn community_year(
     let (mut sup, mut pre) = (0i128, 0i128);
     let mut top: Option<(i128, u8)> = None;
     for (i, l) in lines.iter_mut().enumerate() {
-        let (pressure, weakest) = cause(kind, &facts[i], row, &effects[i], legitimacy);
+        let (pressure, weakest) = cause(kind, &facts[i], row, &effects[i], legitimacy, self_rule);
         let reach = orgs
             .iter()
             .map(|&(j, o)| i64::from(proximity(l.id, j)) * i64::from(o) / 1000)
@@ -1729,6 +1749,7 @@ impl IndependenceSystem {
             &fx,
             &row,
             legitimacy,
+            s.self_rule,
             |a, b| cs.proximity(rules, a, b),
         );
         u.movement.support = support;
@@ -1773,6 +1794,31 @@ mod community_tests {
         }
     }
 
+    /// I1: under self-rule (500, above the bound of 400) the cause is gone without the switch;
+    /// with it the bound rises with literacy, so the Gold Coast of 1951 with self-rule and a
+    /// fifth reading keeps a cause, and a unit where none reads does not.
+    #[test]
+    fn self_rule_slows_and_does_not_end() {
+        let e = crate::politics::effect_index("colonial_self_rule").unwrap();
+        let k = MovementKind {
+            cause: vec![(Measure::Effect(e as u8), Bound::AtMost(400))],
+            ..kind()
+        };
+        let row = recruits(&k);
+        let mut effects = vec![0; e + 1];
+        effects[e] = 500;
+        let lift = Some((e as u8, 500));
+        let read = facts(1_000_000, 300);
+        assert_eq!(cause(&k, &read, &row, &effects, 1000, None).0, 0);
+        assert!(cause(&k, &read, &row, &effects, 1000, lift).0 > 0);
+        let none_read = facts(1_000_000, 0);
+        assert_eq!(cause(&k, &none_read, &row, &effects, 1000, lift).0, 0);
+        // Without self-rule (100) the cause holds either way, and more with the lift.
+        effects[e] = 100;
+        let plain = cause(&k, &read, &row, &effects, 1000, None).0;
+        assert!(plain > 0 && cause(&k, &read, &row, &effects, 1000, lift).0 >= plain);
+    }
+
     /// One community, reach 1000 and no rival: the rule of today, year after year.
     #[test]
     fn one_community_is_todays_rule() {
@@ -1782,7 +1828,7 @@ mod community_tests {
         let mut today = MovementState::default();
         let mut lines = vec![CommunitySupport::default()];
         for _ in 0..40 {
-            advance(&k, &mut today, &f, &row, &[], 1000);
+            advance(&k, &mut today, &f, &row, &[], 1000, None);
             let (s, p, w) = community_year(
                 &k,
                 &neutral(),
@@ -1791,6 +1837,7 @@ mod community_tests {
                 &[Vec::new()],
                 &row,
                 1000,
+                None,
                 |_, _| 1000,
             );
             assert_eq!((s, p, w), (today.support, today.pressure, today.weakest));
@@ -1818,7 +1865,7 @@ mod community_tests {
             })
             .collect();
         for _ in 0..40 {
-            advance(&k, &mut today, &whole, &row, &[], 1000);
+            advance(&k, &mut today, &whole, &row, &[], 1000, None);
             let (s, _, _) = community_year(
                 &k,
                 &neutral(),
@@ -1827,6 +1874,7 @@ mod community_tests {
                 &[Vec::new(), Vec::new(), Vec::new()],
                 &row,
                 1000,
+                None,
                 |_, _| 300,
             );
             assert!(s.abs_diff(today.support) <= 1, "{s} {}", today.support);
@@ -1879,6 +1927,7 @@ mod community_tests {
             &[vec![], vec![], vec![]],
             &row,
             1000,
+            None,
             prox,
         );
         assert!(lines[0].support > lines[1].support, "{lines:?}");
@@ -1898,6 +1947,7 @@ mod community_tests {
             &[vec![]],
             &row,
             1000,
+            None,
             |_, _| 1000,
         );
         assert!(c[0].support < 500);

@@ -1249,6 +1249,9 @@ impl GameData {
                     clauses: self.clauses.clone().map(Arc::new),
                     influence: influence.clone(),
                     trusteeship: politics.law("trusteeship").map(|l| l as u16),
+                    self_rule: crate::politics::effect_index("colonial_self_rule")
+                        .filter(|_| switches.self_rule_literacy && rules.self_rule_per_literacy > 0)
+                        .map(|e| (e as u8, rules.self_rule_per_literacy)),
                     services: (
                         self.catalogue.building("school"),
                         self.catalogue.building("hospital"),

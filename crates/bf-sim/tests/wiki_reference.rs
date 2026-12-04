@@ -373,6 +373,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A escola por turma e por nível, e a campanha de alfabetização de adultos.",
     ),
     (
+        "self_rule_literacy",
+        "Independência (decisão I1): o governo próprio freia o movimento de independência sem apagá-lo; o limite da condição de governo próprio da causa sobe com a alfabetização da colônia.",
+    ),
+    (
         "shadow_ai",
         "A IA pesa, todo mês, que exigências faria, quem cederia e quem declararia guerra, e só anota: nada muda no mundo.",
     ),
