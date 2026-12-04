@@ -301,6 +301,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Uma entrada histórica aberta multiplica a margem dos movimentos que empurra, até o dobro, conforme o mundo está perto das condições dela e dentro da janela; margem zero continua zero. Precisa das entradas históricas.",
     ),
     (
+        "history_war_push",
+        "Com o casus belli e a pressão histórica ligados, o marco de guerra de uma entrada histórica aberta soma a pressão histórica dela ao valor que a IA dá à exigência contra o alvo e ao ganho de entrar numa guerra contra ele, com o nome de pressão popular; nunca mexe no resultado da guerra.",
+    ),
+    (
         "household_biomass",
         "As famílias do campo colhem a própria lenha, esterco e palha e compram só o resto do combustível.",
     ),

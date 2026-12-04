@@ -228,6 +228,29 @@ Chave `casus_belli`, desligada; módulo `war::casus_belli`; valores em
 - **No placar de eventos.** A crise sem casus belli aparece como "Crise: X exige de Y (sem motivo
   de guerra)".
 
+### H5: o que entrou (pressão popular)
+
+Chave `history_war_push`, desligada; função `history_pressure::war_push`. Precisa de
+`casus_belli`, `history_entries` e `history_pressure`. Decisões HR1 e HR14.
+
+- **O termo.** Um marco de guerra de uma entrada aberta que ainda não veio dá ao protagonista,
+  contra o alvo, a pressão histórica da entrada: peso × proximidade × fator da janela, a mesma
+  conta da H3, somada entre as entradas e com teto de 1000.
+- **Onde soma.** Ao valor da exigência da IA13 contra o alvo e ao ganho de entrar numa guerra em
+  curso contra ele (FN11). Aparece pelo nome: o campo `push` no registro da IA13 e na entrada da
+  FN11.
+- **O que não faz.**
+  - Não cria motivo. Sem reivindicação, causa ou agravo, a IA não exige: o marco de guerra não
+    diz o que exigir. A variante "motivo histórico" de `Motive` fica para quando o marco trouxer a
+    exigência.
+  - Não toca o resultado: frentes, logística e paz seguem iguais.
+  - O jogador não recebe o termo, só o casus belli da H4 (HR15).
+- **Quando é calculado.** Uma vez por mês em cada decisão. Sem entrada aberta com marco de
+  guerra, nem o desemprego é medido.
+  - A FN11 conhece só o ano e usa o 1º de janeiro para o fator da janela.
+- **Sem marco de guerra nos dados** (HR12), como na H4. O termo está testado com uma entrada
+  escrita no teste (`tests/history_war_push.rs`).
+
 ### Pressão histórica
 
 ```text

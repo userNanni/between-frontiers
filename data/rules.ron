@@ -293,6 +293,12 @@
     // preconditions and its window; a zero margin stays zero. Needs `history_entries`. Off: no
     // factor.
     history_pressure: false,
+    // H5 (`docs/history-rails.pt-BR.md`, "Casus belli e pressão popular"): an open entry's war
+    // milestone not reached yet adds its historical pressure (weight × proximity × window) to
+    // the value of the AI's demand on the target (IA13) and to the gain of entering a war
+    // against it (FN11), named `push`; never the result. Needs `casus_belli`,
+    // `history_entries` and `history_pressure`. Off: no term.
+    history_war_push: false,
     // The household fuel the countryside gathered (`docs/trade.pt-BR.md`, the trade's sign): rural
     // households buy only the fuel they did not gather (firewood, dung, straw), each country's
     // 1925 share (`data/economy/biomass.ron`) falling as it grows richer. Acts on the week and when

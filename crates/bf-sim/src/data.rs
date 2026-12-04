@@ -1757,6 +1757,7 @@ impl GameData {
                     switches.crisis_mobilise,
                     switches.ai_deterrence,
                     switches.claim_held,
+                    self.war_push(&switches),
                 )
             } else {
                 None
@@ -1815,7 +1816,13 @@ impl GameData {
             },
             // FN11: the AI enters a war under way, by IA13's thresholds.
             ai_join: if switches.ai_join_war && switches.war {
-                self.shadow_setup_with(false, false, switches.ai_deterrence, false)
+                self.shadow_setup_with(
+                    false,
+                    false,
+                    switches.ai_deterrence,
+                    false,
+                    self.war_push(&switches),
+                )
             } else {
                 None
             },
@@ -1937,7 +1944,21 @@ impl GameData {
 
     /// What the AI's shadow needs (`shadow::ShadowSetup`), with a fresh record.
     fn shadow_setup(&self) -> Option<Arc<crate::shadow::ShadowSetup>> {
-        self.shadow_setup_with(false, false, false, false)
+        self.shadow_setup_with(false, false, false, false, None)
+    }
+
+    /// H5 (`Switches::history_war_push`): the historical pressure for the AI's popular
+    /// pressure, with the casus belli and the historical pressure on.
+    fn war_push(
+        &self,
+        switches: &crate::game::Switches,
+    ) -> Option<Arc<crate::history_pressure::PressureSetup>> {
+        (switches.history_war_push
+            && switches.casus_belli
+            && switches.history_entries
+            && switches.history_pressure)
+            .then(|| self.history_pressure.clone())
+            .flatten()
     }
 
     /// The shadow's setup; `cause`: FN10 (`Switches::ai_cause`), else no reparation motive;
@@ -1949,6 +1970,7 @@ impl GameData {
         mobilise: bool,
         deterrence: bool,
         held: bool,
+        push: Option<Arc<crate::history_pressure::PressureSetup>>,
     ) -> Option<Arc<crate::shadow::ShadowSetup>> {
         let mut rules = self.shadow.clone()?;
         rules.claim_held = held;
@@ -1977,6 +1999,7 @@ impl GameData {
             cat: Arc::clone(&self.catalogue),
             table: self.community_table.clone(),
             log: Default::default(),
+            push,
         }))
     }
 

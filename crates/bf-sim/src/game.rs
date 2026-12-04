@@ -2248,6 +2248,12 @@ pub struct Switches {
     /// movements it pushes, up to as much again, by its proximity to the entry's preconditions
     /// and its window; a zero margin stays zero. Needs `history_entries`. Off: no factor.
     pub history_pressure: bool,
+    /// H5, the popular pressure (`history_pressure::war_push`; `docs/history-rails.pt-BR.md`,
+    /// "Casus belli e pressão popular"): an open entry's war milestone not reached yet adds its
+    /// historical pressure to the value of the AI's demand on the target (IA13) and to the gain
+    /// of entering a war against it (FN11), named `push` in the record; it never touches the
+    /// result. Needs `casus_belli`, `history_entries` and `history_pressure`. Off: no term.
+    pub history_war_push: bool,
     /// H4, the casus belli (`war::casus_belli`, `relations.ron`, `casus_belli`;
     /// `docs/history-rails.pt-BR.md`, HR1 and HR2): a cause, an open claim or an open entry's
     /// war milestone gives a casus belli; a demand without one costs general reputation (with
@@ -2655,6 +2661,7 @@ impl Switches {
         "helicopter",
         "history_entries",
         "history_pressure",
+        "history_war_push",
         "household_biomass",
         "independence",
         "influence_ties",
@@ -2783,6 +2790,7 @@ impl Switches {
             "helicopter" => self.helicopter = true,
             "history_entries" => self.history_entries = true,
             "history_pressure" => self.history_pressure = true,
+            "history_war_push" => self.history_war_push = true,
             "household_biomass" => self.household_biomass = true,
             "independence" => self.independence = true,
             "influence_ties" => self.influence_ties = true,

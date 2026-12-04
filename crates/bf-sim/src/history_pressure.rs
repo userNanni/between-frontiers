@@ -203,6 +203,60 @@ pub fn month(setup: &PressureSetup, world: &GameWorld, date: Date) -> PressureSt
     }
 }
 
+/// H5 (`history_war_push`): the popular pressure of each pair (country, target) with a war
+/// milestone of an open entry not reached yet, 0 to 1000: the entry's weight × proximity ×
+/// window, as the movements' factor, summed over the entries. Gathered once a month by the AI.
+pub fn war_push(
+    setup: &PressureSetup,
+    world: &GameWorld,
+    date: Date,
+) -> std::collections::BTreeMap<(u16, u16), u32> {
+    let mut out = std::collections::BTreeMap::new();
+    let n = world.econ.markets.len();
+    let any = setup
+        .entries
+        .entries
+        .iter()
+        .zip(&world.history_entries.entries)
+        .any(|(e, st)| {
+            st.opened.is_some() && st.closed.is_none() && e.casus_belli.iter().any(Option::is_some)
+        });
+    if !any {
+        return out;
+    }
+    let idle = crate::econ::gold::unemployment(&world.econ.regions, n);
+    for (e, st) in setup
+        .entries
+        .entries
+        .iter()
+        .zip(&world.history_entries.entries)
+    {
+        if st.opened.is_none() || st.closed.is_some() || e.country >= n {
+            continue;
+        }
+        let u = idle.get(e.country).copied().unwrap_or(Fixed::ZERO);
+        let proximity = e
+            .enter
+            .iter()
+            .map(|c| closeness(*c, world, e.country, u))
+            .min()
+            .unwrap_or(1000);
+        let add = setup.rule.weight * proximity / 1000 * window(e.window, date) / 1000;
+        if add <= 0 {
+            continue;
+        }
+        for (target, reached) in e.casus_belli.iter().zip(&st.milestones) {
+            if let Some(t) = target
+                && reached.is_none()
+            {
+                let v = out.entry((e.country as u16, *t)).or_insert(0u32);
+                *v = (i64::from(*v) + add).clamp(0, 1000) as u32;
+            }
+        }
+    }
+    out
+}
+
 /// The monthly system, after the entries.
 pub struct PressureMonth {
     pub setup: Arc<PressureSetup>,
