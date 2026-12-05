@@ -2112,6 +2112,17 @@ pub struct Switches {
     /// (`foreign_capital::LOCAL_PAYOUT_OWNER_SHARE`), remitted or kept as today; a fund weighs a
     /// site by that share, against its return at home scaled the same way. Needs `foreign_flow`; off, the owner takes the whole profit.
     pub capital_local_payout: bool,
+    /// The host's risk grows with its foreign share (docs/foreign-capital.pt-BR.md, section
+    /// 14): a fund asks of a site `foreign_capital::host_share_premium` more yearly return, the
+    /// host's foreign levels over all its levels times `HOST_SHARE_PREMIUM`, in the same term as
+    /// the premium for past expropriations. Needs `foreign_flow`; off, no premium.
+    pub host_share_risk: bool,
+    /// What leaves a fund follows the gap in return (docs/foreign-capital.pt-BR.md, section 14):
+    /// in place of `ABROAD_CAP_BRAKED` of the month's leftover, a fund sends abroad its free money
+    /// (before the works at home) times `foreign_capital::by_gap_share`, at most the cash the
+    /// works at home did not spend, works waiting or not. Needs `foreign_flow`; off, the
+    /// leftover rule of step 3 (or 5, with the brake).
+    pub capital_by_gap: bool,
     /// Capital that follows interest, and capital controls (`econ::capital`,
     /// docs/state.pt-BR.md, gold standard slice 4, PO5): each country's savers hold private
     /// claims abroad, long and short, spread by the expected return of each country (its rate,
@@ -2680,6 +2691,7 @@ impl Switches {
         "banking_law",
         "blockade_grievance",
         "capital_brake",
+        "capital_by_gap",
         "capital_follows_rate",
         "capital_local_payout",
         "casus_belli",
@@ -2728,6 +2740,7 @@ impl Switches {
         "history_entries",
         "history_pressure",
         "history_war_push",
+        "host_share_risk",
         "household_biomass",
         "independence",
         "influence_ties",
@@ -2814,6 +2827,7 @@ impl Switches {
             "arms_abroad" => self.arms_abroad = true,
             "blockade_grievance" => self.blockade_grievance = true,
             "capital_brake" => self.capital_brake = true,
+            "capital_by_gap" => self.capital_by_gap = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "capital_local_payout" => self.capital_local_payout = true,
             "casus_belli" => self.casus_belli = true,
@@ -2868,6 +2882,7 @@ impl Switches {
             "history_entries" => self.history_entries = true,
             "history_pressure" => self.history_pressure = true,
             "history_war_push" => self.history_war_push = true,
+            "host_share_risk" => self.host_share_risk = true,
             "household_biomass" => self.household_biomass = true,
             "independence" => self.independence = true,
             "influence_ties" => self.influence_ties = true,
@@ -3222,6 +3237,8 @@ pub fn schedule_with_diag(
             foreign_flow: switches.foreign_flow,
             capital_brake: switches.capital_brake,
             local_payout: switches.capital_local_payout && switches.foreign_flow,
+            host_share_risk: switches.host_share_risk && switches.foreign_flow,
+            by_gap: switches.capital_by_gap && switches.foreign_flow,
             no_crowding: diag.no_crowding,
             no_release: diag.no_release,
             occupied_works: switches.occupied_works,

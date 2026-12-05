@@ -133,6 +133,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O dinheiro que vai construir fábricas no exterior tem freio: cada fundo manda para fora no máximo um quinto do que sobrou em casa no mês, e cada país recebe no máximo 2 % do PIB por ano. Precisa da chave `foreign_flow`.",
     ),
     (
+        "capital_by_gap",
+        "O dinheiro que sai de um fundo para fábricas no exterior segue a diferença de retorno: em vez de um quinto do que sobrou em casa no mês, sai até 5 % do dinheiro livre do fundo, mais quanto maior a vantagem do melhor lugar de fora sobre o retorno de casa, e nunca mais do que o caixa que as obras de casa não gastaram. Precisa da chave `foreign_flow`.",
+    ),
+    (
         "capital_follows_rate",
         "O capital privado vai para onde o juro rende mais, e o país pode fechar a conta de capital (controle de capital). Precisa da liquidação em reservas.",
     ),
@@ -323,6 +327,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "history_war_push",
         "Com o casus belli e a pressão histórica ligados, o marco de guerra de uma entrada histórica aberta soma a pressão histórica dela ao valor que a IA dá à exigência contra o alvo e ao ganho de entrar numa guerra contra ele, com o nome de pressão popular; nunca mexe no resultado da guerra.",
+    ),
+    (
+        "host_share_risk",
+        "O risco de investir num país cresce com a parte das fábricas dele que já é de donos estrangeiros: o fundo pede de um lugar ali 0,15 × essa parte a mais de retorno por ano, no mesmo termo do risco de expropriação. Precisa da chave `foreign_flow`.",
     ),
     (
         "household_biomass",

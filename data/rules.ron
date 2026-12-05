@@ -124,6 +124,15 @@
     // capitalists; the foreign owner takes the other 25 %, and weighs a site by it. Needs
     // `foreign_flow`.
     capital_local_payout: false,
+    // What leaves a fund follows the gap in return (`docs/foreign-capital.pt-BR.md`, section
+    // 14): up to 5 % of the fund's free money a month, × g / (g + h) for the best site's excess
+    // g over the return at home h, at most the cash the works at home left. Replaces the
+    // leftover rule. Needs `foreign_flow`.
+    capital_by_gap: false,
+    // The host's risk grows with its foreign share (`docs/foreign-capital.pt-BR.md`, section
+    // 14): a fund asks of a site 0.15 × the host's foreign share of its levels more yearly
+    // return. Needs `foreign_flow`.
+    host_share_risk: false,
     // Capital that follows interest, and capital controls (`docs/state.pt-BR.md`, "Padrão-ouro,
     // reservas e balanço de pagamentos", slice 4, PO5): private claims abroad, long and short,
     // spread by each country's expected return and moved gradually through settlement and the

@@ -302,6 +302,40 @@ fn decay(years: i64, half_life: i64) -> Fixed {
     base - (base - next).mul_ratio(years % half_life, half_life)
 }
 
+/// The share of a fund's free money (`Switches::capital_by_gap`, docs/foreign-capital.pt-BR.md,
+/// section 14) that may go abroad in a month when the best site abroad beats home by far; it is
+/// scaled by `g / (g + h)` ([`by_gap_share`]). 5 % is a calibration value: at 20 % the
+/// metropoles lost 43–61 % of their GDP by 2025 in the study runs, at 5 % 15–31 %.
+pub const GAP_CAP: Fixed = milli(50);
+
+/// The share of a fund's free money that goes abroad in a month (`Switches::capital_by_gap`):
+/// [`GAP_CAP`] × `g / (g + h)`, where `g` is the best site's excess over the return at home and
+/// `h` that return (at least 0.001). The wider the gap, the more leaves; none without one.
+pub fn by_gap_share(gap: Fixed, home_return: Fixed) -> Fixed {
+    if gap <= Fixed::ZERO {
+        return Fixed::ZERO;
+    }
+    let h = home_return.max(milli(1));
+    GAP_CAP.mul_div(gap, gap + h)
+}
+
+/// Slope of the host's risk in its foreign share (`Switches::host_share_risk`,
+/// docs/foreign-capital.pt-BR.md, section 14): a host whose levels are a share `s` foreign adds
+/// `s × HOST_SHARE_PREMIUM` to the yearly return a fund asks of a site there. Competition with
+/// the foreign plants already there and the political risk of a large foreign stake. 0.15 is a
+/// calibration value: it brings the world's foreign share near 8 % from the 1950s, the
+/// order of Lipsey's internationalized production (a dependency, not a target).
+pub const HOST_SHARE_PREMIUM: Fixed = crate::econ::milli(150);
+
+/// The host's risk for its foreign share: `foreign / total × HOST_SHARE_PREMIUM`, zero for a
+/// host with no level.
+pub fn host_share_premium(foreign: i64, total: i64) -> Fixed {
+    if total <= 0 || foreign <= 0 {
+        return Fixed::ZERO;
+    }
+    HOST_SHARE_PREMIUM.mul_ratio(foreign.min(total), total)
+}
+
 /// The premium a country pays in yearly return for its past expropriations: each one is
 /// `share × EXPROPRIATION_PREMIUM`, halving every [`EXPROPRIATION_HALF_LIFE`] years.
 pub fn expropriation_premium(history: &[Expropriation]) -> Fixed {
@@ -704,5 +738,29 @@ mod tests {
         let closed = science_channel(IMITATION_FLOOR);
         assert!(closed >= SCIENCE_FLOOR && closed < Fixed::ONE);
         assert!(closed > IMITATION_FLOOR * 3);
+    }
+
+    #[test]
+    fn the_host_share_premium_grows_with_the_foreign_share() {
+        assert_eq!(host_share_premium(0, 1000), Fixed::ZERO);
+        assert_eq!(host_share_premium(10, 0), Fixed::ZERO);
+        assert_eq!(host_share_premium(1000, 1000), HOST_SHARE_PREMIUM);
+        assert_eq!(host_share_premium(2000, 1000), HOST_SHARE_PREMIUM);
+        let tenth = host_share_premium(100, 1000);
+        assert_eq!(tenth, HOST_SHARE_PREMIUM.mul_ratio(1, 10));
+        assert!(tenth < host_share_premium(200, 1000));
+    }
+
+    #[test]
+    fn what_leaves_by_the_gap_grows_with_it_up_to_the_cap() {
+        let h = milli(30);
+        assert_eq!(by_gap_share(Fixed::ZERO, h), Fixed::ZERO);
+        assert_eq!(by_gap_share(milli(-5), h), Fixed::ZERO);
+        // g = h: half the cap.
+        assert_eq!(by_gap_share(h, h), GAP_CAP.mul_div(h, h + h));
+        assert!(by_gap_share(milli(10), h) < by_gap_share(milli(60), h));
+        assert!(by_gap_share(Fixed::from_int(100), h) <= GAP_CAP);
+        // A home return of zero counts as 0.001: no division by zero.
+        assert!(by_gap_share(milli(10), Fixed::ZERO) < GAP_CAP);
     }
 }
