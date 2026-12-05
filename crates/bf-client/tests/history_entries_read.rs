@@ -202,3 +202,42 @@ fn the_agendas_of_the_powers() {
         bf_client::history_view::read_with(&f, &world, None, None, None, "GER", date).is_none()
     );
 }
+
+/// H7: every character with its state in the run, the player's first; the head of government
+/// marked; none with the switch off (no state).
+#[test]
+fn the_characters() {
+    use bf_client::characters_view::{CharacterRole, read_with};
+    use bf_sim::characters::{CharacterState, CharactersFile};
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let text =
+        std::fs::read_to_string(root().join("data/history/characters.ron")).expect("characters");
+    let f: CharactersFile = ron::from_str(&text).expect("characters parse");
+    let mut world = data.new_world();
+    assert!(read_with(&f, &world, "ITA").is_empty());
+    let n = f.characters.len();
+    world.characters.characters = vec![CharacterState::default(); n];
+    world.characters.heads = vec![None; world.countries.len()];
+    let i = f
+        .characters
+        .iter()
+        .position(|c| c.key == "mussolini")
+        .expect("mussolini");
+    let ita = world
+        .countries
+        .iter()
+        .position(|(_, c)| c.tag == "ITA")
+        .expect("ITA");
+    world.characters.characters[i].appeared = Some((1925, 1, 1));
+    world.characters.heads[ita] = Some(i as u16);
+    let v = read_with(&f, &world, "ITA");
+    assert_eq!(v.len(), n);
+    assert_eq!(v[0].name, "Benito Mussolini");
+    assert_eq!(v[0].role, CharacterRole::HeadOfGovernment);
+    assert!(v[0].head);
+    assert_eq!(v[0].appeared, Some((1925, 1, 1)));
+    assert!(v.iter().skip(1).all(|c| !c.head && c.tag != "ITA"));
+    let hitler = v.iter().find(|c| c.name == "Adolf Hitler").expect("hitler");
+    assert_eq!(hitler.role, CharacterRole::Agitator("revisionism".into()));
+    assert_eq!(hitler.wikidata, "Q352");
+}

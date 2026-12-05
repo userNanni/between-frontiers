@@ -1267,6 +1267,99 @@ fn history_entries(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryVie
     if !h.agendas.is_empty() {
         agendas(ui, i18n, h);
     }
+    // H7: the characters, without effect yet.
+    if !h.characters.is_empty() {
+        characters(ui, i18n, h);
+    }
+}
+
+/// H7: the historical characters, the player's first: role, the day they appeared and died in
+/// the run, the head of government now, and the item's reference.
+fn characters(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryView) {
+    use crate::characters_view::CharacterRole;
+    let day = |d: (i32, u8, u8)| {
+        crate::text::date_short(i18n, laplace_schelling::calendar::Date::new(d.0, d.1, d.2))
+    };
+    let date = |d: laplace_schelling::calendar::Date| crate::text::date_short(i18n, d);
+    let year = |y: i32| I18nArg::String(y.to_string());
+    bf_ui_kit::caption(ui, &i18n.tr("history-characters"));
+    bf_ui_kit::small(ui, &i18n.tr("history-characters-hint"));
+    for c in &h.characters {
+        ui.strong(i18n.tr_args(
+            "history-character-title",
+            &[
+                ("name", I18nArg::String(c.name.clone())),
+                (
+                    "country",
+                    I18nArg::String(crate::text::country_name(i18n, &c.tag)),
+                ),
+            ],
+        ))
+        .on_hover_text(i18n.tr_args(
+            "history-character-source",
+            &[("item", I18nArg::String(c.wikidata.clone()))],
+        ));
+        bf_ui_kit::small(
+            ui,
+            &match &c.role {
+                CharacterRole::Agitator(m) => i18n.tr_args(
+                    "history-character-agitator",
+                    &[(
+                        "movement",
+                        I18nArg::String(i18n.tr(&format!("movement-{m}"))),
+                    )],
+                ),
+                CharacterRole::HeadOfGovernment => i18n.tr("history-character-head"),
+            },
+        );
+        let state = match (c.appeared, c.died) {
+            (_, Some(d)) => {
+                // Whole years from the birth to the day it died in the run.
+                let age = c.born.map_or(0, |b| {
+                    d.0 - b.year - i32::from((d.1, d.2) < (b.month, b.day))
+                });
+                i18n.tr_args(
+                    "history-character-died",
+                    &[
+                        ("date", I18nArg::String(day(d))),
+                        ("age", I18nArg::Num(f64::from(age))),
+                        (
+                            "reference",
+                            I18nArg::String(c.died_ref.map_or_else(|| "—".into(), date)),
+                        ),
+                    ],
+                )
+            }
+            (Some(d), None) if c.head => i18n.tr_args(
+                "history-character-in-office",
+                &[("date", I18nArg::String(day(d)))],
+            ),
+            (Some(d), None) => i18n.tr_args(
+                "history-character-appeared",
+                &[("date", I18nArg::String(day(d)))],
+            ),
+            (None, None) if h.month.0 > c.window.1 => i18n.tr_args(
+                "history-character-missed",
+                &[("from", year(c.window.0)), ("to", year(c.window.1))],
+            ),
+            (None, None) => i18n.tr_args(
+                "history-character-waiting",
+                &[("from", year(c.window.0)), ("to", year(c.window.1))],
+            ),
+        };
+        bf_ui_kit::small(ui, &state);
+        if let Some(o) = c.office {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "history-character-office-ref",
+                    &[("date", I18nArg::String(date(o)))],
+                ),
+            );
+        }
+        bf_ui_kit::gap(ui, space::XS);
+    }
+    bf_ui_kit::gap(ui, space::SM);
 }
 
 /// H6: the agendas of wave 1, whether each holds now, its weight and its targets.

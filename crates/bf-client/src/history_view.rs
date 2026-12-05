@@ -59,6 +59,8 @@ pub struct HistoryView {
     /// H6: the agendas of wave 1, the player's first, then those aimed at the player; empty with
     /// `history_agendas` off.
     pub agendas: Vec<AgendaLine>,
+    /// H7: the historical characters, the player's first; empty with `characters` off.
+    pub characters: Vec<crate::characters_view::CharacterLine>,
 }
 
 /// One agenda (H6): the AI adds its weight, by name, to the actions that serve it.
@@ -124,8 +126,9 @@ pub fn read_with(
     date: Date,
 ) -> Option<HistoryView> {
     let state = &world.history_entries;
-    // The agendas (H6) stand without the entries; the war push (H5) needs them.
-    if state.is_empty() && agendas.is_none() {
+    // The agendas (H6) and the characters (H7) stand without the entries; the war push (H5)
+    // needs them.
+    if state.is_empty() && agendas.is_none() && world.characters.is_empty() {
         return None;
     }
     let entries = file
@@ -175,6 +178,7 @@ pub fn read_with(
         pressure,
         war_push: push.map_or_else(Vec::new, |p| war_push(p, world, tag, date)),
         agendas: agendas.map_or_else(Vec::new, |a| agenda_lines(a, world, tag)),
+        characters: crate::characters_view::read(world, tag),
     })
 }
 
