@@ -56,6 +56,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `crisis_after_peace` | desligada | Com a crise da IA ligada, dois países presos por um tratado assinado na mesa (a paz da última guerra entre eles) não abrem crise um contra o outro enquanto ele vale, nem nos cinco anos depois que acaba. |
 | `crisis_mobilise` | desligada | Na crise, a IA mobiliza quando a força de quem exige fica perto do limiar de guerra, e desmobiliza quando a crise passa sem guerra. |
 | `customs_duties` | desligada | O imposto de importação vai para o Tesouro e encarece o que vem de fora. |
+| `demob_follows_war` | desligada | Com a guerra ligada, os reservistas convocados voltam para casa em parcelas mensais (3 meses, valor de desenho) e não todos na semana em que a mobilização acaba; os soldados da economia seguem o exército na semana da chamada e da volta, e a população de soldados segue o exército no mês, não 10 % ao mês. |
 | `equip_abroad` | desligada | O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra. |
 | `fiscal_capacity` | desligada | Um Estado com menos servidores do que precisa arrecada menos imposto. |
 | `fallout_by_burst` | desligada | Um ataque nuclear às cidades explode no ar e quase não deixa precipitação local; o ataque às forças explode no solo e deixa a terra e os vizinhos menos produtivos por anos. |

@@ -25,6 +25,11 @@
     // the difference, one class a year. law_months: the months by the effect where the reserve
     // by cohort gives none, as reserve_cohorts' (volunteer 0, selective 12, universal 24).
     // DESIGN VALUES, the same as the reserve's.
+    // D1 (switch demob_follows_war, off): the reservists a war called up go home in equal
+    // installments a month over `months`, the first in the first week of the month after the
+    // war. DESIGN VALUE (calibration): a short war's reservists went home in weeks; the armies
+    // of 1945 took about a year (United States and United Kingdom, 1945-46).
+    demob: Some((months: 3)),
     by_class: Some((
         law_months: [(0, 0), (300, 12), (800, 24)],
     )),

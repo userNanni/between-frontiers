@@ -90,6 +90,10 @@ pub struct PeaceRules {
     /// off: the size scales by the law's `conscription` effect over 1925's (`law_scaling`).
     #[serde(default)]
     pub by_class: Option<ByClassRule>,
+    /// The demobilization in installments (`Switches::demob_follows_war`, `war::demob`); `None`
+    /// with the switch off: the called-up men go back all in the first week out of the war.
+    #[serde(default)]
+    pub demob: Option<super::demob::DemobRule>,
     /// The nuclear programme (N1, N2); `None`: no programme can start.
     #[serde(default)]
     pub nuclear_programme: Option<super::programme::ProgrammeRule>,

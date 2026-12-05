@@ -110,6 +110,10 @@ pub struct Labour {
     /// NLD4 (`game::Switches::colony_migration_distance`): a move between the metropole and a
     /// colony weighs the distance between them (`econ::migration::plan`).
     pub colony_distance: bool,
+    /// D1 (`game::Switches::demob_follows_war`): with forces, the soldier pop takes the whole
+    /// gap to the forces' men in the month (the reservists leave their trades in the month of
+    /// the call-up and go back to them as each installment comes home), not a tenth of it.
+    pub soldiers_follow: bool,
 }
 
 /// Share of the gap between the crew a plant has and the crew its use needs that it lays off
@@ -199,6 +203,7 @@ fn on_strike(cat: &Catalogue, r: &Region, staffing: &mut [Fixed], strike: u16) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn labour_region(
     cat: &Catalogue,
     r: &Region,
@@ -207,6 +212,7 @@ fn labour_region(
     qualified: Option<[Fixed; 3]>,
     jobs_follow_use: bool,
     payroll: Option<[i64; 2]>,
+    soldiers_follow: bool,
 ) -> LabourChange {
     let mut required = [0i64; P];
     // Self-employment is sized below, from the labourers the plants leave idle.
@@ -251,8 +257,10 @@ fn labour_region(
             pops[pi].0 -= n;
             pops[prof::LABORER].0 += n;
         }
+        // D1: the soldiers follow the forces within the month; off, a tenth of the gap.
+        let whole = soldiers_follow && pi == prof::SOLDIER && soldiers.is_some();
         if gap < 0 && pi == prof::SOLDIER && soldiers.is_some() {
-            let n = (-gap / 10).max(1).min(pops[pi].0);
+            let n = if whole { -gap } else { (-gap / 10).max(1) }.min(pops[pi].0);
             pops[pi].0 -= n;
             pops[prof::PEASANT].0 += n;
         }
@@ -262,7 +270,7 @@ fn labour_region(
             } else {
                 prof::LABORER
             };
-            let n = (gap / 10).max(1).min(pops[src].0);
+            let n = if whole { gap } else { (gap / 10).max(1) }.min(pops[src].0);
             pops[src].0 -= n;
             pops[pi].0 += n;
         }
@@ -444,6 +452,7 @@ impl System<GameWorld> for Labour {
                     qualified,
                     self.jobs_follow_use,
                     world.econ.markets[r.market as usize].levers.payroll(),
+                    self.soldiers_follow,
                 );
                 if !r.colony {
                     let strike = world.war.antiwar.strike(r.market);
@@ -2363,7 +2372,7 @@ mod strike_tests {
             .expect("a region with war industry");
         let mv = super::super::migration::Moves::default();
         let run = |strike| {
-            let mut c = labour_region(cat, r, &mv, None, None, false, None);
+            let mut c = labour_region(cat, r, &mv, None, None, false, None, false);
             on_strike(cat, r, &mut c.staffing, strike);
             c
         };
