@@ -3,8 +3,9 @@
 //! leader adds and what the historical pressure adds. The system sums the terms; the interface
 //! reads them by name.
 //!
-//! Only the first term is measured today: the leader (H7) and the historical pressure (H3) are
-//! empty places, zero, so the pressure is the margin of the weakest condition as before.
+//! The leader (H7) is still an empty place, zero. The historical pressure (H3,
+//! `history_pressure`) multiplies the margin by its factor; without the switch the factor is
+//! zero and the pressure is the margin of the weakest condition as before.
 
 use super::MovementState;
 
@@ -27,8 +28,9 @@ pub struct Pressure {
 
 impl Pressure {
     /// The terms of a movement whose weakest condition is `weakest` with margin `margin` (zero
-    /// or less when the cause fails, or when nobody can be drawn to it).
-    pub fn new(weakest: u8, margin: i32, movement: &MovementState) -> Self {
+    /// or less when the cause fails, or when nobody can be drawn to it); `history` is the
+    /// historical pressure's factor, per mille (`history_pressure::PressureState::factor`).
+    pub fn new(weakest: u8, margin: i32, movement: &MovementState, history: i32) -> Self {
         let holds = margin > 0;
         Self {
             terms: [
@@ -40,7 +42,7 @@ impl Pressure {
                 (
                     PressureTerm::History,
                     if holds {
-                        history_push(movement, margin)
+                        history_push(margin, history)
                     } else {
                         0
                     },
@@ -49,15 +51,16 @@ impl Pressure {
         }
     }
 
-    /// The terms behind a movement's kept pressure, as the interface reads them. Exact while the
-    /// added terms are zero; once they are not, the leader's and history's terms come from the
-    /// same functions and the margin is what remains.
-    pub fn of(movement: &MovementState) -> Self {
+    /// The terms behind a movement's kept pressure, as the interface reads them, with the
+    /// historical factor `history` of the same month. The kept pressure is the margin times
+    /// `1 + factor` (capped at 1000): the margin is read back from it and history is the rest.
+    pub fn of(movement: &MovementState, history: i32) -> Self {
         let total = i32::from(movement.pressure);
         let holds = total > 0;
         let leader = if holds { leader_push(movement) } else { 0 };
         let history = if holds {
-            history_push(movement, total)
+            let base = total - leader;
+            base - (i64::from(base) * 1000 / i64::from(1000 + history.clamp(0, 1000))) as i32
         } else {
             0
         };
@@ -100,10 +103,10 @@ fn leader_push(_movement: &MovementState) -> i32 {
     0
 }
 
-/// What the historical pressure adds to a margin that exists (H3: up to as much again, HR4).
-/// Zero until the historical entries come in; zero margin stays zero.
-fn history_push(_movement: &MovementState, _margin: i32) -> i32 {
-    0
+/// What the historical pressure adds to a margin that exists: the margin times the factor, up
+/// to as much again (H3, HR4); zero margin stays zero.
+fn history_push(margin: i32, factor: i32) -> i32 {
+    (i64::from(margin.max(0)) * i64::from(factor.clamp(0, 1000)) / 1000).min(1000) as i32
 }
 
 #[cfg(test)]
@@ -113,12 +116,12 @@ mod tests {
     #[test]
     fn the_pressure_is_the_margin_of_the_weakest_condition() {
         let st = MovementState::default();
-        assert_eq!(Pressure::new(2, 340, &st).total(), 340);
-        assert_eq!(Pressure::new(2, 340, &st).weakest(), (2, 340));
-        assert_eq!(Pressure::new(1, 0, &st).total(), 0);
-        assert_eq!(Pressure::new(1, -50, &st).total(), 0);
+        assert_eq!(Pressure::new(2, 340, &st, 0).total(), 340);
+        assert_eq!(Pressure::new(2, 340, &st, 0).weakest(), (2, 340));
+        assert_eq!(Pressure::new(1, 0, &st, 0).total(), 0);
+        assert_eq!(Pressure::new(1, -50, &st, 0).total(), 0);
         // A cause with no condition holds fully.
-        assert_eq!(Pressure::new(0, i32::MAX, &st).total(), 1000);
+        assert_eq!(Pressure::new(0, i32::MAX, &st, 0).total(), 1000);
     }
 
     #[test]
@@ -129,7 +132,7 @@ mod tests {
             weakest: 2,
             leader: None,
         };
-        let p = Pressure::of(&st);
+        let p = Pressure::of(&st, 0);
         assert_eq!(
             p.terms,
             [
@@ -139,5 +142,34 @@ mod tests {
             ]
         );
         assert_eq!(p.total(), 340);
+    }
+
+    /// H3: the factor multiplies a margin that exists, up to as much again; a zero margin stays
+    /// zero; the kept pressure reads back as the margin and history's part.
+    #[test]
+    fn history_multiplies_the_margin_and_never_creates_it() {
+        let st = MovementState::default();
+        assert_eq!(Pressure::new(2, 300, &st, 500).total(), 450);
+        assert_eq!(
+            Pressure::new(2, 300, &st, 2000).total(),
+            600,
+            "capped at twice"
+        );
+        assert_eq!(Pressure::new(2, 0, &st, 1000).total(), 0);
+        assert_eq!(Pressure::new(2, -40, &st, 1000).total(), 0);
+        assert_eq!(Pressure::new(0, i32::MAX, &st, 1000).total(), 1000);
+        let kept = MovementState {
+            pressure: 450,
+            weakest: 2,
+            ..Default::default()
+        };
+        assert_eq!(
+            Pressure::of(&kept, 500).terms,
+            [
+                (PressureTerm::Weakest(2), 300),
+                (PressureTerm::Leader, 0),
+                (PressureTerm::History, 150),
+            ]
+        );
     }
 }

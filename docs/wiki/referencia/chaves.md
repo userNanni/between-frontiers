@@ -72,6 +72,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `loyal_local_forces` | desligada | Numa guerra colonial, as comunidades leais à metrópole levantam forças locais que contam na guarnição a meio soldado. |
 | `helicopter` | desligada | A tecnologia do helicóptero (1936/1942), de que as unidades de helicóptero e o assalto aéreo precisam. |
 | `history_entries` | desligada | As entradas históricas da onda 1 abrem na janela quando a condição vale e anotam o mês de cada marco; só medem, para o placar. |
+| `history_pressure` | desligada | Uma entrada histórica aberta multiplica a margem dos movimentos que empurra, até o dobro, conforme o mundo está perto das condições dela e dentro da janela; margem zero continua zero. Precisa das entradas históricas. |
 | `household_biomass` | desligada | As famílias do campo colhem a própria lenha, esterco e palha e compram só o resto do combustível. |
 | `independence` | desligada | Os movimentos de independência das colônias pedem resposta à metrópole, e a recusa pode virar revolta. |
 | `influence_ties` | desligada | O que um país vende a outro e o que tem investido nele pesam na influência que tem sobre ele. |

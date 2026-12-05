@@ -108,6 +108,9 @@ pub struct GameData {
     /// The historical entries (`data/history/entries.ron`), resolved at load; read only with
     /// `Switches::history_entries`.
     pub history_entries: Option<Arc<crate::history_entries::EntriesSetup>>,
+    /// The historical pressure (`data/history/pressure.ron`) over the entries; read only with
+    /// `Switches::history_pressure`.
+    pub history_pressure: Option<Arc<crate::history_pressure::PressureSetup>>,
     /// The treaty caps by type in force (`data/military/arms.ron`); read only with
     /// `Switches::arms_by_type`.
     pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
@@ -802,6 +805,16 @@ impl GameData {
             }
             _ => None,
         };
+        let history_pressure = match (
+            optional::<crate::history_pressure::PressureRule>(&data.join("history/pressure.ron"))?,
+            &history_entries,
+            politics.as_deref(),
+        ) {
+            (Some(rule), Some(entries), Some(p)) => Some(Arc::new(
+                crate::history_pressure::PressureSetup::new(rule, Arc::clone(entries), p),
+            )),
+            _ => None,
+        };
         // The conduct of the war names interest groups and laws: checked here, at load.
         if let Some(c) = war.as_ref().and_then(|w| w.conduct.clone()) {
             crate::war::support::Conduct::resolve(c, politics.clone())?;
@@ -903,6 +916,7 @@ impl GameData {
             private_debt,
             confidence,
             history_entries,
+            history_pressure,
             arms,
             settle,
             gold,
@@ -1813,6 +1827,10 @@ impl GameData {
                 .history_entries
                 .clone()
                 .filter(|_| switches.history_entries),
+            history_pressure: self
+                .history_pressure
+                .clone()
+                .filter(|_| switches.history_pressure),
             // FN18: the lost territory feeds politics.
             lost_territory: if switches.lost_territory {
                 self.relations_setup().map(|relations| {

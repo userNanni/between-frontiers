@@ -250,6 +250,10 @@ pub struct GameWorld {
     /// region of a market without colonies.
     #[serde(default)]
     pub split_goods: Vec<Vec<crate::econ::state::LocalGood>>,
+    /// H3: the historical pressure's factor of each country's movements (`history_pressure`,
+    /// switch `history_pressure`); empty while it is off.
+    #[serde(default)]
+    pub history_pressure: crate::history_pressure::PressureState,
 }
 
 impl HashState for GameWorld {
@@ -393,6 +397,11 @@ impl HashState for GameWorld {
             h.section("split_goods");
             self.split_goods.hash_state(h);
         }
+        // Worlds without the historical pressure keep their hash.
+        if !self.history_pressure.is_empty() {
+            h.section("history_pressure");
+            self.history_pressure.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -506,6 +515,7 @@ impl GameWorld {
             self_rule_grants: Default::default(),
             history_entries: Default::default(),
             split_goods: Default::default(),
+            history_pressure: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1915,6 +1925,8 @@ pub struct Rules {
     pub confidence: Option<Arc<crate::econ::confidence::ConfidenceRule>>,
     /// H2: the historical entries that measure (`Switches::history_entries`).
     pub history_entries: Option<Arc<crate::history_entries::EntriesSetup>>,
+    /// H3: the historical pressure (`Switches::history_pressure`).
+    pub history_pressure: Option<Arc<crate::history_pressure::PressureSetup>>,
 }
 
 /// Rules that can be switched on, all off by default: a rule enters the main switched off, with
@@ -2213,6 +2225,11 @@ pub struct Switches {
     /// records the month each milestone comes and closes; nothing else reads it yet. Off: no entry
     /// is followed.
     pub history_entries: bool,
+    /// H3, the historical pressure (`history_pressure`, `data/history/pressure.ron`,
+    /// `docs/history-rails.pt-BR.md`): an open historical entry multiplies the margin of the
+    /// movements it pushes, up to as much again, by its proximity to the entry's preconditions
+    /// and its window; a zero margin stays zero. Needs `history_entries`. Off: no factor.
+    pub history_pressure: bool,
     /// The state builds industry (`econ::industry`, owner's decisions E0 to E4): a productive
     /// level the treasury paid for (`AddWork`) is the state's, its share of the profit or loss
     /// goes to the treasury, it does not close for losses (only the player closes it,
@@ -2610,6 +2627,7 @@ impl Switches {
         "loyal_local_forces",
         "helicopter",
         "history_entries",
+        "history_pressure",
         "household_biomass",
         "independence",
         "influence_ties",
@@ -2735,6 +2753,7 @@ impl Switches {
             "loyal_local_forces" => self.loyal_local_forces = true,
             "helicopter" => self.helicopter = true,
             "history_entries" => self.history_entries = true,
+            "history_pressure" => self.history_pressure = true,
             "household_biomass" => self.household_biomass = true,
             "independence" => self.independence = true,
             "influence_ties" => self.influence_ties = true,
@@ -2863,11 +2882,16 @@ pub fn schedule_with_diag(
         private_debt,
         confidence,
         history_entries,
+        history_pressure,
     }) = rules
     {
         // H2: the historical entries measure; they write only their own record.
         if let Some(setup) = history_entries {
             s.add(crate::history_entries::EntriesMonth { setup });
+        }
+        // H3: the open entries' factor on their movements, read by the politics next month.
+        if let Some(setup) = history_pressure {
+            s.add(crate::history_pressure::PressureMonth { setup });
         }
         // The AI's crisis and war in shadow: reads the world, writes only its record.
         if let Some(setup) = shadow {
@@ -4212,7 +4236,7 @@ mod tests {
             hash_of(&with_ledger)
         );
         assert_eq!(
-            hash_of(&headed(75, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&headed(77, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
         // The war levers as versions 68 and 69 wrote them: without the staff school (FN6).
@@ -4226,6 +4250,206 @@ mod tests {
                 requisition: &l.requisition,
                 threat_orders: &l.threat_orders,
             }
+        }
+        // Version 76, before the historical pressure (`GameWorld::history_pressure`, H3).
+        {
+            #[derive(Serialize)]
+            struct Before76Step<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+                war_memory: &'a crate::war::memory::WarMemory,
+                occupation_resistance: &'a crate::war::resistance::ResistanceState,
+                war_levers: &'a crate::war::levers::WarLevers,
+                force_ages: &'a crate::war::aging::ForceAges,
+                warhead_caps: &'a Vec<(u16, u32)>,
+                confidence_series: &'a crate::econ::confidence_series::ConfidenceSeries,
+                private_debt: &'a crate::econ::private_debt::PrivateDebtState,
+                confidence: &'a crate::econ::confidence::ConfidenceState,
+                self_rule_grants: &'a Vec<(u16, crate::scenario::SubjectKind)>,
+                history_entries: &'a crate::history_entries::EntriesState,
+                split_goods: &'a Vec<Vec<crate::econ::state::LocalGood>>,
+            }
+            let w = &with_ledger;
+            let v76 = encode_snapshot(&Before76Step {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+                war_memory: &w.war_memory,
+                occupation_resistance: &w.occupation_resistance,
+                war_levers: &w.war_levers,
+                force_ages: &w.force_ages,
+                warhead_caps: &w.warhead_caps,
+                confidence_series: &w.confidence_series,
+                private_debt: &w.private_debt,
+                confidence: &w.confidence,
+                self_rule_grants: &w.self_rule_grants,
+                history_entries: &w.history_entries,
+                split_goods: &w.split_goods,
+            })
+            .unwrap();
+            let read = headed(76, &v76);
+            assert_eq!(hash_of(&read), hash_of(&with_ledger));
+            assert!(read.history_pressure.is_empty());
+        }
+        // Version 75, before the goods that settle apart (`GameWorld::split_goods`, NLD1).
+        {
+            #[derive(Serialize)]
+            struct Before75Step<'a> {
+                scenario: &'a String,
+                player: &'a Option<Id<Country>>,
+                countries: &'a Table<Country, CountryState>,
+                census: &'a Vec<CensusRecord>,
+                econ: &'a crate::econ::Economy,
+                research: &'a crate::research::ResearchState,
+                politics: &'a crate::polity::PoliticsState,
+                demography: &'a crate::demography::DemographyState,
+                borders: &'a crate::borders::BordersState,
+                foreign: &'a crate::foreign_stakes::ForeignState,
+                influence: &'a crate::influence::InfluenceState,
+                treaties: &'a crate::treaty::TreatyState,
+                war: &'a crate::war::WarState,
+                education: &'a crate::demography::education::EducationState,
+                independence: &'a crate::borders::independence::IndependenceState,
+                levers: &'a crate::econ::levers::LeversState,
+                tariffs: &'a crate::econ::customs::TariffState,
+                payments: &'a crate::econ::payments::PaymentsState,
+                reserves: &'a crate::econ::payments::ReservesState,
+                gold: &'a crate::econ::gold::GoldState,
+                capital: &'a crate::econ::capital::CapitalState,
+                stocks: &'a crate::econ::stock::StockState,
+                series: &'a crate::econ::series::SeriesState,
+                media: &'a crate::media::MediaState,
+                industry: &'a crate::econ::industry::IndustryState,
+                dividend: &'a Vec<Fixed>,
+                arms: &'a crate::war::arms::ArmsState,
+                community_support: &'a crate::borders::independence::CommunityState,
+                war_economy: &'a crate::war::conversion::WarEconomyState,
+                grievance: &'a crate::war::grievance::GrievanceState,
+                arms_abroad: &'a crate::war::arms::ArmsAbroad,
+                army_transport: &'a crate::war::supply_path::ArmyTransport,
+                ai_currency: &'a crate::econ::gold::AiMemory,
+                war_memory: &'a crate::war::memory::WarMemory,
+                occupation_resistance: &'a crate::war::resistance::ResistanceState,
+                war_levers: &'a crate::war::levers::WarLevers,
+                force_ages: &'a crate::war::aging::ForceAges,
+                warhead_caps: &'a Vec<(u16, u32)>,
+                confidence_series: &'a crate::econ::confidence_series::ConfidenceSeries,
+                private_debt: &'a crate::econ::private_debt::PrivateDebtState,
+                confidence: &'a crate::econ::confidence::ConfidenceState,
+                self_rule_grants: &'a Vec<(u16, crate::scenario::SubjectKind)>,
+                history_entries: &'a crate::history_entries::EntriesState,
+            }
+            let w = &with_ledger;
+            let v75 = encode_snapshot(&Before75Step {
+                scenario: &w.scenario,
+                player: &w.player,
+                countries: &w.countries,
+                census: &w.census,
+                econ: &w.econ,
+                research: &w.research,
+                politics: &w.politics,
+                demography: &w.demography,
+                borders: &w.borders,
+                foreign: &w.foreign,
+                influence: &w.influence,
+                treaties: &w.treaties,
+                war: &w.war,
+                education: &w.education,
+                independence: &w.independence,
+                levers: &w.levers,
+                tariffs: &w.tariffs,
+                payments: &w.payments,
+                reserves: &w.reserves,
+                gold: &w.gold,
+                capital: &w.capital,
+                stocks: &w.stocks,
+                series: &w.series,
+                media: &w.media,
+                industry: &w.industry,
+                dividend: &w.dividend,
+                arms: &w.arms,
+                community_support: &w.community_support,
+                war_economy: &w.war_economy,
+                grievance: &w.grievance,
+                arms_abroad: &w.arms_abroad,
+                army_transport: &w.army_transport,
+                ai_currency: &w.ai_currency,
+                war_memory: &w.war_memory,
+                occupation_resistance: &w.occupation_resistance,
+                war_levers: &w.war_levers,
+                force_ages: &w.force_ages,
+                warhead_caps: &w.warhead_caps,
+                confidence_series: &w.confidence_series,
+                private_debt: &w.private_debt,
+                confidence: &w.confidence,
+                self_rule_grants: &w.self_rule_grants,
+                history_entries: &w.history_entries,
+            })
+            .unwrap();
+            let read = headed(75, &v75);
+            assert_eq!(hash_of(&read), hash_of(&with_ledger));
+            assert!(read.split_goods.is_empty());
         }
         // Version 74, before the historical entries (`GameWorld::history_entries`, H2).
         {
