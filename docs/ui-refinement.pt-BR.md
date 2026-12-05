@@ -300,6 +300,19 @@ rolagem fica onde estava.
   - a legitimidade do chefe de governo como parcela na barra do topo;
   - o dado ainda não tem líder de grupo: o print mostra só agitador e chefe de governo.
 
+### Regra de partida pressão histórica (H8, print 256)
+
+- **Tela mínima.** O Trilho histórico abre com a regra de partida. Ligada, diz que H2 a H7 estão
+  juntas e que só assim o século tende a seguir a história, desviando com a partida. Sem ela,
+  lista as partes da H2 a H7 ligadas soltas e avisa que não há promessa de resultado histórico.
+- **Falta:**
+  - escolher a regra numa tela de nova partida: hoje a regra vem do `data/rules.ron` ou do
+    `BF_RULES`, e o cliente não tem tela de regras;
+  - os testes do desvio (`tests/deviation.rs`) como explicação no jogo: "o que mudaria se…"
+    com o termo que explica a direção;
+  - mostrar a regra também no menu de salvar e carregar, para saber com que regra a partida
+    começou.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o

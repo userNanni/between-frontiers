@@ -3,6 +3,14 @@
 journal-history = Historical track
 journal-history-hint = What history did in this country, and when. The game only measures: nothing here pushes the country.
 journal-history-pressure-hint = What history did in this country, and when. With the historical pressure on, an open entry strengthens the movements that ask for the laws still to come: their force grows in proportion to the margin they already have, and without a margin nothing changes.
+history-rule-on = Starting rule: historical pressure. The entries, the pressure of history, the casus belli, the popular pressure for war, the agendas and the characters are on together. Only then does the century tend to follow history, and even so it deviates with what changes in the run.
+history-rule-off = Without the starting rule historical pressure; only these are on: { $parts }. History follows the simulated causes, with no promise of a historical result.
+history-rule-part-casus_belli = casus belli
+history-rule-part-characters = characters
+history-rule-part-history_agendas = agendas
+history-rule-part-history_entries = entries
+history-rule-part-history_pressure = pressure of history
+history-rule-part-history_war_push = popular pressure for war
 history-pressure = Pressure of history
 history-pressure-line = { $movement }: + { $share } of the margin
 history-war-push = Popular pressure for war

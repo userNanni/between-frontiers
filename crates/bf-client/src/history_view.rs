@@ -61,6 +61,40 @@ pub struct HistoryView {
     pub agendas: Vec<AgendaLine>,
     /// H7: the historical characters, the player's first; empty with `characters` off.
     pub characters: Vec<crate::characters_view::CharacterLine>,
+    /// H8: the starting rule `historical_pressure` and the switches of H2 to H7 it puts on,
+    /// each with whether it is on; filled by the caller from the rules.
+    pub rule: StartingRule,
+}
+
+/// H8: the starting rule "historical pressure" (`historical_pressure`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct StartingRule {
+    pub on: bool,
+    /// The switches of `Switches::HISTORICAL_PRESSURE` that are on.
+    pub parts: Vec<&'static str>,
+}
+
+impl StartingRule {
+    /// The rule and its parts as `switches` has them.
+    pub fn of(switches: &bf_sim::game::Switches) -> Self {
+        let parts = bf_sim::game::Switches::HISTORICAL_PRESSURE
+            .iter()
+            .copied()
+            .filter(|&name| match name {
+                "casus_belli" => switches.casus_belli,
+                "characters" => switches.characters,
+                "history_agendas" => switches.history_agendas,
+                "history_entries" => switches.history_entries,
+                "history_pressure" => switches.history_pressure,
+                "history_war_push" => switches.history_war_push,
+                _ => false,
+            })
+            .collect();
+        Self {
+            on: switches.historical_pressure,
+            parts,
+        }
+    }
 }
 
 /// One agenda (H6): the AI adds its weight, by name, to the actions that serve it.
@@ -179,6 +213,7 @@ pub fn read_with(
         war_push: push.map_or_else(Vec::new, |p| war_push(p, world, tag, date)),
         agendas: agendas.map_or_else(Vec::new, |a| agenda_lines(a, world, tag)),
         characters: crate::characters_view::read(world, tag),
+        rule: StartingRule::default(),
     })
 }
 

@@ -488,7 +488,13 @@ fn history_of(
             tag,
             date,
         )
-        .map(Arc::new),
+        .map(|mut v| {
+            // H8: the starting rule, from the rules in force.
+            if let Some(r) = rules.as_ref() {
+                v.rule = crate::history_view::StartingRule::of(&r.switches);
+            }
+            Arc::new(v)
+        }),
     }
 }
 

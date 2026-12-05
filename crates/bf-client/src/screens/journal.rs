@@ -1118,6 +1118,8 @@ fn history_entries(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryVie
     };
     let num = |n: usize| I18nArg::Num(n as f64);
     bf_ui_kit::heading(ui, &i18n.tr("journal-history"));
+    // H8: the starting rule that puts H2 to H7 on together, or which of them are on without it.
+    starting_rule(ui, i18n, &h.rule);
     // Without entries of its own (H6's agendas alone), the entries' hint says nothing.
     if !h.entries.is_empty() {
         bf_ui_kit::small(
@@ -1366,6 +1368,24 @@ fn characters(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryView) {
         bf_ui_kit::gap(ui, space::XS);
     }
     bf_ui_kit::gap(ui, space::SM);
+}
+
+/// H8: the starting rule "historical pressure", or the parts of it on without it.
+fn starting_rule(ui: &mut Ui, i18n: &I18n, r: &crate::history_view::StartingRule) {
+    if r.on {
+        bf_ui_kit::small(ui, &i18n.tr("history-rule-on"));
+    } else if !r.parts.is_empty() {
+        let parts = r
+            .parts
+            .iter()
+            .map(|p| i18n.tr(&format!("history-rule-part-{p}")))
+            .collect::<Vec<_>>()
+            .join(", ");
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args("history-rule-off", &[("parts", I18nArg::String(parts))]),
+        );
+    }
 }
 
 /// H7b: what the character changes, by role: on while it lives, else what it would change.
