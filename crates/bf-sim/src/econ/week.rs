@@ -253,60 +253,82 @@ pub struct WeekChanges {
 }
 
 /// Cost-weighted choice among the goods that meet a need: shares fall with the square of the
-/// price per unit of need, so the cheapest good dominates without a cliff.
+/// price per unit of need, so the cheapest good dominates without a cliff. Appends the units of
+/// each good per unit of need to `mix` and returns what a unit of the need costs; `options` and
+/// `weights` are scratch, kept across needs so that a state's mixes allocate once.
 fn need_mix(
     cat: &Catalogue,
     need: usize,
     prices: &[Fixed],
     exists: &[bool],
-) -> (Vec<(GoodIx, Fixed)>, Fixed) {
+    options: &mut Vec<(GoodIx, Fixed, Fixed)>,
+    weights: &mut Vec<Fixed>,
+    mix: &mut Vec<(GoodIx, Fixed)>,
+) -> Fixed {
     let n = &cat.needs[need];
-    let options: Vec<(GoodIx, Fixed, Fixed)> = n
-        .goods
-        .iter()
-        .filter(|(g, w)| exists[*g as usize] && *w > Fixed::ZERO)
-        .map(|(g, w)| (*g, *w, prices[*g as usize] / *w))
-        .collect();
+    options.clear();
+    options.extend(
+        n.goods
+            .iter()
+            .filter(|(g, w)| exists[*g as usize] && *w > Fixed::ZERO)
+            .map(|(g, w)| (*g, *w, prices[*g as usize] / *w)),
+    );
     let Some(cheapest) = options.iter().map(|o| o.2).min() else {
-        return (Vec::new(), Fixed::ZERO);
+        return Fixed::ZERO;
     };
-    let weights: Vec<Fixed> = options
-        .iter()
-        .map(|o| {
-            let r = fill(cheapest, o.2);
-            r * r
-        })
-        .collect();
+    weights.clear();
+    weights.extend(options.iter().map(|o| {
+        let r = fill(cheapest, o.2);
+        r * r
+    }));
     let total: Fixed = weights.iter().copied().sum();
     let mut cost = Fixed::ZERO;
-    let mix = options
-        .iter()
-        .zip(&weights)
-        .map(|(o, w)| {
-            let share = *w / total;
-            cost += share * o.2;
-            // Units of the good per unit of need.
-            (o.0, share / o.1)
-        })
-        .collect();
-    (mix, cost)
+    for (o, w) in options.iter().zip(weights.iter()) {
+        let share = *w / total;
+        cost += share * o.2;
+        // Units of the good per unit of need.
+        mix.push((o.0, share / o.1));
+    }
+    cost
 }
 
 /// The goods each need is met with at a set of prices, and what a unit of the need costs. The
 /// same for every pop that sees those prices, so it is worked out once per state and week.
 pub(crate) struct NeedMixes {
-    mixes: Vec<(Vec<(GoodIx, Fixed)>, Fixed)>,
-    /// Goods across all mixes: the most orders a pop can place, so its list is allocated once.
-    goods: usize,
+    /// Each need's goods, a range of `goods`, and the cost of a unit of it.
+    mixes: Vec<(std::ops::Range<u32>, Fixed)>,
+    /// Goods across all mixes, need after need: as many as the orders a pop can place.
+    goods: Vec<(GoodIx, Fixed)>,
 }
 
 impl NeedMixes {
     pub(crate) fn new(cat: &Catalogue, prices: &[Fixed], exists: &[bool]) -> Self {
-        let mixes: Vec<_> = (0..cat.needs.len())
-            .map(|i| need_mix(cat, i, prices, exists))
+        let mut goods = Vec::new();
+        let mut options = Vec::new();
+        let mut weights = Vec::new();
+        let mixes = (0..cat.needs.len())
+            .map(|i| {
+                let start = goods.len() as u32;
+                let cost = need_mix(
+                    cat,
+                    i,
+                    prices,
+                    exists,
+                    &mut options,
+                    &mut weights,
+                    &mut goods,
+                );
+                (start..goods.len() as u32, cost)
+            })
             .collect();
-        let goods = mixes.iter().map(|(mix, _)| mix.len()).sum();
         Self { mixes, goods }
+    }
+
+    /// The goods of need `i` and the cost of a unit of it.
+    #[inline]
+    fn mix(&self, i: usize) -> (&[(GoodIx, Fixed)], Fixed) {
+        let (range, cost) = &self.mixes[i];
+        (&self.goods[range.start as usize..range.end as usize], *cost)
     }
 }
 
@@ -339,7 +361,16 @@ pub(crate) fn plan_pop(
     out: &mut Vec<(GoodIx, Fixed)>,
 ) -> PopPlan {
     let mut tier_cost = [Fixed::ZERO; 4];
-    let mut need_cost = Vec::with_capacity(cat.needs.len());
+    // Each need's quantity and cost, on the stack for any catalogue of real size.
+    const ON_STACK: usize = 32;
+    let mut stack = [(Fixed::ZERO, Fixed::ZERO); ON_STACK];
+    let mut heap = Vec::new();
+    let need_cost: &mut [(Fixed, Fixed)] = if cat.needs.len() <= ON_STACK {
+        &mut stack[..cat.needs.len()]
+    } else {
+        heap.resize(cat.needs.len(), (Fixed::ZERO, Fixed::ZERO));
+        &mut heap
+    };
     let mut in_kind = Fixed::ZERO;
     for (i, n) in cat.needs.iter().enumerate() {
         // City rent is for townspeople; the countryside builds its own shelter.
@@ -356,10 +387,9 @@ pub(crate) fn plan_pop(
             in_kind = fill(staple_in_kind, qty);
             qty = (qty - staple_in_kind).max(Fixed::ZERO);
         }
-        let (mix, unit_cost) = &mixes.mixes[i];
-        let cost = qty * *unit_cost;
+        let cost = qty * mixes.mixes[i].1;
         tier_cost[(n.tier - 1) as usize] += cost;
-        need_cost.push((qty, mix, cost));
+        need_cost[i] = (qty, cost);
     }
     // Tiers in order; whatever is left buys more of tiers 3 and 4.
     let mut left = budget;
@@ -383,7 +413,7 @@ pub(crate) fn plan_pop(
         .iter()
         .enumerate()
         .filter(|(i, _)| cat.needs[*i].tier >= 3)
-        .map(|(i, (_, _, c))| *c * cat.needs[i].spare_weight)
+        .map(|(i, (_, c))| *c * cat.needs[i].spare_weight)
         .sum();
     let extra = if extra > Fixed::ZERO && weighted_upper > Fixed::ZERO {
         // Same money, redistributed by weight, up to `SPARE_CEILING` times the upper needs.
@@ -392,9 +422,10 @@ pub(crate) fn plan_pop(
         Fixed::ZERO
     };
     let start = out.len();
-    out.reserve(mixes.goods);
+    out.reserve(mixes.goods.len());
     let mut tier_planned = [Fixed::ZERO; 4];
-    for (i, (qty, mix, cost)) in need_cost.iter().enumerate() {
+    for (i, (qty, cost)) in need_cost.iter().enumerate() {
+        let (mix, _) = mixes.mix(i);
         let t = (cat.needs[i].tier - 1) as usize;
         let mut share = tier_share[t];
         if t >= 2 {
@@ -598,7 +629,7 @@ fn region_orders<const SKIP_IDLE: bool>(
     }
     let total = r.population().max(1);
     let mixes = NeedMixes::new(cat, &view.price, exists);
-    let mut orders = Vec::with_capacity(mixes.goods * r.pops.len());
+    let mut orders = Vec::with_capacity(mixes.goods.len() * r.pops.len());
     let pops = r
         .pops
         .iter()
@@ -2477,6 +2508,78 @@ mod tests {
         }
         assert_eq!(per_capita(Fixed::from_raw(499_999), 1), Fixed::ZERO);
         assert_eq!(per_capita(Fixed::from_raw(500_000), 1), Fixed::from_raw(1));
+    }
+
+    /// The mixes laid end to end in one list are the ones built need by need (the reference
+    /// below is the old `need_mix`), over the real catalogue and sweeps of prices and goods.
+    #[test]
+    fn need_mixes_match_the_reference() {
+        fn reference(
+            cat: &Catalogue,
+            need: usize,
+            prices: &[Fixed],
+            exists: &[bool],
+        ) -> (Vec<(GoodIx, Fixed)>, Fixed) {
+            let n = &cat.needs[need];
+            let options: Vec<(GoodIx, Fixed, Fixed)> = n
+                .goods
+                .iter()
+                .filter(|(g, w)| exists[*g as usize] && *w > Fixed::ZERO)
+                .map(|(g, w)| (*g, *w, prices[*g as usize] / *w))
+                .collect();
+            let Some(cheapest) = options.iter().map(|o| o.2).min() else {
+                return (Vec::new(), Fixed::ZERO);
+            };
+            let weights: Vec<Fixed> = options
+                .iter()
+                .map(|o| {
+                    let r = fill(cheapest, o.2);
+                    r * r
+                })
+                .collect();
+            let total: Fixed = weights.iter().copied().sum();
+            let mut cost = Fixed::ZERO;
+            let mix = options
+                .iter()
+                .zip(&weights)
+                .map(|(o, w)| {
+                    let share = *w / total;
+                    cost += share * o.2;
+                    (o.0, share / o.1)
+                })
+                .collect();
+            (mix, cost)
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let data = crate::data::GameData::load(&root).unwrap();
+        let cat = &*data.catalogue;
+        let g = cat.goods.len();
+        let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
+        let mut next = || {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x
+        };
+        for case in 0..500 {
+            let prices: Vec<Fixed> = (0..g)
+                .map(|gi| match case % 3 {
+                    0 => cat.goods[gi].base_price,
+                    1 => Fixed::from_raw((next() % 5_000_000) as i64 + 1),
+                    _ => Fixed::from_raw((next() % 1_000) as i64),
+                })
+                .collect();
+            let exists: Vec<bool> = (0..g).map(|_| case % 5 == 0 || next() % 4 != 0).collect();
+            let mixes = NeedMixes::new(cat, &prices, &exists);
+            let mut goods = 0;
+            for i in 0..cat.needs.len() {
+                let (mix, cost) = mixes.mix(i);
+                let (want, want_cost) = reference(cat, i, &prices, &exists);
+                assert_eq!((mix, cost), (&want[..], want_cost), "case {case}, need {i}");
+                goods += want.len();
+            }
+            assert_eq!(mixes.goods.len(), goods);
+        }
     }
 
     /// The terms taken once by method give what the loop by plant computed: each input's share
