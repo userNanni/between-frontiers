@@ -190,6 +190,56 @@ Lições:
   repartir entre os sistemas que leem o mesmo mundo. Isso exige conferir que nenhum `apply` do
   mês muda o que a medida lê entre um sistema e outro.
 
+### Hashes de referência desde a DV1 (#582, 2026-12-04)
+
+A DV1 (#582) dá à dívida privada de 1925 um valor de desenho por renda, e ela vem com
+`private_debt`. Isso muda o caminho dos dois perfis cheios. As tabelas abaixo do #567 valem só
+até o main antes dela. Medidas no main `f33e92af` (#590), 2 threads, com `BF_DATA_ROOT` numa cópia
+de `data/` e `assets/` daquele commit:
+
+| perfil | 10 anos | 60 anos | 101 anos |
+|---|---|---|---|
+| padrão | `71d55cda` | — | `facbc89b` |
+| cheio, 65 chaves | `46532c70` | `79f78daa` | `67cf528b` |
+| cheio + I1, 66 chaves | `9331e6ef` | — | `4479e4e7` |
+
+A padrão não mudou. Todas as rodadas conferem o determinismo com outro número de threads e a
+recarga. As chaves que entraram depois do #567 (I2, NLD1 a NLD4, `seed_state_split`,
+`banking_law`, H2 e H3) estão desligadas e não entram nos perfis.
+
+### Custo das regras de 2026-12-04
+
+Medidas com o perfil cheio + I1 de 101 anos e 2 threads. O tempo é a CPU de usuário
+(`/usr/bin/time %U`), com 3 passadas intercaladas numa unidade com Nice 19. Vale o mínimo das
+passadas com carga abaixo de 12. O tempo de parede da mesma rodada variou de 188 a 333 s e não
+serve para isso.
+
+| regra | chave | CPU (s) | contra a base | sistema que muda |
+|---|---|---|---|---|
+| base `b95018bf` | — | 416,9 | — | — |
+| I2 | `self_rule_by_bond` | 418,8 | +0,5 % | `independence`: 356 → 396 ms (+11 %) |
+| NLD2 | `secession_trade` | 416,4 | −0,1 % | `economy-week` +0,1 % |
+| NLD3 | `secession_debt` | 416,0 | −0,2 % | — |
+| semente do Estado | `seed_state_split` | 419,4 | +0,6 % | `economy-week` +0,2 % |
+| C3a | `banking_law` | 415,2 | −0,4 % | `confidence`: 531 → 857 ms (+61 %) |
+| DV1 (contra `92a41749`) | `private_debt` | 414,1 sem ela | +0,7 % | `confidence` +0,3 % |
+| base `f33e92af` | — | 416,4 | — | — |
+| H2 | `history_entries` | 416,5 | 0,0 % | sistema novo: 84 ms em 101 anos (0,07 ms por mês) |
+| NLD1 | `split_nontradeables` | 419,7 | +0,8 % | `economy-week` +0,5 % |
+
+Nenhuma passa de 5 % da simulação. Duas passam do teto de 2 % do sistema que alteram:
+
+- **`banking_law`.** O `insures` montava todo mês, para cada país, o vetor inteiro de efeitos
+  declarados só para ler `deposit_insurance`. A correção, com a mesma hash, lê só aquele efeito
+  (`Politics::declared_one`).
+- **I2.** O sistema diário sai na primeira linha, e o acréscimo vem da passada anual: +0,4 ms
+  por ano, contra um orçamento de 100 ms. Com a hash diferente, parte disso é o caminho
+  diferente da partida, não custo da regra (estimativa, não medida). Fica registrado.
+
+Uma regra que muda a hash muda a partida inteira. Por isso a comparação do total mistura o custo
+da regra com o caminho diferente. Olhe também o tempo do sistema que a regra toca, na tabela por
+sistema do bench.
+
 ### Hashes de referência desde o #567 (2026-12-04)
 
 O #567 mudou o caminho do perfil cheio: a tendência do lucro na confiança começa no primeiro mês
