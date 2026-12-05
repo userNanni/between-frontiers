@@ -94,6 +94,15 @@ pub struct PeaceRules {
     /// with the switch off: the called-up men go back all in the first week out of the war.
     #[serde(default)]
     pub demob: Option<super::demob::DemobRule>,
+    /// OB1 A, the peace army within the budget (`Switches::peace_army_budget`); `None` with the
+    /// switch off: nothing caps the January size but the law and the men of service age.
+    #[serde(default)]
+    pub budget: Option<BudgetCap>,
+    /// OB1 B, the call-up by the kit (`Switches::call_up_by_kit`): the reserve reports only as
+    /// far as the depot equips the infantry, and the equipment goes with the men. Off: the
+    /// reserve reports a share each week whatever the depot holds.
+    #[serde(skip)]
+    pub call_up_by_kit: bool,
     /// The nuclear programme (N1, N2); `None`: no programme can start.
     #[serde(default)]
     pub nuclear_programme: Option<super::programme::ProgrammeRule>,
@@ -151,6 +160,14 @@ pub enum PeaceSize {
     ShareOfServiceAge,
     /// The numbers of 1925, unchanged.
     Fixed1925,
+}
+
+/// OB1 A (`Switches::peace_army_budget`): the land army in peace is at most the men whose pay
+/// and upkeep fit in `land_mille` per mille of last year's GDP; a cut is at most a class a year.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BudgetCap {
+    /// DESIGN VALUE (calibration): the land army's pay and upkeep, per mille of GDP.
+    pub land_mille: u32,
 }
 
 /// One body of the same unit type and generation.

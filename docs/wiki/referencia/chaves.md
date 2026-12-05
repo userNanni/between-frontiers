@@ -55,6 +55,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `crisis` | desligada | Crises com prazo: um país exige, o outro aceita ou recusa pela força de cada lado, e a recusa pode virar guerra. |
 | `crisis_after_peace` | desligada | Com a crise da IA ligada, dois países presos por um tratado assinado na mesa (a paz da última guerra entre eles) não abrem crise um contra o outro enquanto ele vale, nem nos cinco anos depois que acaba. |
 | `crisis_mobilise` | desligada | Na crise, a IA mobiliza quando a força de quem exige fica perto do limiar de guerra, e desmobiliza quando a crise passa sem guerra. |
+| `call_up_by_kit` | desligada | Com a guerra ligada, a reserva só se apresenta até onde o depósito equipa a infantaria, e o equipamento vai com os homens; o resto espera o depósito encher. |
 | `customs_duties` | desligada | O imposto de importação vai para o Tesouro e encarece o que vem de fora. |
 | `demob_follows_war` | desligada | Com a guerra ligada, os reservistas convocados voltam para casa em parcelas mensais (3 meses, valor de desenho) e não todos na semana em que a mobilização acaba; os soldados da economia seguem o exército na semana da chamada e da volta, e a população de soldados segue o exército no mês, não 10 % ao mês. |
 | `equip_abroad` | desligada | O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra. |
@@ -103,6 +104,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `own_input_fix` | desligada | Um método não fica proibido por falta de um insumo que ele mesmo produz: quando faltam ferramentas, a fábrica de ferramentas, que usa ferramentas, ainda pode ser construída e adotada. |
 | `payments_settle` | desligada | O comércio e os pagamentos entre países mexem nas reservas de cada banco central. |
 | `peace_army_by_class` | desligada | O exército de paz cresce pela turma: uma lei de conscrição nova soma os recrutas que ela chama (a parte da turma vezes os meses de serviço), uma turma por ano, em vez de multiplicar de uma vez o exército de 1925. |
+| `peace_army_budget` | desligada | Com o exército de paz ligado, o tamanho de janeiro do exército de terra fica limitado aos homens cujo soldo e manutenção cabem em 2 % do PIB do ano anterior (valor de desenho); o corte anda no máximo uma turma por ano. |
 | `peace_ask_wait` | desligada | Quem entra numa guerra espera as semanas entre dois pedidos de paz antes do primeiro, e a frente decide antes da mesa. |
 | `peace_dividend` | desligada | Quando o gasto militar cai, o dinheiro que sobra não vai à compra de bens do Estado: parte vira obras públicas e parte vira imposto menor, pela lei de propriedade do país, enquanto a queda é recente. |
 | `peace_refill_by_class` | desligada | Com o exército de paz pela turma ligado, a entrada de recrutas de cada janeiro (a turma que sai e o que o exército cresce) fica limitada à parte da turma que a lei chama: um exército desfalcado pela guerra volta ao longo de anos, não num janeiro. |

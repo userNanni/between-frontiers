@@ -221,6 +221,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na crise, a IA mobiliza quando a força de quem exige fica perto do limiar de guerra, e desmobiliza quando a crise passa sem guerra.",
     ),
     (
+        "call_up_by_kit",
+        "Com a guerra ligada, a reserva só se apresenta até onde o depósito equipa a infantaria, e o equipamento vai com os homens; o resto espera o depósito encher.",
+    ),
+    (
         "customs_duties",
         "O imposto de importação vai para o Tesouro e encarece o que vem de fora.",
     ),
@@ -411,6 +415,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "peace_army_by_class",
         "O exército de paz cresce pela turma: uma lei de conscrição nova soma os recrutas que ela chama (a parte da turma vezes os meses de serviço), uma turma por ano, em vez de multiplicar de uma vez o exército de 1925.",
+    ),
+    (
+        "peace_army_budget",
+        "Com o exército de paz ligado, o tamanho de janeiro do exército de terra fica limitado aos homens cujo soldo e manutenção cabem em 2 % do PIB do ano anterior (valor de desenho); o corte anda no máximo uma turma por ano.",
     ),
     (
         "peace_ask_wait",
