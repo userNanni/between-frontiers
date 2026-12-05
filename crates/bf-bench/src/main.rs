@@ -46,6 +46,9 @@ Usage: bf-bench [options]
                         comma-separated list (default: 1 January of the middle year)
   --rule NAME           with --game: switch on a rule of data/rules.ron that is off
                         (repeatable; BF_RULES=a,b does the same when the data load)
+  --profile NAME        with --game: switch on the rules of data/profiles/NAME.ron (a step's
+                        profile, docs/rules-together.pt-BR.md; BF_PROFILE=NAME does the
+                        same when the data load)
   --capital-diag LIST   with --game: the diagnostics of capital across borders, a
                         comma-separated list of remit, crowd, default, norelease, cap,
                         homepayout, localpayout (docs/foreign-capital.pt-BR.md, section 10;
@@ -132,6 +135,9 @@ fn parse_args() -> Result<Options, String> {
             "--game" => options.game = true,
             "--borders-history" => {
                 let _ = crate::borders::ON.set(true);
+            }
+            "--profile" => {
+                *crate::game::PROFILE.lock().map_err(|e| e.to_string())? = Some(value("--profile")?)
             }
             "--rule" => crate::game::RULES_ON
                 .lock()

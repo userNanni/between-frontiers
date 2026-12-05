@@ -1570,6 +1570,9 @@ fn run(
 /// Rules of `data/rules.ron` switched on by `--rule`.
 pub static RULES_ON: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
+/// `--profile NAME`: the switches of `data/profiles/NAME.ron` on, under those of `--rule`.
+pub static PROFILE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
 /// `--capital-diag LIST`: the diagnostics of capital across borders
 /// (`docs/foreign-capital.pt-BR.md`, section 10); none by default.
 pub static CAPITAL_DIAG: std::sync::Mutex<bf_sim::game::CapitalDiag> =
@@ -1600,9 +1603,19 @@ pub fn main(
     save_at: &[Date],
 ) -> Result<(), String> {
     // The switches read at load (`radium`) go in with the data.
-    let rules = RULES_ON.lock().map_err(|e| e.to_string())?.join(",");
+    let profile = match PROFILE.lock().map_err(|e| e.to_string())?.as_deref() {
+        Some(name) => GameData::profile(&root().join("data"), name)?,
+        None => String::new(),
+    };
+    let mut names: Vec<String> = profile
+        .split(',')
+        .filter(|n| !n.is_empty())
+        .map(String::from)
+        .collect();
+    names.extend(RULES_ON.lock().map_err(|e| e.to_string())?.iter().cloned());
+    let rules = names.join(",");
     let mut data = GameData::load_with(&root(), &rules)?;
-    for name in RULES_ON.lock().map_err(|e| e.to_string())?.iter() {
+    for name in &names {
         data.switches
             .switch_on(name)
             .map_err(|e| format!("--rule {name}: {e}"))?;

@@ -1,0 +1,35 @@
+// The RD1 profile ("ligar as regras juntas", docs/rules-together.pt-BR.md): the switches of
+// data/rules.ron that the step turns on together, over the file's own (which stay as they are,
+// so the default hash does not move). `BF_PROFILE=rd1` when the data load, `bf-bench --profile
+// rd1` for a run; `BF_RULES` and `--rule` go on top.
+//
+// Measured on main cae6cabd: 10 years b6a930be, 101 years 903c354e (docs/rules-together.pt-BR.md,
+// "O perfil da RD1"). `account_by_people` is out until the owner's decision AB1.
+(
+    switches: [
+        // The full profile of 65 switches (docs/performance.pt-BR.md).
+        "war", "crisis", "crisis_mobilise", "negotiation", "reputation", "relations",
+        "clause_tests", "ledger_record", "ai_alliance", "ai_agreements", "ai_budget", "ai_cause",
+        "ai_crisis", "ai_denounce", "ai_deterrence", "ai_economic_pressure", "ai_fleet",
+        "ai_fronts", "ai_honour", "ai_join_war", "ai_mobilise", "ai_nuclear", "ai_peace",
+        "anti_war", "arms_abroad", "arms_by_type", "arms_secret", "army_transport",
+        "blockade_grievance", "civil_war", "coalition_peace", "colonial_cost", "colonial_value",
+        "commission_territory", "equip_abroad", "fallout_by_burst", "fallout_deaths",
+        "fleet_fuel", "fleet_missions", "force_aging", "forces_1925_standard", "fronts",
+        "guerrilla_garrison", "loyal_local_forces", "helicopter", "launcher_range",
+        "lost_territory", "merchant_grievance", "occupation_resistance", "occupied_works",
+        "occupier_works", "reserve_cohorts", "resettlement", "revisionist_drive", "rival_aid",
+        "scorched_earth", "shadow_ai", "supply_path", "threat_orders", "war_economy",
+        "war_memory", "warhead_cap", "independence", "private_debt", "confidence",
+        // I1 and the construction lock (docs/rules-together.pt-BR.md).
+        "self_rule_literacy", "construction_loop_fix",
+        // Independence (without `account_by_people`).
+        "self_rule_by_bond", "colony_migration_distance", "account_full_value",
+        // Separation.
+        "split_nontradeables", "split_state_buyers", "secession_trade", "secession_debt",
+        // The seed's economy.
+        "seed_state_split", "seed_state_budget", "own_input_fix", "banking_law", "gradual_switches",
+        // Phase 7: the claim held and the starting rule H8, which puts H2 to H7 on.
+        "claim_held", "historical_pressure",
+    ],
+)
