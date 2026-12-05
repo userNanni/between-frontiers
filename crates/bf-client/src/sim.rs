@@ -861,6 +861,13 @@ fn agreements_of(
             let ai_denounce = rules.as_ref().is_some_and(|r| r.switches.ai_denounce);
             let mut v =
                 crate::agreements_view::read(w, session.player()?, year, negotiation, ai_denounce)?;
+            // 3: how long a treaty signed at the table holds the pair after it ends.
+            v.peace_holds = rules
+                .as_ref()
+                .filter(|r| r.switches.crisis_after_peace)
+                .and_then(|r| r.ai_crisis.as_ref())
+                .filter(|s| s.rules.after_peace)
+                .map(|s| s.rules.cooldown_months);
             // AL6: what denouncing a clause of caps by type is worth, a year of breaches.
             v.arms_value = rules
                 .as_ref()

@@ -268,6 +268,13 @@ pub struct SupportLine {
     /// (`Support::asked`, `SupportRules::ask_weeks`).
     pub asked: u16,
     pub ask_weeks: u16,
+    /// 2a (`peace_ask_wait`): the switch on and no proposal yet in this war; the count started
+    /// at zero with the war, as the weeks did, so `asked` is the weeks of war, not the weeks since
+    /// a proposal. Off, always false.
+    pub first_wait: bool,
+    /// Its side is the declared one, which proposes peace by itself (`support::support_week`);
+    /// the side that declared gives up instead.
+    pub proposes: bool,
     /// The measures behind the terms, as the support read them last week (`WarRecord::inputs_of`):
     /// the killed of this war per thousand people, and per mille the basic needs lost and the
     /// people under the enemy.
@@ -794,6 +801,10 @@ fn support_line(
             .map_or(0, |i| i.occupied),
         asked: s.asked,
         ask_weeks: rules.map_or(0, |r| r.ask_weeks),
+        first_wait: rules.is_some_and(|r| r.first_ask_wait)
+            && s.fallen.is_none()
+            && u32::from(s.asked) == s.weeks,
+        proposes: false,
         next_fall,
         anti_war: None,
     })
@@ -1412,14 +1423,23 @@ pub fn read(
                     l
                 })
             };
+            // The declared side proposes peace by itself: the enemy when the player declared.
+            let proposes =
+                |l: Option<SupportLine>, p: bool| l.map(|l| SupportLine { proposes: p, ..l });
             let support = [
-                with_movement(
-                    support_line(world, politics, conduct, me, tag.to_owned()),
-                    me,
+                proposes(
+                    with_movement(
+                        support_line(world, politics, conduct, me, tag.to_owned()),
+                        me,
+                    ),
+                    !declared,
                 ),
-                theirs.first().and_then(|e| {
-                    with_movement(support_line(world, politics, conduct, *e, tag_of(*e)), *e)
-                }),
+                proposes(
+                    theirs.first().and_then(|e| {
+                        with_movement(support_line(world, politics, conduct, *e, tag_of(*e)), *e)
+                    }),
+                    declared,
+                ),
             ];
             let since = laplace_schelling::calendar::Date::new(w.since.0, w.since.1, w.since.2);
             Some(WarLine {

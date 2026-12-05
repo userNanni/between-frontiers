@@ -992,8 +992,20 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
             ),
         );
     }
-    // When the other side last proposed peace, and when it may again.
-    if !mine && s.ask_weeks > 0 && s.asked < s.ask_weeks {
+    // When the other side last proposed peace, and when it may again. With the first proposal
+    // waiting (2a) and none made yet, the weeks are the war's: say when it may first propose,
+    // if its side proposes at all.
+    if !mine && s.first_wait {
+        if s.proposes && s.asked < s.ask_weeks {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "war-support-first-ask",
+                    &[("again", Arg::Num(f64::from(s.ask_weeks - s.asked)))],
+                ),
+            );
+        }
+    } else if !mine && s.ask_weeks > 0 && s.asked < s.ask_weeks {
         bf_ui_kit::small(
             ui,
             &i18n.tr_args(

@@ -40,6 +40,31 @@ pub struct AgreementLine {
 }
 
 impl AgreementLine {
+    /// 3 (`shadow::peace_holds`): the parties across the table from `me` in a treaty signed
+    /// there (`agreement-…`), whose AI opens no crisis against it while the treaty holds the
+    /// pair; empty for any other treaty or with `me` on neither side.
+    pub fn held_by_peace(&self, me: &str) -> &[String] {
+        if !self.key.starts_with("agreement-") {
+            return &[];
+        }
+        if self.side_a.iter().any(|t| t == me) {
+            &self.side_b
+        } else if self.side_b.iter().any(|t| t == me) {
+            &self.side_a
+        } else {
+            &[]
+        }
+    }
+
+    /// 3: the last month an ended treaty still holds the pair, `cooldown` months after the end
+    /// of its last year (`shadow::peace_holds`: while `(end + 1) × 12 + cooldown > year × 12 +
+    /// month`); `None` for one without an end.
+    pub fn peace_until(&self, cooldown: u32) -> Option<(i32, u8)> {
+        let last = (self.ends? + 1) * 12 + i32::try_from(cooldown).ok()? - 1;
+        let year = (last - 1).div_euclid(12);
+        Some((year, (last - year * 12) as u8))
+    }
+
     fn of(a: &Agreement, me: &str) -> Self {
         let tags = |v: Vec<&str>| v.into_iter().map(str::to_owned).collect::<Vec<_>>();
         AgreementLine {
@@ -162,6 +187,10 @@ pub struct AgreementsView {
     /// FN16 (`Switches::ai_denounce`): the pacts other countries left, the latest first; `None`
     /// with the switch off.
     pub exits: Option<Vec<ExitLine>>,
+    /// 3 (`Switches::crisis_after_peace`, with the AI's crises): the months after its end a
+    /// treaty signed at the table still holds the pair (`ShadowRules::cooldown_months`); `None`
+    /// with the switch off.
+    pub peace_holds: Option<u32>,
     pub signature: Signature,
 }
 
@@ -369,9 +398,69 @@ pub fn read(
             .collect(),
         can_denounce,
         arms_value: None,
+        peace_holds: None,
         suspects: suspicion(world, me, true),
         suspected_by: suspicion(world, me, false),
         exits: ai_denounce.then(|| exits(world, me)),
         signature: signature(world, year),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(key: &str, ends: Option<i32>) -> AgreementLine {
+        AgreementLine {
+            id: 1,
+            key: key.into(),
+            side_a: vec!["CHN".into()],
+            side_b: vec!["JAP".into(), "MAN".into()],
+            signed: 1947,
+            term_years: None,
+            notice_years: 0,
+            clauses: Vec::new(),
+            ends,
+            arms: Vec::new(),
+            arms_clauses: 0,
+        }
+    }
+
+    /// The last month shown is the last one `shadow::peace_holds` counts: the hold is
+    /// `(end + 1) × 12 + cooldown > year × 12 + month`.
+    #[test]
+    fn the_peace_holds_until_the_month_the_sim_reads() {
+        for cooldown in [1, 11, 12, 13, 60] {
+            for end in [1949, 1950] {
+                let (y, m) = line("agreement-1", Some(end))
+                    .peace_until(cooldown)
+                    .unwrap();
+                assert!((1..=12).contains(&m), "{cooldown} {end}: {m}");
+                let holds =
+                    |year: i32, month: i32| (end + 1) * 12 + cooldown as i32 > year * 12 + month;
+                assert!(holds(y, i32::from(m)), "{cooldown} {end}: {y}-{m}");
+                let (ny, nm) = if m == 12 {
+                    (y + 1, 1)
+                } else {
+                    (y, i32::from(m) + 1)
+                };
+                assert!(!holds(ny, nm), "{cooldown} {end}: {ny}-{nm}");
+            }
+        }
+        assert_eq!(
+            line("agreement-1", Some(1950)).peace_until(60),
+            Some((1955, 11))
+        );
+        assert_eq!(line("agreement-1", None).peace_until(60), None);
+    }
+
+    /// Only a treaty signed at the table, and only the parties across it from the player.
+    #[test]
+    fn the_peace_holds_the_parties_across_the_table() {
+        let a = line("agreement-1", None);
+        assert_eq!(a.held_by_peace("CHN"), ["JAP", "MAN"]);
+        assert_eq!(a.held_by_peace("JAP"), ["CHN"]);
+        assert!(a.held_by_peace("USA").is_empty());
+        assert!(line("treaty-locarno", None).held_by_peace("CHN").is_empty());
+    }
 }

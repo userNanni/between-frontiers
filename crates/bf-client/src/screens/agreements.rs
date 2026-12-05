@@ -240,6 +240,37 @@ pub fn show(
                     ],
                 ),
             );
+            // 3: the pair still held, until the month the hold runs out (read by the year).
+            if let Some(months) = view.peace_holds {
+                let others = a.held_by_peace(&view.me);
+                if let Some((year, month)) = a.peace_until(months)
+                    && !others.is_empty()
+                    && year >= view_year(view)
+                {
+                    bf_ui_kit::small(
+                        ui,
+                        &i18n.tr_args(
+                            "agreements-peace-held-until",
+                            &[
+                                ("countries", arg(names(i18n, others))),
+                                (
+                                    "until",
+                                    arg(i18n.tr_args(
+                                        "date-month-year",
+                                        &[
+                                            (
+                                                "month",
+                                                arg(i18n.tr(&format!("month-short-{month}"))),
+                                            ),
+                                            ("year", arg(year.to_string())),
+                                        ],
+                                    )),
+                                ),
+                            ],
+                        ),
+                    );
+                }
+            }
         }
     }
 }
@@ -314,6 +345,27 @@ fn agreement(
             i18n.tr("agreements-notice-none")
         };
         bf_ui_kit::small(ui, &format!("{term} · {notice}"));
+        // 3: a treaty signed at the table holds the pair against the AI's crises.
+        if let Some(months) = view.peace_holds {
+            let others = a.held_by_peace(&view.me);
+            if !others.is_empty() {
+                bf_ui_kit::small(
+                    ui,
+                    &i18n.tr_args(
+                        if months % 12 == 0 {
+                            "agreements-peace-holds-years"
+                        } else {
+                            "agreements-peace-holds"
+                        },
+                        &[
+                            ("countries", arg(names(i18n, others))),
+                            ("months", Arg::Num(f64::from(months))),
+                            ("years", Arg::Num(f64::from(months / 12))),
+                        ],
+                    ),
+                );
+            }
+        }
         // The clauses, by who gives them.
         for c in &a.clauses {
             let clause = arg(i18n.tr(&format!("clause-{}", c.key)));
