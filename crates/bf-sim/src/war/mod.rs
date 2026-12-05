@@ -29,6 +29,7 @@ pub mod colonial;
 pub mod composition;
 pub mod conversion;
 pub mod crisis;
+pub mod demob;
 pub mod doctrine;
 pub mod fight;
 pub mod fleet_fuel;
