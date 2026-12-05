@@ -242,6 +242,15 @@ agreements-reputation-value = { $money } ({ $share } of GDP)
 agreements-us = { $country } (us)
 agreements-ended = Ended
 agreements-ended-line = { $name }: { $parties }, from { $signed } to { $ended }.
+agreements-peace-holds = The peace holds the pair against the AI's crises ({ $countries }): none against us while this agreement holds, nor for { $months ->
+    [one] 1 month
+   *[other] { $months } months
+} after it ends.
+agreements-peace-holds-years = The peace holds the pair against the AI's crises ({ $countries }): none against us while this agreement holds, nor for { $years ->
+    [one] 1 year
+   *[other] { $years } years
+} after it ends.
+agreements-peace-held-until = The peace still holds the pair against the AI's crises ({ $countries }): none against us until { $until }.
 breach-call-unanswered = call to war unanswered
 breach-service-unpaid = debt service unpaid
 breach-test-failed = clause failed its monthly test

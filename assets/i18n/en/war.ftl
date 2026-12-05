@@ -547,6 +547,10 @@ war-support-asked = It proposed peace { $weeks ->
     [one] 1 week
    *[other] { $again } weeks
 }.
+war-support-first-ask = It has not proposed peace yet: the first proposal waits { $again ->
+    [one] 1 week
+   *[other] { $again } weeks
+} more, and the front decides before the table.
 war-support-next-regime = If it falls, { $form } comes in: a change of regime, and the security reputation is halved.
 war-support-next-cabinet = If it falls, only the cabinet goes: the form of government stays, with no cut to the reputation.
 war-support-measures = Behind the terms: killed in this war, { $killed } per thousand people · basic needs lost, { $basic } · people under the enemy, { $occupied }.

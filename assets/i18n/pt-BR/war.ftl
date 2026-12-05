@@ -568,6 +568,10 @@ war-support-asked = Propôs a paz há { $weeks ->
     [one] 1 semana
    *[other] { $again } semanas
 }.
+war-support-first-ask = Ainda não propôs a paz: a primeira proposta só vem daqui a { $again ->
+    [one] 1 semana
+   *[other] { $again } semanas
+}, e a frente decide antes da mesa.
 war-support-next-regime = Se cair, vem { $form }: é troca de regime, e a reputação de segurança cai à metade.
 war-support-next-cabinet = Se cair, só o gabinete cai: a forma de governo fica, sem corte de reputação.
 war-support-measures = Por trás dos termos: mortos desta guerra, { $killed } por mil habitantes · necessidades básicas perdidas, { $basic } · povo sob o inimigo, { $occupied }.

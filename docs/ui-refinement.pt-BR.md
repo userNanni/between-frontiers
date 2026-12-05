@@ -313,6 +313,28 @@ rolagem fica onde estava.
   - mostrar a regra também no menu de salvar e carregar, para saber com que regra a partida
     começou.
 
+### A primeira paz espera e a paz segura o par (2a e 3, prints 257 e 258)
+
+- **Tela mínima.**
+  - Com `peace_ask_wait`, o lado da IA na janela Guerra diz que ainda não propôs a paz e em
+    quantas semanas a primeira proposta vem, se o lado dela é o que propõe (o declarado).
+  - Antes, a linha "Propôs a paz há N semanas" aparecia sem proposta nenhuma, porque com a
+    chave o contador começa em zero com a guerra.
+  - Com `crisis_after_peace`, cada acordo assinado na mesa (em vigor) diz que a IA do outro
+    lado não abre crise contra o jogador enquanto ele vale e por 5 anos depois do fim. Os
+    encerrados dizem até quando a paz ainda segura o par.
+- **Falta:**
+  - a data da primeira proposta possível, em vez das semanas;
+  - o botão de paz do jogador não espera, porque a regra só segura o pedido automático do lado
+    declarado. Se o refinamento quiser simetria, é regra, não tela;
+  - nos encerrados, a linha é lida por ano (a tela de acordos se relê quando o ano vira). No
+    último ano ela pode ficar até dezembro, depois do mês em que a paz deixou de segurar;
+  - a proteção também no painel do país (no mapa) e no rascunho de exigência da IA contra o
+    jogador.
+- **Regras sem tela de nova partida.** Confirmado pelo orquestrador em 2026-12-05: a escolha da
+  regra de partida (H8) e das chaves numa tela de nova partida fica para o refinamento final
+  (veja a seção da H8).
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o

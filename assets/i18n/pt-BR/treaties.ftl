@@ -251,6 +251,15 @@ agreements-reputation-value = { $money } ({ $share } do PIB)
 agreements-us = { $country } (nós)
 agreements-ended = Encerrados
 agreements-ended-line = { $name }: { $parties }, de { $signed } a { $ended }.
+agreements-peace-holds = A paz segura o par contra as crises da IA ({ $countries }): nenhuma contra nós enquanto este acordo vale, nem por { $months ->
+    [one] 1 mês
+   *[other] { $months } meses
+} depois do fim.
+agreements-peace-holds-years = A paz segura o par contra as crises da IA ({ $countries }): nenhuma contra nós enquanto este acordo vale, nem por { $years ->
+    [one] 1 ano
+   *[other] { $years } anos
+} depois do fim.
+agreements-peace-held-until = A paz ainda segura o par contra as crises da IA ({ $countries }): nenhuma contra nós até { $until }.
 breach-call-unanswered = chamada de guerra sem resposta
 breach-service-unpaid = serviço da dívida não pago
 breach-test-failed = cláusula descumprida no teste do mês
