@@ -397,6 +397,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O exército de paz cresce pela turma: uma lei de conscrição nova soma os recrutas que ela chama (a parte da turma vezes os meses de serviço), uma turma por ano, em vez de multiplicar de uma vez o exército de 1925.",
     ),
     (
+        "peace_ask_wait",
+        "Quem entra numa guerra espera as semanas entre dois pedidos de paz antes do primeiro, e a frente decide antes da mesa.",
+    ),
+    (
         "peace_dividend",
         "Quando o gasto militar cai, o dinheiro que sobra não vai à compra de bens do Estado: parte vira obras públicas e parte vira imposto menor, pela lei de propriedade do país, enquanto a queda é recente.",
     ),

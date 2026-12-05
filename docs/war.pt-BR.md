@@ -2802,6 +2802,46 @@ Quem decide a paz e a rendição é o **apoio à guerra** (G4, abaixo), não a e
 - **Terceiros no meio da guerra:** quando um país entra ou é atacado durante a guerra, as chamadas
   dos acordos dele seguem a regra W4 (P2: sem resposta, entra; não honrar é comando explícito).
 
+#### A primeira paz espera (2a, chave `peace_ask_wait`, desligada)
+
+**O defeito medido** (`docs/calibration-war.pt-BR.md`; rodada de 2026-12-05, perfil cheio + I1 +
+`construction_loop_fix`):
+- As 20 guerras da rodada duraram de 7 a 21 dias.
+- A IA só declara com poder alcançável de pelo menos `war_ratio` (2000). Assim, o lado declarado
+  já nasce perto de 1/3 do poder de combate inimigo, o `peace_ratio` (333) da IA14, ou abaixo
+  dele.
+- O contador `asked` de cada país começava em `ask_weeks`, como se já tivesse esperado. O
+  declarado pedia a paz na primeira semana, e a IA que declarou aceitava a própria vitória (NEG1).
+- No traço semana a semana:
+  - China contra Japão (1947): `ratio_b` 106 e paz em 7 dias;
+  - Polônia contra Alemanha (1929): 344, 343 e 235, e paz no 21º dia;
+  - o apoio do declarado ficou em 757 a 811, longe do `peace` (300).
+
+**A regra:** com a chave, quem entra numa guerra começa o contador em zero. O primeiro pedido de
+paz espera as mesmas `ask_weeks` (8) que separam dois pedidos, e a frente decide antes da mesa.
+- O governo que cai continua a pedir na hora (`fallen`), como antes.
+- A IA que declarou continua livre para desistir a qualquer semana.
+
+**A rodada** (`main` `cae6cabd`, data hash `d4f3de01b7ffa7b7`; perfil cheio + I1 +
+`construction_loop_fix`; 101 anos; chave desligada medida na rodada do #609, com a mesma hash
+final `5aa148ec…`):
+
+| | Desligada | Ligada |
+|---|---|---|
+| Guerras terminadas | 20 | 15 |
+| Duração (mín. / mediana / máx.) | 7 / 10 / 21 dias | 7 / 58 / 1 617 dias |
+| China contra Japão | 14 guerras de 7 a 13 dias, a cada 5 anos | uma, de 1947-06-02 a 1949-10-11 (862 dias), sem outra depois |
+| Guerra civil e colonial (China contra CSR) | nenhuma | três, de 1998 a 2007: 98, 287 e 1 617 dias |
+| Teste nuclear | nenhum | Japão 1999-01-12, China 2004-01-13 |
+| Baixas em terra acumuladas em 2026 | GER 5 534, POL 12 097 | GER 10 013, POL 20 985, CHN 67 301 765, CSR 4 442 434 |
+
+**O que a guerra longa destapa, sem conserto aqui:**
+- As baixas da China (67 milhões, contando mortos, feridos e prisioneiros) vêm da guerra contra a
+  CSR, de 1999 a 2005. A guerra contra o Japão, através do mar, não deixa baixas em terra.
+- Os soldados da China passam de 2,3 milhões (1948) a 6,2 milhões (1950), 11,7 milhões (1975) e 45
+  milhões (2025). Desligada, a China fica com 1,1 milhão em 2025.
+- Ficam como achados para a etapa de "ligar as regras juntas" e a calibração.
+
 ### Guerra colonial (I3, opção A; G6)
 
 Combinado com o thread das fronteiras (seção 11 de `borders.pt-BR.md`, "A revolta e a guerra"):

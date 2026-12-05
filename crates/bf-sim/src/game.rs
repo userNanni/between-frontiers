@@ -2237,6 +2237,12 @@ pub struct Switches {
     /// service) one class a year, in place of scaling the 1925 army by the law's effect over
     /// 1925's (which made a volunteer army 15 to 40 times larger at once). Off: as before.
     pub peace_army_by_class: bool,
+    /// 2a, the first peace waits (`war::support`, `ask_weeks`): a country entering a war waits
+    /// the weeks between two proposals before its first, so the front decides before the table.
+    /// Off: it may ask in its first week, and the side declared on at a third of the enemy's
+    /// combat power (IA14) asks at once, which ended the wars of the full profile in 7 to 21
+    /// days (docs/calibration-war.pt-BR.md).
+    pub peace_ask_wait: bool,
     /// C2, private debt as a stock (`econ::private_debt`, `docs/confidence.pt-BR.md`): what the
     /// banks lend the investment fund out of the idle savings is a loan with interest (the bond's
     /// rate plus a bank premium) and a term, paid back to the savers; nominal, so deflation
@@ -2735,6 +2741,7 @@ impl Switches {
         "own_input_fix",
         "payments_settle",
         "peace_army_by_class",
+        "peace_ask_wait",
         "peace_dividend",
         "private_debt",
         "radium",
@@ -2873,6 +2880,7 @@ impl Switches {
             "payments_settle" => self.payments_settle = true,
             "peace_dividend" => self.peace_dividend = true,
             "peace_army_by_class" => self.peace_army_by_class = true,
+            "peace_ask_wait" => self.peace_ask_wait = true,
             "private_debt" => self.private_debt = true,
             "radium" => self.radium = true,
             "rail_by_line" => self.rail_by_line = true,

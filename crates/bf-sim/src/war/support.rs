@@ -85,6 +85,11 @@ pub struct SupportRules {
     pub collapse: i32,
     /// Weeks between two proposals of peace by the same country.
     pub ask_weeks: u16,
+    /// 2a (`Switches::peace_ask_wait`): a country entering a war waits `ask_weeks` before its
+    /// first proposal, as between two; off, it may ask in its first week. Set at load, never
+    /// read from the file.
+    #[serde(skip)]
+    pub first_ask_wait: bool,
     /// IA14 (`Switches::ai_peace`): the AI also wants out when the combat power of its side over
     /// the enemy's falls below this, per mille. 0 off.
     #[serde(default)]
@@ -642,7 +647,8 @@ pub fn support_week(
                         terms: SupportTerms::default(),
                         countdown: None,
                         fallen: None,
-                        asked: r.ask_weeks,
+                        // 2a: the first proposal waits as the next ones do; off, at once.
+                        asked: if r.first_ask_wait { 0 } else { r.ask_weeks },
                     },
                 );
                 i
