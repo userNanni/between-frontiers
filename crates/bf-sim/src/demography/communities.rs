@@ -78,17 +78,43 @@ pub fn apportion(total: i64, weights: &[i128]) -> Vec<i64> {
         return out;
     }
     let t = i128::from(total);
-    let mut out: Vec<i64> = weights
-        .iter()
-        .map(|w| (t * (*w).max(0) / sum) as i64)
-        .collect();
+    // `t × w` over `sum`, quotient and remainder. Both fit in 64 bits for every pop and weight
+    // the game has: divide there, in hardware, with the same truncation as the 128-bit
+    // operators (the sum is positive, so `MIN / -1` cannot happen).
+    let fits = |x: i128| x >= i128::from(i64::MIN) && x <= i128::from(i64::MAX);
+    let wide_sum = !fits(sum);
+    let split = |w: i128| -> (i64, i128) {
+        let p = t * w.max(0);
+        if !wide_sum && fits(p) {
+            let (p, s) = (p as i64, sum as i64);
+            (p / s, i128::from(p % s))
+        } else {
+            ((p / sum) as i64, p % sum)
+        }
+    };
+    let mut out = Vec::with_capacity(n);
+    let mut rest: Vec<(i128, usize)> = Vec::with_capacity(n);
+    for (k, w) in weights.iter().enumerate() {
+        let (q, r) = split(*w);
+        out.push(q);
+        rest.push((r, k));
+    }
     let mut left = total - out.iter().sum::<i64>();
-    let mut rest: Vec<(i128, usize)> = weights
-        .iter()
-        .enumerate()
-        .map(|(k, w)| ((t * (*w).max(0)) % sum, k))
-        .collect();
-    rest.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    let order = |a: &(i128, usize), b: &(i128, usize)| b.0.cmp(&a.0).then(a.1.cmp(&b.1));
+    if (0..n as i64).contains(&left) {
+        // A non-negative total leaves fewer units than entries: they go to the `left` largest
+        // remainders, ties to the lower index. That order is strict, so selecting those
+        // entries gives the same set as sorting them all.
+        if left > 0 {
+            let left = left as usize;
+            rest.select_nth_unstable_by(left - 1, order);
+            for &(_, k) in &rest[..left] {
+                out[k] += 1;
+            }
+        }
+        return out;
+    }
+    rest.sort_by(order);
     let mut k = 0;
     while left > 0 {
         out[rest[k % n].1] += 1;
@@ -651,6 +677,86 @@ mod tests {
         assert_eq!(apportion(10, &[1, 1, 1]), vec![4, 3, 3]);
         assert_eq!(apportion(7, &[0, 0]), vec![7, 0]);
         assert_eq!(apportion(100, &[3, 0, 1]).iter().sum::<i64>(), 100);
+    }
+
+    /// The 128-bit, sort-everything form `apportion` had before the 64-bit and selection paths.
+    fn apportion_reference(total: i64, weights: &[i128]) -> Vec<i64> {
+        let n = weights.len();
+        if n == 0 {
+            return Vec::new();
+        }
+        let sum: i128 = weights.iter().map(|w| (*w).max(0)).sum();
+        if sum <= 0 {
+            let mut out = vec![0; n];
+            out[0] = total;
+            return out;
+        }
+        let t = i128::from(total);
+        let mut out: Vec<i64> = weights
+            .iter()
+            .map(|w| (t * (*w).max(0) / sum) as i64)
+            .collect();
+        let mut left = total - out.iter().sum::<i64>();
+        let mut rest: Vec<(i128, usize)> = weights
+            .iter()
+            .enumerate()
+            .map(|(k, w)| ((t * (*w).max(0)) % sum, k))
+            .collect();
+        rest.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        let mut k = 0;
+        while left > 0 {
+            out[rest[k % n].1] += 1;
+            left -= 1;
+            k += 1;
+        }
+        while left < 0 {
+            let j = rest[k % n].1;
+            out[j] -= 1;
+            left += 1;
+            k += 1;
+        }
+        out
+    }
+
+    /// The same split as the reference, on ties, zeros, negatives, huge weights and totals.
+    #[test]
+    fn apportion_matches_the_reference() {
+        let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
+        let mut next = || {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x
+        };
+        let cases = if cfg!(debug_assertions) {
+            20_000
+        } else {
+            200_000
+        };
+        for c in 0..cases {
+            let n = (next() % 12) as usize;
+            let scale: i128 = match c % 4 {
+                0 => 4,
+                1 => 1_000,
+                2 => 1_000_000_000,
+                _ => i128::from(i64::MAX) * 4,
+            };
+            let w: Vec<i128> = (0..n)
+                .map(|_| (next() as i128 % scale) - if c % 5 == 0 { scale / 4 } else { 0 })
+                .collect();
+            let total = match c % 6 {
+                0 => (next() % 50) as i64,
+                1 => (next() % 100_000_000) as i64,
+                2 => -((next() % 1_000) as i64),
+                3 => (next() >> 2) as i64,
+                _ => (next() % 10_000) as i64,
+            };
+            assert_eq!(
+                apportion(total, &w),
+                apportion_reference(total, &w),
+                "{total} {w:?}"
+            );
+        }
     }
 
     #[test]
