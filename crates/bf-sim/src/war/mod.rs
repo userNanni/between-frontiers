@@ -77,8 +77,8 @@ pub use ledger::*;
 pub use nuclear::*;
 pub use state::*;
 pub use system::{
-    Forces, add_goods, can_equip, needs_of, newest_generation, place_soldiers, state_purchases,
-    state_purchases_fixed, station_soldiers,
+    ByClassParts, Forces, add_goods, by_class_reading, can_equip, needs_of, newest_generation,
+    place_soldiers, state_purchases, state_purchases_fixed, station_soldiers,
 };
 pub use terrain::*;
 pub use view::{OrderLine, OrdersView, UnitOffer, orders_view};

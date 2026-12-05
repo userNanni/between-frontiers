@@ -45,6 +45,15 @@ forces-disband-goods-more = { $goods } e mais { $count ->
 }
 forces-disband-no-goods = Sem equipamento: nada volta ao depósito.
 forces-disband-note-peace = O exército de paz volta ao tamanho de paz em janeiro: dissolver agora alivia o orçamento até lá. Para ficar menor de vez, mude a lei do serviço militar.
+forces-by-class = Exército de paz pela turma: a lei em vigor pede { $target } homens em terra na metrópole, hoje { $here } (turma de { $class } por ano, { $months } meses de serviço).
+forces-by-class-there = Já está no tamanho da lei.
+forces-by-class-next = No próximo janeiro: { $next } ({ $change }); nesse passo, { $years ->
+    [one] 1 janeiro
+   *[other] { $years } janeiros
+} até o tamanho da lei.
+forces-by-class-stuck = O próximo janeiro não muda o tamanho: a turma que sai ocupa toda a entrada.
+forces-by-class-refill = A entrada de janeiro é só a parte da turma que a lei chama: depois de repor a turma que sai, sobram { $room } homens para crescer.
+forces-disband-note-peace-refill = O exército de paz volta ao tamanho de paz aos poucos: cada janeiro repõe só a parte da turma que a lei chama, depois da turma que sai. Dissolver agora alivia o orçamento, mas o exército leva anos para voltar. Para ficar menor de vez, mude a lei do serviço militar.
 forces-disband-note-raised = Os homens encomendados vão para a reserva, com o treino que tinham; o equipamento fica no depósito para a próxima encomenda.
 forces-disband-note-service = Saem de serviço e não voltam: o que se aproveita deles vai para o depósito. Uma nova encomenda leva meses.
 forces-disband-waiting = Dissolução enviada; a tabela se atualiza na próxima semana.

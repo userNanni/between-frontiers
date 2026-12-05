@@ -22,6 +22,7 @@ service-effect-longer = The army in peace grows by about { $men } men, over { $y
    *[other] years
 } from January (the class stays longer), and costs { $cost } more a year.
 service-effect-shorter = The army in peace shrinks by about { $men } men the next January and spends { $cost } less a year.
+service-effect-shorter-years = The army in peace shrinks by about { $men } men over { $years } Januaries, a class a year, and spends { $cost } less a year.
 service-effect-same = Nothing changes: it is today's length.
 service-effect-none = Without conscription in effect, the army in peace does not grow with the months of service.
 service-explain = With a longer service the reserve takes fewer men a year; the extra men leave work. A restore point is written first.
