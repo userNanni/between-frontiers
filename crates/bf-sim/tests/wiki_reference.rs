@@ -393,6 +393,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O comércio e os pagamentos entre países mexem nas reservas de cada banco central.",
     ),
     (
+        "peace_army_by_class",
+        "O exército de paz cresce pela turma: uma lei de conscrição nova soma os recrutas que ela chama (a parte da turma vezes os meses de serviço), uma turma por ano, em vez de multiplicar de uma vez o exército de 1925.",
+    ),
+    (
         "peace_dividend",
         "Quando o gasto militar cai, o dinheiro que sobra não vai à compra de bens do Estado: parte vira obras públicas e parte vira imposto menor, pela lei de propriedade do país, enquanto a queda é recente.",
     ),

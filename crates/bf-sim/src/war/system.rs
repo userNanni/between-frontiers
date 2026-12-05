@@ -1221,15 +1221,30 @@ impl Forces {
                 c.law_then = law;
             } else if of_age > 0 && land_men > 0 {
                 let mut target = c.peace_share * of_age as i64;
-                if self.peace.law_scaling && c.law_then > 0 && law > 0 {
-                    target = target.mul_ratio(i64::from(law), i64::from(c.law_then));
-                }
-                // A longer service keeps more classes under arms at once: the peace army grows
-                // by the months over those of 1925 (item 9, `SetServiceMonths`).
-                if let (Some(rule), Some(r)) = (self.peace.reserve_cohorts.as_ref(), res.as_ref()) {
-                    let then = rule.months_1925(&tag, c.law_then);
-                    if then > 0 && r.serving_months > 0 {
-                        target = target.mul_ratio(i64::from(r.serving_months), i64::from(then));
+                if let Some(bc) = self.peace.by_class.as_ref() {
+                    target = by_class(
+                        bc,
+                        self.peace.reserve_cohorts.as_ref(),
+                        res.as_ref().map(|r| r.serving_months),
+                        &tag,
+                        (law, c.law_then),
+                        (of_age, mil.rules.service_age),
+                        target,
+                        land_men,
+                    );
+                } else {
+                    if self.peace.law_scaling && c.law_then > 0 && law > 0 {
+                        target = target.mul_ratio(i64::from(law), i64::from(c.law_then));
+                    }
+                    // A longer service keeps more classes under arms at once: the peace army
+                    // grows by the months over those of 1925 (item 9, `SetServiceMonths`).
+                    if let (Some(rule), Some(r)) =
+                        (self.peace.reserve_cohorts.as_ref(), res.as_ref())
+                    {
+                        let then = rule.months_1925(&tag, c.law_then);
+                        if then > 0 && r.serving_months > 0 {
+                            target = target.mul_ratio(i64::from(r.serving_months), i64::from(then));
+                        }
                     }
                 }
                 let factor = target / land_men;
@@ -2129,4 +2144,113 @@ pub fn state_purchases<'a>(
             .map(|(g, q)| (*g, *q * scale)),
     );
     out
+}
+
+/// The army in peace by the class (`Switches::peace_army_by_class`, [`super::ByClassRule`]):
+/// `base` (the 1925 share of the men of service age) plus the conscripts the law in force takes
+/// beyond those of the law of 1925, `class × (law × months − law_then × months_then) / 12 000`,
+/// with the class the men of service age over the years of service age. The army moves toward it
+/// by at most a class's intake a year (the class the stronger law takes), never below zero.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn by_class(
+    rule: &super::ByClassRule,
+    reserve: Option<&super::reserve::ReserveRule>,
+    serving: Option<u16>,
+    tag: &str,
+    (law, law_then): (i32, i32),
+    (of_age, (young, old)): (u64, (u32, u32)),
+    base: Fixed,
+    land_men: i64,
+) -> Fixed {
+    let class =
+        i64::try_from(of_age).unwrap_or(i64::MAX) / i64::from(old.saturating_sub(young).max(1));
+    let then = reserve.map_or_else(|| rule.months(law_then), |r| r.months_1925(tag, law_then));
+    let now = match serving {
+        Some(m) if m > 0 && reserve.is_some() => m,
+        _ => rule.months(law),
+    };
+    let conscripts = |l: i32, m: u16| i128::from(class) * i128::from(l.max(0)) * i128::from(m);
+    let extra = (conscripts(law, now) - conscripts(law_then, then)) / 12_000;
+    let target = base + Fixed::from_int(i64::try_from(extra).unwrap_or(0));
+    let step = Fixed::from_int(class.saturating_mul(i64::from(law.max(law_then).max(0))) / 1000);
+    let here = Fixed::from_int(land_men);
+    target.max(here - step).min(here + step).max(Fixed::ZERO)
+}
+
+#[cfg(test)]
+mod by_class_tests {
+    use super::*;
+
+    fn rule() -> crate::war::ByClassRule {
+        crate::war::ByClassRule {
+            law_months: vec![(0, 0), (300, 12), (800, 24)],
+        }
+    }
+
+    /// Ireland of 1927 in the run of 2026-12-05: 610 222 men of service age, 17 000 volunteers,
+    /// the selective service of 1926 (300 over the volunteer army's 20). The old rule made it
+    /// 256 293 at once (15 times); by the class it takes 30 % of a class for 12 months.
+    #[test]
+    fn a_volunteer_army_grows_by_the_class_a_year_at_a_time() {
+        let of_age = 610_222_u64;
+        let class = 610_222 / 27;
+        let base = Fixed::from_int(17_000);
+        let one = by_class(
+            &rule(),
+            None,
+            None,
+            "IRL",
+            (300, 20),
+            (of_age, (18, 45)),
+            base,
+            17_000,
+        );
+        assert_eq!(one, Fixed::from_int(17_000 + class * 300 * 12 / 12_000));
+        // The universal service then: 80 % of a class for 24 months, a class's intake a year.
+        let here = 17_000 + class * 300 / 1000;
+        let two = by_class(
+            &rule(),
+            None,
+            None,
+            "IRL",
+            (800, 20),
+            (of_age, (18, 45)),
+            base,
+            here,
+        );
+        assert_eq!(two, Fixed::from_int(here + class * 800 / 1000));
+        let full = 17_000 + class * 800 * 24 / 12_000;
+        let three = by_class(
+            &rule(),
+            None,
+            None,
+            "IRL",
+            (800, 20),
+            (of_age, (18, 45)),
+            base,
+            two.to_int_floor(),
+        );
+        assert_eq!(three, Fixed::from_int(full));
+        assert!(
+            full * 100 / i64::try_from(of_age).unwrap() < 10,
+            "under a tenth of the men"
+        );
+    }
+
+    /// The law of 1925 in force: the army is the 1925 share, as before.
+    #[test]
+    fn the_law_of_1925_keeps_the_share() {
+        let base = Fixed::from_int(400_000);
+        let t = by_class(
+            &rule(),
+            None,
+            None,
+            "FRA",
+            (800, 800),
+            (9_000_000, (18, 45)),
+            base,
+            399_000,
+        );
+        assert_eq!(t, base);
+    }
 }
