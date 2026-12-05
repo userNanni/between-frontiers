@@ -16,7 +16,7 @@ não soma.
 | `self_rule_literacy` (I1) | `independence` | não (é o "+ I1") | mundo −4,0 % contra o perfil sem `independence`; Holanda −74 % em 2025 (`borders.pt-BR.md`) |
 | `self_rule_by_bond` (I2) | `independence` | não | mundo −15,8 % em 2025; EUA −20 % em 1963–67 (`borders.pt-BR.md`, "I2") |
 | `split_nontradeables` (NLD1) | — | não | mundo 91,1 → 90,1 tri; EUA −5 %, Japão −6 %; posto 0,64 → 0,59 |
-| `secession_trade` (NLD2) | `trade_gross` e `trade_by_pair` | não, e as duas que ela pede também não | placar do PIB 0,87 → 0,91; posto 0,63 → 0,61 |
+| `secession_trade` (NLD2) | `trade_gross` e `trade_by_pair` | não; as duas que ela pede vêm ligadas no `rules.ron` (`Switches::SHIPPED_ON`) | placar do PIB 0,87 → 0,91; posto 0,63 → 0,61 |
 | `secession_debt` (NLD3) | age só numa separação (`independence`) | não | placar do PIB 0,87 → 0,91; posto 0,63 → 0,62 |
 | `colony_migration_distance` (NLD4) | — | não | população da Holanda em 2025: 15,5 → 10,7 mi; posto 0,64 → 0,66 |
 | `seed_state_budget` | — | não | só a semana 1; não tem rodada de 101 anos própria |
@@ -29,8 +29,9 @@ não soma.
 | `history_pressure` (H3) | `history_entries` (na prática) | não | não medido |
 | `contagion_pull` (#592) | `confidence` | não | EUA −41 % em 1990 e −31 % em 2025; fora desta rodada porque pede a zona morta do `walk` (`confidence.pt-BR.md`) |
 
-A `secession_trade` fica inerte nesta rodada: o perfil cheio não liga `trade_gross` nem
-`trade_by_pair`. Ligar essas duas é outra conta: muda o comércio do mundo todo.
+A `secession_trade` age nesta rodada. `trade_gross` e `trade_by_pair` vêm ligadas no
+`rules.ron` (`Switches::SHIPPED_ON`), e por isso valem em todo perfil. (Correção de 2026-12-05: a
+primeira versão deste documento a dava como inerte.)
 
 ## A rodada
 
@@ -65,7 +66,7 @@ Cada grupo foi ligado sozinho sobre a base. Medido:
 | Grupo | Chaves | Mundo 2025 | Sem os EUA 2025 | EUA 1975 | Posto |
 |---|---|---|---|---|---|
 | Fronteiras | I2, NLD4 | −2,6 % | −2,3 % | −2 % | 0,63 |
-| Separação | NLD1, NLD2 (inerte), NLD3 | −1,4 % | −0,3 % | −1 % | 0,57 |
+| Separação | NLD1, NLD2, NLD3 | −1,4 % | −0,3 % | −1 % | 0,57 |
 | Economia da semente | `seed_state_split`, `seed_state_budget`, `own_input_fix`, `banking_law` | +6,7 % | +9,1 % | −22 % | 0,59 |
 | Fase 7 | `history_entries`, `history_pressure`, `claim_held` | −3,9 % (−6,0 % em 2000) | −0,2 % | −25 % | 0,64 |
 
@@ -130,7 +131,5 @@ Com a chave, comparar os EUA entre duas rodadas volta a medir a regra. A faixa m
   comparação de 101 anos mede bem os EUA. Ele também segura a `contagion_pull`.
 - **A semente corrigida dá +9 % ao mundo sem os EUA.** Ao ligar as regras, a referência de PIB
   muda.
-- **A `secession_trade` só vale com `trade_gross` e `trade_by_pair`.** Decidir se essas duas
-  entram no perfil é outra rodada.
 
 Todas as rodadas estão em `~/Projects/bf-wt-rd1/target/rd1/` (fora do repositório).
