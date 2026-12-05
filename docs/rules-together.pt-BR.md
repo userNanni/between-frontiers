@@ -125,11 +125,90 @@ confiança.
 Com a chave, comparar os EUA entre duas rodadas volta a medir a regra. A faixa morta
 (`confidence_deadband`) e a `contagion_pull` ficam para a calibração.
 
+## O perfil da RD1 (2026-12-05)
+
+O perfil fica num arquivo com nome, `data/profiles/rd1.ron`, e o padrão do `rules.ron` não muda
+(hash padrão de 10 anos `71d55cda…`). Para usar: `BF_PROFILE=rd1` quando os dados carregam (jogo,
+testes, telas) ou `bf-bench --game --profile rd1`; `BF_RULES` e `--rule` ligam mais chaves por
+cima. Ligar o perfil como padrão do `rules.ron` é etapa própria da calibração: com ele no arquivo,
+uns 90 testes que leem o padrão como "desligado" quebram (medido em 2026-12-05) e cada um teria de
+fixar as suas chaves.
+
+O perfil é o cheio + I1 + `construction_loop_fix` e os grupos abaixo, menos `account_by_people`
+(decisão AB1 do dono, em aberto). A H8 entra pela regra de partida `historical_pressure`, no lugar
+das seis chaves H2–H7: medido, dá a mesma hash de 101 anos que as seis ligadas uma a uma. Leva
+também `confidence_deadband` e `contagion_pull`, o conserto do piso de confiança de 1926–27
+(`confidence.pt-BR.md`, "O piso de 1926–27 no perfil rd1"): 83 chaves.
+
+Medido no `main` `b9ceeeef`, 2 threads, Nice 19:
+- **10 anos:** `243cbbb3…`, determinismo entre threads e salvar/carregar OK.
+- **101 anos:** `4c030e02…`.
+
+Sem as duas chaves de confiança (81 chaves, `main` `cae6cabd`): 10 anos `b6a930be…`, 101 anos
+`903c354e…`; a tabela abaixo é dessa versão.
+
+### Grupo por grupo
+
+Cada coluna liga um grupo a mais sobre a anterior (101 anos, `main` `00492133`; o #606 não muda
+hash). "Com" é com `account_by_people`; "sem" é sem ela.
+
+| | base | c1 com | c2 com | c3 com | c4 com | c2 sem | c3 sem | c4 sem (perfil) |
+|---|---|---|---|---|---|---|---|---|
+| Mundo 1975 | 30,8 tri | +0,6 % | +4,4 % | +8,8 % | +7,8 % | +3,5 % | +8,9 % | +8,7 % |
+| Mundo 2025 | 101,3 tri | −1,7 % | +1,2 % | +5,9 % | +5,1 % | +1,4 % | +5,7 % | +6,5 % |
+| Independências (acordo/domínio/revolta) | 79/4/0 | 0/0/324 | 0/0/302 | 0/0/304 | 0/0/305 | 44/25/6 | 43/27/4 | 44/26/4 |
+| Ainda colônia no fim | 0 | 24 | 21 | 19 | 20 | 12 | 12 | 12 |
+| Erro log. do PIB 2025 | 0,95 | 0,92 | 0,87 | 0,83 | 0,80 | 0,88 | 0,80 | 0,83 |
+| Correlação de posto 2025 | 0,59 | 0,58 | 0,61 | 0,64 | 0,64 | 0,64 | 0,64 | 0,64 |
+| Hash 101 anos | `5aa148ec` | `58e4d03d` | `8f9f82eb` | `c59b6b3d` | `f4d9492b` | `c07385c3` | `e9b88b5f` | `903c354e` |
+
+Os grupos: c1 = `self_rule_by_bond`, `colony_migration_distance`, `account_full_value` (e
+`account_by_people` no "com"); c2 = `split_nontradeables`, `split_state_buyers`,
+`secession_trade`, `secession_debt`; c3 = `seed_state_split`, `seed_state_budget`,
+`own_input_fix`, `banking_law`, `gradual_switches`; c4 = `claim_held` e H2–H7. A semente (c3) é o
+passo que passa dos 5 %.
+
+### Por que `account_by_people` fica fora
+
+Bisseção do c1, uma chave por vez sobre a base (101 anos):
+
+| Chave sozinha | Independências |
+|---|---|
+| `self_rule_by_bond` | 71 acordo + 12 domínio = 83, sem atraso |
+| `colony_migration_distance` | igual à base |
+| `account_full_value` | 40 acordo + 30 domínio = 70; 13 ainda colônia, sem revolta |
+| `account_by_people` | 306 revoltas em 82 unidades; 20 ainda colônia |
+
+O freio da independência pela alfabetização e pelo vínculo (decisão do dono de 2026-11-18) não
+atrasa: o `self_rule_by_bond` sozinho mantém as 83 saídas por acordo. O atraso vem do
+`account_by_people`. Ele multiplica o custo internacional pela fatia da unidade no povo colonial do
+mundo. O custo fica sempre abaixo do valor, a metrópole sempre recusa e toda saída vira revolta. A
+metrópole quase sempre reconquista, o movimento recomeça na metade da marca (GC5) e a unidade
+revolta de novo 10 ou 15 anos depois: mediana de 4 revoltas por unidade, até 9. As saídas em bloco
+(1989, 2017) são essa coorte somada à conferência anual de 2 de janeiro, não um processo gradual.
+
+Duas variantes, medidas sobre o c1 em ramo descartável:
+
+| | c1 | piso 250 | piso 500 | reinício em 0 |
+|---|---|---|---|---|
+| Acordo/domínio/revolta | 0/0/324 | 12/21/53 | 26/36/8 | 0/0/227 |
+| Revoltas por unidade (mediana, máx.) | 4, 9 | 0, 7 | 0, 4 | 3, 5 |
+| Ainda colônia no fim | 24 | 35 | 18 | 40 |
+| Mundo 2025 contra a base | −1,7 % | −1,6 % | +0,2 % | −1,8 % |
+
+O piso é o fator por pessoas com um mínimo (por mil). Com piso 1000 a chave é igual a desligada; 250
+e 500 são pontos da curva, sem valor histórico medido. O reinício em 0 só alonga o ciclo (19 a 29
+anos) e deixa mais colônias. A decisão AB1 do dono escolhe entre deixar a chave fora e o piso 500.
+
 ## Para a calibração
 
 - **O `walk` sem zona morta decide os EUA dos anos 1960.** É o primeiro item: sem ele, nenhuma
   comparação de 101 anos mede bem os EUA. Ele também segura a `contagion_pull`.
 - **A semente corrigida dá +9 % ao mundo sem os EUA.** Ao ligar as regras, a referência de PIB
   muda.
+- **`account_full_value` deixa 12 unidades colônia até 2025** no perfil (13 sozinha), sem revolta.
+- **Argélia × França:** no perfil, a única revolta; volta a cada 10 anos (1965–95) pelo reinício
+  da GC5.
+- **Ligar o perfil como padrão do `rules.ron`:** cada teste passa a fixar as suas chaves.
 
-Todas as rodadas estão em `~/Projects/bf-wt-rd1/target/rd1/` (fora do repositório).
+Todas as rodadas estão em `~/Projects/bf-wt-rd1/target/rd1/` e `target/rd2/` (fora do repositório).
