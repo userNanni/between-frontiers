@@ -261,6 +261,10 @@ pub struct ShadowEvent {
     /// Who the agreements would call in, on each side.
     pub join_by: Vec<String>,
     pub join_target: Vec<String>,
+    /// H5: the popular pressure (`history_war_push`) added to the value, per mille: an open
+    /// entry's war milestone against the target.
+    #[serde(default)]
+    pub push: u32,
 }
 
 /// The record and the shadow's own state, outside the world.
@@ -284,6 +288,9 @@ pub struct ShadowSetup {
     pub cat: Arc<Catalogue>,
     pub table: Option<Arc<crate::demography::communities::CommunityTable>>,
     pub log: Arc<Mutex<ShadowLog>>,
+    /// H5 (`Switches::history_war_push`): the historical pressure, for the popular pressure of
+    /// a war milestone; `None` with the switch off.
+    pub push: Option<Arc<crate::history_pressure::PressureSetup>>,
 }
 
 impl ShadowSetup {
@@ -357,6 +364,18 @@ fn month(
     let now = year * 12 + i32::from(month);
     let n = world.countries.len() as u16;
     let breachers = Breachers::of(world);
+    // H5: the popular pressure of the war milestones, once a month.
+    let pushes = s
+        .push
+        .as_deref()
+        .map(|p| {
+            crate::history_pressure::war_push(
+                p,
+                world,
+                laplace_schelling::Date::new(year, month, 1),
+            )
+        })
+        .unwrap_or_default();
     let player = world
         .countries
         .iter()
@@ -435,6 +454,7 @@ fn month(
                         cost,
                         join_by: Vec::new(),
                         join_target: Vec::new(),
+                        push: 0,
                     });
                 }
             };
@@ -504,7 +524,9 @@ fn month(
                 }
                 _ => cost,
             };
-            let value = u64::from(stake) * u64::from(r.value_weight) / 1000;
+            // H5: the popular pressure of an open entry's war milestone, named in the record.
+            let push = pushes.get(&(a, b)).copied().unwrap_or(0);
+            let value = u64::from(stake) * u64::from(r.value_weight) / 1000 + u64::from(push);
             if value < u64::from(cost) {
                 barred(Step::BarredCost, ratio, cost);
                 continue;
@@ -527,6 +549,7 @@ fn month(
                         cost,
                         join_by,
                         join_target,
+                        push,
                     },
                     b,
                 ));
