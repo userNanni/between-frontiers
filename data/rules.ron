@@ -295,6 +295,12 @@
     // The technology `helicopter` (1936/1942): the helicopter units need it, air assault needs
     // it with `gas_turbine`. Off: no such technology; the helicopter units need `gas_turbine`.
     helicopter: false,
+    // The starting rule "historical pressure" (H8, `docs/history-rails.pt-BR.md`, "Regras de
+    // partida"): switches H2 to H7 on together (casus_belli, characters, history_agendas,
+    // history_entries, history_pressure, history_war_push). Only this configuration is meant to
+    // follow the century; off, the history follows the simulated causes alone, with no promise
+    // of a historical result.
+    historical_pressure: false,
     // The agendas of wave 1 (H6, `data/history/agendas.ron`; `docs/history-rails.pt-BR.md`,
     // HR14): an agenda holds while its condition holds and adds a named term to the AI's value
     // of a demand and a war against its targets (IA13, FN11), to the drive to rearm (IA15) and

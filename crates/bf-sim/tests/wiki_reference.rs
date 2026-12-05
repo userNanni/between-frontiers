@@ -301,6 +301,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A tecnologia do helicóptero (1936/1942), de que as unidades de helicóptero e o assalto aéreo precisam.",
     ),
     (
+        "historical_pressure",
+        "A regra de partida da fase 7: liga juntas as entradas históricas, a pressão histórica, o motivo de guerra, a pressão popular na IA, as agendas e os personagens; só ligada o jogo tenta seguir o século XX, e desligada a história segue só as causas simuladas, sem promessa de resultado histórico.",
+    ),
+    (
         "history_agendas",
         "As agendas históricas da Alemanha, Itália, Japão, URSS, Estados Unidos, Grã-Bretanha, França e China valem enquanto a condição delas vale e somam, com o nome de agenda, ao valor que a IA dá a exigir e a entrar em guerra contra os alvos, ao impulso de rearmar e à escolha do inimigo principal nas alianças; a agenda nunca escolhe a ação sozinha.",
     ),

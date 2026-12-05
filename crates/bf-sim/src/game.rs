@@ -2256,6 +2256,12 @@ pub struct Switches {
     /// by the same weights. Needs `confidence`. Off: the contagion adds their level every month,
     /// and a world all at −1000 stays there.
     pub contagion_pull: bool,
+    /// H8, the starting rule "historical pressure" (`historical_pressure`;
+    /// `docs/history-rails.pt-BR.md`, "Regras de partida", HR11): switches H2 to H7 on together
+    /// (`casus_belli`, `characters`, `history_agendas`, `history_entries`, `history_pressure`,
+    /// `history_war_push`). Only this configuration is meant to follow the century; off, the
+    /// history follows the simulated causes alone, with no promise of a historical result.
+    pub historical_pressure: bool,
     /// H2, historical entries that measure (`history_entries`, `data/history/entries.ron`,
     /// `docs/history-rails.pt-BR.md`): each entry opens in its window when its condition holds,
     /// records the month each milestone comes and closes; nothing else reads it yet. Off: no entry
@@ -2700,6 +2706,7 @@ impl Switches {
         "guerrilla_garrison",
         "loyal_local_forces",
         "helicopter",
+        "historical_pressure",
         "history_agendas",
         "history_entries",
         "history_pressure",
@@ -2833,6 +2840,10 @@ impl Switches {
             "guerrilla_garrison" => self.guerrilla_garrison = true,
             "loyal_local_forces" => self.loyal_local_forces = true,
             "helicopter" => self.helicopter = true,
+            "historical_pressure" => {
+                self.historical_pressure = true;
+                self.bundle_history();
+            }
             "history_agendas" => self.history_agendas = true,
             "history_entries" => self.history_entries = true,
             "history_pressure" => self.history_pressure = true,
@@ -2902,6 +2913,31 @@ impl Switches {
             self.switch_on(name)?;
         }
         Ok(self)
+    }
+
+    /// H8: the switches the starting rule `historical_pressure` puts on together (H2 to H7).
+    pub const HISTORICAL_PRESSURE: &'static [&'static str] = &[
+        "casus_belli",
+        "characters",
+        "history_agendas",
+        "history_entries",
+        "history_pressure",
+        "history_war_push",
+    ];
+
+    fn bundle_history(&mut self) {
+        for name in Self::HISTORICAL_PRESSURE {
+            self.switch_on(name).expect("a switch of H2 to H7");
+        }
+    }
+
+    /// H8: with `historical_pressure` on (set in `data/rules.ron` too), the switches of H2 to H7
+    /// on.
+    pub fn bundled(mut self) -> Self {
+        if self.historical_pressure {
+            self.bundle_history();
+        }
+        self
     }
 
     /// The switches named in a comma-separated list on, the others off.

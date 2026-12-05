@@ -352,6 +352,28 @@ valores são de desenho:
   personagem escrito no teste (`tests/character_effects.rs`). O teste "sem condição, não surge;
   mesma semente, mesma rodada" é o de `tests/characters.rs`.
 
+### H8: o que entrou (a regra de partida e os testes do desvio)
+
+- **A chave `historical_pressure`** é a regra de partida "pressão histórica" (HR11). Ligada, ela
+  liga juntas as chaves da H2 à H7: `casus_belli`, `characters`, `history_agendas`,
+  `history_entries`, `history_pressure` e `history_war_push`. Vale pelo nome (`--rule`,
+  `BF_RULES`) e pelo `data/rules.ron` (`Switches::bundled`). Sai desligada, como toda regra
+  nova; ligar por padrão é a etapa "ligar as regras juntas" (RD1).
+- **Desligada**, o jogo é o do main: a fumaça de 100 anos e o determinismo já rodam toda noite
+  (`.github/workflows/bench.yml`, `--game --years 100 --check-determinism`). A fumaça ainda não
+  confere dívida, preços no limite e população; com o main de hoje, preços no limite já aparecem
+  (209 de 5859 em 1935), então a conferência entra com a calibração.
+- **Os testes do desvio** (`tests/deviation.rs`) rodam no CI com a chave ligada. Cada um muda uma
+  condição e confere a direção da mudança e o termo que a explica:
+
+| Teste da tabela | Situação |
+|---|---|
+| Japão com petróleo próprio | no CI: a agenda continental cai, e o termo contra a China e o do rearmamento somem |
+| Reforma agrária na China | no CI: com a reforma, a pressão do movimento agrário é zero, e a pressão histórica não soma nada. Achado: no mundo de 1925 a causa também não vale sem a reforma (a condição mais fraca é a parte da renda dos proprietários, abaixo de 350). A direção aparece quando a calibração der à China os seus proprietários |
+| Estados Unidos com seguro de depósito e emprestador | no CI (com `confidence` e `banking_law`): os EUA promulgam o seguro de depósito em janeiro de 1925 e o banco central empresta em última instância (ainda sem lei, posto no mercado); o mesmo susto das famílias (−700, abaixo do −600 da corrida) vira corrida sem eles e não vira com eles; com eles os bancos seguem emprestando, as famílias seguem comprando títulos e nenhum depósito se perde. O termo que explica a depressão mais rasa, o da corrida, some |
+| Reparações alemãs perdoadas | espera o termo "dívida" no interesse alemão, que ainda não existe |
+| Sem ajuda americana em 1948 | espera a ajuda, que ainda não existe |
+
 ### Pressão histórica
 
 ```text
