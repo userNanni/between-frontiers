@@ -1161,3 +1161,90 @@ medido:
 Ligar no padrão muda o hash de referência e o placar de todos os threads. Pela decisão do dono
 de 2026-11-17 (funcionalidade antes de equilíbrio), isso só entra depois das rodadas de
 performance.
+
+## 13. Por que o dono perde com as três chaves sobre o perfil `rd1` (estudo, 2026-12-05)
+
+Pedido do orquestrador: sobre o perfil `rd1` (`rules-together.pt-BR.md`), as três chaves da seção
+12 pioram o placar. A correlação de postos do PIB por habitante cai de 0,64 para 0,50, e a metrópole
+britânica vai de 1,43 para 0,73 vez a referência (`calibration-econ.pt-BR.md`, item 10). A pergunta
+era para onde vai o capital e por quê. Só estudo: nenhuma regra mudou.
+
+### As rodadas
+
+- `rd1` e `rd1` + `foreign_flow`, `capital_brake` e `capital_local_payout` (a rodada `cp1`),
+  101 anos, 2 threads, uma amostra de cada, binário do ramo `rd1/profile-on` sobre o `main`
+  `cae6cabd`. Hashes `903c354e` e `f5c2b82f`.
+- Uma sonda de 20 anos da `cp1` com o Reino Unido, a Romênia e a China de 1930 a 1944
+  (`--probe GBR,ROM,CHN@1930-1944`).
+- As saídas ficam fora do repositório, em `~/Projects/bf-study-data/econ-cal/`.
+
+### Medido: para onde vai
+
+Em 2025, 21,5 % dos níveis do mundo têm dono estrangeiro (linha `foreign` da saída).
+- **Os donos:** Reino Unido 108.029 níveis fora, Alemanha 75.265, França 70.554, China 65.689,
+  Romênia 45.285, EUA 32.899.
+- **Os destinos:** Raj 97.045 (31 % dos seus níveis), Países Baixos 39.204 (32 %), China 38.920
+  (20 %), França 19.118 (28 %), Brasil 13.308 (12 %), Itália 12.470 (28 %).
+
+**O capital não some, muda de lugar.** Níveis do país em 2025 (`levels` e `levels_foreign` de
+`history.json`; os de fora, da linha `foreign`):
+
+| País | `rd1` | `cp1`: próprios em casa | `cp1`: fora | Soma contra `rd1` | PIB de 2025 contra `rd1` |
+|---|---|---|---|---|---|
+| Reino Unido | 159.387 | 49.675 | 108.029 | −1 % | −59 % |
+| França | 134.547 | 49.271 | 70.554 | −11 % | −42 % |
+| Alemanha | 26.650 | 27.149 | 75.265 | +284 % | −5 % |
+| China | 210.042 | 157.139 | 65.689 | +6 % | +32 % |
+| Romênia | 29.848 | 26.316 | 45.285 | +140 % | −16 % |
+| EUA | 107.115 | 107.316 | 32.899 | +31 % | +23 % |
+
+Os destinos ganham: Raj +69 %, Brasil +40 %, Argentina +34 %, China +32 %. Os Países Baixos perdem
+77 %, com a população da metrópole 40 % menor em 2025.
+
+### Medido e lido no código: por quê
+
+**1. A saída lê a sobra do mês.** O fundo manda para fora, a cada mês, até 20 % do que sobrou
+depois das obras de casa (`econ/monthly.rs`, `allocate_capped` sobre `leftover`, com
+`ABROAD_CAP_BRAKED`). Não importa se o país tem pouco ou muito capital. A sonda, fundo menos o
+comprometido na linha `probe-invest` de janeiro (conta minha sobre o medido):
+
+| | 1932 | 1938 | 1944 |
+|---|---|---|---|
+| Reino Unido | 20 % | 14 % | 83 % |
+| Romênia | 21 % | 20 % | 21 % |
+| China | 62 % | 78 % | 83 % |
+
+A taxa de casa (`hurdle`) é 0,130 nos três, menos a Romênia em 1932 (0,139) e 1938 (0,171). Um país
+pobre com a fila de obras curta tem sobra e exporta. Por isso a China, a Romênia, a Hungria e o
+México estão entre os donos.
+
+**2. O dono leva 25 %; o país do dono perde os 75 %.** Com `capital_local_payout`, 75 % do lucro de
+uma fábrica estrangeira fica com os capitalistas do destino (seção 11). Para o fundo a conta é
+simétrica: em casa ele também só guarda 25 %, e o resto é a renda dos donos. Por isso a escolha
+compara o retorno de fora × 25 % com a taxa de casa × 25 % (a opção 3). Para o país do dono não é:
+a obra em casa deixa 100 % do lucro no país, 75 % com os capitalistas de casa e 25 % no fundo; a de
+fora devolve 25 %. É o espelho da seção 10. Antes da chave, o destino perdia a renda dos donos; com
+ela, quem perde é o país do dono.
+
+**3. Por que o Reino Unido e a França perdem e a Alemanha não.** No `rd1` a sobra britânica e a
+francesa viram obra em casa mais tarde: os níveis do Reino Unido vão de 123.807 em 1995 para
+159.387 em 2025. Na `cp1` essa sobra já saiu. A sobra alemã ficava parada no `rd1` (26.650 níveis em
+2025), então mandá-la para fora não tira nada de casa.
+
+**4. O placar.** Os ricos que exportam caem e os pobres que recebem sobem, e a ordem dos países
+embaralha: posto de 0,64 para 0,50, erro do PIB por habitante de 0,66 para 0,72.
+
+### Lido no código: uma conta com duas bases
+
+O filtro do sítio (`c.net > home_return`, em `econ/monthly.rs`) usa o retorno já multiplicado pela
+parte do dono. `allocate_capped` (`foreign_capital.rs`) recalcula o retorno com `site_return`, sem a
+parte do dono, e pesa cada sítio pelo excesso desse retorno inteiro sobre a taxa de casa × 25 %. O
+total que sai não muda, porque é a sobra × 20 %; muda só a divisão entre os destinos. Não medido.
+
+### O que medir antes de propor (pedido do orquestrador)
+
+Em ramo descartável, sobre `rd1` + as três chaves, com a mesma tabela (níveis próprios em casa e
+fora; PIB do Reino Unido, da França, da Alemanha, do Raj e da China; posto; erro do PIB por
+habitante):
+- **(b)** comparar o retorno de fora com o que a obra em casa rende ao país do dono;
+- **(a)** a saída lendo a diferença entre o retorno de casa e o de fora, em vez da sobra do mês.
