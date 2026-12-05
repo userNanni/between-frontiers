@@ -206,6 +206,10 @@
     // deadline, the AI answering by the force against the share asked for, war on a refusal.
     // Needs `forces`. Off: no crisis opens.
     crisis: false,
+    // 3, the peace holds the pair (`shadow::peace_holds`; data/diplomacy/shadow.ron,
+    // cooldown_months): a pair bound by a treaty signed at the table opens no crisis while it
+    // holds, nor cooldown_months after it ends. Needs `ai_crisis`. Off: the month of the cycle.
+    crisis_after_peace: false,
     // FN12 (`docs/ai.pt-BR.md`, "Mobilizar na crise"): the AI's parties to a crisis mobilize
     // while the demander's force is near the threshold of war (data/diplomacy/shadow.ron,
     // mobilise_at). Needs `ai_crisis`. Off: the AI mobilizes when the war opens.

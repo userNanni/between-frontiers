@@ -392,3 +392,55 @@ fn a_claim_won_is_not_demanded_again() {
     // A pair without a claim on states counts as held: the claim's dates decide.
     assert!(bf_sim::shadow::target_holds(&setup, &w, jap, chn));
 }
+
+/// 3 (`crisis_after_peace`): a pair bound by a treaty signed at the table opens no crisis while
+/// it holds, nor `cooldown_months` (60) after it ends. Off, the month of the pair's cycle alone
+/// brought China and Japan's war back every five years on 2 June (1947 to 2022, the full
+/// profile, docs/calibration-war.pt-BR.md).
+#[test]
+fn the_peace_holds_the_pair() {
+    use bf_sim::shadow::peace_holds;
+    use bf_sim::treaty::{Agreement, AgreementStatus};
+    let base = "war,crisis,forces,negotiation,ai_peace,ai_crisis";
+    assert!(
+        data(&format!("{base},crisis_after_peace"))
+            .rules()
+            .ai_crisis
+            .unwrap()
+            .rules
+            .after_peace
+    );
+    assert!(!data(base).rules().ai_crisis.unwrap().rules.after_peace);
+    let d = data(base);
+    let mut w = d.new_world();
+    let peace = |status| Agreement {
+        id: 0,
+        key: "agreement-7".into(),
+        side_a: vec!["JAP".into()],
+        side_b: vec!["CHN".into()],
+        signed: 1947,
+        term_years: None,
+        notice_years: 0,
+        kept: Vec::new(),
+        status,
+    };
+    let at = |y, m| Date::new(y, m, 1);
+    assert!(!peace_holds(&w, at(1948, 1), 60, "CHN", "JAP"));
+    w.treaties.sign(peace(AgreementStatus::InForce));
+    assert!(peace_holds(&w, at(1948, 1), 60, "CHN", "JAP"));
+    assert!(peace_holds(&w, at(2020, 1), 60, "JAP", "CHN"));
+    assert!(!peace_holds(&w, at(1948, 1), 60, "CHN", "MGL"));
+    // Ended in 1950: held to the end of 1955, free from 1956.
+    w.treaties.agreements.clear();
+    w.treaties
+        .ended
+        .push(peace(AgreementStatus::Ended { year: 1950 }));
+    assert!(peace_holds(&w, at(1955, 6), 60, "CHN", "JAP"));
+    assert!(!peace_holds(&w, at(1956, 6), 60, "CHN", "JAP"));
+    // A treaty of 1925 (not signed at the table) does not hold the pair.
+    w.treaties.ended.clear();
+    let mut old = peace(AgreementStatus::InForce);
+    old.key = "nine_power_treaty".into();
+    w.treaties.sign(old);
+    assert!(!peace_holds(&w, at(1948, 1), 60, "CHN", "JAP"));
+}

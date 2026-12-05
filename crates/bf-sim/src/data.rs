@@ -2026,6 +2026,8 @@ impl GameData {
     ) -> Option<Arc<crate::shadow::ShadowSetup>> {
         let mut rules = self.shadow.clone()?;
         rules.claim_held = held;
+        // 3 (`Switches::crisis_after_peace`): the peace holds the pair.
+        rules.after_peace = self.switches.crisis_after_peace;
         if !deterrence {
             rules.escalation = None;
         }
