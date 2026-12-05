@@ -189,6 +189,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A confiança de investidores, bancos e famílias de cada país sobe devagar na calmaria e cai de uma vez com a perda; com fragilidade alta uma perda pequena dá pânico, sem seguro de depósito nem emprestador de última instância vem a corrida bancária, e o pânico passa pelas dívidas aos outros países. Mexe na taxa mínima da obra, no crédito dos bancos e na poupança de precaução.",
     ),
     (
+        "confidence_deadband",
+        "Uma perda pequena, como lucro até 5 % abaixo da tendência ou desemprego pouco acima do normal, é ruído do ciclo e não tira confiança; acima disso só o que passa da faixa conta, e a queda começa pequena.",
+    ),
+    (
         "construction_loop_fix",
         "Quando falta um bem de construção, o dinheiro já prometido às obras é contado a preço-base, e a fábrica que faz o bem em falta pode ser ampliada mesmo assim: a falta de um bem não para mais todas as obras novas.",
     ),

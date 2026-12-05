@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use bf_sim::data::GameData;
 use bf_sim::econ::confidence::{
-    ConfidenceRule, Effects, Inputs, Links, MarketConfidence, effects, step, step_with,
+    ConfidenceRule, Effects, Inputs, Links, MarketConfidence, Options, effects, step, step_with,
 };
 use laplace_schelling::Fixed;
 
@@ -153,7 +153,17 @@ fn a_world_in_panic_recovers_only_with_the_pull() {
     for pull in [false, true] {
         let mut s = vec![calm(-1000), calm(-1000), calm(-1000)];
         for _ in 0..120 {
-            s = step_with(&r, &s, &x, &links, 1960, pull);
+            s = step_with(
+                &r,
+                &s,
+                &x,
+                &links,
+                1960,
+                Options {
+                    pull,
+                    ..Default::default()
+                },
+            );
         }
         for c in &s {
             if pull {
@@ -172,7 +182,17 @@ fn a_world_in_panic_recovers_only_with_the_pull() {
 fn infects_in_the_right_order(pull: bool) {
     let r = rule();
     let step = |r: &ConfidenceRule, p: &[MarketConfidence], x: &[Inputs], l: &Links, y: i32| {
-        step_with(r, p, x, l, y, pull)
+        step_with(
+            r,
+            p,
+            x,
+            l,
+            y,
+            Options {
+                pull,
+                ..Default::default()
+            },
+        )
     };
     let links = Links {
         creditors_of: vec![Vec::new(), vec![(0, 1000)], Vec::new()],
@@ -213,4 +233,27 @@ fn the_profit_trend_starts_at_the_first_month_with_a_profit() {
     // A tenth less profit the month after is a loss.
     let third = step(&rule, &second, &[month(900, 0)], &no_links(1), 1925);
     assert!(third[0].loss[0] > 0, "{:?}", third[0].loss);
+}
+
+/// `confidence_deadband`: a loss inside the band is the cycle's noise, and the calm goes on; a
+/// loss past it takes only the excess, so the fall starts small at the band's edge. Off, the
+/// same small loss takes λ times itself.
+#[test]
+fn the_dead_band_lets_small_losses_pass() {
+    let r = rule();
+    let band = Options {
+        deadband: true,
+        ..Default::default()
+    };
+    let prev = [calm(300)];
+    // Profit 4 % below the trend: a loss of 40, inside the band of 50.
+    let small = [month(960, 0)];
+    let off = step(&r, &prev, &small, &no_links(1), 1960);
+    let on = step_with(&r, &prev, &small, &no_links(1), 1960, band);
+    assert_eq!(off[0].investor, 300 - 40 * 2250 / 1000);
+    assert!(on[0].investor >= 300, "inside the band the calm goes on");
+    // Profit 8 % below: only the 30 past the band count.
+    let past = [month(920, 0)];
+    let on = step_with(&r, &prev, &past, &no_links(1), 1960, band);
+    assert_eq!(on[0].investor, 300 - 30 * 2250 / 1000);
 }

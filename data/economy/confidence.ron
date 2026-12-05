@@ -34,4 +34,8 @@
     // weighs 50 per mille.
     contagion_debt: 300,
     contagion_narrative: 50,
+    // Ours, a DESIGN VALUE (switch `confidence_deadband`): a month's loss up to 50 per mille is
+    // the cycle's noise and takes nothing away: profit up to 5 % below its two-year trend, or
+    // unemployment up to 1.25 points above its own. Not aimed at any year.
+    deadband: 50,
 )

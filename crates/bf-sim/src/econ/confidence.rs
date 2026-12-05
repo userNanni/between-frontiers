@@ -22,6 +22,9 @@
 //!   adds the others' level; with `Switches::contagion_pull` it pulls a market toward the lower
 //!   level instead, so a world all in panic recovers in the calm and −1000 is no longer a trap
 //!   (`docs/confidence.pt-BR.md`, "O contágio que prende em −1000").
+//! - **dead band**: with `Switches::confidence_deadband`, a month's loss up to `deadband` is the
+//!   cycle's noise and counts as calm, and above it only the excess counts
+//!   (`docs/confidence.pt-BR.md`, "A faixa morta").
 //!
 //! The effects ([`Effects`]) are multipliers on the economy's rules, neutral at zero confidence:
 //! the hurdle of a new work, the banks' lending to the investment fund, the households' savings
@@ -78,6 +81,9 @@ pub struct ConfidenceRule {
     /// Contagion weights, per mille: through the debts and through the world's mean.
     pub contagion_debt: i64,
     pub contagion_narrative: i64,
+    /// With `Switches::confidence_deadband`: a month's loss up to this, per mille, takes nothing
+    /// away.
+    pub deadband: i32,
 }
 
 /// What the confidence does to the economy's rules this month: copied to each market
@@ -224,8 +230,15 @@ fn ceiling(rule: &ConfidenceRule, year: i32, last: i32) -> i32 {
     1000 * y / (y + rule.memory_half_years.max(1))
 }
 
-/// One confidence's month.
-fn walk(rule: &ConfidenceRule, c: i32, loss: i32, fragility: i32, ceiling: i32) -> i32 {
+/// One confidence's month. `band` (per mille, `Switches::confidence_deadband`, zero off): a
+/// loss up to it is the cycle's noise and counts as calm; above it only the excess counts, so
+/// the fall grows from nothing at the band's edge.
+fn walk(rule: &ConfidenceRule, c: i32, loss: i32, fragility: i32, ceiling: i32, band: i32) -> i32 {
+    let loss = if loss > 0 {
+        (loss - band.max(0)).max(0)
+    } else {
+        loss
+    };
     if loss > 0 {
         let step = i64::from(loss) * i64::from(rule.loss_aversion) / 1000
             * i64::from(1000 + fragility)
@@ -294,20 +307,32 @@ pub fn step(
     links: &Links,
     year: i32,
 ) -> Vec<MarketConfidence> {
-    step_with(rule, prev, inputs, links, year, false)
+    step_with(rule, prev, inputs, links, year, Options::default())
 }
 
-/// [`step`], with `pull` (`Switches::contagion_pull`): the contagion pulls each market toward
-/// the lower confidence of its creditors, its debtors and the world's mean, by the same weights,
-/// instead of adding their level every month.
+/// The confidence's rule switches.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Options {
+    /// `Switches::contagion_pull`: the contagion pulls each market toward the lower confidence of
+    /// its creditors, its debtors and the world's mean, by the same weights, instead of adding
+    /// their level every month.
+    pub pull: bool,
+    /// `Switches::confidence_deadband`: a loss up to `ConfidenceRule::deadband` does not take
+    /// confidence away, and only the excess above it does.
+    pub deadband: bool,
+}
+
+/// [`step`], with the rule switches of `opts`.
 pub fn step_with(
     rule: &ConfidenceRule,
     prev: &[MarketConfidence],
     inputs: &[Inputs],
     links: &Links,
     year: i32,
-    pull: bool,
+    opts: Options,
 ) -> Vec<MarketConfidence> {
+    let pull = opts.pull;
+    let band = if opts.deadband { rule.deadband } else { 0 };
     let n = inputs.len();
     let fresh = MarketConfidence {
         last_crisis: rule.last_crisis,
@@ -360,7 +385,7 @@ pub fn step_with(
             let household_loss = (idle_loss + bank_failing).clamp(-1000, 1000);
             c.fragility = x.fragility;
             let top = ceiling(rule, year, c.last_crisis);
-            let investor = walk(rule, c.investor, profit_loss, c.fragility, top);
+            let investor = walk(rule, c.investor, profit_loss, c.fragility, top, band);
             // Contagion from last month: a creditor's panic calls the credit, a debtor's panic
             // is the creditors' loss at half the weight, and the world's mean. Each other's level
             // in panic; with `pull`, only how far it lies below this market's.
@@ -391,8 +416,8 @@ pub fn step_with(
                 c.last_crisis = year;
             }
             c.investor = investor;
-            c.bank = walk(rule, c.bank, bank_loss, c.fragility, top);
-            c.household = walk(rule, c.household, household_loss, 0, top);
+            c.bank = walk(rule, c.bank, bank_loss, c.fragility, top, band);
+            c.household = walk(rule, c.household, household_loss, 0, top, band);
             // The run, and the lesson when it ends.
             if c.run {
                 if c.household > rule.run_ends || c.insured || c.lender {
@@ -524,8 +549,8 @@ pub struct ConfidenceMonth {
     /// C3a (`Switches::banking_law`): the politics catalogue, to read whether each country's
     /// banking law insures its deposits. `None`: no country insures them.
     pub insurance: Option<Arc<crate::politics::Politics>>,
-    /// `Switches::contagion_pull`: the contagion pulls toward the lower level ([`step_with`]).
-    pub pull: bool,
+    /// The rule switches (`contagion_pull`, `confidence_deadband`; [`Options`]).
+    pub opts: Options,
 }
 
 /// Whether the laws `laws` (one country's, by group) insure the deposits: the effect
@@ -584,7 +609,7 @@ impl System<GameWorld> for ConfidenceMonth {
             &inputs(world),
             &links(&world.econ, &world.capital),
             ctx.date.year,
-            self.pull,
+            self.opts,
         )
     }
 

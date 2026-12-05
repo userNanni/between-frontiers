@@ -2232,6 +2232,12 @@ pub struct Switches {
     /// hurdle, the banks' lending, the bonds the households buy, the savings lent abroad and the
     /// precautionary saving. Off: none of them moves.
     pub confidence: bool,
+    /// The confidence's dead band (`econ::confidence`, `docs/confidence.pt-BR.md`, "A faixa
+    /// morta"): a month's loss up to `deadband` of `data/economy/confidence.ron` takes no
+    /// confidence away, and above it only the excess does, so a small fall of profit or a point of
+    /// unemployment is the cycle's noise, not a panic. Needs `confidence`. Off: every loss counts
+    /// whole.
+    pub confidence_deadband: bool,
     /// The confidence's contagion pulls toward the lower level (`econ::confidence::step_with`,
     /// `docs/confidence.pt-BR.md`, "O contágio que prende em −1000"): a market moves toward the
     /// confidence of its creditors, its debtors and the world's mean when they lie below its own,
@@ -2633,6 +2639,7 @@ impl Switches {
         "community_support",
         "computer_efficiency",
         "confidence",
+        "confidence_deadband",
         "construction_loop_fix",
         "contagion_pull",
         "crisis",
@@ -2759,6 +2766,7 @@ impl Switches {
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,
             "confidence" => self.confidence = true,
+            "confidence_deadband" => self.confidence_deadband = true,
             "construction_loop_fix" => self.construction_loop_fix = true,
             "contagion_pull" => self.contagion_pull = true,
             "own_input_fix" => self.own_input_fix = true,
@@ -3125,7 +3133,10 @@ pub fn schedule_with_diag(
             s.add(crate::econ::confidence::ConfidenceMonth {
                 rule,
                 insurance,
-                pull: switches.contagion_pull,
+                opts: crate::econ::confidence::Options {
+                    pull: switches.contagion_pull,
+                    deadband: switches.confidence_deadband,
+                },
             });
         }
         if let Some(tree) = &tree {
