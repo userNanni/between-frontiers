@@ -1,0 +1,59 @@
+//! The named profiles of `data/profiles/` (docs/rules-together.pt-BR.md): each one reads, names
+//! only switches that exist, once each, and turns on over `data/rules.ron` without touching it.
+
+use std::path::PathBuf;
+
+use bf_sim::data::GameData;
+use bf_sim::game::Switches;
+
+fn data() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+}
+
+#[test]
+fn every_profile_names_known_switches_once() {
+    let mut seen = 0;
+    for entry in std::fs::read_dir(data().join("profiles")).expect("data/profiles") {
+        let path = entry.expect("entry").path();
+        let name = path.file_stem().unwrap().to_str().unwrap().to_string();
+        let names = GameData::profile(&data(), &name).expect("profile reads");
+        let list: Vec<&str> = names.split(',').collect();
+        let mut sorted = list.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(sorted.len(), list.len(), "{name}: a switch named twice");
+        Switches::default()
+            .with(&names)
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        seen += 1;
+    }
+    assert!(seen > 0, "no profile in data/profiles");
+}
+
+/// RD1 leaves `account_by_people` out until the owner's decision (AB1) and uses the starting rule
+/// H8 in place of the six switches of H2 to H7.
+#[test]
+fn rd1_is_the_measured_profile() {
+    let names = GameData::profile(&data(), "rd1").expect("rd1");
+    let list: Vec<&str> = names.split(',').collect();
+    assert_eq!(list.len(), 81);
+    assert!(!list.contains(&"account_by_people"));
+    assert!(list.contains(&"historical_pressure"));
+    for h in Switches::HISTORICAL_PRESSURE {
+        assert!(!list.contains(h), "{h} comes with historical_pressure");
+    }
+    let bundled = Switches::default().with(&names).unwrap().bundled();
+    let spelled = Switches::default()
+        .with(&names)
+        .unwrap()
+        .with(&Switches::HISTORICAL_PRESSURE.join(","))
+        .unwrap();
+    assert_eq!(bundled, spelled, "H8 puts on exactly H2 to H7");
+}
+
+#[test]
+fn a_name_that_is_not_a_profile_is_refused() {
+    assert!(GameData::profile(&data(), "../rules").is_err());
+    assert!(GameData::profile(&data(), "").is_err());
+    assert!(GameData::profile(&data(), "no_such_profile").is_err());
+}
