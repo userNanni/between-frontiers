@@ -206,8 +206,11 @@ Lições:
     vai de 55,0 para ~26 s em 101 anos (soma dos trechos). Hash igual no padrão, no cheio 65 e no
     cheio + I1, em 10 e 101 anos, com 1 e 4 threads. O `%U` de 101 anos com 2 threads foi de 459,6
     para 393,5 s, numa passada de cada com a carga abaixo de 4.
-  - **O que sobra:** o `Lands::of` (11 s, metade nas linhas por comunidade de cada região) e a
-    montagem das tabelas (5,7 s).
+  - **O que sobra:** o `Lands::of`, com 11,7 e 15,2 s em duas passadas de 101 anos com 2
+    threads: 2,2 % do `%U` (528,6 e 673,9 s). Fica, além disso, a montagem das tabelas (5,7 s).
+    Trocar os mapas do `Lands::of` por tabelas por cultura e por estado (mesmo hash) só tirou ~20 %
+    dele, para 9,5 e 12,1 s, ou ~0,4 % do `%U`. Não entrou: a regra é otimizar acima de 2 %, e
+    aqui fica no limiar. O ramo local `perf/lands-of-unused` guarda a tentativa.
 
 ### Hashes de referência desde a DV1 (#582, 2026-12-04)
 
