@@ -2404,6 +2404,27 @@ mobilizada de janeiro a 1º de março de 1925.
 Sem a chave, a pop de soldados ficou em 15 mil com 450 mil convocados. Depois da volta, ficou
 acima do exército de paz (2 400) por meses.
 
+**A China de 2000** (77 anos, perfil cheio + I1 + `construction_loop_fix` + 1a + 2a + 3b, sem e com
+a D1, traço mensal; hash final sem `da952614…`, com `94bdb62f…`; data hash `72be6a9db953db5b`).
+Guerra China × Tchecoslováquia de 11/01 a 7/03/2000. Milhões, no dia 1º:
+
+| Mês | Exército sem | Pop sem | Exército com | Pop com |
+|---|---|---|---|---|
+| jan/2000 | 9,31 | 9,08 | 9,33 | 9,34 |
+| fev | 5,02 | 4,74 | 80,52 | 5,11 |
+| mar | 93,38 | 4,53 | 115,73 | 80,43 |
+| abr | 126,66 | 18,03 | 118,78 | 123,84 |
+| mai | 5,22 | 28,93 | 80,91 | 118,94 |
+| jun | 5,22 | 26,60 | 43,04 | 43,09 |
+| jul | 5,22 | 24,49 | 5,17 | 43,09 |
+| jan/2001 | 5,22 | 15,57 | 5,17 | 5,18 |
+
+- Com a chave, a chamada tira os homens do trabalho no mês: em março, 80 milhões na pop de
+  soldados contra 4,5 milhões sem a chave.
+- A volta leva as três parcelas de abril a junho. A pop fica um mês atrás do exército, porque o
+  trabalho roda no dia 1º, antes da semana da parcela.
+- No fim de 2000 a pop está no exército de paz (5,18 milhões), não em 15,57.
+
 ## Encomenda de forças (fatia A2)
 
 O jogador encomenda tropas, navios e aviões; o Estado paga com o teto militar, logo depois das
