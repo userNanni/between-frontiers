@@ -212,6 +212,52 @@ Lições:
     dele, para 9,5 e 12,1 s, ou ~0,4 % do `%U`. Não entrou: a regra é otimizar acima de 2 %, e
     aqui fica no limiar. O ramo local `perf/lands-of-unused` guarda a tentativa.
 
+### Rodada de 2026-12-05: `economy-week` fora do comércio por par
+
+Foi feito o perfil por sistema do cheio + I1 com H2 a H8 ligadas (mais `historical_pressure`). As
+condições foram:
+- main `cae6cabd`, com o #606;
+- 101 anos, 2 threads;
+- valor de cada sistema: mínimo de 3 passadas.
+
+| sistema | compute |
+|---|---|
+| `economy-week` | 100,9 s |
+| `demography` | 11,3 s |
+| `shadow-ai` | 8,9 s |
+| `ai_crisis` | 7,7 s |
+
+Duas coisas ficaram fora do escopo da rodada: o comércio por par (`trade_by_pair` e `swap`, #603)
+e a `relations::measure`. Fora deles, o amostrador pôs o `settle_region` em ~16 % das amostras
+ocupadas e o `plan_pop` em ~11 %.
+
+Em todos os PRs abaixo, a hash ficou igual com 1 e 4 threads nos 30 anos. As hashes de referência
+foram estas:
+
+| perfil | hash |
+|---|---|
+| padrão, 30 anos | `6218b3d9` |
+| cheio 65, 30 anos | `b4c8073a` |
+| cheio + I1, 30 anos | `90e6382b` |
+| cheio + I1 com `historical_pressure`, 101 anos | `f20b748e` |
+
+| PR | mudança | CPU 101 anos, 2 threads (mínimo de 3) | sistema |
+|---|---|---|---|
+| #615 | `apportion`: quociente e resto em 64 bits; `select_nth_unstable` no lugar da ordenação inteira | 402,0 → 394,1 s (−2,0 %) | `demography` 11,0 → 9,8 s |
+| #619 | `plan_pop` divide por constante; insumo que não desvanece pula a participação; o consumo faz uma soma só; o acerto usa as escalas das plantas que os pedidos já calcularam | 402,7 → 384,2 s (−4,6 %) | `economy-week` 97,7 → 90,8 s |
+| #621 | as misturas de necessidade ficam numa lista só por estado; o plano do pop fica na pilha (~55 alocações a menos por estado e semana) | 380,7 → 377,5 s (−0,8 %) | `economy-week` 92,3 → 90,9 s |
+
+O alvo `settle_region`/`plan_pop` ficou encerrado no #621.
+
+**O que sobra muda a hash.** No perfil do #619, as linhas quentes são multiplicações de `Fixed`, e
+todas já passam pelo caminho rápido de 64 bits:
+- no plano do pop, quantidade × parte e unidades × bem (`week.rs`, laço de `need_cost`);
+- no acerto, pedido × preço × compra por pedido de pop.
+
+Cortar mais exige juntar produtos, por exemplo `q × (preço × compra)` no lugar de
+`(q × preço) × compra`, ou mudar a ordem das somas. Os dois mudam o arredondamento e, com ele, a
+hash. Fica como candidato para quando a calibração aceitar troca de hash.
+
 ### Hashes de referência desde a DV1 (#582, 2026-12-04)
 
 A DV1 (#582) dá à dívida privada de 1925 um valor de desenho por renda, e ela vem com
