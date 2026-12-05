@@ -1186,6 +1186,96 @@ O placar de 2025, posto: 0,64 / 0,59 / 0,56 / 0,59 / 0,63.
   descrito acima. Ligar a `contagion_pull` volta a fazer sentido quando a trava da construção sair
   do caminho.
 
+## O piso de 1926–27 no perfil `rd1` (estudo, 2026-12-05)
+
+Pedido do orquestrador: no perfil `rd1` (`rules-together.pt-BR.md`), 12 de 15 países grandes têm a
+confiança dos investidores em −1000 já em 1926–27, antes de qualquer crise
+(`calibration-econ.pt-BR.md`, item 5). A pergunta era qual termo empurra para baixo e o que a faixa
+morta deveria ter segurado.
+
+### Medido: a sonda mês a mês de 1925 a 1928
+
+Perfil `rd1`, binário do ramo `rd1/profile-on` sobre o `main` `cae6cabd`, 4 anos, sonda dos EUA, do
+Reino Unido e da Alemanha (`--probe USA,GBR,GER@1925-1928`). As saídas ficam fora do repositório, em
+`~/Projects/bf-study-data/conf-floor/`. São duas etapas, e nenhuma é a crise, a dívida privada ou o
+juro.
+
+**1. O empurrão sem faixa morta (Reino Unido e Alemanha).** De outubro de 1925 a fevereiro de 1926 o
+lucro das plantas fica de 0,2 % a 3 % abaixo da tendência de dois anos: perdas de 2 a 31 por mil.
+Com λ = 2,25 e sem faixa, cada mês tira de 45 a 70 pontos.
+- Reino Unido: de +39 (agosto de 1925) a −228 (fevereiro de 1926).
+- Alemanha: de +39 a −336 no mesmo período.
+- Todas essas perdas cabem na faixa de 50 por mil da `confidence_deadband`. É exatamente o que ela
+  seguraria.
+
+**2. O contágio que soma o nível.** É o ponto fixo de "O contágio que prende em −1000". Os únicos
+laços de dívida do `rd1` são as dívidas de guerra de 1925 (`data/scenario/1925/war_debts.ron`): a
+Alemanha deve à França, ao Reino Unido, à Itália e à Bélgica (plano Dawes), e o Reino Unido deve
+aos EUA. O `capital_follows_rate` está fora do perfil.
+- A partir de outubro de 1925 o contágio cresce todo mês e passa a recuperação da calma (+16,7 por
+  mês). No fim de 1928 ele tira 380 por mês do Reino Unido, 344 da Alemanha e 195 dos EUA.
+- O piso chega em setembro de 1926 na Alemanha, em novembro de 1926 no Reino Unido e em fevereiro
+  de 1927 nos EUA.
+- **Nos EUA o lucro fica acima da tendência em todos os meses de 1925 a 1928,** menos quatro meses
+  com perda de 2 a 15 por mil. Os bancos e as famílias, que não recebem contágio, sobem a +111 em
+  janeiro de 1927. O investidor vai de +46 (novembro de 1925) a −1000 só pelo contágio que vem do
+  Reino Unido, seu único devedor.
+
+### Medido: a contraprova
+
+O mesmo binário e os mesmos 4 anos; a confiança dos investidores.
+
+| Rodada | EUA | Reino Unido | Alemanha |
+|---|---|---|---|
+| `rd1` | piso em fevereiro de 1927 | piso em novembro de 1926 | piso em setembro de 1926 |
+| + `confidence_deadband` | mínimo +5; +161 em dezembro de 1928 | mínimo +5 | mínimo −320 |
+| + `contagion_pull` | mínimo −225 | mínimo −229 | mínimo −309 |
+| + as duas | mínimo +1 | mínimo −8 | mínimo −128 |
+
+Em 101 anos, com as duas (`calibration-econ.pt-BR.md`, rodada `dz`): 275 pânicos, nenhum país grande
+em pânico de 1928 a 1933 e os EUA nunca. PIB do mundo de 2025 +2,3 %, posto de 0,64 para 0,59. A
+queda dos EUA de −31 % medida com a `contagion_pull` antes da `construction_loop_fix` não aparece: o
+PIB por habitante dos EUA fica em 1,54 vez a referência, contra 1,56 sem as duas.
+
+### Os microestados e o peso por tamanho
+
+Os primeiros pânicos do mundo são de microestados muito frágeis: San Marino, Liechtenstein e
+Andorra em março de 1925, com fragilidade de 400 a 1000 por mil. Eles não puxam os grandes:
+- **a narrativa já pesa por PIB** (`step_with`, a média do mundo ponderada por `gdp`). Nos EUA, a
+  parte da narrativa no contágio de dezembro de 1926 é de cerca de −31, contra −150 que vêm do Reino
+  Unido (conta minha, pelos pesos de `confidence.ron` sobre os valores da sonda);
+- **o laço de dívida não pesa por tamanho.** O peso de um devedor é a fatia da dívida dele que vai
+  ao credor, não o tamanho da dívida perto do credor. Os US$ 4,6 bilhões do Reino Unido são 1000 por
+  mil da dívida britânica e pesam cheio sobre os EUA. Um microestado que devesse tudo a um grande
+  pesaria o mesmo. No `rd1` nenhum microestado tem dívida entre Estados, então isso não age hoje.
+
+### Os pânicos depois de 2000 com as duas chaves
+
+Na rodada `dz` (101 anos, `rd1` + as duas chaves, hash `4c030e02`) os pânicos crescem depois de
+2000: 30 nos anos 2000, 50 nos 2010, 45 nos 2020. Uma segunda rodada igual, com a sonda de
+Luxemburgo, Somália, Butão, Nova Zelândia, Suécia, Irlanda, Djibuti e Comores de 1998 a 2025, dá a
+mesma hash e mostra o mecanismo.
+- **O "pânico" da contagem é a linha do bench:** investidores abaixo de −400 (`confidence_changes`
+  em `crates/bf-bench/src/game.rs`). Não é o pânico da regra (`panic_loss`). Cada vez que o país
+  volta acima de −400 e cai de novo, conta outro.
+- **A causa é perda própria, não contágio.** Em todos os casos olhados o contágio é 0. O lucro fica
+  de 6 % a 11 % abaixo da tendência de dois anos por três a cinco meses: Suécia, perdas de 114, 111,
+  89 e 73 por mil de janeiro a abril de 2005; Somália, 88 a 98 de outubro a dezembro de 2000;
+  Luxemburgo, 41 a 86 no começo de 1998. Acima da faixa de 50, o excesso tira de 90 a 160 por mês, e
+  o investidor passa de −400. Bancos e famílias ficam em +660 a +850.
+- **Não é ponto fixo.** O investidor volta a subir quando a perda passa: a Somália vai de −443
+  (fevereiro de 2001) a −411 (abril). Na rodada inteira, a mediana do tempo abaixo de −400 é de 41
+  meses (p90 105). 48 dos 275 voltam a cair em até 12 meses depois de sair, e 36 ainda estão abaixo
+  em 2025.
+- **São países pequenos e frágeis.** A fragilidade mediana dos que entram depois de 2000 é de 274
+  por mil, contra 149 antes. Os que mais repetem são Somália, Butão, Luxemburgo, Comores e Djibuti,
+  com 4 cada.
+
+Leitura (conta minha): é o mecanismo previsto, a recessão de um país pequeno sem contágio, e não um
+ponto fixo novo. O número e a duração são da calibração: o limiar de −400 da contagem, a faixa, o
+λ e o ritmo da recuperação (`recover_months`). A base de crises bancárias de Laeven e Valencia
+(FMI), que daria a frequência real, tem termos de uso que ainda não foram lidos.
+
 ## Decisões do dono
 
 Todas decididas em 2026-11-16, como recomendado:
