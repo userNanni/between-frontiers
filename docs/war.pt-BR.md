@@ -2255,8 +2255,9 @@ crescimento.
 - Depois de uma guerra, as baixas voltam ao longo de vários anos.
 
 **A rodada** (2026-12-05, 101 anos, perfil cheio + I1 + `construction_loop_fix` + 1a + 2a, data hash
-`3d62bdd2c7294c77`; hash final sem a 3b `36592015…`, com `ba52fbb3…`). Soldados da China em
-janeiro, em milhões:
+`3d62bdd2c7294c77`; hash final sem a 3b `36592015…`, com `ba52fbb3…`). Soldados da China no fim
+do ano (a série `soldiers` do histórico: a pop de soldados em 1º de janeiro do ano seguinte), em
+milhões:
 
 | Ano | sem 3b | com 3b |
 |---|---|---|
@@ -2268,8 +2269,14 @@ janeiro, em milhões:
 | 2002 | 11,88 | 9,06 |
 | 2003 | 11,34 | 9,50 |
 
-- Os picos de um ano só (1997 e 2001 sem a 3b, 2000 com ela) não foram rastreados nesta rodada
-  (sem traço de guerra); a 3b limita a entrada de janeiro, não a mobilização.
+- O pico de 2000 com a 3b não é entrada de janeiro (traço mensal da mesma rodada, hash final
+  `ba52fbb3…`): a guerra CHN × CSR de 11 de janeiro a 7 de março mobiliza a reserva; na
+  desmobilização, em 1º de abril, os soldados do exército marcam 126,7 milhões numa semana, a pop
+  de soldados sobe a 28,9 milhões em maio e cai uns 8 % ao mês até 15,6 milhões no fim do ano,
+  com o exército em 5,2 milhões. A entrada de janeiro de 2001 leva o exército de 5,22 a 7,26
+  milhões.
+- O exército da tabela é a pop de soldados; ela segue o exército com atraso depois de uma
+  desmobilização.
 - Em 2025 a China fica com 6,68 milhões sem a 3b e 6,69 com ela.
 - Hash padrão de 10 anos com a chave desligada: `71d55cda…`, igual ao main.
 
