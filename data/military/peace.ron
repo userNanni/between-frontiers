@@ -19,6 +19,15 @@
     soldiers: PopulationShare(10),
     peace_size: ShareOfServiceAge,
     law_scaling: true,
+    // 1a (switch peace_army_by_class, off): the conscripts under arms are the class (the men of
+    // service age over its 27 years) times the law's `conscription` effect per mille times the
+    // months of service over 12; the 1925 army holds those of the law of 1925, and a new law adds
+    // the difference, one class a year. law_months: the months by the effect where the reserve
+    // by cohort gives none, as reserve_cohorts' (volunteer 0, selective 12, universal 24).
+    // DESIGN VALUES, the same as the reserve's.
+    by_class: Some((
+        law_months: [(0, 0), (300, 12), (800, 24)],
+    )),
     // Weeks to make good the equipment a formation lacks (design parameter).
     replace_weeks: 26,
     // Years for a force to move to a newer generation of equipment once the country makes it

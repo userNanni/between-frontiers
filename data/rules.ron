@@ -418,6 +418,10 @@
     // rule's weight is not spent on the civilian goods; part lowers taxes, the rest stays for the
     // public works. Off: the civilian goods take the cut.
     peace_dividend: false,
+    // 1a, the army in peace by the class (`data/military/peace.ron`, by_class): a new law of
+    // conscription adds the conscripts it takes, a class a year, in place of scaling the 1925
+    // army by the law's effect over 1925's. Off: the scaling.
+    peace_army_by_class: false,
     // Private debt as a stock (C2, `data/economy/private_debt.ron`): what the banks lend the
     // investment fund is a loan with interest and a term, paid back to the savers. Off: a flow.
     private_debt: false,

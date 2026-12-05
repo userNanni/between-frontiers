@@ -2179,6 +2179,60 @@ Rodada de 101 anos com as forças ligadas contra a faixa (base mais oito empurr�
   contra ±4,0). A queda do fim do século (Holanda, Índia britânica) vinha do exército colonial
   escalado pelos homens da metrópole, corrigido no #195.
 
+### O exército de paz pela turma (1a, chave `peace_army_by_class`, desligada)
+
+**O defeito medido** (`docs/calibration-war.pt-BR.md`; rodada de 2026-12-05, perfil cheio + I1 +
+`construction_loop_fix`):
+- Com `law_scaling`, o alvo de paz de cada janeiro é a parcela de 1925 dos homens em idade, vezes o
+  efeito `conscription` da lei em vigor sobre o da lei de 1925.
+- O exército voluntário vale 20, o serviço seletivo 300 e o universal 800. Quem sai do voluntário
+  multiplica o exército por 15 ou por 40, de uma vez.
+- O `ai_mobilise` troca a lei em 1926. No janeiro seguinte:
+  - a Irlanda vai de 17 000 a 256 293 homens (fator 15,08);
+  - a Pérsia, o México e o Iraque também ficam perto de ×15.
+- Com o universal, a Irlanda chega a 29 % do povo sob armas em 1940.
+- Esse exército pesa na crise: em 1937 o Reino Unido cede a Irlanda do Norte à Irlanda, que a
+  exigiu (W3).
+
+**A regra (o processo real, por turma):**
+- Os recrutas sob armas são a turma do ano vezes a parte que a lei chama, vezes os meses de
+  serviço sobre 12.
+  - A turma é a dos homens em idade de serviço sobre os seus 27 anos.
+  - A parte que a lei chama é o efeito `conscription`, por mil.
+- O exército de 1925 já contém os recrutas da lei de 1925. Uma lei nova soma ou tira a diferença,
+  `turma × (lei × meses − lei de 1925 × meses de 1925) / 12 000`.
+- O exército anda até esse alvo no máximo uma turma por ano (a turma que a lei mais forte chama),
+  como as classes que entram e saem.
+- Os meses vêm da reserva por coorte quando ela está ligada (o serviço do país, ou o que o
+  jogador e a IA fixam). Sem ela, vêm de `by_class.law_months`: voluntário 0, seletivo 12,
+  universal 24. São valores de desenho, os mesmos da reserva.
+
+**Na Irlanda de 1927:**
+- turma de 22 600; o seletivo soma 30 % dela por 12 meses;
+- 17 000 → 23 780, e não 256 293;
+- com o universal de 1935, o alvo é 53 160 (1,7 % do povo), alcançado em dois janeiros.
+
+**A rodada** (`main` `6bf982b0`, data hash `a579301e605ba340`; perfil cheio + I1 +
+`construction_loop_fix`; 101 anos, 2 threads, Nice 19). A tabela mostra os maiores em soldados
+sobre a população (metrópole e colônias), em %:
+
+| Ano | Desligada | Ligada |
+|---|---|---|
+| 1930 | IRL 8,4 · MEX 7,4 · PRS 5,6 · IRQ 2,2 · EST 2,0 | EST 2,0 · NZL 1,3 · FIN 1,3 · ALB 1,3 · LAT 1,3 |
+| 1940 | IRL 28,7 · PRS 14,9 · MEX 7,4 · IRQ 4,9 · ALB 3,4 | EST 2,2 · FIN 1,8 · IRL 1,7 · ALB 1,7 · MEX 1,6 |
+| 1960 | IRL 28,3 · PRS 14,7 · MEX 7,3 · IRQ 5,8 · ALB 3,1 | EST 2,1 · ALB 1,7 · FIN 1,6 · IRL 1,6 · MEX 1,5 |
+| 1990 | IRL 26,9 · PRS 15,5 · MEX 8,0 · IRQ 6,0 · ALB 3,1 | EST 1,8 · MEX 1,8 · ALB 1,6 · IRL 1,5 · PRS 1,4 |
+| 2025 | IRL 24,3 · PRS 14,8 · MEX 7,8 · IRQ 6,1 · ALB 3,1 | EST 1,9 · PRS 1,6 · MEX 1,6 · ALB 1,6 · FIN 1,5 |
+
+- O mundo fica com 0,34 % do povo sob armas em 1938 (0,51 % desligada) e 0,28 % em 2025 (0,40 %).
+- A Irlanda do Norte fica com o Reino Unido. A crise IRL→GBR de 1937 nem abre: a cessão vinha do
+  exército inflado.
+- Guerras: 15 contra 20. Crises: 22 contra 23.
+- PIB mundial em 2025: 1,06e14 contra 1,01e14.
+- Hash final ligada: `f14ce890…`; desligada: `5aa148ec…`, a mesma do `main` `00492133`.
+- A hash padrão de 10 anos fica igual à do `main`.
+- A lista dos 10 maiores por década está no PR.
+
 ## Reserva por coorte (item 9, atrás de `reserve_cohorts`, desligada)
 
 Desenho do orquestrador (2026-11-23), com save 46. Código em `war/reserve.rs` e no passo 3 e 4 do
