@@ -30,6 +30,13 @@
     // war. DESIGN VALUE (calibration): a short war's reservists went home in weeks; the armies
     // of 1945 took about a year (United States and United Kingdom, 1945-46).
     demob: Some((months: 3)),
+    // OB1 A (switch peace_army_budget, off): the land army in peace is at most the men whose pay
+    // (the public payroll per state worker) and upkeep (the catalogue's, at this week's prices)
+    // fit in land_mille per mille of last year's GDP; the cut is at most a class step a year.
+    // DESIGN VALUE (calibration): 20, two per cent of GDP. In a 12-year sample on the rd1
+    // profile it held China at its 1925 army (1.65 million in 1927) and left the other great
+    // powers far under it.
+    budget: Some((land_mille: 20)),
     by_class: Some((
         law_months: [(0, 0), (300, 12), (800, 24)],
     )),

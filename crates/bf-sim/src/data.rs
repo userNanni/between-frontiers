@@ -2084,6 +2084,11 @@ impl GameData {
             if !self.switches.demob_follows_war {
                 peace.demob = None;
             }
+            // OB1: the peace army within the budget, the call-up by the kit; off, as before.
+            if !self.switches.peace_army_budget {
+                peace.budget = None;
+            }
+            peace.call_up_by_kit = self.switches.call_up_by_kit;
             // FN4 and FN5: the forces age, the warhead cap; off, as before.
             if !self.switches.force_aging {
                 peace.aging = None;

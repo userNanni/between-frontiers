@@ -1129,6 +1129,11 @@ impl Forces {
             if let Some(inf) = self.infantry {
                 let weeks = u64::from(rules.reserve.call_up_weeks.max(1));
                 let mut n = (c.reserve / weeks).max(1000).min(c.reserve);
+                // OB1 B: no more men than the depot equips; their kit goes with them.
+                let spec = mil.spec(inf, 0);
+                if self.peace.call_up_by_kit {
+                    n = n.min(kit_men(&spec.equipment, &c.depot, spec.men));
+                }
                 // By cohort, the youngest first, each with its training; else the 1925 rule.
                 let mut training = Fixed::from_ratio(i64::from(rules.reserve.training), 1000);
                 if let Some(r) = res.as_mut() {
@@ -1138,6 +1143,17 @@ impl Forces {
                 }
                 c.reserve -= n;
                 let add_elements = Fixed::from_ratio(n as i64, 1000);
+                let mut kit: Vec<(u16, Fixed)> = Vec::new();
+                if self.peace.call_up_by_kit && n > 0 {
+                    let elements = Fixed::from_ratio(n as i64, i64::from(spec.men.max(1)));
+                    for &(g, q) in &spec.equipment {
+                        if let Ok(i) = c.depot.binary_search_by_key(&g, |(k, _)| *k) {
+                            let take = (q * elements).min(c.depot[i].1);
+                            c.depot[i].1 -= take;
+                            kit.push((g, take));
+                        }
+                    }
+                }
                 match c.formations.iter_mut().find(|f| f.called_up) {
                     Some(f) => {
                         let all = f.elements + add_elements;
@@ -1145,6 +1161,9 @@ impl Forces {
                             f.training = (f.training * f.elements + training * add_elements) / all;
                         }
                         f.elements = all;
+                        for (g, q) in &kit {
+                            add(&mut f.equipment, *g, *q);
+                        }
                     }
                     None => c.formations.push(Formation {
                         unit: inf,
@@ -1152,7 +1171,7 @@ impl Forces {
                         elements: add_elements,
                         colonial: false,
                         called_up: true,
-                        equipment: Vec::new(),
+                        equipment: kit,
                         training,
                         raised: false,
                     }),
@@ -1278,6 +1297,35 @@ impl Forces {
                             target = target.mul_ratio(i64::from(r.serving_months), i64::from(then));
                         }
                     }
+                }
+                // OB1 A: no more men than the budget pays; the cut a class step a year at most.
+                if let Some(cap) = self.peace.budget.as_ref() {
+                    let upkeep: Fixed = c
+                        .formations
+                        .iter()
+                        .filter(|f| land(f))
+                        .map(|f| {
+                            mil.spec(f.unit, f.generation as usize)
+                                .upkeep
+                                .iter()
+                                .map(|(g, q)| {
+                                    *q * f.elements * self.peace.upkeep_scale * m.price[*g as usize]
+                                })
+                                .sum::<Fixed>()
+                        })
+                        .sum();
+                    let (young, old) = mil.rules.service_age;
+                    let class = of_age as i64 / i64::from(old.saturating_sub(young).max(1));
+                    let step = class * i64::from(law.max(c.law_then).max(0)) / 1000;
+                    target = budget_target(
+                        cap,
+                        target,
+                        land_men,
+                        step,
+                        upkeep,
+                        (m.budget.payroll, m.gov_workers),
+                        m.gdp_last_year,
+                    );
                 }
                 let factor = target / land_men;
                 for f in c.formations.iter_mut().filter(|f| land(f)) {
@@ -2194,6 +2242,48 @@ pub fn state_purchases<'a>(
     out
 }
 
+/// OB1 A (`Switches::peace_army_budget`): the January target capped by the men whose pay and
+/// upkeep fit in `cap.land_mille` of last year's GDP a week. `upkeep`: the land formations' this
+/// week, at this week's prices; `payroll`: the state's payroll last week and its workers (the
+/// pay of a man is the average of the state's workers). A cut below `land_men - step` waits for
+/// the next January, as a class leaves; a target already lower stays.
+pub(crate) fn budget_target(
+    cap: &super::state::BudgetCap,
+    target: Fixed,
+    land_men: i64,
+    step: i64,
+    upkeep: Fixed,
+    (payroll, workers): (Fixed, i64),
+    gdp_last_year: Fixed,
+) -> Fixed {
+    if land_men <= 0 || workers <= 0 {
+        return target;
+    }
+    let per_man = upkeep / land_men + payroll / workers;
+    if !per_man.is_positive() {
+        return target;
+    }
+    let money = (gdp_last_year / 52).mul_ratio(i64::from(cap.land_mille), 1000);
+    let afford = (money / per_man).to_int_floor().max(0);
+    target.min(Fixed::from_int(afford.max(land_men - step)))
+}
+
+/// OB1 B (`Switches::call_up_by_kit`): the reservists the depot equips, by the infantry's
+/// equipment per element of `men` men; without equipment in the catalogue, no limit.
+pub(crate) fn kit_men(equipment: &[(u16, Fixed)], depot: &[(u16, Fixed)], men: u32) -> u64 {
+    let mut elements = i64::MAX;
+    for (g, q) in equipment.iter().filter(|(_, q)| q.is_positive()) {
+        let have = depot
+            .binary_search_by_key(g, |(k, _)| *k)
+            .map_or(Fixed::ZERO, |i| depot[i].1);
+        elements = elements.min((have / *q).to_int_floor());
+    }
+    if elements == i64::MAX {
+        return u64::MAX;
+    }
+    (elements.max(0) as u64).saturating_mul(u64::from(men))
+}
+
 /// The army in peace by the class (`Switches::peace_army_by_class`, [`super::ByClassRule`]):
 /// `base` (the 1925 share of the men of service age) plus the conscripts the law in force takes
 /// beyond those of the law of 1925, `class × (law × months − law_then × months_then) / 12 000`,
@@ -2385,5 +2475,72 @@ mod by_class_tests {
             399_000,
         );
         assert_eq!(t, base);
+    }
+
+    #[test]
+    fn the_budget_caps_the_peace_army_a_class_a_year() {
+        let cap = crate::war::state::BudgetCap { land_mille: 20 };
+        // 1 000 000 a week of GDP × 20 ‰ = 20 000 a week; a man costs 1 (upkeep) + 1 (pay) = 2:
+        // the budget pays 10 000 men.
+        let gdp = Fixed::from_int(1_000_000 * 52);
+        let pay = (Fixed::from_int(100), 100);
+        let upkeep = |men: i64| Fixed::from_int(men);
+        // Under the cap: the target stands.
+        let t = budget_target(
+            &cap,
+            Fixed::from_int(9_000),
+            8_000,
+            500,
+            upkeep(8_000),
+            pay,
+            gdp,
+        );
+        assert_eq!(t, Fixed::from_int(9_000));
+        // Over it, and the army near it: down to what the budget pays.
+        let t = budget_target(
+            &cap,
+            Fixed::from_int(12_000),
+            10_200,
+            500,
+            upkeep(10_200),
+            pay,
+            gdp,
+        );
+        assert_eq!(t, Fixed::from_int(10_000));
+        // An army far over it falls a class step a year, not at once.
+        let t = budget_target(
+            &cap,
+            Fixed::from_int(30_000),
+            30_000,
+            500,
+            upkeep(30_000),
+            pay,
+            gdp,
+        );
+        assert_eq!(t, Fixed::from_int(29_500));
+        // A target already lower (the law cut it) stays.
+        let t = budget_target(
+            &cap,
+            Fixed::from_int(20_000),
+            30_000,
+            500,
+            upkeep(30_000),
+            pay,
+            gdp,
+        );
+        assert_eq!(t, Fixed::from_int(20_000));
+    }
+
+    #[test]
+    fn the_call_up_takes_the_men_the_depot_equips() {
+        // Two goods a 1000-man element: 10 rifles' worth and 2 guns' worth.
+        let kit = [(3u16, Fixed::from_int(10)), (7u16, Fixed::from_int(2))];
+        let depot = [(3u16, Fixed::from_int(55)), (7u16, Fixed::from_int(7))];
+        // 5 elements by the rifles, 3 by the guns: 3 000 men.
+        assert_eq!(kit_men(&kit, &depot, 1000), 3_000);
+        // A good the depot lacks: nobody.
+        assert_eq!(kit_men(&kit, &depot[..1], 1000), 0);
+        // No equipment in the catalogue: no limit.
+        assert_eq!(kit_men(&[], &depot, 1000), u64::MAX);
     }
 }

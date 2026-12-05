@@ -2425,6 +2425,50 @@ Guerra China × Tchecoslováquia de 11/01 a 7/03/2000. Milhões, no dia 1º:
   trabalho do mês roda antes da semana da parcela (a pop de 1º/06 é o exército de maio).
 - No fim de 2000 a pop está no exército de paz (5,18 milhões), não em 15,57.
 
+### O teto de orçamento e de equipamento (OB1, chaves `peace_army_budget` e `call_up_by_kit`, desligadas)
+
+Decisão do dono de 2026-12-05 (OB1, "recomendadas em todas"): A + B; C, o soldo dos convocados
+no teto de guerra do `ai_budget`, fica fora.
+
+**O defeito medido** (no código): nada limitava o número de homens.
+- O soldo sai do Tesouro pela folha (`econ::week`): salário × peso × `public_pay` × soldados ×
+  `pay_share`. Sem crédito, é pago em atraso, mas ninguém é dispensado.
+- O piso do orçamento militar da IA (`ai_budget`, `needs_of`) é o que as próprias forças
+  consomem. Ele segue o exército, não o limita.
+- A reserva (as turmas que serviram, 15 anos) é chamada a uma fração por semana, sem olhar
+  dinheiro nem arma. Na rodada rd1, a França convocou 20,5 milhões contra a Argélia em 1985; no
+  perfil cheio, a China convocou de 115 a 124 milhões em 2000.
+
+**A, o exército de paz cabe no orçamento** (`peace_army_budget`, `war::system::budget_target`):
+- Em janeiro, o alvo do exército de terra é no máximo os homens cujo soldo e manutenção cabem em
+  `budget.land_mille` por mil do PIB do ano anterior, por semana.
+- O soldo de um homem é a folha do Estado da última semana sobre os seus servidores (a média, não
+  o peso do soldado). A manutenção é a do catálogo, aos preços da semana.
+- Gradual: o corte anda no máximo uma turma × lei por ano (as turmas dispensadas antes, ou
+  chamadas menores). Um alvo que a lei já cortou mais fica como está.
+
+**B, a convocação pelo equipamento** (`call_up_by_kit`, `war::system::kit_men`):
+- A reserva só se apresenta até onde o depósito equipa a infantaria (o equipamento da geração
+  0 por elemento). O equipamento vai com os homens, para a formação convocada.
+- O resto espera o depósito encher, com as compras acima das necessidades e a conversão da
+  indústria (EG1). Gradual pelo ritmo da indústria.
+
+**Valor de desenho (fila de calibração):** `land_mille: 20`, 2 % do PIB.
+
+**As amostras** (2026-12-05, protótipos em ramo descartável, 101 anos, perfil rd1 + 1a + 2a + 3 +
+3b + D1; dados em `bf-study-data/war-cal/rd1/d1`):
+- A em 20 ‰ só prende a China no começo. Na sonda, em 1927 o alvo era 1,66 milhão e o orçamento
+  pagava 1,65. Depois o PIB chinês cresce mais que o exército: em 2025 a China fica com 6,88
+  milhões, contra 6,90 sem A.
+  - O mundo sob armas cai em 1939 e 1950 (0,31 % contra 0,34 % e 0,33 %).
+- B prende quando o depósito é fino. A Bélgica de 1951 parou em 4 semanas, e 440 mil
+  reservistas ficaram em casa.
+  - A França de 1965 tinha no depósito 19,95 milhões de armas leves e 10,49 milhões de artilharia,
+    o bastante para 15,5 milhões de homens na primeira semana. O depósito acumula sem teto a
+    sobra semanal do orçamento acima das necessidades.
+  - Assim a França ainda convoca 21,26 milhões em 1985. Um teto do depósito é mecanismo à parte,
+    ainda não decidido.
+
 ## Encomenda de forças (fatia A2)
 
 O jogador encomenda tropas, navios e aviões; o Estado paga com o teto militar, logo depois das
