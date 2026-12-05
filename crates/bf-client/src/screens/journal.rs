@@ -1116,8 +1116,41 @@ fn history_entries(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryVie
     };
     let num = |n: usize| I18nArg::Num(n as f64);
     bf_ui_kit::heading(ui, &i18n.tr("journal-history"));
-    bf_ui_kit::small(ui, &i18n.tr("journal-history-hint"));
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr(if h.pressure.is_empty() {
+            "journal-history-hint"
+        } else {
+            "journal-history-pressure-hint"
+        }),
+    );
     bf_ui_kit::gap(ui, space::XS);
+    // H3: the movements the open entries push, and by how much of their margin.
+    if !h.pressure.is_empty() {
+        bf_ui_kit::caption(ui, &i18n.tr("history-pressure"));
+        for (key, f) in &h.pressure {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "history-pressure-line",
+                    &[
+                        (
+                            "movement",
+                            I18nArg::String(i18n.tr(&format!("movement-{key}"))),
+                        ),
+                        (
+                            "share",
+                            I18nArg::String(crate::text::pct_text(
+                                i18n,
+                                i18n.decimal(f * 100.0, 0),
+                            )),
+                        ),
+                    ],
+                ),
+            );
+        }
+        bf_ui_kit::gap(ui, space::SM);
+    }
     for e in &h.entries {
         ui.strong(i18n.tr(&format!("history-entry-{}", e.key)));
         let done = e.milestones.iter().filter(|m| m.reached.is_some()).count();

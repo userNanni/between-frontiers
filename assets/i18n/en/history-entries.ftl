@@ -2,6 +2,9 @@
 
 journal-history = Historical track
 journal-history-hint = What history did in this country, and when. The game only measures: nothing here pushes the country.
+journal-history-pressure-hint = What history did in this country, and when. With the historical pressure on, an open entry strengthens the movements that ask for the laws still to come: their force grows in proportion to the margin they already have, and without a margin nothing changes.
+history-pressure = Pressure of history
+history-pressure-line = { $movement }: + { $share } of the margin
 history-entry-waiting = Window from { $from } to { $to }; not open yet.
 history-entry-open = Open since { $date }; { $done } of { $total } milestones.
 history-entry-failing = The condition has failed since { $date }; after { $years } years in a row like this, it closes unfinished.
