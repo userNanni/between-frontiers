@@ -588,7 +588,7 @@ pub fn show_demand(
                 &[("weeks", arg(w.line.deadline_weeks.to_string()))],
             ),
         );
-        bf_ui_kit::small(ui, &i18n.tr("crisis-no-cause"));
+        casus_belli(ui, i18n, w);
         if !empty {
             weighing(ui, i18n, &w.line);
         }
@@ -639,6 +639,45 @@ pub fn show_demand(
 }
 
 /// Who would join at the declaration, by which agreement, and the non-aggression broken (W4).
+/// H4: the player's casus belli against the target and where it comes from, or what a demand
+/// without one costs, with the grudge the others already hold.
+fn casus_belli(ui: &mut Ui, i18n: &I18n, w: &crate::crisis_view::DraftWeighing) {
+    use bf_sim::war::casus_belli::Source;
+    match w.source {
+        Some(s) => bf_ui_kit::small(
+            ui,
+            &i18n.tr(match s {
+                Source::Cause => "crisis-cause-breach",
+                Source::Claim => "crisis-cause-claim",
+                Source::Entry => "crisis-cause-entry",
+            }),
+        ),
+        None => bf_ui_kit::small(ui, &i18n.tr("crisis-no-cause")),
+    };
+    if let Some((reputation, grudge, now)) = w.cost {
+        if w.source.is_none() {
+            ui.label(
+                RichText::new(i18n.tr_args(
+                    "crisis-no-cause-cost",
+                    &[
+                        ("reputation", arg(pct(i18n, f64::from(reputation)))),
+                        ("grudge", arg(pct(i18n, f64::from(grudge)))),
+                    ],
+                ))
+                .font(sans(size::SMALL))
+                .color(color::DANGER),
+            );
+        }
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "crisis-grudge-now",
+                &[("grudge", arg(pct(i18n, f64::from(now))))],
+            ),
+        );
+    }
+}
+
 fn third_parties(ui: &mut Ui, i18n: &I18n, l: &CrisisLine) {
     use bf_sim::treaty::DutyKind;
     let Some(joiners) = &l.joiners else {

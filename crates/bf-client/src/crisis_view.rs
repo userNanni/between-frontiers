@@ -384,6 +384,12 @@ pub struct DraftWeighing {
     pub blocked: Option<&'static str>,
     /// The target's GDP of the last year, real dollars: the base of a payment asked as a share.
     pub target_gdp: f64,
+    /// The player's casus belli against the target now (`war::casus_belli::source`): a cause
+    /// of the day or, with H4 (`casus_belli`), a claim or an open entry's war milestone.
+    pub source: Option<bf_sim::war::casus_belli::Source>,
+    /// H4: what a demand without one costs, the reputation per mille of the player's GDP and
+    /// the others' grudge (0 to 1000), and the grudge they hold now; `None` with the switch off.
+    pub cost: Option<(u32, u16, u16)>,
 }
 
 /// Weighs the player's draft `demand` on `target` without touching the world.
@@ -392,6 +398,7 @@ pub fn weigh_draft(
     tag: &str,
     setup: Option<&CrisisSetup>,
     mil: Option<&Military>,
+    casus_belli: Option<&bf_sim::war::casus_belli::CasusBelliSetup>,
     target: &str,
     demand: &Proposal,
 ) -> Option<DraftWeighing> {
@@ -410,6 +417,7 @@ pub fn weigh_draft(
     } else {
         None
     };
+    let source = bf_sim::war::casus_belli::source(world, by, to);
     let k = Crisis {
         id: 0,
         by,
@@ -417,7 +425,7 @@ pub fn weigh_draft(
         demand: demand.clone(),
         weeks_left: setup.rules.deadline_weeks,
         stage: Stage::Waiting,
-        casus_belli: false,
+        casus_belli: source.is_some(),
     };
     Some(DraftWeighing {
         target: target.to_owned(),
@@ -429,5 +437,13 @@ pub fn weigh_draft(
             .markets
             .get(usize::from(to))
             .map_or(0.0, |m| m.gdp_last_year.to_f64_lossy()),
+        source,
+        cost: casus_belli.filter(|_| world.casus_belli.on).map(|c| {
+            (
+                c.rules.reputation,
+                c.rules.grudge,
+                world.casus_belli.grudge(by),
+            )
+        }),
     })
 }

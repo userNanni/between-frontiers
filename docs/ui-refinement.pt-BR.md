@@ -223,6 +223,21 @@ rolagem fica onde estava.
   jan/1928, mas a condição (desemprego de 15 %) falha desde nov/1928. Com isso, a entrada fecha
   sem completar em mai/1932, antes da crise que, na história, levou ao marco de 1933.
 
+### Casus belli na exigência (H4, print 251)
+
+- **Tela mínima.** O rascunho de exigência mostra se há casus belli contra o alvo e de onde ele
+  vem (quebra de acordo, reivindicação ou marco de guerra de uma entrada histórica). Sem casus
+  belli, mostra o custo (reputação geral sobre o PIB e rancor) e o rancor que os outros já têm
+  contra o jogador.
+- **Falta:**
+  - qual reivindicação ou qual marco dá o casus belli, com o nome e o prazo;
+  - a lista, no painel do país, de contra quem o jogador tem casus belli;
+  - o rancor por país: hoje é um número só, o dos outros contra o jogador;
+  - o termo `pretext` nas relações, que já entra na conta mas não tem linha própria na janela
+    de relações.
+- **Corrigido junto:** o rascunho dizia sempre "Sem motivo reconhecido", mesmo com uma causa.
+  Agora lê a fonte do dia, como a exigência feita.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o
