@@ -307,6 +307,23 @@ impl NeedMixes {
     }
 }
 
+/// `per_capita × size / 1,000,000`, rounded as `Fixed::mul_ratio`: a need's quantity for `size`
+/// people. The divisor is a constant, which the compiler turns into a multiplication; the
+/// product of every need and pop fits in 64 bits, and anything else takes `mul_ratio` itself.
+#[inline]
+fn per_capita(per_capita: Fixed, size: i64) -> Fixed {
+    const D: i64 = 1_000_000;
+    match per_capita
+        .raw()
+        .checked_mul(size)
+        .filter(|p| *p >= 0)
+        .and_then(|p| p.checked_add(D / 2))
+    {
+        Some(p) => Fixed::from_raw(p / D),
+        None => per_capita.mul_ratio(size, D),
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn plan_pop(
     cat: &Catalogue,
@@ -325,7 +342,7 @@ pub(crate) fn plan_pop(
         // City rent is for townspeople; the countryside builds its own shelter.
         let mut qty = match (n.urban, urban) {
             (Some(need), Some(pop)) if need != pop => Fixed::ZERO,
-            _ => n.per_capita.mul_ratio(size, 1_000_000),
+            _ => per_capita(n.per_capita, size),
         };
         // The share of the household fuel the countryside gathers itself (firewood, dung, straw,
         // `econ::biomass`): out of the market, as the food it grows.
@@ -557,7 +574,13 @@ fn region_orders<const SKIP_IDLE: bool>(
             continue;
         }
         for (gi, q) in &method.inputs {
-            demand[*gi as usize] += *q * method.input_share(*gi, fade) * scale;
+            // Without fading inputs the share is one, and `q × 1` is `q`.
+            let q = if method.fading.is_empty() {
+                *q
+            } else {
+                *q * method.input_share(*gi, fade)
+            };
+            demand[*gi as usize] += q * scale;
         }
         let out_scale = scale * p.input_ratio;
         for (gi, q) in &method.outputs {
@@ -799,7 +822,12 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
         let output_value = method.output_value;
         let mut loss = Fixed::ZERO;
         for ((gi, q), known) in method.inputs.iter().zip(&terms.loss_share) {
-            let q = &(*q * method.input_share(*gi, fade));
+            // A known loss share means the input does not fade: its share is one, `q × 1 = q`.
+            let q = &if known.is_some() {
+                *q
+            } else {
+                *q * method.input_share(*gi, fade)
+            };
             let base = cat.goods[*gi as usize].base_price;
             if !idle {
                 let bought = *q * scale * v.buy[*gi as usize];
@@ -983,17 +1011,15 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
         let (spent, satisfaction) = match &orders.pops[pi] {
             Some(plan) => {
                 let mut spent = Fixed::ZERO;
-                let mut fulfilled = Fixed::ZERO;
                 let mut wanted = Fixed::ZERO;
                 let range = plan.orders.start as usize..plan.orders.end as usize;
                 for (gi, q) in &orders.orders[range] {
                     let money = *q * v.price[*gi as usize];
                     wanted += money;
-                    let got = money * v.buy[*gi as usize];
-                    spent += got;
-                    fulfilled += got;
+                    spent += money * v.buy[*gi as usize];
                 }
-                let ratio = fill(fulfilled, wanted);
+                // What was bought is what was fulfilled.
+                let ratio = fill(spent, wanted);
                 let mut sat = [Fixed::ZERO; 4];
                 for t in 0..4 {
                     sat[t] = if plan.tier_cost[t] <= Fixed::ZERO {
@@ -2410,6 +2436,36 @@ pub fn plan_pop_where(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The need's quantity by the constant divisor is `mul_ratio`'s, sign and edge included.
+    #[test]
+    fn per_capita_matches_mul_ratio() {
+        let mut x: u64 = 0x2545_F491_4F6C_DD1D;
+        for c in 0..100_000 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            let pc = match c % 4 {
+                0 => (x % 100_000) as i64,
+                1 => (x % 10_000_000_000) as i64,
+                2 => -((x % 1_000) as i64),
+                _ => (x >> 1) as i64,
+            };
+            let size = match c % 3 {
+                0 => (x.rotate_left(17) % 100_000_000) as i64,
+                1 => (x.rotate_left(9) % 1_000) as i64,
+                _ => (x.rotate_left(31) >> 1) as i64,
+            };
+            let f = Fixed::from_raw(pc);
+            assert_eq!(
+                per_capita(f, size),
+                f.mul_ratio(size, 1_000_000),
+                "{pc} {size}"
+            );
+        }
+        assert_eq!(per_capita(Fixed::from_raw(499_999), 1), Fixed::ZERO);
+        assert_eq!(per_capita(Fixed::from_raw(500_000), 1), Fixed::from_raw(1));
+    }
 
     /// The terms taken once by method give what the loop by plant computed: each input's share
     /// in the value of the output, and each job's part of a wage bill, over every method of the
