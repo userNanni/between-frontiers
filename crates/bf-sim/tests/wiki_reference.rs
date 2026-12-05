@@ -141,6 +141,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O lucro de uma fábrica estrangeira se divide como o de uma nacional: a parte que vai para os donos (75 %) fica com os capitalistas do país onde ela está, e o dono estrangeiro leva o resto (25 %), que manda para casa ou reinveste. Precisa da chave `foreign_flow`.",
     ),
     (
+        "casus_belli",
+        "Com a guerra ligada, uma exigência tem motivo de guerra quando quem exige tem uma causa, uma reivindicação aberta ou um marco de guerra de uma entrada histórica aberta contra o alvo; a exigência sem motivo custa reputação geral e deixa os outros países mais hostis a quem exigiu, por um tempo.",
+    ),
+    (
         "civil_war",
         "Com a guerra ligada, quando o movimento por mudança de regime passa da marca num país de legitimidade baixa, os rebeldes se proclamam nos estados onde o governo tem menos soldados por pessoa e a guerra civil é lutada como uma guerra colonial dentro do país: vence o regime do movimento ou o governo.",
     ),

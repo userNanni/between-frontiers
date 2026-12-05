@@ -130,6 +130,13 @@
     // reserves (`data/economy/capital.ron`); capital controls close a country's financial
     // account. Needs `payments_settle`. Off: only government bonds cross borders.
     capital_follows_rate: false,
+    // H4 (`docs/history-rails.pt-BR.md`, HR1 and HR2; crates/bf-sim/src/war/casus_belli.rs): a
+    // cause, an open claim or an open entry's war milestone gives a casus belli; a demand
+    // without one costs general reputation (with `reputation`) and a grudge of the others that
+    // enters the hostility and fades (data/diplomacy/relations.ron, casus_belli; loads the
+    // relations' data). Off: the casus belli is the cause alone and a demand without one is free
+    // (W1).
+    casus_belli: false,
     // FN2 (`docs/war.pt-BR.md`, "Guerra civil"): the movement for a change of regime past its
     // mark, with low legitimacy, proclaims a rebel country inside the country and fights it as a
     // colonial war (data/military/war.ron, colonial.civil). Needs `war`. Off: the movement only

@@ -496,6 +496,14 @@ fn month(
             };
             let cost = (per_year * u64::from(r.war_years) * 1000 / u64::from(ratio.max(1)))
                 .min(1_000_000) as u32;
+            // H4 (HR2): a demand without a casus belli costs the reputation too, in the same
+            // unit (per mille of GDP); the pairs are gathered once a month.
+            let cost = match &s.relations.rules.casus_belli {
+                Some(cb) if world.casus_belli.on && world.casus_belli.of(a, b).is_none() => {
+                    cost.saturating_add(cb.reputation).min(1_000_000)
+                }
+                _ => cost,
+            };
             let value = u64::from(stake) * u64::from(r.value_weight) / 1000;
             if value < u64::from(cost) {
                 barred(Step::BarredCost, ratio, cost);

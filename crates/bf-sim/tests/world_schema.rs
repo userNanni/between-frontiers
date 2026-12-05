@@ -57,6 +57,7 @@ fn schema() -> String {
         bf_sim::econ::gold::GoldChoice,
         bf_sim::econ::gold::Change,
         bf_sim::war::sea::FleetMission,
+        bf_sim::war::casus_belli::Source,
     );
     let registry = tracer
         .registry()

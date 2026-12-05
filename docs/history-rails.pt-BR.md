@@ -194,6 +194,40 @@ rearmamento (GBR), seguro social (FRA) e década de Nanquim (CHN). Cada marco é
 - a colônia na África Oriental (Itália);
 - os marcos da Depressão (fio 1, que é da confiança).
 
+### H4: o que entrou (casus belli)
+
+Chave `casus_belli`, desligada; módulo `war::casus_belli`; valores em
+`data/diplomacy/relations.ron`, `casus_belli` e `weights.pretext`. Decisões HR1 e HR2.
+
+- **De onde vem.** Quem exige tem casus belli contra o alvo quando tem uma destas três coisas:
+  - uma causa: a quebra de acordo que o alvo cometeu contra ele, como antes;
+  - uma reivindicação aberta de `claims.ron`, no sentido de quem reivindica para quem tem
+    (HR1);
+  - um marco de guerra de uma entrada aberta que ainda não veio. O marco de guerra é o campo
+    `casus_belli` do marco em `entries.ron`, com a sigla do alvo.
+- **Quando é lido.** Uma vez por mês, no dia 1, o sistema junta os pares com casus belli. A IA13
+  lê esse conjunto por busca binária, sem varrer a lista de causas para cada par. A exigência lê
+  também a causa do dia, como antes.
+- **A exigência sem casus belli continua permitida (W1), mas passa a custar (HR2).** O custo é
+  cobrado no dia 1 do mês seguinte:
+  - a reputação geral de quem exige sobe como uma quebra de 20 por mil do PIB do ano anterior.
+    Isso só vale com a chave `reputation`, que é quem guarda a reputação;
+  - o rancor dos outros países contra quem exigiu sobe 300 (escala de 0 a 1000) e cai 3 % ao mês,
+    perto de dois anos para cair à metade;
+  - o rancor entra na hostilidade como termo próprio (`pretext`, peso 200): uma exigência sem
+    motivo soma 60 de hostilidade com todos.
+- **A IA13 conta o custo.** Na exigência sem casus belli, a IA soma os 20 por mil do PIB ao custo
+  esperado, na mesma unidade. As motivações por território perdido, minoria e agravo não dão
+  casus belli; reivindicação e causa dão.
+- **Desligada.** O casus belli é só a causa, e a exigência sem ele não custa nada (W1).
+- **Valores de desenho, sem fonte de magnitude.** Os 20 por mil, o rancor de 300, a perda de 3 %
+  ao mês e o peso de 200 são conta minha (HR2).
+- **Sem marco de guerra nos dados.** Nenhuma entrada tem marco de guerra, porque nenhum deles tem
+  fonte de página (HR12): nem a primeira exigência territorial alemã, nem a ação na Manchúria.
+  O mecanismo está testado com uma entrada escrita no teste (`tests/casus_belli.rs`).
+- **No placar de eventos.** A crise sem casus belli aparece como "Crise: X exige de Y (sem motivo
+  de guerra)".
+
 ### Pressão histórica
 
 ```text

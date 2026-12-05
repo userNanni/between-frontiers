@@ -43,6 +43,10 @@
         // FN8: a whole memory of war of either against the other (switch war_memory) weighs as
         // a people abroad (the minority term). DESIGN VALUE.
         memory: 300,
+        // H4 (switch casus_belli, off): a whole grudge of the others against a country that
+        // demanded without a casus belli weighs as a regime apart plus a little (HR2). DESIGN
+        // VALUE, no source of magnitude.
+        pretext: 200,
     ),
     // Lost territory or people abroad, per mille of the own people, for a whole term.
     people_full: 200,
@@ -98,4 +102,13 @@
     // of the country's people that give a whole memory of losses. DESIGN VALUE: about three
     // per cent of the people, the order of the worst national losses of the First World War.
     war_memory: Some((killed_full: 30000)),
+    // H4 (switch casus_belli, off; crates/bf-sim/src/war/casus_belli.rs; HR1, HR2): a demand
+    // without a cause, an open claim or an entry's war milestone costs
+    // - reputation 20: the general reputation, per mille of the demander's GDP of last year, as a
+    //   breach of that value (kept only with the switch reputation);
+    // - grudge 300: the others' grudge against it, 0 to 1000; at the weight above, 60 of
+    //   hostility with everyone for one demand;
+    // - decay 30: per mille of the grudge lost a month, about two years to halve.
+    // DESIGN VALUES, no source of magnitude (HR2: "conta minha").
+    casus_belli: Some((reputation: 20, grudge: 300, decay: 30)),
 )

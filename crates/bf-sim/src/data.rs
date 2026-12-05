@@ -973,6 +973,7 @@ impl GameData {
                 || switches.rival_aid
                 || switches.lost_territory
                 || switches.war_memory
+                || switches.casus_belli
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -988,6 +989,7 @@ impl GameData {
                 || switches.ai_join_war
                 || switches.rival_aid
                 || switches.ai_fronts
+                || switches.casus_belli
             {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
@@ -1831,6 +1833,21 @@ impl GameData {
                 .history_pressure
                 .clone()
                 .filter(|_| switches.history_pressure),
+            // H4: the casus belli, from the relations' claims and the entries' war milestones.
+            casus_belli: if switches.casus_belli {
+                self.relations_setup().and_then(|rel| {
+                    Some(Arc::new(crate::war::casus_belli::CasusBelliSetup {
+                        rules: rel.rules.casus_belli.clone()?,
+                        claims: rel.claims,
+                        entries: self
+                            .history_entries
+                            .clone()
+                            .filter(|_| switches.history_entries),
+                    }))
+                })
+            } else {
+                None
+            },
             // FN18: the lost territory feeds politics.
             lost_territory: if switches.lost_territory {
                 self.relations_setup().map(|relations| {
@@ -2327,6 +2344,12 @@ impl GameData {
         world.econ.ledger.record = self.switches.ledger_record;
         // The reputation of breaches is kept (`Switches::reputation`, off).
         world.treaties.reputation_on = self.switches.reputation;
+        // H4: the casus belli is kept (`Switches::casus_belli`, off), with its rules.
+        world.casus_belli.on = self.switches.casus_belli
+            && self
+                .relations
+                .as_ref()
+                .is_some_and(|r| r.casus_belli.is_some());
         // The treaties of 1925 in force as agreements (`Switches::treaties_in_force`, shipped on).
         if self.switches.treaties_in_force
             && let (Some(d), Some(cat)) = (&self.diplomacy, &self.clauses)

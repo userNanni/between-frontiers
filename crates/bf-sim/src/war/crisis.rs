@@ -627,16 +627,8 @@ pub fn open_crisis(
     demand: crate::treaty::Proposal,
     weeks: Option<u16>,
 ) {
-    let tag = |c: u16| {
-        world
-            .countries
-            .iter()
-            .nth(usize::from(c))
-            .map(|(_, x)| x.tag.clone())
-            .unwrap_or_default()
-    };
-    let (ta, tb) = (tag(by), tag(to));
-    let casus_belli = world.treaties.cause(&ta, &tb).is_positive();
+    // A cause of the day, or (H4, `casus_belli`) a claim or an entry's war milestone.
+    let casus_belli = super::casus_belli::source(world, by, to).is_some();
     let c = &mut world.war.conflicts;
     if by == to
         || world.war.countries.is_empty()
@@ -660,6 +652,10 @@ pub fn open_crisis(
         // A cause from a breach the target committed against the one who demands.
         casus_belli,
     });
+    // H4 (HR2): a demand without one costs, charged on the first of next month.
+    if world.casus_belli.on && !casus_belli {
+        world.casus_belli.pending.push((by, to));
+    }
 }
 
 #[cfg(test)]

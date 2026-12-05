@@ -2004,6 +2004,14 @@ impl TreatyState {
         Some(id)
     }
 
+    /// H4 (HR2): a demand without a casus belli weighs on the general reputation of `by`, as a
+    /// breach of that value would; nothing while the reputation is not kept.
+    pub fn pretext(&mut self, by: &str, value: Fixed) {
+        if self.reputation_on && value.is_positive() {
+            self.reputation.entry(by.to_owned()).or_default().general += value;
+        }
+    }
+
     /// A year of forgetting: every reputation loses `decay` (a fraction; 10 %, `Weights`).
     pub fn decay_reputation(&mut self, decay: Fixed) {
         for r in self.reputation.values_mut() {

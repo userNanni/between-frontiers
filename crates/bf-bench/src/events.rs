@@ -173,7 +173,15 @@ impl Events {
                 self.unreferenced.push(Unreferenced {
                     id: format!("{by}-crisis-{}-{}", target.to_lowercase(), k.id),
                     country: by.clone(),
-                    question: format!("Crise: {by} exige de {target}"),
+                    // H4: whether the demand came with a casus belli.
+                    question: format!(
+                        "Crise: {by} exige de {target}{}",
+                        if k.casus_belli {
+                            ""
+                        } else {
+                            " (sem motivo de guerra)"
+                        }
+                    ),
                     simulated_date: iso(date),
                 });
             }
