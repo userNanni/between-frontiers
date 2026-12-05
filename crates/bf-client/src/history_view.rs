@@ -5,10 +5,12 @@
 //! the switch off. With H3 (`history_pressure`), also what the open entries add to the margin of
 //! each of the country's movements (`GameWorld::history_pressure`). With H5
 //! (`history_war_push`), the popular pressure of the war milestones not reached yet on the AI's
-//! demands (IA13) and war entries (FN11), with the player's country first.
+//! demands (IA13) and war entries (FN11), with the player's country first. With H6
+//! (`history_agendas`), the agendas of wave 1, whether each holds now and whom it aims at.
 
 use std::sync::OnceLock;
 
+use bf_sim::agendas::{AgendasSetup, Text};
 use bf_sim::game::GameWorld;
 use bf_sim::history_entries::{Day, EntriesFile};
 use bf_sim::history_pressure::PressureSetup;
@@ -54,6 +56,24 @@ pub struct HistoryView {
     /// H5: the popular pressure of an open entry's war milestone, the pairs with the player's
     /// country first; empty with `history_war_push` off (or what it needs) or nothing pushed.
     pub war_push: Vec<WarPush>,
+    /// H6: the agendas of wave 1, the player's first, then those aimed at the player; empty with
+    /// `history_agendas` off.
+    pub agendas: Vec<AgendaLine>,
+}
+
+/// One agenda (H6): the AI adds its weight, by name, to the actions that serve it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AgendaLine {
+    pub tag: String,
+    pub name: Text,
+    pub summary: Text,
+    /// Whether its condition holds now.
+    pub active: bool,
+    /// Per mille on the AI's value of a demand and gain of a war (negative: held back).
+    pub weight: i32,
+    pub against: Vec<String>,
+    /// Whether it adds to the drive to rearm (IA15).
+    pub rearm: bool,
 }
 
 /// One pair the popular pressure pushes to war (H5).
@@ -80,15 +100,17 @@ fn shared() -> Option<&'static EntriesFile> {
     .as_ref()
 }
 
-/// The entries of country `tag`; `None` with the switch off (no state) or without the file.
+/// The entries of country `tag`; `None` with the switch off (no state) and no agendas, or
+/// without the file.
 pub fn read(
     world: &GameWorld,
     politics: Option<&Politics>,
     push: Option<&PressureSetup>,
+    agendas: Option<&AgendasSetup>,
     tag: &str,
     date: Date,
 ) -> Option<HistoryView> {
-    read_with(shared()?, world, politics, push, tag, date)
+    read_with(shared()?, world, politics, push, agendas, tag, date)
 }
 
 /// [`read`] with the entries given.
@@ -97,11 +119,13 @@ pub fn read_with(
     world: &GameWorld,
     politics: Option<&Politics>,
     push: Option<&PressureSetup>,
+    agendas: Option<&AgendasSetup>,
     tag: &str,
     date: Date,
 ) -> Option<HistoryView> {
     let state = &world.history_entries;
-    if state.is_empty() {
+    // The agendas (H6) stand without the entries; the war push (H5) needs them.
+    if state.is_empty() && agendas.is_none() {
         return None;
     }
     let entries = file
@@ -150,6 +174,7 @@ pub fn read_with(
         entries,
         pressure,
         war_push: push.map_or_else(Vec::new, |p| war_push(p, world, tag, date)),
+        agendas: agendas.map_or_else(Vec::new, |a| agenda_lines(a, world, tag)),
     })
 }
 
@@ -175,5 +200,40 @@ fn war_push(setup: &PressureSetup, world: &GameWorld, tag: &str, date: Date) -> 
             })
             .collect();
     out.sort_by_key(|p| p.by != tag && p.against != tag);
+    out
+}
+
+/// H6: every agenda with its state now, the player's first, then those aimed at the player.
+fn agenda_lines(setup: &AgendasSetup, world: &GameWorld, tag: &str) -> Vec<AgendaLine> {
+    let name = |i: u16| {
+        world
+            .countries
+            .iter()
+            .nth(usize::from(i))
+            .map_or_else(String::new, |(_, c)| c.tag.clone())
+    };
+    let mut out: Vec<AgendaLine> = setup
+        .agendas
+        .iter()
+        .zip(setup.active(world))
+        .map(|(a, active)| AgendaLine {
+            tag: name(a.country),
+            name: a.name.clone(),
+            summary: a.summary.clone(),
+            active,
+            weight: a.weight,
+            against: a.against.iter().map(|&t| name(t)).collect(),
+            rearm: a.rearm,
+        })
+        .collect();
+    out.sort_by_key(|a| {
+        if a.tag == tag {
+            0
+        } else if a.against.iter().any(|t| t == tag) {
+            1
+        } else {
+            2
+        }
+    });
     out
 }
