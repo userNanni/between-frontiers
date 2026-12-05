@@ -2232,6 +2232,11 @@ pub struct Switches {
     /// part lowers the taxes, the rest stays in the treasury for the public works. Off: the
     /// civilian goods take the cut.
     pub peace_dividend: bool,
+    /// 1a, the army in peace by the class (`war::ByClassRule`, docs/war.pt-BR.md, "Forças em
+    /// paz"): a law of conscription adds its conscripts (the class it takes times the months of
+    /// service) one class a year, in place of scaling the 1925 army by the law's effect over
+    /// 1925's (which made a volunteer army 15 to 40 times larger at once). Off: as before.
+    pub peace_army_by_class: bool,
     /// C2, private debt as a stock (`econ::private_debt`, `docs/confidence.pt-BR.md`): what the
     /// banks lend the investment fund out of the idle savings is a loan with interest (the bond's
     /// rate plus a bank premium) and a term, paid back to the savers; nominal, so deflation
@@ -2729,6 +2734,7 @@ impl Switches {
         "officer_school",
         "own_input_fix",
         "payments_settle",
+        "peace_army_by_class",
         "peace_dividend",
         "private_debt",
         "radium",
@@ -2866,6 +2872,7 @@ impl Switches {
             "occupier_works" => self.occupier_works = true,
             "payments_settle" => self.payments_settle = true,
             "peace_dividend" => self.peace_dividend = true,
+            "peace_army_by_class" => self.peace_army_by_class = true,
             "private_debt" => self.private_debt = true,
             "radium" => self.radium = true,
             "rail_by_line" => self.rail_by_line = true,

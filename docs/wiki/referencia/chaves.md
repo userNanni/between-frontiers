@@ -98,6 +98,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `officer_school` | desligada | O governo paga a escola de estado-maior com parte do orçamento militar, em serviços; a turma de oficiais sai mais depressa ou para, e um exército sem tradição funda uma. |
 | `own_input_fix` | desligada | Um método não fica proibido por falta de um insumo que ele mesmo produz: quando faltam ferramentas, a fábrica de ferramentas, que usa ferramentas, ainda pode ser construída e adotada. |
 | `payments_settle` | desligada | O comércio e os pagamentos entre países mexem nas reservas de cada banco central. |
+| `peace_army_by_class` | desligada | O exército de paz cresce pela turma: uma lei de conscrição nova soma os recrutas que ela chama (a parte da turma vezes os meses de serviço), uma turma por ano, em vez de multiplicar de uma vez o exército de 1925. |
 | `peace_dividend` | desligada | Quando o gasto militar cai, o dinheiro que sobra não vai à compra de bens do Estado: parte vira obras públicas e parte vira imposto menor, pela lei de propriedade do país, enquanto a queda é recente. |
 | `private_debt` | desligada | O que os bancos emprestam ao fundo de investimento vira dívida, com juro e prazo, que o fundo paga de volta aos poupadores; a deflação aumenta o peso dela. Cada país começa 1925 com uma dívida que cresce com a renda por pessoa. |
 | `radium` | desligada | As minas de urânio trabalham pelo rádio, que os hospitais compram, e o urânio sai como subproduto. |

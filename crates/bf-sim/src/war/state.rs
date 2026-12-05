@@ -17,6 +17,29 @@ use crate::scenario::CountryDef;
 pub const WAR: ResourceId = ResourceId(16);
 
 /// How the forces sit in peace (`data/military/peace.ron`).
+/// The army in peace by the class (`Switches::peace_army_by_class`, docs/war.pt-BR.md, "Forças
+/// em paz"): the conscripts under arms are the yearly class (the men of service age over its
+/// years) times the share the law takes (its `conscription` effect, per mille) times the months
+/// of service over twelve. The 1925 army holds those of the law of 1925; a new law adds or takes
+/// away the difference, one class a year.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ByClassRule {
+    /// (least `conscription` effect, months of service): the months of the strongest law
+    /// reached, where the reserve by cohort gives none.
+    pub law_months: Vec<(i32, u16)>,
+}
+
+impl ByClassRule {
+    pub fn months(&self, conscription: i32) -> u16 {
+        self.law_months
+            .iter()
+            .filter(|(least, _)| conscription >= *least)
+            .map(|(_, m)| *m)
+            .max()
+            .unwrap_or(0)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PeaceRules {
     /// The standard of 1925 (`Switches::forces_1925_standard`, the owner's IA10): filled at load,
@@ -58,6 +81,10 @@ pub struct PeaceRules {
     /// The reserve by cohort (`war::reserve`); `None` with the switch `reserve_cohorts` off.
     #[serde(default)]
     pub reserve_cohorts: Option<super::reserve::ReserveRule>,
+    /// The army in peace by the class (`Switches::peace_army_by_class`); `None` with the switch
+    /// off: the size scales by the law's `conscription` effect over 1925's (`law_scaling`).
+    #[serde(default)]
+    pub by_class: Option<ByClassRule>,
     /// The nuclear programme (N1, N2); `None`: no programme can start.
     #[serde(default)]
     pub nuclear_programme: Option<super::programme::ProgrammeRule>,

@@ -2069,6 +2069,9 @@ impl GameData {
             if !self.switches.reserve_cohorts {
                 peace.reserve_cohorts = None;
             }
+            if !self.switches.peace_army_by_class {
+                peace.by_class = None;
+            }
             // FN4 and FN5: the forces age, the warhead cap; off, as before.
             if !self.switches.force_aging {
                 peace.aging = None;
