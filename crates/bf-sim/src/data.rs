@@ -2076,6 +2076,10 @@ impl GameData {
             if !self.switches.peace_army_by_class {
                 peace.by_class = None;
             }
+            // 3b (`Switches::peace_refill_by_class`, with 1a): the refill takes from the class.
+            if let Some(bc) = peace.by_class.as_mut() {
+                bc.refill = self.switches.peace_refill_by_class;
+            }
             // FN4 and FN5: the forces age, the warhead cap; off, as before.
             if !self.switches.force_aging {
                 peace.aging = None;

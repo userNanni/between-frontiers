@@ -2174,7 +2174,20 @@ pub(crate) fn by_class(
     let target = base + Fixed::from_int(i64::try_from(extra).unwrap_or(0));
     let step = Fixed::from_int(class.saturating_mul(i64::from(law.max(law_then).max(0))) / 1000);
     let here = Fixed::from_int(land_men);
-    target.max(here - step).min(here + step).max(Fixed::ZERO)
+    let mut up = here + step;
+    // 3b: the men a January brings in are at most the share of the class the law takes, and the
+    // class that ends its service is replaced first. The conscripts are the army's share the law
+    // keeps (`class × law × months / 12 000` over the target, at most all of it), and they leave
+    // a class each `months / 12` years; what is left of the intake fills the gap.
+    if rule.refill && now > 0 && law > 0 && target.is_positive() {
+        let intake = i128::from(class) * i128::from(law) / 1000;
+        let kept = (conscripts(law, now) / 12_000).min(i128::from(target.to_int_floor()));
+        let leaving = i128::from(land_men.max(0)) * kept * 12
+            / (i128::from(target.to_int_floor().max(1)) * i128::from(now));
+        let room = i64::try_from((intake - leaving).max(0)).unwrap_or(i64::MAX);
+        up = up.min(here + Fixed::from_int(room));
+    }
+    target.max(here - step).min(up).max(Fixed::ZERO)
 }
 
 #[cfg(test)]
@@ -2184,7 +2197,79 @@ mod by_class_tests {
     fn rule() -> crate::war::ByClassRule {
         crate::war::ByClassRule {
             law_months: vec![(0, 0), (300, 12), (800, 24)],
+            refill: false,
         }
+    }
+
+    fn refill() -> crate::war::ByClassRule {
+        crate::war::ByClassRule {
+            refill: true,
+            ..rule()
+        }
+    }
+
+    /// 3b: an army at its target in peace stays at the 1a target with the refill on.
+    #[test]
+    fn the_refill_keeps_the_army_at_peace() {
+        let of_age = 10_000_000_u64;
+        let base = Fixed::from_int(50_000);
+        let args = |r: &crate::war::ByClassRule, here| {
+            by_class(
+                r,
+                None,
+                None,
+                "X",
+                (300, 20),
+                (of_age, (18, 45)),
+                base,
+                here,
+            )
+        };
+        let class = 10_000_000 / 27;
+        let target = 50_000 + class * 300 * 12 / 12_000;
+        assert_eq!(args(&rule(), target), Fixed::from_int(target));
+        assert_eq!(args(&refill(), target), Fixed::from_int(target));
+    }
+
+    /// 3b: China of January 1998 (diag3b.log, 2026-12-05): 281 813 299 men of service age, an
+    /// army of 4 974 929 after the CSR war (8 972 068 a year before), the law at 400 over 1925's
+    /// 120, 17 months of service, the 1925 share 5 072 639. 1a took it back to 9 149 940 in one
+    /// January; with the refill, the men brought in (the growth plus the conscripts that leave)
+    /// are at most the class × 400 / 1000.
+    #[test]
+    fn the_refill_takes_at_most_the_class_s_share() {
+        let of_age = 281_813_299_u64;
+        let class = 281_813_299 / 27;
+        let base = Fixed::from_int(5_072_639);
+        let reserve = crate::war::reserve::ReserveRule {
+            training_loss: 50,
+            reserve_years: 15,
+            law_months: vec![(0, 0), (300, 12), (800, 24)],
+            min_months: 6,
+            max_months: 36,
+            countries: Vec::new(),
+        };
+        let at = |r: &crate::war::ByClassRule| {
+            by_class(
+                r,
+                Some(&reserve),
+                Some(17),
+                "CHN",
+                (400, 120),
+                (of_age, (18, 45)),
+                base,
+                4_974_929,
+            )
+        };
+        let old = at(&rule()).to_int_floor();
+        let new = at(&refill()).to_int_floor();
+        assert_eq!(old, 4_974_929 + class * 400 / 1000);
+        assert!(new < old, "{new} < {old}");
+        // The men brought in: the growth plus the conscripts that leave, at most the intake.
+        let kept = i64::try_from(i128::from(class) * 400 * 17 / 12_000).unwrap();
+        let target = 5_072_639 + kept;
+        let leaving = 4_974_929_i64 * kept.min(target) * 12 / (target * 17);
+        assert!(new - 4_974_929 + leaving <= class * 400 / 1000 + 1);
     }
 
     /// Ireland of 1927 in the run of 2026-12-05: 610 222 men of service age, 17 000 volunteers,

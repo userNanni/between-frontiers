@@ -102,6 +102,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `peace_army_by_class` | desligada | O exército de paz cresce pela turma: uma lei de conscrição nova soma os recrutas que ela chama (a parte da turma vezes os meses de serviço), uma turma por ano, em vez de multiplicar de uma vez o exército de 1925. |
 | `peace_ask_wait` | desligada | Quem entra numa guerra espera as semanas entre dois pedidos de paz antes do primeiro, e a frente decide antes da mesa. |
 | `peace_dividend` | desligada | Quando o gasto militar cai, o dinheiro que sobra não vai à compra de bens do Estado: parte vira obras públicas e parte vira imposto menor, pela lei de propriedade do país, enquanto a queda é recente. |
+| `peace_refill_by_class` | desligada | Com o exército de paz pela turma ligado, a entrada de recrutas de cada janeiro (a turma que sai e o que o exército cresce) fica limitada à parte da turma que a lei chama: um exército desfalcado pela guerra volta ao longo de anos, não num janeiro. |
 | `private_debt` | desligada | O que os bancos emprestam ao fundo de investimento vira dívida, com juro e prazo, que o fundo paga de volta aos poupadores; a deflação aumenta o peso dela. Cada país começa 1925 com uma dívida que cresce com a renda por pessoa. |
 | `radium` | desligada | As minas de urânio trabalham pelo rádio, que os hospitais compram, e o urânio sai como subproduto. |
 | `rail_by_line` | desligada | As ferrovias de 1925 têm o tamanho do que as linhas carregavam, e o resto do transporte vai por carroça, tropa e barco. |

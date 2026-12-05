@@ -422,6 +422,10 @@
     // rule's weight is not spent on the civilian goods; part lowers taxes, the rest stays for the
     // public works. Off: the civilian goods take the cut.
     peace_dividend: false,
+    // 3b, the refill by the class (`data/military/peace.ron`, by_class): with
+    // peace_army_by_class, the men a January brings in are at most the share of the class the
+    // law takes, the class that leaves first. Off: 1a's step bounds the net change only.
+    peace_refill_by_class: false,
     // 1a, the army in peace by the class (`data/military/peace.ron`, by_class): a new law of
     // conscription adds the conscripts it takes, a class a year, in place of scaling the 1925
     // army by the law's effect over 1925's. Off: the scaling.
