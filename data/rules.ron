@@ -422,6 +422,9 @@
     // conscription adds the conscripts it takes, a class a year, in place of scaling the 1925
     // army by the law's effect over 1925's. Off: the scaling.
     peace_army_by_class: false,
+    // 2a, the first peace waits (`data/military/war.ron`, ask_weeks): a country entering a war
+    // waits the weeks between two proposals before its first. Off: it may ask at once.
+    peace_ask_wait: false,
     // Private debt as a stock (C2, `data/economy/private_debt.ron`): what the banks lend the
     // investment fund is a loan with interest and a term, paid back to the savers. Off: a flow.
     private_debt: false,

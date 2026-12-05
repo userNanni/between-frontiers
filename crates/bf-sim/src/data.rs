@@ -1459,6 +1459,8 @@ impl GameData {
                         if !switches.coalition_peace {
                             c.support.end_years = 0;
                         }
+                        // 2a (`Switches::peace_ask_wait`): the first proposal of peace waits.
+                        c.support.first_ask_wait = switches.peace_ask_wait;
                         if let (Some(a), Some(p)) = (c.anti_war.as_mut(), self.politics.as_ref()) {
                             let ix = |list: &[String]| -> Vec<usize> {
                                 list.iter()
