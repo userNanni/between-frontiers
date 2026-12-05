@@ -1078,6 +1078,19 @@ o que sobrava além dela ficava sem venda. Era ela que custava às metrópoles d
 "A causa da perda das metrópoles"), e saiu junto com o cuidado da primeira semana, que só existia
 por causa dela.
 
+**Medida** (versão de 2026-12-05). 101 anos com o cheio + I1 + `construction_loop_fix` + NLD1,
+contra o mesmo sem a NLD1b. Desligada, o padrão de 10 anos fica em `71d55cda`. Ligada, 10 anos dão
+`f101c709`, iguais com 1 e 4 threads e com o save recarregado, e 101 anos dão `3ad83ffc`.
+
+| | 1950 | 1975 | 2000 | 2025 |
+|---|---|---|---|---|
+| PIB do mundo (tri) | 13,6 → 13,5 (−0,4 %) | 31,5 → 31,5 (−0,1 %) | 63,8 → 64,2 (+0,6 %) | 101,6 → 100,3 (−1,3 %) |
+| média de 13 metrópoles | −0,4 % | −1,6 % | +1,7 % | −0,5 % |
+| Reino Unido | −1,2 % | −10,2 % | −8,2 % | −7,5 % |
+
+As 13 metrópoles são as da tabela da causa, abaixo. Só o Reino Unido fica fora do ruído de ±5 %
+do estudo da NLD1; ele vai para a calibração.
+
 **Medida da primeira versão (com a regra da sobra).** 101 anos, com as 65 chaves mais a I1, mais as duas chaves. Desligada, o padrão de
 10 anos fica em `71d55cda` (data hash `e3daf4f65706709e`). Ligada com a NLD1, 10 anos dão
 `d51d2b8e`, iguais com 1 e 2 threads e com o save recarregado, e 101 anos dão `ffbe3e16`. A
