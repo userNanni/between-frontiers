@@ -1371,9 +1371,15 @@ si". Refeito sobre o `main` a partir do `cc2844c0`, que nunca foi testado.
   em cada unidade não foi medido.
 - **A metrópole passa a recusar** em 7 unidades, porque a resposta muda de vínculo para vínculo.
   Nenhuma chega à revolta.
-- **A queda do PIB vem a partir de 1975:** −3 % em 1975, −9,5 % em 1985 e −15,8 % em 2025. A
-  causa ainda não foi medida. A hipótese é a mesma da quebra holandesa (o mercado comum dos não
-  comercializáveis), com a separação mais cedo.
+- **A queda do PIB vem a partir de 1975:** −3 % em 1975, −9,5 % em 1985 e −15,8 % em 2025.
+  Quase toda é dos EUA (série `gdp` por país do `--history-out`, base contra ligada): 86,5 % da
+  diferença do mundo em 2025 e toda a de 1975; o resto do mundo cai 2,6 % em 2025. A diferença
+  americana abre entre 1963 (−1,2 %) e 1967 (−20 %) e cai de novo de 1990 a 1995. Cai a indústria
+  da metrópole (em 1970, eletricidade 1 003 881 contra 644 959 e aço 98 706 contra 75 700),
+  enquanto o carvão sobe (172 608 contra 217 668). No log, o juro básico dos EUA é 3,4 % contra
+  0,5 % em 1965 e 3,5 % contra 6,3 % em 1975. O mecanismo não foi medido: a I2 não toca os EUA
+  (as Filipinas saem em 2004 nas duas rodadas). A minha conta, não medida, é que o desvio nasce
+  fora dos EUA, chega por comércio ou preço e o investimento americano o amplia.
 - **Pendente: fragilidade dos EUA com a chave.** No perfil de 65 chaves + I1, o PIB americano cai
   20 % entre 1963 e 1967, sem mudança de território, de lei ou de confiança nos EUA. O mecanismo
   não foi medido. Para refazer a comparação mês a mês a partir dos saves de 1963:
