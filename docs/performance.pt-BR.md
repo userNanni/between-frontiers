@@ -196,7 +196,7 @@ Lições:
     que a medida lê: no dia 6, `ai_alliance` escreve tratados e economia, e `ai_denounce` lê os
     dois; no dia 3, `ai_budget` escreve a economia, e o `shadow` lê. Eles caem em ondas
     diferentes do agendador.
-  - **Ficou a medida mais barata, com o mesmo resultado (#PR):**
+  - **Ficou a medida mais barata, com o mesmo resultado (#606):**
     - as perguntas de cada par (causas e acordos por tag, suspeita, reivindicação, guerra,
       vizinhança, terra perdida) viram tabelas por índice montadas uma vez, com o mesmo sim/não;
     - os povos por comunidade de cada região são lidos uma vez para a cultura principal e para as
