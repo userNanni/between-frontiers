@@ -50,6 +50,8 @@ pub struct ForcesChanges {
     reserve: Option<super::reserve::ReserveState>,
     /// FN4: the ships' and aircraft's cohorts after January, with the switch `force_aging` on.
     ages: Option<super::aging::ForceAges>,
+    /// D1: the installments of the countries demobilizing, with `demob_follows_war` on.
+    demob: Option<super::demob::DemobState>,
 }
 
 /// [`join`], for the conversions of the composition.
@@ -955,14 +957,17 @@ impl Forces {
         CountryWar,
         Vec<super::composition::Conversion>,
         Option<super::reserve::CountryReserve>,
+        Option<u64>,
     ) {
         let mil = &self.military;
         let rules = &mil.rules;
         let mut c = cw.clone();
+        // D1: the installment of a country still bringing its reservists home.
+        let mut demob_step: Option<u64> = None;
         let mut conversions: Vec<super::composition::Conversion> =
             world.war.composition.of(ci as u16).cloned().collect();
         let Some(m) = world.econ.markets.get(ci) else {
-            return (c, conversions, None);
+            return (c, conversions, None, None);
         };
         let newest = |ty: u16| self.newest(world, ci, ty);
         // The player's orders stay within the caps by type it did not confirm passing (AL3).
@@ -1154,12 +1159,29 @@ impl Forces {
                 }
             }
         } else if !c.mobilized {
-            let back: i64 = c
+            let called: i64 = c
                 .formations
                 .iter()
                 .filter(|f| f.called_up)
                 .map(|f| men(mil, f))
                 .sum();
+            // D1: in equal installments a month, the first in the first week of the month after
+            // the war; off, all in this week.
+            let back = match self.peace.demob.as_ref().filter(|_| called > 0) {
+                Some(rule) => {
+                    let step = world
+                        .war_demob
+                        .of(ci as u16)
+                        .unwrap_or_else(|| super::demob::installment(called as u64, rule.months));
+                    demob_step = Some(step);
+                    if ctx.date.day <= 7 && world.war_demob.of(ci as u16).is_some() {
+                        called.min(step as i64)
+                    } else {
+                        0
+                    }
+                }
+                None => called,
+            };
             c.reserve += back.max(0) as u64;
             if let Some(r) = res.as_mut() {
                 let called: Vec<&Formation> = c.formations.iter().filter(|f| f.called_up).collect();
@@ -1173,9 +1195,19 @@ impl Forces {
                 } else {
                     Fixed::ZERO
                 };
-                super::reserve::back(r, back.max(0) as u64, ctx.date.year, training);
+                if back > 0 || self.peace.demob.is_none() {
+                    super::reserve::back(r, back.max(0) as u64, ctx.date.year, training);
+                }
             }
-            c.formations.retain(|f| !f.called_up);
+            if back >= called {
+                c.formations.retain(|f| !f.called_up);
+                demob_step = None;
+            } else if back > 0 {
+                // The installment leaves every called-up formation in proportion.
+                for f in c.formations.iter_mut().filter(|f| f.called_up) {
+                    f.elements -= f.elements.mul_ratio(back, called);
+                }
+            }
         }
         // 4. Once a year, the size in peace follows the men of service age and the law.
         let new_year = ctx.date.month == 1 && ctx.date.day <= 7;
@@ -1493,7 +1525,7 @@ impl Forces {
         if let Some(r) = &res {
             c.reserve = r.men();
         }
-        (c, conversions, res)
+        (c, conversions, res, demob_step)
     }
 }
 
@@ -1598,6 +1630,7 @@ impl System<GameWorld> for Forces {
                 programmes: None,
                 reserve: None,
                 ages: None,
+                demob: None,
             };
         }
         // A country born since (a separation, a liberation, a revolt) gets its forces' entry,
@@ -1606,13 +1639,18 @@ impl System<GameWorld> for Forces {
         let mut countries: Vec<CountryWar> = Vec::new();
         let mut conversions: Vec<Vec<super::composition::Conversion>> = Vec::new();
         let mut reserves: Vec<super::reserve::CountryReserve> = Vec::new();
+        let mut demob = super::demob::DemobState::default();
         for ci in 0..world.countries.len().max(world.war.countries.len()) {
             let cw = world.war.countries.get(ci).unwrap_or(&empty);
-            let (c, k, r) = self.country_week(ctx, world, ci, cw);
+            let (c, k, r, d) = self.country_week(ctx, world, ci, cw);
             countries.push(c);
             conversions.push(k);
             reserves.extend(r);
+            if let Some(n) = d {
+                demob.countries.push((ci as u16, n));
+            }
         }
+        let demob = self.peace.demob.as_ref().map(|_| demob);
         let reserve = self
             .peace
             .reserve_cohorts
@@ -1624,7 +1662,13 @@ impl System<GameWorld> for Forces {
             .fight
             .is_some()
             .then(|| conversions.into_iter().flatten().collect::<Vec<_>>());
-        let month_start = ctx.date.day <= 7 || world.war.soldiers.is_empty();
+        // D1: also every week a country has men called up, before or after this week's step, so
+        // that the economy's soldiers follow the call-up and each installment home.
+        let called =
+            |cs: &[CountryWar]| cs.iter().any(|c| c.formations.iter().any(|f| f.called_up));
+        let month_start = ctx.date.day <= 7
+            || world.war.soldiers.is_empty()
+            || (self.peace.demob.is_some() && (called(&world.war.countries) || called(&countries)));
         let soldiers = month_start.then(|| place_soldiers(&self.military, &countries, &world.econ));
         // Crises run only when there are any: a world in peace pays nothing for them.
         let crises = self
@@ -1684,6 +1728,7 @@ impl System<GameWorld> for Forces {
             programmes,
             reserve,
             ages,
+            demob,
         }
     }
 
@@ -1702,6 +1747,9 @@ impl System<GameWorld> for Forces {
         }
         if let Some(a) = changes.ages {
             world.force_ages = a;
+        }
+        if let Some(d) = changes.demob {
+            world.war_demob = d;
         }
         // The week at sea: ships sunk, and the fleets, control and blockades for the trade and
         // the screen; in peace, nothing.
