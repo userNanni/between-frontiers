@@ -180,6 +180,11 @@
     // and the precautionary saving. Reads the private debt when `private_debt` is on. Off: none of
     // them moves.
     confidence: false,
+    // The confidence's contagion pulls toward the lower level (`docs/confidence.pt-BR.md`, "O
+    // contágio que prende em −1000"): a market moves toward its creditors', debtors' and the
+    // world's confidence when they lie below its own. Needs `confidence`. Off: the contagion adds
+    // their level every month, and a world all at −1000 stays there.
+    contagion_pull: false,
     // Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): a demand with a
     // deadline, the AI answering by the force against the share asked for, war on a refusal.
     // Needs `forces`. Off: no crisis opens.

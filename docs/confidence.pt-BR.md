@@ -1057,6 +1057,63 @@ Os serviços se vendem no mercado inteiro: a metrópole e as colônias são uma 
   - deixar o método de quem faz o próprio insumo rodar com a compra baixa.
   As duas mudam o jogo e vão como proposta, não neste estudo.
 
+## O contágio que prende em −1000 (estudo, 2026-12-04)
+
+Pergunta do orquestrador: por que a confiança dos investidores dos EUA fica em −1000 desde 1960
+nas duas rodadas do estudo 3 (65 chaves + I1, com e sem a guerra, 1925–1968).
+
+### Medido (sonda de 11 países, 1925–1960)
+
+- Os 11 maiores mercados chegam a −1000 entre 1927 e 1930 e ficam lá até 1960. Não é só nos EUA,
+  e não começa em 1960.
+- Japão, União Soviética e China têm a mesma trajetória, sem perda própria: 38 → −142 → −430 →
+  −766 → −1000. Só a narrativa (a média do mundo) os empurra, de −9 a −50 por mês.
+- Com o mundo em −1000, o contágio do mês fica parado: EUA −199, Reino Unido −384, Alemanha −348,
+  França −133, os outros −49 ou −50.
+
+### O mecanismo (código)
+
+`econ::confidence::step` soma ao investidor, todo mês, o **nível** dos outros:
+
+- dos credores, `parcela × min(confiança, 0)`, com peso `contagion_debt` (300 ‰);
+- dos devedores, o mesmo pela metade;
+- da média do mundo ponderada pelo PIB, com o próprio país dentro, `min(média, 0) × 50 ‰`.
+
+Com a média em −1000, só a narrativa tira 50 por mês; a calmaria devolve 1000/60 ≈ 17 por mês.
+Sozinho, nenhum país sai: −1000 é um ponto fixo que absorve. Não é contador preso, nem sinal
+trocado, nem piso: o piso só segura o que o contágio empurra para baixo. É erro de regra: o texto
+acima diz que a confiança dos outros **puxa**, e a crise que vacina e é esquecida em uma geração
+(Akerlof e Shiller) não cabe num pânico que nunca acaba.
+
+### A correção, atrás da chave `contagion_pull`
+
+O contágio puxa cada mercado para o nível mais baixo dos credores, dos devedores e da média,
+pelos mesmos pesos: `peso × min(outro − próprio, 0)`. Um credor em pânico ainda derruba o
+devedor confiante, na mesma ordem (o teste `the_pull_infects_in_the_right_order`). Mas quem está no
+mesmo nível que o mundo só é puxado pelo que subiu à frente dos outros, e a calmaria traz todos
+de volta (o teste `a_world_in_panic_recovers_only_with_the_pull`: três países ligados por dívida,
+todos em −1000 e sem perda, ficam em −1000 com a regra antiga e voltam a −280 em cinco anos e a
+zero em dez com a nova; conta minha, numa réplica da regra). Desligada, a regra antiga segue, com a hash de
+sempre. Os pesos não mudam: o ajuste deles é da calibração.
+
+### Medido: 101 anos com a chave (65 chaves + I1 + `contagion_pull`, contra 65 + I1)
+
+- A confiança sai do fundo. Nos EUA ela anda com as perdas do próprio país: −844 em 1927 e
+  +48 em 1935; −1000 em 1957, −466 em 1963 e de novo −1000 de 1965 a 1973. O contágio desses
+  anos é zero ou quase.
+- O PIB dos EUA cai: −2 % em 1965, −41 % em 1990, −31 % em 2025. A trilha é 4,5 tri em 1964 e
+  4,4 tri em 1972, contra 6,1 tri na base. As três confianças ficam em −1000 de 1969 a 1973.
+  É o mecanismo do estudo 3 (o `walk` sem zona morta, e o lucro
+  1,5–5,6 % abaixo da tendência que vira pânico do banco e da família). Antes, ele ficava
+  escondido porque o investidor já estava preso em −1000 e uma perda nova não mudava nada.
+- Nos outros países o efeito é pequeno: Reino Unido 0 %, França −2 % e Japão −4 % em 2025;
+  China +20 %, União Soviética +11 %, Brasil +6 %. Mundo em 2025: 94,5 tri contra 95,6.
+- Placar de 2025: 0,52 / 1,01 / 0,76, posto 0,60, contra 0,52 / 0,90 / 0,69, posto 0,64.
+
+A chave conserta a armadilha, mas deixa à mostra o amplificador sem zona morta. O ajuste dele
+(zona morta, peso da perda, `run_at`) é número para a calibração, não para esta chave. Ligar a
+`contagion_pull` no perfil cheio antes disso derruba os EUA.
+
 ## Decisões do dono
 
 Todas decididas em 2026-11-16, como recomendado:

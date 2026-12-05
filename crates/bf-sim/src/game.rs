@@ -2220,6 +2220,12 @@ pub struct Switches {
     /// hurdle, the banks' lending, the bonds the households buy, the savings lent abroad and the
     /// precautionary saving. Off: none of them moves.
     pub confidence: bool,
+    /// The confidence's contagion pulls toward the lower level (`econ::confidence::step_with`,
+    /// `docs/confidence.pt-BR.md`, "O contágio que prende em −1000"): a market moves toward the
+    /// confidence of its creditors, its debtors and the world's mean when they lie below its own,
+    /// by the same weights. Needs `confidence`. Off: the contagion adds their level every month,
+    /// and a world all at −1000 stays there.
+    pub contagion_pull: bool,
     /// H2, historical entries that measure (`history_entries`, `data/history/entries.ron`,
     /// `docs/history-rails.pt-BR.md`): each entry opens in its window when its condition holds,
     /// records the month each milestone comes and closes; nothing else reads it yet. Off: no entry
@@ -2602,6 +2608,7 @@ impl Switches {
         "computer_efficiency",
         "confidence",
         "construction_loop_fix",
+        "contagion_pull",
         "crisis",
         "crisis_mobilise",
         "customs_duties",
@@ -2725,6 +2732,7 @@ impl Switches {
             "computer_efficiency" => self.computer_efficiency = true,
             "confidence" => self.confidence = true,
             "construction_loop_fix" => self.construction_loop_fix = true,
+            "contagion_pull" => self.contagion_pull = true,
             "own_input_fix" => self.own_input_fix = true,
             "seed_state_budget" => self.seed_state_budget = true,
             "gradual_switches" => self.gradual_switches = true,
@@ -3080,7 +3088,11 @@ pub fn schedule_with_diag(
         });
         // C3: the confidence, on the 1st, before the investment.
         if let Some(rule) = confidence {
-            s.add(crate::econ::confidence::ConfidenceMonth { rule, insurance });
+            s.add(crate::econ::confidence::ConfidenceMonth {
+                rule,
+                insurance,
+                pull: switches.contagion_pull,
+            });
         }
         if let Some(tree) = &tree {
             s.add(crate::research_system::Research {
