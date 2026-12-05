@@ -210,6 +210,11 @@
     // cooldown_months): a pair bound by a treaty signed at the table opens no crisis while it
     // holds, nor cooldown_months after it ends. Needs `ai_crisis`. Off: the month of the cycle.
     crisis_after_peace: false,
+    // D1 (`war::demob`, docs/war.pt-BR.md, "A desmobilização em parcelas"): the called-up men go
+    // home in installments over `demob.months` of data/military/peace.ron, the soldiers are
+    // placed again each week a country has men called up, and the soldier pop follows them
+    // within the month. Off: back in one week, placed monthly, the pop a tenth of the gap a month.
+    demob_follows_war: false,
     // FN12 (`docs/ai.pt-BR.md`, "Mobilizar na crise"): the AI's parties to a crisis mobilize
     // while the demander's force is near the threshold of war (data/diplomacy/shadow.ron,
     // mobilise_at). Needs `ai_crisis`. Off: the AI mobilizes when the war opens.

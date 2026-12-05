@@ -221,6 +221,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O imposto de importação vai para o Tesouro e encarece o que vem de fora.",
     ),
     (
+        "demob_follows_war",
+        "Com a guerra ligada, os reservistas convocados voltam para casa em parcelas mensais (3 meses, valor de desenho) e não todos na semana em que a mobilização acaba; os soldados da economia seguem o exército na semana da chamada e da volta, e a população de soldados segue o exército no mês, não 10 % ao mês.",
+    ),
+    (
         "equip_abroad",
         "O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra.",
     ),

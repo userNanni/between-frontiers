@@ -2080,6 +2080,10 @@ impl GameData {
             if let Some(bc) = peace.by_class.as_mut() {
                 bc.refill = self.switches.peace_refill_by_class;
             }
+            // D1: the called-up men go home in installments; off, all in one week.
+            if !self.switches.demob_follows_war {
+                peace.demob = None;
+            }
             // FN4 and FN5: the forces age, the warhead cap; off, as before.
             if !self.switches.force_aging {
                 peace.aging = None;

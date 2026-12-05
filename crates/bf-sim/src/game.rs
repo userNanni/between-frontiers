@@ -262,6 +262,10 @@ pub struct GameWorld {
     /// of each country (`characters`, switch `characters`); empty while it is off.
     #[serde(default)]
     pub characters: crate::characters::CharactersState,
+    /// D1: the installment of each country bringing its reservists home (`war::demob`, switch
+    /// `demob_follows_war`); empty while it is off and in peace.
+    #[serde(default)]
+    pub war_demob: crate::war::demob::DemobState,
 }
 
 impl HashState for GameWorld {
@@ -420,6 +424,11 @@ impl HashState for GameWorld {
             h.section("characters");
             self.characters.hash_state(h);
         }
+        // Worlds where no country demobilizes in installments keep their hash.
+        if !self.war_demob.is_empty() {
+            h.section("war_demob");
+            self.war_demob.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -536,6 +545,7 @@ impl GameWorld {
             history_pressure: Default::default(),
             casus_belli: Default::default(),
             characters: Default::default(),
+            war_demob: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2148,6 +2158,14 @@ pub struct Switches {
     /// month of the pair's cycle alone, and the same war came back every five years on the same
     /// day (China and Japan from 1947 to 2022, docs/calibration-war.pt-BR.md).
     pub crisis_after_peace: bool,
+    /// D1, the demobilization in installments (`war::demob`, docs/war.pt-BR.md, "A
+    /// desmobilização em parcelas"): the reservists a war called up go home in equal installments
+    /// a month over `demob.months` of data/military/peace.ron; the soldiers of the economy are
+    /// placed again in every week a country has men called up, and the soldier pop follows them
+    /// within the month. Off: the called-up men went back in one week, the soldiers were placed
+    /// only in the first week of the month, the pop followed a tenth of the gap a month, and after
+    /// China's war of 2000 the pop chased a month-old call-up to 28.9 million.
+    pub demob_follows_war: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2707,6 +2725,7 @@ impl Switches {
         "crisis_after_peace",
         "crisis_mobilise",
         "customs_duties",
+        "demob_follows_war",
         "equip_abroad",
         "fiscal_capacity",
         "fallout_by_burst",
@@ -2846,6 +2865,7 @@ impl Switches {
             "crisis_after_peace" => self.crisis_after_peace = true,
             "crisis_mobilise" => self.crisis_mobilise = true,
             "customs_duties" => self.customs_duties = true,
+            "demob_follows_war" => self.demob_follows_war = true,
             "equip_abroad" => self.equip_abroad = true,
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fallout_by_burst" => self.fallout_by_burst = true,
@@ -3205,6 +3225,7 @@ pub fn schedule_with_diag(
             cat: Arc::clone(&cat),
             jobs_follow_use: switches.jobs_follow_use,
             colony_distance: switches.colony_migration_distance,
+            soldiers_follow: switches.demob_follows_war,
         });
         // C3a: the confidence reads the banking laws (`Switches::banking_law`).
         let insurance = politics.clone().filter(|_| switches.banking_law);

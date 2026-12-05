@@ -2354,6 +2354,56 @@ idêntica à da main `ca718bf`. Ligada: o hash muda (a reserva entra no estado),
 continua idêntica à da main: em paz a reserva é uma conta e não tira ninguém do trabalho; só a
 mobilização e o comando do jogador mexem na economia. CPU igual (442 s contra 438 s, ruído).
 
+### A desmobilização em parcelas (D1, chave `demob_follows_war`, desligada)
+
+Código em `war/demob.rs`, no passo 3 do sistema `forces` e em `econ::monthly::labour_region`.
+Regra em `data/military/peace.ron`, `demob`. Save 81 (`GameWorld::war_demob`).
+
+**O defeito medido** (2026-12-05, perfil cheio + I1 + `construction_loop_fix` + 1a + 2a + 3b, traço
+mensal da China; `bf-study-data/war-cal/china/b3t`):
+- Os soldados da economia (`war.soldiers`) eram recalculados só na primeira semana de cada mês.
+  Em 6/03/2000 pegaram o pico da chamada da guerra China × Tchecoslováquia (126,7 milhões).
+- A guerra acabou em 7/03, e os convocados voltaram à reserva na semana seguinte, todos de uma
+  vez. O alvo, porém, ficou em 126,7 milhões até a primeira semana de abril.
+- A pop de soldados anda 10 % da distância ao alvo por mês, nos dois sentidos. Na guerra ficou
+  atrás: 4,5 milhões com 93 milhões no exército, e a mobilização quase não tirava gente do
+  trabalho. Depois perseguiu o pico velho até 28,9 milhões e voltou devagar: 15,6 milhões no fim
+  do ano, com o exército em 5,2.
+
+**A regra:**
+- Os reservistas voltam em parcelas mensais iguais ao longo de `demob.months`.
+  - A parcela é fixada na primeira semana fora da guerra: os convocados divididos pelos meses,
+    arredondados para cima.
+  - A primeira volta na primeira semana do mês seguinte.
+  - Cada parcela sai de todas as formações convocadas na proporção e entra na reserva (e nas
+    coortes, com a reserva por coorte).
+- Uma nova mobilização no meio da volta para as parcelas.
+- Os soldados da economia são recalculados também em toda semana em que um país tem convocados
+  (antes ou depois do passo da semana). Assim eles seguem a chamada e cada parcela.
+- A pop de soldados fecha a distância inteira no mês. O reservista sai do ofício no mês da
+  chamada e volta a ele quando a sua parcela chega. Isso vale também para o exército de paz: a
+  turma de janeiro se apresenta no mês, e o passo anual da 1a e da 3b já é o gradual.
+
+**Valor de desenho (fila de calibração):** `months: 3`. Os reservistas de uma guerra curta
+voltaram em semanas. Os exércitos de 1945 levaram cerca de um ano (Estados Unidos e Reino Unido,
+1945-46). Um prazo que dependa do tamanho da chamada ou da duração da guerra fica para a
+calibração.
+
+**O teste** (`tests/demob_follows_war.rs`): a Suíça, com 500 000 milicianos na reserva em 1925, é
+mobilizada de janeiro a 1º de março de 1925.
+
+| Data | Convocados sem | Convocados com | Pop de soldados sem | Pop de soldados com |
+|---|---|---|---|---|
+| 1º/03 | 449 942 | 449 942 | 14 903 | 344 313 |
+| 10/03 | 0 | 449 942 | 51 785 | 452 342 |
+| 10/04 | 0 | 299 961 | 46 862 | 452 342 |
+| 10/05 | 0 | 149 980 | 42 430 | 302 361 |
+| 10/06 | 0 | 0 | 38 439 | 2 400 |
+| 20/07 | 0 | 0 | 34 856 | 2 400 |
+
+Sem a chave, a pop de soldados ficou em 15 mil com 450 mil convocados. Depois da volta, ficou
+acima do exército de paz (2 400) por meses.
+
 ## Encomenda de forças (fatia A2)
 
 O jogador encomenda tropas, navios e aviões; o Estado paga com o teto militar, logo depois das
