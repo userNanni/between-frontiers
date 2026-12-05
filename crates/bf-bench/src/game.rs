@@ -311,6 +311,10 @@ fn politics_report(data: &GameData, s: &Session) -> Option<PoliticsReport> {
                         bf_sim::polity::Enactor::Movement(k) => {
                             p.movements[usize::from(k)].key.clone()
                         }
+                        // H7b: the movement, led by a character.
+                        bf_sim::polity::Enactor::Led(k, _) => {
+                            format!("{} (led)", p.movements[usize::from(k)].key)
+                        }
                     },
                 )
             })

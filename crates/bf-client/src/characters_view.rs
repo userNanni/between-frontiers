@@ -17,6 +17,8 @@ pub enum CharacterRole {
     /// Leads the movement (`movement-<key>`).
     Agitator(String),
     HeadOfGovernment,
+    /// Leads the interest group (`ig-<key>`), H7b.
+    GroupLeader(String),
 }
 
 /// One character.
@@ -78,6 +80,7 @@ pub fn read_with(file: &CharactersFile, world: &GameWorld, tag: &str) -> Vec<Cha
                 role: match &d.role {
                     Role::Agitator(m) => CharacterRole::Agitator(m.clone()),
                     Role::HeadOfGovernment => CharacterRole::HeadOfGovernment,
+                    Role::GroupLeader(g) => CharacterRole::GroupLeader(g.clone()),
                 },
                 born: parse_date(&d.born),
                 died_ref: parse_date(&d.died),

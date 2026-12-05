@@ -12,8 +12,12 @@
 //! Both draws come from a stream of their own, a hash of (seed, character, month): no other
 //! system's generator is consumed and adding a character does not change the others' draws.
 //!
-//! Nothing else reads it yet: the agitator's term in `leader_push`, the group leader's in the
-//! stance and the variants of `Enactor` come after H3/H4.
+//! H7b, the effects (same switch): an agitator who appeared and lives leads its movement
+//! (`MovementState::leader`), and `leader_push` adds up to [`crate::polity::AGITATOR_SHARE`] of
+//! the margin of a cause that holds, never a cause; a law its movement wins is enacted by
+//! `Enactor::Led`. A group leader leads its interest group (`PoliticsState::leaders`) and moves
+//! the group's backing of the laws it pushes by [`GROUP_LEADER_STANCE`]. A head of government
+//! seated adds [`HEAD_LEGITIMACY`] to the legitimacy.
 
 use std::sync::Arc;
 
@@ -42,7 +46,15 @@ pub enum Role {
     Agitator(String),
     /// Heads the government of its country.
     HeadOfGovernment,
+    /// Leads the interest group (catalogue key) of its country (H7b).
+    GroupLeader(String),
 }
+
+/// H7b: the group leader's push on its group's backing of each law it pushes, per mille of a
+/// full stance unit (`docs/history-rails.pt-BR.md`, "Tipos": up to ±150). DESIGN VALUE.
+pub const GROUP_LEADER_STANCE: i64 = 150;
+/// H7b: the legitimacy a seated head of government adds, per mille. DESIGN VALUE.
+pub const HEAD_LEGITIMACY: i32 = 50;
 
 /// A post held, from the item's "position held" (P39) with its start time (P580).
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -80,6 +92,9 @@ pub struct CharacterDef {
     /// reference date of the scorecard.
     #[serde(default)]
     pub office: Option<Office>,
+    /// H7b: the laws (catalogue keys) a group leader pushes its group to back.
+    #[serde(default)]
+    pub laws: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -91,6 +106,10 @@ pub struct CharactersFile {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Character {
     country: usize,
+    /// H7b: the movement it leads (agitator) or the interest group (group leader).
+    movement: Option<usize>,
+    group: Option<usize>,
+    laws: Vec<u16>,
     born: i32,
     head: bool,
     seated: bool,
@@ -158,10 +177,31 @@ impl CharactersFile {
                 }
             }
             let head = matches!(c.role, Role::HeadOfGovernment);
-            if let Role::Agitator(k) = &c.role {
-                p.movement(k)
-                    .ok_or_else(|| at(&format!("unknown movement {k}")))?;
-            }
+            let movement = match &c.role {
+                Role::Agitator(k) => Some(
+                    p.movement(k)
+                        .ok_or_else(|| at(&format!("unknown movement {k}")))?,
+                ),
+                _ => None,
+            };
+            let group = match &c.role {
+                Role::GroupLeader(k) => Some(
+                    p.interest_groups
+                        .iter()
+                        .position(|g| &g.key == k)
+                        .ok_or_else(|| at(&format!("unknown interest group {k}")))?,
+                ),
+                _ => None,
+            };
+            let laws = c
+                .laws
+                .iter()
+                .map(|k| {
+                    p.law(k)
+                        .map(|l| l as u16)
+                        .ok_or_else(|| at(&format!("unknown law {k}")))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
             let seated = match &c.office {
                 Some(o) => {
                     if !head || !item(&o.position) {
@@ -173,6 +213,9 @@ impl CharactersFile {
             };
             characters.push(Character {
                 country,
+                movement,
+                group,
+                laws,
                 born: born.year,
                 head,
                 seated,
@@ -339,6 +382,60 @@ pub fn month(setup: &CharactersSetup, world: &GameWorld, date: Date, seed: u64) 
     next
 }
 
+impl CharactersSetup {
+    /// H7b: how the leader `ch` (an index into the characters) moves its group's backing of
+    /// `law`, per mille of a full stance unit: [`GROUP_LEADER_STANCE`] for a law it pushes.
+    pub fn group_push(&self, ch: u32, law: u16) -> i64 {
+        self.characters
+            .get(ch as usize)
+            .filter(|c| c.group.is_some() && c.laws.contains(&law))
+            .map_or(0, |_| GROUP_LEADER_STANCE)
+    }
+
+    /// H7b: puts every living character who appeared at the head of its movement or group, and
+    /// takes the dead away.
+    pub fn lead(&self, world: &mut GameWorld) {
+        let groups = world.politics.clout.first().map_or(0, Vec::len);
+        let n = world.politics.movements.len();
+        if world.politics.leaders.len() < n {
+            world.politics.leaders.resize(n, vec![None; groups]);
+        }
+        for (i, c) in self.characters.iter().enumerate() {
+            let Some(st) = world.characters.characters.get(i) else {
+                continue;
+            };
+            let on = st.appeared.is_some() && st.died.is_none();
+            let id = i as u32;
+            let put = |slot: &mut Option<u32>| {
+                if on {
+                    *slot = Some(id);
+                } else if *slot == Some(id) {
+                    *slot = None;
+                }
+            };
+            if let Some(k) = c.movement
+                && let Some(m) = world
+                    .politics
+                    .movements
+                    .get_mut(c.country)
+                    .and_then(|v| v.get_mut(k))
+            {
+                put(&mut m.leader);
+            }
+            if let Some(g) = c.group
+                && let Some(slot) = world.politics.leaders.get_mut(c.country).and_then(|v| {
+                    if v.len() <= g {
+                        v.resize(g + 1, None);
+                    }
+                    v.get_mut(g)
+                })
+            {
+                put(slot);
+            }
+        }
+    }
+}
+
 /// The monthly system.
 pub struct CharactersMonth {
     pub setup: Arc<CharactersSetup>,
@@ -371,6 +468,8 @@ impl System<GameWorld> for CharactersMonth {
     fn apply(&self, _ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
         if let Some(n) = changes {
             world.characters = n;
+            // H7b: the leaders follow who lives.
+            self.setup.lead(world);
         }
     }
 }

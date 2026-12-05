@@ -146,7 +146,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "characters",
-        "Os personagens históricos (Wikidata) surgem por sorteio de 1/24 ao mês na janela, quando a condição vale, morrem pela mortalidade do país e ocupam o lugar de chefe de governo; ainda não agem, só medem.",
+        "Os personagens históricos (Wikidata) surgem por sorteio de 1/24 ao mês na janela, quando a condição vale, e morrem pela mortalidade do país; o agitador vivo soma até 30 % à margem do seu movimento, o líder de grupo puxa o apoio do grupo às leis da sua agenda e o chefe de governo no cargo soma à legitimidade.",
     ),
     (
         "civil_war",

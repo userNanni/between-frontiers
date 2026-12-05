@@ -23,6 +23,7 @@ history-characters-hint = Historical characters who move an entry. For now they 
 history-character-title = { $name } ({ $country })
 history-character-agitator = Agitator of the { $movement } movement
 history-character-head = Head of government
+history-character-group-leader = Leader of the { $group } group
 history-character-in-office = In office since { $date }.
 history-character-appeared = Appeared on { $date }.
 history-character-waiting = Window from { $from } to { $to }; not appeared yet.

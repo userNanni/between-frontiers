@@ -240,4 +240,9 @@ fn the_characters() {
     let hitler = v.iter().find(|c| c.name == "Adolf Hitler").expect("hitler");
     assert_eq!(hitler.role, CharacterRole::Agitator("revisionism".into()));
     assert_eq!(hitler.wikidata, "Q352");
+    // H7b: a group leader reads with its group's key.
+    let mut g = f.clone();
+    g.characters[i].role = bf_sim::characters::Role::GroupLeader("workers".into());
+    let v = read_with(&g, &world, "ITA");
+    assert_eq!(v[0].role, CharacterRole::GroupLeader("workers".into()));
 }

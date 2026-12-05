@@ -331,6 +331,27 @@ como fonte: nascimento (P569), morte (P570) e o cargo (P39, com o início em P58
   a média do país; a de quem governa era menor. Fica para a calibração (conta minha: usar a
   mortalidade do estrato mais rico).
 
+### H7b: o que entrou (os efeitos)
+
+Mesma chave `characters`. Os efeitos valem para o personagem que surgiu e está vivo. Todos os
+valores são de desenho:
+
+- **Agitador.** Ocupa o lugar de líder do movimento (`MovementState::leader`). O termo `Leader`
+  da H1 soma 30 % da margem de uma causa que vale (`AGITATOR_SHARE`), sem criar causa, e a tela
+  do Acompanhamento lê o termo pelo nome. A lei que o movimento dele ganha é registrada como
+  `Enactor::Led(movimento, personagem)`. Por isso o save passa a 79; o 78 é lido como está.
+- **Líder de grupo.** Ocupa o lugar de líder do grupo (`PoliticsState::leaders`) e puxa o apoio do
+  grupo às leis da sua agenda (`laws`) em 150 por mil da unidade de postura, pesado pelo peso do
+  grupo (`GROUP_LEADER_STANCE`).
+- **Chefe de governo.** No cargo, soma 50 por mil à legitimidade (`HEAD_LEGITIMACY`). O nome do
+  regime e a agenda que ele carrega ficam para a rodada de interface e para a H8.
+- **O morto não lidera.** A cada mês o sistema põe no lugar quem vive e tira quem morreu.
+- **`Enactor`.** Só entra a variante que é usada (HR8). A de "entrada histórica" não entra,
+  porque nenhuma entrada escreve o estado.
+- **Nos dados.** Nenhum dos seis personagens é líder de grupo. O mecanismo está testado com um
+  personagem escrito no teste (`tests/character_effects.rs`). O teste "sem condição, não surge;
+  mesma semente, mesma rodada" é o de `tests/characters.rs`.
+
 ### Pressão histórica
 
 ```text

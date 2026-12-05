@@ -2286,10 +2286,13 @@ pub struct Switches {
     /// (IA13) counts the reputation in its cost. Loads the relations' data. Off: the casus belli
     /// is the cause alone and a demand without one costs nothing (W1).
     pub casus_belli: bool,
-    /// H7, historical characters without effect (`characters`, `data/history/characters.ron`,
+    /// H7, historical characters (`characters`, `data/history/characters.ron`,
     /// `docs/history-rails.pt-BR.md`): each appears with a chance of 1/24 a month in its window
     /// while its condition holds, dies with its country's mortality, and a head of government
-    /// fills the country's slot; nothing else reads it yet. Off: no character is followed.
+    /// fills the country's slot. H7b, the effects: a living agitator leads its movement and adds
+    /// `polity::AGITATOR_SHARE` of the margin of a cause that holds (`Enactor::Led`); a group
+    /// leader moves its group's backing of its laws; a seated head adds to the legitimacy. Off:
+    /// no character is followed.
     pub characters: bool,
     /// The state builds industry (`econ::industry`, owner's decisions E0 to E4): a productive
     /// level the treasury paid for (`AddWork`) is the state's, its share of the profit or loss
@@ -2973,7 +2976,7 @@ pub fn schedule_with_diag(
             s.add(crate::war::casus_belli::CasusBelliMonth { setup });
         }
         // H7: the characters appear and die; they write only their own record.
-        if let Some(setup) = characters {
+        if let Some(setup) = characters.clone() {
             s.add(crate::characters::CharactersMonth { setup });
         }
         // The AI's crisis and war in shadow: reads the world, writes only its record.
@@ -3026,7 +3029,9 @@ pub fn schedule_with_diag(
             s.add(
                 crate::polity::PoliticsSystem::new(Arc::clone(p), Arc::clone(&cat))
                     .with_media(media.clone().filter(|_| switches.media_effects))
-                    .with_lost_territory(lost_territory.clone()),
+                    .with_lost_territory(lost_territory.clone())
+                    // H7b: the characters' effects.
+                    .with_characters(characters.clone()),
             );
         }
         let programme = fight.as_ref().and_then(|f| f.programme.clone());
@@ -4325,6 +4330,11 @@ mod tests {
             hash_of(&decode_world(&now_headed).unwrap()),
             hash_of(&with_ledger)
         );
+        assert_eq!(
+            hash_of(&headed(80, &encode_snapshot(&with_ledger).unwrap())),
+            hash_of(&with_ledger)
+        );
+        // Version 79, before `Enactor::Led` (H7b): the same layout.
         assert_eq!(
             hash_of(&headed(79, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)

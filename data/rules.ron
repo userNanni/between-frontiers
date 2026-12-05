@@ -137,9 +137,11 @@
     // relations' data). Off: the casus belli is the cause alone and a demand without one is free
     // (W1).
     casus_belli: false,
-    // Historical characters without effect (H7, `data/history/characters.ron`): each appears with
-    // a chance of 1/24 a month in its window while its condition holds, dies with its country's
-    // mortality, and a head of government fills the country's slot. Off: none is followed.
+    // Historical characters (H7, `data/history/characters.ron`): each appears with a chance of
+    // 1/24 a month in its window while its condition holds and dies with its country's
+    // mortality. H7b, the effects: a living agitator adds 30 % of the margin of its movement's
+    // cause (`Enactor::Led`), a group leader moves its group's backing of its laws by 150 per
+    // mille, a seated head of government adds 50 to the legitimacy. Off: no character.
     characters: false,
     // FN2 (`docs/war.pt-BR.md`, "Guerra civil"): the movement for a change of regime past its
     // mark, with low legitimacy, proclaims a rebel country inside the country and fights it as a

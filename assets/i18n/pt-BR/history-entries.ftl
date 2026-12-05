@@ -22,6 +22,7 @@ history-characters = Personagens
 history-characters-hint = Personagens históricos que movem uma entrada. Por enquanto eles só aparecem: ainda não mudam nada na partida. Quem já governava antes de 1925 começa no cargo. Os outros aparecem por sorteio, dentro da janela e com a condição cumprida. Todos morrem pela mortalidade do país na idade deles, não na data da história.
 history-character-title = { $name } ({ $country })
 history-character-agitator = Agitador do movimento { $movement }
+history-character-group-leader = Líder do grupo { $group }
 history-character-head = Chefe de governo
 history-character-in-office = No cargo desde { $date }.
 history-character-appeared = Apareceu em { $date }.

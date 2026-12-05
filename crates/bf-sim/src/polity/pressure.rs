@@ -37,7 +37,11 @@ impl Pressure {
                 (PressureTerm::Weakest(weakest), margin),
                 (
                     PressureTerm::Leader,
-                    if holds { leader_push(movement) } else { 0 },
+                    if holds {
+                        leader_push(margin, movement)
+                    } else {
+                        0
+                    },
                 ),
                 (
                     PressureTerm::History,
@@ -57,13 +61,24 @@ impl Pressure {
     pub fn of(movement: &MovementState, history: i32) -> Self {
         let total = i32::from(movement.pressure);
         let holds = total > 0;
-        let leader = if holds { leader_push(movement) } else { 0 };
-        let history = if holds {
-            let base = total - leader;
-            base - (i64::from(base) * 1000 / i64::from(1000 + history.clamp(0, 1000))) as i32
+        // The kept pressure is the margin times (1 + leader share + factor): read the margin
+        // back, then each term from it.
+        let share = if movement.leader.is_some() {
+            AGITATOR_SHARE
         } else {
             0
         };
+        let margin = if holds {
+            (i64::from(total) * 1000 / i64::from(1000 + share + history.clamp(0, 1000))) as i32
+        } else {
+            0
+        };
+        let leader = if holds {
+            leader_push(margin, movement).min(total)
+        } else {
+            0
+        };
+        let history = if holds { total - margin - leader } else { 0 };
         Self {
             terms: [
                 (
@@ -97,10 +112,17 @@ impl Pressure {
     }
 }
 
-/// What a movement's leader adds to the margin of a cause that holds (phase 7: characters).
-/// Zero while there are no characters; a leader never creates a cause.
-fn leader_push(_movement: &MovementState) -> i32 {
-    0
+/// What an agitator adds to the margin of a cause that holds, per mille of the margin (H7b,
+/// "até +30 %"). DESIGN VALUE.
+pub const AGITATOR_SHARE: i32 = 300;
+
+/// What a movement's leader adds to the margin of a cause that holds (H7b): the margin times
+/// [`AGITATOR_SHARE`]; zero without a leader. A leader never creates a cause.
+fn leader_push(margin: i32, movement: &MovementState) -> i32 {
+    if movement.leader.is_none() {
+        return 0;
+    }
+    (i64::from(margin.max(0)) * i64::from(AGITATOR_SHARE) / 1000).min(1000) as i32
 }
 
 /// What the historical pressure adds to a margin that exists: the margin times the factor, up
