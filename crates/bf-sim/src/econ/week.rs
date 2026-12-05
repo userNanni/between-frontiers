@@ -202,6 +202,9 @@ struct RegionOrders {
     pops: Vec<Option<PopPlan>>,
     /// The orders of all the state's pops, in the order of the pops (`PopPlan::orders`).
     orders: Vec<(GoodIx, Fixed)>,
+    /// Each plant's scale this week ([`plant_run`]), for [`settle_region`]: it reads the same
+    /// plant, region and productivity, which nothing in the week changes.
+    scales: Vec<Fixed>,
 }
 
 #[cfg_attr(test, derive(Debug, PartialEq))]
@@ -568,8 +571,10 @@ fn region_orders<const SKIP_IDLE: bool>(
     let view = View::last_week(cat, m, r, national).with_split(cat, split);
     let mut demand = vec![Fixed::ZERO; g];
     let mut supply = vec![Fixed::ZERO; g];
+    let mut scales = Vec::with_capacity(r.plants.len());
     for p in &r.plants {
         let (_, method, scale) = plant_run(cat, r, m, p);
+        scales.push(scale);
         if SKIP_IDLE && scale == Fixed::ZERO {
             continue;
         }
@@ -633,6 +638,7 @@ fn region_orders<const SKIP_IDLE: bool>(
         supply,
         pops,
         orders,
+        scales,
     }
 }
 
@@ -810,8 +816,14 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
     let mut gdp = Fixed::ZERO;
     let mut remit: Vec<(u16, Fixed, Fixed)> = Vec::new();
     let mut plants = Vec::with_capacity(r.plants.len());
-    for p in &r.plants {
-        let (b, method, scale) = plant_run(cat, r, m, p);
+    for (i, p) in r.plants.iter().enumerate() {
+        // The scale the orders took (the same plant, region and productivity), else its own.
+        let b = &cat.buildings[p.kind as usize];
+        let method = &b.methods[p.method as usize];
+        let scale = match orders.scales.get(i) {
+            Some(&s) => s,
+            None => plant_run(cat, r, m, p).2,
+        };
         let terms = &terms[p.kind as usize][p.method as usize];
         let idle = SKIP_IDLE && scale == Fixed::ZERO;
         let mut cost = Fixed::ZERO;
