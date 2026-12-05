@@ -107,6 +107,23 @@ morta não for calibrada, a comparação dos EUA entre duas rodadas não mede a 
 fronteiras tiram 2,3 % do mundo. A I2 já tinha medido −15,8 % sozinha sobre uma base mais velha;
 aqui, sobre o `main` de agora, mede −2,6 % junto com a NLD4. Fica como achado, não como causa.
 
+## O perfil da RD1 leva `construction_loop_fix` (2026-12-04)
+
+O perfil da etapa "ligar as regras juntas" é o cheio + I1 + `construction_loop_fix`. O motivo foi
+medido no #598 (`confidence.pt-BR.md`, "A faixa morta"). A queda dos EUA nos anos 1960 vem da
+trava da construção: falta explosivo, toda obra para e o dinheiro prometido fica preso. Não vem da
+confiança.
+
+| PIB dos EUA contra a própria base | 1990 | 2025 |
+|---|---|---|
+| `seed_state_split`, sem `construction_loop_fix` | −58 % | −26 % |
+| fase 7, sem `construction_loop_fix` | −56 % | −21 % |
+| `seed_state_split`, com `construction_loop_fix` | +1 % | +1 % |
+| fase 7, com `construction_loop_fix` | +1 % | +0 % |
+
+Com a chave, comparar os EUA entre duas rodadas volta a medir a regra. A faixa morta
+(`confidence_deadband`) e a `contagion_pull` ficam para a calibração.
+
 ## Para a calibração
 
 - **O `walk` sem zona morta decide os EUA dos anos 1960.** É o primeiro item: sem ele, nenhuma
