@@ -1248,3 +1248,102 @@ fora; PIB do Reino Unido, da França, da Alemanha, do Raj e da China; posto; err
 habitante):
 - **(b)** comparar o retorno de fora com o que a obra em casa rende ao país do dono;
 - **(a)** a saída lendo a diferença entre o retorno de casa e o de fora, em vez da sobra do mês.
+
+## 14. As chaves `capital_by_gap` e `host_share_risk` (CP2, 2026-12-05)
+
+Estudo em ramo descartável sobre o `main` `cae6cabd`, perfil `rd1` (81 chaves) + as três chaves da
+seção 12, 101 anos, 2 threads, uma amostra de cada. As saídas ficam fora do repositório. Mede as
+correções da seção 13 e o que faltava nelas.
+
+### As opções que não fecham
+
+| 2025 | `rd1` | `cp1` | (a) limiar | (a2) | (b) | (b50) |
+|---|---|---|---|---|---|---|
+| Fatia estrangeira dos níveis | 0 % | 21,5 % | 21,2 % | 21,5 % | 0 % | 0 % |
+| PIB do Reino Unido contra `rd1` | – | −59 % | −50 % | −55 % | 0 % | +3 % |
+| PIB da França | – | −42 % | −22 % | −68 % | −2 % | −4 % |
+| Posto do PIB por habitante | 0,64 | 0,50 | 0,50 | 0,53 | 0,61 | 0,65 |
+| Erro do PIB por habitante | 0,66 | 0,72 | 0,71 | 0,71 | 0,66 | 0,64 |
+
+- **(a) limiar:** a taxa de casa é a melhor obra de casa do mesmo tipo. Quase nada muda.
+- **(a2):** o que sai é o dinheiro livre do fundo × 20 % × `g / (g + h)` (g: o excesso do melhor sítio
+  de fora sobre a taxa de casa h). Com h perto de 0,03, a fração fica perto do teto.
+- **(b):** a taxa de casa conta 100 %, contra 25 % do retorno de fora. O fluxo morre: fora só ganha
+  acima de 4 × a taxa de casa (conta minha). (b50), com a média das duas bases, exige 2,5 ×.
+- **Teto da a2 em 10, 5 e 2 %:** a fatia de 2025 fica em 19,9, 20,3 e 16,6 % e o posto em 0,57,
+  0,55 e 0,54. O teto freia o fluxo, mas o estoque só cresce.
+- **Repatriação de 3 e 8 % ao ano** (cada participação passa ao dono local por sorteio): a fatia
+  cai para 8,8 e 4,2 %, mas o posto fica em 0,53 e 0,55. O que derruba a metrópole é a saída, não o
+  estoque.
+- **Limite por hospedeiro de 15 % e 30 %:** posto 0,62 e 0,59. Entra na faixa, mas é freio
+  mecânico, sem lei real conhecida.
+
+### O desenho: o volume pela diferença e o risco pela fatia
+
+Sobre a a2 com teto de 5 %, o risco de um sítio sobe com a fatia estrangeira já instalada no
+hospedeiro: k × (níveis estrangeiros ÷ níveis do país), no mesmo termo do prêmio de expropriação
+(concorrência com as fábricas de fora e risco político).
+
+| 2025 | `rd1` | k 0,04 | k 0,08 | k 0,15 | k 0,25 | k 0,40 | k 0,70 |
+|---|---|---|---|---|---|---|---|
+| Fatia em 1955 / 1995 / 2025 | 0 | 11,5 / 13,5 / 14,6 | 10,3 / 10,9 / 11,3 | 8,1 / 7,9 / 7,2 | 5,6 / 5,3 / 4,9 | 3,7 / 3,7 / 3,5 | 2,3 / 2,6 / 2,6 |
+| PIB do Reino Unido | – | −3 % | −6 % | −15 % | −13 % | −18 % | −16 % |
+| PIB da França | – | −47 % | −45 % | −31 % | −39 % | −42 % | −37 % |
+| Posto | 0,64 | 0,57 | 0,59 | 0,63 | 0,63 | 0,64 | 0,60 |
+| Erro do PIB por habitante | 0,66 | 0,69 | 0,66 | 0,61 | 0,62 | 0,63 | 0,65 |
+
+As duas partes são necessárias. Com k 0,15 sobre a `cp1` sem a a2, a fatia fica em 9 %, mas o
+posto cai para 0,54 e o Reino Unido e a França perdem 55 %. Com a a2 no teto de 20 %, o posto fica
+em 0,61.
+
+**Dependência, não meta.** Lipsey (NBER WP 8665) estima a produção internacionalizada em ≈2 % da
+produção mundial no fim dos anos 1950, ≈5 % no fim dos 1970 e ≈8 % no fim dos 1990. Com k 0,15 a
+fatia sobe rápido até ≈8 % e para lá; a subida lenta da referência não aparece. Obstfeld e Taylor
+(NBER WP 8846, tabela 2) medem outra coisa: os ativos externos brutos, com carteira e crédito, sobre
+o PIB mundial (0,18 em 1914, 0,11 em 1938, 0,06 em 1960, 0,62 em 1995).
+
+**O que fica aberto: a França.** Com k 0,15, a metrópole francesa tem a mesma população e o mesmo
+emprego por setor que no `rd1`, mas o PIB por habitante é 36 % menor em 2025. A produção física da
+metrópole cai (aço −53 %, automóveis −58 %, cimento −63 %) e o emprego informal quase dobra. Fora
+estão 12 mil níveis franceses (dois terços no Raj), e a remessa de lucros recebida fica em 0,8–0,9 %
+do PIB por ano. Trazer de volta os níveis de fora daria +13 % de níveis (conta minha). A leitura,
+ainda não medida, é que a França perde por competição com a indústria erguida no Raj e na China.
+
+### No código
+
+- `capital_by_gap` (`econ/monthly.rs`, `foreign_capital::by_gap_share`): o fundo manda para fora o
+  dinheiro livre (antes das obras de casa) × `GAP_CAP` (5 %) × `g / (g + h)`, no máximo o caixa que
+  as obras de casa não gastaram no mês, com obras esperando ou não. Substitui a regra da sobra.
+- `host_share_risk` (`foreign_capital::host_share_premium`): o prêmio de risco do sítio soma
+  `HOST_SHARE_PREMIUM` (0,15) × a fatia estrangeira dos níveis do hospedeiro.
+- As duas precisam de `foreign_flow`; desligadas, a hash não muda. `GAP_CAP` e `HOST_SHARE_PREMIUM`
+  são valores de calibração.
+
+### Medido no PR
+
+No `main` `590df1e0`, 2 threads, Nice 19. Os nomes do perfil `rd1` (81 chaves) vão por `BF_RULES`.
+
+| | Hash |
+|---|---|
+| Padrão, 10 anos | `71d55cda` (igual ao `main`) |
+| `rd1` + as três da seção 12 + as duas, 10 anos (determinismo entre threads e salvar/carregar OK) | `eae048e8` |
+| `rd1`, 101 anos | `903c354e` (igual ao de `cae6cabd`) |
+| `rd1` + as três, 101 anos | `f5c2b82f` (igual) |
+| `rd1` + as três + as duas, 101 anos | `04d7b241` |
+
+| 2025 | `rd1` | + as três | + as três + as duas |
+|---|---|---|---|
+| Fatia em 1955 / 1975 / 1995 / 2025 | 0 | 12,1 / 16,1 / 19,1 / 21,5 % | 7,9 / 7,8 / 8,0 / 7,3 % |
+| Reino Unido: próprios em casa / fora | 159.387 / – | 49.675 / 108.029 | 144.924 / 45.039 |
+| PIB do Reino Unido | – | −59 % | −14 % |
+| PIB da França | – | −42 % | −41 % |
+| PIB da Alemanha | – | −5 % | +2 % |
+| PIB do Raj | – | +69 % | +36 % |
+| PIB da China | – | +32 % | +59 % |
+| Mundo | 107,9 tri | +4 % | +5 % |
+| Posto do PIB por habitante | 0,64 | 0,50 | 0,62 |
+| Erro do PIB por habitante | 0,66 | 0,72 | 0,64 |
+
+A hash de 101 anos difere da do estudo (`4f164a78`) porque a conta do prêmio arredonda de outro
+jeito. O resultado é o mesmo dentro do ruído de uma amostra (posto 0,63 no estudo, 0,62 aqui); a
+França varia mais (−31 % no estudo, −41 % aqui).

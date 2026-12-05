@@ -533,6 +533,12 @@ pub struct Investment {
     /// `Switches::capital_local_payout`: a fund weighs a site by the share of the profit it
     /// takes (`foreign_capital::LOCAL_PAYOUT_OWNER_SHARE`), not the whole.
     pub local_payout: bool,
+    /// `Switches::host_share_risk`: a site's risk grows with its host's foreign share
+    /// (`foreign_capital::host_share_premium`).
+    pub host_share_risk: bool,
+    /// `Switches::capital_by_gap`: what leaves a fund follows the gap in return
+    /// (`foreign_capital::by_gap_share`), not the month's leftover.
+    pub by_gap: bool,
     /// Diagnostic `crowd` (`foreign_capital::CapitalDiag`): the home builders do not see the
     /// foreign levels and works.
     pub no_crowding: bool,
@@ -1269,9 +1275,12 @@ impl System<GameWorld> for Investment {
         }
         let mut builds = Vec::new();
         let mut leftover = Vec::with_capacity(econ.markets.len());
+        // The fund's free money before the works at home (`Switches::capital_by_gap`).
+        let mut free = Vec::with_capacity(econ.markets.len());
         for (mi, mut list) in by_market.into_iter().enumerate() {
             let m = &econ.markets[mi];
             let mut budget = m.pool - committed(cat, m, self.loop_fix);
+            free.push(budget.max(Fixed::ZERO));
             // Highest return first; ties by region then kind, so the order never depends on threads.
             list.sort_by(|a, b| {
                 b.0.cmp(&a.0)
@@ -1294,8 +1303,13 @@ impl System<GameWorld> for Investment {
                 builds.push(build);
                 started += 1;
             }
-            // A fund with works still waiting at home for next month has nothing to spare.
-            leftover.push(if waiting { Fixed::ZERO } else { budget });
+            // A fund with works still waiting at home for next month has nothing to spare; by the
+            // gap, the cash the works did not spend this month bounds what leaves.
+            leftover.push(if waiting && !self.by_gap {
+                Fixed::ZERO
+            } else {
+                budget
+            });
         }
         if let Some(site) = &site {
             builds.extend(
@@ -1304,7 +1318,7 @@ impl System<GameWorld> for Investment {
                     world,
                     year,
                     (&busy, &queued),
-                    &leftover,
+                    (&leftover, self.by_gap.then_some(free.as_slice())),
                     site,
                     (
                         self.capital_brake,
@@ -1313,6 +1327,7 @@ impl System<GameWorld> for Investment {
                         } else {
                             Fixed::ONE
                         },
+                        self.host_share_risk,
                     ),
                 )
                 .into_iter()
@@ -1550,10 +1565,12 @@ fn abroad(
     world: &GameWorld,
     year: i32,
     (busy, queued): HomeWorks<'_>,
-    leftover: &[Fixed],
+    // The month's leftover at home, and with `Switches::capital_by_gap` the fund's free money.
+    (leftover, free): (&[Fixed], Option<&[Fixed]>),
     wages: &[Fixed],
-    // The brake (`Switches::capital_brake`) and the share of the profit a foreign owner takes.
-    (brake, owner_share): (bool, Fixed),
+    // The brake (`Switches::capital_brake`), the share of the profit a foreign owner takes and
+    // the host's risk for its foreign share (`Switches::host_share_risk`).
+    (brake, owner_share, share_risk): (bool, Fixed, bool),
 ) -> Vec<Build> {
     use crate::foreign_capital::{
         Expropriation, Openness, Site, allocate_capped, expropriation_premium,
@@ -1631,6 +1648,24 @@ fn abroad(
             expropriation_premium(&past)
         })
         .collect();
+    // The host's risk for its foreign share: what foreign stakes hold of its levels.
+    let premium: Vec<Fixed> = if share_risk {
+        let mut total = vec![0i64; nm];
+        for r in &econ.regions {
+            total[usize::from(r.market)] += r.plants.iter().map(|p| p.levels).sum::<i64>();
+        }
+        let mut foreign = vec![0i64; nm];
+        for (k, l) in &world.foreign.stakes {
+            foreign[usize::from(econ.regions[k.region as usize].market)] += *l;
+        }
+        premium
+            .iter()
+            .enumerate()
+            .map(|(m, p)| *p + crate::foreign_capital::host_share_premium(foreign[m], total[m]))
+            .collect()
+    } else {
+        premium
+    };
     let existing = |ri: usize, kind: usize| -> i64 {
         econ.regions[ri]
             .plants
@@ -1859,11 +1894,27 @@ fn abroad(
                     plan.sites.push((c.ri, kind as u16, method, c.level));
                 }
             }
-            plan.amounts = allocate_capped(leftover[o], abroad_cap, home_return, &sites)
+            // By the gap: the free money × `by_gap_share` of the best site's excess, at most the
+            // cash left at home; otherwise the cap on the leftover.
+            let (send, cap) = match free {
+                Some(free) => {
+                    let gap = sites
+                        .iter()
+                        .map(|s| {
+                            crate::foreign_capital::site_return_for(s, owner_share).net
+                                - home_return
+                        })
+                        .fold(Fixed::ZERO, Fixed::max);
+                    let want = free[o] * crate::foreign_capital::by_gap_share(gap, home_return);
+                    (want.min(leftover[o].max(Fixed::ZERO)), Fixed::ONE)
+                }
+                None => (leftover[o], abroad_cap),
+            };
+            plan.amounts = allocate_capped(send, cap, home_return, &sites)
                 .iter()
                 .map(|p| (p.amount, p.weight))
                 .collect();
-            plan.held[0] += (leftover[o] * abroad_cap).raw() / 1000;
+            plan.held[0] += (send * cap).raw() / 1000;
             for (s, (&(amount, _), &(by_hands, by_room))) in
                 sites.iter().zip(plan.amounts.iter().zip(&rooms))
             {
