@@ -203,6 +203,7 @@ fn on_strike(cat: &Catalogue, r: &Region, staffing: &mut [Fixed], strike: u16) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn labour_region(
     cat: &Catalogue,
     r: &Region,
