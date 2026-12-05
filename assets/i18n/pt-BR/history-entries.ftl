@@ -2,6 +2,9 @@
 
 journal-history = Trilho histórico
 journal-history-hint = O que a história fez neste país e quando. A partida só mede: nada aqui empurra o país.
+journal-history-pressure-hint = O que a história fez neste país e quando. Com a pressão histórica ligada, a entrada aberta reforça os movimentos que pedem as leis que ainda faltam: a força deles cresce em proporção à margem que já têm, e sem margem nada muda.
+history-pressure = Pressão da história
+history-pressure-line = { $movement }: + { $share } da margem
 history-entry-waiting = Janela de { $from } a { $to }; ainda não abriu.
 history-entry-open = Aberta desde { $date }; { $done } de { $total } marcos.
 history-entry-failing = A condição falha desde { $date }; com { $years } anos seguidos assim, fecha sem completar.

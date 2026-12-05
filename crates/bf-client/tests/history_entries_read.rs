@@ -19,7 +19,7 @@ fn the_players_entries_read_with_their_state() {
     let mut world = data.new_world();
     let f = file();
     let date = Date::new(1930, 1, 1);
-    assert!(bf_client::history_view::read_with(&f, &world, "ITA", date).is_none());
+    assert!(bf_client::history_view::read_with(&f, &world, None, "ITA", date).is_none());
     let ita = f
         .entries
         .iter()
@@ -43,7 +43,8 @@ fn the_players_entries_read_with_their_state() {
             })
             .collect(),
     };
-    let v = bf_client::history_view::read_with(&f, &world, "ITA", date).expect("ITA's entries");
+    let v =
+        bf_client::history_view::read_with(&f, &world, None, "ITA", date).expect("ITA's entries");
     assert_eq!(
         v.entries.len(),
         f.entries.iter().filter(|e| e.country == "ITA").count()
@@ -71,4 +72,36 @@ fn every_entry_and_milestone_has_a_name() {
             }
         }
     }
+}
+
+#[test]
+fn the_pressure_reads_the_players_movements_pushed() {
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let p = data.politics.as_ref().expect("politics");
+    let mut world = data.new_world();
+    let f = file();
+    world.history_entries = EntriesState {
+        entries: f
+            .entries
+            .iter()
+            .map(|e| EntryState {
+                milestones: vec![None; e.milestones.len()],
+                ..EntryState::default()
+            })
+            .collect(),
+    };
+    let ita = world
+        .countries
+        .iter()
+        .position(|(_, c)| c.tag == "ITA")
+        .expect("ITA");
+    let mut factors = vec![vec![0u16; p.movements.len()]; world.countries.len()];
+    factors[ita][1] = 500;
+    factors[ita + 1][0] = 1000;
+    world.history_pressure.factors = factors;
+    let date = Date::new(1928, 6, 1);
+    let v = bf_client::history_view::read_with(&f, &world, Some(p), "ITA", date).expect("view");
+    assert_eq!(v.pressure, vec![(p.movements[1].key.clone(), 0.5)]);
+    let off = bf_client::history_view::read_with(&f, &world, None, "ITA", date).expect("view");
+    assert!(off.pressure.is_empty());
 }

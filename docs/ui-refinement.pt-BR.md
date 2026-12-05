@@ -211,6 +211,18 @@ rolagem fica onde estava.
   nenhum dos 4 marcos (sindicatos de Estado, censura, polícia política e lista única), que na
   história vieram de 1925 a 1928. O H2 só mede, e o empurrão vem com o H3.
 
+### Pressão da história nas Agendas (H3, print 250)
+
+- **Tela mínima.** No topo do trilho histórico aparecem os movimentos que as entradas abertas
+  empurram, com o fator sobre a margem. O termo "História" já aparece nas forças de cada
+  movimento (#545).
+- **Falta:** de qual entrada vem cada empurrão, a proximidade das condições de entrada e o
+  fator da janela, que decaem separados. Também falta um aviso de que, sem margem, o fator
+  não move nada.
+- **Achado do print (medido).** Na Alemanha, a entrada da ascensão revisionista abre em
+  jan/1928, mas a condição (desemprego de 15 %) falha desde nov/1928. Com isso, a entrada fecha
+  sem completar em mai/1932, antes da crise que, na história, levou ao marco de 1933.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o

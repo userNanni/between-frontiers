@@ -2,12 +2,14 @@
 //! `docs/history-rails.pt-BR.md`, "Entradas históricas"), for the Agendas: each entry's window
 //! and state, and each milestone with the day it came in the run and its reference date. Read
 //! once a month from `GameWorld::history_entries` and `data/history/entries.ron`; `None` with
-//! the switch off.
+//! the switch off. With H3 (`history_pressure`), also what the open entries add to the margin of
+//! each of the country's movements (`GameWorld::history_pressure`).
 
 use std::sync::OnceLock;
 
 use bf_sim::game::GameWorld;
 use bf_sim::history_entries::{Day, EntriesFile};
+use bf_sim::politics::Politics;
 use laplace_schelling::calendar::Date;
 
 /// One milestone of an entry.
@@ -42,6 +44,10 @@ pub struct HistoryView {
     pub month: (i32, u8),
     pub tag: String,
     pub entries: Vec<Entry>,
+    /// H3: the movements history pushes (`movement-<key>`) and the factor on their margin, a
+    /// fraction from 0 to 1 (1: the margin counts twice); empty with `history_pressure` off or
+    /// nothing pushed.
+    pub pressure: Vec<(String, f64)>,
 }
 
 /// The entries of the game's `data/` folder, read on first use; `None` when the file is missing
@@ -59,14 +65,20 @@ fn shared() -> Option<&'static EntriesFile> {
 }
 
 /// The entries of country `tag`; `None` with the switch off (no state) or without the file.
-pub fn read(world: &GameWorld, tag: &str, date: Date) -> Option<HistoryView> {
-    read_with(shared()?, world, tag, date)
+pub fn read(
+    world: &GameWorld,
+    politics: Option<&Politics>,
+    tag: &str,
+    date: Date,
+) -> Option<HistoryView> {
+    read_with(shared()?, world, politics, tag, date)
 }
 
 /// [`read`] with the entries given.
 pub fn read_with(
     file: &EntriesFile,
     world: &GameWorld,
+    politics: Option<&Politics>,
     tag: &str,
     date: Date,
 ) -> Option<HistoryView> {
@@ -99,9 +111,25 @@ pub fn read_with(
                 .collect(),
         })
         .collect();
+    let pressure = match (
+        politics,
+        world.countries.iter().position(|(_, c)| c.tag == tag),
+    ) {
+        (Some(p), Some(c)) if !world.history_pressure.is_empty() => p
+            .movements
+            .iter()
+            .enumerate()
+            .filter_map(|(k, m)| {
+                let f = world.history_pressure.factor(c, k);
+                (f > 0).then(|| (m.key.clone(), f64::from(f) / 1000.0))
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
     Some(HistoryView {
         month: (date.year, date.month),
         tag: tag.to_owned(),
         entries,
+        pressure,
     })
 }

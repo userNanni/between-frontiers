@@ -459,13 +459,20 @@ fn forces_of(
 /// H2: the player's historical entries, read again when the month or the player changed.
 fn history_of(
     session: &Session,
+    rules: &Rules,
     last: &Option<Arc<crate::history_view::HistoryView>>,
 ) -> Option<Arc<crate::history_view::HistoryView>> {
     let date = session.clock().date;
     let tag = session.player()?;
     match last {
         Some(h) if h.month == (date.year, date.month) && h.tag == tag => Some(Arc::clone(h)),
-        _ => crate::history_view::read(session.world(), tag, date).map(Arc::new),
+        _ => crate::history_view::read(
+            session.world(),
+            rules.as_ref().and_then(|r| r.politics.as_deref()),
+            tag,
+            date,
+        )
+        .map(Arc::new),
     }
 }
 
@@ -1333,7 +1340,7 @@ impl Monthly {
             journal: journal_of(session, rules, &last.journal),
             population: population_of(session, rules, &last.population),
             demands: demands_of(session, rules, &last.demands),
-            history: history_of(session, &last.history),
+            history: history_of(session, rules, &last.history),
             status: status_of(session, rules, &last.status),
             ledger: ledger_of(session, &last.ledger),
             influence,
