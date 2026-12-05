@@ -1100,6 +1100,43 @@ Indonésia sai em 1982.
 
 As duas chaves ficam desligadas até a etapa de calibração decidir.
 
+**A causa da perda das metrópoles (2026-12-05, medido).** A NLD1b tem dois termos: a demanda dos
+compradores sem estado repartida pela renda, e a regra da sobra, em que cada parte oferece a eles
+só a própria fatia. Para separar os dois, quatro variantes rodaram 101 anos sobre o cheio + I1 +
+`construction_loop_fix`, contra a NLD1 só. A tabela dá o PIB de 2025.
+
+| | NLD1b | obra no lugar | por oferta | sobra que passa | renda sem a regra da sobra |
+|---|---|---|---|---|---|
+| repartição | renda | obras, o resto renda | oferta (a da NLD1) | renda | renda |
+| regra da sobra | sim | sim | sim | aliviada | não |
+| Reino Unido | −12,6 % | −8,9 % | −13,5 % | −8,6 % | −7,5 % |
+| França | −7,3 % | −4,0 % | −6,5 % | −4,5 % | −3,4 % |
+| Japão | −19,5 % | −20,6 % | −17,9 % | −25,0 % | −3,6 % |
+| EUA | −11,1 % | −12,0 % | −10,2 % | −8,7 % | −1,0 % |
+| Itália | −12,9 % | −8,0 % | −13,0 % | −9,9 % | −0,9 % |
+| média de 13 metrópoles | −6,7 % | −6,8 % | −7,6 % | −5,9 % | −0,5 % |
+| mundo | −3,4 % | −2,1 % | +0,4 % | −3,3 % | −1,3 % |
+
+- **As 13 metrópoles** (as que tinham colônia em 1925, média simples): GBR, FRA, NLD, BEL, POR,
+  ESP, ITA, JAP, USA, DEN, AUS, NZL e SAF.
+- **"Obra no lugar":** a construção se reparte pelas obras de cada parte e o resto pela renda.
+- **"Sobra que passa":** o que uma parte não consegue servir passa à sobra da outra.
+
+- **A regra da sobra é a causa.** Com ela as metrópoles perdem de 6 a 8 %, seja qual for a
+  repartição. Sem ela, a média fica em −0,5 % (−1,6 % em 1975), dentro do ruído de ±5 % medido no
+  estudo da NLD1.
+- **A repartição por renda abre a divergência no primeiro mês, mas não fica.** A sonda mensal do
+  Reino Unido (1925–43) mostra o preço da construção da colônia +27 % na primeira semana dividida
+  e +47 % em meados de 1925, e o da metrópole −4 a −8 %. Os níveis de construção da metrópole caem
+  5 % a partir de 1927 com qualquer das repartições. No século, o que pesa é a sobra presa: a
+  metrópole com oferta parada não serve as obras da própria parte acima da fatia da semana
+  anterior.
+- **O Reino Unido ainda perde 7,5 % sem a regra.** É o único acima do ruído; fica para a
+  calibração.
+
+**Proposta:** a NLD1b fica só com a repartição pela renda, sem a regra da sobra (a sobra volta a
+ser a da NLD1). O cuidado da primeira semana só existia por causa da regra e sai junto.
+
 ### Comércio preferencial depois da separação (NLD2, 2026-12-04)
 
 O dono decidiu o item 2 acima: "recomendadas em todas". A chave é `secession_trade`, desligada e
