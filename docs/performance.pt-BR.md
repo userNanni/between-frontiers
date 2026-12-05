@@ -207,6 +207,33 @@ A padrão não mudou. Todas as rodadas conferem o determinismo com outro número
 recarga. As chaves que entraram depois do #567 (I2, NLD1 a NLD4, `seed_state_split`,
 `banking_law`, H2 e H3) estão desligadas e não entram nos perfis.
 
+### Custo da H5 e da H6 (2026-12-05)
+
+Mesmo método: cheio + I1 com a H2 a H4 ligadas (`casus_belli`, `history_entries`,
+`history_pressure`), 101 anos, 2 threads, CPU de usuário, 3 passadas intercaladas e Nice 19. O
+bench é do main `1769ef8e`. Cada linha dá o mínimo das passadas com carga abaixo de 12; na
+prática, a terceira passada, com carga abaixo de 2.
+
+| regra | chave | CPU (s) | contra a base | hash 101 anos | sistemas que mudam (101 anos) |
+|---|---|---|---|---|---|
+| base | — | 418,6 | — | `89c31073` | — |
+| H5 | `history_war_push` | 418,2 | −0,1 % | `89c31073` | nenhum |
+| H6 | `history_agendas` | 421,6 | +0,7 % | `e556e447` | `ai_crisis` 11 912 → 12 120 ms (+1,7 %), `ai_join_war` 297 → 361 ms (+22 %), `ai_alliance` +2,5 % |
+| H5 + H6 | as duas | 420,4 | +0,4 % | `e556e447` | como a H6 |
+
+- **As duas primeiras passadas saíram lentas** (base de 459 a 635 s), com o empacotamento, uma
+  rodada de guerra e outra de comércio ao lado. A terceira, com a máquina vazia, bate com a base
+  de 2026-12-04 (416 a 419 s).
+- **A H5 não custa nada medível hoje.** O dado não tem marco de guerra, então `war_push` volta
+  vazio, e a hash fica igual à da base.
+- **A H6 muda a hash**, então parte da diferença vem de outra partida, não da conta da agenda.
+  O `ai_join_war` sobe 64 ms em 101 anos (0,05 ms por mês), acima dos 2 % do sistema. Pela
+  minha conta, quase tudo é trajetória, e isto é inferência, não medida: as oito agendas só
+  leem leis e uma fração de importação, sem o desemprego por país, e a H5 + H6 dá 354 ms com a
+  mesma hash da H6. O total fica dentro dos 5 % da simulação, então só registro. Se a fila de
+  otimização chegar ao `ai_join_war`, um perfil com e sem a chave na mesma partida separa as
+  duas partes.
+
 ### Custo das regras da fase 7 já no main (H2 a H4, 2026-12-05)
 
 Mesmo método da seção abaixo: cheio + I1, 101 anos, 2 threads, CPU de usuário, 3 passadas
