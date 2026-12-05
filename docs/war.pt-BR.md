@@ -2233,6 +2233,46 @@ sobre a população (metrópole e colônias), em %:
 - A hash padrão de 10 anos fica igual à do `main`.
 - A lista dos 10 maiores por década está no PR.
 
+#### A reposição pela turma (3b, chave `peace_refill_by_class`, desligada)
+
+**O defeito medido** (rodada de 2026-12-05, perfil cheio + I1 + `construction_loop_fix` + 1a +
+2a; log do tamanho de paz da China):
+- A guerra contra a CSR leva o exército chinês de 8,97 para 4,97 milhões (janeiro de 1998).
+- No janeiro seguinte a 1a o devolve a 9,15 milhões, porque o passo dela, de uma turma × lei
+  (10,4 milhões × 0,4 = 4,17 milhões), limita só a variação líquida.
+- A turma que termina o serviço também precisa ser reposta, e a entrada de fato passa da parte
+  que a lei chama.
+- Em 2002 acontece o mesmo: de 5,58 para 9,99 milhões.
+
+**A regra:** com a chave (e a 1a), os homens que um janeiro traz ficam limitados à parte da turma
+que a lei chama (`turma × lei / 1000`). Eles cobrem primeiro a turma que sai e depois o
+crescimento.
+- Os recrutas são a parte do exército que a lei mantém (`turma × lei × meses / 12 000` sobre o
+  alvo, no máximo tudo) e saem uma turma a cada `meses / 12` anos.
+- Em paz estável o alvo é o da 1a.
+- Com a população crescendo e serviço de mais de 12 meses, o exército fica um pouco atrás do alvo:
+  ele é a soma das turmas dos anos anteriores, que são menores.
+- Depois de uma guerra, as baixas voltam ao longo de vários anos.
+
+**A rodada** (2026-12-05, 101 anos, perfil cheio + I1 + `construction_loop_fix` + 1a + 2a, data hash
+`3d62bdd2c7294c77`; hash final sem a 3b `36592015…`, com `ba52fbb3…`). Soldados da China em
+janeiro, em milhões:
+
+| Ano | sem 3b | com 3b |
+|---|---|---|
+| 1997 | 14,01 | 7,82 |
+| 1998 | 10,52 | 8,31 |
+| 1999 | 11,03 | 9,08 |
+| 2000 | 10,60 | 15,57 |
+| 2001 | 16,70 | 9,70 |
+| 2002 | 11,88 | 9,06 |
+| 2003 | 11,34 | 9,50 |
+
+- Os picos de um ano só (1997 e 2001 sem a 3b, 2000 com ela) não foram rastreados nesta rodada
+  (sem traço de guerra); a 3b limita a entrada de janeiro, não a mobilização.
+- Em 2025 a China fica com 6,68 milhões sem a 3b e 6,69 com ela.
+- Hash padrão de 10 anos com a chave desligada: `71d55cda…`, igual ao main.
+
 ## Reserva por coorte (item 9, atrás de `reserve_cohorts`, desligada)
 
 Desenho do orquestrador (2026-11-23), com save 46. Código em `war/reserve.rs` e no passo 3 e 4 do

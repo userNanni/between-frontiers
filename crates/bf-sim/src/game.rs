@@ -2248,6 +2248,11 @@ pub struct Switches {
     /// combat power (IA14) asks at once, which ended the wars of the full profile in 7 to 21
     /// days (docs/calibration-war.pt-BR.md).
     pub peace_ask_wait: bool,
+    /// 3b, the refill by the class (`war::ByClassRule::refill`, with `peace_army_by_class`): the
+    /// men a January brings in, the class that leaves and the growth together, are at most the
+    /// share of the class the law takes. Off: 1a's step bounds only the net change, and an army
+    /// halved by a war came back whole the next January (China 1998: 4.97 to 9.15 million).
+    pub peace_refill_by_class: bool,
     /// C2, private debt as a stock (`econ::private_debt`, `docs/confidence.pt-BR.md`): what the
     /// banks lend the investment fund out of the idle savings is a loan with interest (the bond's
     /// rate plus a bank premium) and a term, paid back to the savers; nominal, so deflation
@@ -2749,6 +2754,7 @@ impl Switches {
         "peace_army_by_class",
         "peace_ask_wait",
         "peace_dividend",
+        "peace_refill_by_class",
         "private_debt",
         "radium",
         "rail_by_line",
@@ -2886,6 +2892,7 @@ impl Switches {
             "occupier_works" => self.occupier_works = true,
             "payments_settle" => self.payments_settle = true,
             "peace_dividend" => self.peace_dividend = true,
+            "peace_refill_by_class" => self.peace_refill_by_class = true,
             "peace_army_by_class" => self.peace_army_by_class = true,
             "peace_ask_wait" => self.peace_ask_wait = true,
             "private_debt" => self.private_debt = true,

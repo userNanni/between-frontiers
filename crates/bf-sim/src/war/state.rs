@@ -27,6 +27,11 @@ pub struct ByClassRule {
     /// (least `conscription` effect, months of service): the months of the strongest law
     /// reached, where the reserve by cohort gives none.
     pub law_months: Vec<(i32, u16)>,
+    /// 3b (`Switches::peace_refill_by_class`): the men a January brings in, the class that
+    /// leaves (the army's conscripts over their months) and the growth together, are at most the
+    /// share of the class the law takes. Set at load, never read from the file.
+    #[serde(skip)]
+    pub refill: bool,
 }
 
 impl ByClassRule {
