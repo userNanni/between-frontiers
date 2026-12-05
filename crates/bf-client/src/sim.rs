@@ -1231,6 +1231,7 @@ fn draft_of(
         session.player()?,
         r.crisis.as_deref(),
         r.war.as_ref().map(|(m, _)| m.as_ref()),
+        r.casus_belli.as_deref(),
         target,
         demand,
     )
