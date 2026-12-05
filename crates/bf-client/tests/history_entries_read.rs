@@ -253,3 +253,33 @@ fn the_characters() {
     world.characters.characters[i].died = Some((1926, 1, 1));
     assert!(!read_with(&g, &world, "ITA")[0].alive());
 }
+
+/// H8: the starting rule puts H2 to H7 on together; without it, the screen names the parts on;
+/// every part has its name in both locales.
+#[test]
+fn the_starting_rule() {
+    use bf_client::history_view::StartingRule;
+    use bf_sim::game::Switches;
+    let all = StartingRule::of(&Switches::parse("historical_pressure").expect("rule"));
+    assert!(all.on);
+    assert_eq!(all.parts, Switches::HISTORICAL_PRESSURE.to_vec());
+    let some = StartingRule::of(&Switches::parse("history_entries,characters").expect("rules"));
+    assert!(!some.on);
+    assert_eq!(some.parts, vec!["characters", "history_entries"]);
+    assert_eq!(
+        StartingRule::of(&Switches::default()),
+        StartingRule::default()
+    );
+    for locale in ["pt-BR", "en"] {
+        let ftl = std::fs::read_to_string(
+            root().join(format!("assets/i18n/{locale}/history-entries.ftl")),
+        )
+        .expect("ftl");
+        for p in Switches::HISTORICAL_PRESSURE {
+            assert!(
+                ftl.contains(&format!("history-rule-part-{p} = ")),
+                "{locale}: {p}"
+            );
+        }
+    }
+}

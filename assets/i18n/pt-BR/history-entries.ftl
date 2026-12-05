@@ -3,6 +3,14 @@
 journal-history = Trilho histórico
 journal-history-hint = O que a história fez neste país e quando. A partida só mede: nada aqui empurra o país.
 journal-history-pressure-hint = O que a história fez neste país e quando. Com a pressão histórica ligada, a entrada aberta reforça os movimentos que pedem as leis que ainda faltam: a força deles cresce em proporção à margem que já têm, e sem margem nada muda.
+history-rule-on = Regra de partida: pressão histórica. As entradas, a pressão da história, o casus belli, a pressão popular por guerra, as agendas e os personagens estão ligados juntos. Só assim o século tende a seguir a história, e mesmo assim ele desvia com o que muda na partida.
+history-rule-off = Sem a regra de partida pressão histórica; ligados só: { $parts }. A história segue as causas simuladas, sem promessa de resultado histórico.
+history-rule-part-casus_belli = casus belli
+history-rule-part-characters = personagens
+history-rule-part-history_agendas = agendas
+history-rule-part-history_entries = entradas
+history-rule-part-history_pressure = pressão da história
+history-rule-part-history_war_push = pressão popular por guerra
 history-pressure = Pressão da história
 history-pressure-line = { $movement }: + { $share } da margem
 history-war-push = Pressão popular por guerra
