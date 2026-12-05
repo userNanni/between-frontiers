@@ -78,3 +78,34 @@ fn off_the_catalogue_is_mains() {
     assert!(p.law("deposit_insurance").is_none());
     assert!(!p.movements.iter().any(|m| m.key == "deposit_guarantee"));
 }
+
+/// `Politics::declared_one`, which the confidence reads every month for the insurance, is
+/// `declared` of that effect: for every country's laws of 1925, with the insurance enacted in
+/// each, every effect and both scopes.
+#[test]
+fn one_effect_reads_as_the_whole_vector() {
+    use bf_sim::politics::Scope;
+    let d = data();
+    let p = d.politics.as_ref().unwrap();
+    let world = d.new_world();
+    let group = p.group("banking").unwrap();
+    let insured = p.law("deposit_insurance").unwrap() as u16;
+    let mut checked = 0;
+    for laws in &world.politics.laws {
+        let mut with = laws.clone();
+        if group < with.len() {
+            with[group] = Some(insured);
+        }
+        for l in [laws, &with] {
+            for scope in [Scope::Metropole, Scope::Targeted, Scope::Colonies] {
+                let all = p.declared(l, scope);
+                for (e, v) in all.iter().enumerate() {
+                    assert_eq!(p.declared_one(l, scope, e), *v, "effect {e}");
+                    checked += 1;
+                }
+                assert_eq!(p.declared_one(l, scope, all.len()), None);
+            }
+        }
+    }
+    assert!(checked > 1000);
+}

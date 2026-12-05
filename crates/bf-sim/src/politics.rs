@@ -1252,6 +1252,26 @@ impl Politics {
             .collect()
     }
 
+    /// [`Self::declared`] of the effect `e` alone: the same combination of the laws in force
+    /// that set it, without building the whole vector.
+    pub fn declared_one(&self, laws: &[Option<u16>], scope: Scope, e: usize) -> Option<i32> {
+        let kind = EFFECTS.get(e)?;
+        let mut values = laws
+            .iter()
+            .flatten()
+            .map(|&l| usize::from(l))
+            .filter(|&l| self.applies(l, scope))
+            .filter_map(|l| {
+                self.laws[l]
+                    .effects
+                    .iter()
+                    .find(|(x, _)| usize::from(*x) == e)
+                    .map(|(_, v)| *v)
+            });
+        let first = values.next()?;
+        Some(combine(kind, std::iter::once(first).chain(values)))
+    }
+
     /// Each effect's share of `group`'s stance on `law`: weight × distance from neutral.
     pub fn terms(&self, group: usize, law: usize) -> Vec<(u8, i64)> {
         self.interest_groups[group]

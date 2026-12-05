@@ -533,10 +533,7 @@ pub struct ConfidenceMonth {
 pub fn insures(politics: &crate::politics::Politics, laws: &[Option<u16>]) -> bool {
     crate::politics::effect_index("deposit_insurance").is_some_and(|i| {
         politics
-            .declared(laws, crate::politics::Scope::Metropole)
-            .get(i)
-            .copied()
-            .flatten()
+            .declared_one(laws, crate::politics::Scope::Metropole, i)
             .is_some_and(|v| v > 0)
     })
 }
