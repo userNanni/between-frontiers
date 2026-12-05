@@ -356,16 +356,37 @@ pub struct Affinity {
 
 /// Main culture of each country's metropole (most people in its community rows).
 pub fn main_cultures(world: &GameWorld, table: &CommunityTable) -> Vec<Option<u16>> {
+    main_cultures_of(world, table, |ri| {
+        world
+            .demography
+            .communities
+            .get(ri)
+            .map(|c| c.by_community())
+    })
+}
+
+/// [`main_cultures`] from each region's people by community (`Communities::by_community`), for
+/// a caller that already holds them.
+pub fn main_cultures_of<R: std::ops::Deref<Target = [(crate::communities::CommunityId, i64)]>>(
+    world: &GameWorld,
+    table: &CommunityTable,
+    rows_of: impl Fn(usize) -> Option<R>,
+) -> Vec<Option<u16>> {
     let n = world.countries.len();
     let mut by: Vec<BTreeMap<u16, i64>> = vec![BTreeMap::new(); n];
-    for (r, rows) in world.econ.regions.iter().zip(&world.demography.communities) {
+    let regions = world
+        .econ
+        .regions
+        .len()
+        .min(world.demography.communities.len());
+    for (ri, r) in world.econ.regions.iter().enumerate().take(regions) {
         if r.colony {
             continue;
         }
         let Some(m) = by.get_mut(usize::from(r.market)) else {
             continue;
         };
-        for (id, people) in rows.by_community() {
+        for &(id, people) in rows_of(ri).as_deref().unwrap_or(&[]) {
             *m.entry(table.culture(id)).or_default() += people;
         }
     }
