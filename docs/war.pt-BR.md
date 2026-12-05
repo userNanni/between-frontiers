@@ -2422,7 +2422,7 @@ Guerra China × Tchecoslováquia de 11/01 a 7/03/2000. Milhões, no dia 1º:
 - Com a chave, a chamada tira os homens do trabalho no mês: em março, 80 milhões na pop de
   soldados contra 4,5 milhões sem a chave.
 - A volta leva as três parcelas de abril a junho. A pop fica um mês atrás do exército, porque o
-  trabalho roda no dia 1º, antes da semana da parcela.
+  trabalho do mês roda antes da semana da parcela (a pop de 1º/06 é o exército de maio).
 - No fim de 2000 a pop está no exército de paz (5,18 milhões), não em 15,57.
 
 ## Encomenda de forças (fatia A2)
