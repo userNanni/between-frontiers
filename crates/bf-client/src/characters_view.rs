@@ -39,6 +39,20 @@ pub struct CharacterLine {
     pub died: Option<Day>,
     /// Heads its country's government now.
     pub head: bool,
+    /// H7b: the laws (catalogue keys) a group leader pushes its group to back.
+    pub laws: Vec<String>,
+}
+
+impl CharacterLine {
+    /// H7b: it appeared and lives, so its effect is on.
+    pub fn alive(&self) -> bool {
+        self.appeared.is_some() && self.died.is_none()
+    }
+}
+
+/// H7b: the name of character `i` (an index into the file), for a law its movement won.
+pub fn name_of(i: u32) -> Option<String> {
+    shared()?.characters.get(i as usize).map(|c| c.name.clone())
 }
 
 /// The characters of the game's `data/` folder, read on first use; `None` when the file is
@@ -89,6 +103,7 @@ pub fn read_with(file: &CharactersFile, world: &GameWorld, tag: &str) -> Vec<Cha
                 appeared: s.appeared,
                 died: s.died,
                 head: country.is_some_and(|c| state.head(c) == Some(i)),
+                laws: d.laws.clone(),
             }
         })
         .collect();

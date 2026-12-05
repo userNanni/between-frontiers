@@ -346,6 +346,7 @@ laws-history-line = { $date }: { $from } → { $to } ({ $by })
 laws-by-command = by the government
 laws-by-groups = by the interest groups
 laws-by-movement = by the { $movement } movement
+laws-by-led = by the { $movement } movement, led by { $name }
 laws-balance-none = No group with clout backs this change. Once laws go through a passage, a law without support will not pass; for now a proposal is enacted on the next day.
 laws-balance-minority = Most of the clout is against. Once laws go through a passage, the law will depend on changing that sum; for now a proposal is enacted on the next day.
 laws-balance-majority = Most of the clout backs this change.
