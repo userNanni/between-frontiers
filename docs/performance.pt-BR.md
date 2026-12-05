@@ -429,11 +429,24 @@ diga no PR quanto o `economy-week` subiu, em 10 anos e nos últimos anos do séc
      mesmo laço que escreve, não zerar o que não se usou e não somar coluna de matriz por linha. A
      divisão de 128 bits e os pesos zero não eram o custo. Meça com relógio por trecho antes de
      otimizar: com a máquina carregada, o amostrador de pilha pega poucas amostras.
-   - Próxima rodada: fechar os bens do comércio por par em paralelo entre os núcleos. Cada bem só
-     lê o que nenhum outro bem escreve na semana, e a junção dos valores por par, em série na
-     ordem dos bens, mantém o hash com qualquer número de threads. Não baixa a CPU (o comércio
-     fica em ~9 % da simulação, decisão T1), mas baixa a espera do jogador: é o maior trecho serial
-     do semanal.
+   - Os bens do comércio por par já fecham em paralelo desde o #231. A rodada de 2026-12-05 tirou
+     de série o que sobrava em volta deles: o equilíbrio e o passo mensais das preferências
+     (`trade::equilibrium` e `trade::step`, um comprador ou uma linha por tarefa, juntados na
+     ordem), a tabela densa da semana (`dense_flat`, uma linha por tarefa) e a junção dos bens. Na
+     junção, a tarifa de cada fluxo passa para a tarefa do bem, e cada thread soma um bloco de bens
+     numa tabela de pares própria; as tabelas se somam par a par. São somas de inteiros longe dos
+     limites, então a ordem não muda o total: hash igual com 1, 2 e 4 threads.
+   - Ordenar os fluxos de cada bem por par, para achar a linha de cada vendedor por bisseção,
+     custou mais do que ganhou (o trecho paralelo subiu de 4,3 para 6,4 s em 10 anos, 1 thread).
+     Somar em tabelas por bloco não ordena nada.
+   - Medido (cheio + I1, 10 anos, relógio por trecho, uma passada cada): com 4 threads, o comércio
+     por par vai de 2 288 para 1 707 ms: preferências 528 → 198 ms, tabela densa 85 → 71, junção
+     288 → 140. A passada de 2 threads pegou a máquina carregada e não vale. Tempo de
+     parede da simulação, mediana de 5 passadas intercaladas com a carga abaixo de 4:
+     1 thread 16,8 → 16,7 s, 2 threads 11,4 → 10,9 s, 4 threads 8,9 → 9,0 s (mínimos 16,6 → 16,5,
+     11,1 → 10,8 e 8,8 → 8,6). O ganho fica no ruído: o serial em volta dos bens era ~0,9 s de 10 s
+     de simulação (medido), e o relógio por trecho tira ~0,6 s dele com 4 threads. Nada mais de
+     grande fica em série no comércio por par; o que pesa é o próprio fechamento de cada bem.
 7. **Lista que só cresce percorrida no tick.** Histórico, coorte por ano de construção, fila nunca
    podada: o custo por ano não pode crescer com o tempo de jogo. Funda, pode ou indexe.
    - Vale também para o que o jogador faz crescer, como a fila de encomendas e os pedidos: ponha

@@ -1220,9 +1220,22 @@ impl Week {
                 }
             });
         let mut duties = charge.as_ref().map(|_| vec![Fixed::ZERO; nm]);
-        // Each tradable good clears on its own, in parallel: the flows are merged after, in the
-        // order of the goods, so the sums are the same integers as one good after the other.
+        // Each tradable good clears on its own, in parallel: the flows are merged after, and the
+        // sums are the same integers as one good after the other.
         let sparse = prefs;
+        // Each good's duties by buyer, in the good's own thread. Every term is the same product
+        // as in one sum; the sums are of integers that never come near the bounds, so adding them
+        // by good and then across the goods gives the same totals.
+        let duty_of = |value: &[(usize, Fixed)], gi: usize| {
+            charge.as_ref().map(|c| {
+                let mut d = vec![Fixed::ZERO; nm];
+                for &(pair, v) in value.iter() {
+                    let (s, b) = (pair / nm, pair % nm);
+                    d[b] += v * c.rate(s, b, gi);
+                }
+                d
+            })
+        };
         let goods: Vec<Option<GoodFlows>> = (0..g)
             .into_par_iter()
             .map_init(GoodBuffers::default, |buf, gi| {
@@ -1262,13 +1275,17 @@ impl Week {
                     swap(at, (supply, demand), rows, &is_closed, scratch, &mut value);
                 }
                 if buf.sellers.is_empty() || buf.buyers.is_empty() {
-                    return (!value.is_empty()).then(|| GoodFlows {
-                        gi,
-                        sellers: Vec::new(),
-                        buyers: Vec::new(),
-                        exports: Vec::new(),
-                        imports: Vec::new(),
-                        value,
+                    return (!value.is_empty()).then(|| {
+                        let duty = duty_of(&value, gi);
+                        GoodFlows {
+                            gi,
+                            sellers: Vec::new(),
+                            buyers: Vec::new(),
+                            exports: Vec::new(),
+                            imports: Vec::new(),
+                            value,
+                            duty,
+                        }
                     });
                 }
                 // How much each buyer leans toward each seller: the month's preference in the
@@ -1314,6 +1331,7 @@ impl Week {
                         }
                     }
                 }
+                let duty = duty_of(&value, gi);
                 Some(GoodFlows {
                     gi,
                     sellers: buf.sellers.clone(),
@@ -1321,15 +1339,44 @@ impl Week {
                     exports: buf.clear.exports.clone(),
                     imports: buf.clear.imports.clone(),
                     value,
+                    duty,
                 })
             })
             .collect();
-        for f in goods.into_iter().flatten() {
-            for (pair, v) in f.value {
-                trade_value[pair] += v;
-                if let (Some(c), Some(d)) = (&charge, duties.as_mut()) {
-                    let (s, b) = (pair / nm, pair % nm);
-                    d[b] += v * c.rate(s, b, f.gi);
+        let goods: Vec<GoodFlows> = goods.into_iter().flatten().collect();
+        // The value by pair: one block of goods per thread adds its flows into a table of its own,
+        // then the tables add up pair by pair, the pairs in parallel. The same exact sums as one
+        // good after the other (integers far from the bounds).
+        let threads = rayon::current_num_threads().max(1);
+        let per = goods.len().div_ceil(threads).max(1);
+        let parts: Vec<Vec<Fixed>> = goods
+            .par_chunks(per)
+            .map(|block| {
+                let mut t = vec![Fixed::ZERO; nm * nm];
+                for f in block {
+                    for &(pair, v) in &f.value {
+                        t[pair] += v;
+                    }
+                }
+                t
+            })
+            .collect();
+        if nm > 0 {
+            trade_value
+                .par_chunks_mut(nm)
+                .enumerate()
+                .for_each(|(s, row)| {
+                    for t in &parts {
+                        for (v, &x) in row.iter_mut().zip(&t[s * nm..(s + 1) * nm]) {
+                            *v += x;
+                        }
+                    }
+                });
+        }
+        for f in &goods {
+            if let (Some(fd), Some(d)) = (&f.duty, duties.as_mut()) {
+                for (d, &v) in d.iter_mut().zip(fd) {
+                    *d += v;
                 }
             }
             for (k, &mi) in f.sellers.iter().enumerate() {
@@ -2537,6 +2584,8 @@ struct GoodFlows {
     exports: Vec<Fixed>,
     imports: Vec<Fixed>,
     value: Vec<(usize, Fixed)>,
+    /// The duty each buyer owes on the good's flows (`customs::Charge`), when they are charged.
+    duty: Option<Vec<Fixed>>,
 }
 
 /// The month's preferences as a dense table (`trade::dense_flat`), its rows, and as kept.
