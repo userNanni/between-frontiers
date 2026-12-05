@@ -270,6 +270,22 @@ rolagem fica onde estava.
     sem dizer o que o valor sem a agenda seria;
   - avisar quando uma agenda contra o jogador passa a valer.
 
+### Personagens nas Agendas (H7, print 254)
+
+- **Tela mínima.** No Trilho histórico, depois das agendas, vêm os personagens do
+  `data/history/characters.ron`, primeiro os do país do jogador. Cada um mostra o papel
+  (agitador de um movimento ou chefe de governo) e o estado na partida: no cargo desde, apareceu
+  em, ainda não apareceu na janela, não apareceu, ou morreu em tal dia com a idade, ao lado da
+  data da história. Também mostra o começo do cargo na história. O item do Wikidata fica na dica
+  do nome. A seção avisa que os personagens ainda não mudam nada.
+- **Falta:**
+  - retrato e uma linha de biografia;
+  - o chefe de governo no painel do país e na barra do topo;
+  - aviso quando um personagem aparece ou morre;
+  - quando as regras que o personagem move entrarem (o termo do agitador em `leader_push`, o
+    líder de grupo na postura, as variantes de `Enactor`), mostrar o efeito dele ao lado do
+    estado.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o
