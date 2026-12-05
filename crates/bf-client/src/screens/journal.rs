@@ -1822,6 +1822,18 @@ fn service(
                 ("cost", bf_i18n::Arg::String(crate::text::money(i18n, cost))),
             ],
         ),
+        // 1a: a class's step a January, which may take more than one.
+        Some((men, years, cost)) if years > 1 => i18n.tr_args(
+            "service-effect-shorter-years",
+            &[
+                ("men", bf_i18n::Arg::String(i18n.int(-men))),
+                ("years", bf_i18n::Arg::Num(f64::from(years))),
+                (
+                    "cost",
+                    bf_i18n::Arg::String(crate::text::money(i18n, -cost)),
+                ),
+            ],
+        ),
         Some((men, _, cost)) => i18n.tr_args(
             "service-effect-shorter",
             &[

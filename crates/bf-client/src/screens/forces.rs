@@ -717,6 +717,52 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
         i18n.tr("forces-peace")
     };
     bf_ui_kit::small(ui, &state);
+    if let Some(b) = f.by_class.as_ref().filter(|_| !f.mobilized) {
+        by_class(ui, i18n, b);
+    }
+}
+
+/// 1a (`peace_army_by_class`): the army in peace grows or shrinks toward the class the law
+/// takes, at most a class a January; with 3b, the room the class that leaves gives.
+fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
+    let n = |x: i64| arg(i18n.int(x));
+    let head = i18n.tr_args(
+        "forces-by-class",
+        &[
+            ("target", n(b.target)),
+            ("here", n(b.here)),
+            ("class", n(b.class)),
+            ("months", Arg::Num(f64::from(b.months))),
+        ],
+    );
+    let next = if b.target == b.here {
+        i18n.tr("forces-by-class-there")
+    } else if let Some(years) = b.years {
+        i18n.tr_args(
+            "forces-by-class-next",
+            &[
+                ("next", n(b.next)),
+                (
+                    "change",
+                    arg(if b.next >= b.here {
+                        format!("+{}", i18n.int(b.next - b.here))
+                    } else {
+                        format!("−{}", i18n.int(b.here - b.next))
+                    }),
+                ),
+                ("years", Arg::Num(f64::from(years))),
+            ],
+        )
+    } else {
+        i18n.tr("forces-by-class-stuck")
+    };
+    bf_ui_kit::small(ui, &format!("{head} {next}"));
+    if let Some(room) = b.room {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args("forces-by-class-refill", &[("room", n(room))]),
+        );
+    }
 }
 
 /// The reserve by cohort (switch `reserve_cohorts`): the total, the length of service and the
@@ -1028,6 +1074,8 @@ fn disband(ui: &mut Ui, cx: &mut TabContext<'_>) {
             ui.add(egui::Label::new(line).wrap());
         }
         let note = match r.domain {
+            // 3b: a January refills only with the share of the class the law takes.
+            Domain::Land if plan.home > 0 && f.refill => "forces-disband-note-peace-refill",
             Domain::Land if plan.home > 0 => "forces-disband-note-peace",
             Domain::Land => "forces-disband-note-raised",
             _ => "forces-disband-note-service",

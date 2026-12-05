@@ -644,16 +644,7 @@ impl Forces {
 
     /// Men of service age in the metropole: the army in peace is drawn from them.
     fn men_of_service_age(&self, world: &GameWorld, country: usize) -> u64 {
-        let rules = &self.military.rules;
-        world
-            .econ
-            .regions
-            .iter()
-            .enumerate()
-            .filter(|(_, r)| r.market as usize == country && !r.colony)
-            .filter_map(|(i, _)| world.demography.ages.get(i))
-            .map(|a| mobilizable(rules, &bands(a), 1000, 0).of_age)
-            .sum()
+        men_of_service_age(&self.military.rules, world, country)
     }
 
     fn can_equip(&self, world: &GameWorld, country: usize, ty: u16, generation: usize) -> bool {
@@ -2157,11 +2148,46 @@ pub(crate) fn by_class(
     reserve: Option<&super::reserve::ReserveRule>,
     serving: Option<u16>,
     tag: &str,
+    laws: (i32, i32),
+    ages: (u64, (u32, u32)),
+    base: Fixed,
+    land_men: i64,
+) -> Fixed {
+    let p = by_class_parts(rule, reserve, serving, tag, laws, ages, base, land_men);
+    let here = Fixed::from_int(land_men);
+    let mut up = here + p.step;
+    if let Some(room) = p.room {
+        up = up.min(here + Fixed::from_int(room));
+    }
+    p.target.max(here - p.step).min(up).max(Fixed::ZERO)
+}
+
+/// The parts of [`by_class`]: the target, the most a January moves the army either way, and
+/// with 3b the most it brings in beyond the class that leaves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ByClassParts {
+    /// The men of service age over the years of service age.
+    pub class: i64,
+    /// The months of service the law in force reads.
+    pub months: u16,
+    pub target: Fixed,
+    pub step: Fixed,
+    /// 3b (`ByClassRule::refill`): the share of the class the law takes, less the class that
+    /// ends its service; `None` off, or without conscription.
+    pub room: Option<i64>,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn by_class_parts(
+    rule: &super::ByClassRule,
+    reserve: Option<&super::reserve::ReserveRule>,
+    serving: Option<u16>,
+    tag: &str,
     (law, law_then): (i32, i32),
     (of_age, (young, old)): (u64, (u32, u32)),
     base: Fixed,
     land_men: i64,
-) -> Fixed {
+) -> ByClassParts {
     let class =
         i64::try_from(of_age).unwrap_or(i64::MAX) / i64::from(old.saturating_sub(young).max(1));
     let then = reserve.map_or_else(|| rule.months(law_then), |r| r.months_1925(tag, law_then));
@@ -2173,21 +2199,96 @@ pub(crate) fn by_class(
     let extra = (conscripts(law, now) - conscripts(law_then, then)) / 12_000;
     let target = base + Fixed::from_int(i64::try_from(extra).unwrap_or(0));
     let step = Fixed::from_int(class.saturating_mul(i64::from(law.max(law_then).max(0))) / 1000);
-    let here = Fixed::from_int(land_men);
-    let mut up = here + step;
     // 3b: the men a January brings in are at most the share of the class the law takes, and the
     // class that ends its service is replaced first. The conscripts are the army's share the law
     // keeps (`class × law × months / 12 000` over the target, at most all of it), and they leave
     // a class each `months / 12` years; what is left of the intake fills the gap.
-    if rule.refill && now > 0 && law > 0 && target.is_positive() {
+    let room = if rule.refill && now > 0 && law > 0 && target.is_positive() {
         let intake = i128::from(class) * i128::from(law) / 1000;
         let kept = (conscripts(law, now) / 12_000).min(i128::from(target.to_int_floor()));
         let leaving = i128::from(land_men.max(0)) * kept * 12
             / (i128::from(target.to_int_floor().max(1)) * i128::from(now));
-        let room = i64::try_from((intake - leaving).max(0)).unwrap_or(i64::MAX);
-        up = up.min(here + Fixed::from_int(room));
+        Some(i64::try_from((intake - leaving).max(0)).unwrap_or(i64::MAX))
+    } else {
+        None
+    };
+    ByClassParts {
+        class,
+        months: now,
+        target,
+        step,
+        room,
     }
-    target.max(here - step).min(up).max(Fixed::ZERO)
+}
+
+/// What the army in peace by the class reads for country `ci` today, as next January would
+/// take it (`Switches::peace_army_by_class`): the men under arms in the army in peace, and the
+/// parts of the rule at `months` of service (the reserve's, or the law's without it; `None`, the
+/// months in effect). `None` with the switch off, while mobilized, or before the first January
+/// fixed the 1925 share. For the screen; the tick does not call it.
+pub fn by_class_reading(
+    world: &GameWorld,
+    mil: &Military,
+    peace: &PeaceRules,
+    politics: Option<&crate::politics::Politics>,
+    ci: usize,
+    months: Option<u16>,
+) -> Option<(i64, ByClassParts)> {
+    let rule = peace.by_class.as_ref()?;
+    if peace.peace_size != PeaceSize::ShareOfServiceAge {
+        return None;
+    }
+    let c = world.war.countries.get(ci)?;
+    if c.mobilized || c.peace_share == Fixed::ZERO {
+        return None;
+    }
+    let of_age = men_of_service_age(&mil.rules, world, ci);
+    let land_men: i64 = c
+        .formations
+        .iter()
+        .filter(|f| {
+            mil.types[f.unit as usize].domain == Domain::Land
+                && !f.called_up
+                && !f.raised
+                && !f.colonial
+        })
+        .map(|f| men(mil, f))
+        .sum();
+    if of_age == 0 || land_men <= 0 {
+        return None;
+    }
+    let tag = &world.countries.iter().nth(ci)?.1.tag;
+    let law = match (politics, crate::politics::effect_index("conscription")) {
+        (Some(p), Some(e)) if !world.politics.laws.is_empty() => {
+            crate::polity::effects_in_force(p, &world.politics, ci, Scope::Metropole)[e]
+        }
+        _ => 0,
+    };
+    let serving = months.or_else(|| world.war.reserve.of(ci as u16).map(|r| r.serving_months));
+    let parts = by_class_parts(
+        rule,
+        peace.reserve_cohorts.as_ref(),
+        serving,
+        tag,
+        (law, c.law_then),
+        (of_age, mil.rules.service_age),
+        c.peace_share * of_age as i64,
+        land_men,
+    );
+    Some((land_men, parts))
+}
+
+/// The men of service age in the metropole of `country`.
+fn men_of_service_age(rules: &super::catalogue::Rules, world: &GameWorld, country: usize) -> u64 {
+    world
+        .econ
+        .regions
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| r.market as usize == country && !r.colony)
+        .filter_map(|(i, _)| world.demography.ages.get(i))
+        .map(|a| mobilizable(rules, &bands(a), 1000, 0).of_age)
+        .sum()
 }
 
 #[cfg(test)]
