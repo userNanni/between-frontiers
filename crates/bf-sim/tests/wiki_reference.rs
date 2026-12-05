@@ -474,7 +474,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "split_state_buyers",
-        "Independência (decisão NLD1b): com `split_nontradeables`, as compras do Estado, as obras e a manutenção também se repartem entre a metrópole e as colônias, pela renda de cada parte, e cada parte só serve a própria fatia; desligada, essas compras usam a sobra das duas partes juntas.",
+        "Independência (decisão NLD1b): com `split_nontradeables`, a demanda das compras do Estado, das obras e da manutenção pesa no preço da metrópole e no das colônias pela renda de cada parte; desligada, pela oferta de cada parte. Nos dois casos, essas compras usam a sobra das duas partes juntas.",
     ),
     (
         "state_industry",

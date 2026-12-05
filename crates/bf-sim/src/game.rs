@@ -2544,9 +2544,9 @@ pub struct Switches {
     pub split_nontradeables: bool,
     /// NLD1b, the country-wide buyers settle apart too (docs/borders.pt-BR.md, "Os não
     /// comerciáveis por parte do mercado"): with `split_nontradeables`, the demand of the state,
-    /// the works and upkeep for the split goods is shared between the metropole and the colonies
-    /// by their people's income, and each part offers no more than its share
-    /// (`econ::split::clear`). Off: those buyers take what both parts leave over.
+    /// the works and upkeep for the split goods weighs on the metropole's and the colonies' prices
+    /// by their people's income (`econ::split::clear`); they still buy from what both parts leave
+    /// over. Off: by each part's supply.
     pub split_state_buyers: bool,
     /// FN1, the supply by the path (`war::supply_path`, docs/war.pt-BR.md, "Suprimento: o que
     /// chega à frente"): with `war`, what reaches each front is what the route from the capital

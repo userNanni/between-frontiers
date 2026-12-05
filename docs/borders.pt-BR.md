@@ -1066,17 +1066,19 @@ Pedido do orquestrador depois da NLD1: as compras do Estado, as obras e a manute
 somavam a colônia. A chave filha é `split_state_buyers`, desligada e neutra, lida só com
 `split_nontradeables`. É chave à parte porque muda o hash da NLD1 ligada.
 
-**A regra** (`econ::split::clear`).
+**A regra** (`econ::split::clear`, versão de 2026-12-05).
 - A demanda desses compradores na semana anterior se reparte entre a metrópole e as colônias
-  pela renda do povo de cada parte.
-- Cada parte só oferece a eles a própria fatia: os impostos e a poupança da colônia compram na
-  colônia. O que sobra além da fatia fica sem venda.
-- Na primeira semana de um mercado repartido ninguém tem fatia ainda, e as partes oferecem a
-  sobra, como na NLD1. Sem esse cuidado, as obras dos EUA ficavam sem construção na primeira
-  semana de 1925, e as construtoras cortavam a produção por meses (sonda semanal).
+  pela renda do povo de cada parte, e não mais pela oferta: os impostos e a poupança da colônia
+  pesam no preço da colônia.
+- Eles compram da sobra das duas partes juntas, como na NLD1.
 - Nenhum valor novo de desenho.
 
-**Medida.** 101 anos, com as 65 chaves mais a I1, mais as duas chaves. Desligada, o padrão de
+A primeira versão tinha também a regra da sobra: cada parte só oferecia a eles a própria fatia, e
+o que sobrava além dela ficava sem venda. Era ela que custava às metrópoles de 6 a 8 % (abaixo,
+"A causa da perda das metrópoles"), e saiu junto com o cuidado da primeira semana, que só existia
+por causa dela.
+
+**Medida da primeira versão (com a regra da sobra).** 101 anos, com as 65 chaves mais a I1, mais as duas chaves. Desligada, o padrão de
 10 anos fica em `71d55cda` (data hash `e3daf4f65706709e`). Ligada com a NLD1, 10 anos dão
 `d51d2b8e`, iguais com 1 e 2 threads e com o save recarregado, e 101 anos dão `ffbe3e16`. A
 Indonésia sai em 1982.
@@ -1134,8 +1136,8 @@ só a própria fatia. Para separar os dois, quatro variantes rodaram 101 anos so
 - **O Reino Unido ainda perde 7,5 % sem a regra.** É o único acima do ruído; fica para a
   calibração.
 
-**Proposta:** a NLD1b fica só com a repartição pela renda, sem a regra da sobra (a sobra volta a
-ser a da NLD1). O cuidado da primeira semana só existia por causa da regra e sai junto.
+Decisão do orquestrador (2026-12-05): a NLD1b fica só com a repartição pela renda, sem a regra
+da sobra. A queda de 7,5 % do Reino Unido vai para a calibração.
 
 ### Comércio preferencial depois da separação (NLD2, 2026-12-04)
 
