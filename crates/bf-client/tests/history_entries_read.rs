@@ -245,4 +245,11 @@ fn the_characters() {
     g.characters[i].role = bf_sim::characters::Role::GroupLeader("workers".into());
     let v = read_with(&g, &world, "ITA");
     assert_eq!(v[0].role, CharacterRole::GroupLeader("workers".into()));
+    // H7b: the effect is on while it lives, and a group leader carries its laws.
+    assert!(v[0].alive());
+    g.characters[i].laws = vec!["universal_suffrage".into()];
+    let v = read_with(&g, &world, "ITA");
+    assert_eq!(v[0].laws, vec!["universal_suffrage".to_string()]);
+    world.characters.characters[i].died = Some((1926, 1, 1));
+    assert!(!read_with(&g, &world, "ITA")[0].alive());
 }

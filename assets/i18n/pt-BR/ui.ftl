@@ -358,6 +358,7 @@ laws-history-line = { $date }: { $from } → { $to } ({ $by })
 laws-by-command = por decisão do governo
 laws-by-groups = pelos grupos de interesse
 laws-by-movement = pelo movimento { $movement }
+laws-by-led = pelo movimento { $movement }, liderado por { $name }
 laws-balance-none = Nenhum grupo com força apoia esta troca. Quando a tramitação existir, uma lei sem apoio não passa; por enquanto a proposta é promulgada no dia seguinte.
 laws-balance-minority = A maior parte da força é contra. Quando a tramitação existir, a lei vai depender de mudar essa conta; por enquanto a proposta é promulgada no dia seguinte.
 laws-balance-majority = A maior parte da força apoia esta troca.

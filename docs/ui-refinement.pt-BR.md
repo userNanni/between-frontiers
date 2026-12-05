@@ -286,6 +286,20 @@ rolagem fica onde estava.
     líder de grupo na postura, as variantes de `Enactor`), mostrar o efeito dele ao lado do
     estado.
 
+### Efeitos dos personagens (H7b, print 255)
+
+- **Tela mínima.** Cada personagem do Trilho histórico ganha a linha "Efeito". Ela diz o que ele
+  muda e se o efeito vale agora (vivo e no posto), ainda não vale, ou acabou com a morte:
+  - o agitador lidera o movimento e soma 30 % da margem de uma causa que vale;
+  - o líder de grupo move o apoio do grupo às leis dele em 15 % de uma unidade de postura;
+  - o chefe de governo no cargo soma 5 % à legitimidade.
+  No histórico de leis, a lei que um movimento liderado venceu diz "liderado por" e o nome.
+- **Falta:**
+  - a parcela do líder em número no painel do personagem (hoje ela aparece só nas forças da
+    agenda do movimento, como "líder");
+  - a legitimidade do chefe de governo como parcela na barra do topo;
+  - o dado ainda não tem líder de grupo: o print mostra só agitador e chefe de governo.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o

@@ -254,6 +254,26 @@ fn laws(ui: &mut Ui, i18n: &I18n, view: &LawsView, group: usize, law: usize, pic
             let by = match by {
                 Enactor::Command => i18n.tr("laws-by-command"),
                 Enactor::Groups => i18n.tr("laws-by-groups"),
+                // H7b: a law the movement won led by a character names it.
+                Enactor::Led(m, ch) if crate::characters_view::name_of(ch).is_some() => i18n
+                    .tr_args(
+                        "laws-by-led",
+                        &[
+                            (
+                                "movement",
+                                Arg::String(i18n.tr(&format!(
+                                    "movement-{}",
+                                    view.movement_key(usize::from(m))
+                                ))),
+                            ),
+                            (
+                                "name",
+                                Arg::String(
+                                    crate::characters_view::name_of(ch).unwrap_or_default(),
+                                ),
+                            ),
+                        ],
+                    ),
                 Enactor::Movement(m) | Enactor::Led(m, _) => i18n.tr_args(
                     "laws-by-movement",
                     &[(

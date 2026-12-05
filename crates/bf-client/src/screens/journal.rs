@@ -1352,6 +1352,8 @@ fn characters(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryView) {
             ),
         };
         bf_ui_kit::small(ui, &state);
+        // H7b: what it changes while it lives.
+        bf_ui_kit::small(ui, &effect(i18n, c));
         if let Some(o) = c.office {
             bf_ui_kit::small(
                 ui,
@@ -1364,6 +1366,59 @@ fn characters(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryView) {
         bf_ui_kit::gap(ui, space::XS);
     }
     bf_ui_kit::gap(ui, space::SM);
+}
+
+/// H7b: what the character changes, by role: on while it lives, else what it would change.
+fn effect(i18n: &I18n, c: &crate::characters_view::CharacterLine) -> String {
+    use crate::characters_view::CharacterRole;
+    let pct = |v: i64| {
+        I18nArg::String(crate::text::pct_text(
+            i18n,
+            i18n.decimal(v as f64 / 10.0, 0),
+        ))
+    };
+    let (key, args) = match &c.role {
+        CharacterRole::Agitator(m) => (
+            "history-character-effect-agitator",
+            vec![
+                (
+                    "movement",
+                    I18nArg::String(i18n.tr(&format!("movement-{m}"))),
+                ),
+                ("share", pct(i64::from(bf_sim::polity::AGITATOR_SHARE))),
+            ],
+        ),
+        CharacterRole::GroupLeader(g) => (
+            "history-character-effect-group",
+            vec![
+                ("group", I18nArg::String(i18n.tr(&format!("ig-{g}")))),
+                (
+                    "laws",
+                    I18nArg::String(
+                        c.laws
+                            .iter()
+                            .map(|l| i18n.tr(&format!("law-{l}")))
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                    ),
+                ),
+                ("share", pct(bf_sim::characters::GROUP_LEADER_STANCE)),
+            ],
+        ),
+        CharacterRole::HeadOfGovernment => (
+            "history-character-effect-head",
+            vec![("share", pct(i64::from(bf_sim::characters::HEAD_LEGITIMACY)))],
+        ),
+    };
+    let line = i18n.tr_args(key, &args);
+    let when = match (c.alive(), c.died.is_some()) {
+        (true, _) if !matches!(c.role, CharacterRole::HeadOfGovernment) || c.head => {
+            "history-character-effect-on"
+        }
+        (_, true) => "history-character-effect-dead",
+        _ => "history-character-effect-off",
+    };
+    i18n.tr_args(when, &[("effect", I18nArg::String(line))])
 }
 
 /// H6: the agendas of wave 1, whether each holds now, its weight and its targets.
