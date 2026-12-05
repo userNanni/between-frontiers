@@ -185,10 +185,32 @@ Lições:
 - **Meça o perfil cheio, não só o padrão.** Com as chaves desligadas, o custo dos sistemas de
   IA não aparece. Um perfil de 60 anos com 1 thread e todas as chaves ligadas acha o que o
   perfil padrão esconde.
-- **`measure` é chamada 9 vezes por mês.** Sistema de IA novo que precise de `Relations` paga a
-  medida inteira de novo. Hoje ela custa pouco, mas a próxima candidata é medir uma vez por mês e
-  repartir entre os sistemas que leem o mesmo mundo. Isso exige conferir que nenhum `apply` do
-  mês muda o que a medida lê entre um sistema e outro.
+- **`measure` é chamada por 9 sistemas de IA.** Sistema novo que precise de `Relations` paga a
+  medida inteira de novo. Medida de 2026-12-05 (cheio + I1, main `9d468b61`, relógio por trecho):
+  - **Custo:** 55,0 s em 5 425 chamadas em 101 anos (~4,5 por mês, 10 ms cada), ~10 % do `%U`.
+    Os pares levavam 22,6 s, o `Lands::of` 13,3 s, os componentes 8,5 s e o laço dos países 6,7 s.
+  - **Medir uma vez por mês e repartir muda o hash.** Os chamadores rodam em dias diferentes, e
+    entre eles o semanal, a demografia e a política diária mudam o que a medida lê (plantas,
+    povos, leis, fluxos do ano).
+  - **Repartir no mesmo dia também não dá.** Em todo par de chamadores do mesmo dia, um escreve o
+    que a medida lê: no dia 6, `ai_alliance` escreve tratados e economia, e `ai_denounce` lê os
+    dois; no dia 3, `ai_budget` escreve a economia, e o `shadow` lê. Eles caem em ondas
+    diferentes do agendador.
+  - **Ficou a medida mais barata, com o mesmo resultado (#606):**
+    - as perguntas de cada par (causas e acordos por tag, suspeita, reivindicação, guerra,
+      vizinhança, terra perdida) viram tabelas por índice montadas uma vez, com o mesmo sim/não;
+    - os povos por comunidade de cada região são lidos uma vez para a cultura principal e para as
+      minorias;
+    - os componentes pulam a planta que não queima combustível nem faz aço em casa.
+  - **Depois:** pares 22,6 → 3,3 s, países 6,7 → 1,4 s, componentes 8,5 → 3,9 s. A medida inteira
+    vai de 55,0 para ~26 s em 101 anos (soma dos trechos). Hash igual no padrão, no cheio 65 e no
+    cheio + I1, em 10 e 101 anos, com 1 e 4 threads. O `%U` de 101 anos com 2 threads foi de 459,6
+    para 393,5 s, numa passada de cada com a carga abaixo de 4.
+  - **O que sobra:** o `Lands::of`, com 11,7 e 15,2 s em duas passadas de 101 anos com 2
+    threads: 2,2 % do `%U` (528,6 e 673,9 s). Fica, além disso, a montagem das tabelas (5,7 s).
+    Trocar os mapas do `Lands::of` por tabelas por cultura e por estado (mesmo hash) só tirou ~20 %
+    dele, para 9,5 e 12,1 s, ou ~0,4 % do `%U`. Não entrou: a regra é otimizar acima de 2 %, e
+    aqui fica no limiar. O ramo local `perf/lands-of-unused` guarda a tentativa.
 
 ### Hashes de referência desde a DV1 (#582, 2026-12-04)
 

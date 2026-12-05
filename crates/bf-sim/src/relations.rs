@@ -326,6 +326,34 @@ impl Relations {
     }
 }
 
+/// Yes or no for each pair of `n` countries, either way round.
+struct Grid {
+    n: usize,
+    cells: Vec<bool>,
+}
+
+impl Grid {
+    fn new(n: usize) -> Self {
+        Self {
+            n,
+            cells: vec![false; n * n],
+        }
+    }
+
+    /// Marks `a` and `b`, both ways; a country beyond the first `n` is never asked about.
+    fn mark(&mut self, a: u16, b: u16) {
+        let (a, b) = (usize::from(a), usize::from(b));
+        if a < self.n && b < self.n {
+            self.cells[a * self.n + b] = true;
+            self.cells[b * self.n + a] = true;
+        }
+    }
+
+    fn has(&self, a: u16, b: u16) -> bool {
+        self.cells[usize::from(a) * self.n + usize::from(b)]
+    }
+}
+
 fn per_mille(num: i128, den: i128) -> u32 {
     if den <= 0 {
         0
@@ -377,6 +405,15 @@ fn components(s: &RelationsSetup, cat: &Catalogue, world: &GameWorld) -> Vec<[i1
         let m = &world.econ.markets[c];
         for p in &reg.plants {
             if p.levels <= 0 {
+                continue;
+            }
+            // Only the fuel burnt and the steel made at home count: a plant that does neither
+            // adds nothing, and its run is not needed.
+            let kind = &cat.buildings[p.kind as usize].methods[p.method as usize];
+            let fuel = |g: u16| [coal, crude, gas].contains(&Some(g));
+            if !kind.inputs.iter().any(|&(g, _)| fuel(g))
+                && (reg.colony || !kind.outputs.iter().any(|&(g, _)| Some(g) == steel))
+            {
                 continue;
             }
             let (_, method, scale) = crate::econ::week::plant_run(cat, reg, m, p);
@@ -479,9 +516,30 @@ impl Lands {
     ) -> Self {
         let n = world.countries.len();
         let near = neighbours(s, world);
-        let is_near = |a: u16, b: u16| near.contains(&(a.min(b), a.max(b)));
+        // Asked once per community of every region below: a table, not the set.
+        let mut near_grid = Grid::new(n);
+        for &(a, b) in &near {
+            near_grid.mark(a, b);
+        }
+        let is_near =
+            |a: u16, b: u16| usize::from(a) < n && usize::from(b) < n && near_grid.has(a, b);
         // Each country's main culture, and its people.
-        let cultures = table.map(|t| crate::influence::main_cultures(world, t));
+        // Each region's people by community, once: the main cultures and the minorities below
+        // read the same rows.
+        let rows: Vec<Vec<(crate::communities::CommunityId, i64)>> = if table.is_some() {
+            world
+                .demography
+                .communities
+                .iter()
+                .take(world.econ.regions.len())
+                .map(|c| c.by_community())
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let cultures = table.map(|t| {
+            crate::influence::main_cultures_of(world, t, |ri| rows.get(ri).map(Vec::as_slice))
+        });
         let mut people = vec![0i128; n];
         for reg in &world.econ.regions {
             if usize::from(reg.market) < n {
@@ -503,10 +561,10 @@ impl Lands {
                     speaks.entry(*culture).or_default().push(c as u16);
                 }
             }
-            for (reg, rows) in world.econ.regions.iter().zip(&world.demography.communities) {
+            for (reg, rows) in world.econ.regions.iter().zip(&rows) {
                 let m = usize::from(reg.market);
                 let theirs = cult.get(m).copied().flatten();
-                for (id, k) in rows.by_community() {
+                for &(id, k) in rows {
                     let culture = t.culture(id);
                     let k = i128::from(k.max(0));
                     *culture_all.entry(culture).or_default() += k;
@@ -558,6 +616,25 @@ impl Lands {
             per_mille(self.taken.get(&(a, b)).copied().unwrap_or(0), own),
             per_mille(self.abroad.get(&(a, b)).copied().unwrap_or(0), own),
         )
+    }
+
+    /// [`Lands::lost`] of every pair of the first `n` countries, `a × n + b`: the pairs the maps
+    /// do not hold lost nothing.
+    fn lost_grid(&self, n: usize) -> Vec<(u32, u32)> {
+        let mut out = vec![(0, 0); n * n];
+        for (&(a, b), &v) in &self.taken {
+            let (a, b) = (usize::from(a), usize::from(b));
+            if a < n && b < n {
+                out[a * n + b].0 = per_mille(v, self.people[a]);
+            }
+        }
+        for (&(a, b), &v) in &self.abroad {
+            let (a, b) = (usize::from(a), usize::from(b));
+            if a < n && b < n {
+                out[a * n + b].1 = per_mille(v, self.people[a]);
+            }
+        }
+        out
     }
 
     /// What `c` lost to everyone, per mille of its own people.
@@ -646,27 +723,38 @@ pub fn measure(
     };
     let lands = Lands::of(s, world, table);
     let near = &lands.near;
-    let is_near = |a: u16, b: u16| near.contains(&(a.min(b), a.max(b)));
+    // What the pairs below ask of a pair of countries, as tables by index read once (`Grid`):
+    // the same yes or no, and the same numbers, as asking the sets and maps pair by pair.
+    let mut near_grid = Grid::new(n);
+    for &(a, b) in near {
+        near_grid.mark(a, b);
+    }
+    let is_near = |a: u16, b: u16| near_grid.has(a, b);
     let (cultures, people, culture_all, home) = (
         &lands.cultures,
         &lands.people,
         &lands.culture_all,
         &lands.home,
     );
-    let lost = |a: u16, b: u16| lands.lost(a, b);
-    // How much `a` speaks for its people in `b`, per mille (`MinorityBy`).
+    let lost_grid = lands.lost_grid(n);
+    let lost = |a: u16, b: u16| lost_grid[usize::from(a) * n + usize::from(b)];
+    // How much `a` speaks for its people in `b`, per mille (`MinorityBy`): by its share of its
+    // culture, which is `a`'s alone, or by the two peoples.
+    let home_share: Vec<u32> = (0..n)
+        .map(|ai| {
+            let all = cultures
+                .as_ref()
+                .and_then(|c| c[ai])
+                .and_then(|k| culture_all.get(&k))
+                .copied()
+                .unwrap_or(0);
+            per_mille(home[ai], all).min(1000)
+        })
+        .collect();
     let voice = |a: u16, b: u16| -> u32 {
         let (ai, bi) = (usize::from(a), usize::from(b));
         match r.minority_by {
-            MinorityBy::HomeShare => {
-                let all = cultures
-                    .as_ref()
-                    .and_then(|c| c[ai])
-                    .and_then(|k| culture_all.get(&k))
-                    .copied()
-                    .unwrap_or(0);
-                per_mille(home[ai], all).min(1000)
-            }
+            MinorityBy::HomeShare => home_share[ai],
             MinorityBy::PopulationRatio => per_mille(people[ai], people[bi]).min(1000),
         }
     };
@@ -699,32 +787,63 @@ pub fn measure(
         .iter()
         .map(|(_, x)| x.tag.as_str())
         .collect();
-    let tag = |c: u16| tags.get(usize::from(c)).copied().unwrap_or("");
     // The lists below only grow over a century; they are read once here instead of once per
-    // pair, as sets of who against whom (the same yes or no as scanning them for each pair).
-    let causes: BTreeSet<(&str, &str)> = world
-        .treaties
-        .causes
-        .iter()
-        .map(|x| (x.holder.as_str(), x.against.as_str()))
-        .collect();
-    let suspected: BTreeSet<(u16, u16)> = world.arms.suspected.iter().copied().collect();
-    let claims: BTreeSet<(u16, u16)> = s
-        .claims
-        .iter()
-        .filter(|&&(_, _, from, until)| from <= year && until.is_none_or(|u| year <= u))
-        .map(|&(x, y, _, _)| (x, y))
-        .collect();
-    let agreements: BTreeSet<(&str, &str)> = world
-        .treaties
-        .agreements
-        .iter()
-        .flat_map(|x| {
-            x.side_a
-                .iter()
-                .flat_map(|p| x.side_b.iter().map(move |q| (p.as_str(), q.as_str())))
-        })
-        .collect();
+    // pair, as tables of who against whom, either way (the same yes or no as scanning them for
+    // each pair). A tag names every country that bears it.
+    let mut by_tag: BTreeMap<&str, Vec<u16>> = BTreeMap::new();
+    for (c, &t) in tags.iter().enumerate() {
+        by_tag.entry(t).or_default().push(c as u16);
+    }
+    let tag_grid = |list: &mut dyn Iterator<Item = (&str, &str)>| {
+        let mut g = Grid::new(n);
+        for (x, y) in list {
+            for &a in by_tag.get(x).into_iter().flatten() {
+                for &b in by_tag.get(y).into_iter().flatten() {
+                    g.mark(a, b);
+                }
+            }
+        }
+        g
+    };
+    let causes = tag_grid(
+        &mut world
+            .treaties
+            .causes
+            .iter()
+            .map(|x| (x.holder.as_str(), x.against.as_str())),
+    );
+    let side = |tags: &[String]| -> Vec<u16> {
+        tags.iter()
+            .flat_map(|t| by_tag.get(t.as_str()).into_iter().flatten().copied())
+            .collect()
+    };
+    let mut agreements = Grid::new(n);
+    for x in &world.treaties.agreements {
+        let (sa, sb) = (side(&x.side_a), side(&x.side_b));
+        for &a in &sa {
+            for &b in &sb {
+                agreements.mark(a, b);
+            }
+        }
+    }
+    let mut suspected = Grid::new(n);
+    for &(a, b) in &world.arms.suspected {
+        suspected.mark(a, b);
+    }
+    let mut claims = Grid::new(n);
+    for &(x, y, from, until) in &s.claims {
+        if from <= year && until.is_none_or(|u| year <= u) {
+            claims.mark(x, y);
+        }
+    }
+    let mut at_war = Grid::new(n);
+    for w in &world.war.conflicts.wars {
+        for &a in &w.side_a {
+            for &b in &w.side_b {
+                at_war.mark(a, b);
+            }
+        }
+    }
     let laws = &world.politics.laws;
     let ties = crate::influence::Ties::of(world, Some(cat), year);
     let flows = |a: usize, b: usize| -> i128 {
@@ -789,26 +908,17 @@ pub fn measure(
                     t.regime = ((1000 - same * 1000 / all) * reach / 1000) as i32;
                 }
             }
-            let (ga, gb) = (tag(a), tag(b));
-            t.causes = if causes.contains(&(ga, gb)) || causes.contains(&(gb, ga)) {
+            t.causes = if causes.has(a, b) {
                 1000
-            } else if suspected.contains(&(a, b)) || suspected.contains(&(b, a)) {
+            } else if suspected.has(a, b) {
                 // AL9: a suspicion of secret rearmament, part of a cause.
                 r.weights.suspicion.clamp(0, 1000)
             } else {
                 0
             };
             // An open claim between the two, either way.
-            t.claim = if claims.contains(&(a, b)) || claims.contains(&(b, a)) {
-                1000
-            } else {
-                0
-            };
-            t.war = if world.war.conflicts.at_war(a, b) {
-                1000
-            } else {
-                0
-            };
+            t.claim = if claims.has(a, b) { 1000 } else { 0 };
+            t.war = if at_war.has(a, b) { 1000 } else { 0 };
             // The arms race weighs between those already in conflict (land, a claim, people, a
             // cause, a war): the higher military effort of the two.
             if t.territory + t.claim + t.minority + t.causes + t.war > 0 {
@@ -831,11 +941,7 @@ pub fn measure(
                 ),
                 r.trade_full,
             );
-            t.agreement = if agreements.contains(&(ga, gb)) || agreements.contains(&(gb, ga)) {
-                1000
-            } else {
-                0
-            };
+            t.agreement = if agreements.has(a, b) { 1000 } else { 0 };
             t.deterrence = if warheads[usize::from(a)] && warheads[usize::from(b)] {
                 1000
             } else {
@@ -914,7 +1020,13 @@ pub fn measure(
                         / 1_000_000
                 })
                 .sum();
-            let lost_all = lands.lost_all(c, n);
+            let lost_all = (0..n)
+                .filter(|&o| o != ci)
+                .map(|o| {
+                    let (t, m) = lost_grid[ci * n + o];
+                    t + m
+                })
+                .sum();
             let great = cinc[ci] >= r.great_power;
             let tr = trend(c);
             let role = if rank[ci] == 1 {
