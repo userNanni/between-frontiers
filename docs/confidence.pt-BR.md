@@ -1114,6 +1114,78 @@ A chave conserta a armadilha, mas deixa à mostra o amplificador sem zona morta.
 (zona morta, peso da perda, `run_at`) é número para a calibração, não para esta chave. Ligar a
 `contagion_pull` no perfil cheio antes disso derruba os EUA.
 
+## A faixa morta (chave `confidence_deadband`, 2026-12-04)
+
+Pedido do orquestrador: a fragilidade dos EUA contamina toda medida. O estudo 3 e a RD1
+(`rules-together.pt-BR.md`) mostraram que uma perturbação pequena derruba os EUA dos anos 1960 em
+20 % a 26 %. A suspeita era o `walk`, que não tem faixa morta.
+
+### A regra
+
+Com a chave `confidence_deadband`, a perda de um mês até `deadband` (50 ‰ em
+`data/economy/confidence.ron`) é ruído do ciclo. Ela não tira confiança, e a calmaria continua.
+Acima da faixa, só o excesso conta, então a queda começa pequena na borda da faixa. A regra vale
+para as três confianças. 50 ‰ é **valor de desenho**, não mira ano nenhum: equivale a lucro até
+5 % abaixo da tendência de dois anos, ou a desemprego até 1,25 ponto acima da própria tendência.
+Desligada, toda perda conta inteira, e a hash padrão não muda (`71d55cda…`).
+
+### Medido: a faixa não estabiliza os EUA, porque a fragilidade não é da confiança
+
+Rodadas de 101 anos no cheio + I1, `main` `bc442159`, data hash `c6c16c40b96608af`, uma amostra
+de cada.
+
+| PIB dos EUA, perturbação contra a sua base | 1975 | 1990 | 2025 |
+|---|---|---|---|
+| `seed_state_split`, sem a faixa | −25 % | −58 % | −26 % |
+| fase 7 (H2, H3, `claim_held`), sem a faixa | −25 % | −56 % | −21 % |
+| `seed_state_split`, com a faixa | −22 % | −47 % | −31 % |
+| fase 7, com a faixa | −21 % | −47 % | −36 % |
+| `seed_state_split`, com a faixa e a `contagion_pull` | −22 % | −47 % | −40 % |
+| `seed_state_split` + `construction_loop_fix` | +18 % | +1 % | +1 % |
+| fase 7 + `construction_loop_fix` | +2 % | +1 % | +0 % |
+| `seed_state_split` + `construction_loop_fix`, com a faixa | −1 % | +0 % | −2 % |
+| fase 7 + `construction_loop_fix`, com a faixa | +10 % | +1 % | −0 % |
+
+O que a sonda dos EUA mostrou de 1962 a 1975, com a faixa, sem e com `seed_state_split`:
+- **A confiança é a mesma nas duas rodadas.** Os investidores ficam em −1000 o tempo todo (o
+  contágio que prende, sem a `contagion_pull`). Bancos e famílias sobem devagar, de 728 a 779. A
+  confiança não separa as duas.
+- **O que separa é a trava da construção.** Na rodada perturbada falta explosivo: atendimento de
+  0,00 e 63 % da falta. Nenhuma obra termina, e o dinheiro já prometido fica preso. Ficam
+  comprometidos 5,1e11 contra 1,9e12 pedidos em 1964, e 3,9e11 contra 1,6e12 em 1972. A fila cai
+  para 23–46 obras, contra centenas na base.
+- **Por isso os níveis param e o fundo enche.** São 81,3 mil níveis em 1964 e 81,6 mil em 1968; o
+  fundo fica em 18 % do PIB.
+- **A base escapa por acaso.** Lá o explosivo não falta, e a fila anda (544 a 1.509 obras).
+
+A trava é a que a chave `construction_loop_fix` já corrige. Com ela, o dinheiro prometido à obra
+é contado a preço-base, e a fábrica do bem em falta pode ser ampliada mesmo assim. Ela está fora
+do perfil cheio. Com ela, as duas perturbações deixam de derrubar os EUA: de −2 % a +1 % em 1990 e
+em 2025. O critério da estabilidade é cumprido sem a faixa. O +18 % de 1975 é passageiro.
+
+O PIB mundial de 2025, nas mesmas rodadas:
+
+| Rodada | Mundo 2025 (tri) |
+|---|---|
+| Cheio + I1 | 95,6 |
+| + faixa | 91,7 |
+| + faixa + `contagion_pull` | 96,0 |
+| + `construction_loop_fix` | 101,3 |
+| + `construction_loop_fix` + faixa | 97,9 |
+
+O placar de 2025, posto: 0,64 / 0,59 / 0,56 / 0,59 / 0,63.
+
+### O que isto diz (conta minha)
+
+- **A fragilidade dos EUA é da construção, não da confiança.** A proposta para a RD1 é pôr
+  `construction_loop_fix` no perfil cheio. Assim, uma comparação dos EUA entre duas rodadas volta
+  a medir a regra.
+- **A faixa morta fica como regra à parte, desligada.** Ela faz o que promete: a perda pequena não
+  tira confiança. Mas não é a solução da fragilidade. O valor fica para a calibração.
+- **Os investidores ficam presos em −1000 em todas essas rodadas.** É o contágio que prende,
+  descrito acima. Ligar a `contagion_pull` volta a fazer sentido quando a trava da construção sair
+  do caminho.
+
 ## Decisões do dono
 
 Todas decididas em 2026-11-16, como recomendado:

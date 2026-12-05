@@ -187,6 +187,10 @@
     // and the precautionary saving. Reads the private debt when `private_debt` is on. Off: none of
     // them moves.
     confidence: false,
+    // The confidence's dead band (`docs/confidence.pt-BR.md`, "A faixa morta"): a month's loss up
+    // to `deadband` (data/economy/confidence.ron) takes no confidence away, and above it only the
+    // excess does. Needs `confidence`. Off: every loss counts whole.
+    confidence_deadband: false,
     // The confidence's contagion pulls toward the lower level (`docs/confidence.pt-BR.md`, "O
     // contágio que prende em −1000"): a market moves toward its creditors', debtors' and the
     // world's confidence when they lie below its own. Needs `confidence`. Off: the contagion adds
