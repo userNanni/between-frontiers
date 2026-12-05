@@ -5,6 +5,8 @@
 //! entry's.
 //! `cargo test -p bf-client --release --test shots_history_war_push -- --ignored`; images in
 //! `target/screenshots/history_war_push/`.
+//! Unix only: the game root links the real assets (`std::os::unix::fs::symlink`).
+#![cfg(unix)]
 
 #[path = "common/rules_env.rs"]
 mod rules_env;
