@@ -238,6 +238,22 @@ rolagem fica onde estava.
 - **Corrigido junto:** o rascunho dizia sempre "Sem motivo reconhecido", mesmo com uma causa.
   Agora lê a fonte do dia, como a exigência feita.
 
+### Pressão popular por guerra nas Agendas (H5, print 252)
+
+- **Tela mínima.** No Trilho histórico, uma seção lista os pares que a pressão popular empurra
+  para a guerra: um marco de guerra que ainda não veio, numa entrada aberta. Cada linha traz
+  quanto a IA soma ao valor de exigir do alvo (IA13) e ao ganho de entrar numa guerra contra ele
+  (FN11). Os pares do jogador vêm primeiro: contra ele ("contra você") e dele ("seu povo cobra;
+  a decisão é sua"). A seção aparece mesmo quando o país do jogador não tem entrada própria, e só
+  com a IA que pesa a pressão ligada (`ai_crisis` ou `ai_join_war`).
+- **Print com dado escrito no teste.** O `data/` ainda não tem marco de guerra com fonte. O print
+  roda numa cópia em que o marco da entrada japonesa de 1925 (`peace_preservation`) aponta para
+  a China. Refazer o print quando o dado tiver o primeiro marco real.
+- **Falta:**
+  - o nome da entrada e do marco que dão a pressão (hoje só o par de países);
+  - a pressão no painel do país-alvo e no rascunho de exigência, junto do casus belli da H4;
+  - avisar quando a pressão contra o jogador começa ou cresce: hoje ela só aparece nas Agendas.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o

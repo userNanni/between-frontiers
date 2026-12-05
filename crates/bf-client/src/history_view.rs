@@ -3,12 +3,15 @@
 //! and state, and each milestone with the day it came in the run and its reference date. Read
 //! once a month from `GameWorld::history_entries` and `data/history/entries.ron`; `None` with
 //! the switch off. With H3 (`history_pressure`), also what the open entries add to the margin of
-//! each of the country's movements (`GameWorld::history_pressure`).
+//! each of the country's movements (`GameWorld::history_pressure`). With H5
+//! (`history_war_push`), the popular pressure of the war milestones not reached yet on the AI's
+//! demands (IA13) and war entries (FN11), with the player's country first.
 
 use std::sync::OnceLock;
 
 use bf_sim::game::GameWorld;
 use bf_sim::history_entries::{Day, EntriesFile};
+use bf_sim::history_pressure::PressureSetup;
 use bf_sim::politics::Politics;
 use laplace_schelling::calendar::Date;
 
@@ -48,6 +51,19 @@ pub struct HistoryView {
     /// fraction from 0 to 1 (1: the margin counts twice); empty with `history_pressure` off or
     /// nothing pushed.
     pub pressure: Vec<(String, f64)>,
+    /// H5: the popular pressure of an open entry's war milestone, the pairs with the player's
+    /// country first; empty with `history_war_push` off (or what it needs) or nothing pushed.
+    pub war_push: Vec<WarPush>,
+}
+
+/// One pair the popular pressure pushes to war (H5).
+#[derive(Clone, Debug, PartialEq)]
+pub struct WarPush {
+    pub by: String,
+    pub against: String,
+    /// What it adds to the AI's value of a demand and gain of a war entry against `against`,
+    /// a fraction from 0 to 1 (per mille in the sim).
+    pub share: f64,
 }
 
 /// The entries of the game's `data/` folder, read on first use; `None` when the file is missing
@@ -68,10 +84,11 @@ fn shared() -> Option<&'static EntriesFile> {
 pub fn read(
     world: &GameWorld,
     politics: Option<&Politics>,
+    push: Option<&PressureSetup>,
     tag: &str,
     date: Date,
 ) -> Option<HistoryView> {
-    read_with(shared()?, world, politics, tag, date)
+    read_with(shared()?, world, politics, push, tag, date)
 }
 
 /// [`read`] with the entries given.
@@ -79,6 +96,7 @@ pub fn read_with(
     file: &EntriesFile,
     world: &GameWorld,
     politics: Option<&Politics>,
+    push: Option<&PressureSetup>,
     tag: &str,
     date: Date,
 ) -> Option<HistoryView> {
@@ -131,5 +149,31 @@ pub fn read_with(
         tag: tag.to_owned(),
         entries,
         pressure,
+        war_push: push.map_or_else(Vec::new, |p| war_push(p, world, tag, date)),
     })
+}
+
+/// H5: the pairs `war_push` gives on the first of the month (the day the AI's crisis weighs
+/// it), those with `tag` first.
+fn war_push(setup: &PressureSetup, world: &GameWorld, tag: &str, date: Date) -> Vec<WarPush> {
+    let name = |i: u16| {
+        world
+            .countries
+            .iter()
+            .nth(usize::from(i))
+            .map(|(_, c)| c.tag.clone())
+    };
+    let mut out: Vec<WarPush> =
+        bf_sim::history_pressure::war_push(setup, world, Date::new(date.year, date.month, 1))
+            .into_iter()
+            .filter_map(|((by, against), v)| {
+                Some(WarPush {
+                    by: name(by)?,
+                    against: name(against)?,
+                    share: f64::from(v) / 1000.0,
+                })
+            })
+            .collect();
+    out.sort_by_key(|p| p.by != tag && p.against != tag);
+    out
 }

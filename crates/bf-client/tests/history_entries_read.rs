@@ -19,7 +19,7 @@ fn the_players_entries_read_with_their_state() {
     let mut world = data.new_world();
     let f = file();
     let date = Date::new(1930, 1, 1);
-    assert!(bf_client::history_view::read_with(&f, &world, None, "ITA", date).is_none());
+    assert!(bf_client::history_view::read_with(&f, &world, None, None, "ITA", date).is_none());
     let ita = f
         .entries
         .iter()
@@ -43,8 +43,8 @@ fn the_players_entries_read_with_their_state() {
             })
             .collect(),
     };
-    let v =
-        bf_client::history_view::read_with(&f, &world, None, "ITA", date).expect("ITA's entries");
+    let v = bf_client::history_view::read_with(&f, &world, None, None, "ITA", date)
+        .expect("ITA's entries");
     assert_eq!(
         v.entries.len(),
         f.entries.iter().filter(|e| e.country == "ITA").count()
@@ -100,8 +100,66 @@ fn the_pressure_reads_the_players_movements_pushed() {
     factors[ita + 1][0] = 1000;
     world.history_pressure.factors = factors;
     let date = Date::new(1928, 6, 1);
-    let v = bf_client::history_view::read_with(&f, &world, Some(p), "ITA", date).expect("view");
+    let v =
+        bf_client::history_view::read_with(&f, &world, Some(p), None, "ITA", date).expect("view");
     assert_eq!(v.pressure, vec![(p.movements[1].key.clone(), 0.5)]);
-    let off = bf_client::history_view::read_with(&f, &world, None, "ITA", date).expect("view");
+    let off =
+        bf_client::history_view::read_with(&f, &world, None, None, "ITA", date).expect("view");
     assert!(off.pressure.is_empty());
+}
+
+/// H5: an open entry's war milestone not reached yet shows as the popular pressure on the AI,
+/// with the pairs of the player's country first; none without the setup (switch off).
+#[test]
+fn the_popular_pressure_of_a_war_milestone() {
+    use bf_client::history_view::WarPush;
+    use bf_sim::history_pressure::{PressureRule, PressureSetup};
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let p = data.politics.as_ref().expect("politics");
+    // Written here: the data has no war milestone without a page source.
+    let f: EntriesFile = ron::from_str(
+        r#"(entries: [(
+            key: "continental_war",
+            country: "JAP",
+            window: (1931, 1937),
+            enter: [],
+            exit_years: 3,
+            milestones: [
+                (key: "war_in_china", when: [Law("universal_service")], reference_date: "1937-07-07", source: "test", casus_belli: Some("CHN")),
+            ],
+        )])"#,
+    )
+    .expect("entries parse");
+    let mut world = data.new_world();
+    let tags: Vec<String> = world.countries.iter().map(|(_, c)| c.tag.clone()).collect();
+    let tags: Vec<&str> = tags.iter().map(String::as_str).collect();
+    let setup = PressureSetup::new(
+        PressureRule { weight: 500 },
+        std::sync::Arc::new(f.resolve(p, &tags).expect("resolve")),
+        p,
+    );
+    world.history_entries = EntriesState {
+        entries: vec![EntryState {
+            opened: Some((1931, 9, 1)),
+            milestones: vec![None],
+            ..EntryState::default()
+        }],
+    };
+    let date = Date::new(1935, 3, 14);
+    let read = |world: &bf_sim::game::GameWorld, tag: &str, s: Option<&PressureSetup>| {
+        bf_client::history_view::read_with(&f, world, Some(p), s, tag, date)
+            .expect("view")
+            .war_push
+    };
+    let pair = WarPush {
+        by: "JAP".into(),
+        against: "CHN".into(),
+        share: 0.5,
+    };
+    assert_eq!(read(&world, "CHN", Some(&setup)), vec![pair.clone()]);
+    // Seen from a third country too: the AI's pressure is news to everyone.
+    assert_eq!(read(&world, "GBR", Some(&setup)), vec![pair]);
+    assert!(read(&world, "CHN", None).is_empty());
+    world.history_entries.entries[0].milestones[0] = Some((1937, 7, 7));
+    assert!(read(&world, "CHN", Some(&setup)).is_empty());
 }

@@ -1077,7 +1077,9 @@ pub fn show(
                         }
                         bf_ui_kit::gap(ui, space::SM);
                     }
-                    if let Some(h) = history.filter(|h| !h.entries.is_empty()) {
+                    if let Some(h) =
+                        history.filter(|h| !h.entries.is_empty() || !h.war_push.is_empty())
+                    {
                         history_entries(ui, i18n, h);
                     }
                 });
@@ -1143,6 +1145,44 @@ fn history_entries(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryVie
                             I18nArg::String(crate::text::pct_text(
                                 i18n,
                                 i18n.decimal(f * 100.0, 0),
+                            )),
+                        ),
+                    ],
+                ),
+            );
+        }
+        bf_ui_kit::gap(ui, space::SM);
+    }
+    // H5: the popular pressure of the war milestones on the AI, the player's pairs first.
+    if !h.war_push.is_empty() {
+        bf_ui_kit::caption(ui, &i18n.tr("history-war-push"));
+        bf_ui_kit::small(ui, &i18n.tr("history-war-push-hint"));
+        for p in &h.war_push {
+            let key = if p.by == h.tag {
+                "history-war-push-own"
+            } else if p.against == h.tag {
+                "history-war-push-against-you"
+            } else {
+                "history-war-push-line"
+            };
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    key,
+                    &[
+                        (
+                            "by",
+                            I18nArg::String(crate::text::country_name(i18n, &p.by)),
+                        ),
+                        (
+                            "against",
+                            I18nArg::String(crate::text::country_name(i18n, &p.against)),
+                        ),
+                        (
+                            "share",
+                            I18nArg::String(crate::text::pct_text(
+                                i18n,
+                                i18n.decimal(p.share * 100.0, 0),
                             )),
                         ),
                     ],
