@@ -10,6 +10,7 @@
 
 use laplace_schelling::Fixed;
 use laplace_schelling::hash::{HashState, StateHasher};
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// What crossed between each pair of countries, at base prices (the unit of GDP): exports of
@@ -217,84 +218,90 @@ pub fn equilibrium(
         Some(_) => owned.iter().collect(),
         None => geo.map_or_else(Vec::new, |g| g.relations_on(date)),
     };
-    let mut pair: Vec<Option<(i64, Fixed, Fixed)>> = vec![None; n];
-    let mut out = vec![vec![Fixed::ZERO; n]; n * groups];
-    for b in 0..n {
-        // The tariff is charged on the value with freight: one charged alike on every seller
-        // cancels out; only a treaty's discrimination moves the shares.
-        let own = markets[b]
-            .laws
-            .effects
-            .first()
-            .map_or(Fixed::ZERO, |e| e.tariff);
-        // With customs duties, the tariff the country charges (its law moved by its 1925 gap,
-        // `customs::Duties::rate`): the same one the treasury collects.
-        let own = duties.map_or(own, |d| d.rate_of(b, own));
-        // A government that fixed goods or partners (CT1, CT2): by group, the mean of its goods'
-        // rates (the rule's for those it did not fix), and each partner's points on top. The
-        // preference is by group; a good fixed far from the rest of its group moves the group's
-        // whole share (docs/trade.pt-BR.md, section 13).
-        let table = tables.and_then(|t| t.table(b));
-        let own_by_group: Vec<Fixed> = table.map_or_else(Vec::new, |t| {
-            members
-                .iter()
-                .map(|gs| {
-                    if gs.is_empty() {
-                        return own;
-                    }
-                    let sum: Fixed = gs.iter().map(|&g| t.good(g).unwrap_or(own)).sum();
-                    sum / gs.len() as i64
-                })
-                .collect()
-        });
-        for (s, p) in pair.iter_mut().enumerate() {
-            // A closed pair has no equilibrium: its preference decays (`step`).
-            *p = (s != b && !closed.as_ref().is_some_and(|c| c[s * n + b])).then(|| {
-                let km = i64::from(geo.map_or(0, |g| g.km(s, b)));
-                let tariff = if geo.is_some() {
-                    tariff_by(&relations, b, s, own)
-                } else {
-                    own
-                };
-                (km, factors.of_pair(geo, s, b), tariff)
-            });
-        }
-        for k in 0..groups {
-            let row = &mut out[b * groups + k];
-            for (s, p) in pair.iter().enumerate() {
-                let Some((km, carry, tariff)) = *p else {
-                    continue;
-                };
-                let tariff = match table {
-                    Some(t) => {
-                        let base = (own_by_group[k] + t.partner(s)).max(Fixed::ZERO);
-                        if geo.is_some() {
-                            tariff_by(&relations, b, s, base)
-                        } else {
-                            base
+    // Each buyer's rows depend only on what is read here, so the buyers run in parallel and
+    // their rows join in the buyers' order: the same table as one buyer after the other.
+    let rows: Vec<Vec<Vec<Fixed>>> = (0..n)
+        .into_par_iter()
+        .map(|b| {
+            let mut pair: Vec<Option<(i64, Fixed, Fixed)>> = vec![None; n];
+            let mut out = vec![vec![Fixed::ZERO; n]; groups];
+            // The tariff is charged on the value with freight: one charged alike on every seller
+            // cancels out; only a treaty's discrimination moves the shares.
+            let own = markets[b]
+                .laws
+                .effects
+                .first()
+                .map_or(Fixed::ZERO, |e| e.tariff);
+            // With customs duties, the tariff the country charges (its law moved by its 1925 gap,
+            // `customs::Duties::rate`): the same one the treasury collects.
+            let own = duties.map_or(own, |d| d.rate_of(b, own));
+            // A government that fixed goods or partners (CT1, CT2): by group, the mean of its goods'
+            // rates (the rule's for those it did not fix), and each partner's points on top. The
+            // preference is by group; a good fixed far from the rest of its group moves the group's
+            // whole share (docs/trade.pt-BR.md, section 13).
+            let table = tables.and_then(|t| t.table(b));
+            let own_by_group: Vec<Fixed> = table.map_or_else(Vec::new, |t| {
+                members
+                    .iter()
+                    .map(|gs| {
+                        if gs.is_empty() {
+                            return own;
                         }
+                        let sum: Fixed = gs.iter().map(|&g| t.good(g).unwrap_or(own)).sum();
+                        sum / gs.len() as i64
+                    })
+                    .collect()
+            });
+            for (s, p) in pair.iter_mut().enumerate() {
+                // A closed pair has no equilibrium: its preference decays (`step`).
+                *p = (s != b && !closed.as_ref().is_some_and(|c| c[s * n + b])).then(|| {
+                    let km = i64::from(geo.map_or(0, |g| g.km(s, b)));
+                    let tariff = if geo.is_some() {
+                        tariff_by(&relations, b, s, own)
+                    } else {
+                        own
+                    };
+                    (km, factors.of_pair(geo, s, b), tariff)
+                });
+            }
+            for k in 0..groups {
+                let row = &mut out[k];
+                for (s, p) in pair.iter().enumerate() {
+                    let Some((km, carry, tariff)) = *p else {
+                        continue;
+                    };
+                    let tariff = match table {
+                        Some(t) => {
+                            let base = (own_by_group[k] + t.partner(s)).max(Fixed::ZERO);
+                            if geo.is_some() {
+                                tariff_by(&relations, b, s, base)
+                            } else {
+                                base
+                            }
+                        }
+                        None => tariff,
+                    };
+                    row[s] = power(
+                        cat,
+                        index[s][k]
+                            * (Fixed::ONE + freight[k] * km * carry / reference)
+                            * (Fixed::ONE + tariff),
+                    );
+                }
+                if let Some(h) = home {
+                    row[b] = h * power(cat, index[b][k]);
+                }
+                let top = row.iter().copied().max().unwrap_or(Fixed::ZERO);
+                if top > Fixed::ZERO {
+                    for v in row.iter_mut() {
+                        *v /= top;
                     }
-                    None => tariff,
-                };
-                row[s] = power(
-                    cat,
-                    index[s][k]
-                        * (Fixed::ONE + freight[k] * km * carry / reference)
-                        * (Fixed::ONE + tariff),
-                );
-            }
-            if let Some(h) = home {
-                row[b] = h * power(cat, index[b][k]);
-            }
-            let top = row.iter().copied().max().unwrap_or(Fixed::ZERO);
-            if top > Fixed::ZERO {
-                for v in row.iter_mut() {
-                    *v /= top;
                 }
             }
-        }
-    }
-    out
+            out
+        })
+        .collect();
+    rows.into_iter().flatten().collect()
 }
 
 /// The cost of arrival to the power −σ, with a floor of a quarter on the cost.
@@ -311,7 +318,7 @@ fn power(cat: &super::Catalogue, cost: Fixed) -> Fixed {
 /// none yet (the first week, a save from before), it starts at the equilibrium.
 pub fn step(old: &[Vec<(u16, u16)>], eq: &[Vec<Fixed>], step: Fixed) -> Vec<Vec<(u16, u16)>> {
     let full = Fixed::from_int(i64::from(u16::MAX));
-    eq.iter()
+    eq.par_iter()
         .enumerate()
         .map(|(i, row)| {
             let mut was = vec![Fixed::ZERO; row.len()];
@@ -350,14 +357,20 @@ pub fn step(old: &[Vec<(u16, u16)>], eq: &[Vec<Fixed>], step: Fixed) -> Vec<Vec<
 /// buyer's favourite: what `dense` gives, in a single allocation.
 pub fn dense_flat(pref: &[Vec<(u16, u16)>], n: usize) -> Vec<Fixed> {
     let mut out = vec![Fixed::ZERO; pref.len() * n];
-    for (row, list) in pref.iter().enumerate() {
-        for &(s, v) in list {
-            let s = usize::from(s);
-            if s < n {
-                out[row * n + s] = Fixed::from_ratio(i64::from(v), i64::from(u16::MAX));
-            }
-        }
+    if n == 0 {
+        return out;
     }
+    // Each row is its own slice of the table: the rows fill in parallel.
+    out.par_chunks_mut(n)
+        .zip(pref.par_iter())
+        .for_each(|(row, list)| {
+            for &(s, v) in list {
+                let s = usize::from(s);
+                if s < n {
+                    row[s] = Fixed::from_ratio(i64::from(v), i64::from(u16::MAX));
+                }
+            }
+        });
     out
 }
 
