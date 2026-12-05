@@ -473,6 +473,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Independência (decisão NLD1): os bens que não viajam (serviços, finanças, construção, telecomunicações e a eletricidade depois da rede nacional) fecham a conta separados na metrópole e nas colônias de cada mercado; o que sobra serve as compras do Estado e as obras. Desligada, fecham no mercado inteiro.",
     ),
     (
+        "split_state_buyers",
+        "Independência (decisão NLD1b): com `split_nontradeables`, a demanda das compras do Estado, das obras e da manutenção pesa no preço da metrópole e no das colônias pela renda de cada parte; desligada, pela oferta de cada parte. Nos dois casos, essas compras usam a sobra das duas partes juntas.",
+    ),
+    (
         "state_industry",
         "O governo constrói fábricas: os níveis que o Tesouro pagou são do Estado, e o lucro ou o prejuízo deles vai ao Tesouro.",
     ),

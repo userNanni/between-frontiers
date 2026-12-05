@@ -40,7 +40,24 @@ fn off_no_state_holds_a_part() {
 
 #[test]
 fn on_the_metropole_and_the_colonies_settle_apart() {
-    let s = session(Switches::shipped().with("split_nontradeables").unwrap());
+    settle_apart(Switches::shipped().with("split_nontradeables").unwrap());
+}
+
+/// NLD1b: with the country-wide buyers shared by part too, the parts still settle apart, and
+/// the world runs and saves the same way.
+#[test]
+fn with_the_state_buyers_the_parts_still_settle_apart() {
+    settle_apart(
+        Switches::shipped()
+            .with("split_nontradeables")
+            .unwrap()
+            .with("split_state_buyers")
+            .unwrap(),
+    );
+}
+
+fn settle_apart(switches: Switches) {
+    let s = session(switches);
     let w = s.world();
     let cat = &data().catalogue;
     let services = usize::from(cat.good("services").unwrap());

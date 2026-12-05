@@ -67,10 +67,13 @@ pub fn of(split: &[Vec<LocalGood>], ri: usize) -> &[LocalGood] {
 
 /// Clears the split goods part by part. `demand` and `supply` are each region's, from its
 /// plants and people; `prev` last week's state (`GameWorld::split_goods`); `national` from
-/// `local::national`.
+/// `local::national`. With `buyers` (NLD1b, `game::Switches::split_state_buyers`), the
+/// country-wide buyers' demand is also the parts', by the income of their people: the colony's
+/// taxes and savings weigh on the colony's prices.
 pub fn clear(
     cat: &Catalogue,
     econ: &Economy,
+    buyers: bool,
     prev: &[Vec<LocalGood>],
     demand: &[&[Fixed]],
     supply: &[&[Fixed]],
@@ -93,6 +96,16 @@ pub fn clear(
         .collect();
     let mut sold_here = vec![vec![Fixed::ZERO; ns]; nr];
     let mut leftover = vec![vec![Fixed::ZERO; ns]; nr];
+    // NLD1b: each part's share of the country-wide buyers, by its people's income last week.
+    let mut income = vec![[Fixed::ZERO; PARTS]; nm];
+    if buyers {
+        for r in &econ.regions {
+            let mi = r.market as usize;
+            if markets[mi] {
+                income[mi][part(r.colony)] += r.pops.iter().map(|p| p.income).sum::<Fixed>();
+            }
+        }
+    }
     for (si, &g) in cat.split.iter().enumerate() {
         let g = g as usize;
         let base = cat.goods[g].base_price;
@@ -133,9 +146,12 @@ pub fn clear(
             let m = &econ.markets[mi];
             let wide = (m.demand[g] - states_before[mi]).max(Fixed::ZERO);
             let supply_all = s[mi][0] + s[mi][1];
+            let income_all = income[mi][0] + income[mi][1];
             for p in 0..PARTS {
                 let sp = s[mi][p];
-                let share = if supply_all.is_positive() {
+                let share = if buyers && income_all.is_positive() {
+                    fill(income[mi][p], income_all)
+                } else if supply_all.is_positive() {
                     fill(sp, supply_all)
                 } else {
                     Fixed::ONE / PARTS as i64

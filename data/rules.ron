@@ -484,6 +484,10 @@
     // electricity clear in the metropole and in the colonies of a market separately. Off: across
     // the market.
     split_nontradeables: false,
+    // The country-wide buyers settle apart too (decision NLD1b): with split_nontradeables, the
+    // state's purchases, the works and upkeep weigh on each part's price by its income. Off: by
+    // its supply.
+    split_state_buyers: false,
     // The state builds industry (`econ::industry`, owner's decisions E0 to E4 of 2026-11-28): a
     // productive level the treasury paid for is the state's; its profit or loss is the treasury's.
     state_industry: false,

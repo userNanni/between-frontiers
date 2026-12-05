@@ -1060,6 +1060,98 @@ quebra da metrópole se lê na parte da metrópole (PIB em bilhões):
 A chave fica desligada até a etapa de calibração decidir, como o dono pediu ("na calibração,
 conferido no placar").
 
+### Os compradores sem estado por parte (NLD1b, 2026-12-04)
+
+Pedido do orquestrador depois da NLD1: as compras do Estado, as obras e a manutenção ainda
+somavam a colônia. A chave filha é `split_state_buyers`, desligada e neutra, lida só com
+`split_nontradeables`. É chave à parte porque muda o hash da NLD1 ligada.
+
+**A regra** (`econ::split::clear`, versão de 2026-12-05).
+- A demanda desses compradores na semana anterior se reparte entre a metrópole e as colônias
+  pela renda do povo de cada parte, e não mais pela oferta: os impostos e a poupança da colônia
+  pesam no preço da colônia.
+- Eles compram da sobra das duas partes juntas, como na NLD1.
+- Nenhum valor novo de desenho.
+
+A primeira versão tinha também a regra da sobra: cada parte só oferecia a eles a própria fatia, e
+o que sobrava além dela ficava sem venda. Era ela que custava às metrópoles de 6 a 8 % (abaixo,
+"A causa da perda das metrópoles"), e saiu junto com o cuidado da primeira semana, que só existia
+por causa dela.
+
+**Medida** (versão de 2026-12-05). 101 anos com o cheio + I1 + `construction_loop_fix` + NLD1,
+contra o mesmo sem a NLD1b. Desligada, o padrão de 10 anos fica em `71d55cda`. Ligada, 10 anos dão
+`f101c709`, iguais com 1 e 4 threads e com o save recarregado, e 101 anos dão `3ad83ffc`.
+
+| | 1950 | 1975 | 2000 | 2025 |
+|---|---|---|---|---|
+| PIB do mundo (tri) | 13,6 → 13,5 (−0,4 %) | 31,5 → 31,5 (−0,1 %) | 63,8 → 64,2 (+0,6 %) | 101,6 → 100,3 (−1,3 %) |
+| média de 13 metrópoles | −0,4 % | −1,6 % | +1,7 % | −0,5 % |
+| Reino Unido | −1,2 % | −10,2 % | −8,2 % | −7,5 % |
+
+As 13 metrópoles são as da tabela da causa, abaixo. Só o Reino Unido fica fora do ruído de ±5 %
+do estudo da NLD1; ele vai para a calibração.
+
+**Medida da primeira versão (com a regra da sobra).** 101 anos, com as 65 chaves mais a I1, mais as duas chaves. Desligada, o padrão de
+10 anos fica em `71d55cda` (data hash `e3daf4f65706709e`). Ligada com a NLD1, 10 anos dão
+`d51d2b8e`, iguais com 1 e 2 threads e com o save recarregado, e 101 anos dão `ffbe3e16`. A
+Indonésia sai em 1982.
+
+| | base | NLD1 | NLD1 + NLD1b |
+|---|---|---|---|
+| metrópole holandesa, queda em dois anos após a saída | −35 % | −20 % | −12 % (344 → 301 bilhões) |
+| PIB da Holanda em 2000 / 2025 (bilhões) | 527 / 914 | 612 / 1 035 | 639 / 1 055 |
+| população da metrópole em 2025 (milhões; Maddison 17,7) | 15,5 | 17,6 | 17,5 |
+| PIB do mundo em 2025 (tri) | 91,1 | 90,1 | 86,2 |
+| erro log. pop / PIB / PIB pc em 2025 | 0,52 / 0,90 / 0,69 | 0,51 / 0,92 / 0,73 | 0,50 / 0,92 / 0,72 |
+| correlação de ranking do PIB pc em 2025 | 0,64 | 0,59 | 0,63 |
+| PIB em 2025: EUA / Japão / Alemanha (bilhões) | 17 063 / 2 642 / 2 474 | 16 230 / 2 481 / 2 584 | 14 892 / 2 163 / 2 406 |
+
+- **A quebra da metrópole cai a um terço da base:** −12 % em dois anos.
+- **O placar do mundo fica perto do da NLD1:** o ranking volta a 0,63.
+- **As grandes metrópoles perdem mais do que o ruído medido no estudo da NLD1** (±5 %): os EUA
+  −13 % e o Japão −18 % contra a base em 2025. A hipótese, não medida, é o atrito da regra: cada
+  parte oferece só a fatia da semana anterior. Quando as obras crescem de uma semana para a
+  outra, os compradores ficam curtos enquanto sobra oferta na mesma parte.
+
+As duas chaves ficam desligadas até a etapa de calibração decidir.
+
+**A causa da perda das metrópoles (2026-12-05, medido).** A NLD1b tem dois termos: a demanda dos
+compradores sem estado repartida pela renda, e a regra da sobra, em que cada parte oferece a eles
+só a própria fatia. Para separar os dois, quatro variantes rodaram 101 anos sobre o cheio + I1 +
+`construction_loop_fix`, contra a NLD1 só. A tabela dá o PIB de 2025.
+
+| | NLD1b | obra no lugar | por oferta | sobra que passa | renda sem a regra da sobra |
+|---|---|---|---|---|---|
+| repartição | renda | obras, o resto renda | oferta (a da NLD1) | renda | renda |
+| regra da sobra | sim | sim | sim | aliviada | não |
+| Reino Unido | −12,6 % | −8,9 % | −13,5 % | −8,6 % | −7,5 % |
+| França | −7,3 % | −4,0 % | −6,5 % | −4,5 % | −3,4 % |
+| Japão | −19,5 % | −20,6 % | −17,9 % | −25,0 % | −3,6 % |
+| EUA | −11,1 % | −12,0 % | −10,2 % | −8,7 % | −1,0 % |
+| Itália | −12,9 % | −8,0 % | −13,0 % | −9,9 % | −0,9 % |
+| média de 13 metrópoles | −6,7 % | −6,8 % | −7,6 % | −5,9 % | −0,5 % |
+| mundo | −3,4 % | −2,1 % | +0,4 % | −3,3 % | −1,3 % |
+
+- **As 13 metrópoles** (as que tinham colônia em 1925, média simples): GBR, FRA, NLD, BEL, POR,
+  ESP, ITA, JAP, USA, DEN, AUS, NZL e SAF.
+- **"Obra no lugar":** a construção se reparte pelas obras de cada parte e o resto pela renda.
+- **"Sobra que passa":** o que uma parte não consegue servir passa à sobra da outra.
+
+- **A regra da sobra é a causa.** Com ela as metrópoles perdem de 6 a 8 %, seja qual for a
+  repartição. Sem ela, a média fica em −0,5 % (−1,6 % em 1975), dentro do ruído de ±5 % medido no
+  estudo da NLD1.
+- **A repartição por renda abre a divergência no primeiro mês, mas não fica.** A sonda mensal do
+  Reino Unido (1925–43) mostra o preço da construção da colônia +27 % na primeira semana dividida
+  e +47 % em meados de 1925, e o da metrópole −4 a −8 %. Os níveis de construção da metrópole caem
+  5 % a partir de 1927 com qualquer das repartições. No século, o que pesa é a sobra presa: a
+  metrópole com oferta parada não serve as obras da própria parte acima da fatia da semana
+  anterior.
+- **O Reino Unido ainda perde 7,5 % sem a regra.** É o único acima do ruído; fica para a
+  calibração.
+
+Decisão do orquestrador (2026-12-05): a NLD1b fica só com a repartição pela renda, sem a regra
+da sobra. A queda de 7,5 % do Reino Unido vai para a calibração.
+
 ### Comércio preferencial depois da separação (NLD2, 2026-12-04)
 
 O dono decidiu o item 2 acima: "recomendadas em todas". A chave é `secession_trade`, desligada e

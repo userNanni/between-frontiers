@@ -169,6 +169,9 @@ pub struct Week {
     /// NLD1 (`game::Switches::split_nontradeables`, `econ::split`): the goods that do not travel
     /// settle apart in the metropole and in the colonies of a market.
     pub split: bool,
+    /// NLD1b (`game::Switches::split_state_buyers`, `econ::split`): the country-wide buyers of
+    /// the split goods are also shared by part, by income. Only with `split`.
+    pub split_buyers: bool,
 }
 
 /// What a pop wants to buy this week.
@@ -1688,6 +1691,7 @@ impl System<GameWorld> for Week {
             super::split::clear(
                 cat,
                 econ,
+                self.split_buyers,
                 &world.split_goods,
                 &region_demand,
                 &region_supply,
