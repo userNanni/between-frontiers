@@ -207,6 +207,28 @@ A padrão não mudou. Todas as rodadas conferem o determinismo com outro número
 recarga. As chaves que entraram depois do #567 (I2, NLD1 a NLD4, `seed_state_split`,
 `banking_law`, H2 e H3) estão desligadas e não entram nos perfis.
 
+### Custo das regras da fase 7 já no main (H2 a H4, 2026-12-05)
+
+Mesmo método da seção abaixo: cheio + I1, 101 anos, 2 threads, CPU de usuário, 3 passadas
+intercaladas, unidade com Nice 19. O bench é do main `38c18585`, e cada linha dá o mínimo das
+passadas.
+
+| regra | chaves | CPU (s) | hash 101 anos | sistema próprio (101 anos) |
+|---|---|---|---|---|
+| base | — | 466,8 (416,4 na rodada de 2026-12-04) | `4479e4e7` | — |
+| H2 | `history_entries` | 431,4 | `46caa3b9` | 92 ms (0,08 ms por mês) |
+| H3 | `history_entries`, `history_pressure` | 420,5 | `57b1c6ed` | 85 + 96 ms (0,08 ms por mês) |
+| H4 | `casus_belli` | 421,0 | `78e73eb8` | 1 242 ms (1,0 ms por mês) |
+
+- **A base desta rodada saiu lenta nas três passadas** (467 a 541 s, com a carga abaixo de 3,3).
+  O `economy-week` gastou de 113 a 147 s, contra 102 a 111 s nas outras linhas. Uma rodada de
+  guerra rodava ao lado. A referência boa é a base de 2026-12-04, com a mesma hash. Contra ela,
+  a H3 e a H4 ficam a até 1,1 %. A H2 deu 431,4 s aqui, mas 416,5 s na rodada de 2026-12-04, a
+  0,0 % da base de então: a diferença é ruído.
+- **Nenhuma passa do orçamento.** As três são sistemas novos e mensais, dentro dos 8 ms por
+  execução e dos 5 % da simulação: o `casus_belli`, o maior, gasta 1,2 s de 187 s. Os sistemas
+  que elas leem (`ai_crisis` e `politics`) não sobem.
+
 ### Custo das regras de 2026-12-04
 
 Medidas com o perfil cheio + I1 de 101 anos e 2 threads. O tempo é a CPU de usuário
