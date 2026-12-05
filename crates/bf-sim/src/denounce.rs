@@ -71,7 +71,7 @@ pub fn exits(
     year: i32,
 ) -> Vec<Exit> {
     let n = world.countries.len();
-    let enemy = main_enemies(rel, n, setup.rules.hostility_min);
+    let enemy = main_enemies(rel, n, setup.rules.hostility_min, &Default::default());
     let player = world
         .countries
         .iter()

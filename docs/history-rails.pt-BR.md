@@ -251,6 +251,47 @@ Chave `history_war_push`, desligada; função `history_pressure::war_push`. Prec
 - **Sem marco de guerra nos dados** (HR12), como na H4. O termo está testado com uma entrada
   escrita no teste (`tests/history_war_push.rs`).
 
+### H6: o que entrou (agendas da onda 1)
+
+Chave `history_agendas`, desligada. Código em `agendas.rs`; dados em `data/history/agendas.ron`.
+Decisão HR14.
+
+- **A agenda.** Cada agenda é de um país de 1925 e tem:
+  - uma condição: os mesmos tipos das entradas (lei, movimento, desemprego, legitimidade) e mais
+    `Dependence(bem, por mil)`, a parte da demanda de um bem que vem de importação;
+  - um peso, por mil, que pode ser negativo (contenção);
+  - alvos (`against`) e se rearma (`rearm`);
+  - nome e resumo em pt-BR e en.
+- **Vale enquanto a condição vale.** A condição é medida cada vez que a IA decide; quando cai, a
+  agenda sai. Nada vai para o save, porque a própria condição é a memória.
+- **Onde soma.** O mesmo peso entra em quatro decisões, sempre com o nome `agenda`:
+  - IA13: no valor da exigência contra um alvo (campo `agenda` do registro);
+  - FN11: no ganho de entrar em guerra contra um alvo (campo `agenda` da entrada);
+  - IA15: no impulso de rearmar, de 0 a 1000, se a agenda rearma (`MobiliseSetup::agenda`);
+  - IA16: na hostilidade com que se escolhe o inimigo principal, contra os alvos.
+- **Nunca escolhe a ação.** Sem motivo (reivindicação, causa ou agravo) não há exigência, e a
+  exigência cujo valor não cobre o custo não é feita.
+- **Onda 1.** Todos são valores de desenho:
+
+| País | Agenda | Condição | Peso | Alvos | Rearma |
+|---|---|---|---|---|---|
+| GER | Revisão de Versalhes | sem eleições livres | 200 | POL, CZE, AUT, LTU, FRA | sim |
+| ITA | Mare Nostrum | sem eleições livres | 200 | ETH, ALB, YUG, GRE | sim |
+| JAP | Esfera continental | petróleo importado ≥ 50 % da demanda | 200 | CHN, MGL | sim |
+| SOV | Cinturão de segurança | partido único | 150 | POL, ROM, FIN, EST, LAT, LTU | sim |
+| USA | Boa vizinhança | sufrágio universal | −300 | MEX, CUB, NIC, HAI | não |
+| GBR | Equilíbrio de poder | sempre | 100 | GER | não |
+| FRA | Segurança contra a Alemanha | sempre | 150 | GER | não |
+| CHN | Reunificação | sempre | 150 | MGL, TIB | não |
+
+- **O teste do desvio** ("Japão com acesso garantido a petróleo"):
+  - em `tests/history_agendas.rs`, com 80 % do petróleo importado, a agenda japonesa vale, e o
+    termo aparece contra a China (200) e no rearmamento (200);
+  - com petróleo próprio, a agenda cai, e os dois termos somem;
+  - os outros testes da tabela são de outras fatias (confiança, dívida, reforma agrária, ajuda
+    de 1948).
+- **Sem marco datado.** Nenhuma agenda tem marco com data, por isso a HR12 não se aplica.
+
 ### Pressão histórica
 
 ```text

@@ -22,7 +22,7 @@
 //!   alliance the AI would honour, a guarantee the AI gives or asks for, a non-aggression), who
 //!   answers there; the AI side's account alone decides it proposes.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use laplace_schelling::Fixed;
@@ -56,29 +56,51 @@ pub struct AllianceSetup {
     pub rules: AllianceRules,
     pub honour: crate::war::crisis::HonourRules,
     pub clauses: Arc<ClauseCatalogue>,
+    /// H6 (`Switches::history_agendas`): the agendas, whose term adds to the hostility by which
+    /// the main enemy is chosen; `None` with the switch off.
+    pub agendas: Option<Arc<crate::agendas::AgendasSetup>>,
 }
 
 /// An alliance to sign: (a, b, their main enemy).
 pub type Pact = (u16, u16, u16);
 
 /// Each country's main enemy: the most hostile pair at or above `min`, ties by the lower index.
-pub fn main_enemies(rel: &crate::relations::Relations, n: usize, min: i32) -> Vec<Option<u16>> {
+/// `agenda` (H6): a term added to the hostility of (country, other), by the country's agendas.
+pub fn main_enemies(
+    rel: &crate::relations::Relations,
+    n: usize,
+    min: i32,
+    agenda: &BTreeMap<(u16, u16), i32>,
+) -> Vec<Option<u16>> {
     let mut best: Vec<Option<(i32, u16)>> = vec![None; n];
-    for p in rel.pairs.iter().filter(|p| p.hostility >= min) {
+    for p in &rel.pairs {
         for (x, y) in [(p.a, p.b), (p.b, p.a)] {
+            let hx = p.hostility + agenda.get(&(x, y)).copied().unwrap_or(0);
+            if hx < min {
+                continue;
+            }
             let Some(slot) = best.get_mut(usize::from(x)) else {
                 continue;
             };
             let better = match slot {
                 None => true,
-                Some((h, e)) => p.hostility > *h || (p.hostility == *h && y < *e),
+                Some((h, e)) => hx > *h || (hx == *h && y < *e),
             };
             if better {
-                *slot = Some((p.hostility, y));
+                *slot = Some((hx, y));
             }
         }
     }
     best.into_iter().map(|b| b.map(|(_, e)| e)).collect()
+}
+
+/// H6: the agendas' terms toward each (country, other), empty with the switch off.
+fn agenda_terms(setup: &AllianceSetup, world: &GameWorld) -> BTreeMap<(u16, u16), i32> {
+    setup
+        .agendas
+        .as_deref()
+        .map(|g| g.pairs(&g.active(world)))
+        .unwrap_or_default()
 }
 
 /// Whether `a` and `b` already promise each other defence in an agreement in force.
@@ -120,7 +142,12 @@ pub fn pacts(
         .iter()
         .position(|(id, _)| Some(id) == world.player)
         .map(|i| i as u16);
-    let enemy = main_enemies(rel, n, setup.rules.hostility_min);
+    let enemy = main_enemies(
+        rel,
+        n,
+        setup.rules.hostility_min,
+        &agenda_terms(setup, world),
+    );
     let tag = |i: u16| {
         world
             .countries
@@ -234,7 +261,7 @@ pub fn deals(
         .position(|(id, _)| Some(id) == world.player)
         .map(|i| i as u16);
     let min = setup.rules.hostility_min;
-    let enemy = main_enemies(rel, n, min);
+    let enemy = main_enemies(rel, n, min, &agenda_terms(setup, world));
     let tag = |i: u16| {
         world
             .countries

@@ -111,6 +111,9 @@ pub struct GameData {
     /// The historical pressure (`data/history/pressure.ron`) over the entries; read only with
     /// `Switches::history_pressure`.
     pub history_pressure: Option<Arc<crate::history_pressure::PressureSetup>>,
+    /// The agendas of wave 1 (`data/history/agendas.ron`), resolved at load; read only with
+    /// `Switches::history_agendas`.
+    pub agendas: Option<Arc<crate::agendas::AgendasSetup>>,
     /// The treaty caps by type in force (`data/military/arms.ron`); read only with
     /// `Switches::arms_by_type`.
     pub arms: Option<Arc<crate::war::arms::ArmsRules>>,
@@ -805,6 +808,17 @@ impl GameData {
             }
             _ => None,
         };
+        // H6: the agendas name laws, movements, goods and countries: resolved here, at load.
+        let agendas = match (
+            optional::<crate::agendas::AgendasFile>(&data.join("history/agendas.ron"))?,
+            politics.as_deref(),
+        ) {
+            (Some(f), Some(p)) => {
+                let tags: Vec<&str> = countries.countries.iter().map(|c| c.tag.as_str()).collect();
+                Some(Arc::new(f.resolve(p, &catalogue, &tags)?))
+            }
+            _ => None,
+        };
         let history_pressure = match (
             optional::<crate::history_pressure::PressureRule>(&data.join("history/pressure.ron"))?,
             &history_entries,
@@ -917,6 +931,7 @@ impl GameData {
             confidence,
             history_entries,
             history_pressure,
+            agendas,
             arms,
             settle,
             gold,
@@ -1601,6 +1616,8 @@ impl GameData {
                         .as_ref()
                         .filter(|_| switches.revisionist_drive)
                         .and_then(|p| p.movements.iter().position(|m| m.key == "revisionism")),
+                    // H6 (`Switches::history_agendas`).
+                    agendas: self.agendas_on(&switches),
                 }))
             });
         crate::game::Rules {
@@ -1758,6 +1775,7 @@ impl GameData {
                     switches.ai_deterrence,
                     switches.claim_held,
                     self.war_push(&switches),
+                    self.agendas_on(&switches),
                 )
             } else {
                 None
@@ -1804,13 +1822,17 @@ impl GameData {
             },
             // IA16: the AI's alliances, by the honour account of IA4.
             ai_alliance: if switches.ai_alliance && switches.war {
-                self.alliance_setup(switches.ai_agreements, switches.negotiation)
+                self.alliance_setup(
+                    switches.ai_agreements,
+                    switches.negotiation,
+                    self.agendas_on(&switches),
+                )
             } else {
                 None
             },
             // FN16: the AI denounces or breaks a defence it would not honour.
             ai_denounce: if switches.ai_denounce && switches.ai_alliance && switches.war {
-                self.alliance_setup(switches.ai_agreements, switches.negotiation)
+                self.alliance_setup(switches.ai_agreements, switches.negotiation, None)
             } else {
                 None
             },
@@ -1822,6 +1844,7 @@ impl GameData {
                     switches.ai_deterrence,
                     false,
                     self.war_push(&switches),
+                    self.agendas_on(&switches),
                 )
             } else {
                 None
@@ -1912,6 +1935,7 @@ impl GameData {
         &self,
         more: bool,
         ask_player: bool,
+        agendas: Option<Arc<crate::agendas::AgendasSetup>>,
     ) -> Option<Arc<crate::alliance::AllianceSetup>> {
         let shadow = self.shadow_setup()?;
         Some(Arc::new(crate::alliance::AllianceSetup {
@@ -1921,6 +1945,7 @@ impl GameData {
             honour: self.war.as_ref()?.crisis.as_ref()?.ai_honour?,
             clauses: Arc::new(self.clauses.clone()?),
             shadow,
+            agendas,
         }))
     }
 
@@ -1944,7 +1969,15 @@ impl GameData {
 
     /// What the AI's shadow needs (`shadow::ShadowSetup`), with a fresh record.
     fn shadow_setup(&self) -> Option<Arc<crate::shadow::ShadowSetup>> {
-        self.shadow_setup_with(false, false, false, false, None)
+        self.shadow_setup_with(false, false, false, false, None, None)
+    }
+
+    /// H6 (`Switches::history_agendas`): the agendas, read by the AI.
+    fn agendas_on(
+        &self,
+        switches: &crate::game::Switches,
+    ) -> Option<Arc<crate::agendas::AgendasSetup>> {
+        self.agendas.clone().filter(|_| switches.history_agendas)
     }
 
     /// H5 (`Switches::history_war_push`): the historical pressure for the AI's popular
@@ -1971,6 +2004,7 @@ impl GameData {
         deterrence: bool,
         held: bool,
         push: Option<Arc<crate::history_pressure::PressureSetup>>,
+        agendas: Option<Arc<crate::agendas::AgendasSetup>>,
     ) -> Option<Arc<crate::shadow::ShadowSetup>> {
         let mut rules = self.shadow.clone()?;
         rules.claim_held = held;
@@ -2000,6 +2034,7 @@ impl GameData {
             table: self.community_table.clone(),
             log: Default::default(),
             push,
+            agendas,
         }))
     }
 

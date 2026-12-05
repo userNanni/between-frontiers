@@ -111,7 +111,7 @@ pub struct EntriesSetup {
     pub(crate) entries: Vec<Entry>,
 }
 
-fn resolve_condition(p: &Politics, c: &Condition) -> Result<Resolved, String> {
+pub(crate) fn resolve_condition(p: &Politics, c: &Condition) -> Result<Resolved, String> {
     let law = |k: &str| {
         p.law(k)
             .map(|l| l as u16)
@@ -250,7 +250,7 @@ impl HashState for EntriesState {
     }
 }
 
-fn holds(c: Resolved, world: &GameWorld, country: usize, unemployment: Fixed) -> bool {
+pub(crate) fn holds(c: Resolved, world: &GameWorld, country: usize, unemployment: Fixed) -> bool {
     let s = &world.politics;
     match c {
         Resolved::Law(l) => s.laws_in_force(country).contains(&Some(l)),
