@@ -60,6 +60,11 @@ pub struct ShadowRules {
     /// target holds one of them; off, the claim's dates alone (`claims.ron`).
     #[serde(default)]
     pub claim_held: bool,
+    /// 3 (`Switches::crisis_after_peace`, IA13 only): a pair bound by a treaty signed at the table
+    /// (a war's peace among them) opens no crisis while it holds, nor `cooldown_months` after it
+    /// ends. Set at load, never read from the file.
+    #[serde(skip)]
+    pub after_peace: bool,
     /// IA16, the AI's alliances against a common enemy (`alliance`, switch `ai_alliance`).
     #[serde(default)]
     pub alliance: Option<crate::alliance::AllianceRules>,
@@ -908,6 +913,11 @@ impl System<GameWorld> for AiCrisis {
             {
                 continue;
             }
+            // 3: the peace holds the pair (the month of the cycle alone let the same war come
+            // back every `cooldown_months`, on the same day).
+            if r.after_peace && peace_holds(world, ctx.date, r.cooldown_months, &e.by, &e.target) {
+                continue;
+            }
             out.open.push((a, b, ask));
         }
         out
@@ -977,4 +987,29 @@ impl System<GameWorld> for AiCrisis {
             crate::war::crisis::open_crisis(world, a, b, demand, None);
         }
     }
+}
+
+/// 3 (`Switches::crisis_after_peace`): `a` and `b` are bound by a treaty signed at the table on
+/// opposite sides (`agreement-…`, the key of a proposal settled there: a war's peace, or any
+/// other treaty between them), in force or ended less than `cooldown_months` before `date`.
+pub fn peace_holds(
+    world: &GameWorld,
+    date: laplace_schelling::Date,
+    cooldown_months: u32,
+    a: &str,
+    b: &str,
+) -> bool {
+    let between = |x: &crate::treaty::Agreement| {
+        x.key.starts_with("agreement-")
+            && ((x.side_a.iter().any(|t| t == a) && x.side_b.iter().any(|t| t == b))
+                || (x.side_a.iter().any(|t| t == b) && x.side_b.iter().any(|t| t == a)))
+    };
+    let now = date.year * 12 + i32::from(date.month);
+    let cooldown = i32::try_from(cooldown_months).unwrap_or(i32::MAX);
+    world.treaties.agreements.iter().any(between)
+        || world.treaties.ended.iter().any(|x| {
+            between(x)
+                && matches!(x.status, crate::treaty::AgreementStatus::Ended { year }
+                    if (year + 1) * 12 + cooldown > now)
+        })
 }

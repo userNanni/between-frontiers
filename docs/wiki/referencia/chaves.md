@@ -52,6 +52,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `construction_loop_fix` | desligada | Quando falta um bem de construção, o dinheiro já prometido às obras é contado a preço-base, e a fábrica que faz o bem em falta pode ser ampliada mesmo assim: a falta de um bem não para mais todas as obras novas. |
 | `contagion_pull` | desligada | O pânico dos outros países puxa a confiança dos investidores para o nível deles, em vez de somar o nível deles todo mês: um mundo inteiro em pânico volta na calmaria, em vez de ficar preso no fundo. |
 | `crisis` | desligada | Crises com prazo: um país exige, o outro aceita ou recusa pela força de cada lado, e a recusa pode virar guerra. |
+| `crisis_after_peace` | desligada | Com a crise da IA ligada, dois países presos por um tratado assinado na mesa (a paz da última guerra entre eles) não abrem crise um contra o outro enquanto ele vale, nem nos cinco anos depois que acaba. |
 | `crisis_mobilise` | desligada | Na crise, a IA mobiliza quando a força de quem exige fica perto do limiar de guerra, e desmobiliza quando a crise passa sem guerra. |
 | `customs_duties` | desligada | O imposto de importação vai para o Tesouro e encarece o que vem de fora. |
 | `equip_abroad` | desligada | O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra. |

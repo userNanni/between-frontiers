@@ -2584,6 +2584,47 @@ guerra ou recuar (a crise fecha sem nada). Declarada a guerra, entra quem as cl�
 **Exigência sem motivo** (W1): permitida. Fica registrada como exigência sem casus belli, para a
 reputação e para o canal de ameaça do thread de blocos (dormente hoje).
 
+### A paz segura o par (3, chave `crisis_after_peace`, desligada)
+
+**O defeito medido** (`docs/calibration-war.pt-BR.md`; rodada de 2026-12-05, perfil cheio + I1 +
+`construction_loop_fix`):
+- O IA13 deixa cada par exigir num mês fixo do ciclo de `cooldown_months`:
+  `(a·31 + b·17) mod 60 == (ano·12 + mês) mod 60`. Para China (59) e Japão (60), dá maio dos anos
+  terminados em 2 e 7.
+- A crise abre em 2 de maio, a recusa vence com o prazo de 4 semanas e a guerra começa em 1º de
+  junho.
+- A paz não deixava rastro na decisão, e a mesma guerra voltava a cada 5 anos: 16 crises e 14
+  guerras entre China e Japão, de 1937 a 2022.
+
+**A regra:**
+- Com a chave, um par preso por um tratado assinado na mesa, em lados opostos, não abre crise.
+  - Vale enquanto o tratado está em vigor e por mais `cooldown_months` (60) depois que ele acaba.
+  - O tratado é a paz da última guerra entre os dois, ou outro tratado entre eles: a chave
+    `agreement-…` dos acordos fechados na mesa.
+  - Os tratados de 1925 não contam.
+- O mês do ciclo continua a espalhar os pares na primeira exigência.
+
+**`claim_held` (item 5 da guerra) já cobre o caso da China.** Essa chave existente fica fora do
+perfil cheio. Com ela, a reivindicação só move uma exigência enquanto o alvo tem o estado. A
+China já tem Kwantung desde a crise de 1937, cedida sem guerra, e por isso não exige mais. A
+chave 3 cobre o que `claim_held` não vê: a reparação (FN10), a cessão parcial e o par que volta a
+brigar depois de uma paz.
+
+**A rodada** (`main` `e2327865`, data hash `fe70a40c74ce129d`; perfil cheio + I1 +
+`construction_loop_fix`; 101 anos; a coluna sem chave vem da rodada do #609):
+
+| | Sem chave | + `claim_held` | + `crisis_after_peace` |
+|---|---|---|---|
+| Crises CHN→JAP | 16 (1937-05-02 e todo maio de ano em 2 e 7, de 1947 a 2022) | 1 (1937-05-02) | 2 (1937-05-02, 1947-05-02) |
+| Guerras CHN×JAP | 14 (1º de junho, de 1947 a 2022) | 0 | 1 (1947-06-01) |
+| Crises / guerras no mundo | 23 / 20 | 7 / 4 | 6 / 8 |
+| Hash final | `5aa148ec…` | `18b3dfae…` | `fd94f950…` |
+
+Com `crisis_after_peace`:
+- A guerra da Polônia contra a Alemanha de 1929 também some. O par tem um tratado da mesa, e a
+  regra conta qualquer tratado, não só a paz.
+- Aparecem a guerra civil e a guerra colonial da China contra a CSR, em 1992 e 1994.
+
 ### Terceiros: quem entra, por qual cláusula (W4)
 
 Decidido pelo dono em 2026-11-17: o aliado entra somente quando as cláusulas preveem o caso, e

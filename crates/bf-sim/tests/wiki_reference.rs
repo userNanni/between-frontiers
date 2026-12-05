@@ -209,6 +209,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Crises com prazo: um país exige, o outro aceita ou recusa pela força de cada lado, e a recusa pode virar guerra.",
     ),
     (
+        "crisis_after_peace",
+        "Com a crise da IA ligada, dois países presos por um tratado assinado na mesa (a paz da última guerra entre eles) não abrem crise um contra o outro enquanto ele vale, nem nos cinco anos depois que acaba.",
+    ),
+    (
         "crisis_mobilise",
         "Na crise, a IA mobiliza quando a força de quem exige fica perto do limiar de guerra, e desmobiliza quando a crise passa sem guerra.",
     ),

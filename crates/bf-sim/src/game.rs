@@ -2143,6 +2143,11 @@ pub struct Switches {
     /// end of the war saves (`end_years`). Needs `war` and `negotiation`. Off: only the leaders
     /// sign, by the clauses' account.
     pub coalition_peace: bool,
+    /// 3, the peace holds the pair (`shadow::peace_holds`, IA13): a pair bound by a treaty signed
+    /// at the table opens no crisis while it holds, nor `cooldown_months` after it ends. Off: the
+    /// month of the pair's cycle alone, and the same war came back every five years on the same
+    /// day (China and Japan from 1947 to 2022, docs/calibration-war.pt-BR.md).
+    pub crisis_after_peace: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2694,6 +2699,7 @@ impl Switches {
         "construction_loop_fix",
         "contagion_pull",
         "crisis",
+        "crisis_after_peace",
         "crisis_mobilise",
         "customs_duties",
         "equip_abroad",
@@ -2831,6 +2837,7 @@ impl Switches {
             "gradual_switches" => self.gradual_switches = true,
             "seed_state_split" => self.seed_state_split = true,
             "crisis" => self.crisis = true,
+            "crisis_after_peace" => self.crisis_after_peace = true,
             "crisis_mobilise" => self.crisis_mobilise = true,
             "customs_duties" => self.customs_duties = true,
             "equip_abroad" => self.equip_abroad = true,
