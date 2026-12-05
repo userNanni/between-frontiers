@@ -254,6 +254,22 @@ rolagem fica onde estava.
   - a pressão no painel do país-alvo e no rascunho de exigência, junto do casus belli da H4;
   - avisar quando a pressão contra o jogador começa ou cresce: hoje ela só aparece nas Agendas.
 
+### Agendas das potências nas Agendas (H6, print 253)
+
+- **Tela mínima.** No Trilho histórico, depois das entradas do país, vêm as oito agendas da
+  onda 1. Cada uma mostra o nome e o resumo do `data/history/agendas.ron` no idioma da tela, se
+  vale agora, o peso, os alvos e se soma ao rearmamento. Primeiro vem a do país do jogador
+  ("pesa só na IA; a decisão é sua"), depois as que miram o jogador, depois as outras. A seção
+  aparece sem a `history_entries`, desde que alguma decisão da IA pese as agendas
+  (`ai_crisis`, `ai_join_war`, `ai_alliance` ou `ai_mobilise`).
+- **Falta:**
+  - qual condição falta quando a agenda não vale (hoje só "a condição não se cumpre"); a
+    `Dependence` de bem importado pede a fração atual ao lado do limiar;
+  - a agenda no painel do país dono e no do alvo;
+  - o peso na mesma escala das outras parcelas da decisão da IA: hoje é "+ 20 %" sobre o valor,
+    sem dizer o que o valor sem a agenda seria;
+  - avisar quando uma agenda contra o jogador passa a valer.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o

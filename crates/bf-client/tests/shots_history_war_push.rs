@@ -97,6 +97,7 @@ fn history_war_push() {
         s.world(),
         rules.politics.as_deref(),
         Some(push),
+        None,
         "CHN",
         s.clock().date,
     )

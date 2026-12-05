@@ -476,6 +476,15 @@ fn history_of(
                     .and_then(|s| s.push.as_deref())
                     .or_else(|| r.ai_join.as_ref().and_then(|s| s.push.as_deref()))
             }),
+            // H6: the agendas, where some AI decision weighs them.
+            rules.as_ref().and_then(|r| {
+                r.ai_crisis
+                    .as_ref()
+                    .and_then(|s| s.agendas.as_deref())
+                    .or_else(|| r.ai_join.as_ref().and_then(|s| s.agendas.as_deref()))
+                    .or_else(|| r.ai_alliance.as_ref().and_then(|s| s.agendas.as_deref()))
+                    .or_else(|| r.ai_mobilise.as_ref().and_then(|s| s.agendas.as_deref()))
+            }),
             tag,
             date,
         )

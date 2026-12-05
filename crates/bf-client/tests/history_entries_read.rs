@@ -19,7 +19,9 @@ fn the_players_entries_read_with_their_state() {
     let mut world = data.new_world();
     let f = file();
     let date = Date::new(1930, 1, 1);
-    assert!(bf_client::history_view::read_with(&f, &world, None, None, "ITA", date).is_none());
+    assert!(
+        bf_client::history_view::read_with(&f, &world, None, None, None, "ITA", date).is_none()
+    );
     let ita = f
         .entries
         .iter()
@@ -43,7 +45,7 @@ fn the_players_entries_read_with_their_state() {
             })
             .collect(),
     };
-    let v = bf_client::history_view::read_with(&f, &world, None, None, "ITA", date)
+    let v = bf_client::history_view::read_with(&f, &world, None, None, None, "ITA", date)
         .expect("ITA's entries");
     assert_eq!(
         v.entries.len(),
@@ -100,11 +102,11 @@ fn the_pressure_reads_the_players_movements_pushed() {
     factors[ita + 1][0] = 1000;
     world.history_pressure.factors = factors;
     let date = Date::new(1928, 6, 1);
-    let v =
-        bf_client::history_view::read_with(&f, &world, Some(p), None, "ITA", date).expect("view");
+    let v = bf_client::history_view::read_with(&f, &world, Some(p), None, None, "ITA", date)
+        .expect("view");
     assert_eq!(v.pressure, vec![(p.movements[1].key.clone(), 0.5)]);
-    let off =
-        bf_client::history_view::read_with(&f, &world, None, None, "ITA", date).expect("view");
+    let off = bf_client::history_view::read_with(&f, &world, None, None, None, "ITA", date)
+        .expect("view");
     assert!(off.pressure.is_empty());
 }
 
@@ -147,7 +149,7 @@ fn the_popular_pressure_of_a_war_milestone() {
     };
     let date = Date::new(1935, 3, 14);
     let read = |world: &bf_sim::game::GameWorld, tag: &str, s: Option<&PressureSetup>| {
-        bf_client::history_view::read_with(&f, world, Some(p), s, tag, date)
+        bf_client::history_view::read_with(&f, world, Some(p), s, None, tag, date)
             .expect("view")
             .war_push
     };
@@ -162,4 +164,41 @@ fn the_popular_pressure_of_a_war_milestone() {
     assert!(read(&world, "CHN", None).is_empty());
     world.history_entries.entries[0].milestones[0] = Some((1937, 7, 7));
     assert!(read(&world, "CHN", Some(&setup)).is_empty());
+}
+
+/// H6: every agenda with its state now, the player's first, then those aimed at the player;
+/// none without the setup (switch off).
+#[test]
+fn the_agendas_of_the_powers() {
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let g = data.agendas.as_deref().expect("agendas");
+    let world = data.new_world();
+    let f = file();
+    let date = Date::new(1925, 2, 1);
+    let read = |tag: &str, a| {
+        bf_client::history_view::read_with(&f, &world, None, None, a, tag, date)
+            .expect("view")
+            .agendas
+    };
+    let ger = read("GER", Some(g));
+    assert_eq!(ger.len(), g.agendas.len());
+    assert_eq!(ger[0].tag, "GER");
+    let active = g.active(&world);
+    for a in &ger {
+        let i = g
+            .agendas
+            .iter()
+            .position(|d| d.name == a.name)
+            .expect("the same agenda");
+        assert_eq!(a.active, active[i], "{}", a.tag);
+        assert!(!a.name.pt.is_empty() && !a.name.en.is_empty());
+    }
+    let pol = read("POL", Some(g));
+    assert!(
+        pol[0].against.iter().any(|t| t == "POL"),
+        "aimed at POL first"
+    );
+    assert!(
+        bf_client::history_view::read_with(&f, &world, None, None, None, "GER", date).is_none()
+    );
 }

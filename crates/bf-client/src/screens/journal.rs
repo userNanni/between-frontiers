@@ -1077,9 +1077,9 @@ pub fn show(
                         }
                         bf_ui_kit::gap(ui, space::SM);
                     }
-                    if let Some(h) =
-                        history.filter(|h| !h.entries.is_empty() || !h.war_push.is_empty())
-                    {
+                    if let Some(h) = history.filter(|h| {
+                        !h.entries.is_empty() || !h.war_push.is_empty() || !h.agendas.is_empty()
+                    }) {
                         history_entries(ui, i18n, h);
                     }
                 });
@@ -1118,14 +1118,17 @@ fn history_entries(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryVie
     };
     let num = |n: usize| I18nArg::Num(n as f64);
     bf_ui_kit::heading(ui, &i18n.tr("journal-history"));
-    bf_ui_kit::small(
-        ui,
-        &i18n.tr(if h.pressure.is_empty() {
-            "journal-history-hint"
-        } else {
-            "journal-history-pressure-hint"
-        }),
-    );
+    // Without entries of its own (H6's agendas alone), the entries' hint says nothing.
+    if !h.entries.is_empty() {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr(if h.pressure.is_empty() {
+                "journal-history-hint"
+            } else {
+                "journal-history-pressure-hint"
+            }),
+        );
+    }
     bf_ui_kit::gap(ui, space::XS);
     // H3: the movements the open entries push, and by how much of their margin.
     if !h.pressure.is_empty() {
@@ -1260,6 +1263,65 @@ fn history_entries(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryVie
         }
         bf_ui_kit::gap(ui, space::SM);
     }
+    // H6: after the country's own entries, the agendas of the powers.
+    if !h.agendas.is_empty() {
+        agendas(ui, i18n, h);
+    }
+}
+
+/// H6: the agendas of wave 1, whether each holds now, its weight and its targets.
+fn agendas(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryView) {
+    let text = |t: &bf_sim::agendas::Text| match i18n.locale() {
+        bf_i18n::Locale::En => t.en.clone(),
+        _ => t.pt.clone(),
+    };
+    bf_ui_kit::caption(ui, &i18n.tr("history-agendas"));
+    bf_ui_kit::small(ui, &i18n.tr("history-agendas-hint"));
+    for a in &h.agendas {
+        let country = crate::text::country_name(i18n, &a.tag);
+        ui.strong(i18n.tr_args(
+            "history-agenda-title",
+            &[
+                ("country", I18nArg::String(country)),
+                ("name", I18nArg::String(text(&a.name))),
+            ],
+        ));
+        bf_ui_kit::small(ui, &text(&a.summary));
+        let weight = format!(
+            "{} {}",
+            if a.weight < 0 { "−" } else { "+" },
+            crate::text::pct_text(i18n, i18n.decimal(f64::from(a.weight.abs()) / 10.0, 0))
+        );
+        let targets = a
+            .against
+            .iter()
+            .map(|t| crate::text::country_name(i18n, t))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let state = match (a.active, a.against.is_empty()) {
+            (false, _) => i18n.tr("history-agenda-off"),
+            (true, false) => i18n.tr_args(
+                "history-agenda-on",
+                &[
+                    ("weight", I18nArg::String(weight)),
+                    ("targets", I18nArg::String(targets)),
+                ],
+            ),
+            (true, true) => i18n.tr_args(
+                "history-agenda-on-alone",
+                &[("weight", I18nArg::String(weight))],
+            ),
+        };
+        bf_ui_kit::small(ui, &state);
+        if a.rearm {
+            bf_ui_kit::small(ui, &i18n.tr("history-agenda-rearm"));
+        }
+        if a.tag == h.tag {
+            bf_ui_kit::small(ui, &i18n.tr("history-agenda-own"));
+        }
+        bf_ui_kit::gap(ui, space::XS);
+    }
+    bf_ui_kit::gap(ui, space::SM);
 }
 
 fn list_row(
