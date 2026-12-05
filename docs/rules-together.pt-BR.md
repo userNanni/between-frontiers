@@ -136,11 +136,16 @@ fixar as suas chaves.
 
 O perfil é o cheio + I1 + `construction_loop_fix` e os grupos abaixo, menos `account_by_people`
 (decisão AB1 do dono, em aberto). A H8 entra pela regra de partida `historical_pressure`, no lugar
-das seis chaves H2–H7: medido, dá a mesma hash de 101 anos que as seis ligadas uma a uma.
+das seis chaves H2–H7: medido, dá a mesma hash de 101 anos que as seis ligadas uma a uma. Leva
+também `confidence_deadband` e `contagion_pull`, o conserto do piso de confiança de 1926–27
+(`confidence.pt-BR.md`, "O piso de 1926–27 no perfil rd1"): 83 chaves.
 
-Medido no `main` `cae6cabd`, 2 threads, Nice 19:
-- **10 anos:** `b6a930be…`, determinismo entre threads e salvar/carregar OK.
-- **101 anos:** `903c354e…`.
+Medido no `main` `b9ceeeef`, 2 threads, Nice 19:
+- **10 anos:** `243cbbb3…`, determinismo entre threads e salvar/carregar OK.
+- **101 anos:** `4c030e02…`.
+
+Sem as duas chaves de confiança (81 chaves, `main` `cae6cabd`): 10 anos `b6a930be…`, 101 anos
+`903c354e…`; a tabela abaixo é dessa versão.
 
 ### Grupo por grupo
 
