@@ -3,7 +3,7 @@
 // so the default hash does not move). `BF_PROFILE=rd1` when the data load, `bf-bench --profile
 // rd1` for a run; `BF_RULES` and `--rule` go on top.
 //
-// Measured on main cae6cabd: 10 years b6a930be, 101 years 903c354e (docs/rules-together.pt-BR.md,
+// Measured on main b9ceeeef: 10 years 243cbbb3, 101 years 4c030e02 (docs/rules-together.pt-BR.md,
 // "O perfil da RD1"). `account_by_people` is out until the owner's decision AB1.
 (
     switches: [
@@ -31,5 +31,8 @@
         "seed_state_split", "seed_state_budget", "own_input_fix", "banking_law", "gradual_switches",
         // Phase 7: the claim held and the starting rule H8, which puts H2 to H7 on.
         "claim_held", "historical_pressure",
+        // The confidence's dead band and the contagion that pulls instead of adding the level
+        // (docs/confidence.pt-BR.md, "O piso de 1926–27 no perfil rd1").
+        "confidence_deadband", "contagion_pull",
     ],
 )

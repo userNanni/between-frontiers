@@ -36,7 +36,7 @@ fn every_profile_names_known_switches_once() {
 fn rd1_is_the_measured_profile() {
     let names = GameData::profile(&data(), "rd1").expect("rd1");
     let list: Vec<&str> = names.split(',').collect();
-    assert_eq!(list.len(), 81);
+    assert_eq!(list.len(), 83);
     assert!(!list.contains(&"account_by_people"));
     assert!(list.contains(&"historical_pressure"));
     for h in Switches::HISTORICAL_PRESSURE {
