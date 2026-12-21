@@ -415,6 +415,7 @@ pub fn read_country(world: &GameWorld, c: usize, date: Date, rules: Rules<'_>) -
                 rules.catalogue,
                 mil,
                 peace,
+                rules.politics,
                 c,
                 rules.wage_floor,
             );

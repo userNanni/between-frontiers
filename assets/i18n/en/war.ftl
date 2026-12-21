@@ -42,6 +42,15 @@ forces-disband-goods-more = { $goods } and { $count ->
 }
 forces-disband-no-goods = No equipment: nothing goes back to the depot.
 forces-disband-note-peace = The peace army comes back to its size in peace in January: disbanding now eases the budget until then. To be smaller for good, change the military service law.
+forces-by-class = Army in peace by the class: the law in force asks for { $target } land men in the metropole, { $here } today (a class of { $class } a year, { $months } months of service).
+forces-by-class-there = It is already at the law's size.
+forces-by-class-next = Next January: { $next } ({ $change }); at that pace, { $years ->
+    [one] 1 January
+   *[other] { $years } Januaries
+} to the law's size.
+forces-by-class-stuck = Next January does not change the size: the class that leaves takes the whole intake.
+forces-by-class-refill = A January brings in only the share of the class the law takes: after replacing the class that leaves, { $room } men are left to grow.
+forces-disband-note-peace-refill = The army in peace comes back to its size in peace slowly: each January brings in only the share of the class the law takes, after the class that leaves. Disbanding now eases the budget, but the army takes years to come back. To stay smaller for good, change the law of military service.
 forces-disband-note-raised = The men ordered join the reserve, with the training they had; their equipment stays in the depot for the next order.
 forces-disband-note-service = They leave service and do not come back: what can be used of them goes to the depot. A new order takes months.
 forces-disband-waiting = Disband sent; the table updates next week.

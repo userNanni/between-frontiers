@@ -364,6 +364,7 @@ fn forces_of(
                 &r.catalogue,
                 mil,
                 peace,
+                r.politics.as_deref(),
                 r.switches.small_market_wage_floor,
             )?;
             // AL1–AL3: the treaty caps by type on what may be ordered.

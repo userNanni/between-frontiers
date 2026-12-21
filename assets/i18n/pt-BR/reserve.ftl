@@ -22,6 +22,7 @@ service-effect-longer = O exército de paz cresce cerca de { $men } homens, ao l
    *[other] anos
 } a partir de janeiro (a turma fica mais tempo), e custa { $cost } a mais por ano.
 service-effect-shorter = O exército de paz diminui cerca de { $men } homens no janeiro seguinte e gasta { $cost } a menos por ano.
+service-effect-shorter-years = O exército de paz diminui cerca de { $men } homens ao longo de { $years } janeiros, uma turma por ano, e gasta { $cost } a menos por ano.
 service-effect-same = Nada muda: é o prazo de hoje.
 service-effect-none = Sem conscrição em efeito, o exército de paz não cresce com os meses de serviço.
 service-explain = A reserva passa a receber menos homens por ano quando o serviço é mais longo; os homens a mais saem do trabalho. Um ponto de restauração é gravado antes.

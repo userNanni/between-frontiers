@@ -85,6 +85,11 @@ pub struct ForcesView {
     pub umbrella: Option<(String, bool)>,
     /// The length of service and the reserve by cohort, with the switch `reserve_cohorts`.
     pub service: Option<ServiceView>,
+    /// 1a (`peace_army_by_class`): where the army in peace goes next January; `None` off.
+    pub by_class: Option<ByClassLine>,
+    /// 3b (`peace_refill_by_class`): a January refills the army only with the share of the
+    /// class the law takes.
+    pub refill: bool,
 }
 
 /// The nuclear programme as the forces tab shows it (`war::programme`).
@@ -588,6 +593,7 @@ fn f(x: Fixed) -> f64 {
 }
 
 /// The player's forces; `None` without a player or without forces.
+#[allow(clippy::too_many_arguments)]
 pub fn read(
     world: &GameWorld,
     tag: &str,
@@ -595,6 +601,7 @@ pub fn read(
     cat: &Catalogue,
     military: &Military,
     peace: &PeaceRules,
+    politics: Option<&bf_sim::politics::Politics>,
     wage_floor: bool,
 ) -> Option<ForcesView> {
     let ci = world.countries.iter().position(|(_, c)| c.tag == tag)?;
@@ -775,7 +782,9 @@ pub fn read(
         rows,
         programme: None,
         umbrella: None,
-        service: service_view(world, cat, military, peace, ci, wage_floor),
+        service: service_view(world, cat, military, peace, politics, ci, wage_floor),
+        by_class: by_class_line(world, military, peace, politics, ci),
+        refill: peace.by_class.as_ref().is_some_and(|b| b.refill),
     })
 }
 
@@ -848,6 +857,8 @@ mod tests {
             programme: None,
             umbrella: None,
             service: None,
+            by_class: None,
+            refill: false,
             war,
         }
     }
@@ -935,6 +946,38 @@ mod tests {
         assert_eq!(v.disbandable(0), 0);
         assert!(v.disband(0, 3).is_none());
     }
+
+    /// 1a: the change of the months reads the targets by the class, a class's pace a January;
+    /// off, the army scales with the months.
+    #[test]
+    fn the_months_change_by_the_class_with_1a() {
+        let mut s = ServiceView {
+            law_months: 12,
+            serving_months: 12,
+            min_months: 6,
+            max_months: 24,
+            reserve_years: 10,
+            peace_men: 100_000,
+            cost_per_man: 2.0,
+            cohorts: Vec::new(),
+            reserve: 0,
+            mobilizable: 0,
+            by_class: None,
+        };
+        assert_eq!(s.change(24), Some((100_000, 1, 200_000.0)));
+        s.by_class = Some((
+            100_000,
+            vec![(6, 80_000, 15_000), (12, 100_000, 0), (24, 140_000, 15_000)],
+        ));
+        assert_eq!(s.change(24), Some((40_000, 3, 80_000.0)));
+        assert_eq!(s.change(6), Some((-20_000, 2, -40_000.0)));
+        assert_eq!(s.change(12), Some((0, 0, 0.0)));
+        assert_eq!(
+            s.change(18),
+            None,
+            "a choice of months the reading did not take"
+        );
+    }
 }
 
 /// The length of service and the reserve by cohort (`war::reserve`, switch `reserve_cohorts`):
@@ -961,6 +1004,81 @@ pub struct ServiceView {
     /// called up, and the reserve.
     pub reserve: u64,
     pub mobilizable: i64,
+    /// 1a (`peace_army_by_class`): the army in peace's target at the months in effect and, for
+    /// each choice of months (`min_months..=max_months` by 6), the target and the most a
+    /// January moves the army toward it; `None` off.
+    pub by_class: Option<(i64, Vec<MonthsByClass>)>,
+}
+
+/// 1a: a choice of months of service, the army in peace's target at it, and the most a January
+/// moves the army toward it.
+pub type MonthsByClass = (u16, i64, i64);
+
+/// 1a on screen (`bf_sim::war::by_class_reading`): the land men of the army in peace, the target
+/// of the law in force, the yearly class and the months it reads, the size next January gives
+/// and, with 3b, the room the class leaves.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ByClassLine {
+    pub here: i64,
+    pub target: i64,
+    pub class: i64,
+    pub months: u16,
+    pub next: i64,
+    /// Januaries to the target at this January's pace; `None` when this one moves nothing.
+    pub years: Option<u32>,
+    pub room: Option<i64>,
+}
+
+/// The size next January gives (`war::system::by_class`, the same clamps).
+fn next_january(here: i64, p: &bf_sim::war::ByClassParts) -> i64 {
+    let here_f = Fixed::from_int(here);
+    let mut up = here_f + p.step;
+    if let Some(room) = p.room {
+        up = up.min(here_f + Fixed::from_int(room));
+    }
+    p.target
+        .max(here_f - p.step)
+        .min(up)
+        .max(Fixed::ZERO)
+        .to_int_floor()
+}
+
+pub fn by_class_line(
+    world: &GameWorld,
+    military: &Military,
+    peace: &PeaceRules,
+    politics: Option<&bf_sim::politics::Politics>,
+    ci: usize,
+) -> Option<ByClassLine> {
+    let (here, p) = bf_sim::war::by_class_reading(world, military, peace, politics, ci, None)?;
+    let target = p.target.to_int_floor();
+    let next = next_january(here, &p);
+    let pace = (next - here).abs();
+    let years = (pace > 0).then(|| ((target - here).unsigned_abs().div_ceil(pace as u64)) as u32);
+    Some(ByClassLine {
+        here,
+        target,
+        class: p.class,
+        months: p.months,
+        next,
+        years,
+        room: p.room,
+    })
+}
+
+impl ServiceView {
+    /// 1a: the change at `months`: men, Januaries at the first January's pace, and cost.
+    fn by_class_change(&self, months: u16) -> Option<(i64, u32, f64)> {
+        let (now, list) = self.by_class.as_ref()?;
+        let &(_, target, pace) = list.iter().find(|(m, _, _)| *m == months)?;
+        let men = target - now;
+        let years = if pace > 0 {
+            (men.unsigned_abs().div_ceil(pace as u64)) as u32
+        } else {
+            0
+        };
+        Some((men, years, men as f64 * self.cost_per_man))
+    }
 }
 
 impl ServiceView {
@@ -971,6 +1089,10 @@ impl ServiceView {
     pub fn change(&self, months: u16) -> Option<(i64, u32, f64)> {
         if self.serving_months == 0 {
             return None;
+        }
+        // 1a: the class the law takes for the months, a class's step a January.
+        if self.by_class.is_some() {
+            return self.by_class_change(months);
         }
         let men = self.peace_men * (i64::from(months) - i64::from(self.serving_months))
             / i64::from(self.serving_months);
@@ -998,6 +1120,7 @@ pub fn service_view(
     cat: &Catalogue,
     military: &Military,
     peace: &PeaceRules,
+    politics: Option<&bf_sim::politics::Politics>,
     ci: usize,
     wage_floor: bool,
 ) -> Option<ServiceView> {
@@ -1040,5 +1163,25 @@ pub fn service_view(
             .collect(),
         reserve: c.reserve,
         mobilizable: held + called + c.reserve as i64,
+        by_class: bf_sim::war::by_class_reading(world, military, peace, politics, ci, None).map(
+            |(here, now)| {
+                let list = (rule.min_months..=rule.max_months)
+                    .step_by(6)
+                    .filter_map(|m| {
+                        let (_, p) = bf_sim::war::by_class_reading(
+                            world,
+                            military,
+                            peace,
+                            politics,
+                            ci,
+                            Some(m),
+                        )?;
+                        let pace = (next_january(here, &p) - here).abs();
+                        Some((m, p.target.to_int_floor(), pace))
+                    })
+                    .collect();
+                (now.target.to_int_floor(), list)
+            },
+        ),
     })
 }

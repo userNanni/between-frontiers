@@ -334,6 +334,24 @@ rolagem fica onde estava.
 - **Regras sem tela de nova partida.** Confirmado pelo orquestrador em 2026-12-05: a escolha da
   regra de partida (H8) e das chaves numa tela de nova partida fica para o refinamento final
   (veja a seção da H8).
+### Exército de paz pela turma e reposição (1a e 3b, print 259)
+
+- **Tela mínima.**
+  - Com `peace_army_by_class`, o resumo da aba Forças diz quantos homens em terra na metrópole
+    a lei em vigor pede, o tamanho de hoje, a turma por ano e os meses de serviço.
+  - Diz também o tamanho que o próximo janeiro dá e, nesse passo, quantos janeiros faltam até
+    o tamanho da lei.
+  - No diálogo do serviço nas Agendas, o efeito de mudar os meses vem dos alvos pela turma, um
+    passo por janeiro, em vez da escala pelos meses.
+  - Com `peace_refill_by_class`, uma linha diz quanto da entrada sobra depois de repor a turma
+    que sai. A nota de dissolver diz que o exército volta aos poucos, não num janeiro.
+- **Falta:**
+  - os janeiros até o alvo são contados no passo deste janeiro. Com a 3b, o passo muda com o
+    tamanho (a turma que sai cresce com o exército), então a conta é aproximada;
+  - um gráfico do tamanho de paz por ano, com o alvo da lei;
+  - na escolha da lei de conscrição (tela de leis), o alvo e os janeiros da lei nova;
+  - "Homens em serviço" soma as forças coloniais e as encomendadas, e a linha da turma, só o
+    exército de terra na metrópole. A diferença não tem nome na tela.
 
 ## Candidatos a simplificação
 
