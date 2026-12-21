@@ -716,11 +716,13 @@ pub fn world_colonial_part(
         .filter(|x| x.colony)
         .map(|x| x.population())
         .sum();
-    Some(if all > 0 {
+    let floor: i64 = std::env::var("BF_RD_FLOOR").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+    let p = if all > 0 {
         Fixed::from_ratio(unit_people.min(all), all)
     } else {
         Fixed::ZERO
-    })
+    };
+    Some(p.max(Fixed::from_ratio(floor, 1000)))
 }
 
 /// The account of holding `unit`: value against legitimacy, international and material cost

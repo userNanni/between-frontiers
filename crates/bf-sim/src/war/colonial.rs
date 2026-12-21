@@ -1210,7 +1210,8 @@ pub fn reconquered(setup: &ColonialSetup, world: &mut GameWorld) {
                 reg.colony = true;
             }
         }
-        let support = (u32::from(setup.revolt) * setup.rules.movement_after_reconquest / 1000)
+        let recon: u32 = std::env::var("BF_RD_RECON").ok().and_then(|v| v.parse().ok()).unwrap_or(setup.rules.movement_after_reconquest);
+        let support = (u32::from(setup.revolt) * recon / 1000)
             .min(1000) as u16;
         let units = &mut world.independence.units;
         let at = units.iter().position(|u| u.key == c.unit);
