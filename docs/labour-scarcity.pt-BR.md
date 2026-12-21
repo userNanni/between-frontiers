@@ -115,3 +115,13 @@ O PIB do jogo é o valor adicionado a preço-base do que foi vendido (`econ::wee
 operário fica em 0–1 %. Então a queda vem de menos venda por nível, não de falta de gente. Por
 que o salário mais alto leva a fábricas que vendem menos fica em aberto, e por isso nenhuma das
 duas chaves entra no perfil rd1 por enquanto.
+
+### Perguntas em aberto
+
+- Por que o salário pela escassez dá mais níveis de fábrica e menos venda (PIB) no mundo: a
+  próxima medida é a utilização e a venda por nível, rd1 contra rd1 + salário.
+- Por que a França com as duas chaves para de crescer de 1995 a 2025 (PIB perto de 5,2e12,
+  níveis de 119 mil a 107 mil, contra 1,4e13 no rd1).
+- Por que as duas juntas mudam as independências (77 e 9 ainda colônia, contra 62 e 26).
+- Os estrangeiros na França de 1931 ficam abaixo da referência com e sem as chaves (fila de
+  calibração).
