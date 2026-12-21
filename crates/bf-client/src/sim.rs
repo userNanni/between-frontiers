@@ -1502,7 +1502,14 @@ fn snapshot_of(
                 .and_then(|t| w.countries.iter().position(|(_, c)| c.tag == t))
                 .and_then(|ci| {
                     let r = rules.as_ref()?;
-                    crate::confidence_view::read(w, ci, r.confidence.as_deref())
+                    let mut v = crate::confidence_view::read(w, ci, r.confidence.as_deref())?;
+                    v.deadband = r
+                        .confidence
+                        .as_deref()
+                        .filter(|_| r.switches.confidence_deadband)
+                        .map(|c| c.deadband);
+                    v.pull = r.switches.contagion_pull;
+                    Some(v)
                 });
             g.foreign_capital = session
                 .player()
