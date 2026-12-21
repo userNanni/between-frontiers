@@ -717,9 +717,64 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
         i18n.tr("forces-peace")
     };
     bf_ui_kit::small(ui, &state);
+    if let Some((equipped, reserve)) = f.kit {
+        kit(ui, i18n, equipped, reserve);
+    }
     if let Some(b) = f.by_class.as_ref().filter(|_| !f.mobilized) {
         by_class(ui, i18n, b);
     }
+    if let Some(b) = f.budget.as_ref().filter(|_| !f.mobilized) {
+        budget(ui, i18n, b, f.by_class.is_some());
+    }
+}
+
+/// OB1 B (`call_up_by_kit`): the reserve reports only as far as the depot equips it.
+fn kit(ui: &mut Ui, i18n: &I18n, equipped: Option<u64>, reserve: u64) {
+    let n = |x: u64| arg(i18n.int(i64::try_from(x).unwrap_or(i64::MAX)));
+    let text = match equipped {
+        Some(e) if e < reserve => i18n.tr_args(
+            "forces-kit-short",
+            &[("equipped", n(e)), ("reserve", n(reserve))],
+        ),
+        Some(e) => i18n.tr_args(
+            "forces-kit-enough",
+            &[("equipped", n(e)), ("reserve", n(reserve))],
+        ),
+        None => i18n.tr("forces-kit-none-needed"),
+    };
+    bf_ui_kit::small(ui, &text);
+}
+
+/// OB1 A (`peace_army_budget`): the men the budget pays and, when the army is over it, the most
+/// a January cuts. With 1a the class's line already shows next January under the cap.
+fn budget(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::BudgetLine, by_class: bool) {
+    let n = |x: i64| arg(i18n.int(x));
+    let head = i18n.tr_args(
+        "forces-budget",
+        &[
+            ("share", arg(pct(i18n, f64::from(b.mille) / 10.0, 1))),
+            ("afford", n(b.afford)),
+            ("cost", arg(crate::text::money(i18n, b.per_man_year))),
+        ],
+    );
+    let tail = if b.here <= b.afford {
+        i18n.tr_args("forces-budget-room", &[("here", n(b.here))])
+    } else if by_class {
+        i18n.tr_args(
+            "forces-budget-over-class",
+            &[("here", n(b.here)), ("step", n(b.step))],
+        )
+    } else {
+        i18n.tr_args(
+            "forces-budget-over",
+            &[
+                ("here", n(b.here)),
+                ("next", n(b.floor())),
+                ("step", n(b.step)),
+            ],
+        )
+    };
+    bf_ui_kit::small(ui, &format!("{head} {tail}"));
 }
 
 /// 1a (`peace_army_by_class`): the army in peace grows or shrinks toward the class the law
@@ -735,21 +790,25 @@ fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
             ("months", Arg::Num(f64::from(b.months))),
         ],
     );
-    let next = if b.target == b.here {
+    let change = arg(if b.next >= b.here {
+        format!("+{}", i18n.int(b.next - b.here))
+    } else {
+        format!("−{}", i18n.int(b.here - b.next))
+    });
+    let next = if b.held_by_budget {
+        // OB1 A holds it under what the class gives.
+        i18n.tr_args(
+            "forces-by-class-budget",
+            &[("next", n(b.next)), ("change", change)],
+        )
+    } else if b.target == b.here {
         i18n.tr("forces-by-class-there")
     } else if let Some(years) = b.years {
         i18n.tr_args(
             "forces-by-class-next",
             &[
                 ("next", n(b.next)),
-                (
-                    "change",
-                    arg(if b.next >= b.here {
-                        format!("+{}", i18n.int(b.next - b.here))
-                    } else {
-                        format!("−{}", i18n.int(b.here - b.next))
-                    }),
-                ),
+                ("change", change),
                 ("years", Arg::Num(f64::from(years))),
             ],
         )
