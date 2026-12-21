@@ -40,6 +40,13 @@ pub struct ForeignCapitalView {
     pub max_inflow: f64,
     /// The owners' payout of a foreign plant stays in the host (`capital_local_payout`).
     pub local_payout: bool,
+    /// `capital_by_gap`: what leaves a fund follows the gap in return, at most this share of
+    /// its free money a month (`foreign_capital::GAP_CAP`); `None` off.
+    pub gap_cap: Option<f64>,
+    /// `host_share_risk`: the yearly return a fund asks more of a site here for this country's
+    /// foreign share (`foreign_capital::host_share_premium`, the stakes the month counts), and
+    /// the slope (`HOST_SHARE_PREMIUM`); `None` off.
+    pub share_risk: Option<(f64, f64)>,
 }
 
 /// The view of country `ci` on a date of calendar year `year`; `None` without `foreign_flow`.
@@ -47,13 +54,12 @@ pub fn read(
     world: &GameWorld,
     ci: usize,
     year: i32,
-    flow: bool,
-    brake: bool,
-    local_payout: bool,
+    switches: &bf_sim::game::Switches,
 ) -> Option<ForeignCapitalView> {
-    if !flow {
+    if !switches.foreign_flow {
         return None;
     }
+    let (brake, local_payout) = (switches.capital_brake, switches.capital_local_payout);
     let econ = &world.econ;
     let host_of = |region: u32| econ.regions.get(region as usize).map(|r| r.market as usize);
     let fs = &world.foreign;
@@ -119,6 +125,21 @@ pub fn read(
     let last = bf_sim::econ::payments::last_full_year(world, ci, year)
         .map_or_else(Default::default, |l| l.0);
     let (abroad_cap, max_inflow) = bf_sim::foreign_capital::caps(brake);
+    // The host's risk counts every stake in its states, as the month does (`econ::monthly`).
+    let share_risk = switches.host_share_risk.then(|| {
+        let stakes: i64 = fs
+            .stakes
+            .iter()
+            .filter(|(k, _)| host_of(k.region) == Some(ci))
+            .map(|(_, l)| *l)
+            .sum();
+        (
+            f(bf_sim::foreign_capital::host_share_premium(
+                stakes, all_levels,
+            )),
+            f(bf_sim::foreign_capital::HOST_SHARE_PREMIUM),
+        )
+    });
     Some(ForeignCapitalView {
         here_levels,
         here_owners: owners.len(),
@@ -137,5 +158,9 @@ pub fn read(
         abroad_cap: f(abroad_cap),
         max_inflow: f(max_inflow),
         local_payout,
+        gap_cap: switches
+            .capital_by_gap
+            .then(|| f(bf_sim::foreign_capital::GAP_CAP)),
+        share_risk,
     })
 }
