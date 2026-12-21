@@ -98,6 +98,10 @@ pub struct Events {
     held: BTreeMap<String, bool>,
     born: BTreeMap<String, Date>,
     unreferenced: Vec<Unreferenced>,
+    trace: Vec<String>,
+    open_w: BTreeSet<u32>,
+    open_c: BTreeSet<u32>,
+    tested: BTreeSet<u16>,
 }
 
 fn iso(d: Date) -> String {
@@ -171,6 +175,10 @@ impl Events {
             held,
             born: BTreeMap::new(),
             unreferenced: Vec::new(),
+            trace: Vec::new(),
+            open_w: BTreeSet::new(),
+            open_c: BTreeSet::new(),
+            tested: BTreeSet::new(),
         }
     }
 
@@ -178,6 +186,104 @@ impl Events {
         let w = s.world();
         let date = s.clock().date;
         let c = &w.war.conflicts;
+        {
+            let side = |s: &[u16]| s.iter().map(|&m| tag(w, m)).collect::<Vec<_>>().join(",");
+            let now: BTreeSet<u32> = c.wars.iter().map(|x| x.id).collect();
+            for war in &c.wars {
+                if self.open_w.insert(war.id) {
+                    self.trace.push(format!(
+                        "war_start {} {} {} | {}",
+                        war.id,
+                        iso(date),
+                        side(&war.side_a),
+                        side(&war.side_b)
+                    ));
+                }
+            }
+            let ended: Vec<u32> = self.open_w.difference(&now).copied().collect();
+            for k in ended {
+                self.open_w.remove(&k);
+                self.trace.push(format!("war_end {k} {}", iso(date)));
+            }
+            let nowc: BTreeSet<u32> = w.war.colonial.iter().map(|x| x.war).collect();
+            for k in &w.war.colonial {
+                if self.open_c.insert(k.war) {
+                    self.trace.push(format!(
+                        "col_start {} {} {} {}",
+                        k.war,
+                        iso(date),
+                        tag(w, k.owner),
+                        tag(w, k.colony)
+                    ));
+                }
+            }
+            let endc: Vec<u32> = self.open_c.difference(&nowc).copied().collect();
+            for k in endc {
+                self.open_c.remove(&k);
+                self.trace.push(format!("col_end {k} {}", iso(date)));
+            }
+            for &t in &w.war.nuclear.tested {
+                if self.tested.insert(t) {
+                    self.trace.push(format!("tested {} {}", tag(w, t), iso(date)));
+                }
+            }
+            if date.day == 1 {
+                for (i, cw) in w.war.countries.iter().enumerate() {
+                    let t = tag(w, i as u16);
+                    if !["USA", "GBR", "FRA", "GER", "SOV", "JAP", "ITA", "CHN"].contains(&t.as_str()) {
+                        continue;
+                    }
+                    let called: f64 = cw
+                        .formations
+                        .iter()
+                        .filter(|f| f.called_up)
+                        .map(|f| f.elements.to_f64_lossy() * 1000.0)
+                        .sum();
+                    if called > 0.0 {
+                        self.trace.push(format!("called {} {t} {called:.0}", iso(date)));
+                    }
+                }
+            }
+            if date.month == 1 && date.day == 1 {
+                for &(k, men) in &w.war.fighting.losses {
+                    self.trace.push(format!("losses {} {} {men}", date.year, tag(w, k)));
+                }
+                for &(k, dead) in &w.war.nuclear.dead {
+                    self.trace.push(format!("nuclear_dead {} {} {dead}", date.year, tag(w, k)));
+                }
+                for (i, cw) in w.war.countries.iter().enumerate() {
+                    let t = tag(w, i as u16);
+                    if t == "CHN" || t == "CSR" || t == "JAP" {
+                        let mut cats: BTreeMap<(u16, bool, bool, bool), f64> = BTreeMap::new();
+                        for f in &cw.formations {
+                            *cats.entry((f.unit, f.called_up, f.raised, f.colonial)).or_default() +=
+                                f.elements.to_f64_lossy();
+                        }
+                        let soldiers: i64 = w
+                            .econ
+                            .regions
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, r)| usize::from(r.market) == i)
+                            .map(|(ri, _)| w.war.soldiers.get(ri).copied().unwrap_or(0))
+                            .sum();
+                        self.trace.push(format!(
+                            "army {} {t} soldiers {soldiers} mobilized {} reserve {} queue {} cats {:?}",
+                            date.year,
+                            cw.mobilized,
+                            cw.reserve,
+                            cw.queue.len(),
+                            cats.iter()
+                                .map(|((u, c, r, k), e)| format!("u{u}{}{}{}={e:.0}", if *c { "C" } else { "" }, if *r { "R" } else { "" }, if *k { "K" } else { "" }))
+                                .collect::<Vec<_>>()
+                        ));
+                    }
+                    if cw.mobilized {
+                        self.trace.push(format!("mobilized {} {}", date.year, tag(w, i as u16)));
+                    }
+                }
+            }
+        }
         for k in &c.crises {
             if self.crises.insert(k.id) {
                 let (by, target) = (tag(w, k.by), tag(w, k.target));
@@ -238,6 +344,9 @@ impl Events {
 
     pub fn finish(self, data: &GameData, s: &Session) -> EventsFile {
         let w = s.world();
+        if let Ok(p) = std::env::var("BF_WAR_TRACE") {
+            let _ = std::fs::write(p, self.trace.join("\n"));
+        }
         let mut events = Vec::new();
         let mut unreferenced = self.unreferenced;
         if let (Some(p), Some(laws)) = (data.politics.as_ref(), data.laws_1925.as_ref()) {

@@ -1129,6 +1129,27 @@ impl Forces {
             if let Some(inf) = self.infantry {
                 let weeks = u64::from(rules.reserve.call_up_weeks.max(1));
                 let mut n = (c.reserve / weeks).max(1000).min(c.reserve);
+                // PROTOTYPE B (throwaway): the reservist without a rifle stays home; the call-up
+                // takes no more men than the depot equips, and their equipment with them.
+                let proto_b = std::env::var("BF_PROTO_B").is_ok();
+                let spec = mil.spec(inf, 0).clone();
+                if proto_b && !spec.equipment.is_empty() {
+                    let mut can = i64::MAX;
+                    for (g, q) in &spec.equipment {
+                        let have = c
+                            .depot
+                            .binary_search_by_key(&(*g as u16), |(k, _)| *k)
+                            .map_or(Fixed::ZERO, |i| c.depot[i].1);
+                        if q.is_positive() {
+                            can = can.min((have / *q).to_int_floor());
+                        }
+                    }
+                    let men_cap = (can.max(0) as u64).saturating_mul(u64::from(spec.men));
+                    if std::env::var("BF_PROTO_LOG").is_ok() {
+                        eprintln!("protoB {} ci {ci} want {n} cap {men_cap} reserve {} depot {:?}", ctx.date, c.reserve, spec.equipment.iter().map(|(g, _)| c.depot.binary_search_by_key(g, |(k, _)| *k).map_or(0.0, |i| c.depot[i].1.to_f64_lossy())).collect::<Vec<_>>());
+                    }
+                    n = n.min(men_cap);
+                }
                 // By cohort, the youngest first, each with its training; else the 1925 rule.
                 let mut training = Fixed::from_ratio(i64::from(rules.reserve.training), 1000);
                 if let Some(r) = res.as_mut() {
@@ -1138,6 +1159,18 @@ impl Forces {
                 }
                 c.reserve -= n;
                 let add_elements = Fixed::from_ratio(n as i64, 1000);
+                let mut kit: Vec<(u16, Fixed)> = Vec::new();
+                if proto_b && n > 0 {
+                    let el = Fixed::from_ratio(n as i64, i64::from(spec.men.max(1)));
+                    for (g, q) in &spec.equipment {
+                        let g = *g as u16;
+                        if let Ok(i) = c.depot.binary_search_by_key(&g, |(k, _)| *k) {
+                            let take = (*q * el).min(c.depot[i].1);
+                            c.depot[i].1 -= take;
+                            kit.push((g, take));
+                        }
+                    }
+                }
                 match c.formations.iter_mut().find(|f| f.called_up) {
                     Some(f) => {
                         let all = f.elements + add_elements;
@@ -1145,6 +1178,9 @@ impl Forces {
                             f.training = (f.training * f.elements + training * add_elements) / all;
                         }
                         f.elements = all;
+                        for (g, q) in &kit {
+                            add(&mut f.equipment, *g, *q);
+                        }
                     }
                     None => c.formations.push(Formation {
                         unit: inf,
@@ -1152,7 +1188,7 @@ impl Forces {
                         elements: add_elements,
                         colonial: false,
                         called_up: true,
-                        equipment: Vec::new(),
+                        equipment: kit,
                         training,
                         raised: false,
                     }),
@@ -1264,6 +1300,41 @@ impl Forces {
                         target,
                         land_men,
                     );
+                    // PROTOTYPE A (throwaway): the land army's pay and upkeep within
+                    // BF_PROTO_A per mille of last year's GDP; the cut at most a class step a year.
+                    if let Ok(v) = std::env::var("BF_PROTO_A")
+                        && let Ok(cap_mille) = v.parse::<i64>()
+                        && land_men > 0
+                        && m.gov_workers > 0
+                    {
+                        let upkeep: Fixed = c
+                            .formations
+                            .iter()
+                            .filter(|f| land(f))
+                            .map(|f| {
+                                mil.spec(f.unit, f.generation as usize)
+                                    .upkeep
+                                    .iter()
+                                    .map(|(g, q)| *q * f.elements * self.peace.upkeep_scale * m.price[*g as usize])
+                                    .sum::<Fixed>()
+                            })
+                            .sum();
+                        let pay = m.budget.payroll / m.gov_workers;
+                        let per_man = upkeep / land_men + pay;
+                        let money = (m.gdp_last_year / 52).mul_ratio(cap_mille, 1000);
+                        if per_man.is_positive() {
+                            let afford = (money / per_man).to_int_floor().max(0);
+                            let (young, old) = mil.rules.service_age;
+                            let class = of_age as i64 / i64::from((old - young).max(1));
+                            let step = class * i64::from(law.max(c.law_then)) / 1000;
+                            let floor = Fixed::from_int((land_men - step).max(0));
+                            let capped = target.min(Fixed::from_int(afford)).max(floor);
+                            if std::env::var("BF_PROTO_LOG").is_ok() && ["CHN", "SOV", "USA", "GER", "JAP"].contains(&tag.as_str()) {
+                                eprintln!("protoA {} {tag} target {} afford {afford} land {land_men} pay {} upkeep/man {} -> {}", ctx.date.year, target.to_int_floor(), pay.to_f64_lossy(), (upkeep / land_men).to_f64_lossy(), capped.to_int_floor());
+                            }
+                            target = capped;
+                        }
+                    }
                 } else {
                     if self.peace.law_scaling && c.law_then > 0 && law > 0 {
                         target = target.mul_ratio(i64::from(law), i64::from(c.law_then));
@@ -1499,6 +1570,28 @@ impl Forces {
                     c.queue.extend(new);
                 }
             }
+            // PROTOTYPE D2 (throwaway): each good stops filling the depot at BF_PROTO_D2 per
+            // mille of what the standing formations hold of it; its share is not spent.
+            let left = left;
+            let d2 = std::env::var("BF_PROTO_D2").ok().and_then(|v| v.parse::<i64>().ok());
+            let mut kit: Vec<(u16, Fixed)> = Vec::new();
+            if d2.is_some() {
+                for f in c.formations.iter().filter(|f| !f.called_up) {
+                    for (g, per) in &mil.spec(f.unit, f.generation as usize).equipment {
+                        add(&mut kit, *g, *per * f.elements);
+                    }
+                }
+            }
+            let stocked = |g: u16| -> bool {
+                let Some(stock) = d2 else { return false };
+                let want = kit.binary_search_by_key(&g, |(k, _)| *k).map_or(Fixed::ZERO, |i| kit[i].1);
+                let have = c.depot.binary_search_by_key(&g, |(k, _)| *k).map_or(Fixed::ZERO, |i| c.depot[i].1);
+                have >= want.mul_ratio(stock, 1000)
+            };
+            if std::env::var("BF_PROTO_LOG").is_ok() && new_year && ci == 2 {
+                let d = |g: &str| self.cat.good(g).and_then(|g| c.depot.binary_search_by_key(&g, |(k, _)| *k).ok()).map_or(0.0, |i| c.depot[i].1.to_f64_lossy());
+                eprintln!("depot {} FRA small_arms {:.0} artillery {:.0} left {:.0} reserve {}", ctx.date.year, d("small_arms"), d("artillery"), left.to_f64_lossy(), c.reserve);
+            }
             if left.is_positive() {
                 let priced = || {
                     self.basket
@@ -1508,6 +1601,9 @@ impl Forces {
                 };
                 let total: i64 = priced().map(|(_, w)| w).sum();
                 for (g, w) in priced() {
+                    if stocked(g) {
+                        continue;
+                    }
                     let q = left.mul_ratio(w, total.max(1)) / m.price[g as usize];
                     if q.is_positive() {
                         add(&mut upgrade, g, q);
