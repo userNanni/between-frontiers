@@ -68,6 +68,8 @@ clause-offence = Offensive alliance
 clause-offence-effect = The giver joins the war the receiver starts, against the parties named.
 clause-neutrality = Neutrality
 clause-neutrality-effect = The giver does not help whoever is at war with the receiver.
+clause-embargo = Embargo
+clause-embargo-effect = The giver trades with none of the countries named, both ways, while the agreement holds.
 
 ## Fronts: why the clause has no effect and what wakes it
 front-borders = No effect until the border operations enter the game (borders, part B).

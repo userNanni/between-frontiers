@@ -158,6 +158,10 @@ pub enum ClauseKind {
     /// The giver does not help whoever is at war with the receiver. ATOP's neutrality (Leeds and
     /// others, 2002); type IIa of the COW Formal Alliances (Gibler, 2009).
     Neutrality,
+    /// The giver trades with none of `against`, both ways, while in force: a collective embargo
+    /// agreed among those who impose it (the League's sanctions on Italy, 1935–36). The target is
+    /// named, not a party. The trade closes the pairs ([`TreatyState::embargoes`]).
+    Embargo { against: Vec<Tag> },
 }
 
 /// Terms of a debt between states, in reference units (the economy's 2011 dollars at 1925 base
@@ -246,11 +250,12 @@ impl ClauseKind {
             TroopsQuota => "troops_quota",
             Offence { .. } => "offence",
             Neutrality => "neutrality",
+            Embargo { .. } => "embargo",
         }
     }
 
     /// Every catalogue key, in declaration order.
-    pub const KEYS: [&'static str; 32] = [
+    pub const KEYS: [&'static str; 33] = [
         "cede_states",
         "release_country",
         "union",
@@ -283,6 +288,7 @@ impl ClauseKind {
         "troops_quota",
         "offence",
         "neutrality",
+        "embargo",
     ];
 }
 
@@ -1874,6 +1880,39 @@ impl TreatyState {
     /// [`TreatyState::customs_unions`]; the senior is the first of side A (Switzerland for
     /// Liechtenstein, France for Monaco and the Saar). A union of equals has no senior and is
     /// not listed. Indices into `tags`, sorted, each once.
+    /// The pairs closed to trade by a collective embargo in force on `date`: (one who embargoes,
+    /// its target) for every giver of an `Embargo` clause of an agreement in force and every
+    /// country it names, the clause's `until` not passed. Indices into `tags`, each pair with
+    /// a < b, sorted, each once: the trade closes them both ways (`Geography::closures`).
+    pub fn embargoes(&self, tags: &[Tag], date: &str) -> Vec<(u16, u16)> {
+        let index = |t: &str| tags.iter().position(|x| x == t).map(|i| i as u16);
+        let mut out = Vec::new();
+        for a in &self.agreements {
+            for c in &a.kept {
+                let ClauseKind::Embargo { against } = &c.kind else {
+                    continue;
+                };
+                if c.until.as_deref().is_some_and(|u| u <= date) {
+                    continue;
+                }
+                for g in a.side(&c.giver) {
+                    for t in against {
+                        if g == t.as_str() {
+                            continue;
+                        }
+                        if let (Some(x), Some(y)) = (index(g), index(t)) {
+                            out.push((x.min(y), x.max(y)));
+                        }
+                    }
+                }
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// Who leads each customs union in force on `date`: see [`TreatyState::customs_unions`].
     pub fn customs_union_seniors(&self, tags: &[Tag], date: &str) -> Vec<(u16, u16)> {
         let pairs = self.customs_unions(tags, date);
         let index = |t: &str| tags.iter().position(|x| x == t).map(|i| i as u16);

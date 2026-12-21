@@ -748,6 +748,18 @@ de 1947), a mesa precisa de cinco coisas:
 Nada disso muda o hash enquanto `negotiation` e `war` estiverem desligadas. É uma fatia própria,
 com a guerra.
 
+### Feito: o embargo coletivo
+
+- **Cláusula `embargo { against }`:** quem dá não comercia com os países nomeados, nos dois
+  sentidos, enquanto o acordo vigorar. O alvo é nomeado e não é parte do acordo: as sanções da
+  Liga contra a Itália, de 1935 a 1936, foram combinadas entre os que as impunham.
+- **Leitor:** `TreatyState::embargoes(siglas, data)` dá os pares (quem embarga, alvo), com a < b,
+  em ordem, respeitando o `until` da cláusula. O comércio monta com eles os pares fechados
+  (`Geography::closures`).
+- **Cumprida por construção:** o par fechado não comercia. O embargo de um país sozinho, sem
+  acordo, é um comando do jogador e fica com o comércio.
+- **Save:** versão 27, uma variante nova no fim do enum, então a versão 26 é lida como a 27.
+
 ## 13. Interface: a mesa de negociação, em Agendas
 
 A mesa não é um painel à parte: é uma **decisão rara da janela de Agendas (J)**, como libertar

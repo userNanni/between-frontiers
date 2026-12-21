@@ -125,7 +125,9 @@ commit, como `0.0.1+92093bd4e`), para a mensagem de erro.
 | 22 | quebras de cláusulas em vigor e as causas que dão (`TreatyState::breaches`, `causes`); vazias na migração, e com elas vazias o hash é o de antes | `compat::V22` |
 | 23 | chamadas de terceiros à guerra (`Conflicts::calls`, #184); vazias na migração | `compat::V23` |
 | 24 | reputação das quebras (`TreatyState::reputation`, `reputation_on`); vazia e desligada na migração | `compat::V24` |
-| 25 | mesa de negociação (`TreatyState::table`: propostas abertas e fechadas, respostas e denúncias pendentes); vazia na migração | `GameWorld` |
+| 25 | mesa de negociação (`TreatyState::table`: propostas abertas e fechadas, respostas e denúncias pendentes); vazia na migração | `compat::V25` |
+| 26 | guerra terrestre (`WarState::fighting`: controle, avanço, posturas, perdas, #206) | lê como a 27 |
+| 27 | cláusula de embargo (`ClauseKind::Embargo`), variante nova no fim do enum | `GameWorld` |
 
 `decode_world` lê a versão e aplica a cadeia até a atual: `v0_to_v1 → v1_to_v2 → v2_to_now`
 (a economia da 2 converte direto para a da 5: `v2_to_v5`), `v4_to_v5` (a 3 lê direto como a 4) e

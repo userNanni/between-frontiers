@@ -131,6 +131,9 @@
         (key: "neutrality", once: false, needs: [War], sovereignty: 0,
             concerns: [],
             source: "ATOP v5.1 neutrality obligation (Leeds and others 2002); COW Formal Alliances v4.1 type IIa (Gibler 2009)"),
+        (key: "embargo", once: false, needs: [Trade], sovereignty: 0,
+            concerns: [],
+            source: "League of Nations sanctions on Italy (Co-ordination Committee, October 1935 to July 1936); Covenant art. 16"),
     ],
     // Subject grades as bundles of clauses: the subject gives, the overlord receives, unless the
     // line says `overlord_gives`. Docs: treaties.pt-BR.md, section 7.

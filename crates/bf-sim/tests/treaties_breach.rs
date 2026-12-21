@@ -440,3 +440,34 @@ fn the_unions_of_1925_are_the_pairs_of_the_diplomacy_file() {
             .contains(&(lie, che))
     );
 }
+
+/// A collective embargo closes every pair of one who imposes it with its target, both ways, while
+/// the clause holds (the League's sanctions on Italy, 1935–36).
+#[test]
+fn an_embargo_closes_the_pairs_with_its_target() {
+    let tags: Vec<String> = ["GBR", "FRA", "ITA", "GER"]
+        .iter()
+        .map(|t| t.to_string())
+        .collect();
+    let mut t = TreatyState::default();
+    pact(
+        &mut t,
+        "league_sanctions",
+        &["GBR", "FRA"],
+        vec![Clause {
+            kind: ClauseKind::Embargo {
+                against: vec!["ITA".into()],
+            },
+            giver: Side::All,
+            receiver: Side::All,
+            until: Some("1936-07-15".into()),
+            note: None,
+        }],
+    );
+    // Britain and France with Italy; Germany, not a party, trades on.
+    assert_eq!(t.embargoes(&tags, "1935-11-18"), [(0, 2), (1, 2)]);
+    assert!(
+        t.embargoes(&tags, "1936-07-15").is_empty(),
+        "lifted with its clause"
+    );
+}
