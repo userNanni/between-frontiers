@@ -1094,6 +1094,146 @@ fn seed_goods(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) -> bool {
     true
 }
 
+/// Study (throwaway): in the January of years ending in 5, for each probed country, the levels
+/// of each building kind in the metropole and the colonies, and the market's supply, demand,
+/// price and net import of each good; for every good, the six largest producers in the world.
+fn probe_kinds(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
+    if d.month != 1 || d.year % 5 != 0 {
+        return;
+    }
+    let Ok(guard) = PROBE.lock() else { return };
+    let Some((tags, from, to)) = guard.as_ref() else {
+        return;
+    };
+    if d.year < *from || d.year > *to {
+        return;
+    }
+    static SEEN: std::sync::Mutex<i32> = std::sync::Mutex::new(0);
+    {
+        let Ok(mut seen) = SEEN.lock() else { return };
+        if *seen == d.year {
+            return;
+        }
+        *seen = d.year;
+    }
+    let f = |v: laplace_schelling::Fixed| v.raw() as f64 / 1e3;
+    let econ = &w.econ;
+    let cat = &data.catalogue;
+    let tag_of: Vec<String> = w.countries.iter().map(|(_, c)| c.tag.clone()).collect();
+    for (mi, tag) in tag_of.iter().enumerate() {
+        if !tags.contains(tag) {
+            continue;
+        }
+        let Some(m) = econ.markets.get(mi) else {
+            continue;
+        };
+        let mut by: std::collections::BTreeMap<u16, (i64, i64)> = Default::default();
+        for r in econ.regions.iter().filter(|r| usize::from(r.market) == mi) {
+            for p in &r.plants {
+                let e = by.entry(p.kind).or_default();
+                if r.colony {
+                    e.1 += p.levels
+                } else {
+                    e.0 += p.levels
+                }
+            }
+        }
+        for (k, (metro, col)) in by {
+            if metro + col > 0 {
+                println!(
+                    "kind {} {tag} {} metro {metro} colonies {col}",
+                    d.year,
+                    cat.buildings
+                        .get(usize::from(k))
+                        .map_or("?", |b| b.key.as_str())
+                );
+            }
+        }
+        // Works queued in the metropole, by who pays: the treasury, a fund abroad, the pool.
+        let (mut public, mut foreign, mut pool) = ((0usize, 0f64), (0usize, 0f64), (0usize, 0f64));
+        for pr in &m.queue {
+            let Some(r) = econ.regions.get(pr.region as usize) else {
+                continue;
+            };
+            if r.colony {
+                continue;
+            }
+            let e = if pr.public {
+                &mut public
+            } else if w.foreign.building.contains_key(&(pr.region, pr.kind)) {
+                &mut foreign
+            } else {
+                &mut pool
+            };
+            e.0 += 1;
+            e.1 += f(pr.points);
+        }
+        let abroad: usize = w
+            .foreign
+            .building
+            .values()
+            .map(|o| o.iter().filter(|x| usize::from(**x) == mi).count())
+            .sum();
+        println!(
+            "works {} {tag}: metro queue public {} ({:.4e} pts) foreign {} ({:.4e}) pool {} ({:.4e}) | own works abroad {abroad} | pool/gdp {:.4} | construction price {:.1}",
+            d.year,
+            public.0,
+            public.1,
+            foreign.0,
+            foreign.1,
+            pool.0,
+            pool.1,
+            f(m.pool) / f(m.gdp_last_year).max(1.0),
+            cat.goods
+                .iter()
+                .position(|g| g.key == "construction")
+                .map_or(0.0, |g| f(m.price[g])),
+        );
+        for (g, good) in cat.goods.iter().enumerate() {
+            let s = f(m.supply.get(g).copied().unwrap_or_default());
+            let dm = f(m.demand.get(g).copied().unwrap_or_default());
+            if s <= 0.0 && dm <= 0.0 {
+                continue;
+            }
+            println!(
+                "good {} {tag} {}: supply {s:.4e} demand {dm:.4e} price {:.3} net_import {:.4e}",
+                d.year,
+                good.key,
+                f(m.price[g]),
+                f(m.net_import.get(g).copied().unwrap_or_default()),
+            );
+        }
+    }
+    for (g, good) in cat.goods.iter().enumerate() {
+        let mut v: Vec<(f64, usize)> = econ
+            .markets
+            .iter()
+            .enumerate()
+            .map(|(i, m)| (f(m.supply.get(g).copied().unwrap_or_default()), i))
+            .filter(|x| x.0 > 0.0)
+            .collect();
+        let total: f64 = v.iter().map(|x| x.0).sum();
+        v.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let top: Vec<String> = v
+            .iter()
+            .take(6)
+            .map(|(s, i)| {
+                format!(
+                    "{} {:.0}%",
+                    tag_of.get(*i).map_or("?", |t| t.as_str()),
+                    100.0 * s / total.max(1e-9)
+                )
+            })
+            .collect();
+        println!(
+            "world {} {}: total {total:.4e} top {}",
+            d.year,
+            good.key,
+            top.join(", ")
+        );
+    }
+}
+
 /// The probe's second line (`--probe`): what the market makes and sells, to see where the plants'
 /// utilization falls. Supply and sales valued at this week's prices; the goods with the most
 /// unsold value; the levels, the construction still to buy and the works queued. Read-only.
@@ -1323,6 +1463,7 @@ fn run(
         if report && d.day == 2 {
             probe(session.world(), d);
             probe_goods(data, session.world(), d);
+            probe_kinds(data, session.world(), d);
             probe_invest(data, session.world(), d);
         }
         // The laws the governments changed (with a probe): when the AI enacts what.

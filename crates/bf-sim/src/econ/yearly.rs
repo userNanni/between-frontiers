@@ -435,6 +435,50 @@ fn method_switches(
                     let b = &cat.buildings[p.kind as usize];
                     let (tfp, wage) = (plant_tfp(r, m, b), wages[r.market as usize]);
                     let current = b.methods[p.method as usize].profit(&view.price, tfp, wage);
+                    // Study (throwaway): BF_SWITCH_TRACE=<market> counts the metropole's plants
+                    // that would switch at the wage × 1, 1.5, 2 and 3, and those to fewer hands.
+                    if !r.colony
+                        && p.levels > 0
+                        && std::env::var("BF_SWITCH_TRACE")
+                            .ok()
+                            .and_then(|v| v.parse::<usize>().ok())
+                            == Some(r.market as usize)
+                    {
+                        use std::sync::atomic::Ordering::Relaxed;
+                        STUDY[0].fetch_add(1, Relaxed);
+                        for (j, k) in [1000i64, 1500, 2000, 3000].into_iter().enumerate() {
+                            let w = wage.mul_ratio(k, 1000);
+                            let cur = b.methods[p.method as usize].profit(&view.price, tfp, w);
+                            if let Some((mi, profit)) = best_method(
+                                cat,
+                                p.kind as usize,
+                                &unlocks,
+                                r.market as usize,
+                                &view.price,
+                                &view.buy,
+                                tfp,
+                                w,
+                            ) && mi != p.method
+                                && super::monthly::method_score(&b.methods[mi as usize], profit)
+                                    > super::monthly::method_score(
+                                        &b.methods[p.method as usize],
+                                        cur.max(Fixed::ZERO),
+                                    ) * SWITCH_MARGIN
+                            {
+                                STUDY[1 + j].fetch_add(1, Relaxed);
+                                if b.methods[mi as usize].workers < b.methods[p.method as usize].workers {
+                                    STUDY[5 + j].fetch_add(1, Relaxed);
+                                }
+                            }
+                        }
+                        // Any unlocked method with fewer hands than the plant's.
+                        if b.methods.iter().enumerate().any(|(mi, x)| {
+                            x.workers < b.methods[p.method as usize].workers
+                                && super::monthly::method_usable(cat, p.kind as usize, mi, &unlocks, r.market as usize, &view.buy)
+                        }) {
+                            STUDY[9].fetch_add(1, Relaxed);
+                        }
+                    }
                     // A method the government fixed (`econ::industry`, M1): the plant moves
                     // to it whatever it earns, ahead of the market's switches, or keeps its
                     // method while it cannot run the fixed one.
@@ -598,9 +642,36 @@ fn paid_switches(
         .map(|r| r.plants.iter().map(|p| p.method).collect())
         .collect();
     let mut orders: Vec<Orders> = vec![Vec::new(); econ.markets.len()];
+    let trace: Option<usize> = std::env::var("BF_SWITCH_TRACE").ok().and_then(|v| v.parse().ok());
     for (mi, mut list) in offers.into_iter().enumerate() {
         list.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
         let m = &econ.markets[mi];
+        if trace == Some(mi) {
+            use std::sync::atomic::Ordering::Relaxed;
+            let c: Vec<i64> = STUDY.iter().map(|x| x.swap(0, Relaxed)).collect();
+            let want: Fixed = list.iter().map(|x| x.3).sum();
+            let b0 = budget[mi];
+            let mut left = b0;
+            let mut taken = (0, Fixed::ZERO);
+            for x in &list {
+                if x.3 <= left {
+                    left -= x.3;
+                    taken.0 += 1;
+                    taken.1 += x.3;
+                }
+            }
+            println!(
+                "switch {}: plants {} cand x1 {} x1.5 {} x2 {} x3 {} fewer-hands x1 {} x1.5 {} x2 {} x3 {} any-fewer {} | offers {} want {:.4e} budget {:.4e} paid {} {:.4e} pool {:.4e}",
+                econ.history.len(),
+                c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9],
+                list.len(),
+                want.to_f64_lossy(),
+                b0.to_f64_lossy(),
+                taken.0,
+                taken.1.to_f64_lossy(),
+                m.pool.to_f64_lossy()
+            );
+        }
         for (ratio, ri, i, cost) in list {
             if ratio == Fixed::MAX && wanted[ri].1[i] == MANDATED {
                 if cost > ordered[mi] {
@@ -633,6 +704,8 @@ fn paid_switches(
     }
     (methods, orders)
 }
+
+static STUDY: [std::sync::atomic::AtomicI64; 10] = [const { std::sync::atomic::AtomicI64::new(0) }; 10];
 
 /// What switching a level to `method` costs: the equipment share of its capital
 /// (`monthly::level_capital`).

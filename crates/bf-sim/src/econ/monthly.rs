@@ -1143,6 +1143,14 @@ impl System<GameWorld> for Investment {
                 });
                 let idle: i64 = idle_of(prof::PEASANT) + idle_of(prof::LABORER) + informal;
                 let mut out = Vec::new();
+                // Study (throwaway): BF_HOME_TRACE=<market> counts why the metropole's states
+                // build nothing: [kinds, not busy, ceiling, no method, no hands, low return, ok].
+                let probe = std::env::var("BF_HOME_TRACE")
+                    .ok()
+                    .and_then(|v| v.parse::<usize>().ok())
+                    .is_some_and(|t| t == r.market as usize && !r.colony);
+                let mut why = [0u32; 7];
+                let mut best = Fixed::ZERO;
                 for (kind, b) in cat.buildings.iter().enumerate() {
                     // A state firm (U2) is built only when the state asks for it.
                     if b.public || b.informal || b.state_firm || b.traditional {
@@ -1167,7 +1175,9 @@ impl System<GameWorld> for Investment {
                             .is_none_or(|p| p.levels <= 0 || p.utilization >= BUSY_UTILIZATION),
                         None => busy[r.market as usize][kind],
                     };
+                    why[0] += 1;
                     if !busy_here {
+                        why[1] += 1;
                         continue;
                     }
                     let ceiling = super::public::level_ceiling(b, r, year);
@@ -1176,6 +1186,7 @@ impl System<GameWorld> for Investment {
                         existing >= ceiling && r.frontier.iter().any(|f| f.0 == farm && f.1 > 0)
                     });
                     if existing >= ceiling && clears.is_none() {
+                        why[2] += 1;
                         continue;
                     }
                     // A kind whose method the government fixed is built with it where it can
@@ -1206,11 +1217,10 @@ impl System<GameWorld> for Investment {
                             wage,
                         )
                     }) else {
+                        why[3] += 1;
                         continue;
                     };
-                    if cat.buildings[kind].methods[method as usize].workers > idle {
-                        continue;
-                    }
+                    let no_hands = cat.buildings[kind].methods[method as usize].workers > idle;
                     // A new level is built in the building's first method's terms, at the
                     // capital of the method it will run.
                     let level = match b.methods[method as usize].capital {
@@ -1229,9 +1239,16 @@ impl System<GameWorld> for Investment {
                     };
                     let cost = level + clearing;
                     let ret = profit * 52 / cost;
-                    if ret < hurdle(m) {
+                    best = best.max(ret);
+                    if no_hands {
+                        why[4] += 1;
                         continue;
                     }
+                    if ret < hurdle(m) {
+                        why[5] += 1;
+                        continue;
+                    }
+                    why[6] += 1;
                     // The building itself becomes points at the base price of construction;
                     // without a building trade in the catalogue it is bought as goods.
                     let mut points = Fixed::ZERO;
@@ -1267,6 +1284,34 @@ impl System<GameWorld> for Investment {
                         },
                     ));
                 }
+                if probe && ctx.date.month == 1 {
+                    let pops: Vec<String> = r
+                        .pops
+                        .iter()
+                        .map(|p| format!("{}/{}/{}", p.size, workers(p.size), p.employed))
+                        .collect();
+                    println!(
+                        "pops {} r{ri}: informal {informal} | {}",
+                        ctx.date.year,
+                        pops.join(" ")
+                    );
+                }
+                if probe {
+                    println!(
+                        "home {}-{:02} r{ri}: idle {idle} kinds {} notbusy {} ceiling {} nomethod {} nohands {} lowret {} ok {} best {:.4} hurdle {:.4}",
+                        ctx.date.year,
+                        ctx.date.month,
+                        why[0],
+                        why[1],
+                        why[2],
+                        why[3],
+                        why[4],
+                        why[5],
+                        why[6],
+                        best.to_f64_lossy(),
+                        hurdle(m).to_f64_lossy()
+                    );
+                }
                 out
             })
             .collect();
@@ -1289,6 +1334,8 @@ impl System<GameWorld> for Investment {
             });
             let mut started = 0;
             let mut waiting = false;
+            let (n_cands, budget0) = (list.len(), budget);
+            let mut skipped = 0;
             for (_, build) in list.into_iter().take(MAX_BUILDS * 4) {
                 if started >= MAX_BUILDS {
                     waiting = true;
@@ -1297,15 +1344,30 @@ impl System<GameWorld> for Investment {
                 if build.cost > budget
                     && !(self.loop_fix && build.cost <= m.pool && short_maker(cat, m, build.kind))
                 {
+                    skipped += 1;
                     continue;
                 }
                 budget -= build.cost.min(budget.max(Fixed::ZERO));
                 builds.push(build);
                 started += 1;
             }
+            if std::env::var("BF_HOME_TRACE").ok().and_then(|v| v.parse::<usize>().ok())
+                == Some(mi)
+            {
+                println!(
+                    "homeq {}-{:02}: cands {n_cands} started {started} skipped_budget {skipped} waiting {waiting} budget {:.4e} pool {:.4e} committed {:.4e}",
+                    ctx.date.year,
+                    ctx.date.month,
+                    budget0.to_f64_lossy(),
+                    m.pool.to_f64_lossy(),
+                    (m.pool - budget0).to_f64_lossy()
+                );
+            }
             // A fund with works still waiting at home for next month has nothing to spare; by the
             // gap, the cash the works did not spend this month bounds what leaves.
-            leftover.push(if waiting && !self.by_gap {
+            // Study: BF_BYGAP_WAIT keeps the old rule (works waiting: nothing leaves).
+            let keep_wait = std::env::var("BF_BYGAP_WAIT").is_ok();
+            leftover.push(if waiting && (!self.by_gap || keep_wait) {
                 Fixed::ZERO
             } else {
                 budget
@@ -1380,6 +1442,60 @@ impl System<GameWorld> for Investment {
         // The occupier's railways and roads on the land it holds (OC1).
         if occupier {
             abroad.extend(super::occupier::works(cat, world, &unlocks, &public));
+        }
+        // Study (throwaway): BF_WORKS_TRACE=<market> prints the month's works started.
+        if let Some(t) = std::env::var("BF_WORKS_TRACE")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+        {
+            let ff = |x: Fixed| x.to_f64_lossy();
+            let metro = |ri: usize| !econ.regions[ri].colony;
+            let in_t = |ri: usize| usize::from(econ.regions[ri].market) == t;
+            let mut v = [0f64; 8];
+            let mut n = [0usize; 8];
+            for b in &builds {
+                let i = match b.owner {
+                    None if in_t(b.region) && metro(b.region) => 0,
+                    None if in_t(b.region) => 1,
+                    Some(o) if usize::from(o) == t => 2,
+                    Some(_) if in_t(b.region) && metro(b.region) => 3,
+                    Some(_) if in_t(b.region) => 4,
+                    _ => continue,
+                };
+                v[i] += ff(b.cost);
+                n[i] += 1;
+            }
+            for p in &public {
+                let ri = p.region as usize;
+                if in_t(ri) {
+                    let i = if metro(ri) { 5 } else { 6 };
+                    v[i] += ff(p.points);
+                    n[i] += 1;
+                }
+            }
+            let m = &econ.markets[t];
+            println!(
+                "worksflow {}-{:02}: home metro {} {:.4e} home col {} {:.4e} own abroad {} {:.4e} foreign metro {} {:.4e} foreign col {} {:.4e} public metro {} {:.4e}pts public col {} {:.4e}pts | pool {:.4e} gdp {:.4e} leftover {:.4e}",
+                ctx.date.year,
+                ctx.date.month,
+                n[0],
+                v[0],
+                n[1],
+                v[1],
+                n[2],
+                v[2],
+                n[3],
+                v[3],
+                n[4],
+                v[4],
+                n[5],
+                v[5],
+                n[6],
+                v[6],
+                ff(m.pool),
+                ff(m.gdp_last_year),
+                leftover.get(t).copied().map_or(0.0, ff),
+            );
         }
         InvestmentChanges {
             builds,
@@ -1906,6 +2022,31 @@ fn abroad(
                         })
                         .fold(Fixed::ZERO, Fixed::max);
                     let want = free[o] * crate::foreign_capital::by_gap_share(gap, home_return);
+                    if std::env::var("BF_GAP_TRACE")
+                        .ok()
+                        .and_then(|v| v.parse::<usize>().ok())
+                        == Some(o)
+                    {
+                        let best = sites
+                            .iter()
+                            .map(|s| crate::foreign_capital::site_return_for(s, owner_share).net)
+                            .max()
+                            .unwrap_or(Fixed::ZERO);
+                        println!(
+                            "gap {year}: h {:.4} hurdle {:.4} best {:.4} g {:.4} share {:.4} sites {} free {:.4e} leftover {:.4e} want {:.4e} gdp {:.4e} conf {:?}",
+                            home_return.to_f64_lossy(),
+                            hurdle(home).to_f64_lossy(),
+                            best.to_f64_lossy(),
+                            gap.to_f64_lossy(),
+                            crate::foreign_capital::by_gap_share(gap, home_return).to_f64_lossy(),
+                            sites.len(),
+                            free[o].to_f64_lossy(),
+                            leftover[o].to_f64_lossy(),
+                            want.to_f64_lossy(),
+                            home.gdp_last_year.to_f64_lossy(),
+                            home.confidence.map(|e| e.hurdle.to_f64_lossy()),
+                        );
+                    }
                     (want.min(leftover[o].max(Fixed::ZERO)), Fixed::ONE)
                 }
                 None => (leftover[o], abroad_cap),

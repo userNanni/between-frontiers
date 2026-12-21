@@ -1153,6 +1153,56 @@ impl System<GameWorld> for IndependenceSystem {
                     .entry(u.owner)
                     .or_insert_with(|| material(s, world, o, &stance, date.year));
                 let (acc, withdrawn) = account(s, world, u, &stance, m);
+                // Study (throwaway): BF_INDEP_TRACE=KEY,KEY prints the unit's year.
+                if let Ok(keys) = std::env::var("BF_INDEP_TRACE")
+                    && keys.split(',').any(|k| k == u.key)
+                {
+                    let row = recruits(kind);
+                    let causes: Vec<String> = kind
+                        .cause
+                        .iter()
+                        .map(|&(m, b)| {
+                            let v = match m {
+                                Measure::Indicator(x) if usize::from(x) == measure::LEGITIMACY => {
+                                    Some(legitimacy)
+                                }
+                                Measure::Indicator(x) => f.indicator(usize::from(x), &row),
+                                Measure::Effect(e) => effects.get(usize::from(e)).copied(),
+                            };
+                            format!("{m:?}{b:?}={v:?}")
+                        })
+                        .collect();
+                    let lv: i64 = u
+                        .regions
+                        .iter()
+                        .flat_map(|&ri| world.econ.regions[ri as usize].plants.iter())
+                        .map(|p| p.levels)
+                        .sum();
+                    let fl: i64 = world
+                        .foreign
+                        .stakes
+                        .iter()
+                        .filter(|(k, _)| u.regions.contains(&k.region))
+                        .map(|(_, l)| *l)
+                        .sum();
+                    let ff = |x: Fixed| x.to_f64_lossy();
+                    println!(
+                        "indep {}-{:02} {} of {o}: support {} pressure {} weakest {} mobilized {} | value {:.5} legit {:.5} intl {:.5} material {:.5} | levels {lv} foreign {fl} | owner gdp {:.4e} | {}",
+                        date.year,
+                        date.month,
+                        u.key,
+                        u.movement.support,
+                        u.movement.pressure,
+                        u.movement.weakest,
+                        u.mobilized,
+                        ff(acc.value),
+                        ff(acc.legitimacy),
+                        ff(acc.international),
+                        ff(acc.material),
+                        ff(gdp(world, o)),
+                        causes.join(" "),
+                    );
+                }
                 for (x, loss) in withdrawn {
                     out.goodwill.push(((u.owner, x), -loss));
                 }
