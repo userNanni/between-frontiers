@@ -30,14 +30,17 @@ fn every_profile_names_known_switches_once() {
     assert!(seen > 0, "no profile in data/profiles");
 }
 
-/// RD1 leaves `account_by_people` out until the owner's decision (AB1) and uses the starting rule
-/// H8 in place of the six switches of H2 to H7.
+/// RD1 leaves `account_by_people` out (the owner's decision AB1) and the capital switches of CP1
+/// (CP2), and uses the starting rule H8 in place of the six switches of H2 to H7.
 #[test]
 fn rd1_is_the_measured_profile() {
     let names = GameData::profile(&data(), "rd1").expect("rd1");
     let list: Vec<&str> = names.split(',').collect();
-    assert_eq!(list.len(), 83);
+    assert_eq!(list.len(), 88);
     assert!(!list.contains(&"account_by_people"));
+    for cp in ["foreign_flow", "capital_brake", "capital_local_payout"] {
+        assert!(!list.contains(&cp), "{cp} is out of rd1 (CP2)");
+    }
     assert!(list.contains(&"historical_pressure"));
     for h in Switches::HISTORICAL_PRESSURE {
         assert!(!list.contains(h), "{h} comes with historical_pressure");
