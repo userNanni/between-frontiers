@@ -321,6 +321,30 @@ impl ForeignState {
     }
 }
 
+/// Study s1 (throwaway): runs every January whatever the switches.
+pub fn study_repatriate(world: &mut crate::game::GameWorld, year: i32) {
+    // Study s1: each stake (one firm's levels) passes to the local owner with a chance of
+    // BF_REPAT per mille a year, drawn from the key and the year so every run draws the same.
+    if let Some(rate) = std::env::var("BF_REPAT")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+    {
+        world.foreign.stakes.retain(|k, _| {
+            let mut x = (u64::from(k.region) << 32)
+                ^ (u64::from(k.kind) << 16)
+                ^ u64::from(k.owner)
+                ^ ((k.built as u64) << 48)
+                ^ ((year as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+            x ^= x >> 33;
+            x = x.wrapping_mul(0xff51_afd7_ed55_8ccd);
+            x ^= x >> 33;
+            x = x.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+            x ^= x >> 33;
+            x % 1000 >= rate
+        });
+    }
+}
+
 /// `state_ownership` at or above which the economy is planned (the `planned_economy` law has
 /// 950‰; the next one, 500‰): a planned economy takes every foreign plant.
 pub const PLANNED_OWNERSHIP: Fixed = crate::econ::milli(900);

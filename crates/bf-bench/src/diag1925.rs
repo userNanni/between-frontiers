@@ -297,6 +297,42 @@ pub fn main() -> Result<(), String> {
                     pct(l.financial_account(), gdp),
                     pct(l.not_settled(), gdp),
                 );
+                // Study: where the tag's foreign levels stand, by host, every 10 years.
+                if year % 10 == 4 || year == 1925 + years - 1 {
+                    let mut by: std::collections::BTreeMap<usize, i64> = Default::default();
+                    let mut hosted = 0i64;
+                    for (k, lv) in &w.foreign.stakes {
+                        let host = w.econ.regions[k.region as usize].market as usize;
+                        if usize::from(k.owner) == *i {
+                            *by.entry(host).or_default() += *lv;
+                        }
+                        if host == *i {
+                            hosted += *lv;
+                        }
+                    }
+                    let own: i64 = w
+                        .econ
+                        .regions
+                        .iter()
+                        .filter(|r| r.market as usize == *i)
+                        .flat_map(|r| r.plants.iter())
+                        .map(|p| p.levels)
+                        .sum();
+                    let tags_now: Vec<String> =
+                        w.countries.iter().map(|(_, c)| c.tag.clone()).collect();
+                    let mut v: Vec<_> = by.into_iter().collect();
+                    v.sort_by(|a, b| b.1.cmp(&a.1));
+                    let total: i64 = v.iter().map(|x| x.1).sum();
+                    let list: Vec<String> = v
+                        .iter()
+                        .take(12)
+                        .map(|(h, l)| format!("{} {l}", tags_now.get(*h).cloned().unwrap_or_default()))
+                        .collect();
+                    println!(
+                        "stakes {year} {tag}: levels at home {own} (foreign-held {hosted}), abroad {total}: {}",
+                        list.join(", ")
+                    );
+                }
             }
             // The world: each line's sum over every country, in % of world GDP, and what the
             // debtors kept in weeks when nobody held a claim abroad.

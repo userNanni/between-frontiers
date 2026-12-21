@@ -309,6 +309,7 @@ impl System<GameWorld> for Yearly {
             }
         }
         // The contracts and the laws of the hosts, on the plants left after the wear.
+        crate::foreign_stakes::study_repatriate(world, ctx.date.year);
         if self.foreign_contract {
             crate::foreign_stakes::january(world, &self.cat, ctx.date.year);
         }

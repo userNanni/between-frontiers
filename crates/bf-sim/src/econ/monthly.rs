@@ -1269,9 +1269,11 @@ impl System<GameWorld> for Investment {
         }
         let mut builds = Vec::new();
         let mut leftover = Vec::with_capacity(econ.markets.len());
+        let mut free_fund = Vec::with_capacity(econ.markets.len());
         for (mi, mut list) in by_market.into_iter().enumerate() {
             let m = &econ.markets[mi];
             let mut budget = m.pool - committed(cat, m, self.loop_fix);
+            free_fund.push(budget.max(Fixed::ZERO));
             // Highest return first; ties by region then kind, so the order never depends on threads.
             list.sort_by(|a, b| {
                 b.0.cmp(&a.0)
@@ -1295,7 +1297,9 @@ impl System<GameWorld> for Investment {
                 started += 1;
             }
             // A fund with works still waiting at home for next month has nothing to spare.
-            leftover.push(if waiting { Fixed::ZERO } else { budget });
+            // Study a2: the cash not spent at home this month, waiting or not.
+            let a2 = std::env::var("BF_CPX").is_ok_and(|v| v == "a2");
+            leftover.push(if waiting && !a2 { Fixed::ZERO } else { budget.max(Fixed::ZERO) });
         }
         if let Some(site) = &site {
             builds.extend(
@@ -1304,7 +1308,7 @@ impl System<GameWorld> for Investment {
                     world,
                     year,
                     (&busy, &queued),
-                    &leftover,
+                    (&leftover, &free_fund),
                     site,
                     (
                         self.capital_brake,
@@ -1550,7 +1554,7 @@ fn abroad(
     world: &GameWorld,
     year: i32,
     (busy, queued): HomeWorks<'_>,
-    leftover: &[Fixed],
+    (leftover, free_fund): (&[Fixed], &[Fixed]),
     wages: &[Fixed],
     // The brake (`Switches::capital_brake`) and the share of the profit a foreign owner takes.
     (brake, owner_share): (bool, Fixed),
@@ -1631,6 +1635,37 @@ fn abroad(
             expropriation_premium(&past)
         })
         .collect();
+    // Study r: the expected return abroad falls with the foreign share already in the host
+    // (competition, political risk): a premium of BF_RSLOPE per mille times that share.
+    let premium: Vec<Fixed> = match std::env::var("BF_RSLOPE")
+        .ok()
+        .and_then(|v| v.parse::<i64>().ok())
+    {
+        Some(k) => {
+            let mut total = vec![0i64; nm];
+            for r in &econ.regions {
+                total[r.market as usize] += r.plants.iter().map(|p| p.levels).sum::<i64>();
+            }
+            let mut foreign = vec![0i64; nm];
+            for (key, l) in &world.foreign.stakes {
+                foreign[econ.regions[key.region as usize].market as usize] += *l;
+            }
+            premium
+                .iter()
+                .enumerate()
+                .map(|(m, p)| {
+                    if total[m] <= 0 {
+                        return *p;
+                    }
+                    *p + Fixed::from_ratio(k, 1000).mul_div(
+                        Fixed::from_int(foreign[m]),
+                        Fixed::from_int(total[m]),
+                    )
+                })
+                .collect()
+        }
+        None => premium,
+    };
     let existing = |ri: usize, kind: usize| -> i64 {
         econ.regions[ri]
             .plants
@@ -1826,6 +1861,27 @@ fn abroad(
             out
         })
         .collect();
+    // Study s2: a host whose foreign share of the levels passed BF_HOSTCAP per mille takes no
+    // more foreign money.
+    let host_full: Vec<bool> = match std::env::var("BF_HOSTCAP")
+        .ok()
+        .and_then(|v| v.parse::<i64>().ok())
+    {
+        Some(cap) => {
+            let mut total = vec![0i64; nm];
+            for r in &econ.regions {
+                total[r.market as usize] += r.plants.iter().map(|p| p.levels).sum::<i64>();
+            }
+            let mut foreign = vec![0i64; nm];
+            for (k, l) in &world.foreign.stakes {
+                foreign[econ.regions[k.region as usize].market as usize] += *l;
+            }
+            (0..nm)
+                .map(|m| total[m] > 0 && foreign[m] * 1000 >= cap * total[m])
+                .collect()
+        }
+        None => vec![false; nm],
+    };
     let plans: Vec<Plan> = (0..nm)
         .into_par_iter()
         .map(|o| {
@@ -1841,7 +1897,24 @@ fn abroad(
             // The return at home on the same base as the sites': a fund keeps only its owner
             // share of a plant's profit at home too (the rest is the owners' payout), so with
             // `capital_local_payout` both sides scale by it.
-            let home_return = hurdle(home) * owner_share;
+            let cpx = std::env::var("BF_CPX").unwrap_or_default();
+            let mut home_return = if cpx == "b" {
+                hurdle(home)
+            } else if cpx == "b50" {
+                hurdle(home) * (Fixed::ONE + owner_share) / 2
+            } else {
+                hurdle(home) * owner_share
+            };
+            if cpx == "a" {
+                for &(_, kind, method) in &fund_kinds[o] {
+                    let Ok(g) = groups.binary_search(&(kind, method, tariff(o))) else {
+                        continue;
+                    };
+                    for c in weighed[g].iter().filter(|c| c.dest == o) {
+                        home_return = home_return.max(c.net);
+                    }
+                }
+            }
             let mut sites = Vec::new();
             let mut rooms = Vec::new();
             for &(_, kind, method) in &fund_kinds[o] {
@@ -1852,14 +1925,31 @@ fn abroad(
                 // return at home (`allocate` weighs nothing else); never at home.
                 for c in weighed[g]
                     .iter()
-                    .filter(|c| c.dest != o && c.net > home_return)
+                    .filter(|c| c.dest != o && c.net > home_return && !host_full[c.dest])
                 {
                     rooms.push((c.by_hands, c.by_room));
                     sites.push(c.site);
                     plan.sites.push((c.ri, kind as u16, method, c.level));
                 }
             }
-            plan.amounts = allocate_capped(leftover[o], abroad_cap, home_return, &sites)
+            // Study a2: the share of the free fund that leaves is the cap times the best gap
+            // over the home return, g / (g + h); the cash left at home bounds it.
+            let (send, cap) = if cpx == "a2" {
+                let g = sites
+                    .iter()
+                    .map(|s| crate::foreign_capital::site_return_for(s, owner_share).net - home_return)
+                    .fold(Fixed::ZERO, Fixed::max);
+                let h = home_return.max(Fixed::from_ratio(1, 1000));
+                let cap_milli = std::env::var("BF_CAP")
+                    .ok()
+                    .and_then(|v| v.parse::<i64>().ok());
+                let a2_cap = cap_milli.map_or(abroad_cap, |m| Fixed::from_ratio(m, 1000));
+                let want = (free_fund[o] * a2_cap).mul_div(g, g + h);
+                (want.min(leftover[o]), Fixed::ONE)
+            } else {
+                (leftover[o], abroad_cap)
+            };
+            plan.amounts = allocate_capped(send, cap, home_return, &sites)
                 .iter()
                 .map(|p| (p.amount, p.weight))
                 .collect();
