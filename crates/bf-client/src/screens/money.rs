@@ -581,11 +581,33 @@ fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
             })
             .show(ui);
     }
+    // With the dead band: what of the month's losses the confidence counted.
+    if let (Some(band), Some(n)) = (c.deadband, c.counted()) {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "conf-deadband",
+                &[
+                    ("band", arg(p(f64::from(band) / 10.0, 1))),
+                    ("investors", arg(signed(n[0]))),
+                    ("banks", arg(signed(n[1]))),
+                    ("households", arg(signed(n[2]))),
+                ],
+            ),
+        );
+    }
     let value = p(f64::from(c.fragility) / 10.0, 1);
     let (label, tip) = (i18n.tr("conf-fragility"), i18n.tr("conf-tip-fragility"));
     Account::new(&label, &value, &tip).show(ui);
     let value = signed(c.contagion);
-    let (label, tip) = (i18n.tr("conf-contagion"), i18n.tr("conf-tip-contagion"));
+    let (label, tip) = (
+        i18n.tr("conf-contagion"),
+        i18n.tr(if c.pull {
+            "conf-tip-contagion-pull"
+        } else {
+            "conf-tip-contagion"
+        }),
+    );
     Account::new(&label, &value, &tip).show(ui);
     let value = c.last_crisis.to_string();
     let (label, tip) = (i18n.tr("conf-last-crisis"), i18n.tr("conf-tip-last-crisis"));
