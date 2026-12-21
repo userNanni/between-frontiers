@@ -1058,16 +1058,16 @@ impl System<GameWorld> for Investment {
         let wages = market_wages_of(pay, &hands, self.wage_floor);
         // EW1 (A): each state's share of manual places left empty and its wage over the
         // country's average (`econ::scarcity`).
-        let scarcity: Option<(Vec<Fixed>, Vec<Fixed>)> = self.scarcity.then(|| {
-            let vacancy: Vec<Fixed> = econ
+        // The poaching reads every profession's vacancy: a plant short of clerks or skilled
+        // workers would stand half empty.
+        type Scarcity = (Vec<[Fixed; prof::P]>, Vec<Fixed>);
+        let scarcity: Option<Scarcity> = self.scarcity.then(|| {
+            let vacancy: Vec<[Fixed; prof::P]> = econ
                 .regions
                 .par_iter()
-                .map(|r| super::scarcity::vacancy(cat, r))
+                .map(|r| super::scarcity::vacancy_by_prof(cat, r))
                 .collect();
-            let factors: Vec<Fixed> = vacancy
-                .iter()
-                .map(|v| Fixed::ONE + *v * super::scarcity::SLOPE)
-                .collect();
+            let factors = super::scarcity::factors(cat, econ);
             (vacancy, super::scarcity::relative(econ, &factors))
         });
         let mut closes = Vec::new();
@@ -1250,10 +1250,14 @@ impl System<GameWorld> for Investment {
                         continue;
                     };
                     // EW1 (A): short of idle hands, a plant may still hire away from the old ones
-                    // while few of the state's places are empty, at the state's dearer wage.
-                    if cat.buildings[kind].methods[method as usize].workers > idle
+                    // while every profession it needs has few places empty in the state, at the
+                    // state's dearer wage.
+                    let need = &cat.buildings[kind].methods[method as usize];
+                    if need.workers > idle
                         && scarcity.as_ref().is_none_or(|(vacancy, _)| {
-                            vacancy[ri] >= super::scarcity::POACH_MAX_VACANCY
+                            need.jobs.iter().any(|(pi, _)| {
+                                vacancy[ri][*pi as usize] >= super::scarcity::POACH_MAX_VACANCY
+                            })
                         })
                     {
                         continue;

@@ -61,6 +61,30 @@ pub fn manual_places(cat: &Catalogue, r: &Region) -> (i64, i64) {
     (places, filled)
 }
 
+/// Share of the places of each profession in the plants of `r` left empty, 0 to 1 (0 where no
+/// plant asks for the profession): a new plant hires away from the old ones only where every
+/// profession it needs is at hand ([`POACH_MAX_VACANCY`]).
+pub fn vacancy_by_prof(cat: &Catalogue, r: &Region) -> [Fixed; prof::P] {
+    let mut required = [0i64; prof::P];
+    for p in r.plants.iter().filter(|p| Some(p.kind) != cat.informal) {
+        let m = &cat.buildings[p.kind as usize].methods[p.method as usize];
+        for (pi, n) in &m.jobs {
+            required[*pi as usize] += *n * p.levels;
+        }
+    }
+    let mut out = [Fixed::ZERO; prof::P];
+    for (pi, v) in out.iter_mut().enumerate() {
+        if required[pi] > 0 {
+            let filled = r.pops[pi]
+                .employed
+                .min(required[pi])
+                .min(workers(r.pops[pi].size));
+            *v = Fixed::from_ratio(required[pi] - filled, required[pi]);
+        }
+    }
+    out
+}
+
 /// Share of the manual places of `r` left empty, 0 to 1.
 pub fn vacancy(cat: &Catalogue, r: &Region) -> Fixed {
     let (places, filled) = manual_places(cat, r);
