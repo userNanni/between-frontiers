@@ -353,6 +353,19 @@ rolagem fica onde estava.
   - "Homens em serviço" soma as forças coloniais e as encomendadas, e a linha da turma, só o
     exército de terra na metrópole. A diferença não tem nome na tela.
 
+### Faixa morta e puxão do contágio (confiança, print 260)
+
+- **Tela mínima.**
+  - Com `confidence_deadband`, a seção da confiança na aba do dinheiro ganha uma linha com a
+    faixa morta e quanto da perda do mês contou em cada medidor (investidores, bancos, famílias),
+    depois de tirar a faixa.
+  - Com `contagion_pull`, a dica do contágio diz que o pânico dos outros puxa para o nível deles,
+    em vez de somar todo mês.
+- **Falta:**
+  - a perda bruta do mês ao lado da contada, para ver quanto a faixa segurou;
+  - no contágio, de quem veio o puxão (credor, devedor, média do mundo), hoje um número só;
+  - a faixa como marca nos medidores.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o
