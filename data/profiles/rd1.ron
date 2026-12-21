@@ -3,8 +3,9 @@
 // so the default hash does not move). `BF_PROFILE=rd1` when the data load, `bf-bench --profile
 // rd1` for a run; `BF_RULES` and `--rule` go on top.
 //
-// Measured on main b9ceeeef: 10 years 243cbbb3, 101 years 4c030e02 (docs/rules-together.pt-BR.md,
-// "O perfil da RD1"). `account_by_people` is out until the owner's decision AB1.
+// Measured on main 4e9a4b26: 10 years HASH10, 101 years HASH101 (docs/rules-together.pt-BR.md,
+// "O perfil da RD1"). `account_by_people` is out by the owner's decision AB1, and the capital
+// switches of CP1 by CP2.
 (
     switches: [
         // The full profile of 65 switches (docs/performance.pt-BR.md).
@@ -34,5 +35,8 @@
         // The confidence's dead band and the contagion that pulls instead of adding the level
         // (docs/confidence.pt-BR.md, "O piso de 1926–27 no perfil rd1").
         "confidence_deadband", "contagion_pull",
+        // The peace army and the peace that holds (WR1, docs/war.pt-BR.md).
+        "peace_army_by_class", "peace_ask_wait", "crisis_after_peace", "peace_refill_by_class",
+        "demob_follows_war",
     ],
 )
