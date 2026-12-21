@@ -382,7 +382,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "migration_to_vacancy",
-        "Os migrantes vão também para onde sobram vagas braçais: a parte das vagas de lavrador, operário e qualificado que ficou vazia multiplica (1 + 10 × vaga, valor de desenho) a vontade de sair do campo, a escolha da cidade de destino e a atração do país sobre quem vem de fora.",
+        "Os migrantes vão também para onde sobram vagas braçais: a parte das vagas de lavrador e de operário que ficou vazia multiplica (1 + 10 × vaga, valor de desenho) a vontade de sair do campo, a escolha da cidade de destino e a atração do país sobre quem vem de fora.",
     ),
     (
         "negotiation",
