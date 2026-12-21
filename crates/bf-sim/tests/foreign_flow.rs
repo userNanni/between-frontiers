@@ -170,6 +170,7 @@ fn the_foreign_share_of_profit_leaves_for_the_owners_fund() {
         gross: false,
         secession_trade: false,
         wage_floor: false,
+        wage_by_scarcity: false,
         foreign_flow: true,
         keep_profit: false,
         remit_cap: false,

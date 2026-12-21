@@ -1182,7 +1182,7 @@ fn probe_scarcity(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
     println!("{line}");
     let f = |v: laplace_schelling::Fixed| v.raw() as f64 / 1e3;
     for (mi, (_, c)) in w.countries.iter().enumerate() {
-        if !tags.iter().any(|t| *t == c.tag) {
+        if !tags.contains(&c.tag) {
             continue;
         }
         let Some(m) = econ.markets.get(mi) else {
