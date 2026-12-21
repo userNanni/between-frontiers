@@ -1162,8 +1162,9 @@ fn probe_scarcity(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
             (p - h) as f64 / (p as f64).max(1.0)
         );
     }
-    // A wage share of 0.65 meets the ceiling of 0.95 at a factor of 1.46: 4.6 % empty.
-    let (mut n, mut ceiling) = (0usize, 0usize);
+    // A wage share of 0.65 meets the ceiling of 0.95 at a factor of 1.46: 4.6 % empty; with the
+    // three trades and with the two of `econ::scarcity::MANUAL` (no skilled).
+    let (mut n, mut ceiling, mut ceiling2) = (0usize, 0usize, 0usize);
     for a in &all {
         let (p, h) = a.iter().fold((0i64, 0i64), |s, x| (s.0 + x.0, s.1 + x.1));
         if p > 0 {
@@ -1172,8 +1173,12 @@ fn probe_scarcity(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
                 ceiling += 1;
             }
         }
+        let (p, h) = (a[0].0 + a[1].0, a[0].1 + a[1].1);
+        if p > 0 && (p - h) as f64 / p as f64 >= 0.046 {
+            ceiling2 += 1;
+        }
     }
-    line += &format!(" | states {n} at_ceiling {ceiling}");
+    line += &format!(" | states {n} at_ceiling {ceiling} without_skilled {ceiling2}");
     println!("{line}");
     let f = |v: laplace_schelling::Fixed| v.raw() as f64 / 1e3;
     for (mi, (_, c)) in w.countries.iter().enumerate() {

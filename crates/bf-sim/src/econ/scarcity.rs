@@ -17,8 +17,11 @@ use super::catalogue::Catalogue;
 use super::state::{Economy, Region};
 use super::{milli, prof, workers};
 
-/// The manual trades whose empty places raise the wage: farm hands, labourers, skilled workers.
-pub const MANUAL: [usize; 3] = [prof::FARM_LABORER, prof::LABORER, prof::SKILLED];
+/// The manual trades whose empty places raise the wage: farm hands and labourers. Skilled workers
+/// are out: their places stay empty for want of schooling (promotion reads literacy), not of
+/// hands, and in 1935 half the world's states would pay at the ceiling (measured,
+/// `docs/labour-scarcity.pt-BR.md`).
+pub const MANUAL: [usize; 2] = [prof::FARM_LABORER, prof::LABORER];
 
 /// Wage rise per share of empty places: +10 % for each 1 % of the manual places left empty.
 /// Design value, to calibrate.
@@ -37,7 +40,7 @@ pub const VACANCY_PULL: i64 = 10;
 
 /// Manual places the plants of `r` offer and the manual hands in jobs there.
 pub fn manual_places(cat: &Catalogue, r: &Region) -> (i64, i64) {
-    let mut required = [0i64; 3];
+    let mut required = [0i64; MANUAL.len()];
     for p in r.plants.iter().filter(|p| Some(p.kind) != cat.informal) {
         let m = &cat.buildings[p.kind as usize].methods[p.method as usize];
         for (pi, n) in &m.jobs {
