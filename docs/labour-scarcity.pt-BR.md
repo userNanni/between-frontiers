@@ -24,8 +24,10 @@ falta de gente.
 - O investimento e a troca de método leem o salário do mercado × o fator do estado relativo à
   média do mercado, pesada pelos braçais empregados.
 - **Disputa de braços:** a fábrica nova que pede mais braços do que há ociosos pode entrar
-  enquanto a vaga do estado fica abaixo de 5 %; o preenchimento proporcional (`fill_rate`) divide
-  as mãos entre as fábricas.
+  enquanto cada profissão que o método pede (não só a braçal) tem menos de 5 % das vagas vazias no
+  estado; o preenchimento proporcional (`fill_rate`) divide as mãos entre as fábricas. Com a
+  regra lendo só a vaga braçal, as fábricas novas de serviço ficavam sem escriturário e sem
+  qualificado e trabalhavam meio vazias (medida U abaixo).
 
 Sem estado novo no save: a vaga sai das fábricas e da gente de cada semana.
 
@@ -76,7 +78,8 @@ sem o qualificado na conta, ficam no teto 75 a 85 estados de 1930 a 1950.
 
 ### C: França, 1925–1951
 
-rd1 contra rd1 + as duas chaves (sem qualificado). "Fundo livre" é a parte do fundo de
+rd1 contra rd1 + as duas chaves (sem qualificado, com a primeira regra de disputa, que lia só a
+vaga braçal). "Fundo livre" é a parte do fundo de
 investimento que nenhuma obra prometeu (janeiro).
 
 | | rd1 | + as duas |
@@ -95,33 +98,52 @@ conta o fundo também enchia de obras e o PIB de 1950 ficava 13 % abaixo. Os est
 
 27 anos com as duas chaves: 97 s de CPU, contra 124 s sem elas. Não pesam.
 
+### U: ocupação e venda por nível de fábrica
+
+Sonda descartável, 1925–1976, fábricas privadas, média pesada por nível. "Ocupação" é a parte dos
+empregos preenchida; "utilização" é a parte da capacidade que a venda pede; "efetivo" é ocupação
+× insumos × utilização.
+
+| 1975 | Níveis | Ocupação | Utilização | Efetivo |
+|---|---|---|---|---|
+| Mundo, rd1 | 1,280 M | 0,956 | 0,862 | 0,821 |
+| Mundo, + salário (disputa pela vaga braçal) | 1,296 M | 0,912 | 0,859 | 0,779 |
+| Mundo, + salário (disputa por profissão) | 1,255 M | 0,958 | 0,863 | 0,824 |
+| França, rd1 | 33,1 mil | 0,931 | 0,858 | 0,797 |
+| França, + salário (disputa pela vaga braçal) | 42,6 mil | 0,714 | 0,847 | 0,585 |
+| França, + salário (disputa por profissão) | 33,1 mil | 0,935 | 0,880 | 0,820 |
+
+A utilização quase não muda: a queda do PIB com a primeira regra não vinha da venda. Vinha da
+ocupação, porque o PIB do jogo é a produção vendida × a ocupação. Os níveis a mais eram quase
+todos de serviço que pede escriturário: em 1975, `trade_center` tinha +30,8 mil níveis, com
+ocupação de 0,92 a 0,84, e `bank` +5,3 mil, de 0,88 a 0,80. Com a disputa por profissão a
+ocupação volta.
+
 ### B: 101 anos
+
+Com a disputa por profissão:
 
 | | rd1 | + salário | + migração | as duas |
 |---|---|---|---|---|
-| Hash de 101 anos | `048e77ea` | `250dc5ed` | `cb5444ad` | `14a3d4ec` |
-| PIB mundial 1945 / 1975 / 2025 (tri) | 12,3 / 36,4 / 113,4 | 11,7 / 33,4 / 107,7 | 12,4 / 37,0 / 116,1 | 11,9 / 34,3 / 105,2 |
-| Erro log. pop / PIB / PIB pc 2025 | 0,54 / 0,89 / 0,72 | 0,51 / 0,89 / 0,70 | 0,53 / 0,89 / 0,71 | 0,52 / 0,87 / 0,67 |
-| Correlação de posto 2025 | 0,61 | 0,58 | 0,60 | 0,62 |
-| Independências / ainda colônia | 62 / 26 | 68 / 16 | 61 / 26 | 77 / 9 |
-| Níveis de fábrica no mundo 2024 | 2,93 M | 3,07 M | 2,97 M | 3,02 M |
+| Hash de 101 anos | `048e77ea` | `456fb11f` | `cb5444ad` | `e479b616` |
+| PIB mundial 1945 / 1975 / 2025 (tri) | 12,3 / 36,4 / 113,4 | 12,0 / 35,3 / 110,8 | 12,4 / 37,0 / 116,1 | 12,1 / 35,9 / 110,3 |
+| Erro log. pop / PIB / PIB pc 2025 | 0,54 / 0,89 / 0,72 | 0,52 / 0,86 / 0,68 | 0,53 / 0,89 / 0,71 | 0,52 / 0,86 / 0,68 |
+| Correlação de posto 2025 | 0,61 | 0,63 | 0,60 | 0,63 |
+| Independências / ainda colônia | 62 / 26 | 66 / 20 | 61 / 26 | 65 / 21 |
+
+Com a primeira regra (disputa pela vaga braçal) o salário dava 107,7 tri em 2025 e as duas
+juntas 105,2 tri, com 77 independências e 9 ainda colônia.
 
 O PIB real de 2022 é 133,4 tri. A migração para a vaga sozinha é quase neutra (PIB +2 %). O
-salário pela escassez baixa o PIB (−8 % em 1975, −5 % em 2025) com 3–5 % mais níveis de fábrica.
-Na França, o salário sozinho dá 2,07e12 em 1975 contra 2,83e12, e as duas juntas param de crescer
-de 1995 a 2025.
-
-O PIB do jogo é o valor adicionado a preço-base do que foi vendido (`econ::week`), e a vaga de
-operário fica em 0–1 %. Então a queda vem de menos venda por nível, não de falta de gente. Por
-que o salário mais alto leva a fábricas que vendem menos fica em aberto, e por isso nenhuma das
-duas chaves entra no perfil rd1 por enquanto.
+salário pela escassez fica 3 % abaixo em 1975 e 2 % abaixo em 2025, mas melhora o erro do PIB
+por país (0,89 para 0,86) e a correlação de posto (0,61 para 0,63). Na França ele baixa o PIB de
+1990–2010 (2000: 5,7e12 contra 9,3e12) e em 2020 ainda fica 17 % abaixo.
 
 ### Perguntas em aberto
 
-- Por que o salário pela escassez dá mais níveis de fábrica e menos venda (PIB) no mundo: a
-  próxima medida é a utilização e a venda por nível, rd1 contra rd1 + salário.
-- Por que a França com as duas chaves para de crescer de 1995 a 2025 (PIB perto de 5,2e12,
-  níveis de 119 mil a 107 mil, contra 1,4e13 no rd1).
-- Por que as duas juntas mudam as independências (77 e 9 ainda colônia, contra 62 e 26).
+- Por que a França com o salário pela escassez cai em 1990–2010 (com as duas chaves: 2000 com
+  6,0e12, contra 9,3e12 no rd1).
+- O PIB da França de 1941 fica abaixo do rd1 com o salário (6,48e11 contra 7,03e11) antes de
+  qualquer disputa por gente.
 - Os estrangeiros na França de 1931 ficam abaixo da referência com e sem as chaves (fila de
   calibração).
