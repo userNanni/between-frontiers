@@ -152,12 +152,16 @@ pub struct Moves {
 /// (NLD4, `game::Switches::colony_migration_distance`), a move between the metropole and a
 /// colony of the same market is weighed by the distance between their centres of population,
 /// as a move between countries (`demography::migration::distance_weight`); `None`, the colony
-/// is next door.
+/// is next door. With `vacancy` (EW1 B, `game::Switches::migration_to_vacancy`), each state's
+/// share of manual places left empty: the cities with empty places rank higher and pull more
+/// (`econ::scarcity::vacancy_pull`).
 pub fn plan(
     cat: &Catalogue,
     econ: &Economy,
     territories: Option<&[crate::demography::Territory]>,
+    vacancy: Option<&[Fixed]>,
 ) -> Vec<Moves> {
+    let jobs = |ri: usize| vacancy.map_or(Fixed::ONE, |v| super::scarcity::vacancy_pull(v[ri]));
     let housing = cat.building("urban_housing");
     let n = econ.regions.len();
     let mut moves = vec![Moves::default(); n];
@@ -187,7 +191,7 @@ pub fn plan(
         for &ri in regions {
             let (town, country) = pays[ri];
             let local = local * laws.of(&econ.regions[ri]).migration_reach[0];
-            let want = (Fixed::from_int(idle[ri]) * local * pull(town, country))
+            let want = (Fixed::from_int(idle[ri]) * local * pull(town, country) * jobs(ri))
                 .mul_ratio(LOCAL_RATE, 10_000)
                 .to_int_floor();
             let n = want.min(rooms[ri].max(0)).min(idle[ri]);
@@ -203,7 +207,11 @@ pub fn plan(
             .copied()
             .filter(|&ri| rooms[ri] > 0 && pays[ri].0 > Fixed::ZERO)
             .collect();
-        dest.sort_by(|&a, &b| pays[b].0.cmp(&pays[a].0).then(a.cmp(&b)));
+        dest.sort_by(|&a, &b| {
+            (pays[b].0 * jobs(b))
+                .cmp(&(pays[a].0 * jobs(a)))
+                .then(a.cmp(&b))
+        });
         dest.truncate(DESTINATIONS);
         for &ri in regions {
             for &di in &dest {
@@ -218,7 +226,10 @@ pub fn plan(
                         distant *= crate::demography::migration::distance_weight(a, b);
                     }
                 }
-                let want = (Fixed::from_int(idle[ri]) * distant * pull(pays[di].0, pays[ri].1))
+                let want = (Fixed::from_int(idle[ri])
+                    * distant
+                    * pull(pays[di].0, pays[ri].1)
+                    * jobs(di))
                     .mul_ratio(DISTANT_RATE, 10_000 * DESTINATIONS as i64)
                     .to_int_floor();
                 let n = want.min(rooms[di]).min(idle[ri]);

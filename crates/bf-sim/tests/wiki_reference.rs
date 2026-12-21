@@ -381,6 +381,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com o agravo do bloqueio ligado, o submarino que ataca o comércio afunda também os navios mercantes dos neutros, e cada mil toneladas afundadas aumentam o agravo do neutro contra quem atacou.",
     ),
     (
+        "migration_to_vacancy",
+        "Os migrantes vão também para onde sobram vagas braçais: a parte das vagas de lavrador, operário e qualificado que ficou vazia multiplica (1 + 10 × vaga, valor de desenho) a vontade de sair do campo, a escolha da cidade de destino e a atração do país sobre quem vem de fora.",
+    ),
+    (
         "negotiation",
         "A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos.",
     ),
@@ -539,6 +543,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "union_services",
         "Em uma união aduaneira, serviços e finanças também se negociam entre os países.",
+    ),
+    (
+        "wage_by_scarcity",
+        "O salário sobe com a escassez de mãos: a parte das vagas braçais vazias do estado multiplica (1 + 10 × vaga, valor de desenho) a fatia do salário no valor adicionado, até 95 %; o investimento e a troca de método leem esse salário, e a fábrica nova pode tirar braços das outras enquanto a vaga do estado fica abaixo de 5 %.",
     ),
     (
         "war",

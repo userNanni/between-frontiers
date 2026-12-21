@@ -569,6 +569,14 @@
     // memory falls with the country's deaths and weighs on hostility and on revisionism
     // (data/diplomacy/relations.ron, war_memory and weights.memory). Off: nothing is remembered.
     war_memory: false,
+    // EW1 (A) (`econ::scarcity`, docs/labour-scarcity.pt-BR.md): a state with manual places
+    // left empty pays more (+10 % of the wage share per 1 % empty, up to 95 % of value added), a
+    // new plant may hire away from the old ones while under 5 % are empty, and the methods and
+    // new plants read the dearer hands. Off: a fixed wage share; new plants hire idle hands only.
+    wage_by_scarcity: false,
+    // EW1 (B) (`econ::scarcity`): the empty manual places pull migrants from the country's other
+    // states and from abroad, twice the pull at 10 % empty. Off: pay and labourers in jobs.
+    migration_to_vacancy: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,

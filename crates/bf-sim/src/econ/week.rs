@@ -120,6 +120,9 @@ pub struct Week {
     /// `game::Switches::fiscal_capacity`: a state short of servants collects less
     /// (`econ::levers::collection`).
     pub fiscal_capacity: bool,
+    /// EW1 (A) (`game::Switches::wage_by_scarcity`): the wage share of a state rises with its
+    /// empty manual places (`econ::scarcity`).
+    pub wage_by_scarcity: bool,
     /// Capital crosses borders (`game::Switches::foreign_flow`); off, the week runs as before
     /// it: no foreign owner is read, no profit is remitted, no work becomes a stake.
     pub foreign_flow: bool,
@@ -827,6 +830,9 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
     fade: &[Fixed],
     owned: &[(u16, i64)],
     terms: &[Vec<MethodTerms>],
+    // EW1 (A): what the state's empty manual places raise its wage share by (`econ::scarcity`);
+    // 1 with the switch off.
+    scarcity: Fixed,
 ) -> RegionSettlement {
     let laws = m.laws.of(r);
     // The share of the taxes the state's servants here can collect (1 with the switch off), each
@@ -897,7 +903,7 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
         let wage_bill = if b.public || b.informal {
             value_added.max(Fixed::ZERO)
         } else {
-            value_added.max(Fixed::ZERO) * b.labor_share
+            value_added.max(Fixed::ZERO) * super::scarcity::labor_share(b.labor_share, scarcity)
         };
         let profit = value_added - wage_bill;
         let weight_total = method.job_weight;
@@ -1921,6 +1927,11 @@ impl System<GameWorld> for Week {
         let owned = |ri: usize| state_levels.get(ri).map_or(&[][..], Vec::as_slice);
         let terms = method_terms(cat);
         // Capital across borders is tested once: off, this is the loop of before it.
+        // EW1 (A): each state's wage factor from its empty manual places, before the week moves
+        // anyone.
+        let scarcity = self
+            .wage_by_scarcity
+            .then(|| super::scarcity::factors(cat, econ));
         let regions: Vec<RegionSettlement> = if self.foreign_flow {
             let (foreign, year) = (&world.foreign, ctx.date.year);
             econ.regions
@@ -1962,6 +1973,7 @@ impl System<GameWorld> for Week {
                         &fade[mi],
                         owned(ri),
                         &terms,
+                        scarcity.as_ref().map_or(Fixed::ONE, |f| f[ri]),
                     )
                 })
                 .collect()
@@ -1988,6 +2000,7 @@ impl System<GameWorld> for Week {
                         &fade[mi],
                         owned(ri),
                         &terms,
+                        scarcity.as_ref().map_or(Fixed::ONE, |f| f[ri]),
                     )
                 })
                 .collect()
@@ -2686,6 +2699,7 @@ mod tests {
                     &[],
                     &[],
                     &terms,
+                    Fixed::ONE,
                 );
                 let f = settle_region::<false, false>(
                     cat,
@@ -2699,6 +2713,7 @@ mod tests {
                     &[],
                     &[],
                     &terms,
+                    Fixed::ONE,
                 );
                 assert_eq!(s, f, "settlement of state {ri}");
                 idle += r

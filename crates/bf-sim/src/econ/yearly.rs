@@ -58,6 +58,8 @@ pub struct Yearly {
     pub own_input: bool,
     /// `Switches::gradual_switches`: [`MethodSwitches`] changes the methods month by month.
     pub gradual: bool,
+    /// EW1 (A) (`Switches::wage_by_scarcity`): the methods read the state's dearer hands.
+    pub scarcity: bool,
 }
 
 pub struct YearlyChanges {
@@ -110,6 +112,7 @@ impl System<GameWorld> for Yearly {
                     fixed_methods: self.fixed_methods,
                     loop_fix: self.loop_fix,
                     own_input: self.own_input,
+                    scarcity: self.scarcity,
                 },
                 world,
                 year,
@@ -392,6 +395,9 @@ pub struct SwitchRule {
     pub loop_fix: bool,
     /// `Switches::own_input_fix`.
     pub own_input: bool,
+    /// EW1 (A) (`Switches::wage_by_scarcity`): a plant weighs its methods at its state's wage
+    /// (`econ::scarcity::relative`), not the country's.
+    pub scarcity: bool,
 }
 
 /// The methods the plants run next and the equipment the switches order, by market. `cohort`:
@@ -408,6 +414,10 @@ fn method_switches(
     let unlocks = Unlocks::new(cat, year, rule.tree.as_deref(), &world.research)
         .with_own_input(rule.own_input);
     let wages = super::monthly::market_wages(econ, rule.wage_floor);
+    // EW1 (A): each state's wage over its country's average.
+    let relative = rule
+        .scarcity
+        .then(|| super::scarcity::relative(econ, &super::scarcity::factors(cat, econ)));
     let national = super::local::national(
         cat,
         rule.tree.as_deref(),
@@ -433,7 +443,11 @@ fn method_switches(
                         return None;
                     }
                     let b = &cat.buildings[p.kind as usize];
-                    let (tfp, wage) = (plant_tfp(r, m, b), wages[r.market as usize]);
+                    let wage = match &relative {
+                        Some(rel) => wages[r.market as usize] * rel[ri],
+                        None => wages[r.market as usize],
+                    };
+                    let tfp = plant_tfp(r, m, b);
                     let current = b.methods[p.method as usize].profit(&view.price, tfp, wage);
                     // A method the government fixed (`econ::industry`, M1): the plant moves
                     // to it whatever it earns, ahead of the market's switches, or keeps its
