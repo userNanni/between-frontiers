@@ -446,8 +446,7 @@ impl System<GameWorld> for Labour {
                 .map(|r| super::scarcity::vacancy(&self.cat, r))
                 .collect()
         });
-        let moves =
-            super::migration::plan(&self.cat, &world.econ, territories, vacancy.as_deref());
+        let moves = super::migration::plan(&self.cat, &world.econ, territories, vacancy.as_deref());
         world
             .econ
             .regions

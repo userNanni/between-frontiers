@@ -50,7 +50,10 @@ pub fn manual_places(cat: &Catalogue, r: &Region) -> (i64, i64) {
     let mut filled = 0;
     for (i, &pi) in MANUAL.iter().enumerate() {
         places += required[i];
-        filled += r.pops[pi].employed.min(required[i]).min(workers(r.pops[pi].size));
+        filled += r.pops[pi]
+            .employed
+            .min(required[i])
+            .min(workers(r.pops[pi].size));
     }
     (places, filled)
 }
@@ -81,7 +84,10 @@ pub fn labor_share(share: Fixed, factor: Fixed) -> Fixed {
 /// Each state's wage factor ([`wage_factor`]).
 pub fn factors(cat: &Catalogue, econ: &Economy) -> Vec<Fixed> {
     use rayon::prelude::*;
-    econ.regions.par_iter().map(|r| wage_factor(cat, r)).collect()
+    econ.regions
+        .par_iter()
+        .map(|r| wage_factor(cat, r))
+        .collect()
 }
 
 /// Each state's wage relative to its country's average, from the states' factors: the

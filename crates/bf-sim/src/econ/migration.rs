@@ -226,12 +226,10 @@ pub fn plan(
                         distant *= crate::demography::migration::distance_weight(a, b);
                     }
                 }
-                let want = (Fixed::from_int(idle[ri])
-                    * distant
-                    * pull(pays[di].0, pays[ri].1)
-                    * jobs(di))
-                    .mul_ratio(DISTANT_RATE, 10_000 * DESTINATIONS as i64)
-                    .to_int_floor();
+                let want =
+                    (Fixed::from_int(idle[ri]) * distant * pull(pays[di].0, pays[ri].1) * jobs(di))
+                        .mul_ratio(DISTANT_RATE, 10_000 * DESTINATIONS as i64)
+                        .to_int_floor();
                 let n = want.min(rooms[di]).min(idle[ri]);
                 if n > 0 {
                     moves[ri].leaving += n;

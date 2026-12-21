@@ -1149,7 +1149,11 @@ fn probe_scarcity(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
         let (p, h) = all
             .iter()
             .fold((0i64, 0i64), |s, a| (s.0 + a[i].0, s.1 + a[i].1));
-        let at = |q: f64| v.get(((v.len() as f64 - 1.0) * q) as usize).copied().unwrap_or(0.0);
+        let at = |q: f64| {
+            v.get(((v.len() as f64 - 1.0) * q) as usize)
+                .copied()
+                .unwrap_or(0.0)
+        };
         line += &format!(
             " {name} n {} med {:.3} p90 {:.3} mean {:.3}",
             v.len(),
