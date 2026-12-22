@@ -240,3 +240,24 @@ pub fn folded(s: &str) -> String {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_last_of_a_list_comes_after_and() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/i18n");
+        for (locale, two, three) in [
+            (bf_i18n::Locale::PtBr, "a e b", "a, b e c"),
+            (bf_i18n::Locale::En, "a and b", "a, b and c"),
+        ] {
+            let i18n = I18n::load(&dir, locale).unwrap();
+            let list = |s: &[&str]| and_list(&i18n, s.iter().map(|s| (*s).to_owned()).collect());
+            assert_eq!(list(&[]), "");
+            assert_eq!(list(&["a"]), "a");
+            assert_eq!(list(&["a", "b"]), two);
+            assert_eq!(list(&["a", "b", "c"]), three);
+        }
+    }
+}

@@ -66,11 +66,10 @@ fn the_posture_is_given_in_the_fronts_tab_and_read_in_the_war_tab() {
     let date = s.clock().date;
     let world = s.save("test", "war tabs").unwrap();
     let mut failures = Vec::new();
-    for (locale, against, and, link, orders, general, hold, attack, attacking, war_tab) in [
+    for (locale, against, link, orders, general, hold, attack, attacking, war_tab) in [
         (
             "pt-BR",
             "contra a Polônia",
-            " e a ",
             "Mudar em Frentes",
             "Postura contra cada inimigo",
             "Ordem geral",
@@ -82,7 +81,6 @@ fn the_posture_is_given_in_the_fronts_tab_and_read_in_the_war_tab() {
         (
             "en",
             "against Poland",
-            " and ",
             "Change in Fronts",
             "Posture against each enemy",
             "General order",
@@ -113,13 +111,6 @@ fn the_posture_is_given_in_the_fronts_tab_and_read_in_the_war_tab() {
         }
         if count(&h, attack) > 0 {
             failures.push(format!("{locale}: the war tab still gives the posture"));
-        }
-        // "contra a Polônia, a Romênia e a França": the last enemy comes after "e".
-        if !nodes(&h)
-            .iter()
-            .any(|n| n.label.contains(against) && n.label.contains(and))
-        {
-            failures.push(format!("{locale}: the title's list lacks \"{and}\""));
         }
         let enemies = count(&h, link);
         sizes(&mut h, &format!("{locale} war"), &mut failures);
