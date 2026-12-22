@@ -92,7 +92,15 @@ fn blockaded(rules: &str, mille: i64) -> Vec<(i64, Fixed)> {
     c.depot.push((ammo, asked * Fixed::from_ratio(mille, 1000)));
     c.depot.sort_by_key(|e| e.0);
     let mut out = Vec::new();
+    let r = d.rules();
+    let (mil, peace) = r.war.as_ref().unwrap();
     for _ in 0..8 {
+        // The screen's reading of the week to come, with the market closed as below.
+        let w = s.sim.world_mut();
+        w.econ.markets[usize::from(pol)].buy_ratio[usize::from(ammo)] = Fixed::ZERO;
+        let read = bf_sim::war::ammunition_reading(s.world(), mil, peace, usize::from(pol));
+        assert_eq!(read.is_some(), rules.contains("depot_ammunition"));
+        let before = sum(&s.world().war.countries[usize::from(pol)].depot);
         // A week, with nothing on the market whenever the forces read it.
         for _ in 0..7 {
             let m = &mut s.sim.world_mut().econ.markets[usize::from(pol)];
@@ -101,6 +109,16 @@ fn blockaded(rules: &str, mille: i64) -> Vec<(i64, Fixed)> {
         }
         let w = s.world();
         let left = sum(&w.war.countries[usize::from(pol)].depot);
+        if let Some(x) = read {
+            // What it says the depot gives is what leaves it, but for the week's wear.
+            let gone = before - left - x.drawn;
+            let wear = before * mil.rules.maintenance;
+            assert!(
+                gone >= Fixed::ZERO && gone <= wear,
+                "{x:?}: {before:?} to {left:?}"
+            );
+            assert_eq!(x.rationed(), before < x.asked, "{x:?}");
+        }
         let supply = w
             .war
             .fighting

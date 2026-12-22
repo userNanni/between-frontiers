@@ -335,7 +335,8 @@ fn influence_of(
     }
 }
 
-/// The month's forces of the player, read again only when the month changed since `last`.
+/// The month's forces of the player, read again when the month changed since `last`; every week in
+/// a mobilization or at war with a rule whose numbers move by the week (`forces_view::week_read`).
 fn forces_of(
     session: &Session,
     rules: &Rules,
@@ -344,14 +345,16 @@ fn forces_of(
     let date = session.clock().date;
     // An order placed or cancelled, or a formation disbanded, shows at once, not at the turn of
     // the month.
-    let stock = || {
+    let now = || {
         let w = session.world();
         let tag = session.player()?;
         let ci = w.countries.iter().position(|(_, c)| c.tag == tag)?;
-        w.war.countries.get(ci).map(crate::forces_view::stock)
+        let peace = &rules.as_ref()?.war.as_ref()?.1;
+        let stock = w.war.countries.get(ci).map(crate::forces_view::stock)?;
+        Some((stock, crate::forces_view::week_read(w, peace, ci, date)))
     };
     match last {
-        Some(f) if f.month == (date.year, date.month) && stock() == Some(f.stock) => {
+        Some(f) if f.month == (date.year, date.month) && now() == Some((f.stock, f.week)) => {
             Some(Arc::clone(f))
         }
         _ => {
@@ -747,6 +750,7 @@ fn war_of(
                 rules.war.as_ref().map(|(m, _)| m.as_ref()),
                 Some(&rules.catalogue),
                 days,
+                rules.war.as_ref().is_some_and(|(_, p)| p.depot_ammunition),
             )
             .map(|mut v| {
                 // N-IA: the chance of escalation the AI weighs, on each nuclear panel.

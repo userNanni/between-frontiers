@@ -1416,7 +1416,16 @@ fn segment_route(ui: &mut Ui, i18n: &I18n, world: Option<&World>, s: &Segment) {
         color::TEXT_MUTED
     };
     ui.add(egui::Label::new(RichText::new(line).font(sans(size::SMALL)).color(tint)).wrap())
-        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-route-tip")));
+        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr(route_tip(r))));
+}
+
+/// What the supply and its route are; with MU1 the supply counts the depot's ammunition.
+fn route_tip(r: &crate::war_view::RouteLine) -> &'static str {
+    if r.depot {
+        "war-route-tip-depot"
+    } else {
+        "war-route-tip"
+    }
 }
 
 /// "Rota: 74 % da necessidade, gargalo em X" (or cut off, or full).
@@ -1523,7 +1532,7 @@ fn supply_summary(ui: &mut Ui, i18n: &I18n, world: Option<&World>, f: &Front, sh
         color::TEXT_MUTED
     };
     ui.add(egui::Label::new(RichText::new(text).font(sans(size::SMALL)).color(tint)).wrap())
-        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-route-tip")));
+        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr(route_tip(r))));
 }
 
 /// IU1: a step of the share of the transport, per mille.
