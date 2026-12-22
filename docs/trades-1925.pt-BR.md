@@ -163,6 +163,61 @@ inteiro, e trocam os hashes de referência.
 Em qualquer uma, recomendo fazer na etapa de calibração, com uma rodada de 101 anos antes de
 ligar: mais gente no campo em 1925 muda a migração e o crescimento de todo o século.
 
+Decisão do dono de 2026-12-22: C, desligada, para ligar só junto da calibração do crescimento de
+1925–55.
+
+## 6. As chaves da OF1
+
+Cinco chaves desligadas. Desligadas, o catálogo, a semente e a hash são os de antes.
+
+| Chave | O que faz |
+|---|---|
+| `bank_output_by_census` | um nível de banco faz seis vezes mais serviço financeiro com a mesma equipe |
+| `shop_staff_by_census` | metade dos `clerk` de `shops` e `department_stores` vira `laborer` |
+| `farm_productivity_seed` | cada país começa com a produtividade da fazenda que ocupa a gente do `workforce.csv`; o resto da economia completa o PIB |
+| `jobs_beyond_town_room` | o teto de empregos por estado só espalha os empregos, em vez de cortá-los do país |
+| `farm_gap_closes` | o atraso da fazenda diminui conforme as fazendas usam máquina ou adubo |
+
+- **Bancos e lojas** têm os valores novos ao lado dos antigos em `data/economy/buildings.ron`
+  (`under_switch`), trocados quando os dados carregam. O 6× é conta minha para os EUA de 1925
+  chegarem perto dos 3 % do censo.
+- **`farm_gap_closes`:** a cada janeiro o atraso do estado encolhe 5 % × a parte dos níveis de fazenda
+  cujo método compra máquina ou adubo. Os 5 % são valor de desenho, sem fonte. Quem começa acima do
+  resto da economia fica onde está.
+- **Save 83:** o fator da fazenda por região (`GameWorld::farms`), vazio sem a chave.
+
+### O que o protótipo mediu
+
+Uma rodada por variante, sem sorteio, sobre o rd1 com a PS1 e a EF1; PIB mundial contra a mesma base
+sem as chaves da OF1.
+
+| | PIB de 1955 |
+|---|---|
+| Só bancos | +13,5 % |
+| Só fazenda | +4,7 % |
+| Só lojas | +2,3 % |
+| Só empregos | +1,0 % |
+| As quatro (C) | +23,4 % |
+
+| Emprego fora da fazenda em 1995 | sem as chaves | C | C + `farm_gap_closes` | OIT |
+|---|---|---|---|---|
+| Itália | 89,4 % | 75,2 % | 76,7 % | 93,4 % |
+| Japão | 89,3 % | 84,5 % | 86,2 % | 93,9 % |
+| Reino Unido | 97,7 % | 94,2 % | 96,9 % | 97,7 % |
+| Índia | 49,8 % | 45,9 % | 46,4 % | 38,0 % |
+
+- **Por que fica desligada:** a C acerta 1925 e piora o século. O erro logarítmico médio do PIB vai
+  de 0,586 para 0,755 em 1955 e de 0,825 para 1,070 em 1995. A `farm_gap_closes` não conserta isso
+  (0,751 e 1,056).
+- **Reino Unido:** na C ele vira exportador agrícola, porque a fazenda dos outros está atrasada e a
+  dele não. A `farm_gap_closes` desfaz quase tudo; por isso liga junto.
+- **Itália e Índia:** quem perde o emprego na fazenda vai para a lavoura própria, e não para a cidade
+  (Itália: folha da fazenda de 6,4 para 1,3 milhões e lavoura própria de 3,1 para 6,9 milhões, 1926 a
+  1995). Se faltam vagas ou falta mudança é a pergunta do próximo estudo.
+- **Bancos:** o ganho não vem de os serviços crescerem mais devagar (igualando a produtividade, segue
+  +13,4 %). Com quem sai preso às lojas é +9,3 %, e com menos procura por banco em vez do 6×, +10,8 %.
+  O mecanismo dos 9 a 11 % que sobram não está explicado.
+
 ## Fontes e direitos
 
 Só números isolados, com citação; nenhuma tabela entrou no repositório. Nada de JST nem de COW.

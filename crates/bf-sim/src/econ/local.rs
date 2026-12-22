@@ -347,6 +347,7 @@ mod tests {
             subsistence: Fixed::ZERO,
             tfp: Fixed::ONE,
             tfp_start: Fixed::ONE,
+            farm_tfp: Fixed::ZERO,
             state: 0,
             neighbours,
             local: Vec::new(),

@@ -111,10 +111,11 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 /// 81. the demobilization in installments (`GameWorld::war_demob`, D1), the last field of the
 ///     world.
 /// 82. the trades of the people in uniform (`GameWorld::called`), the last field of the world.
+/// 83. the farms' own productivity (`GameWorld::farms`, OF1), the last field of the world.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written.
-pub const WORLD_VERSION: u32 = 82;
+pub const WORLD_VERSION: u32 = 83;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -210,6 +211,8 @@ pub fn decode(bytes: &[u8]) -> Result<(GameWorld, Option<CatalogKeys>), WorldErr
         // The markets carry a copy of the levers, not saved.
         w.levers.sync(&mut w.econ.markets);
         w.confidence.sync(&mut w.econ.markets);
+        // So do the regions of their farms' productivity.
+        w.farms.sync(&mut w.econ.regions);
         (w, keys)
     })
 }
@@ -314,7 +317,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         // 79 → 80 only adds `Enactor::Led` (H7b): a version 79 body reads as an 80.
         79 | 80 => return Ok(v80_to_v81(decode_snapshot(body)?)),
         81 => return Ok(v81_to_v82(decode_snapshot(body)?)),
-        82 => return decode_snapshot(body),
+        82 => return Ok(v82_to_v83(decode_snapshot(body)?)),
+        83 => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))

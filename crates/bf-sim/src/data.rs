@@ -291,8 +291,24 @@ fn switched_methods(
     let mut on: Vec<String> = Vec::new();
     for b in &mut buildings.buildings {
         let mut kept = Vec::with_capacity(b.methods.len());
-        for m in b.methods.drain(..) {
+        for mut m in b.methods.drain(..) {
             let key = format!("{}.{}", b.key, m.key);
+            if let Some(under) = m.under_switch.take() {
+                let Some(is_on) = switch_is_on(switches, &under.switch) else {
+                    return Err(format!(
+                        "economy/buildings.ron: {key}: unknown switch {}",
+                        under.switch
+                    ));
+                };
+                if is_on {
+                    if !under.outputs.is_empty() {
+                        m.outputs = under.outputs;
+                    }
+                    if !under.jobs.is_empty() {
+                        m.jobs = under.jobs;
+                    }
+                }
+            }
             match &m.switch {
                 None => kept.push(m),
                 Some(name) => {
@@ -328,6 +344,8 @@ fn switched_methods(
 fn switch_is_on(switches: &crate::game::Switches, name: &str) -> Option<bool> {
     match name {
         "computer_efficiency" => Some(switches.computer_efficiency),
+        "bank_output_by_census" => Some(switches.bank_output_by_census),
+        "shop_staff_by_census" => Some(switches.shop_staff_by_census),
         _ => None,
     }
 }
@@ -2419,9 +2437,12 @@ impl GameData {
                     .as_deref()
                     .filter(|_| self.switches.household_biomass),
                 state_deficit: self.switches.seed_state_budget,
+                farm_seed: self.switches.farm_productivity_seed,
+                full_jobs: self.switches.jobs_beyond_town_room,
                 state_split,
             },
         );
+        world.farms.read(&world.econ.regions);
         world.demography = crate::demography::DemographyState {
             territories: crate::demography::territories(
                 &world.econ,

@@ -13,6 +13,7 @@ pub mod confidence;
 pub mod confidence_series;
 pub mod construction;
 pub mod customs;
+pub mod farms;
 pub mod gold;
 pub mod industry;
 pub mod last_plant;

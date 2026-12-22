@@ -121,6 +121,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na guerra, o exército compra o transporte dos estados por onde passa o suprimento, e falta às fábricas desses estados.",
     ),
     (
+        "bank_output_by_census",
+        "Cada banco ou escritório faz seis vezes mais serviço financeiro com a mesma equipe, e os bancos de 1925 empregam a parcela da gente que os censos da época contavam neles, perto de 3 % nos Estados Unidos. Desligada, eles empregam gente demais.",
+    ),
+    (
         "banking_law",
         "Um grupo de leis bancárias: o país pode garantir os depósitos dos bancos. Em 1925 nenhum país garante; com a garantia, o medo das famílias não vira corrida aos bancos. O jogador muda a lei na tela de leis, e a IA a muda quando o movimento pela garantia cresce.",
     ),
@@ -261,6 +265,14 @@ const SWITCHES: &[(&str, &str)] = &[
         "A precipitação mata mais tarde: a cada ano ela condena parte da gente da região a um câncer, e essas mortes chegam aos poucos, ao longo de anos.",
     ),
     (
+        "farm_gap_closes",
+        "O atraso da fazenda de 1925 diminui a cada ano, conforme as fazendas do estado passam a usar máquina ou adubo. Precisa da chave `farm_productivity_seed`. Desligada, o atraso fica o século todo.",
+    ),
+    (
+        "farm_productivity_seed",
+        "Em 1925 a fazenda de cada país produz por trabalhador o que ocupa a gente que o censo contava na agricultura; o resto da economia completa o PIB. Desligada, a fazenda rende tanto quanto a fábrica e emprega gente de menos.",
+    ),
+    (
         "fixed_methods",
         "O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire.",
     ),
@@ -363,6 +375,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "influence_ties",
         "O que um país vende a outro e o que tem investido nele pesam na influência que tem sobre ele.",
+    ),
+    (
+        "jobs_beyond_town_room",
+        "Em 1925 cada país começa com 5 % da gente sem trabalho; o teto de empregos por estado só os espalha. Desligada, o teto também corta empregos do país, e os países ricos começam com um sexto da gente parada.",
     ),
     (
         "jobs_follow_use",
@@ -535,6 +551,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "shadow_ai",
         "A IA pesa, todo mês, que exigências faria, quem cederia e quem declararia guerra, e só anota: nada muda no mundo.",
+    ),
+    (
+        "shop_staff_by_census",
+        "Metade dos escriturários das lojas de 1925 passa a ser gente de braço (entregador, carregador, ajudante), com a mesma equipe no total. Desligada, quase toda a equipe da loja é de escriturários.",
     ),
     (
         "small_market_wage_floor",

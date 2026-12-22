@@ -611,6 +611,20 @@
     // EF1: a country with no building trade left raises its first builder from materials and
     // hands, paid by the fund month by month. Off: it waits for points nobody makes.
     builder_from_goods: false,
+    // OF1 (`econ::setup`, docs/trades-1925.pt-BR.md): each country's farms start with the
+    // productivity that employs its farm workers of 1925. Off: as productive as everything else.
+    farm_productivity_seed: false,
+    // OF1: the country's jobs of 1925 leave 5 % without work; the roof on a state's jobs only
+    // spreads them. Off: the roof also limits the country's jobs.
+    jobs_beyond_town_room: false,
+    // OF1: a level of banks makes six times the finance with the same staff, so banks employ
+    // what the 1925 censuses find. Off: the staff the catalogue always had.
+    bank_output_by_census: false,
+    // OF1: half the clerks of the shops of 1925 are shop hands. Off: nearly all are clerks.
+    shop_staff_by_census: false,
+    // OF1: the farms' gap of 1925 closes by the share of them that work with machines or
+    // fertilizer. Off: it stays for good.
+    farm_gap_closes: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,

@@ -65,6 +65,9 @@ pub struct Yearly {
     /// EF1 (`Switches::last_plant_upkeep`, `econ::last_plant`): the fund pays for the year's wear
     /// of the country's last level of a kind.
     pub last_plant_upkeep: bool,
+    /// OF1 (`Switches::farm_gap_closes`): farms' own productivity closes on the rest of the
+    /// economy's as they take up machines and fertilizer.
+    pub farm_gap: bool,
 }
 
 pub struct YearlyChanges {
@@ -312,7 +315,13 @@ impl System<GameWorld> for Yearly {
                     }
                 }
                 r.tfp = tfp;
+                if self.farm_gap && r.farm_tfp > Fixed::ZERO && r.farm_tfp < Fixed::ONE {
+                    r.farm_tfp = super::farms::closed(&self.cat, r);
+                }
             }
+        }
+        if self.farm_gap {
+            world.farms.read(&econ.regions);
         }
         // The state's worn levels leave its share, and the treasury asks for them again: they
         // queue as public works, paid as any (E4: only the cash limits them).
@@ -846,6 +855,7 @@ mod tests {
             subsistence: Fixed::ZERO,
             tfp: Fixed::ONE,
             tfp_start: Fixed::ONE,
+            farm_tfp: Fixed::ZERO,
             state: 0,
             neighbours: Vec::new(),
             local: vec![LocalGood {

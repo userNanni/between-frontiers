@@ -9,7 +9,7 @@ use bf_sim::data::GameData;
 use bf_sim::econ::monthly::Labour;
 use bf_sim::econ::{prof, workers};
 use bf_sim::game::{GameWorld, Session};
-use bf_sim::save_format::{WORLD_MAGIC, decode_world, encode_world};
+use bf_sim::save_format::{WORLD_MAGIC, WORLD_VERSION, decode_world, encode_world};
 use bf_sim::war::place_soldiers;
 use laplace_schelling::schedule::{System, TickCtx};
 use laplace_schelling::{Date, Fixed};
@@ -175,16 +175,17 @@ fn the_colonial_troops_count_once() {
     assert_eq!(placed(&called), (metro, colony + men));
 }
 
-/// A save of version 81 has every field but the last: it opens as an 82 with nobody on record.
+/// A save of version 81 has every field but the last two: it opens with nobody on record.
 #[test]
-fn a_save_of_81_opens_in_82() {
+fn a_save_of_81_opens() {
     let d = data("war,forces");
     let w = d.new_world();
     assert!(w.called.is_empty());
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
-    assert_eq!(b[at..at + 4], 82u32.to_le_bytes());
-    assert_eq!(b.pop(), Some(0), "the empty record, the last field");
+    assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
+    // The empty farms (83) and the empty record (82), the last two fields.
+    assert_eq!([b.pop(), b.pop()], [Some(0), Some(0)]);
     b[at..at + 4].copy_from_slice(&81u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
 }
