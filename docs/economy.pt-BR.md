@@ -795,6 +795,7 @@ prejuízo nas quatro rodadas, e só DEN a recupera.
   janeiro, contra 40 a 512 nas outras quedas de janeiro de 1987 a 1999. Não aparece no total de
   níveis (−0,9 %, como nos outros janeiros) nem no PIB mundial (fevereiro de 1992 fica 1,8 % acima
   do de 1991).
+
 ## Aberto
 
 - **PIB mundial do meio do século acima do real (fila de equilíbrio).** 17,1 trilhões em 1955 contra
