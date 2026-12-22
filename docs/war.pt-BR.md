@@ -2512,7 +2512,7 @@ e dá trabalho à indústria, mas ainda não segura uma frente sem mercado.
 
 **A medição** (2026-12-21, 101 anos, perfil rd1 sem as chaves da OB1; dados em
 `bf-study-data/war-cal/rd1/d2`). Dólares do jogo; depósitos a preço de base em 1º de janeiro; gasto
-em bens militares, sem o soldo:
+em bens militares, sem o soldo. Esta rodada é de antes do `ammo_weeks`: a munição tinha teto zero.
 
 | | sem | com D2 |
 |---|---|---|
@@ -2524,7 +2524,6 @@ em bens militares, sem o soldo:
 | bens militares do mundo, 1985 | 1,15 | 0,39 |
 | bens militares do mundo, 2025 | 1,00 | 0,27 |
 | dívida pública do mundo, 2025 (% do PIB) | 13,1 | 9,8 |
-| PIB do mundo, 2025 (trilhões) | 118 | 116 |
 | crises / guerras / coloniais | 4 / 8 / 5 | 4 / 7 / 4 |
 | primeiro teste nuclear, Japão / China | 1956 / 1969 | 1966 / 1976 |
 
