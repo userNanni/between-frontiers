@@ -524,8 +524,8 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
   trabalhadores rurais 1,7 %. Terra soma 23,3 %.
   - A convocação não tem viés: com `call_up_from_all`, em agosto, os convocados são 33,9 %
     funcionários, 25,7 % operários e 21,3 % camponeses, a mesma composição.
-  - Conferir a composição inicial de ofícios com o censo francês da época, e de onde vêm tantos
-    funcionários.
+  - Conferido em `trades-1925.pt-BR.md`: o erro é geral, vem dos bancos, do comércio e da
+    produtividade única por país, e o conserto é a decisão OF1.
 
 ## Anotados antes
 
