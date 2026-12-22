@@ -5,6 +5,18 @@ do jogo completo. Só polimento: o que é defeito de verdade não espera a rodad
 de interface na hora. Cada item diz a tela, o que se vê e uma sugestão; a solução se decide na
 rodada, junto do que o dono apontar jogando.
 
+## Princípios
+
+Decisão do dono de 2026-12-22, para a interface inteira.
+
+- **P1, um painel por ação.** Dois painéis que fazem a mesma coisa confundem. O segundo lugar vira
+  link para o primeiro, com resumo só quando faz sentido, de preferência na dica. Informação também
+  não se repete entre painéis.
+- **P2, o mapa é a exceção, e é desejada.** Toda ação que escolhe território ou guia algo no mapa
+  pode ser feita também no mapa. O painel tem "escolher no mapa": a pessoa clica no estado, na zona,
+  no país ou na frente e volta com a escolha feita. Exemplos: construir pelo menu geral ou clicando
+  no estado; aplicar decisões com o botão direito em cima do estado.
+
 ## Rodada final (UI1, de 2026-12-22)
 
 O dono decidiu começar a rodada já, em paralelo com a calibração. A lista foi conferida na `main`
@@ -14,9 +26,10 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 | Lote | O que entra | Estado |
 |---|---|---|
 | 1. Uso | O que cobre, corta ou abre no lugar errado; alarme que se contradiz; texto de desenvolvimento | Feito |
-| 2. Janela Guerra | Apoio em tabela, movimento em linhas, ocupação e guarnição em tabela, prontidão em barra, suprimento em linha curta | Aberto; antes, jogar uma guerra ao vivo |
-| 3. Agendas e decisões de guerra | Terra arrasada, reassentamento, rótulo dos botões de frente, cláusula recíproca | Aberto |
-| 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados | Aberto |
+| 2. Janela Guerra | Apoio em tabela, movimento em linhas, ocupação e guarnição em tabela, prontidão em barra, suprimento em linha curta; UD1 | Aberto; antes, jogar uma guerra ao vivo |
+| Escolher no mapa (P2) | Inventário das ações que pedem estado, país, zona ou frente; um modo de escolha único; botão direito no estado; UD5 | Aberto, depois do 2 |
+| 3. Agendas e decisões de guerra | Terra arrasada, reassentamento, rótulo dos botões de frente, cláusula recíproca; UD3 e UD4 | Aberto |
+| 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados; UD2 | Aberto |
 | 5. Gráficos e dicas | Eixo e anos, confiança como série, medidores | Aberto |
 | 6. Texto nos dois idiomas | "1 years", "p.p.", "the Soviet Union", casas decimais, separador de milhar; conferir se "não os números do país" (`laws-effects-inert`) ainda é verdade | Aberto |
 
@@ -25,9 +38,15 @@ confiança, capital, capital externo e falta de braços (EW1).
 
 **Na etapa de simplificação:** ver "Candidatos a simplificação".
 
-**Com o dono (UD1 a UD5):** a postura em duas abas, o Orçamento que repete obras e migração, a saída
-de acordo em dois lugares, o grupo "Guerra" em Agendas e a zona da força-tarefa. Nada muda nesses
-cinco pontos antes da resposta.
+**Decisões do dono (2026-12-22):**
+
+- **UD1:** a postura se dá só na aba Frentes, por frente, com "aplicar a todas". A aba Guerra mostra
+  a postura e leva até lá. Frentes ganha lugar para a frente que ainda vai abrir e para a guerra sem
+  frente.
+- **UD2:** a fila de obras e a lei de migração saem do Orçamento; ficam os atalhos.
+- **UD3:** a saída de um acordo fica só na linha do acordo.
+- **UD4:** grupo "Guerra" no alto das Agendas, só com guerra.
+- **UD5:** a zona da força-tarefa se escolhe pelos botões e no mapa, com a zona destacada.
 
 ### O que pede a simulação
 

@@ -154,7 +154,9 @@ fn each_tab_and_each_panel_opens_at_its_own_place() {
     tab(&mut h, "Forces");
     assert_eq!(fresh, heights(&h, "government"), "the forces stay in place");
     press(&mut h, egui::Key::G);
-    // The side panel: a state after the country scrolled down.
+    // The side panel, on a screen too low for all of it: a state after the country scrolled down.
+    h.set_size(egui::vec2(960.0, 540.0));
+    steps(&mut h);
     let (country, state) = {
         let world = h.state().shared.world.as_ref().expect("the map");
         let c = world.countries.iter().position(|c| c.tag() == "SWE");
@@ -179,7 +181,7 @@ fn each_tab_and_each_panel_opens_at_its_own_place() {
     let fresh = heights(&h, "country-panel");
     pick(&mut h, None);
     let top = heights(&h, "country-panel");
-    wheel(&mut h, egui::pos2(1100.0, 450.0));
+    wheel(&mut h, egui::pos2(760.0, 400.0));
     assert_ne!(top, heights(&h, "country-panel"), "the country scrolls");
     pick(&mut h, Some(state));
     assert_eq!(

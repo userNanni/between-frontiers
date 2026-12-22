@@ -131,10 +131,12 @@ pub fn check(h: &Harness<'_, App>, case: &str) -> Vec<String> {
             ));
             continue;
         }
-        if let Some(f) = all[..i]
-            .iter()
-            .rev()
-            .find(|f| is_frame(f) && f.rect.contains(r.center()))
+        // Text scrolled out of view is not drawn: the frame it lies over is not its own.
+        if !n.scrolled
+            && let Some(f) = all[..i]
+                .iter()
+                .rev()
+                .find(|f| is_frame(f) && f.rect.contains(r.center()))
             && (r.left() < f.rect.left() - tol || r.right() > f.rect.right() + tol)
         {
             out.push(format!(

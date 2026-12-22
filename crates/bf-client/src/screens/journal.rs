@@ -2054,3 +2054,22 @@ mod number_tail_tests {
         assert_eq!(number_tail("55 estados"), None);
     }
 }
+
+#[cfg(test)]
+mod war_button {
+    use super::*;
+
+    #[test]
+    fn a_side_reads_as_its_leader_and_a_count() {
+        let assets = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/i18n");
+        let tags = |t: &[&str]| t.iter().map(|t| (*t).to_owned()).collect::<Vec<_>>();
+        for (locale, alone, allied) in [
+            (bf_i18n::Locale::PtBr, "a Polônia", "a Polônia e mais 2"),
+            (bf_i18n::Locale::En, "Poland", "Poland and 2 more"),
+        ] {
+            let i18n = I18n::load(&assets, locale).expect("texts");
+            assert_eq!(war_side(&i18n, "b", &tags(&["POL"])), alone);
+            assert_eq!(war_side(&i18n, "b", &tags(&["POL", "FRA", "ROM"])), allied);
+        }
+    }
+}
