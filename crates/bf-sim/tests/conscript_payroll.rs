@@ -103,6 +103,60 @@ fn a_volunteer_army_is_paid_as_before() {
     assert_eq!(run("war,forces"), run("war,forces,conscript_payroll"));
 }
 
+/// QP1 (`career_cadre`): under a law that takes more men than the army holds, part of the land
+/// army stays of career; where volunteers already are more than that, nothing changes.
+#[test]
+fn part_of_the_army_is_of_career() {
+    let run = |rules: &str| {
+        let d = data(rules);
+        // The ages of the people are counted at the turn of the month.
+        let mut s = Session::new(
+            d.new_world(),
+            1925,
+            Date::new(1925, 1, 1),
+            2,
+            Some(d.rules()),
+        );
+        s.sim.run_until(Date::new(1925, 3, 1));
+        let mut w = s.world().clone();
+        let r = d.rules();
+        let (mil, peace) = r.war.as_ref().unwrap();
+        let p = r.politics.as_deref().expect("politics");
+        let pol = country(&w, "POL");
+        let date = Date::new(1925, 3, 1);
+        let read = |w: &GameWorld| conscript_reading(w, mil, peace, Some(p), pol, date).unwrap();
+        let before = read(&w).conscripts;
+        // Universal service for the longest time: every man in the army serves his term.
+        let law = p.laws.iter().position(|l| l.key == "universal_service");
+        let law = law.expect("the law") as u16;
+        w.politics.laws[pol][usize::from(p.laws[usize::from(law)].group)] = Some(law);
+        let i = w
+            .war
+            .reserve
+            .countries
+            .iter()
+            .position(|c| usize::from(c.country) == pol);
+        let i = i.expect("Poland's reserve");
+        w.war.reserve.countries[i].serving_months = 36;
+        let land: i64 = w.war.countries[pol]
+            .formations
+            .iter()
+            .filter(|f| {
+                let t = &mil.types[f.unit as usize];
+                t.domain == bf_sim::war::catalogue::Domain::Land
+                    && !(f.called_up || f.raised || f.colonial)
+            })
+            .map(|f| bf_sim::war::men(mil, f))
+            .sum();
+        (before, read(&w).conscripts, land)
+    };
+    let off = run("war,forces,reserve_cohorts,conscript_payroll");
+    let on = run("war,forces,reserve_cohorts,conscript_payroll,career_cadre");
+    assert_eq!(off.1, off.2, "the law takes the whole army");
+    assert_eq!(on.1, on.2 * 850 / 1000, "and leaves the cadre");
+    assert_eq!(on.0, off.0.min(on.1), "the cadre is only a floor");
+}
+
 /// The law of each class: abolished today, the conscripts under arms leave over their term.
 #[test]
 fn a_new_law_reaches_the_payroll_a_class_at_a_time() {
