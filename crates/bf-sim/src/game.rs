@@ -2208,10 +2208,10 @@ pub struct Switches {
     /// the upkeep are sought abroad with the plants' and households' orders. Off: they join the
     /// demand after trade, and a shortage of tools for the works is never imported.
     pub market_orders_trade: bool,
-    /// CG1 (b) (docs/capital-goods.pt-BR.md): a method is refused for a new plant or a switch
-    /// when its short inputs would cost it more than a twentieth of its output, each by its
-    /// share in the value of the output, as the week cuts a running plant. Off: refused at any
-    /// input bought below half.
+    /// CG1 (b) (docs/capital-goods.pt-BR.md): a method with an input bought below half stays
+    /// usable for a new plant or a switch while its short inputs would cost it at most a
+    /// twentieth of its output, each by its share in the value of the output, as the week cuts a
+    /// running plant. Off: refused at any input bought below half.
     pub method_by_input_loss: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the

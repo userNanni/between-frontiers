@@ -867,6 +867,15 @@ pub fn method_usable(
         {
             return false;
         }
+        // Only a method short of some input below half is judged by its loss: the rule lets in
+        // the methods whose short inputs are cheap and refuses none the old rule took.
+        if !m
+            .inputs
+            .iter()
+            .any(|(g, _)| buy[*g as usize] < milli(500) && !own(g))
+        {
+            return true;
+        }
         let loss: Fixed = m
             .inputs
             .iter()
@@ -887,9 +896,10 @@ pub fn method_usable(
 }
 
 /// CG1 (b) (`Switches::method_by_input_loss`): the most output a new plant's short inputs may
-/// cost it, by their shares in the value of the output: a twentieth. Design value
-/// (docs/capital-goods.pt-BR.md): the inputs are under a sixth of the value of the output in
-/// three methods out of four, so a quarter would never refuse most of them.
+/// cost it, by their shares in the value of the output, when some input is bought below half: a
+/// twentieth. Design value (docs/capital-goods.pt-BR.md): the inputs are under a sixth of the
+/// value of the output in three methods out of four, so a quarter would never refuse most of
+/// them.
 pub const MAX_INPUT_LOSS: Fixed = milli(50);
 
 /// The method the government fixed for `kind` in market `country` (`econ::industry`), when the

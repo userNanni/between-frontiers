@@ -592,8 +592,8 @@
     // CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
     // the upkeep are sought abroad with the plants' and households' orders. Off: after trade.
     market_orders_trade: false,
-    // CG1 (b): a method is refused when its short inputs would cost more than a twentieth of its
-    // output, by their shares in its value. Off: refused at any input bought below half.
+    // CG1 (b): a method with an input bought below half stays usable while its short inputs
+    // would cost at most a twentieth of its output, by their shares in its value. Off: refused.
     method_by_input_loss: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.

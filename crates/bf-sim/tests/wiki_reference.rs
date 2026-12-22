@@ -394,7 +394,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "method_by_input_loss",
-        "Um método só é recusado quando a falta dos insumos custaria mais de um vigésimo da produção, cada insumo pela sua parte no valor do que a fábrica faz (valor de desenho), em vez de recusar qualquer insumo comprado abaixo da metade.",
+        "O método com insumo comprado abaixo da metade deixa de ser recusado quando a falta dos insumos custaria até um vigésimo da produção, cada insumo pela sua parte no valor do que a fábrica faz (valor de desenho): a falta de ferramentas não barra mais a construção.",
     ),
     (
         "migration_to_vacancy",
