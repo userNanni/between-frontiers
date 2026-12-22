@@ -180,3 +180,9 @@ mede o parâmetro, não o fixa.
   números, ele precisa virar ferramenta.
 - **A ordem:** a calibração começa depois da RD1 e segue o roteiro de `war.pt-BR.md`, "Calibração
   prevista". Este documento só junta as medidas.
+- **Munição em guerra** (2026-12-22, `war.pt-BR.md`, MU1): nas guerras de China, Bélgica e França o
+  mercado entrega de 26 a 42 % da munição pedida, e de 17 a 32 % com o `depot_cap`. Falta ver se é falta
+  de fábrica, de insumo ou de tempo para a indústria reagir.
+- **Gasto militar em paz** (2026-12-22, `war.pt-BR.md`, D2): 1,32 % do PIB do mundo em 2022 no perfil rd1
+  e 0,77 % com o `depot_cap`, contra 2,2 % (SIPRI). A diferença entre os dois é compra para estoque; o que
+  falta está no gasto com as forças em pé.
