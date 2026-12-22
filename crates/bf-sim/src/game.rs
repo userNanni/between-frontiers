@@ -2190,8 +2190,8 @@ pub struct Switches {
     pub call_up_by_kit: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
-    /// `depot_cap.stock_mille` of the standing formations' equipment, and the money stays in the
-    /// treasury. Off: the depot takes all the room left, about ten times a year's purchases.
+    /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
+    /// `ammo_weeks` of their combat), and the money stays in the treasury. Off: the depot takes all the room left, about ten times a year's purchases.
     pub depot_cap: bool,
     /// EW1 (A) (`econ::scarcity`, docs/labour-scarcity.pt-BR.md): a state whose plants have
     /// manual places left empty pays more, +10 % of the wage share for each 1 % empty (up to 95 %

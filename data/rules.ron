@@ -232,8 +232,9 @@
     // infantry, and the equipment goes with the men. Off: a share a week whatever the depot holds.
     call_up_by_kit: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
-    // depot_cap.stock_mille of the standing formations' equipment (data/military/peace.ron); the
-    // money stays in the treasury. Off: the depot takes all the room left.
+    // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
+    // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
+    // takes all the room left.
     depot_cap: false,
     // FN12 (`docs/ai.pt-BR.md`, "Mobilizar na crise"): the AI's parties to a crisis mobilize
     // while the demander's force is near the threshold of war (data/diplomacy/shadow.ron,

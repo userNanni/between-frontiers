@@ -181,6 +181,9 @@ pub struct BudgetCap {
 pub struct DepotCap {
     /// DESIGN VALUE (calibration): the depot's ceiling over the standing formations' equipment.
     pub stock_mille: u32,
+    /// The ceiling of the ammunition, which no formation holds as equipment: weeks of what the
+    /// standing formations fire in combat.
+    pub ammo_weeks: u32,
 }
 
 /// One body of the same unit type and generation.

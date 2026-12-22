@@ -83,3 +83,35 @@ fn a_depot_over_the_ceiling_wears_out_and_does_not_vanish() {
         assert!(on[y].0 < on[y - 1].0 && on[y].0 > on[y - 1].0.mul_ratio(75, 100));
     }
 }
+
+/// The ammunition's ceiling: four weeks of what France's standing formations fire at war.
+#[test]
+fn the_ammunition_stops_at_weeks_of_combat() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let d = GameData::load_with(&root, "war,forces,depot_cap").unwrap_or_else(|e| panic!("{e}"));
+    let war = d.war.as_ref().unwrap();
+    let mil = war.military.clone();
+    let peace = war.peace.as_ref().unwrap();
+    let weeks = i64::from(peace.depot_cap.as_ref().unwrap().ammo_weeks);
+    let w = d.new_world();
+    let fra = w
+        .countries
+        .iter()
+        .position(|(_, c)| c.tag == "FRA")
+        .unwrap();
+    let mut s = Session::new(w, 1925, Date::new(1925, 1, 1), 2, Some(d.rules()));
+    s.sim.run_until(Date::new(1930, 1, 1));
+    let c = &s.world().war.countries[fra];
+    let ammo = mil.rules.ammunition;
+    let get = |l: &[(u16, Fixed)]| {
+        l.iter()
+            .find(|(g, _)| *g == ammo)
+            .map_or(Fixed::ZERO, |e| e.1)
+    };
+    assert!(c.formations.iter().all(|f| !f.called_up));
+    let week = get(&bf_sim::war::needs_of(&mil, peace, c, true, None).0);
+    let depot = get(&c.depot);
+    println!("ammunition: depot {depot}, a week of combat {week}");
+    assert!(depot.is_positive(), "the depot holds ammunition");
+    assert!(depot <= (week * weeks).mul_ratio(101, 100));
+}

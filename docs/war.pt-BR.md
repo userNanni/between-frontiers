@@ -2483,8 +2483,10 @@ depósito, sem limite. Só o desgaste (2 ‰ por semana) o segura, em cerca de d
   teto.
 - O dinheiro não gasto fica no Tesouro, onde as regras do orçamento o usam. Não passa para os
   outros bens do depósito.
-- Um bem que nenhuma formação guarda tem teto zero. É o caso da munição: ela está no consumo das
-  formações, não no equipamento, e continua comprada toda semana como necessidade.
+- A munição não é equipamento, é consumo. O teto dela é `depot_cap.ammo_weeks` semanas do que as
+  formações em pé gastam em guerra: as de terra ao ritmo do combate (`combat_ammunition`, 10 vezes
+  o treino), as de mar e ar ao do treino. O consumo da semana continua comprado à parte.
+- Um bem que nenhuma formação guarda nem dispara tem teto zero.
 
 **O que já passa do teto escoa aos poucos.** Nada é apagado nem vendido. O excesso (de um jogo
 salvo antigo, de tropa dispensada, de encomenda cancelada, de lei que encolhe o exército) sai por
@@ -2497,7 +2499,16 @@ três caminhos:
 O processo real também é gradual: o excedente de uma guerra fica anos nos arsenais (sem fonte
 lida). O teto corta só a entrada.
 
-**Valor de desenho (fila de calibração):** `stock_mille: 1000`.
+**Valores (fila de calibração):**
+- `stock_mille: 1000`, valor de desenho.
+- `ammo_weeks: 4`. São os "30 dias de suprimento" citados como referência de estoque na Guerra
+  Fria ([Nielsen, "The Art of Logistics – Part Two", *European Security & Defence*,
+  15/06/2023](https://euro-sd.com/2023/06/articles/32281/the-art-of-logistics-part-two/), que diz
+  não saber a origem do número). Para os exércitos de 1925 é valor de desenho: a fonte não os cobre.
+
+**Limite de hoje:** nenhuma regra tira munição do depósito no combate. O suprimento da frente lê só
+a munição que o mercado entregou na semana (`war::fight`), com ou sem a D2. O estoque custa dinheiro
+e dá trabalho à indústria, mas ainda não segura uma frente sem mercado.
 
 **A medição** (2026-12-21, 101 anos, perfil rd1 sem as chaves da OB1; dados em
 `bf-study-data/war-cal/rd1/d2`). Dólares do jogo; depósitos a preço de base em 1º de janeiro; gasto
