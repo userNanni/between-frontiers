@@ -2240,7 +2240,8 @@ pub struct Switches {
     pub savings_follow_people: bool,
     /// EF1 (`econ::last_plant`, docs/economy.pt-BR.md, "A última fábrica de um tipo"): each
     /// January the country's fund pays, in goods and building work, for the year's wear of its last
-    /// level of a kind while it earns; the part not paid wears out. Off: a single level is gone
+    /// level of a kind while it earns, with no more building work than a builder in the queue
+    /// leaves; the part not paid wears out. Off: a single level is gone
     /// 67 Januaries after it was built, however well it pays.
     pub last_plant_upkeep: bool,
     /// EF1 (`econ::last_plant`): a country with no building trade left raises its first builder

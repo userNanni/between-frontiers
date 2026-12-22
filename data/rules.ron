@@ -605,7 +605,8 @@
     // are scaled by its new size, which creates and destroys money.
     savings_follow_people: false,
     // EF1 (`econ::last_plant`, docs/economy.pt-BR.md): each January the fund pays for the year's
-    // wear of the country's last level of a kind while it earns. Off: a single level is gone 67
+    // wear of the country's last level of a kind while it earns, with the building work left after
+    // the builder in the queue. Off: a single level is gone 67
     // Januaries after it was built.
     last_plant_upkeep: false,
     // EF1: a country with no building trade left raises its first builder from materials and
