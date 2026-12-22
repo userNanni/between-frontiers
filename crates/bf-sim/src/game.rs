@@ -2221,6 +2221,11 @@ pub struct Switches {
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
     /// `ammo_weeks` of their combat), and the money stays in the treasury. Off: the depot takes all the room left, about ten times a year's purchases.
     pub depot_cap: bool,
+    /// MU1, the depot's ammunition (`war::system::draw_ammunition`, docs/war.pt-BR.md, "A munição
+    /// do depósito (MU1)"): in a war on land the depot gives the front what the market did not
+    /// deliver of the week's ammunition, less and less under a week of combat in stock. Off: the
+    /// front has only what the market delivered, however full the depot.
+    pub depot_ammunition: bool,
     /// EW1 (A) (`econ::scarcity`, docs/labour-scarcity.pt-BR.md): a state whose plants have
     /// manual places left empty pays more, +10 % of the wage share for each 1 % empty (up to 95 %
     /// of value added); a new plant may hire away from the old ones while fewer than 5 % of the
@@ -2840,6 +2845,7 @@ impl Switches {
         "call_up_from_all",
         "customs_duties",
         "demob_follows_war",
+        "depot_ammunition",
         "depot_cap",
         "equip_abroad",
         "fiscal_capacity",
@@ -2996,6 +3002,7 @@ impl Switches {
             "call_up_from_all" => self.call_up_from_all = true,
             "customs_duties" => self.customs_duties = true,
             "demob_follows_war" => self.demob_follows_war = true,
+            "depot_ammunition" => self.depot_ammunition = true,
             "depot_cap" => self.depot_cap = true,
             "equip_abroad" => self.equip_abroad = true,
             "fiscal_capacity" => self.fiscal_capacity = true,

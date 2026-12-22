@@ -628,6 +628,9 @@ pub fn fight_week(
     mil: &Military,
     world: &GameWorld,
     date: laplace_schelling::Date,
+    // MU1: the share of the week's ammunition a country has with its depot's, in place of the
+    // market's alone (`war::system::draw_ammunition`); empty with the switch off.
+    ammunition: &BTreeMap<u16, Fixed>,
 ) -> FightWeek {
     let month = date.month;
     let mut out = FightWeek {
@@ -1156,12 +1159,14 @@ pub fn fight_week(
     let supply: BTreeMap<u16, Fixed> = fighters
         .iter()
         .map(|&c| {
-            let fill = world
-                .econ
-                .markets
-                .get(c as usize)
-                .and_then(|m| m.buy_ratio.get(mil.rules.ammunition as usize))
+            let market = || {
+                let m = world.econ.markets.get(c as usize)?;
+                m.buy_ratio.get(mil.rules.ammunition as usize).copied()
+            };
+            let fill = ammunition
+                .get(&c)
                 .copied()
+                .or_else(market)
                 .unwrap_or(Fixed::ONE)
                 .clamp(Fixed::ZERO, Fixed::ONE);
             (c, fill)
@@ -1252,7 +1257,8 @@ pub fn fight_week(
             fire: s.fire * part,
             protection: s.protection,
             training: s.training,
-            // The share of the ammunition of combat the market delivered last week, times what
+            // The share of the ammunition of combat the market delivered last week (with the
+            // depot's, MU1), times what
             // the route carries (FN1).
             supply: match route {
                 Some(r) => supply.get(&c).copied().unwrap_or(Fixed::ONE) * r,

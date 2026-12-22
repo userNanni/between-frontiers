@@ -241,6 +241,10 @@
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
     // takes all the room left.
     depot_cap: false,
+    // MU1 (`war::system::draw_ammunition`): in a war on land the depot gives the front the
+    // ammunition the market did not deliver, rationed under a week of combat in stock. Off: the
+    // front has only the market's.
+    depot_ammunition: false,
     // FN12 (`docs/ai.pt-BR.md`, "Mobilizar na crise"): the AI's parties to a crisis mobilize
     // while the demander's force is near the threshold of war (data/diplomacy/shadow.ron,
     // mobilise_at). Needs `ai_crisis`. Off: the AI mobilizes when the war opens.
