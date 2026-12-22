@@ -2499,6 +2499,31 @@ lida). O teto corta só a entrada.
 
 **Valor de desenho (fila de calibração):** `stock_mille: 1000`.
 
+**A medição** (2026-12-21, 101 anos, perfil rd1 sem as chaves da OB1; dados em
+`bf-study-data/war-cal/rd1/d2`). Dólares do jogo; depósitos a preço de base em 1º de janeiro; gasto
+em bens militares, sem o soldo:
+
+| | sem | com D2 |
+|---|---|---|
+| hash final | 048e77ea | 37cb2f63 |
+| depósitos do mundo, 1939 (bilhões) | 452 | 34 |
+| depósitos do mundo, 1985 | 2.474 | 154 |
+| depósitos do mundo, 2025 | 7.538 | 212 |
+| bens militares do mundo, 1939 (% do PIB) | 1,26 | 0,46 |
+| bens militares do mundo, 1985 | 1,15 | 0,39 |
+| bens militares do mundo, 2025 | 1,00 | 0,27 |
+| dívida pública do mundo, 2025 (% do PIB) | 13,1 | 9,8 |
+| PIB do mundo, 2025 (trilhões) | 118 | 116 |
+| crises / guerras / coloniais | 4 / 8 / 5 | 4 / 7 / 4 |
+| primeiro teste nuclear, Japão / China | 1956 / 1969 | 1966 / 1976 |
+
+- A guerra que falta é a do Japão contra a Coreia, de 2008. As outras sete têm as mesmas datas.
+- O gasto militar cai a menos da metade: a maior parte dele era estoque sem uso. O que resta em
+  1939 pode ficar baixo demais (dependência da calibração, junto com `stock_mille`).
+- A causa do atraso dos testes nucleares não foi rastreada.
+- A convocação francesa de 1985 não muda (21,3 milhões): o teto só a limita com `call_up_by_kit`,
+  que não está no perfil.
+
 **Item futuro, sem código:** a obsolescência por geração. Hoje o equipamento do depósito não tem
 idade: a arma de 1925 serve à formação de 1985. O real seria o depósito envelhecer com a geração
 que o exército usa.
