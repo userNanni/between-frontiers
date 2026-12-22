@@ -12,7 +12,7 @@
 # população ou o PIB mundiais de uma década fogem PCT % (padrão 50) da base, por exemplo
 # BF_BAND=$(tools/bench/baseline.sh)/game.json.
 #
-# O jemalloc do sistema entra no lugar do malloc da glibc quando existe (-9 % de CPU no rd1, mesma
+# O jemalloc do sistema entra no lugar do malloc da glibc quando existe (-8 % de CPU no rd1, mesma
 # hash; docs/performance.pt-BR.md). BF_JEMALLOC=0 desliga; BF_JEMALLOC=/caminho/lib.so escolhe outra
 # cópia. A primeira linha de run.txt e o livro dizem qual alocador rodou.
 set -u

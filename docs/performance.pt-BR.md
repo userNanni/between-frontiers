@@ -635,8 +635,9 @@ só o efeito da regra.
   `tools/bench/run-long.sh OUTDIR BIN [argumentos]`. Ele grava `game.json`, `history.json`,
   `cpu.txt` e `status`, e acrescenta uma linha ao livro de rodadas.
 - **Alocador:** o `run-long.sh` carrega o jemalloc do sistema (`LD_PRELOAD`) quando ele existe, e a
-  primeira linha do `run.txt` e o livro dizem qual rodou. A hash é a mesma. No rd1, 4 anos com 1
-  thread, dois pares ao mesmo tempo: 29,6 → 26,7 s de CPU (−9 %). Não compare a CPU de rodadas com
+  primeira linha do `run.txt` e o livro dizem qual rodou. A hash é a mesma. No rd1, dois pares ao
+  mesmo tempo, CPU de usuário mais sistema: −10 % em 4 anos com 1 thread (30,3 → 27,0 s) e −8 % em
+  5 anos com 2 threads (38,0 → 35,0 s). Não compare a CPU de rodadas com
   alocadores diferentes; `BF_JEMALLOC=0` volta ao da glibc.
 - **A base da `main` não se roda de novo.** `tools/bench/baseline.sh [commit]` devolve
   `~/Projects/between-frontiers/target/baseline/<sha>/`, com `bf-bench`, `game.json`,
