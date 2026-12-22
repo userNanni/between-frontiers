@@ -146,6 +146,12 @@ simples de 87 unidades e a queda é quase toda da Islândia (71 mil habitantes):
 com o salário e 0,761 com a migração (só a Libéria soma 0,034 nesta). Na França o salário baixa o PIB de
 1990–2010 (2000: 5,7e12 contra 9,3e12) e em 2020 ainda fica 17 % abaixo.
 
+**A França depois de 1965 não vale como leitura** (achado de 2026-12-22, nas rodadas do rd1). Quando
+um grupo da população muda de tamanho, a poupança dele é multiplicada pelo tamanho novo sobre o
+antigo (`econ::monthly`, na aplicação do trabalho do mês). Na dispensa dos convocados isso cria
+dinheiro: 51 % do PIB francês em 1965, 112 % em 1975 e 181 % em 1985. Os números de 1990–2010 desta
+página ficam só como registro, e a comparação se refaz depois do conserto.
+
 ### Perguntas em aberto
 
 - Por que a França com o salário pela escassez cai em 1990–2010 (com as duas chaves: 2000 com
