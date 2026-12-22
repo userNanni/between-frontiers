@@ -140,6 +140,15 @@ pub fn show(
         });
     bf_ui_kit::divider(ui);
 
+    // EW1: the hands the plants here lack.
+    if let Some(s) = &f.scarcity {
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing.y = space::XS;
+            scarcity(ui, i18n, s);
+        });
+        bf_ui_kit::divider(ui);
+    }
+
     // Buildings.
     bf_ui_kit::caption(
         ui,
@@ -373,6 +382,82 @@ fn resistance(ui: &mut Ui, i18n: &I18n, r: &crate::state_view::StateResistance) 
         );
     }
     bf_ui_kit::small(ui, &i18n.tr("state-panel-resistance-note"));
+}
+
+/// EW1: the empty places here, by profession, with the wage they raise (`wage_by_scarcity`) and
+/// the migrants they pull (`migration_to_vacancy`).
+fn scarcity(ui: &mut Ui, i18n: &I18n, s: &crate::state_view::StateScarcity) {
+    let tenth = |x: f64| crate::text::pct_text(i18n, i18n.decimal(x * 100.0, 1));
+    let times = |x: f64| format!("× {}", i18n.decimal(x, 2));
+    let range = |(low, high): (f64, f64)| {
+        if high - low < 0.005 {
+            pct(i18n, high)
+        } else {
+            format!("{}–{}", i18n.decimal(low * 100.0, 0), pct(i18n, high))
+        }
+    };
+    bf_ui_kit::caption(ui, &i18n.tr("state-panel-scarcity"));
+    let short = (s.places - s.filled).max(0);
+    let share = if s.places > 0 {
+        short as f64 / s.places as f64
+    } else {
+        0.0
+    };
+    bf_ui_kit::stat_row(ui, &i18n.tr("state-panel-scarcity-manual"), &tenth(share));
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "state-panel-scarcity-manual-note",
+            &[
+                ("empty", Arg::String(i18n.compact(short as f64))),
+                ("places", Arg::String(i18n.compact(s.places as f64))),
+            ],
+        ),
+    );
+    if let Some(w) = &s.wage {
+        bf_ui_kit::stat_row(
+            ui,
+            &i18n.tr("state-panel-scarcity-factor"),
+            &times(w.factor),
+        );
+        let (plain, paid) = (range(w.plain), range(w.paid));
+        let line = if plain == paid {
+            paid
+        } else {
+            format!("{plain} → {paid}")
+        };
+        bf_ui_kit::stat_row(ui, &i18n.tr("state-panel-scarcity-wage"), &line);
+        bf_ui_kit::small(ui, &i18n.tr("state-panel-scarcity-wage-note"));
+    }
+    if let Some(x) = s.pull {
+        bf_ui_kit::stat_row(ui, &i18n.tr("state-panel-scarcity-pull"), &times(x));
+        bf_ui_kit::small(ui, &i18n.tr("state-panel-scarcity-pull-note"));
+    }
+    let name = |prof: usize| {
+        let key = bf_sim::economy::PROFESSIONS
+            .get(prof)
+            .copied()
+            .unwrap_or("?");
+        i18n.tr(&format!("profession-{key}"))
+    };
+    if s.empty.is_empty() {
+        bf_ui_kit::muted(ui, &i18n.tr("state-panel-scarcity-none"));
+        return;
+    }
+    bf_ui_kit::caption(ui, &i18n.tr("state-panel-scarcity-by-prof"));
+    for e in &s.empty {
+        bf_ui_kit::stat_row(ui, &name(e.prof), &tenth(e.share));
+    }
+    if s.wage.is_some() && s.empty.iter().any(|e| e.closed) {
+        let limit = bf_sim::econ::scarcity::POACH_MAX_VACANCY.to_f64_lossy();
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "state-panel-scarcity-closed",
+                &[("limit", Arg::String(pct(i18n, limit)))],
+            ),
+        );
+    }
 }
 
 /// "Close the state's levels…", then the sentence of what changes and the confirmation.
