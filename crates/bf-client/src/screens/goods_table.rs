@@ -66,7 +66,7 @@ fn fold(s: &str) -> String {
 }
 
 fn pct(i18n: &I18n, share: f64) -> String {
-    crate::text::pct_text(i18n, i18n.decimal(share * 100.0, 0))
+    crate::text::share_text(i18n, share, 0)
 }
 
 /// Draws the tab; a building (catalogue index) to show in the buildings tab.
@@ -181,7 +181,7 @@ pub fn show(ui: &mut Ui, i18n: &I18n, v: &GoodsView, st: &mut GoodsUi) -> Option
         } else {
             ""
         };
-        let galley = ui.painter().layout(
+        let mut job = egui::text::LayoutJob::simple(
             format!("{label}{arrow}"),
             sans_semibold(11.5),
             if on || resp.hovered() {
@@ -191,10 +191,15 @@ pub fn show(ui: &mut Ui, i18n: &I18n, v: &GoodsView, st: &mut GoodsUi) -> Option
             },
             r.width() - 6.0,
         );
+        // Over the numbers, a header of two lines ends where they end.
+        if c > 0 {
+            job.halign = egui::Align::RIGHT;
+        }
+        let galley = ui.painter().layout_job(job);
         let pos = if c == 0 {
             egui::pos2(r.left(), r.bottom() - galley.size().y)
         } else {
-            egui::pos2(r.right() - galley.size().x, r.bottom() - galley.size().y)
+            egui::pos2(r.right(), r.bottom() - galley.size().y)
         };
         ui.painter().galley(pos, galley, color::TEXT);
         let typed = keys::item(ui, 'O', format!("goods.sort.{c}"), &c.to_string(), r);

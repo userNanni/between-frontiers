@@ -26,12 +26,25 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 | Lote | O que entra | Estado |
 |---|---|---|
 | 1. Uso | O que cobre, corta ou abre no lugar errado; alarme que se contradiz; texto de desenvolvimento | Feito |
+| 1b. Palavras e números | Do julgamento externo da interface: frases sem jargão, botão que diz o que faz, saldo à vista em 720 linhas, nome fixo ao rolar, taxa positiva que nunca vira zero | Feito |
 | 2. Janela Guerra | Apoio em tabela, movimento em linhas, ocupação e guarnição em tabela, prontidão em barra, suprimento em linha curta; UD1 | Aberto; antes, jogar uma guerra ao vivo |
 | Escolher no mapa (P2) | Inventário das ações que pedem estado, país, zona ou frente; um modo de escolha único; botão direito no estado; UD5 | Aberto, depois do 2 |
 | 3. Agendas e decisões de guerra | Terra arrasada, reassentamento, rótulo dos botões de frente, cláusula recíproca; UD3 e UD4 | Aberto |
 | 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados; UD2 | Aberto |
 | 5. Gráficos e dicas | Eixo e anos, confiança como série, medidores | Aberto |
 | 6. Texto nos dois idiomas | "1 years", "p.p.", "the Soviet Union", casas decimais, separador de milhar; conferir se "não os números do país" (`laws-effects-inert`) ainda é verdade | Aberto |
+
+**Do julgamento externo, para os próximos lotes:**
+
+- Lote 2: munição entregue e munição disponível; o total mobilizável, que só fecha com as tropas em
+  terra da metrópole; textos de Forças.
+- Lote 3: no movimento por voto, dizer quem exige sem perder o limite de 50 % que a tela mostra;
+  "Mobilizar" com 0 reservistas em casa.
+- Lote 4: no Orçamento, as três classes recuadas sob "Imposto de renda", que é a soma delas; em
+  Prédios, dizer o que é o "+85" ao lado do número; em Métodos, comparar lado a lado.
+- Lote à parte: os nomes da França e da Itália aparecem mais nas possessões africanas do que em casa
+  e confundem a escolha do país.
+- Cor, letra e moldura: não mexer até o dono decidir o estilo.
 
 **Depois da calibração:** textos e cores que dependem dos limiares do apoio, faixa morta da
 confiança, capital, capital externo e falta de braços (EW1).

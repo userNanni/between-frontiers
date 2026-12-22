@@ -33,7 +33,7 @@ state-panel-close-what = Closes the state's { $levels ->
     [one] level
    *[other] { $levels } levels
 } of { $building } here: the workers lose their posts and the treasury no longer gets the profit, or covers the loss. It cannot be undone; a restore point is saved first if the Settings ask for it.
-state-panel-close-yes = Close
+state-panel-close-yes = Close the state's levels
 state-panel-close-no = Keep
 # The resistance in occupied land.
 state-panel-resistance = Resistance against { $by }

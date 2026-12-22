@@ -25,7 +25,7 @@ pub fn treaty_name(i18n: &I18n, key: &str) -> String {
 }
 
 fn pct(i18n: &I18n, x: f64) -> String {
-    crate::text::pct_text(i18n, i18n.decimal(x * 100.0, 1))
+    crate::text::share_text(i18n, x, 1)
 }
 
 fn standing_color(s: Standing) -> egui::Color32 {
@@ -72,16 +72,36 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     // Narrow windows: the detail goes under the tables.
     let wide = ui.available_width() > 760.0;
     if wide {
+        // The list stays beside the debt it opened, and the debt keeps its name on top.
         ui.spacing_mut().item_spacing.x = space::XL;
         bf_ui_kit::columns(ui, 2, |cols| {
-            tables(&mut cols[0], cx, v);
-            detail(&mut cols[1], cx, v);
+            scrolled(&mut cols[0], "tables", |ui| tables(ui, cx, v));
+            detail_head(&mut cols[1], cx, v);
+            let id = cx.ledger.selected;
+            scrolled(&mut cols[1], ("detail", id), |ui| {
+                super::scroll_keys(ui);
+                detail(ui, cx, v);
+            });
         });
     } else {
-        tables(ui, cx, v);
-        bf_ui_kit::divider(ui);
-        detail(ui, cx, v);
+        scrolled(ui, "all", |ui| {
+            super::scroll_keys(ui);
+            tables(ui, cx, v);
+            bf_ui_kit::divider(ui);
+            detail_head(ui, cx, v);
+            detail(ui, cx, v);
+        });
     }
+}
+
+fn scrolled(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug, add: impl FnOnce(&mut Ui)) {
+    egui::ScrollArea::vertical()
+        .id_salt(("ledger", id))
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            ui.set_max_width(ui.available_width() - super::government::SCROLL_GUTTER);
+            add(ui);
+        });
 }
 
 fn tables(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
@@ -246,7 +266,8 @@ fn totals(ui: &mut Ui, i18n: &I18n, lines: &[&Line]) {
     bf_ui_kit::small(ui, &text);
 }
 
-fn detail(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
+/// Who owes whom, and by which agreement.
+fn detail_head(ui: &mut Ui, cx: &TabContext<'_>, v: &LedgerView) {
     let i18n = cx.i18n;
     let Some(l) = v.lines.iter().find(|l| Some(l.id) == cx.ledger.selected) else {
         return;
@@ -265,6 +286,13 @@ fn detail(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
     );
     bf_ui_kit::muted(ui, &treaty_name(i18n, &l.treaty));
     bf_ui_kit::gap(ui, space::SM);
+}
+
+fn detail(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
+    let i18n = cx.i18n;
+    let Some(l) = v.lines.iter().find(|l| Some(l.id) == cx.ledger.selected) else {
+        return;
+    };
     let row = |ui: &mut Ui, k: &str, value: String| bf_ui_kit::stat_row(ui, &i18n.tr(k), &value);
     row(ui, "ledger-balance", money(i18n, l.principal));
     // The amortized part: what was signed in 1925 less what is left.

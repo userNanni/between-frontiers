@@ -33,7 +33,7 @@ state-panel-close-what = Fecha { $levels ->
     [one] o nível
    *[other] os { $levels } níveis
 } do Estado de { $building } aqui: os empregados perdem o posto e o Tesouro deixa de receber o lucro, ou de cobrir o prejuízo. Não se desfaz; um ponto de restauração é salvo antes, se os Ajustes pedirem.
-state-panel-close-yes = Fechar
+state-panel-close-yes = Fechar os níveis estatais
 state-panel-close-no = Manter
 # A resistência na terra ocupada.
 state-panel-resistance = Resistência contra { ART($by) }

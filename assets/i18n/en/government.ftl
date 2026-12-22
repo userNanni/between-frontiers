@@ -1,10 +1,11 @@
 ## Government window: budget, money and debt. Amounts in dollars at 1925 base prices.
 
 gov-pct = { $value }%
+gov-pct-under = under { $value }%
 gov-pct-gdp-year = { $value }% of GDP/year
 gov-no-economy = This country has no simulated economy.
 gov-pending = Paused: changes take effect when time runs again.
-gov-budget-basis = Last week's accounts × 52, in dollars at 1925 base prices. Hover a number to see the sum behind it.
+gov-budget-basis = Yearly estimate in dollars at 1925 base prices (last week × 52). Hover over a value to see how it is worked out.
 gov-money-basis = Rates and inflation in % a year; indices with 1925 = 100. Hover a number to see the sum behind it.
 
 ## Budget
@@ -63,6 +64,7 @@ gov-tip-interest =
 gov-tip-yearly = Last week: { $week }; × 52 = { $year } ({ $gdp } of GDP).
 gov-tip-spending = { $gdp } of GDP.
 gov-balance = Balance
+gov-of-gdp = { $gdp } of GDP
 gov-amount-gdp = { $amount } · { $gdp } of GDP
 gov-tip-deficit =
     Revenue { $revenue } − spending { $spending } = deficit of { $balance } ({ $gdp } of GDP).
@@ -73,7 +75,7 @@ gov-tip-surplus =
 gov-treasury = Treasury cash
 gov-tip-treasury =
     Cash: { $cash }. Reserve: { $weeks } weeks of average revenue ({ $avg } a week) = { $reserve }.
-    The bar shows cash against the reserve; what passes it becomes public works.
+    What passes the reserve becomes public works.
 gov-issued = Bonds sold to the central bank
 gov-tip-issued = New money the central bank lent the treasury by buying bonds, last week × 52. Only a subordinate bank does this.
 
