@@ -211,6 +211,11 @@
     // world's confidence when they lie below its own. Needs `confidence`. Off: the contagion adds
     // their level every month, and a world all at −1000 stays there.
     contagion_pull: false,
+    // Fear keeps money (`docs/confidence.pt-BR.md`, "A contração da demanda de 1929"): the
+    // precautionary saving stays with the households instead of going to the fund the same week,
+    // and the investors' fear holds back the fund's money for new works and methods. Needs
+    // `confidence`. Off: a panic builds more.
+    fear_keeps_money: false,
     // Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): a demand with a
     // deadline, the AI answering by the force against the share asked for, war on a refusal.
     // Needs `forces`. Off: no crisis opens.

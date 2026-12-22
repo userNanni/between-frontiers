@@ -29,6 +29,7 @@ fn yearly(d: &GameData, farm_gap: bool) -> Yearly {
         media: None,
         fixed_methods: false,
         loop_fix: false,
+        fear_keeps: false,
         dividend: None,
         own_input: false,
         gradual: false,
