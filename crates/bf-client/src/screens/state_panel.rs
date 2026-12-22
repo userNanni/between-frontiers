@@ -142,7 +142,10 @@ pub fn show(
 
     // EW1: the hands the plants here lack.
     if let Some(s) = &f.scarcity {
-        scarcity(ui, i18n, s);
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing.y = space::XS;
+            scarcity(ui, i18n, s);
+        });
         bf_ui_kit::divider(ui);
     }
 
@@ -424,6 +427,7 @@ fn scarcity(ui: &mut Ui, i18n: &I18n, s: &crate::state_view::StateScarcity) {
             format!("{plain} → {paid}")
         };
         bf_ui_kit::stat_row(ui, &i18n.tr("state-panel-scarcity-wage"), &line);
+        bf_ui_kit::small(ui, &i18n.tr("state-panel-scarcity-wage-note"));
     }
     if let Some(x) = s.pull {
         bf_ui_kit::stat_row(ui, &i18n.tr("state-panel-scarcity-pull"), &times(x));

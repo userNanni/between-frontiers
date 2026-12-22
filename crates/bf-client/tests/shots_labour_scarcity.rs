@@ -69,8 +69,18 @@ fn labour_scarcity() {
     s.submit(bf_sim::game::GameCommand::ChoosePlayer { tag: tag.clone() });
     s.sim.step();
     for (locale, size, name, title) in [
-        ("pt-BR", egui::vec2(1600.0, 900.0), "pt", "Falta de braços"),
-        ("en", egui::vec2(1280.0, 720.0), "en-1280", "Short of hands"),
+        (
+            "pt-BR",
+            egui::vec2(1600.0, 900.0),
+            "pt",
+            "VAGAS VAZIAS POR PROFISSÃO",
+        ),
+        (
+            "en",
+            egui::vec2(1280.0, 720.0),
+            "en-1280",
+            "EMPTY JOBS BY PROFESSION",
+        ),
     ] {
         let home = user.join(name);
         let save = write_campaign(&home, &s, "Braços", &tag);
