@@ -93,6 +93,9 @@ pub struct Week {
     pub tree: Option<Arc<crate::research::TechTree>>,
     /// Distances for the freight of trade (`econ::trade::Geography`).
     pub geo: Option<Arc<super::trade::Geography>>,
+    /// CG1 (a) (`game::Switches::market_orders_trade`): the state's purchases, the construction
+    /// goods and the upkeep are sought abroad with the plants' and households' orders.
+    pub orders_trade: bool,
     /// Trade by pair (`game::Switches::trade_by_pair`); off, the world pool shares trade pro
     /// rata and the trade state stays empty.
     pub by_pair: bool,
@@ -676,13 +679,20 @@ fn region_orders<const SKIP_IDLE: bool>(
     }
 }
 
+/// What a market buys this week on top of its plants' and households' orders: the state's
+/// purchases, the construction goods and the upkeep. With `Switches::market_orders_trade` (CG1
+/// a) it is sought abroad with the rest; off, it joins the demand after trade.
+struct MarketExtra {
+    demand: Vec<Fixed>,
+    orders: Vec<(GoodIx, Fixed)>,
+    propaganda: Fixed,
+}
+
 #[allow(clippy::too_many_arguments)]
-fn clear_market(
+fn market_extra(
     cat: &Catalogue,
-    mut m: Market,
-    demand: &[Fixed],
+    m: &Market,
     supply: &[Fixed],
-    trade: &[Fixed],
     exists: &[bool],
     upkeep: &[(GoodIx, Fixed)],
     military: Option<&[(GoodIx, Fixed)]>,
@@ -692,11 +702,10 @@ fn clear_market(
     waiting: super::construction::Waiting<'_>,
     propaganda: Option<(&[(GoodIx, i64)], Fixed)>,
     dividend: Option<Fixed>,
-) -> (Market, Vec<(GoodIx, Fixed)>, Fixed) {
-    let g = cat.goods.len();
+) -> MarketExtra {
     // The state's own purchases and construction join the demand.
-    let mut demand = demand.to_vec();
-    let mut orders = state_orders(cat, &m, exists, military, dividend);
+    let mut demand = vec![Fixed::ZERO; cat.goods.len()];
+    let mut orders = state_orders(cat, m, exists, military, dividend);
     // Paid propaganda (`media`, MD4): part of the civilian goods' money buys it instead.
     let propaganda = propaganda.map_or(Fixed::ZERO, |(basket, want)| {
         crate::media::buy_propaganda(&mut orders, &cat.military, basket, want, &m.price, exists)
@@ -726,7 +735,7 @@ fn clear_market(
         demand[gi as usize] += supply[gi as usize];
     }
     if let Some(cg) = cat.construction {
-        demand[cg as usize] += super::construction::queue_want(&m, waiting);
+        demand[cg as usize] += super::construction::queue_want(m, waiting);
     }
     for (gi, &left) in m.construction.iter().enumerate() {
         if left > Fixed::ZERO {
@@ -736,6 +745,26 @@ fn clear_market(
     // Capital that found no project still turns over: maintenance, housing, roads.
     for &(gi, q) in upkeep {
         demand[gi as usize] += q;
+    }
+    MarketExtra {
+        demand,
+        orders,
+        propaganda,
+    }
+}
+
+fn clear_market(
+    cat: &Catalogue,
+    mut m: Market,
+    demand: &[Fixed],
+    supply: &[Fixed],
+    trade: &[Fixed],
+    extra: MarketExtra,
+) -> (Market, Vec<(GoodIx, Fixed)>, Fixed) {
+    let g = cat.goods.len();
+    let mut demand = demand.to_vec();
+    for (d, e) in demand.iter_mut().zip(&extra.demand) {
+        *d += *e;
     }
     for gi in 0..g {
         let mut s = supply[gi];
@@ -757,7 +786,7 @@ fn clear_market(
             (d - s) / s.min(d).max(Fixed::EPSILON)
         });
     }
-    (m, orders, propaganda)
+    (m, extra.orders, extra.propaganda)
 }
 
 /// What [`settle_region`] reads of a method that depends only on the catalogue, taken once a
@@ -804,7 +833,7 @@ pub(crate) fn method_terms(cat: &Catalogue) -> Vec<Vec<MethodTerms>> {
 
 /// Of input `gi` (`q` per level, after fading), its share in the value of the method's output:
 /// a shortage of it cuts output by that much.
-fn input_loss_share(cat: &Catalogue, method: &Method, gi: GoodIx, q: Fixed) -> Fixed {
+pub(crate) fn input_loss_share(cat: &Catalogue, method: &Method, gi: GoodIx, q: Fixed) -> Fixed {
     let mut share = fill(q * cat.goods[gi as usize].base_price, method.output_value);
     // Freight: what the plant cannot ship it does not sell.
     if Some(gi) == cat.freight && method.freight > Fixed::ZERO {
@@ -1795,18 +1824,6 @@ impl System<GameWorld> for Week {
         if self.stock {
             super::stock::offer(cat, &world.stocks, &mut supply);
         }
-        // Trade between markets: by pair when switched on, else the world pool.
-        let (trade, trade_value, trade_pref, duties, services_value) = if self.by_pair {
-            self.trade_by_pair(ctx, world, &supply, &demand)
-        } else {
-            (
-                world_pool(cat, &supply, &demand),
-                Vec::new(),
-                None,
-                None,
-                None,
-            )
-        };
         let upkeep: Vec<_> = econ.markets.iter().map(|m| upkeep_orders(cat, m)).collect();
         // The state's offices with computers (`econ::admin`): by market, the good, the computers
         // the servants use this week, and what a servant is worth (by the share found last week).
@@ -1834,12 +1851,13 @@ impl System<GameWorld> for Week {
             .collect();
         // Paid propaganda (`media`, MD4): what each government fixed asks this week.
         let propaganda = self.media.as_ref().and_then(|r| r.propaganda.as_ref());
-        let (mut markets, state_orders): (Vec<Market>, Vec<_>) = econ
+        // What each market buys on top of its plants' and households' orders: the state, the
+        // construction goods, the upkeep.
+        let extras: Vec<MarketExtra> = econ
             .markets
             .iter()
             .enumerate()
             .map(|(mi, m)| {
-                let (d, s, t) = (&demand[mi], &supply[mi], &trade[mi]);
                 let military = world.war.orders(mi);
                 // A nuclear programme buys on top of the budget (`war::programme`).
                 let programme = world.war.nuclear.of(mi as u16).map(|p| p.buying.as_slice());
@@ -1850,12 +1868,10 @@ impl System<GameWorld> for Week {
                         .then(|| crate::war::conversion::retool_orders(r, money, &m.price))
                 });
                 let office = offices[mi].map(|o| (o.0, o.1));
-                let (mut m, orders, spent) = clear_market(
+                market_extra(
                     cat,
-                    m.clone(),
-                    d,
-                    s,
-                    t,
+                    m,
+                    &supply[mi],
                     exists,
                     &upkeep[mi],
                     military,
@@ -1872,7 +1888,43 @@ impl System<GameWorld> for Week {
                     }),
                     self.peace_dividend
                         .then(|| world.dividend.get(mi).copied().unwrap_or(Fixed::ZERO)),
-                );
+                )
+            })
+            .collect();
+        // CG1 (a) (`Switches::market_orders_trade`): what the state, the works and the upkeep
+        // ask is sought abroad with the plants' and households' orders.
+        let sought = self.orders_trade.then(|| {
+            let mut d = demand.clone();
+            for (dm, e) in d.iter_mut().zip(&extras) {
+                for (gi, (x, y)) in dm.iter_mut().zip(&e.demand).enumerate() {
+                    if cat.goods[gi].tradable {
+                        *x += *y;
+                    }
+                }
+            }
+            d
+        });
+        let trade_demand = sought.as_ref().unwrap_or(&demand);
+        // Trade between markets: by pair when switched on, else the world pool.
+        let (trade, trade_value, trade_pref, duties, services_value) = if self.by_pair {
+            self.trade_by_pair(ctx, world, &supply, trade_demand)
+        } else {
+            (
+                world_pool(cat, &supply, trade_demand),
+                Vec::new(),
+                None,
+                None,
+                None,
+            )
+        };
+        let (mut markets, state_orders): (Vec<Market>, Vec<_>) = econ
+            .markets
+            .iter()
+            .zip(extras)
+            .enumerate()
+            .map(|(mi, (m, extra))| {
+                let (d, s, t) = (&demand[mi], &supply[mi], &trade[mi]);
+                let (mut m, orders, spent) = clear_market(cat, m.clone(), d, s, t, extra);
                 if let Some((gi, want, worth)) = offices[mi] {
                     m.admin_efficiency = Some(worth);
                     m.admin_computers = Some((want, want * m.buy_ratio[gi as usize]));

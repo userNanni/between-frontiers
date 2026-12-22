@@ -583,6 +583,8 @@ pub struct Investment {
     pub dividend: Option<Arc<super::public::DividendRule>>,
     /// `Switches::own_input_fix`: a plant short of its own output as input can still be built.
     pub own_input: bool,
+    /// `Switches::method_by_input_loss` (CG1 b).
+    pub input_loss: bool,
     /// `Switches::confidence` (C3): the private debt of the levels that close for their losses
     /// is written off, the banks' loss.
     pub private_default: bool,
@@ -853,17 +855,42 @@ pub fn method_usable(
     let Some(m) = cat.buildings[kind].methods.get(mi) else {
         return false;
     };
+    let own =
+        |g: &super::catalogue::GoodIx| unlocks.own_input && m.outputs.iter().any(|(o, _)| o == g);
+    if unlocks.input_loss {
+        // CG1 (b): the output the short inputs would cost the plant, each by its share in the
+        // value of the output, as the week cuts a running plant's (`week::input_loss_share`):
+        // tools bought at a third cost a builder 0.6 % of its output, iron ore at half a steel
+        // mill 8 %.
+        if !unlocks.method(cat, country, kind, mi)
+            || m.inputs.iter().any(|(g, _)| !unlocks.goods[*g as usize])
+        {
+            return false;
+        }
+        let loss: Fixed = m
+            .inputs
+            .iter()
+            .filter(|(g, _)| !own(g))
+            .map(|(g, q)| {
+                super::week::input_loss_share(cat, m, *g, *q)
+                    * (Fixed::ONE - buy[*g as usize].min(Fixed::ONE))
+            })
+            .sum();
+        return loss <= MAX_INPUT_LOSS;
+    }
     unlocks.method(cat, country, kind, mi)
         // A method whose inputs the market cannot supply is not an option.
         && !m
             .inputs
             .iter()
-            .any(|(g, _)| {
-                (buy[*g as usize] < milli(500)
-                    && !(unlocks.own_input && m.outputs.iter().any(|(o, _)| o == g)))
-                    || !unlocks.goods[*g as usize]
-            })
+            .any(|(g, _)| (buy[*g as usize] < milli(500) && !own(g)) || !unlocks.goods[*g as usize])
 }
+
+/// CG1 (b) (`Switches::method_by_input_loss`): the most output a new plant's short inputs may
+/// cost it, by their shares in the value of the output: a twentieth. Design value
+/// (docs/capital-goods.pt-BR.md): the inputs are under a sixth of the value of the output in
+/// three methods out of four, so a quarter would never refuse most of them.
+pub const MAX_INPUT_LOSS: Fixed = milli(50);
 
 /// The method the government fixed for `kind` in market `country` (`econ::industry`), when the
 /// rule is on and the ownership law allows it: `Some(None)` when it is fixed but a plant here
@@ -1045,7 +1072,8 @@ impl System<GameWorld> for Investment {
         let is_stopped = |ri: usize| stopped.is_some_and(|s| s[ri]);
         let year = ctx.date.year;
         let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research)
-            .with_own_input(self.own_input);
+            .with_own_input(self.own_input)
+            .with_input_loss(self.input_loss);
         let national = super::local::national(
             cat,
             self.tree.as_deref(),
@@ -2252,6 +2280,8 @@ pub struct WorkRequests {
     pub state: Option<StateRule>,
     /// `Switches::own_input_fix`.
     pub own_input: bool,
+    /// `Switches::method_by_input_loss` (CG1 b).
+    pub input_loss: bool,
 }
 
 impl System<GameWorld> for WorkRequests {
@@ -2283,7 +2313,8 @@ impl System<GameWorld> for WorkRequests {
         let is_stopped = |ri: usize| stopped.is_some_and(|s| s[ri]);
         let year = ctx.date.year;
         let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research)
-            .with_own_input(self.own_input);
+            .with_own_input(self.own_input)
+            .with_input_loss(self.input_loss);
         accept_requests(
             cat,
             world,

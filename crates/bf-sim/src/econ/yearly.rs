@@ -56,6 +56,8 @@ pub struct Yearly {
     pub dividend: Option<Arc<super::public::DividendRule>>,
     /// `Switches::own_input_fix`: a method short of its own output as input can be switched to.
     pub own_input: bool,
+    /// `Switches::method_by_input_loss` (CG1 b).
+    pub input_loss: bool,
     /// `Switches::gradual_switches`: [`MethodSwitches`] changes the methods month by month.
     pub gradual: bool,
     /// EW1 (A) (`Switches::wage_by_scarcity`): the methods read the state's dearer hands.
@@ -112,6 +114,7 @@ impl System<GameWorld> for Yearly {
                     fixed_methods: self.fixed_methods,
                     loop_fix: self.loop_fix,
                     own_input: self.own_input,
+                    input_loss: self.input_loss,
                     scarcity: self.scarcity,
                 },
                 world,
@@ -395,6 +398,8 @@ pub struct SwitchRule {
     pub loop_fix: bool,
     /// `Switches::own_input_fix`.
     pub own_input: bool,
+    /// `Switches::method_by_input_loss` (CG1 b).
+    pub input_loss: bool,
     /// EW1 (A) (`Switches::wage_by_scarcity`): a plant weighs its methods at its state's wage
     /// (`econ::scarcity::relative`), not the country's.
     pub scarcity: bool,
@@ -412,7 +417,8 @@ fn method_switches(
     let cat = &*rule.cat;
     let econ = &world.econ;
     let unlocks = Unlocks::new(cat, year, rule.tree.as_deref(), &world.research)
-        .with_own_input(rule.own_input);
+        .with_own_input(rule.own_input)
+        .with_input_loss(rule.input_loss);
     let wages = super::monthly::market_wages(econ, rule.wage_floor);
     // EW1 (A): each state's wage over its country's average.
     let relative = rule

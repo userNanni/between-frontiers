@@ -589,6 +589,12 @@
     // EW1 (B) (`econ::scarcity`): the empty manual places pull migrants from the country's other
     // states and from abroad, twice the pull at 10 % empty. Off: pay and labourers in jobs.
     migration_to_vacancy: false,
+    // CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
+    // the upkeep are sought abroad with the plants' and households' orders. Off: after trade.
+    market_orders_trade: false,
+    // CG1 (b): a method is refused when its short inputs would cost more than a twentieth of its
+    // output, by their shares in its value. Off: refused at any input bought below half.
+    method_by_input_loss: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,

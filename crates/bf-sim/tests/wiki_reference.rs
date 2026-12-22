@@ -373,6 +373,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O território perdido desde 1925 e o povo do país no vizinho alimentam o movimento revisionista.",
     ),
     (
+        "market_orders_trade",
+        "O que o Estado compra, os bens das obras e a manutenção do capital entram na procura do comércio com as encomendas das fábricas e das famílias: a falta de ferramentas e máquinas das obras passa a ser procurada lá fora.",
+    ),
+    (
         "market_stock",
         "O bem estocável que não acha comprador fica guardado no mercado e volta à venda depois.",
     ),
@@ -387,6 +391,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "merchant_grievance",
         "Com o agravo do bloqueio ligado, o submarino que ataca o comércio afunda também os navios mercantes dos neutros, e cada mil toneladas afundadas aumentam o agravo do neutro contra quem atacou.",
+    ),
+    (
+        "method_by_input_loss",
+        "Um método só é recusado quando a falta dos insumos custaria mais de um vigésimo da produção, cada insumo pela sua parte no valor do que a fábrica faz (valor de desenho), em vez de recusar qualquer insumo comprado abaixo da metade.",
     ),
     (
         "migration_to_vacancy",
