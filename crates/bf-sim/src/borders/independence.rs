@@ -1072,7 +1072,7 @@ impl System<GameWorld> for IndependenceSystem {
         if yearly {
             let kind_ix = s.borders.independence;
             let services = s.services;
-            let facts = measure::facts(&s.cat, services, &[], world);
+            let facts = measure::facts(&s.cat, services, &[], false, world);
             let mut materials: BTreeMap<u16, Fixed> = BTreeMap::new();
             // The support by community: the main culture of every metropole, once a year.
             let cultures = s

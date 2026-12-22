@@ -9,7 +9,7 @@ use bf_sim::data::GameData;
 use bf_sim::econ::prof;
 use bf_sim::econ::yearly::Yearly;
 use bf_sim::game::GameWorld;
-use bf_sim::save_format::{WORLD_MAGIC, decode_world, encode_world};
+use bf_sim::save_format::{WORLD_MAGIC, WORLD_VERSION, decode_world, encode_world};
 use laplace_schelling::schedule::{System, TickCtx};
 use laplace_schelling::{Date, Fixed};
 
@@ -83,16 +83,17 @@ fn the_catalogue_changes_only_under_its_switch() {
     }
 }
 
-/// Without the seed no farm has a productivity of its own, and the save's last field is empty: a
-/// save of version 82, which lacks it, opens as the same world.
+/// Without the seed no farm has a productivity of its own, and the save's last two fields are
+/// empty: a save of version 82, which lacks them, opens as the same world.
 #[test]
-fn a_save_of_82_opens_in_83() {
+fn a_save_of_82_opens() {
     let w = data("").new_world();
     assert!(w.farms.is_empty());
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
-    assert_eq!(b[at..at + 4], 83u32.to_le_bytes());
-    assert_eq!(b.pop(), Some(0), "the empty farms, the last field");
+    assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
+    // The empty years of the drive (84) and farms (83), the last two fields.
+    assert_eq!([b.pop(), b.pop()], [Some(0), Some(0)]);
     b[at..at + 4].copy_from_slice(&82u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
 }

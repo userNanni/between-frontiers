@@ -87,6 +87,7 @@ mede o parâmetro, não o fixa.
 | `ai_budget.threat_full` | 4000 | desenho, ordem de 1925 | gasto militar em paz |
 | `ai_budget.peace_step` / `cut_share` / `war_step` | 5 / 100 / 20 | desenho; `war_step` perto da URSS de 1940–42 | ritmo do rearmamento e da desmobilização |
 | `ai_mobilise.law_up` / `law_down` | 500 / 100 | desenho | leis de conscrição por década |
+| `law_by_years.up_years` / `down_years` / `low` / `down_backing` | 5 / 5 / 300 / 0 | MB1, desenho, lido em um século do rd1 (`ai.pt-BR.md`) | leis de conscrição por década, subidas e descidas |
 | `ai_mobilise.months_full` / `months_step` | 24 / 6 | desenho, França e Alemanha de 1935–36 | tempo de serviço |
 | `ai_mobilise.revisionism_weight` | 2000 | FN21, desenho | — |
 | `reserve_cohorts.training_loss` / `reserve_years` | 50 / 15 | desenho | reserva mobilizável (França, 1939) |
@@ -180,3 +181,9 @@ mede o parâmetro, não o fixa.
   números, ele precisa virar ferramenta.
 - **A ordem:** a calibração começa depois da RD1 e segue o roteiro de `war.pt-BR.md`, "Calibração
   prevista". Este documento só junta as medidas.
+- **Munição em guerra** (2026-12-22, `war.pt-BR.md`, MU1): nas guerras de China, Bélgica e França o
+  mercado entrega de 26 a 42 % da munição pedida, e de 17 a 32 % com o `depot_cap`. Falta ver se é falta
+  de fábrica, de insumo ou de tempo para a indústria reagir.
+- **Gasto militar em paz** (2026-12-22, `war.pt-BR.md`, D2): 1,32 % do PIB do mundo em 2022 no perfil rd1
+  e 0,77 % com o `depot_cap`, contra 2,2 % (SIPRI). A diferença entre os dois é compra para estoque; o que
+  falta está no gasto com as forças em pé.

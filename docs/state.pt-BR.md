@@ -157,7 +157,7 @@ não, e passa a morar na cidade.
   por todos os operários e dependentes, então o desemprego já desconta: regra de Harris–Todaro) com a
   do camponês e do trabalhador rural, as duas somadas à comida que os sem emprego plantam, ao
   preço-base. Abaixo de 1,5 vez nada acontece; o fluxo cresce até dobrar esse prêmio.
-- **Quanto:** 0,03 % por mês dos camponeses ociosos para as cidades do próprio estado, e 0,01 % para
+- **Quanto:** 0,1 % por mês dos camponeses ociosos para as cidades do próprio estado, e 0,04 % para
   as três cidades do país que pagam mais e têm lugar. O operário sem emprego fica na cidade enquanto
   ela paga melhor que o campo e tem lugar; senão volta à terra, como na fase 1.
 - **Lei de migração** por país (`Market::laws.migration`): aberta (padrão) ou restrita

@@ -120,6 +120,8 @@ pub struct PoliticsSystem {
     regime_change: Option<usize>,
     /// FN18, the lost territory (`Switches::lost_territory`); `None` off.
     lost: Option<Arc<crate::relations::LostSetup>>,
+    /// The peasant on a plot of his own is not unemployed (`Switches::own_plot_is_work`).
+    own_plot: bool,
     /// H7b, the characters' effects (`Switches::characters`); `None` off.
     characters: Option<Arc<crate::characters::CharactersSetup>>,
 }
@@ -171,6 +173,7 @@ impl PoliticsSystem {
             government: politics.group(crate::politics::GOVERNMENT_GROUP),
             media: None,
             lost: None,
+            own_plot: false,
             characters: None,
             regime_change: politics
                 .movements
@@ -179,6 +182,12 @@ impl PoliticsSystem {
             politics,
             cat,
         }
+    }
+
+    /// The same system with the peasant on his own plot at work (`Switches::own_plot_is_work`).
+    pub fn with_own_plot(mut self, on: bool) -> Self {
+        self.own_plot = on;
+        self
     }
 
     /// The same system with the lost territory measured (`Switches::lost_territory`).
@@ -640,7 +649,13 @@ impl System<GameWorld> for PoliticsSystem {
         }
         out.refresh = true;
         let econ = &world.econ;
-        let mut facts = measure::facts(&self.cat, self.kinds, &self.manufactures, world);
+        let mut facts = measure::facts(
+            &self.cat,
+            self.kinds,
+            &self.manufactures,
+            self.own_plot,
+            world,
+        );
         // The lost territory, for the year's movements (FN18).
         if let Some(l) = self.lost.as_deref().filter(|_| ctx.date.month == 1) {
             let lost = crate::relations::lost_territory(&l.relations, world, l.table.as_deref());

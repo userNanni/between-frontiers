@@ -218,6 +218,154 @@ sem as chaves da OF1.
   +13,4 %). Com quem sai preso às lojas é +9,3 %, e com menos procura por banco em vez do 6×, +10,8 %.
   O mecanismo dos 9 a 11 % que sobram não está explicado.
 
+## 7. Os camponeses "ociosos" e a tabela da lavoura
+
+Estudo de 2026-12-22 sobre a pergunta que a seção 6 deixou: por que quem sai da fazenda fica na lavoura
+própria. Nenhum dado nem regra mudou.
+
+**Resposta curta.** O "ocioso" do jogo é o agricultor de subsistência, não o desempregado, e a parte
+da gente no campo está perto do censo com as chaves da OF1. A tabela da lavoura tem erros de dado, mas
+consertá-los não tira gente do campo.
+
+| Fazenda + lavoura própria, parte da gente que trabalha | sem a OF1 | com a OF1 | fonte |
+|---|---|---|---|
+| Itália, 1936 | 26 % | 50 % | 47,7 % (censo de 1936) |
+| Índia, 1951 | 56 % | 50 % | ~70 % (OIT, 1956) |
+
+**O que a tabela tem de errado** (`data/economy/buildings.ron`, por nível de grão de 50 km²):
+
+| | no jogo | fonte |
+|---|---|---|
+| Máquinas do trator, lotes por ano | 4 | 96 a 270 (conta minha) |
+| Combustível, toneladas por ano | 30 | 150 a 340 (conta minha) |
+| Colheita a mais só pelo trator | +30 % | sem efeito provado; +0,07 em log na regressão do Banco Mundial |
+| Gente poupada pelo trator | 54 % | 8 a 56 % por fazenda, mediana de ~33 % nos 12 casos da Índia |
+| Grão a mais por kg de adubo | 75 kg | 8 a 12 kg (FAO, 1989: países de produtividade baixa a média, sem falta grave de água) |
+
+- **Por isso a troca é cedo demais:** com a tabela de hoje o trator compensa até com salário zero. O
+  salário de empate é negativo (−51 por semana na Índia, −39 a −125 na Itália).
+- **A poupança é por fazenda que trocou, contra o animal de tração.** Os 8 % e 24 % de Olmstead e Rhode
+  são do trabalho agrícola total dos EUA. Divididos pela parte das fazendas com trator (34 % em 1945,
+  72 % em 1959) dão 23 a 27 % por fazenda (conta minha). Os 12 casos da Índia vão de 8 a 56 %. Contra a
+  enxada a poupança é maior, uns 68 %, e serve para a África.
+- **A semente não tem fonte** e fica como resíduo declarado.
+
+**Sondas de 36 anos, uma rodada cada, sem sorteio.** Todas julgam a fazenda pelo salário rural; a
+primeira linha só tem isso. "Trator" usa 270 lotes, 340 t e nenhuma colheita a mais. "Adubo" dá 10 kg de
+grão por kg.
+
+| Com a OF1 | camponeses da Índia, 1950 (mi) | empregos em fábrica e fazenda na Índia (mi) | PIB 1955 (bi): mundo | Índia | Itália |
+|---|---|---|---|---|---|
+| Só o salário rural | 90,7 | 76,3 | 20 598 | 1 526 | 857 |
+| Trator, poupa 33 % | 88,0 | 78,5 | 20 428 | 1 560 | 830 |
+| Trator, poupa 54 % | 90,8 | 76,7 | 20 484 | 1 538 | 814 |
+| Adubo | 90,4 | 76,4 | 20 581 | 1 562 | 849 |
+| Trator 33 % + adubo | 88,5 | 77,7 | 20 570 | 1 549 | 809 |
+
+- **O efeito é pequeno:** 2 a 3 milhões de 91, dentro do que uma rodada só não separa do acaso. Sem a OF1
+  é igual (de 101,4 para 99,8 milhões).
+- **Ninguém passa fome a mais:** a população mundial de 1955 fica em 3,10 bilhões e as necessidades
+  básicas em 0,67 nas cinco.
+- **A Índia troca do mesmo jeito até 1950.** Com o custo da fonte o empate sobe para ~30 por semana, e o
+  salário rural é 53 a 67. O que segura a troca na vida real é a mão de obra da família, que não recebe
+  salário; o jogo não tem isso.
+- **Limite:** nenhuma sonda foi até 2022, e a `green_revolution` (de 1965 em diante) não mudou.
+
+**Para a calibração:** a tabela com o custo e o adubo da fonte é conserto de dado, não cura para o campo.
+Muda a hash, então entra atrás de chave e com sorteio até 2022.
+
+## 8. A saída dos camponeses da fazenda (estudo, 2026-12-22)
+
+A seção 7 trata de quem já saiu. Esta trata da saída: de 1929 a 1933 os lugares de camponês em fazenda
+caem de 3,4 para 0,6 milhão nos EUA e de 12,4 para 4,1 na China, sem crise. Nenhuma regra nem dado mudou.
+Medido em 13 anos (1925 a 1937) com o perfil `rd1` de 90 chaves, **uma rodada por caso**.
+
+**Resposta curta.** É tudo troca de método; nenhuma fazenda fecha por prejuízo. A troca vira o estado
+inteiro no mesmo dia, antes de a máquina chegar, e o único ritmo é o dinheiro livre no fundo. O preço da
+tabela da lavoura (seção 7) e a `method_by_input_loss` não mudam a velocidade.
+
+### O que tira o camponês
+
+Uma fazenda à mão tem 850 lugares de camponês por nível; mecanizada ou adubada, nenhum.
+
+| Lugares de camponês (mil) | troca de método | desgaste de janeiro | fechadas | construídas | em dezembro |
+|---|---|---|---|---|---|
+| EUA, 1929 | −309 | −29 | 0 | +104 | 3 356 |
+| EUA, 1930 | −971 | −46 | 0 | 0 | 2 339 |
+| EUA, 1931 | −622 | −30 | 0 | 0 | 1 686 |
+| EUA, 1932 | −608 | −21 | 0 | 0 | 1 058 |
+| EUA, 1933 | −488 | −15 | 0 | 0 | 554 |
+| China, 1929 | −2 711 | −133 | 0 | +442 | 12 395 |
+| China, 1930 | −1 729 | −136 | 0 | +66 | 10 596 |
+| China, 1931 | −4 859 | −145 | 0 | +11 | 5 604 |
+| China, 1932 | −1 046 | −80 | 0 | 0 | 4 477 |
+| China, 1933 | −294 | −66 | 0 | 0 | 4 119 |
+
+As parcelas não fecham ao milhar, porque a sonda lê uma vez por mês. Na China um mês só de 1931 tirou
+1,9 milhão.
+
+**Contra a vida real.** Nos EUA do jogo os níveis à mão vão de 73 % (1928) a 10 % (1933): uns 13 pontos
+por ano. As fazendas americanas com trator foram 3,6 % em 1920, 13,5 % em 1930, 23,1 % em 1940, 46,9 %
+em 1950 e 72,3 % em 1959 (Olmstead e Rhode, tab. 1): 1 a 2,8 pontos por ano, e isso no país que
+mecanizou primeiro. As medidas não são a mesma (nível de 50 km² contra fazenda), mas a distância é de
+várias vezes.
+
+### O que a troca causa
+
+Contraprova: a mesma rodada com a fazenda presa ao método que tem.
+
+| | com troca | fazenda presa |
+|---|---|---|
+| Lugares de camponês em 1936, EUA (mil) | 306 | 3 961 |
+| Lugares de camponês em 1936, China (mil) | 3 493 | 19 026 |
+| Renda real do camponês em 1933 (1929 = 100): EUA | 15 | 113 |
+| Alemanha | 27 | 140 |
+| China | 35 | 108 |
+| Itália | 28 | 95 |
+| Japão | 73 | 114 |
+| Vendas dos EUA em 1933 (1929 = 100) | 120 | 122 |
+
+A queda da renda do camponês nesses anos é a troca, não a Depressão. A venda do país quase não muda.
+
+### Que regra deveria frear
+
+| Regra | O que deveria frear | Por que não freia |
+|---|---|---|
+| `paid_switches` (o fundo paga a máquina) | o ritmo, pelo dinheiro | é o único freio de fato, e o fundo cresce sem parar (EUA: 77 bi em 1929, 110 em 1933) |
+| Entrega da máquina | sem trator não há fazenda mecanizada | o método muda **no mesmo dia**; a máquina vira encomenda paga em 1/8 por semana e ninguém espera por ela. A fila de máquinas para obras é de 10 a 14 semanas da produção dos EUA |
+| `method_usable` (insumo à venda) | falta de máquina e ferramenta | só olha a compra da semana passada e só recusa abaixo de 0,5. A máquina fica em 0,63 a 0,95 enquanto a fila cresce |
+| `gradual_switches` | a troca toda em janeiro | espalha os **estados** pelos meses; dentro do estado, todos os níveis viram juntos |
+| Margem de ganho (`SWITCH_MARGIN`, 10 %) | a troca que mal compensa | a mão de obra da família não entra na conta (seção 7) |
+
+As duas do meio são a causa: **a troca não espera a máquina, e não vai nível a nível.**
+
+### É o caso da tabela da lavoura ou da `method_by_input_loss`?
+
+| Níveis à mão, dezembro | 1929 | 1931 | 1933 |
+|---|---|---|---|
+| EUA: como é hoje | 68 % | 39 % | 10 % |
+| EUA: trator com custo da fonte | 69 % | 39 % | 9 % |
+| EUA: `method_by_input_loss` ligada | 67 % | 44 % | 12 % |
+| China: como é hoje | 64 % | 31 % | 24 % |
+| China: trator com custo da fonte | 60 % | 36 % | 23 % |
+| China: `method_by_input_loss` ligada | 38 % | 31 % | 25 % |
+
+Não. O custo certo do trator dá o mesmo ritmo. A `method_by_input_loss` só afrouxa a recusa, então não
+poderia frear; na China adianta a troca em cerca de um ano.
+
+### Opções
+
+| | O que muda | A favor | Contra |
+|---|---|---|---|
+| **S1** | nada | nada a fazer | cinco anos de história em vez de décadas, e uma queda falsa da renda do campo na janela da Depressão |
+| **S2** | teto de níveis por ano | simples | número escolhido à mão, igual para todo país |
+| **S3** (recomendada) | a troca vai nível a nível e só vale quando a máquina daquele nível é entregue | o ritmo sai da produção de máquinas do país e do que ele importa, sem número novo | a instalação tem hoje **um** método por estado: precisa de um estoque "em troca" por instalação, e muda o save |
+| **S4** | S3 mais o custo da mão de obra da família na conta da troca | segura também o país pobre com máquina à venda | precisa de fonte para esse custo; depois da S3 |
+
+A S3 vale para fábrica também, pela mesma regra. **Não está medido** quanto ela atrasa: com a fila de
+hoje a máquina atrasa semanas, não anos, então pode não bastar sozinha. Por isso a primeira medida depois
+do código é o ritmo dos EUA contra a série acima, e a S4 é a etapa seguinte se ele ainda for rápido.
+
 ## Fontes e direitos
 
 Só números isolados, com citação; nenhuma tabela entrou no repositório. Nada de JST nem de COW.
@@ -250,3 +398,12 @@ Só números isolados, com citação; nenhuma tabela entrou no repositório. Nad
   ([INSEE](https://www.bnsp.insee.fr/ark:/12148/bc6p06x16jw.pdf)). © INSEE, reprodução proibida sem
   autorização: a série não pode entrar nos dados. A reconstrução dá 34,1 % na agricultura em 1926,
   contra 38,4 % em S.
+- **Seções 7 e 8:** Olmstead e Rhode, *Reshaping the Landscape*, 2001
+  ([autor](https://faculty.econ.ucdavis.edu/faculty/alolmstead/Recent_Publications/Reshaping_the_Landscape.pdf));
+  Pingali, Bigot e Binswanger, *Agricultural Mechanization and the Evolution of Farming Systems in
+  Sub-Saharan Africa*, apêndice do cap. 11 e tab. 7.4
+  ([Banco Mundial](https://documents1.worldbank.org/curated/en/347731468914757627/pdf/Agricultural-mechanization-and-the-evolution-of-farming-systems-in-sub-Saharan-Africa.pdf));
+  ISTAT, *VIII Censimento 1936*, vol. IV, Relazione
+  ([ISTAT](https://ebiblio.istat.it/digibib/Censimenti%20popolazione/censpop1936/IST0005815vol4parte1_Relazione/IST0005815_Vol4_Professioni_Parte1_Relazione+OCR_ottimizzato.pdf));
+  *The Agricultural Labour Inquiry in India*, *International Labour Review* 73 (4), 1956; FAO, *World
+  Agriculture*, para a resposta ao adubo. Medianas e conversões são contas minhas.
