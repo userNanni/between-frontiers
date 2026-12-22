@@ -45,9 +45,9 @@
         // The savings go with the person (PS1, docs/state.pt-BR.md) and a country without a builder
         // raises the first one from goods (EF1, docs/economy.pt-BR.md).
         "savings_follow_people", "builder_from_goods",
-        // The call-up takes from every trade and stops at 60 % of the men of service age (CV1); the
-        // depot has a ceiling and feeds the front when the market falls short (D2, MU1). All in
-        // docs/war.pt-BR.md. `peace_army_budget` stays out until the cadre rule (QP1).
-        "call_up_from_all", "essential_men", "depot_cap", "depot_ammunition",
+        // The call-up takes from every trade and stops at 60 % of the men of service age (CV1,
+        // docs/war.pt-BR.md). The depot's ceiling and its ammunition (D2, MU1) are out until the
+        // owner sees what they do to the population (docs/rules-together.pt-BR.md).
+        "call_up_from_all", "essential_men",
     ],
 )
