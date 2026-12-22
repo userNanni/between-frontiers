@@ -160,7 +160,8 @@ fn the_reading_gives_the_depot_and_its_ceiling() {
     assert_eq!((ammo.held, ammo.weeks), (Fixed::ZERO, Some(weeks)));
     assert!(ammo.top.is_positive());
 
-    let off = load("war,forces");
-    let war = off.war.as_ref().unwrap();
-    assert!(bf_sim::war::depot_reading(&war.military, war.peace.as_ref().unwrap(), &c).is_none());
+    // The switch off takes the ceiling out of the session's rules, which the screen reads.
+    let rules = load("war,forces").rules();
+    let (mil, peace) = rules.war.as_ref().expect("war rules");
+    assert!(bf_sim::war::depot_reading(mil, peace, &c).is_none());
 }
