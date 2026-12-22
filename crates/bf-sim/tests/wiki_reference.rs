@@ -225,6 +225,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a guerra ligada, a reserva só se apresenta até onde o depósito equipa a infantaria, e o equipamento vai com os homens; o resto espera o depósito encher.",
     ),
     (
+        "call_up_from_all",
+        "A mobilização tira soldados de todos os ofícios do estado, na proporção do tamanho de cada um, e na volta cada um retoma o ofício que deixou; a reserva só ganha por ano a parte da turma que a lei chama, e a convocação para quando não há mais homens em idade de servir; desligada, os soldados saem só dos camponeses ou só dos operários e voltam todos para o campo.",
+    ),
+    (
         "customs_duties",
         "O imposto de importação vai para o Tesouro e encarece o que vem de fora.",
     ),
