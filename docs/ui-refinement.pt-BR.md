@@ -518,6 +518,14 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
   `private_debt`: estoque de US$ 219 milhões, 0,0 % do PIB na tela (≈ 0,02 %, conta minha),
   contra uma dívida pública de 29 % do PIB. Conferir com a C3 se o empréstimo dos bancos ao fundo
   é tão pequeno assim.
+- **Um terço da França de 1925 é de funcionários (achado de dado, print 266; para a
+  calibração).** Metrópole em 1º/1/1925, parte de cada ofício entre os civis: funcionários
+  (`clerk`) 33,9 %, operários 25,3 %, camponeses 21,6 %, operários qualificados 7,8 %,
+  trabalhadores rurais 1,7 %. Terra soma 23,3 %.
+  - A convocação não tem viés: com `call_up_from_all`, em agosto, os convocados são 33,9 %
+    funcionários, 25,7 % operários e 21,3 % camponeses, a mesma composição.
+  - Conferir a composição inicial de ofícios com o censo francês da época, e de onde vêm tantos
+    funcionários.
 
 ## Anotados antes
 
