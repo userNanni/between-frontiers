@@ -106,6 +106,29 @@ impl View {
     }
 }
 
+/// The prices of [`View::last_week`] with [`View::with_split`] alone, without the shares bought
+/// and sold: what the households plan with.
+pub fn prices_last_week(
+    cat: &Catalogue,
+    m: &Market,
+    r: &Region,
+    national: &[bool],
+    split: &[LocalGood],
+) -> Vec<Fixed> {
+    let mut price = m.price.clone();
+    for (li, (&g, l)) in cat.local.iter().zip(&r.local).enumerate() {
+        if !national.get(li).copied().unwrap_or(false) {
+            price[g as usize] = l.price;
+        }
+    }
+    for (&g, l) in cat.split.iter().zip(split) {
+        if l.price.is_positive() {
+            price[g as usize] = l.price;
+        }
+    }
+    price
+}
+
 /// The outcome of one week, for every region (global order).
 pub struct Cleared {
     /// New state of each local good in each region.
