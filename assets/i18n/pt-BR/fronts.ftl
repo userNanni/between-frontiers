@@ -29,7 +29,7 @@ fronts-front-incoming = { $n ->
    *[other] { $weeks } semanas
 }
 fronts-orders = Postura contra cada inimigo
-fronts-orders-note = A ordem vale para todas as frentes contra o inimigo, inclusive as que ainda vão abrir. Para tratar uma frente de outro jeito, use os botões dela, abaixo; a próxima ordem geral desfaz a exceção.
+fronts-orders-note = Vale para todas as frentes contra o inimigo, inclusive as que ainda vão abrir, até você tratar uma delas de outro jeito nos botões dela, abaixo.
 fronts-orders-waiting = Sem frente aberta: a ordem vale quando ela abrir.
 fronts-exception = exceção
 fronts-objective = Objetivo: { $state }

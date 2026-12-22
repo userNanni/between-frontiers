@@ -403,20 +403,26 @@ fn orders(ui: &mut Ui, i18n: &I18n, w: &WarView, out: &mut Out) {
                         });
                     }
                 });
-                match (f.order(), f.drawn) {
-                    (None, Some((n, m))) => bf_ui_kit::small(
-                        ui,
-                        &i18n.tr_args(
-                            "war-posture-mixed",
-                            &[
-                                ("n", arg(i18n.int(n as i64))),
-                                ("m", arg(i18n.int(m as i64))),
-                            ],
-                        ),
+                let note = match (f.order(), f.drawn) {
+                    (None, Some((n, m))) => i18n.tr_args(
+                        "war-posture-mixed",
+                        &[
+                            ("n", arg(i18n.int(n as i64))),
+                            ("m", arg(i18n.int(m as i64))),
+                        ],
                     ),
-                    (_, None) => bf_ui_kit::small(ui, &i18n.tr("fronts-orders-waiting")),
-                    _ => ui.label(""),
+                    (_, None) => i18n.tr("fronts-orders-waiting"),
+                    _ => String::new(),
                 };
+                // A grid gives the last column no width of its own: the note keeps its line.
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(note)
+                            .font(bf_ui_kit::theme::sans(size::SMALL))
+                            .color(color::TEXT_MUTED),
+                    )
+                    .wrap_mode(egui::TextWrapMode::Extend),
+                );
                 ui.end_row();
             }
         });

@@ -101,7 +101,7 @@ pub struct Response {
 }
 
 /// A label and its value, at most this wide: past it the eye loses the line between them.
-const PAIR_WIDTH: f32 = 560.0;
+const PAIR_WIDTH: f32 = 440.0;
 
 fn pair(ui: &mut Ui, label: &str, value: &str) {
     ui.scope(|ui| {
@@ -114,7 +114,7 @@ fn pair(ui: &mut Ui, label: &str, value: &str) {
 /// window too narrow for it.
 fn table(
     ui: &mut Ui,
-    id: impl std::hash::Hash,
+    id: impl std::hash::Hash + std::fmt::Debug,
     head: &[String],
     rows: &[Vec<String>],
 ) -> egui::Response {
@@ -122,8 +122,8 @@ fn table(
         .id_salt(&id)
         .auto_shrink([false, true])
         .show(ui, |ui| {
-            egui::Grid::new(ui.id().with(&id))
-                .spacing(vec2(space::XL, space::XS))
+            egui::Grid::new(ui.scope_id().with(&id))
+                .spacing(vec2(space::MD, space::XS))
                 .min_row_height(0.0)
                 .show(ui, |ui| {
                     let cell = |ui: &mut Ui, text: &str, tint| {
@@ -982,137 +982,6 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
     } else {
         bf_ui_kit::small(ui, &tends);
     }
-    // Why: each term with its points and the measure behind it, as the support read it last week.
-    // A term under half a point leaves the table.
-    let pm = |x: i32| super::budget::pct(i18n, f64::from(x) / 10.0, 1);
-    let measure = |k: &str, x: i32| -> String {
-        match k {
-            "casualties" => s.killed_per_thousand.map(|n| {
-                i18n.tr_args(
-                    "war-support-measure-killed",
-                    &[("killed", arg(i18n.decimal(n, 1)))],
-                )
-            }),
-            "deprivation" => s.killed_per_thousand.map(|_| {
-                i18n.tr_args(
-                    "war-support-measure-basic",
-                    &[("basic", arg(pm(s.deprivation)))],
-                )
-            }),
-            "territory" if x < 0 => s.killed_per_thousand.map(|_| {
-                i18n.tr_args(
-                    "war-support-measure-occupied",
-                    &[("occupied", arg(pm(s.occupied)))],
-                )
-            }),
-            // The front's course, km a week, smoothed.
-            "result" => Some(i18n.tr_args(
-                "war-support-measure-front",
-                &[("km", arg(i18n.decimal(s.momentum_km.abs(), 1)))],
-            )),
-            _ => None,
-        }
-        .unwrap_or_default()
-    };
-    let terms: Vec<Vec<String>> = s
-        .terms
-        .iter()
-        .filter(|(_, x)| x.abs() >= 5)
-        .map(|(k, x)| {
-            let key = match (*k, *x < 0) {
-                ("result", true) => "war-support-why-result-down".to_owned(),
-                ("result", false) => "war-support-why-result-up".to_owned(),
-                ("territory", true) => "war-support-why-territory-lost".to_owned(),
-                ("territory", false) => "war-support-why-territory-won".to_owned(),
-                (k, _) => format!("war-support-why-{k}"),
-            };
-            vec![i18n.tr(&key), signed_whole(*x), measure(k, *x)]
-        })
-        .collect();
-    if !terms.is_empty() {
-        table(
-            ui,
-            ("war-terms", &s.country),
-            &[
-                "war-support-col-term",
-                "war-support-col-points",
-                "war-support-col-measure",
-            ]
-            .map(|k| i18n.tr(k)),
-            &terms,
-        );
-    }
-    // When the other side last proposed peace, and when it may again. With the first proposal
-    // waiting (2a) and none made yet, the weeks are the war's: say when it may first propose,
-    // if its side proposes at all.
-    if !mine && s.first_wait {
-        if s.proposes && s.asked < s.ask_weeks {
-            bf_ui_kit::small(
-                ui,
-                &i18n.tr_args(
-                    "war-support-first-ask",
-                    &[("again", Arg::Num(f64::from(s.ask_weeks - s.asked)))],
-                ),
-            );
-        }
-    } else if !mine && s.ask_weeks > 0 && s.asked < s.ask_weeks {
-        bf_ui_kit::small(
-            ui,
-            &i18n.tr_args(
-                "war-support-asked",
-                &[
-                    ("weeks", Arg::Num(f64::from(s.asked))),
-                    ("again", Arg::Num(f64::from(s.ask_weeks - s.asked))),
-                ],
-            ),
-        );
-    }
-    let groups: Vec<Vec<String>> = s
-        .groups
-        .iter()
-        .take(4)
-        .map(|(key, v, clout)| {
-            vec![
-                i18n.tr(&format!("ig-{key}")),
-                per_mille(i18n, *v),
-                per_mille(i18n, i32::from(*clout)),
-            ]
-        })
-        .collect();
-    if !groups.is_empty() {
-        table(
-            ui,
-            ("war-groups", &s.country),
-            &[
-                "war-support-col-group",
-                "war-support-col-support",
-                "war-support-col-clout",
-            ]
-            .map(|k| i18n.tr(k)),
-            &groups,
-        );
-    }
-    // The movement against the war: its share of the recruits and their weariness, then what it
-    // does (the mobilized, the strike in the war industry, the mutiny) and what slows it (AW6),
-    // each only when there is some.
-    if let Some(m) = &s.anti_war {
-        bf_ui_kit::caption(ui, &i18n.tr("antiwar-title"));
-        let rows: Vec<Vec<String>> = [
-            ("antiwar-movement", m.movement, true),
-            ("antiwar-weariness", m.weariness, true),
-            ("antiwar-mobilized", m.mobilized, false),
-            ("antiwar-strike", m.strike, false),
-            ("antiwar-mutiny", m.mutiny, false),
-            ("antiwar-memory", m.memory, false),
-            ("antiwar-brake", m.brake, false),
-        ]
-        .into_iter()
-        .filter(|(_, x, always)| *always || *x > 0)
-        .map(|(key, x, _)| vec![i18n.tr(key), pm(i32::from(x))])
-        .collect();
-        table(ui, ("war-antiwar", &s.country), &[], &rows)
-            .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("antiwar-tip")));
-    }
     // One warning: the countdown first, why it runs above the collapse, and what the fall brings.
     let mut alert: Vec<String> = Vec::new();
     let early = s.anti_war.as_ref().is_some_and(|m| m.falls_below_peace);
@@ -1178,6 +1047,140 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
             )
             .wrap(),
         );
+    }
+    // Why: each term with its points and the measure behind it, as the support read it last week.
+    // A term under half a point leaves the table.
+    let pm = |x: i32| super::budget::pct(i18n, f64::from(x) / 10.0, 1);
+    let measure = |k: &str, x: i32| -> String {
+        match k {
+            "casualties" => s.killed_per_thousand.map(|n| {
+                i18n.tr_args(
+                    "war-support-measure-killed",
+                    &[("killed", arg(i18n.decimal(n, 1)))],
+                )
+            }),
+            "deprivation" => s.killed_per_thousand.map(|_| {
+                i18n.tr_args(
+                    "war-support-measure-basic",
+                    &[("basic", arg(pm(s.deprivation)))],
+                )
+            }),
+            "territory" if x < 0 => s.killed_per_thousand.map(|_| {
+                i18n.tr_args(
+                    "war-support-measure-occupied",
+                    &[("occupied", arg(pm(s.occupied)))],
+                )
+            }),
+            // The front's course, km a week, smoothed.
+            "result" => Some(i18n.tr_args(
+                "war-support-measure-front",
+                &[("km", arg(i18n.decimal(s.momentum_km.abs(), 1)))],
+            )),
+            _ => None,
+        }
+        .unwrap_or_default()
+    };
+    let terms: Vec<Vec<String>> = s
+        .terms
+        .iter()
+        .filter(|(_, x)| x.abs() >= 5)
+        .map(|(k, x)| {
+            let key = match (*k, *x < 0) {
+                ("result", true) => "war-support-why-result-down".to_owned(),
+                ("result", false) => "war-support-why-result-up".to_owned(),
+                ("territory", true) => "war-support-why-territory-lost".to_owned(),
+                ("territory", false) => "war-support-why-territory-won".to_owned(),
+                (k, _) => format!("war-support-why-{k}"),
+            };
+            vec![i18n.tr(&key), signed_whole(*x), measure(k, *x)]
+        })
+        .collect();
+    if !terms.is_empty() {
+        bf_ui_kit::gap(ui, space::XS);
+        table(
+            ui,
+            ("war-terms", &s.country),
+            &[
+                "war-support-col-term",
+                "war-support-col-points",
+                "war-support-col-measure",
+            ]
+            .map(|k| i18n.tr(k)),
+            &terms,
+        );
+    }
+    // When the other side last proposed peace, and when it may again. With the first proposal
+    // waiting (2a) and none made yet, the weeks are the war's: say when it may first propose,
+    // if its side proposes at all.
+    if !mine && s.first_wait {
+        if s.proposes && s.asked < s.ask_weeks {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "war-support-first-ask",
+                    &[("again", Arg::Num(f64::from(s.ask_weeks - s.asked)))],
+                ),
+            );
+        }
+    } else if !mine && s.ask_weeks > 0 && s.asked < s.ask_weeks {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "war-support-asked",
+                &[
+                    ("weeks", Arg::Num(f64::from(s.asked))),
+                    ("again", Arg::Num(f64::from(s.ask_weeks - s.asked))),
+                ],
+            ),
+        );
+    }
+    let groups: Vec<Vec<String>> = s
+        .groups
+        .iter()
+        .take(4)
+        .map(|(key, v, clout)| {
+            vec![
+                i18n.tr(&format!("ig-{key}")),
+                per_mille(i18n, *v),
+                per_mille(i18n, i32::from(*clout)),
+            ]
+        })
+        .collect();
+    if !groups.is_empty() {
+        bf_ui_kit::gap(ui, space::XS);
+        table(
+            ui,
+            ("war-groups", &s.country),
+            &[
+                "war-support-col-group",
+                "war-support-col-support",
+                "war-support-col-clout",
+            ]
+            .map(|k| i18n.tr(k)),
+            &groups,
+        );
+    }
+    // The movement against the war: its share of the recruits and their weariness, then what it
+    // does (the mobilized, the strike in the war industry, the mutiny) and what slows it (AW6),
+    // each only when there is some.
+    if let Some(m) = &s.anti_war {
+        bf_ui_kit::gap(ui, space::XS);
+        bf_ui_kit::caption(ui, &i18n.tr("antiwar-title"));
+        let rows: Vec<Vec<String>> = [
+            ("antiwar-movement", m.movement, true),
+            ("antiwar-weariness", m.weariness, true),
+            ("antiwar-mobilized", m.mobilized, false),
+            ("antiwar-strike", m.strike, false),
+            ("antiwar-mutiny", m.mutiny, false),
+            ("antiwar-memory", m.memory, false),
+            ("antiwar-brake", m.brake, false),
+        ]
+        .into_iter()
+        .filter(|(_, x, always)| *always || *x > 0)
+        .map(|(key, x, _)| vec![i18n.tr(key), pm(i32::from(x))])
+        .collect();
+        table(ui, ("war-antiwar", &s.country), &[], &rows)
+            .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("antiwar-tip")));
     }
 }
 
@@ -2556,9 +2559,17 @@ fn cut_ours(
     if let Some(r) = raiders {
         against_us(ui, i18n, r, false);
     }
-    for (partner, value) in cut.iter().take(PAIRS_SHOWN) {
-        pair(ui, &country_name(i18n, partner), &pair_value(i18n, *value));
-    }
+    let rows: Vec<Vec<String>> = cut
+        .iter()
+        .take(PAIRS_SHOWN)
+        .map(|(partner, value)| vec![country_name(i18n, partner), pair_value(i18n, *value)])
+        .collect();
+    table(
+        ui,
+        "war-cut",
+        &["war-fleet-col-partner", "war-fleet-col-trade"].map(|k| i18n.tr(k)),
+        &rows,
+    );
     if cut.len() > PAIRS_SHOWN {
         let more = cut.len() - PAIRS_SHOWN;
         bf_ui_kit::small(

@@ -25,11 +25,22 @@ fn count(h: &App, label: &str) -> usize {
         .count()
 }
 
-fn click(h: &mut App, label: &str) {
-    h.query_all(egui_kittest::kittest::by().label(label))
-        .next()
-        .unwrap_or_else(|| panic!("no {label}"))
-        .click();
+fn click(h: &mut App, label: &str, nth: usize) {
+    let found = |h: &App, scroll: bool| {
+        let n = h
+            .query_all(egui_kittest::kittest::by().label(label))
+            .nth(nth)
+            .unwrap_or_else(|| panic!("no {label}"));
+        if scroll {
+            n.scroll_to_me();
+        } else {
+            n.click();
+        }
+    };
+    // A click reaches only what is in sight.
+    found(h, true);
+    h.run_steps(6);
+    found(h, false);
     h.run_steps(4);
 }
 
@@ -100,7 +111,7 @@ fn the_posture_is_given_in_the_fronts_tab_and_read_in_the_war_tab() {
         let enemies = count(&h, link);
         sizes(&mut h, &format!("{locale} war"), &mut failures);
 
-        click(&mut h, link);
+        click(&mut h, link, 0);
         if count(&h, orders) == 0 {
             failures.push(format!("{locale}: the link does not lead to the fronts"));
         }
@@ -114,8 +125,9 @@ fn the_posture_is_given_in_the_fronts_tab_and_read_in_the_war_tab() {
         sizes(&mut h, &format!("{locale} fronts"), &mut failures);
 
         // The first is for every front against the first enemy; the war tab then says it.
-        click(&mut h, attack);
-        click(&mut h, war_tab);
+        click(&mut h, attack, 0);
+        // The window's title has the tab's name too, before it.
+        click(&mut h, war_tab, 1);
         if !until(&mut h, |h| count(h, attacking) > 0) {
             failures.push(format!("{locale}: the war tab does not read the order"));
         }
