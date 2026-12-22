@@ -420,6 +420,17 @@ rolagem fica onde estava.
   - quanto o depósito de cada bem ganha ou perde por semana, e em quanto tempo chega ao teto;
   - quanto dinheiro deixou de ser gasto por causa do teto.
 
+### Soldados pelo ofício que deixaram (`call_up_from_all`, print 266)
+
+- **Tela mínima.** Com a chave, a aba Forças mostra os homens de farda da metrópole por ofício que
+  deixaram, do maior para o menor. Os sem ofício anotado (soldados do começo do jogo ou de save
+  anterior ao 82) e os das colônias têm linha própria; a soma é o grupo dos soldados do país.
+- O registro guarda pessoas com a família; a tela converte em homens (`econ::WORKER_SHARE`).
+- **Falta:**
+  - a parte de cada ofício que está de farda (quanto da indústria a guerra tirou);
+  - o mesmo por estado, no mapa ou na aba da população;
+  - as colônias por ofício.
+
 ### Exército em paz e teto do orçamento: linhas no lugar de parágrafos (print 262)
 
 - Os dois parágrafos da aba Forças (o exército em paz e o teto do orçamento, #635) são densos. No
