@@ -59,14 +59,7 @@ fn the_main_screens_in_use() {
     let user = std::env::temp_dir().join(format!("bf-shots-use-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let first_day = session("ITA", Date::new(1925, 1, 1), Default::default());
-    let mut at_war = war_rules::at_war(war_rules::OFF);
-    // Allies put in for the print: the war's button names each side's leader and counts them.
-    let w = at_war.sim.world_mut();
-    let allies = ["FRA", "ROM", "CZE"].map(|t| {
-        let i = w.countries.iter().position(|(_, c)| c.tag == t);
-        i.unwrap_or_else(|| panic!("no {t}")) as u16
-    });
-    w.war.conflicts.wars[0].side_b.extend(allies);
+    let at_war = war_rules::at_war(war_rules::OFF);
     for (size, name) in [
         (egui::vec2(1280.0, 720.0), "1280"),
         (egui::vec2(1920.0, 1080.0), "1920"),
@@ -103,7 +96,7 @@ fn the_main_screens_in_use() {
         press(&mut h, egui::Key::G);
         click(&mut h, "Orçamento");
         wheel(&mut h, egui::pos2(size.x / 2.0, size.y * 0.65));
-        click(&mut h, "Forças");
+        click(&mut h, "Dívidas entre governos");
         print(&mut h, "tab");
         // At war: the window over the HUD, and the war's button in the agendas.
         let war = home.join("war");
