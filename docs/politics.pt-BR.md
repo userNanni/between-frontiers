@@ -228,6 +228,78 @@ por renda: sem voto só o dinheiro fala; com sufrágio universal, cabeça e dinh
 - Movimentos de comunidade (`Targeted`) ficam parados até as comunidades entrarem nos pops;
   `independence` e `revisionism` crescem mas nunca vencem (pedem fronteira e guerra).
 
+### A roça própria é trabalho (chave `own_plot_is_work`, desligada)
+
+**O defeito.** O `unemployment` dos movimentos conta como parado todo camponês que nenhuma fazenda
+emprega: 54 % da força de trabalho da China. Quem perde a vaga na cidade vira trabalhador de rua no
+mesmo mês (`informal_trade`) e conta como empregado. No rd1 a China passa por isso do limiar de
+`regime_change` (15 %) o século todo, e a legitimidade baixa leva o apoio até a guerra civil
+(`capital-goods.pt-BR.md`, "A China com o salário ligado").
+
+**A regra.** Com a chave, saem da conta os camponeses que a terra livre do estado alimenta
+(`measure::tillers`, pela mesma conta de terra da comida de subsistência), e entram os operários de
+rua (`measure::street_workers`). O camponês sem terra continua. Os limiares não mudam.
+
+**Medido** (rd1 `1e6dfd64`, 61 anos, uma rodada por caso; países acima de 1 milhão):
+
+| | sem a chave | com a chave |
+|---|---:|---:|
+| "Desemprego" da China visto por `regime_change`, 1932 / 1960 / 1985 | 54 / 54 / 54 % | 5 / 17 / 25 % |
+| O mesmo na URSS | 44 / 29 / 22 % | 7 / 20 / 22 % |
+| Países em que `social_protection` cresce, 1955–64 | 1 | 31 |
+| Países em que `regime_change` cresce, 1955–64 | 8 | 5 |
+| Países em que `revisionism` cresce, 1925–34 | 17 | 1 |
+| Apoio da China a `regime_change` em 1985 | 130, depois da mudança de 1959 | 170 e subindo |
+
+- **O trabalho de rua não é crise.** Em país que se urbaniza ele cresce por décadas, e a proteção
+  social passa dos 8 % só por ele em 33 países já em 1925–34.
+- **`revisionism` deixa de crescer.** Recruta soldados, escriturários, proprietários e poucos
+  operários; o desemprego dele vinha dos camponeses. A Alemanha de 1932 lia 13 % e passa a ler 0.
+- **A China continua sem resposta aos movimentos**, com legitimidade zero desde os anos 50; a
+  mudança de regime só começa mais tarde.
+
+**Até 2022** (mesma base, 98 anos, uma rodada por caso):
+
+- **A China não desaba** nos dois casos medidos: a chave sozinha, e a chave com salário pela escassez,
+  método pela perda de insumo e a perturbação de −4 ‰. Este segundo caso, sem a chave, tem guerra
+  civil em 1960, 1964 e 1968–69. É um caso só: não prova que o desabamento some sempre.
+- **O trabalho de rua domina a leitura no fim do século.** Entre os que `social_protection` recruta:
+
+| "Desemprego" com a chave (sem a rua) | 1932 | 1960 | 1985 | 2005 | 2020 |
+|---|---:|---:|---:|---:|---:|
+| EUA | 3,9 % (0,1) | 11,6 % (0,1) | 19,5 % (0) | 27,6 % (0) | 30,5 % (0) |
+| Alemanha | 1,1 % (0) | 6,1 % (0,2) | 7,1 % (0) | 9,2 % (0) | 10,4 % (0) |
+| China | 17,1 % (1,6) | 45,9 % (1,3) | 66,3 % (0,5) | 76,7 % (0,4) | 81,4 % (0,3) |
+| Índia | 21,1 % (0,1) | 44,9 % (0,7) | 65,3 % (0,3) | 65,7 % (1,8) | 65,5 % (0,2) |
+| Países em que só a rua passa dos 8 % | 32 de 61 | 28 de 80 | 63 de 107 | 84 de 120 | 90 de 128 |
+
+A chave tira um erro (o lavrador como desempregado) e deixa outro (o ambulante como desempregado
+inteiro). Por isso fica desligada até a decisão sobre como o jogo representa quem perde o sustento.
+
+**Quem lê a outra conta.** `econ::gold::unemployment` conta todo camponês e não conta a rua. Leem
+dela a confiança das famílias, a IA que desvaloriza, os trilhos da história e a pressão histórica,
+os personagens e as agendas. Se ela usasse a conta da política:
+
+- a confiança reagiria à rua, que cresce quando a fábrica demite, e não à saída do campo;
+- os trilhos que pedem 15 % (Alemanha, EUA e Reino Unido dos anos 30; Roosevelt) não abririam, porque
+  a simulação não tem desemprego da Depressão;
+- a IA que desvaloriza veria a alta anual do trabalho de rua.
+
+**Na tela os números se contradizem.** Já com a chave desligada, dois painéis chamam de "Desemprego"
+contas diferentes:
+
+| Painel | O que conta | China |
+|---|---|---:|
+| Confiança | todo camponês sem fazenda é desempregado; a rua, não | perto de 54 % |
+| Estado | só quem não é camponês; a rua, não | perto de zero |
+| Acompanhamento | a condição do movimento; muda com a chave | 54 % ou 5 a 25 % |
+
+**O do painel do estado está certo como desemprego.** Quem planta a própria roça ou trabalha por conta
+própria está ocupado, e a estatística de desemprego é sobre quem procura emprego. O nome a mostrar é
+"Desemprego (fora do campo)". O valor perto de zero é o que a simulação faz, e falta nela a demissão
+da crise; não é a taxa histórica. Os 54 % medem outra coisa, útil com outro nome: "Fora do emprego
+assalariado". A tela só troca o que mostra; a regra da confiança segue lendo a conta dela.
+
 ### Crise fiscal
 
 A lei de tributação limita o que o Estado arrecada. Duas pontas, cada uma com causa visível:

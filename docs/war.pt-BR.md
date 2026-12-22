@@ -2428,6 +2428,8 @@ Guerra China × Tchecoslováquia de 11/01 a 7/03/2000. Milhões, no dia 1º:
 
 ### A convocação de todos os ofícios (chave `call_up_from_all`, desligada; save 82)
 
+Ligada no perfil rd1 desde 2026-12-22, com a `essential_men`.
+
 **O defeito.** No rd1 a França convocou 16,5 milhões de homens em 1975, com 11,7 milhões de homens
 de 18 a 45 anos na metrópole, e só 9,5 milhões entraram no grupo dos soldados: os outros lutaram sem
 sair do trabalho nem receber soldo. São três causas: a turma que entra na reserva era homens em armas
@@ -2470,7 +2472,8 @@ camponeses (de 52,2 para 67,5 milhões de pessoas no mercado francês, de abril 
 
 ### O teto da convocação (CV1, chave `essential_men`, desligada)
 
-Decisão do dono de 2026-12-22. Só age com `call_up_from_all` ligada.
+Decisão do dono de 2026-12-22. Só age com `call_up_from_all` ligada. As duas estão ligadas no perfil
+rd1 (`rules-together.pt-BR.md`).
 
 **A regra** (`war::system::Forces::men_to_call`): a convocação para quando 600 ‰ dos homens de 18 a
 45 anos da metrópole estão em uniforme, com o exército de paz na conta. Os outros 400 ‰
@@ -2492,6 +2495,19 @@ estava em uniforme ao mesmo tempo; o acumulado de uma guerra inclui mortos e dis
 
 **Limite conhecido:** a chamada tira de todos os ofícios por igual; reservar por ofício (mineiro,
 ferroviário, agricultor) fica para depois.
+
+**Medida** (2026-12-22, 101 anos, rd1 mais `peace_army_budget` e `call_up_from_all`, uma rodada de
+cada; dados em `bf-study-data/war-cal/rd1/three`). "Três" é CV1, OB1b, MU1 e `depot_cap` juntas.
+
+| França, metrópole | sem | CV1 | três |
+|---|---|---|---|
+| pico em uniforme (% dos homens de 18 a 45) | 100,0 (mar/1985) | 60,0 (mar/1985) | 60,0 (mar/1975) |
+| pico (milhões) | 12,49 | 7,49 | 7,08 |
+| convocados em 1965 / 1975 / 1985 (milhões) | 7,47 / 9,64 / 11,44 | 5,62 / 6,05 / 6,44 | 5,65 / 6,10 / 6,49 |
+| meses acima de 45 % | 12 | 8 | 8 |
+
+O segundo maior pico sem a chave é o da Bélgica em 1951, 45,1 %. Em paz a CV1 não muda nada do gasto
+militar.
 
 ### O teto de orçamento e de equipamento (OB1, chaves `peace_army_budget` e `call_up_by_kit`, desligadas)
 
@@ -2623,9 +2639,39 @@ convocado é casado.
 - A folha entra no PIB ao custo, e o Estado compra bens na proporção dela (`GOODS_PER_PAYROLL`): uma
   folha menor derruba os dois sem ninguém ter produzido menos.
 
+**Medida** (mesmas rodadas da CV1; todas com `peace_army_budget` e `call_up_from_all`). Soldo mais bens
+militares, em % do PIB; entre parênteses, só o soldo.
+
+| | sem | OB1b |
+|---|---|---|
+| mundo, 1930 | 1,97 (0,64) | 1,72 (0,33) |
+| mundo, 1970 | 1,37 (0,48) | 1,16 (0,21) |
+| mundo, 2022 | 1,32 (0,43) | 1,11 (0,19) |
+| França, 1965 | 4,01 (2,40) | 2,58 (0,97) |
+| França, 1985 | 5,83 (2,31) | 4,15 (0,86) |
+| Bélgica, 1951 | 4,24 | 2,75 |
+| Polônia, 1938 | 3,63 (1,62) | 2,20 (0,04) |
+
+- **O PIB menor é em parte contabilidade.** Em 2022 o do mundo cai de 103,80 para 102,76 trilhões:
+  0,27 é a folha menor, que entra ao custo, e 0,77 é produção, com queda **não provada**. É uma rodada por
+  versão, e a produção varia entre os três valores de auxílio tanto quanto o próprio efeito (em 2010,
+  84,77 com 300 ‰, 85,13 com 0, 85,04 com 450, contra 85,09 sem a chave). A parte de produção inclui os
+  bens que o Estado deixa de comprar pelo `GOODS_PER_PAYROLL`, que não foram separados.
+- **O auxílio à família só pesa em ano de guerra.** Com 0, 300 e 450 ‰, o soldo da França em 1985 é
+  0,41, 0,86 e 1,14 % do PIB. O gasto do mundo e os picos de homens quase não mudam.
+- **Falta um quadro mínimo.** Onde a lei convoca muito, a conta trata o exército inteiro como conscrito,
+  sem oficiais nem sargentos de carreira. Em 1938, 6 dos 44 países com exército pagam menos de 5 % do
+  soldo cheio (BRA, LTU, POL, ROM, SOV, YUG); em 1970, 8 de 45. O soldo desses países sai baixo demais.
+- **O Brasil muda de lei com a OB1b e o `depot_cap` juntos.** O impulso da `ai_mobilise` em janeiro de
+  1926 é 470 sem as chaves e com cada uma sozinha, e 510 com as duas; o limiar é 500. A IA adota o serviço
+  universal e não volta atrás: 1,73 milhão de homens em 1990, contra 254 mil. É defeito do limiar, não do
+  soldo: 36 de 82 países já estão acima dele naquele janeiro sem nenhuma das chaves.
+
 ### O teto do depósito (D2, chave `depot_cap`, desligada)
 
-Aprovada pelo orquestrador como chave própria, separada da OB1.
+Aprovada pelo orquestrador como chave própria, separada da OB1. **Fora do perfil rd1:** em 101 anos o
+mundo termina com cerca de 5 % menos gente e 3 a 4 % menos PIB; a causa está em estudo
+(`rules-together.pt-BR.md`, "As quatro chaves de guerra").
 
 **O defeito medido:** toda a sobra do teto militar acima das necessidades vira equipamento no
 depósito, sem limite. Só o desgaste (2 ‰ por semana) o segura, em cerca de dez anos de compras.
@@ -2661,9 +2707,9 @@ lida). O teto corta só a entrada.
   15/06/2023](https://euro-sd.com/2023/06/articles/32281/the-art-of-logistics-part-two/), que diz
   não saber a origem do número). Para os exércitos de 1925 é valor de desenho: a fonte não os cobre.
 
-**Limite de hoje:** nenhuma regra tira munição do depósito no combate. O suprimento da frente lê só
-a munição que o mercado entregou na semana (`war::fight`), com ou sem a D2. O estoque custa dinheiro
-e dá trabalho à indústria, mas ainda não segura uma frente sem mercado.
+**Limite sem a MU1:** sem a chave `depot_ammunition` (abaixo), nenhuma regra tira munição do depósito
+no combate. O suprimento da frente lê só a munição que o mercado entregou na semana (`war::fight`), com
+ou sem a D2.
 
 **A medição** (2026-12-21, 101 anos, perfil rd1 de antes da EW2; dados em
 `bf-study-data/war-cal/rd1/d2ammo`). Dólares do jogo; depósitos a preço de base em 1º de janeiro;
@@ -2699,13 +2745,33 @@ gasto em bens militares, sem o soldo. A terceira coluna soma as duas chaves da O
   a 21 milhões de convocados; na terceira, com cerca de 1 milhão, não saltam. O mecanismo não foi
   rastreado.
 
+**De que é feita a queda** (as mesmas rodadas; conta em `stock.py`, na pasta dos dados). A compra para o
+depósito é o que ele cresceu no ano mais o desgaste do que já guardava, a preço de base; o resto é o
+consumo e a reposição das formações.
+
+| bens militares do mundo, % do PIB | 1939 | 1970 | 2010 | 2021 |
+|---|---|---|---|---|
+| sem: para o depósito | 0,84 | 0,65 | 0,81 | 0,74 |
+| sem: o resto | 0,42 | 0,29 | 0,25 | 0,26 |
+| D2: para o depósito | 0,06 | 0,04 | 0,03 | 0,01 |
+| D2: o resto | 0,40 | 0,31 | 0,27 | 0,28 |
+
+- A D2 tira só a compra de um estoque que não parava de crescer. A reposição do que se usa fica igual,
+  também porque as necessidades são compradas antes do depósito.
+- Nas rodadas de 2026-12-22 (perfil rd1 novo) o gasto militar do mundo em 2022, com o soldo, cai de 1,32
+  para 0,77 % do PIB. O mundo real gastou 2,2 % ([SIPRI, *Trends in World Military Expenditure,
+  2022*](https://www.sipri.org/sites/default/files/2023-04/2304_fs_milex_2022.pdf)). A distância já existia
+  e o estoque a escondia em parte: o que falta é gasto com as forças em pé (soldo, consumo, reposição,
+  modernização), que é calibração à parte.
+
 **Item futuro, sem código:** a obsolescência por geração. Hoje o equipamento do depósito não tem
 idade: a arma de 1925 serve à formação de 1985. O real seria o depósito envelhecer com a geração
 que o exército usa.
 
 ### A munição do depósito (MU1, chave `depot_ammunition`, desligada)
 
-Decisão do dono de 2026-12-22. Faz sentido com a D2: sem o teto do depósito os países guardam anos
+Decisão do dono de 2026-12-22. **Fora do perfil rd1** até o dono ver o efeito do `depot_cap` na
+população (`rules-together.pt-BR.md`). Faz sentido com a D2: sem o teto do depósito os países guardam anos
 de munição, e nenhuma frente ficaria sem ela.
 
 **O defeito.** A frente só tem a munição que o mercado entregou na semana. Um país bloqueado, com o
@@ -2725,6 +2791,26 @@ depósito cheio, luta a um quarto da força (`supply_floor`) já na primeira sem
 
 **Limite conhecido:** com o mercado zerado o estoque abaixo de uma semana some em uma ou duas semanas;
 a queda é mais lenta quando o mercado ainda entrega uma parte.
+
+**Medida** (mesmas rodadas da CV1). Munição entregue sobre a pedida na guerra, em %. As duas primeiras
+colunas são só o mercado; as outras, mercado e depósito.
+
+| | sem `depot_cap` | `depot_cap` | `depot_cap` e MU1 | três |
+|---|---|---|---|---|
+| China, 1933 | 26 | 18 | 100 | 100 |
+| China, 1936 | 33 | 17 | 100 | 100 |
+| Bélgica, 1951 | 39 | 32 | 96 | 92 |
+| França, 1965 | 32 | 29 | 87 | 81 |
+| França, 1975 | 38 | 21 | 64 | 64 |
+| França, 1985 | 42 | 18 | 54 | 48 |
+
+- **O mercado entrega menos da metade do que os exércitos maiores pedem**, em todas as rodadas. Se falta
+  fábrica, insumo ou tempo para a indústria reagir não foi estudado (fila de calibração).
+- O depósito francês abre com 25 a 30 vezes o pedido da primeira semana e acaba quase vazio: o pedido
+  cresce com a convocação.
+- Quem começa sem depósito não ganha nada: o Congo de 1951 fica em 28 %.
+- A duração das guerras é a mesma em todas as rodadas, 8 semanas de combate no máximo. Baixas e
+  território não foram comparados.
 
 ## Encomenda de forças (fatia A2)
 

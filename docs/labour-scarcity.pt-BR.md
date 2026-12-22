@@ -7,6 +7,11 @@ Decisão EW2 do dono, no mesmo dia: a `migration_to_vacancy` entra no perfil rd1
 `wage_by_scarcity` fica fora até a medição da CG1 (o gargalo de bens de capital). Nesta página,
 "rd1" é o perfil de 88 chaves, sem a migração.
 
+A medição da CG1 saiu em 2026-12-22, com nove rodadas por variante sobre o rd1 de 90 chaves
+(`capital-goods.pt-BR.md`, "Refeito com a poupança conservada"). O salário sozinho é misto: melhora o
+posto dos países e piora o erro ponderado. Com ele, a China tem guerra civil em 1960 em 15 de 18 rodadas; sem
+ele, em nenhuma de 18. Recomendação, à espera do dono: segue desligado.
+
 ## O problema
 
 Na França de 1941–46 (rd1 e trio) as obras da metrópole param: o surto de construção de 1936–40
