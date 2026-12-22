@@ -112,9 +112,8 @@ pub fn show(
     }
     if let (Some(world), Some(p), Some(r)) = (world, player, places.corner) {
         if places.banner_only {
-            super::mark_frame(ui, r, "country-figures");
             banner_ui(
-                ui,
+                &mut figures_ui(ui, r),
                 Rect::from_min_size(r.min, BANNER),
                 i18n,
                 world,
@@ -127,6 +126,17 @@ pub fn show(
         }
     }
     out
+}
+
+/// The frame of the country figures in `rect`, and the ui whose widgets are its children for
+/// screen readers and for the layout tests.
+fn figures_ui(ui: &mut Ui, rect: Rect) -> Ui {
+    let id = super::mark_frame(ui, rect, "country-figures");
+    ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(rect)
+            .accessibility_parent(id),
+    )
 }
 
 /// A tooltip in the shape: title and value, a summary, then the parts the value comes from.
@@ -845,11 +855,7 @@ fn corner_panel(
     // Panel behind the figures; it also blocks clicks from reaching the map.
     bf_ui_kit::paint_overlay(ui, panel);
     // The banner is part of it.
-    super::mark_frame(
-        ui,
-        panel.union(Rect::from_min_size(origin, BANNER)),
-        "country-figures",
-    );
+    let ui = &mut figures_ui(ui, panel.union(banner));
     ui.interact(
         panel,
         ui.make_persistent_id("hud-panel"),

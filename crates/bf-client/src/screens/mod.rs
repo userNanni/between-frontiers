@@ -238,8 +238,9 @@ pub fn frame(ui: &mut Ui, rect: Rect, name: &str) {
     mark_frame(ui, rect, name);
 }
 
-/// Names `rect` as a window for accessibility, for frames painted another way.
-pub fn mark_frame(ui: &mut Ui, rect: Rect, name: &str) {
+/// Names `rect` as a window for accessibility, for frames painted another way. Returns its id, the
+/// `accessibility_parent` of what lies in it.
+pub fn mark_frame(ui: &mut Ui, rect: Rect, name: &str) -> egui::Id {
     let r = ui.interact(
         rect,
         ui.make_persistent_id(("bf-frame", name)),
@@ -247,4 +248,5 @@ pub fn mark_frame(ui: &mut Ui, rect: Rect, name: &str) {
     );
     let name = name.to_owned();
     r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Window, true, name.clone()));
+    r.id
 }

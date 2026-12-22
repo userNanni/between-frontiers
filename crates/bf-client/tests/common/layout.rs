@@ -46,15 +46,43 @@ pub struct Node {
     pub role: egui::accesskit::Role,
     pub label: String,
     pub rect: Rect,
+    /// One of the country figures at the top: its parents in the tree lead to their frame.
+    pub figure: bool,
+    /// In an area that scrolls, out of the part that shows. It is not drawn, but it still reports
+    /// its place, over whatever lies there.
+    pub scrolled: bool,
 }
 
 pub fn nodes(h: &Harness<'_, App>) -> Vec<Node> {
+    use egui::accesskit::Role;
     let screen = h.ctx.content_rect();
+    // A bar is as tall as the part that shows, and a sibling of what it scrolls.
+    let bars: Vec<_> = h
+        .query_all(egui_kittest::kittest::by())
+        .filter_map(|n| {
+            let a = n.accesskit_node();
+            let b = a.bounding_box()?;
+            (a.role() == Role::ScrollBar && b.height() > b.width()).then_some((
+                a.parent()?.id(),
+                b.y0,
+                b.y1,
+            ))
+        })
+        .collect();
     h.query_all(egui_kittest::kittest::by())
         .filter_map(|n| {
             let a = n.accesskit_node();
             let b = a.bounding_box()?;
+            let parents: Vec<_> = std::iter::successors(a.parent(), |p| p.parent()).collect();
+            let y = (b.y0 + b.y1) / 2.0;
             Some(Node {
+                figure: parents.iter().any(|p| {
+                    p.role() == Role::Window && p.label().as_deref() == Some("country-figures")
+                }),
+                scrolled: a.role() != Role::ScrollBar
+                    && bars.iter().any(|(of, y0, y1)| {
+                        (y < *y0 || y > *y1) && parents.iter().skip(1).any(|p| p.id() == *of)
+                    }),
                 role: a.role(),
                 label: a.label().or_else(|| a.value()).unwrap_or_default(),
                 rect: Rect::from_min_max(
@@ -135,18 +163,11 @@ pub fn check(h: &Harness<'_, App>, case: &str) -> Vec<String> {
 /// Texts side by side never run into each other: a number that does not fit would. (A cut text
 /// keeps its whole label for screen readers, so the check is on where the texts lie.)
 ///
-/// An overlap inside the frame of the country figures does not count: each figure cuts its value
-/// in a fixed cell, so the other text is a panel's, scrolled past the panel's top. The screen
-/// does not draw it, but it still reports its place there.
+/// See [`overlaps`] for the one pair that does not count.
 pub fn no_overlapping_text(h: &Harness<'_, App>, case: &str) -> Vec<String> {
     let labels: Vec<Node> = nodes(h)
         .into_iter()
         .filter(|n| n.role == egui::accesskit::Role::Label && !n.label.is_empty())
-        .collect();
-    let figures: Vec<Rect> = nodes(h)
-        .into_iter()
-        .filter(|n| n.role == egui::accesskit::Role::Window && n.label == "country-figures")
-        .map(|n| n.rect)
         .collect();
     let mut out = Vec::new();
     // A sum or a count shown narrower than it is wide was cut.
@@ -174,12 +195,21 @@ pub fn no_overlapping_text(h: &Harness<'_, App>, case: &str) -> Vec<String> {
             ));
         }
     }
+    out.extend(overlaps(&labels, case));
+    out
+}
+
+/// The labels that run into each other. A country figure and a panel's text scrolled out of view
+/// do not: the screen does not draw that text. Two figures do, as any other two labels.
+pub fn overlaps(labels: &[Node], case: &str) -> Vec<String> {
+    let mut out = Vec::new();
     for (i, a) in labels.iter().enumerate() {
         for b in &labels[i + 1..] {
             let both = a.rect.intersect(b.rect);
             let same_row = both.height() > a.rect.height().min(b.rect.height()) * 0.5;
-            let scrolled_past = figures.iter().any(|f| f.contains(both.center()));
-            if same_row && both.width() > 1.0 && !scrolled_past {
+            let not_drawn =
+                (a.figure && !b.figure && b.scrolled) || (b.figure && !a.figure && a.scrolled);
+            if same_row && both.width() > 1.0 && !not_drawn {
                 out.push(format!(
                     "{case}: {:?} {:?} runs into {:?} {:?}",
                     a.label, a.rect, b.label, b.rect
