@@ -401,6 +401,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Todo janeiro o fundo do país paga, em bens e em obra, o desgaste do ano do último nível de cada tipo de fábrica enquanto ele dá lucro, e o que não paga se gasta; desligada, um nível único some inteiro 67 anos depois de feito.",
     ),
     (
+        "law_by_years",
+        "A lei de conscrição do país sem jogador só endurece depois de alguns anos seguidos de ameaça alta; com a ameaça baixa por alguns anos, o país desfaz um passo por vez, até a lei com que começou. Precisa da chave `ai_mobilise`. Desligada, um só janeiro de ameaça já muda a lei, e ela nunca volta atrás.",
+    ),
+    (
         "launcher_range",
         "Cada lançador nuclear alcança tantos km a partir do país, das bases no exterior ou, o submarino, do mar; o equilíbrio conta só os que chegam à capital do outro lado.",
     ),

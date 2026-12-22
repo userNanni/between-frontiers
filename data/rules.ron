@@ -77,6 +77,11 @@
     // law, its months of service and its research focus by its military budget over its forces'
     // floor (data/military/peace.ron, ai_mobilise). Needs ai_budget.
     ai_mobilise: false,
+    // MB1 (docs/ai.pt-BR.md): the conscription law of ai_mobilise waits for a threat that stays
+    // high, or low, for some Januaries in a row, and what a threat raised goes back a step at a
+    // time (data/military/peace.ron, law_by_years). Needs ai_mobilise. Off: one January is
+    // enough, and no law ever goes back.
+    law_by_years: false,
     // IA17 (docs/ai.pt-BR.md): with war, each January a country without a player above a share
     // of the world's GDP opens a nuclear programme, tests and builds its arsenal as its threat
     // climbs (data/military/peace.ron, ai_nuclear). The first use stays N7's.

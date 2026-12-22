@@ -101,6 +101,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `jobs_follow_use` | desligada | A fábrica que vende menos do que pode fazer demite parte da equipe a cada mês. |
 | `last_plant_upkeep` | desligada | Todo janeiro o fundo do país paga, em bens e em obra, o desgaste do ano do último nível de cada tipo de fábrica enquanto ele dá lucro, e o que não paga se gasta; desligada, um nível único some inteiro 67 anos depois de feito. |
 | `launcher_range` | desligada | Cada lançador nuclear alcança tantos km a partir do país, das bases no exterior ou, o submarino, do mar; o equilíbrio conta só os que chegam à capital do outro lado. |
+| `law_by_years` | desligada | A lei de conscrição do país sem jogador só endurece depois de alguns anos seguidos de ameaça alta; com a ameaça baixa por alguns anos, o país desfaz um passo por vez, até a lei com que começou. Precisa da chave `ai_mobilise`. Desligada, um só janeiro de ameaça já muda a lei, e ela nunca volta atrás. |
 | `ledger_record` | desligada | Cada linha do livro de dívidas entre governos guarda o que foi pago e perdoado, e a que acaba fica no registro. |
 | `lost_territory` | desligada | O território perdido desde 1925 e o povo do país no vizinho alimentam o movimento revisionista. |
 | `market_orders_trade` | desligada | O que o Estado compra, os bens das obras e a manutenção do capital entram na procura do comércio com as encomendas das fábricas e das famílias: a falta de ferramentas e máquinas das obras passa a ser procurada lá fora. |
