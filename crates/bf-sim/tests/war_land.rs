@@ -92,6 +92,7 @@ fn a_declared_war_has_fronts_and_combat() {
         &d.war.as_ref().unwrap().military,
         w,
         s.clock().date,
+        &Default::default(),
     );
     let border: Vec<_> = week
         .segments

@@ -111,6 +111,10 @@ pub struct PeaceRules {
     /// over the needs fills the depot without end.
     #[serde(default)]
     pub depot_cap: Option<DepotCap>,
+    /// MU1 (`Switches::depot_ammunition`): the war on land draws on the depot the ammunition the
+    /// market did not deliver; set by the switch.
+    #[serde(skip)]
+    pub depot_ammunition: bool,
     /// The nuclear programme (N1, N2); `None`: no programme can start.
     #[serde(default)]
     pub nuclear_programme: Option<super::programme::ProgrammeRule>,

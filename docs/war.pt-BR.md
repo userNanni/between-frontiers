@@ -2630,6 +2630,28 @@ gasto em bens militares, sem o soldo. A terceira coluna soma as duas chaves da O
 idade: a arma de 1925 serve à formação de 1985. O real seria o depósito envelhecer com a geração
 que o exército usa.
 
+### A munição do depósito (MU1, chave `depot_ammunition`, desligada)
+
+Decisão do dono de 2026-12-22. Faz sentido com a D2: sem o teto do depósito os países guardam anos
+de munição, e nenhuma frente ficaria sem ela.
+
+**O defeito.** A frente só tem a munição que o mercado entregou na semana. Um país bloqueado, com o
+depósito cheio, luta a um quarto da força (`supply_floor`) já na primeira semana.
+
+**A regra** (`war::system::draw_ammunition`):
+- Em guerra, o depósito entrega o que faltou: o pedido de munição da semana menos o que o mercado
+  entregou. O que foi comprado para o próprio depósito não conta como pedido da frente. Em paz o
+  treino não saca.
+- O suprimento da frente passa a ser (entregue + sacado) ÷ pedido, no máximo 1. A rota até a frente
+  (`supply_path`) continua multiplicando.
+- **Gradual:** com menos de uma semana de combate em estoque, o depósito entrega a falta × (estoque ÷
+  uma semana). A frente enfraquece ao longo de semanas. É valor de desenho, sem fonte.
+- A reposição é a da D2: a sobra do teto militar, até `ammo_weeks`.
+- Sem campo novo no save; a tela já mostra as semanas de munição no depósito (D2).
+
+**Limite conhecido:** com o mercado zerado o estoque abaixo de uma semana some em uma ou duas semanas;
+a queda é mais lenta quando o mercado ainda entrega uma parte.
+
 ## Encomenda de forças (fatia A2)
 
 O jogador encomenda tropas, navios e aviões; o Estado paga com o teto militar, logo depois das

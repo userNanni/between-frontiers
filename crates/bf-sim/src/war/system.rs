@@ -2,6 +2,7 @@
 //! the state bought, the reserve reports when mobilized, the size in peace follows the men of
 //! service age once a year, and the soldiers each region holds are set every month.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use laplace_schelling::Fixed;
@@ -973,16 +974,19 @@ impl Forces {
         Vec<super::composition::Conversion>,
         Option<super::reserve::CountryReserve>,
         Option<u64>,
+        Option<Fixed>,
     ) {
         let mil = &self.military;
         let rules = &mil.rules;
         let mut c = cw.clone();
         // D1: the installment of a country still bringing its reservists home.
         let mut demob_step: Option<u64> = None;
+        // MU1: the week's ammunition over what the front asked for, with the depot's.
+        let mut fill: Option<Fixed> = None;
         let mut conversions: Vec<super::composition::Conversion> =
             world.war.composition.of(ci as u16).cloned().collect();
         let Some(m) = world.econ.markets.get(ci) else {
-            return (c, conversions, None, None);
+            return (c, conversions, None, None, None);
         };
         let newest = |ty: u16| self.newest(world, ci, ty);
         // The player's orders stay within the caps by type it did not confirm passing (AL3).
@@ -1088,6 +1092,26 @@ impl Forces {
         for (g, q) in &cw.upgrade {
             let got = *q * m.buy_ratio.get(*g as usize).copied().unwrap_or(Fixed::ZERO);
             add(&mut c.depot, *g, got);
+        }
+        // MU1: at war on land, the depot makes up the ammunition the market did not deliver; the
+        // purchases for the depot itself are not the front's order.
+        let ammo = rules.ammunition;
+        if self.peace.depot_ammunition && self.fight.is_some() && in_a_war(world, ci) {
+            let of = |list: &[(u16, Fixed)]| -> Fixed {
+                let mine = list.iter().filter(|(g, _)| *g == ammo);
+                mine.map(|(_, q)| *q).sum()
+            };
+            let asked = of(&cw.orders) - of(&cw.upgrade);
+            if asked.is_positive() {
+                let ratio = m.buy_ratio.get(usize::from(ammo)).copied();
+                let delivered = asked * ratio.unwrap_or(Fixed::ONE);
+                let mut drawn = Fixed::ZERO;
+                if let Some(e) = c.depot.iter_mut().find(|e| e.0 == ammo) {
+                    drawn = draw_ammunition(asked, delivered, e.1);
+                    e.1 -= drawn;
+                }
+                fill = Some(((delivered + drawn) / asked).min(Fixed::ONE));
+            }
         }
         if !c.depot.is_empty() {
             for f in &mut c.formations {
@@ -1436,13 +1460,7 @@ impl Forces {
             list.iter().map(|(g, q)| *q * m.price[*g as usize]).sum()
         };
         // At war on land (`Switches::war`), the forces order the ammunition of combat.
-        let combat = self.fight.is_some()
-            && world
-                .war
-                .conflicts
-                .wars
-                .iter()
-                .any(|w| w.side_a.contains(&(ci as u16)) || w.side_b.contains(&(ci as u16)));
+        let combat = self.fight.is_some() && in_a_war(world, ci);
         let needs = |c: &CountryWar| needs_of(mil, &self.peace, c, combat, Some((world, ci)));
         let (first, _) = needs(&c);
         let mut spare = room - price(&first);
@@ -1607,7 +1625,7 @@ impl Forces {
         if let Some(r) = &res {
             c.reserve = r.men();
         }
-        (c, conversions, res, demob_step)
+        (c, conversions, res, demob_step, fill)
     }
 }
 
@@ -1722,9 +1740,14 @@ impl System<GameWorld> for Forces {
         let mut conversions: Vec<Vec<super::composition::Conversion>> = Vec::new();
         let mut reserves: Vec<super::reserve::CountryReserve> = Vec::new();
         let mut demob = super::demob::DemobState::default();
+        // MU1: the ammunition each country at war has this week over what it asked for.
+        let mut ammunition = BTreeMap::new();
         for ci in 0..world.countries.len().max(world.war.countries.len()) {
             let cw = world.war.countries.get(ci).unwrap_or(&empty);
-            let (c, k, r, d) = self.country_week(ctx, world, ci, cw);
+            let (c, k, r, d, fill) = self.country_week(ctx, world, ci, cw);
+            if let Some(x) = fill {
+                ammunition.insert(ci as u16, x);
+            }
             countries.push(c);
             conversions.push(k);
             reserves.extend(r);
@@ -1766,7 +1789,9 @@ impl System<GameWorld> for Forces {
             .fight
             .as_ref()
             .filter(|_| !world.war.conflicts.wars.is_empty() || ctx.date.day <= 7)
-            .map(|setup| super::fight::fight_week(setup, &self.military, world, ctx.date));
+            .map(|setup| {
+                super::fight::fight_week(setup, &self.military, world, ctx.date, &ammunition)
+            });
         // The war at sea, only while a war is under way.
         let date = ctx.date.to_string();
         let sea = self
@@ -2276,6 +2301,13 @@ pub fn state_purchases<'a>(
     out
 }
 
+/// Whether `ci` is a side of a war under way.
+fn in_a_war(world: &GameWorld, ci: usize) -> bool {
+    let me = ci as u16;
+    let mut wars = world.war.conflicts.wars.iter();
+    wars.any(|w| w.side_a.contains(&me) || w.side_b.contains(&me))
+}
+
 /// The land army in peace by how its men joined (OB1 A).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Ranks {
@@ -2380,6 +2412,20 @@ pub(crate) fn kit_men(equipment: &[(u16, Fixed)], depot: &[(u16, Fixed)], men: u
         return u64::MAX;
     }
     (elements.max(0) as u64).saturating_mul(u64::from(men))
+}
+
+/// MU1 (`Switches::depot_ammunition`): the ammunition the depot gives this week of the `asked`,
+/// of which the market delivered `delivered`: what is missing, as far as the `stock` goes. Under a
+/// week of combat in stock it is rationed by how much of that week is left (DESIGN VALUE), so the
+/// front weakens over weeks and not at once.
+fn draw_ammunition(asked: Fixed, delivered: Fixed, stock: Fixed) -> Fixed {
+    let missing = (asked - delivered).max(Fixed::ZERO);
+    let drawn = if stock >= asked {
+        missing
+    } else {
+        missing * stock.max(Fixed::ZERO) / asked
+    };
+    drawn.min(stock).max(Fixed::ZERO)
 }
 
 /// D2 (`Switches::depot_cap`): the depot's ceiling by good, from the standing formations (all but
@@ -2932,6 +2978,25 @@ mod by_class_tests {
         assert_eq!(kit_men(&kit, &depot[..1], 1000), 0);
         // No equipment in the catalogue: no limit.
         assert_eq!(kit_men(&[], &depot, 1000), u64::MAX);
+    }
+
+    #[test]
+    fn the_depot_gives_the_front_what_the_market_lacks() {
+        let f = Fixed::from_int;
+        // The market delivers 60 of 100: 40 out of a full depot, and nothing when it delivers all.
+        assert_eq!(draw_ammunition(f(100), f(60), f(400)), f(40));
+        assert_eq!(draw_ammunition(f(100), f(100), f(400)), Fixed::ZERO);
+        // Half a week in stock: half of what is missing.
+        assert_eq!(draw_ammunition(f(100), f(60), f(50)), f(20));
+        assert_eq!(draw_ammunition(f(100), f(60), Fixed::ZERO), Fixed::ZERO);
+        // Under a week of stock, what it gives falls week by week and never runs to a stop.
+        let mut stock = f(100);
+        let mut last = f(41);
+        for _ in 0..6 {
+            let d = draw_ammunition(f(100), f(60), stock);
+            assert!(d.is_positive() && d < last, "{d:?} after {last:?}");
+            (stock, last) = (stock - d, d);
+        }
     }
 
     #[test]

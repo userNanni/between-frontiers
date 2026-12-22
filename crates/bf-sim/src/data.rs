@@ -2118,6 +2118,8 @@ impl GameData {
             if !self.switches.depot_cap {
                 peace.depot_cap = None;
             }
+            // MU1: the depot covers the ammunition the market lacks; off, it only holds it.
+            peace.depot_ammunition = self.switches.depot_ammunition;
             // FN4 and FN5: the forces age, the warhead cap; off, as before.
             if !self.switches.force_aging {
                 peace.aging = None;

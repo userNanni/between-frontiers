@@ -241,6 +241,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a guerra ligada, os reservistas convocados voltam para casa em parcelas mensais (3 meses, valor de desenho) e não todos na semana em que a mobilização acaba; os soldados da economia seguem o exército na semana da chamada e da volta, e a população de soldados segue o exército no mês, não 10 % ao mês.",
     ),
     (
+        "depot_ammunition",
+        "Na guerra em terra, o depósito entrega à frente a munição que o mercado não entregou na semana; com menos de uma semana de combate em estoque, ele raciona e a frente perde força aos poucos; a rota até a frente continua valendo. Desligada, a frente só tem a munição que o mercado entregou, por mais cheio que o depósito esteja.",
+    ),
+    (
         "depot_cap",
         "Com as forças ligadas, o Estado para de comprar cada bem militar além das necessidades quando o depósito já tem um segundo equipamento das formações em pé, ou quatro semanas de munição de combate (valores de desenho); o dinheiro fica no Tesouro, e o que já passava do teto não some, só se desgasta e é usado.",
     ),
