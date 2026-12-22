@@ -6,7 +6,8 @@
 //!
 //! - `game::Switches::last_plant_upkeep`: the country's fund pays each January for the year's
 //!   wear of a last level that earns, in goods and building work; the part it cannot pay, or
-//!   that the market has nothing of, wears out as before.
+//!   that the market has nothing of, wears out as before. While a builder waits in the queue,
+//!   the upkeep takes only the building work left after it.
 //! - `game::Switches::builder_from_goods`: where no builder is left, the first in the fund's
 //!   queue goes up by hand: the fund buys the materials and pays the hands, over half a year.
 
@@ -15,6 +16,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use laplace_schelling::Fixed;
 
 use super::catalogue::Catalogue;
+use super::construction::{self, Waiting};
 use super::monthly::{level_capital, market_wages};
 use super::state::{Market, Region};
 use super::{Economy, fill, plant_tfp, prof};
@@ -23,6 +25,8 @@ use crate::game::GameWorld;
 /// Months a builder raised by hand takes when nothing is short: a work's fastest pace
 /// (`construction::MIN_WEEKS`).
 const MONTHS: i64 = 6;
+
+const WEEKS: i64 = 52;
 
 /// What the two rules did over a run, for the bench only (never read by the simulation): the
 /// last levels kept (one a year each), the value ordered for them, the months of building by
@@ -46,6 +50,32 @@ pub struct Upkeep {
     pub cost: Fixed,
 }
 
+/// The building work the upkeep may still order this year: what the builders at work make in a
+/// year, less all that the queue needs down to its last builder and what earlier upkeep still
+/// waits for. `None`, no bound, where no builder is in the queue.
+fn work_left(cat: &Catalogue, m: &Market) -> Option<Fixed> {
+    let cg = usize::from(cat.construction?);
+    let (_, ahead) =
+        construction::down_to(m, Waiting::default(), |p| builds(cat, usize::from(p.kind)))?;
+    Some((m.supply[cg] * WEEKS - ahead - m.construction[cg]).max(Fixed::ZERO))
+}
+
+/// The building work the upkeep asks for this week, of the `week` points it would take: while a
+/// builder is in the queue, no more than the supply leaves once the works down to it have theirs.
+/// Then the builder gets the points it would get with no upkeep at all (test below).
+pub fn work_this_week(
+    cat: &Catalogue,
+    m: &Market,
+    supply: Fixed,
+    w: Waiting<'_>,
+    week: Fixed,
+) -> Fixed {
+    match construction::down_to(m, w, |p| builds(cat, usize::from(p.kind))) {
+        Some((ahead, _)) => week.min(supply - ahead).max(Fixed::ZERO),
+        None => week,
+    }
+}
+
 /// The last levels the funds keep up this January, best return first within each fund's cash.
 /// `wear` is the year's wear of a level.
 pub fn upkeep(cat: &Catalogue, world: &GameWorld, wear: Fixed) -> Vec<Upkeep> {
@@ -61,7 +91,7 @@ pub fn upkeep(cat: &Catalogue, world: &GameWorld, wear: Fixed) -> Vec<Upkeep> {
     }
     let mut out = Vec::new();
     for (mi, m) in econ.markets.iter().enumerate() {
-        let mut list: Vec<(Fixed, Upkeep)> = Vec::new();
+        let mut list: Vec<(Fixed, Fixed, Upkeep)> = Vec::new();
         for (kind, b) in cat.buildings.iter().enumerate() {
             let (n, ri) = levels[mi * nk + kind];
             // The state replaces its own levels, and the crafts are left to fade.
@@ -83,6 +113,8 @@ pub fn upkeep(cat: &Catalogue, world: &GameWorld, wear: Fixed) -> Vec<Upkeep> {
                 continue;
             }
             let (mut kept, mut goods, mut cost) = (Fixed::ZERO, Vec::new(), Fixed::ZERO);
+            // The share of the wear that building work makes good.
+            let mut by_work = Fixed::ZERO;
             for &(g, part, work) in &b.construction {
                 let gi = usize::from(g);
                 // What nobody makes or brings in cannot mend anything.
@@ -95,6 +127,7 @@ pub fn upkeep(cat: &Catalogue, world: &GameWorld, wear: Fixed) -> Vec<Upkeep> {
                     _ => value / m.price[gi],
                 };
                 let g = if work {
+                    by_work += Fixed::from_ratio(part, 1000);
                     cat.construction.unwrap_or(g)
                 } else {
                     g
@@ -108,6 +141,7 @@ pub fn upkeep(cat: &Catalogue, world: &GameWorld, wear: Fixed) -> Vec<Upkeep> {
             }
             list.push((
                 p.profit / year,
+                by_work,
                 Upkeep {
                     region: ri,
                     kind: p.kind,
@@ -117,10 +151,17 @@ pub fn upkeep(cat: &Catalogue, world: &GameWorld, wear: Fixed) -> Vec<Upkeep> {
                 },
             ));
         }
-        list.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.kind.cmp(&b.1.kind)));
+        list.sort_by(|a, b| b.0.cmp(&a.0).then(a.2.kind.cmp(&b.2.kind)));
         // Upkeep comes before new works: the fund's cash bounds it, not what it promised them.
         let mut cash = m.pool.max(Fixed::ZERO);
-        for (_, mut u) in list {
+        let mut work = work_left(cat, m);
+        for (_, by_work, mut u) in list {
+            if let (Some(left), Some(cg)) = (work, cat.construction) {
+                trim_work(&mut u, cg, by_work, left, m.price[usize::from(cg)]);
+                if u.goods.is_empty() {
+                    continue;
+                }
+            }
             if u.cost > cash {
                 let paid = fill(cash, u.cost);
                 if paid <= Fixed::ZERO {
@@ -133,10 +174,38 @@ pub fn upkeep(cat: &Catalogue, world: &GameWorld, wear: Fixed) -> Vec<Upkeep> {
                 u.cost = cash;
             }
             cash -= u.cost;
+            if let (Some(left), Some(cg)) = (&mut work, cat.construction) {
+                *left -= ordered(&u, cg);
+            }
             out.push(u);
         }
     }
     out
+}
+
+/// The building work in an order.
+fn ordered(u: &Upkeep, cg: u16) -> Fixed {
+    u.goods
+        .iter()
+        .filter(|(g, _)| *g == cg)
+        .map(|(_, q)| *q)
+        .sum()
+}
+
+/// Cuts an order to the `left` points of building work there are: the wear that work would have
+/// made good (`by_work` of the year's) goes on.
+fn trim_work(u: &mut Upkeep, cg: u16, by_work: Fixed, left: Fixed, price: Fixed) {
+    let wants = ordered(u, cg);
+    if wants <= left {
+        return;
+    }
+    let share = fill(left, wants);
+    for (_, q) in u.goods.iter_mut().filter(|(g, _)| *g == cg) {
+        *q *= share;
+    }
+    u.goods.retain(|(_, q)| q.is_positive());
+    u.cost -= (wants - ordered(u, cg)) * price;
+    u.kept -= by_work * (Fixed::ONE - share);
 }
 
 /// The orders join the goods the fund buys week by week, at the week's price.
@@ -297,5 +366,90 @@ pub fn raise_first_builders(
         note(2, 1);
         note(3, value.to_int_round());
         note(4, step.wages.to_int_round());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::econ::state::Project;
+
+    const CG: u16 = 3;
+
+    #[test]
+    fn work_that_is_not_there_leaves_its_part_of_the_wear() {
+        let int = Fixed::from_int;
+        let u = Upkeep {
+            region: 0,
+            kind: 0,
+            kept: Fixed::ONE,
+            goods: vec![(1, int(10)), (CG, int(40))],
+            cost: int(10 + 40 * 2),
+        };
+        let cut = |left: i64| {
+            let mut u = u.clone();
+            trim_work(&mut u, CG, Fixed::from_ratio(1, 2), int(left), int(2));
+            u
+        };
+        assert_eq!(cut(40), u);
+        let half = cut(20);
+        assert_eq!(half.kept, Fixed::from_ratio(3, 4));
+        assert_eq!(half.goods, vec![(1, int(10)), (CG, int(20))]);
+        assert_eq!(half.cost, int(50));
+        let none = cut(0);
+        assert_eq!(none.kept, Fixed::from_ratio(1, 2));
+        assert_eq!(none.goods, vec![(1, int(10))]);
+        assert_eq!(none.cost, int(10));
+    }
+
+    /// The upkeep's work shares the week's points by the same ratio as the queue: bounded by
+    /// what the supply leaves after the works down to the builder, it slows none of these.
+    #[test]
+    fn the_upkeep_does_not_slow_the_builder_in_the_queue() {
+        let int = Fixed::from_int;
+        let work = |kind: u16, points: i64| Project {
+            region: 0,
+            kind,
+            method: 0,
+            public: false,
+            points: int(points),
+            left: int(points),
+        };
+        // A house, the builder (kind 9), another house: 100 points a week each.
+        let queue = vec![work(1, 2600), work(9, 2600), work(1, 2600)];
+        for supply in [0, 50, 150, 200, 250, 300, 400] {
+            let built = |upkeep: Fixed| {
+                let mut m = Market {
+                    queue: queue.clone(),
+                    ..Market::empty(0)
+                };
+                let wants = construction::queue_want(&m, Waiting::default()) + upkeep;
+                let share = fill(int(supply), wants).min(Fixed::ONE);
+                construction::deliver(&mut m, share, Fixed::ONE, Waiting::default());
+                m.queue[1].left
+            };
+            let m = Market {
+                queue: queue.clone(),
+                ..Market::empty(0)
+            };
+            let (ahead, all) =
+                construction::down_to(&m, Waiting::default(), |p| p.kind == 9).unwrap();
+            assert_eq!((ahead, all), (int(200), int(5200)));
+            let upkeep = int(500).min(int(supply) - ahead).max(Fixed::ZERO);
+            let (with, without) = (built(upkeep), built(Fixed::ZERO));
+            // To the rounding of the shared ratio.
+            assert!(
+                (with - without).abs() <= Fixed::from_ratio(1, 1000),
+                "supply {supply}: {with:?} left, {without:?} without the upkeep"
+            );
+        }
+        let m = Market {
+            queue,
+            ..Market::empty(0)
+        };
+        assert_eq!(
+            construction::down_to(&m, Waiting::default(), |p| p.kind == 5),
+            None
+        );
     }
 }

@@ -88,6 +88,26 @@ pub fn queue_want(m: &Market, w: Waiting<'_>) -> Fixed {
     m.queue.iter().filter(|p| !waits(p, w)).map(want).sum()
 }
 
+/// The works of the queue down to the last one `is` picks, that one included: the points they
+/// ask for this week, and all they still need. `None` where the queue has no such work. What
+/// stands behind them in line slows none of them while it asks for no more than the supply
+/// leaves over their weekly points (`last_plant::work_this_week`).
+pub fn down_to(
+    m: &Market,
+    w: Waiting<'_>,
+    is: impl Fn(&Project) -> bool,
+) -> Option<(Fixed, Fixed)> {
+    let last = m.queue.iter().rposition(|p| !waits(p, w) && is(p))?;
+    Some(
+        m.queue[..=last]
+            .iter()
+            .filter(|p| !waits(p, w))
+            .fold((Fixed::ZERO, Fixed::ZERO), |(week, all), p| {
+                (week + want(p), all + p.left)
+            }),
+    )
+}
+
 /// What a week of deliveries did to the queue.
 pub struct Delivery {
     /// Works finished this week, in queue order.

@@ -116,6 +116,55 @@ fn a_last_level_that_earns_is_kept_while_the_fund_pays() {
     assert!(life.is_none_or(|n| n > 67), "{life:?}");
 }
 
+/// Points of building work ordered for the upkeep of a single level in one January, and the wear
+/// left on it, with 1,000 points a week made and a work of `kind` in the queue that still needs
+/// `left`.
+fn work_ordered(kind: &str, left: i64) -> (Fixed, Fixed) {
+    let (d, mut w) = world();
+    let cat = &d.catalogue;
+    let cg = usize::from(cat.construction.unwrap());
+    let plant = cat.building("power_plant").unwrap() as u16;
+    let (mi, ri) = place(&w);
+    single(&mut w, mi, ri, plant);
+    let m = &mut w.econ.markets[mi];
+    m.pool = Fixed::from_int(1_000_000_000_000);
+    m.construction.fill(Fixed::ZERO);
+    m.buy_ratio.fill(Fixed::ONE);
+    m.supply[cg] = Fixed::from_int(1_000);
+    m.queue = vec![Project {
+        region: ri as u32,
+        kind: cat.building(kind).unwrap() as u16,
+        method: 0,
+        public: false,
+        points: Fixed::from_int(left),
+        left: Fixed::from_int(left),
+    }];
+    let ctx = TickCtx {
+        date: Date::new(1926, 1, 1),
+        tick: 1,
+        seed: 7,
+        stream: 0,
+    };
+    let y = yearly(&d, true);
+    let c = y.compute(&ctx, &w);
+    y.apply(&ctx, c, &mut w);
+    let q = w.econ.markets[mi].construction[cg];
+    (q, w.econ.regions[ri].plant_mut(plant).wear)
+}
+
+/// With a builder in the queue the upkeep orders only the building work left after it, and what
+/// it does not get wears out; any other work bounds nothing.
+#[test]
+fn the_upkeep_takes_the_work_left_after_the_builder() {
+    let (free, kept) = work_ordered("urban_housing", 60_000);
+    assert!(free.is_positive());
+    // A year makes 52,000 points: plenty after a small builder, none after a large one.
+    assert_eq!(work_ordered("construction_sector", 5_000), (free, kept));
+    let (none, worn) = work_ordered("construction_sector", 60_000);
+    assert_eq!(none, Fixed::ZERO);
+    assert!(worn > kept, "{worn:?} {kept:?}");
+}
+
 /// A country without a builder raises one in half a year: the wages leave the fund and reach the
 /// labourers to the last unit, and the materials wait to be bought like any work's.
 #[test]

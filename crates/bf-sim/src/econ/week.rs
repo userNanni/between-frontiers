@@ -82,6 +82,25 @@ fn construction_this_week(left: Fixed) -> Fixed {
     left.mul_ratio(1, 8).max(left.min(Fixed::ONE))
 }
 
+/// `construction_this_week` of good `gi`, except that the building work of the last plants'
+/// upkeep, the only work bought this way, comes after the builder in the queue
+/// (`last_plant::work_this_week`).
+fn bought_this_week(
+    cat: &Catalogue,
+    m: &Market,
+    gi: usize,
+    left: Fixed,
+    supply: Fixed,
+    waiting: super::construction::Waiting<'_>,
+) -> Fixed {
+    let week = construction_this_week(left);
+    if cat.construction.map(usize::from) == Some(gi) {
+        super::last_plant::work_this_week(cat, m, supply, waiting, week)
+    } else {
+        week
+    }
+}
+
 pub struct Week {
     /// The peace dividend (`game::Switches::peace_dividend`, DP1): the military cut is not
     /// spent on the civilian goods.
@@ -785,7 +804,7 @@ fn market_extra(
     }
     for (gi, &left) in m.construction.iter().enumerate() {
         if left > Fixed::ZERO {
-            demand[gi] += construction_this_week(left);
+            demand[gi] += bought_this_week(cat, m, gi, left, supply[gi], waiting);
         }
     }
     // Capital that found no project still turns over: maintenance, housing, roads.
@@ -2264,6 +2283,23 @@ impl System<GameWorld> for Week {
                 super::customs::pay(m, d[mi]);
             }
             m.uncollected = self.fiscal_capacity.then_some(Fixed::ZERO);
+            let waiting = super::construction::Waiting {
+                stopped: stopped.as_deref(),
+                holders: holders.as_deref().map(|h| (h, mi as u16)),
+            };
+            // What the week asked for, read before the queue moves.
+            let asked: Vec<Fixed> = m
+                .construction
+                .iter()
+                .enumerate()
+                .map(|(gi, &left)| {
+                    if left > Fixed::ZERO {
+                        bought_this_week(cat, m, gi, left, m.supply[gi], waiting)
+                    } else {
+                        Fixed::ZERO
+                    }
+                })
+                .collect();
             // The building trade delivers points to the queue of works.
             m.budget.works = Fixed::ZERO;
             if let Some(cg) = construction_good {
@@ -2272,15 +2308,7 @@ impl System<GameWorld> for Week {
                 if let Some(order) = levers.order(mi) {
                     super::levers::order_queue(m, order);
                 }
-                let d = super::construction::deliver(
-                    m,
-                    m.buy_ratio[cg],
-                    m.price[cg],
-                    super::construction::Waiting {
-                        stopped: stopped.as_deref(),
-                        holders: holders.as_deref().map(|h| (h, mi as u16)),
-                    },
-                );
+                let d = super::construction::deliver(m, m.buy_ratio[cg], m.price[cg], waiting);
                 m.pool -= d.private_cost;
                 m.treasury -= d.public_cost;
                 m.budget.works = d.public_cost;
@@ -2289,7 +2317,7 @@ impl System<GameWorld> for Week {
             for gi in 0..cat.goods.len() {
                 let left = m.construction[gi];
                 if left > Fixed::ZERO {
-                    let bought = construction_this_week(left) * m.buy_ratio[gi];
+                    let bought = asked[gi] * m.buy_ratio[gi];
                     m.construction[gi] = (left - bought).max(Fixed::ZERO);
                     m.pool -= bought * m.price[gi];
                 }
