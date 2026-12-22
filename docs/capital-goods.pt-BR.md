@@ -1,8 +1,8 @@
 # O gargalo de bens de capital (CG1)
 
-Duas chaves, desligadas e neutras (o padrão de 10 anos segue `71d55cda`, o rd1 de 88 chaves segue
-`6ee9ce46`). **Sem recomendação de ligar até a base consertada:** tudo o que está medido aqui saiu
-do rd1 com o defeito da poupança (abaixo) e se refaz depois do conserto.
+Duas chaves, desligadas e neutras (o padrão de 10 anos segue `71d55cda`; o rd1 segue `6ee9ce46` com
+88 chaves e `8b65f2f4` com as 89 de hoje). **Sem recomendação de ligar até a base consertada:** tudo
+o que está medido aqui saiu do rd1 com o defeito da poupança (abaixo) e se refaz depois do conserto.
 
 ## O problema
 
@@ -101,7 +101,29 @@ ninguém paga por isso. Medido, uma trajetória, com a mesma base:
   acertar o sinal. Ligada agora, tira 15 % do PIB mundial e piora as cinco leituras. Não foi medida
   junto com `gold_standard` nem `capital_follows_rate`.
 
-<!--BAL-->
+**O saldo de bens de capital por país.** Importação líquida de ferramentas, máquinas e equipamento
+elétrico, em % do PIB do país (negativo: exporta). É conta sobre a sonda: a semana de janeiro vezes
+52, a preço de base, sobre o PIB do ano anterior. Janeiro tem pico de encomendas, e o número pode
+estar alto.
+
+| com (a) | 1935 | 1950 | 1960 | 1975 | 1990 | 2010 |
+|---|---|---|---|---|---|---|
+| EUA | −0,5 | −0,1 | −0,1 | −1,3 | −8,8 | −0,7 |
+| Reino Unido | +0,6 | −0,2 | −0,1 | −0,3 | −3,9 | −0,6 |
+| Alemanha | −1,4 | −0,3 | −0,2 | −0,9 | −28,8 | −1,7 |
+| Japão | −0,8 | −0,1 | +0,8 | −0,3 | −1,2 | −1,7 |
+| China | +0,8 | −0,1 | −0,1 | +7,8 | −1,0 | −0,3 |
+| Raj | −0,6 | −0,1 | +0,4 | −0,4 | −1,9 | −0,3 |
+
+- Sem a (a), o saldo é praticamente zero nos seis países e nos seis anos, mesmo quando falta:
+  em 1935 a China compra 82 % do que pede, o Japão 82 % e o Raj 80 %. Com a (a), os seis compram
+  tudo em todos esses anos.
+- Com a (a), a Alemanha exporta 29 % do PIB em 1990 sem receber. No mesmo ano a França, com o fundo
+  inflado pelo defeito da poupança, importa 46 % do dela (ferramentas e máquinas). O saldo de 1990
+  mede também o defeito.
+- **O elo com o erro do PIB não aparece aqui.** Quem mais piora com a (a) são a Islândia, Omã e a
+  Libéria, sem saldo medido, e não os grandes exportadores. A hipótese segue hipótese.
+
 ## A refazer
 
 Sobre o rd1 com a poupança conservada: rd1, (b), salário, (b) + salário, (a) e rd1 sem a
