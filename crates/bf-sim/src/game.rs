@@ -2226,6 +2226,11 @@ pub struct Switches {
     /// same number. Off: every soldier earns the soldier's wage, and the cap counts a conscript
     /// at `budget.conscript_pay_mille`.
     pub conscript_payroll: bool,
+    /// QP1, the career cadre (`war::conscript`, docs/war.pt-BR.md, "O quadro de carreira (QP1)"):
+    /// at least `conscript_pay.cadre_mille` of the land army in peace is of career and earns the
+    /// soldier's wage, in the payroll and in the budget's cap. Needs `conscript_payroll`. Off:
+    /// where the law takes more men than the army holds, everyone in it is a conscript.
+    pub career_cadre: bool,
     /// OB1 B, the call-up by the kit (`war::system::kit_men`): the reserve reports only as far as
     /// the depot equips the infantry, and the equipment goes with the men; the rest waits for
     /// the depot to fill. Off: a share of the reserve each week whatever the depot holds
@@ -2445,6 +2450,11 @@ pub struct Switches {
     /// by the same weights. Needs `confidence`. Off: the contagion adds their level every month,
     /// and a world all at −1000 stays there.
     pub contagion_pull: bool,
+    /// Fear keeps money (`docs/confidence.pt-BR.md`, "A contração da demanda de 1929"): the
+    /// precautionary saving stays with the households instead of going to the investment fund the
+    /// same week, and the investors' fear holds back the fund's money for new works and methods.
+    /// Needs `confidence`. Off: a panic builds more.
+    pub fear_keeps_money: bool,
     /// H8, the starting rule "historical pressure" (`historical_pressure`;
     /// `docs/history-rails.pt-BR.md`, "Regras de partida", HR11): switches H2 to H7 on together
     /// (`casus_belli`, `characters`, `history_agendas`, `history_entries`, `history_pressure`,
@@ -2880,6 +2890,7 @@ impl Switches {
         "call_up_by_kit",
         "call_up_from_all",
         "conscript_payroll",
+        "career_cadre",
         "customs_duties",
         "demob_follows_war",
         "depot_ammunition",
@@ -2891,6 +2902,7 @@ impl Switches {
         "fallout_deaths",
         "farm_gap_closes",
         "farm_productivity_seed",
+        "fear_keeps_money",
         "fixed_methods",
         "fleet_fuel",
         "fleet_missions",
@@ -3042,6 +3054,7 @@ impl Switches {
             "call_up_by_kit" => self.call_up_by_kit = true,
             "call_up_from_all" => self.call_up_from_all = true,
             "conscript_payroll" => self.conscript_payroll = true,
+            "career_cadre" => self.career_cadre = true,
             "customs_duties" => self.customs_duties = true,
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
@@ -3051,6 +3064,7 @@ impl Switches {
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fallout_by_burst" => self.fallout_by_burst = true,
             "fallout_deaths" => self.fallout_deaths = true,
+            "fear_keeps_money" => self.fear_keeps_money = true,
             "fixed_methods" => self.fixed_methods = true,
             "fleet_fuel" => self.fleet_fuel = true,
             "fleet_missions" => self.fleet_missions = true,
@@ -3407,6 +3421,7 @@ pub fn schedule_with_diag(
                 || (switches.capital_local_payout && switches.foreign_flow),
             fiscal_capacity: switches.fiscal_capacity,
             wage_by_scarcity: switches.wage_by_scarcity,
+            fear_keeps_money: switches.fear_keeps_money,
             orders_trade: switches.market_orders_trade,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),
@@ -3475,6 +3490,7 @@ pub fn schedule_with_diag(
             fixed_methods: switches.fixed_methods,
             state_industry: switches.state_industry,
             loop_fix: switches.construction_loop_fix,
+            fear_keeps: switches.fear_keeps_money,
             dividend: dividend.clone(),
             own_input: switches.own_input_fix,
             input_loss: switches.method_by_input_loss,
@@ -3518,6 +3534,7 @@ pub fn schedule_with_diag(
                     wage_floor: switches.small_market_wage_floor,
                     fixed_methods: switches.fixed_methods,
                     loop_fix: switches.construction_loop_fix,
+                    fear_keeps: switches.fear_keeps_money,
                     own_input: switches.own_input_fix,
                     input_loss: switches.method_by_input_loss,
                     scarcity: switches.wage_by_scarcity,
@@ -3532,6 +3549,7 @@ pub fn schedule_with_diag(
             media,
             fixed_methods: switches.fixed_methods,
             loop_fix: switches.construction_loop_fix,
+            fear_keeps: switches.fear_keeps_money,
             dividend,
             own_input: switches.own_input_fix,
             input_loss: switches.method_by_input_loss,
