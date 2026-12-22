@@ -132,6 +132,9 @@ pub struct PeaceRules {
     /// Conscription, service and research by the budget (`war::mobilise`, switch `ai_mobilise`).
     #[serde(default)]
     pub ai_mobilise: Option<super::mobilise::MobiliseRule>,
+    /// MB1: the years of threat a conscription law takes (switch `law_by_years`).
+    #[serde(default)]
+    pub law_by_years: Option<super::mobilise::LawYearsRule>,
     /// CF1 (`fleet_fuel` in the file): the fleet's coal and oil, and the distance from the ports.
     #[serde(default, rename = "fleet_fuel")]
     pub fleet_fuel_rule: Option<super::fleet_fuel::FleetFuelRules>,

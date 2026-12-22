@@ -175,7 +175,7 @@ fn the_colonial_troops_count_once() {
     assert_eq!(placed(&called), (metro, colony + men));
 }
 
-/// A save of version 81 has every field but the last two: it opens with nobody on record.
+/// A save of version 81 has every field but the last three: it opens with nobody on record.
 #[test]
 fn a_save_of_81_opens() {
     let d = data("war,forces");
@@ -184,8 +184,8 @@ fn a_save_of_81_opens() {
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
     assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
-    // The empty farms (83) and the empty record (82), the last two fields.
-    assert_eq!([b.pop(), b.pop()], [Some(0), Some(0)]);
+    // The empty years of the drive (84), farms (83) and record (82), the last three fields.
+    assert_eq!([b.pop(), b.pop(), b.pop()], [Some(0); 3]);
     b[at..at + 4].copy_from_slice(&81u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
 }

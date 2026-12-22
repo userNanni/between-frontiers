@@ -274,6 +274,11 @@ pub struct GameWorld {
     /// `farm_productivity_seed`); empty while it is off. Written with the economy (`ECON`).
     #[serde(default)]
     pub farms: crate::econ::farms::FarmsState,
+    /// How many Januaries in a row each country's drive to rearm has been high or low
+    /// (`war::mobilise`, switch `law_by_years`); empty while it is off. Written with the politics
+    /// (`POLITY`).
+    #[serde(default)]
+    pub drive_years: crate::war::mobilise::DriveYears,
 }
 
 impl HashState for GameWorld {
@@ -447,6 +452,11 @@ impl HashState for GameWorld {
             h.section("farms");
             self.farms.hash_state(h);
         }
+        // Worlds whose laws do not wait for the years keep their hash.
+        if !self.drive_years.is_empty() {
+            h.section("drive_years");
+            self.drive_years.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -566,6 +576,7 @@ impl GameWorld {
             war_demob: Default::default(),
             called: Default::default(),
             farms: Default::default(),
+            drive_years: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2078,6 +2089,11 @@ pub struct Switches {
     /// service (with `reserve_cohorts`) and turns its new science to military technology. Needs
     /// `ai_budget`, whose budget moves slowly: the drive lags the threat by years.
     pub ai_mobilise: bool,
+    /// MB1 (`war::mobilise`): the conscription law of `ai_mobilise` waits for a drive that stays
+    /// high, or low, for some Januaries in a row (`data/military/peace.ron`, `law_by_years`), and
+    /// the way down has a threshold and a backing of its own. Needs `ai_mobilise`. Off: one
+    /// January over the threshold is enough, and in a century no law ever goes back.
+    pub law_by_years: bool,
     /// IA17, the AI's nuclear ladder (`war::nuclear_ai`, the owner's IA17): with `war`, each
     /// January a country without a player above a share of the world's GDP opens a nuclear
     /// programme, tests and builds its arsenal as its threat climbs three rungs (a hostile
@@ -2905,6 +2921,7 @@ impl Switches {
         "jobs_follow_use",
         "last_plant_upkeep",
         "launcher_range",
+        "law_by_years",
         "ledger_record",
         "lost_territory",
         "market_orders_trade",
@@ -3064,6 +3081,7 @@ impl Switches {
             "influence_ties" => self.influence_ties = true,
             "jobs_follow_use" => self.jobs_follow_use = true,
             "launcher_range" => self.launcher_range = true,
+            "law_by_years" => self.law_by_years = true,
             "officer_school" => self.officer_school = true,
             "ledger_record" => self.ledger_record = true,
             "lost_territory" => self.lost_territory = true,
@@ -4632,6 +4650,10 @@ mod tests {
         let now_headed = crate::save_format::encode_world(&with_ledger, None).unwrap();
         assert_eq!(
             hash_of(&decode_world(&now_headed).unwrap()),
+            hash_of(&with_ledger)
+        );
+        assert_eq!(
+            hash_of(&headed(83, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
         assert_eq!(

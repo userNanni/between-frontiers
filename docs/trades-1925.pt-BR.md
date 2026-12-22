@@ -274,6 +274,98 @@ grão por kg.
 **Para a calibração:** a tabela com o custo e o adubo da fonte é conserto de dado, não cura para o campo.
 Muda a hash, então entra atrás de chave e com sorteio até 2022.
 
+## 8. A saída dos camponeses da fazenda (estudo, 2026-12-22)
+
+A seção 7 trata de quem já saiu. Esta trata da saída: de 1929 a 1933 os lugares de camponês em fazenda
+caem de 3,4 para 0,6 milhão nos EUA e de 12,4 para 4,1 na China, sem crise. Nenhuma regra nem dado mudou.
+Medido em 13 anos (1925 a 1937) com o perfil `rd1` de 90 chaves, **uma rodada por caso**.
+
+**Resposta curta.** É tudo troca de método; nenhuma fazenda fecha por prejuízo. A troca vira o estado
+inteiro no mesmo dia, antes de a máquina chegar, e o único ritmo é o dinheiro livre no fundo. O preço da
+tabela da lavoura (seção 7) e a `method_by_input_loss` não mudam a velocidade.
+
+### O que tira o camponês
+
+Uma fazenda à mão tem 850 lugares de camponês por nível; mecanizada ou adubada, nenhum.
+
+| Lugares de camponês (mil) | troca de método | desgaste de janeiro | fechadas | construídas | em dezembro |
+|---|---|---|---|---|---|
+| EUA, 1929 | −309 | −29 | 0 | +104 | 3 356 |
+| EUA, 1930 | −971 | −46 | 0 | 0 | 2 339 |
+| EUA, 1931 | −622 | −30 | 0 | 0 | 1 686 |
+| EUA, 1932 | −608 | −21 | 0 | 0 | 1 058 |
+| EUA, 1933 | −488 | −15 | 0 | 0 | 554 |
+| China, 1929 | −2 711 | −133 | 0 | +442 | 12 395 |
+| China, 1930 | −1 729 | −136 | 0 | +66 | 10 596 |
+| China, 1931 | −4 859 | −145 | 0 | +11 | 5 604 |
+| China, 1932 | −1 046 | −80 | 0 | 0 | 4 477 |
+| China, 1933 | −294 | −66 | 0 | 0 | 4 119 |
+
+As parcelas não fecham ao milhar, porque a sonda lê uma vez por mês. Na China um mês só de 1931 tirou
+1,9 milhão.
+
+**Contra a vida real.** Nos EUA do jogo os níveis à mão vão de 73 % (1928) a 10 % (1933): uns 13 pontos
+por ano. As fazendas americanas com trator foram 3,6 % em 1920, 13,5 % em 1930, 23,1 % em 1940, 46,9 %
+em 1950 e 72,3 % em 1959 (Olmstead e Rhode, tab. 1): 1 a 2,8 pontos por ano, e isso no país que
+mecanizou primeiro. As medidas não são a mesma (nível de 50 km² contra fazenda), mas a distância é de
+várias vezes.
+
+### O que a troca causa
+
+Contraprova: a mesma rodada com a fazenda presa ao método que tem.
+
+| | com troca | fazenda presa |
+|---|---|---|
+| Lugares de camponês em 1936, EUA (mil) | 306 | 3 961 |
+| Lugares de camponês em 1936, China (mil) | 3 493 | 19 026 |
+| Renda real do camponês em 1933 (1929 = 100): EUA | 15 | 113 |
+| Alemanha | 27 | 140 |
+| China | 35 | 108 |
+| Itália | 28 | 95 |
+| Japão | 73 | 114 |
+| Vendas dos EUA em 1933 (1929 = 100) | 120 | 122 |
+
+A queda da renda do camponês nesses anos é a troca, não a Depressão. A venda do país quase não muda.
+
+### Que regra deveria frear
+
+| Regra | O que deveria frear | Por que não freia |
+|---|---|---|
+| `paid_switches` (o fundo paga a máquina) | o ritmo, pelo dinheiro | é o único freio de fato, e o fundo cresce sem parar (EUA: 77 bi em 1929, 110 em 1933) |
+| Entrega da máquina | sem trator não há fazenda mecanizada | o método muda **no mesmo dia**; a máquina vira encomenda paga em 1/8 por semana e ninguém espera por ela. A fila de máquinas para obras é de 10 a 14 semanas da produção dos EUA |
+| `method_usable` (insumo à venda) | falta de máquina e ferramenta | só olha a compra da semana passada e só recusa abaixo de 0,5. A máquina fica em 0,63 a 0,95 enquanto a fila cresce |
+| `gradual_switches` | a troca toda em janeiro | espalha os **estados** pelos meses; dentro do estado, todos os níveis viram juntos |
+| Margem de ganho (`SWITCH_MARGIN`, 10 %) | a troca que mal compensa | a mão de obra da família não entra na conta (seção 7) |
+
+As duas do meio são a causa: **a troca não espera a máquina, e não vai nível a nível.**
+
+### É o caso da tabela da lavoura ou da `method_by_input_loss`?
+
+| Níveis à mão, dezembro | 1929 | 1931 | 1933 |
+|---|---|---|---|
+| EUA: como é hoje | 68 % | 39 % | 10 % |
+| EUA: trator com custo da fonte | 69 % | 39 % | 9 % |
+| EUA: `method_by_input_loss` ligada | 67 % | 44 % | 12 % |
+| China: como é hoje | 64 % | 31 % | 24 % |
+| China: trator com custo da fonte | 60 % | 36 % | 23 % |
+| China: `method_by_input_loss` ligada | 38 % | 31 % | 25 % |
+
+Não. O custo certo do trator dá o mesmo ritmo. A `method_by_input_loss` só afrouxa a recusa, então não
+poderia frear; na China adianta a troca em cerca de um ano.
+
+### Opções
+
+| | O que muda | A favor | Contra |
+|---|---|---|---|
+| **S1** | nada | nada a fazer | cinco anos de história em vez de décadas, e uma queda falsa da renda do campo na janela da Depressão |
+| **S2** | teto de níveis por ano | simples | número escolhido à mão, igual para todo país |
+| **S3** (recomendada) | a troca vai nível a nível e só vale quando a máquina daquele nível é entregue | o ritmo sai da produção de máquinas do país e do que ele importa, sem número novo | a instalação tem hoje **um** método por estado: precisa de um estoque "em troca" por instalação, e muda o save |
+| **S4** | S3 mais o custo da mão de obra da família na conta da troca | segura também o país pobre com máquina à venda | precisa de fonte para esse custo; depois da S3 |
+
+A S3 vale para fábrica também, pela mesma regra. **Não está medido** quanto ela atrasa: com a fila de
+hoje a máquina atrasa semanas, não anos, então pode não bastar sozinha. Por isso a primeira medida depois
+do código é o ritmo dos EUA contra a série acima, e a S4 é a etapa seguinte se ele ainda for rápido.
+
 ## Fontes e direitos
 
 Só números isolados, com citação; nenhuma tabela entrou no repositório. Nada de JST nem de COW.
@@ -306,7 +398,7 @@ Só números isolados, com citação; nenhuma tabela entrou no repositório. Nad
   ([INSEE](https://www.bnsp.insee.fr/ark:/12148/bc6p06x16jw.pdf)). © INSEE, reprodução proibida sem
   autorização: a série não pode entrar nos dados. A reconstrução dá 34,1 % na agricultura em 1926,
   contra 38,4 % em S.
-- **Seção 7:** Olmstead e Rhode, *Reshaping the Landscape*, 2001
+- **Seções 7 e 8:** Olmstead e Rhode, *Reshaping the Landscape*, 2001
   ([autor](https://faculty.econ.ucdavis.edu/faculty/alolmstead/Recent_Publications/Reshaping_the_Landscape.pdf));
   Pingali, Bigot e Binswanger, *Agricultural Mechanization and the Evolution of Farming Systems in
   Sub-Saharan Africa*, apêndice do cap. 11 e tab. 7.4

@@ -1668,6 +1668,8 @@ impl GameData {
             .and_then(|(b, (_, peace))| {
                 Some(Arc::new(crate::war::mobilise::MobiliseSetup {
                     rule: peace.ai_mobilise.clone()?,
+                    // MB1 (`Switches::law_by_years`).
+                    law_years: peace.law_by_years.filter(|_| switches.law_by_years),
                     budget: b.rule.clone(),
                     // FN21 (`Switches::revisionist_drive`).
                     revisionism: self
