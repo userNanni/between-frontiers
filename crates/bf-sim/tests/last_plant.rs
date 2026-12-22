@@ -32,6 +32,7 @@ fn yearly(d: &GameData, on: bool) -> Yearly {
         media: None,
         fixed_methods: false,
         loop_fix: false,
+        fear_keeps: false,
         dividend: None,
         own_input: false,
         // The methods stay as they are: only the wear is under test.

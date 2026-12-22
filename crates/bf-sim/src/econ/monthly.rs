@@ -659,6 +659,8 @@ pub struct Investment {
     /// base price, and a maker of a construction good the market is short of is not held back
     /// by it ([`short_maker`]).
     pub loop_fix: bool,
+    /// `Switches::fear_keeps_money`: the investors' fear holds back the fund's new works.
+    pub fear_keeps: bool,
     /// The peace dividend (`Switches::peace_dividend`, DP1): its works' part joins the public
     /// works' budget.
     pub dividend: Option<Arc<super::public::DividendRule>>,
@@ -1489,6 +1491,9 @@ impl System<GameWorld> for Investment {
         for (mi, mut list) in by_market.into_iter().enumerate() {
             let m = &econ.markets[mi];
             let mut budget = m.pool - committed(cat, m, self.loop_fix);
+            if self.fear_keeps {
+                budget = super::confidence::open_to_works(m.confidence.as_ref(), budget);
+            }
             free.push(budget.max(Fixed::ZERO));
             // Highest return first; ties by region then kind, so the order never depends on threads.
             list.sort_by(|a, b| {

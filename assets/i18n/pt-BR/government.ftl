@@ -1,16 +1,17 @@
 ## Janela do governo: orçamento, moeda e dívida. Valores em dólares a preços-base de 1925.
 
 gov-pct = { $value } %
+gov-pct-under = menos de { $value } %
 gov-pct-gdp-year = { $value } % do PIB/ano
 gov-no-economy = Este país não tem economia simulada.
 gov-pending = Pausado: as mudanças valem quando o tempo voltar a correr.
-gov-budget-basis = Contas da última semana × 52, em dólares a preços-base de 1925. Passe o mouse num número para ver a conta.
+gov-budget-basis = Estimativa anual em dólares a preços-base de 1925 (última semana × 52). Passe o cursor sobre um valor para ver o cálculo.
 gov-money-basis = Taxas e inflação em % ao ano; índices com 1925 = 100. Passe o mouse num número para ver a conta.
 
 ## Orçamento
 gov-revenue = Receita por ano
 gov-income-tax = Imposto de renda
-gov-tip-income-tax = O imposto de renda das três classes, as linhas acima.
+gov-tip-income-tax = O imposto de renda das três classes, as linhas abaixo.
 gov-indirect-tax = Imposto sobre consumo
 gov-cap-class = { $class } { $cap }
 gov-tip-indirect =
@@ -63,6 +64,7 @@ gov-tip-interest =
 gov-tip-yearly = Última semana: { $week }; × 52 = { $year } ({ $gdp } do PIB).
 gov-tip-spending = { $gdp } do PIB.
 gov-balance = Saldo
+gov-of-gdp = { $gdp } do PIB
 gov-amount-gdp = { $amount } · { $gdp } do PIB
 gov-tip-deficit =
     Receita { $revenue } − despesa { $spending } = déficit de { $balance } ({ $gdp } do PIB).
@@ -73,7 +75,7 @@ gov-tip-surplus =
 gov-treasury = Caixa do Tesouro
 gov-tip-treasury =
     Caixa: { $cash }. Reserva: { $weeks } semanas de receita média ({ $avg } por semana) = { $reserve }.
-    A barra mostra o caixa contra a reserva; o que passa dela vira obra pública.
+    O que passa da reserva vira obra pública.
 gov-issued = Títulos vendidos ao banco central
 gov-tip-issued = Moeda nova que o banco central emprestou ao Tesouro comprando títulos, na última semana × 52. Só o banco subordinado faz isso.
 

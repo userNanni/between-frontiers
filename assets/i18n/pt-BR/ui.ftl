@@ -75,7 +75,7 @@ saves-new-name-default = Campanha { $n }
 saves-new-start = Início
 saves-new-start-value = 1º de janeiro de 1925
 saves-new-seed = Semente do mundo
-saves-new-seed-hint = A mesma semente com as mesmas decisões repete a mesma história.
+saves-new-seed-hint = Para repetir a história, use a mesma semente e tome as mesmas decisões.
 saves-new-create = Criar e escolher país
 saves-new-name-taken = Já existe uma campanha com esse nome.
 saves-new-name-empty = Dê um nome à campanha.
@@ -208,7 +208,7 @@ source-social = Fontes: Our World in Data e HYDE; estimativas próprias onde fal
 
 ## Painel do canto
 
-hud-per-capita = Renda per capita
+hud-per-capita = PIB per capita
 hud-per-capita-tip = PIB dividido pela população. A barra vai de US$ 300 a US$ 40.000, a faixa do século.
 hud-density = Densidade
 hud-density-value = { $value }/km²
@@ -330,7 +330,7 @@ laws-changes = O que muda
 laws-changes-from = Em relação à lei em vigor, { $law }:
 laws-changes-none = Nada muda nos efeitos.
 laws-stances = Grupos de interesse
-laws-stances-hint = Lei em vigor: cada termo é o quanto um efeito da lei pesa para o grupo, em pontos (o peso que o grupo dá ao efeito vezes o quanto a lei o afasta do neutro). A soma é o que o grupo ganha com ela; não há ideologia.
+laws-stances-hint = O percentual mede a força do grupo. A soma dos pontos indica se a lei em vigor o favorece. Pontos por efeito = peso para o grupo × desvio em relação ao valor neutro.
 laws-stances-hint-change = Cada termo é o quanto um efeito da troca pesa para o grupo, em pontos (o peso que o grupo dá ao efeito vezes o quanto ele muda, contadas todas as leis em vigor). A soma é a posição do grupo sobre a troca; não há ideologia. Entre parênteses, a força do grupo.
 laws-stance-for = a favor
 laws-stance-against = contra
@@ -354,7 +354,7 @@ laws-by-groups = pelos grupos de interesse
 laws-by-movement = pelo movimento { $movement }
 laws-by-led = pelo movimento { $movement }, liderado por { $name }
 laws-balance-none = Nenhum grupo com força apoia esta troca. Mesmo assim, a proposta é promulgada no dia seguinte.
-laws-balance-minority = A maior parte da força é contra. Mesmo assim, a proposta é promulgada no dia seguinte.
+laws-balance-minority = Os grupos contrários têm mais força política. Mesmo assim, a lei é promulgada no dia seguinte à proposta.
 laws-balance-majority = A maior parte da força apoia esta troca.
 laws-effects-inert = Os efeitos das leis ainda não agem na economia: a troca muda a lei em vigor e a posição dos grupos, não os números do país.
 laws-migration-in-budget = A migração interna que a simulação usa hoje se ajusta na lei de migração, na aba Orçamento.

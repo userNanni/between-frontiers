@@ -71,7 +71,7 @@ fn reserve_and_service() {
             "pt",
             "Saída em",
             "Forças armadas em paz",
-            "Prolongar o serviço",
+            "Alterar a duração do serviço",
             "+",
         ),
         (
@@ -80,7 +80,7 @@ fn reserve_and_service() {
             "en-1280",
             "Left in",
             "Armed forces in peace",
-            "Lengthen the service",
+            "Change the length of service",
             "+",
         ),
     ] {

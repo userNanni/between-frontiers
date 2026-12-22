@@ -184,6 +184,23 @@ pub fn pct_text(i18n: &bf_i18n::I18n, value: String) -> String {
     i18n.tr_args("gov-pct", &[("value", bf_i18n::Arg::String(value))])
 }
 
+/// A share of 1 as a percentage with `digits` decimals. A positive share never reads as zero: a
+/// small one gets a decimal, and one too small for it reads "menos de 0,1 %".
+pub fn share_text(i18n: &bf_i18n::I18n, share: f64, digits: usize) -> String {
+    let percent = share * 100.0;
+    let digits = if percent > 0.0 && percent < 0.5 {
+        digits.max(1)
+    } else {
+        digits
+    };
+    let least = 10f64.powi(-(digits as i32));
+    if percent > 0.0 && percent < least / 2.0 {
+        let value = i18n.decimal(least, digits);
+        return i18n.tr_args("gov-pct-under", &[("value", bf_i18n::Arg::String(value))]);
+    }
+    pct_text(i18n, i18n.decimal(percent, digits))
+}
+
 /// Lower case without accents: "Sao" finds "São".
 pub fn folded(s: &str) -> String {
     s.chars()

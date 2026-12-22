@@ -53,6 +53,8 @@ pub struct Yearly {
     pub fixed_methods: bool,
     /// `Switches::construction_loop_fix`: the fund's committed money at base price.
     pub loop_fix: bool,
+    /// `Switches::fear_keeps_money`.
+    pub fear_keeps: bool,
     /// The peace dividend (`Switches::peace_dividend`, DP1): its taxes' part lowers the rates.
     pub dividend: Option<Arc<super::public::DividendRule>>,
     /// `Switches::own_input_fix`: a method short of its own output as input can be switched to.
@@ -125,6 +127,7 @@ impl System<GameWorld> for Yearly {
                     wage_floor: self.wage_floor,
                     fixed_methods: self.fixed_methods,
                     loop_fix: self.loop_fix,
+                    fear_keeps: self.fear_keeps,
                     own_input: self.own_input,
                     input_loss: self.input_loss,
                     scarcity: self.scarcity,
@@ -443,6 +446,8 @@ pub struct SwitchRule {
     pub wage_floor: bool,
     pub fixed_methods: bool,
     pub loop_fix: bool,
+    /// `Switches::fear_keeps_money`: the investors' fear holds back the machines of a new method.
+    pub fear_keeps: bool,
     /// `Switches::own_input_fix`.
     pub own_input: bool,
     /// `Switches::method_by_input_loss` (CG1 b).
@@ -563,7 +568,7 @@ fn method_switches(
         })
         .collect();
     let waiting = rule.by_level.then_some(&world.switching);
-    paid_switches(cat, econ, methods, rule.loop_fix, waiting)
+    paid_switches(cat, econ, methods, rule.loop_fix, rule.fear_keeps, waiting)
 }
 
 /// `Switches::gradual_switches`: the month (1 to 12) on whose first day region `ri` looks at its
@@ -639,13 +644,21 @@ fn paid_switches(
     econ: &super::Economy,
     wanted: Vec<(Vec<u8>, Vec<Fixed>)>,
     loop_fix: bool,
+    fear_keeps: bool,
     // The switches under way when they go level by level.
     by_level: Option<&SwitchingState>,
 ) -> Switched {
     let mut budget: Vec<Fixed> = econ
         .markets
         .iter()
-        .map(|m| m.pool - super::monthly::committed(cat, m, loop_fix))
+        .map(|m| {
+            let free = m.pool - super::monthly::committed(cat, m, loop_fix);
+            if fear_keeps {
+                super::confidence::open_to_works(m.confidence.as_ref(), free)
+            } else {
+                free
+            }
+        })
         .collect();
     // The switches the government ordered (`econ::industry`) come out of the fund ahead of the
     // works it committed to: what they spend is taken from the market's switches and, through

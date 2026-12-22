@@ -1,7 +1,7 @@
 ## Arranging the HUD (F8, or from the in-game menu).
 
-game-menu-hud = Arrange the HUD
-hud-edit-title = Arrange the HUD
+game-menu-hud = Arrange panels
+hud-edit-title = Arrange panels
 hud-edit-hint = Drag a panel by any part of it; it snaps to the screen edges and to the other panels. The layout is yours, kept apart from every campaign.
 hud-done = Done
 hud-hide = Hide
@@ -46,7 +46,7 @@ tile-treasury = Treasury
 tile-treasury-tip = Cash in the treasury now.
 tile-treasury-reserve = Reserve kept before new public works: { $reserve }
 tile-balance = Budget balance
-tile-balance-tip = Last week's taxes minus spending, a year at that pace.
+tile-balance-tip = Estimated yearly balance = last week's (revenue − spending) × 52. Revenue adds up taxes, state firms and customs.
 tile-taxes = Taxes
 tile-taxes-tip = Last week's taxes, a year at that pace, over last year's GDP.
 tile-debt = Public debt
@@ -74,7 +74,7 @@ tile-short-quality = Quality of life
 tile-short-literacy = Literacy
 tile-short-life = Life expectancy
 tile-short-urban = Urbanization
-tile-short-gdp-per-capita = Income per head
+tile-short-gdp-per-capita = GDP per capita
 tile-short-gdp = GDP
 tile-short-population = Population
 tile-short-density = Density
