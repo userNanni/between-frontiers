@@ -794,8 +794,14 @@ fn foreign_capital(ui: &mut Ui, i18n: &I18n, f: &ForeignCapitalView) {
     } else {
         state(f.brake)
     };
+    // With `capital_by_gap` the cap on what leaves is the gap's, not the brake's.
+    let tip_key = if f.gap_cap.is_some() {
+        "gov-tip-foreign-brake-gap"
+    } else {
+        "gov-tip-foreign-brake"
+    };
     let tip = i18n.tr_args(
-        "gov-tip-foreign-brake",
+        tip_key,
         &[
             ("abroad", arg(p(f.abroad_cap * 100.0, 0))),
             ("inflow", arg(p(f.max_inflow * 100.0, 0))),
@@ -811,6 +817,27 @@ fn foreign_capital(ui: &mut Ui, i18n: &I18n, f: &ForeignCapitalView) {
         row = row.share(used);
     }
     row.show(ui);
+    if let Some(cap) = f.gap_cap {
+        let value = i18n.tr_args(
+            "gov-foreign-by-gap-value",
+            &[("cap", arg(p(cap * 100.0, 0)))],
+        );
+        let tip = i18n.tr_args("gov-tip-foreign-by-gap", &[("cap", arg(p(cap * 100.0, 0)))]);
+        let label = i18n.tr("gov-foreign-by-gap");
+        Account::new(&label, &value, &tip).show(ui);
+    }
+    if let Some((premium, slope)) = f.share_risk {
+        let value = i18n.tr_args(
+            "gov-foreign-share-risk-value",
+            &[("premium", arg(p(premium * 100.0, 1)))],
+        );
+        let tip = i18n.tr_args(
+            "gov-tip-foreign-share-risk",
+            &[("slope", arg(p(slope * 100.0, 0)))],
+        );
+        let label = i18n.tr("gov-foreign-share-risk");
+        Account::new(&label, &value, &tip).show(ui);
+    }
     let value = state(f.local_payout);
     let (label, tip) = (
         i18n.tr("gov-foreign-local-payout"),

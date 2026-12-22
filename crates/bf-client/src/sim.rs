@@ -1517,14 +1517,7 @@ fn snapshot_of(
                 .and_then(|t| w.countries.iter().position(|(_, c)| c.tag == t))
                 .and_then(|ci| {
                     let s = &rules.as_ref()?.switches;
-                    crate::foreign_capital_view::read(
-                        w,
-                        ci,
-                        session.clock().date.year,
-                        s.foreign_flow,
-                        s.capital_brake,
-                        s.capital_local_payout,
-                    )
+                    crate::foreign_capital_view::read(w, ci, session.clock().date.year, s)
                 });
             g
         })

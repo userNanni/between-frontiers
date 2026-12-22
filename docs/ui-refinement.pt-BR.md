@@ -366,6 +366,19 @@ rolagem fica onde estava.
   - no contágio, de quem veio o puxão (credor, devedor, média do mundo), hoje um número só;
   - a faixa como marca nos medidores.
 
+### Saída pela diferença de retorno e risco pela parte de fora (capital, print 261)
+
+- **Tela mínima.**
+  - Com `capital_by_gap`, a seção Capital estrangeiro da aba do dinheiro ganha a linha da saída
+    pela diferença de retorno (até 5 % do dinheiro livre por mês, vezes g / (g + h)). A dica do
+    freio perde a frase do teto de saída, que não vale mais, e fica só com o teto de entrada.
+  - Com `host_share_risk`, uma linha diz quanto retorno ao ano um fundo de fora pede a mais para
+    construir no país, pela parte de fora das fábricas daqui.
+- **Falta:**
+  - quanto saiu no mês pela diferença, e o g e o h do fundo do jogador (hoje não ficam no estado);
+  - o prêmio pelas expropriações passadas ao lado do risco pela parte de fora (é o mesmo termo);
+  - no mapa ou no estado, onde o fundo do jogador acha o melhor lugar.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o
