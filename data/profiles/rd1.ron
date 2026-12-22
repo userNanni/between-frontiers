@@ -6,6 +6,8 @@
 // Measured: 10 years 8b65f2f4, 101 years cb5444ad (docs/rules-together.pt-BR.md, "O perfil da
 // RD1"). `account_by_people` is out by the owner's decision AB1, the capital switches of CP1 by
 // CP2, and `wage_by_scarcity` by EW2 until CG1 is measured.
+// `shadow_ai` is out because it only records what the AI would do: the same hash without it, for
+// less CPU.
 (
     switches: [
         // The full profile of 65 switches (docs/performance.pt-BR.md).
@@ -20,7 +22,7 @@
         "guerrilla_garrison", "loyal_local_forces", "helicopter", "launcher_range",
         "lost_territory", "merchant_grievance", "occupation_resistance", "occupied_works",
         "occupier_works", "reserve_cohorts", "resettlement", "revisionist_drive", "rival_aid",
-        "scorched_earth", "shadow_ai", "supply_path", "threat_orders", "war_economy",
+        "scorched_earth", "supply_path", "threat_orders", "war_economy",
         "war_memory", "warhead_cap", "independence", "private_debt", "confidence",
         // I1 and the construction lock (docs/rules-together.pt-BR.md).
         "self_rule_literacy", "construction_loop_fix",

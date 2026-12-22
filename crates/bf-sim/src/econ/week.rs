@@ -327,6 +327,47 @@ impl NeedMixes {
         Self { mixes, goods }
     }
 
+    /// The mixes at `prices`, taking from `market` (the mixes at `market_prices`, with the same
+    /// `exists`) every need whose goods cost the same at both: the states of a market differ
+    /// only in the local and split goods, which few needs are met with.
+    fn of_state(
+        cat: &Catalogue,
+        market: &NeedMixes,
+        market_prices: &[Fixed],
+        prices: &[Fixed],
+        exists: &[bool],
+    ) -> Self {
+        // Which goods meet a need depends on `exists` alone: the lengths are the market's.
+        let mut goods = Vec::with_capacity(market.goods.len());
+        let mut mixes = Vec::with_capacity(market.mixes.len());
+        let mut options = Vec::new();
+        let mut weights = Vec::new();
+        for (i, n) in cat.needs.iter().enumerate() {
+            let start = goods.len() as u32;
+            let same = n
+                .goods
+                .iter()
+                .all(|(g, _)| prices[*g as usize] == market_prices[*g as usize]);
+            let cost = if same {
+                let (mix, cost) = market.mix(i);
+                goods.extend_from_slice(mix);
+                cost
+            } else {
+                need_mix(
+                    cat,
+                    i,
+                    prices,
+                    exists,
+                    &mut options,
+                    &mut weights,
+                    &mut goods,
+                )
+            };
+            mixes.push((start..goods.len() as u32, cost));
+        }
+        Self { mixes, goods }
+    }
+
     /// The goods of need `i` and the cost of a unit of it.
     #[inline]
     fn mix(&self, i: usize) -> (&[(GoodIx, Fixed)], Fixed) {
@@ -436,6 +477,9 @@ pub(crate) fn plan_pop(
         }
         tier_planned[t] += *cost * share;
         let q = *qty * share;
+        if q <= Fixed::ZERO {
+            continue;
+        }
         for &(g, per_unit) in mix.iter() {
             let units = q * per_unit;
             if units > Fixed::ZERO {
@@ -599,10 +643,12 @@ fn region_orders<const SKIP_IDLE: bool>(
     split: &[super::state::LocalGood],
     fuel_gathered: Fixed,
     fade: &[Fixed],
+    // The mixes at the market's prices, the same for all its states.
+    market_mixes: &NeedMixes,
 ) -> RegionOrders {
     let g = cat.goods.len();
     let m = &econ.markets[r.market as usize];
-    let view = View::last_week(cat, m, r, national).with_split(cat, split);
+    let price = super::local::prices_last_week(cat, m, r, national, split);
     let mut demand = vec![Fixed::ZERO; g];
     let mut supply = vec![Fixed::ZERO; g];
     let mut scales = Vec::with_capacity(r.plants.len());
@@ -631,7 +677,7 @@ fn region_orders<const SKIP_IDLE: bool>(
         supply[grain as usize] += peasant_surplus(m, staple);
     }
     let total = r.population().max(1);
-    let mixes = NeedMixes::new(cat, &view.price, exists);
+    let mixes = NeedMixes::of_state(cat, market_mixes, &m.price, &price, exists);
     let mut orders = Vec::with_capacity(mixes.goods.len() * r.pops.len());
     let pops = r
         .pops
@@ -1680,6 +1726,11 @@ impl System<GameWorld> for Week {
             &world.research,
             econ.markets.len(),
         );
+        let market_mixes: Vec<NeedMixes> = econ
+            .markets
+            .par_iter()
+            .map(|m| NeedMixes::new(cat, &m.price, exists))
+            .collect();
         let mut orders: Vec<RegionOrders> = econ
             .regions
             .par_iter()
@@ -1697,6 +1748,7 @@ impl System<GameWorld> for Week {
                     split,
                     gathered,
                     &fade[mi],
+                    &market_mixes[mi],
                 )
             })
             .collect();
@@ -2592,6 +2644,18 @@ mod tests {
                 goods += want.len();
             }
             assert_eq!(mixes.goods.len(), goods);
+            // A state that pays other prices for some goods, from the market's mixes.
+            let state: Vec<Fixed> = prices
+                .iter()
+                .map(|p| match next() % 8 {
+                    0 => Fixed::from_raw((next() % 5_000_000) as i64 + 1),
+                    _ => *p,
+                })
+                .collect();
+            let from_market = NeedMixes::of_state(cat, &mixes, &prices, &state, &exists);
+            let alone = NeedMixes::new(cat, &state, &exists);
+            assert_eq!(from_market.mixes, alone.mixes, "case {case}");
+            assert_eq!(from_market.goods, alone.goods, "case {case}");
         }
     }
 
@@ -2670,8 +2734,18 @@ mod tests {
             for (ri, r) in econ.regions.iter().enumerate() {
                 let nat = &national[r.market as usize];
                 let m = &econ.markets[r.market as usize];
-                let skip =
-                    region_orders::<true>(cat, econ, r, &unlocks.goods, nat, &[], Fixed::ZERO, &[]);
+                let mixes = NeedMixes::new(cat, &m.price, &unlocks.goods);
+                let skip = region_orders::<true>(
+                    cat,
+                    econ,
+                    r,
+                    &unlocks.goods,
+                    nat,
+                    &[],
+                    Fixed::ZERO,
+                    &[],
+                    &mixes,
+                );
                 let full = region_orders::<false>(
                     cat,
                     econ,
@@ -2681,6 +2755,7 @@ mod tests {
                     &[],
                     Fixed::ZERO,
                     &[],
+                    &mixes,
                 );
                 assert_eq!(skip, full, "orders of state {ri}");
                 // Short of every good, so that an input's shortfall moves the input ratio.
