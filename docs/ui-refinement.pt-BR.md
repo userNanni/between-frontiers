@@ -419,8 +419,10 @@ rolagem fica onde estava.
 - **Feito.** O nome de país e de zona de mar leva o artigo depois da preposição ("da Itália", "no
   Mediterrâneo Ocidental", "de Portugal"). A regra está só em `crates/bf-i18n/src/grammar.rs`; as
   mensagens chamam `DE`, `EM`, `A`, `POR` e `ART`, e um teste recusa a preposição solta.
-- **Feito.** No painel do país, um número que não cabe na meia coluna diminui em vez de passar por
-  cima do vizinho.
+- **Feito.** No painel do país, um número que não cabe na meia coluna ("US$ 1.299 bilhões")
+  diminui em vez de invadir a margem.
+- **Sobreposição no topo em 960 × 540: não aparece na tela.** Os testes liam o texto do painel do
+  país rolado para cima, que não é desenhado, no lugar dos números do topo.
 - **Inglês.** Vários textos em inglês ainda dizem "against Soviet Union", sem "the".
 - **Sujeito sem artigo.** Em frases corridas o país como sujeito ainda vem sem artigo ("Itália
   ganha uma causa contra você").

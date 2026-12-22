@@ -31,6 +31,24 @@ fn the_largest_figures_fit_the_country_panel() {
             "{locale}: no country panel"
         );
         failures.extend(no_overlapping_text(&h, &format!("{locale} 960×540")));
+        // Nor does one leave its column for the panel's margin.
+        let all = nodes(&h);
+        let panel = all
+            .iter()
+            .find(|n| n.label == "country-panel")
+            .unwrap()
+            .rect;
+        for n in &all {
+            if n.role == egui::accesskit::Role::Label
+                && panel.contains(n.rect.center())
+                && n.rect.right() > panel.right() - 20.0
+            {
+                failures.push(format!(
+                    "{locale}: {:?} {:?} past its column",
+                    n.label, n.rect
+                ));
+            }
+        }
         let _ = std::fs::remove_dir_all(&user);
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));

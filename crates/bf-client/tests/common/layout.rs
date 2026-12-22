@@ -134,10 +134,19 @@ pub fn check(h: &Harness<'_, App>, case: &str) -> Vec<String> {
 
 /// Texts side by side never run into each other: a number that does not fit would. (A cut text
 /// keeps its whole label for screen readers, so the check is on where the texts lie.)
+///
+/// An overlap inside the frame of the country figures does not count: each figure cuts its value
+/// in a fixed cell, so the other text is a panel's, scrolled past the panel's top. The screen
+/// does not draw it, but it still reports its place there.
 pub fn no_overlapping_text(h: &Harness<'_, App>, case: &str) -> Vec<String> {
     let labels: Vec<Node> = nodes(h)
         .into_iter()
         .filter(|n| n.role == egui::accesskit::Role::Label && !n.label.is_empty())
+        .collect();
+    let figures: Vec<Rect> = nodes(h)
+        .into_iter()
+        .filter(|n| n.role == egui::accesskit::Role::Window && n.label == "country-figures")
+        .map(|n| n.rect)
         .collect();
     let mut out = Vec::new();
     // A sum or a count shown narrower than it is wide was cut.
@@ -169,7 +178,8 @@ pub fn no_overlapping_text(h: &Harness<'_, App>, case: &str) -> Vec<String> {
         for b in &labels[i + 1..] {
             let both = a.rect.intersect(b.rect);
             let same_row = both.height() > a.rect.height().min(b.rect.height()) * 0.5;
-            if same_row && both.width() > 1.0 {
+            let scrolled_past = figures.iter().any(|f| f.contains(both.center()));
+            if same_row && both.width() > 1.0 && !scrolled_past {
                 out.push(format!(
                     "{case}: {:?} {:?} runs into {:?} {:?}",
                     a.label, a.rect, b.label, b.rect

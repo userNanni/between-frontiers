@@ -47,24 +47,7 @@ fn open(s: &bf_sim::game::Session, locale: &str, name: &str) -> (H, std::path::P
     (h, user)
 }
 
-/// A text overlap of two labels in the top HUD row (both rects end above y = 130).
-fn hud_row(failure: &str) -> bool {
-    let bottoms: Vec<f64> = failure
-        .split("[[")
-        .skip(1)
-        .filter_map(|r| r.split(']').nth(1))
-        .filter_map(|r| {
-            r.trim_start_matches([' ', '-', '['])
-                .split_whitespace()
-                .nth(1)
-        })
-        .filter_map(|y| y.parse().ok())
-        .collect();
-    bottoms.len() == 2 && bottoms.iter().all(|y| *y <= 130.0)
-}
-
-/// Every size: no text cut or out of its panel, none running into another but in the top row
-/// of country figures at 960 × 540, which do so before these panels (on the refinement list).
+/// Every size: no text cut or out of its panel, none running into another.
 fn sizes(h: &mut H, case: &str, failures: &mut Vec<String>) {
     for (w, hh) in [
         (960.0, 540.0),
@@ -75,18 +58,14 @@ fn sizes(h: &mut H, case: &str, failures: &mut Vec<String>) {
         h.set_size(egui::vec2(w, hh));
         h.run_steps(4);
         let c = format!("{case} {w}×{hh}");
-        // The top row of country figures at 960 × 540 runs out of its panel with large numbers,
-        // before these panels (on the refinement list).
+        // At 960 × 540 the panel's text scrolled past its top lies, not drawn, where the country
+        // figures are: it is not theirs.
         failures.extend(
             check(h, &c)
                 .into_iter()
                 .filter(|f| !(w < 1000.0 && f.contains(" out of country-figures"))),
         );
-        failures.extend(
-            no_overlapping_text(h, &c)
-                .into_iter()
-                .filter(|f| !(w < 1000.0 && hud_row(f))),
-        );
+        failures.extend(no_overlapping_text(h, &c));
     }
     h.set_size(egui::vec2(1600.0, 900.0));
     h.run_steps(4);
