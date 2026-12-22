@@ -78,6 +78,10 @@ pub struct Region {
     /// Productivity at the start; growth since then reaches services only in part.
     #[serde(default)]
     pub tfp_start: Fixed,
+    /// Farms' productivity relative to `tfp` (`Switches::farm_productivity_seed`); 0: not seeded.
+    /// A copy of `GameWorld::farms`, which is what the save and the hash hold.
+    #[serde(skip)]
+    pub farm_tfp: Fixed,
     /// Id of the map state this region is (`StateDef::id`).
     #[serde(default)]
     pub state: u16,
@@ -672,6 +676,9 @@ const STAGNANT_GROWTH: i64 = 300;
 impl Region {
     /// Productivity a plant of this building sees here.
     pub fn tfp_for(&self, b: &super::catalogue::Building) -> Fixed {
+        if self.farm_tfp != Fixed::ZERO && b.farm.is_some() {
+            return self.tfp * self.farm_tfp;
+        }
         if !b.stagnant || self.tfp_start <= Fixed::ZERO || self.tfp <= self.tfp_start {
             return self.tfp;
         }

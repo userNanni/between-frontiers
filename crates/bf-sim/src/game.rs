@@ -270,6 +270,10 @@ pub struct GameWorld {
     /// `call_up_from_all`); empty while it is off. Written with the economy (`ECON`).
     #[serde(default)]
     pub called: crate::econ::called::CalledState,
+    /// Farms' productivity relative to the rest of their state's economy (`econ::farms`, switch
+    /// `farm_productivity_seed`); empty while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub farms: crate::econ::farms::FarmsState,
 }
 
 impl HashState for GameWorld {
@@ -438,6 +442,11 @@ impl HashState for GameWorld {
             h.section("called");
             self.called.hash_state(h);
         }
+        // Worlds without the farms' own productivity keep their hash.
+        if !self.farms.is_empty() {
+            h.section("farms");
+            self.farms.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -556,6 +565,7 @@ impl GameWorld {
             characters: Default::default(),
             war_demob: Default::default(),
             called: Default::default(),
+            farms: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2247,6 +2257,24 @@ pub struct Switches {
     /// from materials and hands, which the fund pays month by month. Off: the builder waits for
     /// construction points nobody makes, and nothing is ever built there again.
     pub builder_from_goods: bool,
+    /// OF1 (`econ::setup`, docs/trades-1925.pt-BR.md): each country's farms start with the
+    /// productivity that employs its farm workers of 1925 (`tools/initial/workforce.csv`), and the
+    /// rest of its economy makes up the GDP. Off: farms are as productive as everything else.
+    pub farm_productivity_seed: bool,
+    /// OF1 (`econ::setup`): the country's jobs of 1925 leave 5 % without work; the roof on a
+    /// state's jobs only spreads them. Off: the roof also limits the country's jobs.
+    pub jobs_beyond_town_room: bool,
+    /// OF1 (`econ::yearly`): the farms' own productivity of 1925 (`farm_productivity_seed`)
+    /// closes on the rest of the economy's by the share of the state's farms that work with
+    /// machines or fertilizer. Off: the gap of 1925 stays for good.
+    pub farm_gap_closes: bool,
+    /// OF1 (`data/economy/buildings.ron`, `under_switch`): a level of banks and offices makes six
+    /// times the finance with the same staff, so banks employ the share of the people the 1925
+    /// censuses find in them. Off: the staff the catalogue always had.
+    pub bank_output_by_census: bool,
+    /// OF1 (`data/economy/buildings.ron`, `under_switch`): half the clerks of the shops of 1925
+    /// are shop hands (labourers), with the same staff in all. Off: nearly all are clerks.
+    pub shop_staff_by_census: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2781,6 +2809,7 @@ impl Switches {
         "arms_by_type",
         "arms_secret",
         "army_transport",
+        "bank_output_by_census",
         "banking_law",
         "blockade_grievance",
         "builder_from_goods",
@@ -2816,6 +2845,8 @@ impl Switches {
         "fiscal_capacity",
         "fallout_by_burst",
         "fallout_deaths",
+        "farm_gap_closes",
+        "farm_productivity_seed",
         "fixed_methods",
         "fleet_fuel",
         "fleet_missions",
@@ -2842,6 +2873,7 @@ impl Switches {
         "household_biomass",
         "independence",
         "influence_ties",
+        "jobs_beyond_town_room",
         "jobs_follow_use",
         "last_plant_upkeep",
         "launcher_range",
@@ -2885,6 +2917,7 @@ impl Switches {
         "self_rule_by_bond",
         "self_rule_literacy",
         "shadow_ai",
+        "shop_staff_by_census",
         "small_market_wage_floor",
         "split_nontradeables",
         "split_state_buyers",
@@ -3011,6 +3044,11 @@ impl Switches {
             "savings_follow_people" => self.savings_follow_people = true,
             "last_plant_upkeep" => self.last_plant_upkeep = true,
             "builder_from_goods" => self.builder_from_goods = true,
+            "farm_productivity_seed" => self.farm_productivity_seed = true,
+            "bank_output_by_census" => self.bank_output_by_census = true,
+            "shop_staff_by_census" => self.shop_staff_by_census = true,
+            "farm_gap_closes" => self.farm_gap_closes = true,
+            "jobs_beyond_town_room" => self.jobs_beyond_town_room = true,
             "negotiation" => self.negotiation = true,
             "occupation_resistance" => self.occupation_resistance = true,
             "occupied_works" => self.occupied_works = true,
@@ -3436,6 +3474,7 @@ pub fn schedule_with_diag(
             scarcity: switches.wage_by_scarcity,
             gradual: switches.gradual_switches,
             last_plant_upkeep: switches.last_plant_upkeep,
+            farm_gap: switches.farm_gap_closes,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
@@ -4547,6 +4586,10 @@ mod tests {
         let now_headed = crate::save_format::encode_world(&with_ledger, None).unwrap();
         assert_eq!(
             hash_of(&decode_world(&now_headed).unwrap()),
+            hash_of(&with_ledger)
+        );
+        assert_eq!(
+            hash_of(&headed(82, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
         assert_eq!(

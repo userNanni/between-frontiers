@@ -38,6 +38,10 @@ pub struct Inputs<'a> {
     /// `Switches::seed_state_budget`: the state's goods in the seed are those of the first
     /// week's budget rule, the deficit the debt rule allows included ([`start_deficit_share`]).
     pub state_deficit: bool,
+    /// Farm productivity from the country's own farm workers (`Switches::farm_productivity_seed`).
+    pub farm_seed: bool,
+    /// The country's jobs without the states' roof (`Switches::jobs_beyond_town_room`).
+    pub full_jobs: bool,
     /// The state's goods budget split as week 1 splits it (`Switches::seed_state_split`), by
     /// country (the scenario's order): each good's share of the budget by value. `None` off, or
     /// for a country without one: the basket's fixed weights.
@@ -163,6 +167,11 @@ struct Block {
     literacy: f64,
     /// Output per worker relative to the catalogue's 1925 baseline.
     tfp: f64,
+    /// Farms' productivity relative to `tfp` (`Switches::farm_productivity_seed`); 1 off.
+    farm: f64,
+    /// Workers the farms may employ, and those they should.
+    farm_cap: f64,
+    farm_target: f64,
     agr: f64,
     market_farming: f64,
     /// Weekly final demand by good.
@@ -183,6 +192,15 @@ struct Block {
 }
 
 impl Block {
+    /// Productivity of this building's plants in the block.
+    fn tfp_of(&self, cat: &Catalogue, ki: usize) -> f64 {
+        if cat.buildings[ki].farm.is_some() {
+            self.tfp * self.farm
+        } else {
+            self.tfp
+        }
+    }
+
     /// Factor that takes the accounts of the solved plants to the scenario's GDP: plants' value
     /// added, the state's payroll and the peasants' food (eaten and sold) make up the GDP the
     /// market measures.
@@ -228,7 +246,7 @@ fn block_accounts(cat: &Catalogue, b: &Block, levels: &[f64]) -> Accounts {
         }
         let bd = &cat.buildings[ki];
         let m = &bd.methods[0];
-        let va = f(m.value_added(|g| cat.goods[g].base_price)) * b.tfp * n;
+        let va = f(m.value_added(|g| cat.goods[g].base_price)) * b.tfp_of(cat, ki) * n;
         a.va += va;
         a.workers += m.workers as f64 * n;
         let bill = if bd.public || bd.informal {
@@ -555,6 +573,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             subsistence: Fixed::ZERO,
             tfp: Fixed::ONE,
             tfp_start: Fixed::ONE,
+            farm_tfp: Fixed::ZERO,
             state: s.id,
             neighbours: Vec::new(),
             local: Vec::new(),
@@ -775,10 +794,24 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             // state fills more than `TOWN_ROOM` of its people with plant workers.
             let state_workers =
                 total_workers * STATE_SHARE.iter().map(|s| s.1 as f64).sum::<f64>() / 1000.0;
+            // The census share is of the people at work, subsistence farmers included.
+            let occupied = 1.0 - (1.0 - WORKER_ROOM) * (1.0 - jobless);
+            let farm_target = total_workers * (agr * occupied - jobless).max(agr * 0.02);
             blocks.push(Block {
                 colony,
-                market_workers: (total_workers * (1.0 - jobless) * WORKER_ROOM)
-                    .min(total_workers * TOWN_ROOM - state_workers),
+                market_workers: if inp.full_jobs {
+                    total_workers * (1.0 - jobless) * WORKER_ROOM - state_workers
+                } else {
+                    (total_workers * (1.0 - jobless) * WORKER_ROOM)
+                        .min(total_workers * TOWN_ROOM - state_workers)
+                },
+                farm: 1.0,
+                farm_cap: if inp.farm_seed {
+                    farm_target * FARM_HEADROOM
+                } else {
+                    total_workers * agr * market_farming
+                },
+                farm_target,
                 // As `week::subsistence_food` grows it: nine tenths of a full ration.
                 in_kind: staple * population as f64 / 1000.0 * jobless * 0.9,
                 target: gdp_week,
@@ -848,13 +881,14 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
     let rail = rail_plan.as_ref();
     let mut lv = solve_levels(cat, &blocks, &raw_producers, &local_producer, rail);
     let mut accounts: Vec<Accounts> = Vec::new();
-    for round in 0..ROUNDS {
+    let rounds = if inp.farm_seed { FARM_ROUNDS } else { ROUNDS };
+    for round in 0..rounds {
         accounts = blocks
             .iter()
             .enumerate()
             .map(|(bi, b)| block_accounts(cat, b, &lv[bi]))
             .collect();
-        if round + 1 == ROUNDS {
+        if round + 1 == rounds {
             break;
         }
         let deficit = if inp.state_deficit {
@@ -862,7 +896,16 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
         } else {
             0.0
         };
-        for (b, a) in blocks.iter_mut().zip(&accounts) {
+        for ((b, a), levels) in blocks.iter_mut().zip(&accounts).zip(&lv) {
+            if inp.farm_seed {
+                let used: f64 = (0..nb)
+                    .filter(|&ki| cat.buildings[ki].farm.is_some())
+                    .map(|ki| levels[ki] * cat.buildings[ki].methods[0].workers as f64)
+                    .sum();
+                if used > 0.0 && b.farm_target > 0.0 {
+                    b.farm = (b.farm * (used / b.farm_target).powf(FARM_STEP)).clamp(0.1, 3.0);
+                }
+            }
             // Workers the plants need against the market workers the block has: the same
             // value added from fewer or more hands is a higher or lower productivity.
             let room = b.market_workers;
@@ -892,7 +935,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             }
             for (ki, n) in lv[bi].iter().enumerate() {
                 for (g, q) in &cat.buildings[ki].methods[0].inputs {
-                    demand[*g as usize] += n * q.to_f64_lossy() * b.tfp;
+                    demand[*g as usize] += n * q.to_f64_lossy() * b.tfp_of(cat, ki);
                 }
             }
         }
@@ -911,7 +954,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             let mut cap = 0.0;
             for (bi, b) in blocks.iter().enumerate() {
                 for (ki, n) in lv[bi].iter().enumerate() {
-                    let per = yearly_output(cat, ki, g) / 52.0 * b.tfp;
+                    let per = yearly_output(cat, ki, g) / 52.0 * b.tfp_of(cat, ki);
                     supply += n * per;
                     cap += b.capacity[ki] * yearly_output(cat, ki, g) / 52.0;
                 }
@@ -944,7 +987,12 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             .filter(|(ki, _)| !is_raw(*ki))
             .map(|(ki, n)| n * cat.buildings[ki].methods[0].workers as f64)
             .sum();
-        let left = (room * 0.95 - need_raw).max(0.0);
+        let state = if inp.full_jobs {
+            total_workers as f64 * STATE_SHARE.iter().map(|s| s.1 as f64).sum::<f64>() / 1000.0
+        } else {
+            0.0
+        };
+        let left = (room * 0.95 - state - need_raw).max(0.0);
         let k_other = if need_other > left {
             left / need_other
         } else {
@@ -952,7 +1000,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
         };
         if std::env::var_os("BF_SETUP_DEBUG").is_some() {
             eprintln!(
-                "block {} colony {}: workers {:.1} M, reserved {:.1} M, raw need {:.1} M, other need {:.1} M, k_other {:.2}, tfp {:.2}",
+                "block {} colony {}: workers {:.1} M, reserved {:.1} M, raw need {:.1} M, other need {:.1} M, k_other {:.2}, tfp {:.2}, farm {:.3}",
                 inp.countries[b.market].tag,
                 regions[b.regions[0]].colony,
                 total_workers as f64 / 1e6,
@@ -960,7 +1008,8 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 need_raw / 1e6,
                 need_other / 1e6,
                 k_other,
-                b.tfp
+                b.tfp,
+                b.farm
             );
             // The block's demand for the goods made only at home (final, and its plants'
             // inputs) against what its plants make, before and after `k_other`.
@@ -978,10 +1027,10 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 for (ki, n) in lv[bi].iter().enumerate() {
                     for (gi, q) in &cat.buildings[ki].methods[0].inputs {
                         if *gi as usize == g {
-                            inputs += n * q.to_f64_lossy() * b.tfp;
+                            inputs += n * q.to_f64_lossy() * b.tfp_of(cat, ki);
                         }
                     }
-                    let made = n * yearly_output(cat, ki, g) / 52.0 * b.tfp;
+                    let made = n * yearly_output(cat, ki, g) / 52.0 * b.tfp_of(cat, ki);
                     planned += made;
                     placed += made * if is_raw(ki) { 1.0 } else { k_other };
                 }
@@ -1074,7 +1123,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                                     .map(|(_, q)| q.to_f64_lossy())
                                     .sum::<f64>()
                                     * p.levels as f64
-                                    * b.tfp
+                                    * b.tfp_of(cat, p.kind as usize)
                             })
                             .sum();
                         let coast_ok =
@@ -1162,7 +1211,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 let total: f64 = w.iter().sum();
                 // As many levels as the demand laid so far asks for: the plants moved to
                 // electric methods use more power than the balance planned for.
-                let per_level = yearly_output(cat, ki, g) / 52.0 * b.tfp;
+                let per_level = yearly_output(cat, ki, g) / 52.0 * b.tfp_of(cat, ki);
                 let wanted = if per_level > 0.0 && !only_balance {
                     (n * k).max(total / per_level)
                 } else {
@@ -1193,6 +1242,9 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             r.literacy = fx(b.literacy);
             r.tfp = fx(b.tfp);
             r.tfp_start = r.tfp;
+            if inp.farm_seed {
+                r.farm_tfp = fx(b.farm);
+            }
             let cropland = land_of(&keys[ri].0).map_or(0.0, |l| f64::from(l.cropland_km2));
             let per_head_ha = if size > 0 {
                 cropland * 100.0 / size as f64
@@ -1211,9 +1263,10 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 .map(|w| (Fixed::from_int(*w) / WORKER_SHARE).to_int_floor())
                 .collect();
             let used: i64 = people.iter().sum();
-            if used > size * 9 / 10 && used > 0 {
+            let roof = if inp.full_jobs { 970 } else { 900 };
+            if used > size * roof / 1000 && used > 0 {
                 // More jobs than people here: thin every plant to fit.
-                let k = Fixed::from_ratio(size * 9 / 10, used);
+                let k = Fixed::from_ratio(size * roof / 1000, used);
                 for p in &mut r.plants {
                     p.levels = (Fixed::from_int(p.levels) * k).to_int_floor();
                 }
@@ -1364,9 +1417,12 @@ fn electrify(cat: &Catalogue, b: &Block, regions: &mut [Region], target: f64) {
         .regions
         .iter()
         .flat_map(|&ri| regions[ri].plants.iter())
-        .map(|p| uses(&cat.buildings[p.kind as usize].methods[p.method as usize]) * p.levels as f64)
-        .sum::<f64>()
-        * b.tfp;
+        .map(|p| {
+            uses(&cat.buildings[p.kind as usize].methods[p.method as usize])
+                * p.levels as f64
+                * b.tfp_of(cat, p.kind as usize)
+        })
+        .sum::<f64>();
     let mut order: Vec<(usize, f64)> = b
         .regions
         .iter()
@@ -1399,7 +1455,8 @@ fn electrify(cat: &Catalogue, b: &Block, regions: &mut [Region], target: f64) {
                 continue;
             }
             let levels = (p.levels as f64 * q0.to_f64_lossy() / q1).ceil().max(1.0) as i64;
-            let extra = (uses(m) * levels as f64 - uses(first) * p.levels as f64) * b.tfp;
+            let extra = (uses(m) * levels as f64 - uses(first) * p.levels as f64)
+                * b.tfp_of(cat, p.kind as usize);
             // A switch that would overshoot by more than what is missing waits for a smaller one.
             if extra > 2.0 * (target - used) {
                 continue;
@@ -1459,6 +1516,11 @@ fn fill_by_weight(total: f64, weight: &[f64], room: &[f64]) -> Vec<f64> {
 
 /// Rounds of the setup's balance: plants for a spending, then the spending those plants pay for.
 const ROUNDS: usize = 6;
+/// With the farms' own productivity (`Inputs::farm_seed`): rounds, how far each goes toward the
+/// farm workers of 1925, and the jobs a round may plan above them (a full cap hides the demand).
+const FARM_ROUNDS: usize = 30;
+const FARM_STEP: f64 = 0.7;
+const FARM_HEADROOM: f64 = 1.15;
 /// Share of a block's market workers the 1925 plants employ; the rest look for work.
 const WORKER_ROOM: f64 = 0.95;
 
@@ -1473,10 +1535,7 @@ fn solve_levels(
     let nb = cat.buildings.len();
     let nbk = blocks.len();
     // Workers each block can put on commercial farms and in mines.
-    let farm_cap: Vec<f64> = blocks
-        .iter()
-        .map(|b| b.sizes.iter().map(|&s| workers(s)).sum::<i64>() as f64 * b.agr * b.market_farming)
-        .collect();
+    let farm_cap: Vec<f64> = blocks.iter().map(|b| b.farm_cap).collect();
     let mine_cap: Vec<f64> = blocks
         .iter()
         .map(|b| b.sizes.iter().map(|&s| workers(s)).sum::<i64>() as f64 * 0.05)
@@ -1488,7 +1547,8 @@ fn solve_levels(
             for (ki, n) in levels.iter().enumerate() {
                 if *n > 0.0 {
                     for (g, q) in &cat.buildings[ki].methods[0].inputs {
-                        demand[bi][*g as usize] += n * q.to_f64_lossy() * blocks[bi].tfp;
+                        demand[bi][*g as usize] +=
+                            n * q.to_f64_lossy() * blocks[bi].tfp_of(cat, ki);
                     }
                 }
             }
@@ -1576,7 +1636,7 @@ fn solve_levels(
             }
             let mut placed = 0.0;
             for (bi, ki, w) in weights {
-                let per_level = yearly_output(cat, *ki, g) / 52.0 * blocks[*bi].tfp;
+                let per_level = yearly_output(cat, *ki, g) / 52.0 * blocks[*bi].tfp_of(cat, *ki);
                 if per_level <= 0.0 {
                     continue;
                 }
@@ -1592,7 +1652,7 @@ fn solve_levels(
             let (world, weights) = &raw_alloc[g];
             let limit = |bi: usize, ki: usize| {
                 let floor = blocks[bi].mines_1925[ki] / blocks[bi].tfp;
-                (blocks[bi].capacity[ki] / blocks[bi].tfp).max(floor)
+                (blocks[bi].capacity[ki] / blocks[bi].tfp_of(cat, ki)).max(floor)
             };
             // Farm goods feed their own block first, as far as its land goes: most food was
             // eaten in the country that grew it, and the weekly world market reaches only part
@@ -1652,7 +1712,7 @@ fn solve_levels(
                         let after = (before * k).max(floor.min(before));
                         for (g, q) in &cat.buildings[ki].methods[0].outputs {
                             residual[*g as usize] +=
-                                (before - after) * q.to_f64_lossy() * blocks[bi].tfp;
+                                (before - after) * q.to_f64_lossy() * blocks[bi].tfp_of(cat, ki);
                         }
                         next[bi][ki] = after;
                     }
@@ -1679,7 +1739,10 @@ fn solve_levels(
                 let cap = if farms { farm_cap[bi] } else { mine_cap[bi] };
                 let room = (cap - used(&snapshot, bi, farms)).max(0.0)
                     / cat.buildings[ki].methods[0].workers.max(1) as f64;
-                room.min((blocks[bi].capacity[ki] / blocks[bi].tfp - snapshot[bi][ki]).max(0.0))
+                room.min(
+                    (blocks[bi].capacity[ki] / blocks[bi].tfp_of(cat, ki) - snapshot[bi][ki])
+                        .max(0.0),
+                )
             });
         }
         lv = next;
