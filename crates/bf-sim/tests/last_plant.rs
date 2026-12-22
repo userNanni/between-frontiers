@@ -11,7 +11,7 @@ use bf_sim::econ::construction::{Waiting, deliver};
 use bf_sim::econ::last_plant::{builds, raise_first_builders, without_builder};
 use bf_sim::econ::state::Project;
 use bf_sim::econ::yearly::Yearly;
-use bf_sim::game::GameWorld;
+use bf_sim::game::{GameWorld, Session};
 use laplace_schelling::schedule::{System, TickCtx};
 use laplace_schelling::{Date, Fixed};
 
@@ -36,6 +36,7 @@ fn yearly(d: &GameData, on: bool) -> Yearly {
         // The methods stay as they are: only the wear is under test.
         gradual: true,
         scarcity: false,
+        input_loss: false,
         last_plant_upkeep: on,
     }
 }
@@ -215,4 +216,78 @@ fn the_first_builder_needs_money_materials_and_land() {
     assert_eq!(left(RICH, Fixed::ONE, false), all);
     let short = left(RICH, Fixed::from_ratio(1, 2), true);
     assert!(short > full && short < all, "{short:?}");
+}
+
+/// Materials short all along slow the work, and it still ends: no last stretch is left over.
+#[test]
+fn a_short_material_does_not_keep_the_first_builder_from_ending() {
+    let (d, mut w) = world();
+    let cat = &d.catalogue;
+    let kind = cat.building("construction_sector").unwrap() as u16;
+    let (mi, ri) = place(&w);
+    for r in &mut w.econ.regions {
+        if usize::from(r.market) == mi {
+            r.plant_mut(kind).levels = 0;
+        }
+    }
+    let m = &mut w.econ.markets[mi];
+    m.queue = vec![Project {
+        region: ri as u32,
+        kind,
+        method: 0,
+        public: false,
+        points: Fixed::from_ratio(2_328_729, 10),
+        left: Fixed::from_ratio(2_328_729, 10),
+    }];
+    m.buy_ratio.fill(Fixed::from_ratio(97, 100));
+    m.buy_ratio[cat.good("tools").unwrap() as usize] = Fixed::ZERO;
+    m.pool = Fixed::from_int(1_000_000_000_000);
+    let mut months = 0;
+    while w.econ.markets[mi].queue[0].left > Fixed::ZERO {
+        raise_first_builders(cat, &mut w, false, None);
+        months += 1;
+        assert!(months <= 8, "left {:?}", w.econ.markets[mi].queue[0].left);
+    }
+    assert!(months > 6);
+}
+
+/// Two years of the whole game from 1925 with every builder of Iceland gone: whether it has one
+/// again, and whether a microstate that never had one, and whose market sells no tools, has one
+/// built or on its way.
+fn two_years(on: bool) -> (bool, bool) {
+    let (d, mut w) = world();
+    let cat = &d.catalogue;
+    let kind = cat.building("construction_sector").unwrap() as u16;
+    let market = |w: &GameWorld, tag: &str| {
+        w.countries
+            .iter()
+            .position(|(_, c)| c.tag == tag)
+            .unwrap_or_else(|| panic!("{tag}"))
+    };
+    let (isl, lie) = (market(&w, "ISL"), market(&w, "LIE"));
+    for r in &mut w.econ.regions {
+        if usize::from(r.market) == isl {
+            r.plant_mut(kind).levels = 0;
+        }
+    }
+    w.econ.markets[isl].queue.clear();
+    assert!(without_builder(cat, &w.econ)[isl] && without_builder(cat, &w.econ)[lie]);
+    let mut rules = d.rules();
+    rules.switches.builder_from_goods = on;
+    let mut s = Session::new(w, 1925, Date::new(1925, 1, 1), 2, Some(rules));
+    s.sim.run_until(Date::new(1927, 1, 1));
+    let w = s.world();
+    let without = without_builder(cat, &w.econ);
+    let coming = |mi: usize| w.econ.markets[mi].queue.iter().any(|p| p.kind == kind);
+    (!without[isl], !without[lie] || coming(lie))
+}
+
+#[test]
+fn with_the_switch_a_country_without_a_builder_builds_again() {
+    assert_eq!(two_years(true), (true, true));
+}
+
+#[test]
+fn without_the_switch_it_never_does() {
+    assert!(!two_years(false).0);
 }

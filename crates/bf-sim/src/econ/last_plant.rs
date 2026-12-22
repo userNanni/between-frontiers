@@ -200,7 +200,6 @@ fn month_by_hand(
     if made <= Fixed::ZERO {
         return None;
     }
-    let points = p.left.min((p.points / MONTHS).max(Fixed::EPSILON));
     let short: Fixed = hand
         .inputs
         .iter()
@@ -209,9 +208,14 @@ fn month_by_hand(
                 * (Fixed::ONE - m.buy_ratio[usize::from(g)].min(Fixed::ONE))
         })
         .sum();
-    let mut points = points * (Fixed::ONE - short).max(Fixed::ZERO);
-    // Weeks of work of one level.
-    let mut weeks = points / made;
+    // The shortage slows the month, not the last stretch: a share of what is left would never end.
+    let pace = (p.points / MONTHS).max(Fixed::EPSILON) * (Fixed::ONE - short).max(Fixed::ZERO);
+    let mut points = pace.min(p.left);
+    if points <= Fixed::ZERO {
+        return None;
+    }
+    // Weeks of work of one level; the last points may be too few to count any, and still end it.
+    let mut weeks = (points / made).max(Fixed::EPSILON);
     let level: Fixed = hand
         .inputs
         .iter()
