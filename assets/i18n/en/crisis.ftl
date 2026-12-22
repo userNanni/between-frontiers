@@ -42,6 +42,15 @@ crisis-back-down-confirm = Backing down closes the crisis with nothing. A restor
 crisis-confirm = Confirm
 crisis-cancel = Back
 crisis-war-line = At war: { $a } against { $b }, since { $year }
+crisis-war-side-a = { $more ->
+    [0] { $country }
+   *[other] { $country } and { $more } more
+}
+crisis-war-side-b = { $more ->
+    [0] { $country }
+   *[other] { $country } and { $more } more
+}
+crisis-war-against = against
 crisis-blocked-war = We are already at war with this country.
 crisis-blocked-open = A crisis with this country is already open.
 crisis-demand-title = Demand of another country

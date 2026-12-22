@@ -8,11 +8,13 @@ hud-panel-population = Population
 bar-population-panel = Population
 
 population-title = Population
+population-close = Close
+population-waiting = The pyramid and the rates show once the first day has passed.
 population-subtitle = { $country }, as of { $month }
 population-month = { $month } { $year }
 population-pyramid = Age pyramid
 population-whole-country = Whole country
-population-no-sexes = One bar per age group: the model does not yet split men and women.
+population-no-sexes = One bar per age group, men and women together.
 population-rates = Rates
 population-rates-metropole = Rates: metropole
 population-rates-colonies = Rates: colonies

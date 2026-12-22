@@ -295,13 +295,9 @@ fn detail(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
         }
         None => row(ui, "ledger-amortized", "—".into()),
     }
-    // Paid since the signature: ready for the ledger's running total.
-    match l.paid {
-        Some(p) => row(ui, "ledger-paid", money(i18n, p)),
-        None => {
-            bf_ui_kit::stat_row(ui, &i18n.tr("ledger-paid"), "—");
-            bf_ui_kit::small(ui, &i18n.tr("ledger-paid-pending"));
-        }
+    // Paid since the signature, once the simulation keeps the running total.
+    if let Some(p) = l.paid {
+        row(ui, "ledger-paid", money(i18n, p));
     }
     row(ui, "ledger-rate", pct(i18n, l.rate));
     row(ui, "ledger-annuity", money(i18n, l.annuity));

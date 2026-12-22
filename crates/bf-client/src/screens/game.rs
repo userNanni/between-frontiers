@@ -775,6 +775,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
     if keys::fired(ui.ctx(), id::OUTLINER)
         && state.government.is_none()
         && state.journal.is_none()
+        && state.war.is_none()
         && !state.research_open
     {
         state.fold.open = !state.fold.open;
@@ -866,9 +867,14 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             Sense::click_and_drag(),
         );
         region(ui, side.shrink(space::XL), |ui| {
+            // Each country and each state keeps its own place in the list: a new one opens at the
+            // top.
             egui::ScrollArea::vertical()
+                .id_salt(("side-panel", country, state.selected_state))
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
+                    // Room on the right for the scroll bar.
+                    ui.set_max_width(ui.available_width() - SIDE_GUTTER);
                     let state_shown = match (state.selected_state, &shared.world) {
                         (Some(s), Some(world)) if !state.edit.on => {
                             let figures = snap.states.as_ref().and_then(|v| v.states.get(s));
@@ -931,11 +937,12 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
 
     // The player's population, read once a month.
     if let Some(r) = place(PanelId::Population) {
-        match (&snap.population, &shared.world) {
-            (Some(view), Some(world)) => {
-                super::population::show(ui, r, &shared.i18n, world, view, &mut state.population)
-            }
-            _ => super::frame(ui, r, "population"),
+        let view = snap.population.as_deref().zip(shared.world.as_ref());
+        if super::population::show(ui, r, &shared.i18n, view, &mut state.population)
+            && !state.edit.on
+        {
+            crate::hud::toggle_panel(&mut shared.hud, PanelId::Population);
+            shared.persist_hud();
         }
     }
 
@@ -1677,12 +1684,19 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 state.influence = None;
                 state.economy = None;
                 state.war = None;
+            } else if drawing {
+                // The bar over the map reads Escape itself: it drops the front being drawn.
+            } else if state.war.is_some() {
+                state.war = None;
             } else if state.selected_state.is_some() {
                 // Up from the state to its country.
                 state.selected_state = None;
             } else if state.selected.is_some() {
                 state.selected = None;
                 state.selected_state = None;
+            } else if player.is_some() && shared.hud.layout.place(PanelId::Population).visible {
+                crate::hud::toggle_panel(&mut shared.hud, PanelId::Population);
+                shared.persist_hud();
             } else {
                 state.menu_open = true;
                 state.sim.send(Command::SetPaused(true));
@@ -1984,6 +1998,9 @@ fn toggle_population(state: &mut State, shared: &mut Shared, screen: Rect) {
     crate::hud::toggle_panel(&mut shared.hud, PanelId::Population);
 }
 
+/// Room the country panel leaves on the right for its scroll bar.
+const SIDE_GUTTER: f32 = 12.0;
+
 /// The size each panel of the HUD asks for now; a panel not on screen asks for none.
 fn hud_sizes(
     state: &State,
@@ -1994,8 +2011,13 @@ fn hud_sizes(
 ) -> std::collections::BTreeMap<PanelId, egui::Vec2> {
     let mut out = std::collections::BTreeMap::new();
     let editing = state.edit.on;
-    // The windows and the research screen cover the map.
-    let window = state.government.is_some()
+    // The windows and the research screen cover the map. The war window steps aside while a front
+    // is drawn on it.
+    let window = state
+        .war
+        .as_ref()
+        .is_some_and(|w| !w.fronts.draft.as_ref().is_some_and(|d| d.on_map))
+        || state.government.is_some()
         || state.journal.is_some()
         || state.influence.is_some()
         || state.economy.is_some()

@@ -8,11 +8,13 @@ hud-panel-population = População
 bar-population-panel = População
 
 population-title = População
+population-close = Fechar
+population-waiting = A pirâmide e as taxas aparecem quando o primeiro dia passar.
 population-subtitle = { $country }, em { $month }
 population-month = { $month } de { $year }
 population-pyramid = Pirâmide etária
 population-whole-country = País inteiro
-population-no-sexes = Uma barra por faixa: o modelo ainda não separa homens e mulheres.
+population-no-sexes = Uma barra por faixa de idade, homens e mulheres juntos.
 population-rates = Taxas
 population-rates-metropole = Taxas: metrópole
 population-rates-colonies = Taxas: colônias

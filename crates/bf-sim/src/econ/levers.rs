@@ -566,6 +566,10 @@ pub struct WorkLine {
     pub fixed: bool,
 }
 
+/// The least gap named as a bottleneck: a smaller one reads as 100 % on the screen. Only the
+/// screen reads it; the week buys and pays by the exact shares.
+const LEAST_GAP: Fixed = milli(5);
+
 /// The public works of market `m`'s queue, in queue order (D8). Private works are not listed:
 /// the government has no hand in them (owner's decision O2).
 pub fn works(
@@ -589,11 +593,12 @@ pub fn works(
         .is_some_and(|cg| m.price[cg as usize] > cat.goods[cg as usize].base_price * milli(1100));
     // The week tops the treasury up to its reserve, so it hovers just under it; cash holds the
     // works back only when the state pays in arrears (`public::pay_share`).
-    let bottleneck = if super::public::pay_share(m) < Fixed::ONE {
+    let enough = Fixed::ONE - LEAST_GAP;
+    let bottleneck = if super::public::pay_share(m) < enough {
         Bottleneck::Cash
-    } else if share("cement") < Fixed::ONE {
+    } else if share("cement") < enough {
         Bottleneck::Cement
-    } else if share("steel") < Fixed::ONE {
+    } else if share("steel") < enough {
         Bottleneck::Steel
     } else if dear {
         Bottleneck::Price
