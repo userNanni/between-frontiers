@@ -2229,6 +2229,13 @@ pub struct Switches {
     /// and those not called stay in the reserve. Needs `call_up_from_all`. Off: it stops only at
     /// the last man of service age.
     pub essential_men: bool,
+    /// The peasant on a plot of his own is at work (`polity::measure::tillers`,
+    /// docs/politics.pt-BR.md, "A roça própria é trabalho"): the `unemployment` the movements
+    /// read leaves out the peasants the free open land feeds, and takes in the town's labourers
+    /// no plant employs, who live off street work. Only politics: the confidence, the AI's
+    /// currency, the history and the agendas read `econ::gold::unemployment` as before. Off:
+    /// every peasant is unemployed and nobody on the street is.
+    pub own_plot_is_work: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -2913,6 +2920,7 @@ impl Switches {
         "occupier_works",
         "officer_school",
         "own_input_fix",
+        "own_plot_is_work",
         "payments_settle",
         "peace_army_by_class",
         "peace_army_budget",
@@ -3007,6 +3015,7 @@ impl Switches {
             "construction_loop_fix" => self.construction_loop_fix = true,
             "contagion_pull" => self.contagion_pull = true,
             "own_input_fix" => self.own_input_fix = true,
+            "own_plot_is_work" => self.own_plot_is_work = true,
             "seed_state_budget" => self.seed_state_budget = true,
             "gradual_switches" => self.gradual_switches = true,
             "seed_state_split" => self.seed_state_split = true,
@@ -3292,6 +3301,7 @@ pub fn schedule_with_diag(
                 crate::polity::PoliticsSystem::new(Arc::clone(p), Arc::clone(&cat))
                     .with_media(media.clone().filter(|_| switches.media_effects))
                     .with_lost_territory(lost_territory.clone())
+                    .with_own_plot(switches.own_plot_is_work)
                     // H7b: the characters' effects.
                     .with_characters(characters.clone()),
             );

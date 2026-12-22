@@ -52,6 +52,12 @@ fn one() -> i128 {
 pub struct Facts {
     pub size: [i64; P],
     pub employed: [i64; P],
+    /// Peasant workers who live off a plot of their own ([`tillers`]), out of the unemployed
+    /// with `Switches::own_plot_is_work`; zero while it is off.
+    pub tillers: i64,
+    /// Labourers no plant employs, who live off street work ([`street_workers`]): among the
+    /// unemployed with the same switch; zero while it is off.
+    pub street: i64,
     /// Raw [`Fixed`] sums: weekly income, size × (tiers 1 and 2 met) / 2, size × literacy.
     pub income: [i128; P],
     pub needs: [i128; P],
@@ -162,7 +168,14 @@ impl Facts {
                 for p in 0..P {
                     let f = i128::from(workers(self.size[p]));
                     force += w(p) * f;
-                    idle += w(p) * (f - i128::from(self.employed[p])).max(0);
+                    let mut out = f - i128::from(self.employed[p]);
+                    if p == prof::PEASANT {
+                        out -= i128::from(self.tillers);
+                    }
+                    if p == prof::LABORER {
+                        out = (out + i128::from(self.street)).min(f);
+                    }
+                    idle += w(p) * out.max(0);
                 }
                 Self::ratio(idle, force)?
             }
@@ -209,11 +222,40 @@ impl Facts {
     }
 }
 
-/// Facts of every country, `[metropole, colonies]`, in market order.
+/// Peasant workers of `r` no plant employs who live off a plot of their own: all of them where
+/// the open land the farms leave free grows what the jobless would till, and in proportion where
+/// it does not (`week::plot_share`). The others have no land and no job.
+pub fn tillers(cat: &Catalogue, r: &Region, m: &crate::econ::state::Market) -> i64 {
+    let p = &r.pops[prof::PEASANT];
+    let idle = (workers(p.size) - p.employed.max(0)).max(0);
+    (Fixed::from_int(idle) * crate::econ::week::plot_share(cat, r, m))
+        .to_int_floor()
+        .clamp(0, idle)
+}
+
+/// Labourers of `r` whom no plant employs and who work on their own in the town (street trade,
+/// domestic service: `Catalogue::informal`). The labour market gives them that work the month
+/// they lose their job, so they are where the town's jobless are.
+pub fn street_workers(cat: &Catalogue, r: &Region) -> i64 {
+    let Some(k) = cat.informal else { return 0 };
+    let per_level = cat.buildings[usize::from(k)].methods[0].workers;
+    let levels: i64 = r
+        .plants
+        .iter()
+        .filter(|p| p.kind == k)
+        .map(|p| p.levels)
+        .sum();
+    levels * per_level
+}
+
+/// Facts of every country, `[metropole, colonies]`, in market order. `own_plot`
+/// (`Switches::own_plot_is_work`) counts the [`tillers`], whom `unemployment` then leaves out,
+/// and the [`street_workers`], whom it then takes in.
 pub fn facts(
     cat: &Catalogue,
     kinds: (Option<usize>, Option<usize>),
     manufactures: &[usize],
+    own_plot: bool,
     world: &crate::game::GameWorld,
 ) -> Vec<[Facts; 2]> {
     let (regions, markets) = (&world.econ.regions, &world.econ.markets);
@@ -233,7 +275,12 @@ pub fn facts(
     let mut out: Vec<[Facts; 2]> = vec![Default::default(); markets.len()];
     for r in regions {
         if let Some(f) = out.get_mut(usize::from(r.market)) {
-            f[usize::from(r.colony)].add_region(cat, kinds, r);
+            let f = &mut f[usize::from(r.colony)];
+            f.add_region(cat, kinds, r);
+            if own_plot {
+                f.tillers += tillers(cat, r, &markets[usize::from(r.market)]);
+                f.street += street_workers(cat, r);
+            }
         }
     }
     for (out_index, (f, m)) in out.iter_mut().zip(markets).enumerate() {
@@ -298,5 +345,67 @@ mod tests {
         ] {
             assert_eq!(indicator_index(key), Some(i), "{key}");
         }
+    }
+
+    /// `own_plot_is_work`: the peasant on his own plot leaves the unemployed; the one without
+    /// land, and the jobless of any other profession, stay.
+    #[test]
+    fn only_the_peasant_with_a_plot_leaves_the_unemployed() {
+        let all = [1000u16; P];
+        let mut f = Facts::default();
+        f.size[prof::PEASANT] = 1_000_000;
+        f.size[prof::LABORER] = 1_000_000;
+        let hands = workers(1_000_000);
+        f.employed[prof::LABORER] = hands / 2;
+        assert_eq!(f.indicator(UNEMPLOYMENT, &all), Some(750), "off: everyone");
+        // Four peasants in five have a plot: a tenth of the force is landless.
+        f.tillers = hands * 4 / 5;
+        let v = f.indicator(UNEMPLOYMENT, &all).unwrap();
+        assert!((349..=351).contains(&v), "{v}");
+        // The labourer's own unemployment does not move with the land.
+        let mut town = [0u16; P];
+        town[prof::LABORER] = 1000;
+        let v = f.indicator(UNEMPLOYMENT, &town).unwrap();
+        assert!((499..=501).contains(&v), "{v}");
+        // A quarter of the labourers live off street work: no plant employs them.
+        f.street = hands / 4;
+        let v = f.indicator(UNEMPLOYMENT, &town).unwrap();
+        assert!((749..=751).contains(&v), "{v}");
+    }
+
+    /// Where the farms take the land, the peasants left without it are not [`tillers`].
+    #[test]
+    fn without_land_the_peasant_is_not_a_tiller() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let d = crate::data::GameData::load_with(&root, "").unwrap_or_else(|e| panic!("{e}"));
+        let w = d.new_world();
+        let cat = &d.catalogue;
+        let r = w
+            .econ
+            .regions
+            .iter()
+            .find(|r| {
+                let m = &w.econ.markets[usize::from(r.market)];
+                r.pops[prof::PEASANT].size > 100_000 && tillers(cat, r, m) > 0
+            })
+            .expect("a region with tillers");
+        let m = &w.econ.markets[usize::from(r.market)];
+        let before = tillers(cat, r, m);
+        let mut bare = r.clone();
+        for l in &mut bare.land {
+            l.1 = 0;
+        }
+        assert_eq!(tillers(cat, &bare, m), 0, "no land, no plot");
+        let mut crowded = r.clone();
+        crowded.pops[prof::PEASANT].size *= 1000;
+        let (n, share) = (
+            tillers(cat, &crowded, m),
+            crate::econ::week::plot_share(cat, &crowded, m),
+        );
+        assert!(
+            share < Fixed::ONE,
+            "a thousand times the people run short of land"
+        );
+        assert!(n >= before && n < workers(crowded.pops[prof::PEASANT].size));
     }
 }
