@@ -1276,6 +1276,30 @@ impl System<GameWorld> for Investment {
             })
             .collect();
 
+        // EF1: where no builder is left and none is on its way, the first one is no work like the
+        // others: nothing else goes up without it, so the money promised to them does not hold it
+        // back, and the fund pays month by month (`last_plant::raise_first_builders`).
+        let first_builder: Vec<bool> = if self.builder_from_goods {
+            let mut none = super::last_plant::without_builder(cat, econ);
+            for (n, m) in none.iter_mut().zip(&econ.markets) {
+                *n &= !m
+                    .queue
+                    .iter()
+                    .any(|p| !p.public && super::last_plant::builds(cat, usize::from(p.kind)));
+            }
+            none
+        } else {
+            Vec::new()
+        };
+        // Tools are the usual short input of such a country, and about 1 % of what a builder
+        // makes: the first one is judged by what the shortage costs it (`method_usable`,
+        // CG1 b), or the country that lacks both stays without a builder for good.
+        let first_unlocks = self.builder_from_goods.then(|| {
+            Unlocks::new(cat, year, self.tree.as_deref(), &world.research)
+                .with_own_input(self.own_input)
+                .with_input_loss(true)
+        });
+
         // Candidates per market, ranked by yearly return.
         let mut by_market: Vec<Vec<(Fixed, Build)>> =
             (0..econ.markets.len()).map(|_| Vec::new()).collect();
@@ -1344,12 +1368,21 @@ impl System<GameWorld> for Investment {
                         Some((_, rel)) => wages[r.market as usize] * rel[ri],
                         None => wages[r.market as usize],
                     };
+                    let unlocks = match &first_unlocks {
+                        Some(u)
+                            if first_builder[r.market as usize]
+                                && super::last_plant::builds(cat, kind) =>
+                        {
+                            u
+                        }
+                        _ => &unlocks,
+                    };
                     let fixed = fixed_method(
                         cat,
                         world,
                         self.fixed_methods,
                         kind,
-                        &unlocks,
+                        unlocks,
                         r.market as usize,
                         &view.price,
                         &view.buy,
@@ -1361,7 +1394,7 @@ impl System<GameWorld> for Investment {
                         best_method(
                             cat,
                             kind,
-                            &unlocks,
+                            unlocks,
                             r.market as usize,
                             &view.price,
                             &view.buy,
@@ -1446,21 +1479,6 @@ impl System<GameWorld> for Investment {
         for (r, list) in econ.regions.iter().zip(candidates) {
             by_market[r.market as usize].extend(list);
         }
-        // EF1: where no builder is left and none is on its way, the first one is no work like the
-        // others: nothing else goes up without it, so the money promised to them does not hold it
-        // back, and the fund pays month by month (`last_plant::raise_first_builders`).
-        let first_builder: Vec<bool> = if self.builder_from_goods {
-            let mut none = super::last_plant::without_builder(cat, econ);
-            for (n, m) in none.iter_mut().zip(&econ.markets) {
-                *n &= !m
-                    .queue
-                    .iter()
-                    .any(|p| !p.public && super::last_plant::builds(cat, usize::from(p.kind)));
-            }
-            none
-        } else {
-            Vec::new()
-        };
         let mut builds = Vec::new();
         let mut leftover = Vec::with_capacity(econ.markets.len());
         // The fund's free money before the works at home (`Switches::capital_by_gap`).

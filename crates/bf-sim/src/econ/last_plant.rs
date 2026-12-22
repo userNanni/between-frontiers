@@ -127,9 +127,9 @@ pub fn upkeep(cat: &Catalogue, world: &GameWorld, wear: Fixed) -> Vec<Upkeep> {
                     break;
                 }
                 for (_, q) in &mut u.goods {
-                    *q = *q * paid;
+                    *q *= paid;
                 }
-                u.kept = u.kept * paid;
+                u.kept *= paid;
                 u.cost = cash;
             }
             cash -= u.cost;
@@ -221,8 +221,8 @@ fn month_by_hand(
     let cost = level * weeks;
     if cost > m.pool {
         let paid = fill(m.pool.max(Fixed::ZERO), cost);
-        points = points * paid;
-        weeks = weeks * paid;
+        points *= paid;
+        weeks *= paid;
     }
     if points <= Fixed::ZERO || weeks <= Fixed::ZERO {
         return None;
