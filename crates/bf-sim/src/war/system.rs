@@ -1546,8 +1546,18 @@ impl Forces {
                         .filter(|(g, _)| m.price[*g as usize].is_positive())
                 };
                 let total: i64 = priced().map(|(_, w)| w).sum();
+                // D2: each good up to the depot's ceiling; its share of the money beyond it is
+                // not spent.
+                let cap = self
+                    .peace
+                    .depot_cap
+                    .as_ref()
+                    .map(|cap| (cap, standing_kit(mil, &c.formations)));
                 for (g, w) in priced() {
-                    let q = left.mul_ratio(w, total.max(1)) / m.price[g as usize];
+                    let mut q = left.mul_ratio(w, total.max(1)) / m.price[g as usize];
+                    if let Some((cap, kit)) = &cap {
+                        q = q.min(depot_room(cap, kit, &c.depot, g));
+                    }
                     if q.is_positive() {
                         add(&mut upgrade, g, q);
                         add(&mut orders, g, q);
@@ -2275,6 +2285,30 @@ pub(crate) fn kit_men(equipment: &[(u16, Fixed)], depot: &[(u16, Fixed)], men: u
     (elements.max(0) as u64).saturating_mul(u64::from(men))
 }
 
+/// The equipment the standing formations (all but the called-up men) hold when complete, by good.
+fn standing_kit(mil: &Military, formations: &[Formation]) -> Vec<(u16, Fixed)> {
+    let mut kit = Vec::new();
+    for f in formations.iter().filter(|f| !f.called_up) {
+        for (g, per) in &mil.spec(f.unit, f.generation as usize).equipment {
+            add(&mut kit, *g, *per * f.elements);
+        }
+    }
+    kit
+}
+
+/// D2 (`Switches::depot_cap`): how much of good `g` the depot still takes: up to
+/// `cap.stock_mille` per mille of the standing formations' equipment. Nothing when it holds more
+/// (the excess stays, and leaves by the wear and by use) or when no formation holds the good.
+pub(crate) fn depot_room(
+    cap: &super::state::DepotCap,
+    kit: &[(u16, Fixed)],
+    depot: &[(u16, Fixed)],
+    g: u16,
+) -> Fixed {
+    let top = held(kit, g).mul_ratio(i64::from(cap.stock_mille), 1000);
+    (top - held(depot, g)).max(Fixed::ZERO)
+}
+
 /// The army in peace by the class (`Switches::peace_army_by_class`, [`super::ByClassRule`]):
 /// `base` (the 1925 share of the men of service age) plus the conscripts the law in force takes
 /// beyond those of the law of 1925, `class × (law × months − law_then × months_then) / 12 000`,
@@ -2643,5 +2677,20 @@ mod by_class_tests {
         assert_eq!(kit_men(&kit, &depot[..1], 1000), 0);
         // No equipment in the catalogue: no limit.
         assert_eq!(kit_men(&[], &depot, 1000), u64::MAX);
+    }
+
+    #[test]
+    fn the_depot_takes_up_to_its_ceiling() {
+        let cap = super::super::state::DepotCap { stock_mille: 1000 };
+        let kit = [(3u16, Fixed::from_int(100)), (7u16, Fixed::from_int(20))];
+        let depot = [(3u16, Fixed::from_int(60)), (7u16, Fixed::from_int(90))];
+        assert_eq!(depot_room(&cap, &kit, &depot, 3), Fixed::from_int(40));
+        // Over the ceiling: nothing bought, and nothing taken away either.
+        assert_eq!(depot_room(&cap, &kit, &depot, 7), Fixed::ZERO);
+        // A good no formation holds, and an empty depot.
+        assert_eq!(depot_room(&cap, &kit, &depot, 9), Fixed::ZERO);
+        assert_eq!(depot_room(&cap, &kit, &[], 7), Fixed::from_int(20));
+        let half = super::super::state::DepotCap { stock_mille: 500 };
+        assert_eq!(depot_room(&half, &kit, &[], 3), Fixed::from_int(50));
     }
 }

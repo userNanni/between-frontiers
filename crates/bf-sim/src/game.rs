@@ -2188,6 +2188,11 @@ pub struct Switches {
     /// the depot to fill. Off: a share of the reserve each week whatever the depot holds
     /// (France called up 20.5 million against Algeria in 1985 on rd1).
     pub call_up_by_kit: bool,
+    /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
+    /// depósito (D2)"): the purchases above the needs stop, good by good, at
+    /// `depot_cap.stock_mille` of the standing formations' equipment, and the money stays in the
+    /// treasury. Off: the depot takes all the room left, about ten times a year's purchases.
+    pub depot_cap: bool,
     /// EW1 (A) (`econ::scarcity`, docs/labour-scarcity.pt-BR.md): a state whose plants have
     /// manual places left empty pays more, +10 % of the wage share for each 1 % empty (up to 95 %
     /// of value added); a new plant may hire away from the old ones while fewer than 5 % of the
@@ -2761,6 +2766,7 @@ impl Switches {
         "call_up_by_kit",
         "customs_duties",
         "demob_follows_war",
+        "depot_cap",
         "equip_abroad",
         "fiscal_capacity",
         "fallout_by_burst",
@@ -2907,6 +2913,7 @@ impl Switches {
             "call_up_by_kit" => self.call_up_by_kit = true,
             "customs_duties" => self.customs_duties = true,
             "demob_follows_war" => self.demob_follows_war = true,
+            "depot_cap" => self.depot_cap = true,
             "equip_abroad" => self.equip_abroad = true,
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fallout_by_burst" => self.fallout_by_burst = true,

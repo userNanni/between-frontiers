@@ -2466,8 +2466,42 @@ no teto de guerra do `ai_budget`, fica fora.
   - A França de 1965 tinha no depósito 19,95 milhões de armas leves e 10,49 milhões de artilharia,
     o bastante para 15,5 milhões de homens na primeira semana. O depósito acumula sem teto a
     sobra semanal do orçamento acima das necessidades.
-  - Assim a França ainda convoca 21,26 milhões em 1985. Um teto do depósito é mecanismo à parte,
-    ainda não decidido.
+  - Assim a França ainda convoca 21,26 milhões em 1985. O teto do depósito é a D2, a seguir.
+
+### O teto do depósito (D2, chave `depot_cap`, desligada)
+
+Aprovada pelo orquestrador como chave própria, separada da OB1.
+
+**O defeito medido:** toda a sobra do teto militar acima das necessidades vira equipamento no
+depósito, sem limite. Só o desgaste (2 ‰ por semana) o segura, em cerca de dez anos de compras.
+
+**A regra** (`war::system::depot_room`):
+- O depósito de cada bem para de receber compras em `depot_cap.stock_mille` por mil do que as
+  formações em pé (sem os convocados) têm desse bem quando completas. Em 1000 ‰ é um segundo
+  equipamento do exército.
+- É por bem: o que já está cheio não impede a compra do que falta. A última compra vai só até o
+  teto.
+- O dinheiro não gasto fica no Tesouro, onde as regras do orçamento o usam. Não passa para os
+  outros bens do depósito.
+- Um bem que nenhuma formação guarda tem teto zero. É o caso da munição: ela está no consumo das
+  formações, não no equipamento, e continua comprada toda semana como necessidade.
+
+**O que já passa do teto escoa aos poucos.** Nada é apagado nem vendido. O excesso (de um jogo
+salvo antigo, de tropa dispensada, de encomenda cancelada, de lei que encolhe o exército) sai por
+três caminhos:
+- o desgaste, 2 ‰ por semana, cerca de 10 % ao ano: sem uso, a metade em 6 a 7 anos (conta, não
+  medida);
+- a reposição das formações em pé e as encomendas, que tiram do depósito antes de comprar;
+- a convocação, que leva equipamento (com `call_up_by_kit`, na hora).
+
+O processo real também é gradual: o excedente de uma guerra fica anos nos arsenais (sem fonte
+lida). O teto corta só a entrada.
+
+**Valor de desenho (fila de calibração):** `stock_mille: 1000`.
+
+**Item futuro, sem código:** a obsolescência por geração. Hoje o equipamento do depósito não tem
+idade: a arma de 1925 serve à formação de 1985. O real seria o depósito envelhecer com a geração
+que o exército usa.
 
 ## Encomenda de forças (fatia A2)
 

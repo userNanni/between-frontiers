@@ -233,6 +233,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a guerra ligada, os reservistas convocados voltam para casa em parcelas mensais (3 meses, valor de desenho) e não todos na semana em que a mobilização acaba; os soldados da economia seguem o exército na semana da chamada e da volta, e a população de soldados segue o exército no mês, não 10 % ao mês.",
     ),
     (
+        "depot_cap",
+        "Com as forças ligadas, o Estado para de comprar cada bem militar além das necessidades quando o depósito já tem um segundo equipamento das formações em pé (valor de desenho); o dinheiro fica no Tesouro, e o que já passava do teto não some, só se desgasta e é usado.",
+    ),
+    (
         "equip_abroad",
         "O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra.",
     ),

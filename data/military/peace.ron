@@ -37,6 +37,11 @@
     // profile it held China at its 1925 army (1.65 million in 1927) and left the other great
     // powers far under it.
     budget: Some((land_mille: 20)),
+    // D2 (switch depot_cap, off): the depot stops taking a good once it holds stock_mille per
+    // mille of what the standing formations (the called-up men out) hold of it at full
+    // equipment. What is above it stays and wears out. DESIGN VALUE (calibration): 1000, a
+    // second set of equipment.
+    depot_cap: Some((stock_mille: 1000)),
     by_class: Some((
         law_months: [(0, 0), (300, 12), (800, 24)],
     )),

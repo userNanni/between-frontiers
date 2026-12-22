@@ -2113,6 +2113,10 @@ impl GameData {
                 peace.budget = None;
             }
             peace.call_up_by_kit = self.switches.call_up_by_kit;
+            // D2: the depot stops at the standing formations' equipment; off, it fills on.
+            if !self.switches.depot_cap {
+                peace.depot_cap = None;
+            }
             // FN4 and FN5: the forces age, the warhead cap; off, as before.
             if !self.switches.force_aging {
                 peace.aging = None;
