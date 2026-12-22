@@ -147,26 +147,60 @@ mesma hash de 101 anos que as seis ligadas uma a uma. Leva também `confidence_d
 faria e que nada lê no perfil (as decisões são da `ai_crisis`): 88 chaves, a mesma hash e menos
 CPU. No mesmo dia entraram `savings_follow_people` (PS1, a poupança vai com a pessoa;
 `state.pt-BR.md`) e `builder_from_goods` (EF1, a primeira construtora feita de bens;
-`economy.pt-BR.md`), por decisão do dono: 90 chaves. A `last_plant_upkeep` fica fora. O
+`economy.pt-BR.md`), por decisão do dono: 90 chaves. Ainda em 2026-12-22 entraram `call_up_from_all` e
+`essential_men` (CV1, o teto da convocação; `war.pt-BR.md`): 92 chaves. A `last_plant_upkeep` fica fora. O
 `wage_by_scarcity` segue fora: medido na CG1 e à espera do dono (`capital-goods.pt-BR.md`).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
 
-| | 88 chaves (sem a migração) | 89 chaves (com a migração) | 90 chaves (perfil) |
-|---|---|---|---|
-| Hash de 10 anos | `6ee9ce46…` | `8b65f2f4…` | `1e6dfd64…` |
-| Hash de 101 anos | `048e77ea…` | `cb5444ad…` | `ee8ace9b…` |
-| PIB mundial de 2022 (real: 133,4 tri) | 113,4 tri | 116,1 tri | 104,0 tri |
-| PIB mundial de 2025 | 118,4 tri | 119,9 tri | 108,6 tri |
-| Erro log. do PIB de 2022 | 0,89 | 0,89 | 0,81 |
-| Correlação de posto do PIB pc de 2022 | 0,61 | 0,60 | 0,62 |
-| Independências / ainda colônia no fim | 62 / 26 | 61 / 26 | 75 / 12 |
+| | 88 chaves (sem a migração) | 89 chaves (com a migração) | 90 chaves (sem a CV1) | 92 chaves (perfil) |
+|---|---|---|---|---|
+| Hash de 10 anos | `6ee9ce46…` | `8b65f2f4…` | `1e6dfd64…` | `db3a20b8…` |
+| Hash de 101 anos | `048e77ea…` | `cb5444ad…` | `ee8ace9b…` | `d34e01d4…` |
+| PIB mundial de 2022 (real: 133,4 tri) | 113,4 tri | 116,1 tri | 104,0 tri | 103,3 tri |
+| PIB mundial de 2025 | 118,4 tri | 119,9 tri | 108,6 tri | 108,4 tri |
+| Erro log. do PIB de 2022 | 0,89 | 0,89 | 0,81 | 0,77 |
+| Correlação de posto do PIB pc de 2022 | 0,61 | 0,60 | 0,62 | 0,67 |
+| Independências / ainda colônia no fim | 62 / 26 | 61 / 26 | 75 / 12 | 75 / 12 |
 
 O PIB das duas primeiras colunas inclui dinheiro criado pelo defeito da poupança que a PS1 conserta
 (`state.pt-BR.md`): a queda até a terceira não é uma perda de produção provada, e nenhuma coluna tem
 banda.
 
-Nas três versões, determinismo entre threads e salvar/carregar OK em 10 anos.
+Nas três primeiras versões, determinismo entre threads e salvar/carregar OK em 10 anos.
+
+### As quatro chaves de guerra de 2026-12-22: duas dentro, duas fora
+
+O dono aprovou a CV1 (`call_up_from_all`, `essential_men`) e a MU1 (`depot_ammunition`, com o teto
+`depot_cap`) para o perfil. Medidas uma rodada de 101 anos por versão, contra a faixa de nove rodadas
+do perfil de 90 chaves. Entraram só as duas da CV1:
+
+| | faixa das 90 chaves | com a CV1 (92, perfil) | com as quatro (94) | real |
+|---|---|---|---|---|
+| Hash de 10 anos | `1e6dfd64…` | `db3a20b8…` | `31a03a72…` | |
+| Hash de 101 anos | `ee8ace9b…` | `d34e01d4…` | `6ae91293…` | |
+| PIB mundial de 2022 (tri) | 103,0 a 105,0 | 103,3 | **100,1** | 133,4 |
+| População mundial de 2022 (milhões) | 8.066 a 8.090 | 8.056 | **7.663** | |
+| População mundial de 2025 (milhões) | 8.234 a 8.263 | 8.224 | **7.792** | 8.229 |
+| Bens militares de 2022 (% do PIB) | 0,83 a 1,00 | 0,90 | **0,31** | |
+| Dívida pública de 2022 (% do PIB) | 15,9 a 17,0 | 16,3 | **12,5** | |
+| Soldados de 2022 (milhões) | 22,0 a 22,2 | 22,1 | **20,7** | |
+| Alfabetização mundial de 2025 | 0,803 a 0,806 | 0,804 | **0,833** | |
+
+- **O teto da CV1 funciona no perfil:** o pico da França é 60 % dos homens de 18 a 45 anos (173 % na
+  rodada de 90 chaves, em 1985) e o da Bélgica 45 % (era 74 %).
+- **Com a CV1 alguns números saem da faixa por pouco:** a população de 2022 e 2025 (−0,1 %, em 2025
+  mais perto do real), os bens militares de 1985 (1,12 % do PIB contra 1,02 a 1,11), a dívida de 1985
+  (30,5 % contra 29,9 a 30,4) e os soldados da França em 2022 (1,31 milhão contra 1,33). É uma rodada
+  só contra nove, então não dá para separar o efeito da regra do acaso.
+- **O `depot_cap` fica fora** porque o mundo perde cerca de 5 % da população e 3 a 4 % do PIB. A queda
+  aparece em todas as rodadas com ele (PIB de 2022 entre 100,1 e 100,8 tri) e em nenhuma sem. Ela se
+  concentra em poucos países: a URSS termina com 517 milhões de pessoas contra 587 a 593, a Turquia com 63
+  contra 109 a 113. A hipótese, ainda não provada, é que a sobra militar que o teto libera paga escola
+  e saúde mais cedo e adianta a queda da natalidade.
+- **A `depot_ammunition` fica fora junto:** foi aprovada com o teto, e o dono decidiu sem saber desse
+  efeito. Com as duas, a munição que chega à França vai de 30 para 92 % do pedido em 1965 e de 18 para
+  50 % em 1985. As duas voltam ao dono.
 
 Versões anteriores: 88 chaves (sem a migração, `main` `133754cb`), na tabela acima; 83 chaves (sem
 a WR1, `main` `b9ceeeef`) 10 anos `243cbbb3…`, 101 anos `4c030e02…`; 81 chaves (sem as duas de confiança, `main` `cae6cabd`) 10 anos `b6a930be…`, 101

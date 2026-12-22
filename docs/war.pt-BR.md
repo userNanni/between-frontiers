@@ -2428,6 +2428,8 @@ Guerra China × Tchecoslováquia de 11/01 a 7/03/2000. Milhões, no dia 1º:
 
 ### A convocação de todos os ofícios (chave `call_up_from_all`, desligada; save 82)
 
+Ligada no perfil rd1 desde 2026-12-22, com a `essential_men`.
+
 **O defeito.** No rd1 a França convocou 16,5 milhões de homens em 1975, com 11,7 milhões de homens
 de 18 a 45 anos na metrópole, e só 9,5 milhões entraram no grupo dos soldados: os outros lutaram sem
 sair do trabalho nem receber soldo. São três causas: a turma que entra na reserva era homens em armas
@@ -2470,7 +2472,8 @@ camponeses (de 52,2 para 67,5 milhões de pessoas no mercado francês, de abril 
 
 ### O teto da convocação (CV1, chave `essential_men`, desligada)
 
-Decisão do dono de 2026-12-22. Só age com `call_up_from_all` ligada.
+Decisão do dono de 2026-12-22. Só age com `call_up_from_all` ligada. As duas estão ligadas no perfil
+rd1 (`rules-together.pt-BR.md`).
 
 **A regra** (`war::system::Forces::men_to_call`): a convocação para quando 600 ‰ dos homens de 18 a
 45 anos da metrópole estão em uniforme, com o exército de paz na conta. Os outros 400 ‰
@@ -2666,7 +2669,9 @@ militares, em % do PIB; entre parênteses, só o soldo.
 
 ### O teto do depósito (D2, chave `depot_cap`, desligada)
 
-Aprovada pelo orquestrador como chave própria, separada da OB1.
+Aprovada pelo orquestrador como chave própria, separada da OB1. **Fora do perfil rd1:** em 101 anos o
+mundo termina com cerca de 5 % menos gente e 3 a 4 % menos PIB; a causa está em estudo
+(`rules-together.pt-BR.md`, "As quatro chaves de guerra").
 
 **O defeito medido:** toda a sobra do teto militar acima das necessidades vira equipamento no
 depósito, sem limite. Só o desgaste (2 ‰ por semana) o segura, em cerca de dez anos de compras.
@@ -2765,7 +2770,8 @@ que o exército usa.
 
 ### A munição do depósito (MU1, chave `depot_ammunition`, desligada)
 
-Decisão do dono de 2026-12-22. Faz sentido com a D2: sem o teto do depósito os países guardam anos
+Decisão do dono de 2026-12-22. **Fora do perfil rd1** até o dono ver o efeito do `depot_cap` na
+população (`rules-together.pt-BR.md`). Faz sentido com a D2: sem o teto do depósito os países guardam anos
 de munição, e nenhuma frente ficaria sem ela.
 
 **O defeito.** A frente só tem a munição que o mercado entregou na semana. Um país bloqueado, com o
