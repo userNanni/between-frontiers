@@ -258,6 +258,11 @@ Cortar mais exige juntar produtos, por exemplo `q × (preço × compra)` no luga
 `(q × preço) × compra`, ou mudar a ordem das somas. Os dois mudam o arredondamento e, com ele, a
 hash. Fica como candidato para quando a calibração aceitar troca de hash.
 
+**Rodada encerrada (2026-12-05).** `demography` (2,6 % do total, sem o `apportion`) e `shadow-ai`
+(2,3 %) ficaram sem PR: o corte possível em cada um não chega à regra de 2 % por corte. O que
+resta é `trade_by_pair`/`swap` no comércio por par e `plan_pop`/`settle_region`, este último
+trocando a hash (acima).
+
 ### Hashes de referência desde a DV1 (#582, 2026-12-04)
 
 A DV1 (#582) dá à dívida privada de 1925 um valor de desenho por renda, e ela vem com

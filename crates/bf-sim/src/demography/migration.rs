@@ -213,6 +213,8 @@ struct Land {
     /// Share of the labourers in jobs, to the fourth power: how much room the towns have for
     /// newcomers.
     jobs: Fixed,
+    /// Pull of the empty manual places (`Switches::migration_to_vacancy`), 1 without the rule.
+    pull: Fixed,
     /// Births minus deaths this month.
     natural: i64,
     /// Land ceiling in farm levels per thousand farmers.
@@ -353,6 +355,7 @@ pub(super) fn plan(
     regions: &[RegionMonth],
     laws: &[(i64, i64)],
     now: i32,
+    vacancy: Option<&crate::econ::Catalogue>,
 ) -> Plan {
     let econ = &world.econ;
     let state = &world.demography;
@@ -367,7 +370,7 @@ pub(super) fn plan(
     if state.territories.len() != nt {
         return out;
     }
-    let lands = lands(world, regions, nt);
+    let lands = lands(world, regions, nt, vacancy);
     let abroad = stock(&state.diaspora, &state.territories, nt);
     let cos: Vec<Fixed> = state.territories.iter().map(|t| cos_deg(t.lat)).collect();
     let pull_of = |i: usize, j: usize| -> Fixed {
@@ -739,8 +742,22 @@ pub(super) fn plan(
 }
 
 /// Territory sums of the month, in region order.
-fn lands(world: &GameWorld, regions: &[RegionMonth], nt: usize) -> Vec<Land> {
+fn lands(
+    world: &GameWorld,
+    regions: &[RegionMonth],
+    nt: usize,
+    vacancy: Option<&crate::econ::Catalogue>,
+) -> Vec<Land> {
     let econ = &world.econ;
+    let mut places = vec![(0i64, 0i64); nt];
+    if let Some(cat) = vacancy {
+        for r in &econ.regions {
+            let t = TerritoryId::of(r).index();
+            let (p, f) = crate::econ::scarcity::manual_places(cat, r);
+            places[t].0 += p;
+            places[t].1 += f;
+        }
+    }
     let mut people = vec![0i64; nt];
     let mut income = vec![Fixed::ZERO; nt];
     let mut literate = vec![Fixed::ZERO; nt];
@@ -781,6 +798,14 @@ fn lands(world: &GameWorld, regions: &[RegionMonth], nt: usize) -> Vec<Land> {
                 idle: Fixed::ZERO,
                 hunger: Fixed::ZERO,
                 jobs: Fixed::ONE,
+                pull: if places[t].0 > 0 {
+                    crate::econ::scarcity::vacancy_pull(Fixed::from_ratio(
+                        (places[t].0 - places[t].1).max(0),
+                        places[t].0,
+                    ))
+                } else {
+                    Fixed::ONE
+                },
                 natural: natural[t],
                 land: if land[t].1 > 0 {
                     Fixed::from_ratio(land[t].0 * 1000, land[t].1)
@@ -906,7 +931,7 @@ fn pull(
     let chain = STRANGER + (Fixed::from_int(1 + CHAIN) - STRANGER) * chain_share;
     // Above the open flow the law pays the passage (in `afford` and the distance), not more pull.
     let (imm, _) = laws[market(j)];
-    (gap * distance * b.jobs * chain * link).mul_ratio(imm.min(1000), 1000)
+    (gap * distance * b.jobs * b.pull * chain * link).mul_ratio(imm.min(1000), 1000)
 }
 
 /// NLD4 (`game::Switches::colony_migration_distance`): the distance part of [`pull`] between

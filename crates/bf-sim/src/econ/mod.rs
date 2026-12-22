@@ -23,6 +23,7 @@ pub mod occupier;
 pub mod payments;
 pub mod private_debt;
 pub mod public;
+pub mod scarcity;
 pub mod series;
 pub mod setup;
 pub mod split;

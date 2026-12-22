@@ -666,6 +666,13 @@ impl ReservesFile {
     }
 }
 
+/// Format of `data/profiles/NAME.ron`: the switches a profile turns on.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProfileFile {
+    switches: Vec<String>,
+}
+
 fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     ron::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
@@ -680,14 +687,31 @@ fn optional<T: serde::de::DeserializeOwned>(path: &Path) -> Result<Option<T>, St
 }
 
 impl GameData {
-    /// The switches of `data/rules.ron` (`data` is the `data/` folder), with `BF_RULES` on as
-    /// well: what [`GameData::load`] starts with.
+    /// The switches of `data/rules.ron` (`data` is the `data/` folder), with the profile
+    /// `BF_PROFILE` names and `BF_RULES` on as well: what [`GameData::load`] starts with.
     pub fn switches_in(data: &Path) -> Result<crate::game::Switches, String> {
+        let profile = match std::env::var("BF_PROFILE") {
+            Ok(name) if !name.trim().is_empty() => Self::profile(data, name.trim())?,
+            _ => String::new(),
+        };
         optional::<crate::game::Switches>(&data.join("rules.ron"))?
             .unwrap_or_default()
+            .with(&profile)
+            .map_err(|e| format!("BF_PROFILE: {e}"))?
             .with(&std::env::var("BF_RULES").unwrap_or_default())
             .map_err(|e| format!("BF_RULES: {e}"))
             .map(|s| s.bundled())
+    }
+
+    /// The switches of the profile `name` (`data/profiles/NAME.ron`), comma-separated as
+    /// `BF_RULES` takes them: a step's switches on together over `data/rules.ron`, which keeps
+    /// its own (docs/rules-together.pt-BR.md).
+    pub fn profile(data: &Path, name: &str) -> Result<String, String> {
+        if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+            return Err(format!("profile {name:?}: not a profile name"));
+        }
+        let file: ProfileFile = read(&data.join("profiles").join(format!("{name}.ron")))?;
+        Ok(file.switches.join(","))
     }
 
     /// `root` holds `assets/` and `data/`.

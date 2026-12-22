@@ -114,6 +114,9 @@ pub struct Labour {
     /// gap to the forces' men in the month (the reservists leave their trades in the month of
     /// the call-up and go back to them as each installment comes home), not a tenth of it.
     pub soldiers_follow: bool,
+    /// EW1 (B) (`game::Switches::migration_to_vacancy`): the empty manual places pull the
+    /// country's migrants (`econ::migration::plan`).
+    pub to_vacancy: bool,
 }
 
 /// Share of the gap between the crew a plant has and the crew its use needs that it lays off
@@ -435,7 +438,15 @@ impl System<GameWorld> for Labour {
         let territories = self
             .colony_distance
             .then_some(world.demography.territories.as_slice());
-        let moves = super::migration::plan(&self.cat, &world.econ, territories);
+        let vacancy: Option<Vec<Fixed>> = self.to_vacancy.then(|| {
+            world
+                .econ
+                .regions
+                .par_iter()
+                .map(|r| super::scarcity::vacancy(&self.cat, r))
+                .collect()
+        });
+        let moves = super::migration::plan(&self.cat, &world.econ, territories, vacancy.as_deref());
         world
             .econ
             .regions
@@ -575,6 +586,9 @@ pub struct Investment {
     /// `Switches::confidence` (C3): the private debt of the levels that close for their losses
     /// is written off, the banks' loss.
     pub private_default: bool,
+    /// EW1 (A) (`Switches::wage_by_scarcity`): new plants weigh the state's dearer hands and may
+    /// hire away from the old ones (`econ::scarcity`).
+    pub scarcity: bool,
 }
 
 impl Investment {
@@ -1042,6 +1056,20 @@ impl System<GameWorld> for Investment {
         let (pay, hands) = wages_and_hands(econ);
         let site = self.foreign_flow.then(|| site_wages_of(&pay, &hands));
         let wages = market_wages_of(pay, &hands, self.wage_floor);
+        // EW1 (A): each state's share of manual places left empty and its wage over the
+        // country's average (`econ::scarcity`).
+        // The poaching reads every profession's vacancy: a plant short of clerks or skilled
+        // workers would stand half empty.
+        type Scarcity = (Vec<[Fixed; prof::P]>, Vec<Fixed>);
+        let scarcity: Option<Scarcity> = self.scarcity.then(|| {
+            let vacancy: Vec<[Fixed; prof::P]> = econ
+                .regions
+                .par_iter()
+                .map(|r| super::scarcity::vacancy_by_prof(cat, r))
+                .collect();
+            let factors = super::scarcity::factors(cat, econ);
+            (vacancy, super::scarcity::relative(econ, &factors))
+        });
         let mut closes = Vec::new();
         for (ri, r) in econ.regions.iter().enumerate() {
             for p in &r.plants {
@@ -1189,7 +1217,11 @@ impl System<GameWorld> for Investment {
                     }
                     // A kind whose method the government fixed is built with it where it can
                     // run (`econ::industry`, M1); elsewhere the market's best, until it can.
-                    let (tfp, wage) = (plant_tfp(r, m, b), wages[r.market as usize]);
+                    let tfp = plant_tfp(r, m, b);
+                    let wage = match &scarcity {
+                        Some((_, rel)) => wages[r.market as usize] * rel[ri],
+                        None => wages[r.market as usize],
+                    };
                     let fixed = fixed_method(
                         cat,
                         world,
@@ -1217,7 +1249,17 @@ impl System<GameWorld> for Investment {
                     }) else {
                         continue;
                     };
-                    if cat.buildings[kind].methods[method as usize].workers > idle {
+                    // EW1 (A): short of idle hands, a plant may still hire away from the old ones
+                    // while every profession it needs has few places empty in the state, at the
+                    // state's dearer wage.
+                    let need = &cat.buildings[kind].methods[method as usize];
+                    if need.workers > idle
+                        && scarcity.as_ref().is_none_or(|(vacancy, _)| {
+                            need.jobs.iter().any(|(pi, _)| {
+                                vacancy[ri][*pi as usize] >= super::scarcity::POACH_MAX_VACANCY
+                            })
+                        })
+                    {
                         continue;
                     }
                     // A new level is built in the building's first method's terms, at the

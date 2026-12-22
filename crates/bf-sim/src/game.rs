@@ -2188,6 +2188,17 @@ pub struct Switches {
     /// the depot to fill. Off: a share of the reserve each week whatever the depot holds
     /// (France called up 20.5 million against Algeria in 1985 on rd1).
     pub call_up_by_kit: bool,
+    /// EW1 (A) (`econ::scarcity`, docs/labour-scarcity.pt-BR.md): a state whose plants have
+    /// manual places left empty pays more, +10 % of the wage share for each 1 % empty (up to 95 %
+    /// of value added); a new plant may hire away from the old ones while fewer than 5 % of the
+    /// places are empty, and the methods and the new plants read the state's dearer hands. Off:
+    /// the wage is a fixed share of value added and a new plant hires only idle hands.
+    pub wage_by_scarcity: bool,
+    /// EW1 (B) (`econ::scarcity`, docs/labour-scarcity.pt-BR.md): the empty manual places of a
+    /// state pull migrants, from the country's other states (which cities they head for and how
+    /// many) and from abroad (the jobs term of the pull between countries): at 10 % of the places
+    /// empty, twice the pull. Off: migrants follow the pay and the share of labourers in jobs.
+    pub migration_to_vacancy: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2788,6 +2799,7 @@ impl Switches {
         "media",
         "media_effects",
         "merchant_grievance",
+        "migration_to_vacancy",
         "negotiation",
         "occupation_resistance",
         "occupied_works",
@@ -2829,6 +2841,7 @@ impl Switches {
         "treaties_in_force",
         "umbrella_direction",
         "union_services",
+        "wage_by_scarcity",
         "war",
         "war_economy",
         "war_memory",
@@ -2935,6 +2948,7 @@ impl Switches {
             "media" => self.media = true,
             "media_effects" => self.media_effects = true,
             "merchant_grievance" => self.merchant_grievance = true,
+            "migration_to_vacancy" => self.migration_to_vacancy = true,
             "negotiation" => self.negotiation = true,
             "occupation_resistance" => self.occupation_resistance = true,
             "occupied_works" => self.occupied_works = true,
@@ -2975,6 +2989,7 @@ impl Switches {
             "war" => self.war = true,
             "war_economy" => self.war_economy = true,
             "war_memory" => self.war_memory = true,
+            "wage_by_scarcity" => self.wage_by_scarcity = true,
             "warhead_cap" => self.warhead_cap = true,
             other => {
                 return Err(format!(
@@ -3228,6 +3243,7 @@ pub fn schedule_with_diag(
             local_payout: diag.local_payout
                 || (switches.capital_local_payout && switches.foreign_flow),
             fiscal_capacity: switches.fiscal_capacity,
+            wage_by_scarcity: switches.wage_by_scarcity,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),
             settle: settle.filter(|_| switches.payments_settle),
@@ -3256,13 +3272,15 @@ pub fn schedule_with_diag(
             jobs_follow_use: switches.jobs_follow_use,
             colony_distance: switches.colony_migration_distance,
             soldiers_follow: switches.demob_follows_war,
+            to_vacancy: switches.migration_to_vacancy,
         });
         // C3a: the confidence reads the banking laws (`Switches::banking_law`).
         let insurance = politics.clone().filter(|_| switches.banking_law);
         s.add(
             crate::demography::Demography::new(Arc::clone(&cat), politics)
                 .with_communities(communities)
-                .with_education(education),
+                .with_education(education)
+                .with_vacancy_pull(switches.migration_to_vacancy),
         );
         // The works the governments asked for enter the queue the next day (D8).
         s.add(crate::econ::monthly::WorkRequests {
@@ -3292,6 +3310,7 @@ pub fn schedule_with_diag(
             dividend: dividend.clone(),
             own_input: switches.own_input_fix,
             private_default: confidence.is_some() && !diag.no_private_default,
+            scarcity: switches.wage_by_scarcity,
         });
         // C3: the confidence, on the 1st, before the investment.
         if let Some(rule) = confidence {
@@ -3330,6 +3349,7 @@ pub fn schedule_with_diag(
                     fixed_methods: switches.fixed_methods,
                     loop_fix: switches.construction_loop_fix,
                     own_input: switches.own_input_fix,
+                    scarcity: switches.wage_by_scarcity,
                 },
             });
         }
@@ -3343,6 +3363,7 @@ pub fn schedule_with_diag(
             loop_fix: switches.construction_loop_fix,
             dividend,
             own_input: switches.own_input_fix,
+            scarcity: switches.wage_by_scarcity,
             gradual: switches.gradual_switches,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).

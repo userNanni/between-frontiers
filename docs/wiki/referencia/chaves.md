@@ -96,6 +96,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `media` | desligada | Mede o alcance da imprensa, do rádio, da televisão e da internet em cada país. |
 | `media_effects` | desligada | O que a mídia faz: a livre acelera os movimentos, a do Estado os freia e esconde a pressão que sai no colapso, e a internet enfraquece a censura. |
 | `merchant_grievance` | desligada | Com o agravo do bloqueio ligado, o submarino que ataca o comércio afunda também os navios mercantes dos neutros, e cada mil toneladas afundadas aumentam o agravo do neutro contra quem atacou. |
+| `migration_to_vacancy` | desligada | Os migrantes vão também para onde sobram vagas braçais: a parte das vagas de lavrador e de operário que ficou vazia multiplica (1 + 10 × vaga, valor de desenho) a vontade de sair do campo, a escolha da cidade de destino e a atração do país sobre quem vem de fora. |
 | `negotiation` | desligada | A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos. |
 | `occupation_resistance` | desligada | Na terra ocupada, parte do povo passa a apoiar a resistência, alguns pegam em armas e emboscam a guarnição do ocupante. |
 | `occupied_works` | desligada | As obras em terra ocupada ficam paradas até a terra voltar ao dono. |
@@ -137,6 +138,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `treaties_in_force` | ligada | Os tratados de 1925 valem como acordos: chamam aliados para as crises e a quebra fica registrada. |
 | `umbrella_direction` | desligada | Na guerra que o país declara, ou na crise em que exige, a bomba do aliado que só o defende não conta no equilíbrio; contam os aliados que entram no ataque. O guarda-chuva vale para quem é atacado. |
 | `union_services` | desligada | Em uma união aduaneira, serviços e finanças também se negociam entre os países. |
+| `wage_by_scarcity` | desligada | O salário sobe com a escassez de mãos: a parte das vagas braçais vazias do estado multiplica (1 + 10 × vaga, valor de desenho) a fatia do salário no valor adicionado, até 95 %; o investimento e a troca de método leem esse salário, e a fábrica nova pode tirar braços das outras enquanto a vaga do estado fica abaixo de 5 %. |
 | `war` | desligada | A guerra em terra: frentes, combate, avanço e controle do território. |
 | `war_economy` | desligada | A economia de guerra: fábricas civis de bens próximos passam meses em conversão e viram fábricas militares, e voltam na paz. |
 | `war_memory` | desligada | A memória da guerra: o país lembra os mortos e a terra ocupada por um inimigo; a lembrança some com a geração que viveu a guerra e pesa na hostilidade e no revisionismo. |

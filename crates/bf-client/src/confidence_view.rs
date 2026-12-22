@@ -56,6 +56,21 @@ pub struct ConfidenceView {
     pub precaution: f64,
     pub deposit_loss: f64,
     pub reading: Option<ReadingView>,
+    /// `Switches::confidence_deadband`: the band, per mille; a loss up to it is the cycle's
+    /// noise and only the excess counts. `None` off.
+    pub deadband: Option<i32>,
+    /// `Switches::contagion_pull`: the contagion pulls toward the others' lower level instead of
+    /// adding their level each month.
+    pub pull: bool,
+}
+
+impl ConfidenceView {
+    /// The part of each month's loss the confidence counted (`econ::confidence::walk`): with
+    /// the band, the excess over it; a gain as it is.
+    pub fn counted(&self) -> Option<[i32; 3]> {
+        let band = self.deadband?.max(0);
+        Some(self.loss.map(|l| if l > 0 { (l - band).max(0) } else { l }))
+    }
 }
 
 /// The view of country `ci`; `None` with the switch off (no rule or an empty state).
@@ -104,5 +119,44 @@ pub fn read(world: &GameWorld, ci: usize, rule: Option<&ConfidenceRule>) -> Opti
         precaution: f(e.precaution),
         deposit_loss: f(e.deposit_loss),
         reading,
+        deadband: None,
+        pull: false,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn view(loss: [i32; 3], deadband: Option<i32>) -> ConfidenceView {
+        ConfidenceView {
+            levels: [0; 3],
+            fragility: 0,
+            trend_profit: None,
+            trend_idle: None,
+            last_crisis: 0,
+            run: false,
+            insured: false,
+            lender: false,
+            loss,
+            contagion: 0,
+            hurdle: 0.0,
+            lending: 1.0,
+            home_absorb: 1.0,
+            foreign_absorb: 1.0,
+            precaution: 0.0,
+            deposit_loss: 0.0,
+            reading: None,
+            deadband,
+            pull: false,
+        }
+    }
+
+    /// The band takes its width off a loss, nothing off a gain, and a loss inside it is zero.
+    #[test]
+    fn the_band_counts_only_the_excess() {
+        assert_eq!(view([80, 30, -20], Some(50)).counted(), Some([30, 0, -20]));
+        assert_eq!(view([50, 51, 0], Some(50)).counted(), Some([0, 1, 0]));
+        assert_eq!(view([80, 30, -20], None).counted(), None);
+    }
 }
