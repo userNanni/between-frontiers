@@ -3,8 +3,9 @@
 //! under way there. Read once a month, for every state at once (some hundreds, a few microseconds
 //! each), so a click on the map needs no round trip to the simulation.
 
-use bf_sim::econ::Catalogue;
-use bf_sim::game::GameWorld;
+use bf_sim::econ::{Catalogue, Region, scarcity};
+use bf_sim::game::{GameWorld, Switches};
+use laplace_schelling::Fixed;
 use laplace_schelling::calendar::Date;
 
 const PEASANT: usize = bf_sim::econ::prof::PEASANT;
@@ -78,6 +79,96 @@ pub struct StateFigures {
     /// `gradual_switches`: the month (1 to 12) its plants look at their methods
     /// (`yearly::switch_month`); `None` with the switch off (every plant in January).
     pub switch_month: Option<u8>,
+    /// EW1 (switches `wage_by_scarcity` and `migration_to_vacancy`): the places its plants
+    /// cannot fill; `None` with both off, or with no plant that asks for hands.
+    pub scarcity: Option<StateScarcity>,
+}
+
+/// EW1: the empty places of a state's plants and what they do (`econ::scarcity`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct StateScarcity {
+    /// Places for farm hands and labourers, and those filled.
+    pub places: i64,
+    pub filled: i64,
+    /// Professions with places left empty (`economy::PROFESSIONS` index), most empty first.
+    pub empty: Vec<EmptyPlaces>,
+    /// `wage_by_scarcity`: what the empty places do to the wage.
+    pub wage: Option<ScarcityWage>,
+    /// `migration_to_vacancy`: the pull on migrants from the country's other states (1 = none).
+    pub pull: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct EmptyPlaces {
+    pub prof: usize,
+    /// Share of its places left empty.
+    pub share: f64,
+    /// At or over `scarcity::POACH_MAX_VACANCY`: with `wage_by_scarcity`, a new plant that asks
+    /// for it may not hire away from the others.
+    pub closed: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ScarcityWage {
+    pub factor: f64,
+    /// Share of value added paid in wages by the plants here, lowest and highest kind: the plain
+    /// one and the one the factor makes.
+    pub plain: (f64, f64),
+    pub paid: (f64, f64),
+}
+
+/// The state's empty places, with the switches' readings that are on.
+fn scarcity_of(cat: &Catalogue, r: &Region, switches: &Switches) -> Option<StateScarcity> {
+    if !switches.wage_by_scarcity && !switches.migration_to_vacancy {
+        return None;
+    }
+    let kinds = || {
+        r.plants
+            .iter()
+            .filter(|p| p.levels > 0 && Some(p.kind) != cat.informal)
+            .filter_map(|p| cat.buildings.get(usize::from(p.kind)))
+    };
+    kinds().next()?;
+    let (places, filled) = scarcity::manual_places(cat, r);
+    let mut empty: Vec<EmptyPlaces> = scarcity::vacancy_by_prof(cat, r)
+        .into_iter()
+        .enumerate()
+        .filter(|(_, v)| *v > Fixed::ZERO)
+        .map(|(prof, v)| EmptyPlaces {
+            prof,
+            share: v.to_f64_lossy(),
+            closed: v >= scarcity::POACH_MAX_VACANCY,
+        })
+        .collect();
+    empty.sort_by(|a, b| b.share.total_cmp(&a.share).then(a.prof.cmp(&b.prof)));
+    let factor = scarcity::wage_factor(cat, r);
+    // Public services pay all their value added, whatever the factor.
+    let shares = || {
+        kinds()
+            .filter(|b| !b.public && !b.informal)
+            .map(|b| b.labor_share)
+    };
+    let wage = shares()
+        .min()
+        .zip(shares().max())
+        .filter(|_| switches.wage_by_scarcity)
+        .map(|(low, high)| {
+            let paid = |s| scarcity::labor_share(s, factor).to_f64_lossy();
+            ScarcityWage {
+                factor: factor.to_f64_lossy(),
+                plain: (low.to_f64_lossy(), high.to_f64_lossy()),
+                paid: (paid(low), paid(high)),
+            }
+        });
+    Some(StateScarcity {
+        places,
+        filled,
+        empty,
+        wage,
+        pull: switches
+            .migration_to_vacancy
+            .then(|| scarcity::vacancy_pull(scarcity::vacancy(cat, r)).to_f64_lossy()),
+    })
 }
 
 /// FN7: the resistance in an occupied state, as of the month's reading.
@@ -129,7 +220,12 @@ pub struct StatesView {
     pub states: Vec<StateFigures>,
 }
 
-pub fn read(world: &GameWorld, cat: &Catalogue, date: Date, gradual: bool) -> Option<StatesView> {
+pub fn read(
+    world: &GameWorld,
+    cat: &Catalogue,
+    date: Date,
+    switches: &Switches,
+) -> Option<StatesView> {
     let econ = &world.econ;
     if econ.regions.is_empty() {
         return None;
@@ -197,7 +293,10 @@ pub fn read(world: &GameWorld, cat: &Catalogue, date: Date, gradual: bool) -> Op
             })
             .collect();
         *slot = StateFigures {
-            switch_month: gradual.then(|| bf_sim::econ::yearly::switch_month(ri)),
+            switch_month: switches
+                .gradual_switches
+                .then(|| bf_sim::econ::yearly::switch_month(ri)),
+            scarcity: scarcity_of(cat, r, switches),
             known: true,
             market: r.market,
             colony: r.colony,
