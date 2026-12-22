@@ -143,7 +143,9 @@ mesma hash de 101 anos que as seis ligadas uma a uma. Leva também `confidence_d
 1926–27 no perfil rd1"), e as cinco chaves de guerra da WR1 (`peace_army_by_class`,
 `peace_ask_wait`, `crisis_after_peace`, `peace_refill_by_class`, `demob_follows_war`;
 `war.pt-BR.md`). Desde 2026-12-21 leva também `migration_to_vacancy` (decisão EW2 do dono;
-`labour-scarcity.pt-BR.md`): 89 chaves. O `wage_by_scarcity` fica fora até a medição da CG1 (o
+`labour-scarcity.pt-BR.md`): 89 chaves. Em 2026-12-22 saiu a `shadow_ai`, que só anota o que a IA
+faria e que nada lê no perfil (as decisões são da `ai_crisis`): 88 chaves, a mesma hash e menos
+CPU. O `wage_by_scarcity` fica fora até a medição da CG1 (o
 gargalo de bens de capital).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
