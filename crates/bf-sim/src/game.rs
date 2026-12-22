@@ -2262,6 +2262,11 @@ pub struct Switches {
     /// deliver of the week's ammunition, less and less under a week of combat in stock. Off: the
     /// front has only what the market delivered, however full the depot.
     pub depot_ammunition: bool,
+    /// AE1 A, no army, no orders (`war::CountryWar::without_forces`, docs/war.pt-BR.md, "Sem
+    /// exército, sem encomenda (AE1 A)"): in peace a country with no formation and none ordered
+    /// buys nothing for the depot, and the AI's military target goes to zero. Off: its whole
+    /// military ceiling fills a depot nobody uses.
+    pub no_army_no_orders: bool,
     /// EW1 (A) (`econ::scarcity`, docs/labour-scarcity.pt-BR.md): a state whose plants have
     /// manual places left empty pays more, +10 % of the wage share for each 1 % empty (up to 95 %
     /// of value added); a new plant may hire away from the old ones while fewer than 5 % of the
@@ -2883,6 +2888,7 @@ impl Switches {
         "customs_duties",
         "demob_follows_war",
         "depot_ammunition",
+        "no_army_no_orders",
         "depot_cap",
         "equip_abroad",
         "essential_men",
@@ -3045,6 +3051,7 @@ impl Switches {
             "customs_duties" => self.customs_duties = true,
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
+            "no_army_no_orders" => self.no_army_no_orders = true,
             "depot_cap" => self.depot_cap = true,
             "equip_abroad" => self.equip_abroad = true,
             "essential_men" => self.essential_men = true,

@@ -1577,7 +1577,10 @@ impl Forces {
                     c.queue.extend(new);
                 }
             }
-            if left.is_positive() {
+            // AE1 A: in peace, without a formation or an order, there is nobody to arm: the money
+            // stays in the treasury.
+            let nobody = self.peace.no_army_no_orders && c.without_forces() && !in_a_war(world, ci);
+            if left.is_positive() && !nobody {
                 let priced = || {
                     self.basket
                         .iter()

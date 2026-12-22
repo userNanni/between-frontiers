@@ -2843,6 +2843,28 @@ colunas são só o mercado; as outras, mercado e depósito.
 - A duração das guerras é a mesma em todas as rodadas, 8 semanas de combate no máximo. Baixas e
   território não foram comparados.
 
+### Sem exército, sem encomenda (AE1 A, chave `no_army_no_orders`, desligada)
+
+**O defeito.** O país sem nenhuma formação recebe a mesma meta militar dos outros (`war::budget`), e, como
+não tem necessidade a pagar, o teto militar inteiro vira compra para o depósito. No rd1 de 92 chaves, 85
+países passam cinco anos ou mais sem um soldado, e em 22 deles o depósito leva 1 % do PIB ou mais (Nepal
+9,4 %).
+
+**A regra** (`war::CountryWar::without_forces`). Vale em paz, para o país sem formação, sem encomenda na
+fila e sem mobilização:
+- não compra para o depósito;
+- com `ai_budget`, a meta militar da IA é zero, e a fatia desce no ritmo de sempre (`cut_share`);
+- o que já está no depósito fica e se desgasta.
+
+**Em guerra nada muda.** Quem perdeu a última formação continua comprando e podendo encomendar. Em paz, uma
+encomenda de tropa reabre a compra na mesma semana e a meta na revisão seguinte.
+
+**Limites conhecidos:**
+- O país da IA sem exército não levanta um sozinho: a encomenda da IA só repete tipos que o país já tem. É a
+  parte B da AE1 (`founding_army`).
+- País que escolhe não ter exército não é um caso à parte (AE1b, decisão do dono de 2026-12-22): para o jogo
+  ele é igual ao que nunca teve.
+
 ## Encomenda de forças (fatia A2)
 
 O jogador encomenda tropas, navios e aviões; o Estado paga com o teto militar, logo depois das
