@@ -105,6 +105,7 @@ fn capital_abroad_moves_money_between_funds_and_keeps_the_stakes_consistent() {
         dividend: None,
         own_input: false,
         private_default: false,
+        scarcity: false,
     };
     let before = pools(&w);
     let waiting = w.foreign.building_count();
@@ -169,6 +170,7 @@ fn the_foreign_share_of_profit_leaves_for_the_owners_fund() {
         gross: false,
         secession_trade: false,
         wage_floor: false,
+        wage_by_scarcity: false,
         foreign_flow: true,
         keep_profit: false,
         remit_cap: false,

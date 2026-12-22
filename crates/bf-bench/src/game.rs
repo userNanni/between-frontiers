@@ -1094,6 +1094,144 @@ fn seed_goods(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) -> bool {
     true
 }
 
+/// The probe's January line on labour scarcity (`--probe`, `docs/labour-scarcity.pt-BR.md`): in
+/// the world, the share of manual places left empty in each state, by trade (median, 90th
+/// centile, places-weighted mean) and the share of states whose wage factor would reach the
+/// ceiling; for each probed country's metropole, the places and hands of each manual trade, the
+/// peasants, the plant levels, GDP, the fund and the foreigners living there. Read-only.
+fn probe_scarcity(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
+    use bf_sim::econ::{prof, workers};
+    if d.month != 1 {
+        return;
+    }
+    let Ok(guard) = PROBE.lock() else { return };
+    let Some((tags, from, to)) = guard.as_ref() else {
+        return;
+    };
+    if d.year < *from || d.year > *to {
+        return;
+    }
+    let cat = &data.catalogue;
+    let econ = &w.econ;
+    const TRADES: [(usize, &str); 3] = [
+        (prof::FARM_LABORER, "farmhand"),
+        (prof::LABORER, "labourer"),
+        (prof::SKILLED, "skilled"),
+    ];
+    // Places and hands of each manual trade in a state, as `econ::scarcity::manual_places`.
+    let places = |r: &bf_sim::econ::Region| {
+        let mut out = [(0i64, 0i64); 3];
+        for p in r.plants.iter().filter(|p| Some(p.kind) != cat.informal) {
+            let m = &cat.buildings[usize::from(p.kind)].methods[usize::from(p.method)];
+            for (pi, n) in &m.jobs {
+                if let Some(i) = TRADES.iter().position(|t| t.0 == usize::from(*pi)) {
+                    out[i].0 += *n * p.levels;
+                }
+            }
+        }
+        for (i, (pi, _)) in TRADES.iter().enumerate() {
+            out[i].1 = r.pops[*pi]
+                .employed
+                .min(out[i].0)
+                .min(workers(r.pops[*pi].size));
+        }
+        out
+    };
+    let all: Vec<[(i64, i64); 3]> = econ.regions.iter().map(places).collect();
+    let mut line = format!("probe-scarcity {} world:", d.year);
+    for (i, (_, name)) in TRADES.iter().enumerate() {
+        let mut v: Vec<f64> = all
+            .iter()
+            .filter(|a| a[i].0 > 0)
+            .map(|a| (a[i].0 - a[i].1) as f64 / a[i].0 as f64)
+            .collect();
+        v.sort_by(f64::total_cmp);
+        let (p, h) = all
+            .iter()
+            .fold((0i64, 0i64), |s, a| (s.0 + a[i].0, s.1 + a[i].1));
+        let at = |q: f64| {
+            v.get(((v.len() as f64 - 1.0) * q) as usize)
+                .copied()
+                .unwrap_or(0.0)
+        };
+        line += &format!(
+            " {name} n {} med {:.3} p90 {:.3} mean {:.3}",
+            v.len(),
+            at(0.5),
+            at(0.9),
+            (p - h) as f64 / (p as f64).max(1.0)
+        );
+    }
+    // A wage share of 0.65 meets the ceiling of 0.95 at a factor of 1.46: 4.6 % empty; with the
+    // three trades and with the two of `econ::scarcity::MANUAL` (no skilled).
+    let (mut n, mut ceiling, mut ceiling2) = (0usize, 0usize, 0usize);
+    for a in &all {
+        let (p, h) = a.iter().fold((0i64, 0i64), |s, x| (s.0 + x.0, s.1 + x.1));
+        if p > 0 {
+            n += 1;
+            if (p - h) as f64 / p as f64 >= 0.046 {
+                ceiling += 1;
+            }
+        }
+        let (p, h) = (a[0].0 + a[1].0, a[0].1 + a[1].1);
+        if p > 0 && (p - h) as f64 / p as f64 >= 0.046 {
+            ceiling2 += 1;
+        }
+    }
+    line += &format!(" | states {n} at_ceiling {ceiling} without_skilled {ceiling2}");
+    println!("{line}");
+    let f = |v: laplace_schelling::Fixed| v.raw() as f64 / 1e3;
+    for (mi, (_, c)) in w.countries.iter().enumerate() {
+        if !tags.contains(&c.tag) {
+            continue;
+        }
+        let Some(m) = econ.markets.get(mi) else {
+            continue;
+        };
+        let mut sum = [(0i64, 0i64); 3];
+        let (mut peasants, mut levels, mut people) = (0i64, 0i64, 0i64);
+        for (r, a) in econ.regions.iter().zip(&all) {
+            if usize::from(r.market) != mi || r.colony {
+                continue;
+            }
+            for i in 0..3 {
+                sum[i].0 += a[i].0;
+                sum[i].1 += a[i].1;
+            }
+            peasants += r.pops[prof::PEASANT].size;
+            people += r.pops.iter().map(|p| p.size).sum::<i64>();
+            levels += r
+                .plants
+                .iter()
+                .filter(|p| Some(p.kind) != cat.informal)
+                .map(|p| p.levels)
+                .sum::<i64>();
+        }
+        let home = bf_sim::demography::TerritoryId::new(mi as u16, false);
+        let (foreign, arrived) = w
+            .demography
+            .diaspora
+            .iter()
+            .filter(|x| x.dest == home)
+            .fold((0i64, 0i64), |s, x| (s.0 + x.people, s.1 + x.arrived));
+        let mut line = format!("probe-scarcity {} {}:", d.year, c.tag);
+        for (i, (_, name)) in TRADES.iter().enumerate() {
+            line += &format!(
+                " {name} {}/{} ({:.3})",
+                sum[i].1,
+                sum[i].0,
+                (sum[i].0 - sum[i].1) as f64 / (sum[i].0 as f64).max(1.0)
+            );
+        }
+        line += &format!(
+            " peasants {peasants} people {people} levels {levels} gdp {:.4e} pool {:.4e} foreigners {foreign} arrived {arrived}",
+            f(m.gdp_last_year),
+            f(m.pool)
+        );
+        println!("{line}");
+    }
+}
+
 /// The probe's second line (`--probe`): what the market makes and sells, to see where the plants'
 /// utilization falls. Supply and sales valued at this week's prices; the goods with the most
 /// unsold value; the levels, the construction still to buy and the works queued. Read-only.
@@ -1324,6 +1462,7 @@ fn run(
             probe(session.world(), d);
             probe_goods(data, session.world(), d);
             probe_invest(data, session.world(), d);
+            probe_scarcity(data, session.world(), d);
         }
         // The laws the governments changed (with a probe): when the AI enacts what.
         if report {

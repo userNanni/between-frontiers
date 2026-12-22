@@ -767,9 +767,17 @@ pub struct Demography {
     /// Base price of the good `schooling` (a primary pupil-year), resolved at load: the
     /// literacy campaign's cost.
     schooling_price: Fixed,
+    /// EW1 B: migrants abroad also follow the empty manual places (`Switches::migration_to_vacancy`).
+    to_vacancy: bool,
 }
 
 impl Demography {
+    /// With the pull of the empty manual places on migrants from abroad.
+    pub fn with_vacancy_pull(mut self, on: bool) -> Self {
+        self.to_vacancy = on;
+        self
+    }
+
     /// With schooling by cohort and level.
     pub fn with_education(mut self, rules: Option<Arc<education::EducationRules>>) -> Self {
         self.education = rules;
@@ -1017,6 +1025,7 @@ impl Demography {
                 .find(|g| g.key == "schooling")
                 .map_or(Fixed::ZERO, |g| g.base_price),
             cat,
+            to_vacancy: false,
             table: None,
             education: None,
         }
@@ -1375,7 +1384,13 @@ impl System<GameWorld> for Demography {
             .map(|c| self.migration_laws(world, c))
             .collect();
         let now = ctx.date.year * 12 + i32::from(ctx.date.month) - 1;
-        let plan = migration::plan(world, &regions, &laws, now);
+        let plan = migration::plan(
+            world,
+            &regions,
+            &laws,
+            now,
+            self.to_vacancy.then_some(&*self.cat),
+        );
         let schooling =
             if ctx.date.month == 1 || world.education.regions.len() != econ.regions.len() {
                 self.school_year(world, ctx.date.month)
