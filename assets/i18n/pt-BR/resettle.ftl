@@ -1,11 +1,11 @@
 # Reassentamento da população numa guerra colonial (GC7, Agendas)
 points-reason-resettle = Antes de reassentar a população de um estado
-resettle-open = Reassentar a população: guerra com { $country }…
-resettle-open-ordered = Reassentar a população: guerra com { $country } ({ $count ->
+resettle-open = Reassentar a população: guerra com { ART($country) }…
+resettle-open-ordered = Reassentar a população: guerra com { ART($country) } ({ $count ->
     [one] { $n } ordem dada
    *[other] { $n } ordens dadas
 })…
-resettle-title = Reassentamento da população: guerra com { $country }
+resettle-title = Reassentamento da população: guerra com { ART($country) }
 resettle-basis = A metrópole leva a população rural de um estado que controla para aldeias vigiadas, como o plano Briggs na Malásia e o reagrupamento na Argélia. Move { $share } dos camponeses e assalariados rurais em { $weeks } semanas. Entre os movidos, o movimento recruta { $cut } a menos. O preço: { $deaths } dos movidos morrem a cada ano de fome e doença nos campos, o tesouro paga a mudança, e o ressentimento faz subir a mobilização do movimento no resto da unidade.
 resettle-moved-now = Movidos hoje
 resettle-moved-now-value = { $share } da população da unidade ({ $people } pessoas)

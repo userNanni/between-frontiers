@@ -23,13 +23,7 @@ forces-col-training = Treino
 forces-called-up = { $unit } (reservistas)
 forces-decision-hint = Mobilizar é decisão do diário, em Agendas, com confirmação. Dissolver tira elementos inteiros de um tipo: escolha o número e confirme.
 forces-umbrella-title = Guarda-chuva nuclear
-forces-umbrella = Sob o guarda-chuva { $country_article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country }: ele defende você por acordo e tem arma testada; no balanço de dissuasão, o arsenal dele conta do seu lado.
+forces-umbrella = Sob o guarda-chuva { DE($country) }: ele defende você por acordo e tem arma testada; no balanço de dissuasão, o arsenal dele conta do seu lado.
 forces-umbrella-ai = Sob um guarda-chuva, a IA não abre programa nuclear nem testa a arma.
 forces-disband = Dissolver…
 forces-disband-title = Dissolver: { $unit }
@@ -207,7 +201,7 @@ cmd-window-war = Guerra
 war-title = Guerra
 war-off = A guerra em terra está desligada nesta partida.
 war-none = O país não está em guerra.
-war-sides = { $ours } contra { $theirs }
+war-sides = { $ours } contra { ART($theirs) }
 war-since-declared = Declarada em { $date }, há { $count ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
@@ -226,7 +220,7 @@ war-states-none = nenhum
 war-occupation-soon = O que o território ocupado paga, a devastação e a guarnição chegam com a próxima parte da simulação.
 war-fronts = Frentes
 war-fronts-basis = Uma frente por país inimigo, lida da última semana de combate: segmentos, forças, baixas e avanço.
-war-front = Frente com { $country }
+war-front = Frente com { ART($country) }
 war-posture = Postura:
 war-posture-mixed = Ordem mista: { $n } de { $m } frentes atacando
 war-mixed-note = Algumas frentes foram ajustadas uma a uma na aba Frentes; Atacar ou Segurar aqui vale de novo para todas elas.
@@ -283,13 +277,7 @@ war-segment-dug = Entrincheirado { $share }: parado há { $weeks ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 }; cheio em { $full } semanas, quando o terreno do defensor conta em dobro.
-war-peace = Propor paz { $article ->
-    [a] à
-    [as] às
-    [o] ao
-    [os] aos
-   *[other] a
-} { $country }…
+war-peace = Propor paz { A($country) }…
 war-peace-note = A paz é um acordo na mesa de negociação, nas Agendas; assinado entre os líderes, a guerra acaba e a ocupação entre eles termina.
 war-support-thresholds = Na barra, o traço claro é a paz e o vermelho, o colapso. Um governo da IA abaixo de { $peace } pede a paz; abaixo de { $collapse }, entra em contagem para cair.
 war-support-you = { $country } (você)
@@ -338,7 +326,7 @@ war-support-countdown = Abaixo do colapso: o governo cai em { $count ->
 }; até lá, ainda dá para fechar a paz nos próprios termos.
 war-support-fallen-regime = O governo caiu e veio outra forma de governo ({ $form }); o novo governo pede a paz. A reputação de segurança caiu à metade.
 war-support-fallen-cabinet = O gabinete caiu; o novo governo pede a paz.
-war-occupied-line = { $state } — de { $by } há { $count ->
+war-occupied-line = { $state } — { DE($by) } há { $count ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 }; resistência { $resistance }, guarnição { $garrison } da necessária; leva { $extraction } da produção ({ $taken } por semana; sobe até { $cap })
@@ -398,21 +386,15 @@ nuclear-warheads = { $n } ogivas
 nuclear-warheads-opaque = { $n } ogivas, como você lê um arsenal que não foi testado
 nuclear-umbrella = Sob o guarda-chuva { $who }: se { $foe } atacar, a defesa por acordo os chama, e os arsenais deles contam deste lado.
 nuclear-unarmed-allies = Aliados sem bomba que a mesma defesa chama: { $who }.
-nuclear-joining = Entram ao lado deste país na guerra que ele declarar contra { $foe }: { $who }; os arsenais deles contam deste lado. O guarda-chuva de quem só o defende não conta no ataque.
+nuclear-joining = Entram ao lado deste país na guerra que ele declarar contra { ART($foe) }: { $who }; os arsenais deles contam deste lado. O guarda-chuva de quem só o defende não conta no ataque.
 nuclear-unarmed-joining = Aliados sem bomba que entram no ataque: { $who }.
-nuclear-joining-none = Nenhum aliado entra ao lado deste país na guerra que ele declarar contra { $foe }: o guarda-chuva de quem só o defende não conta no ataque.
+nuclear-joining-none = Nenhum aliado entra ao lado deste país na guerra que ele declarar contra { ART($foe) }: o guarda-chuva de quem só o defende não conta no ataque.
 nuclear-second-strike = Depois de sofrer o primeiro golpe, ainda entrega { $delivered } ogivas; o outro tem por inaceitável { $needed }.
 nuclear-secure = Segundo golpe garantido: o outro não escapa da resposta.
 nuclear-not-secure = Sem segundo golpe garantido: um primeiro golpe do outro o deixa sem resposta que pese.
 nuclear-first-strike = Ganha golpeando primeiro: só ele tem segundo golpe garantido.
 nuclear-ceiling = Até onde pode subir contra o outro: { $rung }.
-nuclear-reach = Até { $capital }, a capital { $country_article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country }:
+nuclear-reach = Até { $capital }, a capital { DE($country) }:
 nuclear-reach-bomber = bombardeiros: { $reaching } de { $armed } armados chegam
 nuclear-reach-missile = mísseis: { $reaching } de { $armed } armados chegam
 nuclear-reach-submarine = submarinos: { $reaching } de { $armed } armados chegam (da costa mais próxima)
@@ -431,7 +413,7 @@ nuclear-rung-war = guerra convencional
 nuclear-rung-coercion = coerção nuclear
 nuclear-rung-use = uso da arma
 
-war-expedition = Expedição a { $country }
+war-expedition = Expedição { A($country) }
 war-expedition-by-land = A colônia é alcançável por terra: o exército chega sem desembarque e sem teto.
 war-expedition-landed = Homens desembarcados
 war-expedition-goal = Meta da expedição
@@ -476,23 +458,11 @@ army-hold-regime = A forma de governo mudou: o corpo de oficiais responde à pol
    *[other] { $years } anos
 }.
 
-war-expedition-cut = Desembarque parado: a rota { $from }–{ $to } está cortada em { $zone }, zona que o inimigo controla.
+war-expedition-cut = Desembarque parado: a rota { $from }–{ $to } está cortada { EM($zone) }, zona que o inimigo controla.
 
 war-fleet = Frota
-war-fleet-blockading = Mais forte na superfície que { $article ->
-    [o] o { $country }
-    [a] a { $country }
-    [os] os { $country }
-    [as] as { $country }
-   *[other] { $country }
-}: guarda a saída para o mar do inimigo e corta o comércio que passa por ali.
-war-fleet-home = Mais fraca na superfície que { $article ->
-    [o] o { $country }
-    [a] a { $country }
-    [os] os { $country }
-    [as] as { $country }
-   *[other] { $country }
-}: fica na própria saída do mar, como frota em potência, sem buscar batalha.
+war-fleet-blockading = Mais forte na superfície que { ART($country) }: guarda a saída para o mar do inimigo e corta o comércio que passa por ali.
+war-fleet-home = Mais fraca na superfície que { ART($country) }: fica na própria saída do mar, como frota em potência, sem buscar batalha.
 war-fleet-home-alone = O inimigo não tem frota: a sua fica na própria saída do mar.
 war-fleet-ships = Navios
 war-fleet-zone = Zona
@@ -574,7 +544,7 @@ strike-confirm = Confirmar o lançamento
 strike-confirm-line = { $n ->
     [one] { $warheads } ogiva
    *[other] { $warheads } ogivas
-} sobre { $country }, cerca de { $dead } mortos. Não se desfaz. Um ponto de restauração é gravado antes.
+} sobre { ART($country) }, cerca de { $dead } mortos. Não se desfaz. Um ponto de restauração é gravado antes.
 
 # A precipitação (N8)
 war-fallout = Precipitação nuclear
@@ -659,7 +629,7 @@ war-requisition-step-tip = Cinco pontos por clique; digite para outro valor.
 war-requisition-note = Mais frete para a frente é menos frete para as fábricas e os outros compradores dos estados por onde passam as rotas.
 war-transport-taken = As fábricas e os outros compradores desses estados ficam sem { $lots } lotes de frete por semana.
 # A guerra que acabou: o registro final no lugar de uma guerra de zeros.
-war-ended = Guerra contra { $theirs }: encerrada
+war-ended = Guerra contra { ART($theirs) }: encerrada
 war-ended-declared = Declarada em { $date }; durou { $count ->
     [one] { $weeks } semana.
    *[other] { $weeks } semanas.

@@ -36,7 +36,7 @@ state-panel-close-what = Fecha { $levels ->
 state-panel-close-yes = Fechar
 state-panel-close-no = Manter
 # A resistência na terra ocupada.
-state-panel-resistance = Resistência contra { $by }
+state-panel-resistance = Resistência contra { ART($by) }
 state-panel-resistance-support = Apoio do povo
 state-panel-resistance-armed = Combatentes armados
 state-panel-resistance-week = Na última semana, as emboscadas mataram ou feriram { $occupier } da guarnição, e a resistência perdeu { $fighters }.

@@ -96,13 +96,7 @@ game-country-gone = O seu país deixou de existir. Escolha outro para continuar 
 ## Painel do país
 
 country-status-sovereign = País soberano
-country-status-subject = { $kind } { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $overlord }
+country-status-subject = { $kind } { DE($overlord) }
 subject-kind-Dominion = Domínio
 subject-kind-Mandate = Mandato
 subject-kind-Protectorate = Protetorado
@@ -386,10 +380,4 @@ cmd-window-scroll-down = Rolar a janela para baixo
 cmd-window-scroll-up = Rolar a janela para cima
     .short = Rolar ↑
 
-country-of = { $article ->
-    [o] do { $name }
-    [a] da { $name }
-    [os] dos { $name }
-    [as] das { $name }
-   *[other] de { $name }
-}
+country-of = { DE($name) }

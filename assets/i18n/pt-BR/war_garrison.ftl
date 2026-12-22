@@ -1,5 +1,5 @@
 # Guarnição de cada ocupante (janela da guerra)
-war-garrison-line = Guarnição de { $by }: { $need } homens necessários; { $kept } mantida, { $source }.
+war-garrison-line = Guarnição { DE($by) }: { $need } homens necessários; { $kept } mantida, { $source }.
 war-garrison-posts = toda por tropas de guarnição
 war-garrison-field = toda tirada do exército de campo
 war-garrison-mixed = { $posts } homens das tropas de guarnição e { $field } tirados do exército de campo

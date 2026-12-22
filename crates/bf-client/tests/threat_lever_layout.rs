@@ -64,23 +64,6 @@ fn reach(h: &mut H, part: &str) -> bool {
     false
 }
 
-/// A text overlap of two labels in the top HUD row (both rects above y = 130): the country's
-/// figures over the tab scrolled under them.
-fn hud_row(failure: &str) -> bool {
-    let tops: Vec<f64> = failure
-        .split("[[")
-        .skip(1)
-        .filter_map(|r| r.split(']').nth(1))
-        .filter_map(|r| {
-            r.trim_start_matches([' ', '-', '['])
-                .split_whitespace()
-                .nth(1)
-        })
-        .filter_map(|y| y.parse().ok())
-        .collect();
-    tops.len() == 2 && tops.iter().all(|y| *y <= 130.0)
-}
-
 /// Back to the top of the tab: a tab scrolled under the window's title reads as an overlap.
 fn top(h: &mut H) {
     for _ in 0..40 {
@@ -101,11 +84,7 @@ fn sizes(h: &mut H, case: &str, failures: &mut Vec<String>) {
         h.run_steps(4);
         let c = format!("{case} {w}×{hh}");
         failures.extend(check(h, &c));
-        failures.extend(
-            no_overlapping_text(h, &c)
-                .into_iter()
-                .filter(|f| !hud_row(f)),
-        );
+        failures.extend(no_overlapping_text(h, &c));
     }
     h.set_size(egui::vec2(1600.0, 900.0));
     h.run_steps(4);

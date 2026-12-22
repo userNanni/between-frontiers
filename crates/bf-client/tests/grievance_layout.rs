@@ -1,6 +1,6 @@
 //! The blockade grievance (NB1) in the country panel's relations: the United States, a neutral
 //! that lost its trade with Germany to Britain's blockade, read the grievance as a term of their
-//! hostility with Britain and as a line of its own, "Estados Unidos contra Reino Unido". Both
+//! hostility with Britain and as a line of its own, "Estados Unidos contra o Reino Unido". Both
 //! languages, 960 × 540 to 4K.
 
 mod common;
@@ -21,22 +21,6 @@ fn has(h: &H, part: &str) -> bool {
     nodes(h).iter().any(|n| n.label.contains(part))
 }
 
-/// A text overlap of two labels in the top HUD row (both rects above y = 130).
-fn hud_row(failure: &str) -> bool {
-    let tops: Vec<f64> = failure
-        .split("[[")
-        .skip(1)
-        .filter_map(|r| r.split(']').nth(1))
-        .filter_map(|r| {
-            r.trim_start_matches([' ', '-', '['])
-                .split_whitespace()
-                .nth(1)
-        })
-        .filter_map(|y| y.parse().ok())
-        .collect();
-    tops.len() == 2 && tops.iter().all(|y| *y <= 130.0)
-}
-
 #[test]
 fn the_grievance_reads_in_the_relations() {
     let env = rules_env::rules_env();
@@ -48,7 +32,7 @@ fn the_grievance_reads_in_the_relations() {
         (
             "pt-BR",
             "agravo pelo bloqueio",
-            "Estados Unidos contra Reino Unido",
+            "Estados Unidos contra o Reino Unido",
             "Fonte:",
         ),
         (
@@ -110,14 +94,7 @@ fn the_grievance_reads_in_the_relations() {
             h.run_steps(4);
             let case = format!("{locale} {w}×{hh} grievance");
             failures.extend(check(&h, &case));
-            // The country figures at the top run into each other at 960 × 540 with the United
-            // States' large numbers, before this screen (the refinement list has it): the
-            // check here is the panel's.
-            failures.extend(
-                no_overlapping_text(&h, &case)
-                    .into_iter()
-                    .filter(|f| !(w < 1000.0 && hud_row(f))),
-            );
+            failures.extend(no_overlapping_text(&h, &case));
         }
         drop(h);
         let _ = std::fs::remove_dir_all(&user);
@@ -138,7 +115,7 @@ fn the_ships_sunk_read_in_the_relations() {
         (
             "pt-BR",
             "Navios mercantes afundados pelos submarinos neste mês",
-            "Estados Unidos contra Itália",
+            "Estados Unidos contra a Itália",
             "Fonte:",
         ),
         (
@@ -199,14 +176,7 @@ fn the_ships_sunk_read_in_the_relations() {
             h.run_steps(4);
             let case = format!("{locale} {w}×{hh} ships sunk");
             failures.extend(check(&h, &case));
-            // The country figures at the top run into each other at 960 × 540 with the United
-            // States' large numbers, before this screen (the refinement list has it): the
-            // check here is the panel's.
-            failures.extend(
-                no_overlapping_text(&h, &case)
-                    .into_iter()
-                    .filter(|f| !(w < 1000.0 && hud_row(f))),
-            );
+            failures.extend(no_overlapping_text(&h, &case));
         }
         drop(h);
         let _ = std::fs::remove_dir_all(&user);

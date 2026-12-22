@@ -271,22 +271,6 @@ fn arms_abroad_reads_and_moves() {
 
 /// AL11 (`commission_territory`): the breach kept on Soviet territory reads that the commission
 /// does not see it; without the switch, the commission at work, as before.
-/// A text overlap of two labels in the top HUD row (both rects above y = 130).
-fn hud_row(failure: &str) -> bool {
-    let tops: Vec<f64> = failure
-        .split("[[")
-        .skip(1)
-        .filter_map(|r| r.split(']').nth(1))
-        .filter_map(|r| {
-            r.trim_start_matches([' ', '-', '['])
-                .split_whitespace()
-                .nth(1)
-        })
-        .filter_map(|y| y.parse().ok())
-        .collect();
-    tops.len() == 2 && tops.iter().all(|y| *y <= 130.0)
-}
-
 #[test]
 fn the_commission_does_not_see_abroad() {
     for (rules, blind) in [
@@ -341,12 +325,8 @@ fn the_commission_does_not_see_abroad() {
                 failures.push(format!("{locale}: the note says the commission stays"));
             }
             if blind {
-                // At 960 × 540 the forces' table, paged down, runs under the top HUD row before
-                // this line (not this screen's): the check here is the order panel's.
-                let mut found = Vec::new();
                 top(&mut h);
-                sizes(&mut h, &format!("{locale} commission"), &mut found);
-                failures.extend(found.into_iter().filter(|f| !hud_row(f)));
+                sizes(&mut h, &format!("{locale} commission"), &mut failures);
             }
             drop(h);
             let _ = std::fs::remove_dir_all(&user);

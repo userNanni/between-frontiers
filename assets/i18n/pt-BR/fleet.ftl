@@ -11,11 +11,11 @@ fleet-force = Força-tarefa { $n }: { $shares }
 fleet-share = { $share } de { $unit }
 fleet-share-none = nenhum navio
 fleet-share-tip = A parte deste tipo de navio que a força-tarefa toma, em quartos.
-fleet-sailing = Navegando para { $zone }: { $count ->
+fleet-sailing = Navegando para { ART($zone) }: { $count ->
     [one] falta { $weeks } semana.
    *[other] faltam { $weeks } semanas.
 }
-fleet-at = Em { $zone }.
+fleet-at = { EM($zone, caps: 1) }.
 fleet-not-yet = Ainda no porto: sai na próxima semana.
 fleet-change = Mudar
 fleet-undo = Desfazer
@@ -26,7 +26,7 @@ fleet-enemy = Contra quem
 fleet-no-enemy = O país não está em guerra com ninguém: esta missão pede um inimigo.
 fleet-zone = Zona
 fleet-zone-own = { $zone } (a saída do país)
-fleet-zone-enemy = { $zone } (a saída de { $enemy })
+fleet-zone-enemy = { $zone } (a saída { DE($enemy) })
 fleet-coast = Estado costeiro inimigo
 fleet-no-coast = Nenhum estado inimigo tem porto nesta zona.
 fleet-draft-empty = Escolha a parte de ao menos um tipo de navio.
@@ -49,8 +49,8 @@ fleet-mission-bombard-tip = Enquanto o país controla a zona, os canhões da for
 fleet-mission-attack_trade-tip = Os submarinos cortam o comércio do inimigo que passa pela zona, enquanto sobrarem depois da escolta dele.
 fleet-mission-natural-line = Missão: regra natural.
 fleet-mission-control-line = Missão: controlar { $zone }.
-fleet-mission-blockade-line = Missão: bloquear { $enemy }.
+fleet-mission-blockade-line = Missão: bloquear { ART($enemy) }.
 fleet-mission-in_port-line = Missão: ficar no porto.
-fleet-mission-escort-line = Missão: escoltar em { $zone }.
-fleet-mission-bombard-line = Missão: bombardear { $state } a partir de { $zone }.
-fleet-mission-attack_trade-line = Missão: atacar o comércio de { $enemy } em { $zone }.
+fleet-mission-escort-line = Missão: escoltar { EM($zone) }.
+fleet-mission-bombard-line = Missão: bombardear { $state } a partir { DE($zone) }.
+fleet-mission-attack_trade-line = Missão: atacar o comércio { DE($enemy) } { EM($zone) }.

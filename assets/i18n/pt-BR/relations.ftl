@@ -47,7 +47,7 @@ relations-budget-credit = O crédito segura o gasto: { $reach } do PIB é o que 
 relations-term-grievance = agravo pelo bloqueio
 relations-term-memory = memória da guerra
 relations-grievances = Agravos pelo bloqueio
-relations-grievance = { $neutral } contra { $against }: { $value } ‰
+relations-grievance = { $neutral } contra { ART($against) }: { $value } ‰
 relations-grievance-sunk = Navios mercantes afundados pelos submarinos neste mês: { $tonnes } t (+{ $added } ‰)
 relations-grievance-note = O neutro cujo comércio com um país bloqueado é cortado acumula agravo contra quem bloqueia. Sem corte, o agravo cai { $decay } % ao mês. Mil por mil dão um termo inteiro de hostilidade.
 relations-grievance-sunk-note = Os submarinos que atacam o comércio de um inimigo afundam também navios dos neutros que comerciam com ele; cada mil toneladas afundadas somam { $per } ‰ ao agravo do neutro contra quem afunda.
@@ -73,5 +73,5 @@ relations-orders-detail = Parte da sobra do ano que vira navios e aviões em jan
 
 # A memória da guerra.
 relations-memory = Memória da guerra
-relations-memory-line = Contra { $against }: mortos { $losses } ‰ · povo sob o inimigo { $occupation } ‰
+relations-memory-line = Contra { ART($against) }: mortos { $losses } ‰ · povo sob o inimigo { $occupation } ‰
 relations-memory-note = Quem viveu a guerra lembra os mortos e a terra ocupada; a lembrança cai com as mortes dessa geração. A maior das duas pesa na hostilidade, e a da ocupação alimenta o revisionismo. Mil por mil dão uma memória inteira.

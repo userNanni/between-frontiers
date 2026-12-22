@@ -1,6 +1,8 @@
 ### SPDX-License-Identifier: CC-BY-SA-4.0
 ### Nomes dos países em 1925-01-01 (cenário de 1925).
 ### `.article` é o artigo definido usado antes do nome no texto corrido; {""} quando o nome dispensa artigo.
+### Nas mensagens, o nome depois de preposição vai numa função, que junta as duas palavras: DE, EM, A, POR
+### e, sem contração ("contra", "com"), ART. A regra está em crates/bf-i18n/src/grammar.rs.
 
 country-GBR = Reino Unido
     .article = o

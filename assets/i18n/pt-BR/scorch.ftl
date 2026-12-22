@@ -1,8 +1,8 @@
 # Terra arrasada (Agendas e janela da guerra)
 points-reason-scorch = Antes de ordenar terra arrasada
-scorch-open = Terra arrasada contra { $country }…
-scorch-open-ordered = Terra arrasada contra { $country } (ordem dada)…
-scorch-title = Terra arrasada contra { $country }
+scorch-open = Terra arrasada contra { ART($country) }…
+scorch-open-ordered = Terra arrasada contra { ART($country) } (ordem dada)…
+scorch-title = Terra arrasada contra { ART($country) }
 scorch-basis = Com a ordem dada, a região que passar ao lado deste inimigo perde parte dos edifícios na semana em que cai: indústria, minas e energia primeiro. Na primeira semana de luta, queima { $first }; em { $weeks } semanas, até { $cap }. A ordem vale contra todo o lado do inimigo e também para a terra que o país ocupa. O que queimou volta pela fila de obras.
 scorch-front = Terra arrasada
 scorch-front-ordered = ordem dada
@@ -16,7 +16,7 @@ scorch-col-weeks = Semanas de luta
 scorch-col-burn = Queimaria se caísse agora
 scorch-burn-note = A última coluna é a parte dos níveis destruída se a região caísse nesta semana; sobe a cada semana de luta.
 scorch-burned = O que já queimou
-scorch-burned-line = { $state }, ao cair para { $to } em { $date }: { $levels } níveis destruídos ({ $share }).
+scorch-burned-line = { $state }, ao cair para { ART($to) } em { $date }: { $levels } níveis destruídos ({ $share }).
 scorch-give = Dar a ordem…
 scorch-give-confirm = Confirmar a terra arrasada
 scorch-give-explain = A ordem vale até ser retirada. Um ponto de restauração é gravado antes.

@@ -608,16 +608,34 @@ pub fn stat_row(ui: &mut Ui, label: &str, value: &str) {
     });
 }
 
+/// The largest size, from the headline's down to the body's, at which `value` fits in `width`.
+fn stat_size(ui: &Ui, value: &str, width: f32) -> f32 {
+    let mut size = size::STAT;
+    while size > size::BODY
+        && ui
+            .painter()
+            .layout_no_wrap(value.to_owned(), sans_semibold(size), color::TEXT)
+            .size()
+            .x
+            > width
+    {
+        size -= 1.0;
+    }
+    size.max(size::BODY)
+}
+
 /// A headline number: caption, value, detail.
 pub fn stat_block(ui: &mut Ui, label: &str, value: &str, detail: Option<&str>) {
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 2.0;
         caption(ui, label);
-        // A number never wraps nor ends in an ellipsis: "US$ 35,3 bilhões" stays on one line.
+        // A number never wraps nor ends in an ellipsis: "US$ 35,3 bilhões" stays on one line, and
+        // a longer one ("US$ 1.299 bilhões") gets smaller rather than run over the next block.
+        let size = stat_size(ui, value, ui.available_width());
         ui.add(
             egui::Label::new(
                 RichText::new(value)
-                    .font(sans_semibold(size::STAT))
+                    .font(sans_semibold(size))
                     .color(color::TEXT),
             )
             .extend(),

@@ -13,7 +13,7 @@ fronts-uncovered = Linha sem frente: { $km } km descobertos ({ $states }). O ini
 fronts-reinforced = Na última semana a reserva reforçou { $front }.
 fronts-heading = Frentes
 fronts-none = Nenhuma frente: toda a linha está descoberta.
-fronts-front-name = Frente contra { $enemy }
+fronts-front-name = Frente contra { ART($enemy) }
 fronts-front-figures = { $states ->
     [one] 1 estado
    *[other] { $states } estados
@@ -39,15 +39,15 @@ fronts-draw-map = Desenhar no mapa
 fronts-draw-list = Editar os estados
 fronts-select-front = Selecionar as divisões
 fronts-delete = Apagar a frente…
-fronts-new = Nova frente contra { $enemy }
-fronts-drawing = Desenhando a frente contra { $enemy }
+fronts-new = Nova frente contra { ART($enemy) }
+fronts-drawing = Desenhando a frente contra { ART($enemy) }
 fronts-drawing-help = Clique nos estados da linha, no mapa, para pôr ou tirar. { $states ->
     [one] 1 estado
    *[other] { $states } estados
 }, { $km } km de linha. Enter salva, Escape cancela.
 fronts-draw-save = Salvar a frente
 fronts-draw-cancel = Cancelar
-fronts-line-state = { $state } · { $km } km · contra { $enemies }
+fronts-line-state = { $state } · { $km } km · contra { ART($enemies) }
 fronts-confirm-draw = Os estados que saem desta frente ficam sem frente: { $km } km de linha descobertos, onde o inimigo entra sem combate. Salvar assim?
 fronts-confirm-delete = Apagar a frente deixa { $km } km de linha descobertos, e as divisões dela ficam sem frente (não lutam nem reforçam). Apagar?
 fronts-confirm-send = Mandar estas divisões embora deixa frentes sem nenhuma divisão: { $km } km de linha descobertos. Mandar assim?
@@ -80,14 +80,14 @@ fronts-arrives = { $place }, chega em { $weeks ->
 }
 lens-ties-fronts = Frentes: as suas, e a linha descoberta
 legend-fronts-none = Sem frentes desenhadas: a regra está desligada ou o país não está em guerra.
-legend-fronts-front = Frente contra { $enemy }
+legend-fronts-front = Frente contra { ART($enemy) }
 legend-fronts-objective = Objetivo da frente (hachurado)
 legend-fronts-open = Linha sem frente: { $km } km
-tip-fronts-front = Frente contra { $enemy } · { $density } homens por km · { $divisions ->
+tip-fronts-front = Frente contra { ART($enemy) } · { $density } homens por km · { $divisions ->
     [one] 1 divisão
    *[other] { $divisions } divisões
 }
 tip-fronts-open = Sem frente: { $km } km descobertos
-tip-fronts-objective = Objetivo da frente contra { $enemy }
+tip-fronts-objective = Objetivo da frente contra { ART($enemy) }
 points-reason-front = Antes de deixar linha sem frente
 fronts-see = Ver a frente no mapa
