@@ -224,6 +224,13 @@
     // placed again each week a country has men called up, and the soldier pop follows them
     // within the month. Off: back in one week, placed monthly, the pop a tenth of the gap a month.
     demob_follows_war: false,
+    // OB1 A (`war::system::budget_target`): the land army in peace within budget.land_mille of
+    // last year's GDP (data/military/peace.ron), cut at most a class step a year. Off: the law
+    // and the men of service age alone.
+    peace_army_budget: false,
+    // OB1 B (`war::system::kit_men`): the reserve reports only as far as the depot equips the
+    // infantry, and the equipment goes with the men. Off: a share a week whatever the depot holds.
+    call_up_by_kit: false,
     // FN12 (`docs/ai.pt-BR.md`, "Mobilizar na crise"): the AI's parties to a crisis mobilize
     // while the demander's force is near the threshold of war (data/diplomacy/shadow.ron,
     // mobilise_at). Needs `ai_crisis`. Off: the AI mobilizes when the war opens.

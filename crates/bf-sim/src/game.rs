@@ -2177,6 +2177,17 @@ pub struct Switches {
     /// only in the first week of the month, the pop followed a tenth of the gap a month, and after
     /// China's war of 2000 the pop chased a month-old call-up to 28.9 million.
     pub demob_follows_war: bool,
+    /// OB1 A, the peace army within the budget (`war::system::budget_target`, docs/war.pt-BR.md,
+    /// "O teto de orçamento e de equipamento (OB1)"): the January size of the land army is at
+    /// most the men whose pay and upkeep fit in `budget.land_mille` of last year's GDP, cut at
+    /// most a class step a year. Off: only the law and the men of service age set it, and the
+    /// AI's budget floor followed the army (China under arms: 6.9 million in 2025 on rd1).
+    pub peace_army_budget: bool,
+    /// OB1 B, the call-up by the kit (`war::system::kit_men`): the reserve reports only as far as
+    /// the depot equips the infantry, and the equipment goes with the men; the rest waits for
+    /// the depot to fill. Off: a share of the reserve each week whatever the depot holds
+    /// (France called up 20.5 million against Algeria in 1985 on rd1).
+    pub call_up_by_kit: bool,
     /// EW1 (A) (`econ::scarcity`, docs/labour-scarcity.pt-BR.md): a state whose plants have
     /// manual places left empty pays more, +10 % of the wage share for each 1 % empty (up to 95 %
     /// of value added); a new plant may hire away from the old ones while fewer than 5 % of the
@@ -2747,6 +2758,7 @@ impl Switches {
         "crisis",
         "crisis_after_peace",
         "crisis_mobilise",
+        "call_up_by_kit",
         "customs_duties",
         "demob_follows_war",
         "equip_abroad",
@@ -2796,6 +2808,7 @@ impl Switches {
         "own_input_fix",
         "payments_settle",
         "peace_army_by_class",
+        "peace_army_budget",
         "peace_ask_wait",
         "peace_dividend",
         "peace_refill_by_class",
@@ -2891,6 +2904,7 @@ impl Switches {
             "crisis" => self.crisis = true,
             "crisis_after_peace" => self.crisis_after_peace = true,
             "crisis_mobilise" => self.crisis_mobilise = true,
+            "call_up_by_kit" => self.call_up_by_kit = true,
             "customs_duties" => self.customs_duties = true,
             "demob_follows_war" => self.demob_follows_war = true,
             "equip_abroad" => self.equip_abroad = true,
@@ -2943,6 +2957,7 @@ impl Switches {
             "peace_dividend" => self.peace_dividend = true,
             "peace_refill_by_class" => self.peace_refill_by_class = true,
             "peace_army_by_class" => self.peace_army_by_class = true,
+            "peace_army_budget" => self.peace_army_budget = true,
             "peace_ask_wait" => self.peace_ask_wait = true,
             "private_debt" => self.private_debt = true,
             "radium" => self.radium = true,
