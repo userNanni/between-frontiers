@@ -2463,6 +2463,25 @@ no teto de guerra do `ai_budget`, fica fora.
 - **Limite conhecido:** o soldo do conscrito vale só nesta conta. O Tesouro ainda paga ao grupo dos
   soldados o salário de servidor (`econ::week`), então o gasto real do jogo com um exército de
   conscritos é maior que o que o teto enxerga.
+  A folha do conscrito é decisão pendente do dono (OB1b).
+
+**Medida** (2026-12-22, 101 anos, perfil rd1, só esta chave ligada; dados em
+`bf-study-data/war-cal/rd1/ob1`). Exército de terra, manutenção e soldo, soma de 40 países, em
+dezembro do ano anterior. "Sem a conta" é a mesma regra com o soldo de servidor para todos.
+
+| ano | com a conta do conscrito: teto vê / Tesouro paga (‰ do PIB) | acima do teto / cortados | sem a conta: teto vê / Tesouro paga | acima / cortados |
+|---|---|---|---|---|
+| 1930 | 5,1 / 7,9 | 2 / 1 | 8,7 / 7,5 | 9 / 6 |
+| 1950 | 3,9 / 6,8 | 1 / 1 | 7,4 / 6,4 | 8 / 3 |
+| 1970 | 3,3 / 6,0 | 0 / 0 | 6,7 / 5,8 | 8 / 6 |
+| 1990 | 2,9 / 5,9 | 0 / 0 | 6,8 / 5,8 | 5 / 5 |
+| 2010 | 2,5 / 5,5 | 0 / 0 | 6,3 / 5,4 | 6 / 3 |
+
+- Com a conta do conscrito o teto quase não corta: 27 países-ano em 101 anos, só 3 países. Em 1930
+  a Estônia paga 39,7 ‰ e o teto vê 20,7 ‰.
+- O maior corte de um ano é 12,5 % nas duas rodadas. A Romênia, que perdia de 50 a 61 % num ano
+  antes do corte gradual, perde no máximo 12,5 % (sem a conta) ou não passa do teto (com ela).
+
 
 **B, a convocação pelo equipamento** (`call_up_by_kit`, `war::system::kit_men`):
 - A reserva só se apresenta até onde o depósito equipa a infantaria (o equipamento da geração
