@@ -1,7 +1,7 @@
 # O gargalo de bens de capital (CG1)
 
 Duas chaves, desligadas e neutras (o padrão de 10 anos segue `71d55cda`; o rd1 segue `6ee9ce46` com
-88 chaves e `8b65f2f4` com as 89 de hoje). **Sem recomendação de ligar até a base consertada:** tudo
+88 chaves, `8b65f2f4` com 89 e `1e6dfd64` com as 90 de hoje). **Sem recomendação de ligar até a base consertada:** tudo
 o que está medido aqui saiu do rd1 com o defeito da poupança (abaixo) e se refaz depois do conserto.
 
 ## O problema
@@ -34,7 +34,7 @@ Teste: `crates/bf-sim/tests/input_loss.rs`.
 
 O defeito (achado de 2026-12-22): quando um grupo da população muda de tamanho, a poupança dele é
 multiplicada pelo tamanho novo sobre o antigo, e isso cria dinheiro. O conserto é a chave
-`savings_follow_people` (`state.pt-BR.md`, desligada). Com o dinheiro conservado, o
+`savings_follow_people` (`state.pt-BR.md`), no perfil rd1 desde 2026-12-22. Com o dinheiro conservado, o
 PIB mundial de 2022 do rd1 (com a migração) cai de 116,1 para 104,0 tri. A diferença é maior que a
 de qualquer variante abaixo contra o rd1.
 
@@ -127,10 +127,18 @@ estar alto.
 
 ## A refazer
 
-Sobre o rd1 com a poupança conservada: rd1, (b), salário, (b) + salário, (a) e rd1 sem a
-`migration_to_vacancy`, com oito amostras de cada e as cinco leituras. A decisão sai da banda e dos
-EUA de 1931–32; a França volta a contar quando a base estiver certa, e tapar uma queda não é
-melhora se o nível se afasta do real.
+Sobre o rd1 de 90 chaves (`1e6dfd64`), com a poupança conservada: rd1, (b) e salário, nove rodadas de
+cada (a de referência e oito amostras), com as cinco leituras de 2022. (b) + salário só roda se uma das
+duas, sozinha, não sair claramente pior.
+
+**"Claramente pior", fixado antes dos resultados (2026-12-22):** em ao menos uma das cinco leituras a
+média das nove é pior que a do rd1, e em nenhuma é melhor, com p < 0,05 por permutação exata
+bilateral, corrigido por Holm nas cinco.
+
+**Fora destas rodadas, com a pergunta aberta: a (a), `market_orders_trade`.** Ela pede bens fora sem
+que ninguém pague enquanto `payments_settle` estiver desligada, então nenhum resultado de hoje a
+ligaria. Volta a ser medida quando a `payments_settle` puder entrar no rd1, contra uma base com o
+pagamento ligado. O rd1 sem a `migration_to_vacancy` também não se refaz: o dono já decidiu a EW2.
 
 ## Para a calibração
 

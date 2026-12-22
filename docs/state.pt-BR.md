@@ -166,7 +166,7 @@ não, e passa a morar na cidade.
 - O dinheiro acompanha quem se muda na proporção do tamanho do grupo (regra da fase 1 para troca de
   profissão), o que cria ou destrói poupança: ver a seção seguinte.
 
-### A poupança vai com a pessoa (PS1, `savings_follow_people`, desligada)
+### A poupança vai com a pessoa (PS1, `savings_follow_people`, desligada no padrão, ligada no rd1)
 
 **O defeito.** No mês do trabalho (`econ::monthly::Labour`), a poupança de cada grupo era
 multiplicada por tamanho novo ÷ tamanho antigo. O grupo que cresce ganha dinheiro que ninguém
