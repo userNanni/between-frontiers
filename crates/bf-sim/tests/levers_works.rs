@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use bf_sim::data::GameData;
 use bf_sim::econ::levers::{self, WorkKey};
 use bf_sim::game::{GameCommand, Session};
+use laplace_schelling::Fixed;
 use laplace_schelling::calendar::Date;
 use laplace_schelling::hash::hash_of;
 
