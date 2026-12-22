@@ -121,6 +121,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `resettlement` | desligada | Na guerra colonial, o jogador pode mudar o povo do campo de um estado para aldeias guardadas: a guerrilha recruta menos ali, mas custa dinheiro, mata gente nos campos e faz o país novo ganhar apoio. |
 | `revisionist_drive` | desligada | O apoio ao movimento revisionista empurra a IA a se armar: soma-se ao impulso que sobe a lei de conscrição, o serviço e a pesquisa militar. |
 | `rival_aid` | desligada | Na guerra colonial, o país sem jogador mais hostil à metrópole manda armas do próprio estoque aos irregulares do país novo e pressiona a metrópole, cujo apoio à guerra cai; ele nunca entra na guerra. |
+| `savings_follow_people` | desligada | Quem troca de profissão, de estado ou veste a farda leva a sua parte da poupança do grupo que deixa para o grupo em que entra, e a soma do país não muda; desligada, a poupança de cada grupo cresce ou encolhe com o tamanho dele, o que cria e destrói dinheiro. |
 | `schooling` | desligada | A escola por turma e por nível, e a campanha de alfabetização de adultos. |
 | `scorched_earth` | desligada | O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada. |
 | `secession_debt` | desligada | Independência (decisão NLD3): na separação, a dívida pública da metrópole se reparte pela renda de todos os estados que saem, colônias incluídas, como a Indonésia na Mesa Redonda de 1949; desligada, a colônia nasce sem dívida. |

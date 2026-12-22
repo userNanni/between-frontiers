@@ -10,7 +10,7 @@
 
 Cada linha: data, commit, ramo, hash final, anos, threads, CPU do usuário e do sistema,
 parede, tempo de simulação, CPU por sistema, população e PIB mundiais por década, carga de
-1 min no início e no fim, código de saída e argumentos."""
+1 min no início e no fim, código de saída, argumentos e alocador (as linhas antigas são glibc)."""
 import argparse, datetime, json, os, socket, statistics, sys
 
 LEDGER = os.environ.get('BF_LEDGER') or os.path.expanduser('~/Projects/between-frontiers/target/runs/ledger.jsonl')
@@ -23,6 +23,7 @@ def append(a):
         'date': datetime.datetime.now().isoformat(timespec='seconds'),
         'host': socket.gethostname(),
         'commit': a.commit, 'branch': a.branch, 'args': a.args, 'exit': a.exit,
+        'allocator': os.environ.get('ALLOCATOR', 'glibc'),
         'hash': rep['final_hash'], 'years': rep['years'], 'threads': rep['threads'],
         'cpu_user_s': user, 'cpu_sys_s': sys_, 'wall_s': wall,
         'sim_s': round(rep['total_ms'] / 1000, 1),
@@ -59,12 +60,12 @@ def show(a):
     # CPU trend: median per commit, for the same years and threads.
     groups = {}
     for r in rows:
-        groups.setdefault((r['commit'][:8], r['years'], r['threads']), []).append(r)
+        groups.setdefault((r['commit'][:8], r['years'], r['threads'], r.get('allocator', 'glibc')), []).append(r)
     if len(groups) > 1 or any(len(v) > 1 for v in groups.values()):
-        print('\nCPU por commit (mediana; anos, threads):')
-        for (c, y, t), rs in groups.items():
+        print('\nCPU por commit (mediana; anos, threads, alocador):')
+        for (c, y, t, al), rs in groups.items():
             cpu = [r['cpu_user_s'] for r in rs]
-            print(f"  {c} {y:>4} a {t} thr: {statistics.median(cpu):7.0f} s em {len(rs)} rodada(s), "
+            print(f"  {c} {y:>4} a {t} thr {al:8}: {statistics.median(cpu):7.0f} s em {len(rs)} rodada(s), "
                   f"hashes {len({r['hash'] for r in rs})}")
     # Dispersion of the world aggregates by decade, across the runs shown.
     # Census decades only (1925, the years ending in 5, the last), also from BF_VERBOSE runs.

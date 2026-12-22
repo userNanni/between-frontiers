@@ -501,6 +501,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na guerra colonial, o país sem jogador mais hostil à metrópole manda armas do próprio estoque aos irregulares do país novo e pressiona a metrópole, cujo apoio à guerra cai; ele nunca entra na guerra.",
     ),
     (
+        "savings_follow_people",
+        "Quem troca de profissão, de estado ou veste a farda leva a sua parte da poupança do grupo que deixa para o grupo em que entra, e a soma do país não muda; desligada, a poupança de cada grupo cresce ou encolhe com o tamanho dele, o que cria e destrói dinheiro.",
+    ),
+    (
         "schooling",
         "A escola por turma e por nível, e a campanha de alfabetização de adultos.",
     ),

@@ -33,7 +33,8 @@ Teste: `crates/bf-sim/tests/input_loss.rs`.
 ## Medido sobre a base com o defeito da poupança; refazer
 
 O defeito (achado de 2026-12-22): quando um grupo da população muda de tamanho, a poupança dele é
-multiplicada pelo tamanho novo sobre o antigo, e isso cria dinheiro. Com o dinheiro conservado, o
+multiplicada pelo tamanho novo sobre o antigo, e isso cria dinheiro. O conserto é a chave
+`savings_follow_people` (`state.pt-BR.md`, desligada). Com o dinheiro conservado, o
 PIB mundial de 2022 do rd1 (com a migração) cai de 116,1 para 104,0 tri. A diferença é maior que a
 de qualquer variante abaixo contra o rd1.
 
