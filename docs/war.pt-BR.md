@@ -2503,10 +2503,10 @@ no teto de guerra do `ai_budget`, fica fora.
     anos de serviço ativo da infantaria de linha britânica (Liga das Nações, *Armaments Year-Book*,
     15º ano, Reino Unido, "Reserve Forces"). Fora do Reino Unido é valor de desenho.
   - Um alvo que a lei já cortou mais fica como está.
-- **Limite conhecido:** o soldo do conscrito vale só nesta conta. O Tesouro ainda paga ao grupo dos
-  soldados o salário de servidor (`econ::week`), então o gasto real do jogo com um exército de
-  conscritos é maior que o que o teto enxerga.
-  Continua assim até a decisão do dono sobre a folha (OB1b).
+- **Limite conhecido:** sem a chave `conscript_payroll` o soldo do conscrito vale só nesta conta. O
+  Tesouro paga ao grupo dos soldados o salário de servidor (`econ::week`), então o gasto real do jogo
+  com um exército de conscritos é maior que o que o teto enxerga. Com ela, os dois usam o mesmo
+  número (OB1b, abaixo).
 
 **Medida** (2026-12-22, 101 anos, perfil rd1 mais esta chave, uma rodada de cada; dados em
 `bf-study-data/war-cal/rd1/ob1`). Feita sobre o main f0e0238b, sem a PS1. Exército de terra, manutenção e soldo, soma de 40 países, em
@@ -2549,6 +2549,54 @@ dezembro do ano anterior. "Sem a conta" é a mesma regra com o soldo de servidor
     o bastante para 15,5 milhões de homens na primeira semana. O depósito acumula sem teto a
     sobra semanal do orçamento acima das necessidades.
   - Assim a França ainda convoca 21,26 milhões em 1985. O teto do depósito é a D2, a seguir.
+
+### O soldo do conscrito (OB1b, chave `conscript_payroll`, desligada)
+
+Decisão do dono de 2026-12-22. Não depende da `peace_army_budget`.
+
+**O defeito.** O Tesouro paga a todo soldado o salário de servidor. Em 2010 (rd1) o teto da OB1 vê
+2,5 ‰ do PIB em exército de terra e o Tesouro paga 5,5 ‰.
+
+**A regra** (`war::conscript`):
+- **Quem é conscrito:** os homens que a lei tira de cada turma × os meses de serviço, até o tamanho
+  do exército, como na OB1. O resto é quadro ou voluntário e ganha o salário de servidor. A lei de
+  exército voluntário não conta como conscrição.
+- **Quanto ganha o conscrito:** uma parte do salário de servidor que cresce com o PIB por habitante
+  do ano anterior, em dólares de 2011: 35 ‰ a 10 mil, 62 a 20 mil, 98 a 35 mil, com piso de 20 e teto
+  de 130 (`conscript_pay` em `data/military/peace.ron`).
+- **Quanto ganha o reservista convocado:** o mesmo soldo, mais 300 ‰ de auxílio à família.
+- **O conscrito come do exército:** comida e roupa dele já são compradas pela manutenção das forças,
+  então o grupo dos soldados tem essas necessidades atendidas na proporção dos conscritos.
+- **Um número só:** o teto da `peace_army_budget` e a folha do Tesouro leem a mesma conta; ela
+  substitui os 24 ‰ fixos.
+- **Gradual:** uma lei nova muda a folha turma a turma. A conta usa a média das leis em vigor nos
+  meses de serviço de quem está no quartel (`politics.changes`), sem campo novo no save. A renda anda
+  devagar e é lida uma vez por ano.
+
+**De onde vem a curva.** Vinte pontos de oito países, de 1938 a 2016; a renda explica 61 % da
+variação e o ano sozinho, 30 %. Por isso não há calendário. O erro típico é de um terço para cima ou
+para baixo. Os denominadores variam (salário mínimo, médio ou de professor), então os pontos servem
+de ordem de grandeza. Alguns, em ‰ do salário de comparação:
+- França: 33 em 1959, 44 em 1965, 26 em 1970 ([Sénat, relatório 96,
+  1985–86](https://www.senat.fr/rap/1985-1986/i1985_1986_0096_03_45.pdf); [moção 53,
+  1958–59](https://www.senat.fr/leg/1958-1959/i1958_1959_0053.pdf)) e 79 em 1999 ([Assemblée
+  nationale](https://questions.assemblee-nationale.fr/dyn/11/questions/QANR5L11QE36507.pdf)).
+- Polônia, 24 em 1938 (fonte acima, na OB1); Alemanha Ocidental, 87 em 1981 (Bundestag, Drs. 9/661,
+  projeto de lei); Coreia do Sul, 86 em 2010 (Korea Times, 2011).
+
+O auxílio de 300 ‰ é valor de desenho: no Reino Unido, em setembro de 1939, soldo e auxílio à esposa
+somavam 31 xelins por semana contra 69 do salário médio masculino (450 ‰, Hansard), e nem todo
+convocado é casado.
+
+**Limites conhecidos:**
+- O Reino Unido (de 2,4 a 5,2 vezes acima da curva), os EUA de 1970, Israel e o Brasil de 2015 ficam
+  fora dela; ninguém tem exceção. A França também pulou de 54 para 174 ‰ de 1974 para 1975 por decisão
+  política, que a curva não reproduz.
+- O PIB por habitante é o do mercado inteiro, colônias incluídas: a metrópole de um império lê uma
+  renda menor que a dela.
+- No primeiro ano não há PIB do ano anterior e vale o piso.
+- A folha entra no PIB ao custo, e o Estado compra bens na proporção dela (`GOODS_PER_PAYROLL`): uma
+  folha menor derruba os dois sem ninguém ter produzido menos.
 
 ### O teto do depósito (D2, chave `depot_cap`, desligada)
 

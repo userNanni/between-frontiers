@@ -54,6 +54,7 @@ fn army_budget_and_kit() {
                 &peace,
                 rules.politics.as_deref(),
                 ci,
+                s.clock().date,
             )?;
             let tag = world.countries.iter().nth(ci)?.1.tag.clone();
             Some((tag, l))
