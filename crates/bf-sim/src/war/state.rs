@@ -103,6 +103,10 @@ pub struct PeaceRules {
     /// reserve reports a share each week whatever the depot holds.
     #[serde(skip)]
     pub call_up_by_kit: bool,
+    /// D2, the depot's ceiling (`Switches::depot_cap`); `None` with the switch off: the room left
+    /// over the needs fills the depot without end.
+    #[serde(default)]
+    pub depot_cap: Option<DepotCap>,
     /// The nuclear programme (N1, N2); `None`: no programme can start.
     #[serde(default)]
     pub nuclear_programme: Option<super::programme::ProgrammeRule>,
@@ -168,6 +172,18 @@ pub enum PeaceSize {
 pub struct BudgetCap {
     /// DESIGN VALUE (calibration): the land army's pay and upkeep, per mille of GDP.
     pub land_mille: u32,
+}
+
+/// D2 (`Switches::depot_cap`): the purchases above the needs stop, good by good, once the depot
+/// holds `stock_mille` per mille of the equipment of the standing formations. What is already
+/// above it is not taken away: it leaves by the wear and by what the forces draw.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DepotCap {
+    /// DESIGN VALUE (calibration): the depot's ceiling over the standing formations' equipment.
+    pub stock_mille: u32,
+    /// The ceiling of the ammunition, which no formation holds as equipment: weeks of what the
+    /// standing formations fire in combat.
+    pub ammo_weeks: u32,
 }
 
 /// One body of the same unit type and generation.

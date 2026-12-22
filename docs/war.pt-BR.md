@@ -2466,8 +2466,87 @@ no teto de guerra do `ai_budget`, fica fora.
   - A França de 1965 tinha no depósito 19,95 milhões de armas leves e 10,49 milhões de artilharia,
     o bastante para 15,5 milhões de homens na primeira semana. O depósito acumula sem teto a
     sobra semanal do orçamento acima das necessidades.
-  - Assim a França ainda convoca 21,26 milhões em 1985. Um teto do depósito é mecanismo à parte,
-    ainda não decidido.
+  - Assim a França ainda convoca 21,26 milhões em 1985. O teto do depósito é a D2, a seguir.
+
+### O teto do depósito (D2, chave `depot_cap`, desligada)
+
+Aprovada pelo orquestrador como chave própria, separada da OB1.
+
+**O defeito medido:** toda a sobra do teto militar acima das necessidades vira equipamento no
+depósito, sem limite. Só o desgaste (2 ‰ por semana) o segura, em cerca de dez anos de compras.
+
+**A regra** (`war::system::depot_room`):
+- O depósito de cada bem para de receber compras em `depot_cap.stock_mille` por mil do que as
+  formações em pé (sem os convocados) têm desse bem quando completas. Em 1000 ‰ é um segundo
+  equipamento do exército.
+- É por bem: o que já está cheio não impede a compra do que falta. A última compra vai só até o
+  teto.
+- O dinheiro não gasto fica no Tesouro, onde as regras do orçamento o usam. Não passa para os
+  outros bens do depósito.
+- A munição não é equipamento, é consumo. O teto dela é `depot_cap.ammo_weeks` semanas do que as
+  formações em pé gastam em guerra: as de terra ao ritmo do combate (`combat_ammunition`, 10 vezes
+  o treino), as de mar e ar ao do treino. O consumo da semana continua comprado à parte.
+- Um bem que nenhuma formação guarda nem dispara tem teto zero.
+
+**O que já passa do teto escoa aos poucos.** Nada é apagado nem vendido. O excesso (de um jogo
+salvo antigo, de tropa dispensada, de encomenda cancelada, de lei que encolhe o exército) sai por
+três caminhos:
+- o desgaste, 2 ‰ por semana, cerca de 10 % ao ano: sem uso, a metade em 6 a 7 anos (conta, não
+  medida);
+- a reposição das formações em pé e as encomendas, que tiram do depósito antes de comprar;
+- a convocação, que leva equipamento (com `call_up_by_kit`, na hora).
+
+O processo real também é gradual: o excedente de uma guerra fica anos nos arsenais (sem fonte
+lida). O teto corta só a entrada.
+
+**Valores (fila de calibração):**
+- `stock_mille: 1000`, valor de desenho.
+- `ammo_weeks: 4`. São os "30 dias de suprimento" citados como referência de estoque na Guerra
+  Fria ([Nielsen, "The Art of Logistics – Part Two", *European Security & Defence*,
+  15/06/2023](https://euro-sd.com/2023/06/articles/32281/the-art-of-logistics-part-two/), que diz
+  não saber a origem do número). Para os exércitos de 1925 é valor de desenho: a fonte não os cobre.
+
+**Limite de hoje:** nenhuma regra tira munição do depósito no combate. O suprimento da frente lê só
+a munição que o mercado entregou na semana (`war::fight`), com ou sem a D2. O estoque custa dinheiro
+e dá trabalho à indústria, mas ainda não segura uma frente sem mercado.
+
+**A medição** (2026-12-21, 101 anos, perfil rd1 de antes da EW2; dados em
+`bf-study-data/war-cal/rd1/d2ammo`). Dólares do jogo; depósitos a preço de base em 1º de janeiro;
+gasto em bens militares, sem o soldo. A terceira coluna soma as duas chaves da OB1
+(`peace_army_budget` e `call_up_by_kit`), ainda com o corte de janeiro de uma vez só.
+
+| | sem | D2 | OB1 + D2 |
+|---|---|---|---|
+| hash final | 048e77ea | afcae609 | d5d194a6 |
+| depósitos do mundo, 1939 (bilhões) | 452 | 38 | 38 |
+| depósitos do mundo, 1985 | 2.474 | 139 | 157 |
+| depósitos do mundo, 2022 | 7.269 | 226 | 251 |
+| dos quais munição, 1939 / 2022 | 131 / 2.015 | 5 / 18 | 5 / 14 |
+| bens militares do mundo, 1939 (% do PIB) | 1,26 | 0,46 | 0,46 |
+| bens militares do mundo, 1985 | 1,15 | 0,40 | 0,39 |
+| bens militares do mundo, 2022 | 1,00 | 0,31 | 0,36 |
+| empregos na munição, 1939 / 2022 (mil) | 2.087 / 2.094 | 1.035 / 528 | 1.020 / 489 |
+| dívida pública do mundo, 2022 (% do PIB) | 12,9 | 10,2 | 11,6 |
+| PIB do mundo, 2022 (trilhões) | 113,4 | 111,0 | 103,1 |
+| PIB da França, 2022 (trilhões) | 14,6 | 14,6 | 5,9 |
+| maior convocação francesa, 1985 (milhões) | 21,3 | 21,4 | 1,1 |
+| crises / guerras / coloniais | 4 / 8 / 5 | 4 / 7 / 4 | 5 / 8 / 5 |
+| primeiro teste nuclear, Japão / China | 1956 / 1969 | 1954 / 1968 | 1958 / 1971 |
+
+- O gasto militar cai a menos da metade: a maior parte dele era estoque sem uso. O que resta em
+  1939 pode ficar baixo demais (dependência da calibração, junto com `stock_mille`).
+- A guerra do Japão contra a Coreia vem quando a mobilização coreana chega a 200. Ela sobe cerca de
+  10 por ano até 1941 e depois 1 por ano. Na segunda coluna a subida rápida para em 1937, e em 2025
+  ela está em 177: a guerra não chega. Por que para antes não foi rastreado.
+- A convocação francesa só muda com `call_up_by_kit`: o teto do depósito sozinho não a limita.
+- O PIB menor da terceira coluna é quase todo da França. Nas duas primeiras, o PIB francês e o
+  capital à espera de investimento saltam depois de cada guerra da Argélia (1965, 1975, 1985), com 12
+  a 21 milhões de convocados; na terceira, com cerca de 1 milhão, não saltam. O mecanismo não foi
+  rastreado.
+
+**Item futuro, sem código:** a obsolescência por geração. Hoje o equipamento do depósito não tem
+idade: a arma de 1925 serve à formação de 1985. O real seria o depósito envelhecer com a geração
+que o exército usa.
 
 ## Encomenda de forças (fatia A2)
 
