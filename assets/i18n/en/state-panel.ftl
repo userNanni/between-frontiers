@@ -41,3 +41,14 @@ state-panel-resistance-support = Popular support
 state-panel-resistance-armed = Armed fighters
 state-panel-resistance-week = Last week, ambushes killed or wounded { $occupier } of the garrison, and the resistance lost { $fighters }.
 state-panel-resistance-note = Support follows the people's hostility to the occupier, little by little, and only some of those who back it take up arms. Each fighter calls for more garrison.
+# The hands that are short (EW1).
+state-panel-scarcity = Short of hands
+state-panel-scarcity-manual = Empty manual jobs
+state-panel-scarcity-manual-note = { $empty } of { $places } jobs for farm labourers and labourers
+state-panel-scarcity-factor = Wage from the shortage
+state-panel-scarcity-wage = Wages' share of the value made
+state-panel-scarcity-pull = Pull on migrants within the country
+state-panel-scarcity-pull-note = Immigration from abroad follows the empty manual jobs of the whole territory, not of this state alone.
+state-panel-scarcity-none = No empty job in the buildings here.
+state-panel-scarcity-by-prof = Empty jobs by profession
+state-panel-scarcity-closed = A new building that asks for a profession with { $limit } or more of its jobs empty cannot hire from the others: it opens only if there are enough idle hands.

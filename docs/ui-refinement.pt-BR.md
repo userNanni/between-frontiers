@@ -379,6 +379,28 @@ rolagem fica onde estava.
   - o prêmio pelas expropriações passadas ao lado do risco pela parte de fora (é o mesmo termo);
   - no mapa ou no estado, onde o fundo do jogador acha o melhor lugar.
 
+### Falta de braços no estado (EW1, print 263)
+
+- **Tela mínima.**
+  - Com `wage_by_scarcity` ou `migration_to_vacancy`, o painel do estado ganha a seção Falta de
+    braços: a parte das vagas braçais (trabalhador rural e operário) vazias e a lista de vagas
+    vazias por profissão.
+  - Com `wage_by_scarcity`: o fator do salário, a parte do salário no valor produzido antes e
+    depois dele (do tipo de prédio que paga menos ao que paga mais) e o aviso de que prédio novo
+    não tira gente dos outros se pedir profissão com 5 % ou mais de vagas vazias.
+  - Com `migration_to_vacancy`: a atração do estado sobre quem migra dentro do país.
+- **Falta:**
+  - o salário do estado contra a média do país, que é o que o investimento e a troca de método
+    leem (`scarcity::relative`);
+  - a atração sobre quem vem de fora, que é do território inteiro, na aba da migração;
+  - quantos chegaram ao estado no mês por causa das vagas;
+  - uma camada do mapa com as vagas vazias, para achar onde falta gente.
+
+### Exército em paz e teto do orçamento: linhas no lugar de parágrafos (print 262)
+
+- Os dois parágrafos da aba Forças (o exército em paz e o teto do orçamento, #635) são densos. No
+  refinamento final, virar linhas com rótulo e valor, e um aviso quando o próximo janeiro cortar.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o
