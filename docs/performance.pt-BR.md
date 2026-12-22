@@ -263,6 +263,35 @@ hash. Fica como candidato para quando a calibração aceitar troca de hash.
 resta é `trade_by_pair`/`swap` no comércio por par e `plan_pop`/`settle_region`, este último
 trocando a hash (acima).
 
+### Rodada de 2026-12-22: o rd1 para a calibração
+
+CPU de usuário + sistema, os dois lados sempre ao mesmo tempo, hash igual nos dois perfis.
+
+| Mudança | rd1 | padrão |
+|---|---|---|
+| jemalloc por `LD_PRELOAD` no `run-long.sh` (#638), 5 anos, 2 threads | −8 % | não medido |
+| `need_mix` uma vez por mercado e `region_orders` com menos alocação (#640), 5 anos, 1 thread | −3,5 % e −3,8 % | −5,2 % e −3,4 % |
+| rd1 sem a `shadow_ai`, 10 anos, 2 threads, uma passada | −3,8 % | não se aplica |
+
+A `shadow_ai` só anota o que a IA faria, e nada na rodada lê o registro. Sem ela o rd1 dá a mesma
+hash em 10 (`8b65f2f4`) e em 101 anos (`cb5444ad`).
+
+Medidos e fechados sem PR:
+- **mimalloc no código:** no bench, −4,2 % no rd1 e −0,7 % no padrão (10 anos, 2 threads). No
+  cliente (thread da simulação com as leituras de tela, velocidade 5, 5 anos, três passadas) não
+  ajuda: 21,4 s contra 21,9 s com ele no padrão, 24,4 s contra 25,0 s no rd1.
+- **`swap` com a oferta do bem em coluna e a parte da preferência lida da lista esparsa:** 0 % (rd1
+  32,6 contra 32,5 s; padrão 24,9 contra 25,1 s; 5 anos, quatro passadas). Confirma a medida de
+  2026-11-30: o custo é a conta por par, não a memória.
+
+Não feitos, por estimativa (conta sobre o perfil dos últimos anos do rd1, não medida):
+- **`relations::measure`** (5,1 % com a `shadow_ai`): cada chamador roda num dia diferente do mês,
+  com outro mundo, e por isso não dá para guardar o resultado entre eles. Enxugar por dentro
+  renderia menos de 2 %.
+- **`settle_region`, muda a hash:** o gasto de cada pop faz `quantidade × preço × parte comprada`,
+  com um arredondamento por produto (3,7 % da CPU). Com `preço × parte comprada` calculado uma vez
+  por bem e estado, renderia perto de 1 %.
+
 ### Hashes de referência desde a DV1 (#582, 2026-12-04)
 
 A DV1 (#582) dá à dívida privada de 1925 um valor de desenho por renda, e ela vem com

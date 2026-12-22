@@ -146,6 +146,9 @@ pub struct Moves {
     /// Peasants who leave to settle a neighbouring state's frontier, and who arrive to settle.
     pub settling_out: i64,
     pub settling_in: i64,
+    /// Where those of `leaving` and `settling_out` go: the region, how many, and the profession
+    /// they take there. What their savings follow ([`carry_savings`]).
+    pub bound: Vec<(u32, i64, usize)>,
 }
 
 /// Plans the month's migration of every region, country by country. With `territories`
@@ -234,6 +237,7 @@ pub fn plan(
                 if n > 0 {
                     moves[ri].leaving += n;
                     moves[di].arriving += n;
+                    moves[ri].bound.push((di as u32, n, prof::LABORER));
                     rooms[di] -= n;
                     idle[ri] -= n;
                 }
@@ -275,6 +279,7 @@ pub fn plan(
             if n > 0 {
                 moves[ri].settling_out += n;
                 moves[di].settling_in += n;
+                moves[ri].bound.push((di as u32, n, prof::PEASANT));
                 idle[ri] -= n;
             }
         }
@@ -289,6 +294,47 @@ pub fn apply(pops: &mut [(i64, i64)], m: &Moves) {
     pops[prof::LABORER].0 += m.to_town.min(out) + m.arriving;
     let settlers = m.settling_out.min(pops[prof::PEASANT].0);
     pops[prof::PEASANT].0 += m.settling_in - settlers;
+}
+
+/// The part of `savings` that `people` of a group of `size` take when they leave: their share by
+/// head, and all of it when the whole group goes, so nothing is left behind by rounding.
+pub fn share_by_head(savings: Fixed, people: i64, size: i64) -> Fixed {
+    if people <= 0 {
+        Fixed::ZERO
+    } else if people >= size {
+        savings
+    } else {
+        savings.mul_ratio(people, size)
+    }
+}
+
+/// The savings of every region's pops once the month's migrants moved with theirs
+/// (`game::Switches::savings_follow_people`): each peasant who leaves takes the peasants' savings
+/// by head to the region and the profession [`apply`] puts them in. What arrives is added after
+/// everyone left, so nobody's money moves twice. A move never leaves the market (`plan`), so
+/// neither a currency nor the external balance is involved, and a market's sum stays the same
+/// to the last unit.
+pub fn carry_savings(econ: &Economy, moves: &[Moves]) -> Vec<[Fixed; prof::P]> {
+    let mut savings: Vec<[Fixed; prof::P]> = econ
+        .regions
+        .iter()
+        .map(|r| std::array::from_fn(|pi| r.pops[pi].savings))
+        .collect();
+    let mut arrived: Vec<(usize, usize, Fixed)> = Vec::new();
+    for (ri, (r, m)) in econ.regions.iter().zip(moves).enumerate() {
+        let mut size = r.pops[prof::PEASANT].size;
+        let town = (ri as u32, m.to_town, prof::LABORER);
+        for &(to, people, pi) in std::iter::once(&town).chain(&m.bound) {
+            let part = share_by_head(savings[ri][prof::PEASANT], people, size);
+            savings[ri][prof::PEASANT] -= part;
+            size -= people;
+            arrived.push((to as usize, pi, part));
+        }
+    }
+    for (ri, pi, part) in arrived {
+        savings[ri][pi] += part;
+    }
+    savings
 }
 
 #[cfg(test)]
