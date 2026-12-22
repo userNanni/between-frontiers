@@ -3101,7 +3101,7 @@ mod by_class_tests {
         let gdp = Fixed::from_int(1_000_000 * 52);
         let pay = (Fixed::from_int(100), 100);
         let target = |want: i64, men: i64| {
-            let r = ranks(&cap(), men, 0, 0);
+            let r = ranks(&cap(), None, men, 0, 0);
             let (want, upkeep) = (Fixed::from_int(want), Fixed::from_int(men));
             budget_target(&cap(), want, &r, upkeep, pay, gdp).to_int_round()
         };
@@ -3119,15 +3119,15 @@ mod by_class_tests {
     #[test]
     fn those_who_serve_complete_their_term() {
         // 4 000 drafted a year for two years, and a cadre of 2 000.
-        let r = ranks(&cap(), 10_000, 4_000, 24);
+        let r = ranks(&cap(), None, 10_000, 4_000, 24);
         assert_eq!(r.conscripts, 8_000);
         assert_eq!(r.step, (4_000 + 2_000 / 7) / 4);
         // A class larger than the army: no more conscripts than men, and never all of them out.
-        let r = ranks(&cap(), 10_000, 50_000, 18);
+        let r = ranks(&cap(), None, 10_000, 50_000, 18);
         assert_eq!((r.conscripts, r.step), (10_000, 10_000 * 12 / 18 / 4));
         // Six months: the whole army leaves in the year, a quarter of it without a successor.
-        assert_eq!(ranks(&cap(), 10_000, 50_000, 6).step, 2_500);
-        assert_eq!(ranks(&cap(), 0, 500, 12).step, 0);
+        assert_eq!(ranks(&cap(), None, 10_000, 50_000, 6).step, 2_500);
+        assert_eq!(ranks(&cap(), None, 0, 500, 12).step, 0);
     }
 
     #[test]
@@ -3135,7 +3135,7 @@ mod by_class_tests {
         let gdp = Fixed::from_int(1_000_000 * 52);
         let pay = (Fixed::from_int(100), 100);
         let men = |drafted| {
-            let r = ranks(&cap(), 10_000, drafted, 12);
+            let r = ranks(&cap(), None, 10_000, drafted, 12);
             budget_afford(&cap(), &r, Fixed::from_int(10_000), pay, gdp).unwrap()
         };
         assert_eq!(men(0).2, 10_000);
