@@ -9,7 +9,8 @@ use bf_sim::econ::public::{
 };
 use bf_sim::econ::state::{PUBLIC_CATEGORIES, TAX_CLASSES};
 use bf_sim::game::GameCommand;
-use bf_ui_kit::tokens::{color, space};
+use bf_ui_kit::theme::sans_medium;
+use bf_ui_kit::tokens::{color, size, space};
 use egui::Ui;
 
 use super::gov_ui::{
@@ -105,14 +106,112 @@ pub fn category(key: &str) -> usize {
     }
 }
 
+/// The four figures the tab is about, above what scrolls: revenue, spending, the balance and the
+/// cash, each with the sum behind it on hover.
+pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
+    let i18n = cx.i18n;
+    let Some(v) = cx.view else {
+        return;
+    };
+    let b = &v.budget;
+    let gdp = v.gdp_last_year;
+    let revenue = fx(b.revenue);
+    let spending: f64 = v.spending().iter().sum();
+    let balance = v.balance();
+    let year = |x: f64| arg(money(i18n, x * WEEKS));
+    let share = |x: f64| arg(of_gdp(i18n, x * WEEKS, gdp));
+    let sign = |x: f64, good| if x < 0.0 { color::DANGER } else { good };
+    let figures = [
+        (
+            "gov-revenue-total",
+            money(i18n, revenue * WEEKS),
+            Some(revenue),
+            color::TEXT,
+            i18n.tr_args(
+                "gov-tip-revenue",
+                &[
+                    ("week", arg(money(i18n, revenue))),
+                    ("year", year(revenue)),
+                    ("gdp", share(revenue)),
+                    ("avg", year(fx(b.revenue_avg))),
+                ],
+            ),
+        ),
+        (
+            "gov-spending-total",
+            money(i18n, spending * WEEKS),
+            Some(spending),
+            color::TEXT,
+            i18n.tr_args("gov-tip-spending", &[("gdp", share(spending))]),
+        ),
+        (
+            "gov-balance",
+            signed_money(i18n, balance * WEEKS),
+            Some(balance),
+            sign(balance, color::POSITIVE),
+            i18n.tr_args(
+                if balance < 0.0 {
+                    "gov-tip-deficit"
+                } else {
+                    "gov-tip-surplus"
+                },
+                &[
+                    ("revenue", year(revenue)),
+                    ("spending", year(spending)),
+                    ("balance", year(balance.abs())),
+                    ("gdp", share(balance.abs())),
+                    ("bank", year(fx(b.issued))),
+                ],
+            ),
+        ),
+        (
+            "gov-treasury",
+            signed_money(i18n, v.treasury),
+            None,
+            sign(v.treasury, color::TEXT),
+            i18n.tr_args(
+                "gov-tip-treasury",
+                &[
+                    ("cash", arg(signed_money(i18n, v.treasury))),
+                    ("reserve", arg(money(i18n, v.reserve()))),
+                    ("weeks", arg(RESERVE_WEEKS.to_string())),
+                    ("avg", arg(money(i18n, fx(b.revenue_avg)))),
+                ],
+            ),
+        ),
+    ];
+    ui.spacing_mut().item_spacing.y = space::XS;
+    bf_ui_kit::small(ui, &i18n.tr("gov-budget-basis"));
+    bf_ui_kit::gap(ui, space::XS);
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing.x = space::LG;
+        bf_ui_kit::columns(ui, figures.len(), |cols| {
+            for (ui, (label, value, of, tone, tip)) in cols.iter_mut().zip(figures) {
+                let block = ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    bf_ui_kit::small(ui, &i18n.tr(label));
+                    ui.label(
+                        egui::RichText::new(value)
+                            .font(sans_medium(size::BODY))
+                            .color(tone),
+                    );
+                    if let Some(x) = of.filter(|_| gdp > 0.0) {
+                        let part = pct(i18n, x * WEEKS / gdp * 100.0, 1);
+                        bf_ui_kit::small(ui, &i18n.tr_args("gov-of-gdp", &[("gdp", arg(part))]));
+                    }
+                });
+                block.response.on_hover_text(bf_ui_kit::tooltip_text(&tip));
+            }
+        });
+    });
+    bf_ui_kit::divider(ui);
+}
+
 pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     let Some(v) = cx.view else {
         bf_ui_kit::muted(ui, &cx.i18n.tr(super::government::waiting_key(cx.snap)));
         return;
     };
-    ui.spacing_mut().item_spacing.y = space::XS;
-    bf_ui_kit::small(ui, &cx.i18n.tr("gov-budget-basis"));
-    bf_ui_kit::gap(ui, space::SM);
     ui.spacing_mut().item_spacing.x = space::XXL;
     bf_ui_kit::columns(ui, 2, |cols| {
         for c in cols.iter_mut() {
@@ -130,6 +229,13 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     let tax = v.tax_by_class();
 
     bf_ui_kit::heading(ui, &i18n.tr("gov-revenue"));
+    // The income tax and, set in under it, the part each class pays: they add up to it.
+    let [income, indirect, firms, customs] = v.revenue_sources();
+    let tip = i18n.tr("gov-tip-income-tax");
+    let value = money(i18n, income * WEEKS);
+    Account::new(&i18n.tr("gov-income-tax"), &value, &tip)
+        .share(if revenue > 0.0 { income / revenue } else { 0.0 })
+        .show(ui);
     for c in 0..TAX_CLASSES {
         let rate = fx(b.tax_rates[c]) * 100.0;
         let tip = i18n.tr_args(
@@ -146,18 +252,11 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
         let label = i18n.tr(&format!("gov-class-{c}"));
         Account::new(&label, &value, &tip)
             .share(if revenue > 0.0 { tax[c] / revenue } else { 0.0 })
+            .part()
             .show(ui);
     }
     // The other sources, each with its cause; a source that gave nothing is not listed.
-    let [income, indirect, firms, customs] = v.revenue_sources();
     let effects = &v.laws.effects[0];
-    if indirect > 0.0 || firms > 0.0 || customs > 0.0 {
-        let tip = i18n.tr("gov-tip-income-tax");
-        let value = money(i18n, income * WEEKS);
-        Account::new(&i18n.tr("gov-income-tax"), &value, &tip)
-            .share(if revenue > 0.0 { income / revenue } else { 0.0 })
-            .show(ui);
-    }
     if indirect > 0.0 {
         let caps: Vec<String> = (0..TAX_CLASSES)
             .map(|c| {
@@ -225,19 +324,6 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
             .share(customs / revenue.max(1e-9))
             .show(ui);
     }
-    let tip = i18n.tr_args(
-        "gov-tip-revenue",
-        &[
-            ("week", arg(money(i18n, revenue))),
-            ("year", arg(money(i18n, revenue * WEEKS))),
-            ("gdp", arg(of_gdp(i18n, revenue * WEEKS, gdp))),
-            ("avg", arg(money(i18n, fx(b.revenue_avg) * WEEKS))),
-        ],
-    );
-    let value = with_gdp(i18n, money(i18n, revenue * WEEKS), revenue * WEEKS, gdp);
-    Account::new(&i18n.tr("gov-revenue-total"), &value, &tip)
-        .strong()
-        .show(ui);
     bf_ui_kit::gap(ui, space::MD);
 
     bf_ui_kit::heading(ui, &i18n.tr("gov-spending"));
@@ -302,73 +388,12 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
             );
             Account::new(&i18n.tr("gov-spend-research"), &value, &tip)
                 .share(if total > 0.0 { state / total } else { 0.0 })
+                .part()
                 .bar(color::ACCENT)
                 .show(ui);
         }
     }
-    let value = with_gdp(i18n, money(i18n, total * WEEKS), total * WEEKS, gdp);
-    let tip = i18n.tr_args(
-        "gov-tip-spending",
-        &[("gdp", arg(of_gdp(i18n, total * WEEKS, gdp)))],
-    );
-    Account::new(&i18n.tr("gov-spending-total"), &value, &tip)
-        .strong()
-        .show(ui);
     bf_ui_kit::gap(ui, space::MD);
-
-    // Balance and how it is covered.
-    let balance = v.balance();
-    let tip = i18n.tr_args(
-        if balance < 0.0 {
-            "gov-tip-deficit"
-        } else {
-            "gov-tip-surplus"
-        },
-        &[
-            ("revenue", arg(money(i18n, revenue * WEEKS))),
-            ("spending", arg(money(i18n, total * WEEKS))),
-            ("balance", arg(money(i18n, balance.abs() * WEEKS))),
-            ("gdp", arg(of_gdp(i18n, balance.abs() * WEEKS, gdp))),
-            ("bank", arg(money(i18n, fx(b.issued) * WEEKS))),
-        ],
-    );
-    let value = with_gdp(
-        i18n,
-        signed_money(i18n, balance * WEEKS),
-        balance * WEEKS,
-        gdp,
-    );
-    Account::new(&i18n.tr("gov-balance"), &value, &tip)
-        .strong()
-        .tone(if balance < 0.0 {
-            color::DANGER
-        } else {
-            color::POSITIVE
-        })
-        .show(ui);
-    let reserve = v.reserve();
-    let tip = i18n.tr_args(
-        "gov-tip-treasury",
-        &[
-            ("cash", arg(signed_money(i18n, v.treasury))),
-            ("reserve", arg(money(i18n, reserve))),
-            ("weeks", arg(RESERVE_WEEKS.to_string())),
-            ("avg", arg(money(i18n, fx(b.revenue_avg)))),
-        ],
-    );
-    let value = signed_money(i18n, v.treasury);
-    Account::new(&i18n.tr("gov-treasury"), &value, &tip)
-        .share(if reserve > 0.0 {
-            v.treasury / reserve
-        } else {
-            0.0
-        })
-        .tone(if v.treasury < 0.0 {
-            color::DANGER
-        } else {
-            color::TEXT
-        })
-        .show(ui);
     let value = money(i18n, fx(b.issued) * WEEKS);
     let tip = i18n.tr("gov-tip-issued");
     Account::new(&i18n.tr("gov-issued"), &value, &tip).show(ui);

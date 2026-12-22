@@ -175,7 +175,7 @@ pub struct GovernmentResponse {
 const TITLE_ROOM: f32 = 960.0;
 
 /// Space kept clear of the scroll bar on the right of the window's body.
-const SCROLL_GUTTER: f32 = 16.0;
+pub(super) const SCROLL_GUTTER: f32 = 16.0;
 /// Window size: wide enough for two columns of figures, short enough for 1600 × 900.
 const WINDOW: Vec2 = Vec2::new(1040.0, 700.0);
 
@@ -277,6 +277,15 @@ pub fn show(
             signed,
             renegotiate: &mut out.renegotiate,
         };
+        // What stays while the tab scrolls.
+        match *tab {
+            Tab::Budget => super::budget::head(ui, &mut cx),
+            Tab::Ledger => {
+                super::ledger::show(ui, &mut cx);
+                return;
+            }
+            _ => {}
+        }
         // Each tab keeps its own place.
         egui::ScrollArea::vertical()
             .id_salt(("gov-tab", *tab as u8))
@@ -290,7 +299,7 @@ pub fn show(
                     Tab::Budget => super::budget::show(ui, &mut cx),
                     Tab::Money => super::money::show(ui, &mut cx),
                     Tab::Laws => super::laws::show(ui, &mut cx),
-                    Tab::Ledger => super::ledger::show(ui, &mut cx),
+                    Tab::Ledger => {}
                     Tab::Forces => super::forces::show(ui, &mut cx),
                     Tab::Works => super::works::show(ui, &mut cx),
                     Tab::Trade => super::tariffs::show(ui, &mut cx),

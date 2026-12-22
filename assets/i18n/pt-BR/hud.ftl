@@ -1,7 +1,7 @@
 ## Arrumar o HUD (F8, ou pelo menu do jogo).
 
-game-menu-hud = Arrumar o HUD
-hud-edit-title = Arrumar o HUD
+game-menu-hud = Organizar painéis
+hud-edit-title = Organizar painéis
 hud-edit-hint = Arraste um painel por qualquer parte dele; ele encaixa nas bordas da tela e nos outros painéis. O layout é seu, guardado fora das campanhas.
 hud-done = Concluir
 hud-hide = Esconder
@@ -46,7 +46,7 @@ tile-treasury = Caixa do Tesouro
 tile-treasury-tip = Dinheiro no caixa do Tesouro agora.
 tile-treasury-reserve = Reserva guardada antes de obra pública nova: { $reserve }
 tile-balance = Saldo do orçamento
-tile-balance-tip = Impostos menos despesa da última semana, num ano nesse ritmo.
+tile-balance-tip = Saldo anual estimado = (receita − despesa) da última semana × 52. A receita soma impostos, estatais e alfândega.
 tile-taxes = Impostos
 tile-taxes-tip = Impostos da última semana, num ano nesse ritmo, sobre o PIB do ano passado.
 tile-debt = Dívida pública
@@ -74,7 +74,7 @@ tile-short-quality = Qualidade de vida
 tile-short-literacy = Alfabetização
 tile-short-life = Expectativa de vida
 tile-short-urban = Urbanização
-tile-short-gdp-per-capita = Renda per capita
+tile-short-gdp-per-capita = PIB per capita
 tile-short-gdp = PIB
 tile-short-population = População
 tile-short-density = Densidade

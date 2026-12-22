@@ -255,3 +255,16 @@ fn every_good_building_and_method_has_a_name() {
         assert!(missing.is_empty(), "{locale} lacks names for: {missing:?}");
     }
 }
+
+/// The confidence section and the movements' conditions read one measure, which counts those who
+/// farm their own plot: one name for it, and not the name of the state panel's rate.
+#[test]
+fn one_name_for_each_measure_of_work() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/i18n");
+    for locale in [Locale::PtBr, Locale::En] {
+        let i18n = I18n::load(&root, locale).unwrap();
+        let wide = i18n.tr("conf-unemployment");
+        assert_eq!(wide, i18n.tr("indicator-unemployment"));
+        assert_ne!(wide, i18n.tr("state-panel-unemployment"));
+    }
+}

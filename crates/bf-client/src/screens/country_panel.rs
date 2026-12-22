@@ -8,6 +8,20 @@ use crate::app::Shared;
 use crate::text::{country_name, difficulty_key, economy_source, money, money_exact, status_line};
 use crate::world::Source;
 
+/// The country's flag and name, above what scrolls.
+pub fn head(shared: &Shared, ui: &mut Ui, country: usize) {
+    let Some(world) = &shared.world else {
+        return;
+    };
+    let c = &world.countries[country];
+    ui.horizontal(|ui| {
+        crate::flags::flag(ui, &shared.flags, c, 32.0);
+        ui.add_space(space::XS);
+        bf_ui_kit::title(ui, &country_name(&shared.i18n, c.tag()));
+    });
+}
+
+/// The country's summary, under its [`head`].
 pub fn show(shared: &Shared, ui: &mut Ui, country: usize) {
     let (Some(world), i18n) = (&shared.world, &shared.i18n) else {
         return;
@@ -19,11 +33,6 @@ pub fn show(shared: &Shared, ui: &mut Ui, country: usize) {
     let tag = c.tag();
     ui.spacing_mut().item_spacing.y = space::MD;
 
-    ui.horizontal(|ui| {
-        crate::flags::flag(ui, &shared.flags, c, 32.0);
-        ui.add_space(space::XS);
-        bf_ui_kit::title(ui, &country_name(i18n, tag));
-    });
     ui.horizontal_wrapped(|ui| {
         let status = status_line(i18n, world, c);
         bf_ui_kit::badge(

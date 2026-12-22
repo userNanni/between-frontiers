@@ -956,7 +956,7 @@ fn modular_hud() {
     // Edit mode, from the in-game menu.
     h.get_by_label("Menu (F10)").click();
     h.run_steps(2);
-    h.get_by_label("Arrumar o HUD").click();
+    h.get_by_label("Organizar painéis").click();
     h.run_steps(3);
     shot(&mut h, "31-hud-edicao");
 

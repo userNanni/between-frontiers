@@ -19,34 +19,23 @@ const PLANTS_SHOWN: usize = 8;
 
 #[derive(Default)]
 pub struct Response {
-    /// Go up to the country panel.
-    pub to_country: bool,
     /// The player closes the state's levels of a plant here (region, kind, levels), the
     /// second step confirmed (`CloseStateLevels`, owner's decision E2).
     pub close_state: Option<(u32, u16, u16)>,
 }
 
 fn pct(i18n: &I18n, x: f64) -> String {
-    crate::text::pct_text(i18n, i18n.decimal(x * 100.0, 0))
+    crate::text::share_text(i18n, x, 0)
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn show(
-    ui: &mut Ui,
-    i18n: &I18n,
-    world: &World,
-    flags: &Flags,
-    state: usize,
-    figures: Option<&StateFigures>,
-    year: i32,
-    mine: bool,
-) -> Response {
-    let mut out = Response::default();
+/// Whose state this is and its name. It stays above what scrolls, so the figures below always say
+/// where they are from. True when the player goes up to the country.
+pub fn head(ui: &mut Ui, i18n: &I18n, world: &World, flags: &Flags, state: usize) -> bool {
+    let mut up = false;
     let Some(st) = world.states.get(state) else {
-        return out;
+        return up;
     };
-    ui.spacing_mut().item_spacing.y = space::MD;
-
+    ui.spacing_mut().item_spacing.y = space::SM;
     // The country above: a click goes up.
     if let Some(c) = st.owner.and_then(|o| world.countries.get(o)) {
         ui.horizontal(|ui| {
@@ -58,12 +47,25 @@ pub fn show(
             let b = Button::ghost(&label).size(ButtonSize::Small).show(ui);
             let tip = keys::tip(ui.ctx(), &i18n.tr("state-panel-up"), keys::id::BACK);
             let b = b.on_hover_text(tip);
-            if b.clicked() || keys::single(ui, "state.country", 'P', b.rect) {
-                out.to_country = true;
-            }
+            up = b.clicked() || keys::single(ui, "state.country", 'P', b.rect);
         });
     }
     bf_ui_kit::title(ui, &crate::text::state_name(i18n, &st.def));
+    up
+}
+
+/// The state's figures and buildings, under its [`head`].
+pub fn show(
+    ui: &mut Ui,
+    i18n: &I18n,
+    world: &World,
+    state: usize,
+    figures: Option<&StateFigures>,
+    year: i32,
+    mine: bool,
+) -> Response {
+    let mut out = Response::default();
+    ui.spacing_mut().item_spacing.y = space::MD;
     let Some(f) = figures.filter(|f| f.known) else {
         bf_ui_kit::muted(ui, &i18n.tr("state-panel-none"));
         return out;

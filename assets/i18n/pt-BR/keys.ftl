@@ -145,7 +145,7 @@ cmd-journal-open-screen = Agendas: abrir a tela da escolhida
     .short = Abrir
 
 ## HUD
-cmd-hud-edit = Arrumar o HUD (entrar e sair)
+cmd-hud-edit = Organizar painéis (entrar e sair)
     .short = Arrumar
 cmd-hud-toggle-country = HUD: mostrar ou esconder os números do país
     .short = HUD país

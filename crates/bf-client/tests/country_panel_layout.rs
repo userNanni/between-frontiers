@@ -60,20 +60,20 @@ fn the_largest_figures_fit_the_country_panel() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// The layout tests forgive one overlap: a country figure and a text scrolled out of view.
+/// The layout tests forgive one overlap: a text that shows and one scrolled out of view.
 #[test]
-fn two_country_figures_never_overlap_unseen() {
-    let label = |figure: bool, scrolled: bool, x: f32| Node {
+fn two_texts_that_show_never_overlap_unseen() {
+    let label = |scrolled: bool, x: f32| Node {
         role: egui::accesskit::Role::Label,
         label: "US$ 1.299 bilhões".into(),
         rect: egui::Rect::from_min_size(egui::pos2(x, 70.0), egui::vec2(100.0, 20.0)),
-        figure,
+        shown: egui::Rect::from_min_size(egui::pos2(x, 70.0), egui::vec2(100.0, 20.0)),
+        figure: false,
         scrolled,
     };
     let hits = |a, b| overlaps(&[a, b], "").len();
-    assert_eq!(hits(label(true, false, 0.0), label(true, false, 50.0)), 1);
-    assert_eq!(hits(label(true, false, 0.0), label(false, false, 50.0)), 1);
-    assert_eq!(hits(label(false, true, 0.0), label(false, true, 50.0)), 1);
-    assert_eq!(hits(label(true, false, 0.0), label(false, true, 50.0)), 0);
-    assert_eq!(hits(label(false, true, 0.0), label(true, false, 50.0)), 0);
+    assert_eq!(hits(label(false, 0.0), label(false, 50.0)), 1);
+    assert_eq!(hits(label(true, 0.0), label(true, 50.0)), 1);
+    assert_eq!(hits(label(false, 0.0), label(true, 50.0)), 0);
+    assert_eq!(hits(label(true, 0.0), label(false, 50.0)), 0);
 }

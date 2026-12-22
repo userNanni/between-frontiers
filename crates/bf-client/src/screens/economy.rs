@@ -128,7 +128,7 @@ pub struct Response {
 }
 
 fn pct(i18n: &I18n, x: f64) -> String {
-    crate::text::pct_text(i18n, i18n.decimal(x * 100.0, 0))
+    crate::text::share_text(i18n, x, 0)
 }
 
 fn count(i18n: &I18n, x: f64) -> String {

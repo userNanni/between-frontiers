@@ -867,6 +867,15 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             Sense::click_and_drag(),
         );
         region(ui, side.shrink(space::XL), |ui| {
+            // The name stays while the rest scrolls.
+            let of_state = state.selected_state.filter(|_| !state.edit.on);
+            match (of_state, &shared.world) {
+                (Some(s), Some(world)) => {
+                    go_up = super::state_panel::head(ui, &shared.i18n, world, &shared.flags, s);
+                }
+                _ => country_panel::head(shared, ui, country),
+            }
+            ui.add_space(space::XS);
             // Each country and each state keeps its own place in the list: a new one opens at the
             // top.
             egui::ScrollArea::vertical()
@@ -882,15 +891,11 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                                 ui,
                                 &shared.i18n,
                                 world,
-                                &shared.flags,
                                 s,
                                 figures,
                                 snap.date.year,
                                 world.states.get(s).and_then(|st| st.owner) == player,
                             );
-                            if res.to_country {
-                                go_up = true;
-                            }
                             close_state = res.close_state;
                             true
                         }

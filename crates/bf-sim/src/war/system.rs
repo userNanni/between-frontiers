@@ -1340,7 +1340,8 @@ impl Forces {
                         let drafted = class * i64::from(law.max(0)) / 1000;
                         (cap.clone(), m.gov_workers, drafted)
                     });
-                    let ranks = ranks(&cap, land_men, drafted, months);
+                    let pay = self.peace.conscript_pay.as_ref();
+                    let ranks = ranks(&cap, pay, land_men, drafted, months);
                     target = budget_target(
                         &cap,
                         target,
@@ -2317,9 +2318,19 @@ pub(crate) fn conscripts_of(land_men: i64, drafted: i64, months: u16) -> i64 {
 }
 
 /// OB1 A: `drafted` men of each year's class serve `months` (12 when nothing sets them), the rest
-/// of `land_men` serve `cap.volunteer_months`.
-fn ranks(cap: &super::state::BudgetCap, land_men: i64, drafted: i64, months: u16) -> Ranks {
-    let conscripts = conscripts_of(land_men, drafted, months);
+/// of `land_men` serve `cap.volunteer_months`. With the conscripts' own pay (`pay`, OB1b), the
+/// conscripts are the ones the payroll counts, the career cadre of QP1 left out.
+fn ranks(
+    cap: &super::state::BudgetCap,
+    pay: Option<&super::conscript::ConscriptPayRule>,
+    land_men: i64,
+    drafted: i64,
+    months: u16,
+) -> Ranks {
+    let conscripts = match pay {
+        Some(rule) => rule.conscripts(land_men, drafted, months),
+        None => conscripts_of(land_men, drafted, months),
+    };
     let months = if months > 0 { i64::from(months) } else { 12 };
     let volunteers = land_men.max(0) - conscripts;
     // Of a term shorter than a year, everyone leaves within it.
@@ -2777,7 +2788,8 @@ pub fn budget_reading(
         let drafted = class * i64::from(law.max(0)) / 1000;
         (cap.clone(), m.gov_workers, drafted)
     });
-    let ranks = ranks(&cap, land_men, drafted, months);
+    let pay = peace.conscript_pay.as_ref();
+    let ranks = ranks(&cap, pay, land_men, drafted, months);
     let (per_man, money, afford) = budget_afford(
         &cap,
         &ranks,
@@ -3092,7 +3104,7 @@ mod by_class_tests {
         let gdp = Fixed::from_int(1_000_000 * 52);
         let pay = (Fixed::from_int(100), 100);
         let target = |want: i64, men: i64| {
-            let r = ranks(&cap(), men, 0, 0);
+            let r = ranks(&cap(), None, men, 0, 0);
             let (want, upkeep) = (Fixed::from_int(want), Fixed::from_int(men));
             budget_target(&cap(), want, &r, upkeep, pay, gdp).to_int_round()
         };
@@ -3110,15 +3122,15 @@ mod by_class_tests {
     #[test]
     fn those_who_serve_complete_their_term() {
         // 4 000 drafted a year for two years, and a cadre of 2 000.
-        let r = ranks(&cap(), 10_000, 4_000, 24);
+        let r = ranks(&cap(), None, 10_000, 4_000, 24);
         assert_eq!(r.conscripts, 8_000);
         assert_eq!(r.step, (4_000 + 2_000 / 7) / 4);
         // A class larger than the army: no more conscripts than men, and never all of them out.
-        let r = ranks(&cap(), 10_000, 50_000, 18);
+        let r = ranks(&cap(), None, 10_000, 50_000, 18);
         assert_eq!((r.conscripts, r.step), (10_000, 10_000 * 12 / 18 / 4));
         // Six months: the whole army leaves in the year, a quarter of it without a successor.
-        assert_eq!(ranks(&cap(), 10_000, 50_000, 6).step, 2_500);
-        assert_eq!(ranks(&cap(), 0, 500, 12).step, 0);
+        assert_eq!(ranks(&cap(), None, 10_000, 50_000, 6).step, 2_500);
+        assert_eq!(ranks(&cap(), None, 0, 500, 12).step, 0);
     }
 
     #[test]
@@ -3126,7 +3138,7 @@ mod by_class_tests {
         let gdp = Fixed::from_int(1_000_000 * 52);
         let pay = (Fixed::from_int(100), 100);
         let men = |drafted| {
-            let r = ranks(&cap(), 10_000, drafted, 12);
+            let r = ranks(&cap(), None, 10_000, drafted, 12);
             budget_afford(&cap(), &r, Fixed::from_int(10_000), pay, gdp).unwrap()
         };
         assert_eq!(men(0).2, 10_000);

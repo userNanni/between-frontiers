@@ -24,7 +24,7 @@ fn confidence_section() {
     for (locale, size, name, tab, heading, last) in [
         (
             "pt-BR",
-            egui::vec2(1600.0, 900.0),
+            egui::vec2(1920.0, 1080.0),
             "pt",
             "Moeda e dívida",
             "Confiança",

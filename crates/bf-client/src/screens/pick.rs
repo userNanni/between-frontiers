@@ -301,6 +301,8 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             egui::pos2(side.right() - space::XL, side.bottom() - FOOTER_H),
         );
         region(ui, body, |ui| {
+            country_panel::head(shared, ui, country);
+            ui.add_space(space::XS);
             egui::ScrollArea::vertical()
                 .id_salt(("pick-country", country))
                 .auto_shrink([false, false])
