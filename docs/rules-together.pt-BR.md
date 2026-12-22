@@ -148,7 +148,7 @@ faria e que nada lê no perfil (as decisões são da `ai_crisis`): 88 chaves, a 
 CPU. No mesmo dia entraram `savings_follow_people` (PS1, a poupança vai com a pessoa;
 `state.pt-BR.md`) e `builder_from_goods` (EF1, a primeira construtora feita de bens;
 `economy.pt-BR.md`), por decisão do dono: 90 chaves. A `last_plant_upkeep` fica fora. O
-`wage_by_scarcity` fica fora até a medição da CG1 (o gargalo de bens de capital).
+`wage_by_scarcity` segue fora: medido na CG1 e à espera do dono (`capital-goods.pt-BR.md`).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
 
