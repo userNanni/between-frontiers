@@ -218,6 +218,62 @@ sem as chaves da OF1.
   +13,4 %). Com quem sai preso às lojas é +9,3 %, e com menos procura por banco em vez do 6×, +10,8 %.
   O mecanismo dos 9 a 11 % que sobram não está explicado.
 
+## 7. Os camponeses "ociosos" e a tabela da lavoura
+
+Estudo de 2026-12-22 sobre a pergunta que a seção 6 deixou: por que quem sai da fazenda fica na lavoura
+própria. Nenhum dado nem regra mudou.
+
+**Resposta curta.** O "ocioso" do jogo é o agricultor de subsistência, não o desempregado, e a parte
+da gente no campo está perto do censo com as chaves da OF1. A tabela da lavoura tem erros de dado, mas
+consertá-los não tira gente do campo.
+
+| Fazenda + lavoura própria, parte da gente que trabalha | sem a OF1 | com a OF1 | fonte |
+|---|---|---|---|
+| Itália, 1936 | 26 % | 50 % | 47,7 % (censo de 1936) |
+| Índia, 1951 | 56 % | 50 % | ~70 % (OIT, 1956) |
+
+**O que a tabela tem de errado** (`data/economy/buildings.ron`, por nível de grão de 50 km²):
+
+| | no jogo | fonte |
+|---|---|---|
+| Máquinas do trator, lotes por ano | 4 | 96 a 270 (conta minha) |
+| Combustível, toneladas por ano | 30 | 150 a 340 (conta minha) |
+| Colheita a mais só pelo trator | +30 % | sem efeito provado; +0,07 em log na regressão do Banco Mundial |
+| Gente poupada pelo trator | 54 % | 8 a 56 % por fazenda, mediana de ~33 % nos 12 casos da Índia |
+| Grão a mais por kg de adubo | 75 kg | 8 a 12 kg (FAO, 1989: países de produtividade baixa a média, sem falta grave de água) |
+
+- **Por isso a troca é cedo demais:** com a tabela de hoje o trator compensa até com salário zero. O
+  salário de empate é negativo (−51 por semana na Índia, −39 a −125 na Itália).
+- **A poupança é por fazenda que trocou, contra o animal de tração.** Os 8 % e 24 % de Olmstead e Rhode
+  são do trabalho agrícola total dos EUA. Divididos pela parte das fazendas com trator (34 % em 1945,
+  72 % em 1959) dão 23 a 27 % por fazenda (conta minha). Os 12 casos da Índia vão de 8 a 56 %. Contra a
+  enxada a poupança é maior, uns 68 %, e serve para a África.
+- **A semente não tem fonte** e fica como resíduo declarado.
+
+**Sondas de 36 anos, uma rodada cada, sem sorteio.** Todas julgam a fazenda pelo salário rural; a
+primeira linha só tem isso. "Trator" usa 270 lotes, 340 t e nenhuma colheita a mais. "Adubo" dá 10 kg de
+grão por kg.
+
+| Com a OF1 | camponeses da Índia, 1950 (mi) | empregos em fábrica e fazenda na Índia (mi) | PIB 1955 (bi): mundo | Índia | Itália |
+|---|---|---|---|---|---|
+| Só o salário rural | 90,7 | 76,3 | 20 598 | 1 526 | 857 |
+| Trator, poupa 33 % | 88,0 | 78,5 | 20 428 | 1 560 | 830 |
+| Trator, poupa 54 % | 90,8 | 76,7 | 20 484 | 1 538 | 814 |
+| Adubo | 90,4 | 76,4 | 20 581 | 1 562 | 849 |
+| Trator 33 % + adubo | 88,5 | 77,7 | 20 570 | 1 549 | 809 |
+
+- **O efeito é pequeno:** 2 a 3 milhões de 91, dentro do que uma rodada só não separa do acaso. Sem a OF1
+  é igual (de 101,4 para 99,8 milhões).
+- **Ninguém passa fome a mais:** a população mundial de 1955 fica em 3,10 bilhões e as necessidades
+  básicas em 0,67 nas cinco.
+- **A Índia troca do mesmo jeito até 1950.** Com o custo da fonte o empate sobe para ~30 por semana, e o
+  salário rural é 53 a 67. O que segura a troca na vida real é a mão de obra da família, que não recebe
+  salário; o jogo não tem isso.
+- **Limite:** nenhuma sonda foi até 2022, e a `green_revolution` (de 1965 em diante) não mudou.
+
+**Para a calibração:** a tabela com o custo e o adubo da fonte é conserto de dado, não cura para o campo.
+Muda a hash, então entra atrás de chave e com sorteio até 2022.
+
 ## Fontes e direitos
 
 Só números isolados, com citação; nenhuma tabela entrou no repositório. Nada de JST nem de COW.
@@ -250,3 +306,12 @@ Só números isolados, com citação; nenhuma tabela entrou no repositório. Nad
   ([INSEE](https://www.bnsp.insee.fr/ark:/12148/bc6p06x16jw.pdf)). © INSEE, reprodução proibida sem
   autorização: a série não pode entrar nos dados. A reconstrução dá 34,1 % na agricultura em 1926,
   contra 38,4 % em S.
+- **Seção 7:** Olmstead e Rhode, *Reshaping the Landscape*, 2001
+  ([autor](https://faculty.econ.ucdavis.edu/faculty/alolmstead/Recent_Publications/Reshaping_the_Landscape.pdf));
+  Pingali, Bigot e Binswanger, *Agricultural Mechanization and the Evolution of Farming Systems in
+  Sub-Saharan Africa*, apêndice do cap. 11 e tab. 7.4
+  ([Banco Mundial](https://documents1.worldbank.org/curated/en/347731468914757627/pdf/Agricultural-mechanization-and-the-evolution-of-farming-systems-in-sub-Saharan-Africa.pdf));
+  ISTAT, *VIII Censimento 1936*, vol. IV, Relazione
+  ([ISTAT](https://ebiblio.istat.it/digibib/Censimenti%20popolazione/censpop1936/IST0005815vol4parte1_Relazione/IST0005815_Vol4_Professioni_Parte1_Relazione+OCR_ottimizzato.pdf));
+  *The Agricultural Labour Inquiry in India*, *International Labour Review* 73 (4), 1956; FAO, *World
+  Agriculture*, para a resposta ao adubo. Medianas e conversões são contas minhas.

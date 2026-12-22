@@ -1,8 +1,9 @@
 # O gargalo de bens de capital (CG1)
 
 Duas chaves, desligadas e neutras (o padrão de 10 anos segue `71d55cda`; o rd1 segue `6ee9ce46` com
-88 chaves, `8b65f2f4` com 89 e `1e6dfd64` com as 90 de hoje). **Sem recomendação de ligar até a base consertada:** tudo
-o que está medido aqui saiu do rd1 com o defeito da poupança (abaixo) e se refaz depois do conserto.
+88 chaves, `8b65f2f4` com 89 e `1e6dfd64` com as 90 de hoje). **Recomendação: deixar desligadas por
+enquanto.** A medida que vale é "Refeito com a poupança conservada"; a anterior saiu do rd1 com o
+defeito da poupança e fica como registro.
 
 ## O problema
 
@@ -30,7 +31,7 @@ também recusava, foi descartada: nos EUA de 1931–32 os casos sem método subi
 
 Teste: `crates/bf-sim/tests/input_loss.rs`.
 
-## Medido sobre a base com o defeito da poupança; refazer
+## Medido sobre a base com o defeito da poupança (registro)
 
 O defeito (achado de 2026-12-22): quando um grupo da população muda de tamanho, a poupança dele é
 multiplicada pelo tamanho novo sobre o antigo, e isso cria dinheiro. O conserto é a chave
@@ -125,15 +126,52 @@ estar alto.
 - **O elo com o erro do PIB não aparece aqui.** Quem mais piora com a (a) são a Islândia, Omã e a
   Libéria, sem saldo medido, e não os grandes exportadores. A hipótese segue hipótese.
 
-## A refazer
+## Refeito com a poupança conservada
 
-Sobre o rd1 de 90 chaves (`1e6dfd64`), com a poupança conservada: rd1, (b) e salário, nove rodadas de
-cada (a de referência e oito amostras), com as cinco leituras de 2022. (b) + salário só roda se uma das
-duas, sozinha, não sair claramente pior.
+Sobre o rd1 de 90 chaves (`1e6dfd64`): nove rodadas de 101 anos por variante (a de referência e oito
+amostras), leituras de 2022.
 
-**"Claramente pior", fixado antes dos resultados (2026-12-22):** em ao menos uma das cinco leituras a
-média das nove é pior que a do rd1, e em nenhuma é melhor, com p < 0,05 por permutação exata
-bilateral, corrigido por Holm nas cinco.
+**Critério, fixado antes dos resultados (2026-12-22).** "Claramente pior": em ao menos uma das cinco
+leituras a média das nove é pior que a do rd1, e em nenhuma é melhor, com p < 0,05 por permutação
+exata bilateral, corrigido por Holm nas cinco. "Claramente melhor" é o contrário; com as duas coisas,
+"mista". (b) + salário só rodava se nenhuma das duas, sozinha, saísse claramente pior.
+
+| Média de nove (p de Holm contra o rd1) | rd1 | salário | (b) | (b) + salário |
+|---|---|---|---|---|
+| Erro log. do PIB, média | 0,798 | 0,798 (0,98) | 0,803 (1,00) | 0,778 (0,06) |
+| mediana | 0,547 | 0,563 (0,06) | 0,560 (0,10) | 0,556 (0,48) |
+| grandes | 0,712 | 0,722 (0,46) | 0,726 (0,15) | 0,701 (0,48) |
+| ponderado | 0,775 | **0,782, pior (0,006)** | 0,775 (1,00) | 0,795 (0,81) |
+| Correlação de posto do PIB por pessoa | 0,638 | **0,665, melhor (0,009)** | 0,648 (0,69) | **0,669, melhor (0,001)** |
+| PIB mundial (tri; real 133,4) | 103,9 | 103,2 | 103,4 | 102,6 |
+| Pelo critério | | mista | sem diferença provada | claramente melhor |
+
+- **O posto melhora** porque o Panamá sai de 31 para 16 lugares abaixo do real nas duas juntas (12 com
+  o salário só), e Omã, Kuwait, Terra Nova e Costa Rica também sobem. São países pequenos.
+- **O erro ponderado** piora com o salário só porque países grandes que já estavam baixos caem mais um
+  pouco: Índia de 0,44 para 0,43 do PIB real, Japão de 0,49 para 0,47, Alemanha de 0,68 para 0,65,
+  colônias britânicas de 0,85 para 0,82.
+
+### A China com o salário ligado
+
+O critério não olha país por país, e aqui isso importa:
+
+- Sem o salário (rd1 e (b)), a China não tem guerra civil em nenhuma das 18 rodadas. Com ele, tem em
+  15 das 18, sempre em 1960. É a guerra civil com território (`war.pt-BR.md`): ela começa quando o
+  movimento por mudança de regime passa de 40 % e a legitimidade está em 50 % ou menos.
+- Em 14 das 15 ela acaba em um ou dois anos e custa pouco: a China termina 2022 com cerca de 0,18 do
+  PIB real, como sem ela.
+- **Uma das nove de (b) + salário desaba** (`PERMILLE=-4`). O alistamento já tinha vindo em 1937, e o
+  exército era quase o dobro. O governo vence no mesmo ano, em 1960 e em 1964, e a revolta volta em
+  1968, com 44 milhões mobilizados. A inflação chega a 110 % ao ano e a escola primária obrigatória
+  nunca chega. As fábricas caem de 173 mil níveis em 1955 para 80 mil em 2022, e o PIB fica em 0,07 do
+  real. É essa rodada que leva o erro ponderado das duas de 0,773 (média das outras oito) para 0,795.
+- A China real teve guerra civil, então a guerra em si não é defeito; o desabamento é. Falta medir qual
+  dos dois limiares o salário cruza. Uma rodada em nove não dá a frequência do desabamento.
+
+**Recomendação (à espera do dono): deixar as duas desligadas por enquanto.** Pelo critério as duas
+juntas passam, mas o ganho vem de países pequenos e o risco cai no país mais populoso. Antes de ligar,
+explicar o desabamento: por que a mobilização e a inflação de 1968 não se desfazem.
 
 **Fora destas rodadas, com a pergunta aberta: a (a), `market_orders_trade`.** Ela pede bens fora sem
 que ninguém pague enquanto `payments_settle` estiver desligada, então nenhum resultado de hoje a
