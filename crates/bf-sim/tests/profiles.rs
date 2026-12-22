@@ -32,13 +32,14 @@ fn every_profile_names_known_switches_once() {
 
 /// RD1 leaves `account_by_people` out (the owner's decision AB1) and the capital switches of CP1
 /// (CP2), takes the migration to the vacancy but not yet the wage by scarcity (EW2), and uses the
-/// starting rule H8 in place of the six switches of H2 to H7. The shadow AI, which only records, is
-/// out too: the same hash for less CPU.
+/// starting rule H8 in place of the six switches of H2 to H7. The savings follow the person (PS1)
+/// and the first builder comes from goods (EF1), but the upkeep of the last plant stays out. The
+/// shadow AI, which only records, is out too: the same hash for less CPU.
 #[test]
 fn rd1_is_the_measured_profile() {
     let names = GameData::profile(&data(), "rd1").expect("rd1");
     let list: Vec<&str> = names.split(',').collect();
-    assert_eq!(list.len(), 88);
+    assert_eq!(list.len(), 90);
     assert!(!list.contains(&"shadow_ai"), "it only records");
     assert!(!list.contains(&"account_by_people"));
     for cp in ["foreign_flow", "capital_brake", "capital_local_payout"] {
@@ -46,6 +47,10 @@ fn rd1_is_the_measured_profile() {
     }
     assert!(list.contains(&"migration_to_vacancy"));
     assert!(!list.contains(&"wage_by_scarcity"), "out until CG1 (EW2)");
+    // PS1 and EF1, without the yearly upkeep of the last plant.
+    assert!(list.contains(&"savings_follow_people"));
+    assert!(list.contains(&"builder_from_goods"));
+    assert!(!list.contains(&"last_plant_upkeep"));
     assert!(list.contains(&"historical_pressure"));
     for h in Switches::HISTORICAL_PRESSURE {
         assert!(!list.contains(h), "{h} comes with historical_pressure");

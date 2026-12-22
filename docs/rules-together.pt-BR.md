@@ -145,22 +145,28 @@ mesma hash de 101 anos que as seis ligadas uma a uma. Leva também `confidence_d
 `war.pt-BR.md`). Desde 2026-12-21 leva também `migration_to_vacancy` (decisão EW2 do dono;
 `labour-scarcity.pt-BR.md`): 89 chaves. Em 2026-12-22 saiu a `shadow_ai`, que só anota o que a IA
 faria e que nada lê no perfil (as decisões são da `ai_crisis`): 88 chaves, a mesma hash e menos
-CPU. O `wage_by_scarcity` fica fora até a medição da CG1 (o
-gargalo de bens de capital).
+CPU. No mesmo dia entraram `savings_follow_people` (PS1, a poupança vai com a pessoa;
+`state.pt-BR.md`) e `builder_from_goods` (EF1, a primeira construtora feita de bens;
+`economy.pt-BR.md`), por decisão do dono: 90 chaves. A `last_plant_upkeep` fica fora. O
+`wage_by_scarcity` fica fora até a medição da CG1 (o gargalo de bens de capital).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
 
-| | 88 chaves (sem a migração) | 89 chaves (perfil) |
-|---|---|---|
-| Hash de 10 anos | `6ee9ce46…` | `8b65f2f4…` |
-| Hash de 101 anos | `048e77ea…` | `cb5444ad…` |
-| PIB mundial de 2022 (real: 133,4 tri) | 113,4 tri | 116,1 tri |
-| PIB mundial de 2025 | 118,4 tri | 119,9 tri |
-| Erro log. do PIB de 2022 | 0,89 | 0,89 |
-| Correlação de posto do PIB pc de 2022 | 0,61 | 0,60 |
-| Independências / ainda colônia no fim | 62 / 26 | 61 / 26 |
+| | 88 chaves (sem a migração) | 89 chaves (com a migração) | 90 chaves (perfil) |
+|---|---|---|---|
+| Hash de 10 anos | `6ee9ce46…` | `8b65f2f4…` | `1e6dfd64…` |
+| Hash de 101 anos | `048e77ea…` | `cb5444ad…` | `ee8ace9b…` |
+| PIB mundial de 2022 (real: 133,4 tri) | 113,4 tri | 116,1 tri | 104,0 tri |
+| PIB mundial de 2025 | 118,4 tri | 119,9 tri | 108,6 tri |
+| Erro log. do PIB de 2022 | 0,89 | 0,89 | 0,81 |
+| Correlação de posto do PIB pc de 2022 | 0,61 | 0,60 | 0,62 |
+| Independências / ainda colônia no fim | 62 / 26 | 61 / 26 | 75 / 12 |
 
-Nas duas versões, determinismo entre threads e salvar/carregar OK em 10 anos.
+O PIB das duas primeiras colunas inclui dinheiro criado pelo defeito da poupança que a PS1 conserta
+(`state.pt-BR.md`): a queda até a terceira não é uma perda de produção provada, e nenhuma coluna tem
+banda.
+
+Nas três versões, determinismo entre threads e salvar/carregar OK em 10 anos.
 
 Versões anteriores: 88 chaves (sem a migração, `main` `133754cb`), na tabela acima; 83 chaves (sem
 a WR1, `main` `b9ceeeef`) 10 anos `243cbbb3…`, 101 anos `4c030e02…`; 81 chaves (sem as duas de confiança, `main` `cae6cabd`) 10 anos `b6a930be…`, 101

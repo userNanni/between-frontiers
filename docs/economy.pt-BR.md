@@ -727,6 +727,9 @@ fila de equilíbrio (com taxas de um dígito a diferença é pequena, mas é a m
 
 ## A última fábrica de um tipo (EF1, duas chaves, desligadas)
 
+Decisão do dono de 2026-12-22: a `builder_from_goods` entra no perfil rd1; a `last_plant_upkeep`
+fica desligada nele também.
+
 A planta se gasta em níveis inteiros. Um país com um só nível de um tipo perde tudo num janeiro, por
 mais que a fábrica renda, e a obra nova nem sempre vem: o fundo reparte o que sobra entre obras
 menores e nunca junta o preço de uma grande. Para a construtora é pior, porque obra não se importa e
