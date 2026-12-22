@@ -3,9 +3,9 @@
 // so the default hash does not move). `BF_PROFILE=rd1` when the data load, `bf-bench --profile
 // rd1` for a run; `BF_RULES` and `--rule` go on top.
 //
-// Measured on main 133754cb: 10 years 6ee9ce46, 101 years 048e77ea (docs/rules-together.pt-BR.md,
-// "O perfil da RD1"). `account_by_people` is out by the owner's decision AB1, and the capital
-// switches of CP1 by CP2.
+// Measured: 10 years 8b65f2f4, 101 years cb5444ad (docs/rules-together.pt-BR.md, "O perfil da
+// RD1"). `account_by_people` is out by the owner's decision AB1, the capital switches of CP1 by
+// CP2, and `wage_by_scarcity` by EW2 until CG1 is measured.
 (
     switches: [
         // The full profile of 65 switches (docs/performance.pt-BR.md).
@@ -38,5 +38,7 @@
         // The peace army and the peace that holds (WR1, docs/war.pt-BR.md).
         "peace_army_by_class", "peace_ask_wait", "crisis_after_peace", "peace_refill_by_class",
         "demob_follows_war",
+        // Migration to the empty manual places (EW2, docs/labour-scarcity.pt-BR.md).
+        "migration_to_vacancy",
     ],
 )
