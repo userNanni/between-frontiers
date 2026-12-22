@@ -3,6 +3,10 @@
 Decisão do dono de 2026-12-21: EW1 = A + B, as duas como chaves desligadas e neutras, medidas
 no perfil rd1 antes de entrar nele. O destino da poupança ociosa fica para a calibração.
 
+Decisão EW2 do dono, no mesmo dia: a `migration_to_vacancy` entra no perfil rd1; o
+`wage_by_scarcity` fica fora até a medição da CG1 (o gargalo de bens de capital). Nesta página,
+"rd1" é o perfil de 88 chaves, sem a migração.
+
 ## O problema
 
 Na França de 1941–46 (rd1 e trio) as obras da metrópole param: o surto de construção de 1936–40

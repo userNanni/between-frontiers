@@ -142,15 +142,25 @@ mesma hash de 101 anos que as seis ligadas uma a uma. Leva também `confidence_d
 `contagion_pull`, o conserto do piso de confiança de 1926–27 (`confidence.pt-BR.md`, "O piso de
 1926–27 no perfil rd1"), e as cinco chaves de guerra da WR1 (`peace_army_by_class`,
 `peace_ask_wait`, `crisis_after_peace`, `peace_refill_by_class`, `demob_follows_war`;
-`war.pt-BR.md`): 88 chaves.
+`war.pt-BR.md`). Desde 2026-12-21 leva também `migration_to_vacancy` (decisão EW2 do dono;
+`labour-scarcity.pt-BR.md`): 89 chaves. O `wage_by_scarcity` fica fora até a medição da CG1 (o
+gargalo de bens de capital).
 
-Medido no `main` `133754cb`, 2 threads, Nice 19 (as mesmas hashes no `4e9a4b26`):
-- **10 anos:** `6ee9ce46…`, determinismo entre threads e salvar/carregar OK.
-- **101 anos:** `048e77ea…`; 62 independências, 26 unidades ainda colônia no fim; PIB mundial
-  2025 113,4 tri (real 133,4 tri de 2022), erro log. do PIB 0,89, correlação de posto 0,61.
+Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
 
-Versões anteriores: 83 chaves (sem a WR1, `main` `b9ceeeef`) 10 anos `243cbbb3…`, 101 anos
-`4c030e02…`; 81 chaves (sem as duas de confiança, `main` `cae6cabd`) 10 anos `b6a930be…`, 101
+| | 88 chaves (sem a migração) | 89 chaves (perfil) |
+|---|---|---|
+| Hash de 10 anos | `6ee9ce46…` | `8b65f2f4…` |
+| Hash de 101 anos | `048e77ea…` | `cb5444ad…` |
+| PIB mundial de 2025 (real: 133,4 tri de 2022) | 113,4 tri | 116,1 tri |
+| Erro log. do PIB de 2025 | 0,89 | 0,89 |
+| Correlação de posto de 2025 | 0,61 | 0,60 |
+| Independências / ainda colônia no fim | 62 / 26 | 61 / 26 |
+
+Nas duas versões, determinismo entre threads e salvar/carregar OK em 10 anos.
+
+Versões anteriores: 88 chaves (sem a migração, `main` `133754cb`), na tabela acima; 83 chaves (sem
+a WR1, `main` `b9ceeeef`) 10 anos `243cbbb3…`, 101 anos `4c030e02…`; 81 chaves (sem as duas de confiança, `main` `cae6cabd`) 10 anos `b6a930be…`, 101
 anos `903c354e…`. A tabela abaixo é da versão de 81 chaves.
 
 ### Grupo por grupo
