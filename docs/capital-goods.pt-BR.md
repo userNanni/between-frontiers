@@ -166,12 +166,28 @@ O critério não olha país por país, e aqui isso importa:
   1968, com 44 milhões mobilizados. A inflação chega a 110 % ao ano e a escola primária obrigatória
   nunca chega. As fábricas caem de 173 mil níveis em 1955 para 80 mil em 2022, e o PIB fica em 0,07 do
   real. É essa rodada que leva o erro ponderado das duas de 0,773 (média das outras oito) para 0,795.
-- A China real teve guerra civil, então a guerra em si não é defeito; o desabamento é. Falta medir qual
-  dos dois limiares o salário cruza. Uma rodada em nove não dá a frequência do desabamento.
+- A China real teve guerra civil, então a guerra em si não é defeito; o desabamento é.
 
-**Recomendação (à espera do dono): deixar as duas desligadas por enquanto.** Pelo critério as duas
-juntas passam, mas o ganho vem de países pequenos e o risco cai no país mais populoso. Antes de ligar,
-explicar o desabamento: por que a mobilização e a inflação de 1968 não se desfazem.
+**Por que a China desaba (estudo de 2026-12-22, rd1 de 90 chaves).** O jogo conta o camponês que planta
+a própria roça como desempregado. O salário só muda a data em que isso estoura.
+
+1. **A conta que cresce sozinha.** Com 193 milhões de camponeses contados como parados, o "desemprego" da
+   China é de 54 %. Desde que a legitimidade passa abaixo de 50 %, por volta de 1950, o movimento por
+   mudança de regime ganha uns 4,5 pontos por ano. Por isso a data é sempre 1960, sem evento marcado.
+2. **O que o salário muda.** Ele atrasa em cerca de um ano a reforma agrária, que lê a parte dos senhores
+   de terra na renda do campo (limiar de 35 %). Há uma faixa estreita: a guerra abre com 40 % de apoio,
+   e o governo só cede perto de 41 % (conta minha). Sem o salário o apoio pula a faixa, de 37,4 % em 1958
+   para 41,9 % em 1959, e o governo cede. Com ele, cai dentro dela em janeiro de 1960 (40,8 %).
+3. **Por que não se desfaz.** A inflação se desfaz: 110 % em 1969, 11 % em 1976. A mobilização não: a lei
+   de conscrição sobe de 43 a 48 vezes por rodada e não desce nenhuma, em país nenhum, nas 36 rodadas.
+4. **Frequência.** Desaba em 2 de 19 amostras com as duas chaves; em 36 rodadas arquivadas, só na China.
+5. **A prova.** Sem contar esse camponês como parado (uma rodada por caso), somem o movimento e a guerra
+   civil. A amostra que desabava termina 2021 com PIB de 5 282 bi, contra 2 576 bi.
+
+A chave `own_plot_is_work` corrige a conta, desligada, com o limite dela descrito no próprio documento.
+
+**As duas chaves seguem desligadas** (decisão do dono), até o jogo ter um desemprego de verdade
+(`depression.pt-BR.md`) e as nove contra nove serem refeitas.
 
 **Fora destas rodadas, com a pergunta aberta: a (a), `market_orders_trade`.** Ela pede bens fora sem
 que ninguém pague enquanto `payments_settle` estiver desligada, então nenhum resultado de hoje a

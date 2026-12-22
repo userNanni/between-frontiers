@@ -2450,6 +2450,11 @@ pub struct Switches {
     /// by the same weights. Needs `confidence`. Off: the contagion adds their level every month,
     /// and a world all at −1000 stays there.
     pub contagion_pull: bool,
+    /// Fear keeps money (`docs/confidence.pt-BR.md`, "A contração da demanda de 1929"): the
+    /// precautionary saving stays with the households instead of going to the investment fund the
+    /// same week, and the investors' fear holds back the fund's money for new works and methods.
+    /// Needs `confidence`. Off: a panic builds more.
+    pub fear_keeps_money: bool,
     /// H8, the starting rule "historical pressure" (`historical_pressure`;
     /// `docs/history-rails.pt-BR.md`, "Regras de partida", HR11): switches H2 to H7 on together
     /// (`casus_belli`, `characters`, `history_agendas`, `history_entries`, `history_pressure`,
@@ -2897,6 +2902,7 @@ impl Switches {
         "fallout_deaths",
         "farm_gap_closes",
         "farm_productivity_seed",
+        "fear_keeps_money",
         "fixed_methods",
         "fleet_fuel",
         "fleet_missions",
@@ -3058,6 +3064,7 @@ impl Switches {
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fallout_by_burst" => self.fallout_by_burst = true,
             "fallout_deaths" => self.fallout_deaths = true,
+            "fear_keeps_money" => self.fear_keeps_money = true,
             "fixed_methods" => self.fixed_methods = true,
             "fleet_fuel" => self.fleet_fuel = true,
             "fleet_missions" => self.fleet_missions = true,
@@ -3414,6 +3421,7 @@ pub fn schedule_with_diag(
                 || (switches.capital_local_payout && switches.foreign_flow),
             fiscal_capacity: switches.fiscal_capacity,
             wage_by_scarcity: switches.wage_by_scarcity,
+            fear_keeps_money: switches.fear_keeps_money,
             orders_trade: switches.market_orders_trade,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),
@@ -3482,6 +3490,7 @@ pub fn schedule_with_diag(
             fixed_methods: switches.fixed_methods,
             state_industry: switches.state_industry,
             loop_fix: switches.construction_loop_fix,
+            fear_keeps: switches.fear_keeps_money,
             dividend: dividend.clone(),
             own_input: switches.own_input_fix,
             input_loss: switches.method_by_input_loss,
@@ -3525,6 +3534,7 @@ pub fn schedule_with_diag(
                     wage_floor: switches.small_market_wage_floor,
                     fixed_methods: switches.fixed_methods,
                     loop_fix: switches.construction_loop_fix,
+                    fear_keeps: switches.fear_keeps_money,
                     own_input: switches.own_input_fix,
                     input_loss: switches.method_by_input_loss,
                     scarcity: switches.wage_by_scarcity,
@@ -3539,6 +3549,7 @@ pub fn schedule_with_diag(
             media,
             fixed_methods: switches.fixed_methods,
             loop_fix: switches.construction_loop_fix,
+            fear_keeps: switches.fear_keeps_money,
             dividend,
             own_input: switches.own_input_fix,
             input_loss: switches.method_by_input_loss,

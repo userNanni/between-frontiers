@@ -1331,6 +1331,73 @@ Protótipo de estudo, com o mesmo pânico imposto nos três:
   demanda cai 16 % a 26 % em 1932; parte some na fila (abaixo).
 - **Efeito a vigiar:** o fundo parado dobra (EUA, +102 % em 1932) e volta de uma vez quando o medo passa.
 
+### Medido: a chave `fear_keeps_money`
+
+Os dois elos da etapa 1, numa chave só, desligada. A poupança de precaução fica com a família em vez de ir
+para o fundo de investimento, e o fundo só abre para obra privada a parte que a confiança do investidor
+deixa (confiança de −1000 fecha tudo; de zero para cima, nada muda). Perfil `rd1` com `call_up_from_all` e
+`essential_men`; uma rodada por caso. O pânico é imposto: as três confianças a −1000 em outubro de 1929,
+por um mês, e depois a recuperação natural.
+
+**O dinheiro fecha.** O teste `scared_households_keep_what_the_fund_loses` confere que poupança, fundo e
+impostos somam o mesmo, até a última unidade, com e sem a chave. Uma corrida bancária continua destruindo
+depósito, pela regra que já existia; com mais dinheiro guardado, há mais depósito exposto a ela.
+
+**A queda e a retomada.** Venda dos setores contra a mesma rodada sem pânico e sem a chave:
+
+| | 1930 | 1937 |
+|---|---|---|
+| EUA | −14,5 % | −6,3 % |
+| Alemanha | −14,9 % | −6,8 % |
+| Reino Unido | −9,4 % | −11,7 % |
+| França | −11,7 % | −8,8 % |
+| Itália | −9,9 % | −9,7 % |
+| Japão | −8,6 % | −5,6 % |
+| Brasil | −17,2 % | −16,2 % |
+| China | −10,6 % | −4,7 % |
+
+Sem a chave, o mesmo pânico faz a venda **subir** de 2 % a 16 %.
+
+- **O dinheiro não fica preso.** A poupança das famílias volta a ±6 % da base em 1932 (Reino Unido,
+  −10 %), e o fundo, que chega a sobrar de 70 % a 150 %, volta ao normal em 1932–33.
+- **A confiança volta aos poucos.** A do investidor sai de −1000 em 1930 e chega perto de zero em 1936–37;
+  a da família fica no fundo até 1932 e está entre −100 e −300 em 1936–37. Na China ela não volta: segue
+  entre −640 e −980.
+- **O que fica é a perda de capital.** O PIB do mundo fecha a distância devagar:
+
+| PIB do mundo com pânico, contra a mesma chave sem pânico | 1930 | 1933 | 1937 | 1950 | 1965 | 1984 |
+|---|---|---|---|---|---|---|
+| | −11,1 % | −7,2 % | −5,8 % | −4,9 % | −3,5 % | −3,1 % |
+
+  Metade da distância de 1937 ainda existe em 1984. A explicação provável, não testada, é a obra que não se
+  fez nos anos de fundo fechado: o dinheiro volta, mas nada repõe a obra perdida. Reino Unido e França
+  fecham por volta de 1955–60; o Brasil segue 9 % abaixo em 1984.
+
+**Sem pânico.** O PIB do mundo muda entre −1,5 % e +0,3 % em sessenta anos (o maior desvio é em 1935), e
+a população, no máximo 0,1 %. Nos países grandes o desvio fica quase sempre dentro de ±3 %. Duas exceções:
+
+- **Brasil:** −5,6 % em 1933. A confiança do investidor já está em −584 em meados de 1926 na base; com a
+  chave, o fundo fecha, a perda alimenta o medo e ela vai a −1000 em 1927. Volta a −0,4 % em 1940.
+- **Países pequenos:** 20 de 83 mudam mais de 5 % em 1935 e 28 em 1984, para os dois lados (Guatemala
+  −15 %, Chile −11 %, Kuwait +13 % em 1935). Sem rodadas de controle para eles, não dá para separar o
+  efeito da chave do ruído.
+
+**Pendências antes de ligar no `rd1`:**
+
+1. **A cicatriz.** O PIB do mundo ainda está 3,1 % abaixo em 1984. A obra que nunca se repôs é hipótese. O
+   teste: comparar, com e sem pânico, as fábricas e as obras paradas em 1930, 1937 e 1950. Se o que faltou
+   em 1930 ainda falta em 1950, ela se sustenta. Nenhuma reposição de obra entra antes dessa medida.
+2. **A conta do dinheiro do mundo.** O teste de unidade cobre o acerto da semana numa região, não uma
+   rodada inteira. Falta uma rodada de 10 anos com pânico em que poupança, fundos, bancos, Estados e
+   mercado só variem pelo que as regras criam ou destroem de propósito, com a corrida bancária em linha
+   separada.
+3. **O ruído dos países pequenos**, com rodadas de controle.
+4. **O investidor já assustado em 1926** no Brasil e em outros: achar a causa.
+
+**Para a tela.** O jogador já pode ler as três confianças (`Market::confidence`), a poupança das famílias
+(`Pop::savings`) e o fundo (`Market::pool`). Com a chave ligada falta mostrar quanto do fundo está fechado
+pelo medo: `Effects::fund_open`, de 0 a 1.
+
 ### Medido: os outros freios da crise
 
 - **Fila de demanda.** Em 1929 cada país pede 13 % a 17 % mais do que se produz. A queda come primeiro a
@@ -1380,6 +1447,7 @@ data.
 **Recomendação: C, uma etapa por vez, cada uma com chave própria e desligada.**
 
 1. **Os dois elos.** Teste: pânico imposto derruba a venda; confiança neutra não muda nada.
+   Feito, desligado: `fear_keeps_money`.
 2. **A bolsa.** Um índice por país, puxado pelo lucro e pela confiança do investidor. A queda dá perda ao
    investidor, à família que tem ações e ao banco. Teste sem data: quantos países entram em crise entre
    1928 e 1931 e com que condições.
@@ -1406,4 +1474,4 @@ Todas decididas em 2026-11-16, como recomendado:
    só causa.
 5. ~~A IA aprende com a crise~~: sim, pela memória da crise, sem data.
 
-Aberta: DM1, a contração da demanda (seção anterior).
+Decidida em 2026-12-22, como recomendado: DM1 = C, a contração da demanda (seção anterior).

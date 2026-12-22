@@ -113,6 +113,24 @@ impl Effects {
         precaution: Fixed::ZERO,
         deposit_loss: Fixed::ZERO,
     };
+
+    /// Share of the fund's free money the investors put into new works
+    /// (`Switches::fear_keeps_money`): all of it without fear, nothing at −1000. The same line as
+    /// the savings lent abroad (`foreign_absorb`), without the euphoria's extra: the fund has no
+    /// more than its money.
+    pub fn fund_open(&self) -> Fixed {
+        self.foreign_absorb.clamp(Fixed::ZERO, Fixed::ONE)
+    }
+}
+
+/// A market's money for new works, `free`, less what the investors' fear holds in the fund
+/// (`Switches::fear_keeps_money`; [`Effects::fund_open`]). What the fund already owes (`free`
+/// below zero) stays owed.
+pub fn open_to_works(confidence: Option<&Effects>, free: Fixed) -> Fixed {
+    match confidence {
+        Some(e) if free > Fixed::ZERO => free * e.fund_open(),
+        _ => free,
+    }
 }
 
 /// One market's confidence.
