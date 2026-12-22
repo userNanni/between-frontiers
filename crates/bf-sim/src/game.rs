@@ -266,6 +266,10 @@ pub struct GameWorld {
     /// `demob_follows_war`); empty while it is off and in peace.
     #[serde(default)]
     pub war_demob: crate::war::demob::DemobState,
+    /// The people in uniform by the trade they left, by region (`econ::called`, switch
+    /// `call_up_from_all`); empty while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub called: crate::econ::called::CalledState,
 }
 
 impl HashState for GameWorld {
@@ -429,6 +433,11 @@ impl HashState for GameWorld {
             h.section("war_demob");
             self.war_demob.hash_state(h);
         }
+        // Worlds that do not record the soldiers' trades keep their hash.
+        if !self.called.is_empty() {
+            h.section("called");
+            self.called.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -546,6 +555,7 @@ impl GameWorld {
             casus_belli: Default::default(),
             characters: Default::default(),
             war_demob: Default::default(),
+            called: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2188,6 +2198,14 @@ pub struct Switches {
     /// the depot to fill. Off: a share of the reserve each week whatever the depot holds
     /// (France called up 20.5 million against Algeria in 1985 on rd1).
     pub call_up_by_kit: bool,
+    /// The call-up from every trade (`econ::called`, docs/war.pt-BR.md, "A convocação de todos os
+    /// ofícios"): the class that joins the reserve each January is at most the men of the class
+    /// the law takes; a mobilization stops at the men of service age and the workers there are;
+    /// the soldiers leave every trade of their state by its size and go back to the one they
+    /// left. Off: the whole army counts as a class that leaves, and the soldiers come from one
+    /// trade and go back to the land (France on rd1 called up 16.5 million in 1975 with 11.7
+    /// million men of service age, and some 7 million fought without leaving their work).
+    pub call_up_from_all: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -2771,6 +2789,7 @@ impl Switches {
         "crisis_after_peace",
         "crisis_mobilise",
         "call_up_by_kit",
+        "call_up_from_all",
         "customs_duties",
         "demob_follows_war",
         "depot_cap",
@@ -2919,6 +2938,7 @@ impl Switches {
             "crisis_after_peace" => self.crisis_after_peace = true,
             "crisis_mobilise" => self.crisis_mobilise = true,
             "call_up_by_kit" => self.call_up_by_kit = true,
+            "call_up_from_all" => self.call_up_from_all = true,
             "customs_duties" => self.customs_duties = true,
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_cap" => self.depot_cap = true,
@@ -3290,6 +3310,7 @@ pub fn schedule_with_diag(
             soldiers_follow: switches.demob_follows_war,
             to_vacancy: switches.migration_to_vacancy,
             savings_follow: switches.savings_follow_people,
+            from_all: switches.call_up_from_all,
         });
         // C3a: the confidence reads the banking laws (`Switches::banking_law`).
         let insurance = politics.clone().filter(|_| switches.banking_law);
@@ -4493,6 +4514,10 @@ mod tests {
         let now_headed = crate::save_format::encode_world(&with_ledger, None).unwrap();
         assert_eq!(
             hash_of(&decode_world(&now_headed).unwrap()),
+            hash_of(&with_ledger)
+        );
+        assert_eq!(
+            hash_of(&headed(81, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
         assert_eq!(

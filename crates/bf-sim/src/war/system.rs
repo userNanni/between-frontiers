@@ -644,6 +644,30 @@ impl Forces {
         (out, requests)
     }
 
+    /// Men a mobilization can still take (`Switches::call_up_from_all`): those of service age in
+    /// the metropole, and no more than its workers, less the men of `formations` who come from it
+    /// (all of them for a country without colonies, as [`place_soldiers`] puts them).
+    fn men_to_call(&self, world: &GameWorld, ci: usize, formations: &[Formation]) -> u64 {
+        let mine = || {
+            let regions = world.econ.regions.iter();
+            regions.filter(|r| usize::from(r.market) == ci)
+        };
+        let colonies = mine().any(|r| r.colony);
+        let workers: i64 = mine()
+            .filter(|r| !r.colony)
+            .map(|r| crate::econ::workers(r.population()))
+            .sum();
+        let uniform: i64 = formations
+            .iter()
+            .filter(|f| !(f.colonial && colonies))
+            .map(|f| men(&self.military, f))
+            .sum();
+        let of_age = self.men_of_service_age(world, ci);
+        (workers.max(0) as u64)
+            .min(of_age)
+            .saturating_sub(uniform.max(0) as u64)
+    }
+
     /// Men of service age in the metropole: the army in peace is drawn from them.
     fn men_of_service_age(&self, world: &GameWorld, country: usize) -> u64 {
         men_of_service_age(&self.military.rules, world, country)
@@ -1125,6 +1149,10 @@ impl Forces {
                 if self.peace.call_up_by_kit {
                     n = n.min(kit_men(&spec.equipment, &c.depot, spec.men));
                 }
+                // No more than the men of the metropole not yet in uniform.
+                if self.peace.call_up_from_all {
+                    n = n.min(self.men_to_call(world, ci, &c.formations));
+                }
                 // By cohort, the youngest first, each with its training; else the 1925 rule.
                 let mut training = Fixed::from_ratio(i64::from(rules.reserve.training), 1000);
                 if let Some(r) = res.as_mut() {
@@ -1366,6 +1394,19 @@ impl Forces {
                     / u64::from(r.serving_months)
             } else {
                 0
+            };
+            // The class that leaves is at most the men the law took of it: the rest of the army
+            // is its cadre, which stays.
+            let law = self.conscription(world, ci);
+            let class = if self.peace.call_up_from_all && law > 0 {
+                let taken = drafted_class(
+                    self.men_of_service_age(world, ci),
+                    mil.rules.service_age,
+                    law,
+                );
+                class.min(taken)
+            } else {
+                class
             };
             super::reserve::year_passes(r, rule, rule.years(&tag), ctx.date.year, class, training);
         }
@@ -2614,6 +2655,13 @@ fn law_in_force(world: &GameWorld, politics: Option<&crate::politics::Politics>,
         }
         _ => 0,
     }
+}
+
+/// The men of a year's class the law takes (`law` per mille of it), of `of_age` men between the
+/// ages of service (`Switches::call_up_from_all`).
+fn drafted_class(of_age: u64, (young, old): (u32, u32), law: i32) -> u64 {
+    let class = of_age / u64::from(old.saturating_sub(young).max(1));
+    class * u64::from(law.clamp(0, 1000).unsigned_abs()) / 1000
 }
 
 /// The men of service age in the metropole of `country`.

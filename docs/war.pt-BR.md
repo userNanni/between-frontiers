@@ -2425,6 +2425,49 @@ Guerra China × Tchecoslováquia de 11/01 a 7/03/2000. Milhões, no dia 1º:
   trabalho do mês roda antes da semana da parcela (a pop de 1º/06 é o exército de maio).
 - No fim de 2000 a pop está no exército de paz (5,18 milhões), não em 15,57.
 
+### A convocação de todos os ofícios (chave `call_up_from_all`, desligada; save 82)
+
+**O defeito.** No rd1 a França convocou 16,5 milhões de homens em 1975, com 11,7 milhões de homens
+de 18 a 45 anos na metrópole, e só 9,5 milhões entraram no grupo dos soldados: os outros lutaram sem
+sair do trabalho nem receber soldo. São três causas: a turma que entra na reserva era homens em armas
+× 12 ÷ meses de serviço, com o quadro permanente contado como se desse baixa todo ano; os soldados
+saíam de um ofício só (camponeses ou, se não bastam, operários); e na dispensa todos viravam
+camponeses (de 52,2 para 67,5 milhões de pessoas no mercado francês, de abril a julho de 1975).
+
+**A regra.**
+
+- **A turma limita a reserva.** Em janeiro entram na reserva, no máximo, os homens de idade ÷ 27 × lei
+  de conscrição. O resto do exército é quadro, que fica. A reserva que já existe não é cortada: ela
+  envelhece e sai pelos anos da lei, então o efeito chega turma a turma.
+- **Ninguém luta sem existir.** A convocação para nos homens de idade da metrópole (ou nos
+  trabalhadores dela, se forem menos), menos os que já estão de farda. Quem não cabe continua na
+  reserva. O limite pela idade é mais apertado que o dos trabalhadores e segura também a reserva
+  herdada de antes da chave.
+- **As tropas coloniais ficam à parte, contadas uma vez.** As formações coloniais ficam nas colônias, e
+  os homens delas saem dos ofícios das próprias colônias; por isso não entram no limite da metrópole nem
+  na turma da reserva. Todo convocado é formação da metrópole. O país que perde a última colônia passa
+  a ter as formações coloniais restantes na metrópole, e elas contam no limite a partir daí.
+- **De todos os ofícios.** O estado cede soldados de cada ofício na proporção do tamanho dele. Isenção
+  por ofício (mineiro, operário de guerra) é decisão de lei e fica para depois.
+- **De volta ao ofício que deixou** (`econ::called`): o jogo guarda, por estado, quantos saíram de
+  cada ofício. Cada parcela de dispensa volta na proporção do que está guardado, e os mortos saem do
+  registro na mesma proporção. O posto do servidor e do clérigo fica guardado.
+- **Quem não acha mais o emprego** entra como desempregado do próprio ofício. A partir daí vale a
+  regra comum do mês: um décimo dos parados por mês vai ao ofício vizinho (o qualificado vira
+  operário; o operário volta à terra se a cidade não paga melhor ou não tem lugar).
+- **Os soldados do começo do jogo** (e de um save anterior ao 82) não têm ofício anotado: na baixa
+  eles se espalham pelos ofícios do estado, pelo tamanho de cada um.
+- O grupo dos soldados fecha a diferença inteira no mês, com ou sem `demob_follows_war`.
+- A poupança segue a pessoa na ida e na volta com `savings_follow_people` (PS1, `state.pt-BR.md`).
+
+**Limites conhecidos:**
+
+- O grupo dos soldados anda no dia 1 e a convocação anda toda semana; dentro do mês os dois números
+  diferem.
+- Nada reserva homens para a economia. Na rodada rd1 de 101 anos com esta chave e a PS1, a França de
+  março de 1985 chega ao limite: 12,5 milhões de farda, todos os homens de 18 a 45 anos da metrópole.
+  Reservar uma parte é decisão do dono (CV1).
+
 ### O teto de orçamento e de equipamento (OB1, chaves `peace_army_budget` e `call_up_by_kit`, desligadas)
 
 Decisão do dono de 2026-12-05 (OB1, "recomendadas em todas"): A + B; C, o soldo dos convocados

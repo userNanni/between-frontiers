@@ -103,6 +103,10 @@ pub struct PeaceRules {
     /// reserve reports a share each week whatever the depot holds.
     #[serde(skip)]
     pub call_up_by_kit: bool,
+    /// The class that joins the reserve within the law's class, and the mobilization within the
+    /// men there are (`Switches::call_up_from_all`); set by the switch.
+    #[serde(skip)]
+    pub call_up_from_all: bool,
     /// D2, the depot's ceiling (`Switches::depot_cap`); `None` with the switch off: the room left
     /// over the needs fills the depot without end.
     #[serde(default)]
