@@ -353,13 +353,14 @@ fn war(
                 ("ours", arg(names(i18n, &w.ours))),
                 (
                     "theirs",
-                    // An article for each: "contra a Polônia, a França".
-                    arg(w
-                        .theirs
-                        .iter()
-                        .map(|t| crate::text::with_article(i18n, t))
-                        .collect::<Vec<_>>()
-                        .join(", ")),
+                    // An article for each: "contra a Polônia e a França".
+                    arg(crate::text::and_list(
+                        i18n,
+                        w.theirs
+                            .iter()
+                            .map(|t| crate::text::with_article(i18n, t))
+                            .collect(),
+                    )),
                 ),
             ],
         ),

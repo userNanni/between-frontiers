@@ -28,6 +28,14 @@ fronts-front-incoming = { $n } on the way, the last arriving in { $weeks ->
 fronts-orders = Posture against each enemy
 fronts-orders-note = Holds on every front against the enemy, those still to open included, until you treat one of them differently with its own buttons, below.
 fronts-orders-waiting = No front open: the order holds when one opens.
+fronts-orders-apart-attack = General order: attack. { $n } of { $m } { $count ->
+    [one] front
+   *[other] fronts
+} attacking.
+fronts-orders-apart-hold = General order: hold. { $n } of { $m } { $count ->
+    [one] front
+   *[other] fronts
+} attacking.
 fronts-exception = exception
 fronts-objective = Objective: { $state }
 fronts-objective-none = none

@@ -226,6 +226,7 @@ war-title = Guerra
 war-off = A guerra em terra está desligada nesta partida.
 war-none = O país não está em guerra.
 war-sides = { $ours } contra { $theirs }
+list-and = { $first } e { $last }
 war-since-declared = Declarada em { $date }, há { $count ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas

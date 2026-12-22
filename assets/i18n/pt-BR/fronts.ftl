@@ -31,6 +31,14 @@ fronts-front-incoming = { $n ->
 fronts-orders = Postura contra cada inimigo
 fronts-orders-note = Vale para todas as frentes contra o inimigo, inclusive as que ainda vão abrir, até você tratar uma delas de outro jeito nos botões dela, abaixo.
 fronts-orders-waiting = Sem frente aberta: a ordem vale quando ela abrir.
+fronts-orders-apart-attack = Ordem geral: atacar. { $n } de { $m } { $count ->
+    [1] frente
+   *[other] frentes
+} atacando.
+fronts-orders-apart-hold = Ordem geral: segurar. { $n } de { $m } { $count ->
+    [1] frente
+   *[other] frentes
+} atacando.
 fronts-exception = exceção
 fronts-objective = Objetivo: { $state }
 fronts-objective-none = nenhum

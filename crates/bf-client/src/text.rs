@@ -77,6 +77,21 @@ pub fn with_article(i18n: &I18n, tag: &str) -> String {
     }
 }
 
+/// "a Polônia, a Romênia e a França".
+pub fn and_list(i18n: &I18n, mut parts: Vec<String>) -> String {
+    match parts.pop() {
+        None => String::new(),
+        Some(last) if parts.is_empty() => last,
+        Some(last) => i18n.tr_args(
+            "list-and",
+            &[
+                ("first", Arg::String(parts.join(", "))),
+                ("last", Arg::String(last)),
+            ],
+        ),
+    }
+}
+
 pub fn money(i18n: &I18n, value: f64) -> String {
     i18n.tr_args(
         "money-intl-dollars",

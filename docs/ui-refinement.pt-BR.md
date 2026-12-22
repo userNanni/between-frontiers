@@ -94,7 +94,8 @@ As listas abaixo, até "Agendas, lista de decisões", ficam como registro do que
   em frase (virou a medida do motivo), a "postura" escrita no botão da frente.
 - **Postura (UD1):** só na aba Frentes, contra cada inimigo (vale também para a frente que ainda vai
   abrir) e por frente. A aba Guerra mostra e leva até lá. Sem a regra `fronts`, que não tem a aba, os
-  botões continuam na aba Guerra.
+  botões continuam na aba Guerra. Com uma frente tratada à parte, a linha do inimigo diz a ordem geral
+  e quantas frentes atacam.
 - **Zero no plural:** "1 divisão (0 homens)" aparecia sem nenhuma divisão; 25 frases corrigidas.
 - **Busca de país:** achava só com acento e cortava a lista em 40 países.
 - **Nome do acordo assinado em jogo:** aparecia a chave crua (`agreement-0`).
@@ -106,6 +107,9 @@ As listas abaixo, até "Agendas, lista de decisões", ficam como registro do que
 - "Nova frente contra" só oferece inimigo com fronteira de terra (escolher no mapa).
 - "Selecione no mapa o país de quem exigir" aparece com a janela das Agendas cobrindo o mapa (escolher
   no mapa).
+- "Fora do emprego assalariado" (nome do indicador nos movimentos) descreve a conta com a chave
+  `own_plot_is_work` desligada. Se ela for ligada, o camponês com roça sai da conta e a rua entra: o
+  nome do indicador nos movimentos tem de mudar junto; o da Confiança continua certo.
 - A cor do valor do apoio não mudou: depende dos limiares, que são da calibração.
 
 ### Apoio à guerra (o quadro do print 330)

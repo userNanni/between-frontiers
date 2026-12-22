@@ -372,7 +372,8 @@ pub fn show(
 
 /// The order for every front against each enemy (`SetPosture`): it holds for the fronts in place
 /// and for those still to open, so an enemy no front faces yet has its order here too. A front
-/// set apart after it, below, is an exception until the next order for all.
+/// set apart after it, below, is an exception until the next order for all; with one, no button is
+/// marked, so either order brings every front back in line.
 fn orders(ui: &mut Ui, i18n: &I18n, w: &WarView, out: &mut Out) {
     let enemies: Vec<_> = w.wars.iter().flat_map(|w| &w.fronts).collect();
     if enemies.is_empty() {
@@ -384,6 +385,7 @@ fn orders(ui: &mut Ui, i18n: &I18n, w: &WarView, out: &mut Out) {
         .spacing(vec2(space::XL, space::XS))
         .show(ui, |ui| {
             for (k, f) in enemies.iter().enumerate() {
+                let apart = f.drawn.filter(|_| f.order() != Some(f.attack));
                 ui.label(
                     RichText::new(country_name(i18n, &f.enemy))
                         .font(bf_ui_kit::theme::sans_medium(size::BODY)),
@@ -393,7 +395,7 @@ fn orders(ui: &mut Ui, i18n: &I18n, w: &WarView, out: &mut Out) {
                         ui,
                         i18n,
                         ('A', format!("fronts.all.{}", f.enemy), &(k + 1).to_string()),
-                        f.order(),
+                        apart.is_none().then_some(f.attack),
                     );
                     if let Some(attack) = asked {
                         out.commands.push(GameCommand::SetPosture {
@@ -403,15 +405,20 @@ fn orders(ui: &mut Ui, i18n: &I18n, w: &WarView, out: &mut Out) {
                         });
                     }
                 });
-                let note = match (f.order(), f.drawn) {
-                    (None, Some((n, m))) => i18n.tr_args(
-                        "war-posture-mixed",
+                let note = match (apart, f.drawn) {
+                    (Some((n, m)), _) => i18n.tr_args(
+                        if f.attack {
+                            "fronts-orders-apart-attack"
+                        } else {
+                            "fronts-orders-apart-hold"
+                        },
                         &[
                             ("n", arg(i18n.int(n as i64))),
                             ("m", arg(i18n.int(m as i64))),
+                            ("count", Arg::Num(m as f64)),
                         ],
                     ),
-                    (_, None) => i18n.tr("fronts-orders-waiting"),
+                    (None, None) => i18n.tr("fronts-orders-waiting"),
                     _ => String::new(),
                 };
                 // A grid gives the last column no width of its own: the note keeps its line.

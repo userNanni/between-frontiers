@@ -229,6 +229,7 @@ war-title = War
 war-off = The war on land is off in this game.
 war-none = The country is not at war.
 war-sides = { $ours } against { $theirs }
+list-and = { $first } and { $last }
 war-since-declared = Declared on { $date }, { $count ->
     [one] { $weeks } week
    *[other] { $weeks } weeks
