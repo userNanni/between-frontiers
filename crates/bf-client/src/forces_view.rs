@@ -90,6 +90,50 @@ pub struct ForcesView {
     /// 3b (`peace_refill_by_class`): a January refills the army only with the share of the
     /// class the law takes.
     pub refill: bool,
+    /// OB1 A (`peace_army_budget`): the men the budget pays; `None` off.
+    pub budget: Option<BudgetLine>,
+    /// OB1 B (`call_up_by_kit`): the reservists the depot equips as infantry (`None` when the
+    /// infantry needs no equipment) and the reserve; `None` off.
+    pub kit: Option<(Option<u64>, u64)>,
+}
+
+/// OB1 A on screen (`bf_sim::war::budget_reading`): the land army in peace now, the men the
+/// budget pays, the share of GDP it gives them, a man's cost a year and the most a January cuts.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BudgetLine {
+    pub here: i64,
+    pub afford: i64,
+    /// `budget.land_mille`, per mille of GDP.
+    pub mille: u32,
+    pub per_man_year: f64,
+    pub step: i64,
+}
+
+impl BudgetLine {
+    /// The size the budget lets next January keep (`war::system::budget_target`): what it pays,
+    /// but a cut no deeper than the step.
+    pub fn floor(&self) -> i64 {
+        self.afford.max(self.here - self.step)
+    }
+}
+
+/// OB1 A for country `ci`; `None` off.
+pub fn budget_line(
+    world: &GameWorld,
+    military: &Military,
+    peace: &PeaceRules,
+    politics: Option<&bf_sim::politics::Politics>,
+    ci: usize,
+) -> Option<BudgetLine> {
+    let cap = peace.budget.as_ref()?;
+    let r = bf_sim::war::budget_reading(world, military, peace, politics, ci)?;
+    Some(BudgetLine {
+        here: r.land_men,
+        afford: r.afford,
+        mille: cap.land_mille,
+        per_man_year: f(r.per_man) * 52.0,
+        step: r.step,
+    })
 }
 
 /// The nuclear programme as the forces tab shows it (`war::programme`).
@@ -783,13 +827,59 @@ pub fn read(
         programme: None,
         umbrella: None,
         service: service_view(world, cat, military, peace, politics, ci, wage_floor),
-        by_class: by_class_line(world, military, peace, politics, ci),
+        by_class: by_class_line(world, military, peace, politics, ci).map(|mut b| {
+            // OB1 A caps what the class gives (`budget_target` after `by_class`).
+            if let Some(cap) = budget_line(world, military, peace, politics, ci) {
+                b.cap_by(&cap);
+            }
+            b
+        }),
         refill: peace.by_class.as_ref().is_some_and(|b| b.refill),
+        budget: budget_line(world, military, peace, politics, ci),
+        kit: bf_sim::war::kit_reading(world, military, peace, ci)
+            .map(|(k, r)| ((k != u64::MAX).then_some(k), r)),
     })
 }
 
 #[cfg(test)]
 mod tests {
+    /// OB1 A: the budget holds next January at what it pays, a cut no deeper than the step.
+    #[test]
+    fn the_budget_holds_next_january() {
+        let line = |next: i64| ByClassLine {
+            here: 100_000,
+            target: 120_000,
+            class: 50_000,
+            months: 12,
+            next,
+            years: Some(4),
+            room: None,
+            held_by_budget: false,
+        };
+        let cap = |afford: i64| BudgetLine {
+            here: 100_000,
+            afford,
+            mille: 20,
+            per_man_year: 1.0,
+            step: 5_000,
+        };
+        // The budget pays more than the class gives: nothing changes.
+        let mut b = line(105_000);
+        b.cap_by(&cap(130_000));
+        assert_eq!(
+            (b.next, b.held_by_budget, b.years),
+            (105_000, false, Some(4))
+        );
+        // It pays less than the army has: a cut of a step at most.
+        let mut b = line(105_000);
+        b.cap_by(&cap(80_000));
+        assert_eq!((b.next, b.held_by_budget, b.years), (95_000, true, None));
+        // It pays between: held there.
+        let mut b = line(105_000);
+        b.cap_by(&cap(102_000));
+        assert_eq!(b.next, 102_000);
+    }
+
     use super::*;
     use bf_sim::war::Formation;
 
@@ -859,6 +949,8 @@ mod tests {
             service: None,
             by_class: None,
             refill: false,
+            budget: None,
+            kit: None,
             war,
         }
     }
@@ -1027,6 +1119,21 @@ pub struct ByClassLine {
     /// Januaries to the target at this January's pace; `None` when this one moves nothing.
     pub years: Option<u32>,
     pub room: Option<i64>,
+    /// OB1 A holds next January under what the class gives.
+    pub held_by_budget: bool,
+}
+
+impl ByClassLine {
+    /// Next January under the budget's cap (`war::system::budget_target`): no more than the
+    /// budget keeps, and then the Januaries to the law's target are not counted.
+    pub fn cap_by(&mut self, cap: &BudgetLine) {
+        let floor = cap.floor();
+        if self.next > floor {
+            self.next = floor;
+            self.held_by_budget = true;
+            self.years = None;
+        }
+    }
 }
 
 /// The size next January gives (`war::system::by_class`, the same clamps).
@@ -1063,6 +1170,7 @@ pub fn by_class_line(
         next,
         years,
         room: p.room,
+        held_by_budget: false,
     })
 }
 

@@ -1291,20 +1291,12 @@ impl Forces {
                 }
                 // OB1 A: no more men than the budget pays; the cut a class step a year at most.
                 if let Some(cap) = self.peace.budget.as_ref() {
-                    let upkeep: Fixed = c
-                        .formations
-                        .iter()
-                        .filter(|f| land(f))
-                        .map(|f| {
-                            mil.spec(f.unit, f.generation as usize)
-                                .upkeep
-                                .iter()
-                                .map(|(g, q)| {
-                                    *q * f.elements * self.peace.upkeep_scale * m.price[*g as usize]
-                                })
-                                .sum::<Fixed>()
-                        })
-                        .sum();
+                    let upkeep = land_upkeep(
+                        mil,
+                        self.peace.upkeep_scale,
+                        c.formations.iter().filter(|f| land(f)),
+                        &m.price,
+                    );
                     let (young, old) = mil.rules.service_age;
                     let class = of_age as i64 / i64::from(old.saturating_sub(young).max(1));
                     let step = class * i64::from(law.max(c.law_then).max(0)) / 1000;
@@ -2247,16 +2239,49 @@ pub(crate) fn budget_target(
     (payroll, workers): (Fixed, i64),
     gdp_last_year: Fixed,
 ) -> Fixed {
+    match budget_afford(cap, land_men, upkeep, (payroll, workers), gdp_last_year) {
+        Some((_, _, afford)) => target.min(Fixed::from_int(afford.max(land_men - step))),
+        None => target,
+    }
+}
+
+/// OB1 A: a man's week (upkeep over the land army's men, plus the state's pay per worker), the
+/// week's money (`cap.land_mille` of last year's GDP over 52) and the men it pays; `None` without
+/// men, workers or a positive cost.
+fn budget_afford(
+    cap: &super::state::BudgetCap,
+    land_men: i64,
+    upkeep: Fixed,
+    (payroll, workers): (Fixed, i64),
+    gdp_last_year: Fixed,
+) -> Option<(Fixed, Fixed, i64)> {
     if land_men <= 0 || workers <= 0 {
-        return target;
+        return None;
     }
     let per_man = upkeep / land_men + payroll / workers;
     if !per_man.is_positive() {
-        return target;
+        return None;
     }
     let money = (gdp_last_year / 52).mul_ratio(i64::from(cap.land_mille), 1000);
-    let afford = (money / per_man).to_int_floor().max(0);
-    target.min(Fixed::from_int(afford.max(land_men - step)))
+    Some((per_man, money, (money / per_man).to_int_floor().max(0)))
+}
+
+/// The week's upkeep of `formations` at `price`, scaled by `scale` (OB1 A).
+fn land_upkeep<'a>(
+    mil: &Military,
+    scale: Fixed,
+    formations: impl Iterator<Item = &'a Formation>,
+    price: &[Fixed],
+) -> Fixed {
+    formations
+        .map(|f| {
+            mil.spec(f.unit, f.generation as usize)
+                .upkeep
+                .iter()
+                .map(|(g, q)| *q * f.elements * scale * price[*g as usize])
+                .sum::<Fixed>()
+        })
+        .sum()
 }
 
 /// OB1 B (`Switches::call_up_by_kit`): the reservists the depot equips, by the infantry's
@@ -2396,12 +2421,7 @@ pub fn by_class_reading(
         return None;
     }
     let tag = &world.countries.iter().nth(ci)?.1.tag;
-    let law = match (politics, crate::politics::effect_index("conscription")) {
-        (Some(p), Some(e)) if !world.politics.laws.is_empty() => {
-            crate::polity::effects_in_force(p, &world.politics, ci, Scope::Metropole)[e]
-        }
-        _ => 0,
-    };
+    let law = law_in_force(world, politics, ci);
     let serving = months.or_else(|| world.war.reserve.of(ci as u16).map(|r| r.serving_months));
     let parts = by_class_parts(
         rule,
@@ -2414,6 +2434,102 @@ pub fn by_class_reading(
         land_men,
     );
     Some((land_men, parts))
+}
+
+/// What the budget cap (`Switches::peace_army_budget`) reads for country `ci` this week.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BudgetReading {
+    /// The land army in peace now (the formations the January rule sizes).
+    pub land_men: i64,
+    /// The men the budget pays, a man's week and the week's money for the land army.
+    pub afford: i64,
+    pub per_man: Fixed,
+    pub money: Fixed,
+    /// The most a January cuts: a class at the law in force (or the 1925 one, if larger).
+    pub step: i64,
+}
+
+/// The budget cap of the army in peace (`Switches::peace_army_budget`) for country `ci`, with
+/// this week's prices and payroll, as next January would weigh them. `None` with the switch off,
+/// while mobilized, before the first January fixed the 1925 share, or without a cost. For the
+/// screen; the tick does not call it.
+pub fn budget_reading(
+    world: &GameWorld,
+    mil: &Military,
+    peace: &PeaceRules,
+    politics: Option<&crate::politics::Politics>,
+    ci: usize,
+) -> Option<BudgetReading> {
+    let cap = peace.budget.as_ref()?;
+    if peace.peace_size != PeaceSize::ShareOfServiceAge {
+        return None;
+    }
+    let c = world.war.countries.get(ci)?;
+    let m = world.econ.markets.get(ci)?;
+    if c.mobilized || c.peace_share == Fixed::ZERO {
+        return None;
+    }
+    let land = |f: &&Formation| {
+        mil.types[f.unit as usize].domain == Domain::Land
+            && !f.called_up
+            && !f.raised
+            && !f.colonial
+    };
+    let land_men: i64 = c.formations.iter().filter(land).map(|f| men(mil, f)).sum();
+    let upkeep = land_upkeep(
+        mil,
+        peace.upkeep_scale,
+        c.formations.iter().filter(land),
+        &m.price,
+    );
+    let (per_man, money, afford) = budget_afford(
+        cap,
+        land_men,
+        upkeep,
+        (m.budget.payroll, m.gov_workers),
+        m.gdp_last_year,
+    )?;
+    let of_age = men_of_service_age(&mil.rules, world, ci);
+    let (young, old) = mil.rules.service_age;
+    let class = of_age as i64 / i64::from(old.saturating_sub(young).max(1));
+    let law = law_in_force(world, politics, ci);
+    let step = class * i64::from(law.max(c.law_then).max(0)) / 1000;
+    Some(BudgetReading {
+        land_men,
+        afford,
+        per_man,
+        money,
+        step,
+    })
+}
+
+/// The call-up by the kit (`Switches::call_up_by_kit`) for country `ci`: the reservists the
+/// depot equips as infantry now, and the reserve. `None` with the switch off or without an
+/// infantry type; the equipped count is `u64::MAX` when the infantry needs no equipment. For the
+/// screen; the tick does not call it.
+pub fn kit_reading(
+    world: &GameWorld,
+    mil: &Military,
+    peace: &PeaceRules,
+    ci: usize,
+) -> Option<(u64, u64)> {
+    if !peace.call_up_by_kit {
+        return None;
+    }
+    let inf = mil.unit("infantry")?;
+    let c = world.war.countries.get(ci)?;
+    let spec = mil.spec(inf, 0);
+    Some((kit_men(&spec.equipment, &c.depot, spec.men), c.reserve))
+}
+
+/// The `conscription` effect in force in the metropole of `ci`, per mille (0 without laws).
+fn law_in_force(world: &GameWorld, politics: Option<&crate::politics::Politics>, ci: usize) -> i32 {
+    match (politics, crate::politics::effect_index("conscription")) {
+        (Some(p), Some(e)) if !world.politics.laws.is_empty() => {
+            crate::polity::effects_in_force(p, &world.politics, ci, Scope::Metropole)[e]
+        }
+        _ => 0,
+    }
 }
 
 /// The men of service age in the metropole of `country`.

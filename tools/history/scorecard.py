@@ -35,6 +35,9 @@ PERIODS = [
 ]
 # Below this share of the unit's population covered by a series, the unit has no reference.
 MIN_COVERAGE = 0.8
+# Units with at least this many people in the reference: the GDP error without the micro-states,
+# which weigh as much as China in the simple mean.
+BIG_UNIT = 5_000_000
 # Longest gap (years) bridged by interpolation between two observations.
 MAX_GAP = {"gdppc": 25, "urban": 20, "literacy": 60, "life_expectancy": 25}
 # Vital rates in the reference (vital.csv) and the simulation's names for them.
@@ -485,6 +488,7 @@ def build(sim_path):
         # Across units with a reference: mean |log error| and rank correlation of GDP per head.
         errs = {"population": [], "gdp": [], "gdp_per_capita": []}
         sims, refs = [], []
+        gdp_gaps = []  # (unit, signed log gap, reference GDP, reference population), all in `gy`
         for key in keys:
             c = table[key].get(gy)
             p = table[key].get(y)
@@ -492,6 +496,14 @@ def build(sim_path):
                 errs["population"].append(abs(math.log(p["sim"]["population"] / p["ref"]["population"])))
             if c and c["sim"] and c["ref"]["gdp"] and c["sim"]["gdp"] > 0:
                 errs["gdp"].append(abs(math.log(c["sim"]["gdp"] / c["ref"]["gdp"])))
+                gdp_gaps.append(
+                    (
+                        f"{key[0]}/{key[1]}",
+                        math.log(c["sim"]["gdp"] / c["ref"]["gdp"]),
+                        c["ref"]["gdp"],
+                        c["ref"]["population"],
+                    )
+                )
                 errs["gdp_per_capita"].append(
                     abs(math.log(c["sim"]["gdp_per_capita"] / c["ref"]["gdp_per_capita"]))
                 )
@@ -500,6 +512,7 @@ def build(sim_path):
         row["mean_abs_log_error"] = {
             k: (sum(v) / len(v) if v else None) for k, v in errs.items()
         }
+        row["gdp_log_error"] = gdp_error(gdp_gaps)
         row["units_with_gdp"] = len(sims)
         row["rank_correlation_gdp_per_capita"] = spearman(sims, refs)
         # Shares of world GDP by region.
@@ -872,6 +885,29 @@ def fmt(v, kind):
     return str(v)
 
 
+def gdp_error(gaps):
+    """Readings of the units' GDP error in one year: |ln(simulated/reference)| as a simple mean, a
+    median, the mean of the units of `BIG_UNIT` people or more and the mean weighted by reference
+    GDP; and the three units that pull the simple mean most."""
+    if not gaps:
+        return None
+    n = len(gaps)
+    size = sorted(abs(g) for _, g, _, _ in gaps)
+    big = [abs(g) for _, g, _, pop in gaps if pop and pop >= BIG_UNIT]
+    return {
+        "units": n,
+        "mean": sum(size) / n,
+        "median": (size[(n - 1) // 2] + size[n // 2]) / 2,
+        "big_units": len(big),
+        "big_mean": sum(big) / len(big) if big else None,
+        "weighted": sum(abs(g) * gdp for _, g, gdp, _ in gaps) / sum(gdp for _, _, gdp, _ in gaps),
+        "top": [
+            {"unit": u, "share_of_mean": abs(g) / n, "ratio": math.exp(g)}
+            for u, g, _, _ in sorted(gaps, key=lambda x: (-abs(x[1]), x[0]))[:3]
+        ],
+    }
+
+
 def markdown(card):
     L = []
     L.append("# Placar histórico\n")
@@ -899,6 +935,24 @@ def markdown(card):
             f"| {fmt(r['literacy'][0], 'share')} / {fmt(r['literacy'][1], 'share')} "
             f"| {' / '.join('–' if e[k] is None else f'{e[k]:.2f}' for k in ('population', 'gdp', 'gdp_per_capita'))} "
             f"| {'–' if rc is None else f'{rc:.2f}'} ({r['units_with_gdp']}) |"
+        )
+    L.append("\n## Erro logarítmico do PIB: outras leituras\n")
+    L.append(
+        "A média simples dá o mesmo peso a cada unidade, e um microestado pode decidir a diferença entre duas "
+        f"rodadas. Grandes: ≥ {BIG_UNIT // 1_000_000} milhões de habitantes na referência do ano do PIB. Quem mais "
+        "puxa: a parte da unidade na média simples e, entre parênteses, quantas vezes o PIB real o simulado dá.\n"
+    )
+    L.append("| Ano do PIB | Média simples (n) | Mediana | Grandes (n) | Ponderado pelo PIB real | Quem mais puxa a média |")
+    L.append("|---|---|---|---|---|---|")
+    for r in card["world"]:
+        g = r["gdp_log_error"]
+        if g is None:
+            continue
+        big = "–" if g["big_mean"] is None else f"{g['big_mean']:.3f}"
+        top = ", ".join(f"{t['unit']} {t['share_of_mean']:.3f} ({t['ratio']:.3g}×)" for t in g["top"])
+        L.append(
+            f"| {r['gdp_year']} | {g['mean']:.3f} ({g['units']}) | {g['median']:.3f} | {big} ({g['big_units']}) "
+            f"| {g['weighted']:.3f} | {top} |"
         )
     L.append("\n## Participação das regiões no PIB mundial (simulado / real)\n")
     regions = list(card["world"][0]["region_gdp_share"])

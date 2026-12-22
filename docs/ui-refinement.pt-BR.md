@@ -379,6 +379,22 @@ rolagem fica onde estava.
   - o prêmio pelas expropriações passadas ao lado do risco pela parte de fora (é o mesmo termo);
   - no mapa ou no estado, onde o fundo do jogador acha o melhor lugar.
 
+### Teto do orçamento e convocação pelo equipamento (OB1 A e B, print 262)
+
+- **Tela mínima.**
+  - Com `peace_army_budget`, o resumo da aba Forças diz quantos homens em terra o orçamento paga
+    (a parte do PIB, o custo de um homem por ano), o tamanho de hoje e, acima do teto, que cada
+    janeiro corta no máximo a parte da turma que a lei chama. Com 1a, a linha da turma mostra o próximo janeiro já sob
+    o teto.
+  - Com `call_up_by_kit`, uma linha diz para quantos reservistas o depósito tem arma, contra a
+    reserva.
+- **Falta:**
+  - o teto é lido com os preços e a folha desta semana; o de janeiro pode sair diferente;
+  - o gasto militar de verdade ao lado do teto (o teto é só de terra, sem marinha nem força
+    aérea);
+  - na convocação, qual bem do equipamento falta, e quanto o depósito ganha por semana;
+  - o teto do depósito, se o dono decidir um.
+
 ### Falta de braços no estado (EW1, print 263)
 
 - **Tela mínima.**
