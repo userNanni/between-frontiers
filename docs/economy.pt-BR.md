@@ -725,6 +725,39 @@ fila de equilíbrio (com taxas de um dígito a diferença é pequena, mas é a m
   própria);
 - os pagamentos do capital privado (`capital.rs`).
 
+## A última fábrica de um tipo (EF1, duas chaves, desligadas)
+
+A planta se gasta em níveis inteiros. Um país com um só nível de um tipo perde tudo num janeiro, por
+mais que a fábrica renda, e a obra nova nem sempre vem: o fundo reparte o que sobra entre obras
+menores e nunca junta o preço de uma grande. Para a construtora é pior, porque obra não se importa e
+a primeira construtora pede obra: sem nenhuma, o país não ergue mais nada.
+
+- **`last_plant_upkeep`.** Em janeiro o fundo do país paga a parte gasta no ano (1,5 % do preço do
+  nível) do último nível de cada tipo privado que dá lucro, a de maior retorno primeiro, até onde
+  vai o caixa. A encomenda entra nas compras semanais do fundo, em bens e em obra. O que o caixa não
+  paga, ou o que não há no mercado, segue gastando.
+- **`builder_from_goods`.** Num país sem construtora, a primeira da fila do fundo sobe à mão: em
+  cada mês o fundo compra os materiais e paga os braços que o primeiro método do ramo usaria para
+  um sexto da obra, menos o que faltar de material. Ela entra na fila mesmo quando o caixa já está
+  prometido a outras obras.
+
+Nada sai do nada: os bens são comprados no mercado ao preço da semana, e o salário sai do fundo e
+entra na poupança dos trabalhadores do estado (`tests/last_plant.rs` confere a conta).
+
+**Simplificações.** Se o último nível é de dono estrangeiro, quem paga a manutenção é o fundo do
+país onde ele está. A parte poupada do desgaste é dada em janeiro, pela oferta daquele momento; se o
+bem faltar nas semanas seguintes, o desgaste não volta.
+
+<!--MED-->
+### Achados registrados, sem conserto
+
+- **O fundo não junta dinheiro para a obra cara**, mesmo com retorno acima de 100 % ao ano. O
+  dinheiro livre do mês vai para obras menores, e em Islândia, Terra Nova, Butão e Transjordânia ele
+  não chegou ao preço de uma usina em nenhum dos 36 meses do rastreio.
+- **O desgaste começa em zero para todas as fábricas de 1925.** Quem tinha um nível em 1925 e não
+  cresceu perde-o na mesma data, 67 janeiros depois: 221 das 299 perdas do rastreio caem em janeiro
+  de 1992.<!--STEP-->
+
 ## Aberto
 
 - **PIB mundial do meio do século acima do real (fila de equilíbrio).** 17,1 trilhões em 1955 contra
