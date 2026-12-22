@@ -584,6 +584,10 @@
     // EW1 (B) (`econ::scarcity`): the empty manual places pull migrants from the country's other
     // states and from abroad, twice the pull at 10 % empty. Off: pay and labourers in jobs.
     migration_to_vacancy: false,
+    // PS1 (`econ::monthly::Labour`, docs/state.pt-BR.md): who changes profession or state takes
+    // their savings by head along; the country's sum stays the same. Off: each group's savings
+    // are scaled by its new size, which creates and destroys money.
+    savings_follow_people: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,

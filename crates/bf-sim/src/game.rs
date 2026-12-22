@@ -2199,6 +2199,13 @@ pub struct Switches {
     /// many) and from abroad (the jobs term of the pull between countries): at 10 % of the places
     /// empty, twice the pull. Off: migrants follow the pay and the share of labourers in jobs.
     pub migration_to_vacancy: bool,
+    /// PS1 (`econ::monthly::Labour`, docs/state.pt-BR.md, "A poupança vai com a pessoa"): who
+    /// changes profession, state or uniform takes their savings by head from the group they
+    /// leave to the one they join, and the country's sum stays the same. Off: each group's
+    /// savings are scaled by its new size, which creates money where people arrive and destroys
+    /// it where they leave (France's call-up of 1975 created the savings of 112 % of its GDP on
+    /// rd1).
+    pub savings_follow_people: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2821,6 +2828,7 @@ impl Switches {
         "resettlement",
         "revisionist_drive",
         "rival_aid",
+        "savings_follow_people",
         "schooling",
         "scorched_earth",
         "secession_debt",
@@ -2949,6 +2957,7 @@ impl Switches {
             "media_effects" => self.media_effects = true,
             "merchant_grievance" => self.merchant_grievance = true,
             "migration_to_vacancy" => self.migration_to_vacancy = true,
+            "savings_follow_people" => self.savings_follow_people = true,
             "negotiation" => self.negotiation = true,
             "occupation_resistance" => self.occupation_resistance = true,
             "occupied_works" => self.occupied_works = true,
@@ -3273,6 +3282,7 @@ pub fn schedule_with_diag(
             colony_distance: switches.colony_migration_distance,
             soldiers_follow: switches.demob_follows_war,
             to_vacancy: switches.migration_to_vacancy,
+            savings_follow: switches.savings_follow_people,
         });
         // C3a: the confidence reads the banking laws (`Switches::banking_law`).
         let insurance = politics.clone().filter(|_| switches.banking_law);

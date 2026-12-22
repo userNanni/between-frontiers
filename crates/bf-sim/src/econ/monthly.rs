@@ -117,6 +117,9 @@ pub struct Labour {
     /// EW1 (B) (`game::Switches::migration_to_vacancy`): the empty manual places pull the
     /// country's migrants (`econ::migration::plan`).
     pub to_vacancy: bool,
+    /// PS1 (`game::Switches::savings_follow_people`): who changes profession or state takes
+    /// their savings along, by head ([`Purse`]).
+    pub savings_follow: bool,
 }
 
 /// Share of the gap between the crew a plant has and the crew its use needs that it lays off
@@ -133,6 +136,9 @@ pub(crate) fn jobs_in_use(jobs: i64, utilization: Fixed) -> i64 {
 
 pub struct LabourChange {
     pops: Vec<(i64, i64)>,
+    /// The pops' savings after the moves (`Labour::savings_follow`); `None`, each pop's savings
+    /// are scaled by its size.
+    savings: Option<[Fixed; P]>,
     staffing: Vec<Fixed>,
     /// Levels of urban self-employment the town's jobless labourers fill this month.
     informal: Option<i64>,
@@ -140,13 +146,37 @@ pub struct LabourChange {
     pioneers: (Fixed, Option<(u8, i64)>),
 }
 
-fn move_people(pops: &mut [(i64, i64)], from: usize, to: usize, workers_moved: i64) {
+/// The savings of a region's pops while its people change profession (PS1,
+/// `game::Switches::savings_follow_people`). Every move takes its share by head out of the pop
+/// left and puts it in the pop joined, also when that one was empty: the region's sum never
+/// changes. `None` with the switch off.
+struct Purse(Option<[Fixed; P]>);
+
+impl Purse {
+    /// `people` go from a pop of `size` (before they leave) to another.
+    fn carry(&mut self, from: usize, to: usize, people: i64, size: i64) {
+        if let Some(s) = &mut self.0 {
+            let part = super::migration::share_by_head(s[from], people, size);
+            s[from] -= part;
+            s[to] += part;
+        }
+    }
+}
+
+fn move_people(
+    pops: &mut [(i64, i64)],
+    purse: &mut Purse,
+    from: usize,
+    to: usize,
+    workers_moved: i64,
+) {
     if workers_moved <= 0 {
         return;
     }
     let people = (Fixed::from_int(workers_moved) / WORKER_SHARE)
         .to_int_floor()
         .min(pops[from].0);
+    purse.carry(from, to, people, pops[from].0);
     pops[from].0 -= people;
     pops[to].0 += people;
 }
@@ -216,6 +246,7 @@ fn labour_region(
     jobs_follow_use: bool,
     payroll: Option<[i64; 2]>,
     soldiers_follow: bool,
+    savings: Option<[Fixed; P]>,
 ) -> LabourChange {
     let mut required = [0i64; P];
     // Self-employment is sized below, from the labourers the plants leave idle.
@@ -230,7 +261,9 @@ fn labour_region(
     }
     let mut pops: Vec<(i64, i64)> = r.pops.iter().map(|p| (p.size, 0)).collect();
     // Migration first: idle peasants who left for town, and newcomers from other states.
+    // Their savings already moved (`migration::carry_savings`).
     super::migration::apply(&mut pops, moves);
+    let mut purse = Purse(savings);
     let literacy = r.literacy;
     // The state hires toward its share of the population.
     let total: i64 = pops.iter().map(|p| p.0).sum();
@@ -257,6 +290,7 @@ fn labour_region(
             let n = (-gap / super::levers::PAYROLL_CUT_PER_MONTH)
                 .max(1)
                 .min(pops[pi].0);
+            purse.carry(pi, prof::LABORER, n, pops[pi].0);
             pops[pi].0 -= n;
             pops[prof::LABORER].0 += n;
         }
@@ -264,6 +298,7 @@ fn labour_region(
         let whole = soldiers_follow && pi == prof::SOLDIER && soldiers.is_some();
         if gap < 0 && pi == prof::SOLDIER && soldiers.is_some() {
             let n = if whole { -gap } else { (-gap / 10).max(1) }.min(pops[pi].0);
+            purse.carry(pi, prof::PEASANT, n, pops[pi].0);
             pops[pi].0 -= n;
             pops[prof::PEASANT].0 += n;
         }
@@ -274,6 +309,7 @@ fn labour_region(
                 prof::LABORER
             };
             let n = if whole { gap } else { (gap / 10).max(1) }.min(pops[src].0);
+            purse.carry(src, pi, n, pops[src].0);
             pops[src].0 -= n;
             pops[pi].0 += n;
         }
@@ -297,7 +333,7 @@ fn labour_region(
             }
         }
         let available = workers(pops[from].0) - required[from].min(workers(pops[from].0));
-        move_people(&mut pops, from, to, n.min(available).max(0));
+        move_people(&mut pops, &mut purse, from, to, n.min(available).max(0));
     }
     // Labourers no plant employs work on their own (street trade, domestic service), where
     // the town pays better than the land and has room for them; plants hire them first.
@@ -338,7 +374,7 @@ fn labour_region(
             } else {
                 prof::PEASANT
             };
-            move_people(&mut pops, pi, back, idle / 10);
+            move_people(&mut pops, &mut purse, pi, back, idle / 10);
         }
     }
     // Employment and staffing.
@@ -371,6 +407,7 @@ fn labour_region(
         .collect();
     LabourChange {
         pops,
+        savings: purse.0,
         staffing,
         informal,
         pioneers: (r.pioneer_km2, None),
@@ -447,6 +484,9 @@ impl System<GameWorld> for Labour {
                 .collect()
         });
         let moves = super::migration::plan(&self.cat, &world.econ, territories, vacancy.as_deref());
+        let savings = self
+            .savings_follow
+            .then(|| super::migration::carry_savings(&world.econ, &moves));
         world
             .econ
             .regions
@@ -464,6 +504,7 @@ impl System<GameWorld> for Labour {
                     self.jobs_follow_use,
                     world.econ.markets[r.market as usize].levers.payroll(),
                     self.soldiers_follow,
+                    savings.as_ref().map(|s| s[ri]),
                 );
                 if !r.colony {
                     let strike = world.war.antiwar.strike(r.market);
@@ -480,9 +521,12 @@ impl System<GameWorld> for Labour {
             m.gov_workers = 0;
         }
         for (r, c) in econ.regions.iter_mut().zip(changes) {
-            for (pop, (size, employed)) in r.pops.iter_mut().zip(c.pops) {
-                // Money follows the people who moved, pro rata.
-                if pop.size > 0 && size != pop.size {
+            for (pi, (pop, (size, employed))) in r.pops.iter_mut().zip(c.pops).enumerate() {
+                if let Some(s) = &c.savings {
+                    pop.savings = s[pi];
+                } else if pop.size > 0 && size != pop.size {
+                    // Each pop's savings scaled by its size: money appears where people arrive
+                    // and vanishes where they leave (PS1, `savings_follow_people`, mends it).
                     pop.savings = pop.savings.mul_ratio(size.max(0), pop.size);
                 }
                 pop.size = size;
@@ -2414,7 +2458,7 @@ mod strike_tests {
             .expect("a region with war industry");
         let mv = super::super::migration::Moves::default();
         let run = |strike| {
-            let mut c = labour_region(cat, r, &mv, None, None, false, None, false);
+            let mut c = labour_region(cat, r, &mv, None, None, false, None, false, None);
             on_strike(cat, r, &mut c.staffing, strike);
             c
         };

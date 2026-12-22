@@ -164,7 +164,40 @@ não, e passa a morar na cidade.
   (passaporte interno: propiska soviética, hukou chinês, leis de passe). Restrita deixa passar 1/4
   do fluxo dentro do estado e 1/10 entre estados.
 - O dinheiro acompanha quem se muda na proporção do tamanho do grupo (regra da fase 1 para troca de
-  profissão), o que cria ou destrói um pouco de poupança entre regiões.
+  profissão), o que cria ou destrói poupança: ver a seção seguinte.
+
+### A poupança vai com a pessoa (PS1, `savings_follow_people`, desligada)
+
+**O defeito.** No mês do trabalho (`econ::monthly::Labour`), a poupança de cada grupo era
+multiplicada por tamanho novo ÷ tamanho antigo. O grupo que cresce ganha dinheiro que ninguém
+trouxe, o que encolhe perde dinheiro que ninguém levou, e a conta explode quando o grupo de destino
+estava quase vazio, como os soldados no mês de uma convocação. Medido na França, perfil rd1: a
+poupança criada, líquida, foi de 51 % do PIB em 1965, 112 % em 1975 e 181 % em 1985. No mundo, em
+ano comum, 0,1 % a 0,5 % do PIB por ano.
+
+**A regra.** Cada movimento tira do grupo de origem a parte por cabeça de quem sai e a põe no grupo
+de destino, também quando ele estava vazio. Vale para todo movimento do mês:
+
+| Movimento | De | Para |
+|---|---|---|
+| Para a cidade do próprio estado | camponês | operário |
+| Para a cidade de outro estado do país | camponês | operário de lá |
+| Para a fronteira agrícola vizinha | camponês | camponês de lá |
+| Convocação e dispensa | camponês ou operário; soldado | soldado; camponês |
+| Folha do Estado (servidor, clero) | camponês ou operário; o excesso cortado | servidor ou clero; operário |
+| Promoção e volta de quem ficou sem vaga | a profissão deixada | a profissão nova |
+
+- Todo movimento tem origem e destino conhecidos: não há rateio de saldo líquido. Os movimentos
+  andam na ordem do mês, e quem chega e sai no mesmo mês leva a média do grupo naquele ponto.
+- A soma de cada mercado antes e depois é a mesma até a última unidade: o que sai de um grupo é o
+  que entra no outro, e quando o grupo inteiro sai leva tudo, sem resto de arredondamento.
+- **Moeda e balanço externo:** nenhum. A migração desta fase não sai do mercado, e as colônias usam
+  a moeda da metrópole.
+- **Fora da regra:** quem emigra para outro país (`demography`) sai sem poupança; ela fica com o
+  grupo de origem, sem criar nem destruir dinheiro, e quem chega entra sem nada. Levar a poupança
+  pediria converter a moeda e lançar no balanço externo, o que é regra nova. Nascimento divide a
+  poupança do grupo por mais gente e a morte a deixa com os que ficam (herança).
+- Sem estado novo no save.
 
 ## Moeda, banco central e dívida
 
