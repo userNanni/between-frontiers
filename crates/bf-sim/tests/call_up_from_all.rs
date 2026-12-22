@@ -184,8 +184,8 @@ fn a_save_of_81_opens() {
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
     assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
-    // The empty years of the drive (84), farms (83) and record (82), the last three fields.
-    assert_eq!([b.pop(), b.pop(), b.pop()], [Some(0); 3]);
+    // The empty switches (86), years of the drive (84), farms (83) and record (82), the last four.
+    assert_eq!([b.pop(), b.pop(), b.pop(), b.pop()], [Some(0); 4]);
     b[at..at + 4].copy_from_slice(&81u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
 }

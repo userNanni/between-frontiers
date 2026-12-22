@@ -649,6 +649,8 @@ pub struct Investment {
     /// `Switches::occupier_works` (OC1): the occupier builds railways and roads on the land it
     /// holds.
     pub occupier_works: bool,
+    /// `Switches::switch_by_level` (TM1): a new level runs the method it was built for.
+    pub by_level: bool,
     /// `Switches::fixed_methods`: new plants of a kind whose method is fixed run it.
     pub fixed_methods: bool,
     /// `Switches::state_industry`: the state's plants start on the country's method.
@@ -770,7 +772,8 @@ pub struct InvestmentChanges {
     /// Money each market's pool has left this month after the works it started at home: the
     /// reading point for capital that crosses borders (not applied; the hash does not see it).
     pub leftover: Vec<Fixed>,
-    closes: Vec<(usize, u16)>,
+    /// Plants that close levels for their losses: state, kind, method.
+    closes: Vec<(usize, u16, u8)>,
     public: Vec<super::state::Project>,
     /// Productive works the government ordered this month (`econ::industry`): (region, kind).
     ordered: Vec<(u32, u16)>,
@@ -1199,11 +1202,12 @@ impl System<GameWorld> for Investment {
                 // the state keeps it while it wants it.
                 // Nor are the state's levels of a common plant (`econ::industry`, E2): only
                 // the private ones close.
-                if p.levels > world.industry.state_level(ri, p.kind)
+                if p.levels > 0
+                    && r.levels_of(p.kind) > world.industry.state_level(ri, p.kind)
                     && p.losing_weeks >= LOSING_WEEKS_TO_CLOSE
                     && !cat.buildings[p.kind as usize].state_firm
                 {
-                    closes.push((ri, p.kind));
+                    closes.push((ri, p.kind, p.method));
                 }
             }
         }
@@ -1239,11 +1243,7 @@ impl System<GameWorld> for Investment {
             for s in world.foreign.stakes() {
                 let r = &econ.regions[s.region as usize];
                 let (mi, k) = (r.market as usize, s.kind as usize);
-                let u = r
-                    .plants
-                    .iter()
-                    .find(|p| p.kind == s.kind)
-                    .map_or(Fixed::ZERO, |p| p.utilization);
+                let u = r.utilization_of(s.kind).unwrap_or(Fixed::ZERO);
                 built[mi][k] -= Fixed::from_int(s.levels);
                 used[mi][k] -= Fixed::from_int(s.levels) * u;
                 let f = &mut foreign_here[s.region as usize];
@@ -1331,12 +1331,12 @@ impl System<GameWorld> for Investment {
                     if b.public || b.informal || b.state_firm || b.traditional {
                         continue;
                     }
-                    let current = r.plants.iter().find(|p| p.kind as usize == kind);
+                    let built = r.levels_of(kind as u16);
                     let foreign = foreign_here
                         .get(ri)
                         .and_then(|f| f.iter().find(|(k, _)| *k as usize == kind))
                         .map_or(0, |e| e.1);
-                    let existing = (current.map_or(0, |p| p.levels) - foreign).max(0)
+                    let existing = (built - foreign).max(0)
                         + queued_home[ri]
                             .iter()
                             .find(|(k, _)| *k as usize == kind)
@@ -1346,8 +1346,11 @@ impl System<GameWorld> for Investment {
                     let local = super::local::local_output(cat, kind)
                         .filter(|&li| !national[r.market as usize][li]);
                     let busy_here = match local {
-                        Some(_) => current
-                            .is_none_or(|p| p.levels <= 0 || p.utilization >= BUSY_UTILIZATION),
+                        Some(_) => {
+                            built <= 0
+                                || r.utilization_of(kind as u16)
+                                    .is_none_or(|u| u >= BUSY_UTILIZATION)
+                        }
                         None => busy[r.market as usize][kind],
                     };
                     if !busy_here {
@@ -1614,19 +1617,28 @@ impl System<GameWorld> for Investment {
                 0
             }
         ];
-        for (ri, kind) in changes.closes {
+        for (ri, kind, method) in changes.closes {
             let market = usize::from(econ.regions[ri].market);
             // A tenth of a losing plant closes each month, at least one level.
-            let p = econ.regions[ri].plant_mut(kind);
-            let before = p.levels;
-            let state = world.industry.state_level(ri, kind);
-            p.levels -= ((p.levels - state) / 10).max(1).min(p.levels - state);
+            let r = &mut econ.regions[ri];
+            let before = r.levels_of(kind);
+            let private = before - world.industry.state_level(ri, kind);
+            let Some(p) = r
+                .plants
+                .iter_mut()
+                .find(|p| p.kind == kind && p.method == method)
+            else {
+                continue;
+            };
+            // Of the plant on this method, when the state runs two (`econ::switching`).
+            let private = private.min(p.levels);
+            let shut = (private / 10).max(1).min(private);
+            p.levels -= shut;
             p.losing_weeks = 0;
-            let shut = before - p.levels;
             if let Some(c) = closed.get_mut(market) {
                 *c += shut;
             }
-            foreign.plant_shrank(ri as u32, kind, before, p.levels);
+            foreign.plant_shrank(ri as u32, kind, before, before - shut);
             world
                 .confidence_series
                 .closed(econ.regions[ri].market, shut);
@@ -1686,11 +1698,7 @@ impl System<GameWorld> for Investment {
                     left: b.points,
                 });
             } else {
-                let p = econ.regions[b.region].plant_mut(b.kind);
-                if p.levels == 0 {
-                    p.method = b.method;
-                }
-                p.levels += 1;
+                econ.regions[b.region].open_level(b.kind, b.method, self.by_level);
                 foreign.finished(b.region as u32, b.kind, ctx.date.year);
             }
         }
@@ -1892,11 +1900,7 @@ fn abroad(
         premium
     };
     let existing = |ri: usize, kind: usize| -> i64 {
-        econ.regions[ri]
-            .plants
-            .iter()
-            .find(|p| p.kind as usize == kind)
-            .map_or(0, |p| p.levels)
+        econ.regions[ri].levels_of(kind as u16)
             + queued[ri]
                 .iter()
                 .find(|(k, _)| *k as usize == kind)
@@ -2364,11 +2368,7 @@ pub fn accept_one(
                     .chain(earlier)
                     .filter(|p| p.region == q.region && p.kind == q.kind)
                     .count() as i64;
-                let built = r
-                    .plants
-                    .iter()
-                    .find(|p| p.kind == q.kind)
-                    .map_or(0, |p| p.levels);
+                let built = r.levels_of(q.kind);
                 if built + queued >= super::public::level_ceiling(b, r, year) {
                     return None;
                 }
