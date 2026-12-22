@@ -45,6 +45,9 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     if let Some(rows) = &f.depot_cap {
         depot(ui, i18n, cx.catalogue, rows);
     }
+    if let Some(c) = &f.came_from {
+        came_from(ui, i18n, c);
+    }
     if let Some(a) = &f.army {
         bf_ui_kit::gap(ui, space::MD);
         army(ui, i18n, a);
@@ -768,6 +771,35 @@ fn depot(
     bf_ui_kit::small(ui, &i18n.tr("forces-depot-cap-note"));
     if rows.iter().any(|r| r.held > r.top) {
         bf_ui_kit::small(ui, &i18n.tr("forces-depot-cap-over"));
+    }
+}
+
+/// The men in uniform by the trade they left (`call_up_from_all`).
+fn came_from(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
+    let mut rows: Vec<(String, i64)> = c
+        .trades
+        .iter()
+        .map(|&(i, n)| {
+            let key = bf_sim::economy::PROFESSIONS.get(i).copied().unwrap_or("?");
+            (i18n.tr(&format!("profession-{key}")), n)
+        })
+        .collect();
+    rows.push((i18n.tr("forces-came-from-unrecorded"), c.unrecorded));
+    rows.push((i18n.tr("forces-came-from-colonies"), c.colonies));
+    rows.retain(|r| r.1 > 0);
+    if rows.is_empty() {
+        return;
+    }
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::caption(ui, &i18n.tr("forces-came-from"));
+    for (name, n) in rows {
+        bf_ui_kit::stat_row(ui, &name, &i18n.int(n));
+    }
+    if !c.trades.is_empty() {
+        bf_ui_kit::small(ui, &i18n.tr("forces-came-from-note"));
+    }
+    if c.unrecorded > 0 {
+        bf_ui_kit::small(ui, &i18n.tr("forces-came-from-unrecorded-note"));
     }
 }
 

@@ -2,7 +2,7 @@
 //! forces tab and the journal: what is under arms by unit type, how full its equipment is, how
 //! trained it is, the reserve and how much of it has reported.
 
-use bf_sim::econ::Catalogue;
+use bf_sim::econ::{Catalogue, WORKER_SHARE, prof};
 use bf_sim::game::GameWorld;
 use bf_sim::war::{CountryWar, Domain, Military, PeaceRules, men};
 use laplace_schelling::Fixed;
@@ -98,6 +98,52 @@ pub struct ForcesView {
     /// D2 (`depot_cap`): the depot against its ceiling, the equipment by the value of the
     /// ceiling and the ammunition last; `None` off.
     pub depot_cap: Option<Vec<DepotRow>>,
+    /// The trades the soldiers left (`call_up_from_all`); `None` off.
+    pub came_from: Option<CameFrom>,
+}
+
+/// Where the men in uniform came from (`GameWorld::called`), in men, not people. The three parts
+/// add up to every soldier of the country.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CameFrom {
+    /// The metropole's by the trade they left (`econ::prof`), largest first.
+    pub trades: Vec<(usize, i64)>,
+    /// The metropole's without a recorded trade: the soldiers of the start and of an old save.
+    pub unrecorded: i64,
+    /// All those of the colonies.
+    pub colonies: i64,
+}
+
+/// `regions`: whether it is a colony, the people of its soldiers and those of the record.
+fn came_from(regions: impl Iterator<Item = (bool, i64, [i64; prof::P])>) -> CameFrom {
+    let men = |people: f64| (people * f(WORKER_SHARE)).round() as i64;
+    let (mut by, mut unrecorded, mut colonies) = ([0.0; prof::P], 0.0, 0.0);
+    for (colony, uniform, called) in regions {
+        let uniform = uniform.max(0) as f64;
+        if colony {
+            colonies += uniform;
+            continue;
+        }
+        let all = called.iter().sum::<i64>() as f64;
+        // The dead of the month leave the record only at the next draft (`econ::called::draft`).
+        let alive = if all > uniform { uniform / all } else { 1.0 };
+        for (b, n) in by.iter_mut().zip(called) {
+            *b += n as f64 * alive;
+        }
+        unrecorded += (uniform - all).max(0.0);
+    }
+    let mut trades: Vec<(usize, i64)> = by
+        .iter()
+        .enumerate()
+        .map(|(i, &n)| (i, men(n)))
+        .filter(|&(_, n)| n > 0)
+        .collect();
+    trades.sort_by_key(|&(i, n)| (std::cmp::Reverse(n), i));
+    CameFrom {
+        trades,
+        unrecorded: men(unrecorded),
+        colonies: men(colonies),
+    }
 }
 
 /// D2 on screen (`bf_sim::war::depot_reading`): a good in the depot and the ceiling its purchases
@@ -892,6 +938,14 @@ pub fn read(
         kit: bf_sim::war::kit_reading(world, military, peace, ci)
             .map(|(k, r)| ((k != u64::MAX).then_some(k), r)),
         depot_cap: depot_rows(military, peace, c, &m.price),
+        came_from: peace.call_up_from_all.then(|| {
+            let regions = world.econ.regions.iter().enumerate();
+            came_from(
+                regions
+                    .filter(|(_, r)| r.market as usize == ci)
+                    .map(|(i, r)| (r.colony, r.pops[prof::SOLDIER].size, world.called.of(i))),
+            )
+        }),
     })
 }
 
@@ -936,6 +990,34 @@ mod tests {
 
     use super::*;
     use bf_sim::war::Formation;
+
+    /// Men by the trade they left, the dead of the month out of the record; those without a
+    /// record and those of the colonies apart; the three parts are all the soldiers.
+    #[test]
+    fn the_soldiers_by_the_trade_they_left() {
+        let called = |list: &[(usize, i64)]| {
+            let mut by = [0; prof::P];
+            for &(i, n) in list {
+                by[i] = n;
+            }
+            by
+        };
+        let v = came_from(
+            [
+                (
+                    false,
+                    1_000,
+                    called(&[(prof::PEASANT, 200), (prof::CLERK, 300)]),
+                ),
+                // Half of its record died this month.
+                (false, 500, called(&[(prof::PEASANT, 1_000)])),
+                (true, 250, called(&[(prof::PEASANT, 50)])),
+            ]
+            .into_iter(),
+        );
+        assert_eq!(v.trades, [(prof::PEASANT, 280), (prof::CLERK, 120)]);
+        assert_eq!((v.unrecorded, v.colonies), (200, 100));
+    }
 
     fn formation(elements: i64, raised: bool, steel: i64) -> Formation {
         Formation {
@@ -1006,6 +1088,7 @@ mod tests {
             budget: None,
             kit: None,
             depot_cap: None,
+            came_from: None,
             war,
         }
     }
