@@ -392,8 +392,7 @@ rolagem fica onde estava.
   - o teto é lido com os preços e a folha desta semana; o de janeiro pode sair diferente;
   - o gasto militar de verdade ao lado do teto (o teto é só de terra, sem marinha nem força
     aérea);
-  - na convocação, qual bem do equipamento falta, e quanto o depósito ganha por semana;
-  - o teto do depósito, se o dono decidir um.
+  - na convocação, qual bem do equipamento falta, e quanto o depósito ganha por semana.
 
 ### Falta de braços no estado (EW1, print 263)
 
@@ -411,6 +410,15 @@ rolagem fica onde estava.
   - a atração sobre quem vem de fora, que é do território inteiro, na aba da migração;
   - quantos chegaram ao estado no mês por causa das vagas;
   - uma camada do mapa com as vagas vazias, para achar onde falta gente.
+
+### Depósito contra o teto (D2, print 264)
+
+- **Tela mínima.** Com `depot_cap`, a aba Forças ganha, depois da reserva, uma linha por bem
+  militar: o valor no depósito e o do teto, e a munição em semanas de combate. Duas notas dizem o
+  que acontece no teto e com o que passa dele.
+- **Falta:**
+  - quanto o depósito de cada bem ganha ou perde por semana, e em quanto tempo chega ao teto;
+  - quanto dinheiro deixou de ser gasto por causa do teto.
 
 ### Exército em paz e teto do orçamento: linhas no lugar de parágrafos (print 262)
 

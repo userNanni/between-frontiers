@@ -2345,6 +2345,40 @@ fn depot_tops(
     tops
 }
 
+/// A military good in the depot against its ceiling (D2, `Switches::depot_cap`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DepotLine {
+    pub good: u16,
+    pub held: Fixed,
+    /// The purchases above the needs stop here; zero for a good no standing formation uses.
+    pub top: Fixed,
+    /// The weeks of combat the ceiling stands for, of the ammunition; `None` for equipment.
+    pub weeks: Option<u32>,
+}
+
+/// The depot of `c` against its ceilings, in the order of the goods, with what it holds of goods
+/// no standing formation uses. `None` with the switch off. For the screen; the tick does not
+/// call it.
+pub fn depot_reading(mil: &Military, peace: &PeaceRules, c: &CountryWar) -> Option<Vec<DepotLine>> {
+    let cap = peace.depot_cap.as_ref()?;
+    let tops = depot_tops(mil, peace, cap, &c.formations);
+    let mut goods: Vec<u16> = tops.iter().chain(&c.depot).map(|(g, _)| *g).collect();
+    goods.sort_unstable();
+    goods.dedup();
+    Some(
+        goods
+            .into_iter()
+            .map(|good| DepotLine {
+                good,
+                held: held(&c.depot, good),
+                top: held(&tops, good),
+                weeks: (good == mil.rules.ammunition).then_some(cap.ammo_weeks),
+            })
+            .filter(|l| l.held.is_positive() || l.top.is_positive())
+            .collect(),
+    )
+}
+
 /// How much of good `g` the depot still takes under `tops` ([`depot_tops`]). Nothing when it
 /// holds more: the excess stays, and leaves by the wear and by use.
 pub(crate) fn depot_room(tops: &[(u16, Fixed)], depot: &[(u16, Fixed)], g: u16) -> Fixed {
