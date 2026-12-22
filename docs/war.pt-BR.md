@@ -2720,7 +2720,8 @@ depósito cheio, luta a um quarto da força (`supply_floor`) já na primeira sem
 - **Gradual:** com menos de uma semana de combate em estoque, o depósito entrega a falta × (estoque ÷
   uma semana). A frente enfraquece ao longo de semanas. É valor de desenho, sem fonte.
 - A reposição é a da D2: a sobra do teto militar, até `ammo_weeks`.
-- Sem campo novo no save; a tela já mostra as semanas de munição no depósito (D2).
+- Sem campo novo no save. A aba Forças mostra, na guerra, quanto o mercado entrega e por quantas
+  semanas o depósito cobre a falta (`ammunition_reading`).
 
 **Limite conhecido:** com o mercado zerado o estoque abaixo de uma semana some em uma ou duas semanas;
 a queda é mais lenta quando o mercado ainda entrega uma parte.

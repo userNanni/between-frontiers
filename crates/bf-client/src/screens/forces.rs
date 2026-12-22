@@ -732,6 +732,123 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
     if let Some(b) = f.budget.as_ref().filter(|_| !f.mobilized) {
         budget(ui, i18n, b, f.by_class.is_some());
     }
+    if let Some(p) = &f.pay {
+        conscript_pay(ui, i18n, p);
+    }
+    if let Some(r) = f.room.as_ref().filter(|_| f.mobilized || f.called_up > 0) {
+        call_up_room(ui, i18n, r, f.mobilized, f.reserve);
+    }
+    if let Some(a) = &f.ammunition {
+        ammunition(ui, i18n, a);
+    }
+}
+
+/// OB1b (`conscript_payroll`): what the conscript and the reservist called up earn, beside the
+/// soldier's wage; nothing for an army of volunteers.
+fn conscript_pay(ui: &mut Ui, i18n: &I18n, p: &bf_sim::war::conscript::ConscriptReading) {
+    if p.conscripts + p.called <= 0 {
+        return;
+    }
+    let share = |mille: u32| arg(pct(i18n, f64::from(mille) / 10.0, 1));
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::caption(ui, &i18n.tr("forces-pay"));
+    if p.conscripts > 0 {
+        let value = i18n.tr_args(
+            "forces-pay-value",
+            &[
+                ("share", share(p.pay_mille)),
+                ("men", arg(i18n.int(p.conscripts))),
+            ],
+        );
+        bf_ui_kit::stat_row(ui, &i18n.tr("forces-pay-conscript"), &value);
+    }
+    if p.called > 0 {
+        let value = i18n.tr_args(
+            "forces-pay-value",
+            &[
+                ("share", share(p.pay_mille + p.family_mille)),
+                ("men", arg(i18n.int(p.called))),
+            ],
+        );
+        bf_ui_kit::stat_row(ui, &i18n.tr("forces-pay-called"), &value);
+        let family = i18n.tr_args(
+            "forces-pay-family",
+            &[
+                ("pay", share(p.pay_mille)),
+                ("family", share(p.family_mille)),
+            ],
+        );
+        bf_ui_kit::small(ui, &family);
+    }
+    bf_ui_kit::small(ui, &i18n.tr("forces-pay-note"));
+}
+
+/// CV1 (`essential_men`): the men in uniform against the ceiling of the call-up, those who stay
+/// at work, and why the mobilization stopped with men still in the reserve.
+fn call_up_room(
+    ui: &mut Ui,
+    i18n: &I18n,
+    r: &bf_sim::war::CallUpRoom,
+    mobilized: bool,
+    reserve: i64,
+) {
+    let n = |x: u64| arg(i18n.int(i64::try_from(x).unwrap_or(i64::MAX)));
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::caption(ui, &i18n.tr("forces-room"));
+    bf_ui_kit::stat_row(
+        ui,
+        &i18n.tr("forces-room-uniform"),
+        &i18n.tr_args(
+            "forces-room-value",
+            &[("uniform", n(r.uniform)), ("top", n(r.top))],
+        ),
+    );
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "forces-room-work",
+            &[("work", n(r.at_work())), ("of_age", n(r.of_age))],
+        ),
+    );
+    if mobilized && reserve > 0 && r.full() {
+        let text = i18n.tr_args("forces-room-full", &[("reserve", arg(i18n.int(reserve)))]);
+        accent(ui, &text);
+    }
+}
+
+/// MU1 (`depot_ammunition`): what the market delivers of the front's ammunition, how long the
+/// depot makes up the rest at this pace, and the rationing under a week of combat.
+fn ammunition(ui: &mut Ui, i18n: &I18n, a: &crate::forces_view::AmmunitionLine) {
+    let share = |x: f64| pct(i18n, x * 100.0, 0);
+    let weeks = |x: f64| i18n.tr_args("forces-ammo-weeks", &[("weeks", arg(i18n.decimal(x, 1)))]);
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::caption(ui, &i18n.tr("forces-ammo"));
+    bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-market"), &share(a.delivered));
+    match a.weeks_left {
+        Some(w) => bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-left"), &weeks(w)),
+        None => bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-alone"), &weeks(a.weeks_alone)),
+    }
+    if a.rationed {
+        let key = if a.weeks_alone > 0.0 {
+            "forces-ammo-rationed"
+        } else {
+            "forces-ammo-empty"
+        };
+        warn(ui, &i18n.tr_args(key, &[("share", arg(share(a.share)))]));
+    }
+    bf_ui_kit::small(ui, &i18n.tr("forces-ammo-note"));
+}
+
+/// A line that asks for attention without being a danger.
+fn accent(ui: &mut Ui, text: &str) {
+    ui.add(
+        egui::Label::new(
+            egui::RichText::new(text)
+                .font(bf_ui_kit::theme::sans(bf_ui_kit::tokens::size::SMALL))
+                .color(color::ACCENT),
+        )
+        .wrap(),
+    );
 }
 
 /// D2 (`depot_cap`): each good of the depot against the ceiling its purchases stop at.

@@ -462,6 +462,24 @@ rolagem fica onde estava.
   - o mesmo por estado, no mapa ou na aba da população;
   - as colônias por ofício.
 
+### Soldo, teto da convocação e munição da frente (OB1b, CV1 e MU1, print 267)
+
+- **Tela mínima.** Cada quadro da aba Forças só aparece com a chave ligada e com o que dizer:
+  - `conscript_payroll`: o que ganham o conscrito e o reservista convocado, em parte do salário do
+    soldado, e quantos são. Um exército só de voluntários não mostra nada;
+  - `essential_men`: os homens de farda contra o teto e quantos ficam no trabalho, durante a
+    mobilização e enquanto houver convocados. No teto, a tela diz por que a chamada parou;
+  - `depot_ammunition`: na guerra, quanto o mercado entrega, por quantas semanas o depósito cobre o
+    que falta e o aviso de racionamento. A dica da rota, na janela Guerra, passa a contar o depósito.
+- Os números vêm de `conscript_reading`, `call_up_reading` e `ammunition_reading`, com as mesmas
+  contas da regra. Na mobilização e na guerra a aba é lida toda semana; em paz, uma vez por mês.
+- **Duas contas de semanas.** A linha de munição do depósito contra o teto (D2) conta só as
+  formações em pé; a da frente conta também os convocados. Com as duas chaves ligadas os números
+  diferem.
+- **Falta:**
+  - quanto o auxílio às famílias custa por semana ao Tesouro;
+  - o aviso de racionamento fora da aba Forças, na janela Guerra ou no diário.
+
 ### Exército em paz e teto do orçamento: linhas no lugar de parágrafos (print 262)
 
 - Os dois parágrafos da aba Forças (o exército em paz e o teto do orçamento, #635) são densos. No
