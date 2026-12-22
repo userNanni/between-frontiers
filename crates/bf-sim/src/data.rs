@@ -2134,6 +2134,12 @@ impl GameData {
             if !self.switches.conscript_payroll {
                 peace.conscript_pay = None;
             }
+            // QP1: part of the peace army is of career; off, the law may take every man in it.
+            if let Some(pay) = peace.conscript_pay.as_mut()
+                && !self.switches.career_cadre
+            {
+                pay.cadre_mille = 0;
+            }
             peace.call_up_by_kit = self.switches.call_up_by_kit;
             peace.call_up_from_all = self.switches.call_up_from_all;
             // CV1: part of the men of service age stays at work; off, all of them can be called.

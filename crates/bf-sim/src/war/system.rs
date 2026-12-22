@@ -1340,7 +1340,8 @@ impl Forces {
                         let drafted = class * i64::from(law.max(0)) / 1000;
                         (cap.clone(), m.gov_workers, drafted)
                     });
-                    let ranks = ranks(&cap, land_men, drafted, months);
+                    let pay = self.peace.conscript_pay.as_ref();
+                    let ranks = ranks(&cap, pay, land_men, drafted, months);
                     target = budget_target(
                         &cap,
                         target,
@@ -2314,9 +2315,19 @@ pub(crate) fn conscripts_of(land_men: i64, drafted: i64, months: u16) -> i64 {
 }
 
 /// OB1 A: `drafted` men of each year's class serve `months` (12 when nothing sets them), the rest
-/// of `land_men` serve `cap.volunteer_months`.
-fn ranks(cap: &super::state::BudgetCap, land_men: i64, drafted: i64, months: u16) -> Ranks {
-    let conscripts = conscripts_of(land_men, drafted, months);
+/// of `land_men` serve `cap.volunteer_months`. With the conscripts' own pay (`pay`, OB1b), the
+/// conscripts are the ones the payroll counts, the career cadre of QP1 left out.
+fn ranks(
+    cap: &super::state::BudgetCap,
+    pay: Option<&super::conscript::ConscriptPayRule>,
+    land_men: i64,
+    drafted: i64,
+    months: u16,
+) -> Ranks {
+    let conscripts = match pay {
+        Some(rule) => rule.conscripts(land_men, drafted, months),
+        None => conscripts_of(land_men, drafted, months),
+    };
     let months = if months > 0 { i64::from(months) } else { 12 };
     let volunteers = land_men.max(0) - conscripts;
     // Of a term shorter than a year, everyone leaves within it.
@@ -2774,7 +2785,8 @@ pub fn budget_reading(
         let drafted = class * i64::from(law.max(0)) / 1000;
         (cap.clone(), m.gov_workers, drafted)
     });
-    let ranks = ranks(&cap, land_men, drafted, months);
+    let pay = peace.conscript_pay.as_ref();
+    let ranks = ranks(&cap, pay, land_men, drafted, months);
     let (per_man, money, afford) = budget_afford(
         &cap,
         &ranks,

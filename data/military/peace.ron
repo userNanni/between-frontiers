@@ -61,9 +61,14 @@
     //   shillings a week and his wife's 17 made 450 per mille of the average man's wage of 69;
     //   here the pay and the allowance stay under it, since not every man called up is married.
     // - volunteer_law: the effect of volunteer_army in data/politics/laws.ron; it drafts nobody.
+    // - cadre_mille (QP1; switch career_cadre, off): the officers and long-service sergeants, at
+    //   least 150 per mille of the land army in peace. DESIGN VALUE inside the range of the
+    //   sources: Romania 14.7 % about 1923 (League of Nations, Armaments Year-Book 1924, p. 669)
+    //   and 17.7 % in 1938-39 (Year-Book 1939/40, p. 300), Czechoslovakia 14.9 % in 1923 (1924,
+    //   p. 347), Finland 19.9 % in 1936-39 (1939/40, p. 126).
     conscript_pay: Some((
         curve: [(5000, 20), (10000, 35), (20000, 62), (35000, 98), (50000, 130)],
-        family_mille: 300, volunteer_law: 20,
+        family_mille: 300, volunteer_law: 20, cadre_mille: 150,
     )),
     // D2 (switch depot_cap, off): the depot stops taking a good once it holds stock_mille per
     // mille of what the standing formations (the called-up men out) hold of it at full

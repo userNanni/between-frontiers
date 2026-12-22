@@ -2210,6 +2210,11 @@ pub struct Switches {
     /// same number. Off: every soldier earns the soldier's wage, and the cap counts a conscript
     /// at `budget.conscript_pay_mille`.
     pub conscript_payroll: bool,
+    /// QP1, the career cadre (`war::conscript`, docs/war.pt-BR.md, "O quadro de carreira (QP1)"):
+    /// at least `conscript_pay.cadre_mille` of the land army in peace is of career and earns the
+    /// soldier's wage, in the payroll and in the budget's cap. Needs `conscript_payroll`. Off:
+    /// where the law takes more men than the army holds, everyone in it is a conscript.
+    pub career_cadre: bool,
     /// OB1 B, the call-up by the kit (`war::system::kit_men`): the reserve reports only as far as
     /// the depot equips the infantry, and the equipment goes with the men; the rest waits for
     /// the depot to fill. Off: a share of the reserve each week whatever the depot holds
@@ -2857,6 +2862,7 @@ impl Switches {
         "call_up_by_kit",
         "call_up_from_all",
         "conscript_payroll",
+        "career_cadre",
         "customs_duties",
         "demob_follows_war",
         "depot_ammunition",
@@ -3016,6 +3022,7 @@ impl Switches {
             "call_up_by_kit" => self.call_up_by_kit = true,
             "call_up_from_all" => self.call_up_from_all = true,
             "conscript_payroll" => self.conscript_payroll = true,
+            "career_cadre" => self.career_cadre = true,
             "customs_duties" => self.customs_duties = true,
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
