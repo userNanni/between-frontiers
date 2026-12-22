@@ -120,6 +120,9 @@ pub struct Labour {
     /// PS1 (`game::Switches::savings_follow_people`): who changes profession or state takes
     /// their savings along, by head ([`Purse`]).
     pub savings_follow: bool,
+    /// `game::Switches::call_up_from_all`: the soldiers come from every trade of their state and
+    /// go back to the trade they left, all of the gap in the month (`econ::called`).
+    pub from_all: bool,
 }
 
 /// Share of the gap between the crew a plant has and the crew its use needs that it lays off
@@ -139,6 +142,8 @@ pub struct LabourChange {
     /// The pops' savings after the moves (`Labour::savings_follow`); `None`, each pop's savings
     /// are scaled by its size.
     savings: Option<[Fixed; P]>,
+    /// Those in uniform by the trade they left (`Labour::from_all`).
+    called: Option<[i64; P]>,
     staffing: Vec<Fixed>,
     /// Levels of urban self-employment the town's jobless labourers fill this month.
     informal: Option<i64>,
@@ -247,6 +252,7 @@ fn labour_region(
     payroll: Option<[i64; 2]>,
     soldiers_follow: bool,
     savings: Option<[Fixed; P]>,
+    mut called: Option<[i64; P]>,
 ) -> LabourChange {
     let mut required = [0i64; P];
     // Self-employment is sized below, from the labourers the plants leave idle.
@@ -283,7 +289,27 @@ fn labour_region(
             }
             _ => target,
         };
-        let gap = target - pops[pi].0;
+        let mut gap = target - pops[pi].0;
+        if let (prof::SOLDIER, Some(_), Some(called)) = (pi, soldiers, called.as_mut()) {
+            let sizes: [i64; P] = std::array::from_fn(|i| pops[i].0);
+            for (i, n) in super::called::draft(&sizes, called, gap)
+                .into_iter()
+                .enumerate()
+            {
+                if n > 0 {
+                    purse.carry(i, pi, n, pops[i].0);
+                } else {
+                    purse.carry(pi, i, -n, pops[pi].0);
+                }
+                pops[i].0 -= n;
+                pops[pi].0 += n;
+            }
+            continue;
+        }
+        // The posts of the servants and the clergy in uniform wait for them.
+        if let (Some(called), true) = (&called, gap > 0) {
+            gap = (gap - called[pi]).max(0);
+        }
         // Above a fixed payroll, the excess leaves gradually (retirements, frozen posts,
         // lay-offs) and joins the town's labourers.
         if gap < 0 && fixed.is_some() {
@@ -408,6 +434,7 @@ fn labour_region(
     LabourChange {
         pops,
         savings: purse.0,
+        called,
         staffing,
         informal,
         pioneers: (r.pioneer_km2, None),
@@ -505,6 +532,7 @@ impl System<GameWorld> for Labour {
                     world.econ.markets[r.market as usize].levers.payroll(),
                     self.soldiers_follow,
                     savings.as_ref().map(|s| s[ri]),
+                    self.from_all.then(|| world.called.of(ri)),
                 );
                 if !r.colony {
                     let strike = world.war.antiwar.strike(r.market);
@@ -520,7 +548,11 @@ impl System<GameWorld> for Labour {
         for m in &mut econ.markets {
             m.gov_workers = 0;
         }
-        for (r, c) in econ.regions.iter_mut().zip(changes) {
+        let mut called = Vec::new();
+        for (ri, (r, c)) in econ.regions.iter_mut().zip(changes).enumerate() {
+            if let Some(by) = c.called.filter(|by| by.iter().any(|&n| n > 0)) {
+                called.push((ri as u32, by));
+            }
             for (pi, (pop, (size, employed))) in r.pops.iter_mut().zip(c.pops).enumerate() {
                 if let Some(s) = &c.savings {
                     pop.savings = s[pi];
@@ -553,6 +585,9 @@ impl System<GameWorld> for Labour {
                 .map(|&p| workers(r.pops[p].size))
                 .sum();
             econ.markets[r.market as usize].gov_workers += gov;
+        }
+        if self.from_all {
+            world.called.regions = called;
         }
     }
 }
@@ -2458,7 +2493,7 @@ mod strike_tests {
             .expect("a region with war industry");
         let mv = super::super::migration::Moves::default();
         let run = |strike| {
-            let mut c = labour_region(cat, r, &mv, None, None, false, None, false, None);
+            let mut c = labour_region(cat, r, &mv, None, None, false, None, false, None, None);
             on_strike(cat, r, &mut c.staffing, strike);
             c
         };

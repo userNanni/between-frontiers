@@ -5,6 +5,7 @@
 
 pub mod admin;
 pub mod biomass;
+pub mod called;
 pub mod capital;
 pub mod catalogue;
 pub(crate) mod compat;
