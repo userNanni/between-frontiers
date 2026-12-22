@@ -95,6 +95,59 @@ pub struct ForcesView {
     /// OB1 B (`call_up_by_kit`): the reservists the depot equips as infantry (`None` when the
     /// infantry needs no equipment) and the reserve; `None` off.
     pub kit: Option<(Option<u64>, u64)>,
+    /// D2 (`depot_cap`): the depot against its ceiling, the equipment by the value of the
+    /// ceiling and the ammunition last; `None` off.
+    pub depot_cap: Option<Vec<DepotRow>>,
+}
+
+/// D2 on screen (`bf_sim::war::depot_reading`): a good in the depot and the ceiling its purchases
+/// stop at.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DepotRow {
+    pub good: u16,
+    /// Real dollars at this week's prices; for the ammunition, weeks of combat.
+    pub held: f64,
+    /// As `held`; 0 for a good no standing formation uses.
+    pub top: f64,
+    /// The row counts weeks of combat.
+    pub weeks: bool,
+}
+
+/// The rows of [`ForcesView::depot_cap`].
+fn depot_rows(
+    military: &Military,
+    peace: &PeaceRules,
+    c: &CountryWar,
+    price: &[Fixed],
+) -> Option<Vec<DepotRow>> {
+    let mut rows: Vec<DepotRow> = bf_sim::war::depot_reading(military, peace, c)?
+        .into_iter()
+        .map(|l| {
+            let p = f(price[usize::from(l.good)]);
+            // The ammunition in weeks, unless no formation fires any: then by its value.
+            match l.weeks.filter(|_| l.top.is_positive()) {
+                Some(w) => DepotRow {
+                    good: l.good,
+                    held: f(l.held) / f(l.top) * f64::from(w),
+                    top: f64::from(w),
+                    weeks: true,
+                },
+                None => DepotRow {
+                    good: l.good,
+                    held: f(l.held) * p,
+                    top: f(l.top) * p,
+                    weeks: false,
+                },
+            }
+        })
+        .collect();
+    rows.sort_by(|a, b| {
+        a.weeks
+            .cmp(&b.weeks)
+            .then(b.top.total_cmp(&a.top))
+            .then(a.good.cmp(&b.good))
+    });
+    Some(rows)
 }
 
 /// OB1 A on screen (`bf_sim::war::budget_reading`): the land army in peace now, the men the
@@ -838,6 +891,7 @@ pub fn read(
         budget: budget_line(world, military, peace, politics, ci),
         kit: bf_sim::war::kit_reading(world, military, peace, ci)
             .map(|(k, r)| ((k != u64::MAX).then_some(k), r)),
+        depot_cap: depot_rows(military, peace, c, &m.price),
     })
 }
 
@@ -951,6 +1005,7 @@ mod tests {
             refill: false,
             budget: None,
             kit: None,
+            depot_cap: None,
             war,
         }
     }

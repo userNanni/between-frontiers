@@ -115,3 +115,53 @@ fn the_ammunition_stops_at_weeks_of_combat() {
     assert!(depot.is_positive(), "the depot holds ammunition");
     assert!(depot <= (week * weeks).mul_ratio(101, 100));
 }
+
+/// What the screen reads (`war::depot_reading`): the depot and the ceiling the purchases stop at,
+/// good by good, and nothing with the switch off.
+#[test]
+fn the_reading_gives_the_depot_and_its_ceiling() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let load = |rules| GameData::load_with(&root, rules).unwrap_or_else(|e| panic!("{e}"));
+    let d = load("war,forces,depot_cap");
+    let war = d.war.as_ref().unwrap();
+    let (mil, peace) = (&war.military, war.peace.as_ref().unwrap());
+    let arms = d.catalogue.good("small_arms").expect("small_arms");
+    let grain = d.catalogue.good("grain").expect("grain");
+    let w = d.new_world();
+    let mut c = w
+        .countries
+        .iter()
+        .zip(&w.war.countries)
+        .find(|((_, x), _)| x.tag == "FRA")
+        .map(|(_, c)| c.clone())
+        .unwrap();
+    let kit: Fixed = c
+        .formations
+        .iter()
+        .flat_map(|f| {
+            mil.spec(f.unit, f.generation as usize)
+                .equipment
+                .iter()
+                .filter(|(g, _)| *g == arms)
+                .map(|(_, per)| *per * f.elements)
+        })
+        .sum();
+    // A good no formation uses, beside the arms.
+    c.depot = vec![(arms, kit * 3), (grain, Fixed::ONE)];
+    c.depot.sort_unstable();
+    let lines = bf_sim::war::depot_reading(mil, peace, &c).expect("on");
+    let of = |g: u16| lines.iter().find(|l| l.good == g).copied();
+    let a = of(arms).expect("the arms");
+    assert_eq!((a.held, a.top, a.weeks), (kit * 3, kit, None));
+    let g = of(grain).expect("the good without use");
+    assert_eq!((g.held, g.top), (Fixed::ONE, Fixed::ZERO));
+    let ammo = of(mil.rules.ammunition).expect("the ammunition");
+    let weeks = peace.depot_cap.as_ref().unwrap().ammo_weeks;
+    assert_eq!((ammo.held, ammo.weeks), (Fixed::ZERO, Some(weeks)));
+    assert!(ammo.top.is_positive());
+
+    // The switch off takes the ceiling out of the session's rules, which the screen reads.
+    let rules = load("war,forces").rules();
+    let (mil, peace) = rules.war.as_ref().expect("war rules");
+    assert!(bf_sim::war::depot_reading(mil, peace, &c).is_none());
+}
