@@ -34,7 +34,7 @@ fn per_mille(i18n: &I18n, millionths: f64) -> String {
 }
 
 fn pct(i18n: &I18n, x: f64) -> String {
-    crate::text::pct_text(i18n, i18n.decimal(x * 100.0, 0))
+    crate::text::share_text(i18n, x, 0)
 }
 
 pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &PropagandaView) {

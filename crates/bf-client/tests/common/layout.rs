@@ -48,6 +48,8 @@ pub struct Node {
     pub rect: Rect,
     /// One of the country figures at the top: its parents in the tree lead to their frame.
     pub figure: bool,
+    /// The part of `rect` the scrolling area it is in lets through.
+    pub shown: Rect,
     /// In an area that scrolls, out of the part that shows. It is not drawn, but it still reports
     /// its place, over whatever lies there.
     pub scrolled: bool,
@@ -56,17 +58,23 @@ pub struct Node {
 pub fn nodes(h: &Harness<'_, App>) -> Vec<Node> {
     use egui::accesskit::Role;
     let screen = h.ctx.content_rect();
-    // A bar is as tall as the part that shows, and a sibling of what it scrolls.
+    // A bar is as tall as the part that shows, and comes right after what it scrolls: what lies
+    // beside them, such as a head that stays, is in sight.
     let bars: Vec<_> = h
         .query_all(egui_kittest::kittest::by())
         .filter_map(|n| {
             let a = n.accesskit_node();
             let b = a.bounding_box()?;
-            (a.role() == Role::ScrollBar && b.height() > b.width()).then_some((
-                a.parent()?.id(),
-                b.y0,
-                b.y1,
-            ))
+            if a.role() != Role::ScrollBar || b.height() <= b.width() {
+                return None;
+            }
+            let scrolls = a
+                .parent()?
+                .children()
+                .take_while(|c| c.id() != a.id())
+                .filter(|c| c.role() != Role::ScrollBar)
+                .last()?;
+            Some((scrolls.id(), b.y0, b.y1))
         })
         .collect();
     h.query_all(egui_kittest::kittest::by())
@@ -75,20 +83,29 @@ pub fn nodes(h: &Harness<'_, App>) -> Vec<Node> {
             let b = a.bounding_box()?;
             let parents: Vec<_> = std::iter::successors(a.parent(), |p| p.parent()).collect();
             let y = (b.y0 + b.y1) / 2.0;
+            let rect = Rect::from_min_max(
+                egui::pos2(b.x0 as f32, b.y0 as f32),
+                egui::pos2(b.x1 as f32, b.y1 as f32),
+            );
+            let mut shown = rect;
+            let mut scrolled = false;
+            for (_, y0, y1) in bars
+                .iter()
+                .filter(|(of, ..)| parents.iter().any(|p| p.id() == *of))
+            {
+                shown.min.y = shown.min.y.max(*y0 as f32);
+                shown.max.y = shown.max.y.min(*y1 as f32);
+                scrolled |= y < *y0 || y > *y1;
+            }
             Some(Node {
                 figure: parents.iter().any(|p| {
                     p.role() == Role::Window && p.label().as_deref() == Some("country-figures")
                 }),
-                scrolled: a.role() != Role::ScrollBar
-                    && bars.iter().any(|(of, y0, y1)| {
-                        (y < *y0 || y > *y1) && parents.iter().skip(1).any(|p| p.id() == *of)
-                    }),
+                shown,
+                scrolled,
                 role: a.role(),
                 label: a.label().or_else(|| a.value()).unwrap_or_default(),
-                rect: Rect::from_min_max(
-                    egui::pos2(b.x0 as f32, b.y0 as f32),
-                    egui::pos2(b.x1 as f32, b.y1 as f32),
-                ),
+                rect,
             })
         })
         // Veils and catchers the size of the screen hold nothing to read.
@@ -201,17 +218,23 @@ pub fn no_overlapping_text(h: &Harness<'_, App>, case: &str) -> Vec<String> {
     out
 }
 
-/// The labels that run into each other. A country figure and a panel's text scrolled out of view
-/// do not: the screen does not draw that text. Two figures do, as any other two labels.
+/// The labels that run into each other. Text scrolled out of view and text that shows, such as
+/// a head over it, do not: the screen does not draw the first, nor the part of a line the area
+/// cuts. Two lines scrolled out do: they would as soon as they came into view.
 pub fn overlaps(labels: &[Node], case: &str) -> Vec<String> {
     let mut out = Vec::new();
     for (i, a) in labels.iter().enumerate() {
         for b in &labels[i + 1..] {
-            let both = a.rect.intersect(b.rect);
+            if a.scrolled != b.scrolled {
+                continue;
+            }
+            let both = if a.scrolled {
+                a.rect.intersect(b.rect)
+            } else {
+                a.shown.intersect(b.shown)
+            };
             let same_row = both.height() > a.rect.height().min(b.rect.height()) * 0.5;
-            let not_drawn =
-                (a.figure && !b.figure && b.scrolled) || (b.figure && !a.figure && a.scrolled);
-            if same_row && both.width() > 1.0 && !not_drawn {
+            if same_row && both.width() > 1.0 {
                 out.push(format!(
                     "{case}: {:?} {:?} runs into {:?} {:?}",
                     a.label, a.rect, b.label, b.rect
