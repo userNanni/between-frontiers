@@ -47,6 +47,24 @@
     budget: Some((
         land_mille: 20, conscript_pay_mille: 24, volunteer_months: 84, cut_mille: 250,
     )),
+    // OB1b (switch conscript_payroll, off; war::conscript): what the treasury pays a conscript in
+    // money, per mille of the soldier's wage, by the country's GDP per head (dollars of 2011),
+    // linear in between and flat outside; the same number goes to the budget above.
+    // - curve: fitted to 20 published pays of 8 countries over the wage of the day (Poland 1938,
+    //   France 1959-99, West Germany 1981-89, Spain, the USSR, Italy, South Korea, Turkey), with
+    //   the income of the Maddison Project 2023: income explains 61 % of the spread, the usual
+    //   error is a third. The United Kingdom paid 2.4 to 5.2 times the curve and the United
+    //   States of 1970 7.5 times; no country has an exception. Sources in docs/war.pt-BR.md.
+    // - The ends, 20 and 130, are near the least and the most seen in those 8 countries: DESIGN
+    //   VALUES (calibration).
+    // - family_mille: DESIGN VALUE (calibration), 300. In September 1939 a British private's 14
+    //   shillings a week and his wife's 17 made 450 per mille of the average man's wage of 69;
+    //   here the pay and the allowance stay under it, since not every man called up is married.
+    // - volunteer_law: the effect of volunteer_army in data/politics/laws.ron; it drafts nobody.
+    conscript_pay: Some((
+        curve: [(5000, 20), (10000, 35), (20000, 62), (35000, 98), (50000, 130)],
+        family_mille: 300, volunteer_law: 20,
+    )),
     // D2 (switch depot_cap, off): the depot stops taking a good once it holds stock_mille per
     // mille of what the standing formations (the called-up men out) hold of it at full
     // equipment. What is above it stays and wears out. DESIGN VALUE (calibration): 1000, a

@@ -27,6 +27,7 @@ pub mod catalogue;
 pub mod civil;
 pub mod colonial;
 pub mod composition;
+pub mod conscript;
 pub mod conversion;
 pub mod crisis;
 pub mod demob;
@@ -178,7 +179,11 @@ pub fn load(
     };
     let peace_path = data.join("military/peace.ron");
     let peace = if peace_path.is_file() {
-        Some(read::<PeaceRules>(&peace_path)?)
+        let peace = read::<PeaceRules>(&peace_path)?;
+        if let Some(why) = peace.conscript_pay.as_ref().and_then(|r| r.check()) {
+            return Err(format!("{}: {why}", peace_path.display()));
+        }
+        Some(peace)
     } else {
         None
     };

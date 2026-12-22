@@ -2203,6 +2203,13 @@ pub struct Switches {
     /// those who serve complete their term: a cut only makes the next class smaller. Off: only the law and the men of service age set it, and the
     /// AI's budget floor followed the army (China under arms: 6.9 million in 2025 on rd1).
     pub peace_army_budget: bool,
+    /// OB1b, the conscripts' pay (`war::conscript`, docs/war.pt-BR.md, "O soldo do conscrito
+    /// (OB1b)"): the treasury pays a conscript the part of the soldier's wage that
+    /// `conscript_pay.curve` gives for the country's GDP per head and keeps him in kind, and a
+    /// reservist called up the same with an allowance to his family; the budget's cap reads the
+    /// same number. Off: every soldier earns the soldier's wage, and the cap counts a conscript
+    /// at `budget.conscript_pay_mille`.
+    pub conscript_payroll: bool,
     /// OB1 B, the call-up by the kit (`war::system::kit_men`): the reserve reports only as far as
     /// the depot equips the infantry, and the equipment goes with the men; the rest waits for
     /// the depot to fill. Off: a share of the reserve each week whatever the depot holds
@@ -2843,6 +2850,7 @@ impl Switches {
         "crisis_mobilise",
         "call_up_by_kit",
         "call_up_from_all",
+        "conscript_payroll",
         "customs_duties",
         "demob_follows_war",
         "depot_ammunition",
@@ -3000,6 +3008,7 @@ impl Switches {
             "crisis_mobilise" => self.crisis_mobilise = true,
             "call_up_by_kit" => self.call_up_by_kit = true,
             "call_up_from_all" => self.call_up_from_all = true,
+            "conscript_payroll" => self.conscript_payroll = true,
             "customs_duties" => self.customs_duties = true,
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
@@ -3306,6 +3315,17 @@ pub fn schedule_with_diag(
             .as_ref()
             .and_then(|f| f.conduct.as_ref())
             .map_or(0, |k| k.rules.support.end_years);
+        // OB1b: the week pays the conscripts by the same rule the cap reads.
+        let conscripts = war
+            .as_ref()
+            .filter(|(_, peace)| peace.conscript_pay.is_some())
+            .map(|(mil, peace)| {
+                Arc::new(crate::war::conscript::ConscriptPay {
+                    mil: Arc::clone(mil),
+                    peace: Arc::clone(peace),
+                    politics: politics.clone(),
+                })
+            });
         if let Some((military, peace)) = war {
             let mut forces = crate::war::Forces::new(
                 Arc::clone(&cat),
@@ -3367,6 +3387,7 @@ pub fn schedule_with_diag(
             private_debt,
             split: switches.split_nontradeables,
             split_buyers: switches.split_state_buyers && switches.split_nontradeables,
+            conscripts,
         });
         // The war economy (EG1): civilian plants convert to the military goods and back.
         if let Some(rules) = &war_economy {

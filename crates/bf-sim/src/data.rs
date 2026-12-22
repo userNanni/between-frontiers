@@ -2130,6 +2130,10 @@ impl GameData {
             if !self.switches.peace_army_budget {
                 peace.budget = None;
             }
+            // OB1b: the conscripts' own pay; off, the soldier's wage for all.
+            if !self.switches.conscript_payroll {
+                peace.conscript_pay = None;
+            }
             peace.call_up_by_kit = self.switches.call_up_by_kit;
             peace.call_up_from_all = self.switches.call_up_from_all;
             // D2: the depot stops at the standing formations' equipment; off, it fills on.

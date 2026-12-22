@@ -98,6 +98,10 @@ pub struct PeaceRules {
     /// switch off: nothing caps the January size but the law and the men of service age.
     #[serde(default)]
     pub budget: Option<BudgetCap>,
+    /// OB1b, the conscripts' pay (`Switches::conscript_payroll`, `war::conscript`); `None` with
+    /// the switch off: every soldier earns the same wage.
+    #[serde(default)]
+    pub conscript_pay: Option<super::conscript::ConscriptPayRule>,
     /// OB1 B, the call-up by the kit (`Switches::call_up_by_kit`): the reserve reports only as
     /// far as the depot equips the infantry, and the equipment goes with the men. Off: the
     /// reserve reports a share each week whatever the depot holds.
@@ -182,7 +186,7 @@ pub struct BudgetCap {
     /// DESIGN VALUE (calibration): the land army's pay and upkeep, per mille of GDP.
     pub land_mille: u32,
     /// A conscript's pay in money, per mille of the state's average pay. The food and the
-    /// clothes are in the upkeep.
+    /// clothes are in the upkeep. With `conscript_pay` on, its curve takes this one's place.
     pub conscript_pay_mille: u32,
     /// The months under arms of a volunteer.
     pub volunteer_months: u32,

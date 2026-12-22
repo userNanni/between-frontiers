@@ -186,6 +186,7 @@ fn the_foreign_share_of_profit_leaves_for_the_owners_fund() {
         stock: false,
         biomass: None,
         admin: None,
+        conscripts: None,
         occupied_works: false,
         occupier_works: false,
         state_industry: false,
