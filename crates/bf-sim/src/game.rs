@@ -2254,6 +2254,10 @@ pub struct Switches {
     /// OF1 (`econ::setup`): the country's jobs of 1925 leave 5 % without work; the roof on a
     /// state's jobs only spreads them. Off: the roof also limits the country's jobs.
     pub jobs_beyond_town_room: bool,
+    /// OF1 (`econ::yearly`): the farms' own productivity of 1925 (`farm_productivity_seed`)
+    /// closes on the rest of the economy's by the share of the state's farms that work with
+    /// machines or fertilizer. Off: the gap of 1925 stays for good.
+    pub farm_gap_closes: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2823,6 +2827,7 @@ impl Switches {
         "fiscal_capacity",
         "fallout_by_burst",
         "fallout_deaths",
+        "farm_gap_closes",
         "farm_productivity_seed",
         "fixed_methods",
         "fleet_fuel",
@@ -3021,6 +3026,7 @@ impl Switches {
             "last_plant_upkeep" => self.last_plant_upkeep = true,
             "builder_from_goods" => self.builder_from_goods = true,
             "farm_productivity_seed" => self.farm_productivity_seed = true,
+            "farm_gap_closes" => self.farm_gap_closes = true,
             "jobs_beyond_town_room" => self.jobs_beyond_town_room = true,
             "negotiation" => self.negotiation = true,
             "occupation_resistance" => self.occupation_resistance = true,
@@ -3447,6 +3453,7 @@ pub fn schedule_with_diag(
             scarcity: switches.wage_by_scarcity,
             gradual: switches.gradual_switches,
             last_plant_upkeep: switches.last_plant_upkeep,
+            farm_gap: switches.farm_gap_closes,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {

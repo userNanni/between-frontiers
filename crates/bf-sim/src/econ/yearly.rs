@@ -65,6 +65,35 @@ pub struct Yearly {
     /// EF1 (`Switches::last_plant_upkeep`, `econ::last_plant`): the fund pays for the year's wear
     /// of the country's last level of a kind.
     pub last_plant_upkeep: bool,
+    /// OF1 (`Switches::farm_gap_closes`): farms' own productivity closes on the rest of the
+    /// economy's as they take up machines and fertilizer.
+    pub farm_gap: bool,
+}
+
+/// Share of the farms' 1925 gap a state closes a year once all its farms work with machines or
+/// fertilizer (`Yearly::farm_gap`). DESIGN VALUE, without a source.
+const FARM_CLOSE: Fixed = milli(50);
+
+/// Share of a state's farm levels that work with bought machines or fertilizer.
+fn modern_farms(cat: &Catalogue, r: &super::state::Region) -> Fixed {
+    let bought = [cat.good("machinery"), cat.good("fertilizer")];
+    let (mut modern, mut all) = (0, 0);
+    for p in &r.plants {
+        let b = &cat.buildings[p.kind as usize];
+        if b.farm.is_none() {
+            continue;
+        }
+        all += p.levels;
+        let inputs = &b.methods[p.method as usize].inputs;
+        if inputs.iter().any(|(g, _)| bought.contains(&Some(*g))) {
+            modern += p.levels;
+        }
+    }
+    if all > 0 {
+        Fixed::from_ratio(modern, all)
+    } else {
+        Fixed::ZERO
+    }
 }
 
 pub struct YearlyChanges {
@@ -312,6 +341,10 @@ impl System<GameWorld> for Yearly {
                     }
                 }
                 r.tfp = tfp;
+                if self.farm_gap && r.farm_tfp > Fixed::ZERO && r.farm_tfp < Fixed::ONE {
+                    let share = modern_farms(&self.cat, r);
+                    r.farm_tfp += (Fixed::ONE - r.farm_tfp) * share * FARM_CLOSE;
+                }
             }
         }
         // The state's worn levels leave its share, and the treasury asks for them again: they

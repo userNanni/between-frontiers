@@ -261,6 +261,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A precipitação mata mais tarde: a cada ano ela condena parte da gente da região a um câncer, e essas mortes chegam aos poucos, ao longo de anos.",
     ),
     (
+        "farm_gap_closes",
+        "O atraso da fazenda de 1925 diminui a cada ano, conforme as fazendas do estado passam a usar máquina ou adubo. Precisa da chave `farm_productivity_seed`. Desligada, o atraso fica o século todo.",
+    ),
+    (
         "farm_productivity_seed",
         "Em 1925 a fazenda de cada país produz por trabalhador o que ocupa a gente que o censo contava na agricultura; o resto da economia completa o PIB. Desligada, a fazenda rende tanto quanto a fábrica e emprega gente de menos.",
     ),

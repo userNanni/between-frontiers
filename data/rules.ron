@@ -617,6 +617,9 @@
     // OF1: the country's jobs of 1925 leave 5 % without work; the roof on a state's jobs only
     // spreads them. Off: the roof also limits the country's jobs.
     jobs_beyond_town_room: false,
+    // OF1: the farms' gap of 1925 closes by the share of them that work with machines or
+    // fertilizer. Off: it stays for good.
+    farm_gap_closes: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,
