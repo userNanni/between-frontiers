@@ -89,7 +89,8 @@ faixa a idade é uniforme) e a lei de conscrição:
   proporção.
 - **Chamáveis:** em idade × efeito `conscription` da lei em vigor (`volunteer_army` 2 %,
   `selective_service` 30 %, `universal_service` 80 %, de `data/politics/laws.ron`).
-- **Reservados:** parte dos chamáveis que fica no trabalho essencial (`reserved_share`).
+- **Reservados:** parte dos chamáveis que fica no trabalho essencial (`reserved_share`, 400 ‰; no tick,
+  só com a chave `essential_men`, sobre os homens em idade).
 - **Disponíveis:** chamáveis − reservados − já em serviço. Cada homem mobilizado sai da força de
   trabalho; a economia sente a falta na semana seguinte.
 
@@ -2464,9 +2465,33 @@ camponeses (de 52,2 para 67,5 milhões de pessoas no mercado francês, de abril 
 
 - O grupo dos soldados anda no dia 1 e a convocação anda toda semana; dentro do mês os dois números
   diferem.
-- Nada reserva homens para a economia. Na rodada rd1 de 101 anos com esta chave e a PS1, a França de
+- Nada reserva homens para a economia sem a chave `essential_men` (CV1, abaixo). Na rodada rd1 de 101 anos com esta chave e a PS1, a França de
   março de 1985 chega ao limite: 12,5 milhões de farda, todos os homens de 18 a 45 anos da metrópole.
-  Reservar uma parte é decisão do dono (CV1).
+
+### O teto da convocação (CV1, chave `essential_men`, desligada)
+
+Decisão do dono de 2026-12-22. Só age com `call_up_from_all` ligada.
+
+**A regra** (`war::system::Forces::men_to_call`): a convocação para quando 600 ‰ dos homens de 18 a
+45 anos da metrópole estão em uniforme, com o exército de paz na conta. Os outros 400 ‰
+(`reserved_share` em `data/military/rules.ron`) ficam no trabalho: minas, ferrovias, fábricas de
+armas, campo, e os inaptos.
+- **Gradual:** o teto só para a chamada, semana a semana. Ninguém volta para casa por causa dele, e
+  quem não foi chamado continua na reserva.
+- Os 200 ‰ que estavam em `reserved_share` não tinham fonte e a convocação do jogo não os lia.
+
+**De onde vem o número:** 600 ‰ é o primeiro número redondo que nenhum país lido passou. Conta só quem
+estava em uniforme ao mesmo tempo; o acumulado de uma guerra inclui mortos e dispensados.
+- Alemanha, 1º de setembro de 1943: 9.823.000 na Wehrmacht ([bpb, a partir do BA-MA RW 4/v.
+  489](https://www.bpb.de/medien/205585/07_verpflegungsst%C3%A4rken.pdf)) sobre 16,8 a 17,4 milhões de
+  homens de 18 a 44 (censo de 17 de maio de 1939, *Wirtschaft und Statistik* 1940, nº 23, p. 519): de
+  56 a 59 %. O numerador inclui maiores de 45 e gente de fora do território de 1939.
+- Canadá, maio de 1945: 42,4 % ([Stacey, *Arms, Men and Governments*, 1970, apêndice
+  O](https://archive.org/download/31761117081471/31761117081471_djvu.txt)).
+- URSS, Itália, Áustria-Hungria e França, que lutaram em casa, não foram achadas por faixa de idade.
+
+**Limite conhecido:** a chamada tira de todos os ofícios por igual; reservar por ofício (mineiro,
+ferroviário, agricultor) fica para depois.
 
 ### O teto de orçamento e de equipamento (OB1, chaves `peace_army_budget` e `call_up_by_kit`, desligadas)
 

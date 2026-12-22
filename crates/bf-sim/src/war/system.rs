@@ -646,7 +646,8 @@ impl Forces {
 
     /// Men a mobilization can still take (`Switches::call_up_from_all`): those of service age in
     /// the metropole, and no more than its workers, less the men of `formations` who come from it
-    /// (all of them for a country without colonies, as [`place_soldiers`] puts them).
+    /// (all of them for a country without colonies, as [`place_soldiers`] puts them). CV1
+    /// (`Switches::essential_men`): of those of service age, `Rules::reserved_share` stay at work.
     fn men_to_call(&self, world: &GameWorld, ci: usize, formations: &[Formation]) -> u64 {
         let mine = || {
             let regions = world.econ.regions.iter();
@@ -662,7 +663,11 @@ impl Forces {
             .filter(|f| !(f.colonial && colonies))
             .map(|f| men(&self.military, f))
             .sum();
-        let of_age = self.men_of_service_age(world, ci);
+        let mut of_age = self.men_of_service_age(world, ci);
+        if self.peace.essential_men {
+            let stay = self.military.rules.reserved_share;
+            of_age -= (Fixed::from_int(of_age as i64) * stay).to_int_round() as u64;
+        }
         (workers.max(0) as u64)
             .min(of_age)
             .saturating_sub(uniform.max(0) as u64)

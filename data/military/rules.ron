@@ -78,8 +78,14 @@
     air_lethality: "0.04",
 
     service_age: (18, 45),
-    // A fifth of the men called up stay in essential work (mines, railways, arms plants).
-    reserved_share: 200,
+    // Of the men of service age, those who stay at work whatever the war (mines, railways, arms
+    // plants, farms, the unfit): read by the call-up with the switch essential_men. 400 leaves
+    // 600 per mille in uniform at once, the first round number no country read here passed:
+    // Germany on 1 September 1943 had 9,823,000 in the Wehrmacht (Bundeszentrale für politische
+    // Bildung, from BA-MA RW 4/v. 489) over 16.8 to 17.4 million men of 18 to 44 (census of 17 May
+    // 1939, Wirtschaft und Statistik 1940 no. 23, p. 519), 560 to 590 per mille; Canada in May
+    // 1945, 424 (Stacey, Arms, Men and Governments, 1970, appendix O).
+    reserved_share: 400,
 
     // Loss per 1,000 km: the lorry burns a tenth of what it carries; the rest lose little.
     mode_loss: [

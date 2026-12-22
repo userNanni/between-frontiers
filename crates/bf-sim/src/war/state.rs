@@ -107,6 +107,10 @@ pub struct PeaceRules {
     /// men there are (`Switches::call_up_from_all`); set by the switch.
     #[serde(skip)]
     pub call_up_from_all: bool,
+    /// CV1 (`Switches::essential_men`, with `call_up_from_all`): the call-up leaves
+    /// `Rules::reserved_share` of the men of service age at work; set by the switch.
+    #[serde(skip)]
+    pub essential_men: bool,
     /// D2, the depot's ceiling (`Switches::depot_cap`); `None` with the switch off: the room left
     /// over the needs fills the depot without end.
     #[serde(default)]
