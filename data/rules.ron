@@ -243,6 +243,11 @@
     // CV1 (`war::system::Forces::men_to_call`): a mobilization leaves reserved_share of the men of
     // service age at work (data/military/rules.ron). Needs `call_up_from_all`. Off: all can go.
     essential_men: false,
+    // The peasant on a plot of his own is at work (`polity::measure::tillers`,
+    // docs/politics.pt-BR.md): the movements' `unemployment` leaves out the peasants the free
+    // open land feeds, and takes in the town's labourers no plant employs, who live off street
+    // work. Off: every peasant counts as unemployed and nobody on the street does.
+    own_plot_is_work: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot

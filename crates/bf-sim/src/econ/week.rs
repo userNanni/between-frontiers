@@ -550,6 +550,16 @@ pub fn short_of_land(cat: &Catalogue, r: &Region, m: &Market) -> bool {
     wanted > land
 }
 
+/// The part of the jobless here that the free open land feeds, 0 to 1: those with a plot.
+pub fn plot_share(cat: &Catalogue, r: &Region, m: &Market) -> Fixed {
+    let (wanted, land) = subsistence_and_land(cat, r, m);
+    if wanted <= land {
+        Fixed::ONE
+    } else {
+        super::fill(land, wanted)
+    }
+}
+
 /// Staples the jobless would grow with land enough, and what the free open land can grow.
 fn subsistence_and_land(cat: &Catalogue, r: &Region, m: &Market) -> (Fixed, Fixed) {
     let agri = m.tech_tfp.first().copied().unwrap_or(Fixed::ONE);
