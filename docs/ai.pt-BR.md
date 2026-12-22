@@ -449,7 +449,8 @@ valores em `data/military/peace.ron`, `ai_mobilise` (todos VALORES DE PROJETO).
 - **A pesquisa:** com impulso de ao menos `research_up` (300), a ciência nova vai para a técnica
   militar aberta mais barata (o foco da pesquisa); abaixo, o foco militar é solto. É o primeiro
   passo: o foco muda a direção da ciência nova, não o esforço total.
-- **Nada novo no save:** a lei, os meses e o foco são a memória.
+- **Nada novo no save:** a lei, os meses e o foco são a memória (com `law_by_years`, abaixo, a conta de
+  anos entra no save).
 
 ### Medida de 101 anos (IA15 com `ai_budget` e `reserve_cohorts`)
 
@@ -471,6 +472,58 @@ ignorado).
   Eles estão no teto de paz da IA5 (a ameaça é a de vizinhos muito mais fortes). A Pérsia (1925)
   e o Iraque (1935) tiveram mesmo a conscrição; a Irlanda e a Nova Zelândia (que a aboliu em
   1930), não. É calibração da ameaça da IA5 para países pequenos, para a fila de equilíbrio.
+
+### A lei por anos de ameaça (MB1, chave `law_by_years`, desligada)
+
+**O defeito medido** (perfil rd1 de 92 chaves, 101 anos): a lei só sobe. São 43 subidas e nenhuma descida
+em um século. Quatorze das subidas são em janeiro de 1926, o primeiro mês em que a regra corre: o
+orçamento de 1925 salta para a meta no primeiro mês, e um único janeiro acima de `law_up` basta. A descida pede um
+apoio de 300 à lei mais branda, que nenhum país teve em nenhum ano daquele século.
+
+**A regra** (`war::mobilise`, `next_run` e `law_step`; valores em `data/military/peace.ron`, `law_by_years`):
+- Cada país guarda quantos janeiros seguidos o impulso passou acima de `law_up` ou, em paz, abaixo de
+  `low` (300). Um ano no meio zera a conta. A guerra conta como impulso cheio.
+- Com `up_years` (5) janeiros acima, a lei sobe um degrau; com `down_years` (5) abaixo, desce um. O descanso
+  de cinco anos entre duas leis do grupo continua valendo.
+- A lei não desce além daquela com que o país começou. Sem esse piso, a conta desarmaria a França e
+  outros por volta de 1930–35, só porque o impulso deles é baixo em paz.
+- Para descer, os grupos que contam não podem ser contra no total (`down_backing`, 0).
+- A reserva já formada envelhece pela regra que existe (`reserve_cohorts`); nada é apagado.
+- A conta entra no save (versão 84, `GameWorld::drive_years`); vazia com a chave desligada.
+
+**Por que cinco:** dos 24 países de ao menos 1 milhão de habitantes acima de 500 em janeiro de 1926, cinco (Suíça,
+Guatemala, Nova Zelândia, URSS e Venezuela) caem antes do quinto janeiro. O salto do primeiro mês era só
+isso para eles. Cinco é também o descanso que a política já dá entre duas leis.
+
+**Medida** (2026-12-22, mesma base; hashes finais `d34e01d4` sem e `6ce85a02` com; dados em
+`bf-study-data/war-cal/rd1/mb1`):
+
+| década | sobe, sem | desce, sem | sobe, com | desce, com |
+|---|---|---|---|---|
+| 1926–29 | 14 | 0 | 0 | 0 |
+| 1930–39 | 10 | 0 | 20 | 0 |
+| 1940–49 | 4 | 0 | 2 | 3 |
+| 1950–59 | 3 | 0 | 3 | 4 |
+| 1960–69 | 3 | 0 | 1 | 3 |
+| 1970–79 | 4 | 0 | 2 | 2 |
+| 1980–89 | 2 | 0 | 3 | 1 |
+| 1990–2025 | 3 | 0 | 3 | 0 |
+| **século** | **43** | **0** | **34** | **13** |
+
+- Descem México (1944 e 1949), Pérsia (1945 e 1950), Iêmen (1952 e 1957), África do Sul (1953), Israel (1963 e
+  1968), Serra Leoa (1968 e 1973) e Etiópia (1979 e 1984).
+- Em 2025, 69 dos 128 países de ao menos 1 milhão têm o serviço universal, em vez de 79.
+- O mundo tem 19,4 milhões de soldados em 2022, em vez de 22,1. O México de 1985 tem 361 mil, em vez de 1,11
+  milhão; a Pérsia, 156 mil, em vez de 594 mil.
+- O PIB do mundo em 2022 fica em 102,9 trilhões, contra 103,3 sem a chave. A faixa de ruído das nove rodadas do
+  rd1 vai de 103,0 a 105,0: está 0,1 % abaixo dela. O gasto em bens militares fica dentro da faixa.
+
+**O que ela não resolve:** onze dos quatorze países de 1926 continuam acima de 500 e sobem em 1930. A ameaça
+que a IA5 lê para o vizinho fraco é persistente, e não um salto. Contra as fontes de 1926 (*Statesman's
+Year-Book* de [1928](https://archive.org/details/in.ernet.dli.2015.101693) e [1935](https://archive.org/details/in.ernet.dli.2015.85575)):
+- a Nova Zelândia, que suspendeu o treino obrigatório (1935, p. 428), já não endurece a lei;
+- a Pérsia, com lei de 1925 ([Cronin, 1998](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/75F219B341B0E40C7F6E2591E2F28FAF/S002085909800025Xa.pdf/div-class-title-conscription-and-popular-resistance-in-iran-1925-1941-div.pdf)), sobe mais tarde do que na história;
+- a Irlanda, de voluntários, continua subindo. É a calibração da ameaça da IA5, e nenhum país é forçado.
 
 ## O revisionismo no impulso (FN21, chave `revisionist_drive`, desligada)
 

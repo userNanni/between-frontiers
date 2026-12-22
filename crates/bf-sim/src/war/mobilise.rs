@@ -17,8 +17,13 @@
 //!
 //! It reads only the levers the budget fixed: without `ai_budget` the drive is not measured and
 //! nothing moves. Nothing new is saved: the law, the months and the focus are the memory.
+//!
+//! With `law_by_years` (MB1, off) one January is not enough for a law: the drive has to stay
+//! above `law_up`, or below the rule's own `low`, for some Januaries in a row. The world saves the
+//! count ([`DriveYears`], `GameWorld::drive_years`).
 
 use laplace_schelling::Fixed;
+use laplace_schelling::hash::{HashState, StateHasher};
 use serde::{Deserialize, Serialize};
 
 use super::budget::{AiBudgetRule, at_war, plan};
@@ -56,10 +61,64 @@ pub struct MobiliseRule {
     pub revisionism_weight: u32,
 }
 
+/// MB1 (`Switches::law_by_years`), `data/military/peace.ron`, `law_by_years`: a conscription law
+/// answers a threat that lasts, not one January's reading. DESIGN VALUES.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LawYearsRule {
+    /// The Januaries in a row above `MobiliseRule::law_up` before the AI asks for a stronger law.
+    pub up_years: i16,
+    /// The Januaries in a row below `low`, in peace, before it takes back a step: never under
+    /// the law the country started with, which no threat of the game brought.
+    pub down_years: i16,
+    /// The drive under which the threat counts as low, per mille; in place of `law_down`.
+    pub low: u32,
+    /// The least backing for the weaker law; in place of `down_backing`.
+    pub down_backing: i32,
+}
+
+/// The Januaries in a row each country's drive has been high (positive) or low (negative), by
+/// country; empty with `law_by_years` off. A January between the two starts the count again.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DriveYears {
+    pub run: Vec<i16>,
+}
+
+impl DriveYears {
+    pub fn is_empty(&self) -> bool {
+        self.run.is_empty()
+    }
+
+    pub fn of(&self, ci: usize) -> i16 {
+        self.run.get(ci).copied().unwrap_or(0)
+    }
+}
+
+impl HashState for DriveYears {
+    fn hash_state(&self, h: &mut StateHasher) {
+        h.write_len(self.run.len());
+        for x in &self.run {
+            h.write_i64(i64::from(*x));
+        }
+    }
+}
+
+/// The count after a January with drive `d`.
+pub fn next_run(before: i16, d: u32, high: u32, low: u32, war: bool) -> i16 {
+    if d > high {
+        before.max(0).saturating_add(1)
+    } else if d < low && !war {
+        before.min(0).saturating_sub(1)
+    } else {
+        0
+    }
+}
+
 /// What the system reads.
 #[derive(Clone, Debug)]
 pub struct MobiliseSetup {
     pub rule: MobiliseRule,
+    /// MB1 (`Switches::law_by_years`); `None` with the switch off.
+    pub law_years: Option<LawYearsRule>,
     pub budget: AiBudgetRule,
     /// FN21 (`Switches::revisionist_drive`): the index of the `revisionism` movement in the
     /// politics; `None` with the switch off.
@@ -145,7 +204,19 @@ pub fn drive(
     Some(d.clamp(0, 1000) as u32)
 }
 
+/// The place in its group of the law `ci` started with; `None` when it never changed it.
+fn first_law(p: &Politics, world: &GameWorld, ci: usize, g: usize) -> Option<usize> {
+    let laws = &p.groups[g].laws;
+    world
+        .politics
+        .changes
+        .iter()
+        .find(|r| usize::from(r.country) == ci && usize::from(p.laws[usize::from(r.to)].group) == g)
+        .and_then(|r| laws.iter().position(|&l| l == r.from))
+}
+
 /// The conscription law to ask for in `ci` with drive `d`.
+#[allow(clippy::too_many_arguments)]
 fn law_step(
     rule: &MobiliseRule,
     p: &Politics,
@@ -154,6 +225,8 @@ fn law_step(
     d: u32,
     war: bool,
     year: i32,
+    // MB1: the rule and this January's count.
+    years: Option<(LawYearsRule, i16)>,
 ) -> Option<u16> {
     let people: i64 = world
         .econ
@@ -178,10 +251,22 @@ fn law_step(
         return None;
     }
     let laws = &p.groups[g].laws;
-    let (next, least) = if d > rule.law_up {
+    let (up, down, down_backing) = match years {
+        Some((y, run)) => (
+            run >= y.up_years,
+            run <= y.down_years.saturating_neg() && at > first_law(p, world, ci, g).unwrap_or(at),
+            y.down_backing,
+        ),
+        None => (
+            d > rule.law_up,
+            d < rule.law_down && !war,
+            rule.down_backing,
+        ),
+    };
+    let (next, least) = if up {
         (laws.get(at + 1).copied()?, rule.up_backing)
-    } else if d < rule.law_down && !war {
-        (laws.get(at.checked_sub(1)?).copied()?, rule.down_backing)
+    } else if down {
+        (laws.get(at.checked_sub(1)?).copied()?, down_backing)
     } else {
         return None;
     };
@@ -241,10 +326,13 @@ impl AiMobilise {
                     self.setup
                         .drive(&self.mil, &self.peace, &self.cat, world, ci, self.combat)?;
                 let war = at_war(world, ci);
-                let law = self
-                    .politics
-                    .as_deref()
-                    .and_then(|p| law_step(rule, p, world, ci, d, war, year));
+                let law = self.politics.as_deref().and_then(|p| {
+                    let years = self.setup.law_years.map(|y| {
+                        let before = world.drive_years.of(ci);
+                        (y, next_run(before, d, rule.law_up, y.low, war))
+                    });
+                    law_step(rule, p, world, ci, d, war, year, years)
+                });
                 let months = self.months(world, ci, d);
                 let focus = military.and_then(|(tree, field)| {
                     let now = world.research.focus.get(ci).copied().flatten();
@@ -272,6 +360,25 @@ impl AiMobilise {
                 (s.law.is_some() || s.months.is_some() || s.focus.is_some()).then_some(s)
             })
             .collect()
+    }
+
+    /// MB1: every country's count after this January, the player's too, so that it holds when
+    /// the player leaves the country. Empty with `law_by_years` off.
+    fn runs(&self, world: &GameWorld) -> DriveYears {
+        let Some(y) = self.setup.law_years else {
+            return DriveYears::default();
+        };
+        let run = (0..world.countries.len())
+            .map(|ci| {
+                self.setup
+                    .drive(&self.mil, &self.peace, &self.cat, world, ci, self.combat)
+                    .map_or(0, |d| {
+                        let before = world.drive_years.of(ci);
+                        next_run(before, d, self.setup.rule.law_up, y.low, at_war(world, ci))
+                    })
+            })
+            .collect();
+        DriveYears { run }
     }
 
     /// The new months of service of `ci` with drive `d`, with the reserve by cohort.
@@ -330,7 +437,8 @@ impl AiMobilise {
 }
 
 impl laplace_schelling::schedule::System<GameWorld> for AiMobilise {
-    type Changes = Vec<Step>;
+    /// The steps, and MB1's counts (empty with `law_by_years` off).
+    type Changes = (Vec<Step>, DriveYears);
 
     fn name(&self) -> &'static str {
         "ai_mobilise"
@@ -357,9 +465,9 @@ impl laplace_schelling::schedule::System<GameWorld> for AiMobilise {
         world: &GameWorld,
     ) -> Self::Changes {
         if ctx.date.month != 1 || ctx.date.year < self.setup.rule.first_year {
-            return Vec::new();
+            return Default::default();
         }
-        self.steps(world, ctx.date.year)
+        (self.steps(world, ctx.date.year), self.runs(world))
     }
 
     fn apply(
@@ -368,7 +476,11 @@ impl laplace_schelling::schedule::System<GameWorld> for AiMobilise {
         changes: Self::Changes,
         world: &mut GameWorld,
     ) {
-        for s in changes {
+        let (steps, runs) = changes;
+        if !runs.is_empty() {
+            world.drive_years = runs;
+        }
+        for s in steps {
             if let Some(l) = s.law {
                 world.politics.request(s.country, l);
             }

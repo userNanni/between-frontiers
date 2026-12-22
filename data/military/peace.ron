@@ -203,6 +203,22 @@
         // VALUE.
         revisionism_weight: 2000,
     )),
+    // The years a conscription law takes (`war::mobilise`, MB1; switch `law_by_years`, off).
+    // DESIGN VALUES, read against a century of the rd1 profile (docs/ai.pt-BR.md, MB1):
+    // - up_years 5: the budget of 1925 jumps to its target in its first month, and by the fifth
+    //   January the jump alone no longer holds the drive over law_up (Switzerland, Venezuela,
+    //   Guatemala, New Zealand, the Soviet Union). It is also the politics' rest between two laws
+    //   of a group.
+    // - down_years 5: as long to go back as to go up.
+    // - low 300: the line under which the military research is let go (research_up).
+    // - down_backing 0: enough that the groups that count do not oppose it on the whole. In that
+    //   century none ever backed the weaker law at 300; half of them back it at 57 or more.
+    law_by_years: Some((
+        up_years: 5,
+        down_years: 5,
+        low: 300,
+        down_backing: 0,
+    )),
     // The AI's nuclear ladder (`war::nuclear_ai`, IA17; switch `ai_nuclear`, off). DESIGN
     // VALUES: threats per mille of the own power (`relations`), from which the programme opens
     // (1500), the test is asked for (2000) and the programme goes to the most a government may

@@ -2768,6 +2768,37 @@ consumo e a reposição das formações.
 idade: a arma de 1925 serve à formação de 1985. O real seria o depósito envelhecer com a geração
 que o exército usa.
 
+**Para onde vai o dinheiro que o teto libera** (2026-12-22, perfil rd1 de 92 chaves, com e sem
+`depot_cap`; dados em `bf-study-data/war-cal/rd1/prof94`, `fisc.txt` e `split.py`). Diferença entre as
+duas rodadas, em pontos do PIB por ano, média da década; o saldo positivo abate dívida ou vira caixa.
+
+| | bens militares | bens civis | obras | serviços | receita | saldo |
+|---|---|---|---|---|---|---|
+| Turquia, 1930–39 | −3,60 | −0,14 | +1,21 | +0,05 | −0,17 | +2,55 |
+| Turquia, 1940–49 | −4,50 | −1,64 | +3,71 | +0,93 | −0,28 | +1,28 |
+| Turquia, 1950–59 | −3,95 | −5,25 | +3,14 | +2,06 | −2,18 | +1,88 |
+| Turquia, 1960–69 | −2,23 | −6,28 | +0,42 | +2,12 | −4,54 | +1,46 |
+| URSS, 1930–39 | −1,17 | −1,86 | +1,08 | +2,04 | −0,06 | −0,14 |
+| URSS, 1950–59 | −0,98 | −0,38 | −0,02 | +1,00 | +0,07 | +0,42 |
+
+- **Ninguém escolheu esse destino.** O `ai_budget` continua reservando a fatia militar pela ameaça. O que
+  o depósito cheio não deixa comprar fica no Tesouro, e a regra comum do orçamento o leva primeiro à
+  dívida, depois às obras, ao custeio delas e, por fim, a imposto menor.
+- **A Turquia sem o teto fica presa.** Ela põe cerca de 5 % do PIB por ano no depósito de 1930 a 1956 e
+  deve 48 % do PIB em 1930. Não sobra para obra pública, e o país passa de 1930 a 1961 com as mesmas 5
+  escolas. Com o teto são 22 escolas em 1940, 224 em 1950 e 601 em 1960.
+- **Na URSS a mudança é de grau.** O teto libera perto de 1 ponto do PIB, que vai quase todo a serviços; em
+  1950 são 1.020 escolas em vez de 520.
+- **A trava das escolas não é só do depósito.** Na base sem o teto, 39 dos 121 países que tiveram ao menos
+  1 milhão de habitantes por 20 anos partem de menos de 70 % de alfabetizados e passam 20 anos ou mais sem abrir escola.
+  Em 11 deles o depósito leva 3 % do PIB ou mais; em 6, de 1 a 3 %; em 22, menos de 1 %. Nos 39 o caixa fica
+  perto das 13 semanas da reserva, acima das quais a obra pública começa.
+- **Países sem formação nenhuma também compram para o depósito.** São 85 que passam 5 anos ou mais sem
+  um soldado; em 22 deles a compra leva 1 % do PIB ou mais nesses anos (Nepal 9,4 %, Afeganistão 9,1 %, Guatemala 8,3 %). Somados,
+  fazem 4 % dos bens militares do mundo em 1930 e 17 % em 2022. Com o `depot_cap` o teto deles é zero.
+- A IA baixar a própria fatia quando não consegue gastá-la, e escolher o destino da sobra, é um item à
+  parte, com decisão do dono pendente.
+
 ### A munição do depósito (MU1, chave `depot_ammunition`, desligada)
 
 Decisão do dono de 2026-12-22. **Fora do perfil rd1** até o dono ver o efeito do `depot_cap` na

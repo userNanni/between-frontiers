@@ -87,6 +87,7 @@ mede o parâmetro, não o fixa.
 | `ai_budget.threat_full` | 4000 | desenho, ordem de 1925 | gasto militar em paz |
 | `ai_budget.peace_step` / `cut_share` / `war_step` | 5 / 100 / 20 | desenho; `war_step` perto da URSS de 1940–42 | ritmo do rearmamento e da desmobilização |
 | `ai_mobilise.law_up` / `law_down` | 500 / 100 | desenho | leis de conscrição por década |
+| `law_by_years.up_years` / `down_years` / `low` / `down_backing` | 5 / 5 / 300 / 0 | MB1, desenho, lido em um século do rd1 (`ai.pt-BR.md`) | leis de conscrição por década, subidas e descidas |
 | `ai_mobilise.months_full` / `months_step` | 24 / 6 | desenho, França e Alemanha de 1935–36 | tempo de serviço |
 | `ai_mobilise.revisionism_weight` | 2000 | FN21, desenho | — |
 | `reserve_cohorts.training_loss` / `reserve_years` | 50 / 15 | desenho | reserva mobilizável (França, 1939) |
