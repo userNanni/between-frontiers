@@ -149,7 +149,7 @@ CPU. No mesmo dia entraram `savings_follow_people` (PS1, a poupança vai com a p
 `state.pt-BR.md`) e `builder_from_goods` (EF1, a primeira construtora feita de bens;
 `economy.pt-BR.md`), por decisão do dono: 90 chaves. Ainda em 2026-12-22 entraram `call_up_from_all` e
 `essential_men` (CV1, o teto da convocação; `war.pt-BR.md`): 92 chaves. A `last_plant_upkeep` fica fora. O
-`wage_by_scarcity` fica fora até a medição da CG1 (o gargalo de bens de capital).
+`wage_by_scarcity` segue fora: medido na CG1 e à espera do dono (`capital-goods.pt-BR.md`).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
 
