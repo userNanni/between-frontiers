@@ -83,7 +83,7 @@ que têm série.
 - **Erro logarítmico médio**: média de |ln(simulado/real)| sobre as unidades com referência.
   0,10 é cerca de 10 % de erro típico; 0,69 é um fator 2.
   A média é simples: um microestado pesa como a China. Em 2022, a Islândia sozinha moveu a média
-  em até 0,033 entre duas rodadas do perfil rd1 (2026-12-21). Por isso o placar dá também, para o
+  em 0,055 entre duas rodadas do perfil rd1 (2026-12-21). Por isso o placar dá também, para o
   PIB de cada década:
   - a mediana;
   - a média das unidades com 5 milhões de habitantes ou mais na referência;
