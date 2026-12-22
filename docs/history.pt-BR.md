@@ -82,6 +82,18 @@ que têm série.
   Prússia Oriental): o que interessa é como a razão anda depois.
 - **Erro logarítmico médio**: média de |ln(simulado/real)| sobre as unidades com referência.
   0,10 é cerca de 10 % de erro típico; 0,69 é um fator 2.
+  A média é simples: um microestado pesa como a China. Em 2022, a Islândia sozinha moveu a média
+  em até 0,033 entre duas rodadas do perfil rd1 (2026-12-21). Por isso o placar dá também, para o
+  PIB de cada década:
+  - a mediana;
+  - a média das unidades com 5 milhões de habitantes ou mais na referência;
+  - a média ponderada pelo PIB real;
+  - as três unidades que mais puxam a média simples.
+
+  Para decidir entre duas regras, compare as cinco leituras (as quatro e a correlação de ranking)
+  com uma faixa de amostras. Se a faixa cobre a diferença, não há melhora provada.
+- **A linha de 2025** compara o PIB de 2022, o último ano da referência: PIB, PIB por habitante,
+  os erros deles e a correlação de ranking são de 2022. População e o erro dela são de 2025.
 - **Correlação de ranking** (Spearman) do PIB por habitante entre as unidades: se os ricos e os
   pobres estão na ordem certa, mesmo com nível errado.
 - **Participação das regiões no PIB mundial.** As regiões são de países modernos; do lado da
