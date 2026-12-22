@@ -62,6 +62,9 @@ pub struct Yearly {
     pub gradual: bool,
     /// EW1 (A) (`Switches::wage_by_scarcity`): the methods read the state's dearer hands.
     pub scarcity: bool,
+    /// EF1 (`Switches::last_plant_upkeep`, `econ::last_plant`): the fund pays for the year's wear
+    /// of the country's last level of a kind.
+    pub last_plant_upkeep: bool,
 }
 
 pub struct YearlyChanges {
@@ -255,6 +258,13 @@ impl System<GameWorld> for Yearly {
         }
     }
     fn apply(&self, ctx: &TickCtx, changes: YearlyChanges, world: &mut GameWorld) {
+        // The last levels the funds keep up this year (EF1), before the wear.
+        let kept = if self.last_plant_upkeep && ctx.tick > 0 {
+            super::last_plant::upkeep(&self.cat, world, DEPRECIATION)
+        } else {
+            Vec::new()
+        };
+        super::last_plant::order(&mut world.econ, &kept);
         let econ = &mut world.econ;
         // Trade by pair: the year closes on the first of January.
         if ctx.tick > 0 {
@@ -281,6 +291,9 @@ impl System<GameWorld> for Yearly {
                     let b = &self.cat.buildings[p.kind as usize];
                     if !b.public && !b.informal {
                         p.wear += Fixed::from_int(p.levels) * DEPRECIATION;
+                        if let Some(u) = kept.iter().find(|u| u.region == ri && u.kind == p.kind) {
+                            p.wear -= DEPRECIATION * u.kept;
+                        }
                         let gone = p.wear.to_int_floor().min(p.levels);
                         // The state's levels (`econ::industry`) wear out with the rest, in
                         // proportion; the treasury replaces them, as a public work.

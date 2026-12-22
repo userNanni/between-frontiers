@@ -725,6 +725,77 @@ fila de equilíbrio (com taxas de um dígito a diferença é pequena, mas é a m
   própria);
 - os pagamentos do capital privado (`capital.rs`).
 
+## A última fábrica de um tipo (EF1, duas chaves, desligadas)
+
+A planta se gasta em níveis inteiros. Um país com um só nível de um tipo perde tudo num janeiro, por
+mais que a fábrica renda, e a obra nova nem sempre vem: o fundo reparte o que sobra entre obras
+menores e nunca junta o preço de uma grande. Para a construtora é pior, porque obra não se importa e
+a primeira construtora pede obra: sem nenhuma, o país não ergue mais nada.
+
+- **`last_plant_upkeep`.** Em janeiro o fundo do país paga a parte gasta no ano (1,5 % do preço do
+  nível) do último nível de cada tipo privado que dá lucro, a de maior retorno primeiro, até onde
+  vai o caixa. A encomenda entra nas compras semanais do fundo, em bens e em obra. O que o caixa não
+  paga, ou o que não há no mercado, segue gastando.
+- **`builder_from_goods`.** Num país sem construtora, a primeira da fila do fundo sobe à mão: em
+  cada mês o fundo compra os materiais e paga os braços que o primeiro método do ramo usaria para um
+  sexto da obra, menos o que faltar de material. Ela entra na fila mesmo quando o caixa já está
+  prometido a outras obras. A falta de um insumo barato, como as ferramentas (cerca de 1 % do que a
+  construtora faz), não a recusa: vale o critério de `method_by_input_loss`, só para ela e só
+  enquanto o país não tem nenhuma.
+
+Nada sai do nada: os bens são comprados no mercado ao preço da semana, e o salário sai do fundo e
+entra na poupança dos trabalhadores do estado (`tests/last_plant.rs` confere a conta).
+
+**Simplificações.** Se o último nível é de dono estrangeiro, quem paga a manutenção é o fundo do
+país onde ele está. A parte poupada do desgaste é dada em janeiro, pela oferta daquele momento; se o
+bem faltar nas semanas seguintes, o desgaste não volta.
+
+### Medida (uma trajetória, 101 anos, 2026-12-22)
+
+Perfil rd1 mais `savings_follow_people`, 2 threads. "Perdidas" conta só desgaste e prejuízo, sem
+mudança de fronteira; em 1925, seis países (SMR, DEN, LIE, AND, TUV, MCO) perdem a usina por
+prejuízo nas quatro rodadas, e só DEN a recupera.
+
+| | Nada | Só `last_plant_upkeep` | Só `builder_from_goods` | As duas |
+|---|---|---|---|---|
+| Último nível de um tipo perdido por desgaste, no mundo | 742 | 59 | 760 | 60 |
+| Países que perdem a última usina / a recuperam ao menos uma vez e a têm no fim | 17 / 8 | 7 / 0 | 18 / 8 | 6 / 0 |
+| Países que perdem a última construtora / a têm no fim | 4 / 0 | 1 / 0 | 8 / 8 | 1 / 0 |
+| PIB de 2022, milhões: Islândia | 129 | 1.765 | 1.629 | 1.115 |
+| Butão | 667 | 1.645 | 1.682 | 1.572 |
+| Terra Nova | 3.170 | 2.765 | 3.187 | 2.483 |
+| Brunei | 141 | 263 | 2.015 | 2.128 |
+| PIB mundial de 2022, trilhões (real 133,4) | 103,47 | 104,30 | 104,03 | 103,89 |
+| Erro do PIB de 2022: média simples | 0,853 | 0,866 | 0,807 | 0,860 |
+| mediana | 0,527 | 0,543 | 0,548 | 0,556 |
+| países ≥ 5 milhões | 0,725 | 0,757 | 0,716 | 0,744 |
+| ponderado pelo PIB real | 0,776 | 0,778 | 0,771 | 0,789 |
+| Correlação de ranking (maior é melhor) | 0,603 | 0,606 | 0,616 | 0,603 |
+| Manutenção encomendada pelos fundos em 101 anos, bilhões | 0 | 301 | 0 | 308 |
+| Meses de obra à mão (materiais / salários, bilhões) | 0 | 0 | 164 (0,139 / 0,141) | 64 (0,039 / 0,013) |
+
+- **A manutenção é barata:** 301 bilhões são 0,007 % do PIB mundial somado no período (conta sobre a
+  medida), para cerca de 1.800 níveis por ano.
+- **A construtora volta** em sete meses em sete dos oito casos; em DEN (colônias) leva dez anos.
+- **O placar não decide.** Sem faixa de sorteio, as diferenças do mundo e dos cinco erros não se
+  distinguem do acaso. Países pequenos também oscilam muito: a Transjordânia
+  vai de 12,5 para 2,5 bilhões com a primeira chave, a Libéria de 69 para 38 com as duas, e Omã de
+  13 para 2. A causa dessas quedas não foi estudada.
+- **"Nada" e "só `last_plant_upkeep`"** rodaram antes de #641, #643 e #644 entrarem no ramo; as
+  hashes de 10 anos não mudaram com eles.
+
+### Achados registrados, sem conserto
+
+- **O fundo não junta dinheiro para a obra cara**, mesmo com retorno acima de 100 % ao ano. O
+  dinheiro livre do mês vai para obras menores, e em Islândia, Terra Nova, Butão e Transjordânia ele
+  não chegou ao preço de uma usina em nenhum dos 36 meses do rastreio.
+- **O desgaste começa em zero para todas as fábricas de 1925.** Quem tinha um nível em 1925 e não
+  cresceu perde-o na mesma data, 67 janeiros depois: 221 das 299 perdas do rastreio caem em janeiro
+  de 1992. O degrau aparece no número de fábricas (por estado e tipo): 1.314 a menos naquele
+  janeiro, contra 40 a 512 nas outras quedas de janeiro de 1987 a 1999. Não aparece no total de
+  níveis (−0,9 %, como nos outros janeiros) nem no PIB mundial (fevereiro de 1992 fica 1,8 % acima
+  do de 1991).
+
 ## Aberto
 
 - **PIB mundial do meio do século acima do real (fila de equilíbrio).** 17,1 trilhões em 1955 contra

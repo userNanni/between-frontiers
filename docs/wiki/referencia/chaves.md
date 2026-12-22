@@ -32,6 +32,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `army_transport` | desligada | Na guerra, o exército compra o transporte dos estados por onde passa o suprimento, e falta às fábricas desses estados. |
 | `banking_law` | desligada | Um grupo de leis bancárias: o país pode garantir os depósitos dos bancos. Em 1925 nenhum país garante; com a garantia, o medo das famílias não vira corrida aos bancos. O jogador muda a lei na tela de leis, e a IA a muda quando o movimento pela garantia cresce. |
 | `blockade_grievance` | desligada | Com a guerra ligada, o país em paz que perde o comércio com um país bloqueado guarda um agravo contra quem bloqueia, pela parte do comércio que perdeu; o agravo piora a relação entre os dois e cai devagar quando o bloqueio acaba. |
+| `builder_from_goods` | desligada | País sem nenhuma construtora ergue a primeira só com materiais e mão de obra, que o fundo paga mês a mês durante meio ano; desligada, a obra espera uma construção que ninguém faz, e nada mais se constrói no país. |
 | `capital_brake` | desligada | O dinheiro que vai construir fábricas no exterior tem freio: cada fundo manda para fora no máximo um quinto do que sobrou em casa no mês, e cada país recebe no máximo 2 % do PIB por ano. Precisa da chave `foreign_flow`. |
 | `capital_by_gap` | desligada | O dinheiro que sai de um fundo para fábricas no exterior segue a diferença de retorno: em vez de um quinto do que sobrou em casa no mês, sai até 5 % do dinheiro livre do fundo, mais quanto maior a vantagem do melhor lugar de fora sobre o retorno de casa, e nunca mais do que o caixa que as obras de casa não gastaram. Precisa da chave `foreign_flow`. |
 | `capital_follows_rate` | desligada | O capital privado vai para onde o juro rende mais, e o país pode fechar a conta de capital (controle de capital). Precisa da liquidação em reservas. |
@@ -91,6 +92,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `independence` | desligada | Os movimentos de independência das colônias pedem resposta à metrópole, e a recusa pode virar revolta. |
 | `influence_ties` | desligada | O que um país vende a outro e o que tem investido nele pesam na influência que tem sobre ele. |
 | `jobs_follow_use` | desligada | A fábrica que vende menos do que pode fazer demite parte da equipe a cada mês. |
+| `last_plant_upkeep` | desligada | Todo janeiro o fundo do país paga, em bens e em obra, o desgaste do ano do último nível de cada tipo de fábrica enquanto ele dá lucro, e o que não paga se gasta; desligada, um nível único some inteiro 67 anos depois de feito. |
 | `launcher_range` | desligada | Cada lançador nuclear alcança tantos km a partir do país, das bases no exterior ou, o submarino, do mar; o equilíbrio conta só os que chegam à capital do outro lado. |
 | `ledger_record` | desligada | Cada linha do livro de dívidas entre governos guarda o que foi pago e perdoado, e a que acaba fica no registro. |
 | `lost_territory` | desligada | O território perdido desde 1925 e o povo do país no vizinho alimentam o movimento revisionista. |

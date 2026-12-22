@@ -1950,6 +1950,21 @@ pub fn main(
             if ok { "OK" } else { "FAILED" }
         );
     }
+    // EF1 (`econ::last_plant`): what its two switches did over the run.
+    {
+        let n =
+            |i: usize| bf_sim::econ::last_plant::DONE[i].load(std::sync::atomic::Ordering::Relaxed);
+        if n(0) > 0 || n(2) > 0 {
+            println!(
+                "last plants: {} kept a year, {:.3} bn ordered; first builders: {} months by hand, {:.3} bn of materials, {:.3} bn of wages",
+                n(0),
+                n(1) as f64 / 1e9,
+                n(2),
+                n(3) as f64 / 1e9,
+                n(4) as f64 / 1e9,
+            );
+        }
+    }
     {
         let h: Vec<f64> = bf_sim::econ::monthly::ABROAD_HELD
             .iter()
