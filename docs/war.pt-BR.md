@@ -2659,10 +2659,72 @@ militares, em % do PIB; entre parênteses, só o soldo.
 - **Falta um quadro mínimo.** Onde a lei convoca muito, a conta trata o exército inteiro como conscrito,
   sem oficiais nem sargentos de carreira. Em 1938, 6 dos 44 países com exército pagam menos de 5 % do
   soldo cheio (BRA, LTU, POL, ROM, SOV, YUG); em 1970, 8 de 45. O soldo desses países sai baixo demais.
+  A `career_cadre` (QP1, abaixo) corrige.
 - **O Brasil muda de lei com a OB1b e o `depot_cap` juntos.** O impulso da `ai_mobilise` em janeiro de
   1926 é 470 sem as chaves e com cada uma sozinha, e 510 com as duas; o limiar é 500. A IA adota o serviço
   universal e não volta atrás: 1,73 milhão de homens em 1990, contra 254 mil. É defeito do limiar, não do
   soldo: 36 de 82 países já estão acima dele naquele janeiro sem nenhuma das chaves.
+
+### O quadro de carreira (QP1, chave `career_cadre`, desligada)
+
+Complemento da OB1b; só age com `conscript_payroll`.
+
+**O defeito.** Onde a lei convoca mais gente do que o exército comporta, a OB1b conta o exército inteiro
+como conscrito, sem oficiais nem sargentos de carreira. O soldo médio cai a 2,7 % do cheio na Polônia de
+1938 e a 3,5 % na URSS de 1970.
+
+**A regra** (`war::conscript::ConscriptPayRule::conscripts`):
+- Pelo menos `cadre_mille` do exército de terra em paz é de carreira e ganha o salário de servidor. Os
+  conscritos são o menor entre os que a lei toma e o resto.
+- Quem já tem mais profissionais que o piso não muda (França, Reino Unido).
+- O reservista convocado, a marinha, a força aérea e a tropa colonial ficam fora da conta.
+- A folha do Tesouro e o teto da `peace_army_budget` leem a mesma conta. Nada novo no save.
+
+**O valor: 150 ‰, de desenho, dentro da faixa das fontes.** Oficiais e sargentos de carreira sobre o
+efetivo:
+
+| País | Ano | % | Fonte |
+|---|---|---|---|
+| Romênia | c. 1923 | 14,7 | [Armaments Year-Book 1924](https://deriv.nls.uk/dcn23/1939/6472/193964723.23.pdf), p. 669 |
+| Tchecoslováquia | 1923 | 14,9 (parte provável) | idem, p. 347 |
+| Itália | c. 1923 | 8,9 a 12,5 (não separa o sargento conscrito) | idem, p. 514–515 |
+| Polônia | c. 1923 | até 20,8 (não separa) | idem, p. 645 |
+| Romênia | 1938–39 | 17,7 (parte provável) | [Armaments Year-Book 1939/40](https://deriv.nls.uk/dcn23/1939/7130/193971305.23.pdf), p. 300 |
+| Finlândia | 1936–39 | 19,9 | idem, p. 126 |
+| Alemanha Ocidental | 1970 | 50 (com contratos por prazo) | [Weißbuch 1970](https://dserver.bundestag.de/btd/06/007/0600765.pdf) |
+
+As fontes contam a categoria, não o salário: nenhuma prova que o sargento de carreira ganhava o salário
+cheio. A URSS ficou sem número, porque a fonte não separa o reengajado do conscrito.
+
+**Limite conhecido.** O quadro real se forma em anos. Aqui ele acompanha o exército no mesmo ano. Como o
+exército já muda de janeiro a janeiro e a diferença só mexe no soldo, não há estoque de sargentos.
+
+**Medida** (2026-12-22, rd1 de 92 chaves, uma rodada de 101 anos por versão). Soldo do mundo em ‰ do PIB, em
+junho; a coluna "sem" vem das rodadas da OB1b, acima, com um perfil anterior:
+
+| | sem | OB1b | OB1b + QP1 |
+|---|---|---|---|
+| 1930 | 6,53 | 3,36 | 3,67 |
+| 1970 | 5,02 | 2,23 | 2,56 |
+| 2022 | 4,83 | 2,04 | 2,33 |
+
+| Soldo médio sobre o cheio | OB1b | OB1b + QP1 |
+|---|---|---|
+| Polônia, 1938 | 2,7 % | 17,3 % |
+| Romênia, 1938 | 3,7 % | 18,2 % |
+| URSS, 1970 | 3,5 % | 17,8 % |
+| Turquia, 2016 | 5,2 % | 19,5 % |
+| Japão, 1938 | 22,7 % | 34,2 % |
+| França, 1938 | 47,4 % | 47,3 % |
+
+- **O defeito some:** de 10 a 16 dos cerca de 45 países com exército pagavam menos de 15 % do soldo cheio;
+  com o quadro, nenhum.
+- **O Japão muda mais que o piso** porque a marinha dele já ganhava o cheio: o quadro soma-se a ela.
+- **O mundo quase não muda.** PIB de 2022: 103,34 trilhões sem as duas, 102,99 com a OB1b, 103,49 com as
+  duas (faixa de nove rodadas do rd1 de 90 chaves: 103,00 a 104,95). Soldados em 2022: 22,05, 21,88 e 21,93
+  milhões (faixa: 22,03 a 22,20).
+- **População de 2025:** 8.224, 8.226 e 8.204 milhões. A última fica 0,4 % abaixo da faixa (8.234 a 8.263);
+  a rodada sem as chaves também está abaixo dela. Com uma rodada por versão, não dá para separar isso do ruído.
 
 ### O teto do depósito (D2, chave `depot_cap`, desligada)
 
