@@ -11,6 +11,10 @@
 # git do diretório atual. BF_BAND=BASE.json[:PCT] faz a rodada sair cedo (código 3) quando a
 # população ou o PIB mundiais de uma década fogem PCT % (padrão 50) da base, por exemplo
 # BF_BAND=$(tools/bench/baseline.sh)/game.json.
+#
+# O jemalloc do sistema entra no lugar do malloc da glibc quando existe (-8 % de CPU no rd1, mesma
+# hash; docs/performance.pt-BR.md). BF_JEMALLOC=0 desliga; BF_JEMALLOC=/caminho/lib.so escolhe outra
+# cópia. A primeira linha de run.txt e o livro dizem qual alocador rodou.
 set -u
 export PATH=$HOME/.cargo/bin:$HOME/.local/bin:$PATH
 out=$1; bin=$2; shift 2
@@ -26,8 +30,16 @@ fi
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"; rm -f "$out/status"
 load0=$(cut -d' ' -f1 /proc/loadavg)
-/usr/bin/time -f '%U %S %e' -o "$out/cpu.txt" "$bin" "$@" --out "$out/game.json" \
-  --history-out "$out/history.json" > "$out/run.txt" 2>&1
+alloc=glibc; preload=()
+if [ "${BF_JEMALLOC:-1}" != 0 ]; then
+  for lib in "${BF_JEMALLOC:-}" /usr/lib64/libjemalloc.so.2 /usr/lib/x86_64-linux-gnu/libjemalloc.so.2; do
+    if [ -f "$lib" ]; then alloc=jemalloc; preload=(env "LD_PRELOAD=$lib${LD_PRELOAD:+:$LD_PRELOAD}"); break; fi
+  done
+fi
+export ALLOCATOR=$alloc
+echo "allocator: $alloc ${preload[1]:-}" > "$out/run.txt"
+/usr/bin/time -f '%U %S %e' -o "$out/cpu.txt" "${preload[@]}" "$bin" "$@" --out "$out/game.json" \
+  --history-out "$out/history.json" >> "$out/run.txt" 2>&1
 code=$?
 load1=$(cut -d' ' -f1 /proc/loadavg)
 commit=${COMMIT:-$(git rev-parse HEAD 2>/dev/null)}
