@@ -2136,6 +2136,8 @@ impl GameData {
             }
             peace.call_up_by_kit = self.switches.call_up_by_kit;
             peace.call_up_from_all = self.switches.call_up_from_all;
+            // CV1: part of the men of service age stays at work; off, all of them can be called.
+            peace.essential_men = self.switches.essential_men && self.switches.call_up_from_all;
             // D2: the depot stops at the standing formations' equipment; off, it fills on.
             if !self.switches.depot_cap {
                 peace.depot_cap = None;

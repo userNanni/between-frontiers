@@ -240,6 +240,9 @@
     // every trade of their state and go back to the one they left. Off: from one trade, back to
     // the land.
     call_up_from_all: false,
+    // CV1 (`war::system::Forces::men_to_call`): a mobilization leaves reserved_share of the men of
+    // service age at work (data/military/rules.ron). Needs `call_up_from_all`. Off: all can go.
+    essential_men: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot

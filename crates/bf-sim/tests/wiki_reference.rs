@@ -261,6 +261,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O país equipa a unidade cuja tecnologia ele não faz comprando de quem a faz e comercia com ele; embargo de todos os fabricantes, ou guerra com eles, fecha a compra.",
     ),
     (
+        "essential_men",
+        "Com a convocação de todos os ofícios ligada, a mobilização para quando 60 % dos homens de 18 a 45 anos da metrópole estão em uniforme, exército de paz incluído; os outros ficam no trabalho, ninguém volta para casa por causa do teto, e quem não foi chamado continua na reserva. Desligada, a convocação só para no último homem em idade de servir.",
+    ),
+    (
         "fiscal_capacity",
         "Um Estado com menos servidores do que precisa arrecada menos imposto.",
     ),

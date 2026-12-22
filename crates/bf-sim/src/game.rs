@@ -2223,6 +2223,12 @@ pub struct Switches {
     /// trade and go back to the land (France on rd1 called up 16.5 million in 1975 with 11.7
     /// million men of service age, and some 7 million fought without leaving their work).
     pub call_up_from_all: bool,
+    /// CV1, the men the economy keeps (`war::system::Forces::men_to_call`, docs/war.pt-BR.md,
+    /// "O teto da convocação (CV1)"): a mobilization stops when those in uniform are all the men
+    /// of service age but `reserved_share` (data/military/rules.ron); nobody goes home for it,
+    /// and those not called stay in the reserve. Needs `call_up_from_all`. Off: it stops only at
+    /// the last man of service age.
+    pub essential_men: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -2856,6 +2862,7 @@ impl Switches {
         "depot_ammunition",
         "depot_cap",
         "equip_abroad",
+        "essential_men",
         "fiscal_capacity",
         "fallout_by_burst",
         "fallout_deaths",
@@ -3014,6 +3021,7 @@ impl Switches {
             "depot_ammunition" => self.depot_ammunition = true,
             "depot_cap" => self.depot_cap = true,
             "equip_abroad" => self.equip_abroad = true,
+            "essential_men" => self.essential_men = true,
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fallout_by_burst" => self.fallout_by_burst = true,
             "fallout_deaths" => self.fallout_deaths = true,
