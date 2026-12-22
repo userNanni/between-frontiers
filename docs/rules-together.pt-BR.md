@@ -54,7 +54,7 @@ Medido, contra a base:
 | Indonésia | | | +29 % |
 | Turquia | | | −14 % |
 
-- **Placar de 2025:** 0,53 / 0,82 / 0,62, contra 0,52 / 0,90 / 0,69. O posto fica em 0,64.
+- **Placar de 2025 (PIB, PIB por habitante e posto de 2022):** 0,53 / 0,82 / 0,62, contra 0,52 / 0,90 / 0,69. O posto fica em 0,64.
 - **Independências:** 83 nas duas.
 
 Passa dos 5 %, então foi feita a bisseção.
@@ -152,9 +152,10 @@ Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostra
 |---|---|---|
 | Hash de 10 anos | `6ee9ce46…` | `8b65f2f4…` |
 | Hash de 101 anos | `048e77ea…` | `cb5444ad…` |
-| PIB mundial de 2025 (real: 133,4 tri de 2022) | 113,4 tri | 116,1 tri |
-| Erro log. do PIB de 2025 | 0,89 | 0,89 |
-| Correlação de posto de 2025 | 0,61 | 0,60 |
+| PIB mundial de 2022 (real: 133,4 tri) | 113,4 tri | 116,1 tri |
+| PIB mundial de 2025 | 118,4 tri | 119,9 tri |
+| Erro log. do PIB de 2022 | 0,89 | 0,89 |
+| Correlação de posto do PIB pc de 2022 | 0,61 | 0,60 |
 | Independências / ainda colônia no fim | 62 / 26 | 61 / 26 |
 
 Nas duas versões, determinismo entre threads e salvar/carregar OK em 10 anos.
@@ -174,8 +175,8 @@ hash). "Com" é com `account_by_people`; "sem" é sem ela.
 | Mundo 2025 | 101,3 tri | −1,7 % | +1,2 % | +5,9 % | +5,1 % | +1,4 % | +5,7 % | +6,5 % |
 | Independências (acordo/domínio/revolta) | 79/4/0 | 0/0/324 | 0/0/302 | 0/0/304 | 0/0/305 | 44/25/6 | 43/27/4 | 44/26/4 |
 | Ainda colônia no fim | 0 | 24 | 21 | 19 | 20 | 12 | 12 | 12 |
-| Erro log. do PIB 2025 | 0,95 | 0,92 | 0,87 | 0,83 | 0,80 | 0,88 | 0,80 | 0,83 |
-| Correlação de posto 2025 | 0,59 | 0,58 | 0,61 | 0,64 | 0,64 | 0,64 | 0,64 | 0,64 |
+| Erro log. do PIB 2022 | 0,95 | 0,92 | 0,87 | 0,83 | 0,80 | 0,88 | 0,80 | 0,83 |
+| Correlação de posto do PIB pc 2022 | 0,59 | 0,58 | 0,61 | 0,64 | 0,64 | 0,64 | 0,64 | 0,64 |
 | Hash 101 anos | `5aa148ec` | `58e4d03d` | `8f9f82eb` | `c59b6b3d` | `f4d9492b` | `c07385c3` | `e9b88b5f` | `903c354e` |
 
 Os grupos: c1 = `self_rule_by_bond`, `colony_migration_distance`, `account_full_value` (e
