@@ -82,10 +82,6 @@ fn ready(i18n: &I18n, today: Date, weeks: i64) -> String {
 fn bottleneck_line(i18n: &I18n, v: &WorksView) -> Option<String> {
     let key = match v.bottleneck {
         Bottleneck::None => return None,
-        // The simulation names the good at any gap; one that reads as 100 % holds nothing back.
-        Bottleneck::Cement | Bottleneck::Steel if v.met >= 1.0 - crate::journal::LEAST_GAP => {
-            return None;
-        }
         Bottleneck::Cement => "works-held-cement",
         Bottleneck::Steel => "works-held-steel",
         Bottleneck::Price => {

@@ -127,6 +127,37 @@ fn a_fixed_order_moves_the_public_works_and_leaves_the_private_ones() {
 }
 
 #[test]
+fn a_gap_that_reads_as_all_of_it_is_no_bottleneck() {
+    use bf_sim::econ::levers::Bottleneck;
+    let d = data();
+    let s = session(&d, Date::new(1925, 2, 3));
+    let (steel, cement) = (
+        usize::from(d.catalogue.good("steel").unwrap()),
+        usize::from(d.catalogue.good("cement").unwrap()),
+    );
+    let mut m = s
+        .sim
+        .world()
+        .econ
+        .markets
+        .iter()
+        .find(|m| m.queue.iter().any(|p| p.public))
+        .expect("someone builds")
+        .clone();
+    // Cash enough to pay in full, construction at its base price.
+    m.treasury = m.budget.revenue_avg * 1000;
+    for (p, g) in m.price.iter_mut().zip(&d.catalogue.goods) {
+        *p = g.base_price;
+    }
+    m.buy_ratio[cement] = Fixed::ONE;
+    let held = |m: &bf_sim::econ::state::Market| levers::works(&d.catalogue, m, None)[0].bottleneck;
+    m.buy_ratio[steel] = Fixed::from_ratio(998, 1000);
+    assert_eq!(held(&m), Bottleneck::None, "99.8 % of the steel");
+    m.buy_ratio[steel] = Fixed::from_ratio(99, 100);
+    assert_eq!(held(&m), Bottleneck::Steel, "99 % of the steel");
+}
+
+#[test]
 fn a_work_asked_for_is_queued_and_one_cancelled_leaves() {
     let d = data();
     let mut s = session(&d, Date::new(1925, 2, 3));
