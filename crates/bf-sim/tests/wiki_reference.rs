@@ -233,6 +233,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A mobilização tira soldados de todos os ofícios do estado, na proporção do tamanho de cada um, e na volta cada um retoma o ofício que deixou; a reserva só ganha por ano a parte da turma que a lei chama, e a convocação para quando não há mais homens em idade de servir; desligada, os soldados saem só dos camponeses ou só dos operários e voltam todos para o campo.",
     ),
     (
+        "conscript_payroll",
+        "Com as forças ligadas, o Tesouro paga ao conscrito só o soldo, uma parte do salário do soldado que cresce com a renda por habitante do país (de 2 % a 13 %), e o sustenta no quartel; o reservista convocado recebe o soldo e um auxílio para a família (30 %, valor de desenho); a lei nova chega à folha uma turma por vez, e o teto do orçamento lê o mesmo soldo. Desligada, todo soldado recebe o salário cheio.",
+    ),
+    (
         "customs_duties",
         "O imposto de importação vai para o Tesouro e encarece o que vem de fora.",
     ),

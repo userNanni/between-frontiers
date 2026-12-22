@@ -4,9 +4,8 @@
 
 use std::sync::Arc;
 
-use laplace_schelling::Fixed;
-use laplace_schelling::Weekday;
 use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
+use laplace_schelling::{Date, Fixed, Weekday};
 
 use super::calc::{AgeBand, apportion, mobilizable};
 use super::catalogue::{Domain, Military, Mobility};
@@ -1328,13 +1327,28 @@ impl Forces {
                     let (young, old) = mil.rules.service_age;
                     let class = of_age as i64 / i64::from(old.saturating_sub(young).max(1));
                     let months = res.as_ref().map_or(0, |r| r.serving_months);
-                    let ranks = ranks(cap, land_men, class * i64::from(law.max(0)) / 1000, months);
-                    target = budget_target(
+                    // OB1b: the men and the pay the treasury's payroll counts.
+                    let politics = self.politics.as_deref();
+                    let paid = super::conscript::cap_reads(
                         cap,
+                        mil,
+                        &self.peace,
+                        politics,
+                        world,
+                        ci,
+                        ctx.date,
+                    );
+                    let (cap, workers, drafted) = paid.unwrap_or_else(|| {
+                        let drafted = class * i64::from(law.max(0)) / 1000;
+                        (cap.clone(), m.gov_workers, drafted)
+                    });
+                    let ranks = ranks(&cap, land_men, drafted, months);
+                    target = budget_target(
+                        &cap,
                         target,
                         &ranks,
                         upkeep,
-                        (m.budget.payroll, m.gov_workers),
+                        (m.budget.payroll, workers),
                         m.gdp_last_year,
                     );
                 }
@@ -2286,11 +2300,18 @@ pub(crate) struct Ranks {
     step: i64,
 }
 
+/// Of `land_men`, those in their term: `drafted` men of each year's class serve `months` (12 when
+/// nothing sets them).
+pub(crate) fn conscripts_of(land_men: i64, drafted: i64, months: u16) -> i64 {
+    let months = if months > 0 { i64::from(months) } else { 12 };
+    (drafted.max(0) * months / 12).min(land_men.max(0))
+}
+
 /// OB1 A: `drafted` men of each year's class serve `months` (12 when nothing sets them), the rest
 /// of `land_men` serve `cap.volunteer_months`.
 fn ranks(cap: &super::state::BudgetCap, land_men: i64, drafted: i64, months: u16) -> Ranks {
+    let conscripts = conscripts_of(land_men, drafted, months);
     let months = if months > 0 { i64::from(months) } else { 12 };
-    let conscripts = (drafted.max(0) * months / 12).min(land_men.max(0));
     let volunteers = land_men.max(0) - conscripts;
     // Of a term shorter than a year, everyone leaves within it.
     let leaving = conscripts * 12 / months.max(12)
@@ -2616,6 +2637,7 @@ pub fn budget_reading(
     peace: &PeaceRules,
     politics: Option<&crate::politics::Politics>,
     ci: usize,
+    date: Date,
 ) -> Option<BudgetReading> {
     let cap = peace.budget.as_ref()?;
     if peace.peace_size != PeaceSize::ShareOfServiceAge {
@@ -2645,12 +2667,17 @@ pub fn budget_reading(
     let law = law_in_force(world, politics, ci);
     let months = world.war.reserve.of(ci as u16);
     let months = months.map_or(0, |r| r.serving_months);
-    let ranks = ranks(cap, land_men, class * i64::from(law.max(0)) / 1000, months);
+    let paid = super::conscript::cap_reads(cap, mil, peace, politics, world, ci, date);
+    let (cap, workers, drafted) = paid.unwrap_or_else(|| {
+        let drafted = class * i64::from(law.max(0)) / 1000;
+        (cap.clone(), m.gov_workers, drafted)
+    });
+    let ranks = ranks(&cap, land_men, drafted, months);
     let (per_man, money, afford) = budget_afford(
-        cap,
+        &cap,
         &ranks,
         upkeep,
-        (m.budget.payroll, m.gov_workers),
+        (m.budget.payroll, workers),
         m.gdp_last_year,
     )?;
     Some(BudgetReading {
@@ -2699,7 +2726,11 @@ fn drafted_class(of_age: u64, (young, old): (u32, u32), law: i32) -> u64 {
 }
 
 /// The men of service age in the metropole of `country`.
-fn men_of_service_age(rules: &super::catalogue::Rules, world: &GameWorld, country: usize) -> u64 {
+pub(crate) fn men_of_service_age(
+    rules: &super::catalogue::Rules,
+    world: &GameWorld,
+    country: usize,
+) -> u64 {
     world
         .econ
         .regions

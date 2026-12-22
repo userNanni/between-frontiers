@@ -223,9 +223,10 @@ pub fn budget_line(
     peace: &PeaceRules,
     politics: Option<&bf_sim::politics::Politics>,
     ci: usize,
+    date: Date,
 ) -> Option<BudgetLine> {
     let cap = peace.budget.as_ref()?;
-    let r = bf_sim::war::budget_reading(world, military, peace, politics, ci)?;
+    let r = bf_sim::war::budget_reading(world, military, peace, politics, ci, date)?;
     Some(BudgetLine {
         here: r.land_men,
         afford: r.afford,
@@ -928,13 +929,13 @@ pub fn read(
         service: service_view(world, cat, military, peace, politics, ci, wage_floor),
         by_class: by_class_line(world, military, peace, politics, ci).map(|mut b| {
             // OB1 A caps what the class gives (`budget_target` after `by_class`).
-            if let Some(cap) = budget_line(world, military, peace, politics, ci) {
+            if let Some(cap) = budget_line(world, military, peace, politics, ci, date) {
                 b.cap_by(&cap);
             }
             b
         }),
         refill: peace.by_class.as_ref().is_some_and(|b| b.refill),
-        budget: budget_line(world, military, peace, politics, ci),
+        budget: budget_line(world, military, peace, politics, ci, date),
         kit: bf_sim::war::kit_reading(world, military, peace, ci)
             .map(|(k, r)| ((k != u64::MAX).then_some(k), r)),
         depot_cap: depot_rows(military, peace, c, &m.price),

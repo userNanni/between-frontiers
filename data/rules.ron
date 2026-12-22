@@ -228,6 +228,10 @@
     // last year's GDP (data/military/peace.ron), cut at most a class step a year. Off: the law
     // and the men of service age alone.
     peace_army_budget: false,
+    // OB1b (`war::conscript`): the treasury pays the conscripts by conscript_pay.curve of
+    // data/military/peace.ron and keeps them in kind, and the reservists called up the same plus
+    // the family's allowance; the budget's cap reads the same pay. Off: the soldier's wage for all.
+    conscript_payroll: false,
     // OB1 B (`war::system::kit_men`): the reserve reports only as far as the depot equips the
     // infantry, and the equipment goes with the men. Off: a share a week whatever the depot holds.
     call_up_by_kit: false,

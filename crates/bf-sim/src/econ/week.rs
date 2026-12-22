@@ -178,6 +178,9 @@ pub struct Week {
     /// NLD1b (`game::Switches::split_state_buyers`, `econ::split`): the country-wide buyers of
     /// the split goods are also shared by part, by income. Only with `split`.
     pub split_buyers: bool,
+    /// OB1b (`game::Switches::conscript_payroll`, `war::conscript`): the conscripts' pay and
+    /// keep; `None` off.
+    pub conscripts: Option<Arc<crate::war::conscript::ConscriptPay>>,
 }
 
 /// What a pop wants to buy this week.
@@ -196,6 +199,9 @@ pub(crate) struct PopPlan {
     tier_planned: [Fixed; 4],
     /// Share of tier 1 already covered by the pop's own food.
     in_kind: Fixed,
+    /// Share of the group the army feeds, clothes and houses (`war::conscript`): out of its
+    /// orders, with tiers 1 and 2 met.
+    kept: Fixed,
     /// Budget the plan found nothing to spend on: the needs of the rich have a ceiling, and
     /// what they cannot consume they invest (it goes to the pool, not to the buffer).
     pub(crate) unplaced: Fixed,
@@ -496,6 +502,7 @@ pub(crate) fn plan_pop(
         tier_cost,
         tier_planned,
         in_kind,
+        kept: Fixed::ZERO,
         unplaced: (budget - placed).max(Fixed::ZERO),
     }
 }
@@ -648,6 +655,8 @@ fn region_orders<const SKIP_IDLE: bool>(
     fade: &[Fixed],
     // The mixes at the market's prices, the same for all its states.
     market_mixes: &NeedMixes,
+    // Share of the soldiers' group kept in kind (`war::conscript`); zero with the switch off.
+    kept: Fixed,
 ) -> RegionOrders {
     let g = cat.goods.len();
     let m = &econ.markets[r.market as usize];
@@ -695,11 +704,17 @@ fn region_orders<const SKIP_IDLE: bool>(
             let budget = (pop.income * (Fixed::ONE - save_rate(m, pi))
                 + pop.savings.mul_ratio(1, 100))
             .min(pop.savings);
-            let own_food = staple.mul_ratio(pop.size, total);
-            let plan = plan_pop(
+            let kept = if pi == prof::SOLDIER {
+                kept
+            } else {
+                Fixed::ZERO
+            };
+            let size = pop.size - (kept * pop.size).to_int_round();
+            let own_food = staple.mul_ratio(size, total);
+            let mut plan = plan_pop(
                 cat,
                 &mixes,
-                pop.size,
+                size,
                 budget.max(Fixed::ZERO),
                 own_food,
                 Some(super::migration::is_urban(pi)),
@@ -710,6 +725,7 @@ fn region_orders<const SKIP_IDLE: bool>(
                 },
                 &mut orders,
             );
+            plan.kept = kept;
             for (gi, q) in &orders[plan.orders.start as usize..plan.orders.end as usize] {
                 demand[*gi as usize] += *q;
             }
@@ -908,6 +924,8 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
     // EW1 (A): what the state's empty manual places raise its wage share by (`econ::scarcity`);
     // 1 with the switch off.
     scarcity: Fixed,
+    // OB1b: the soldiers' pay over the soldier's wage (`war::conscript`); 1 with the switch off.
+    soldier_pay: Fixed,
 ) -> RegionSettlement {
     let laws = m.laws.of(r);
     // The share of the taxes the state's servants here can collect (1 with the switch off), each
@@ -1111,7 +1129,10 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
     // Public pay over the private wage: the rule's, or the one the government fixed (D2).
     let public_pay = m.levers.public_pay();
     for pi in [prof::CIVIL_SERVANT, prof::CLERGY, prof::SOLDIER] {
-        let pay = wage * WAGE_WEIGHT[pi] * public_pay * workers(r.pops[pi].size) * paid;
+        let mut pay = wage * WAGE_WEIGHT[pi] * public_pay * workers(r.pops[pi].size) * paid;
+        if pi == prof::SOLDIER {
+            pay *= soldier_pay;
+        }
         wages[pi] += pay;
         payroll += pay;
     }
@@ -1153,6 +1174,14 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
                     };
                 }
                 sat[0] = (sat[0] + plan.in_kind).min(Fixed::ONE);
+                if plan.kept > Fixed::ZERO {
+                    for (t, s) in sat.iter_mut().enumerate() {
+                        *s *= Fixed::ONE - plan.kept;
+                        if t < 2 {
+                            *s += plan.kept;
+                        }
+                    }
+                }
                 (spent.min(pop.savings.max(Fixed::ZERO)), sat)
             }
             None => (Fixed::ZERO, [Fixed::ZERO; 4]),
@@ -1715,13 +1744,20 @@ impl System<GameWorld> for Week {
     }
 
     fn access(&self) -> Access {
-        Access::new()
+        let access = Access::new()
             .read(ECON)
             .read(crate::war::WAR)
             .write(ECON)
             .read(crate::research_system::RESEARCH)
             .read(crate::foreign_stakes::FOREIGN)
-            .write(crate::foreign_stakes::FOREIGN)
+            .write(crate::foreign_stakes::FOREIGN);
+        match self.conscripts {
+            // The law of each class under arms and the men of its age.
+            Some(_) => access
+                .read(crate::polity::POLITY)
+                .read(crate::demography::DEMOGRAPHY),
+            None => access,
+        }
     }
 
     fn compute(&self, ctx: &TickCtx, world: &GameWorld) -> WeekChanges {
@@ -1760,6 +1796,19 @@ impl System<GameWorld> for Week {
             .par_iter()
             .map(|m| NeedMixes::new(cat, &m.price, exists))
             .collect();
+        // OB1b: the soldiers' pay and keep in each market's metropole; empty off.
+        let conscripts = self
+            .conscripts
+            .as_ref()
+            .map(|k| crate::war::conscript::week(k, world, ctx.date))
+            .unwrap_or_default();
+        let soldiers_of = |r: &Region| {
+            conscripts
+                .get(r.market as usize)
+                .filter(|_| !r.colony)
+                .copied()
+                .unwrap_or(crate::war::conscript::SoldierPay::FULL)
+        };
         let mut orders: Vec<RegionOrders> = econ
             .regions
             .par_iter()
@@ -1778,6 +1827,7 @@ impl System<GameWorld> for Week {
                     gathered,
                     &fade[mi],
                     &market_mixes[mi],
+                    soldiers_of(r).kept,
                 )
             })
             .collect();
@@ -2078,6 +2128,7 @@ impl System<GameWorld> for Week {
                         owned(ri),
                         &terms,
                         scarcity.as_ref().map_or(Fixed::ONE, |f| f[ri]),
+                        soldiers_of(r).pay,
                     )
                 })
                 .collect()
@@ -2105,6 +2156,7 @@ impl System<GameWorld> for Week {
                         owned(ri),
                         &terms,
                         scarcity.as_ref().map_or(Fixed::ONE, |f| f[ri]),
+                        soldiers_of(r).pay,
                     )
                 })
                 .collect()
@@ -2797,6 +2849,7 @@ mod tests {
                     Fixed::ZERO,
                     &[],
                     &mixes,
+                    Fixed::ZERO,
                 );
                 let full = region_orders::<false>(
                     cat,
@@ -2808,6 +2861,7 @@ mod tests {
                     Fixed::ZERO,
                     &[],
                     &mixes,
+                    Fixed::ZERO,
                 );
                 assert_eq!(skip, full, "orders of state {ri}");
                 // Short of every good, so that an input's shortfall moves the input ratio.
@@ -2827,6 +2881,7 @@ mod tests {
                     &[],
                     &terms,
                     Fixed::ONE,
+                    Fixed::ONE,
                 );
                 let f = settle_region::<false, false>(
                     cat,
@@ -2840,6 +2895,7 @@ mod tests {
                     &[],
                     &[],
                     &terms,
+                    Fixed::ONE,
                     Fixed::ONE,
                 );
                 assert_eq!(s, f, "settlement of state {ri}");
