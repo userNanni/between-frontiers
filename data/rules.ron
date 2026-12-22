@@ -593,6 +593,13 @@
     // their savings by head along; the country's sum stays the same. Off: each group's savings
     // are scaled by its new size, which creates and destroys money.
     savings_follow_people: false,
+    // EF1 (`econ::last_plant`, docs/economy.pt-BR.md): each January the fund pays for the year's
+    // wear of the country's last level of a kind while it earns. Off: a single level is gone 67
+    // Januaries after it was built.
+    last_plant_upkeep: false,
+    // EF1: a country with no building trade left raises its first builder from materials and
+    // hands, paid by the fund month by month. Off: it waits for points nobody makes.
+    builder_from_goods: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,

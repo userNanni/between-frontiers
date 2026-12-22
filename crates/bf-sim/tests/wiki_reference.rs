@@ -129,6 +129,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a guerra ligada, o país em paz que perde o comércio com um país bloqueado guarda um agravo contra quem bloqueia, pela parte do comércio que perdeu; o agravo piora a relação entre os dois e cai devagar quando o bloqueio acaba.",
     ),
     (
+        "builder_from_goods",
+        "País sem nenhuma construtora ergue a primeira só com materiais e mão de obra, que o fundo paga mês a mês durante meio ano; desligada, a obra espera uma construção que ninguém faz, e nada mais se constrói no país.",
+    ),
+    (
         "capital_brake",
         "O dinheiro que vai construir fábricas no exterior tem freio: cada fundo manda para fora no máximo um quinto do que sobrou em casa no mês, e cada país recebe no máximo 2 % do PIB por ano. Precisa da chave `foreign_flow`.",
     ),
@@ -359,6 +363,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "jobs_follow_use",
         "A fábrica que vende menos do que pode fazer demite parte da equipe a cada mês.",
+    ),
+    (
+        "last_plant_upkeep",
+        "Todo janeiro o fundo do país paga, em bens e em obra, o desgaste do ano do último nível de cada tipo de fábrica enquanto ele dá lucro, e o que não paga se gasta; desligada, um nível único some inteiro 67 anos depois de feito.",
     ),
     (
         "launcher_range",

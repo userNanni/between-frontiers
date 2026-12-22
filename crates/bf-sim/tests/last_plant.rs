@@ -1,0 +1,218 @@
+//! EF1, the last plant of a kind in a country (switches `last_plant_upkeep` and
+//! `builder_from_goods`, off; docs/economy.pt-BR.md, "A última fábrica de um tipo"): a last level
+//! that earns is kept while the fund pays for its wear, and a country without a building trade
+//! raises its first builder from goods and hands that somebody is paid for.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use bf_sim::data::GameData;
+use bf_sim::econ::construction::{Waiting, deliver};
+use bf_sim::econ::last_plant::{builds, raise_first_builders, without_builder};
+use bf_sim::econ::state::Project;
+use bf_sim::econ::yearly::Yearly;
+use bf_sim::game::GameWorld;
+use laplace_schelling::schedule::{System, TickCtx};
+use laplace_schelling::{Date, Fixed};
+
+fn world() -> (GameData, GameWorld) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let d = GameData::load_with(&root, "").unwrap_or_else(|e| panic!("{e}"));
+    let w = d.new_world();
+    (d, w)
+}
+
+fn yearly(d: &GameData, on: bool) -> Yearly {
+    Yearly {
+        cat: Arc::clone(&d.catalogue),
+        tree: None,
+        wage_floor: false,
+        foreign_contract: false,
+        media: None,
+        fixed_methods: false,
+        loop_fix: false,
+        dividend: None,
+        own_input: false,
+        // The methods stay as they are: only the wear is under test.
+        gradual: true,
+        scarcity: false,
+        last_plant_upkeep: on,
+    }
+}
+
+/// A country's market and a region of it with labourers.
+fn place(w: &GameWorld) -> (usize, usize) {
+    let ri = (0..w.econ.regions.len())
+        .find(|&i| {
+            let r = &w.econ.regions[i];
+            !r.colony && r.pops[bf_sim::econ::prof::LABORER].size > 100_000
+        })
+        .expect("a region with labourers");
+    (usize::from(w.econ.regions[ri].market), ri)
+}
+
+/// Leaves a single level of `kind` in market `mi`, at `ri`, new and earning.
+fn single(w: &mut GameWorld, mi: usize, ri: usize, kind: u16) {
+    for r in &mut w.econ.regions {
+        if usize::from(r.market) == mi {
+            for p in r.plants.iter_mut().filter(|p| p.kind == kind) {
+                p.levels = 0;
+            }
+        }
+    }
+    let p = w.econ.regions[ri].plant_mut(kind);
+    p.levels = 1;
+    p.wear = Fixed::ZERO;
+    p.losing_weeks = 0;
+    p.profit = Fixed::from_int(100_000);
+}
+
+/// Januaries until the level is gone, up to 80, with `pool` in the fund each year; and what the
+/// fund ordered.
+fn januaries(on: bool, pool: i64, profit: i64) -> (Option<i32>, bool) {
+    let (d, mut w) = world();
+    let kind = d.catalogue.building("power_plant").unwrap() as u16;
+    let (mi, ri) = place(&w);
+    single(&mut w, mi, ri, kind);
+    w.econ.regions[ri].plant_mut(kind).profit = Fixed::from_int(profit);
+    let y = yearly(&d, on);
+    let mut ordered = false;
+    for n in 1..=80 {
+        let m = &mut w.econ.markets[mi];
+        m.pool = Fixed::from_int(pool);
+        m.construction.fill(Fixed::ZERO);
+        m.buy_ratio.fill(Fixed::ONE);
+        let ctx = TickCtx {
+            date: Date::new(1925 + n, 1, 1),
+            tick: 1,
+            seed: 7,
+            stream: 0,
+        };
+        let c = y.compute(&ctx, &w);
+        y.apply(&ctx, c, &mut w);
+        ordered |= w.econ.markets[mi]
+            .construction
+            .iter()
+            .any(|q| q.is_positive());
+        if w.econ.regions[ri].plant_mut(kind).levels == 0 {
+            return (Some(n), ordered);
+        }
+    }
+    (None, ordered)
+}
+
+#[test]
+fn a_last_level_that_earns_is_kept_while_the_fund_pays() {
+    const RICH: i64 = 1_000_000_000_000;
+    assert_eq!(januaries(false, RICH, 100_000), (Some(67), false));
+    assert_eq!(januaries(true, RICH, 100_000), (None, true));
+    // No cash, or no profit: it wears out as before, and nothing is ordered.
+    assert_eq!(januaries(true, 0, 100_000), (Some(67), false));
+    assert_eq!(januaries(true, RICH, -1), (Some(67), false));
+    // Cash for a part of it: a longer life, not an endless one or a free one.
+    let (life, ordered) = januaries(true, 200_000, 100_000);
+    assert!(ordered);
+    assert!(life.is_none_or(|n| n > 67), "{life:?}");
+}
+
+/// A country without a builder raises one in half a year: the wages leave the fund and reach the
+/// labourers to the last unit, and the materials wait to be bought like any work's.
+#[test]
+fn the_first_builder_goes_up_and_no_money_is_made() {
+    let (d, mut w) = world();
+    let cat = &d.catalogue;
+    let kind = cat.building("construction_sector").unwrap();
+    assert!(builds(cat, kind));
+    let (mi, ri) = place(&w);
+    assert!(!without_builder(cat, &w.econ)[mi]);
+    let project = |public| Project {
+        region: ri as u32,
+        kind: kind as u16,
+        method: 0,
+        public,
+        points: Fixed::from_int(60_000),
+        left: Fixed::from_int(60_000),
+    };
+    let m = &mut w.econ.markets[mi];
+    m.queue = vec![project(false)];
+    m.construction.fill(Fixed::ZERO);
+    m.buy_ratio.fill(Fixed::ONE);
+    m.pool = Fixed::from_int(1_000_000_000_000);
+    // With a builder in the country nothing happens: the work waits for its points.
+    raise_first_builders(cat, &mut w, false, None);
+    assert_eq!(w.econ.markets[mi].queue[0].left, Fixed::from_int(60_000));
+    for r in &mut w.econ.regions {
+        if usize::from(r.market) == mi {
+            r.plant_mut(kind as u16).levels = 0;
+        }
+    }
+    assert!(without_builder(cat, &w.econ)[mi]);
+    let money = |w: &GameWorld| {
+        let savings: Fixed = w
+            .econ
+            .regions
+            .iter()
+            .flat_map(|r| r.pops.iter())
+            .map(|p| p.savings)
+            .sum();
+        savings + w.econ.markets.iter().map(|m| m.pool).sum::<Fixed>()
+    };
+    let (before, pool) = (money(&w), w.econ.markets[mi].pool);
+    let mut months = 0;
+    while w.econ.markets[mi].queue[0].left > Fixed::ZERO {
+        raise_first_builders(cat, &mut w, false, None);
+        months += 1;
+        assert!(months <= 7, "the work does not end");
+        assert_eq!(money(&w), before, "month {months}");
+    }
+    assert!(months >= 6);
+    let m = &mut w.econ.markets[mi];
+    assert!(m.pool < pool, "nobody paid the hands");
+    let ordered = m.construction.iter().filter(|q| q.is_positive()).count();
+    assert_eq!(ordered, cat.buildings[kind].methods[0].inputs.len());
+    // The week takes it out of the queue, with no point on the market.
+    let done = deliver(m, Fixed::ZERO, Fixed::ONE, Waiting::default());
+    assert_eq!(done.done.len(), 1);
+    assert_eq!(done.private_cost, Fixed::ZERO);
+}
+
+/// An empty fund raises nothing, a missing material slows the work, and land the enemy holds waits.
+#[test]
+fn the_first_builder_needs_money_materials_and_land() {
+    let (d, w) = world();
+    let cat = &d.catalogue;
+    let kind = cat.building("construction_sector").unwrap() as u16;
+    let (mi, ri) = place(&w);
+    let left = |pool: i64, buy: Fixed, held: bool| {
+        let mut w = w.clone();
+        for r in &mut w.econ.regions {
+            if usize::from(r.market) == mi {
+                r.plant_mut(kind).levels = 0;
+            }
+        }
+        let m = &mut w.econ.markets[mi];
+        m.queue = vec![Project {
+            region: ri as u32,
+            kind,
+            method: 0,
+            public: false,
+            points: Fixed::from_int(60_000),
+            left: Fixed::from_int(60_000),
+        }];
+        m.buy_ratio.fill(buy);
+        m.pool = Fixed::from_int(pool);
+        let mut stopped = vec![false; w.econ.regions.len()];
+        stopped[ri] = !held;
+        raise_first_builders(cat, &mut w, false, Some(&stopped));
+        assert!(w.econ.markets[mi].pool >= Fixed::ZERO);
+        w.econ.markets[mi].queue[0].left
+    };
+    const RICH: i64 = 1_000_000_000_000;
+    let all = Fixed::from_int(60_000);
+    let full = left(RICH, Fixed::ONE, true);
+    assert_eq!(full, Fixed::from_int(50_000));
+    assert_eq!(left(0, Fixed::ONE, true), all);
+    assert_eq!(left(RICH, Fixed::ONE, false), all);
+    let short = left(RICH, Fixed::from_ratio(1, 2), true);
+    assert!(short > full && short < all, "{short:?}");
+}

@@ -14,6 +14,7 @@ pub mod construction;
 pub mod customs;
 pub mod gold;
 pub mod industry;
+pub mod last_plant;
 pub mod levers;
 pub mod local;
 pub mod migration;

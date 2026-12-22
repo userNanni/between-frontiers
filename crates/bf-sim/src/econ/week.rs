@@ -850,7 +850,7 @@ pub(crate) fn method_terms(cat: &Catalogue) -> Vec<Vec<MethodTerms>> {
 
 /// Of input `gi` (`q` per level, after fading), its share in the value of the method's output:
 /// a shortage of it cuts output by that much.
-fn input_loss_share(cat: &Catalogue, method: &Method, gi: GoodIx, q: Fixed) -> Fixed {
+pub(crate) fn input_loss_share(cat: &Catalogue, method: &Method, gi: GoodIx, q: Fixed) -> Fixed {
     let mut share = fill(q * cat.goods[gi as usize].base_price, method.output_value);
     // Freight: what the plant cannot ship it does not sell.
     if Some(gi) == cat.freight && method.freight > Fixed::ZERO {

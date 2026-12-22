@@ -106,6 +106,7 @@ fn capital_abroad_moves_money_between_funds_and_keeps_the_stakes_consistent() {
         own_input: false,
         private_default: false,
         scarcity: false,
+        builder_from_goods: false,
     };
     let before = pools(&w);
     let waiting = w.foreign.building_count();

@@ -2211,6 +2211,15 @@ pub struct Switches {
     /// it where they leave (France's call-up of 1975 created the savings of 112 % of its GDP on
     /// rd1).
     pub savings_follow_people: bool,
+    /// EF1 (`econ::last_plant`, docs/economy.pt-BR.md, "A última fábrica de um tipo"): each
+    /// January the country's fund pays, in goods and building work, for the year's wear of its last
+    /// level of a kind while it earns; the part not paid wears out. Off: a single level is gone
+    /// 67 Januaries after it was built, however well it pays.
+    pub last_plant_upkeep: bool,
+    /// EF1 (`econ::last_plant`): a country with no building trade left raises its first builder
+    /// from materials and hands, which the fund pays month by month. Off: the builder waits for
+    /// construction points nobody makes, and nothing is ever built there again.
+    pub builder_from_goods: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2747,6 +2756,7 @@ impl Switches {
         "army_transport",
         "banking_law",
         "blockade_grievance",
+        "builder_from_goods",
         "capital_brake",
         "capital_by_gap",
         "capital_follows_rate",
@@ -2805,6 +2815,7 @@ impl Switches {
         "independence",
         "influence_ties",
         "jobs_follow_use",
+        "last_plant_upkeep",
         "launcher_range",
         "ledger_record",
         "lost_territory",
@@ -2965,6 +2976,8 @@ impl Switches {
             "merchant_grievance" => self.merchant_grievance = true,
             "migration_to_vacancy" => self.migration_to_vacancy = true,
             "savings_follow_people" => self.savings_follow_people = true,
+            "last_plant_upkeep" => self.last_plant_upkeep = true,
+            "builder_from_goods" => self.builder_from_goods = true,
             "negotiation" => self.negotiation = true,
             "occupation_resistance" => self.occupation_resistance = true,
             "occupied_works" => self.occupied_works = true,
@@ -3328,6 +3341,7 @@ pub fn schedule_with_diag(
             own_input: switches.own_input_fix,
             private_default: confidence.is_some() && !diag.no_private_default,
             scarcity: switches.wage_by_scarcity,
+            builder_from_goods: switches.builder_from_goods,
         });
         // C3: the confidence, on the 1st, before the investment.
         if let Some(rule) = confidence {
@@ -3382,6 +3396,7 @@ pub fn schedule_with_diag(
             own_input: switches.own_input_fix,
             scarcity: switches.wage_by_scarcity,
             gradual: switches.gradual_switches,
+            last_plant_upkeep: switches.last_plant_upkeep,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {

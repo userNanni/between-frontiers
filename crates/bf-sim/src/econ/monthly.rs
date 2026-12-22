@@ -633,6 +633,9 @@ pub struct Investment {
     /// EW1 (A) (`Switches::wage_by_scarcity`): new plants weigh the state's dearer hands and may
     /// hire away from the old ones (`econ::scarcity`).
     pub scarcity: bool,
+    /// EF1 (`Switches::builder_from_goods`, `econ::last_plant`): a country without a building
+    /// trade raises its first builder from goods and hands.
+    pub builder_from_goods: bool,
 }
 
 impl Investment {
@@ -1047,7 +1050,9 @@ pub fn short_maker(cat: &Catalogue, m: &super::Market, kind: u16) -> bool {
     cat.buildings[kind as usize].methods.iter().any(|mt| {
         mt.outputs.iter().any(|(o, _)| {
             let o = *o as usize;
-            m.demand[o].is_positive()
+            // The upkeep's building work (`econ::last_plant`) is no work held up for goods.
+            cat.construction != Some(o as u16)
+                && m.demand[o].is_positive()
                 && m.supply[o] * 2 < m.demand[o]
                 && m.construction.get(o).is_some_and(|q| q.is_positive())
         })
@@ -1368,6 +1373,21 @@ impl System<GameWorld> for Investment {
         for (r, list) in econ.regions.iter().zip(candidates) {
             by_market[r.market as usize].extend(list);
         }
+        // EF1: where no builder is left and none is on its way, the first one is no work like the
+        // others: nothing else goes up without it, so the money promised to them does not hold it
+        // back, and the fund pays month by month (`last_plant::raise_first_builders`).
+        let first_builder: Vec<bool> = if self.builder_from_goods {
+            let mut none = super::last_plant::without_builder(cat, econ);
+            for (n, m) in none.iter_mut().zip(&econ.markets) {
+                *n &= !m
+                    .queue
+                    .iter()
+                    .any(|p| !p.public && super::last_plant::builds(cat, usize::from(p.kind)));
+            }
+            none
+        } else {
+            Vec::new()
+        };
         let mut builds = Vec::new();
         let mut leftover = Vec::with_capacity(econ.markets.len());
         // The fund's free money before the works at home (`Switches::capital_by_gap`).
@@ -1384,12 +1404,18 @@ impl System<GameWorld> for Investment {
             });
             let mut started = 0;
             let mut waiting = false;
+            let mut first = first_builder.get(mi).copied().unwrap_or(false);
             for (_, build) in list.into_iter().take(MAX_BUILDS * 4) {
                 if started >= MAX_BUILDS {
                     waiting = true;
                     break;
                 }
+                let is_first = first
+                    && m.pool > Fixed::ZERO
+                    && super::last_plant::builds(cat, usize::from(build.kind));
+                first &= !is_first;
                 if build.cost > budget
+                    && !is_first
                     && !(self.loop_fix && build.cost <= m.pool && short_maker(cat, m, build.kind))
                 {
                     continue;
@@ -1613,6 +1639,19 @@ impl System<GameWorld> for Investment {
         // A work on land the peace left to another leaves the occupier's queue (OC1).
         if self.occupied_works && self.occupier_works {
             super::occupier::drop_after_peace(world);
+        }
+        // EF1: the month's work on the first builder of a country without one.
+        if self.builder_from_goods {
+            let stopped = self
+                .occupied_works
+                .then(|| super::construction::stopped(world))
+                .flatten();
+            super::last_plant::raise_first_builders(
+                &self.cat,
+                world,
+                self.wage_floor,
+                stopped.as_deref(),
+            );
         }
         // C1: what the confidence system will read, a record only (out of the hash).
         world
