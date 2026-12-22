@@ -438,7 +438,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "peace_army_budget",
-        "Com o exército de paz ligado, o tamanho de janeiro do exército de terra fica limitado aos homens cujo soldo e manutenção cabem em 2 % do PIB do ano anterior (valor de desenho); o corte anda no máximo uma turma por ano.",
+        "Com o exército de paz ligado, o tamanho de janeiro do exército de terra fica limitado aos homens cujo soldo e manutenção cabem em 2 % do PIB do ano anterior (valor de desenho), com o conscrito contado pelo soldo em dinheiro dele; quem já serve completa o tempo, e o corte só diminui a turma que entra.",
     ),
     (
         "peace_ask_wait",

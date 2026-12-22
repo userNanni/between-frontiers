@@ -1317,7 +1317,7 @@ impl Forces {
                         }
                     }
                 }
-                // OB1 A: no more men than the budget pays; the cut a class step a year at most.
+                // OB1 A: no more men than the budget pays; those who serve complete their term.
                 if let Some(cap) = self.peace.budget.as_ref() {
                     let upkeep = land_upkeep(
                         mil,
@@ -1327,12 +1327,12 @@ impl Forces {
                     );
                     let (young, old) = mil.rules.service_age;
                     let class = of_age as i64 / i64::from(old.saturating_sub(young).max(1));
-                    let step = class * i64::from(law.max(c.law_then).max(0)) / 1000;
+                    let months = res.as_ref().map_or(0, |r| r.serving_months);
+                    let ranks = ranks(cap, land_men, class * i64::from(law.max(0)) / 1000, months);
                     target = budget_target(
                         cap,
                         target,
-                        land_men,
-                        step,
+                        &ranks,
                         upkeep,
                         (m.budget.payroll, m.gov_workers),
                         m.gdp_last_year,
@@ -2276,40 +2276,71 @@ pub fn state_purchases<'a>(
     out
 }
 
+/// The land army in peace by how its men joined (OB1 A).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Ranks {
+    land_men: i64,
+    /// The men the law took, still in their term; the others are volunteers and the cadre.
+    conscripts: i64,
+    /// The most a January cuts: of the men whose term ends in the year, `BudgetCap::cut_mille`.
+    step: i64,
+}
+
+/// OB1 A: `drafted` men of each year's class serve `months` (12 when nothing sets them), the rest
+/// of `land_men` serve `cap.volunteer_months`.
+fn ranks(cap: &super::state::BudgetCap, land_men: i64, drafted: i64, months: u16) -> Ranks {
+    let months = if months > 0 { i64::from(months) } else { 12 };
+    let conscripts = (drafted.max(0) * months / 12).min(land_men.max(0));
+    let volunteers = land_men.max(0) - conscripts;
+    // Of a term shorter than a year, everyone leaves within it.
+    let leaving = conscripts * 12 / months.max(12)
+        + volunteers * 12 / i64::from(cap.volunteer_months.max(12));
+    Ranks {
+        land_men,
+        conscripts,
+        step: leaving * i64::from(cap.cut_mille.min(1000)) / 1000,
+    }
+}
+
 /// OB1 A (`Switches::peace_army_budget`): the January target capped by the men whose pay and
 /// upkeep fit in `cap.land_mille` of last year's GDP a week. `upkeep`: the land formations' this
-/// week, at this week's prices; `payroll`: the state's payroll last week and its workers (the
-/// pay of a man is the average of the state's workers). A cut below `land_men - step` waits for
-/// the next January, as a class leaves; a target already lower stays.
+/// week, at this week's prices; `payroll`: the state's payroll last week and its workers. A cut
+/// below the army less `ranks.step` waits for the next January: those who serve complete their
+/// term and the class that joins is smaller. A target already lower stays.
 pub(crate) fn budget_target(
     cap: &super::state::BudgetCap,
     target: Fixed,
-    land_men: i64,
-    step: i64,
+    ranks: &Ranks,
     upkeep: Fixed,
-    (payroll, workers): (Fixed, i64),
+    payroll: (Fixed, i64),
     gdp_last_year: Fixed,
 ) -> Fixed {
-    match budget_afford(cap, land_men, upkeep, (payroll, workers), gdp_last_year) {
-        Some((_, _, afford)) => target.min(Fixed::from_int(afford.max(land_men - step))),
+    match budget_afford(cap, ranks, upkeep, payroll, gdp_last_year) {
+        Some((_, _, afford)) => {
+            target.min(Fixed::from_int(afford.max(ranks.land_men - ranks.step)))
+        }
         None => target,
     }
 }
 
-/// OB1 A: a man's week (upkeep over the land army's men, plus the state's pay per worker), the
-/// week's money (`cap.land_mille` of last year's GDP over 52) and the men it pays; `None` without
-/// men, workers or a positive cost.
+/// OB1 A: a man's week, the average of the army as it is (upkeep over the land army's men, plus
+/// the state's pay per worker, of which a conscript gets `cap.conscript_pay_mille`), the week's
+/// money (`cap.land_mille` of last year's GDP over 52) and the men it pays; `None` without men,
+/// workers or a positive cost.
 fn budget_afford(
     cap: &super::state::BudgetCap,
-    land_men: i64,
+    ranks: &Ranks,
     upkeep: Fixed,
     (payroll, workers): (Fixed, i64),
     gdp_last_year: Fixed,
 ) -> Option<(Fixed, Fixed, i64)> {
+    let land_men = ranks.land_men;
     if land_men <= 0 || workers <= 0 {
         return None;
     }
-    let per_man = upkeep / land_men + payroll / workers;
+    let paid = (land_men - ranks.conscripts) * 1000
+        + ranks.conscripts * i64::from(cap.conscript_pay_mille);
+    let per_man = upkeep / land_men + (payroll / workers).mul_ratio(paid, land_men * 1000);
     if !per_man.is_positive() {
         return None;
     }
@@ -2571,7 +2602,7 @@ pub struct BudgetReading {
     pub afford: i64,
     pub per_man: Fixed,
     pub money: Fixed,
-    /// The most a January cuts: a class at the law in force (or the 1925 one, if larger).
+    /// The most a January cuts: a share of the men whose term ends in the year.
     pub step: i64,
 }
 
@@ -2608,24 +2639,26 @@ pub fn budget_reading(
         c.formations.iter().filter(land),
         &m.price,
     );
-    let (per_man, money, afford) = budget_afford(
-        cap,
-        land_men,
-        upkeep,
-        (m.budget.payroll, m.gov_workers),
-        m.gdp_last_year,
-    )?;
     let of_age = men_of_service_age(&mil.rules, world, ci);
     let (young, old) = mil.rules.service_age;
     let class = of_age as i64 / i64::from(old.saturating_sub(young).max(1));
     let law = law_in_force(world, politics, ci);
-    let step = class * i64::from(law.max(c.law_then).max(0)) / 1000;
+    let months = world.war.reserve.of(ci as u16);
+    let months = months.map_or(0, |r| r.serving_months);
+    let ranks = ranks(cap, land_men, class * i64::from(law.max(0)) / 1000, months);
+    let (per_man, money, afford) = budget_afford(
+        cap,
+        &ranks,
+        upkeep,
+        (m.budget.payroll, m.gov_workers),
+        m.gdp_last_year,
+    )?;
     Some(BudgetReading {
         land_men,
         afford,
         per_man,
         money,
-        step,
+        step: ranks.step,
     })
 }
 
@@ -2827,58 +2860,65 @@ mod by_class_tests {
         assert_eq!(t, base);
     }
 
+    fn cap() -> crate::war::state::BudgetCap {
+        crate::war::state::BudgetCap {
+            land_mille: 20,
+            conscript_pay_mille: 24,
+            volunteer_months: 84,
+            cut_mille: 250,
+        }
+    }
+
     #[test]
-    fn the_budget_caps_the_peace_army_a_class_a_year() {
-        let cap = crate::war::state::BudgetCap { land_mille: 20 };
-        // 1 000 000 a week of GDP × 20 ‰ = 20 000 a week; a man costs 1 (upkeep) + 1 (pay) = 2:
-        // the budget pays 10 000 men.
+    fn the_budget_caps_the_peace_army_and_the_cut_is_gradual() {
+        // 1 000 000 a week of GDP × 20 ‰ = 20 000 a week; a volunteer costs 1 (upkeep) + 1 (pay)
+        // = 2: the budget pays 10 000 of them.
         let gdp = Fixed::from_int(1_000_000 * 52);
         let pay = (Fixed::from_int(100), 100);
-        let upkeep = |men: i64| Fixed::from_int(men);
+        let target = |want: i64, men: i64| {
+            let r = ranks(&cap(), men, 0, 0);
+            let (want, upkeep) = (Fixed::from_int(want), Fixed::from_int(men));
+            budget_target(&cap(), want, &r, upkeep, pay, gdp).to_int_round()
+        };
         // Under the cap: the target stands.
-        let t = budget_target(
-            &cap,
-            Fixed::from_int(9_000),
-            8_000,
-            500,
-            upkeep(8_000),
-            pay,
-            gdp,
-        );
-        assert_eq!(t, Fixed::from_int(9_000));
+        assert_eq!(target(9_000, 8_000), 9_000);
         // Over it, and the army near it: down to what the budget pays.
-        let t = budget_target(
-            &cap,
-            Fixed::from_int(12_000),
-            10_200,
-            500,
-            upkeep(10_200),
-            pay,
-            gdp,
-        );
-        assert_eq!(t, Fixed::from_int(10_000));
-        // An army far over it falls a class step a year, not at once.
-        let t = budget_target(
-            &cap,
-            Fixed::from_int(30_000),
-            30_000,
-            500,
-            upkeep(30_000),
-            pay,
-            gdp,
-        );
-        assert_eq!(t, Fixed::from_int(29_500));
+        assert_eq!(target(12_000, 10_200), 10_000);
+        // Far over it: a seventh of the volunteers leaves in the year, a quarter of them without
+        // a successor.
+        assert_eq!(target(30_000, 30_000), 30_000 - 30_000 / 7 / 4);
         // A target already lower (the law cut it) stays.
-        let t = budget_target(
-            &cap,
-            Fixed::from_int(20_000),
-            30_000,
-            500,
-            upkeep(30_000),
-            pay,
-            gdp,
-        );
-        assert_eq!(t, Fixed::from_int(20_000));
+        assert_eq!(target(20_000, 30_000), 20_000);
+    }
+
+    #[test]
+    fn those_who_serve_complete_their_term() {
+        // 4 000 drafted a year for two years, and a cadre of 2 000.
+        let r = ranks(&cap(), 10_000, 4_000, 24);
+        assert_eq!(r.conscripts, 8_000);
+        assert_eq!(r.step, (4_000 + 2_000 / 7) / 4);
+        // A class larger than the army: no more conscripts than men, and never all of them out.
+        let r = ranks(&cap(), 10_000, 50_000, 18);
+        assert_eq!((r.conscripts, r.step), (10_000, 10_000 * 12 / 18 / 4));
+        // Six months: the whole army leaves in the year, a quarter of it without a successor.
+        assert_eq!(ranks(&cap(), 10_000, 50_000, 6).step, 2_500);
+        assert_eq!(ranks(&cap(), 0, 500, 12).step, 0);
+    }
+
+    #[test]
+    fn a_conscript_costs_his_keep_and_a_small_pay() {
+        let gdp = Fixed::from_int(1_000_000 * 52);
+        let pay = (Fixed::from_int(100), 100);
+        let men = |drafted| {
+            let r = ranks(&cap(), 10_000, drafted, 12);
+            budget_afford(&cap(), &r, Fixed::from_int(10_000), pay, gdp).unwrap()
+        };
+        assert_eq!(men(0).2, 10_000);
+        // 1 of upkeep and 24 thousandths of pay.
+        assert_eq!(men(10_000).0, Fixed::from_ratio(1024, 1000));
+        assert_eq!(men(10_000).2, 19_531);
+        // Half and half.
+        assert_eq!(men(5_000).0, Fixed::from_ratio(1512, 1000));
     }
 
     #[test]

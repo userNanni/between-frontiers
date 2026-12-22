@@ -171,11 +171,20 @@ pub enum PeaceSize {
 }
 
 /// OB1 A (`Switches::peace_army_budget`): the land army in peace is at most the men whose pay
-/// and upkeep fit in `land_mille` per mille of last year's GDP; a cut is at most a class a year.
+/// and upkeep fit in `land_mille` per mille of last year's GDP. Those who serve complete their
+/// term: a cut only makes the class that joins smaller (`cut_mille`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BudgetCap {
     /// DESIGN VALUE (calibration): the land army's pay and upkeep, per mille of GDP.
     pub land_mille: u32,
+    /// A conscript's pay in money, per mille of the state's average pay. The food and the
+    /// clothes are in the upkeep.
+    pub conscript_pay_mille: u32,
+    /// The months under arms of a volunteer.
+    pub volunteer_months: u32,
+    /// DESIGN VALUE (calibration): of the men whose term ends in a year, the share, per mille,
+    /// the January's class may leave without a successor.
+    pub cut_mille: u32,
 }
 
 /// D2 (`Switches::depot_cap`): the purchases above the needs stop, good by good, once the depot

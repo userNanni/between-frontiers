@@ -32,11 +32,21 @@
     demob: Some((months: 3)),
     // OB1 A (switch peace_army_budget, off): the land army in peace is at most the men whose pay
     // (the public payroll per state worker) and upkeep (the catalogue's, at this week's prices)
-    // fit in land_mille per mille of last year's GDP; the cut is at most a class step a year.
+    // fit in land_mille per mille of last year's GDP.
     // DESIGN VALUE (calibration): 20, two per cent of GDP. In a 12-year sample on the rd1
     // profile it held China at its 1925 army (1.65 million in 1927) and left the other great
     // powers far under it.
-    budget: Some((land_mille: 20)),
+    // conscript_pay_mille: a Polish private of 1938-39 got up to 5 zloty a month in money, a
+    // teacher or a junior clerk 210 (Portal Obronny, "Jak się wiodło zawodowym żołnierzom w II
+    // Rzeczypospolitej"): 24 per mille. His food and clothes are in the upkeep. One country in
+    // two years: DESIGN VALUE for all the others.
+    // volunteer_months: seven years with the colours in the British infantry of the line
+    // (League of Nations, Armaments Year-Book, 15th year, United Kingdom, "Reserve Forces").
+    // cut_mille: those who serve complete their term, and up to this share of the men who leave
+    // in a year gets no successor. DESIGN VALUE (calibration), no source.
+    budget: Some((
+        land_mille: 20, conscript_pay_mille: 24, volunteer_months: 84, cut_mille: 250,
+    )),
     // D2 (switch depot_cap, off): the depot stops taking a good once it holds stock_mille per
     // mille of what the standing formations (the called-up men out) hold of it at full
     // equipment. What is above it stays and wears out. DESIGN VALUE (calibration): 1000, a

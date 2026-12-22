@@ -2189,8 +2189,8 @@ pub struct Switches {
     pub demob_follows_war: bool,
     /// OB1 A, the peace army within the budget (`war::system::budget_target`, docs/war.pt-BR.md,
     /// "O teto de orçamento e de equipamento (OB1)"): the January size of the land army is at
-    /// most the men whose pay and upkeep fit in `budget.land_mille` of last year's GDP, cut at
-    /// most a class step a year. Off: only the law and the men of service age set it, and the
+    /// most the men whose pay and upkeep fit in `budget.land_mille` of last year's GDP, and
+    /// those who serve complete their term: a cut only makes the next class smaller. Off: only the law and the men of service age set it, and the
     /// AI's budget floor followed the army (China under arms: 6.9 million in 2025 on rd1).
     pub peace_army_budget: bool,
     /// OB1 B, the call-up by the kit (`war::system::kit_men`): the reserve reports only as far as

@@ -2485,10 +2485,47 @@ no teto de guerra do `ai_budget`, fica fora.
 **A, o exército de paz cabe no orçamento** (`peace_army_budget`, `war::system::budget_target`):
 - Em janeiro, o alvo do exército de terra é no máximo os homens cujo soldo e manutenção cabem em
   `budget.land_mille` por mil do PIB do ano anterior, por semana.
-- O soldo de um homem é a folha do Estado da última semana sobre os seus servidores (a média, não
-  o peso do soldado). A manutenção é a do catálogo, aos preços da semana.
-- Gradual: o corte anda no máximo uma turma × lei por ano (as turmas dispensadas antes, ou
-  chamadas menores). Um alvo que a lei já cortou mais fica como está.
+- O custo de um homem é a média do exército como ele está: a manutenção do catálogo aos preços da
+  semana (comida e roupa incluídas) mais o soldo. O voluntário e o quadro ganham o salário médio do
+  Estado (a folha da última semana sobre os servidores). O conscrito ganha
+  `budget.conscript_pay_mille` desse salário.
+  - São conscritos os homens que a lei tira de cada turma × os meses de serviço, até o tamanho do
+    exército. O resto é voluntário ou quadro.
+  - **24 ‰, com fonte para a Polônia:** o soldado raso de 1938–39 recebia até 5 zł por mês, e um
+    professor primário ou funcionário de baixo escalão, 210 zł ([Portal Obronny, "Jak się wiodło
+    zawodowym żołnierzom w II
+    Rzeczypospolitej"](https://portalobronny.se.pl/historia/jak-sie-wiodlo-zawodowym-zolnierzom-w-ii-rzeczypospolitej-aa-hQa8-GhFW-j2HZ.html)).
+    O texto diz que as cifras são máximas. Para os outros países e épocas é valor de desenho.
+- **Gradual: quem serve completa o tempo.** O corte só diminui a turma que entra. Em cada janeiro o
+  exército perde no máximo `budget.cut_mille` (250 ‰, valor de desenho, sem fonte) dos homens cujo
+  tempo acaba no ano.
+  - O tempo do conscrito é o da lei. O do voluntário é `budget.volunteer_months`: 84 meses, os sete
+    anos de serviço ativo da infantaria de linha britânica (Liga das Nações, *Armaments Year-Book*,
+    15º ano, Reino Unido, "Reserve Forces"). Fora do Reino Unido é valor de desenho.
+  - Um alvo que a lei já cortou mais fica como está.
+- **Limite conhecido:** o soldo do conscrito vale só nesta conta. O Tesouro ainda paga ao grupo dos
+  soldados o salário de servidor (`econ::week`), então o gasto real do jogo com um exército de
+  conscritos é maior que o que o teto enxerga.
+  Continua assim até a decisão do dono sobre a folha (OB1b).
+
+**Medida** (2026-12-22, 101 anos, perfil rd1 mais esta chave, uma rodada de cada; dados em
+`bf-study-data/war-cal/rd1/ob1`). Feita sobre o main f0e0238b, sem a PS1. Exército de terra, manutenção e soldo, soma de 40 países, em
+dezembro do ano anterior. "Sem a conta" é a mesma regra com o soldo de servidor para todos.
+
+| ano | com a conta do conscrito: teto vê / Tesouro paga (‰ do PIB) | acima do teto / cortados | sem a conta: teto vê / Tesouro paga | acima / cortados |
+|---|---|---|---|---|
+| 1930 | 5,1 / 7,9 | 2 / 1 | 8,7 / 7,5 | 9 / 6 |
+| 1950 | 3,9 / 6,8 | 1 / 1 | 7,4 / 6,4 | 8 / 3 |
+| 1970 | 3,3 / 6,0 | 0 / 0 | 6,7 / 5,8 | 8 / 6 |
+| 1990 | 2,9 / 5,9 | 0 / 0 | 6,8 / 5,8 | 5 / 5 |
+| 2010 | 2,5 / 5,5 | 0 / 0 | 6,3 / 5,4 | 6 / 3 |
+
+- Com a conta do conscrito o teto quase não corta: 27 países-ano em 101 anos, só 3 países. Em 1930
+  a Estônia paga 39,7 ‰ e o teto vê 20,7 ‰.
+- O maior corte de um ano é 12,5 % nas duas rodadas. A Romênia, que perdia de 50 a 61 % num ano
+  antes do corte gradual, perde no máximo 12,5 % (sem a conta) ou não passa do teto (com ela).
+- Pagar ao conscrito o que o teto conta (OB1b) não faz o teto cortar mais: a conta é a mesma. O que
+  muda é a folha que o Tesouro paga.
 
 **B, a convocação pelo equipamento** (`call_up_by_kit`, `war::system::kit_men`):
 - A reserva só se apresenta até onde o depósito equipa a infantaria (o equipamento da geração
@@ -2500,7 +2537,9 @@ no teto de guerra do `ai_budget`, fica fora.
 
 **As amostras** (2026-12-05, protótipos em ramo descartável, 101 anos, perfil rd1 + 1a + 2a + 3 +
 3b + D1; dados em `bf-study-data/war-cal/rd1/d1`):
-- A em 20 ‰ só prende a China no começo. Na sonda, em 1927 o alvo era 1,66 milhão e o orçamento
+- A em 20 ‰ prende a China no começo e deixa as outras grandes potências longe do teto; quem passa
+  dele são exércitos menores. Com o soldo inteiro para todos (antes do soldo do conscrito), estavam
+  acima do teto 13 países em 1927, 15 em 1935, 10 em 1955 e 7 em 1985. Na China, em 1927 o alvo era 1,66 milhão e o orçamento
   pagava 1,65. Depois o PIB chinês cresce mais que o exército: em 2025 a China fica com 6,88
   milhões, contra 6,90 sem A.
   - O mundo sob armas cai em 1939 e 1950 (0,31 % contra 0,34 % e 0,33 %).
