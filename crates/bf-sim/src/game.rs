@@ -2222,6 +2222,15 @@ pub struct Switches {
     /// many) and from abroad (the jobs term of the pull between countries): at 10 % of the places
     /// empty, twice the pull. Off: migrants follow the pay and the share of labourers in jobs.
     pub migration_to_vacancy: bool,
+    /// CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
+    /// the upkeep are sought abroad with the plants' and households' orders. Off: they join the
+    /// demand after trade, and a shortage of tools for the works is never imported.
+    pub market_orders_trade: bool,
+    /// CG1 (b) (docs/capital-goods.pt-BR.md): a method with an input bought below half stays
+    /// usable for a new plant or a switch while its short inputs would cost it at most a
+    /// twentieth of its output, each by its share in the value of the output, as the week cuts a
+    /// running plant. Off: refused at any input bought below half.
+    pub method_by_input_loss: bool,
     /// PS1 (`econ::monthly::Labour`, docs/state.pt-BR.md, "A poupança vai com a pessoa"): who
     /// changes profession, state or uniform takes their savings by head from the group they
     /// leave to the one they join, and the country's sum stays the same. Off: each group's
@@ -2827,10 +2836,12 @@ impl Switches {
         "launcher_range",
         "ledger_record",
         "lost_territory",
+        "market_orders_trade",
         "market_stock",
         "media",
         "media_effects",
         "merchant_grievance",
+        "method_by_input_loss",
         "migration_to_vacancy",
         "negotiation",
         "occupation_resistance",
@@ -2984,6 +2995,8 @@ impl Switches {
             "media_effects" => self.media_effects = true,
             "merchant_grievance" => self.merchant_grievance = true,
             "migration_to_vacancy" => self.migration_to_vacancy = true,
+            "market_orders_trade" => self.market_orders_trade = true,
+            "method_by_input_loss" => self.method_by_input_loss = true,
             "savings_follow_people" => self.savings_follow_people = true,
             "negotiation" => self.negotiation = true,
             "occupation_resistance" => self.occupation_resistance = true,
@@ -3280,6 +3293,7 @@ pub fn schedule_with_diag(
                 || (switches.capital_local_payout && switches.foreign_flow),
             fiscal_capacity: switches.fiscal_capacity,
             wage_by_scarcity: switches.wage_by_scarcity,
+            orders_trade: switches.market_orders_trade,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),
             settle: settle.filter(|_| switches.payments_settle),
@@ -3328,6 +3342,7 @@ pub fn schedule_with_diag(
             occupier_works: switches.occupier_works,
             state: state_rule(&switches),
             own_input: switches.own_input_fix,
+            input_loss: switches.method_by_input_loss,
         });
         s.add(crate::econ::monthly::Investment {
             cat: Arc::clone(&cat),
@@ -3347,6 +3362,7 @@ pub fn schedule_with_diag(
             loop_fix: switches.construction_loop_fix,
             dividend: dividend.clone(),
             own_input: switches.own_input_fix,
+            input_loss: switches.method_by_input_loss,
             private_default: confidence.is_some() && !diag.no_private_default,
             scarcity: switches.wage_by_scarcity,
         });
@@ -3387,6 +3403,7 @@ pub fn schedule_with_diag(
                     fixed_methods: switches.fixed_methods,
                     loop_fix: switches.construction_loop_fix,
                     own_input: switches.own_input_fix,
+                    input_loss: switches.method_by_input_loss,
                     scarcity: switches.wage_by_scarcity,
                 },
             });
@@ -3401,6 +3418,7 @@ pub fn schedule_with_diag(
             loop_fix: switches.construction_loop_fix,
             dividend,
             own_input: switches.own_input_fix,
+            input_loss: switches.method_by_input_loss,
             scarcity: switches.wage_by_scarcity,
             gradual: switches.gradual_switches,
         });

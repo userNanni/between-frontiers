@@ -173,6 +173,9 @@ pub struct Unlocks<'a> {
     /// `game::Switches::own_input_fix`: a method whose input in short supply is also its own
     /// output is not refused for it ([`monthly::method_usable`]).
     pub own_input: bool,
+    /// CG1 (b) (`game::Switches::method_by_input_loss`): a method is refused for the output its
+    /// short inputs would cost it, not for any input below half ([`monthly::method_usable`]).
+    pub input_loss: bool,
 }
 
 impl<'a> Unlocks<'a> {
@@ -194,12 +197,20 @@ impl<'a> Unlocks<'a> {
             tech,
             goods,
             own_input: false,
+            input_loss: false,
         }
     }
 
     /// With `Switches::own_input_fix`: a plant that makes its own short input stays an option.
     pub fn with_own_input(mut self, on: bool) -> Self {
         self.own_input = on;
+        self
+    }
+
+    /// With `Switches::method_by_input_loss` (CG1 b): a method is judged by the output its
+    /// short inputs would cost it.
+    pub fn with_input_loss(mut self, on: bool) -> Self {
+        self.input_loss = on;
         self
     }
 
@@ -210,6 +221,7 @@ impl<'a> Unlocks<'a> {
             tech: None,
             goods: cat.goods.iter().map(|g| g.available_from <= year).collect(),
             own_input: false,
+            input_loss: false,
         }
     }
 
