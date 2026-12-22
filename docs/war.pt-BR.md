@@ -2510,29 +2510,39 @@ lida). O teto corta só a entrada.
 a munição que o mercado entregou na semana (`war::fight`), com ou sem a D2. O estoque custa dinheiro
 e dá trabalho à indústria, mas ainda não segura uma frente sem mercado.
 
-**A medição** (2026-12-21, 101 anos, perfil rd1 sem as chaves da OB1; dados em
-`bf-study-data/war-cal/rd1/d2`). Dólares do jogo; depósitos a preço de base em 1º de janeiro; gasto
-em bens militares, sem o soldo. Esta rodada é de antes do `ammo_weeks`: a munição tinha teto zero.
+**A medição** (2026-12-21, 101 anos, perfil rd1 de antes da EW2; dados em
+`bf-study-data/war-cal/rd1/d2ammo`). Dólares do jogo; depósitos a preço de base em 1º de janeiro;
+gasto em bens militares, sem o soldo. A terceira coluna soma as duas chaves da OB1
+(`peace_army_budget` e `call_up_by_kit`), ainda com o corte de janeiro de uma vez só.
 
-| | sem | com D2 |
-|---|---|---|
-| hash final | 048e77ea | 37cb2f63 |
-| depósitos do mundo, 1939 (bilhões) | 452 | 34 |
-| depósitos do mundo, 1985 | 2.474 | 154 |
-| depósitos do mundo, 2025 | 7.538 | 212 |
-| bens militares do mundo, 1939 (% do PIB) | 1,26 | 0,46 |
-| bens militares do mundo, 1985 | 1,15 | 0,39 |
-| bens militares do mundo, 2025 | 1,00 | 0,27 |
-| dívida pública do mundo, 2025 (% do PIB) | 13,1 | 9,8 |
-| crises / guerras / coloniais | 4 / 8 / 5 | 4 / 7 / 4 |
-| primeiro teste nuclear, Japão / China | 1956 / 1969 | 1966 / 1976 |
+| | sem | D2 | OB1 + D2 |
+|---|---|---|---|
+| hash final | 048e77ea | afcae609 | d5d194a6 |
+| depósitos do mundo, 1939 (bilhões) | 452 | 38 | 38 |
+| depósitos do mundo, 1985 | 2.474 | 139 | 157 |
+| depósitos do mundo, 2022 | 7.269 | 226 | 251 |
+| dos quais munição, 1939 / 2022 | 131 / 2.015 | 5 / 18 | 5 / 14 |
+| bens militares do mundo, 1939 (% do PIB) | 1,26 | 0,46 | 0,46 |
+| bens militares do mundo, 1985 | 1,15 | 0,40 | 0,39 |
+| bens militares do mundo, 2022 | 1,00 | 0,31 | 0,36 |
+| empregos na munição, 1939 / 2022 (mil) | 2.087 / 2.094 | 1.035 / 528 | 1.020 / 489 |
+| dívida pública do mundo, 2022 (% do PIB) | 12,9 | 10,2 | 11,6 |
+| PIB do mundo, 2022 (trilhões) | 113,4 | 111,0 | 103,1 |
+| PIB da França, 2022 (trilhões) | 14,6 | 14,6 | 5,9 |
+| maior convocação francesa, 1985 (milhões) | 21,3 | 21,4 | 1,1 |
+| crises / guerras / coloniais | 4 / 8 / 5 | 4 / 7 / 4 | 5 / 8 / 5 |
+| primeiro teste nuclear, Japão / China | 1956 / 1969 | 1954 / 1968 | 1958 / 1971 |
 
-- A guerra que falta é a do Japão contra a Coreia, de 2008. As outras sete têm as mesmas datas.
 - O gasto militar cai a menos da metade: a maior parte dele era estoque sem uso. O que resta em
   1939 pode ficar baixo demais (dependência da calibração, junto com `stock_mille`).
-- A causa do atraso dos testes nucleares não foi rastreada.
-- A convocação francesa de 1985 não muda (21,3 milhões): o teto só a limita com `call_up_by_kit`,
-  que não está no perfil.
+- A guerra do Japão contra a Coreia vem quando a mobilização coreana chega a 200. Ela sobe cerca de
+  10 por ano até 1941 e depois 1 por ano. Na segunda coluna a subida rápida para em 1937, e em 2025
+  ela está em 177: a guerra não chega. Por que para antes não foi rastreado.
+- A convocação francesa só muda com `call_up_by_kit`: o teto do depósito sozinho não a limita.
+- O PIB menor da terceira coluna é quase todo da França. Nas duas primeiras, o PIB francês e o
+  capital à espera de investimento saltam depois de cada guerra da Argélia (1965, 1975, 1985), com 12
+  a 21 milhões de convocados; na terceira, com cerca de 1 milhão, não saltam. O mecanismo não foi
+  rastreado.
 
 **Item futuro, sem código:** a obsolescência por geração. Hoje o equipamento do depósito não tem
 idade: a arma de 1925 serve à formação de 1985. O real seria o depósito envelhecer com a geração
