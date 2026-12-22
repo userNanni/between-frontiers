@@ -266,6 +266,10 @@ pub struct GameWorld {
     /// `demob_follows_war`); empty while it is off and in peace.
     #[serde(default)]
     pub war_demob: crate::war::demob::DemobState,
+    /// The people in uniform by the trade they left, by region (`econ::called`, switch
+    /// `call_up_from_all`); empty while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub called: crate::econ::called::CalledState,
 }
 
 impl HashState for GameWorld {
@@ -429,6 +433,11 @@ impl HashState for GameWorld {
             h.section("war_demob");
             self.war_demob.hash_state(h);
         }
+        // Worlds that do not record the soldiers' trades keep their hash.
+        if !self.called.is_empty() {
+            h.section("called");
+            self.called.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -546,6 +555,7 @@ impl GameWorld {
             casus_belli: Default::default(),
             characters: Default::default(),
             war_demob: Default::default(),
+            called: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2188,6 +2198,14 @@ pub struct Switches {
     /// the depot to fill. Off: a share of the reserve each week whatever the depot holds
     /// (France called up 20.5 million against Algeria in 1985 on rd1).
     pub call_up_by_kit: bool,
+    /// The call-up from every trade (`econ::called`, docs/war.pt-BR.md, "A convocação de todos os
+    /// ofícios"): the class that joins the reserve each January is at most the men of the class
+    /// the law takes; a mobilization stops at the men of service age and the workers there are;
+    /// the soldiers leave every trade of their state by its size and go back to the one they
+    /// left. Off: the whole army counts as a class that leaves, and the soldiers come from one
+    /// trade and go back to the land (France on rd1 called up 16.5 million in 1975 with 11.7
+    /// million men of service age, and some 7 million fought without leaving their work).
+    pub call_up_from_all: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -2204,6 +2222,15 @@ pub struct Switches {
     /// many) and from abroad (the jobs term of the pull between countries): at 10 % of the places
     /// empty, twice the pull. Off: migrants follow the pay and the share of labourers in jobs.
     pub migration_to_vacancy: bool,
+    /// CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
+    /// the upkeep are sought abroad with the plants' and households' orders. Off: they join the
+    /// demand after trade, and a shortage of tools for the works is never imported.
+    pub market_orders_trade: bool,
+    /// CG1 (b) (docs/capital-goods.pt-BR.md): a method with an input bought below half stays
+    /// usable for a new plant or a switch while its short inputs would cost it at most a
+    /// twentieth of its output, each by its share in the value of the output, as the week cuts a
+    /// running plant. Off: refused at any input bought below half.
+    pub method_by_input_loss: bool,
     /// PS1 (`econ::monthly::Labour`, docs/state.pt-BR.md, "A poupança vai com a pessoa"): who
     /// changes profession, state or uniform takes their savings by head from the group they
     /// leave to the one they join, and the country's sum stays the same. Off: each group's
@@ -2781,6 +2808,7 @@ impl Switches {
         "crisis_after_peace",
         "crisis_mobilise",
         "call_up_by_kit",
+        "call_up_from_all",
         "customs_duties",
         "demob_follows_war",
         "depot_cap",
@@ -2819,10 +2847,12 @@ impl Switches {
         "launcher_range",
         "ledger_record",
         "lost_territory",
+        "market_orders_trade",
         "market_stock",
         "media",
         "media_effects",
         "merchant_grievance",
+        "method_by_input_loss",
         "migration_to_vacancy",
         "negotiation",
         "occupation_resistance",
@@ -2930,6 +2960,7 @@ impl Switches {
             "crisis_after_peace" => self.crisis_after_peace = true,
             "crisis_mobilise" => self.crisis_mobilise = true,
             "call_up_by_kit" => self.call_up_by_kit = true,
+            "call_up_from_all" => self.call_up_from_all = true,
             "customs_duties" => self.customs_duties = true,
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_cap" => self.depot_cap = true,
@@ -2975,6 +3006,8 @@ impl Switches {
             "media_effects" => self.media_effects = true,
             "merchant_grievance" => self.merchant_grievance = true,
             "migration_to_vacancy" => self.migration_to_vacancy = true,
+            "market_orders_trade" => self.market_orders_trade = true,
+            "method_by_input_loss" => self.method_by_input_loss = true,
             "savings_follow_people" => self.savings_follow_people = true,
             "last_plant_upkeep" => self.last_plant_upkeep = true,
             "builder_from_goods" => self.builder_from_goods = true,
@@ -3273,6 +3306,7 @@ pub fn schedule_with_diag(
                 || (switches.capital_local_payout && switches.foreign_flow),
             fiscal_capacity: switches.fiscal_capacity,
             wage_by_scarcity: switches.wage_by_scarcity,
+            orders_trade: switches.market_orders_trade,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),
             settle: settle.filter(|_| switches.payments_settle),
@@ -3303,6 +3337,7 @@ pub fn schedule_with_diag(
             soldiers_follow: switches.demob_follows_war,
             to_vacancy: switches.migration_to_vacancy,
             savings_follow: switches.savings_follow_people,
+            from_all: switches.call_up_from_all,
         });
         // C3a: the confidence reads the banking laws (`Switches::banking_law`).
         let insurance = politics.clone().filter(|_| switches.banking_law);
@@ -3320,6 +3355,7 @@ pub fn schedule_with_diag(
             occupier_works: switches.occupier_works,
             state: state_rule(&switches),
             own_input: switches.own_input_fix,
+            input_loss: switches.method_by_input_loss,
         });
         s.add(crate::econ::monthly::Investment {
             cat: Arc::clone(&cat),
@@ -3339,6 +3375,7 @@ pub fn schedule_with_diag(
             loop_fix: switches.construction_loop_fix,
             dividend: dividend.clone(),
             own_input: switches.own_input_fix,
+            input_loss: switches.method_by_input_loss,
             private_default: confidence.is_some() && !diag.no_private_default,
             scarcity: switches.wage_by_scarcity,
             builder_from_goods: switches.builder_from_goods,
@@ -3380,6 +3417,7 @@ pub fn schedule_with_diag(
                     fixed_methods: switches.fixed_methods,
                     loop_fix: switches.construction_loop_fix,
                     own_input: switches.own_input_fix,
+                    input_loss: switches.method_by_input_loss,
                     scarcity: switches.wage_by_scarcity,
                 },
             });
@@ -3394,6 +3432,7 @@ pub fn schedule_with_diag(
             loop_fix: switches.construction_loop_fix,
             dividend,
             own_input: switches.own_input_fix,
+            input_loss: switches.method_by_input_loss,
             scarcity: switches.wage_by_scarcity,
             gradual: switches.gradual_switches,
             last_plant_upkeep: switches.last_plant_upkeep,
@@ -4508,6 +4547,10 @@ mod tests {
         let now_headed = crate::save_format::encode_world(&with_ledger, None).unwrap();
         assert_eq!(
             hash_of(&decode_world(&now_headed).unwrap()),
+            hash_of(&with_ledger)
+        );
+        assert_eq!(
+            hash_of(&headed(81, &encode_snapshot(&with_ledger).unwrap())),
             hash_of(&with_ledger)
         );
         assert_eq!(

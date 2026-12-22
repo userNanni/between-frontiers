@@ -42,6 +42,9 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     if let Some(sv) = &f.service {
         reserve(ui, i18n, sv);
     }
+    if let Some(rows) = &f.depot_cap {
+        depot(ui, i18n, cx.catalogue, rows);
+    }
     if let Some(a) = &f.army {
         bf_ui_kit::gap(ui, space::MD);
         army(ui, i18n, a);
@@ -725,6 +728,46 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
     }
     if let Some(b) = f.budget.as_ref().filter(|_| !f.mobilized) {
         budget(ui, i18n, b, f.by_class.is_some());
+    }
+}
+
+/// D2 (`depot_cap`): each good of the depot against the ceiling its purchases stop at.
+fn depot(
+    ui: &mut Ui,
+    i18n: &I18n,
+    cat: &bf_sim::econ::Catalogue,
+    rows: &[crate::forces_view::DepotRow],
+) {
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::caption(ui, &i18n.tr("forces-depot-cap"));
+    for r in rows {
+        let value = if r.weeks {
+            i18n.tr_args(
+                "forces-depot-cap-weeks",
+                &[
+                    ("held", arg(i18n.decimal(r.held, 1))),
+                    ("top", arg(i18n.decimal(r.top, 0))),
+                ],
+            )
+        } else if r.top > 0.0 {
+            i18n.tr_args(
+                "forces-depot-cap-value",
+                &[
+                    ("held", arg(money(i18n, r.held))),
+                    ("top", arg(money(i18n, r.top))),
+                ],
+            )
+        } else {
+            i18n.tr_args(
+                "forces-depot-cap-unused",
+                &[("held", arg(money(i18n, r.held)))],
+            )
+        };
+        bf_ui_kit::stat_row(ui, &good_name(i18n, cat, r.good), &value);
+    }
+    bf_ui_kit::small(ui, &i18n.tr("forces-depot-cap-note"));
+    if rows.iter().any(|r| r.held > r.top) {
+        bf_ui_kit::small(ui, &i18n.tr("forces-depot-cap-over"));
     }
 }
 

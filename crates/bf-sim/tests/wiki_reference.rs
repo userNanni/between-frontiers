@@ -229,6 +229,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a guerra ligada, a reserva só se apresenta até onde o depósito equipa a infantaria, e o equipamento vai com os homens; o resto espera o depósito encher.",
     ),
     (
+        "call_up_from_all",
+        "A mobilização tira soldados de todos os ofícios do estado, na proporção do tamanho de cada um, e na volta cada um retoma o ofício que deixou; a reserva só ganha por ano a parte da turma que a lei chama, e a convocação para quando não há mais homens em idade de servir; desligada, os soldados saem só dos camponeses ou só dos operários e voltam todos para o campo.",
+    ),
+    (
         "customs_duties",
         "O imposto de importação vai para o Tesouro e encarece o que vem de fora.",
     ),
@@ -381,6 +385,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O território perdido desde 1925 e o povo do país no vizinho alimentam o movimento revisionista.",
     ),
     (
+        "market_orders_trade",
+        "O que o Estado compra, os bens das obras e a manutenção do capital entram na procura do comércio com as encomendas das fábricas e das famílias: a falta de ferramentas e máquinas das obras passa a ser procurada lá fora.",
+    ),
+    (
         "market_stock",
         "O bem estocável que não acha comprador fica guardado no mercado e volta à venda depois.",
     ),
@@ -395,6 +403,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "merchant_grievance",
         "Com o agravo do bloqueio ligado, o submarino que ataca o comércio afunda também os navios mercantes dos neutros, e cada mil toneladas afundadas aumentam o agravo do neutro contra quem atacou.",
+    ),
+    (
+        "method_by_input_loss",
+        "O método com insumo comprado abaixo da metade deixa de ser recusado quando a falta dos insumos custaria até um vigésimo da produção, cada insumo pela sua parte no valor do que a fábrica faz (valor de desenho): a falta de ferramentas não barra mais a construção.",
     ),
     (
         "migration_to_vacancy",

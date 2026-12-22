@@ -130,18 +130,27 @@ Com a disputa por profissão:
 | | rd1 | + salário | + migração | as duas |
 |---|---|---|---|---|
 | Hash de 101 anos | `048e77ea` | `456fb11f` | `cb5444ad` | `e479b616` |
-| PIB mundial 1945 / 1975 / 2025 (tri) | 12,3 / 36,4 / 113,4 | 12,0 / 35,3 / 110,8 | 12,4 / 37,0 / 116,1 | 12,1 / 35,9 / 110,3 |
-| Erro log. pop / PIB / PIB pc 2025 | 0,54 / 0,89 / 0,72 | 0,52 / 0,86 / 0,68 | 0,53 / 0,89 / 0,71 | 0,52 / 0,86 / 0,68 |
-| Correlação de posto 2025 | 0,61 | 0,63 | 0,60 | 0,63 |
+| PIB mundial 1945 / 1975 / 2022 / 2025 (tri) | 12,3 / 36,4 / 113,4 / 118,4 | 12,0 / 35,3 / 110,8 / 116,3 | 12,4 / 37,0 / 116,1 / 119,9 | 12,1 / 35,9 / 110,3 / 116,8 |
+| Erro log. pop 2025 / PIB 2022 / PIB pc 2022 | 0,54 / 0,89 / 0,72 | 0,52 / 0,86 / 0,68 | 0,53 / 0,89 / 0,71 | 0,52 / 0,86 / 0,68 |
+| Correlação de posto do PIB pc 2022 | 0,61 | 0,63 | 0,60 | 0,63 |
 | Independências / ainda colônia | 62 / 26 | 66 / 20 | 61 / 26 | 65 / 21 |
 
-Com a primeira regra (disputa pela vaga braçal) o salário dava 107,7 tri em 2025 e as duas
+Com a primeira regra (disputa pela vaga braçal) o salário dava 107,7 tri em 2022 e as duas
 juntas 105,2 tri, com 77 independências e 9 ainda colônia.
 
-O PIB real de 2022 é 133,4 tri. A migração para a vaga sozinha é quase neutra (PIB +2 %). O
-salário pela escassez fica 3 % abaixo em 1975 e 2 % abaixo em 2025, mas melhora o erro do PIB
-por país (0,89 para 0,86) e a correlação de posto (0,61 para 0,63). Na França ele baixa o PIB de
+O PIB real de 2022 é 133,4 tri. A migração para a vaga sozinha não tem melhora nem piora
+provada (PIB mundial +2 % em 2022 e +1 % em 2025, uma trajetória só). O salário pela escassez fica
+3 % abaixo em 1975 e 2 % abaixo em 2022. O erro do PIB por país cai de 0,89 para 0,86, mas é média
+simples de 87 unidades e a queda é quase toda da Islândia (71 mil habitantes): sem ela, vai de
+0,831 para 0,824. Nas unidades com 5 milhões de habitantes ou mais, o erro é 0,739 no rd1, 0,742
+com o salário e 0,761 com a migração (só a Libéria soma 0,034 nesta). Na França o salário baixa o PIB de
 1990–2010 (2000: 5,7e12 contra 9,3e12) e em 2020 ainda fica 17 % abaixo.
+
+**A França depois de 1965 não vale como leitura** (achado de 2026-12-22, nas rodadas do rd1). Quando
+um grupo da população muda de tamanho, a poupança dele é multiplicada pelo tamanho novo sobre o
+antigo (`econ::monthly`, na aplicação do trabalho do mês). Na dispensa dos convocados isso cria
+dinheiro: 51 % do PIB francês em 1965, 112 % em 1975 e 181 % em 1985. Os números de 1990–2010 desta
+página ficam só como registro, e a comparação se refaz depois do conserto.
 
 ### Perguntas em aberto
 

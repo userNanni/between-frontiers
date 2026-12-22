@@ -120,6 +120,9 @@ pub struct Labour {
     /// PS1 (`game::Switches::savings_follow_people`): who changes profession or state takes
     /// their savings along, by head ([`Purse`]).
     pub savings_follow: bool,
+    /// `game::Switches::call_up_from_all`: the soldiers come from every trade of their state and
+    /// go back to the trade they left, all of the gap in the month (`econ::called`).
+    pub from_all: bool,
 }
 
 /// Share of the gap between the crew a plant has and the crew its use needs that it lays off
@@ -139,6 +142,8 @@ pub struct LabourChange {
     /// The pops' savings after the moves (`Labour::savings_follow`); `None`, each pop's savings
     /// are scaled by its size.
     savings: Option<[Fixed; P]>,
+    /// Those in uniform by the trade they left (`Labour::from_all`).
+    called: Option<[i64; P]>,
     staffing: Vec<Fixed>,
     /// Levels of urban self-employment the town's jobless labourers fill this month.
     informal: Option<i64>,
@@ -247,6 +252,7 @@ fn labour_region(
     payroll: Option<[i64; 2]>,
     soldiers_follow: bool,
     savings: Option<[Fixed; P]>,
+    mut called: Option<[i64; P]>,
 ) -> LabourChange {
     let mut required = [0i64; P];
     // Self-employment is sized below, from the labourers the plants leave idle.
@@ -283,7 +289,27 @@ fn labour_region(
             }
             _ => target,
         };
-        let gap = target - pops[pi].0;
+        let mut gap = target - pops[pi].0;
+        if let (prof::SOLDIER, Some(_), Some(called)) = (pi, soldiers, called.as_mut()) {
+            let sizes: [i64; P] = std::array::from_fn(|i| pops[i].0);
+            for (i, n) in super::called::draft(&sizes, called, gap)
+                .into_iter()
+                .enumerate()
+            {
+                if n > 0 {
+                    purse.carry(i, pi, n, pops[i].0);
+                } else {
+                    purse.carry(pi, i, -n, pops[pi].0);
+                }
+                pops[i].0 -= n;
+                pops[pi].0 += n;
+            }
+            continue;
+        }
+        // The posts of the servants and the clergy in uniform wait for them.
+        if let (Some(called), true) = (&called, gap > 0) {
+            gap = (gap - called[pi]).max(0);
+        }
         // Above a fixed payroll, the excess leaves gradually (retirements, frozen posts,
         // lay-offs) and joins the town's labourers.
         if gap < 0 && fixed.is_some() {
@@ -408,6 +434,7 @@ fn labour_region(
     LabourChange {
         pops,
         savings: purse.0,
+        called,
         staffing,
         informal,
         pioneers: (r.pioneer_km2, None),
@@ -505,6 +532,7 @@ impl System<GameWorld> for Labour {
                     world.econ.markets[r.market as usize].levers.payroll(),
                     self.soldiers_follow,
                     savings.as_ref().map(|s| s[ri]),
+                    self.from_all.then(|| world.called.of(ri)),
                 );
                 if !r.colony {
                     let strike = world.war.antiwar.strike(r.market);
@@ -520,7 +548,11 @@ impl System<GameWorld> for Labour {
         for m in &mut econ.markets {
             m.gov_workers = 0;
         }
-        for (r, c) in econ.regions.iter_mut().zip(changes) {
+        let mut called = Vec::new();
+        for (ri, (r, c)) in econ.regions.iter_mut().zip(changes).enumerate() {
+            if let Some(by) = c.called.filter(|by| by.iter().any(|&n| n > 0)) {
+                called.push((ri as u32, by));
+            }
             for (pi, (pop, (size, employed))) in r.pops.iter_mut().zip(c.pops).enumerate() {
                 if let Some(s) = &c.savings {
                     pop.savings = s[pi];
@@ -553,6 +585,9 @@ impl System<GameWorld> for Labour {
                 .map(|&p| workers(r.pops[p].size))
                 .sum();
             econ.markets[r.market as usize].gov_workers += gov;
+        }
+        if self.from_all {
+            world.called.regions = called;
         }
     }
 }
@@ -627,6 +662,8 @@ pub struct Investment {
     pub dividend: Option<Arc<super::public::DividendRule>>,
     /// `Switches::own_input_fix`: a plant short of its own output as input can still be built.
     pub own_input: bool,
+    /// `Switches::method_by_input_loss` (CG1 b).
+    pub input_loss: bool,
     /// `Switches::confidence` (C3): the private debt of the levels that close for their losses
     /// is written off, the banks' loss.
     pub private_default: bool,
@@ -900,17 +937,52 @@ pub fn method_usable(
     let Some(m) = cat.buildings[kind].methods.get(mi) else {
         return false;
     };
+    let own =
+        |g: &super::catalogue::GoodIx| unlocks.own_input && m.outputs.iter().any(|(o, _)| o == g);
+    if unlocks.input_loss {
+        // CG1 (b): the output the short inputs would cost the plant, each by its share in the
+        // value of the output, as the week cuts a running plant's (`week::input_loss_share`):
+        // tools bought at a third cost a builder 0.6 % of its output, iron ore at half a steel
+        // mill 8 %.
+        if !unlocks.method(cat, country, kind, mi)
+            || m.inputs.iter().any(|(g, _)| !unlocks.goods[*g as usize])
+        {
+            return false;
+        }
+        // Only a method short of some input below half is judged by its loss: the rule lets in
+        // the methods whose short inputs are cheap and refuses none the old rule took.
+        if !m
+            .inputs
+            .iter()
+            .any(|(g, _)| buy[*g as usize] < milli(500) && !own(g))
+        {
+            return true;
+        }
+        let loss: Fixed = m
+            .inputs
+            .iter()
+            .filter(|(g, _)| !own(g))
+            .map(|(g, q)| {
+                super::week::input_loss_share(cat, m, *g, *q)
+                    * (Fixed::ONE - buy[*g as usize].min(Fixed::ONE))
+            })
+            .sum();
+        return loss <= MAX_INPUT_LOSS;
+    }
     unlocks.method(cat, country, kind, mi)
         // A method whose inputs the market cannot supply is not an option.
         && !m
             .inputs
             .iter()
-            .any(|(g, _)| {
-                (buy[*g as usize] < milli(500)
-                    && !(unlocks.own_input && m.outputs.iter().any(|(o, _)| o == g)))
-                    || !unlocks.goods[*g as usize]
-            })
+            .any(|(g, _)| (buy[*g as usize] < milli(500) && !own(g)) || !unlocks.goods[*g as usize])
 }
+
+/// CG1 (b) (`Switches::method_by_input_loss`): the most output a new plant's short inputs may
+/// cost it, by their shares in the value of the output, when some input is bought below half: a
+/// twentieth. Design value (docs/capital-goods.pt-BR.md): the inputs are under a sixth of the
+/// value of the output in three methods out of four, so a quarter would never refuse most of
+/// them.
+pub const MAX_INPUT_LOSS: Fixed = milli(50);
 
 /// The method the government fixed for `kind` in market `country` (`econ::industry`), when the
 /// rule is on and the ownership law allows it: `Some(None)` when it is fixed but a plant here
@@ -1094,7 +1166,8 @@ impl System<GameWorld> for Investment {
         let is_stopped = |ri: usize| stopped.is_some_and(|s| s[ri]);
         let year = ctx.date.year;
         let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research)
-            .with_own_input(self.own_input);
+            .with_own_input(self.own_input)
+            .with_input_loss(self.input_loss);
         let national = super::local::national(
             cat,
             self.tree.as_deref(),
@@ -2335,6 +2408,8 @@ pub struct WorkRequests {
     pub state: Option<StateRule>,
     /// `Switches::own_input_fix`.
     pub own_input: bool,
+    /// `Switches::method_by_input_loss` (CG1 b).
+    pub input_loss: bool,
 }
 
 impl System<GameWorld> for WorkRequests {
@@ -2366,7 +2441,8 @@ impl System<GameWorld> for WorkRequests {
         let is_stopped = |ri: usize| stopped.is_some_and(|s| s[ri]);
         let year = ctx.date.year;
         let unlocks = Unlocks::new(cat, year, self.tree.as_deref(), &world.research)
-            .with_own_input(self.own_input);
+            .with_own_input(self.own_input)
+            .with_input_loss(self.input_loss);
         accept_requests(
             cat,
             world,
@@ -2497,7 +2573,7 @@ mod strike_tests {
             .expect("a region with war industry");
         let mv = super::super::migration::Moves::default();
         let run = |strike| {
-            let mut c = labour_region(cat, r, &mv, None, None, false, None, false, None);
+            let mut c = labour_region(cat, r, &mv, None, None, false, None, false, None, None);
             on_strike(cat, r, &mut c.staffing, strike);
             c
         };

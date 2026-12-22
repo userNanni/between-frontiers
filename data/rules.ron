@@ -231,6 +231,11 @@
     // OB1 B (`war::system::kit_men`): the reserve reports only as far as the depot equips the
     // infantry, and the equipment goes with the men. Off: a share a week whatever the depot holds.
     call_up_by_kit: false,
+    // The call-up from every trade (`econ::called`, docs/war.pt-BR.md): the reserve gains at most
+    // the class the law takes, a mobilization stops at the men there are, and the soldiers leave
+    // every trade of their state and go back to the one they left. Off: from one trade, back to
+    // the land.
+    call_up_from_all: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
@@ -589,6 +594,12 @@
     // EW1 (B) (`econ::scarcity`): the empty manual places pull migrants from the country's other
     // states and from abroad, twice the pull at 10 % empty. Off: pay and labourers in jobs.
     migration_to_vacancy: false,
+    // CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
+    // the upkeep are sought abroad with the plants' and households' orders. Off: after trade.
+    market_orders_trade: false,
+    // CG1 (b): a method with an input bought below half stays usable while its short inputs
+    // would cost at most a twentieth of its output, by their shares in its value. Off: refused.
+    method_by_input_loss: false,
     // PS1 (`econ::monthly::Labour`, docs/state.pt-BR.md): who changes profession or state takes
     // their savings by head along; the country's sum stays the same. Off: each group's savings
     // are scaled by its new size, which creates and destroys money.
