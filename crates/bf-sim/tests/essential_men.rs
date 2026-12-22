@@ -23,6 +23,7 @@ fn run(rules: &str, dates: &[Date]) -> Vec<(i64, i64, i64)> {
     w.war.countries[fra].mobilized = true;
     w.war.countries[fra].reserve = 30_000_000;
     let mut s = Session::new(w, 1925, Date::new(1925, 2, 1), 2, Some(d.rules()));
+    let rules_of = d.rules();
     let mut out = Vec::new();
     for &date in dates {
         s.sim.run_until(date);
@@ -46,6 +47,15 @@ fn run(rules: &str, dates: &[Date]) -> Vec<(i64, i64, i64)> {
                 a[3] / 5 + a[4..9].iter().sum::<i64>() / 2
             })
             .sum();
+        // The screen reads the ceiling the call-up stopped at.
+        let room = bf_sim::war::call_up_reading(w, &mil, &rules_of.war.as_ref().unwrap().1, fra);
+        let both = rules.contains("call_up_from_all") && rules.contains("essential_men");
+        assert_eq!(room.is_some(), both, "{rules}");
+        if let Some(r) = room {
+            assert_eq!(r.uniform as i64, men.to_int_round());
+            let at_work = r.at_work() * 1000 / r.of_age;
+            assert!(r.full() && (399..=400).contains(&at_work), "{r:?}");
+        }
         out.push((men.to_int_round(), c.reserve as i64, of_age));
     }
     out

@@ -63,10 +63,12 @@ pub struct RouteLine {
     pub bottleneck: Option<u16>,
     /// Tonnes a week the front needs.
     pub need_t: f64,
+    /// MU1 (switch `depot_ammunition`): the supply counts the depot's ammunition.
+    pub depot: bool,
 }
 
 impl RouteLine {
-    fn of(r: &bf_sim::war::supply_path::RouteFill) -> Self {
+    fn of(r: &bf_sim::war::supply_path::RouteFill, depot: bool) -> Self {
         RouteLine {
             fill: r.fill.to_f64_lossy().clamp(0.0, 1.0),
             cut: r.cut,
@@ -75,6 +77,7 @@ impl RouteLine {
             land_km: r.legs.iter().map(|l| l.1).sum(),
             bottleneck: r.bottleneck,
             need_t: r.need_t.to_f64_lossy(),
+            depot,
         }
     }
 }
@@ -923,6 +926,7 @@ pub fn read(
     mil: Option<&bf_sim::war::Military>,
     cat: Option<&bf_sim::econ::Catalogue>,
     days: i64,
+    depot_ammunition: bool,
 ) -> Option<WarView> {
     let scorch_rules = setup
         .conduct
@@ -1072,7 +1076,7 @@ pub fn read(
                                     0.0
                                 },
                                 route: [g.route[us].as_ref(), g.route[them].as_ref()]
-                                    .map(|r| r.map(RouteLine::of)),
+                                    .map(|r| r.map(|r| RouteLine::of(r, depot_ammunition))),
                                 pace: g.mobility.map(|m| {
                                     let at = |side: usize| {
                                         (m[side], f64::from(g.mobile_share[side]) / 1000.0)

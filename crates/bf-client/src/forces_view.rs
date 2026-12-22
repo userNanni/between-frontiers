@@ -4,7 +4,8 @@
 
 use bf_sim::econ::{Catalogue, WORKER_SHARE, prof};
 use bf_sim::game::GameWorld;
-use bf_sim::war::{CountryWar, Domain, Military, PeaceRules, men};
+use bf_sim::war::conscript::{ConscriptReading, conscript_reading};
+use bf_sim::war::{CallUpRoom, CountryWar, Domain, Military, PeaceRules, men};
 use laplace_schelling::Fixed;
 use laplace_schelling::calendar::Date;
 
@@ -100,6 +101,53 @@ pub struct ForcesView {
     pub depot_cap: Option<Vec<DepotRow>>,
     /// The trades the soldiers left (`call_up_from_all`); `None` off.
     pub came_from: Option<CameFrom>,
+    /// OB1b (`conscript_payroll`): the conscripts' and the reservists' pay; `None` off.
+    pub pay: Option<ConscriptReading>,
+    /// CV1 (`essential_men`): the ceiling of the call-up; `None` off.
+    pub room: Option<CallUpRoom>,
+    /// MU1 (`depot_ammunition`): the front's ammunition; `None` off or in peace.
+    pub ammunition: Option<AmmunitionLine>,
+    /// The week read, while a number above moves every week ([`week_read`]).
+    pub week: Option<i64>,
+}
+
+/// MU1 on screen (`bf_sim::war::ammunition_reading`): the front's ammunition in the coming week.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AmmunitionLine {
+    /// What the market delivers of the front's order, 0–1, and what the front gets with the
+    /// depot's.
+    pub delivered: f64,
+    pub share: f64,
+    /// The weeks of combat in the depot, were the front to live on it alone.
+    pub weeks_alone: f64,
+    /// The weeks it makes up what the market leaves missing; `None` when nothing is missing.
+    pub weeks_left: Option<f64>,
+    pub rationed: bool,
+}
+
+impl AmmunitionLine {
+    fn of(r: &bf_sim::war::AmmunitionReading) -> Self {
+        AmmunitionLine {
+            delivered: f(r.delivered / r.asked).clamp(0.0, 1.0),
+            share: f(r.share()),
+            weeks_alone: f(r.weeks_alone()),
+            weeks_left: r.weeks_left().map(f),
+            rationed: r.rationed(),
+        }
+    }
+}
+
+/// The week of `date` when the forces of `ci` are read every week and not every month: the pay,
+/// the ceiling and the ammunition of OB1b, CV1 and MU1 move week by week in a mobilization and at
+/// war. A week starts on Tuesday, with Monday's tick done.
+pub fn week_read(world: &GameWorld, peace: &PeaceRules, ci: usize, date: Date) -> Option<i64> {
+    let ruled = peace.conscript_pay.is_some() || peace.essential_men || peace.depot_ammunition;
+    let moving = || {
+        let mobilized = world.war.countries.get(ci).is_some_and(|c| c.mobilized);
+        mobilized || bf_sim::war::budget::at_war(world, ci)
+    };
+    // Day 0, 1/1/1970, was a Thursday.
+    (ruled && moving()).then(|| (date.to_days() + 2).div_euclid(7))
 }
 
 /// Where the men in uniform came from (`GameWorld::called`), in men, not people. The three parts
@@ -939,6 +987,11 @@ pub fn read(
         kit: bf_sim::war::kit_reading(world, military, peace, ci)
             .map(|(k, r)| ((k != u64::MAX).then_some(k), r)),
         depot_cap: depot_rows(military, peace, c, &m.price),
+        pay: conscript_reading(world, military, peace, politics, ci, date),
+        room: bf_sim::war::call_up_reading(world, military, peace, ci),
+        ammunition: bf_sim::war::ammunition_reading(world, military, peace, ci)
+            .map(|r| AmmunitionLine::of(&r)),
+        week: week_read(world, peace, ci, date),
         came_from: peace.call_up_from_all.then(|| {
             let regions = world.econ.regions.iter().enumerate();
             came_from(
@@ -1090,6 +1143,10 @@ mod tests {
             kit: None,
             depot_cap: None,
             came_from: None,
+            pay: None,
+            room: None,
+            ammunition: None,
+            week: None,
             war,
         }
     }

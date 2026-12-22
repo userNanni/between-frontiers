@@ -8,7 +8,7 @@ use bf_sim::data::GameData;
 use bf_sim::econ::prof;
 use bf_sim::game::{GameWorld, Session};
 use bf_sim::polity::{Enactor, LawChangeRecord};
-use bf_sim::war::conscript::law_of_serving;
+use bf_sim::war::conscript::{conscript_reading, law_of_serving};
 use laplace_schelling::{Date, Fixed};
 
 fn data(rules: &str) -> GameData {
@@ -56,6 +56,20 @@ fn the_treasury_pays_the_conscript_little_and_keeps_him() {
         let mut s = Session::new(w, 1925, Date::new(1925, 1, 1), 2, Some(d.rules()));
         s.sim.run_until(Date::new(1925, 7, 1));
         let w = s.world();
+        let r = d.rules();
+        let (mil, peace) = r.war.as_ref().unwrap();
+        let date = s.clock().date;
+        let politics = r.politics.as_deref();
+        let read = conscript_reading(w, mil, peace, politics, fra, date);
+        // The screen's reading: only with the switch, the men called up only in a war.
+        assert_eq!(read.is_some(), rules.contains("conscript_payroll"));
+        if let Some(x) = read {
+            assert!(x.conscripts > 0 && (x.called > 0) == war, "{x:?}");
+            assert!(
+                (20..=130).contains(&x.pay_mille) && x.family_mille == 300,
+                "{x:?}"
+            );
+        }
         (pay(w, fra), fed(w, fra), w.econ.markets[fra].budget.payroll)
     };
     let off = run("war,forces", false);

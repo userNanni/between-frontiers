@@ -644,33 +644,9 @@ impl Forces {
         (out, requests)
     }
 
-    /// Men a mobilization can still take (`Switches::call_up_from_all`): those of service age in
-    /// the metropole, and no more than its workers, less the men of `formations` who come from it
-    /// (all of them for a country without colonies, as [`place_soldiers`] puts them). CV1
-    /// (`Switches::essential_men`): of those of service age, `Rules::reserved_share` stay at work.
+    /// Men a mobilization can still take (`Switches::call_up_from_all`), [`call_up_room`].
     fn men_to_call(&self, world: &GameWorld, ci: usize, formations: &[Formation]) -> u64 {
-        let mine = || {
-            let regions = world.econ.regions.iter();
-            regions.filter(|r| usize::from(r.market) == ci)
-        };
-        let colonies = mine().any(|r| r.colony);
-        let workers: i64 = mine()
-            .filter(|r| !r.colony)
-            .map(|r| crate::econ::workers(r.population()))
-            .sum();
-        let uniform: i64 = formations
-            .iter()
-            .filter(|f| !(f.colonial && colonies))
-            .map(|f| men(&self.military, f))
-            .sum();
-        let mut of_age = self.men_of_service_age(world, ci);
-        if self.peace.essential_men {
-            let stay = self.military.rules.reserved_share;
-            of_age -= (Fixed::from_int(of_age as i64) * stay).to_int_round() as u64;
-        }
-        (workers.max(0) as u64)
-            .min(of_age)
-            .saturating_sub(uniform.max(0) as u64)
+        call_up_room(&self.military, &self.peace, world, ci, formations).left()
     }
 
     /// Men of service age in the metropole: the army in peace is drawn from them.
@@ -1101,20 +1077,13 @@ impl Forces {
         // purchases for the depot itself are not the front's order.
         let ammo = rules.ammunition;
         if self.peace.depot_ammunition && self.fight.is_some() && in_a_war(world, ci) {
-            let of = |list: &[(u16, Fixed)]| -> Fixed {
-                let mine = list.iter().filter(|(g, _)| *g == ammo);
-                mine.map(|(_, q)| *q).sum()
-            };
-            let asked = of(&cw.orders) - of(&cw.upgrade);
-            if asked.is_positive() {
-                let ratio = m.buy_ratio.get(usize::from(ammo)).copied();
-                let delivered = asked * ratio.unwrap_or(Fixed::ONE);
-                let mut drawn = Fixed::ZERO;
+            // `c.depot` already holds the week's purchases for it.
+            let stock = held(&c.depot, ammo);
+            if let Some(r) = front_ammunition(cw, &m.buy_ratio, ammo, stock) {
                 if let Some(e) = c.depot.iter_mut().find(|e| e.0 == ammo) {
-                    drawn = draw_ammunition(asked, delivered, e.1);
-                    e.1 -= drawn;
+                    e.1 -= r.drawn;
                 }
-                fill = Some(((delivered + drawn) / asked).min(Fixed::ONE));
+                fill = Some(r.share());
             }
         }
         if !c.depot.is_empty() {
@@ -2454,6 +2423,88 @@ fn draw_ammunition(asked: Fixed, delivered: Fixed, stock: Fixed) -> Fixed {
     drawn.min(stock).max(Fixed::ZERO)
 }
 
+/// MU1: the ammunition of a country's front in a week.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AmmunitionReading {
+    /// The front's order, above zero, and what the market delivers of it.
+    pub asked: Fixed,
+    pub delivered: Fixed,
+    /// The ammunition in the depot, and what it gives.
+    pub stock: Fixed,
+    pub drawn: Fixed,
+}
+
+impl AmmunitionReading {
+    /// What the front gets of its order, at most 1.
+    pub fn share(&self) -> Fixed {
+        ((self.delivered + self.drawn) / self.asked).min(Fixed::ONE)
+    }
+
+    /// The weeks of combat in the depot, were the front to live on it alone.
+    pub fn weeks_alone(&self) -> Fixed {
+        self.stock / self.asked
+    }
+
+    /// The weeks the depot makes up what the market leaves missing, at this week's pace; `None`
+    /// when nothing is missing.
+    pub fn weeks_left(&self) -> Option<Fixed> {
+        let missing = self.asked - self.delivered;
+        missing.is_positive().then(|| self.stock / missing)
+    }
+
+    /// Something is missing and under a week of combat is in stock: the depot rations.
+    pub fn rationed(&self) -> bool {
+        self.delivered < self.asked && self.stock < self.asked
+    }
+}
+
+/// The week of the front of `cw`: last week's order, less what was bought for the depot itself,
+/// with the share the market delivered (`buy_ratio`) and `stock` in the depot. `None` when the
+/// front asked for none.
+fn front_ammunition(
+    cw: &CountryWar,
+    buy_ratio: &[Fixed],
+    ammo: u16,
+    stock: Fixed,
+) -> Option<AmmunitionReading> {
+    let of = |list: &[(u16, Fixed)]| -> Fixed {
+        let mine = list.iter().filter(|(g, _)| *g == ammo);
+        mine.map(|(_, q)| *q).sum()
+    };
+    let asked = of(&cw.orders) - of(&cw.upgrade);
+    if !asked.is_positive() {
+        return None;
+    }
+    let ratio = buy_ratio.get(usize::from(ammo)).copied();
+    let delivered = asked * ratio.unwrap_or(Fixed::ONE);
+    Some(AmmunitionReading {
+        asked,
+        delivered,
+        stock,
+        drawn: draw_ammunition(asked, delivered, stock),
+    })
+}
+
+/// MU1 (`Switches::depot_ammunition`) for country `ci`: the front's coming week, if the market
+/// delivers what it delivered in the last one. `None` with the switch off, in peace, or with no
+/// ammunition on order. For the screen; the tick does not call it.
+pub fn ammunition_reading(
+    world: &GameWorld,
+    mil: &Military,
+    peace: &PeaceRules,
+    ci: usize,
+) -> Option<AmmunitionReading> {
+    if !peace.depot_ammunition || !in_a_war(world, ci) {
+        return None;
+    }
+    let c = world.war.countries.get(ci)?;
+    let m = world.econ.markets.get(ci)?;
+    let ammo = mil.rules.ammunition;
+    let bought = m.buy_ratio.get(usize::from(ammo)).copied();
+    let stock = held(&c.depot, ammo) + held(&c.upgrade, ammo) * bought.unwrap_or(Fixed::ZERO);
+    front_ammunition(c, &m.buy_ratio, ammo, stock)
+}
+
 /// D2 (`Switches::depot_cap`): the depot's ceiling by good, from the standing formations (all but
 /// the called-up men): `cap.stock_mille` per mille of their equipment when complete, and
 /// `cap.ammo_weeks` weeks of the ammunition they fire at war (the land forces at the rate of
@@ -2738,6 +2789,86 @@ pub fn budget_reading(
         money,
         step: ranks.step,
     })
+}
+
+/// How far a mobilization goes (`Switches::call_up_from_all`), in men of the metropole.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CallUpRoom {
+    /// Those in uniform: every formation but the colonial ones (all, without colonies).
+    pub uniform: u64,
+    pub of_age: u64,
+    /// The most in uniform at once.
+    pub top: u64,
+}
+
+impl CallUpRoom {
+    /// The men the mobilization can still take.
+    pub fn left(&self) -> u64 {
+        self.top.saturating_sub(self.uniform)
+    }
+
+    /// The men of service age the call-up leaves at work.
+    pub fn at_work(&self) -> u64 {
+        self.of_age.saturating_sub(self.top)
+    }
+
+    /// The call-up is at its ceiling, or within a hundredth of it: from there it only replaces
+    /// the men who leave.
+    pub fn full(&self) -> bool {
+        self.left() <= self.top / 100
+    }
+}
+
+/// The room of a mobilization of country `ci` with `formations`: the men of service age in the
+/// metropole, and no more than its workers; with CV1 (`Switches::essential_men`), of those of
+/// service age `Rules::reserved_share` stay at work. The men in uniform who come from the
+/// metropole count (all of them for a country without colonies, as [`place_soldiers`] puts them).
+fn call_up_room(
+    mil: &Military,
+    peace: &PeaceRules,
+    world: &GameWorld,
+    ci: usize,
+    formations: &[Formation],
+) -> CallUpRoom {
+    let mine = || {
+        let regions = world.econ.regions.iter();
+        regions.filter(|r| usize::from(r.market) == ci)
+    };
+    let colonies = mine().any(|r| r.colony);
+    let workers: i64 = mine()
+        .filter(|r| !r.colony)
+        .map(|r| crate::econ::workers(r.population()))
+        .sum();
+    let uniform: i64 = formations
+        .iter()
+        .filter(|f| !(f.colonial && colonies))
+        .map(|f| men(mil, f))
+        .sum();
+    let of_age = men_of_service_age(&mil.rules, world, ci);
+    let mut may = of_age;
+    if peace.essential_men {
+        may -= (Fixed::from_int(of_age as i64) * mil.rules.reserved_share).to_int_round() as u64;
+    }
+    CallUpRoom {
+        uniform: uniform.max(0) as u64,
+        of_age,
+        top: (workers.max(0) as u64).min(may),
+    }
+}
+
+/// CV1 (`Switches::essential_men`) for country `ci`: the men in uniform against the ceiling of
+/// the call-up. `None` with the switch off. For the screen; the tick does not call it.
+pub fn call_up_reading(
+    world: &GameWorld,
+    mil: &Military,
+    peace: &PeaceRules,
+    ci: usize,
+) -> Option<CallUpRoom> {
+    if !peace.essential_men {
+        return None;
+    }
+    let c = world.war.countries.get(ci)?;
+    Some(call_up_room(mil, peace, world, ci, &c.formations))
 }
 
 /// The call-up by the kit (`Switches::call_up_by_kit`) for country `ci`: the reservists the
@@ -3033,6 +3164,36 @@ mod by_class_tests {
             assert!(d.is_positive() && d < last, "{d:?} after {last:?}");
             (stock, last) = (stock - d, d);
         }
+    }
+
+    /// The screen's weeks: at the week's pace, and on the depot alone; what was bought for the
+    /// depot is not the front's.
+    #[test]
+    fn the_weeks_the_depot_lasts() {
+        let f = Fixed::from_int;
+        let cw = CountryWar {
+            orders: vec![(2, f(130))],
+            upgrade: vec![(2, f(30))],
+            ..CountryWar::default()
+        };
+        let at = |mille: i64, stock: i64| {
+            let ratio = [f(1), f(1), Fixed::from_ratio(mille, 1000)];
+            front_ammunition(&cw, &ratio, 2, f(stock)).expect("an order")
+        };
+        let r = at(500, 200);
+        assert_eq!((r.asked, r.delivered, r.drawn), (f(100), f(50), f(50)));
+        assert_eq!((r.weeks_alone(), r.weeks_left()), (f(2), Some(f(4))));
+        assert!(!r.rationed() && r.share() == Fixed::ONE);
+        // Half a week in stock: half of what is missing, rationed.
+        let r = at(500, 50);
+        assert!(r.rationed() && r.share() == Fixed::from_ratio(3, 4));
+        // The market delivers it all: nothing is rationed, however little is in stock.
+        let r = at(1000, 50);
+        assert!(!r.rationed() && r.weeks_left().is_none());
+        assert_eq!(
+            front_ammunition(&CountryWar::default(), &[], 2, f(50)),
+            None
+        );
     }
 
     #[test]

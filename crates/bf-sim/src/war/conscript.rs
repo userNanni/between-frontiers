@@ -178,18 +178,25 @@ pub(crate) fn drafted(
     class * i64::from(law.max(0)) / 1000
 }
 
-/// The pay of the soldiers of `ci`: of the metropole, and of its colonies.
-pub(crate) fn soldier_pay(
+/// The men of `ci` by how they are paid, the colonial troops of its colonies left out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Paid {
+    all: i64,
+    /// Serving their term.
+    conscripts: i64,
+    /// Reservists called up.
+    called: i64,
+}
+
+fn paid(
+    rule: &ConscriptPayRule,
     mil: &Military,
-    peace: &PeaceRules,
     politics: Option<&Politics>,
     world: &GameWorld,
     ci: usize,
     date: Date,
-) -> SoldierPay {
-    let (Some(rule), Some(c)) = (peace.conscript_pay.as_ref(), world.war.countries.get(ci)) else {
-        return SoldierPay::FULL;
-    };
+) -> Option<Paid> {
+    let c = world.war.countries.get(ci)?;
     let colonies = world
         .econ
         .regions
@@ -207,12 +214,76 @@ pub(crate) fn soldier_pay(
         }
     }
     if all <= 0 {
-        return SoldierPay::FULL;
+        return None;
     }
     let of_age = men_of_service_age(&mil.rules, world, ci);
     let drafted = drafted(rule, world, mil, politics, ci, date, of_age);
-    let conscripts = conscripts_of(land, drafted, months_of(world, ci));
-    share(rule, pay_mille(rule, world, ci), all, conscripts, called)
+    Some(Paid {
+        all,
+        conscripts: conscripts_of(land, drafted, months_of(world, ci)),
+        called,
+    })
+}
+
+/// The pay of the soldiers of `ci`: of the metropole, and of its colonies.
+pub(crate) fn soldier_pay(
+    mil: &Military,
+    peace: &PeaceRules,
+    politics: Option<&Politics>,
+    world: &GameWorld,
+    ci: usize,
+    date: Date,
+) -> SoldierPay {
+    let Some(rule) = peace.conscript_pay.as_ref() else {
+        return SoldierPay::FULL;
+    };
+    match paid(rule, mil, politics, world, ci, date) {
+        Some(p) => share(
+            rule,
+            pay_mille(rule, world, ci),
+            p.all,
+            p.conscripts,
+            p.called,
+        ),
+        None => SoldierPay::FULL,
+    }
+}
+
+/// OB1b on screen: the conscripts and the reservists called up, and what each is paid, per mille
+/// of the soldier's wage.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ConscriptReading {
+    pub conscripts: i64,
+    pub called: i64,
+    pub pay_mille: u32,
+    /// What the family of a reservist gets on top.
+    pub family_mille: u32,
+}
+
+/// OB1b (`Switches::conscript_payroll`) for country `ci`; `None` with the switch off or without
+/// men in the metropole. For the screen; the tick does not call it.
+pub fn conscript_reading(
+    world: &GameWorld,
+    mil: &Military,
+    peace: &PeaceRules,
+    politics: Option<&Politics>,
+    ci: usize,
+    date: Date,
+) -> Option<ConscriptReading> {
+    let rule = peace.conscript_pay.as_ref()?;
+    let p = paid(rule, mil, politics, world, ci, date)?;
+    let mille = pay_mille(rule, world, ci);
+    Some(ConscriptReading {
+        conscripts: p.conscripts,
+        called: p.called,
+        pay_mille: mille,
+        family_mille: with_family(rule, mille) - mille,
+    })
+}
+
+/// The pay and the family's allowance, never above the soldier's wage.
+fn with_family(rule: &ConscriptPayRule, mille: u32) -> u32 {
+    (mille + rule.family_mille).min(1000)
 }
 
 /// `all` men, of whom `conscripts` serve their term and `called` are reservists.
@@ -223,8 +294,8 @@ fn share(
     conscripts: i64,
     called: i64,
 ) -> SoldierPay {
+    let family = i64::from(with_family(rule, mille));
     let mille = i64::from(mille);
-    let family = (mille + i64::from(rule.family_mille)).min(1000);
     let paid = (all - conscripts - called) * 1000 + conscripts * mille + called * family;
     SoldierPay {
         pay: Fixed::from_ratio(paid, all * 1000),
