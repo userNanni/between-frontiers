@@ -53,6 +53,14 @@ forces-by-class-next = No próximo janeiro: { $next } ({ $change }); nesse passo
 } até o tamanho da lei.
 forces-by-class-stuck = O próximo janeiro não muda o tamanho: a turma que sai ocupa toda a entrada.
 forces-by-class-refill = A entrada de janeiro é só a parte da turma que a lei chama: depois de repor a turma que sai, sobram { $room } homens para crescer.
+forces-by-class-budget = No próximo janeiro: { $next } ({ $change }); o orçamento não paga mais que isso.
+forces-budget = Teto do orçamento: { $share } do PIB paga { $afford } homens em terra (soldo e manutenção de um homem: { $cost } por ano).
+forces-budget-room = Hoje { $here }: cabe.
+forces-budget-over-class = Hoje { $here }: acima do teto, cada janeiro corta no máximo { $step } (a parte da turma que a lei chama).
+forces-budget-over = Hoje { $here }: acima do teto. No próximo janeiro, { $next }; cada janeiro corta no máximo { $step } (a parte da turma que a lei chama).
+forces-kit-short = A reserva só se apresenta até onde o depósito equipa: hoje dá arma para { $equipped } dos { $reserve } reservistas. O resto espera o depósito encher.
+forces-kit-enough = O depósito equipa { $equipped } reservistas como infantaria: dá para toda a reserva ({ $reserve }).
+forces-kit-none-needed = A infantaria não pede equipamento: a reserva se apresenta sem esperar o depósito.
 forces-disband-note-peace-refill = O exército de paz volta ao tamanho de paz aos poucos: cada janeiro repõe só a parte da turma que a lei chama, depois da turma que sai. Dissolver agora alivia o orçamento, mas o exército leva anos para voltar. Para ficar menor de vez, mude a lei do serviço militar.
 forces-disband-note-raised = Os homens encomendados vão para a reserva, com o treino que tinham; o equipamento fica no depósito para a próxima encomenda.
 forces-disband-note-service = Saem de serviço e não voltam: o que se aproveita deles vai para o depósito. Uma nova encomenda leva meses.
