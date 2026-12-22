@@ -807,9 +807,63 @@ inteira, mas não encomenda os pontos de obra. O p é de permutação entre as o
   construtora seguinte, e sem ela a obra continua faltando. Sem essa encomenda volta cerca de um
   terço do PIB perdido na Transjordânia e metade em Omã, mas oito amostras não fecham essa parte (p
   de 0,06). O resto não foi explicado.
-- **Limites:** só três países foram seguidos, escolhidos porque caíram; não se sabe quantos outros
-  perdem ou ganham. O PIB mundial de 1980 não muda (37,56 trilhões até dezembro nas duas). As
+- **Limites:** só três países foram seguidos aqui, escolhidos porque caíram; a seção seguinte olha
+  todos os pequenos. O PIB mundial de 1980 não muda (37,56 trilhões até dezembro nas duas). As
   amostras param em 1980 e não dizem o tamanho da diferença em 2022.
+
+### A manutenção não se paga até 2022 (32 rodadas de 101 anos, 2026-12-22)
+
+Mesmos oito sorteios e perfil. Os países são os 46 com menos de 5 milhões de habitantes em 1925,
+corte fixado antes de rodar; entram os que têm PIB em todas as rodadas (42 em 2022, 41 na soma dos
+anos). "Claro" é p de permutação abaixo de 0,05 no país; por acaso seriam dois.
+
+| | Nada → `last_plant_upkeep` | Nada → `builder_from_goods` | Nada → as duas | `builder_from_goods` → as duas |
+|---|---|---|---|---|
+| PIB de 2022: ganham / perdem claro | 3 / 3 | 7 / 0 | 6 / 4 | 5 / 7 |
+| acima de +10 % / abaixo de −10 % | 4 / 6 | 9 / 2 | 9 / 4 | 5 / 7 |
+| mediana (p) | −0,6 % (0,016) | +0,3 % (0,45) | −0,2 % (0,45) | −0,2 % (0,55) |
+
+| PIB somado, efeito da manutenção | Sem `builder_from_goods`: ganham / perdem claro; mediana (p) | Com ela: ganham / perdem claro; mediana (p) |
+|---|---|---|
+| 1926 a 1991 | 0 / 9; −0,6 % (0,098) | 2 / 8; −0,6 % (0,039) |
+| 1992 a 2022 | 2 / 8; −0,4 % (0,086) | 4 / 6; −0,2 % (0,31) |
+| 1926 a 2022 | 1 / 8; −0,5 % (0,027) | 4 / 8; −0,3 % (0,17) |
+
+- **O ganho de 1992 em diante não cobre o custo de antes.** Mesmo depois de 1992 mais países perdem
+  do que ganham: Omã soma −59 %, a Transjordânia −46 %, Terra Nova −26 % e o Kuwait −22 %, contra
+  ganho claro só da Islândia (+53 %) e de Mônaco. **A chave fica desligada.**
+- **A Islândia não precisa dela:** o PIB médio de 2022 é de 436 milhões sem nada, 1.375 com a
+  manutenção, 1.795 com `builder_from_goods` e 1.526 com as duas. O que a derrubava em 1992 era
+  perder a construtora, e não a usina.
+- **`builder_from_goods` não tem perdedor claro:** Mônaco, San Marino, Tuva, Islândia, Andorra,
+  Butão e Noruega ganham, e Liechtenstein só tem PIB com ela.
+- **Tentado e sem efeito:** a manutenção só com a obra que sobra depois da construtora na fila (ramo
+  `feat/ef1-work-left`, fora do main) não se distingue da original em 56 anos (mediana −0,2 %, p
+  0,51).
+
+### Desenho: a idade das fábricas de 1925 (sem código)
+
+- **O problema.** 9.010 dos 28.756 conjuntos de fábricas (estado e tipo) de 1925 têm um só nível, e
+  todos começam com desgaste zero: quem não cresce perde o nível no mesmo janeiro de 1992.
+- **A regra.** Só no início da partida, cada conjunto privado recebe um desgaste entre 0 e 1: a
+  idade em anos vezes 1,5 %. Numa fábrica que cresceu a uma taxa *g* até 1925, as idades seguem uma
+  exponencial de taxa *g* cortada em 67 anos; o ponto de cada conjunto sai de um hash fixo do estado
+  e do tipo, igual em toda partida.
+- **De onde viria a idade.** (1) O teto é a data `industrialized` da primeira técnica do tipo
+  (`data/research/technologies.ron`): uma usina elétrica não pode ter 60 anos em 1925. (2) O *g* vem
+  da produção de 1900 a 1925 para carvão, petróleo e gás (`production.csv`) e do PIB do Maddison
+  para o resto; quem não tem série usa a média da região. A eletricidade só tem seis linhas antes de
+  1926 no repo e ficaria com o PIB e o teto.
+- **O que muda** (contas, não medidas). Com *g* de 1 a 5 % ao ano a idade média é de 30 a 18 anos, e
+  as perdas de nível único se espalham de 1926 a 1992, em vez de caírem num mês. Somadas, seriam
+  cerca de 10 mil níveis perdidos antes do que hoje, 2 % dos 498 mil de 1925.
+- **O que não muda.** Ninguém deixa de perder o último nível; vários perderiam a última usina ou
+  construtora décadas antes. Sem `builder_from_goods` isso trava países mais cedo: ela teria de vir
+  ligada antes.
+- **Custo.** Uma chave nova, sem mudança de save (`wear` já é gravado), e só vale para partida nova.
+  A medida seria a mesma daqui, mais o número de fábricas mês a mês.
+- **Prioridade baixa.** Com `builder_from_goods` ligada, a queda de 1992 já não trava os países
+  seguidos, e o degrau não aparece no PIB mundial. O ganho seria de realismo, não de placar.
 
 ### Achados registrados, sem conserto
 
