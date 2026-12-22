@@ -30,31 +30,46 @@ const ROW: f32 = 13.0;
 const LABEL: f32 = 46.0;
 const SHARE: f32 = 52.0;
 
+/// Draws the panel; `view` is `None` until the first day has passed. True when the player closed
+/// it.
 pub fn show(
     ui: &mut Ui,
     rect: Rect,
     i18n: &I18n,
-    world: &World,
-    view: &PopulationView,
+    view: Option<(&PopulationView, &World)>,
     scope: &mut Scope,
-) {
+) -> bool {
     super::frame(ui, rect, "population");
     ui.interact(
         rect,
         ui.make_persistent_id("population-panel"),
         Sense::click_and_drag(),
     );
+    let mut close = false;
     super::region(ui, rect.shrink(space::LG), |ui| {
+        ui.horizontal(|ui| {
+            bf_ui_kit::title(ui, &i18n.tr("population-title"));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let label = i18n.tr("population-close");
+                let tip = keys::tip(ui.ctx(), &label, keys::id::BACK);
+                let x = bf_ui_kit::close_button(ui, &label, &tip);
+                close = x.clicked() || keys::single(ui, "population.close", 'X', x.rect);
+            });
+        });
+        let Some((view, world)) = view else {
+            bf_ui_kit::muted(ui, &i18n.tr("population-waiting"));
+            return;
+        };
         egui::ScrollArea::vertical()
             .id_salt("population-scroll")
             .auto_shrink([false, false])
             .show(ui, |ui| body(ui, i18n, world, view, scope));
     });
+    close
 }
 
 fn body(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationView, scope: &mut Scope) {
     ui.spacing_mut().item_spacing.y = space::SM;
-    bf_ui_kit::title(ui, &i18n.tr("population-title"));
     bf_ui_kit::muted(
         ui,
         &i18n.tr_args(

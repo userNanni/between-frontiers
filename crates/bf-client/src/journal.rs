@@ -1090,6 +1090,10 @@ fn good_state(m: &Market, cat: &Catalogue, g: usize) -> Option<(f64, f64)> {
     Some((met, if base > 0.0 { price / base } else { 1.0 }))
 }
 
+/// The least gap worth a warning: a smaller one reads as 100 % ("steel short: 100 % of the
+/// demand met"), and holds nothing back that the player could notice.
+pub const LEAST_GAP: f64 = 0.005;
+
 /// What slows the queue: builders short of points, their inputs short, construction dearer
 /// than its base price, a treasury below its reserve (no new public works).
 fn bottlenecks(m: &Market, cat: &Catalogue) -> Vec<Label> {
@@ -1097,17 +1101,17 @@ fn bottlenecks(m: &Market, cat: &Catalogue) -> Vec<Label> {
     if let Some(g) = cat.construction
         && let Some((met, price)) = good_state(m, cat, usize::from(g))
     {
-        if met < 1.0 - 1e-6 {
+        if met < 1.0 - LEAST_GAP {
             out.push(label("journal-bottleneck-builders").value("met", Value::Share(met)));
         }
-        if price > 1.0 + 1e-6 {
+        if price > 1.0 + LEAST_GAP {
             out.push(label("journal-bottleneck-price").value("price", Value::Share(price)));
         }
     }
     for key in ["cement", "steel"] {
         if let Some(g) = cat.good(key)
             && let Some((met, _)) = good_state(m, cat, usize::from(g))
-            && met < 1.0 - 1e-6
+            && met < 1.0 - LEAST_GAP
             && f(m.demand[usize::from(g)]) > 0.0
         {
             out.push(
@@ -1591,7 +1595,7 @@ fn fiscal_entries(m: &Market, works: Option<WorksBudget>, date: Date, out: &mut 
 
     // Purchases cut by the budget rule: the treasury in the red or interest above what the
     // rule tolerates. `public::austerity` holds the limits; the entry reads its answer.
-    if kept < 1.0 - 1e-6 {
+    if kept < 1.0 - LEAST_GAP {
         let mut e = entry(
             Kind::Fiscal(Fiscal::PurchasesCut),
             Tone::Warning,
@@ -2033,6 +2037,40 @@ mod tests {
             "{kinds:?}"
         );
         assert!(!kinds.contains(&Kind::Fiscal(Fiscal::NoWorksBudget)));
+    }
+
+    #[test]
+    fn a_gap_that_reads_as_all_of_it_warns_of_nothing() {
+        // 1 short of the 260 the rule measures against: 99.6 % kept, "100 %" on the screen.
+        let m = market(-1, 10);
+        let mut out = Vec::new();
+        fiscal_entries(&m, None, Date::new(1940, 1, 1), &mut out);
+        assert!(
+            !out.iter()
+                .any(|e| e.kind == Kind::Fiscal(Fiscal::PurchasesCut)),
+            "{out:?}"
+        );
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let cat = bf_sim::data::GameData::load(&root)
+            .expect("game data")
+            .catalogue;
+        let steel = usize::from(cat.good("steel").expect("steel"));
+        let mut m = Market::empty(cat.goods.len());
+        for (g, good) in cat.goods.iter().enumerate() {
+            m.buy_ratio[g] = Fixed::ONE;
+            m.price[g] = good.base_price;
+            m.demand[g] = Fixed::ONE;
+        }
+        let short = |m: &Market| {
+            let all = bottlenecks(m, &cat);
+            all.iter()
+                .filter(|l| l.id == "journal-bottleneck-input")
+                .count()
+        };
+        m.buy_ratio[steel] = Fixed::from_ratio(998, 1000);
+        assert_eq!(short(&m), 0, "99.8 % met");
+        m.buy_ratio[steel] = Fixed::from_ratio(99, 100);
+        assert_eq!(short(&m), 1, "99 % met");
     }
 
     #[test]

@@ -5,6 +5,41 @@ do jogo completo. Só polimento: o que é defeito de verdade não espera a rodad
 de interface na hora. Cada item diz a tela, o que se vê e uma sugestão; a solução se decide na
 rodada, junto do que o dono apontar jogando.
 
+## Rodada final (UI1, de 2026-12-22)
+
+O dono decidiu começar a rodada já, em paralelo com a calibração. A lista foi conferida na `main`
+`3692bb07` e jogando o pacote com a Itália, no padrão (1280 × 720, até março de 1929) e no `rd1`
+(1920 × 1080, até julho de 1927). Cada lote é um PR só de tela.
+
+| Lote | O que entra | Estado |
+|---|---|---|
+| 1. Uso | O que cobre, corta ou abre no lugar errado; alarme que se contradiz; texto de desenvolvimento | Feito |
+| 2. Janela Guerra | Apoio em tabela, movimento em linhas, ocupação e guarnição em tabela, prontidão em barra, suprimento em linha curta | Aberto; antes, jogar uma guerra ao vivo |
+| 3. Agendas e decisões de guerra | Terra arrasada, reassentamento, rótulo dos botões de frente, cláusula recíproca | Aberto |
+| 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados | Aberto |
+| 5. Gráficos e dicas | Eixo e anos, confiança como série, medidores | Aberto |
+| 6. Texto nos dois idiomas | "1 years", "p.p.", "the Soviet Union", casas decimais, separador de milhar; conferir se "não os números do país" (`laws-effects-inert`) ainda é verdade | Aberto |
+
+**Depois da calibração:** textos e cores que dependem dos limiares do apoio, faixa morta da
+confiança, capital, capital externo e falta de braços (EW1).
+
+**Na etapa de simplificação:** ver "Candidatos a simplificação".
+
+**Com o dono (UD1 a UD5):** a postura em duas abas, o Orçamento que repete obras e migração, a saída
+de acordo em dois lugares, o grupo "Guerra" em Agendas e a zona da força-tarefa. Nada muda nesses
+cinco pontos antes da resposta.
+
+### O que pede a simulação
+
+A tela não resolve sozinha; o dono decide depois se entra.
+
+| O que falta guardar | O que destrava na tela |
+|---|---|
+| Guerras encerradas no save: datas, como acabou, estados ocupados no fim | A aba Guerra mostra as guerras passadas também depois de carregar um save; hoje o registro some |
+| O aviso de denúncia de um acordo: quem avisou e quando | A linha do acordo diz quem pediu a saída e quanto falta para ela valer |
+| Séries separadas da metrópole e das colônias | O gráfico do país mostra cada parte; hoje soma as duas ou mostra só a metrópole |
+| O que já foi pago de cada dívida entre governos, e as revisões anteriores dela | A linha "Pago desde a assinatura" volta à aba Dívidas e o histórico lista todas as revisões, não só a última |
+
 ## Guerra: janela e decisões das Agendas
 
 Passada de leitura de 2026-11-28 na `main` `18123431`, com as telas do reassentamento do #417. O
@@ -80,10 +115,9 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
 
 ### Agendas, lista de decisões
 
-- **Botão que invade a coluna ao lado.** "Em guerra: Polônia contra Tchecoslováquia, desde 1925"
-  passa da largura da coluna da esquerda e cobre o "O que abre" e o "O que fecha" da agenda
-  aberta à direita. Em 1600 já acontece; com nomes longos, piora. Sugestão: quebrar o texto ou
-  cortar o botão na largura da coluna. Pode ser defeito, não polimento.
+- **Botão da guerra com todos os nomes (feito no lote 1).** O texto já quebrava na largura da
+  coluna desde o #422, mas com aliados virava um botão de várias linhas. Agora diz o líder de cada
+  lado e quantos mais ("Polônia e mais 2"); os nomes todos ficam na dica.
 - **Decisões de guerra sem grupo próprio.** Terra arrasada, reassentamento, embargo e "Exigir de
   outro país" ficam soltos na mesma lista que "Libertar território". Com uma guerra colonial e
   uma guerra comum ao mesmo tempo, são de cinco a sete botões. Sugestão: um subtítulo "Guerra"

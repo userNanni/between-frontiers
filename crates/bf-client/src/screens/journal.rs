@@ -981,22 +981,25 @@ pub fn show(
                     }
                 }
                 for (k, w) in v.wars.iter().enumerate() {
-                    let names = |s: &[String]| {
-                        s.iter()
-                            .map(|t| crate::text::country_name(i18n, t))
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    };
+                    // Each side by its leader and how many stand with it; all the names in the
+                    // tip.
                     let label = i18n.tr_args(
                         "crisis-war-line",
                         &[
-                            ("a", I18nArg::String(names(&w.side_a))),
-                            ("b", I18nArg::String(names(&w.side_b))),
+                            ("a", I18nArg::String(war_side(i18n, "a", &w.side_a))),
+                            ("b", I18nArg::String(war_side(i18n, "b", &w.side_b))),
                             ("year", I18nArg::String(w.since.0.to_string())),
                         ],
                     );
                     // The war's window: its fronts, postures and peace.
-                    let b = Button::danger(&label).size(ButtonSize::Small).show(ui);
+                    let mut b = Button::danger(&label).size(ButtonSize::Small).show(ui);
+                    if w.side_a.len() > 1 || w.side_b.len() > 1 {
+                        b = b.on_hover_ui(|ui| {
+                            bf_ui_kit::small(ui, &war_names(i18n, &w.side_a));
+                            bf_ui_kit::small(ui, &i18n.tr("crisis-war-against"));
+                            bf_ui_kit::small(ui, &war_names(i18n, &w.side_b));
+                        });
+                    }
                     if b.clicked()
                         || keys::item(
                             ui,
@@ -1494,6 +1497,31 @@ fn agendas(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryView) {
         bf_ui_kit::gap(ui, space::XS);
     }
     bf_ui_kit::gap(ui, space::SM);
+}
+
+/// A side of a war in a few words: "France and 3 more". `side` is "a" or "b", for the article
+/// after "against" in Portuguese.
+fn war_side(i18n: &I18n, side: &str, tags: &[String]) -> String {
+    let Some(leader) = tags.first() else {
+        return String::new();
+    };
+    i18n.tr_args(
+        &format!("crisis-war-side-{side}"),
+        &[
+            (
+                "country",
+                I18nArg::String(crate::text::country_name(i18n, leader)),
+            ),
+            ("more", I18nArg::Num((tags.len() - 1) as f64)),
+        ],
+    )
+}
+
+fn war_names(i18n: &I18n, tags: &[String]) -> String {
+    tags.iter()
+        .map(|t| crate::text::country_name(i18n, t))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn list_row(

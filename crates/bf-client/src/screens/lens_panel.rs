@@ -449,6 +449,8 @@ pub fn show(
     let mut next = current;
     {
         let mut ui = region(ui, lay.families);
+        // The key tips stand on the tabs' upper edge, a little above the region.
+        ui.set_clip_rect(lay.frame.intersect(ui.ctx().content_rect()));
         let mut f = fam;
         let options = vec![
             (Family::Political, i18n.tr("lens-political")),

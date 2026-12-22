@@ -41,7 +41,16 @@ crisis-declare-confirm = A guerra não se desfaz. Antes, fica salvo um ponto de 
 crisis-back-down-confirm = Recuar fecha a crise sem nada. Antes, fica salvo um ponto de restauração.
 crisis-confirm = Confirmar
 crisis-cancel = Voltar
-crisis-war-line = Em guerra: { $a } contra { ART($b) }, desde { $year }
+crisis-war-line = Em guerra: { $a } contra { $b }, desde { $year }
+crisis-war-side-a = { $more ->
+    [0] { $country }
+   *[other] { $country } e mais { $more }
+}
+crisis-war-side-b = { $more ->
+    [0] { ART($country) }
+   *[other] { ART($country) } e mais { $more }
+}
+crisis-war-against = contra
 crisis-blocked-war = Já estamos em guerra com este país.
 crisis-blocked-open = Já há uma crise aberta com este país.
 crisis-demand-title = Exigir de outro país

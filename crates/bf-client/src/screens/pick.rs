@@ -15,6 +15,27 @@ use crate::text::country_name;
 
 const SIDEBAR_W: f32 = 400.0;
 const FOOTER_H: f32 = 96.0;
+const BANNER_W: f32 = 700.0;
+/// Under this width the banner goes below the buttons instead of beside them.
+const BANNER_MIN_W: f32 = 420.0;
+const BANNER_PAD: egui::Vec2 = egui::vec2(space::XL, space::MD);
+
+/// Where the title banner goes on `screen`: centred on the map left of the sidebar (`sidebar`
+/// wide, 0 without one), never over the `buttons`. `text_h` measures its text at a width.
+fn banner_rect(screen: Rect, buttons: Rect, sidebar: f32, text_h: impl Fn(f32) -> f32) -> Rect {
+    let right = screen.right() - sidebar - space::LG;
+    let beside = buttons.right() + space::LG;
+    let (left, top) = if right - beside >= BANNER_MIN_W {
+        (beside, screen.top() + 20.0)
+    } else {
+        (screen.left() + space::LG, buttons.bottom() + space::MD)
+    };
+    let width = BANNER_W.min(right - left);
+    let middle = (screen.left() + screen.right() - sidebar) / 2.0;
+    let x = middle.clamp(left + width / 2.0, right - width / 2.0) - width / 2.0;
+    let height = text_h(width - 2.0 * BANNER_PAD.x) + 2.0 * BANNER_PAD.y;
+    Rect::from_min_size(egui::pos2(x, top), egui::vec2(width, height))
+}
 
 pub struct State {
     save: Save,
@@ -122,44 +143,12 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         None,
     );
 
-    // Title banner
-    let banner = Rect::from_center_size(
-        egui::pos2(
-            rect.center().x
-                - if state.selected.is_some() {
-                    SIDEBAR_W / 2.0
-                } else {
-                    0.0
-                },
-            rect.top() + 58.0,
-        ),
-        egui::vec2(700.0, 76.0),
-    );
-    bf_ui_kit::paint_overlay(ui, banner);
-    ui.interact(
-        banner,
-        ui.make_persistent_id("banner"),
-        Sense::click_and_drag(),
-    );
-    region(ui, banner.shrink2(egui::vec2(space::XL, space::MD)), |ui| {
-        ui.vertical_centered(|ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
-            let (title, hint) = if state.switching {
-                ("pick-switch-title", "pick-switch-hint")
-            } else {
-                ("pick-title", "pick-hint")
-            };
-            bf_ui_kit::heading(ui, &shared.i18n.tr(title));
-            bf_ui_kit::small(ui, &shared.i18n.tr(hint));
-        });
-    });
-
     // Back
     let back = Rect::from_min_size(
         rect.min + egui::vec2(space::LG, space::LG + 16.0),
         egui::vec2(240.0, 40.0),
     );
-    region(ui, back, |ui| {
+    let buttons = region(ui, back, |ui| {
         ui.horizontal(|ui| {
             if Button::secondary(&format!("←  {}", shared.i18n.tr("pick-back")))
                 .show(ui)
@@ -178,8 +167,50 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 state.finding = !state.finding;
                 state.query.clear();
             }
-        });
+        })
+        .response
+        .rect
     });
+    // Title banner, clear of the buttons and of the sidebar: beside the buttons, or under them
+    // where the row has no room for it.
+    let (title, hint) = if state.switching {
+        ("pick-switch-title", "pick-switch-hint")
+    } else {
+        ("pick-title", "pick-hint")
+    };
+    let (title, hint) = (shared.i18n.tr(title), shared.i18n.tr(hint));
+    let sidebar = if state.selected.is_some() {
+        SIDEBAR_W + space::LG
+    } else {
+        0.0
+    };
+    let banner = banner_rect(rect, buttons, sidebar, |width| {
+        let line = |text: &str, font| {
+            let color = egui::Color32::PLACEHOLDER;
+            ui.painter().layout(text.to_owned(), font, color, width)
+        };
+        use bf_ui_kit::{theme, tokens::size};
+        line(&title, theme::serif_medium(size::HEADING)).size().y
+            + 2.0
+            + line(&hint, theme::sans(size::SMALL)).size().y
+    });
+    // The open list of countries hangs from the buttons, where the banner may be.
+    if !state.finding || banner.top() < buttons.bottom() {
+        bf_ui_kit::paint_overlay(ui, banner);
+        ui.interact(
+            banner,
+            ui.make_persistent_id("banner"),
+            Sense::click_and_drag(),
+        );
+        region(ui, banner.shrink2(BANNER_PAD), |ui| {
+            ui.vertical_centered(|ui| {
+                ui.spacing_mut().item_spacing.y = 2.0;
+                bf_ui_kit::heading(ui, &title);
+                bf_ui_kit::small(ui, &hint);
+            });
+        });
+    }
+
     if crate::keys::fired(ui.ctx(), crate::keys::id::PICK_FIND) {
         state.finding = !state.finding;
         state.query.clear();
@@ -271,8 +302,11 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         );
         region(ui, body, |ui| {
             egui::ScrollArea::vertical()
+                .id_salt(("pick-country", country))
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
+                    // Room on the right for the scroll bar.
+                    ui.set_max_width(ui.available_width() - space::MD);
                     country_panel::show(shared, ui, country);
                 });
         });
@@ -413,5 +447,24 @@ fn owners_of(
         owners,
         overlords,
         people,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_banner_stays_clear_of_the_buttons_and_the_sidebar() {
+        let buttons = Rect::from_min_size(egui::pos2(16.0, 32.0), egui::vec2(330.0, 40.0));
+        for (w, h) in [(1024.0, 600.0), (1280.0, 720.0), (1920.0, 1080.0)] {
+            let screen = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(w, h));
+            for sidebar in [0.0, SIDEBAR_W + space::LG] {
+                let b = banner_rect(screen, buttons, sidebar, |_| 44.0);
+                assert!(!b.intersects(buttons), "{w}: {b:?}");
+                assert!(b.right() <= w - sidebar && b.left() >= 0.0, "{w}: {b:?}");
+                assert!(b.width() >= BANNER_MIN_W, "{w}: {b:?}");
+            }
+        }
     }
 }

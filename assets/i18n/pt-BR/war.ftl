@@ -217,12 +217,11 @@ war-since-declared-on = Declarada contra nós em { $date }, há { $count ->
 }.
 war-at-stake = Em jogo
 war-support = Apoio à guerra
-war-support-soon = O apoio de cada lado decide a paz e a rendição; o valor, o que o move e a revolução chegam com a próxima parte da simulação.
+war-support-soon = O apoio de cada lado, que decide a paz e a rendição, aparece depois da primeira semana de guerra.
 war-occupation = Ocupação
 war-taken = Ocupados por nós:
 war-lost = Nossos, ocupados:
 war-states-none = nenhum
-war-occupation-soon = O que o território ocupado paga, a devastação e a guarnição chegam com a próxima parte da simulação.
 war-fronts = Frentes
 war-fronts-basis = Uma frente por país inimigo, lida da última semana de combate: segmentos, forças, baixas e avanço.
 war-front = Frente com { ART($country) }

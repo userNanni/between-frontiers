@@ -277,7 +277,9 @@ pub fn show(
             signed,
             renegotiate: &mut out.renegotiate,
         };
+        // Each tab keeps its own place.
         egui::ScrollArea::vertical()
+            .id_salt(("gov-tab", *tab as u8))
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 // Room on the right for the scroll bar.

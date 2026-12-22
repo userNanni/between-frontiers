@@ -220,12 +220,11 @@ war-since-declared-on = Declared on us on { $date }, { $count ->
 } ago.
 war-at-stake = At stake
 war-support = Support for the war
-war-support-soon = Each side's support decides peace and surrender; its value, what moves it and the revolution come with the next part of the simulation.
+war-support-soon = Each side's support, which decides peace and surrender, shows after the war's first week.
 war-occupation = Occupation
 war-taken = Held by us:
 war-lost = Ours, held by them:
 war-states-none = none
-war-occupation-soon = What occupied land pays, the devastation and the garrison come with the next part of the simulation.
 war-fronts = Fronts
 war-fronts-basis = One front per enemy country, read from the last week of combat: segments, forces, losses and advance.
 war-front = Front with { $country }
