@@ -370,7 +370,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "last_plant_upkeep",
-        "Todo janeiro o fundo do país paga, em bens e em obra, o desgaste do ano do último nível de cada tipo de fábrica enquanto ele dá lucro, e o que não paga se gasta; desligada, um nível único some inteiro 67 anos depois de feito.",
+        "Todo janeiro o fundo do país paga, em bens e em obra, o desgaste do ano do último nível de cada tipo de fábrica enquanto ele dá lucro (com uma construtora na fila, só com a obra que sobra depois dela), e o que não paga se gasta; desligada, um nível único some inteiro 67 anos depois de feito.",
     ),
     (
         "launcher_range",
