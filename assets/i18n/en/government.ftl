@@ -11,7 +11,7 @@ gov-money-basis = Rates and inflation in % a year; indices with 1925 = 100. Hove
 ## Budget
 gov-revenue = Revenue per year
 gov-income-tax = Income tax
-gov-tip-income-tax = The three classes' income tax, the lines above.
+gov-tip-income-tax = The three classes' income tax, the lines below.
 gov-indirect-tax = Tax on consumption
 gov-cap-class = { $class } { $cap }
 gov-tip-indirect =

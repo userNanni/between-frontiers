@@ -40,8 +40,7 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
   terra da metrópole; textos de Forças.
 - Lote 3: no movimento por voto, dizer quem exige sem perder o limite de 50 % que a tela mostra;
   "Mobilizar" com 0 reservistas em casa.
-- Lote 4: no Orçamento, as três classes recuadas sob "Imposto de renda", que é a soma delas; em
-  Prédios, dizer o que é o "+85" ao lado do número; em Métodos, comparar lado a lado.
+- Lote 4: em Prédios, dizer o que é o "+85" ao lado do número; em Métodos, comparar lado a lado.
 - Lote à parte: os nomes da França e da Itália aparecem mais nas possessões africanas do que em casa
   e confundem a escolha do país.
 - Cor, letra e moldura: não mexer até o dono decidir o estilo.

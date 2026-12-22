@@ -95,6 +95,14 @@ fn the_balance_and_the_names_stay_in_sight() {
         let before = [balance, cash].map(|l| {
             seen(&h, l).unwrap_or_else(|| panic!("{locale}: {l} out of sight at 1280 × 720"))
         });
+        // The classes' taxes are parts of the income tax: the sum comes first, on their column.
+        let i18n = &h.state().shared.i18n;
+        let sum = seen(&h, &i18n.tr("gov-income-tax")).expect("the income tax");
+        let class = seen(&h, &i18n.tr("gov-class-0")).expect("the lower class");
+        assert!(
+            sum.left() == class.left() && sum.bottom() <= class.top(),
+            "{locale}: the income tax comes before its parts"
+        );
         wheel(&mut h, egui::pos2(400.0, 500.0));
         assert_eq!(
             before.map(Some),

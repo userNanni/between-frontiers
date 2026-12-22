@@ -229,6 +229,13 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     let tax = v.tax_by_class();
 
     bf_ui_kit::heading(ui, &i18n.tr("gov-revenue"));
+    // The income tax and, set in under it, the part each class pays: they add up to it.
+    let [income, indirect, firms, customs] = v.revenue_sources();
+    let tip = i18n.tr("gov-tip-income-tax");
+    let value = money(i18n, income * WEEKS);
+    Account::new(&i18n.tr("gov-income-tax"), &value, &tip)
+        .share(if revenue > 0.0 { income / revenue } else { 0.0 })
+        .show(ui);
     for c in 0..TAX_CLASSES {
         let rate = fx(b.tax_rates[c]) * 100.0;
         let tip = i18n.tr_args(
@@ -245,18 +252,11 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
         let label = i18n.tr(&format!("gov-class-{c}"));
         Account::new(&label, &value, &tip)
             .share(if revenue > 0.0 { tax[c] / revenue } else { 0.0 })
+            .part()
             .show(ui);
     }
     // The other sources, each with its cause; a source that gave nothing is not listed.
-    let [income, indirect, firms, customs] = v.revenue_sources();
     let effects = &v.laws.effects[0];
-    if indirect > 0.0 || firms > 0.0 || customs > 0.0 {
-        let tip = i18n.tr("gov-tip-income-tax");
-        let value = money(i18n, income * WEEKS);
-        Account::new(&i18n.tr("gov-income-tax"), &value, &tip)
-            .share(if revenue > 0.0 { income / revenue } else { 0.0 })
-            .show(ui);
-    }
     if indirect > 0.0 {
         let caps: Vec<String> = (0..TAX_CLASSES)
             .map(|c| {
@@ -388,6 +388,7 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
             );
             Account::new(&i18n.tr("gov-spend-research"), &value, &tip)
                 .share(if total > 0.0 { state / total } else { 0.0 })
+                .part()
                 .bar(color::ACCENT)
                 .show(ui);
         }

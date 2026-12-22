@@ -11,7 +11,7 @@ gov-money-basis = Taxas e inflação em % ao ano; índices com 1925 = 100. Passe
 ## Orçamento
 gov-revenue = Receita por ano
 gov-income-tax = Imposto de renda
-gov-tip-income-tax = O imposto de renda das três classes, as linhas acima.
+gov-tip-income-tax = O imposto de renda das três classes, as linhas abaixo.
 gov-indirect-tax = Imposto sobre consumo
 gov-cap-class = { $class } { $cap }
 gov-tip-indirect =
