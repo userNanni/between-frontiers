@@ -102,6 +102,7 @@ fn capital_abroad_moves_money_between_funds_and_keeps_the_stakes_consistent() {
         fixed_methods: false,
         state_industry: false,
         loop_fix: false,
+        schools_on_account: false,
         dividend: None,
         own_input: false,
         input_loss: false,

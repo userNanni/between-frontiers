@@ -483,11 +483,17 @@ pub fn level_points(cat: &Catalogue, kind: usize, construction: u16, tfp: Fixed)
 
 /// Most public works a country starts in a month.
 pub const MAX_PUBLIC_BUILDS: usize = 200;
+/// `game::Switches::schools_on_account`: months of the education share a school may cost and still
+/// start (design value). The state pays the works as they advance, and what is left to pay counts
+/// as promised in the next months.
+pub const SCHOOL_MONTHS: i64 = 24;
 /// Infrastructure is built when its output trades this far above its base price.
 pub const SCARCE_PRICE: Fixed = milli(1100);
 
 /// Public works each country starts this month, from the treasury above its reserve.
 /// `wage_floor`: the floor of a small market's wage (`game::Switches::small_market_wage_floor`).
+/// `on_account`: a school the month's share cannot pay whole starts on the next months' shares
+/// (`game::Switches::schools_on_account`).
 #[allow(clippy::too_many_arguments)]
 pub fn public_works(
     cat: &Catalogue,
@@ -498,6 +504,7 @@ pub fn public_works(
     stopped: Option<&[bool]>,
     loop_fix: bool,
     dividend: Option<(&DividendRule, &[Fixed])>,
+    on_account: bool,
 ) -> Vec<Project> {
     let kinds = PublicKinds::new(cat);
     let Some(cg) = kinds.construction else {
@@ -530,6 +537,7 @@ pub fn public_works(
                 wages[mi],
                 loop_fix,
                 dividend.map(|(rule, refs)| (rule, refs.get(mi).copied().unwrap_or(Fixed::ZERO))),
+                on_account,
             )
         })
         .collect();
@@ -553,6 +561,7 @@ fn market_works(
     wage: Fixed,
     loop_fix: bool,
     dividend: Option<(&DividendRule, Fixed)>,
+    on_account: bool,
 ) -> Vec<Project> {
     let price = m.price[cg as usize];
     // The public works already promised; at the construction's base price with the loop's fix
@@ -761,7 +770,15 @@ fn market_works(
             if points <= Fixed::ZERO {
                 break;
             }
-            if cost > *purse {
+            // One school at a time: the next waits until this one is up.
+            let school = |k: usize| kinds.category_of(k) == Some(EDUCATION);
+            let on_account = on_account
+                && c == EDUCATION
+                && *purse > Fixed::ZERO
+                && cost <= *purse * SCHOOL_MONTHS
+                && !out.iter().any(|p: &Project| school(p.kind as usize))
+                && !m.queue.iter().any(|p| p.public && school(p.kind as usize));
+            if cost > *purse && !on_account {
                 if !services {
                     break;
                 }

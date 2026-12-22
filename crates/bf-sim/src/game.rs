@@ -2389,6 +2389,11 @@ pub struct Switches {
     /// short from January 1925. With this, the seed's budget is the first week's rule. Off: as
     /// before.
     pub seed_state_budget: bool,
+    /// A poor state's schools (`econ::public::market_works`, docs/population.pt-BR.md, "A escola
+    /// que nunca começa"): a school the month's education share cannot pay whole starts if it
+    /// costs up to `econ::public::SCHOOL_MONTHS` of those shares, one at a time, and the state
+    /// pays it as it goes up. Off: a level starts only when one month's share pays all of it.
+    pub schools_on_account: bool,
     /// The method switches spread over the year (`docs/confidence.pt-BR.md`, "O gargalo de
     /// ferramentas"): each month a twelfth of the regions looks at its methods and pays the
     /// switches from what the fund has free that month, instead of every plant on 1 January
@@ -2955,6 +2960,7 @@ impl Switches {
         "rival_aid",
         "savings_follow_people",
         "schooling",
+        "schools_on_account",
         "scorched_earth",
         "secession_debt",
         "secession_trade",
@@ -3092,6 +3098,7 @@ impl Switches {
             "migration_to_vacancy" => self.migration_to_vacancy = true,
             "market_orders_trade" => self.market_orders_trade = true,
             "method_by_input_loss" => self.method_by_input_loss = true,
+            "schools_on_account" => self.schools_on_account = true,
             "savings_follow_people" => self.savings_follow_people = true,
             "last_plant_upkeep" => self.last_plant_upkeep = true,
             "builder_from_goods" => self.builder_from_goods = true,
@@ -3475,6 +3482,7 @@ pub fn schedule_with_diag(
             fixed_methods: switches.fixed_methods,
             state_industry: switches.state_industry,
             loop_fix: switches.construction_loop_fix,
+            schools_on_account: switches.schools_on_account,
             dividend: dividend.clone(),
             own_input: switches.own_input_fix,
             input_loss: switches.method_by_input_loss,
