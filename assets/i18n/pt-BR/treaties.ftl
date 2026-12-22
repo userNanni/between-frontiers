@@ -206,6 +206,7 @@ agreements-basis = Os acordos em vigor de que o país é parte, as quebras que o
 agreements-in-force = Em vigor ({ $n })
 agreements-none = Nenhum acordo em vigor.
 agreements-in-play = Acordo de { $year }
+treaty-in-play = Acordo assinado em jogo
 agreements-parties = { $a } com { ART($b) }, assinado em { $year }
 agreements-term = prazo de { $years } anos, até { $end }
 agreements-term-none = sem prazo
@@ -240,11 +241,11 @@ agreements-us = { $country } (nós)
 agreements-ended = Encerrados
 agreements-ended-line = { $name }: { $parties }, de { $signed } a { $ended }.
 agreements-peace-holds = A paz segura o par contra as crises da IA ({ $countries }): nenhuma contra nós enquanto este acordo vale, nem por { $months ->
-    [one] 1 mês
+    [1] 1 mês
    *[other] { $months } meses
 } depois do fim.
 agreements-peace-holds-years = A paz segura o par contra as crises da IA ({ $countries }): nenhuma contra nós enquanto este acordo vale, nem por { $years ->
-    [one] 1 ano
+    [1] 1 ano
    *[other] { $years } anos
 } depois do fim.
 agreements-peace-held-until = A paz ainda segura o par contra as crises da IA ({ $countries }): nenhuma contra nós até { $until }.

@@ -9,7 +9,7 @@ use bf_ui_kit::{Button, ButtonSize};
 use egui::Ui;
 
 use crate::keys;
-use crate::text::country_name;
+use crate::text::{country_name, folded};
 use crate::world::World;
 
 /// The picker's state.
@@ -18,9 +18,6 @@ pub struct FindUi {
     pub open: bool,
     pub query: String,
 }
-
-/// Countries shown at most; the search narrows them.
-const SHOWN: usize = 40;
 
 /// A button that opens the search ("Choose a country…", key `open_key`), and the search while
 /// open. Returns the tag picked, and closes. `except` is left out of the list (the player's).
@@ -43,18 +40,15 @@ pub fn show(
         }
         return None;
     }
-    let q = st.query.trim().to_lowercase();
     // Countries with land on the map, by name in the interface language.
-    let mut found: Vec<(String, String)> = world
-        .countries
-        .iter()
-        .filter(|c| c.tag() != except && !(c.states.is_empty() && c.colonial_states.is_empty()))
-        .map(|c| (c.tag().to_owned(), country_name(i18n, c.tag())))
-        .filter(|(tag, name)| {
-            q.is_empty() || name.to_lowercase().contains(&q) || tag.to_lowercase() == q
-        })
-        .collect();
-    found.sort_by(|a, b| a.1.cmp(&b.1));
+    let found = matching(
+        world
+            .countries
+            .iter()
+            .filter(|c| c.tag() != except && !(c.states.is_empty() && c.colonial_states.is_empty()))
+            .map(|c| (c.tag().to_owned(), country_name(i18n, c.tag()))),
+        &st.query,
+    );
     let mut picked = None;
     ui.horizontal(|ui| {
         let field = bf_ui_kit::text_field(ui, &mut st.query, 240.0);
@@ -90,7 +84,7 @@ pub fn show(
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = egui::vec2(space::XS, space::XS);
-                for (k, (tag, name)) in found.iter().take(SHOWN).enumerate() {
+                for (k, (tag, name)) in found.iter().enumerate() {
                     let b = Button::secondary(name).size(ButtonSize::Small).show(ui);
                     if b.clicked()
                         || keys::item(
@@ -111,4 +105,55 @@ pub fn show(
         st.query.clear();
     }
     picked
+}
+
+/// The countries (tag, name) a query finds, all of them, in the order of the alphabet. Accents and
+/// capitals do not count: "Romenia" finds "Romênia", and "África do Sul" comes under A.
+fn matching(
+    countries: impl Iterator<Item = (String, String)>,
+    query: &str,
+) -> Vec<(String, String)> {
+    let q = folded(query.trim());
+    let mut found: Vec<(String, String)> = countries
+        .filter(|(tag, name)| q.is_empty() || folded(name).contains(&q) || folded(tag) == q)
+        .collect();
+    found.sort_by_cached_key(|(_, name)| folded(name));
+    found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::matching;
+
+    fn list(names: &[&str]) -> Vec<(String, String)> {
+        names
+            .iter()
+            .enumerate()
+            .map(|(k, n)| (format!("T{k:02}"), (*n).to_owned()))
+            .collect()
+    }
+
+    #[test]
+    fn a_query_without_accents_finds_the_country() {
+        let all = list(&["Romênia", "Tchecoslováquia", "Peru"]);
+        for (query, name) in [
+            ("romenia", "Romênia"),
+            ("SLOVAQUIA", "Tchecoslováquia"),
+            ("t02", "Peru"),
+        ] {
+            let found = matching(all.clone().into_iter(), query);
+            assert_eq!(found.len(), 1, "{query}");
+            assert_eq!(found[0].1, name);
+        }
+    }
+
+    #[test]
+    fn the_whole_list_shows_and_an_accent_keeps_its_place() {
+        let mut names = vec!["Zâmbia", "África do Sul", "Brasil"];
+        names.extend(["Chile"; 60]);
+        let found = matching(list(&names).into_iter(), "");
+        assert_eq!(found.len(), names.len(), "no country left out");
+        assert_eq!(found[0].1, "África do Sul");
+        assert_eq!(found.last().unwrap().1, "Zâmbia");
+    }
 }

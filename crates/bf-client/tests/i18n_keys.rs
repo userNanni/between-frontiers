@@ -268,3 +268,39 @@ fn one_name_for_each_measure_of_work() {
         assert_ne!(wide, i18n.tr("state-panel-unemployment"));
     }
 }
+
+/// In Portuguese the `one` form also takes zero ("0 homens" falls in it), so a form that writes
+/// the number itself must be `[1]`: with `[one] 1 divisão`, no division read "1 divisão".
+#[test]
+fn a_portuguese_form_that_writes_one_is_only_for_one() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/i18n/pt-BR");
+    let mut found = Vec::new();
+    for file in std::fs::read_dir(&dir).unwrap() {
+        let file = file.unwrap().path();
+        let text = std::fs::read_to_string(&file).unwrap();
+        for (n, line) in text.lines().enumerate() {
+            let Some(form) = line.trim_start().strip_prefix("[one]") else {
+                continue;
+            };
+            if form.split_whitespace().any(|w| w == "1") {
+                found.push(format!("{}:{}", file.display(), n + 1));
+            }
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "[one] with the number written out:\n{}",
+        found.join("\n")
+    );
+}
+
+/// A treaty signed in play has no name in the Fluent files: its key never reaches the screen.
+#[test]
+fn a_treaty_signed_in_play_never_shows_its_key() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for locale in Locale::ALL {
+        let i18n = I18n::load(&root.join("assets/i18n"), locale).unwrap();
+        let name = bf_client::screens::ledger::treaty_name(&i18n, "agreement-0");
+        assert!(!name.contains("agreement-"), "{locale}: {name}");
+    }
+}

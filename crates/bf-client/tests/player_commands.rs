@@ -246,7 +246,7 @@ const PLAYER: &[Surface] = &[
     Surface {
         variant: "SetPosture",
         command: id::WAR,
-        files: &["screens/war.rs"],
+        files: &["screens/war.rs", "screens/fronts.rs"],
     },
     Surface {
         variant: "SetExpedition",

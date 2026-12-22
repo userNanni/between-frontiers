@@ -100,6 +100,63 @@ pub struct Response {
     pub frame: Option<Vec<u16>>,
 }
 
+/// A label and its value, at most this wide: past it the eye loses the line between them.
+const PAIR_WIDTH: f32 = 560.0;
+
+fn pair(ui: &mut Ui, label: &str, value: &str) {
+    ui.scope(|ui| {
+        ui.set_max_width(ui.available_width().min(PAIR_WIDTH));
+        bf_ui_kit::stat_row(ui, label, value);
+    });
+}
+
+/// A small table: a muted head (none when empty) and one line per row. It scrolls sideways in a
+/// window too narrow for it.
+fn table(
+    ui: &mut Ui,
+    id: impl std::hash::Hash,
+    head: &[String],
+    rows: &[Vec<String>],
+) -> egui::Response {
+    egui::ScrollArea::horizontal()
+        .id_salt(&id)
+        .auto_shrink([false, true])
+        .show(ui, |ui| {
+            egui::Grid::new(ui.id().with(&id))
+                .spacing(vec2(space::XL, space::XS))
+                .min_row_height(0.0)
+                .show(ui, |ui| {
+                    let cell = |ui: &mut Ui, text: &str, tint| {
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(text).font(sans(size::SMALL)).color(tint),
+                            )
+                            .wrap_mode(egui::TextWrapMode::Extend),
+                        );
+                    };
+                    for h in head {
+                        cell(ui, h, color::TEXT_MUTED);
+                    }
+                    if !head.is_empty() {
+                        ui.end_row();
+                    }
+                    for r in rows {
+                        for (i, c) in r.iter().enumerate() {
+                            let tint = if i == 0 && head.is_empty() {
+                                color::TEXT_MUTED
+                            } else {
+                                color::TEXT
+                            };
+                            cell(ui, c, tint);
+                        }
+                        ui.end_row();
+                    }
+                })
+                .response
+        })
+        .inner
+}
+
 fn names(i18n: &I18n, tags: &[String]) -> String {
     tags.iter()
         .map(|t| country_name(i18n, t))
@@ -207,7 +264,7 @@ pub fn show(
                     .show(ui, |ui| {
                         ui.set_max_width(ui.available_width() - space::LG);
                         super::scroll_keys(ui);
-                        let o = super::fronts::show(ui, i18n, world, fv, &mut window.fronts);
+                        let o = super::fronts::show(ui, i18n, world, fv, view, &mut window.fronts);
                         out.commands.extend(o.commands);
                         out.gap |= o.gap;
                         out.frame = o.frame;
@@ -259,7 +316,17 @@ pub fn show(
                 ui.set_max_width(ui.available_width() - space::LG);
                 super::scroll_keys(ui);
                 ui.spacing_mut().item_spacing.y = space::SM;
-                war(ui, i18n, world, v, army, w, window, &mut out);
+                war(
+                    ui,
+                    i18n,
+                    world,
+                    v,
+                    army,
+                    w,
+                    fronts.is_some(),
+                    window,
+                    &mut out,
+                );
             });
     });
     out.place_done |= super::window_grip(ui, "war", rect, place, MIN_WINDOW);
@@ -274,6 +341,7 @@ fn war(
     v: &WarView,
     army: Option<&ArmyView>,
     w: &WarLine,
+    drawn: bool,
     window: &mut Window,
     out: &mut Response,
 ) {
@@ -283,7 +351,16 @@ fn war(
             "war-sides",
             &[
                 ("ours", arg(names(i18n, &w.ours))),
-                ("theirs", arg(names(i18n, &w.theirs))),
+                (
+                    "theirs",
+                    // An article for each: "contra a Polônia, a França".
+                    arg(w
+                        .theirs
+                        .iter()
+                        .map(|t| crate::text::with_article(i18n, t))
+                        .collect::<Vec<_>>()
+                        .join(", ")),
+                ),
             ],
         ),
     );
@@ -310,7 +387,7 @@ fn war(
         .map(|c| i18n.tr(&format!("clause-{}", c.kind.key())))
         .collect();
     if !at_stake.is_empty() {
-        bf_ui_kit::stat_row(ui, &i18n.tr("war-at-stake"), &at_stake.join(" · "));
+        pair(ui, &i18n.tr("war-at-stake"), &at_stake.join(" · "));
     }
     // The war's support decides the peace (G4): the first block, each side's.
     bf_ui_kit::gap(ui, space::XS);
@@ -334,130 +411,60 @@ fn war(
             side(ui, &w.support[0], true);
             side(ui, &w.support[1], false);
         }
-        if let Some((peace, collapse)) = v.thresholds {
-            bf_ui_kit::small(
-                ui,
-                &i18n.tr_args(
-                    "war-support-thresholds",
-                    &[
-                        ("peace", arg(per_mille(i18n, peace))),
-                        ("collapse", arg(per_mille(i18n, collapse))),
-                    ],
-                ),
-            );
-        }
     }
     // Occupation: the regions held either way, with what each yields and costs.
     bf_ui_kit::gap(ui, space::XS);
     bf_ui_kit::heading(ui, &i18n.tr("war-occupation"));
-    if let Some(o) = &v.overrun {
+    // The player's own land under the enemy: the bar once there are people there; until then the
+    // rule waits in the tip of the line that says there are none.
+    let threat = v
+        .overrun
+        .as_ref()
+        .map(|o| overrun_lines(i18n, o).join("\n\n"));
+    if let Some(o) = v.overrun.as_ref().filter(|o| o.share > 0) {
         overrun(ui, i18n, o);
     }
-    if w.occupied.is_empty() {
-        for (list, key) in [(&w.taken, "war-taken"), (&w.lost, "war-lost")] {
-            let shown: Vec<String> = list.iter().map(|s| state_name(i18n, world, *s)).collect();
-            let value = if shown.is_empty() {
-                i18n.tr("war-states-none")
-            } else {
-                shown.join(", ")
-            };
-            ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    RichText::new(i18n.tr(key))
-                        .font(sans(size::SMALL))
-                        .color(color::TEXT_MUTED),
-                );
-                ui.add(egui::Label::new(RichText::new(value).font(sans(size::SMALL))).wrap());
-            });
+    let none = |ui: &mut Ui, key: &str, ours_free: bool| {
+        let r = bf_ui_kit::small(ui, &i18n.tr(key));
+        if let (true, Some(t)) = (ours_free, &threat) {
+            r.on_hover_text(bf_ui_kit::tooltip_text(t));
         }
-    } else {
-        // What the occupation moves in a week, each way.
-        let week = |ours: bool| -> f64 {
-            w.occupied
-                .iter()
-                .filter(|o| o.ours == ours)
-                .map(|o| o.taken)
-                .sum()
-        };
-        if !w.occupied.is_empty() {
-            bf_ui_kit::small(
-                ui,
-                &i18n.tr_args(
-                    "war-occupation-week",
-                    &[
-                        ("ours", arg(crate::text::money(i18n, week(true)))),
-                        ("theirs", arg(crate::text::money(i18n, week(false)))),
-                    ],
-                ),
+    };
+    if w.occupied.is_empty() && w.taken.is_empty() && w.lost.is_empty() {
+        none(ui, "war-occupied-none", true);
+    } else if w.occupied.is_empty() {
+        for (list, key, empty) in [
+            (&w.taken, "war-taken", "war-taken-none"),
+            (&w.lost, "war-lost", "war-lost-none"),
+        ] {
+            if list.is_empty() {
+                none(ui, empty, key == "war-lost");
+                continue;
+            }
+            let shown: Vec<String> = list.iter().map(|s| state_name(i18n, world, *s)).collect();
+            bf_ui_kit::caption(ui, &i18n.tr(key));
+            ui.add(
+                egui::Label::new(RichText::new(shown.join(", ")).font(sans(size::SMALL))).wrap(),
             );
         }
-        for (ours, key) in [(true, "war-taken"), (false, "war-lost")] {
+    } else {
+        for (ours, key, empty) in [
+            (true, "war-taken", "war-taken-none"),
+            (false, "war-lost", "war-lost-none"),
+        ] {
             let list: Vec<&Occupied> = w.occupied.iter().filter(|o| o.ours == ours).collect();
-            bf_ui_kit::caption(ui, &i18n.tr(key));
             if list.is_empty() {
-                bf_ui_kit::small(ui, &i18n.tr("war-states-none"));
+                none(ui, empty, !ours);
+                continue;
             }
-            for o in list {
-                let line = i18n.tr_args(
-                    "war-occupied-line",
-                    &[
-                        ("state", arg(state_name(i18n, world, o.state))),
-                        ("by", arg(country_name(i18n, &o.by))),
-                        ("weeks", arg(o.weeks.to_string())),
-                        ("count", Arg::Num(f64::from(o.weeks))),
-                        ("resistance", arg(per_mille(i18n, o.resistance))),
-                        ("garrison", arg(per_mille(i18n, o.garrison))),
-                        ("taken", arg(crate::text::money(i18n, o.taken))),
-                        ("extraction", arg(per_mille(i18n, o.extraction))),
-                        ("cap", arg(per_mille(i18n, o.extraction_cap))),
-                    ],
-                );
-                ui.add(egui::Label::new(RichText::new(line).font(sans(size::SMALL))).wrap())
-                    .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-occupied-tip")));
-            }
+            bf_ui_kit::caption(ui, &i18n.tr(key));
+            occupied(ui, i18n, world, &list, &v.me, key);
         }
     }
     // The garrison each occupier keeps: the men needed, the share kept, its garrison troops and
     // its open order of them.
-    for g in &w.garrisons {
-        let share = if g.need > 0 {
-            g.kept as f64 / g.need as f64
-        } else {
-            1.0
-        };
-        let source = if g.kept == 0 {
-            i18n.tr("war-garrison-short")
-        } else if g.posts >= g.kept {
-            i18n.tr("war-garrison-posts")
-        } else if g.posts == 0 {
-            i18n.tr("war-garrison-field")
-        } else {
-            i18n.tr_args(
-                "war-garrison-mixed",
-                &[
-                    ("posts", arg(i18n.int(g.posts as i64))),
-                    ("field", arg(i18n.int((g.kept - g.posts) as i64))),
-                ],
-            )
-        };
-        let mut line = i18n.tr_args(
-            "war-garrison-line",
-            &[
-                ("by", arg(country_name(i18n, &g.by))),
-                ("need", arg(i18n.int(g.need as i64))),
-                ("kept", arg(super::budget::pct(i18n, share * 100.0, 1))),
-                ("source", arg(source)),
-            ],
-        );
-        if g.ordered > 0.0 {
-            line.push(' ');
-            line.push_str(&i18n.tr_args(
-                "war-garrison-ordered",
-                &[("n", arg(i18n.int((g.ordered * 1000.0).round() as i64)))],
-            ));
-        }
-        ui.add(egui::Label::new(RichText::new(line).font(sans(size::SMALL))).wrap())
-            .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-garrison-tip")));
+    if !w.garrisons.is_empty() {
+        garrisons(ui, i18n, &w.garrisons);
     }
     // Devastation: each side's total, then the regions past a floor, the worst first, and how
     // many more lost less.
@@ -475,7 +482,7 @@ fn war(
                 continue;
             }
             let civilians: u64 = side.iter().map(|k| k.civilians).sum();
-            bf_ui_kit::stat_row(
+            pair(
                 ui,
                 &i18n.tr(if ours {
                     "war-devastation-ours"
@@ -613,9 +620,6 @@ fn war(
     if let Some(r) = &v.requisition {
         requisition(ui, i18n, v, r, &mut window.requisition, out);
     }
-    if let Some(t) = &v.army_transport {
-        army_transport(ui, i18n, world, t);
-    }
     if let Some(e) = &w.expedition {
         expedition(ui, i18n, world, v, w.id, e, &mut window.expedition, out);
     }
@@ -624,18 +628,15 @@ fn war(
     bf_ui_kit::heading(ui, &i18n.tr("war-fronts"));
     bf_ui_kit::small(ui, &i18n.tr("war-fronts-basis"));
     if let Some(a) = army {
-        ui.add(
-            egui::Label::new(
-                RichText::new(super::forces::generation_line(i18n, a)).font(sans(size::SMALL)),
-            )
-            .wrap(),
-        )
-        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("army-war-tip")));
+        generation(ui, i18n, a);
     }
     for (k, f) in w.fronts.iter().enumerate() {
-        front(ui, i18n, world, v, k, f, window, out);
+        front(ui, i18n, world, v, k, f, drawn, window, out);
     }
-    bf_ui_kit::stat_row(ui, &i18n.tr("war-our-losses"), &i18n.int(v.losses as i64));
+    if let Some(t) = &v.army_transport {
+        army_transport(ui, i18n, world, t);
+    }
+    pair(ui, &i18n.tr("war-our-losses"), &i18n.int(v.losses as i64));
     // Peace, at the negotiation table, with the other side's leader.
     bf_ui_kit::gap(ui, space::SM);
     if let Some(leader) = w.theirs.first() {
@@ -666,6 +667,7 @@ fn front(
     v: &WarView,
     k: usize,
     f: &Front,
+    drawn: bool,
     window: &mut Window,
     out: &mut Response,
 ) {
@@ -678,49 +680,52 @@ fn front(
                 &[("country", arg(crate::text::with_article(i18n, &f.enemy)))],
             ));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                // Hold or attack: two buttons, the one in force marked; F + the front's number
-                // switches it.
-                let (hold, attack) = (i18n.tr("war-hold"), i18n.tr("war-attack"));
-                // The order in force; mixed (fronts set one by one) marks neither.
-                let order = f.order();
-                let a = if order == Some(true) {
-                    Button::primary(&attack)
-                } else {
-                    Button::ghost(&attack)
-                }
-                .size(ButtonSize::Small)
-                .show(ui);
-                let h = if order == Some(false) {
-                    Button::primary(&hold)
-                } else {
-                    Button::ghost(&hold)
-                }
-                .size(ButtonSize::Small)
-                .show(ui);
-                let typed = keys::item(
+                if drawn {
+                    // UD1: the posture is given in the "Frentes" tab, front by front or for all of
+                    // them; here it is read, with the way there.
+                    let b = Button::ghost(&i18n.tr("war-posture-link"))
+                        .size(ButtonSize::Small)
+                        .show(ui);
+                    if b.clicked()
+                        || keys::item(
+                            ui,
+                            'F',
+                            format!("war.fronts.{}", f.enemy),
+                            &(k + 1).to_string(),
+                            b.rect,
+                        )
+                    {
+                        window.tab = Tab::Fronts;
+                    }
+                    if let Some(attack) = f.order() {
+                        ui.strong(i18n.tr(if attack {
+                            "war-attacking"
+                        } else {
+                            "war-holding"
+                        }))
+                        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr(if attack {
+                            "war-attack-note"
+                        } else {
+                            "war-hold-note"
+                        })));
+                    }
+                } else if let Some(attack) = posture(
                     ui,
-                    'F',
-                    format!("war.posture.{}", f.enemy),
-                    &(k + 1).to_string(),
-                    a.rect.union(h.rect),
-                );
-                let want = if typed {
-                    Some(order != Some(true))
-                } else if a.clicked() && order != Some(true) {
-                    Some(true)
-                } else if h.clicked() && order != Some(false) {
-                    Some(false)
-                } else {
-                    None
-                };
-                if let Some(attack) = want {
+                    i18n,
+                    (
+                        'F',
+                        format!("war.posture.{}", f.enemy),
+                        &(k + 1).to_string(),
+                    ),
+                    f.order(),
+                ) {
                     out.commands.push(GameCommand::SetPosture {
                         tag: v.me.clone(),
                         enemy: f.enemy.clone(),
                         attack,
                     });
                 }
-                if let (None, Some((n, m))) = (order, f.drawn) {
+                if let (None, Some((n, m))) = (f.order(), f.drawn) {
                     bf_ui_kit::small(
                         ui,
                         &i18n.tr_args(
@@ -736,76 +741,63 @@ fn front(
                 }
             });
         });
-        match f.order() {
-            Some(true) => bf_ui_kit::small(ui, &i18n.tr("war-attack-note")),
-            Some(false) => bf_ui_kit::small(ui, &i18n.tr("war-hold-note")),
-            None => bf_ui_kit::small(ui, &i18n.tr("war-mixed-note")),
-        };
-        if f.drawn.is_some() && f.order().is_some() {
-            bf_ui_kit::small(ui, &i18n.tr("war-posture-fronts-note"));
-        }
         supply_summary(ui, i18n, world, f, v.requisition.map(|r| r.share()));
         if f.segments.is_empty() {
             bf_ui_kit::small(ui, &i18n.tr("war-front-none"));
         } else {
-            let both = |a: String, b: String| {
-                i18n.tr_args("war-both", &[("ours", arg(a)), ("theirs", arg(b))])
-            };
             let int = |x: f64| i18n.int(x.round() as i64);
-            bf_ui_kit::stat_row(ui, &i18n.tr("war-men"), &both(int(f.men(0)), int(f.men(1))));
-            bf_ui_kit::stat_row(
+            let line = |key: &str, ours: String, theirs: String| vec![i18n.tr(key), ours, theirs];
+            table(
                 ui,
-                &i18n.tr("war-power"),
-                &both(i18n.decimal(f.power(0), 1), i18n.decimal(f.power(1), 1)),
+                ("war-front", &f.enemy),
+                &[String::new(), i18n.tr("war-us"), i18n.tr("war-them")],
+                &[
+                    line("war-men", int(f.men(0)), int(f.men(1))),
+                    line(
+                        "war-power",
+                        i18n.decimal(f.power(0), 1),
+                        i18n.decimal(f.power(1), 1),
+                    ),
+                    line(
+                        "war-week-losses",
+                        i18n.int(f.week_losses(0) as i64),
+                        i18n.int(f.week_losses(1) as i64),
+                    ),
+                ],
             );
-            bf_ui_kit::stat_row(
-                ui,
-                &i18n.tr("war-week-losses"),
-                &both(
-                    i18n.int(f.week_losses(0) as i64),
-                    i18n.int(f.week_losses(1) as i64),
-                ),
-            );
-            // The mean over the segments, as a front moves, and the fastest segment.
-            ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(i18n.tr("war-advance"))
-                        .font(sans(size::BODY))
-                        .color(color::TEXT_MUTED),
+            // The mean over the segments, as a front moves, and the fastest segment; a front where
+            // no segment moved says only that.
+            let still = f.advance_most().abs() < 0.05;
+            let text = if still {
+                i18n.tr("war-advance-still")
+            } else {
+                i18n.tr_args(
+                    "war-advance-value",
+                    &[
+                        ("mean", arg(km(i18n, f.advance_mean()))),
+                        ("most", arg(i18n.decimal(f.advance_most().abs(), 1))),
+                    ],
                 )
+            };
+            ui.label(RichText::new(text).font(sans(size::SMALL)))
                 .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-advance-tip")));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(
-                        RichText::new(i18n.tr_args(
-                            "war-advance-value",
-                            &[
-                                ("mean", arg(km(i18n, f.advance_mean()))),
-                                ("most", arg(i18n.decimal(f.advance_most().abs(), 1))),
-                            ],
-                        ))
-                        .font(bf_ui_kit::theme::sans_medium(size::BODY))
-                        .color(color::TEXT),
-                    )
-                    .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-advance-tip")));
-                });
-            });
         }
-        bf_ui_kit::stat_row(
-            ui,
-            &i18n.tr("war-enemy-losses"),
-            &i18n.int(f.enemy_losses as i64),
-        );
+        if f.enemy_losses > 0 {
+            pair(
+                ui,
+                &i18n.tr("war-enemy-losses"),
+                &i18n.int(f.enemy_losses as i64),
+            );
+        }
         // Scorched earth, read only: the order is given in the Agendas.
         if let Some(sc) = &f.scorch {
-            bf_ui_kit::stat_row(
-                ui,
-                &i18n.tr("scorch-front"),
-                &i18n.tr(if sc.ordered {
-                    "scorch-front-ordered"
-                } else {
-                    "scorch-front-none"
-                }),
-            );
+            if sc.ordered {
+                pair(
+                    ui,
+                    &i18n.tr("scorch-front"),
+                    &i18n.tr("scorch-front-ordered"),
+                );
+            }
             for b in &sc.burned {
                 bf_ui_kit::small(
                     ui,
@@ -877,21 +869,20 @@ fn per_mille(i18n: &I18n, x: i32) -> String {
 /// One side's support: the value on a bar marked at the peace and the collapse, where the terms
 /// pull it, the groups that weigh most, and the government's fall when it comes.
 fn support(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bool) {
+    let mut frame = bf_ui_kit::card_frame();
     if mine {
-        egui::Frame::new()
-            .stroke(egui::Stroke::new(1.0, color::ACCENT))
-            .corner_radius(4.0)
-            .inner_margin(egui::Margin::same(8))
-            .show(ui, |ui| support_body(ui, i18n, v, s, true));
-    } else {
-        support_body(ui, i18n, v, s, false);
+        frame = frame.stroke(egui::Stroke::new(1.0, color::ACCENT));
     }
+    frame.show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        support_body(ui, i18n, v, s, mine);
+    });
 }
 
 fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bool) {
     let thresholds = v.thresholds;
     ui.spacing_mut().item_spacing.y = space::XS;
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         let name = country_name(i18n, &s.country);
         ui.strong(if mine {
             i18n.tr_args("war-support-you", &[("country", arg(name))])
@@ -908,9 +899,22 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
                 }),
         );
     });
+    // What the thresholds mean, for the AI and for the player (owner's decision A3: the countdown
+    // runs for the player too): the tip of the bar, and in sight for the player near them.
+    let yours = thresholds.map(|(peace, collapse)| {
+        i18n.tr_args(
+            "war-support-you-thresholds",
+            &[
+                ("peace", arg(per_mille(i18n, peace))),
+                ("collapse", arg(per_mille(i18n, collapse))),
+                ("weeks", arg(v.revolution_weeks.to_string())),
+                ("count", Arg::Num(f64::from(v.revolution_weeks))),
+            ],
+        )
+    });
     // The bar, with a tick at each threshold.
     let width = ui.available_width().min(320.0);
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
+    let (rect, bar) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
     let p = ui.painter();
     p.rect_filled(rect, 3.0, color::SURFACE_SUNKEN);
     let mut fill = rect;
@@ -921,9 +925,96 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
             let x = rect.left() + rect.width() * (t as f32 / 1000.0);
             p.vline(x, rect.expand(3.0).y_range(), egui::Stroke::new(1.5, c));
         }
+        let mut tip = i18n.tr_args(
+            "war-support-thresholds",
+            &[
+                ("peace", arg(per_mille(i18n, peace))),
+                ("collapse", arg(per_mille(i18n, collapse))),
+            ],
+        );
+        if let (true, Some(y)) = (mine, &yours) {
+            tip = format!("{tip}\n\n{y}");
+        }
+        bar.on_hover_text(bf_ui_kit::tooltip_text(&tip));
     }
-    // Where it tends and why, each part named for the player.
-    let terms: Vec<String> = s
+    // Where it tends, and how fast: the weeks to go half the way. What the vote and the
+    // censorship do to the pace is in the tip.
+    let tends = i18n.tr_args(
+        if s.target < s.value - 5 {
+            "war-support-tends-down"
+        } else if s.target > s.value + 5 {
+            "war-support-tends-up"
+        } else {
+            "war-support-tends-still"
+        },
+        &[("target", arg(per_mille(i18n, s.target)))],
+    );
+    let moving = (s.target - s.value).abs() > 5;
+    if s.speed > 0 && moving {
+        let half = (0.5f64.ln() / (1.0 - s.speed as f64 / 1000.0).ln())
+            .ceil()
+            .max(1.0);
+        let pace = i18n.tr_args(
+            "war-support-pace",
+            &[
+                ("weeks", arg(i18n.int(half as i64))),
+                ("count", Arg::Num(half)),
+            ],
+        );
+        let mut tip = i18n.tr("war-support-speed-tip");
+        let mut why = |key: &str| {
+            tip.push_str("\n\n");
+            tip.push_str(&i18n.tr(key));
+        };
+        if s.censorship >= 300 {
+            why(if s.target < s.value {
+                "war-support-censored-fall"
+            } else {
+                "war-support-censored"
+            });
+        }
+        if s.franchise >= 500 {
+            why("war-support-vote-wide");
+        } else if s.franchise < 200 {
+            why("war-support-vote-narrow");
+        }
+        pieces(ui, &[tends, pace], color::TEXT_MUTED).on_hover_text(bf_ui_kit::tooltip_text(&tip));
+    } else {
+        bf_ui_kit::small(ui, &tends);
+    }
+    // Why: each term with its points and the measure behind it, as the support read it last week.
+    // A term under half a point leaves the table.
+    let pm = |x: i32| super::budget::pct(i18n, f64::from(x) / 10.0, 1);
+    let measure = |k: &str, x: i32| -> String {
+        match k {
+            "casualties" => s.killed_per_thousand.map(|n| {
+                i18n.tr_args(
+                    "war-support-measure-killed",
+                    &[("killed", arg(i18n.decimal(n, 1)))],
+                )
+            }),
+            "deprivation" => s.killed_per_thousand.map(|_| {
+                i18n.tr_args(
+                    "war-support-measure-basic",
+                    &[("basic", arg(pm(s.deprivation)))],
+                )
+            }),
+            "territory" if x < 0 => s.killed_per_thousand.map(|_| {
+                i18n.tr_args(
+                    "war-support-measure-occupied",
+                    &[("occupied", arg(pm(s.occupied)))],
+                )
+            }),
+            // The front's course, km a week, smoothed.
+            "result" => Some(i18n.tr_args(
+                "war-support-measure-front",
+                &[("km", arg(i18n.decimal(s.momentum_km.abs(), 1)))],
+            )),
+            _ => None,
+        }
+        .unwrap_or_default()
+    };
+    let terms: Vec<Vec<String>> = s
         .terms
         .iter()
         .filter(|(_, x)| x.abs() >= 5)
@@ -935,61 +1026,20 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
                 ("territory", false) => "war-support-why-territory-won".to_owned(),
                 (k, _) => format!("war-support-why-{k}"),
             };
-            i18n.tr_args(
-                "war-support-term",
-                &[
-                    ("term", arg(i18n.tr(&key))),
-                    ("value", arg(signed_whole(*x))),
-                ],
-            )
+            vec![i18n.tr(&key), signed_whole(*x), measure(k, *x)]
         })
         .collect();
-    bf_ui_kit::small(
-        ui,
-        &i18n.tr_args(
-            if s.target < s.value - 5 {
-                "war-support-tends-down"
-            } else if s.target > s.value + 5 {
-                "war-support-tends-up"
-            } else {
-                "war-support-tends-still"
-            },
-            &[("target", arg(per_mille(i18n, s.target)))],
-        ),
-    );
-    pieces(ui, &terms, color::TEXT);
-    // The measures behind the terms, as the support read them last week.
-    if let Some(k) = s.killed_per_thousand {
-        bf_ui_kit::small(
+    if !terms.is_empty() {
+        table(
             ui,
-            &i18n.tr_args(
-                "war-support-measures",
-                &[
-                    ("killed", arg(i18n.decimal(k, 1))),
-                    (
-                        "basic",
-                        arg(super::budget::pct(i18n, f64::from(s.deprivation) / 10.0, 1)),
-                    ),
-                    (
-                        "occupied",
-                        arg(super::budget::pct(i18n, f64::from(s.occupied) / 10.0, 1)),
-                    ),
-                ],
-            ),
-        );
-    }
-    // The measure behind the front's term: its course, km a week.
-    if s.momentum_km.abs() >= 0.05 {
-        bf_ui_kit::small(
-            ui,
-            &i18n.tr_args(
-                if s.momentum_km < 0.0 {
-                    "war-support-momentum-back"
-                } else {
-                    "war-support-momentum-forward"
-                },
-                &[("km", arg(i18n.decimal(s.momentum_km.abs(), 1)))],
-            ),
+            ("war-terms", &s.country),
+            &[
+                "war-support-col-term",
+                "war-support-col-points",
+                "war-support-col-measure",
+            ]
+            .map(|k| i18n.tr(k)),
+            &terms,
         );
     }
     // When the other side last proposed peace, and when it may again. With the first proposal
@@ -1017,129 +1067,60 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
             ),
         );
     }
-    let groups: Vec<String> = s
+    let groups: Vec<Vec<String>> = s
         .groups
         .iter()
         .take(4)
         .map(|(key, v, clout)| {
-            i18n.tr_args(
-                "war-support-group",
-                &[
-                    ("group", arg(i18n.tr(&format!("ig-{key}")))),
-                    ("value", arg(per_mille(i18n, *v))),
-                    ("clout", arg(per_mille(i18n, i32::from(*clout)))),
-                ],
-            )
+            vec![
+                i18n.tr(&format!("ig-{key}")),
+                per_mille(i18n, *v),
+                per_mille(i18n, i32::from(*clout)),
+            ]
         })
         .collect();
-    // One group per piece, so a line breaks between groups and never inside one's numbers.
-    pieces(ui, &groups, color::TEXT);
-    // How fast it moves, in weeks to go half the way; the vote and the censorship in words.
-    if s.speed > 0 {
-        let half = (0.5f64.ln() / (1.0 - s.speed as f64 / 1000.0).ln())
-            .ceil()
-            .max(1.0);
-        let mut parts = vec![i18n.tr_args(
-            "war-support-pace",
+    if !groups.is_empty() {
+        table(
+            ui,
+            ("war-groups", &s.country),
             &[
-                ("weeks", arg(i18n.int(half as i64))),
-                ("count", Arg::Num(half)),
-            ],
-        )];
-        if s.censorship >= 300 {
-            parts.push(i18n.tr(if s.target < s.value {
-                "war-support-censored-fall"
-            } else {
-                "war-support-censored"
-            }));
-        }
-        if s.franchise >= 500 {
-            parts.push(i18n.tr("war-support-vote-wide"));
-        } else if s.franchise < 200 {
-            parts.push(i18n.tr("war-support-vote-narrow"));
-        }
-        pieces(ui, &parts, color::TEXT_MUTED)
-            .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-support-speed-tip")));
-    }
-    // What each threshold means for the player (owner's decision A3: the countdown runs for the
-    // player too).
-    if mine && let Some((peace, collapse)) = thresholds {
-        ui.add(
-            egui::Label::new(
-                RichText::new(i18n.tr_args(
-                    "war-support-you-thresholds",
-                    &[
-                        ("peace", arg(per_mille(i18n, peace))),
-                        ("collapse", arg(per_mille(i18n, collapse))),
-                        ("weeks", arg(v.revolution_weeks.to_string())),
-                        ("count", Arg::Num(f64::from(v.revolution_weeks))),
-                    ],
-                ))
-                .font(sans(size::SMALL))
-                .color(color::ACCENT),
-            )
-            .halign(egui::Align::LEFT)
-            .wrap(),
+                "war-support-col-group",
+                "war-support-col-support",
+                "war-support-col-clout",
+            ]
+            .map(|k| i18n.tr(k)),
+            &groups,
         );
     }
-    // The movement against the war: its share of the recruits, the mobilized, the strike in the
-    // war industry, the mutiny, and the fall of the government below the peace threshold once
-    // enough are mobilized.
+    // The movement against the war: its share of the recruits and their weariness, then what it
+    // does (the mobilized, the strike in the war industry, the mutiny) and what slows it (AW6),
+    // each only when there is some.
     if let Some(m) = &s.anti_war {
-        let pm = |x: u16| super::budget::pct(i18n, f64::from(x) / 10.0, 1);
-        ui.add(
-            egui::Label::new(
-                RichText::new(i18n.tr_args(
-                    "antiwar-line",
-                    &[
-                        ("movement", arg(pm(m.movement))),
-                        ("weariness", arg(pm(m.weariness))),
-                        ("mobilized", arg(pm(m.mobilized))),
-                        ("strike", arg(pm(m.strike))),
-                        ("mutiny", arg(pm(m.mutiny))),
-                    ],
-                ))
-                .font(sans(size::SMALL)),
-            )
-            .halign(egui::Align::LEFT)
-            .wrap(),
-        )
-        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("antiwar-tip")));
-        if m.memory > 0 {
-            bf_ui_kit::small(
-                ui,
-                &i18n.tr_args("antiwar-memory", &[("memory", arg(pm(m.memory)))]),
-            );
-        }
-        // AW6: the laws in force slow it.
-        if m.brake > 0 {
-            bf_ui_kit::small(
-                ui,
-                &i18n.tr_args("antiwar-brake", &[("brake", arg(pm(m.brake)))]),
-            );
-        }
-        if m.falls_below_peace
-            && let Some((peace, _)) = thresholds
-        {
-            ui.add(
-                egui::Label::new(
-                    RichText::new(i18n.tr_args(
-                        "antiwar-falls-below-peace",
-                        &[("peace", arg(per_mille(i18n, peace)))],
-                    ))
-                    .font(sans(size::SMALL))
-                    .color(color::DANGER),
-                )
-                .wrap(),
-            );
-        }
+        bf_ui_kit::caption(ui, &i18n.tr("antiwar-title"));
+        let rows: Vec<Vec<String>> = [
+            ("antiwar-movement", m.movement, true),
+            ("antiwar-weariness", m.weariness, true),
+            ("antiwar-mobilized", m.mobilized, false),
+            ("antiwar-strike", m.strike, false),
+            ("antiwar-mutiny", m.mutiny, false),
+            ("antiwar-memory", m.memory, false),
+            ("antiwar-brake", m.brake, false),
+        ]
+        .into_iter()
+        .filter(|(_, x, always)| *always || *x > 0)
+        .map(|(key, x, _)| vec![i18n.tr(key), pm(i32::from(x))])
+        .collect();
+        table(ui, ("war-antiwar", &s.country), &[], &rows)
+            .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("antiwar-tip")));
     }
+    // One warning: the countdown first, why it runs above the collapse, and what the fall brings.
+    let mut alert: Vec<String> = Vec::new();
+    let early = s.anti_war.as_ref().is_some_and(|m| m.falls_below_peace);
     if let Some(weeks) = s.countdown {
         // Opened by the movement (above the collapse, below the peace threshold), or below the
         // collapse.
-        let by_movement = s.anti_war.as_ref().is_some_and(|m| m.falls_below_peace)
-            && thresholds.is_some_and(|(_, collapse)| s.value >= collapse);
-        let text = i18n.tr_args(
+        let by_movement = early && thresholds.is_some_and(|(_, collapse)| s.value >= collapse);
+        alert.push(i18n.tr_args(
             if by_movement {
                 "antiwar-countdown"
             } else {
@@ -1149,51 +1130,236 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
                 ("weeks", arg(weeks.to_string())),
                 ("count", Arg::Num(f64::from(weeks))),
             ],
-        );
-        ui.add(
-            egui::Label::new(
-                RichText::new(text)
-                    .font(sans(size::SMALL))
-                    .color(color::DANGER),
-            )
-            .wrap(),
-        );
-        // What the fall would bring: a new form (and the reputation cut) or the cabinet only.
-        if let Some(f) = &s.next_fall {
-            let next = match f {
-                Fallen::Regime { to, .. } => i18n.tr_args(
-                    "war-support-next-regime",
-                    &[("form", arg(i18n.tr(&format!("law-{to}"))))],
-                ),
-                Fallen::Cabinet => i18n.tr("war-support-next-cabinet"),
-            };
-            ui.add(
-                egui::Label::new(
-                    RichText::new(next)
-                        .font(sans(size::SMALL))
-                        .color(color::DANGER),
-                )
-                .wrap(),
-            );
-        }
+        ));
+    } else if let (true, Some((peace, _))) = (early, thresholds) {
+        alert.push(i18n.tr_args(
+            "antiwar-falls-below-peace",
+            &[("peace", arg(per_mille(i18n, peace)))],
+        ));
+    }
+    // What the fall would bring: a new form (and the reputation cut) or the cabinet only.
+    if s.countdown.is_some()
+        && let Some(f) = &s.next_fall
+    {
+        alert.push(match f {
+            Fallen::Regime { to, .. } => i18n.tr_args(
+                "war-support-next-regime",
+                &[("form", arg(i18n.tr(&format!("law-{to}"))))],
+            ),
+            Fallen::Cabinet => i18n.tr("war-support-next-cabinet"),
+        });
     }
     if let Some(f) = &s.fallen {
-        let text = match f {
+        alert.push(match f {
             Fallen::Regime { to, .. } => i18n.tr_args(
                 "war-support-fallen-regime",
                 &[("form", arg(i18n.tr(&format!("law-{to}"))))],
             ),
             Fallen::Cabinet => i18n.tr("war-support-fallen-cabinet"),
-        };
+        });
+    }
+    if !alert.is_empty() {
         ui.add(
             egui::Label::new(
-                RichText::new(text)
+                RichText::new(alert.join(" "))
                     .font(sans(size::SMALL))
                     .color(color::DANGER),
             )
             .wrap(),
         );
+    } else if let (true, Some(text), Some((peace, _))) = (mine, yours, thresholds)
+        && s.value < peace + NEAR_PEACE
+    {
+        ui.add(
+            egui::Label::new(
+                RichText::new(text)
+                    .font(sans(size::SMALL))
+                    .color(color::ACCENT),
+            )
+            .wrap(),
+        );
     }
+}
+
+/// Within ten points of the peace threshold the player reads in sight what crossing it does.
+const NEAR_PEACE: i32 = 100;
+
+/// Hold or attack: two buttons, the one in force marked (a mixed order marks neither); the key tip
+/// (`family`, `id`, `key`) switches it. Returns the order asked.
+pub(super) fn posture(
+    ui: &mut Ui,
+    i18n: &I18n,
+    (family, id, key): (char, String, &str),
+    order: Option<bool>,
+) -> Option<bool> {
+    // Hold on the left whatever side the layout fills from.
+    let sides = if ui.layout().prefer_right_to_left() {
+        [true, false]
+    } else {
+        [false, true]
+    };
+    let mut want = None;
+    let mut area = egui::Rect::NOTHING;
+    for attack in sides {
+        let label = i18n.tr(if attack { "war-attack" } else { "war-hold" });
+        let b = if order == Some(attack) {
+            Button::primary(&label)
+        } else {
+            Button::ghost(&label)
+        }
+        .size(ButtonSize::Small)
+        .show(ui)
+        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr(if attack {
+            "war-attack-note"
+        } else {
+            "war-hold-note"
+        })));
+        area = area.union(b.rect);
+        if b.clicked() && order != Some(attack) {
+            want = Some(attack);
+        }
+    }
+    if keys::item(ui, family, id, key, area) {
+        want = Some(order != Some(true));
+    }
+    want
+}
+
+/// The generation our army fights with, and the readiness on a bar to the next one (or down to
+/// where it falls back); the numbers in the tip.
+fn generation(ui: &mut Ui, i18n: &I18n, a: &ArmyView) {
+    ui.horizontal(|ui| {
+        ui.label(
+            RichText::new(i18n.tr(if a.generation >= 3 {
+                "army-short-third"
+            } else {
+                "army-short-second"
+            }))
+            .font(sans(size::SMALL)),
+        );
+        let (rect, _) = ui.allocate_exact_size(vec2(160.0, 8.0), egui::Sense::hover());
+        let p = ui.painter();
+        p.rect_filled(rect, 3.0, color::SURFACE_SUNKEN);
+        let mut fill = rect;
+        fill.set_width(rect.width() * (a.total.min(1000) as f32 / 1000.0));
+        p.rect_filled(fill, 3.0, color::ACCENT);
+        let mark = if a.generation >= 3 { a.down } else { a.up };
+        let x = rect.left() + rect.width() * (mark.min(1000) as f32 / 1000.0);
+        p.vline(
+            x,
+            rect.expand(3.0).y_range(),
+            egui::Stroke::new(1.5, color::TEXT_MUTED),
+        );
+    })
+    .response
+    .on_hover_text(bf_ui_kit::tooltip_text(&format!(
+        "{}\n\n{}",
+        super::forces::generation_line(i18n, a),
+        i18n.tr("army-war-tip")
+    )));
+}
+
+/// The regions one side holds: what each resists, the garrison kept and what it yields. The
+/// occupier has a column only when there is more than one, or one that is not the player.
+fn occupied(
+    ui: &mut Ui,
+    i18n: &I18n,
+    world: Option<&World>,
+    list: &[&Occupied],
+    me: &str,
+    id: &str,
+) {
+    let by = list.iter().any(|o| o.by != me);
+    let mut head = vec![i18n.tr("war-occupied-col-state")];
+    if by {
+        head.push(i18n.tr("war-occupied-col-by"));
+    }
+    head.extend(
+        [
+            "war-occupied-col-weeks",
+            "war-occupied-col-resistance",
+            "war-occupied-col-garrison",
+            "war-occupied-col-share",
+            "war-occupied-col-taken",
+        ]
+        .map(|k| i18n.tr(k)),
+    );
+    let mut rows: Vec<Vec<String>> = list
+        .iter()
+        .map(|o| {
+            let mut r = vec![state_name(i18n, world, o.state)];
+            if by {
+                r.push(country_name(i18n, &o.by));
+            }
+            r.extend([
+                o.weeks.to_string(),
+                per_mille(i18n, o.resistance),
+                per_mille(i18n, o.garrison),
+                i18n.tr_args(
+                    "war-occupied-share",
+                    &[
+                        ("extraction", arg(per_mille(i18n, o.extraction))),
+                        ("cap", arg(per_mille(i18n, o.extraction_cap))),
+                    ],
+                ),
+                crate::text::money(i18n, o.taken),
+            ]);
+            r
+        })
+        .collect();
+    // What it all moves in a week.
+    if list.len() > 1 {
+        let mut r = vec![String::new(); head.len()];
+        r[0] = i18n.tr("war-occupied-total");
+        *r.last_mut().unwrap() = crate::text::money(i18n, list.iter().map(|o| o.taken).sum());
+        rows.push(r);
+    }
+    table(ui, id, &head, &rows)
+        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-occupied-tip")));
+}
+
+/// The garrison each occupier keeps: the men needed, the share kept, where they come from (its
+/// garrison troops or the field army) and its open order of them.
+fn garrisons(ui: &mut Ui, i18n: &I18n, list: &[crate::war_view::Garrison]) {
+    let men = |n: f64| i18n.int(n.round() as i64);
+    let ordered = list.iter().any(|g| g.ordered > 0.0);
+    let mut head: Vec<String> = [
+        "war-garrison-col-by",
+        "war-garrison-col-need",
+        "war-garrison-col-kept",
+        "war-garrison-col-posts",
+        "war-garrison-col-field",
+    ]
+    .map(|k| i18n.tr(k))
+    .into();
+    if ordered {
+        head.push(i18n.tr("war-garrison-col-ordered"));
+    }
+    let rows: Vec<Vec<String>> = list
+        .iter()
+        .map(|g| {
+            let share = if g.need > 0 {
+                g.kept as f64 / g.need as f64
+            } else {
+                1.0
+            };
+            let posts = g.posts.min(g.kept);
+            let mut r = vec![
+                country_name(i18n, &g.by),
+                men(g.need as f64),
+                super::budget::pct(i18n, share * 100.0, 1),
+                men(posts as f64),
+                men((g.kept - posts) as f64),
+            ];
+            if ordered {
+                r.push(men(g.ordered * 1000.0));
+            }
+            r
+        })
+        .collect();
+    bf_ui_kit::caption(ui, &i18n.tr("war-garrison"));
+    table(ui, "war-garrisons", &head, &rows)
+        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-garrison-tip")));
 }
 
 /// Short texts joined by " · " that wrap only between them, never inside one.
@@ -1399,24 +1565,26 @@ fn segment_route(ui: &mut Ui, i18n: &I18n, world: Option<&World>, s: &Segment) {
     let Some(r) = &s.route[0] else {
         return;
     };
-    let text = route_text(i18n, world, r);
-    let theirs = s.route[1].as_ref().map(|t| {
-        i18n.tr_args(
-            "war-route-theirs",
-            &[("fill", arg(super::budget::pct(i18n, t.fill * 100.0, 0)))],
-        )
-    });
-    let line = match theirs {
-        Some(t) => format!("{text} {t}"),
-        None => text,
+    let fill = |x: f64| arg(super::budget::pct(i18n, x * 100.0, 0));
+    let line = match &s.route[1] {
+        Some(t) => i18n.tr_args(
+            "war-segment-supply-both",
+            &[("ours", fill(r.fill)), ("theirs", fill(t.fill))],
+        ),
+        None => i18n.tr_args("war-segment-supply", &[("ours", fill(r.fill))]),
     };
     let tint = if r.fill < 0.999 {
         color::ACCENT
     } else {
         color::TEXT_MUTED
     };
+    let tip = format!(
+        "{}\n\n{}",
+        route_text(i18n, world, r),
+        i18n.tr(route_tip(r))
+    );
     ui.add(egui::Label::new(RichText::new(line).font(sans(size::SMALL)).color(tint)).wrap())
-        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr(route_tip(r))));
+        .on_hover_text(bf_ui_kit::tooltip_text(&tip));
 }
 
 /// What the supply and its route are; with MU1 the supply counts the depot's ammunition.
@@ -1526,13 +1694,23 @@ fn supply_summary(ui: &mut Ui, i18n: &I18n, world: Option<&World>, f: &Front, sh
             }
         }
     };
-    let tint = if r.fill < 0.999 {
-        color::ACCENT
+    let (short, tint) = if r.fill < 0.999 {
+        (
+            i18n.tr_args(
+                "war-supply",
+                &[
+                    ("fill", arg(super::budget::pct(i18n, r.fill * 100.0, 0))),
+                    ("state", arg(state_name(i18n, world, at))),
+                ],
+            ),
+            color::ACCENT,
+        )
     } else {
-        color::TEXT_MUTED
+        (i18n.tr("war-supply-whole"), color::TEXT_MUTED)
     };
-    ui.add(egui::Label::new(RichText::new(text).font(sans(size::SMALL)).color(tint)).wrap())
-        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr(route_tip(r))));
+    let tip = format!("{text}\n\n{}", i18n.tr(route_tip(r)));
+    ui.add(egui::Label::new(RichText::new(short).font(sans(size::SMALL)).color(tint)).wrap())
+        .on_hover_text(bf_ui_kit::tooltip_text(&tip));
 }
 
 /// IU1: a step of the share of the transport, per mille.
@@ -1657,15 +1835,15 @@ fn ended(ui: &mut Ui, i18n: &I18n, e: &crate::war_view::EndedWar) {
                 .iter()
                 .map(|k| i18n.tr(&format!("clause-{k}")))
                 .collect();
-            bf_ui_kit::stat_row(ui, &i18n.tr("war-ended-peace"), &date(p.date));
+            pair(ui, &i18n.tr("war-ended-peace"), &date(p.date));
             if !terms.is_empty() {
-                bf_ui_kit::stat_row(ui, &i18n.tr("war-ended-terms"), &terms.join(" · "));
+                pair(ui, &i18n.tr("war-ended-terms"), &terms.join(" · "));
             }
         }
         None => {
             // Without a peace signed, the side that declared gave up (`support::withdrawn`):
             // the war ends as it began.
-            bf_ui_kit::stat_row(ui, &i18n.tr("war-ended-gone"), &date(e.gone));
+            pair(ui, &i18n.tr("war-ended-gone"), &date(e.gone));
             bf_ui_kit::small(
                 ui,
                 &i18n.tr(if e.declared {
@@ -1676,7 +1854,7 @@ fn ended(ui: &mut Ui, i18n: &I18n, e: &crate::war_view::EndedWar) {
             );
         }
     }
-    bf_ui_kit::stat_row(
+    pair(
         ui,
         &i18n.tr("war-ended-states"),
         &i18n.tr_args(
@@ -1725,19 +1903,29 @@ fn army_transport(
             &[("lots", arg(i18n.int(t.taken.round() as i64)))],
         ),
     );
-    for (state, lots, met) in t.states.iter().take(TRANSPORT_SHOWN) {
-        bf_ui_kit::stat_row(
-            ui,
-            &state_name(i18n, world, *state),
-            &i18n.tr_args(
-                "war-transport-state",
-                &[
-                    ("lots", arg(i18n.int(lots.round() as i64))),
-                    ("met", arg(super::budget::pct(i18n, met * 100.0, 0))),
-                ],
-            ),
-        );
-    }
+    let rows: Vec<Vec<String>> = t
+        .states
+        .iter()
+        .take(TRANSPORT_SHOWN)
+        .map(|(state, lots, met)| {
+            vec![
+                state_name(i18n, world, *state),
+                i18n.int(lots.round() as i64),
+                super::budget::pct(i18n, met * 100.0, 0),
+            ]
+        })
+        .collect();
+    table(
+        ui,
+        "war-transport",
+        &[
+            "war-transport-col-state",
+            "war-transport-col-lots",
+            "war-transport-col-met",
+        ]
+        .map(|k| i18n.tr(k)),
+        &rows,
+    );
     if t.states.len() > TRANSPORT_SHOWN {
         let more = t.states.len() - TRANSPORT_SHOWN;
         bf_ui_kit::small(
@@ -1790,7 +1978,7 @@ fn expedition(
         bf_ui_kit::small(ui, &i18n.tr("war-expedition-by-land"));
     } else {
         // Landed against the cap, as a stock that fills week by week toward the goal.
-        bf_ui_kit::stat_row(
+        pair(
             ui,
             &i18n.tr("war-expedition-landed"),
             &i18n.tr_args(
@@ -1814,7 +2002,7 @@ fn expedition(
             );
         }
     }
-    bf_ui_kit::stat_row(
+    pair(
         ui,
         &i18n.tr("war-expedition-tied"),
         &i18n.tr_args(
@@ -1825,7 +2013,7 @@ fn expedition(
             ],
         ),
     );
-    bf_ui_kit::stat_row(ui, &i18n.tr("war-expedition-armed"), &int(e.armed));
+    pair(ui, &i18n.tr("war-expedition-armed"), &int(e.armed));
     if e.by_land {
         return;
     }
@@ -1934,7 +2122,7 @@ fn colony_account(ui: &mut Ui, i18n: &I18n, a: &crate::war_view::ColonyAccount) 
         ("war-colony-value", a.value, color::ACCENT),
         ("war-colony-cost", a.cost, color::DANGER),
     ] {
-        bf_ui_kit::stat_row(ui, &i18n.tr(key), &crate::text::money(i18n, x));
+        pair(ui, &i18n.tr(key), &crate::text::money(i18n, x));
         let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
         let p = ui.painter();
         p.rect_filled(rect, 3.0, color::SURFACE_SUNKEN);
@@ -2113,10 +2301,10 @@ fn strike(
         s.per_counterforce
     })
     .min(s.target_people);
-    bf_ui_kit::stat_row(ui, &i18n.tr("strike-ready"), &int(s.deliverable));
-    bf_ui_kit::stat_row(ui, &i18n.tr("strike-dead"), &int(dead));
+    pair(ui, &i18n.tr("strike-ready"), &int(s.deliverable));
+    pair(ui, &i18n.tr("strike-dead"), &int(dead));
     if !d.countervalue {
-        bf_ui_kit::stat_row(ui, &i18n.tr("strike-men"), &int(n * s.counterforce_men));
+        pair(ui, &i18n.tr("strike-men"), &int(n * s.counterforce_men));
     }
     let small = |ui: &mut Ui, text: String| {
         ui.add(egui::Label::new(RichText::new(text).font(sans(size::SMALL))).wrap());
@@ -2210,13 +2398,13 @@ fn fleet(ui: &mut Ui, i18n: &I18n, f: &crate::war_view::FleetLine) {
     bf_ui_kit::gap(ui, space::XS);
     bf_ui_kit::heading(ui, &i18n.tr("war-fleet"));
     let zone = i18n.tr(&format!("sea-zone-{}", f.zone));
-    bf_ui_kit::stat_row(ui, &i18n.tr("war-fleet-ships"), &i18n.int(f.ships as i64));
-    bf_ui_kit::stat_row(
+    pair(ui, &i18n.tr("war-fleet-ships"), &i18n.int(f.ships as i64));
+    pair(
         ui,
         &i18n.tr("war-fleet-zone"),
         &i18n.tr_args("war-fleet-zone-value", &[("zone", arg(zone))]),
     );
-    bf_ui_kit::stat_row(
+    pair(
         ui,
         &i18n.tr("war-fleet-week"),
         &i18n.tr(if f.holds {
@@ -2256,19 +2444,32 @@ fn fleet(ui: &mut Ui, i18n: &I18n, f: &crate::war_view::FleetLine) {
                 ],
             ),
         );
-        for (a, b, value) in f.pairs.iter().take(PAIRS_SHOWN) {
-            bf_ui_kit::stat_row(
-                ui,
-                &i18n.tr_args(
-                    "war-fleet-pair",
-                    &[
-                        ("a", arg(country_name(i18n, a))),
-                        ("b", arg(country_name(i18n, b))),
-                    ],
-                ),
-                &pair_value(i18n, *value),
-            );
-        }
+        // Against one country the caption names it: each line is the partner.
+        let rows: Vec<Vec<String>> = f
+            .pairs
+            .iter()
+            .take(PAIRS_SHOWN)
+            .map(|(a, b, value)| {
+                let who = match &f.blockades[..] {
+                    [one] if one == a => country_name(i18n, b),
+                    [one] if one == b => country_name(i18n, a),
+                    _ => i18n.tr_args(
+                        "war-fleet-pair",
+                        &[
+                            ("a", arg(country_name(i18n, a))),
+                            ("b", arg(country_name(i18n, b))),
+                        ],
+                    ),
+                };
+                vec![who, pair_value(i18n, *value)]
+            })
+            .collect();
+        table(
+            ui,
+            "war-blockade",
+            &["war-fleet-col-partner", "war-fleet-col-trade"].map(|k| i18n.tr(k)),
+            &rows,
+        );
         if f.pairs.len() > PAIRS_SHOWN {
             let more = f.pairs.len() - PAIRS_SHOWN;
             bf_ui_kit::small(
@@ -2356,7 +2557,7 @@ fn cut_ours(
         against_us(ui, i18n, r, false);
     }
     for (partner, value) in cut.iter().take(PAIRS_SHOWN) {
-        bf_ui_kit::stat_row(ui, &country_name(i18n, partner), &pair_value(i18n, *value));
+        pair(ui, &country_name(i18n, partner), &pair_value(i18n, *value));
     }
     if cut.len() > PAIRS_SHOWN {
         let more = cut.len() - PAIRS_SHOWN;
@@ -2378,7 +2579,7 @@ fn cut_ours(
 fn overrun(ui: &mut Ui, i18n: &I18n, o: &crate::war_view::Overrun) {
     let near = o.share * 10 >= i64::from(o.threshold) * 8;
     let tint = if near { color::DANGER } else { color::TEXT };
-    bf_ui_kit::stat_row(
+    pair(
         ui,
         &i18n.tr("war-overrun"),
         &i18n.tr_args(
@@ -2402,6 +2603,13 @@ fn overrun(ui: &mut Ui, i18n: &I18n, o: &crate::war_view::Overrun) {
         rect.expand(3.0).y_range(),
         egui::Stroke::new(1.5, color::DANGER),
     );
+    for l in overrun_lines(i18n, o) {
+        ui.add(egui::Label::new(RichText::new(l).font(sans(size::SMALL)).color(tint)).wrap());
+    }
+}
+
+/// The share that brings the government down, and what holds it.
+fn overrun_lines(i18n: &I18n, o: &crate::war_view::Overrun) -> Vec<String> {
     let capital = i18n.tr_args(
         if o.capital_taken {
             "war-overrun-capital-taken"
@@ -2421,7 +2629,5 @@ fn overrun(ui: &mut Ui, i18n: &I18n, o: &crate::war_view::Overrun) {
     } else {
         lines.push(i18n.tr("war-overrun-fall"));
     }
-    for l in lines {
-        ui.add(egui::Label::new(RichText::new(l).font(sans(size::SMALL)).color(tint)).wrap());
-    }
+    lines
 }

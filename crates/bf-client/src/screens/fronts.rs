@@ -3,6 +3,7 @@
 //!
 //! - A strip on top: the fronts, the km of line no front covers (in red), the reserve, the
 //!   divisions on the way and those sent nowhere.
+//! - The order for every front against each enemy (`SetPosture`), those still to open included.
 //! - One block per front: its colour (the map's "Frentes" lens), enemy, states, km of line, men
 //!   per km, divisions and those on the way; its posture (`SetFrontPosture`), its objective, cycled
 //!   through the enemy states next to it (`SetFrontObjective`); drawing it on the map or editing
@@ -28,6 +29,7 @@ use egui::{RichText, Sense, Ui, vec2};
 use crate::fronts_view::{COLOURS, DivisionRow, FrontsView};
 use crate::keys;
 use crate::text::{country_name, with_article};
+use crate::war_view::WarView;
 use crate::world::World;
 
 /// Height of a division's line.
@@ -287,6 +289,7 @@ pub fn show(
     i18n: &I18n,
     world: Option<&World>,
     v: &FrontsView,
+    war: Option<&WarView>,
     state: &mut FrontsUi,
 ) -> Out {
     let mut out = Out::default();
@@ -353,6 +356,9 @@ pub fn show(
     }
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::divider(ui);
+    if let Some(w) = war {
+        orders(ui, i18n, w, &mut out);
+    }
     fronts(ui, i18n, world, v, state, &mut out);
     // A front drawn in the list (the keyboard's way, and the small screens').
     if state.draft.as_ref().is_some_and(|d| !d.on_map) {
@@ -364,6 +370,59 @@ pub fn show(
     out
 }
 
+/// The order for every front against each enemy (`SetPosture`): it holds for the fronts in place
+/// and for those still to open, so an enemy no front faces yet has its order here too. A front
+/// set apart after it, below, is an exception until the next order for all.
+fn orders(ui: &mut Ui, i18n: &I18n, w: &WarView, out: &mut Out) {
+    let enemies: Vec<_> = w.wars.iter().flat_map(|w| &w.fronts).collect();
+    if enemies.is_empty() {
+        return;
+    }
+    bf_ui_kit::heading(ui, &i18n.tr("fronts-orders"));
+    bf_ui_kit::small(ui, &i18n.tr("fronts-orders-note"));
+    egui::Grid::new("fronts-orders")
+        .spacing(vec2(space::XL, space::XS))
+        .show(ui, |ui| {
+            for (k, f) in enemies.iter().enumerate() {
+                ui.label(
+                    RichText::new(country_name(i18n, &f.enemy))
+                        .font(bf_ui_kit::theme::sans_medium(size::BODY)),
+                );
+                ui.horizontal(|ui| {
+                    let asked = super::war::posture(
+                        ui,
+                        i18n,
+                        ('A', format!("fronts.all.{}", f.enemy), &(k + 1).to_string()),
+                        f.order(),
+                    );
+                    if let Some(attack) = asked {
+                        out.commands.push(GameCommand::SetPosture {
+                            tag: w.me.clone(),
+                            enemy: f.enemy.clone(),
+                            attack,
+                        });
+                    }
+                });
+                match (f.order(), f.drawn) {
+                    (None, Some((n, m))) => bf_ui_kit::small(
+                        ui,
+                        &i18n.tr_args(
+                            "war-posture-mixed",
+                            &[
+                                ("n", arg(i18n.int(n as i64))),
+                                ("m", arg(i18n.int(m as i64))),
+                            ],
+                        ),
+                    ),
+                    (_, None) => bf_ui_kit::small(ui, &i18n.tr("fronts-orders-waiting")),
+                    _ => ui.label(""),
+                };
+                ui.end_row();
+            }
+        });
+    bf_ui_kit::gap(ui, space::SM);
+}
+
 fn fronts(
     ui: &mut Ui,
     i18n: &I18n,
@@ -373,7 +432,6 @@ fn fronts(
     out: &mut Out,
 ) {
     bf_ui_kit::heading(ui, &i18n.tr("fronts-heading"));
-    bf_ui_kit::small(ui, &i18n.tr("fronts-posture-note"));
     if v.fronts.is_empty() {
         bf_ui_kit::muted(ui, &i18n.tr("fronts-none"));
     }
@@ -389,6 +447,26 @@ fn fronts(
             if b.clicked() || keys::item(ui, 'V', format!("fronts.see.{}", f.id), &n, b.rect) {
                 out.frame = Some(f.states.iter().chain(&f.targets).copied().collect());
             }
+            // The posture of this front alone.
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let asked = super::war::posture(
+                    ui,
+                    i18n,
+                    ('P', format!("fronts.posture.{}", f.id), &n),
+                    Some(f.attack),
+                );
+                if let Some(attack) = asked {
+                    out.commands.push(GameCommand::SetFrontPosture {
+                        tag: v.tag.clone(),
+                        front: f.id,
+                        attack,
+                    });
+                }
+                if f.exception {
+                    bf_ui_kit::small(ui, &i18n.tr("fronts-exception"))
+                        .on_hover_text(i18n.tr("fronts-orders-note"));
+                }
+            });
         });
         let density = f
             .men_per_km()
@@ -422,21 +500,6 @@ fn fronts(
                 .join(", "),
         );
         ui.horizontal_wrapped(|ui| {
-            // Posture.
-            let label = i18n.tr(match (f.attack, f.exception) {
-                (true, false) => "fronts-posture-attack",
-                (false, false) => "fronts-posture-hold",
-                (true, true) => "fronts-posture-attack-exception",
-                (false, true) => "fronts-posture-hold-exception",
-            });
-            let b = Button::secondary(&label).size(ButtonSize::Small).show(ui);
-            if b.clicked() || keys::item(ui, 'P', format!("fronts.posture.{}", f.id), &n, b.rect) {
-                out.commands.push(GameCommand::SetFrontPosture {
-                    tag: v.tag.clone(),
-                    front: f.id,
-                    attack: !f.attack,
-                });
-            }
             // Objective: the next enemy state next to it, then none.
             let objective = f.objective.map_or_else(
                 || i18n.tr("fronts-objective-none"),

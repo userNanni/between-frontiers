@@ -16,7 +16,7 @@ research-missing-none = Os requisitos estão cumpridos: dá para pesquisar já.
 research-search-hint = Buscar: tecnologia, prédio, método, bem ou unidade
 research-search-found = { $n ->
     [0] nada encontrado
-    [one] 1 tecnologia
+    [1] 1 tecnologia
    *[other] { $n } tecnologias
 }
 research-programme-only-short = Só com programa nuclear

@@ -15,12 +15,16 @@ use crate::text::{country_name, money, money_short};
 
 const ROW: f32 = 30.0;
 
+/// A treaty's name: `treaty-<key>` when the Fluent files name it, else its key in words.
 pub fn treaty_name(i18n: &I18n, key: &str) -> String {
     let id = format!("treaty-{key}");
     if i18n.has(&id) {
         i18n.tr(&id)
+    } else if key.starts_with("agreement-") {
+        // Signed in play: it has no name of its own.
+        i18n.tr("treaty-in-play")
     } else {
-        key.to_owned()
+        key.replace('_', " ")
     }
 }
 
