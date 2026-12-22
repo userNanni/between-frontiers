@@ -42,8 +42,8 @@ tariff-points-none = sem ajuste
 tariff-points-tip = Pontos sobre a tarifa de cada bem para este parceiro: positivos, uma sobretaxa; negativos, uma preferência. De −100 a +100 pontos. A tarifa efetiva é a média dos bens, já dentro dos acordos em vigor.
 tariff-limit-cap = O acordo limita a tarifa a { $rate }: a sobretaxa acima disso não vale.
 tariff-limit-union = A união aduaneira não cobra tarifa deste parceiro: a sobretaxa não vale.
-tariff-breach-cap = Passar de { $rate } com { $partner } ({ $points }) quebra a cláusula de tarifa do acordo em vigor: a sua reputação geral de honrar acordos cai, { $partner } ganha uma causa contra você e a cláusula deixa de valer entre os dois. Um ponto de restauração é gravado antes.
-tariff-breach-union = Cobrar tarifa de { $partner } ({ $points }) quebra a união aduaneira do acordo em vigor: a sua reputação geral de honrar acordos cai, { $partner } ganha uma causa contra você e a união deixa de valer entre os dois. Um ponto de restauração é gravado antes.
+tariff-breach-cap = Passar de { $rate } com { ART($partner) } ({ $points }) quebra a cláusula de tarifa do acordo em vigor: a sua reputação geral de honrar acordos cai, { $partner } ganha uma causa contra você e a cláusula deixa de valer entre os dois. Um ponto de restauração é gravado antes.
+tariff-breach-union = Cobrar tarifa { DE($partner) } ({ $points }) quebra a união aduaneira do acordo em vigor: a sua reputação geral de honrar acordos cai, { $partner } ganha uma causa contra você e a união deixa de valer entre os dois. Um ponto de restauração é gravado antes.
 tariff-breach-confirm = Quebrar a cláusula
 tariff-breach-cancel = Cancelar
 
@@ -52,40 +52,16 @@ embargo-open = Embargo comercial ({ $n } em vigor)
 embargo-title = Embargo comercial
 embargo-basis = Uma decisão rara: o embargo fecha todo o comércio com um país, nos dois sentidos, enquanto durar. Escolha o país pelo nome; a decisão pede confirmação.
 embargo-impose = Impor embargo
-embargo-on = Embargo { $article ->
-    [o] ao
-    [a] à
-    [os] aos
-    [as] às
-   *[other] a
-} { $country }
-embargo-explain = Embargo { $article ->
-    [o] ao
-    [a] à
-    [os] aos
-    [as] às
-   *[other] a
-} { $country }: o comércio entre os dois fecha nos dois sentidos a partir da próxima semana.
-embargo-trade = No ano passado o país vendeu { $sold } { $article ->
-    [o] ao
-    [a] à
-    [os] aos
-    [as] às
-   *[other] a
-} { $country } e comprou { $bought } { $article ->
+embargo-on = Embargo { A($country) }
+embargo-explain = Embargo { A($country) }: o comércio entre os dois fecha nos dois sentidos a partir da próxima semana.
+embargo-trade = No ano passado o país vendeu { $sold } { A($country) } e comprou { $bought } { $article ->
     [o] dele
     [a] dela
     [os] deles
     [as] delas
    *[other] de lá
 }.
-embargo-trade-so-far = Neste ano, até agora, o país vendeu { $sold } { $article ->
-    [o] ao
-    [a] à
-    [os] aos
-    [as] às
-   *[other] a
-} { $country } e comprou { $bought } { $article ->
+embargo-trade-so-far = Neste ano, até agora, o país vendeu { $sold } { A($country) } e comprou { $bought } { $article ->
     [o] dele
     [a] dela
     [os] deles
@@ -94,53 +70,17 @@ embargo-trade-so-far = Neste ano, até agora, o país vendeu { $sold } { $articl
 }.
 embargo-lifted-slowly = Levantado, o comércio volta devagar (cerca de seis meses para refazer a rede).
 embargo-restore-point = Um ponto de restauração é gravado antes.
-embargo-already = O país já mantém embargo { $article ->
-    [o] ao
-    [a] à
-    [os] aos
-    [as] às
-   *[other] a
-} { $country }.
+embargo-already = O país já mantém embargo { A($country) }.
 embargo-yes = Impor o embargo
 embargo-no = Cancelar
-embargo-sent = Ordem enviada: o embargo { $article ->
-    [o] ao
-    [a] à
-    [os] aos
-    [as] às
-   *[other] a
-} { $country } vale a partir da próxima semana.
-embargo-lift-sent = Ordem enviada: o embargo { $article ->
-    [o] ao
-    [a] à
-    [os] aos
-    [as] às
-   *[other] a
-} { $country } cai na próxima semana.
+embargo-sent = Ordem enviada: o embargo { A($country) } vale a partir da próxima semana.
+embargo-lift-sent = Ordem enviada: o embargo { A($country) } cai na próxima semana.
 embargo-in-force = Embargos em vigor ({ $n })
 embargo-none = Nenhum embargo em vigor, nem do país nem contra ele.
-embargo-by-us = Nosso embargo { $article ->
-    [o] ao
-    [a] à
-    [os] aos
-    [as] às
-   *[other] a
-} { $country }
-embargo-on-us = Embargo { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country } contra nós
+embargo-by-us = Nosso embargo { A($country) }
+embargo-on-us = Embargo { DE($country) } contra nós
 embargo-on-us-note = Só quem impôs pode levantar; o comércio entre os dois segue fechado.
 embargo-lift = Levantar…
-embargo-lift-explain = Levantar o embargo { $article ->
-    [o] ao
-    [a] à
-    [os] aos
-    [as] às
-   *[other] a
-} { $country }: o comércio volta devagar, cerca de seis meses para refazer a rede.
+embargo-lift-explain = Levantar o embargo { A($country) }: o comércio volta devagar, cerca de seis meses para refazer a rede.
 embargo-lift-yes = Levantar
 embargo-lift-no = Manter

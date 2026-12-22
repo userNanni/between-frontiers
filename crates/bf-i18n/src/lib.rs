@@ -7,8 +7,10 @@
 //! Numbers are formatted here, not by Fluent: Fluent's default number formatting has no digit
 //! grouping, and a Brazilian reader expects `1.234.567,8`.
 
+mod grammar;
 mod number;
 
+use std::collections::HashMap;
 use std::fmt;
 use std::path::Path;
 
@@ -173,15 +175,33 @@ impl I18n {
         let mut bundle = FluentBundle::new_concurrent(vec![locale.langid()]);
         // Bidi isolation marks render as boxes in the game font and are useless for pt-BR and en.
         bundle.set_use_isolating(false);
+        // The messages that say which article their name takes.
+        let mut named = vec![];
         for (name, text) in sources {
             let resource = FluentResource::try_new(text).map_err(|(_, errors)| {
                 LoadError::Parse(name.clone(), errors.iter().map(|e| e.to_string()).collect())
             })?;
+            named.extend(resource.entries().filter_map(|entry| match entry {
+                fluent_syntax::ast::Entry::Message(m)
+                    if m.attributes.iter().any(|a| a.id.name == "article") =>
+                {
+                    Some(m.id.name.to_owned())
+                }
+                _ => None,
+            }));
             bundle.add_resource(resource).map_err(|errors| {
                 LoadError::Duplicate(name.clone(), errors.iter().map(|e| e.to_string()).collect())
             })?;
         }
-        Ok(Self { locale, bundle })
+        let mut out = Self { locale, bundle };
+        if locale == Locale::PtBr {
+            let articles: HashMap<_, _> = named
+                .iter()
+                .map(|id| (out.tr(id), out.attr(id, "article").unwrap_or_default()))
+                .collect();
+            grammar::add_functions(&mut out.bundle, articles);
+        }
+        Ok(out)
     }
 
     pub fn locale(&self) -> Locale {
@@ -333,6 +353,41 @@ hello = Olá, { $name }!\n    .tip = dica\n";
         assert_eq!(i.tr_args("hello", &[("name", "Rio".into())]), "Olá, Rio!");
         assert_eq!(i.attr("hello", "tip").as_deref(), Some("dica"));
         assert_eq!(i.tr("missing"), "‹missing›");
+    }
+
+    #[test]
+    fn portuguese_prepositions_join_the_article_of_the_name() {
+        let i = bundle(
+            Locale::PtBr,
+            "it = Itália\n    .article = a\nbr = Brasil\n    .article = o\n\
+             us = Estados Unidos\n    .article = os\npt = Portugal\n    .article = {\"\"}\n\
+             tt = Trindade e Tobago\n    .article = {\"\"}\n\
+             all = { DE($n) } | { EM($n, caps: 1) } | { A($n) } | { POR($n) } | contra { ART($n) }\n",
+        );
+        let all = |n: &str| i.tr_args("all", &[("n", n.into())]);
+        assert_eq!(
+            all("Itália"),
+            "da Itália | Na Itália | à Itália | pela Itália | contra a Itália"
+        );
+        assert_eq!(all("a Itália"), all("Itália"));
+        assert_eq!(
+            all("Estados Unidos"),
+            "dos Estados Unidos | Nos Estados Unidos | aos Estados Unidos | \
+             pelos Estados Unidos | contra os Estados Unidos"
+        );
+        assert_eq!(
+            all("Portugal"),
+            "de Portugal | Em Portugal | a Portugal | por Portugal | contra Portugal"
+        );
+        assert_eq!(
+            all("Trindade e Tobago").split(" | ").next(),
+            Some("de Trindade e Tobago")
+        );
+        assert_eq!(
+            all("Itália, Brasil e Portugal").split(" | ").next(),
+            Some("da Itália, do Brasil e de Portugal")
+        );
+        assert_eq!(all("Lua").split(" | ").next(), Some("de Lua"));
     }
 
     #[test]

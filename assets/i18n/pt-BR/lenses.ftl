@@ -27,47 +27,11 @@ lens-ties-influence_on = Influência dos outros sobre o país
 lens-ties-military = Blocos militares
 lens-ties-monetary = Blocos monetários
 lens-ties-subjects = Súditos
-legend-influence-unit-over = Influência { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country } sobre cada país, em % do PIB do país influenciado
-legend-influence-unit-on = Influência de cada país { $article ->
-    [o] sobre o
-    [a] sobre a
-    [os] sobre os
-    [as] sobre as
-   *[other] sobre
-} { $country }, em % do PIB { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country }
-bloc-name-military = Bloco militar { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $leader }
-bloc-name-monetary = Bloco monetário { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $leader }
-bloc-name-customs = Bloco aduaneiro { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $leader }
+legend-influence-unit-over = Influência { DE($country) } sobre cada país, em % do PIB do país influenciado
+legend-influence-unit-on = Influência de cada país sobre { ART($country) }, em % do PIB { DE($country) }
+bloc-name-military = Bloco militar { DE($leader) }
+bloc-name-monetary = Bloco monetário { DE($leader) }
+bloc-name-customs = Bloco aduaneiro { DE($leader) }
 legend-bloc-leaderless = { $name } · sem líder · { $count ->
     [one] { $members } membro
    *[other] { $members } membros
@@ -82,6 +46,6 @@ legend-war-at-war = País em guerra, na sua cor
 legend-war-occupied = Estado ocupado, na cor de quem ocupa
 legend-war-outside = Fora das guerras
 legend-war-count = { $wars } países em guerra · { $states } estados ocupados
-tip-war-occupied = Ocupado por { $by } (dono: { $owner })
+tip-war-occupied = Ocupado { POR($by) } (dono: { $owner })
 tip-war-at-war = Em guerra, nas mãos do dono
 tip-war-outside = Fora das guerras

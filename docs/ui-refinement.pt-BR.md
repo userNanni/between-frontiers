@@ -77,9 +77,6 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
   início".
 - **Número cru de regra.** "2ª geração · prontidão 459 de 1.000; passa à 3ª em 650 (faltam
   191)". Sugestão: barra de progresso até a próxima geração, com os números na dica.
-- **Artigo ausente no botão de paz.** "Propor paz a Tchecoslováquia…" deveria ler "à
-  Tchecoslováquia" (`war-peace`). O `with_article` do #409 não chegou a este botão, e "a" mais
-  artigo pede a crase.
 
 ### Agendas, lista de decisões
 
@@ -416,6 +413,17 @@ rolagem fica onde estava.
 
 - Os dois parágrafos da aba Forças (o exército em paz e o teto do orçamento, #635) são densos. No
   refinamento final, virar linhas com rótulo e valor, e um aviso quando o próximo janeiro cortar.
+
+### Artigo depois da preposição e números do painel do país (print 265)
+
+- **Feito.** O nome de país e de zona de mar leva o artigo depois da preposição ("da Itália", "no
+  Mediterrâneo Ocidental", "de Portugal"). A regra está só em `crates/bf-i18n/src/grammar.rs`; as
+  mensagens chamam `DE`, `EM`, `A`, `POR` e `ART`, e um teste recusa a preposição solta.
+- **Feito.** No painel do país, um número que não cabe na meia coluna diminui em vez de passar por
+  cima do vizinho.
+- **Inglês.** Vários textos em inglês ainda dizem "against Soviet Union", sem "the".
+- **Sujeito sem artigo.** Em frases corridas o país como sujeito ainda vem sem artigo ("Itália
+  ganha uma causa contra você").
 
 ## Candidatos a simplificação
 

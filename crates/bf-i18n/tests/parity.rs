@@ -59,3 +59,58 @@ fn all_locales_have_the_same_messages() {
         }
     }
 }
+
+/// The article and its contraction are one rule (`bf_i18n`'s grammar): a Portuguese message
+/// never writes the bare preposition before a country or a sea zone.
+#[test]
+fn portuguese_messages_join_the_article_through_the_functions() {
+    const NAMES: [&str; 9] = [
+        "country", "enemy", "enemies", "partner", "partners", "against", "rebels", "zone", "foe",
+    ];
+    const BARE: [&str; 9] = [
+        "de", "em", "a", "por", "com", "contra", "para", "sobre", "entre",
+    ];
+    let mut found = vec![];
+    for entry in std::fs::read_dir(root().join("pt-BR")).unwrap() {
+        let path = entry.unwrap().path();
+        let text = std::fs::read_to_string(&path).unwrap();
+        for (n, line) in text.lines().enumerate() {
+            for name in NAMES {
+                let holder = format!("{{ ${name} }}");
+                for (at, _) in line.match_indices(&holder) {
+                    let word = line[..at]
+                        .trim_end()
+                        .rsplit(|c: char| !c.is_alphabetic())
+                        .next()
+                        .unwrap_or_default()
+                        .to_lowercase();
+                    if BARE.contains(&word.as_str()) {
+                        found.push(format!("{}:{}: {line}", path.display(), n + 1));
+                    }
+                }
+            }
+        }
+    }
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
+#[test]
+fn portuguese_names_of_countries_and_seas_take_their_article() {
+    let i = I18n::load(&root(), Locale::PtBr).unwrap();
+    let with = |id: &str, arg: &str, name: &str| i.tr_args(id, &[(arg, i.tr(name).into())]);
+    assert_eq!(with("country-of", "name", "country-ITA"), "da Itália");
+    assert_eq!(with("country-of", "name", "country-BRA"), "do Brasil");
+    assert_eq!(with("country-of", "name", "country-POR"), "de Portugal");
+    assert_eq!(
+        with("war-peace", "country", "country-CZE"),
+        "Propor paz à Tchecoslováquia…"
+    );
+    assert_eq!(
+        with("fleet-at", "zone", "sea-zone-western_mediterranean"),
+        "No Mediterrâneo Ocidental."
+    );
+    assert_eq!(
+        with("fleet-at", "zone", "sea-zone-hudson_bay"),
+        "Na Baía de Hudson."
+    );
+}

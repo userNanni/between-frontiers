@@ -1,6 +1,6 @@
 //! The blockade grievance (NB1) in the country panel's relations: the United States, a neutral
 //! that lost its trade with Germany to Britain's blockade, read the grievance as a term of their
-//! hostility with Britain and as a line of its own, "Estados Unidos contra Reino Unido". Both
+//! hostility with Britain and as a line of its own, "Estados Unidos contra o Reino Unido". Both
 //! languages, 960 × 540 to 4K.
 
 mod common;
@@ -48,7 +48,7 @@ fn the_grievance_reads_in_the_relations() {
         (
             "pt-BR",
             "agravo pelo bloqueio",
-            "Estados Unidos contra Reino Unido",
+            "Estados Unidos contra o Reino Unido",
             "Fonte:",
         ),
         (
@@ -138,7 +138,7 @@ fn the_ships_sunk_read_in_the_relations() {
         (
             "pt-BR",
             "Navios mercantes afundados pelos submarinos neste mês",
-            "Estados Unidos contra Itália",
+            "Estados Unidos contra a Itália",
             "Fonte:",
         ),
         (

@@ -1,20 +1,8 @@
 # Crise e declaração (fase 5, fatia B), nas Agendas.
 
 crisis-section = Crises e guerras
-crisis-list = { $by } exige { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $target } · { $stage }
-crisis-title = { $by } exige { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $target }
+crisis-list = { $by } exige { DE($target) } · { $stage }
+crisis-title = { $by } exige { DE($target) }
 crisis-stage-answer = cabe a nós responder
 crisis-stage-waiting = esperando a resposta
 crisis-stage-decide = recusada: cabe a nós declarar ou recuar
@@ -53,25 +41,13 @@ crisis-declare-confirm = A guerra não se desfaz. Antes, fica salvo um ponto de 
 crisis-back-down-confirm = Recuar fecha a crise sem nada. Antes, fica salvo um ponto de restauração.
 crisis-confirm = Confirmar
 crisis-cancel = Voltar
-crisis-war-line = Em guerra: { $a } contra { $b }, desde { $year }
+crisis-war-line = Em guerra: { $a } contra { ART($b) }, desde { $year }
 crisis-blocked-war = Já estamos em guerra com este país.
 crisis-blocked-open = Já há uma crise aberta com este país.
 crisis-demand-title = Exigir de outro país
-crisis-demand-from = Exigir { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country }…
+crisis-demand-from = Exigir { DE($country) }…
 crisis-demand-pick-target = Selecione no mapa o país de quem exigir, ou escolha pelo nome.
-crisis-demand-of = { $article ->
-    [o] Do
-    [a] Da
-    [os] Dos
-    [as] Das
-   *[other] De
-} { $country }
+crisis-demand-of = { DE($country, caps: 1) }
 crisis-demand-clauses = O que exigir
 crisis-demand-union = O país inteiro (anexação)
 crisis-demand-states = Estados a ceder
@@ -80,35 +56,17 @@ crisis-demand-tribute = Tributo por ano, % do PIB do alvo
 crisis-demand-of-gdp = Em porcentagem do PIB do ano passado do país que recebe a exigência
 crisis-demand-deadline = Prazo para responder: { $weeks } semanas
 crisis-demand-review = Revisar a exigência
-crisis-demand-confirm = Enviar a exigência a { $country }?
+crisis-demand-confirm = Enviar a exigência { A($country) }?
 crisis-demand-final = Recusada, cabe a nós declarar guerra ou recuar. Antes de enviar, fica salvo um ponto de restauração.
 crisis-demand-send = Enviar a exigência
 crisis-share-all = o país inteiro
 crisis-third-parties-off = Sem acordos em vigor nesta campanha: ninguém é chamado (os acordos estão desligados nas regras).
 crisis-third-parties-none = Nenhum acordo em vigor chama terceiros nesta crise.
 crisis-agreement = { $name }, { $year }
-crisis-duty-defend = { $party } — defesa ({ $agreement }) — { $article ->
-    [o] com o
-    [a] com a
-    [os] com os
-    [as] com as
-   *[other] com
-} { $partner }
-crisis-duty-attack = { $party } — ofensiva ({ $agreement }) — { $article ->
-    [o] com o
-    [a] com a
-    [os] com os
-    [as] com as
-   *[other] com
-} { $partner }
-crisis-duty-neutral = { $party } — neutralidade ({ $agreement }): não entra contra { $partner }
-crisis-duty-not-attack = Declarar quebra a não agressão { $article ->
-    [o] com o
-    [a] com a
-    [os] com os
-    [as] com as
-   *[other] com
-} { $partner } ({ $agreement })
+crisis-duty-defend = { $party } — defesa ({ $agreement }) — com { ART($partner) }
+crisis-duty-attack = { $party } — ofensiva ({ $agreement }) — com { ART($partner) }
+crisis-duty-neutral = { $party } — neutralidade ({ $agreement }): não entra contra { ART($partner) }
+crisis-duty-not-attack = Declarar quebra a não agressão com { ART($partner) } ({ $agreement })
 crisis-duty-suspended = suspensa: o parceiro quebrou o acordo antes
 crisis-duty-barred = barrada: uma neutralidade impede
 call-title = { $ally } chama: { $enemy } o atacou
@@ -132,49 +90,13 @@ crisis-deterred = O alvo tem segundo golpe garantido e quem exige não: a vantag
 crisis-declare-blocked = A declaração está bloqueada: o alvo (ou quem o protege por cláusula de defesa) tem segundo golpe garantido, e você não. Contra ele, o teto é a crise; só resta recuar.
 ## IA13 e FN12: como a IA lê a crise
 crisis-ai = Como a IA lê a crise
-crisis-ai-reach = Força alcançável { $by_article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $by } sobre { $target_article ->
-    [o] o { $target }
-    [a] a { $target }
-    [os] os { $target }
-    [as] as { $target }
-   *[other] { $target }
-}
+crisis-ai-reach = Força alcançável { DE($by) } sobre { ART($target) }
 crisis-ai-marks = A IA declara depois da recusa a partir de { $war }; abaixo disso, recua.
 crisis-ai-marks-mobilise = A IA declara depois da recusa a partir de { $war }, e as partes que ela joga mobilizam enquanto a crise espera a partir de { $mobilise }.
 crisis-ai-tip = A força de combate de quem exige, com quem entraria do lado dele, sobre a do alvo com quem entraria do lado do alvo. A de quem exige conta inteira contra um vizinho ou entre duas potências, e só em parte contra um país distante. A IA confere a crise no dia 1 de cada mês.
-crisis-ai-mobilized = As forças { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country } estão mobilizadas: a força passa de { $mobilise }.
-crisis-ai-mobilized-stands-down = As forças { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country } estão mobilizadas, mas a força caiu abaixo de { $mobilise }: desmobilizam no próximo mês, fora de guerra.
-crisis-ai-will-mobilise = As forças { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country } mobilizam no próximo mês: a força passa de { $mobilise }.
-crisis-ai-not-mobilized = As forças { $article ->
-    [o] do
-    [a] da
-    [os] dos
-    [as] das
-   *[other] de
-} { $country } não mobilizam: a força fica abaixo de { $mobilise }.
+crisis-ai-mobilized = As forças { DE($country) } estão mobilizadas: a força passa de { $mobilise }.
+crisis-ai-mobilized-stands-down = As forças { DE($country) } estão mobilizadas, mas a força caiu abaixo de { $mobilise }: desmobilizam no próximo mês, fora de guerra.
+crisis-ai-will-mobilise = As forças { DE($country) } mobilizam no próximo mês: a força passa de { $mobilise }.
+crisis-ai-not-mobilized = As forças { DE($country) } não mobilizam: a força fica abaixo de { $mobilise }.
 crisis-ai-overwhelming = mais de { $x }
 crisis-no-troops = o alvo não tem tropas
