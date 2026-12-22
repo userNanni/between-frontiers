@@ -203,6 +203,7 @@ fn the_plants_profit_leaves_for_the_old_metropole_the_next_monday() {
         .retain(|k, _| usize::from(k.owner) != gbr);
     let rules = data().rules();
     let week = Week {
+        by_level: false,
         peace_dividend: false,
         annual_compound: false,
         cat: rules.catalogue.clone(),
@@ -217,6 +218,7 @@ fn the_plants_profit_leaves_for_the_old_metropole_the_next_monday() {
         secession_trade: false,
         wage_floor: false,
         wage_by_scarcity: false,
+        fear_keeps_money: false,
         orders_trade: false,
         // Stakes are read whenever either rule can make them.
         foreign_flow: true,

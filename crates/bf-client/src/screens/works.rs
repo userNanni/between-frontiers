@@ -63,7 +63,7 @@ fn state_name(i18n: &I18n, world: Option<&crate::world::World>, state: u16) -> S
 }
 
 fn share(i18n: &I18n, x: f64) -> String {
-    crate::text::pct_text(i18n, i18n.decimal(x * 100.0, 0))
+    crate::text::share_text(i18n, x, 0)
 }
 
 /// "March 1926": the month a work `weeks` from `today` is ready.

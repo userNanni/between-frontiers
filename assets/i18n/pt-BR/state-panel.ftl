@@ -20,7 +20,7 @@ state-panel-employed = Ocupados em prédios e no Estado
 state-panel-employed-share = { $share } da força de trabalho
 state-panel-subsistence = Na roça própria
 state-panel-subsistence-note = camponeses sem emprego em prédio, que vivem do que plantam
-state-panel-unemployment = Desemprego
+state-panel-unemployment = Desemprego (sem os camponeses)
 state-panel-unemployment-note = { $n } sem emprego, entre quem não é camponês
 state-panel-search = Buscar prédio neste estado
 state-panel-search-none = Nenhum prédio com esse nome aqui.
@@ -33,7 +33,7 @@ state-panel-close-what = Fecha { $levels ->
     [one] o nível
    *[other] os { $levels } níveis
 } do Estado de { $building } aqui: os empregados perdem o posto e o Tesouro deixa de receber o lucro, ou de cobrir o prejuízo. Não se desfaz; um ponto de restauração é salvo antes, se os Ajustes pedirem.
-state-panel-close-yes = Fechar
+state-panel-close-yes = Fechar os níveis estatais
 state-panel-close-no = Manter
 # A resistência na terra ocupada.
 state-panel-resistance = Resistência contra { ART($by) }

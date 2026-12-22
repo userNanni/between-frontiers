@@ -153,6 +153,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O lucro de uma fábrica estrangeira se divide como o de uma nacional: a parte que vai para os donos (75 %) fica com os capitalistas do país onde ela está, e o dono estrangeiro leva o resto (25 %), que manda para casa ou reinveste. Precisa da chave `foreign_flow`.",
     ),
     (
+        "career_cadre",
+        "Com o soldo do conscrito ligado (conscript_payroll), ao menos 15 % do exército de terra em paz é de carreira, oficiais e sargentos, e ganha o salário cheio, na folha do Tesouro e no teto do orçamento. Desligada, onde a lei chama mais homens do que o exército comporta, todos nele são conscritos.",
+    ),
+    (
         "casus_belli",
         "Com a guerra ligada, uma exigência tem motivo de guerra quando quem exige tem uma causa, uma reivindicação aberta ou um marco de guerra de uma entrada histórica aberta contra o alvo; a exigência sem motivo custa reputação geral e deixa os outros países mais hostis a quem exigiu, por um tempo.",
     ),
@@ -283,6 +287,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "farm_productivity_seed",
         "Em 1925 a fazenda de cada país produz por trabalhador o que ocupa a gente que o censo contava na agricultura; o resto da economia completa o PIB. Desligada, a fazenda rende tanto quanto a fábrica e emprega gente de menos.",
+    ),
+    (
+        "fear_keeps_money",
+        "Com medo, a família guarda a poupança extra em vez de mandá-la ao fundo de investimento, e o investidor segura o dinheiro do fundo: o pânico derruba a venda e a obra em vez de virar mais obra. O dinheiro volta ao consumo e à obra aos poucos, conforme a confiança volta.",
     ),
     (
         "fixed_methods",
@@ -599,6 +607,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "supply_path",
         "O que chega à frente é o que o caminho desde a capital leva, pelo transporte de cada estado.",
+    ),
+    (
+        "switch_by_level",
+        "A fazenda ou a fábrica troca de método nível por nível, e cada nível só muda quando a máquina dele é entregue. Desligada, o estado inteiro muda no dia em que encomenda as máquinas.",
     ),
     (
         "threat_orders",

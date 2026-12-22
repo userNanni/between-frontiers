@@ -31,9 +31,24 @@ pub struct ConscriptPayRule {
     /// The `conscription` effect up to which a law drafts nobody: the share of a class a volunteer
     /// army enlists.
     pub volunteer_law: i32,
+    /// QP1 (`Switches::career_cadre`): the least share of the land army in peace, per mille, that
+    /// is of career (officers and long-service sergeants) and earns the soldier's wage, however
+    /// many the law takes. 0 with the switch off.
+    #[serde(default)]
+    pub cadre_mille: u32,
 }
 
 impl ConscriptPayRule {
+    /// Of `land_men`, those serving their term: what the law took, less the career cadre.
+    pub fn conscripts(&self, land_men: i64, drafted: i64, months: u16) -> i64 {
+        conscripts_of(land_men, drafted, months).min(self.most_conscripts(land_men))
+    }
+
+    /// The most of `land_men` the career cadre leaves to the conscripts.
+    fn most_conscripts(&self, land_men: i64) -> i64 {
+        land_men.max(0) * i64::from(1000 - self.cadre_mille.min(1000)) / 1000
+    }
+
     /// The pay at `gdp_per_head`, per mille of the soldier's wage.
     pub fn mille(&self, gdp_per_head: Fixed) -> u32 {
         let x = gdp_per_head;
@@ -61,6 +76,8 @@ impl ConscriptPayRule {
             Some("conscript_pay.curve must rise")
         } else if self.curve.iter().any(|p| p.1 > 1000) || self.family_mille > 1000 {
             Some("conscript_pay is per mille of the soldier's wage")
+        } else if self.cadre_mille > 1000 {
+            Some("conscript_pay.cadre_mille is per mille of the army")
         } else {
             None
         }
@@ -220,7 +237,7 @@ fn paid(
     let drafted = drafted(rule, world, mil, politics, ci, date, of_age);
     Some(Paid {
         all,
-        conscripts: conscripts_of(land, drafted, months_of(world, ci)),
+        conscripts: rule.conscripts(land, drafted, months_of(world, ci)),
         called,
     })
 }
@@ -362,7 +379,26 @@ mod tests {
             ],
             family_mille: 300,
             volunteer_law: 20,
+            cadre_mille: 0,
         }
+    }
+
+    #[test]
+    fn the_cadre_is_a_floor_and_no_more() {
+        let with = ConscriptPayRule {
+            cadre_mille: 150,
+            ..rule()
+        };
+        // The law takes more than the army holds: the cadre stays of career.
+        assert_eq!(rule().conscripts(1000, 5000, 12), 1000);
+        assert_eq!(with.conscripts(1000, 5000, 12), 850);
+        // It takes fewer: the others were volunteers already, and nothing changes.
+        assert_eq!(rule().conscripts(1000, 500, 12), 500);
+        assert_eq!(with.conscripts(1000, 500, 12), 500);
+        // Two classes at once count too, and an empty army has no cadre.
+        assert_eq!(with.conscripts(1000, 500, 24), 850);
+        assert_eq!(with.conscripts(0, 500, 24), 0);
+        assert_eq!(with.check(), None);
     }
 
     #[test]

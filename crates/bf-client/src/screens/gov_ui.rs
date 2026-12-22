@@ -23,6 +23,8 @@ pub struct Account<'a> {
     pub tone: Option<Color32>,
     /// Colour of the share bar; the accent otherwise.
     pub bar: Option<Color32>,
+    /// A part of the row above: its label starts further in, its bar on the same scale.
+    pub part: bool,
 }
 
 impl<'a> Account<'a> {
@@ -35,6 +37,7 @@ impl<'a> Account<'a> {
             strong: false,
             tone: None,
             bar: None,
+            part: false,
         }
     }
 
@@ -50,6 +53,11 @@ impl<'a> Account<'a> {
 
     pub fn tone(mut self, tone: Color32) -> Self {
         self.tone = Some(tone);
+        self
+    }
+
+    pub fn part(mut self) -> Self {
+        self.part = true;
         self
     }
 
@@ -79,8 +87,9 @@ impl<'a> Account<'a> {
         } else {
             color::TEXT_MUTED
         };
+        let inset = if self.part { space::LG } else { 0.0 };
         let label = painter.text(
-            rect.left_center(),
+            rect.left_center() + Vec2::new(inset, 0.0),
             Align2::LEFT_CENTER,
             self.label,
             font.clone(),

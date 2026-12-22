@@ -362,9 +362,59 @@ poderia frear; na China adianta a troca em cerca de um ano.
 | **S3** (recomendada) | a troca vai nível a nível e só vale quando a máquina daquele nível é entregue | o ritmo sai da produção de máquinas do país e do que ele importa, sem número novo | a instalação tem hoje **um** método por estado: precisa de um estoque "em troca" por instalação, e muda o save |
 | **S4** | S3 mais o custo da mão de obra da família na conta da troca | segura também o país pobre com máquina à venda | precisa de fonte para esse custo; depois da S3 |
 
-A S3 vale para fábrica também, pela mesma regra. **Não está medido** quanto ela atrasa: com a fila de
-hoje a máquina atrasa semanas, não anos, então pode não bastar sozinha. Por isso a primeira medida depois
-do código é o ritmo dos EUA contra a série acima, e a S4 é a etapa seguinte se ele ainda for rápido.
+A S3 vale para fábrica também, pela mesma regra. Medida depois do código: ela não atrasa a
+troca (próxima seção).
+
+### A troca nível a nível (TM1, decidida pelo dono em 2026-12-22: S3)
+
+Chave `switch_by_level`, desligada e neutra. Save 86.
+
+- O fundo paga os níveis que couberem no dinheiro do mês, e não mais o estado inteiro de uma vez.
+- Cada nível pago segue no método antigo até chegar 90 % do equipamento dele (valor de desenho: a encomenda
+  é atendida em um oitavo do que falta por semana, e o resto nunca acabaria de chegar).
+- Enquanto a troca dura, o estado tem duas instalações do mesmo tipo, uma por método. Cada uma contrata,
+  compra e lucra pelo seu. Vale para fazenda e para fábrica.
+
+**Ela não atrasa a troca.** Uma rodada de 60 anos com e uma sem a chave, no perfil `rd1` mais
+`call_up_from_all` e `essential_men`; níveis de fazenda à mão, em janeiro:
+
+| | 1929 | 1930 | 1931 | 1932 | 1933 | 1934 | 1936 | 1940 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| EUA, sem | 73 % | 66 % | 47 % | 41 % | 25 % | 11 % | 9 % | 4 % |
+| EUA, com | 64 % | 54 % | 43 % | 41 % | 34 % | 19 % | 16 % | 5 % |
+| China, sem | 78 % | 66 % | 52 % | 32 % | 31 % | 25 % | 22 % | 13 % |
+| China, com | 68 % | 60 % | 49 % | 38 % | 30 % | 28 % | 27 % | 16 % |
+| Mundo, sem | 76 % | 72 % | 65 % | 57 % | 49 % | 42 % | 35 % | 23 % |
+| Mundo, com | 69 % | 65 % | 59 % | 51 % | 44 % | 38 % | 32 % | 21 % |
+
+A curva fica mais lisa: começa antes e termina um pouco depois. Mas os EUA ainda largam a lavoura à mão em
+uns dez anos, contra quatro décadas nas fazendas com trator da série acima. Em 62 países a parcela à mão cai
+à metade nas duas rodadas; na mediana, isso acontece **dois anos antes** com a chave.
+
+**Por quê.**
+
+1. A regra antiga tinha um freio escondido: o estado só trocava quando o fundo pagava todos os níveis de uma
+   vez. Nível a nível, o país pobre em caixa começa logo, com o que tem.
+2. A máquina atrasa pouco. Os níveis à espera nunca passam de 4 % das fazendas nos EUA e de 6 % na China, nos
+   anos lidos. Pela regra da encomenda, um pedido atendido por inteiro leva umas 17 semanas (conta, não medida).
+
+**O que mais muda.** As fábricas também trocam antes: em 1933, 138 mil níveis fora do primeiro método, contra
+95 mil. O PIB do mundo fica 4,5 % maior em 1930, 6,5 % em 1935, 1,7 % em 1950 e 0,4 % menor em 1984. É uma
+rodada por caso, sem faixa de ruído.
+
+**Conclusão.** A S3 põe a máquina antes do método, mas não dá o ritmo da história, e adianta a modernização
+dos anos 30. Ligada sozinha, afasta o jogo do que se queria. A etapa seguinte é a S4 (custo da
+mão de obra da família na conta da troca): que ela freie é hipótese, ainda não medida. Até lá, a chave não
+deve entrar no `rd1`.
+Falta medir a renda do camponês com a chave.
+
+**O custo.** 2,9 % mais instruções executadas em nove anos (1925 a 1933, um thread, medido pelo contador do
+processador, porque o relógio com a máquina cheia não servia). O save cresce até 0,1 MB: 2,1 contra 2,2 MB em
+1933 e 2,9 nos dois casos em 1949.
+
+**O que a tela pode mostrar.** `GameWorld::switching.orders`, por estado e tipo de instalação: método de
+origem e de destino, níveis encomendados, níveis prontos e a parte do equipamento que falta. Exemplo:
+"Iowa, fazendas: 12 de 40 níveis já com trator; faltam 35 % das máquinas".
 
 ## Fontes e direitos
 

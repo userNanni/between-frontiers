@@ -673,6 +673,23 @@ impl HashState for Economy {
 /// Share of productivity growth that reaches services (per mille).
 const STAGNANT_GROWTH: i64 = 300;
 
+impl Plant {
+    /// A plant of `kind` with no levels yet.
+    pub fn empty(kind: u16) -> Self {
+        Self {
+            kind,
+            levels: 0,
+            method: 0,
+            staffing: Fixed::ZERO,
+            input_ratio: Fixed::ONE,
+            utilization: Fixed::ONE,
+            profit: Fixed::ZERO,
+            losing_weeks: 0,
+            wear: Fixed::ZERO,
+        }
+    }
+}
+
 impl Region {
     /// Productivity a plant of this building sees here.
     pub fn tfp_for(&self, b: &super::catalogue::Building) -> Fixed {
@@ -689,27 +706,98 @@ impl Region {
     }
 
     pub fn plant_mut(&mut self, kind: u16) -> &mut Plant {
-        let at = match self.plants.binary_search_by_key(&kind, |p| p.kind) {
-            Ok(i) => i,
-            Err(i) => {
-                self.plants.insert(
-                    i,
-                    Plant {
-                        kind,
-                        levels: 0,
-                        method: 0,
-                        staffing: Fixed::ZERO,
-                        input_ratio: Fixed::ONE,
-                        utilization: Fixed::ONE,
-                        profit: Fixed::ZERO,
-                        losing_weeks: 0,
-                        wear: Fixed::ZERO,
-                    },
-                );
-                i
+        // The first of the kind: a state changing method has one plant for each
+        // (`econ::switching`).
+        let first = self.plants.partition_point(|p| p.kind < kind);
+        let at = match self.plants.get(first).filter(|p| p.kind == kind) {
+            Some(_) => first,
+            None => {
+                self.plants.insert(first, Plant::empty(kind));
+                first
             }
         };
         &mut self.plants[at]
+    }
+
+    /// Levels of `kind` in the state, on every method.
+    pub fn levels_of(&self, kind: u16) -> i64 {
+        self.plants
+            .iter()
+            .filter(|p| p.kind == kind)
+            .map(|p| p.levels)
+            .sum()
+    }
+
+    /// How busy the state's levels of `kind` are, on every method; `None` without a plant.
+    pub fn utilization_of(&self, kind: u16) -> Option<Fixed> {
+        let of = || self.plants.iter().filter(|p| p.kind == kind);
+        let levels: i64 = of().map(|p| p.levels).sum();
+        if of().count() < 2 || levels <= 0 {
+            return of().next().map(|p| p.utilization);
+        }
+        let busy: Fixed = of().map(|p| p.utilization * p.levels).sum();
+        Some(busy / levels)
+    }
+
+    /// The plant of `kind` on `method`: the one there is, an empty one that takes the method, or
+    /// a new one beside its twin on another method, with that twin's staffing.
+    pub fn plant_with(&mut self, kind: u16, method: u8) -> &mut Plant {
+        let first = self.plants.partition_point(|p| p.kind < kind);
+        let end = self.plants.partition_point(|p| p.kind <= kind);
+        let same = (first..end).find(|&i| self.plants[i].method == method);
+        let at = match same.or_else(|| (first..end).find(|&i| self.plants[i].levels == 0)) {
+            Some(i) => i,
+            None => {
+                let new = match self.plants[first..end].first() {
+                    Some(twin) => Plant {
+                        staffing: twin.staffing,
+                        utilization: twin.utilization,
+                        ..Plant::empty(kind)
+                    },
+                    None => Plant::empty(kind),
+                };
+                self.plants.insert(end, new);
+                end
+            }
+        };
+        self.plants[at].method = method;
+        &mut self.plants[at]
+    }
+
+    /// A new level of `kind`, built for `method`. The plant there is keeps its method, unless
+    /// levels change method one by one (`by_level`, `Switches::switch_by_level`).
+    pub fn open_level(&mut self, kind: u16, method: u8, by_level: bool) {
+        let p = if by_level {
+            self.plant_with(kind, method)
+        } else {
+            self.plant_mut(kind)
+        };
+        if p.levels == 0 {
+            p.method = method;
+        }
+        p.levels += 1;
+    }
+
+    /// Takes up to `n` levels off the plant of `kind` on `method`; returns how many there were
+    /// to take.
+    pub fn leave_method(&mut self, kind: u16, method: u8, n: i64) -> i64 {
+        let Some(p) = self
+            .plants
+            .iter_mut()
+            .find(|p| p.kind == kind && p.method == method)
+        else {
+            return 0;
+        };
+        let n = n.min(p.levels).max(0);
+        p.levels -= n;
+        n
+    }
+
+    /// Drops the empty plants of `kind` that have a twin still open.
+    pub fn drop_empty_twins(&mut self, kind: u16) {
+        if self.levels_of(kind) > 0 {
+            self.plants.retain(|p| p.kind != kind || p.levels > 0);
+        }
     }
 
     pub fn urban_share(&self) -> Fixed {

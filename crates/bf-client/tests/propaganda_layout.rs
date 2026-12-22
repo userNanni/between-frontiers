@@ -100,9 +100,21 @@ fn the_propaganda_line_says_when_it_acts_and_fits() {
         // Back to the rule: the line's "rule" (the last of the tab), once on screen.
         h.set_size(egui::vec2(1600.0, 900.0));
         h.run_steps(4);
-        for _ in 0..2 {
+        let in_sight = |h: &egui_kittest::Harness<'static, bf_client::App>| {
+            nodes(h)
+                .iter()
+                .rfind(|n| n.label == rule)
+                .is_some_and(|n| !n.scrolled)
+        };
+        for _ in 0..12 {
+            if in_sight(&h) {
+                break;
+            }
             h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::PageDown);
             h.run_steps(2);
+        }
+        if !in_sight(&h) {
+            failures.push(format!("{locale}: the line's rule never comes into view"));
         }
         let n = h.query_all(egui_kittest::kittest::by().label(rule)).count();
         if let Some(node) = h

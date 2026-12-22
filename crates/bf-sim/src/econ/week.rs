@@ -83,6 +83,8 @@ fn construction_this_week(left: Fixed) -> Fixed {
 }
 
 pub struct Week {
+    /// `game::Switches::switch_by_level` (TM1): a new level runs the method it was built for.
+    pub by_level: bool,
     /// The peace dividend (`game::Switches::peace_dividend`, DP1): the military cut is not
     /// spent on the civilian goods.
     pub peace_dividend: bool,
@@ -126,6 +128,8 @@ pub struct Week {
     /// EW1 (A) (`game::Switches::wage_by_scarcity`): the wage share of a state rises with its
     /// empty manual places (`econ::scarcity`).
     pub wage_by_scarcity: bool,
+    /// `game::Switches::fear_keeps_money`: the households keep their precautionary saving.
+    pub fear_keeps_money: bool,
     /// Capital crosses borders (`game::Switches::foreign_flow`); off, the week runs as before
     /// it: no foreign owner is read, no profit is remitted, no work becomes a stake.
     pub foreign_flow: bool,
@@ -571,11 +575,7 @@ fn subsistence_and_land(cat: &Catalogue, r: &Region, m: &Market) -> (Fixed, Fixe
     let mut free = Fixed::ZERO;
     for &(farm, kind, per_level) in &cat.staple_farms {
         let land: i64 = r.land.iter().filter(|l| l.0 == farm).map(|l| l.1).sum();
-        let used = r
-            .plants
-            .iter()
-            .find(|p| p.kind == kind)
-            .map_or(0, |p| p.levels);
+        let used = r.levels_of(kind);
         free += per_level * (land - used).max(0);
     }
     (wanted, free * gain)
@@ -936,6 +936,8 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
     scarcity: Fixed,
     // OB1b: the soldiers' pay over the soldier's wage (`war::conscript`); 1 with the switch off.
     soldier_pay: Fixed,
+    // `Switches::fear_keeps_money`.
+    fear_keeps: bool,
 ) -> RegionSettlement {
     let laws = m.laws.of(r);
     // The share of the taxes the state's servants here can collect (1 with the switch off), each
@@ -1198,7 +1200,15 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
         };
         // Savings go to the country's investment pool; the buffer keeps what was meant for
         // consumption but not spent.
-        let saved = income * save_rate(m, pi);
+        // The precautionary saving stays in it too with `fear_keeps`, and comes back to
+        // consumption as the buffer does ([`region_orders`]); without, it is invested at once, so
+        // that fear builds.
+        let rate = if fear_keeps {
+            SAVE_RATE[pi]
+        } else {
+            save_rate(m, pi)
+        };
+        let saved = income * rate;
         // Tax on consumption, out of what is left after buying and saving.
         let before_tax = pop.savings - spent + income - saved;
         let mut consumption_tax = (spent * m.budget.indirect_rate).min(before_tax.max(Fixed::ZERO));
@@ -2111,12 +2121,7 @@ impl System<GameWorld> for Week {
                     let mut a = if self.keep_profit {
                         Vec::new()
                     } else {
-                        foreign.owners_in(ri as u32, year, |k| {
-                            r.plants
-                                .iter()
-                                .find(|p| p.kind == k)
-                                .map_or(0, |p| p.levels)
-                        })
+                        foreign.owners_in(ri as u32, year, |k| r.levels_of(k))
                     };
                     if self.local_payout {
                         for e in &mut a {
@@ -2139,6 +2144,7 @@ impl System<GameWorld> for Week {
                         &terms,
                         scarcity.as_ref().map_or(Fixed::ONE, |f| f[ri]),
                         soldiers_of(r).pay,
+                        self.fear_keeps_money,
                     )
                 })
                 .collect()
@@ -2167,6 +2173,7 @@ impl System<GameWorld> for Week {
                         &terms,
                         scarcity.as_ref().map_or(Fixed::ONE, |f| f[ri]),
                         soldiers_of(r).pay,
+                        self.fear_keeps_money,
                     )
                 })
                 .collect()
@@ -2264,6 +2271,11 @@ impl System<GameWorld> for Week {
         // (`margin_transfers`): trade makes and destroys no money.
         let construction_good = cat.construction;
         let mut done = Vec::new();
+        // The share of each market's equipment orders that came this week (`econ::switching`).
+        let mut delivered = match world.switching.is_empty() {
+            true => Vec::new(),
+            false => vec![vec![Fixed::ONE; cat.goods.len()]; markets.len()],
+        };
         let transfers = margin_transfers(cat, &markets);
         // Customs duties (`customs::duties`): from the importers' money to the treasury.
         let duties: Option<Vec<Fixed>> = changes.duties.clone().or_else(|| {
@@ -2353,6 +2365,9 @@ impl System<GameWorld> for Week {
                 if left > Fixed::ZERO {
                     let bought = construction_this_week(left) * m.buy_ratio[gi];
                     m.construction[gi] = (left - bought).max(Fixed::ZERO);
+                    if let Some(d) = delivered.get_mut(mi) {
+                        d[gi] = (bought / left).min(Fixed::ONE);
+                    }
                     m.pool -= bought * m.price[gi];
                 }
             }
@@ -2583,14 +2598,14 @@ impl System<GameWorld> for Week {
             // Foreign exchange is worth what its currency's exchange rate moved (PO7).
             super::gold::revalue(&mut world.gold, &mut world.reserves, &econ.markets);
         }
+        // The levels whose new equipment came run the new method (TM1).
+        if !delivered.is_empty() {
+            super::switching::week(cat, econ, &mut world.switching, &delivered);
+        }
         // Finished works start running; one paid from abroad becomes its owner's stake.
         for p in done {
             let r = &mut econ.regions[p.region as usize];
-            let plant = r.plant_mut(p.kind);
-            if plant.levels == 0 {
-                plant.method = p.method;
-            }
-            plant.levels += 1;
+            r.open_level(p.kind, p.method, self.by_level);
             // A productive level the state paid for is the state's (`econ::industry`, E0).
             // Only the works the government ordered: the rule's railways, roads and housing
             // stay private levels.
@@ -2825,6 +2840,79 @@ mod tests {
         assert!(checked > 10_000, "only {checked} cases");
     }
 
+    /// `fear_keeps_money` moves money and loses none: in every state of 1925 with households in
+    /// panic, what leaves the fund's week is in the pops' savings, to the last unit, and nothing
+    /// else changes; without fear the switch changes nothing.
+    #[test]
+    fn scared_households_keep_what_the_fund_loses() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let data = crate::data::GameData::load(&root).unwrap();
+        let cat = &*data.catalogue;
+        let econ = data.new_world().econ;
+        let research = data.new_world().research;
+        let unlocks = Unlocks::new(cat, 1925, data.tree.as_deref(), &research);
+        let national =
+            super::super::local::national(cat, data.tree.as_deref(), &research, econ.markets.len());
+        let terms = method_terms(cat);
+        let mut moved = 0;
+        for scared in [false, true] {
+            for r in &econ.regions {
+                let nat = &national[r.market as usize];
+                let mut m = econ.markets[r.market as usize].clone();
+                let mut e = super::super::confidence::Effects::NEUTRAL;
+                if scared {
+                    e.precaution = milli(100);
+                }
+                m.confidence = Some(e);
+                let mixes = NeedMixes::new(cat, &m.price, &unlocks.goods);
+                let orders = region_orders::<true>(
+                    cat,
+                    &econ,
+                    r,
+                    &unlocks.goods,
+                    nat,
+                    &[],
+                    Fixed::ZERO,
+                    &[],
+                    &mixes,
+                    Fixed::ZERO,
+                );
+                let v = View::last_week(cat, &m, r, nat);
+                let settle = |keeps: bool| {
+                    settle_region::<true, false>(
+                        cat,
+                        &m,
+                        r,
+                        &orders,
+                        Fixed::from_int(3),
+                        &v,
+                        &[],
+                        None,
+                        &[],
+                        &[],
+                        &terms,
+                        Fixed::ONE,
+                        Fixed::ONE,
+                        keeps,
+                    )
+                };
+                let (off, on) = (settle(false), settle(true));
+                let held = |s: &RegionSettlement| {
+                    let savings: Fixed = s.pops.iter().map(|p| p.1).sum();
+                    savings + s.pool + s.taxes
+                };
+                assert_eq!(held(&off), held(&on));
+                if scared {
+                    assert!(on.pool <= off.pool);
+                    moved += usize::from(on.pool < off.pool);
+                } else {
+                    assert_eq!(off, on);
+                }
+            }
+        }
+        assert!(moved > 100, "only {moved} states kept anything");
+    }
+
     /// Skipping plants at scale zero changes nothing: on the 1925 world, with one plant per state
     /// idled (no levels), then brought back to one level after a week idle, the orders and the
     /// settlement of every state are the same with and without the skip.
@@ -2892,6 +2980,7 @@ mod tests {
                     &terms,
                     Fixed::ONE,
                     Fixed::ONE,
+                    false,
                 );
                 let f = settle_region::<false, false>(
                     cat,
@@ -2907,6 +2996,7 @@ mod tests {
                     &terms,
                     Fixed::ONE,
                     Fixed::ONE,
+                    false,
                 );
                 assert_eq!(s, f, "settlement of state {ri}");
                 idle += r

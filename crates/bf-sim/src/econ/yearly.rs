@@ -9,6 +9,7 @@ use rayon::prelude::*;
 use super::catalogue::Catalogue;
 use super::monthly::best_method;
 use super::state::YearRecord;
+use super::switching::{Switching, SwitchingState};
 use super::week::ECON;
 use super::{Unlocks, fill, milli, plant_tfp};
 use crate::game::GameWorld;
@@ -52,6 +53,8 @@ pub struct Yearly {
     pub fixed_methods: bool,
     /// `Switches::construction_loop_fix`: the fund's committed money at base price.
     pub loop_fix: bool,
+    /// `Switches::fear_keeps_money`.
+    pub fear_keeps: bool,
     /// The peace dividend (`Switches::peace_dividend`, DP1): its taxes' part lowers the rates.
     pub dividend: Option<Arc<super::public::DividendRule>>,
     /// `Switches::own_input_fix`: a method short of its own output as input can be switched to.
@@ -68,12 +71,16 @@ pub struct Yearly {
     /// OF1 (`Switches::farm_gap_closes`): farms' own productivity closes on the rest of the
     /// economy's as they take up machines and fertilizer.
     pub farm_gap: bool,
+    /// TM1 (`Switches::switch_by_level`): see [`SwitchRule::by_level`].
+    pub by_level: bool,
 }
 
 pub struct YearlyChanges {
     methods: Vec<Vec<u8>>,
     /// Equipment the switches ordered, by market: (good, quantity).
     switches: Vec<Orders>,
+    /// The levels that wait for it (`econ::switching`).
+    started: Vec<Switching>,
     literacy: Vec<Fixed>,
     tfp: Vec<Fixed>,
     records: Vec<YearRecord>,
@@ -102,13 +109,14 @@ impl System<GameWorld> for Yearly {
         let cat = &*self.cat;
         let econ = &world.econ;
         let year = ctx.date.year;
-        let (methods, switches) = if self.gradual {
+        let (methods, switches, started) = if self.gradual {
             // `MethodSwitches` does it month by month: the plants keep their methods here.
             (
                 econ.regions
                     .iter()
                     .map(|r| r.plants.iter().map(|p| p.method).collect())
                     .collect(),
+                Vec::new(),
                 Vec::new(),
             )
         } else {
@@ -119,9 +127,11 @@ impl System<GameWorld> for Yearly {
                     wage_floor: self.wage_floor,
                     fixed_methods: self.fixed_methods,
                     loop_fix: self.loop_fix,
+                    fear_keeps: self.fear_keeps,
                     own_input: self.own_input,
                     input_loss: self.input_loss,
                     scarcity: self.scarcity,
+                    by_level: self.by_level,
                 },
                 world,
                 year,
@@ -254,6 +264,7 @@ impl System<GameWorld> for Yearly {
         YearlyChanges {
             methods,
             switches,
+            started,
             literacy,
             tfp,
             records,
@@ -289,6 +300,17 @@ impl System<GameWorld> for Yearly {
             // The first January has no year behind it: no prices seen yet, and the 1925 plants
             // were sized for the methods they start with.
             if ctx.tick > 0 {
+                // Owners hold levels of a kind, whatever the method: the wear is shared over all
+                // of the kind's plants here (one, unless it is changing method level by level).
+                let mut of_kind: Vec<(u16, i64)> = Vec::new();
+                if self.by_level {
+                    for p in &r.plants {
+                        match of_kind.last_mut() {
+                            Some(e) if e.0 == p.kind => e.1 += p.levels,
+                            _ => of_kind.push((p.kind, p.levels)),
+                        }
+                    }
+                }
                 for (p, m) in r.plants.iter_mut().zip(methods) {
                     p.method = m;
                     let b = &self.cat.buildings[p.kind as usize];
@@ -301,15 +323,20 @@ impl System<GameWorld> for Yearly {
                         // The state's levels (`econ::industry`) wear out with the rest, in
                         // proportion; the treasury replaces them, as a public work.
                         let state = world.industry.state_level(ri, p.kind);
-                        let state_gone = if state > 0 && p.levels > 0 {
-                            (gone * state / p.levels).min(state)
+                        let all = of_kind.iter_mut().find(|e| e.0 == p.kind);
+                        let before = all.as_ref().map_or(p.levels, |e| e.1);
+                        let state_gone = if state > 0 && before > 0 {
+                            (gone * state / before).min(state)
                         } else {
                             0
                         };
                         if state_gone > 0 {
                             worn.push((ri, p.kind, state_gone));
                         }
-                        foreign.plant_shrank(ri as u32, p.kind, p.levels, p.levels - gone);
+                        foreign.plant_shrank(ri as u32, p.kind, before, before - gone);
+                        if let Some(e) = all {
+                            e.1 -= gone;
+                        }
                         p.levels -= gone;
                         p.wear -= Fixed::from_int(gone);
                     }
@@ -342,6 +369,7 @@ impl System<GameWorld> for Yearly {
         }
         let econ = &mut world.econ;
         if ctx.tick > 0 {
+            world.switching.orders.extend(changes.started);
             for (m, goods) in econ.markets.iter_mut().zip(changes.switches) {
                 for (g, q) in goods {
                     m.construction[g as usize] += q;
@@ -418,6 +446,8 @@ pub struct SwitchRule {
     pub wage_floor: bool,
     pub fixed_methods: bool,
     pub loop_fix: bool,
+    /// `Switches::fear_keeps_money`: the investors' fear holds back the machines of a new method.
+    pub fear_keeps: bool,
     /// `Switches::own_input_fix`.
     pub own_input: bool,
     /// `Switches::method_by_input_loss` (CG1 b).
@@ -425,7 +455,14 @@ pub struct SwitchRule {
     /// EW1 (A) (`Switches::wage_by_scarcity`): a plant weighs its methods at its state's wage
     /// (`econ::scarcity::relative`), not the country's.
     pub scarcity: bool,
+    /// TM1 (`Switches::switch_by_level`): the fund pays the switch level by level, and a level
+    /// changes when its equipment comes (`econ::switching`).
+    pub by_level: bool,
 }
+
+/// What the switches decide: the methods the plants run next, the equipment ordered by market,
+/// and the levels that wait for it (`Switches::switch_by_level`).
+type Switched = (Vec<Vec<u8>>, Vec<Orders>, Vec<Switching>);
 
 /// The methods the plants run next and the equipment the switches order, by market. `cohort`:
 /// only the regions whose index is that month modulo 12 look at their methods (the others keep
@@ -435,7 +472,7 @@ fn method_switches(
     world: &GameWorld,
     year: i32,
     cohort: Option<usize>,
-) -> (Vec<Vec<u8>>, Vec<Orders>) {
+) -> Switched {
     let cat = &*rule.cat;
     let econ = &world.econ;
     let unlocks = Unlocks::new(cat, year, rule.tree.as_deref(), &world.research)
@@ -530,7 +567,8 @@ fn method_switches(
             (methods, gains)
         })
         .collect();
-    paid_switches(cat, econ, methods, rule.loop_fix)
+    let waiting = rule.by_level.then_some(&world.switching);
+    paid_switches(cat, econ, methods, rule.loop_fix, rule.fear_keeps, waiting)
 }
 
 /// `Switches::gradual_switches`: the month (1 to 12) on whose first day region `ri` looks at its
@@ -551,6 +589,7 @@ pub struct MethodSwitches {
 pub struct SwitchChanges {
     methods: Vec<Vec<u8>>,
     orders: Vec<Orders>,
+    started: Vec<Switching>,
 }
 
 impl System<GameWorld> for MethodSwitches {
@@ -570,11 +609,17 @@ impl System<GameWorld> for MethodSwitches {
             return None;
         }
         let cohort = usize::from(ctx.date.month).saturating_sub(1) % 12;
-        let (methods, orders) = method_switches(&self.rule, world, ctx.date.year, Some(cohort));
-        Some(SwitchChanges { methods, orders })
+        let (methods, orders, started) =
+            method_switches(&self.rule, world, ctx.date.year, Some(cohort));
+        Some(SwitchChanges {
+            methods,
+            orders,
+            started,
+        })
     }
     fn apply(&self, _ctx: &TickCtx, changes: Option<SwitchChanges>, world: &mut GameWorld) {
         let Some(changes) = changes else { return };
+        world.switching.orders.extend(changes.started);
         let econ = &mut world.econ;
         for (r, methods) in econ.regions.iter_mut().zip(changes.methods) {
             for (p, m) in r.plants.iter_mut().zip(methods) {
@@ -599,11 +644,21 @@ fn paid_switches(
     econ: &super::Economy,
     wanted: Vec<(Vec<u8>, Vec<Fixed>)>,
     loop_fix: bool,
-) -> (Vec<Vec<u8>>, Vec<Orders>) {
+    fear_keeps: bool,
+    // The switches under way when they go level by level.
+    by_level: Option<&SwitchingState>,
+) -> Switched {
     let mut budget: Vec<Fixed> = econ
         .markets
         .iter()
-        .map(|m| m.pool - super::monthly::committed(cat, m, loop_fix))
+        .map(|m| {
+            let free = m.pool - super::monthly::committed(cat, m, loop_fix);
+            if fear_keeps {
+                super::confidence::open_to_works(m.confidence.as_ref(), free)
+            } else {
+                free
+            }
+        })
         .collect();
     // The switches the government ordered (`econ::industry`) come out of the fund ahead of the
     // works it committed to: what they spend is taken from the market's switches and, through
@@ -623,7 +678,12 @@ fn paid_switches(
                 &cat.buildings[p.kind as usize],
             );
             let level_cost = switch_cost(cat, p.kind as usize, new, tfp);
-            let cost = level_cost * p.levels;
+            // Level by level, those already waiting for their machines are out.
+            let free = by_level.map_or(p.levels, |s| p.levels - s.waiting(ri, p.kind, p.method));
+            if by_level.is_some() && free <= 0 {
+                continue;
+            }
+            let cost = level_cost * free;
             let ratio = if gains[i] == MANDATED {
                 Fixed::MAX
             } else if level_cost > Fixed::ZERO {
@@ -640,10 +700,30 @@ fn paid_switches(
         .map(|r| r.plants.iter().map(|p| p.method).collect())
         .collect();
     let mut orders: Vec<Orders> = vec![Vec::new(); econ.markets.len()];
+    let mut started: Vec<Switching> = Vec::new();
     for (mi, mut list) in offers.into_iter().enumerate() {
         list.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
         let m = &econ.markets[mi];
-        for (ratio, ri, i, cost) in list {
+        for (ratio, ri, i, mut cost) in list {
+            let r = &econ.regions[ri];
+            let p = &r.plants[i];
+            let new = wanted[ri].0[i];
+            let tfp = plant_tfp(r, m, &cat.buildings[p.kind as usize]);
+            let mut n = p.levels;
+            if let Some(s) = by_level {
+                // As many levels as the money pays.
+                n -= s.waiting(ri, p.kind, p.method);
+                let level = switch_cost(cat, p.kind as usize, new, tfp);
+                let mandated = ratio == Fixed::MAX && wanted[ri].1[i] == MANDATED;
+                let purse = if mandated { ordered[mi] } else { budget[mi] };
+                if level > Fixed::ZERO {
+                    n = n.min((purse / level).to_int_floor());
+                }
+                if n <= 0 {
+                    continue;
+                }
+                cost = level * n;
+            }
             if ratio == Fixed::MAX && wanted[ri].1[i] == MANDATED {
                 if cost > ordered[mi] {
                     continue;
@@ -656,24 +736,32 @@ fn paid_switches(
                 }
                 budget[mi] -= cost;
             }
-            let r = &econ.regions[ri];
-            let p = &r.plants[i];
-            let new = wanted[ri].0[i];
-            let tfp = plant_tfp(r, m, &cat.buildings[p.kind as usize]);
-            methods[ri][i] = new;
+            if by_level.is_some() {
+                started.push(Switching {
+                    region: ri as u32,
+                    kind: p.kind,
+                    from: p.method,
+                    to: new,
+                    levels: n,
+                    done: 0,
+                    left: Fixed::ONE,
+                });
+            } else {
+                methods[ri][i] = new;
+            }
             let bd = &cat.buildings[p.kind as usize];
             for &(g, share, work) in &bd.construction {
                 if !work {
                     let money =
                         (super::monthly::method_capital(cat, p.kind as usize, new as usize, tfp)
-                            * p.levels)
+                            * n)
                             .mul_ratio(share, 1000);
                     orders[mi].push((g, money / m.price[g as usize]));
                 }
             }
         }
     }
-    (methods, orders)
+    (methods, orders, started)
 }
 
 /// What switching a level to `method` costs: the equipment share of its capital

@@ -7,7 +7,8 @@ use std::path::PathBuf;
 
 use bf_sim::data::GameData;
 use bf_sim::econ::confidence::{
-    ConfidenceRule, Effects, Inputs, Links, MarketConfidence, Options, effects, step, step_with,
+    ConfidenceRule, Effects, Inputs, Links, MarketConfidence, Options, effects, open_to_works,
+    step, step_with,
 };
 use laplace_schelling::Fixed;
 
@@ -256,4 +257,24 @@ fn the_dead_band_lets_small_losses_pass() {
     let past = [month(920, 0)];
     let on = step_with(&r, &prev, &past, &no_links(1), 1960, band);
     assert_eq!(on[0].investor, 300 - 30 * 2250 / 1000);
+}
+
+/// `fear_keeps_money`: the fund opens its money to new works in proportion to what is left of
+/// the investors' confidence below zero, never more than it has, and what it owes stays owed.
+#[test]
+fn fear_holds_back_the_fund() {
+    let r = rule();
+    let free = Fixed::from_int(1000);
+    for (investor, open) in [(1000, 1000), (0, 1000), (-250, 750), (-1000, 0)] {
+        let e = effects(
+            &r,
+            &MarketConfidence {
+                investor,
+                ..Default::default()
+            },
+        );
+        assert_eq!(open_to_works(Some(&e), free), Fixed::from_int(open));
+        assert_eq!(open_to_works(Some(&e), -free), -free);
+    }
+    assert_eq!(open_to_works(None, free), free);
 }

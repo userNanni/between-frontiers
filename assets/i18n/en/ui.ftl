@@ -66,7 +66,7 @@ saves-new-name-default = Campaign { $n }
 saves-new-start = Start
 saves-new-start-value = January 1, 1925
 saves-new-seed = World seed
-saves-new-seed-hint = The same seed with the same decisions replays the same history.
+saves-new-seed-hint = To replay a history, use the same seed and make the same decisions.
 saves-new-create = Create and choose a country
 saves-new-name-taken = A campaign with this name already exists.
 saves-new-name-empty = Give the campaign a name.
@@ -202,7 +202,7 @@ source-social = Sources: Our World in Data and HYDE; own estimates where data is
 
 ## Corner panel
 
-hud-per-capita = Income per capita
+hud-per-capita = GDP per capita
 hud-per-capita-tip = GDP divided by population. The bar runs from $300 to $40,000, the century's range.
 hud-density = Density
 hud-density-value = { $value }/km²
@@ -324,7 +324,7 @@ laws-changes = What changes
 laws-changes-from = Against the law in force, { $law }:
 laws-changes-none = No effect changes.
 laws-stances = Interest groups
-laws-stances-hint = Law in force: each term is how much one of the law's effects weighs for the group, in points (the weight the group gives the effect times how far the law moves it from neutral). The sum is what the group gains from it; there is no ideology.
+laws-stances-hint = The percentage measures the group's clout. The sum of the points tells whether the law in force favours it. Points per effect = weight for the group × distance from the neutral value.
 laws-stances-hint-change = Each term is how much one effect of the change weighs for the group, in points (the weight the group gives the effect times how much it moves, with every law in force counted). The sum is the group's stance on the change; there is no ideology. In brackets, the group's clout.
 laws-stance-for = for
 laws-stance-against = against
@@ -348,7 +348,7 @@ laws-by-groups = by the interest groups
 laws-by-movement = by the { $movement } movement
 laws-by-led = by the { $movement } movement, led by { $name }
 laws-balance-none = No group with clout backs this change. Even so, a proposal is enacted on the next day.
-laws-balance-minority = Most of the clout is against. Even so, a proposal is enacted on the next day.
+laws-balance-minority = The groups against have more political clout. Even so, the law is enacted on the day after the proposal.
 laws-balance-majority = Most of the clout backs this change.
 laws-effects-inert = The effects of laws do not act on the economy yet: the change moves the law in force and the groups' stances, not the country's figures.
 laws-migration-in-budget = The internal migration the simulation uses today is set by the migration law, in the Budget tab.

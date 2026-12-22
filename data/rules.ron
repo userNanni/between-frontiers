@@ -216,6 +216,11 @@
     // world's confidence when they lie below its own. Needs `confidence`. Off: the contagion adds
     // their level every month, and a world all at −1000 stays there.
     contagion_pull: false,
+    // Fear keeps money (`docs/confidence.pt-BR.md`, "A contração da demanda de 1929"): the
+    // precautionary saving stays with the households instead of going to the fund the same week,
+    // and the investors' fear holds back the fund's money for new works and methods. Needs
+    // `confidence`. Off: a panic builds more.
+    fear_keeps_money: false,
     // Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): a demand with a
     // deadline, the AI answering by the force against the share asked for, war on a refusal.
     // Needs `forces`. Off: no crisis opens.
@@ -237,6 +242,10 @@
     // data/military/peace.ron and keeps them in kind, and the reservists called up the same plus
     // the family's allowance; the budget's cap reads the same pay. Off: the soldier's wage for all.
     conscript_payroll: false,
+    // QP1 (`war::conscript`): with conscript_payroll, at least conscript_pay.cadre_mille of the
+    // land army in peace is of career and earns the soldier's wage, in the payroll and in the
+    // budget's cap. Off: where the law takes more men than the army holds, all are conscripts.
+    career_cadre: false,
     // OB1 B (`war::system::kit_men`): the reserve reports only as far as the depot equips the
     // infantry, and the equipment goes with the men. Off: a share a week whatever the depot holds.
     call_up_by_kit: false,
@@ -650,6 +659,10 @@
     // OF1: the farms' gap of 1925 closes by the share of them that work with machines or
     // fertilizer. Off: it stays for good.
     farm_gap_closes: false,
+    // TM1 (`econ::switching`, docs/trades-1925.pt-BR.md): a plant changes method level by level,
+    // each when its equipment is delivered, and a new level runs the method it was built for.
+    // Off: the whole plant changes on the day it orders the machines.
+    switch_by_level: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,

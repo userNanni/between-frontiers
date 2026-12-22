@@ -195,8 +195,8 @@ fn each_tab_and_each_panel_opens_at_its_own_place() {
 #[test]
 fn the_population_panel_says_what_it_waits_for_and_closes() {
     for (locale, waiting, close) in [
-        ("pt-BR", "quando o primeiro dia passar", "Fechar"),
-        ("en", "once the first day has passed", "Close"),
+        ("pt-BR", "Avance um dia", "Fechar"),
+        ("en", "Advance one day", "Close"),
     ] {
         let (mut h, user) = campaign("people", locale);
         press(&mut h, egui::Key::Y);

@@ -20,7 +20,7 @@ state-panel-employed = At work in plants and for the state
 state-panel-employed-share = { $share } of the labour force
 state-panel-subsistence = On their own plot
 state-panel-subsistence-note = peasants with no job in a plant, living off what they grow
-state-panel-unemployment = Unemployment
+state-panel-unemployment = Unemployment (without peasants)
 state-panel-unemployment-note = { $n } without a job, among those who are not peasants
 state-panel-search = Search a building in this state
 state-panel-search-none = No building by that name here.
@@ -33,7 +33,7 @@ state-panel-close-what = Closes the state's { $levels ->
     [one] level
    *[other] { $levels } levels
 } of { $building } here: the workers lose their posts and the treasury no longer gets the profit, or covers the loss. It cannot be undone; a restore point is saved first if the Settings ask for it.
-state-panel-close-yes = Close
+state-panel-close-yes = Close the state's levels
 state-panel-close-no = Keep
 # The resistance in occupied land.
 state-panel-resistance = Resistance against { $by }

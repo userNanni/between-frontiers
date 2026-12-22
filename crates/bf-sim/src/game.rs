@@ -279,6 +279,10 @@ pub struct GameWorld {
     /// (`POLITY`).
     #[serde(default)]
     pub drive_years: crate::war::mobilise::DriveYears,
+    /// The levels waiting for the equipment of a new method (`econ::switching`, switch
+    /// `switch_by_level`); empty while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub switching: crate::econ::switching::SwitchingState,
 }
 
 impl HashState for GameWorld {
@@ -457,6 +461,11 @@ impl HashState for GameWorld {
             h.section("drive_years");
             self.drive_years.hash_state(h);
         }
+        // Worlds with no switch under way keep their hash.
+        if !self.switching.is_empty() {
+            h.section("switching");
+            self.switching.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -577,6 +586,7 @@ impl GameWorld {
             called: Default::default(),
             farms: Default::default(),
             drive_years: Default::default(),
+            switching: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1727,8 +1737,11 @@ impl Command<GameWorld> for GameCommand {
                 if n <= 0 {
                     return;
                 }
-                if let Some(p) = r.plants.iter_mut().find(|p| p.kind == *kind) {
-                    p.levels = (p.levels - n).max(0);
+                let mut close = n;
+                for p in r.plants.iter_mut().filter(|p| p.kind == *kind) {
+                    let shut = close.min(p.levels);
+                    p.levels -= shut;
+                    close -= shut;
                 }
                 world.industry.add_state_level(ri, *kind, -n);
             }
@@ -2226,6 +2239,11 @@ pub struct Switches {
     /// same number. Off: every soldier earns the soldier's wage, and the cap counts a conscript
     /// at `budget.conscript_pay_mille`.
     pub conscript_payroll: bool,
+    /// QP1, the career cadre (`war::conscript`, docs/war.pt-BR.md, "O quadro de carreira (QP1)"):
+    /// at least `conscript_pay.cadre_mille` of the land army in peace is of career and earns the
+    /// soldier's wage, in the payroll and in the budget's cap. Needs `conscript_payroll`. Off:
+    /// where the law takes more men than the army holds, everyone in it is a conscript.
+    pub career_cadre: bool,
     /// OB1 B, the call-up by the kit (`war::system::kit_men`): the reserve reports only as far as
     /// the depot equips the infantry, and the equipment goes with the men; the rest waits for
     /// the depot to fill. Off: a share of the reserve each week whatever the depot holds
@@ -2316,6 +2334,10 @@ pub struct Switches {
     /// OF1 (`data/economy/buildings.ron`, `under_switch`): half the clerks of the shops of 1925
     /// are shop hands (labourers), with the same staff in all. Off: nearly all are clerks.
     pub shop_staff_by_census: bool,
+    /// TM1 (`econ::switching`, docs/trades-1925.pt-BR.md): a plant changes method level by level,
+    /// each when its equipment is delivered, and a new level runs the method it was built for.
+    /// Off: the whole plant changes on the day it orders the machines.
+    pub switch_by_level: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2450,6 +2472,11 @@ pub struct Switches {
     /// by the same weights. Needs `confidence`. Off: the contagion adds their level every month,
     /// and a world all at −1000 stays there.
     pub contagion_pull: bool,
+    /// Fear keeps money (`docs/confidence.pt-BR.md`, "A contração da demanda de 1929"): the
+    /// precautionary saving stays with the households instead of going to the investment fund the
+    /// same week, and the investors' fear holds back the fund's money for new works and methods.
+    /// Needs `confidence`. Off: a panic builds more.
+    pub fear_keeps_money: bool,
     /// H8, the starting rule "historical pressure" (`historical_pressure`;
     /// `docs/history-rails.pt-BR.md`, "Regras de partida", HR11): switches H2 to H7 on together
     /// (`casus_belli`, `characters`, `history_agendas`, `history_entries`, `history_pressure`,
@@ -2885,6 +2912,7 @@ impl Switches {
         "call_up_by_kit",
         "call_up_from_all",
         "conscript_payroll",
+        "career_cadre",
         "customs_duties",
         "demob_follows_war",
         "depot_ammunition",
@@ -2896,6 +2924,7 @@ impl Switches {
         "fallout_deaths",
         "farm_gap_closes",
         "farm_productivity_seed",
+        "fear_keeps_money",
         "fixed_methods",
         "fleet_fuel",
         "fleet_missions",
@@ -2975,6 +3004,7 @@ impl Switches {
         "split_state_buyers",
         "state_industry",
         "supply_path",
+        "switch_by_level",
         "threat_orders",
         "trade_by_pair",
         "trade_gross",
@@ -3048,6 +3078,7 @@ impl Switches {
             "call_up_by_kit" => self.call_up_by_kit = true,
             "call_up_from_all" => self.call_up_from_all = true,
             "conscript_payroll" => self.conscript_payroll = true,
+            "career_cadre" => self.career_cadre = true,
             "customs_duties" => self.customs_duties = true,
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
@@ -3057,6 +3088,7 @@ impl Switches {
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fallout_by_burst" => self.fallout_by_burst = true,
             "fallout_deaths" => self.fallout_deaths = true,
+            "fear_keeps_money" => self.fear_keeps_money = true,
             "fixed_methods" => self.fixed_methods = true,
             "fleet_fuel" => self.fleet_fuel = true,
             "fleet_missions" => self.fleet_missions = true,
@@ -3105,6 +3137,7 @@ impl Switches {
             "farm_productivity_seed" => self.farm_productivity_seed = true,
             "bank_output_by_census" => self.bank_output_by_census = true,
             "shop_staff_by_census" => self.shop_staff_by_census = true,
+            "switch_by_level" => self.switch_by_level = true,
             "farm_gap_closes" => self.farm_gap_closes = true,
             "jobs_beyond_town_room" => self.jobs_beyond_town_room = true,
             "negotiation" => self.negotiation = true,
@@ -3389,6 +3422,7 @@ pub fn schedule_with_diag(
             }
         }
         s.add(crate::econ::week::Week {
+            by_level: switches.switch_by_level,
             peace_dividend: switches.peace_dividend,
             annual_compound: switches.annual_rate_compound,
             cat: Arc::clone(&cat),
@@ -3414,6 +3448,7 @@ pub fn schedule_with_diag(
                 || (switches.capital_local_payout && switches.foreign_flow),
             fiscal_capacity: switches.fiscal_capacity,
             wage_by_scarcity: switches.wage_by_scarcity,
+            fear_keeps_money: switches.fear_keeps_money,
             orders_trade: switches.market_orders_trade,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),
@@ -3467,6 +3502,7 @@ pub fn schedule_with_diag(
             input_loss: switches.method_by_input_loss,
         });
         s.add(crate::econ::monthly::Investment {
+            by_level: switches.switch_by_level,
             cat: Arc::clone(&cat),
             tree: tree.clone(),
             wage_floor: switches.small_market_wage_floor,
@@ -3483,6 +3519,7 @@ pub fn schedule_with_diag(
             state_industry: switches.state_industry,
             loop_fix: switches.construction_loop_fix,
             schools_on_account: switches.schools_on_account,
+            fear_keeps: switches.fear_keeps_money,
             dividend: dividend.clone(),
             own_input: switches.own_input_fix,
             input_loss: switches.method_by_input_loss,
@@ -3526,9 +3563,11 @@ pub fn schedule_with_diag(
                     wage_floor: switches.small_market_wage_floor,
                     fixed_methods: switches.fixed_methods,
                     loop_fix: switches.construction_loop_fix,
+                    fear_keeps: switches.fear_keeps_money,
                     own_input: switches.own_input_fix,
                     input_loss: switches.method_by_input_loss,
                     scarcity: switches.wage_by_scarcity,
+                    by_level: switches.switch_by_level,
                 },
             });
         }
@@ -3540,6 +3579,7 @@ pub fn schedule_with_diag(
             media,
             fixed_methods: switches.fixed_methods,
             loop_fix: switches.construction_loop_fix,
+            fear_keeps: switches.fear_keeps_money,
             dividend,
             own_input: switches.own_input_fix,
             input_loss: switches.method_by_input_loss,
@@ -3547,6 +3587,7 @@ pub fn schedule_with_diag(
             gradual: switches.gradual_switches,
             last_plant_upkeep: switches.last_plant_upkeep,
             farm_gap: switches.farm_gap_closes,
+            by_level: switches.switch_by_level,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
