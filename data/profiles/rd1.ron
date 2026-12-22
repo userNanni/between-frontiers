@@ -42,5 +42,8 @@
         "demob_follows_war",
         // Migration to the empty manual places (EW2, docs/labour-scarcity.pt-BR.md).
         "migration_to_vacancy",
+        // The savings go with the person (PS1, docs/state.pt-BR.md) and a country without a builder
+        // raises the first one from goods (EF1, docs/economy.pt-BR.md).
+        "savings_follow_people", "builder_from_goods",
     ],
 )
