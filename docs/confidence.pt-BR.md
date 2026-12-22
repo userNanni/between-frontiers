@@ -1276,6 +1276,123 @@ ponto fixo novo. O número e a duração são da calibração: o limiar de −40
 λ e o ritmo da recuperação (`recover_months`). A base de crises bancárias de Laeven e Valencia
 (FMI), que daria a frequência real, tem termos de uso que ainda não foram lidos.
 
+## A contração da demanda de 1929 (estudo e desenho, 2026-12-22)
+
+Continua "Por que 1929 não chega à confiança", acima, e `depression.pt-BR.md`. Lá ficou medido que não há
+queda de venda em 1929. Aqui: qual elo da corrente está mudo, qual falta, e o que fazer. Nenhuma regra
+mudou; o código das sondas é só do estudo.
+
+**Resposta curta.** Mesmo com pânico total **imposto** de outubro de 1929 a março de 1933, a economia do
+jogo não encolhe: ela cresce. O medo das famílias vira poupança, e a poupança vira obra na mesma semana.
+Com dois elos consertados, o mesmo pânico derruba a venda de 7 % a 18 %. Falta depois o que dispara o
+pânico: a bolsa.
+
+Perfil `rd1` de 90 chaves, 9 anos (1925 a 1933), sete países lidos (EUA, Alemanha, Reino Unido, França,
+Japão, Brasil, China), **uma rodada por caso**. Duas rodadas iguais em regra diferem até 2 % na venda
+anual: abaixo disso não há resultado.
+
+### Medido: o pânico imposto, elo por elo
+
+Vendas a preço-base contra a rodada gêmea com confiança neutra.
+
+| Pânico (−1000) em | Vendas, 1930 a 1932 | O que acontece |
+|---|---|---|
+| investidor | −1 % a +2 % | só sobe a taxa mínima em 8 pontos; o retorno das obras é de 30 % a 50 %, então nada é recusado |
+| bancos | −2 % a +2 % | o crédito novo zera, mas a poupança ociosa que ele emprestava é 0,2 % a 1,2 % do PIB |
+| famílias | **−2 % a +10 %** | gastam menos, e o fundo de investimento fica 24 % a 64 % maior em 1931 (China, +82 %) |
+| os três | −2 % a +9 % | igual ao das famílias |
+
+A causa do sinal trocado está em `week.rs`: tudo o que a família poupa por taxa, inclusive a poupança de
+precaução, vai ao fundo na mesma semana. O texto deste documento prevê o contrário ("o consumo cai, a
+utilização cai, o lucro cai"). E a tabela de "O estado novo" prevê que a confiança do investidor decida
+"quanto do fundo vira obra", o que o código não faz.
+
+### Medido: com os dois elos consertados
+
+Protótipo de estudo, com o mesmo pânico imposto nos três:
+
+- **Guarda:** a poupança de precaução fica com a família, em vez de ir ao fundo.
+- **Fundo parado:** o medo do investidor corta na mesma proporção o que o fundo gasta em obra nova.
+
+| Vendas contra a rodada neutra | 1930 | 1931 | 1932 | 1932 (1929 = 100) | sem pânico |
+|---|---|---|---|---|---|
+| EUA: só a guarda | −2 % | −2 % | −2 % | 115 | 116 |
+| EUA: guarda + fundo parado | −7 % | −9 % | −12 % | 102 | 116 |
+| Alemanha: guarda + fundo parado | −11 % | −14 % | −15 % | 98 | 114 |
+| Reino Unido | −9 % | −9 % | −14 % | 97 | 114 |
+| França | −11 % | −11 % | −13 % | 102 | 117 |
+| Japão | −10 % | −8 % | −9 % | 102 | 112 |
+| Brasil | −18 % | −17 % | −18 % | 97 | 117 |
+| China | −11 % | −9 % | −10 % | 101 | 111 |
+
+- **É a primeira contração que nasce da confiança**, e volta sozinha: em 1933, sem o pânico, os EUA vão a
+  116 e a Alemanha a 109.
+- **Ainda é pequena.** O nível para de crescer por três anos, mas não cai como caiu na vida real. A
+  demanda cai 16 % a 26 % em 1932; parte some na fila (abaixo).
+- **Efeito a vigiar:** o fundo parado dobra (EUA, +102 % em 1932) e volta de uma vez quando o medo passa.
+
+### Medido: os outros freios da crise
+
+- **Fila de demanda.** Em 1929 cada país pede 13 % a 17 % mais do que se produz. A queda come primeiro a
+  fila: 30 % a menos no gasto das famílias dos EUA tira 25 % da demanda e só 3 % a 6 % da venda. Um choque
+  mundial de 35 % nas famílias e 90 % nas obras já passa da fila e derruba a venda em 36 % a 48 %.
+- **Comércio.** O mesmo choque só nos EUA muda a venda dos outros seis em −1,5 % a +1,5 %: ruído. A crise
+  não atravessa a fronteira pela mercadoria.
+- **Ouro** (`gold_standard`, `payments_settle`, `capital_follows_rate`): muda o nível de alguns países
+  (Reino Unido, −7 % na venda), mas não faz queda de 1929 a 1932. Prende investidores perto de −950 desde
+  1926, sem efeito na produção, porque os elos acima estão mudos.
+- **Emprego** (`jobs_follow_use`): com a contração do protótipo ela já tem o que medir. Contra a mesma
+  chave sem pânico, o emprego de 1932 cai 10 % nos EUA, 11 % na Alemanha e no Reino Unido, 12 % no Japão
+  e 8 % na China. Sem a chave, contra a rodada neutra, a queda é de 4 % a 7 % nesses países (Brasil,
+  12 %).
+
+### Os elos, um a um
+
+| Elo | Situação | O que falta |
+|---|---|---|
+| Consumo das famílias | existe, **com sinal trocado** | a precaução ficar guardada |
+| Investimento | existe, mudo | o medo segurar o fundo, não só a taxa |
+| Banco e crédito | existe, mudo | há pouca poupança ociosa para emprestar; a guarda aumenta essa base |
+| Dívida e deflação | existe, mudo | a dívida privada só é paga (EUA: 0,43 do PIB em 1929, 0,30 em 1932); nenhum calote, porque nada fecha |
+| Comércio | existe, mudo | a queda de um país some na fila dos outros |
+| Emprego | existe, desligado | `jobs_follow_use`, depois da contração |
+| **Bolsa** | **não existe** | preço da propriedade, que sobe com a euforia e pode cair |
+| **Crédito ao consumo e dívida da família** | **não existe** | compra a prazo, que some na crise |
+| Salário que não cede | não existe | o salário é parte do valor produzido, então cede antes da vaga |
+
+### O disparo: por que falta a bolsa
+
+O lucro dos EUA está 7 % a 11 % acima da tendência de 1929 a 1932, então a confiança não vê perda. O
+desenho atual espera que o juro alto torne ruim a dívida velha; com o juro entre 0 e 0,8 % e a dívida
+caindo, isso não acontece. A bolsa dá a perda que falta, e ela nasce das condições: quanto mais longa a
+calmaria, mais o preço se afasta do lucro, e menor a decepção que basta para derrubá-lo. Não precisa de
+data.
+
+### Decisão DM1: o que fazer
+
+| | O que entra | A favor | Contra |
+|---|---|---|---|
+| **A** | nada | nada a fazer | nenhuma crise de confiança pode existir, nem a de 2008 |
+| **B** | os dois elos: guarda e fundo parado | cumpre o desenho já aprovado; medido | sem disparo próprio, só aparece se algo derrubar a confiança |
+| **C** (recomendada) | B, depois a bolsa | a crise nasce da euforia; serve a 1929, 1987 e 2008 | estado novo por país e calibração; **nada medido** |
+| **D** | C, mais crédito ao consumo, fila menor e comércio que transmite | a queda se aproxima do tamanho real e atravessa países | a fila é a calibração da economia inteira; longo |
+
+**Recomendação: C, uma etapa por vez, cada uma com chave própria e desligada.**
+
+1. **Os dois elos.** Teste: pânico imposto derruba a venda; confiança neutra não muda nada.
+2. **A bolsa.** Um índice por país, puxado pelo lucro e pela confiança do investidor. A queda dá perda ao
+   investidor, à família que tem ações e ao banco. Teste sem data: quantos países entram em crise entre
+   1928 e 1931 e com que condições.
+3. **`jobs_follow_use`**, medida de novo sobre as duas.
+4. Só então decidir a D, com o tamanho da queda que faltar.
+
+**O trilho histórico.** A decisão 4, abaixo, diz que a Depressão é só causa, sem pressão. A recomendação
+mantém isso. Se depois da bolsa a crise vier fora da janela, o trilho pode empurrar uma **condição** (a
+euforia ou o crédito dos anos 20), nunca a queda nem a data; seria uma mudança daquela decisão.
+
+**Limites.** O pânico foi imposto: nada aqui mostra que ele viria sozinho. Uma rodada por caso. O tamanho
+da bolsa, da perda e da fatia de famílias com ações não foi proposto porque não foi medido.
+
 ## Decisões do dono
 
 Todas decididas em 2026-11-16, como recomendado:
@@ -1289,4 +1406,4 @@ Todas decididas em 2026-11-16, como recomendado:
    só causa.
 5. ~~A IA aprende com a crise~~: sim, pela memória da crise, sem data.
 
-Nenhuma decisão aberta neste documento.
+Aberta: DM1, a contração da demanda (seção anterior).
