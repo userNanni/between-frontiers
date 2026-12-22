@@ -778,11 +778,38 @@ prejuízo nas quatro rodadas, e só DEN a recupera.
   medida), para cerca de 1.800 níveis por ano.
 - **A construtora volta** em sete meses em sete dos oito casos; em DEN (colônias) leva dez anos.
 - **O placar não decide.** Sem faixa de sorteio, as diferenças do mundo e dos cinco erros não se
-  distinguem do acaso. Países pequenos também oscilam muito: a Transjordânia
-  vai de 12,5 para 2,5 bilhões com a primeira chave, a Libéria de 69 para 38 com as duas, e Omã de
-  13 para 2. A causa dessas quedas não foi estudada.
+  distinguem do acaso. Três países pequenos caíram muito: a Transjordânia vai de 12,5 para 2,5
+  bilhões com a primeira chave, a Libéria de 69 para 38 com as duas, e Omã de 13 para 2. A seção
+  seguinte separa a regra do sorteio.
 - **"Nada" e "só `last_plant_upkeep`"** rodaram antes de #641, #643 e #644 entrarem no ramo; as
   hashes de 10 anos não mudaram com eles.
+
+### A manutenção disputa a obra (24 amostras de 56 anos, 2026-12-22)
+
+Oito sorteios (`BF_PERTURB_SIGNED` 1 a 8: o fundo de cada país 3 por mil maior ou menor em 1925)
+para cada variante, no mesmo perfil. "Sem obra" é um teste, não uma regra: a manutenção vale
+inteira, mas não encomenda os pontos de obra. O p é de permutação entre as oito e as oito.
+
+| Média das oito | Nada | `last_plant_upkeep` | Sem obra | p nada × manutenção | p sem obra × manutenção |
+|---|---|---|---|---|---|
+| PIB de 1979, bilhões: Transjordânia | 1,39 | 1,09 | 1,19 | 0,002 | 0,062 |
+| Omã | 1,89 | 1,11 | 1,52 | 0,003 | 0,066 |
+| Libéria | 3,71 | 4,28 | 4,30 | 0,459 | 0,989 |
+| Construtoras em dez/1980: Transjordânia | 5,1 | 2,1 | 3,6 | 0,006 | 0,044 |
+| Omã | 38,3 | 15,9 | 29,4 | 0,006 | 0,094 |
+| Libéria | 13,9 | 17,5 | 17,6 | 0,617 | 1,000 |
+
+- **Na Transjordânia e em Omã a queda é da regra;** na Libéria é sorteio.
+- **Não é falta de dinheiro:** nos dois países o caixa médio do fundo em 1980 é maior com a
+  manutenção (254 para 299 milhões e 189 para 239).
+- **A obra explica parte.** A manutenção encomenda de 3 a 10 % da obra que esses países fazem num
+  ano, para cerca de 14 tipos de fábrica com um só nível. Onde a obra já falta, isso atrasa a
+  construtora seguinte, e sem ela a obra continua faltando. Sem essa encomenda volta cerca de um
+  terço do PIB perdido na Transjordânia e metade em Omã, mas oito amostras não fecham essa parte (p
+  de 0,06). O resto não foi explicado.
+- **Limites:** só três países foram seguidos, escolhidos porque caíram; não se sabe quantos outros
+  perdem ou ganham. O PIB mundial de 1980 não muda (37,56 trilhões até dezembro nas duas). As
+  amostras param em 1980 e não dizem o tamanho da diferença em 2022.
 
 ### Achados registrados, sem conserto
 
