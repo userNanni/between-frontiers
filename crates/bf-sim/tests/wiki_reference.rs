@@ -261,6 +261,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A precipitação mata mais tarde: a cada ano ela condena parte da gente da região a um câncer, e essas mortes chegam aos poucos, ao longo de anos.",
     ),
     (
+        "farm_productivity_seed",
+        "Em 1925 a fazenda de cada país produz por trabalhador o que ocupa a gente que o censo contava na agricultura; o resto da economia completa o PIB. Desligada, a fazenda rende tanto quanto a fábrica e emprega gente de menos.",
+    ),
+    (
         "fixed_methods",
         "O governo fixa o método de produção de um tipo de prédio no país, fora do laissez-faire.",
     ),
@@ -363,6 +367,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "influence_ties",
         "O que um país vende a outro e o que tem investido nele pesam na influência que tem sobre ele.",
+    ),
+    (
+        "jobs_beyond_town_room",
+        "Em 1925 cada país começa com 5 % da gente sem trabalho; o teto de empregos por estado só os espalha. Desligada, o teto também corta empregos do país, e os países ricos começam com um sexto da gente parada.",
     ),
     (
         "jobs_follow_use",

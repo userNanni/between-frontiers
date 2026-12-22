@@ -2419,6 +2419,8 @@ impl GameData {
                     .as_deref()
                     .filter(|_| self.switches.household_biomass),
                 state_deficit: self.switches.seed_state_budget,
+                farm_seed: self.switches.farm_productivity_seed,
+                full_jobs: self.switches.jobs_beyond_town_room,
                 state_split,
             },
         );

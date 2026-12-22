@@ -78,6 +78,9 @@ pub struct Region {
     /// Productivity at the start; growth since then reaches services only in part.
     #[serde(default)]
     pub tfp_start: Fixed,
+    /// Farms' productivity relative to `tfp` (`Switches::farm_productivity_seed`); 0: not seeded.
+    #[serde(default)]
+    pub farm_tfp: Fixed,
     /// Id of the map state this region is (`StateDef::id`).
     #[serde(default)]
     pub state: u16,
@@ -588,6 +591,10 @@ impl HashState for Region {
         self.subsistence.hash_state(h);
         self.tfp.hash_state(h);
         self.tfp_start.hash_state(h);
+        // Worlds without the farms' own productivity keep their hash.
+        if self.farm_tfp != Fixed::ZERO {
+            self.farm_tfp.hash_state(h);
+        }
         h.write_u16(self.state);
         h.write_len(self.neighbours.len());
         for n in &self.neighbours {
@@ -672,6 +679,9 @@ const STAGNANT_GROWTH: i64 = 300;
 impl Region {
     /// Productivity a plant of this building sees here.
     pub fn tfp_for(&self, b: &super::catalogue::Building) -> Fixed {
+        if self.farm_tfp != Fixed::ZERO && b.farm.is_some() {
+            return self.tfp * self.farm_tfp;
+        }
         if !b.stagnant || self.tfp_start <= Fixed::ZERO || self.tfp <= self.tfp_start {
             return self.tfp;
         }

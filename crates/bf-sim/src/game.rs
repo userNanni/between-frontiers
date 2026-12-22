@@ -2247,6 +2247,13 @@ pub struct Switches {
     /// from materials and hands, which the fund pays month by month. Off: the builder waits for
     /// construction points nobody makes, and nothing is ever built there again.
     pub builder_from_goods: bool,
+    /// OF1 (`econ::setup`, docs/trades-1925.pt-BR.md): each country's farms start with the
+    /// productivity that employs its farm workers of 1925 (`tools/initial/workforce.csv`), and the
+    /// rest of its economy makes up the GDP. Off: farms are as productive as everything else.
+    pub farm_productivity_seed: bool,
+    /// OF1 (`econ::setup`): the country's jobs of 1925 leave 5 % without work; the roof on a
+    /// state's jobs only spreads them. Off: the roof also limits the country's jobs.
+    pub jobs_beyond_town_room: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2816,6 +2823,7 @@ impl Switches {
         "fiscal_capacity",
         "fallout_by_burst",
         "fallout_deaths",
+        "farm_productivity_seed",
         "fixed_methods",
         "fleet_fuel",
         "fleet_missions",
@@ -2842,6 +2850,7 @@ impl Switches {
         "household_biomass",
         "independence",
         "influence_ties",
+        "jobs_beyond_town_room",
         "jobs_follow_use",
         "last_plant_upkeep",
         "launcher_range",
@@ -3011,6 +3020,8 @@ impl Switches {
             "savings_follow_people" => self.savings_follow_people = true,
             "last_plant_upkeep" => self.last_plant_upkeep = true,
             "builder_from_goods" => self.builder_from_goods = true,
+            "farm_productivity_seed" => self.farm_productivity_seed = true,
+            "jobs_beyond_town_room" => self.jobs_beyond_town_room = true,
             "negotiation" => self.negotiation = true,
             "occupation_resistance" => self.occupation_resistance = true,
             "occupied_works" => self.occupied_works = true,
