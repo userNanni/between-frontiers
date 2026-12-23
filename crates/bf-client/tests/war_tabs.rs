@@ -135,7 +135,20 @@ fn the_posture_is_given_in_the_fronts_tab_and_read_in_the_war_tab() {
         for label in [attack, hold] {
             let last = count(&h, label) - 1;
             click(&mut h, label, last);
-            said |= until(&mut h, apart);
+            if !until(&mut h, apart) {
+                continue;
+            }
+            said = true;
+            // The general order keeps its mark, and a click on it takes the front back.
+            let marked = if label == attack { hold } else { attack };
+            for enemy in 0..enemies {
+                click(&mut h, marked, enemy);
+            }
+            if !until(&mut h, |h| !apart(h)) {
+                failures.push(format!(
+                    "{locale}: the general order leaves the front apart"
+                ));
+            }
         }
         if !said {
             failures.push(format!(
