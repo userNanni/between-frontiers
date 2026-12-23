@@ -542,6 +542,20 @@ casos da Índia. Contra a enxada a economia é de uns 68 %. Este passo vem em ch
 33 %, sugere que ele sozinho também não segura a troca na Índia. Depois vem o que a regra não tem: tamanho da
 fazenda, crédito, importação da máquina e quem a conserte.
 
+### Os braços que o trator dispensa
+
+**A regra.** Chave `tractor_hands_by_source`, desligada. A fazenda de trigo, milho, arroz ou beterraba que troca o
+animal pelo trator dispensa 24 % dos braços, e não 54 %: dos 975 postos do nível à mão ficam 741, em vez de 445.
+
+- **Fonte:** a mediana das 24 comparações da Ásia (Pingali, Bigot e Binswanger, apêndice do cap. 11), que cai dentro
+  dos 23 a 27 % dos EUA (seção 7). As comparações vão de 56 % a menos a 13 % a mais.
+- **Quem fica:** só muda o número de trabalhadores rurais (380 → 676). Operários, engenheiros e donos continuam os
+  mesmos. Essa repartição é escolha de desenho, sem fonte.
+- **Adubo:** o método com adubo tem os mesmos postos do método só com trator, com e sem a chave.
+- **Fora da regra:** o método de 1965 (`green_revolution`), que soma colheitadeira e herbicida. A fonte mede só a
+  troca do animal pelo trator.
+- **Efeito no jogo:** ainda não medido.
+
 ## Fontes e direitos
 
 Só números isolados, com citação; nenhuma tabela entrou no repositório. Nada de JST nem de COW.

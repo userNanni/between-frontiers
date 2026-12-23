@@ -645,6 +645,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A fazenda com trator gasta por ano a máquina e o combustível que os levantamentos dos EUA nos anos 50 acharam, na medida da terra que trabalha. Desligada, a máquina e o combustível custam quase nada.",
     ),
     (
+        "tractor_hands_by_source",
+        "A fazenda que troca o animal pelo trator dispensa 24 % dos braços, a mediana dos levantamentos. Desligada, dispensa 54 %.",
+    ),
+    (
         "tractor_harvest_by_source",
         "O trator sozinho poupa braço, mas não aumenta a colheita: só o adubo e a semente aumentam. Desligada, ele traz 30 % de colheita a mais.",
     ),
