@@ -111,4 +111,14 @@
     // - decay 30: per mille of the grudge lost a month, about two years to halve.
     // DESIGN VALUES, no source of magnitude (HR2: "conta minha").
     casus_belli: Some((reputation: 20, grudge: 300, decay: 30)),
+    // RV2 (switch claim_fades, off; crates/bf-sim/src/claim_memory.rs; docs/claims.pt-BR.md): the
+    // share of an ended claim's part of the hostility lost a month, per million.
+    // - handed 30000, the target no longer holds the land: half in about two years, the pace of
+    //   the grudge above;
+    // - renounced 3392, the target holds it and a treaty or a date closed the claim: half in 17
+    //   years, the pace at which West Germans came to accept the Oder-Neisse line (92 % who did
+    //   not in 1951, 39 % in 1972; our reading of Allensbach's polls).
+    // DESIGN VALUES approved by the owner (2026-12-23): no measure of hostility between
+    // governments by the age of a claim was found.
+    claim_fades: Some((handed: 30000, renounced: 3392)),
 )

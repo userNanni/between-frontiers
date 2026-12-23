@@ -300,6 +300,10 @@ pub struct GameWorld {
     /// demography.
     #[serde(default)]
     pub remainders: crate::remainders::Remainders,
+    /// What the claims that ended leave in the hostility, month by month (`crate::claim_memory`,
+    /// switch `claim_fades`); empty while it is off. Written with the war.
+    #[serde(default)]
+    pub claim_memory: crate::claim_memory::ClaimMemory,
 }
 
 impl HashState for GameWorld {
@@ -503,6 +507,11 @@ impl HashState for GameWorld {
             h.section("remainders");
             self.remainders.hash_state(h);
         }
+        // Worlds that keep none keep their hash.
+        if !self.claim_memory.is_empty() {
+            h.section("claim_memory");
+            self.claim_memory.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -628,6 +637,7 @@ impl GameWorld {
             shares: Default::default(),
             mood: Default::default(),
             remainders: Default::default(),
+            claim_memory: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2050,6 +2060,8 @@ pub struct Rules {
     pub history_pressure: Option<Arc<crate::history_pressure::PressureSetup>>,
     /// H4: the casus belli and the cost of a demand without one (`Switches::casus_belli`).
     pub casus_belli: Option<Arc<crate::war::casus_belli::CasusBelliSetup>>,
+    /// RV2: what an ended claim leaves in the hostility (`Switches::claim_fades`).
+    pub claim_memory: Option<Arc<crate::claim_memory::ClaimMemorySetup>>,
     /// H7: the historical characters, without effect (`Switches::characters`).
     pub characters: Option<Arc<crate::characters::CharactersSetup>>,
 }
@@ -2251,6 +2263,16 @@ pub struct Switches {
     /// only while the target holds one of them, and again if it takes one back. Off: the claim's
     /// dates alone, and land already handed over goes on feeding the hostility.
     pub claim_land: bool,
+    /// RV1 (`docs/relations.pt-BR.md`, "Reivindicações"): while the claimant recognises the
+    /// target's border by an agreement in force (`Recognition` with `border`), its claim does not
+    /// weigh, in the same places as `claim_land`; it returns if the agreement ends or is broken.
+    /// Off: the clause does not touch the claim.
+    pub claim_treaty: bool,
+    /// RV2 (`claim_memory`, docs/relations.pt-BR.md, "Reivindicações"): a claim that stops
+    /// weighing leaves its part of the hostility, which falls month by month: half in two years
+    /// with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
+    /// part vanishes that month.
+    pub claim_fades: bool,
     /// Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): demands with a
     /// deadline, answered by the AI by the force against the share asked for, and war declared
     /// on a refusal. Needs `forces`. Off: no crisis opens.
@@ -2907,6 +2929,10 @@ pub struct Switches {
     /// of each state, times the ammunition the market delivered. Read with the rules. Off: the
     /// ammunition alone.
     pub supply_path: bool,
+    /// ES1 (docs/tax-floor.pt-BR.md): a tax cut made with cash to spare is weighed against the
+    /// revenue at the historical rates and taken back a step a year once the cash is at the
+    /// reserve. Off: the cash is weighed against the revenue the cut left, and it stays cut.
+    pub taxes_climb_back: bool,
     /// FN17 (`war::ai_orders`, docs/war.pt-BR.md, "A IA encomenda navios e aviões"): each January
     /// a country without a player orders new ships and aircraft with `threat_share` of the room
     /// over its needs times its threat ratio (that room over the IA5 peace ceiling), instead of
@@ -3017,8 +3043,10 @@ impl Switches {
         "casus_belli",
         "characters",
         "civil_war",
+        "claim_fades",
         "claim_held",
         "claim_land",
+        "claim_treaty",
         "clause_tests",
         "coalition_peace",
         "colonial_cost",
@@ -3141,6 +3169,7 @@ impl Switches {
         "supply_path",
         "switch_by_level",
         "switch_by_real_loss",
+        "taxes_climb_back",
         "threat_orders",
         "tractor_cost_by_source",
         "tractor_hands_by_source",
@@ -3196,6 +3225,8 @@ impl Switches {
             "civil_war" => self.civil_war = true,
             "claim_held" => self.claim_held = true,
             "claim_land" => self.claim_land = true,
+            "claim_treaty" => self.claim_treaty = true,
+            "claim_fades" => self.claim_fades = true,
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,
@@ -3326,6 +3357,7 @@ impl Switches {
             "split_state_buyers" => self.split_state_buyers = true,
             "state_industry" => self.state_industry = true,
             "supply_path" => self.supply_path = true,
+            "taxes_climb_back" => self.taxes_climb_back = true,
             "threat_orders" => self.threat_orders = true,
             "trade_by_pair" => self.trade_by_pair = true,
             "trade_gross" => self.trade_gross = true,
@@ -3448,6 +3480,7 @@ pub fn schedule_with_diag(
         history_entries,
         history_pressure,
         casus_belli,
+        claim_memory,
         characters,
     }) = rules
     {
@@ -3462,6 +3495,10 @@ pub fn schedule_with_diag(
         // H4: the casus belli of the month and the cost of the demands without one.
         if let Some(setup) = casus_belli {
             s.add(crate::war::casus_belli::CasusBelliMonth { setup });
+        }
+        // RV2: what the ended claims leave in the hostility.
+        if let Some(setup) = claim_memory {
+            s.add(crate::claim_memory::ClaimMemoryMonth { setup });
         }
         // H7: the characters appear and die; they write only their own record.
         if let Some(setup) = characters.clone() {
@@ -3757,6 +3794,7 @@ pub fn schedule_with_diag(
             by_level: switches.switch_by_level,
             family_hours: switches.family_hours_unpaid,
             real_loss: switches.switch_by_real_loss,
+            taxes_climb_back: switches.taxes_climb_back,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
