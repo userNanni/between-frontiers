@@ -295,7 +295,7 @@ fn switched_methods(
         let mut kept = Vec::with_capacity(b.methods.len());
         for mut m in b.methods.drain(..) {
             let key = format!("{}.{}", b.key, m.key);
-            if let Some(under) = m.under_switch.take() {
+            for under in std::mem::take(&mut m.under_switch) {
                 let Some(is_on) = switch_is_on(switches, &under.switch) else {
                     return Err(format!(
                         "economy/buildings.ron: {key}: unknown switch {}",
@@ -303,6 +303,9 @@ fn switched_methods(
                     ));
                 };
                 if is_on {
+                    if !under.inputs.is_empty() {
+                        m.inputs = under.inputs;
+                    }
                     if !under.outputs.is_empty() {
                         m.outputs = under.outputs;
                     }
@@ -348,6 +351,8 @@ fn switch_is_on(switches: &crate::game::Switches, name: &str) -> Option<bool> {
         "computer_efficiency" => Some(switches.computer_efficiency),
         "bank_output_by_census" => Some(switches.bank_output_by_census),
         "shop_staff_by_census" => Some(switches.shop_staff_by_census),
+        "tractor_cost_by_source" => Some(switches.tractor_cost_by_source),
+        "tractor_harvest_by_source" => Some(switches.tractor_harvest_by_source),
         _ => None,
     }
 }

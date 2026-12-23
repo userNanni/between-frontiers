@@ -2382,6 +2382,13 @@ pub struct Switches {
     /// saved only the hands it pays: its peasants eat whether they work or not. Off: every hand
     /// a machine replaces counts as a wage saved.
     pub family_hours_unpaid: bool,
+    /// TR1 (`data/economy/buildings.ron`, `under_switch`): the farm methods with a tractor use up
+    /// the machinery and the fuel the US farm surveys of the 1950s find, by the land a level
+    /// works. Off: about a seventieth of the machines and a tenth of the fuel.
+    pub tractor_cost_by_source: bool,
+    /// TR1 (`data/economy/buildings.ron`, `under_switch`): the tractor alone brings no harvest,
+    /// only fertilizer and seed do. Off: it adds 30 % to the hand farm's.
+    pub tractor_harvest_by_source: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -3062,6 +3069,8 @@ impl Switches {
         "supply_path",
         "switch_by_level",
         "threat_orders",
+        "tractor_cost_by_source",
+        "tractor_harvest_by_source",
         "trade_by_pair",
         "trade_gross",
         "treaties_in_force",
@@ -3199,6 +3208,8 @@ impl Switches {
             "shop_staff_by_census" => self.shop_staff_by_census = true,
             "switch_by_level" => self.switch_by_level = true,
             "family_hours_unpaid" => self.family_hours_unpaid = true,
+            "tractor_cost_by_source" => self.tractor_cost_by_source = true,
+            "tractor_harvest_by_source" => self.tractor_harvest_by_source = true,
             "farm_gap_closes" => self.farm_gap_closes = true,
             "jobs_beyond_town_room" => self.jobs_beyond_town_room = true,
             "negotiation" => self.negotiation = true,
