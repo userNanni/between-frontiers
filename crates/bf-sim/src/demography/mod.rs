@@ -690,11 +690,12 @@ fn month(
     }
     let births = (births / BIRTH_UNIT) as i64;
     let mut deaths = 0;
-    for (g, (a, &m)) in ages.iter_mut().zip(deaths_per_100k).enumerate() {
+    for (a, &m) in ages.iter_mut().zip(deaths_per_100k) {
         let mut d = i128::from(*a) * i128::from(m);
         if let Some(r) = rest.as_deref_mut() {
-            d += i128::from(r.deaths[g]);
-            r.deaths[g] = (d % DEATH_UNIT) as u32;
+            // To the next group, and from the last one to the next month.
+            d += i128::from(r.deaths);
+            r.deaths = (d % DEATH_UNIT) as u32;
         }
         let d = (d / DEATH_UNIT) as i64;
         *a -= d;

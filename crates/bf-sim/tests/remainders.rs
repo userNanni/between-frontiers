@@ -170,7 +170,7 @@ fn a_save_keeps_the_remainders() {
     let back = decode_world(&encode_world(&w, None).unwrap()).unwrap();
     assert_eq!(back.remainders, w.remainders);
     let mut other = w.clone();
-    other.remainders.vital[0].deaths[3] ^= 1;
+    other.remainders.vital[0].deaths ^= 1;
     assert_ne!(hash_of(&other), hash_of(&w));
 
     let bytes = s.save("test", "remainders").unwrap();

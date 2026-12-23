@@ -7,14 +7,12 @@ use laplace_schelling::Fixed;
 use laplace_schelling::hash::{HashState, StateHasher};
 use serde::{Deserialize, Serialize};
 
-use crate::demography::AGE_GROUPS;
-
 /// The remainders of every region; each list is empty while its switch is off.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Remainders {
     /// What `Region::tfp` leaves out, in [`NANO`]ths: from -0.0005 to 0.0005.
     pub tfp: Vec<i32>,
-    /// The part of a birth and of a death by age group not yet counted.
+    /// The parts of a birth and of a death not yet counted.
     pub vital: Vec<VitalRest>,
 }
 
@@ -23,8 +21,10 @@ pub struct Remainders {
 pub struct VitalRest {
     /// In `demography::BIRTH_UNIT`ths of a birth.
     pub births: u32,
-    /// In `demography::DEATH_UNIT`ths of a death.
-    pub deaths: [u32; AGE_GROUPS],
+    /// In `demography::DEATH_UNIT`ths of a death. One number for the whole region: within the
+    /// month the fraction of an age group passes to the next, and the last one waits here. A
+    /// number by group gives the same people and ages and adds 2 % to the save.
+    pub deaths: u32,
 }
 
 impl Remainders {
@@ -42,9 +42,7 @@ impl HashState for Remainders {
         h.write_len(self.vital.len());
         for v in &self.vital {
             h.write_u32(v.births);
-            for d in v.deaths {
-                h.write_u32(d);
-            }
+            h.write_u32(v.deaths);
         }
     }
 }

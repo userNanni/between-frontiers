@@ -2362,7 +2362,7 @@ pub struct Switches {
     /// kept for the next year (`crate::remainders`, docs/rounding.pt-BR.md). Off: each year is
     /// rounded and a step below 0.0005 is lost.
     pub carry_tfp_rest: bool,
-    /// The fractions of a birth and of a death by age group are kept for the next month
+    /// The fractions of a birth and of a death are kept for the next month
     /// (`crate::remainders`). Off: they are dropped, and small territories lose few people.
     pub carry_vital_rest: bool,
     /// CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
