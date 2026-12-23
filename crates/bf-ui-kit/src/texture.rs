@@ -41,7 +41,7 @@ impl Grain {
     }
 
     fn texture(self, ctx: &Context) -> TextureHandle {
-        let id = Id::new(("grain", self));
+        let id = Id::unique(("grain", self));
         if let Some(t) = ctx.data(|d| d.get_temp::<TextureHandle>(id)) {
             return t;
         }

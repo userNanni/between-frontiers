@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use egui::{
     Context, FontData, FontDefinitions, FontFamily, FontId, Stroke, TextStyle, Visuals,
-    style::{Selection, WidgetVisuals, Widgets},
+    style::{WidgetVisuals, Widgets},
 };
 
 use crate::surface::Ink;

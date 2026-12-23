@@ -348,16 +348,17 @@ fn pen_line(rect: Rect, seed: u32) -> Vec<Pos2> {
     let start = -0.17 * TAU + 0.05 * TAU * pick(0);
     let turn = TAU * (1.07 + 0.05 * pick(1));
     let (p1, p2) = (TAU * pick(2), TAU * pick(3));
-    let tilt = 0.012 + 0.012 * pick(4);
+    // A slight slant, less on a long label: its ends must not come over the words.
+    let tilt = (0.012 + 0.012 * pick(4)).min(1.2 / half.x);
     let at = |s: f32| {
         // Against the clock, as a right hand does.
         let t = start - turn * s;
         let (sin, cos) = t.sin_cos();
         let x = cos.signum() * cos.abs().powf(2.0 / flat);
-        let y = sin.signum() * sin.abs().powf(2.0 / 2.3);
+        let y = sin.signum() * sin.abs().powf(2.0 / 2.7);
         let shake = 0.45 * (2.0 * t + p1).sin() + 0.35 * (3.0 * t + p2).sin();
         // From just inside to just outside.
-        let out = shake - 2.0 + 3.2 * s;
+        let out = shake - 1.3 + 2.6 * s;
         let p = vec2(x * (half.x + out), y * (half.y + out * 0.8));
         rect.center() + vec2(p.x + p.y * tilt, p.y - p.x * tilt)
     };
@@ -534,7 +535,8 @@ mod tests {
     fn a_pen_ring_goes_round_and_stays_open() {
         for (k, w) in [60.0, 95.0, 160.0, 260.0].into_iter().enumerate() {
             let rect = Rect::from_min_size(pos2(20.0, 20.0), vec2(w, 28.0));
-            let label = rect.shrink2(vec2(space::LG, 6.0));
+            // Where the letters are: the line of text is taller than they.
+            let label = rect.shrink2(vec2(space::LG, 7.0));
             for word in ["Histórico", "Regra histórica", "Attack", "É"] {
                 let seed = seed_of(word);
                 let line = pen_line(rect, seed);
