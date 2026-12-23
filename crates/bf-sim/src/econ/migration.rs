@@ -157,12 +157,17 @@ pub struct Moves {
 /// as a move between countries (`demography::migration::distance_weight`); `None`, the colony
 /// is next door. With `vacancy` (EW1 B, `game::Switches::migration_to_vacancy`), each state's
 /// share of manual places left empty: the cities with empty places rank higher and pull more
-/// (`econ::scarcity::vacancy_pull`).
+/// (`econ::scarcity::vacancy_pull`). With `one_road` (MC1, `game::Switches::colony_one_road`),
+/// nobody crosses between the metropole and a colony here, to a city or to a frontier: that move
+/// belongs to the migration between territories (`demography::migration::plan`), which already
+/// makes it with a passage, a cap and a diaspora. The metropole and the colonies then rank
+/// their best-paying cities apart.
 pub fn plan(
     cat: &Catalogue,
     econ: &Economy,
     territories: Option<&[crate::demography::Territory]>,
     vacancy: Option<&[Fixed]>,
+    one_road: bool,
 ) -> Vec<Moves> {
     let jobs = |ri: usize| vacancy.map_or(Fixed::ONE, |v| super::scarcity::vacancy_pull(v[ri]));
     let housing = cat.building("urban_housing");
@@ -204,42 +209,50 @@ pub fn plan(
                 idle[ri] -= n;
             }
         }
-        // Then toward the best-paying cities of the country with room to spare.
-        let mut dest: Vec<usize> = regions
+        // Then toward the best-paying cities of the country with room to spare: of the whole
+        // market, or of the region's own side of the sea (`one_road`).
+        let (home, colonies): (Vec<usize>, Vec<usize>) = regions
             .iter()
-            .copied()
-            .filter(|&ri| rooms[ri] > 0 && pays[ri].0 > Fixed::ZERO)
-            .collect();
-        dest.sort_by(|&a, &b| {
-            (pays[b].0 * jobs(b))
-                .cmp(&(pays[a].0 * jobs(a)))
-                .then(a.cmp(&b))
-        });
-        dest.truncate(DESTINATIONS);
-        for &ri in regions {
-            for &di in &dest {
-                if di == ri || idle[ri] <= 0 || rooms[di] <= 0 {
-                    continue;
-                }
-                let mut distant = distant * laws.of(&econ.regions[ri]).migration_reach[1];
-                let (from, to) = (&econ.regions[ri], &econ.regions[di]);
-                if let Some(t) = territories.filter(|_| from.colony != to.colony) {
-                    let at = |r: &Region| t.get(crate::demography::TerritoryId::of(r).index());
-                    if let (Some(a), Some(b)) = (at(from), at(to)) {
-                        distant *= crate::demography::migration::distance_weight(a, b);
+            .partition(|&&ri| !(one_road && econ.regions[ri].colony));
+        for side in [&home, &colonies] {
+            let mut dest: Vec<usize> = side
+                .iter()
+                .copied()
+                .filter(|&ri| rooms[ri] > 0 && pays[ri].0 > Fixed::ZERO)
+                .collect();
+            dest.sort_by(|&a, &b| {
+                (pays[b].0 * jobs(b))
+                    .cmp(&(pays[a].0 * jobs(a)))
+                    .then(a.cmp(&b))
+            });
+            dest.truncate(DESTINATIONS);
+            for &ri in side {
+                for &di in &dest {
+                    if di == ri || idle[ri] <= 0 || rooms[di] <= 0 {
+                        continue;
                     }
-                }
-                let want =
-                    (Fixed::from_int(idle[ri]) * distant * pull(pays[di].0, pays[ri].1) * jobs(di))
-                        .mul_ratio(DISTANT_RATE, 10_000 * DESTINATIONS as i64)
-                        .to_int_floor();
-                let n = want.min(rooms[di]).min(idle[ri]);
-                if n > 0 {
-                    moves[ri].leaving += n;
-                    moves[di].arriving += n;
-                    moves[ri].bound.push((di as u32, n, prof::LABORER));
-                    rooms[di] -= n;
-                    idle[ri] -= n;
+                    let mut distant = distant * laws.of(&econ.regions[ri]).migration_reach[1];
+                    let (from, to) = (&econ.regions[ri], &econ.regions[di]);
+                    if let Some(t) = territories.filter(|_| from.colony != to.colony) {
+                        let at = |r: &Region| t.get(crate::demography::TerritoryId::of(r).index());
+                        if let (Some(a), Some(b)) = (at(from), at(to)) {
+                            distant *= crate::demography::migration::distance_weight(a, b);
+                        }
+                    }
+                    let want = (Fixed::from_int(idle[ri])
+                        * distant
+                        * pull(pays[di].0, pays[ri].1)
+                        * jobs(di))
+                    .mul_ratio(DISTANT_RATE, 10_000 * DESTINATIONS as i64)
+                    .to_int_floor();
+                    let n = want.min(rooms[di]).min(idle[ri]);
+                    if n > 0 {
+                        moves[ri].leaving += n;
+                        moves[di].arriving += n;
+                        moves[ri].bound.push((di as u32, n, prof::LABORER));
+                        rooms[di] -= n;
+                        idle[ri] -= n;
+                    }
                 }
             }
         }
@@ -265,6 +278,7 @@ pub fn plan(
                 .iter()
                 .map(|n| *n as usize)
                 .filter(|&n| frontier(n) > 0)
+                .filter(|&n| !one_road || econ.regions[n].colony == r.colony)
                 .collect::<Vec<_>>()
                 .iter()
                 .max_by_key(|&&n| (frontier(n), std::cmp::Reverse(n)))

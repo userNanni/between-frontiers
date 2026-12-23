@@ -225,6 +225,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Independência (decisão NLD4): a migração interna entre a metrópole e uma colônia do mesmo mercado pesa a distância entre os dois centros de população, como a migração entre países; desligada, a colônia fica na porta ao lado.",
     ),
     (
+        "colony_one_road",
+        "Independência (decisão MC1): entre a metrópole e as colônias só passa quem vai pela migração entre territórios, com passagem, teto e diáspora; a migração interna fica dentro de cada lado. Desligada, a mesma viagem tem os dois caminhos.",
+    ),
+    (
         "commission_territory",
         "A comissão de controle só inspeciona o território do próprio país: a quebra secreta guardada no território de um parceiro não é achada mais depressa por ela.",
     ),

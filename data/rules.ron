@@ -218,6 +218,11 @@
     // docs/borders.pt-BR.md "A Holanda de 1995"), as the migration between countries. Off: the
     // colony is next door.
     colony_migration_distance: false,
+    // One road between the metropole and its colonies (decision MC1, docs/borders.pt-BR.md "Uma
+    // estrada só"): the internal migration no longer crosses between them; who crosses does it by
+    // the migration between territories, with a passage, a cap and a diaspora. Off: both roads
+    // carry people.
+    colony_one_road: false,
     // AL11 (`docs/war.pt-BR.md`, AL11): the control commission inspects only the country's own
     // territory, so a secret breach kept abroad is found without its factor. Needs
     // `arms_abroad`. Off: the commission multiplies the chance wherever the breach is.
