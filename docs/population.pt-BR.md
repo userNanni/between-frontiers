@@ -440,24 +440,68 @@ Guardar também põe um campo novo no save; por conta, não: o que falta pagar j
 está na fila de obras.
 
 **Decidido pelo dono em 2026-12-22 (SC1): por conta**, na chave `schools_on_account`. Ela entra desligada
-e neutra, e só vai para o perfil `rd1` depois de cinco repetições contra cinco da base com o código final.
+e neutra; as cinco repetições contra cinco da base, pedidas antes de ir para o perfil `rd1`, estão abaixo.
 Os 24 meses são valor de desenho.
 
-**O que ela custa.** Enquanto a escola sobe, o que falta pagar conta como prometido, e as outras obras
-públicas do país esperam. Atraso da mesma obra na ordem de início (a 10ª casa contra a 10ª casa), só
-nos países travados que constroem algo além de escola:
+**Só a verba do ensino espera.** O que falta pagar da escola por conta sai da parte do ensino nos meses
+seguintes. Na primeira versão contava como prometido por todas as áreas, e a moradia do país esperava. Medido em
+60 anos do `rd1`, cinco repetições contra cinco da base, nos 39 países travados (`tools/bench/cases.py`;
+medianas):
 
-| | países | atraso, mediana dos países | pior país |
-|---|---:|---:|---|
-| até 1952 | 21 | 36 meses | Pérsia, 98 meses |
-| até 1984 | 30 | 28 meses | Romênia, 124 meses |
+| | sem a chave | todas as áreas esperam | só o ensino espera (a regra) |
+|---|---:|---:|---:|
+| casas iniciadas até 1952 | 6.262 | 4.986 | 6.147 |
+| casas iniciadas até 1984 | 27.680 | 22.678 | 24.714 |
+| atraso da mesma casa até 1952, meses | | 29 | 0,5 |
+| hospitais iniciados até 1984 | 1.968 | 2.358 | 2.651 |
+| escolas iniciadas até 1952 | 11 | 1.040 | 1.025 |
+| alfabetização em 1952 | 42,8 % | +4,3 pontos | +3,5 pontos |
+| alfabetização em 1984 | 57,7 % | +18,0 pontos | +17,8 pontos |
+| expectativa de vida em 1984, anos | 59,7 | +6,9 | +7,0 |
+| população em 1984 | 829 milhões | −6,3 % | −5,6 % |
+| PIB em 1984 | | −1,8 % (não passa do ruído) | 0,0 % (não passa do ruído) |
+| dívida pública em 1984, pontos do PIB | 24,9 | +2,2 | +3,2 |
 
-O atraso é a diferença contra a rodada sem a chave. Quem espera é a moradia: até 1952, a casa mediana começa
-no mês 223, contra 185 sem a chave (contados de janeiro de 1925), e começam 5.070 casas em vez de 6.319; até
-1984, 22.889 em vez de 27.997. Hospital e laboratório não atrasam na mediana. Ferrovia, estrada e usina
-públicas quase não existem nesses países, e a fábrica do
-Estado não espera: com uma escola em obra em Portugal, a encomendada leva 18 meses com e sem a chave. Depois de 1952 parte da
-diferença é procura menor, porque a população é menor; não separei as duas causas.
+A alfabetização, a expectativa de vida, a população e a dívida passam do ruído nas duas versões (p = 0,008).
+O atraso é o da mesma obra na ordem de início (a 10ª casa contra a 10ª casa), mediana dos países. Depois de
+1952 parte das casas a menos é procura menor, porque a população é menor; não separei as duas causas.
+Ferrovia, estrada e usina públicas quase não existem nesses países: 26 obras até 1952 sem a chave, 6 na
+primeira versão e 7 na regra. A fábrica do Estado não espera: com uma escola em obra em Portugal, a encomendada
+leva 18 meses com e sem a chave. Nos países minúsculos (São Marinho, Liechtenstein, Mônaco, Andorra e Tuva) a
+faixa do PIB por pessoa de 1984 entre as repetições se sobrepõe à da base.
+
+**Por que só com uma escola na fila.** A escola por conta sobe sozinha. Quando há mais de uma em obra, cada uma
+coube inteira na parte do mês, e o país não precisa da regra: elas contam como prometidas para todas as áreas,
+como antes. Soltar as outras áreas também nesse caso mudava os países que já construíam escola. População de
+1984 contra a base, mediana e faixa dos cinco pares:
+
+| | solta as áreas com qualquer escola na fila | só com uma (a regra) |
+|---|---:|---:|
+| Índia | +34,7 milhões (24,2 a 35,0) | +1,3 (−4,5 a +4,5), ruído |
+| China | +32,3 milhões (31,8 a 35,0) | +0,4 (−3,7 a +1,6), ruído |
+| URSS | +19,2 milhões (18,7 a 20,2) | +2,9 (2,0 a 4,4), 0,6 % da população |
+
+**Fora dos 39, Argentina e Espanha fazem o mesmo caminho.** Em 1984 têm 6,4 % e 4,6 % menos gente que a base,
+nas cinco repetições. As duas também passavam décadas sem abrir escola, mas não cabem na definição da lista:
+a Argentina começa com 72 % de alfabetizados (o corte é 70 %), e a Espanha abre a primeira escola em 1942–43,
+18 anos depois do início (o corte é 20). Com a regra, as duas abrem em janeiro de 1925.
+
+| | Argentina: base | com a regra | Espanha: base | com a regra |
+|---|---:|---:|---:|---:|
+| escolas iniciadas até 1952 | 0 | 49 | 23 | 50 |
+| alfabetização em 1952 | 84,7 % | 87,8 % | 77,7 % | 80,1 % |
+| filhos por mulher em 1952 | 3,79 | 3,43 | 4,68 | 4,42 |
+| mortes por mil em 1952 | 12,0 | 11,5 | 13,6 | 13,2 |
+| migração por mil em 1952 | +4,5 | +4,5 | −2,9 | −2,8 |
+| alfabetização em 1984 | 93,1 % | 95,5 % | 90,5 % | 91,9 % |
+| filhos por mulher em 1984 | 1,76 | 1,76 | 1,79 | 1,76 |
+| mortes por mil em 1984 | 7,4 | 7,8 | 7,4 | 7,5 |
+| migração por mil em 1984 | +4,1 | +4,1 | −2,6 | −2,6 |
+
+Somando os sessenta anos, a Argentina tem 2,4 milhões de nascimentos a menos, 0,5 milhão de mortes a menos e
+0,2 milhão a menos de imigrantes; a Espanha, 3,6 milhões de nascimentos a menos, 1,0 milhão de mortes a menos e
+0,2 milhão a menos de emigrantes. A queda da natalidade só vem mais cedo: em 1984 os filhos por mulher já são
+quase os mesmos. Hospitais e casas quase não mudam até 1952.
 
 **O que falta.** O Estado do perfil `rd1` só constrói o ensino fundamental (`schooling` está
 desligada); com ela ligada, médio e superior disputam a mesma verba, e a medida precisa ser refeita.

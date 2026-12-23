@@ -11,7 +11,7 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::game::GameCommand;
 use bf_ui_kit::theme::sans;
-use bf_ui_kit::tokens::{color, size, space};
+use bf_ui_kit::tokens::{color, radius, size, space};
 use bf_ui_kit::{Button, ButtonSize};
 use egui::{Rect, RichText, Ui, vec2};
 
@@ -719,6 +719,7 @@ fn front(
                         &(k + 1).to_string(),
                     ),
                     f.order(),
+                    true,
                 ) {
                     out.commands.push(GameCommand::SetPosture {
                         tag: v.me.clone(),
@@ -1189,12 +1190,15 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
 const NEAR_PEACE: i32 = 100;
 
 /// Hold or attack: two buttons, the one in force marked (a mixed order marks neither); the key tip
-/// (`family`, `id`, `key`) switches it. Returns the order asked.
+/// (`family`, `id`, `key`) switches it. `whole`: every front follows the order; with one apart the
+/// order keeps its mark, as an outline, and a click on it takes that front back. Returns the order
+/// asked.
 pub(super) fn posture(
     ui: &mut Ui,
     i18n: &I18n,
     (family, id, key): (char, String, &str),
     order: Option<bool>,
+    whole: bool,
 ) -> Option<bool> {
     // Hold on the left whatever side the layout fills from.
     let sides = if ui.layout().prefer_right_to_left() {
@@ -1206,8 +1210,10 @@ pub(super) fn posture(
     let mut area = egui::Rect::NOTHING;
     for attack in sides {
         let label = i18n.tr(if attack { "war-attack" } else { "war-hold" });
-        let b = if order == Some(attack) {
+        let b = if order == Some(attack) && whole {
             Button::primary(&label)
+        } else if order == Some(attack) {
+            Button::secondary(&label)
         } else {
             Button::ghost(&label)
         }
@@ -1219,7 +1225,13 @@ pub(super) fn posture(
             "war-hold-note"
         })));
         area = area.union(b.rect);
-        if b.clicked() && order != Some(attack) {
+        if order == Some(attack) && !whole {
+            let line = egui::Stroke::new(1.5, color::ACCENT);
+            ui.painter()
+                .rect_stroke(b.rect, radius::MD, line, egui::StrokeKind::Inside);
+        }
+        // With a front apart the marked one is clicked too: the order takes that front back.
+        if b.clicked() && (order != Some(attack) || !whole) {
             want = Some(attack);
         }
     }

@@ -283,6 +283,10 @@ pub struct GameWorld {
     /// `switch_by_level`); empty while it is off. Written with the economy (`ECON`).
     #[serde(default)]
     pub switching: crate::econ::switching::SwitchingState,
+    /// Who lost a job or an income from the land, by region (`econ::livelihood`, switch
+    /// `lost_living`); empty while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub livelihood: crate::econ::livelihood::LivelihoodState,
 }
 
 impl HashState for GameWorld {
@@ -466,6 +470,11 @@ impl HashState for GameWorld {
             h.section("switching");
             self.switching.hash_state(h);
         }
+        // Worlds that do not count who lost a living keep their hash.
+        if !self.livelihood.is_empty() {
+            h.section("livelihood");
+            self.livelihood.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -587,6 +596,7 @@ impl GameWorld {
             farms: Default::default(),
             drive_years: Default::default(),
             switching: Default::default(),
+            livelihood: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2270,6 +2280,11 @@ pub struct Switches {
     /// currency, the history and the agendas read `econ::gold::unemployment` as before. Off:
     /// every peasant is unemployed and nobody on the street is.
     pub own_plot_is_work: bool,
+    /// DEP1 (`econ::livelihood`, docs/depression.pt-BR.md, "A regra"): the `unemployment` the
+    /// movements read counts who lost a living: in the towns, the workers laid off and not hired
+    /// again; on the land, the fall of the real income below its own trend. Takes the place of
+    /// `own_plot_is_work` in that reading. Off: as that switch says.
+    pub lost_living: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -2280,6 +2295,11 @@ pub struct Switches {
     /// deliver of the week's ammunition, less and less under a week of combat in stock. Off: the
     /// front has only what the market delivered, however full the depot.
     pub depot_ammunition: bool,
+    /// AE1 A, no army, no orders (`war::CountryWar::without_forces`, docs/war.pt-BR.md, "Sem
+    /// exército, sem encomenda (AE1 A)"): in peace a country with no formation and none ordered
+    /// buys nothing for the depot, and the AI's military target goes to zero. Off: its whole
+    /// military ceiling fills a depot nobody uses.
+    pub no_army_no_orders: bool,
     /// EW1 (A) (`econ::scarcity`, docs/labour-scarcity.pt-BR.md): a state whose plants have
     /// manual places left empty pays more, +10 % of the wage share for each 1 % empty (up to 95 %
     /// of value added); a new plant may hire away from the old ones while fewer than 5 % of the
@@ -2414,7 +2434,8 @@ pub struct Switches {
     /// A poor state's schools (`econ::public::market_works`, docs/population.pt-BR.md, "A escola
     /// que nunca começa"): a school the month's education share cannot pay whole starts if it
     /// costs up to `econ::public::SCHOOL_MONTHS` of those shares, one at a time, and the state
-    /// pays it as it goes up. Off: a level starts only when one month's share pays all of it.
+    /// pays it as it goes up, out of the education share alone. Off: a level starts only when one
+    /// month's share pays all of it.
     pub schools_on_account: bool,
     /// The method switches spread over the year (`docs/confidence.pt-BR.md`, "O gargalo de
     /// ferramentas"): each month a twelfth of the regions looks at its methods and pays the
@@ -2916,6 +2937,7 @@ impl Switches {
         "customs_duties",
         "demob_follows_war",
         "depot_ammunition",
+        "no_army_no_orders",
         "depot_cap",
         "equip_abroad",
         "essential_men",
@@ -2957,6 +2979,7 @@ impl Switches {
         "launcher_range",
         "law_by_years",
         "ledger_record",
+        "lost_living",
         "lost_territory",
         "market_orders_trade",
         "market_stock",
@@ -3068,6 +3091,7 @@ impl Switches {
             "construction_loop_fix" => self.construction_loop_fix = true,
             "contagion_pull" => self.contagion_pull = true,
             "own_input_fix" => self.own_input_fix = true,
+            "lost_living" => self.lost_living = true,
             "own_plot_is_work" => self.own_plot_is_work = true,
             "seed_state_budget" => self.seed_state_budget = true,
             "gradual_switches" => self.gradual_switches = true,
@@ -3082,6 +3106,7 @@ impl Switches {
             "customs_duties" => self.customs_duties = true,
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
+            "no_army_no_orders" => self.no_army_no_orders = true,
             "depot_cap" => self.depot_cap = true,
             "equip_abroad" => self.equip_abroad = true,
             "essential_men" => self.essential_men = true,
@@ -3482,6 +3507,7 @@ pub fn schedule_with_diag(
             to_vacancy: switches.migration_to_vacancy,
             savings_follow: switches.savings_follow_people,
             from_all: switches.call_up_from_all,
+            lost_living: switches.lost_living,
         });
         // C3a: the confidence reads the banking laws (`Switches::banking_law`).
         let insurance = politics.clone().filter(|_| switches.banking_law);

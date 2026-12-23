@@ -36,7 +36,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         return;
     };
     ui.spacing_mut().item_spacing.y = space::XS;
-    bf_ui_kit::small(ui, &i18n.tr("forces-basis"));
+    bf_ui_kit::small(ui, &reading(i18n, f));
     bf_ui_kit::gap(ui, space::SM);
     summary(ui, i18n, f, cx.view.map_or(0.0, |v| v.gdp_last_year));
     if let Some(sv) = &f.service {
@@ -673,6 +673,26 @@ fn composition(ui: &mut Ui, cx: &mut TabContext<'_>) {
     }
 }
 
+/// When the numbers below were read, and how often: by the month, or by the week in a
+/// mobilization or at war with the rules that move them ([`crate::forces_view::week_read`]).
+fn reading(i18n: &I18n, f: &ForcesView) -> String {
+    match f.week {
+        // The Tuesday the week starts on.
+        Some(w) => {
+            let day = laplace_schelling::calendar::Date::from_days(w * 7 - 2);
+            let day = crate::text::date_long(i18n, day);
+            i18n.tr_args("forces-reading-week", &[("date", arg(day))])
+        }
+        None => i18n.tr_args(
+            "forces-reading-month",
+            &[
+                ("month", arg(i18n.tr(&format!("month-{}", f.month.1)))),
+                ("year", arg(f.month.0.to_string())),
+            ],
+        ),
+    }
+}
+
 fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
     bf_ui_kit::heading(ui, &i18n.tr("forces-summary"));
     let n = |x: i64| i18n.int(x);
@@ -716,7 +736,7 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
             "forces-mobilizing",
             &[
                 ("reported", arg(n(f.called_up))),
-                ("total", arg(n(f.called_up + f.reserve))),
+                ("home", arg(n(f.reserve))),
             ],
         )
     } else {
@@ -819,15 +839,14 @@ fn call_up_room(
 /// MU1 (`depot_ammunition`): what the market delivers of the front's ammunition, how long the
 /// depot makes up the rest at this pace, and the rationing under a week of combat.
 fn ammunition(ui: &mut Ui, i18n: &I18n, a: &crate::forces_view::AmmunitionLine) {
-    let share = |x: f64| pct(i18n, x * 100.0, 0);
+    // Short of the whole order it never reads 100 %.
+    let share = |x: f64| {
+        let digits = usize::from((0.995..1.0).contains(&x));
+        crate::text::share_text(i18n, if x < 1.0 { x.min(0.999) } else { x }, digits)
+    };
     let weeks = |x: f64| i18n.tr_args("forces-ammo-weeks", &[("weeks", arg(i18n.decimal(x, 1)))]);
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::caption(ui, &i18n.tr("forces-ammo"));
-    bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-market"), &share(a.delivered));
-    match a.weeks_left {
-        Some(w) => bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-left"), &weeks(w)),
-        None => bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-alone"), &weeks(a.weeks_alone)),
-    }
     if a.rationed {
         let key = if a.weeks_alone > 0.0 {
             "forces-ammo-rationed"
@@ -835,6 +854,13 @@ fn ammunition(ui: &mut Ui, i18n: &I18n, a: &crate::forces_view::AmmunitionLine) 
             "forces-ammo-empty"
         };
         warn(ui, &i18n.tr_args(key, &[("share", arg(share(a.share)))]));
+    } else {
+        bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-available"), &share(a.share));
+    }
+    bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-market"), &share(a.delivered));
+    match a.weeks_left {
+        Some(w) => bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-left"), &weeks(w)),
+        None => bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-alone"), &weeks(a.weeks_alone)),
     }
     bf_ui_kit::small(ui, &i18n.tr("forces-ammo-note"));
 }
@@ -973,15 +999,20 @@ fn budget(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::BudgetLine, by_class
 /// takes, at most a class a January; with 3b, the room the class that leaves gives.
 fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
     let n = |x: i64| arg(i18n.int(x));
-    let head = i18n.tr_args(
-        "forces-by-class",
-        &[
-            ("target", n(b.target)),
-            ("here", n(b.here)),
-            ("class", n(b.class)),
-            ("months", Arg::Num(f64::from(b.months))),
-        ],
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::caption(ui, &i18n.tr("forces-by-class"));
+    let months = i18n.tr_args(
+        "forces-by-class-months-value",
+        &[("months", Arg::Num(f64::from(b.months)))],
     );
+    for (key, value) in [
+        ("forces-by-class-here", i18n.int(b.here)),
+        ("forces-by-class-target", i18n.int(b.target)),
+        ("forces-by-class-age", i18n.int(b.class)),
+        ("forces-by-class-months", months),
+    ] {
+        bf_ui_kit::stat_row(ui, &i18n.tr(key), &value);
+    }
     let change = arg(if b.next >= b.here {
         format!("+{}", i18n.int(b.next - b.here))
     } else {
@@ -1007,7 +1038,7 @@ fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
     } else {
         i18n.tr("forces-by-class-stuck")
     };
-    bf_ui_kit::small(ui, &format!("{head} {next}"));
+    bf_ui_kit::small(ui, &next);
     if let Some(room) = b.room {
         bf_ui_kit::small(
             ui,
@@ -1051,13 +1082,18 @@ fn reserve(ui: &mut Ui, i18n: &I18n, s: &crate::forces_view::ServiceView) {
             ],
         )
     };
-    bf_ui_kit::stat_row(ui, &i18n.tr("reserve-trained"), &i18n.int(s.reserve as i64));
+    let reserve = s.reserve as i64;
     bf_ui_kit::small(ui, &service);
-    bf_ui_kit::stat_row(
-        ui,
-        &i18n.tr("reserve-mobilizable"),
-        &i18n.int(s.mobilizable),
-    );
+    bf_ui_kit::gap(ui, space::SM);
+    bf_ui_kit::caption(ui, &i18n.tr("reserve-mobilizable"));
+    for (key, value) in [
+        ("reserve-in-service", s.mobilizable - reserve),
+        ("reserve-trained", reserve),
+        ("reserve-total", s.mobilizable),
+    ] {
+        bf_ui_kit::stat_row(ui, &i18n.tr(key), &i18n.int(value));
+    }
+    bf_ui_kit::small(ui, &i18n.tr("reserve-mobilizable-note"));
     if s.cohorts.is_empty() {
         return;
     }
@@ -1107,7 +1143,10 @@ fn table(ui: &mut Ui, i18n: &I18n, f: &ForcesView, st: &mut OrdersUi) {
                 "forces-col-equipment",
                 "forces-col-training",
             ] {
-                ui.strong(i18n.tr(key));
+                let head = ui.strong(i18n.tr(key));
+                if key == "forces-col-equipment" || key == "forces-col-training" {
+                    head.on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("forces-basis")));
+                }
             }
             ui.label("");
             ui.end_row();
@@ -1666,40 +1705,37 @@ fn new_order(
             continue;
         }
         bf_ui_kit::caption(ui, &i18n.tr(domain_key(domain)));
-        ui.horizontal_wrapped(|ui| {
-            for o in of {
-                k += 1;
-                let picked = st.unit.as_deref() == Some(o.unit.as_str());
-                let label = if o.no_maker {
-                    format!(
-                        "{} ({})",
-                        unit_name(i18n, &o.unit),
-                        i18n.tr("orders-no-maker-short")
-                    )
-                } else {
-                    unit_name(i18n, &o.unit)
-                };
-                let b = if picked {
-                    Button::primary(&label)
-                } else {
-                    Button::secondary(&label)
-                }
-                .size(ButtonSize::Small)
-                .show(ui);
-                if b.clicked()
-                    || keys::item(
-                        ui,
-                        'U',
-                        format!("orders.unit.{}", o.unit),
-                        &k.to_string(),
-                        b.rect,
-                    )
-                {
-                    st.unit = Some(o.unit.clone());
-                    st.confirming = false;
-                }
+        // Each type keeps the number of its shortcut; those nobody sells come last, together.
+        let first = k + 1;
+        k += of.len();
+        let (none, made): (Vec<_>, Vec<_>) = (first..).zip(of).partition(|(_, o)| o.no_maker);
+        for (list, unmade) in [(made, false), (none, true)] {
+            if list.is_empty() {
+                continue;
             }
-        });
+            ui.horizontal_wrapped(|ui| {
+                if unmade {
+                    bf_ui_kit::small(ui, &i18n.tr("orders-no-maker-short"));
+                }
+                for (k, o) in list {
+                    let label = unit_name(i18n, &o.unit);
+                    let b = if st.unit.as_deref() == Some(o.unit.as_str()) {
+                        Button::primary(&label)
+                    } else if unmade {
+                        Button::ghost(&label)
+                    } else {
+                        Button::secondary(&label)
+                    }
+                    .size(ButtonSize::Small)
+                    .show(ui);
+                    let id = format!("orders.unit.{}", o.unit);
+                    if b.clicked() || keys::item(ui, 'U', id, &k.to_string(), b.rect) {
+                        st.unit = Some(o.unit.clone());
+                        st.confirming = false;
+                    }
+                }
+            });
+        }
     }
     let Some(o) = st
         .unit

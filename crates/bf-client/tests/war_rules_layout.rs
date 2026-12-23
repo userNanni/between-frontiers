@@ -13,15 +13,16 @@ use common::layout::*;
 mod war_rules;
 
 /// Text of each of the three sections: the pay, the ceiling reached, the rationing.
-const TEXTS: [(&str, [&str; 5]); 2] = [
+const TEXTS: [(&str, [&str; 6]); 2] = [
     (
         "pt-BR",
         [
             "Reservistas convocados",
             "ficam no trabalho",
-            "A convocação chegou ao teto",
+            "Novas convocações só para repor",
             "O mercado entrega",
-            "Racionamento",
+            "Munição racionada",
+            "Leitura semanal",
         ],
     ),
     (
@@ -29,9 +30,10 @@ const TEXTS: [(&str, [&str; 5]); 2] = [
         [
             "Reservists called up",
             "stay at work",
-            "The call-up has reached its ceiling",
+            "New call-ups only replace losses",
             "The market delivers",
-            "Rationing",
+            "Ammunition rationed",
+            "Read weekly",
         ],
     ),
 ];

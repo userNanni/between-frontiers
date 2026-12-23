@@ -395,7 +395,8 @@ fn orders(ui: &mut Ui, i18n: &I18n, w: &WarView, out: &mut Out) {
                         ui,
                         i18n,
                         ('A', format!("fronts.all.{}", f.enemy), &(k + 1).to_string()),
-                        apart.is_none().then_some(f.attack),
+                        Some(f.attack),
+                        apart.is_none(),
                     );
                     if let Some(attack) = asked {
                         out.commands.push(GameCommand::SetPosture {
@@ -467,6 +468,7 @@ fn fronts(
                     i18n,
                     ('P', format!("fronts.posture.{}", f.id), &n),
                     Some(f.attack),
+                    true,
                 );
                 if let Some(attack) = asked {
                     out.commands.push(GameCommand::SetFrontPosture {
