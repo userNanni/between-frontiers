@@ -2923,6 +2923,10 @@ pub struct Switches {
     /// of each state, times the ammunition the market delivered. Read with the rules. Off: the
     /// ammunition alone.
     pub supply_path: bool,
+    /// ES1 (docs/tax-floor.pt-BR.md): a tax cut made with cash to spare is weighed against the
+    /// revenue at the historical rates and taken back a step a year once the cash is at the
+    /// reserve. Off: the cash is weighed against the revenue the cut left, and it stays cut.
+    pub taxes_climb_back: bool,
     /// FN17 (`war::ai_orders`, docs/war.pt-BR.md, "A IA encomenda navios e aviões"): each January
     /// a country without a player orders new ships and aircraft with `threat_share` of the room
     /// over its needs times its threat ratio (that room over the IA5 peace ceiling), instead of
@@ -3158,6 +3162,7 @@ impl Switches {
         "supply_path",
         "switch_by_level",
         "switch_by_real_loss",
+        "taxes_climb_back",
         "threat_orders",
         "tractor_cost_by_source",
         "tractor_hands_by_source",
@@ -3344,6 +3349,7 @@ impl Switches {
             "split_state_buyers" => self.split_state_buyers = true,
             "state_industry" => self.state_industry = true,
             "supply_path" => self.supply_path = true,
+            "taxes_climb_back" => self.taxes_climb_back = true,
             "threat_orders" => self.threat_orders = true,
             "trade_by_pair" => self.trade_by_pair = true,
             "trade_gross" => self.trade_gross = true,
@@ -3779,6 +3785,7 @@ pub fn schedule_with_diag(
             by_level: switches.switch_by_level,
             family_hours: switches.family_hours_unpaid,
             real_loss: switches.switch_by_real_loss,
+            taxes_climb_back: switches.taxes_climb_back,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
