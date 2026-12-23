@@ -196,13 +196,14 @@ pub fn no_overlapping_text(h: &Harness<'_, App>, case: &str) -> Vec<String> {
     };
     for n in labels.iter().filter(|n| numeric(&n.label)) {
         let wide = h.ctx.fonts_mut(|f| {
-            f.layout_no_wrap(
-                n.label.clone(),
-                bf_ui_kit::theme::sans(bf_ui_kit::tokens::size::SMALL),
-                egui::Color32::WHITE,
-            )
-            .size()
-            .x
+            // A number is in the sans or, on paper, typed, where a short one is narrower.
+            let mut wide = |font| {
+                f.layout_no_wrap(n.label.clone(), font, egui::Color32::WHITE)
+                    .size()
+                    .x
+            };
+            let small = bf_ui_kit::tokens::size::SMALL;
+            wide(bf_ui_kit::theme::sans(small)).min(wide(bf_ui_kit::theme::typed_bold(small)))
         });
         if n.rect.width() + 1.0 < wide {
             out.push(format!(

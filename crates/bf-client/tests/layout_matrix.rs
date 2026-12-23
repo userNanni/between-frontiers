@@ -606,10 +606,14 @@ fn the_debts_tab_holds_many_and_long() {
             let case = format!("{locale} {w}×{hh} at {scale} % ({lw}×{lh}) debts");
             failures.extend(check(&h, &case));
             failures.extend(no_overlapping_text(&h, &case));
-            failures.extend(close_beside_tabs(
+            failures.extend(close_on_the_sheet(
                 &h,
                 &case,
-                if locale == "en" { "Close" } else { "Fechar" },
+                if locale == "en" {
+                    ("Government", "Close")
+                } else {
+                    ("Governo", "Fechar")
+                },
             ));
             if h.query_all(egui_kittest::kittest::by().label_contains("Serbs"))
                 .next()
@@ -658,9 +662,13 @@ fn the_debts_tab_holds_many_and_long() {
     );
 }
 
-/// The window's close button (an X) sits on the line of its tabs, centred with them, clear of
-/// them and inside the window.
-fn close_beside_tabs(h: &Harness<'_, App>, case: &str, close: &str) -> Vec<String> {
+/// The folder's close button (an X) sits at the right end of the title's line, on the sheet under
+/// the tabs.
+fn close_on_the_sheet(
+    h: &Harness<'_, App>,
+    case: &str,
+    (title, close): (&str, &str),
+) -> Vec<String> {
     let all = nodes(h);
     let Some(x) = all
         .iter()
@@ -679,15 +687,29 @@ fn close_beside_tabs(h: &Harness<'_, App>, case: &str, close: &str) -> Vec<Strin
             x.rect
         ));
     }
-    for t in &tabs {
-        if (t.rect.center().y - x.rect.center().y).abs() > 2.0 {
-            out.push(format!(
-                "{case}: close {:?} not on the line of tab {:?} {:?}",
-                x.rect, t.label, t.rect
-            ));
+    let place = |label: &str, role| {
+        all.iter()
+            .find(|n| n.label == label && role == n.role)
+            .map(|n| n.rect)
+    };
+    match place(title, egui::accesskit::Role::Label) {
+        Some(t) if (t.center().y - x.rect.center().y).abs() <= 4.0 && t.right() < x.rect.left() => {
         }
-        if t.rect.intersects(x.rect) {
-            out.push(format!("{case}: close {:?} over tab {:?}", x.rect, t.label));
+        t => out.push(format!(
+            "{case}: close {:?} not on the line of the title {t:?}",
+            x.rect
+        )),
+    }
+    let window = all.iter().find(|n| n.label == "government").map(|n| n.rect);
+    if !window.is_some_and(|w| w.contains_rect(x.rect) && w.right() - x.rect.right() < 40.0) {
+        out.push(format!("{case}: close {:?} not at the corner", x.rect));
+    }
+    for t in &tabs {
+        if t.rect.bottom() > x.rect.top() {
+            out.push(format!(
+                "{case}: close {:?} beside tab {:?}",
+                x.rect, t.label
+            ));
         }
     }
     out
@@ -748,7 +770,7 @@ fn the_country_is_chosen_by_keyboard() {
 
 /// The works tab with a long queue: Britain with every public work the rule allows asked for,
 /// a hundred and more, fits every size in both languages. (The tabs' line is the debts test's: the
-/// order's own choice reads as tabs to `close_beside_tabs`.)
+/// order's own choice reads as tabs to `close_on_the_sheet`.)
 #[test]
 fn the_works_tab_holds_a_long_queue() {
     use laplace_schelling::calendar::Date;

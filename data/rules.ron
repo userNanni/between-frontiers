@@ -307,6 +307,10 @@
     // and eats is income, at base prices, on the state's screen and in the fall of the farm
     // income `lost_living` reads. Off: only money counts.
     own_food_is_income: false,
+    // GT1 (`econ::farm_pay`, docs/land-people.pt-BR.md): a farm weighs its methods, to switch and
+    // for a new level, with what the land pays in the country over the last year. Off: with the
+    // country's average pay, towns included.
+    farm_wage_picks_method: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
@@ -327,6 +331,10 @@
     // of GDP a year up, a tenth of the gap a month down). Needs ai_budget. Off: a month's step
     // rounds to zero, and in peace the budget hardly ever rises.
     peace_budget_pace: false,
+    // GV4 (`war::rearm`): in peace the AI's military budget closes a third of the gap to its target
+    // a year, at least half a point of GDP; taxes pay the excess, and debt the rest. Needs
+    // peace_budget_pace. Off: half a point a year at most, out of the other purchases.
+    peace_budget_gap: false,
     // AE1a (`war::founding`): a colony that leaves by agreement takes its share of the metropole's
     // colonial troops, and a country born during the campaign raises its army a class each January
     // toward the median of the countries with its military law, within its budget. Off: it has no

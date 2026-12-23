@@ -308,6 +308,14 @@ pub struct GameWorld {
     /// switch `agenda_tension`); empty while it is off. Written with the war.
     #[serde(default)]
     pub agenda_tension: crate::agenda_tension::AgendaTension,
+    /// What pays for the AI's rearmament in peace beyond the other purchases (`crate::war::rearm`,
+    /// switch `peace_budget_gap`); empty while it is off. Written with the economy.
+    #[serde(default)]
+    pub rearmament: crate::war::rearm::Rearmament,
+    /// What the land pays in each country, followed over a year (`econ::farm_pay`, switch
+    /// `farm_wage_picks_method`); empty while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub farm_pay: crate::econ::farm_pay::FarmPay,
 }
 
 impl HashState for GameWorld {
@@ -521,6 +529,16 @@ impl HashState for GameWorld {
             h.section("agenda_tension");
             self.agenda_tension.hash_state(h);
         }
+        // Worlds that keep none keep their hash.
+        if !self.rearmament.is_empty() {
+            h.section("rearmament");
+            self.rearmament.hash_state(h);
+        }
+        // Worlds whose farms read the country's average pay keep their hash.
+        if !self.farm_pay.is_empty() {
+            h.section("farm_pay");
+            self.farm_pay.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -648,6 +666,8 @@ impl GameWorld {
             remainders: Default::default(),
             claim_memory: Default::default(),
             agenda_tension: Default::default(),
+            rearmament: Default::default(),
+            farm_pay: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2376,6 +2396,11 @@ pub struct Switches {
     /// GDP. Off: only money counts, and a family that loses its farm but eats from its plot
     /// looks almost without income.
     pub own_food_is_income: bool,
+    /// GT1 (`econ::farm_pay`, docs/land-people.pt-BR.md, "O salário do campo (GT1)"): a farm
+    /// weighs its methods, to switch and for a new level, with what the land pays in the country
+    /// over the last year, not with the average pay that counts the towns. Pays nobody more or
+    /// less. Off: the country's average, for every plant.
+    pub farm_wage_picks_method: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -2401,6 +2426,10 @@ pub struct Switches {
     /// "O passo da paz"). Needs `ai_budget`. Off: a month's step rounds to zero, so in peace the
     /// military budget hardly ever rises, and it stops falling before it reaches its target.
     pub peace_budget_pace: bool,
+    /// GV4 (`war::rearm`, docs/ai.pt-BR.md, "A distância até a meta"): in peace the AI's military
+    /// budget closes a third of the gap to its target a year, at least half a point of GDP; taxes
+    /// pay the excess, and debt the rest. Needs `peace_budget_pace`. Off: half a point at most.
+    pub peace_budget_gap: bool,
     /// AE1a, the new country's army (`war::founding`, docs/war.pt-BR.md, "O exército do país novo
     /// (AE1a)"): a colony that leaves by agreement takes its share of the metropole's colonial
     /// troops, and a country born during the campaign raises its army a class each January toward
@@ -3108,6 +3137,7 @@ impl Switches {
         "no_army_no_orders",
         "no_army_no_purchases",
         "peace_budget_pace",
+        "peace_budget_gap",
         "founding_army",
         "depot_cap",
         "equip_abroad",
@@ -3154,6 +3184,7 @@ impl Switches {
         "ledger_record",
         "lost_living",
         "own_food_is_income",
+        "farm_wage_picks_method",
         "lost_territory",
         "market_orders_trade",
         "market_stock",
@@ -3284,6 +3315,7 @@ impl Switches {
             "own_input_fix" => self.own_input_fix = true,
             "lost_living" => self.lost_living = true,
             "own_food_is_income" => self.own_food_is_income = true,
+            "farm_wage_picks_method" => self.farm_wage_picks_method = true,
             "own_plot_is_work" => self.own_plot_is_work = true,
             "seed_state_budget" => self.seed_state_budget = true,
             "gradual_switches" => self.gradual_switches = true,
@@ -3301,6 +3333,7 @@ impl Switches {
             "no_army_no_orders" => self.no_army_no_orders = true,
             "no_army_no_purchases" => self.no_army_no_purchases = true,
             "peace_budget_pace" => self.peace_budget_pace = true,
+            "peace_budget_gap" => self.peace_budget_gap = true,
             "founding_army" => self.founding_army = true,
             "depot_cap" => self.depot_cap = true,
             "equip_abroad" => self.equip_abroad = true,
@@ -3728,6 +3761,11 @@ pub fn schedule_with_diag(
             from_all: switches.call_up_from_all,
             lost_living: switches.lost_living,
             own_food: switches.own_food_is_income,
+            farm_pay: switches
+                .farm_wage_picks_method
+                .then_some(crate::econ::monthly::WageFloor(
+                    switches.small_market_wage_floor,
+                )),
         });
         // C3a: the confidence reads the banking laws (`Switches::banking_law`).
         let insurance = politics.clone().filter(|_| switches.banking_law);

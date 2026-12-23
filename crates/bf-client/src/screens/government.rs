@@ -1,11 +1,11 @@
 //! Government: one window over the map with a tab per area the player governs (budget, money
 //! and debt, laws). Each tab is a function in its own module that draws into the window's body
-//! and pushes the commands the player gave; this module owns the window, the tabs and the
-//! hand-off of the commands to the simulation.
+//! and pushes the commands the player gave; this module owns the window (a paper folder, see
+//! `bf_ui_kit::dossier`), the tabs and the hand-off of the commands to the simulation.
 
 use bf_i18n::I18n;
 use bf_sim::game::GameCommand;
-use bf_ui_kit::tokens::space;
+use bf_ui_kit::{dossier, tokens::space};
 use egui::{Rect, Ui, Vec2};
 
 use super::region;
@@ -171,12 +171,10 @@ pub struct GovernmentResponse {
     pub renegotiate: Option<(String, bf_sim::treaty::Proposal)>,
 }
 
-/// Width of the head below which the title gives its room to the tabs.
-const TITLE_ROOM: f32 = 960.0;
-
 /// Space kept clear of the scroll bar on the right of the window's body.
 pub(super) const SCROLL_GUTTER: f32 = 16.0;
-/// Window size: wide enough for two columns of figures, short enough for 1600 × 900.
+/// Window size: wide enough for two columns of figures, short enough for 1600 × 900. It grows down
+/// to hold a longer page, as far as the screen goes.
 const WINDOW: Vec2 = Vec2::new(1040.0, 700.0);
 
 /// The smallest the player may make the window.
@@ -211,12 +209,16 @@ pub fn show(
     } = src;
     let mut out = GovernmentResponse::default();
     let top = screen.top() + super::top_bar::LEFT_BOTTOM;
-    let size = WINDOW.min(Vec2::new(
+    // How tall the open tab wants the window, as of the last frame.
+    let want_id = ui.make_persistent_id(("gov-want", window.tab as u8));
+    let want: f32 = ui.data(|d| d.get_temp(want_id)).unwrap_or(WINDOW.y);
+    let size = Vec2::new(WINDOW.x, want.max(WINDOW.y)).min(Vec2::new(
         screen.width() - 32.0,
         screen.bottom() - top - space::LG,
     ));
     let default = Rect::from_min_size(egui::pos2(screen.center().x - size.x / 2.0, top), size);
-    let (rect, moved) = super::window_frame(ui, "government", default, screen, place, MIN_WINDOW);
+    let (rect, folder, moved) =
+        super::window_folder(ui, "government", default, screen, place, MIN_WINDOW);
     out.place_done |= moved;
     // A later tick carries what the player changed.
     if snap.tick > window.drafts.tick {
@@ -234,19 +236,21 @@ pub fn show(
         works,
         tariffs,
     } = window;
-    region(ui, rect.shrink(space::XL), |ui| {
+    let options: Vec<(Tab, String)> = Tab::ALL
+        .iter()
+        .map(|t| (*t, i18n.tr(t.label_key())))
+        .collect();
+    let tips = Tab::ALL.map(|t| Tip::Command(t.command()));
+    let badges = Tab::ALL.map(|t| keys::badge_size(ui, t.command()));
+    let shown = *tab;
+    let row = dossier::tabs(ui, folder.tabs, tab, &options, &badges);
+    keys::tips_over(ui, tab, &options, &tips, row.rects, row.keys);
+    dossier::page_begin(ui);
+    let page = folder.page();
+    region(ui, page, |ui| {
+        bf_ui_kit::surface::set_paper(ui);
         ui.horizontal(|ui| {
-            // On a narrow window the tabs need the title's room.
-            if ui.available_width() >= TITLE_ROOM {
-                bf_ui_kit::title(ui, &i18n.tr("gov-title"));
-                ui.add_space(space::LG);
-            }
-            let options: Vec<(Tab, String)> = Tab::ALL
-                .iter()
-                .map(|t| (*t, i18n.tr(t.label_key())))
-                .collect();
-            let tips = Tab::ALL.map(|t| Tip::Command(t.command()));
-            keys::segmented(ui, tab, &options, &tips);
+            bf_ui_kit::title(ui, &i18n.tr("gov-title"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let label = i18n.tr("gov-close");
                 let tip = keys::tip(ui.ctx(), &label, id::BACK);
@@ -256,7 +260,6 @@ pub fn show(
                 }
             });
         });
-        bf_ui_kit::divider(ui);
         let Some(tag) = tag else {
             bf_ui_kit::muted(ui, &i18n.tr("gov-no-player"));
             return;
@@ -287,26 +290,40 @@ pub fn show(
             _ => {}
         }
         // Each tab keeps its own place.
-        egui::ScrollArea::vertical()
-            .id_salt(("gov-tab", *tab as u8))
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                // Room on the right for the scroll bar.
-                let width = ui.available_width() - SCROLL_GUTTER;
-                ui.set_max_width(width);
-                super::scroll_keys(ui);
-                match *tab {
-                    Tab::Budget => super::budget::show(ui, &mut cx),
-                    Tab::Money => super::money::show(ui, &mut cx),
-                    Tab::Laws => super::laws::show(ui, &mut cx),
-                    Tab::Ledger => {}
-                    Tab::Forces => super::forces::show(ui, &mut cx),
-                    Tab::Works => super::works::show(ui, &mut cx),
-                    Tab::Trade => super::tariffs::show(ui, &mut cx),
-                }
-            });
+        // The laws fit their columns to the height left; the columns say what they hold.
+        let grows = *tab != Tab::Laws;
+        dossier::scroll(ui, ("gov-tab", *tab as u8), grows, |ui| {
+            // Room on the right for the scroll bar.
+            let width = ui.available_width() - SCROLL_GUTTER;
+            ui.set_max_width(width);
+            super::scroll_keys(ui);
+            match *tab {
+                Tab::Budget => super::budget::show(ui, &mut cx),
+                Tab::Money => super::money::show(ui, &mut cx),
+                Tab::Laws => super::laws::show(ui, &mut cx),
+                Tab::Ledger => {}
+                Tab::Forces => super::forces::show(ui, &mut cx),
+                Tab::Works => super::works::show(ui, &mut cx),
+                Tab::Trade => super::tariffs::show(ui, &mut cx),
+            }
+        });
     });
-    out.place_done |= super::window_grip(ui, "government", rect, place, MIN_WINDOW);
+    // A page opened in this frame is measured in the next one, under its own name.
+    if let Some(bottom) = dossier::page_need(ui).filter(|_| *tab == shown) {
+        let now = (bottom - page.top() + rect.height() - page.height()).ceil();
+        if (now - want).abs() > 0.5 {
+            ui.data_mut(|d| d.insert_temp(want_id, now));
+            ui.ctx().request_repaint();
+        }
+    }
+    out.place_done |= super::window_grip_in(
+        ui,
+        "government",
+        rect,
+        place,
+        MIN_WINDOW,
+        &bf_ui_kit::surface::PAPER,
+    );
     out
 }
 

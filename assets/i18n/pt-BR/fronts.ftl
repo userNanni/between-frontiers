@@ -45,6 +45,7 @@ fronts-objective-none = nenhum
 fronts-draw-map = Desenhar no mapa
 fronts-draw-list = Editar os estados
 fronts-select-front = Selecionar as divisões
+fronts-more = Mais opções da frente
 fronts-delete = Apagar a frente…
 fronts-new = Nova frente contra { ART($enemy) }
 fronts-drawing = Desenhando a frente contra { ART($enemy) }

@@ -43,6 +43,7 @@ relations-budget-why-no-forces = Sem tropa nem encomenda de tropa, não há o qu
 relations-budget-why-support = Em guerra, o apoio de { $support } segura a meta abaixo do teto de guerra de { $cap }.
 relations-budget-why-war-ceiling = Em guerra, no teto de guerra de { $cap } do PIB.
 relations-budget-pace = Sobe aos poucos: rearmar leva anos, a economia de guerra meses.
+relations-budget-fund = Impostos extras e dívida pagam { $extra } do PIB desse gasto.
 relations-budget-credit = O crédito segura o gasto: { $reach } do PIB é o que o orçamento alcança.
 # Agravo do neutro pelo bloqueio (NB1)
 relations-term-grievance = agravo pelo bloqueio

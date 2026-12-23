@@ -98,25 +98,25 @@ pub fn paint_icon(ui: &Ui, icon: Icon, rect: egui::Rect, color: Color32) {
 
 /// Square button showing only an icon; `tip` explains it on hover.
 pub fn icon_button(ui: &mut Ui, icon: Icon, side: f32, tip: &str, active: bool) -> Response {
-    use crate::tokens::{color, radius};
+    use crate::{surface::ink, tokens::radius};
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(side), egui::Sense::click());
     let tip_text = tip.to_owned();
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip_text.clone()));
     let hovered = response.hovered();
     let fill = if active {
-        color::ACCENT
+        ink(ui).accent
     } else if hovered {
-        color::SURFACE_HOVER
+        ink(ui).hover
     } else {
-        color::SURFACE_RAISED
+        ink(ui).raised
     };
     // Focused from the keyboard: the accent around it.
     let stroke = if active || response.has_focus() {
-        color::ACCENT
+        ink(ui).accent
     } else if hovered {
-        color::BORDER_STRONG
+        ink(ui).border_strong
     } else {
-        color::BORDER
+        ink(ui).border
     };
     ui.painter().rect(
         rect,
@@ -126,9 +126,9 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, side: f32, tip: &str, active: bool) 
         egui::StrokeKind::Inside,
     );
     let tint = if active {
-        color::ON_ACCENT
+        ink(ui).on_accent
     } else {
-        color::TEXT
+        ink(ui).text
     };
     paint_icon(ui, icon, rect.shrink(side * 0.24), tint);
     response
@@ -140,7 +140,7 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, side: f32, tip: &str, active: bool) 
 /// the header's other buttons, with a fill on hover and on focus (the accent around it when
 /// focused). `label` ("Close") is what screen readers read; `tip` ("Close (Esc)") shows on hover.
 pub fn close_button(ui: &mut Ui, label: &str, tip: &str) -> Response {
-    use crate::tokens::{color, radius};
+    use crate::{surface::ink, tokens::radius};
     const SIDE: f32 = 32.0;
     const MARK: f32 = 16.0;
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(SIDE), egui::Sense::click());
@@ -152,13 +152,13 @@ pub fn close_button(ui: &mut Ui, label: &str, tip: &str) -> Response {
         ui.painter().rect(
             rect,
             radius::MD,
-            color::SURFACE_HOVER,
+            ink(ui).hover,
             egui::Stroke::new(
                 1.0,
                 if focused {
-                    color::ACCENT
+                    ink(ui).accent
                 } else {
-                    color::BORDER
+                    ink(ui).border
                 },
             ),
             egui::StrokeKind::Inside,
@@ -170,9 +170,9 @@ pub fn close_button(ui: &mut Ui, label: &str, tip: &str) -> Response {
     let stroke = egui::Stroke::new(
         2.0,
         if hovered || focused {
-            color::TEXT
+            ink(ui).text
         } else {
-            color::TEXT_MUTED
+            ink(ui).text_muted
         },
     );
     ui.painter()
