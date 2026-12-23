@@ -163,8 +163,8 @@ Medido no `rd1` de 101 anos, uma rodada: a China e a Índia param cedo em 200 a 
 habitantes, e quem cresce chega a 440–570 até 1960. A informalidade sobe de 63 para 88 % do emprego na China e de
 59 para 79 % na Índia. A alfabetização não separa os grupos: em 1950 a Turquia, que cresce, tem 21 %, e a China,
 35 %. Gente por terra explica o salário e o trator, e pode explicar parte da informalidade. **Não está provado que
-explique a renda de 2022.** Falta saber qual porta fecha a obra nesses países: lucro, insumo, construção ou
-energia. A reforma chinesa de 1978 é dependência política, não meta.
+explique a renda de 2022.** A porta que fecha a obra nesses países é a demanda, e ela é sintoma de renda que cresce
+pouco (`closed-doors.pt-BR.md`). A reforma chinesa de 1978 é dependência política, não meta.
 
 ## 5. Os achados da guerra e a RC1
 
