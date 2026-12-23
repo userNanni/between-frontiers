@@ -1,0 +1,109 @@
+// The provinces and their borders up close, drawn into two textures the map's shader reads:
+// the province under each pixel (`fs_fill`) and how much of each kind of border covers it
+// (`fs_line`: r = country or coast, g = state, b = province, a = the selected country's outline).
+
+struct Uniforms {
+    origin: vec2<f32>,  // texel at the top-left corner
+    zoom: f32,          // pixels per texel
+    selected: u32,
+    size: vec2<f32>,    // of the textures
+    _pad: vec2<f32>,
+};
+
+@group(0) @binding(0) var<uniform> u: Uniforms;
+@group(0) @binding(1) var owners: texture_2d<u32>;
+
+const STEP: f32 = 1.0 / 64.0;
+
+fn to_px(steps: vec2<u32>) -> vec2<f32> {
+    return (vec2<f32>(steps) * STEP - u.origin) * u.zoom;
+}
+
+fn to_clip(px: vec2<f32>) -> vec4<f32> {
+    let p = px / u.size * 2.0 - 1.0;
+    return vec4<f32>(p.x, -p.y, 0.0, 1.0);
+}
+
+struct Fill {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) @interpolate(flat) id: u32,
+};
+
+@vertex
+fn vs_fill(@location(0) c: vec2<u32>) -> Fill {
+    let steps = vec2<u32>(c.x & 0xFFFFFu, (c.x >> 20u) | ((c.y & 0x7Fu) << 12u));
+    return Fill(to_clip(to_px(steps)), c.y >> 7u);
+}
+
+@fragment
+fn fs_fill(in: Fill) -> @location(0) u32 {
+    return in.id;
+}
+
+struct Line {
+    @builtin(position) pos: vec4<f32>,
+    // Pixels along the stretch and across it.
+    @location(0) at: vec2<f32>,
+    @location(1) @interpolate(flat) len: f32,
+    @location(2) @interpolate(flat) half_width: f32,
+    @location(3) @interpolate(flat) kind: vec4<f32>,
+};
+
+// Owner index in bits 0-14, state in bits 16-31; 0 for water.
+fn entry(id: u32) -> u32 {
+    if (id == 0u) { return 0u; }
+    return textureLoad(owners, vec2<i32>(i32(id % 256u), i32(id / 256u)), 0).r;
+}
+
+@vertex
+fn vs_line(
+    @builtin(vertex_index) i: u32,
+    @location(0) head: vec3<u32>,
+    @location(1) next: vec3<u32>,
+) -> Line {
+    var out: Line;
+    out.pos = vec4<f32>(0.0, 0.0, 2.0, 1.0);
+    if (head.z == 0u) { return out; }
+    let left = head.z & 0xFFFFu;
+    let right = head.z >> 16u;
+    let l = entry(left);
+    let r = entry(right);
+    let coast = left == 0u || right == 0u;
+    // How far in the camera is, as in the map's shader: states stand out from provinces.
+    let near = 1.0 - smoothstep(1.5, 6.0, 1.0 / u.zoom);
+    let lo = l & 0x7FFFu;
+    let ro = r & 0x7FFFu;
+    if (lo != ro) {
+        out.kind = vec4<f32>(select(0.85, 0.7, coast), 0.0, 0.0, 0.0);
+        out.half_width = select(1.3, 0.9, coast);
+        if (u.selected != 0u && (lo == u.selected || ro == u.selected)) {
+            out.kind.a = 1.0;
+        }
+    } else if (!coast && (l >> 16u) != (r >> 16u)) {
+        out.kind = vec4<f32>(0.0, 1.0, 0.0, 0.0);
+        out.half_width = 1.3 * (1.0 + near) * 0.75;
+    } else {
+        out.kind = vec4<f32>(0.0, 0.0, 1.0, 0.0);
+        out.half_width = 0.9;
+    }
+    let a = to_px(head.xy);
+    let b = to_px(next.xy);
+    let d = b - a;
+    out.len = length(d);
+    let along = select(vec2<f32>(1.0, 0.0), d / out.len, out.len > 0.0001);
+    let across = vec2<f32>(-along.y, along.x);
+    let reach = out.half_width + 1.0;
+    let x = array<f32, 6>(0.0, 1.0, 0.0, 0.0, 1.0, 1.0)[i];
+    let y = array<f32, 6>(-1.0, -1.0, 1.0, 1.0, -1.0, 1.0)[i];
+    out.at = vec2<f32>(mix(-reach, out.len + reach, x), y * reach);
+    out.pos = to_clip(a + along * out.at.x + across * out.at.y);
+    return out;
+}
+
+@fragment
+fn fs_line(in: Line) -> @location(0) vec4<f32> {
+    // Round ends, so that two stretches join without a notch.
+    let past = in.at.x - clamp(in.at.x, 0.0, in.len);
+    let d = length(vec2<f32>(past, in.at.y));
+    return in.kind * clamp(in.half_width + 0.5 - d, 0.0, 1.0);
+}

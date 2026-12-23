@@ -15,7 +15,7 @@ struct Uniforms {
     dim: f32,
     relief: f32,
     pastel: f32,
-    _pad0: f32,
+    vector: u32,  // 1: provinces and borders come from group 1
     _pad1: f32,
     _pad2: f32,
 };
@@ -27,6 +27,10 @@ struct Uniforms {
 @group(0) @binding(4) var fields: texture_2d<f32>;
 @group(0) @binding(5) var field_sampler: sampler;
 @group(0) @binding(6) var relief_tex: texture_2d<f32>;
+// Up close (`vector.wgsl`), one texel per pixel of the map on screen: the province, and how much
+// of each border covers it.
+@group(1) @binding(0) var near_ids: texture_2d<u32>;
+@group(1) @binding(1) var near_borders: texture_2d<f32>;
 
 struct VsOut {
     @builtin(position) pos: vec4<f32>,
@@ -112,7 +116,15 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     if (t.y < 0.0 || t.y >= u.map_size.y || t.x < 0.0 || t.x >= u.map_size.x) {
         return vec4<f32>(BEYOND * (1.0 - u.dim), 1.0);
     }
-    let id = id_at(t);
+    var id: u32;
+    var near = vec2<i32>(0, 0);
+    if (u.vector == 1u) {
+        let size = vec2<f32>(textureDimensions(near_ids));
+        near = vec2<i32>(clamp(in.uv * size, vec2<f32>(0.0), size - 1.0));
+        id = textureLoad(near_ids, near, 0).r;
+    } else {
+        id = id_at(t);
+    }
     let field = textureSampleLevel(fields, field_sampler, t / u.map_size, 0.0);
     let grain = value_noise(t * 0.35) * 0.5 + value_noise(t * 0.06) * 0.5;
 
@@ -165,6 +177,19 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         }
     }
 
+    // State borders: a hint at world scale; from mid zoom on, darker and twice as wide as
+    // province borders, so the two read apart. Province borders fade in as the camera zooms in.
+    let state_k = 1.0 - smoothstep(1.5, 6.0, u.texel_per_px);
+    let province_k = 1.0 - smoothstep(0.6, 2.2, u.texel_per_px);
+    if (u.vector == 1u) {
+        let edge = textureLoad(near_borders, near, 0);
+        col = mix(col, col * 0.62, province_k * 0.5 * edge.b);
+        col = mix(col, col * 0.42, (0.12 + state_k * 0.63) * edge.g);
+        col = mix(col, INK, edge.r);
+        col = mix(col, GOLD, edge.a);
+        return vec4<f32>(col * (1.0 - u.dim), 1.0);
+    }
+
     // Borders, kept about 1.3 screen pixels wide at every zoom.
     let w = max(u.texel_per_px * 1.3, 0.02);
     let n0 = id_at(t + vec2<f32>(w, 0.0));
@@ -179,9 +204,6 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let country_edge = id != 0u && (o0 != me || o1 != me || o2 != me || o3 != me);
     let province_edge = id != 0u && (n0 != id || n1 != id || n2 != id || n3 != id);
     let coast = id != 0u && (n0 == 0u || n1 == 0u || n2 == 0u || n3 == 0u);
-    // State borders: a hint at world scale; from mid zoom on, darker and twice as wide as
-    // province borders, so the two read apart.
-    let state_k = 1.0 - smoothstep(1.5, 6.0, u.texel_per_px);
     let st = state_of(id);
     let w2 = w * (1.0 + state_k);
     let state_edge = id != 0u && (other_state(n0, st) || other_state(n1, st)
@@ -194,9 +216,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     if (state_edge && !country_edge) {
         col = mix(col, col * 0.42, 0.12 + state_k * 0.63);
     } else if (province_edge && !country_edge) {
-        // Province borders, fainter, fade in as the camera zooms in.
-        let k = 1.0 - smoothstep(0.6, 2.2, u.texel_per_px);
-        col = mix(col, col * 0.62, k * 0.5);
+        col = mix(col, col * 0.62, province_k * 0.5);
     }
     if (country_edge) {
         col = mix(col, INK, select(0.85, 0.7, coast));

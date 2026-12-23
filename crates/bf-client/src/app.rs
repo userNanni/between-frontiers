@@ -3,6 +3,7 @@
 use bf_i18n::{I18n, Locale};
 use egui::{Rect, Ui};
 
+use crate::map::vector::{self, Buffers, Mesh};
 use crate::map::{MapData, MapView, gpu::MapGpu, read_ids};
 use crate::paths::Paths;
 use crate::saves::{self, Save};
@@ -272,9 +273,12 @@ impl App {
         };
         shared.refresh_saves();
         match load_world(&shared.paths) {
-            Ok((world, map)) => {
+            Ok((world, map, mesh)) => {
                 if let Some(rs) = &cc.wgpu_render_state {
-                    let gpu = MapGpu::new(&rs.device, &rs.queue, rs.target_format, &map);
+                    let gpu = {
+                        let vector = mesh.map(|m| Buffers::new(&rs.device, &rs.queue, m));
+                        MapGpu::new(&rs.device, &rs.queue, rs.target_format, &map, vector)
+                    };
                     rs.renderer.write().callback_resources.insert(gpu);
                 }
                 let mut view = MapView::new(&map);
@@ -409,7 +413,7 @@ fn read_optional<T: serde::de::DeserializeOwned>(path: &std::path::Path) -> Opti
     }
 }
 
-fn load_world(paths: &Paths) -> Result<(World, MapData), String> {
+fn load_world(paths: &Paths) -> Result<(World, MapData, Option<Mesh>), String> {
     let map_dir = paths.assets.join("map");
     let mut world = World::load(
         &map_dir.join("provinces.ron"),
@@ -436,8 +440,29 @@ fn load_world(paths: &Paths) -> Result<(World, MapData), String> {
     world.clauses = read_optional(&paths.data.join("diplomacy/clauses.ron"));
     let relief = crate::map::Relief::load(&map_dir.join("relief.png"))
         .unwrap_or_else(crate::map::Relief::flat);
-    let map = MapData::build(&world, w, h, ids, relief);
-    Ok((world, map))
+    let mut map = MapData::build(&world, w, h, ids, relief);
+    let mesh = match load_vector(&map_dir.join("provinces.arcs"), &map) {
+        Ok((v, mesh)) => {
+            map.vector = Some(v);
+            Some(mesh)
+        }
+        Err(e) => {
+            log(&format!("provinces.arcs: {e}; the borders stay in steps"));
+            None
+        }
+    };
+    Ok((world, map, mesh))
+}
+
+fn load_vector(path: &std::path::Path, map: &MapData) -> Result<(vector::VectorMap, Mesh), String> {
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let arcs = bf_map::Arcs::from_bytes(&bytes).map_err(|e| e.to_string())?;
+    if (arcs.width, arcs.height, u32::from(arcs.provinces))
+        != (map.width, map.height, map.province_count)
+    {
+        return Err("made for another map".into());
+    }
+    vector::build(&arcs)
 }
 
 impl eframe::App for App {
@@ -449,8 +474,15 @@ impl eframe::App for App {
         if std::mem::take(&mut self.shared.map_gpu_dirty)
             && let (Some(rs), Some(map)) = (frame.wgpu_render_state(), &self.shared.map)
         {
-            let gpu = MapGpu::new(&rs.device, &rs.queue, rs.target_format, map);
-            rs.renderer.write().callback_resources.insert(gpu);
+            let resources = &mut rs.renderer.write().callback_resources;
+            let vector = resources.get::<MapGpu>().and_then(MapGpu::vector);
+            resources.insert(MapGpu::new(
+                &rs.device,
+                &rs.queue,
+                rs.target_format,
+                map,
+                vector,
+            ));
         }
         let screen = ui.max_rect();
         ui.painter()
