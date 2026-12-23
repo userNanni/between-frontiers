@@ -198,6 +198,11 @@
     // nothing at a debt of 150 % of GDP); between countries at war with each other there is no limit
     // (PG1a). Off: the whole amount leaves the treasury, whatever is in it.
     payment_within_cash: false,
+    // PG1b (`treaty_table::rest_as_debt`, docs/treaties.pt-BR.md, "Exigência de crise"), with
+    // `crisis`: a payment demanded in a crisis and accepted goes at sight up to the target's cash plus
+    // the year's deficit of PG1, and the rest becomes a debt to the demander of twenty years at 5 %.
+    // Off: the whole amount leaves the treasury, whatever is in it.
+    demand_rest_as_debt: false,
     // GV1 (docs/relations.pt-BR.md, "A tensão das agendas"), with history_agendas: an agenda that
     // rearms against a country raises the hostility between the two, over years while its
     // condition holds, and the tension fades after (relations.ron, `agenda_tension`). Off: the
