@@ -194,6 +194,25 @@ table-received = { $country } proposes an agreement ({ $count ->
     [one] { $weeks } week
    *[other] { $weeks } weeks
 })
+table-land-received-buy = { $country } wants to buy land ({ $count ->
+    [one] { $weeks } week
+   *[other] { $weeks } weeks
+})
+table-land-received-sell = { $country } wants to sell land ({ $count ->
+    [one] { $weeks } week
+   *[other] { $weeks } weeks
+})
+table-land-buys = { $country } wants to buy: { $land }
+table-land-sells = { $country } wants to sell: { $land }
+table-land-why-history = A case from history: an offer for this land was really made around this time.
+table-land-why-claim = Why: { $country } claims this land.
+table-land-why-arrears = Why: { $country } is in arrears with another government.
+table-land-price = Price of the land
+table-land-price-rule = The price is what the land produces in { $years } years.
+table-land-offer = Payment offered
+table-land-treasury = Your treasury today
+table-land-treasury-after = Your treasury after
+table-land-map = See on the map
 table-section = Negotiation table
 table-outgoing = Proposal to { $country } on { $date }: waiting for the answer.
 table-closed-signed = Agreement with { $country } signed on { $date }.

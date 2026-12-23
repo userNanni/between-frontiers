@@ -23,7 +23,7 @@ use super::budget::pct;
 use super::journal::Response;
 use crate::keys;
 use crate::text::{country_name, date_long, money};
-use crate::treaty_view::{Account, Likely, OpenLine, TableView, Weighed};
+use crate::treaty_view::{Account, LandSold, Likely, OpenLine, TableView, Weighed};
 use crate::world::World;
 
 fn arg(s: String) -> Arg<'static> {
@@ -1222,11 +1222,17 @@ pub fn show_received(
     let other = line.from.as_str();
     bf_ui_kit::title(
         ui,
-        &i18n.tr_args(
-            "table-received-title",
-            &[("country", arg(country_name(i18n, other)))],
-        ),
+        &match &line.land {
+            Some(l) => land_title(i18n, world, other, l),
+            None => i18n.tr_args(
+                "table-received-title",
+                &[("country", arg(country_name(i18n, other)))],
+            ),
+        },
     );
+    if let Some(l) = &line.land {
+        land_card(ui, i18n, world, other, l, out);
+    }
     if line.round > 1 {
         bf_ui_kit::small(
             ui,
@@ -1372,6 +1378,97 @@ pub fn show_received(
     }
 }
 
+/// The names of the states of an offer of land.
+fn land_names(i18n: &I18n, world: Option<&World>, l: &LandSold) -> String {
+    let name = |k: &String| {
+        world
+            .and_then(|w| w.states.iter().find(|s| s.def.key == *k))
+            .map_or_else(|| k.clone(), |s| crate::text::state_name(i18n, &s.def))
+    };
+    l.states.iter().map(name).collect::<Vec<_>>().join(", ")
+}
+
+/// "Guatemala wants to buy British Honduras".
+fn land_title(i18n: &I18n, world: Option<&World>, other: &str, l: &LandSold) -> String {
+    i18n.tr_args(
+        if l.buys {
+            "table-land-buys"
+        } else {
+            "table-land-sells"
+        },
+        &[
+            ("country", arg(country_name(i18n, other))),
+            ("land", arg(land_names(i18n, world, l))),
+        ],
+    )
+}
+
+/// What an offer of land says before the clauses: why it came, the offer beside the price of the
+/// land, the treasury after it, and the land on the map.
+fn land_card(
+    ui: &mut Ui,
+    i18n: &I18n,
+    world: Option<&World>,
+    other: &str,
+    l: &LandSold,
+    out: &mut Response,
+) {
+    use bf_sim::land_offers::Why;
+    bf_ui_kit::card_frame().show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.spacing_mut().item_spacing.y = space::XS;
+        if let Some(why) = l.why {
+            let key = match why {
+                Why::History => "table-land-why-history",
+                Why::Claim => "table-land-why-claim",
+                Why::Arrears => "table-land-why-arrears",
+            };
+            bf_ui_kit::body(
+                ui,
+                &i18n.tr_args(key, &[("country", arg(country_name(i18n, other)))]),
+            );
+        }
+        bf_ui_kit::stat_row(ui, &i18n.tr("table-land-price"), &money(i18n, l.price));
+        if l.cash > 0.0 {
+            bf_ui_kit::stat_row(ui, &i18n.tr("table-land-offer"), &money(i18n, l.cash));
+            bf_ui_kit::stat_row(
+                ui,
+                &i18n.tr("table-land-treasury"),
+                &money(i18n, l.treasury),
+            );
+            let after = if l.buys {
+                l.treasury + l.cash
+            } else {
+                l.treasury - l.cash
+            };
+            bf_ui_kit::stat_row(
+                ui,
+                &i18n.tr("table-land-treasury-after"),
+                &money(i18n, after),
+            );
+        }
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "table-land-price-rule",
+                &[("years", Arg::Num(f64::from(l.years)))],
+            ),
+        );
+        let at = world.and_then(|w| {
+            let first = l.states.first()?;
+            w.states.iter().position(|s| s.def.key == *first)
+        });
+        if let Some(at) = at {
+            let b = Button::ghost(&i18n.tr("table-land-map"))
+                .size(ButtonSize::Small)
+                .show(ui);
+            if b.clicked() || keys::single(ui, "treaty.land.map", 'M', b.rect) {
+                out.goto_state = Some(at);
+            }
+        }
+    });
+}
+
 /// A clause of a proposal received, without editing.
 fn read_only(
     ui: &mut Ui,
@@ -1503,7 +1600,11 @@ pub fn received_label(
 ) -> String {
     let weeks = ((l.deadline.to_days() - today.to_days()).max(0) + 6) / 7;
     i18n.tr_args(
-        "table-received",
+        match &l.land {
+            Some(s) if s.buys => "table-land-received-buy",
+            Some(_) => "table-land-received-sell",
+            None => "table-received",
+        },
         &[
             ("country", arg(country_name(i18n, &l.from))),
             ("weeks", arg(weeks.to_string())),

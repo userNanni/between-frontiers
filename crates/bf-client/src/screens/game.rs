@@ -1480,6 +1480,13 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 .sim
                 .send(Command::Issue(GameCommand::SetGoldStandard { tag, choice }));
         }
+        // The land of an offer: its panel, the window closed so the map shows.
+        if let Some(s) = res.goto_state
+            && let Some(world) = &shared.world
+        {
+            state.select_state(world, s);
+            state.journal = None;
+        }
         // The proposal on the negotiation table, too.
         if res.treaty_draft != state.treaty_draft {
             state.treaty_draft.clone_from(&res.treaty_draft);
