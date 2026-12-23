@@ -194,6 +194,28 @@ que ninguém pague enquanto `payments_settle` estiver desligada, então nenhum r
 ligaria. Volta a ser medida quando a `payments_settle` puder entrar no rd1, contra uma base com o
 pagamento ligado. O rd1 sem a `migration_to_vacancy` também não se refaz: o dono já decidiu a EW2.
 
+**Pedido para essa medição: contar a munição que chega de fora.** A encomenda de munição do exército é
+compra do Estado, então hoje ela entra depois do comércio e nunca é buscada no exterior. Numa guerra, o
+país que não fabrica o bastante fica com a falta, mesmo com munição à venda no mundo. Medido em 2026-12-23, no perfil
+rd1 com `schools_on_account` e `depot_ammunition`, uma semente, nas oito primeiras semanas de cada guerra (em
+unidades de munição):
+
+| guerra | país | pediu | recebeu | |
+|---|---|---|---|---|
+| 1965 | França | 1,951 mi | 0,597 mi | 31 % |
+| 1965 | Argélia | 4 141 | 353 | 9 % |
+| 1975 | França | 3,766 mi | 1,405 mi | 37 % |
+| 1975 | Argélia | 11 604 | 3 579 | 31 % |
+
+- Nessas semanas havia de 103 a 112 países com munição à venda, com uma oferta de cerca de 1,0 milhão de unidades por
+  semana em 1965 e 1,57 milhão em 1975, e nenhum comprador.
+- Exemplo: na semana de 18 de janeiro de 1965 a França pede 241 294 e fabrica 42 587, ou 18 % do pedido.
+- A rodada mostra o pedido e a oferta que não se encontram. Ela não mede quanto a chave traria, porque preço,
+  pagamento, tarifa e bloqueio ainda decidiriam a compra.
+
+Ao medir a (a), registre por país em guerra a munição pedida, a fabricada e a recebida de fora, o estoque do depósito e
+quem pagou. Confira também o caso do bloqueio: sem comércio com ninguém, a munição de fora tem de ser zero.
+
 ## Para a calibração
 
 - O `machinery_plant` lista `tools` duas vezes (20 e 8) nos métodos `workshop` e `assembly_line`
