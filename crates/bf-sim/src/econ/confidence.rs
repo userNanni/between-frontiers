@@ -37,6 +37,7 @@ use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+use super::mood::{self, MarketMood, MoodPoint};
 use super::shares::SharesState;
 use super::state::{Economy, Market};
 use crate::game::GameWorld;
@@ -586,11 +587,15 @@ pub struct ConfidenceMonth {
     pub opts: Options,
     /// The share market (`Switches::share_market`); `None`: off.
     pub shares: Option<Arc<super::shares::ShareRule>>,
+    /// The mood of the share market (`Switches::market_mood`), read only with `shares`; `None`:
+    /// off.
+    pub mood: Option<Arc<super::mood::MoodRule>>,
 }
 
 impl ConfidenceMonth {
-    /// The month of the share market: the new shares, with each market's losses put in `inputs`.
-    /// Reads last month's trend, memory and private debt.
+    /// The month of the share market: the new shares, with each market's losses put in `inputs`,
+    /// and the moods with their points of the chart (none without their switch). Reads last
+    /// month's trend, memory, private debt and moods.
     fn shares(
         &self,
         rule: &super::shares::ShareRule,
@@ -598,7 +603,9 @@ impl ConfidenceMonth {
         prev: &[MarketConfidence],
         inputs: &mut [Inputs],
         year: i32,
-    ) -> SharesState {
+    ) -> (SharesState, Vec<(MarketMood, MoodPoint)>) {
+        let world_mood = mood::mean(&world.mood.markets, inputs.iter().map(|x| x.gdp));
+        let mut moods = Vec::new();
         let markets = inputs
             .iter_mut()
             .enumerate()
@@ -617,23 +624,41 @@ impl ConfidenceMonth {
                 let c = prev.get(i);
                 let before = c.and_then(|c| c.trend_profit).unwrap_or(Fixed::ZERO);
                 let last = c.map_or(self.rule.last_crisis, |c| c.last_crisis);
+                let rate = world.econ.markets[i].money.policy_rate;
+                let felt = self.mood.as_deref().map(|r| {
+                    let old = world.mood.markets.get(i).map(|m| m.now).unwrap_or_default();
+                    let x = mood::Inputs {
+                        hope: s.hope,
+                        cost: super::shares::month_cost(rate),
+                        profit: x.profit,
+                        trend: before,
+                        world: world_mood,
+                    };
+                    (r, mood::step(r, old, &x))
+                });
+                let price = s.price;
                 let (s, losses) = super::shares::step(
                     rule,
                     s,
                     &super::shares::Inputs {
                         value_before: before,
                         value: trend(&self.rule, c.and_then(|c| c.trend_profit), x.profit),
-                        rate: world.econ.markets[i].money.policy_rate,
+                        rate,
                         memory: i64::from(ceiling(&self.rule, year, last)),
                         debt: x.stock,
                         holders: super::shares::holders(rule, tag),
+                        mood: felt.map_or(0, |(r, m)| mood::push(r, &m)),
                     },
                 );
+                if let Some((r, m)) = felt {
+                    let m = mood::frighten(r, m, price, s.price);
+                    moods.push((m, mood::point(&m, s.price)));
+                }
                 x.shares = losses;
                 s
             })
             .collect();
-        SharesState { markets }
+        (SharesState { markets }, moods)
     }
 }
 
@@ -648,7 +673,11 @@ pub fn insures(politics: &crate::politics::Politics, laws: &[Option<u16>]) -> bo
 }
 
 impl System<GameWorld> for ConfidenceMonth {
-    type Changes = (Vec<MarketConfidence>, SharesState);
+    type Changes = (
+        Vec<MarketConfidence>,
+        SharesState,
+        Vec<(MarketMood, MoodPoint)>,
+    );
 
     fn name(&self) -> &'static str {
         "confidence"
@@ -689,12 +718,9 @@ impl System<GameWorld> for ConfidenceMonth {
         };
         let year = ctx.date.year;
         let mut inputs = inputs(world);
-        let shares = self
-            .shares
-            .as_ref()
-            .map_or_else(SharesState::default, |rule| {
-                self.shares(rule, world, prev, &mut inputs, year)
-            });
+        let (shares, moods) = self.shares.as_ref().map_or_else(Default::default, |rule| {
+            self.shares(rule, world, prev, &mut inputs, year)
+        });
         let markets = step_with(
             &self.rule,
             prev,
@@ -703,11 +729,13 @@ impl System<GameWorld> for ConfidenceMonth {
             year,
             self.opts,
         );
-        (markets, shares)
+        (markets, shares, moods)
     }
 
-    fn apply(&self, _ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
-        (world.confidence.markets, world.shares) = changes;
+    fn apply(&self, ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
+        let moods;
+        (world.confidence.markets, world.shares, moods) = changes;
+        world.mood.record(ctx.date.year, ctx.date.month, moods);
         world.confidence.sync(&mut world.econ.markets);
     }
 }

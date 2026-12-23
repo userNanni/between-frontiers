@@ -5,6 +5,7 @@
 
 pub mod components;
 pub mod icons;
+pub mod palette;
 pub mod theme;
 pub mod tokens;
 

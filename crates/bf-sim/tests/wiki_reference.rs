@@ -433,6 +433,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O território perdido desde 1925 e o povo do país no vizinho alimentam o movimento revisionista.",
     ),
     (
+        "market_mood",
+        "Quem compra ação tem humor: esperança ou medo, conforme a alta do ano, o lucro das fábricas, os outros países e a maioria. Depois de um susto a maioria pesa mais, e medo gera medo, até o susto passar. O humor só empurra o preço da ação. Precisa da chave `share_market`. Desligada, só a alta do último ano e o crédito movem o preço.",
+    ),
+    (
         "market_orders_trade",
         "O que o Estado compra, os bens das obras e a manutenção do capital entram na procura do comércio com as encomendas das fábricas e das famílias: a falta de ferramentas e máquinas das obras passa a ser procurada lá fora.",
     ),
@@ -635,6 +639,14 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "threat_orders",
         "A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente.",
+    ),
+    (
+        "tractor_cost_by_source",
+        "A fazenda com trator gasta por ano a máquina e o combustível que os levantamentos dos EUA nos anos 50 acharam, na medida da terra que trabalha. Desligada, a máquina e o combustível custam quase nada.",
+    ),
+    (
+        "tractor_harvest_by_source",
+        "O trator sozinho poupa braço, mas não aumenta a colheita: só o adubo e a semente aumentam. Desligada, ele traz 30 % de colheita a mais.",
     ),
     (
         "trade_by_pair",

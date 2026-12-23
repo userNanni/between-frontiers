@@ -4,6 +4,7 @@
 use bf_sim::resources::{CLIMATES, FARMS, RESOURCES};
 
 use crate::world::World;
+use bf_ui_kit::palette::{Rgb, map as colors, opaque};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Lens {
@@ -46,9 +47,7 @@ pub const LOCAL_DEFAULT: usize = 1;
 
 /// Shortage to plenty: red, ochre, green.
 pub fn met_color(share: f32) -> [u8; 4] {
-    const SHORT: [u8; 3] = [190, 60, 50];
-    const HALF: [u8; 3] = [215, 170, 70];
-    const MET: [u8; 3] = [80, 150, 80];
+    use colors::{HALF, MET, SHORT};
     if share < 0.5 {
         mix(SHORT, HALF, share * 2.0)
     } else {
@@ -72,43 +71,7 @@ impl Lens {
     }
 }
 
-/// Paper tone for land with nothing to show in the current lens.
-pub const EMPTY: [u8; 3] = [196, 188, 170];
-
-/// Köppen colours, close to the usual classification maps so they read at once.
-pub const CLIMATE_COLORS: [[u8; 3]; 14] = [
-    [0, 70, 160],    // tropical rainforest
-    [40, 120, 220],  // tropical monsoon
-    [110, 170, 235], // tropical savanna
-    [220, 60, 50],   // hot desert
-    [240, 150, 150], // cold desert
-    [230, 150, 50],  // hot steppe
-    [240, 205, 110], // cold steppe
-    [235, 225, 60],  // mediterranean
-    [140, 210, 90],  // humid subtropical
-    [60, 160, 70],   // oceanic
-    [60, 190, 200],  // humid continental
-    [120, 90, 170],  // subarctic
-    [150, 150, 150], // tundra
-    [235, 240, 245], // ice cap
-];
-
-/// Hue of each resource's ramp.
-fn resource_hue(key: &str) -> [u8; 3] {
-    match key {
-        "coal" | "oil" | "natural_gas" => [40, 40, 48],
-        "iron_ore" | "manganese" | "chromium" => [150, 60, 40],
-        "copper" => [190, 95, 30],
-        "bauxite" => [170, 50, 70],
-        "gold" => [200, 150, 20],
-        "uranium" => [60, 150, 40],
-        "rare_earths" => [110, 40, 160],
-        "phosphate" | "potash" | "sulfur" => [160, 150, 20],
-        _ => [40, 90, 140],
-    }
-}
-
-fn mix(a: [u8; 3], b: [u8; 3], t: f32) -> [u8; 4] {
+fn mix(a: Rgb, b: Rgb, t: f32) -> [u8; 4] {
     let t = t.clamp(0.0, 1.0);
     let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
     [m(a[0], b[0]), m(a[1], b[1]), m(a[2], b[2]), 255]
@@ -117,8 +80,8 @@ fn mix(a: [u8; 3], b: [u8; 3], t: f32) -> [u8; 4] {
 /// Colour of a deposit of `size` (1–5) of `key` on the resource ramp.
 pub fn ramp_color(key: &str, size: u8) -> [u8; 4] {
     mix(
-        EMPTY,
-        resource_hue(key),
+        colors::EMPTY,
+        colors::resource(key),
         0.25 + 0.75 * (f32::from(size) / 5.0),
     )
 }
@@ -147,8 +110,8 @@ pub fn state_color(world: &World, state: usize, lens: Lens, year: i32) -> Option
             let land = world.land[state].as_ref()?;
             let (key, _) = land.climate.iter().max_by(|a, b| a.1.total_cmp(&b.1))?;
             let i = CLIMATES.iter().position(|c| c == key)?;
-            let c = CLIMATE_COLORS[i];
-            Some([c[0], c[1], c[2], 255])
+            let c = colors::CLIMATES[i];
+            Some(opaque(c))
         }
         Lens::Farm(i) => {
             let key = FARMS[i];
@@ -157,7 +120,7 @@ pub fn state_color(world: &World, state: usize, lens: Lens, year: i32) -> Option
             if s <= 0.0 {
                 return None;
             }
-            Some(mix(EMPTY, [40, 120, 50], s))
+            Some(mix(colors::EMPTY, colors::FARM_HIGH, s))
         }
         Lens::Local(i) => {
             let v = world.live_local.get(state)?.get(i).copied()?;
@@ -207,16 +170,12 @@ pub fn palette(world: &World, lens: Lens, year: i32) -> Vec<[u8; 4]> {
         let color = p
             .state
             .and_then(|s| by_state[s])
-            .unwrap_or([EMPTY[0], EMPTY[1], EMPTY[2], 255]);
+            .unwrap_or(opaque(colors::EMPTY));
         out[p.def.id as usize] = color;
     }
     out
 }
 
-/// The country the influence lens looks at.
-pub const FOCUS: [u8; 3] = [205, 165, 70];
-/// Influence ramp: from the paper of "none measured" to deep blue.
-pub const INFLUENCE_HIGH: [u8; 3] = [30, 70, 140];
 /// The ramp is logarithmic, from 0.01 % to 10 % of the influenced country's GDP.
 pub const INFLUENCE_DECADES: [f64; 4] = [0.0001, 0.001, 0.01, 0.1];
 
@@ -229,7 +188,11 @@ pub fn influence_t(share: f64) -> f32 {
 }
 
 pub fn influence_color(share: f64) -> [u8; 4] {
-    mix(EMPTY, INFLUENCE_HIGH, 0.12 + 0.88 * influence_t(share))
+    mix(
+        colors::EMPTY,
+        colors::INFLUENCE_HIGH,
+        0.12 + 0.88 * influence_t(share),
+    )
 }
 
 /// The share for country `tag` in the lens: over it (or of it over the focus, `on`), the given
@@ -252,17 +215,17 @@ pub fn influence_of(
 }
 
 /// A pair the influence knows with no channel measured: paper, hatched (`HATCH_ALPHA`).
-pub const UNMEASURED: [u8; 4] = [178, 170, 152, HATCH_ALPHA];
+pub const UNMEASURED: [u8; 4] = hatched(colors::UNMEASURED);
 
 fn influence_palette(world: &World, mut out: Vec<[u8; 4]>, issue: usize, on: bool) -> Vec<[u8; 4]> {
-    let empty = [EMPTY[0], EMPTY[1], EMPTY[2], 255];
+    let empty = opaque(colors::EMPTY);
     let view = world.live_influence.as_deref();
     for p in &world.provinces {
         let color = match (p.owner, view) {
             (Some(c), Some(v)) => {
                 let tag = world.countries[c].tag();
                 if tag == v.tag {
-                    [FOCUS[0], FOCUS[1], FOCUS[2], 255]
+                    opaque(colors::FOCUS)
                 } else {
                     match influence_of(v, tag, issue, on) {
                         Some(x) if x > 0.0 => influence_color(x),
@@ -278,32 +241,23 @@ fn influence_palette(world: &World, mut out: Vec<[u8; 4]>, issue: usize, on: boo
     out
 }
 
-/// Colours of the blocs, in the order the legend lists them; each comes with its name there.
-pub const BLOC_COLORS: [[u8; 3]; 10] = [
-    [178, 62, 52],
-    [52, 96, 170],
-    [70, 140, 70],
-    [150, 90, 170],
-    [210, 140, 40],
-    [40, 150, 150],
-    [140, 100, 60],
-    [200, 90, 140],
-    [100, 110, 40],
-    [90, 90, 90],
-];
-
 /// Colour of the bloc at `i` of the kind's list: the leader's full, the members' lighter.
 pub fn bloc_color(i: usize, leader: bool) -> [u8; 4] {
-    let c = BLOC_COLORS[i % BLOC_COLORS.len()];
+    let c = colors::BLOCS[i % colors::BLOCS.len()];
     if leader {
-        [c[0], c[1], c[2], 255]
+        opaque(c)
     } else {
-        mix(c, [236, 228, 210], 0.35)
+        mix(c, colors::BLOC_MEMBER, 0.35)
     }
 }
 
 /// Alpha that asks the shader to hatch a province (customs ties in the blocs lens).
 pub const HATCH_ALPHA: u8 = 128;
+
+/// The colour, hatched on the map.
+const fn hatched(c: Rgb) -> [u8; 4] {
+    [c[0], c[1], c[2], HATCH_ALPHA]
+}
 
 /// The blocs of the kind, in the order the legend lists them: largest first.
 pub fn blocs_of_kind(view: &crate::blocs_view::BlocsView, kind: usize) -> Vec<usize> {
@@ -325,11 +279,8 @@ pub fn blocs_of_kind(view: &crate::blocs_view::BlocsView, kind: usize) -> Vec<us
 
 /// Faded: a country outside the wars, most of the way to the paper of "nothing here".
 pub fn faded(c: (u8, u8, u8)) -> [u8; 4] {
-    mix([c.0, c.1, c.2], EMPTY, 0.8)
+    mix([c.0, c.1, c.2], colors::EMPTY, 0.8)
 }
-
-/// Red of the line no front covers (FR8), hatched.
-pub const UNCOVERED: [u8; 3] = [200, 40, 40];
 
 fn fronts_palette(world: &World, mut out: Vec<[u8; 4]>) -> Vec<[u8; 4]> {
     for c in &mut out {
@@ -341,27 +292,27 @@ fn fronts_palette(world: &World, mut out: Vec<[u8; 4]>) -> Vec<[u8; 4]> {
     // Map state id → colour: the fronts, their objectives hatched, the line left open in red.
     let mut by_state: std::collections::BTreeMap<u16, [u8; 4]> = Default::default();
     for f in &v.fronts {
-        let c = crate::fronts_view::COLOURS[f.colour];
+        let c = colors::FRONTS[f.colour];
         for s in &f.states {
-            by_state.insert(*s, [c[0], c[1], c[2], 255]);
+            by_state.insert(*s, opaque(c));
         }
         if let Some(o) = f.objective {
-            by_state.insert(o, [c[0], c[1], c[2], HATCH_ALPHA]);
+            by_state.insert(o, hatched(c));
         }
     }
     for (s, _) in &v.uncovered {
-        by_state.insert(*s, [UNCOVERED[0], UNCOVERED[1], UNCOVERED[2], HATCH_ALPHA]);
+        by_state.insert(*s, hatched(colors::UNCOVERED));
     }
     // The front being drawn: its states lit, the rest of the line it may take in grey.
     if let Some((front, states)) = &world.live_front_draft {
         let c = front
             .and_then(|id| v.front(id))
-            .map_or(crate::fronts_view::COLOURS[v.fronts.len() % 8], |f| {
-                crate::fronts_view::COLOURS[f.colour]
+            .map_or(colors::FRONTS[v.fronts.len() % 8], |f| {
+                colors::FRONTS[f.colour]
             });
         let lit = |x: u8| x.saturating_add(40);
         for l in &v.line {
-            by_state.insert(l.state, [150, 150, 150, 255]);
+            by_state.insert(l.state, opaque(colors::FRONT_LINE));
         }
         for s in states {
             by_state.insert(*s, [lit(c[0]), lit(c[1]), lit(c[2]), 255]);
@@ -384,7 +335,7 @@ fn war_palette(world: &World, mut out: Vec<[u8; 4]>) -> Vec<[u8; 4]> {
             .countries
             .iter()
             .find(|c| c.tag() == tag)
-            .map_or((120, 112, 98), |c| c.def.color)
+            .map_or(colors::UNOWNED, |c| c.def.color)
     };
     let view = world.live_control.as_deref();
     for p in &world.provinces {
@@ -410,10 +361,6 @@ fn war_palette(world: &World, mut out: Vec<[u8; 4]>) -> Vec<[u8; 4]> {
     out
 }
 
-/// On gold: the gold of the standard. Behind exchange control: a muted red, hatched.
-pub const GOLD_ON: [u8; 3] = [201, 164, 76];
-pub const GOLD_CONTROL: [u8; 3] = [160, 70, 60];
-
 /// The gold standard's lens: on gold, behind control, floating (the country's colour faded).
 fn gold_palette(world: &World, mut out: Vec<[u8; 4]>) -> Vec<[u8; 4]> {
     use bf_sim::econ::gold::Regime;
@@ -424,32 +371,24 @@ fn gold_palette(world: &World, mut out: Vec<[u8; 4]>) -> Vec<[u8; 4]> {
         };
         let regime = view.and_then(|v| v.iter().find(|c| c.tag == owner.tag()).map(|c| c.regime));
         out[p.def.id as usize] = match regime {
-            Some(Regime::Gold) => [GOLD_ON[0], GOLD_ON[1], GOLD_ON[2], 255],
-            Some(Regime::Control) => [
-                GOLD_CONTROL[0],
-                GOLD_CONTROL[1],
-                GOLD_CONTROL[2],
-                HATCH_ALPHA,
-            ],
+            Some(Regime::Gold) => opaque(colors::GOLD_ON),
+            Some(Regime::Control) => hatched(colors::GOLD_CONTROL),
             _ => faded(owner.def.color),
         };
     }
     out
 }
 
-/// The states' metrics: from the paper of the lowest to a deep teal.
-pub const STATE_HIGH: [u8; 3] = [30, 105, 120];
-
 /// The colour of a state's metric at `t` (0–1) on the ramp.
 pub fn state_color_at(t: f32) -> [u8; 4] {
-    mix(EMPTY, STATE_HIGH, 0.08 + 0.92 * t)
+    mix(colors::EMPTY, colors::STATE_HIGH, 0.08 + 0.92 * t)
 }
 
 /// Each state in the colour of its metric, between the lowest and highest of the world; a state
 /// the simulation does not run, or with nothing to measure, stays paper.
 fn state_palette(world: &World, mut out: Vec<[u8; 4]>, m: usize) -> Vec<[u8; 4]> {
     use crate::state_metric as sm;
-    let empty = [EMPTY[0], EMPTY[1], EMPTY[2], 255];
+    let empty = opaque(colors::EMPTY);
     let Some(view) = world.live_states.as_deref() else {
         for p in &world.provinces {
             out[p.def.id as usize] = empty;
@@ -472,7 +411,7 @@ fn state_palette(world: &World, mut out: Vec<[u8; 4]>, m: usize) -> Vec<[u8; 4]>
 }
 
 fn blocs_palette(world: &World, mut out: Vec<[u8; 4]>, kind: usize) -> Vec<[u8; 4]> {
-    let empty = [EMPTY[0], EMPTY[1], EMPTY[2], 255];
+    let empty = opaque(colors::EMPTY);
     let Some(view) = world.live_blocs.as_deref() else {
         for p in &world.provinces {
             out[p.def.id as usize] = empty;

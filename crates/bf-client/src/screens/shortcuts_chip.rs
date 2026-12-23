@@ -4,7 +4,7 @@
 
 use bf_i18n::Arg;
 use bf_ui_kit::theme::{sans, sans_semibold};
-use bf_ui_kit::tokens::{color, radius, space};
+use bf_ui_kit::tokens::{color, radius, size, space};
 use egui::{Align2, Rect, Sense, Stroke, Ui, Vec2};
 
 use crate::app::Shared;
@@ -44,8 +44,8 @@ fn pin_label(shared: &Shared) -> String {
 /// The chip's size: its line and the pin.
 pub fn size(shared: &Shared, ctx: &egui::Context) -> Vec2 {
     let w = |t: String, f| ctx.fonts_mut(|fonts| fonts.layout_no_wrap(t, f, color::TEXT).size().x);
-    let line = w(text(shared, ctx), sans_semibold(13.0));
-    let pin = w(pin_label(shared), sans(12.0));
+    let line = w(text(shared, ctx), sans_semibold(size::SMALL));
+    let pin = w(pin_label(shared), sans(size::HINT));
     Vec2::new(line + pin + space::LG * 3.0 + space::MD, H)
 }
 
@@ -70,7 +70,7 @@ pub fn show(ui: &mut Ui, rect: Rect, shared: &Shared) -> ChipOut {
     let pin = pin_label(shared);
     let pin_w = ui
         .painter()
-        .layout_no_wrap(pin.clone(), sans(12.0), color::TEXT_MUTED)
+        .layout_no_wrap(pin.clone(), sans(size::HINT), color::TEXT_MUTED)
         .size()
         .x
         + space::MD;
@@ -87,7 +87,7 @@ pub fn show(ui: &mut Ui, rect: Rect, shared: &Shared) -> ChipOut {
         egui::pos2(rect.left() + space::LG, rect.center().y),
         Align2::LEFT_CENTER,
         text(shared, ui.ctx()),
-        sans_semibold(13.0),
+        sans_semibold(size::SMALL),
         if line.hovered() {
             color::ACCENT
         } else {
@@ -116,7 +116,7 @@ pub fn show(ui: &mut Ui, rect: Rect, shared: &Shared) -> ChipOut {
         pin_rect.center(),
         Align2::CENTER_CENTER,
         pin,
-        sans(12.0),
+        sans(size::HINT),
         if pin_r.hovered() {
             color::ACCENT
         } else {
@@ -140,7 +140,7 @@ pub fn banner(ui: &mut Ui, screen: Rect, shared: &Shared) {
     );
     let galley = ui.painter().layout(
         text,
-        sans_semibold(14.0),
+        sans_semibold(size::LABEL),
         color::ON_ACCENT,
         (screen.width() - 4.0 * space::XL).max(200.0),
     );

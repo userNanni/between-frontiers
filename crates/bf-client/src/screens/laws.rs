@@ -207,7 +207,7 @@ fn group_row(
     };
     painter.galley(
         egui::pos2(x, rect.top() + 21.0),
-        one_line(ui, subtitle, sans(size::CAPTION + 0.5), sub, w),
+        one_line(ui, subtitle, sans(size::HINT), sub, w),
         sub,
     );
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -559,7 +559,7 @@ fn stance(ui: &mut Ui, i18n: &I18n, view: &LawsView, s: &Stance) {
         .inner_margin(egui::Margin::symmetric(space::MD as i8, space::SM as i8));
     let inner = frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.spacing_mut().item_spacing.y = 2.0;
+        ui.spacing_mut().item_spacing.y = space::XXS;
         // Header: name, then the total and what it means.
         let width = ui.available_width();
         let right = format!("{} {}", points(i18n, total), i18n.tr(word));
@@ -623,19 +623,13 @@ fn stance(ui: &mut Ui, i18n: &I18n, view: &LawsView, s: &Stance) {
 
 fn term_line(ui: &mut Ui, left: &str, right: &str) {
     let width = ui.available_width();
-    let right_g = ui.painter().layout(
-        right.to_owned(),
-        sans(size::CAPTION + 0.5),
-        color::TEXT,
-        width * 0.6,
-    );
+    let right_g = ui
+        .painter()
+        .layout(right.to_owned(), sans(size::HINT), color::TEXT, width * 0.6);
     let left_w = (width - right_g.size().x - space::SM).max(40.0);
-    let left_g = ui.painter().layout(
-        left.to_owned(),
-        sans(size::CAPTION + 0.5),
-        color::TEXT_MUTED,
-        left_w,
-    );
+    let left_g = ui
+        .painter()
+        .layout(left.to_owned(), sans(size::HINT), color::TEXT_MUTED, left_w);
     let h = left_g.size().y.max(right_g.size().y);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, h), Sense::hover());
     let painter = ui.painter();

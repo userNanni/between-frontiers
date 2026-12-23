@@ -120,6 +120,7 @@ pub fn main() -> Result<(), String> {
             private_debt: None,
             confidence: None,
             shares: None,
+            mood: None,
             history_entries: None,
             history_pressure: None,
             casus_belli: None,

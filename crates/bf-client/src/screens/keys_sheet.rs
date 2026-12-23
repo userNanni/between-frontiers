@@ -4,7 +4,7 @@
 
 use bf_i18n::Arg;
 use bf_ui_kit::theme::{sans, sans_semibold};
-use bf_ui_kit::tokens::{color, space};
+use bf_ui_kit::tokens::{color, size, space};
 use egui::{Rect, Sense, Ui};
 
 use crate::app::Shared;
@@ -64,8 +64,7 @@ pub fn rows(shared: &Shared, query: &str) -> Vec<Row> {
 pub fn show(ui: &mut Ui, screen: Rect, shared: &Shared, sheet: &mut Sheet) -> bool {
     let i18n = &shared.i18n;
     let mut open = true;
-    ui.painter()
-        .rect_filled(screen, 0, egui::Color32::from_black_alpha(140));
+    ui.painter().rect_filled(screen, 0, color::SCRIM);
     keys::cover(ui, screen);
     let size = egui::vec2(
         (screen.width() - 2.0 * space::XL).min(720.0),
@@ -105,7 +104,7 @@ pub fn show(ui: &mut Ui, screen: Rect, shared: &Shared, sheet: &mut Sheet) -> bo
         let field = ui.add(
             egui::TextEdit::singleline(&mut sheet.query)
                 .id(ui.make_persistent_id("keys-sheet-search"))
-                .font(sans(13.0))
+                .font(sans(size::SMALL))
                 .hint_text(i18n.tr("keys-sheet-search"))
                 .desired_width(f32::INFINITY),
         );
@@ -128,7 +127,7 @@ pub fn show(ui: &mut Ui, screen: Rect, shared: &Shared, sheet: &mut Sheet) -> bo
                         ui.add_space(space::SM);
                         ui.label(
                             egui::RichText::new(i18n.tr(row.category.name_key()))
-                                .font(sans_semibold(14.0))
+                                .font(sans_semibold(size::LABEL))
                                 .color(color::ACCENT),
                         );
                         last = Some(row.category);
@@ -137,13 +136,13 @@ pub fn show(ui: &mut Ui, screen: Rect, shared: &Shared, sheet: &mut Sheet) -> bo
                         ui.set_width(width);
                         ui.label(
                             egui::RichText::new(&row.name)
-                                .font(sans(13.0))
+                                .font(sans(size::SMALL))
                                 .color(color::TEXT),
                         );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
                                 egui::RichText::new(row.keys.join(" · "))
-                                    .font(sans_semibold(13.0))
+                                    .font(sans_semibold(size::SMALL))
                                     .color(color::TEXT_MUTED),
                             );
                         });

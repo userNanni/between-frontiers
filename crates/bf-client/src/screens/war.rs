@@ -918,10 +918,10 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
     let width = ui.available_width().min(320.0);
     let (rect, bar) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
     let p = ui.painter();
-    p.rect_filled(rect, 3.0, color::SURFACE_SUNKEN);
+    p.rect_filled(rect, radius::SM, color::SURFACE_SUNKEN);
     let mut fill = rect;
     fill.set_width(rect.width() * (s.value.clamp(0, 1000) as f32 / 1000.0));
-    p.rect_filled(fill, 3.0, color::ACCENT);
+    p.rect_filled(fill, radius::SM, color::ACCENT);
     if let Some((peace, collapse)) = thresholds {
         for (t, c) in [(peace, color::TEXT_MUTED), (collapse, color::DANGER)] {
             let x = rect.left() + rect.width() * (t as f32 / 1000.0);
@@ -1255,10 +1255,10 @@ fn generation(ui: &mut Ui, i18n: &I18n, a: &ArmyView) {
         );
         let (rect, _) = ui.allocate_exact_size(vec2(160.0, 8.0), egui::Sense::hover());
         let p = ui.painter();
-        p.rect_filled(rect, 3.0, color::SURFACE_SUNKEN);
+        p.rect_filled(rect, radius::SM, color::SURFACE_SUNKEN);
         let mut fill = rect;
         fill.set_width(rect.width() * (a.total.min(1000) as f32 / 1000.0));
-        p.rect_filled(fill, 3.0, color::ACCENT);
+        p.rect_filled(fill, radius::SM, color::ACCENT);
         let mark = if a.generation >= 3 { a.down } else { a.up };
         let x = rect.left() + rect.width() * (mark.min(1000) as f32 / 1000.0);
         p.vline(
@@ -1382,7 +1382,7 @@ fn garrisons(ui: &mut Ui, i18n: &I18n, list: &[crate::war_view::Garrison]) {
 fn pieces(ui: &mut Ui, parts: &[String], tint: egui::Color32) -> egui::Response {
     // The row height comes from the spacing the wrapped layout starts with: set it before.
     ui.scope(|ui| {
-        ui.spacing_mut().item_spacing = vec2(0.0, 2.0);
+        ui.spacing_mut().item_spacing = vec2(0.0, space::XXS);
         ui.spacing_mut().interact_size.y = 0.0;
         ui.horizontal_wrapped(|ui| pieces_in(ui, parts, tint))
     })
@@ -2005,11 +2005,11 @@ fn expedition(
         let width = ui.available_width().min(420.0);
         let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
         let p = ui.painter();
-        p.rect_filled(rect, 3.0, color::SURFACE_SUNKEN);
+        p.rect_filled(rect, radius::SM, color::SURFACE_SUNKEN);
         if e.cap > 0 {
             let mut fill = rect;
             fill.set_width(rect.width() * (e.landed.min(e.cap) as f32 / e.cap as f32));
-            p.rect_filled(fill, 3.0, color::ACCENT);
+            p.rect_filled(fill, radius::SM, color::ACCENT);
             let x = rect.left() + rect.width() * (e.goal.min(e.cap) as f32 / e.cap as f32);
             p.vline(
                 x,
@@ -2141,10 +2141,10 @@ fn colony_account(ui: &mut Ui, i18n: &I18n, a: &crate::war_view::ColonyAccount) 
         pair(ui, &i18n.tr(key), &crate::text::money(i18n, x));
         let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
         let p = ui.painter();
-        p.rect_filled(rect, 3.0, color::SURFACE_SUNKEN);
+        p.rect_filled(rect, radius::SM, color::SURFACE_SUNKEN);
         let mut bar = rect;
         bar.set_width(rect.width() * (x.max(0.0) / max) as f32);
-        p.rect_filled(bar, 3.0, fill);
+        p.rect_filled(bar, radius::SM, fill);
     }
     if let Some(t) = a.terms {
         let parts: Vec<String> = ["tribute", "trade", "capital", "settlers"]
@@ -2617,10 +2617,14 @@ fn overrun(ui: &mut Ui, i18n: &I18n, o: &crate::war_view::Overrun) {
     let width = ui.available_width().min(420.0);
     let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
     let p = ui.painter();
-    p.rect_filled(rect, 3.0, color::SURFACE_SUNKEN);
+    p.rect_filled(rect, radius::SM, color::SURFACE_SUNKEN);
     let mut fill = rect;
     fill.set_width(rect.width() * (o.share.clamp(0, 1000) as f32 / 1000.0));
-    p.rect_filled(fill, 3.0, if near { color::DANGER } else { color::ACCENT });
+    p.rect_filled(
+        fill,
+        radius::SM,
+        if near { color::DANGER } else { color::ACCENT },
+    );
     let x = rect.left() + rect.width() * (o.threshold.clamp(0, 1000) as f32 / 1000.0);
     p.vline(
         x,

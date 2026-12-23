@@ -113,10 +113,7 @@ pub fn backdrop_map(shared: &mut Shared, ui: &mut Ui, rect: Rect, extra_dim: f32
     }
     // Left-to-right shade so text on the left stays readable over any country colour.
     let mut mesh = egui::Mesh::default();
-    let dark = bf_ui_kit::tokens::color::BACKDROP;
-    let a = |alpha: f32| {
-        egui::Color32::from_rgba_unmultiplied(dark.r(), dark.g(), dark.b(), (alpha * 255.0) as u8)
-    };
+    let a = bf_ui_kit::tokens::color::backdrop_shade;
     let mid = rect.left() + rect.width() * 0.62;
     for (x0, x1, c0, c1) in [
         (rect.left(), mid, a(0.92), a(0.25 + extra_dim)),

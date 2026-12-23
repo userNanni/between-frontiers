@@ -291,6 +291,10 @@ pub struct GameWorld {
     /// is off. Written with the confidence.
     #[serde(default)]
     pub shares: crate::econ::shares::SharesState,
+    /// The mood of the share market and its chart (`econ::mood`, switch `market_mood`); empty
+    /// while it is off. Written with the confidence; the hash leaves the chart out.
+    #[serde(default)]
+    pub mood: crate::econ::mood::MoodState,
 }
 
 impl HashState for GameWorld {
@@ -484,6 +488,11 @@ impl HashState for GameWorld {
             h.section("shares");
             self.shares.hash_state(h);
         }
+        // Worlds without the mood keep their hash.
+        if !self.mood.is_empty() {
+            h.section("mood");
+            self.mood.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -607,6 +616,7 @@ impl GameWorld {
             switching: Default::default(),
             livelihood: Default::default(),
             shares: Default::default(),
+            mood: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2019,6 +2029,8 @@ pub struct Rules {
     pub confidence: Option<Arc<crate::econ::confidence::ConfidenceRule>>,
     /// The share market (`Switches::share_market`).
     pub shares: Option<Arc<crate::econ::shares::ShareRule>>,
+    /// The mood of the share market (`Switches::market_mood`).
+    pub mood: Option<Arc<crate::econ::mood::MoodRule>>,
     /// H2: the historical entries that measure (`Switches::history_entries`).
     pub history_entries: Option<Arc<crate::history_entries::EntriesSetup>>,
     /// H3: the historical pressure (`Switches::history_pressure`).
@@ -2382,6 +2394,13 @@ pub struct Switches {
     /// saved only the hands it pays: its peasants eat whether they work or not. Off: every hand
     /// a machine replaces counts as a wage saved.
     pub family_hours_unpaid: bool,
+    /// TR1 (`data/economy/buildings.ron`, `under_switch`): the farm methods with a tractor use up
+    /// the machinery and the fuel the US farm surveys of the 1950s find, by the land a level
+    /// works. Off: about a seventieth of the machines and a tenth of the fuel.
+    pub tractor_cost_by_source: bool,
+    /// TR1 (`data/economy/buildings.ron`, `under_switch`): the tractor alone brings no harvest,
+    /// only fertilizer and seed do. Off: it adds 30 % to the hand farm's.
+    pub tractor_harvest_by_source: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2517,6 +2536,12 @@ pub struct Switches {
     /// investors, of the banks that lent and of the families that hold shares. Needs
     /// `confidence`. Off: no share has a price.
     pub share_market: bool,
+    /// The mood of the share market (`econ::mood`, `docs/confidence.pt-BR.md`, "O humor"): how
+    /// many buyers are hopeful and how many afraid, by the news, by the other countries and by
+    /// the majority, which weighs more after a fright. It adds to what moves the price of the
+    /// shares and to nothing else. Needs `share_market`. Off: only the last year's gains and the
+    /// loans move the price.
+    pub market_mood: bool,
     /// The confidence's contagion pulls toward the lower level (`econ::confidence::step_with`,
     /// `docs/confidence.pt-BR.md`, "O contágio que prende em −1000"): a market moves toward the
     /// confidence of its creditors, its debtors and the world's mean when they lie below its own,
@@ -2967,6 +2992,7 @@ impl Switches {
         "customs_duties",
         "demob_follows_war",
         "depot_ammunition",
+        "market_mood",
         "no_army_no_orders",
         "founding_army",
         "depot_cap",
@@ -3062,6 +3088,8 @@ impl Switches {
         "supply_path",
         "switch_by_level",
         "threat_orders",
+        "tractor_cost_by_source",
+        "tractor_harvest_by_source",
         "trade_by_pair",
         "trade_gross",
         "treaties_in_force",
@@ -3122,6 +3150,7 @@ impl Switches {
             "confidence" => self.confidence = true,
             "confidence_deadband" => self.confidence_deadband = true,
             "share_market" => self.share_market = true,
+            "market_mood" => self.market_mood = true,
             "construction_loop_fix" => self.construction_loop_fix = true,
             "contagion_pull" => self.contagion_pull = true,
             "own_input_fix" => self.own_input_fix = true,
@@ -3199,6 +3228,8 @@ impl Switches {
             "shop_staff_by_census" => self.shop_staff_by_census = true,
             "switch_by_level" => self.switch_by_level = true,
             "family_hours_unpaid" => self.family_hours_unpaid = true,
+            "tractor_cost_by_source" => self.tractor_cost_by_source = true,
+            "tractor_harvest_by_source" => self.tractor_harvest_by_source = true,
             "farm_gap_closes" => self.farm_gap_closes = true,
             "jobs_beyond_town_room" => self.jobs_beyond_town_room = true,
             "negotiation" => self.negotiation = true,
@@ -3348,6 +3379,7 @@ pub fn schedule_with_diag(
         private_debt,
         confidence,
         shares,
+        mood,
         history_entries,
         history_pressure,
         casus_belli,
@@ -3600,6 +3632,7 @@ pub fn schedule_with_diag(
                     deadband: switches.confidence_deadband,
                 },
                 shares,
+                mood,
             });
         }
         if let Some(tree) = &tree {

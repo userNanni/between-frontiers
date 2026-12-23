@@ -107,6 +107,9 @@ pub struct GameData {
     pub confidence: Option<Arc<crate::econ::confidence::ConfidenceRule>>,
     /// The share market (`data/economy/shares.ron`); read only with `Switches::share_market`.
     pub shares: Option<Arc<crate::econ::shares::ShareRule>>,
+    /// The mood of the share market (`data/economy/mood.ron`); read only with
+    /// `Switches::market_mood`.
+    pub mood: Option<Arc<crate::econ::mood::MoodRule>>,
     /// The historical entries (`data/history/entries.ron`), resolved at load; read only with
     /// `Switches::history_entries`.
     pub history_entries: Option<Arc<crate::history_entries::EntriesSetup>>,
@@ -295,7 +298,7 @@ fn switched_methods(
         let mut kept = Vec::with_capacity(b.methods.len());
         for mut m in b.methods.drain(..) {
             let key = format!("{}.{}", b.key, m.key);
-            if let Some(under) = m.under_switch.take() {
+            for under in std::mem::take(&mut m.under_switch) {
                 let Some(is_on) = switch_is_on(switches, &under.switch) else {
                     return Err(format!(
                         "economy/buildings.ron: {key}: unknown switch {}",
@@ -303,6 +306,9 @@ fn switched_methods(
                     ));
                 };
                 if is_on {
+                    if !under.inputs.is_empty() {
+                        m.inputs = under.inputs;
+                    }
                     if !under.outputs.is_empty() {
                         m.outputs = under.outputs;
                     }
@@ -348,6 +354,8 @@ fn switch_is_on(switches: &crate::game::Switches, name: &str) -> Option<bool> {
         "computer_efficiency" => Some(switches.computer_efficiency),
         "bank_output_by_census" => Some(switches.bank_output_by_census),
         "shop_staff_by_census" => Some(switches.shop_staff_by_census),
+        "tractor_cost_by_source" => Some(switches.tractor_cost_by_source),
+        "tractor_harvest_by_source" => Some(switches.tractor_harvest_by_source),
         _ => None,
     }
 }
@@ -970,6 +978,8 @@ impl GameData {
             &data.join("economy/confidence.ron"),
         )?
         .map(Arc::new);
+        let mood =
+            optional::<crate::econ::mood::MoodRule>(&data.join("economy/mood.ron"))?.map(Arc::new);
         let shares = optional::<crate::econ::shares::ShareRule>(&data.join("economy/shares.ron"))?
             .map(Arc::new);
         let arms =
@@ -990,6 +1000,7 @@ impl GameData {
             private_debt,
             confidence,
             shares,
+            mood,
             history_entries,
             history_pressure,
             agendas,
@@ -1959,6 +1970,7 @@ impl GameData {
             private_debt: self.private_debt.clone().filter(|_| switches.private_debt),
             confidence: self.confidence.clone().filter(|_| switches.confidence),
             shares: self.shares.clone().filter(|_| switches.share_market),
+            mood: self.mood.clone().filter(|_| switches.market_mood),
         }
     }
 

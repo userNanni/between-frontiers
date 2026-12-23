@@ -3,7 +3,8 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use bf_ui_kit::tokens::{color, radius};
+use bf_ui_kit::palette;
+use bf_ui_kit::tokens::{color, radius, size};
 use egui::{Align2, Color32, Rect, Stroke, StrokeKind, TextureHandle, Ui};
 
 use crate::world::{Country, World};
@@ -69,20 +70,19 @@ pub fn paint_flag(ui: &Ui, rect: Rect, flags: &Flags, country: &Country, frame: 
         }
         None => {
             let (r, g, b) = country.def.color;
-            painter.rect_filled(rect, radius::SM, Color32::from_rgb(r, g, b));
+            painter.rect_filled(rect, radius::SM, palette::fill([r, g, b]));
             painter.text(
                 rect.center(),
                 Align2::CENTER_CENTER,
                 country.tag(),
-                bf_ui_kit::theme::serif((rect.height() * 0.38).max(9.0)),
-                Color32::from_rgba_unmultiplied(255, 248, 230, 210),
+                bf_ui_kit::theme::serif((rect.height() * 0.38).max(size::CODE)),
+                palette::flag::CODE,
             );
         }
     }
     // Light sheen at the top and shade at the bottom, so flat flags read as cloth.
     let mut mesh = egui::Mesh::default();
-    let top = Color32::from_white_alpha(22);
-    let bottom = Color32::from_black_alpha(40);
+    let (top, bottom) = (palette::flag::SHEEN, palette::flag::SHADE);
     mesh.colored_vertex(rect.left_top(), top);
     mesh.colored_vertex(rect.right_top(), top);
     mesh.colored_vertex(rect.right_bottom(), bottom);

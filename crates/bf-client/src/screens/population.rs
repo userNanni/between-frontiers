@@ -5,7 +5,7 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::demography::AGE_GROUPS;
 use bf_ui_kit::theme::{sans, sans_medium};
-use bf_ui_kit::tokens::{color, size, space};
+use bf_ui_kit::tokens::{color, radius, size, space};
 use egui::{Align2, Rect, RichText, Sense, Ui, vec2};
 
 use crate::keys;
@@ -195,15 +195,6 @@ fn pyramid_section(
     bf_ui_kit::caption(ui, &i18n.tr("population-no-sexes"));
 }
 
-/// Colours of the levels of schooling in the pyramid: none, reads without school, primary,
-/// secondary, tertiary (a ramp from grey to light gold).
-const LEVEL_COLOURS: [egui::Color32; 5] = [
-    color::BORDER_STRONG,
-    color::TEXT_FAINT,
-    color::ACCENT_PRESSED,
-    color::ACCENT,
-    color::ACCENT_HOVER,
-];
 const LEVEL_KEYS: [&str; 5] = [
     "population-level-none",
     "population-level-reads",
@@ -215,9 +206,9 @@ const LEVEL_KEYS: [&str; 5] = [
 fn level_legend(ui: &mut Ui, i18n: &I18n) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = space::SM;
-        for (c, k) in LEVEL_COLOURS.iter().zip(LEVEL_KEYS) {
+        for (c, k) in bf_ui_kit::palette::SCHOOLING.iter().zip(LEVEL_KEYS) {
             let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
-            ui.painter().rect_filled(r, 1.0, *c);
+            ui.painter().rect_filled(r, radius::HAIR, *c);
             ui.label(
                 RichText::new(i18n.tr(k))
                     .font(sans(size::CAPTION))
@@ -416,7 +407,7 @@ fn community_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationV
         let len = (bar_w * (l.share / max) as f32).max(1.0);
         p.rect_filled(
             Rect::from_min_size(egui::pos2(people_x + space::SM, y - 4.0), vec2(len, 8.0)),
-            1.0,
+            radius::HAIR,
             color::ACCENT,
         );
     }
@@ -502,7 +493,7 @@ fn class_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationView,
         let len = (bar_w * (l.tfr / max) as f32).max(1.0);
         p.rect_filled(
             Rect::from_min_size(egui::pos2(tfr_x + space::SM, y - 4.0), vec2(len, 8.0)),
-            1.0,
+            radius::HAIR,
             color::ACCENT,
         );
     }
@@ -547,7 +538,7 @@ fn pyramid(
                 // Stacked by level, in proportion to the group's people.
                 let row_total: i64 = l[g].iter().sum::<i64>().max(1);
                 let mut x = x0;
-                for (k, c) in LEVEL_COLOURS.iter().enumerate() {
+                for (k, c) in bf_ui_kit::palette::SCHOOLING.iter().enumerate() {
                     let w = len * l[g][k] as f32 / row_total as f32;
                     if w > 0.0 {
                         p.rect_filled(
@@ -562,7 +553,7 @@ fn pyramid(
             None => {
                 p.rect_filled(
                     Rect::from_min_size(egui::pos2(x0, y + 1.5), vec2(len.max(1.0), ROW - 3.0)),
-                    1.0,
+                    radius::HAIR,
                     color::ACCENT,
                 );
             }

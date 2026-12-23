@@ -2748,9 +2748,10 @@ partes por mil; dados em `bf-study-data/war-cal/qp1/seeds`):
 
 ### O teto do depósito (D2, chave `depot_cap`, desligada)
 
-Aprovada pelo orquestrador como chave própria, separada da OB1. **Fora do perfil rd1:** em 101 anos o
-mundo termina com cerca de 5 % menos gente e 3 a 4 % menos PIB; a causa está em estudo
-(`rules-together.pt-BR.md`, "As quatro chaves de guerra").
+Aprovada pelo orquestrador como chave própria, separada da OB1. **Fica desligada, no jogo e no perfil
+rd1**, por dois motivos: com o valor de hoje as potências compram bem menos do que compravam na vida
+real ("O teto contra a compra real", abaixo), e em 101 anos o mundo termina com cerca de 5 % menos
+gente e 3 a 4 % menos PIB (`rules-together.pt-BR.md`, "As quatro chaves de guerra").
 
 **O defeito medido:** toda a sobra do teto militar acima das necessidades vira equipamento no
 depósito, sem limite. Só o desgaste (2 ‰ por semana) o segura, em cerca de dez anos de compras.
@@ -2899,6 +2900,39 @@ até ali. Foi escrita e medida, e não entrou no jogo. Uma rodada de 101 anos ca
 - **A população menor com o teto não é pobreza:** a alfabetização chega antes e a fecundidade cai antes. O PIB
   por pessoa sobe.
 - **Para quem voltar ao assunto:** o que falta é escolher o destino da sobra, e não baixar a fatia.
+
+#### O teto contra a compra real (2026-12-23)
+
+Compra de equipamento em % do PIB. A coluna real é conta: a parte do equipamento no gasto militar vezes
+o gasto em % do PIB. As do jogo são os bens militares de julho em ritmo anual, mediana de cinco sementes
+de 60 anos no perfil rd1 com `schools_on_account`; a do teto tem também `depot_ammunition`.
+
+| | real 1975 | real 1984 | jogo sem teto, 1975 / 1984 | jogo com teto, 1975 / 1984 |
+|---|---|---|---|---|
+| Estados Unidos | 1,0 a 1,2 | 1,6 | 0,31 / 0,30 | 0,20 / 0,18 |
+| Reino Unido | 1,0 | 1,4 | 1,10 / 1,02 | 0,62 / 0,60 |
+| França | sem fonte | cerca de 1,6 (a) | 3,47 (b) / 1,67 | 2,96 (b) / 0,67 |
+| Alemanha (real: Ocidental) | 0,5 | 0,5 | 0,83 / 0,70 | 0,10 / 0,19 |
+
+(a) Inclui pesquisa, arma nuclear e infraestrutura; a OTAN não publica a parte francesa. (b) Ano de guerra
+na Argélia no jogo.
+
+- **O teto corta demais.** Sem ele, em 1984, a França e a Alemanha ficam perto do real e o Reino Unido
+  cerca de um quarto abaixo; com ele, os três ficam em menos da metade. O Reino Unido é a comparação mais limpa, porque tem no jogo a tropa
+  que tinha (332 mil soldados em 1984, contra 336 mil).
+- **O jogo conta mais coisas que a OTAN:** munição, combustível, comida, roupa e remédio da tropa entram
+  nos bens militares. A falta real é maior que a da tabela.
+- **Os Estados Unidos ficam baixos com e sem o teto,** porque o exército do jogo é pequeno: 335 mil
+  soldados em 1984, contra 2,24 milhões. A causa está em estudo.
+- **O depósito não cresce sem fim sem o teto.** O desgaste o mantém proporcional à economia: a munição
+  guardada no mundo fica entre 1,1 e 1,5 % do PIB de 1930 a 1984.
+- **Um teto mais alto não foi medido.** Como a reposição acompanha o desgaste, a compra deve subir na
+  proporção de `stock_mille` (hipótese). O valor fica para a calibração.
+
+Fontes: OTAN, comunicado de dezembro de 1975 (1975-018), tabelas II e V, e de dezembro de 1985 (1985-025),
+tabelas II, IV e V; Estados Unidos, OMB, *Historical Tables*, ano fiscal de 2021, tabelas 3.1, 3.2 e 9.4;
+Senado francês, relatório 69 (1984-85), tomo 45, títulos V e VI. São números citados; nenhuma série
+entrou no repositório.
 
 ### A munição do depósito (MU1, chave `depot_ammunition`, desligada)
 

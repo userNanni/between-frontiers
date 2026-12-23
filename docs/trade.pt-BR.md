@@ -445,6 +445,23 @@ a esperança de vida 75,6 anos e a fecundidade 1,87 com 2,2 mil dólares por hab
 (Colômbia 24 contra 40 milhões em 2025). A resposta da alfabetização e da saúde ao gasto é do
 thread dos serviços públicos; por isso a chave fica desligada (`customs_duties: false`) até lá.
 
+### Lacuna: o preço de chegada
+
+Frete e tarifa escolhem o fornecedor, mas não encarecem o bem para quem compra: cada mercado tem um só preço
+por bem, que mistura o nacional e o importado, e a tarifa sai do fundo do mercado. Três coisas da vida real ficam de fora:
+
+- **O bem importado mais caro do que o de casa**, pelo frete e pela tarifa.
+- **A diferença de nível de preços entre países.** A máquina se compra a preço mundial; o salário e a comida são
+  locais. Em 1934–36 o nível de preços da China era 34 % do americano (Fukao, Ma e Yuan, 2006, tab. 3,
+  [Hitotsubashi](https://hi-stat.ier.hit-u.ac.jp/research/discussion/2005/pdf/D05-132.pdf)): em renda local, uma
+  máquina a preço americano pesava cerca de 2,9 vezes mais (conta nossa).
+- **A falta de moeda estrangeira.** As reservas chegam a zero e o que falta vira dívida com o exterior
+  (`econ::payments`); nenhuma importação deixa de ser feita por isso.
+
+Apareceu no estudo do trator (`docs/trades-1925.pt-BR.md`, TR1): a Índia e a China trocam o animal pela máquina
+cedo demais. Em 1930 o preço da máquina é quase o mesmo nos três: 1,06 vezes o preço-base na Índia, 1,03 na China
+e 1,01 nos EUA (mediana de cinco rodadas). É assunto próprio, ainda sem desenho.
+
 ## 14. O volume do comércio
 
 **O problema.** Com o comércio por par (#203), o comércio mundial (exportação mais importação) era
