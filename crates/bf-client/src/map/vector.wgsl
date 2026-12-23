@@ -111,6 +111,8 @@ fn vs_river(
     out.kind = vec4<f32>(shown * mix(1.0, 0.7, small), 0.0, 0.0, 0.0);
     // The great ones stay wide: they must not get lost among the borders of the states.
     out.half_width = mix(2.0, 0.35, smoothstep(0.0, 1.0, small)) * mix(0.8, 1.5, smoothstep(1.0, 6.0, u.zoom));
+    // At the closest a river has a width of its own on the map.
+    out.half_width = max(out.half_width, mix(0.11, 0.016, small) * u.zoom);
     place(&out, i, head.xy, next.xy);
     return out;
 }

@@ -286,6 +286,25 @@ impl Mesh {
         Ok(())
     }
 
+    /// The courses with their corners cut, for the closest look; where they start, end and meet
+    /// stays put.
+    pub fn round_courses(rivers: &mut Arcs) {
+        for arc in &mut rivers.arcs {
+            let [first, .., last] = arc.points[..] else {
+                continue;
+            };
+            let mut out = vec![first];
+            for w in arc.points.windows(2) {
+                let ((ax, ay), (bx, by)) = (w[0], w[1]);
+                out.push(((3 * ax + bx) / 4, (3 * ay + by) / 4));
+                out.push(((ax + 3 * bx) / 4, (ay + 3 * by) / 4));
+            }
+            out.push(last);
+            out.dedup();
+            arc.points = out;
+        }
+    }
+
     /// What it takes on the GPU.
     pub fn bytes(&self) -> usize {
         std::mem::size_of_val(&self.corners[..])
@@ -735,6 +754,33 @@ mod tests {
             i64::from(c[0] >> 20 | (c[1] & 0x7F) << 12),
             c[1] >> 7,
         )
+    }
+
+    #[test]
+    fn a_rounded_course_keeps_its_ends() {
+        let mut arcs = Arcs {
+            width: 64,
+            height: 64,
+            scale: SCALE,
+            provinces: 1,
+            arcs: vec![bf_map::Arc {
+                left: 1,
+                right: 1,
+                points: vec![(0, 0), (400, 0), (400, 400)],
+            }],
+        };
+        Mesh::round_courses(&mut arcs);
+        assert_eq!(
+            arcs.arcs[0].points,
+            [
+                (0, 0),
+                (100, 0),
+                (300, 0),
+                (400, 100),
+                (400, 300),
+                (400, 400)
+            ]
+        );
     }
 
     /// The triangles cover each province exactly: their areas add up to its outline's.

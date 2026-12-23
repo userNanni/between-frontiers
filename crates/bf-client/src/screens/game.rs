@@ -728,6 +728,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         } else {
             MapMode::Interactive
         };
+        view.english = i18n.locale() == bf_i18n::Locale::En;
         let response = view.show(ui, map_rect, map, world, &names, mode);
         if let Some(camera) = view.camera
             && !state.research_open
