@@ -651,6 +651,12 @@
     // EW1 (B) (`econ::scarcity`): the empty manual places pull migrants from the country's other
     // states and from abroad, twice the pull at 10 % empty. Off: pay and labourers in jobs.
     migration_to_vacancy: false,
+    // Remainders (docs/rounding.pt-BR.md): what the three decimals leave out of a region's yearly
+    // step of productivity waits for the next year. Off: a step below 0.0005 is lost every year.
+    carry_tfp_rest: false,
+    // The fractions of a birth and of a death by age group wait for the next month. Off: they
+    // are dropped, and in a territory of a few thousand people too few die.
+    carry_vital_rest: false,
     // CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
     // the upkeep are sought abroad with the plants' and households' orders. Off: after trade.
     market_orders_trade: false,

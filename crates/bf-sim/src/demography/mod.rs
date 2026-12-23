@@ -26,6 +26,7 @@ use crate::econ::{Catalogue, Economy, Region, milli, prof, workers};
 use crate::game::GameWorld;
 use crate::politics::{Politics, Scope};
 use crate::polity::{POLITY, effects_in_force};
+use crate::remainders::VitalRest;
 use crate::research_system::RESEARCH;
 
 pub mod communities;
@@ -665,22 +666,37 @@ pub fn fertility(i: &FertilityInputs) -> Fixed {
     floor + (TFR_HIGH - floor) * (Fixed::ONE - smooth)
 }
 
-/// One month of births, deaths and ageing on a pyramid: returns births and deaths.
+/// The parts of a birth and of a death that [`month`] counts in: women are half the group, a
+/// group spans five years, and the month is a twelfth of the yearly rates.
+pub const BIRTH_UNIT: i128 = 2 * 5 * 12 * 1_000_000;
+pub const DEATH_UNIT: i128 = 12 * 100_000;
+
+/// One month of births, deaths and ageing on a pyramid: returns births and deaths. With `rest`
+/// (`Switches::carry_vital_rest`) the fractions of a person wait for the next month; without it
+/// they are dropped.
 fn month(
     ages: &mut [i64; AGE_GROUPS],
     deaths_per_100k: &[i64; AGE_GROUPS],
     tfr: Fixed,
+    mut rest: Option<&mut VitalRest>,
 ) -> (i64, i64) {
     let tfr = tfr.raw(); // thousandths of a child
-    let mut births: i128 = 0;
+    let mut births = rest.as_ref().map_or(0, |r| i128::from(r.births));
     for (g, shape) in FERTILE.zip(FERTILITY_SHAPE) {
-        // Women are half the group; a group spans five years; the month is a twelfth.
         births += i128::from(ages[g]) * i128::from(tfr) * i128::from(shape);
     }
-    let births = (births / (2 * 5 * 12 * 1_000_000)) as i64;
+    if let Some(r) = rest.as_deref_mut() {
+        r.births = (births % BIRTH_UNIT) as u32;
+    }
+    let births = (births / BIRTH_UNIT) as i64;
     let mut deaths = 0;
-    for (a, &m) in ages.iter_mut().zip(deaths_per_100k) {
-        let d = (i128::from(*a) * i128::from(m) / (12 * 100_000)) as i64;
+    for (g, (a, &m)) in ages.iter_mut().zip(deaths_per_100k).enumerate() {
+        let mut d = i128::from(*a) * i128::from(m);
+        if let Some(r) = rest.as_deref_mut() {
+            d += i128::from(r.deaths[g]);
+            r.deaths[g] = (d % DEATH_UNIT) as u32;
+        }
+        let d = (d / DEATH_UNIT) as i64;
         *a -= d;
         deaths += d;
     }
@@ -714,7 +730,7 @@ pub fn initial_pyramid(
     let (m, f) = rates(PAST_DEVELOPMENT);
     for _ in 0..150 {
         for _ in 0..12 {
-            month(&mut ages, &m, f);
+            month(&mut ages, &m, f, None);
         }
         ages = rescale(&ages, 17_000_000);
     }
@@ -722,7 +738,7 @@ pub fn initial_pyramid(
         let d = PAST_DEVELOPMENT + (Fixed::ONE - PAST_DEVELOPMENT).mul_ratio(y, PAST_YEARS);
         let (m, f) = rates(d);
         for _ in 0..12 {
-            month(&mut ages, &m, f);
+            month(&mut ages, &m, f, None);
         }
         ages = rescale(&ages, 17_000_000);
     }
@@ -769,12 +785,20 @@ pub struct Demography {
     schooling_price: Fixed,
     /// EW1 B: migrants abroad also follow the empty manual places (`Switches::migration_to_vacancy`).
     to_vacancy: bool,
+    /// The fractions of births and deaths wait for the next month (`Switches::carry_vital_rest`).
+    vital_rest: bool,
 }
 
 impl Demography {
     /// With the pull of the empty manual places on migrants from abroad.
     pub fn with_vacancy_pull(mut self, on: bool) -> Self {
         self.to_vacancy = on;
+        self
+    }
+
+    /// With the fractions of births and deaths kept for the next month.
+    pub fn with_vital_rest(mut self, on: bool) -> Self {
+        self.vital_rest = on;
         self
     }
 
@@ -1026,6 +1050,7 @@ impl Demography {
                 .map_or(Fixed::ZERO, |g| g.base_price),
             cat,
             to_vacancy: false,
+            vital_rest: false,
             table: None,
             education: None,
         }
@@ -1066,6 +1091,8 @@ pub(crate) struct RegionMonth {
     schooling: Fixed,
     births: i64,
     deaths: i64,
+    /// The fractions left for the next month; `None` with the rule off.
+    rest: Option<VitalRest>,
     life: Fixed,
     tfr: Fixed,
     tfr_by_class: [Fixed; prof::P],
@@ -1320,7 +1347,10 @@ impl System<GameWorld> for Demography {
                 } else {
                     rescale(&state.ages[ri], people)
                 };
-                let (births, deaths) = month(&mut ages, &rates, tfr);
+                let mut rest = self
+                    .vital_rest
+                    .then(|| world.remainders.vital.get(ri).copied().unwrap_or_default());
+                let (births, deaths) = month(&mut ages, &rates, tfr, rest.as_mut());
                 let (births_by_class, births_by_row) = match &rows {
                     Some(rr) if !cells.is_empty() => {
                         let weights: Vec<i128> = rr
@@ -1357,6 +1387,7 @@ impl System<GameWorld> for Demography {
                     schooling,
                     births,
                     deaths,
+                    rest,
                     life: life_expectancy(h),
                     tfr,
                     tfr_by_class: by_class,
@@ -1410,6 +1441,8 @@ impl System<GameWorld> for Demography {
         } else {
             None
         };
+        let rests = changes.regions.iter().filter_map(|m| m.rest);
+        world.remainders.vital = rests.collect();
         let state = &mut world.demography;
         let n = world.econ.regions.len();
         let linked = changes.regions.iter().any(|m| m.rows.is_some());
@@ -1788,11 +1821,36 @@ mod tests {
         let mut ages = initial_pyramid(10_000_000, |_| (rates, tfr));
         let (mut b, mut d) = (0, 0);
         for _ in 0..12 {
-            let (x, y) = month(&mut ages, &rates, tfr);
+            let (x, y) = month(&mut ages, &rates, tfr, None);
             b += x;
             d += y;
         }
         (b / 10_000, d / 10_000)
+    }
+
+    /// Half a century of the same rates: a village of 5,000 grows as a country of
+    /// fifty million when the fractions of a person are kept, and grows apart when they are
+    /// dropped.
+    #[test]
+    fn a_small_place_lives_as_a_large_one() {
+        let h = Fixed::from_ratio(1, 2);
+        let rates = mortality(h);
+        let tfr = Fixed::from_int(4);
+        let grown = |people: i64, keep: bool| {
+            let mut ages = initial_pyramid(people, |_| (rates, tfr));
+            let mut rest = VitalRest::default();
+            for _ in 0..600 {
+                month(&mut ages, &rates, tfr, keep.then_some(&mut rest));
+            }
+            ages.iter().sum::<i64>() as f64 / people as f64
+        };
+        let large = grown(50_000_000, false);
+        let (kept, dropped) = (grown(5_000, true) / large, grown(5_000, false) / large);
+        println!("5,000 people against 50 million: kept {kept}, dropped {dropped}");
+        // What is left of the gap is the ageing, whose sixtieths are still dropped: 0.2 % with
+        // them kept too.
+        assert!((kept - 1.0).abs() < 0.04, "{kept}");
+        assert!((dropped - 1.0).abs() > 0.2, "{dropped}");
     }
 
     #[test]

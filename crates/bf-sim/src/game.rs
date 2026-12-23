@@ -295,6 +295,11 @@ pub struct GameWorld {
     /// while it is off. Written with the confidence; the hash leaves the chart out.
     #[serde(default)]
     pub mood: crate::econ::mood::MoodState,
+    /// What the roundings leave out of the regions' productivity and of their births and deaths
+    /// (`crate::remainders`, switches `carry_tfp_rest` and `carry_vital_rest`); empty while they
+    /// are off. Written with the economy (`ECON`) and the demography.
+    #[serde(default)]
+    pub remainders: crate::remainders::Remainders,
 }
 
 impl HashState for GameWorld {
@@ -493,6 +498,11 @@ impl HashState for GameWorld {
             h.section("mood");
             self.mood.hash_state(h);
         }
+        // Worlds that drop what the roundings leave out keep their hash.
+        if !self.remainders.is_empty() {
+            h.section("remainders");
+            self.remainders.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -617,6 +627,7 @@ impl GameWorld {
             livelihood: Default::default(),
             shares: Default::default(),
             mood: Default::default(),
+            remainders: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2347,6 +2358,13 @@ pub struct Switches {
     /// many) and from abroad (the jobs term of the pull between countries): at 10 % of the places
     /// empty, twice the pull. Off: migrants follow the pay and the share of labourers in jobs.
     pub migration_to_vacancy: bool,
+    /// What the three decimals of a region's productivity leave out of its yearly catch-up is
+    /// kept for the next year (`crate::remainders`, docs/rounding.pt-BR.md). Off: each year is
+    /// rounded and a step below 0.0005 is lost.
+    pub carry_tfp_rest: bool,
+    /// The fractions of a birth and of a death by age group are kept for the next month
+    /// (`crate::remainders`). Off: they are dropped, and small territories lose few people.
+    pub carry_vital_rest: bool,
     /// CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
     /// the upkeep are sought abroad with the plants' and households' orders. Off: they join the
     /// demand after trade, and a shortage of tools for the works is never imported.
@@ -3062,6 +3080,8 @@ impl Switches {
         "merchant_grievance",
         "method_by_input_loss",
         "migration_to_vacancy",
+        "carry_tfp_rest",
+        "carry_vital_rest",
         "negotiation",
         "new_level_family_hours",
         "occupation_resistance",
@@ -3237,6 +3257,8 @@ impl Switches {
             "media_effects" => self.media_effects = true,
             "merchant_grievance" => self.merchant_grievance = true,
             "migration_to_vacancy" => self.migration_to_vacancy = true,
+            "carry_tfp_rest" => self.carry_tfp_rest = true,
+            "carry_vital_rest" => self.carry_vital_rest = true,
             "market_orders_trade" => self.market_orders_trade = true,
             "method_by_input_loss" => self.method_by_input_loss = true,
             "schools_on_account" => self.schools_on_account = true,
@@ -3607,7 +3629,8 @@ pub fn schedule_with_diag(
             crate::demography::Demography::new(Arc::clone(&cat), politics)
                 .with_communities(communities)
                 .with_education(education)
-                .with_vacancy_pull(switches.migration_to_vacancy),
+                .with_vacancy_pull(switches.migration_to_vacancy)
+                .with_vital_rest(switches.carry_vital_rest),
         );
         // The works the governments asked for enter the queue the next day (D8).
         s.add(crate::econ::monthly::WorkRequests {
@@ -3713,6 +3736,7 @@ pub fn schedule_with_diag(
             by_level: switches.switch_by_level,
             family_hours: switches.family_hours_unpaid,
             real_loss: switches.switch_by_real_loss,
+            tfp_rest: switches.carry_tfp_rest,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
