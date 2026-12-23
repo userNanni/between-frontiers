@@ -158,7 +158,8 @@ fn plots(t: vec2<f32>, ground: vec3<f32>) -> vec4<f32> {
 // How far inside the woods a place is, below zero outside; the edge frays a little.
 fn woods_at(t: vec2<f32>) -> f32 {
     let v = textureSampleLevel(forest_tex, field_sampler, t / u.map_size, 0.0).r;
-    if (v == 0.0 || v == 1.0) { return v * 2.0 - 1.0; }
+    // Where no fraying reaches the edge, spare the noise.
+    if (abs(v - 0.502) > 0.09) { return v - 0.502; }
     return v - 0.502 + (value_noise(t * 0.9 + 3.0) - 0.5) * 0.10 + (value_noise(t * 2.6) - 0.5) * 0.07;
 }
 
@@ -166,8 +167,10 @@ const FIR: vec3<f32> = vec3<f32>(0.15, 0.31, 0.20);
 
 // The woods laid on the ground `c`: a dark floor, and up close the crowns of the trees, lit from
 // the south-west as the cities are.
-fn woods(t: vec2<f32>, c: vec3<f32>, leaf: vec3<f32>) -> vec3<f32> {
-    let here = smoothstep(-0.03, 0.03, woods_at(t));
+fn woods(t: vec2<f32>, inside: f32, c: vec3<f32>, leaf: vec3<f32>) -> vec3<f32> {
+    // Further out than any crown reaches.
+    if (inside < -0.2) { return c; }
+    let here = smoothstep(-0.03, 0.03, inside);
     let close = smoothstep(0.30, 0.13, u.texel_per_px);
     let mottled = leaf * (0.82 + 0.30 * value_noise(t * 1.7 + 11.0));
     var out = mix(c, mix(mottled, leaf * 0.66, close * 0.7), here * 0.88);
@@ -175,29 +178,34 @@ fn woods(t: vec2<f32>, c: vec3<f32>, leaf: vec3<f32>) -> vec3<f32> {
     let apart = 0.27;  // texels from tree to tree
     let q = t / apart;
     let first = floor(q - 0.5);
+    // Stands of one kind and of another.
+    let kind = smoothstep(0.35, 0.65, value_noise(t * 0.8 + 41.0));
+    let hue = mix(vec3<f32>(0.86, 0.92, 0.94), vec3<f32>(1.10, 1.04, 0.86), kind);
     var top = -1.0;
     var crown = vec3<f32>(0.0);
     for (var i = 0; i < 4; i++) {
         let cell = first + vec2<f32>(f32(i & 1), f32(i >> 1u));
         let luck = hash(cell + 0.5);
         let at = cell + 0.5 + (vec2<f32>(luck, hash(cell + 19.5)) - 0.5) * 0.72;
-        // A gap here and there, and the wood thins out at its edge.
-        let deep = woods_at(at * apart);
-        if (deep < 0.0 || fract(luck * 31.0) < 0.05 + 0.25 * smoothstep(0.06, 0.0, deep)) { continue; }
         let size = 0.38 + 0.25 * fract(luck * 7.0);
         let d = (q - at) / size;
         let r = dot(d, d);
         // The shade falls to the north-east, under the crowns.
         let s = (q - at - vec2<f32>(0.20, -0.20)) / size;
-        out *= 1.0 - 0.35 * close * (1.0 - smoothstep(0.6, 1.0, dot(s, s)));
+        let shade = dot(s, s);
+        if (r >= 1.0 && shade >= 1.0) { continue; }
+        // A gap here and there, and the wood thins out at its edge. Well inside, the tree is too:
+        // no need to look where it stands, which costs more than all the rest.
+        var deep = inside;
+        if (inside < 0.2) { deep = woods_at(at * apart); }
+        if (deep < 0.0 || fract(luck * 31.0) < 0.05 + 0.25 * smoothstep(0.06, 0.0, deep)) { continue; }
+        out *= 1.0 - 0.35 * close * (1.0 - smoothstep(0.6, 1.0, shade));
         // The southernmost stands in front.
         if (r < 1.0 && at.y > top) {
             top = at.y;
             let n = vec3<f32>(d, sqrt(1.0 - r));
             let lit = max(dot(n, vec3<f32>(-0.50, 0.45, 0.74)), 0.0);
-            // Stands of one kind and of another, one tree in a few lighter than the rest.
-            let kind = smoothstep(0.35, 0.65, value_noise(at * apart * 0.8 + 41.0));
-            let hue = mix(vec3<f32>(0.86, 0.92, 0.94), vec3<f32>(1.10, 1.04, 0.86), kind);
+            // One tree in a few lighter than the rest.
             let tone = 0.52 + 0.22 * fract(luck * 13.0) + 0.16 * step(0.85, fract(luck * 53.0));
             crown = leaf * hue * (tone + 0.62 * lit * lit);
         }
@@ -206,8 +214,9 @@ fn woods(t: vec2<f32>, c: vec3<f32>, leaf: vec3<f32>) -> vec3<f32> {
     return out;
 }
 
-// The land itself, before the light: `hill` is the slope from the relief, -1 to 1.
-fn ground_at(t: vec2<f32>, hill: f32) -> vec3<f32> {
+// The land itself, before the light: `hill` is the slope from the relief, -1 to 1, and `inside`
+// what `woods_at` says of the place.
+fn ground_at(t: vec2<f32>, hill: f32, inside: f32) -> vec3<f32> {
     let uv = t / u.map_size;
     let base = textureSampleLevel(ground_tex, field_sampler, uv, 0.0);
     let cover = textureSampleLevel(cover_tex, field_sampler, uv, 0.0);
@@ -222,7 +231,7 @@ fn ground_at(t: vec2<f32>, hill: f32) -> vec3<f32> {
     // The woods take their part of the land: the plots gather on the rest.
     let tilth = select(base.a, min(base.a / max(1.0 - cover.r, 0.2), 1.0), wooded);
     let arable = smoothstep(0.02, 0.10, base.a) * (1.0 - smoothstep(0.10, 0.28, steep));
-    if (arable > 0.0 && !(wooded && woods_at(t) > 0.03)) {
+    if (arable > 0.0 && !(wooded && inside > 0.03)) {
         let patchy = value_noise(t * 0.075 + 31.0) * 0.6 + value_noise(t * 0.21 + 5.0) * 0.4;
         let tilled = arable * smoothstep(-0.05, 0.05, tilth * 0.72 + 0.14 - patchy);
         if (tilled > 0.0) {
@@ -234,7 +243,7 @@ fn ground_at(t: vec2<f32>, hill: f32) -> vec3<f32> {
     if (wooded) {
         // The greener the open ground, the brighter the leaves; cold land bears dark firs.
         let leaf = base.rgb * vec3<f32>(0.46, 0.66, 0.50);
-        c = woods(t, c, mix(FIR, leaf, clamp((leaf.g - leaf.r) * 6.0, 0.25, 1.0)));
+        c = woods(t, inside, c, mix(FIR, leaf, clamp((leaf.g - leaf.r) * 6.0, 0.25, 1.0)));
     }
     return c;
 }
@@ -292,9 +301,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             // inland, never all of it: with no border in sight, the land still says whose it is.
             let inland = field.g * 160.0;
             // Woods keep more of their green: under a red country they would turn to steppe.
-            let trees = smoothstep(-0.03, 0.03, woods_at(t));
+            let inside = woods_at(t);
+            let trees = smoothstep(-0.03, 0.03, inside);
             let wash = 0.46 - 0.24 * trees + (0.46 + 0.10 * trees) * exp(-inland / 11.0);
-            col = mix(col, mix(ground_at(t, hill), col, wash), u.ground);
+            col = mix(col, mix(ground_at(t, hill, inside), col, wash), u.ground);
         }
         // Small departures are scanning noise on plains: fade them out, keep slopes and ridges.
         let lit = clamp(hill * 1.5, -1.0, 1.0) * smoothstep(0.04, 0.22, abs(hill));
