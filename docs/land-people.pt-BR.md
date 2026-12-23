@@ -51,16 +51,19 @@ A colheita por hectare da época não era essa:
 |---|---:|---:|---:|
 | EUA | 9,9 | 17,8 | 19,8 |
 | Índia | 7,9 | 8,8 | 14,7 |
-| Japão | 14,6 | 16,4 | 33,9 |
-| Egito | 17,0 | 22,5 | 28,4 |
+| Japão | 12,5 | 16,4 | 33,9 |
+| Egito | 17,0 | 21,7 | 28,4 |
 | Alemanha | 16,7 | – | – |
 | França | 13,8 | 10,5 | – |
 | Argentina | 8,2 | 16,0 | – |
-| Brasil | – | 16,7 | – |
+| Brasil | 12,6 | 16,7 | 19,1 |
 
 No trigo, o hectare americano rendia 1,25 vez o indiano, e não 4,4. A comparação de 4,4 mistura todas as
-fazendas à mão, com misturas de cultura diferentes; a distância é grande demais para vir só disso. A tabela veio de
-leitura automática de página: confira na imagem antes de virar dado do jogo.
+fazendas à mão, com misturas de cultura diferentes; a distância é grande demais para vir só disso.
+
+Os números foram conferidos na imagem das páginas do anuário do Instituto Internacional de Agricultura. No trigo do
+Japão, o anuário publica 12,5, mas a produção dividida pela área da mesma tabela (7.260 ÷ 497) dá 14,6; a tabela
+acima usa o publicado. A China não aparece nessas páginas.
 
 ## 2. O mecanismo
 
@@ -187,8 +190,22 @@ Gupta e Schiff, 1997). Nos dez maiores cortes, porém, o gasto social subiu em m
 
 **A parte da opção C da AE1 que vira escola.** Medida da guerra, 60 anos × 5: sem encomenda de armas, os 38
 países sem exército em 1925 ganham 3,7 pontos de alfabetizados até 1984. A dívida dos países sem soldado cai 5,8
-pontos do PIB. Ou seja, parte vira escola e parte abate dívida, como na fonte. Não medimos quanto do dinheiro foi
-para cada lado.
+pontos do PIB.
+
+O dinheiro foi quase todo para imposto menor e dívida menor. Medida nos mesmos 5 pares, média de 1925–84, em pontos
+do PIB dos 38 países somados:
+
+| | 1925–84 | 1925–44 | 1945–64 | 1965–84 |
+|---|---:|---:|---:|---:|
+| Arma que deixou de ser comprada | 1,91 | 2,41 | 1,80 | 1,53 |
+| Imposto | −1,35 | −0,58 | −1,75 | −1,72 |
+| Déficit | −0,62 | −0,94 | −0,53 | −0,38 |
+| Gasto civil | −0,06 | +0,89 | −0,47 | −0,57 |
+
+O gasto civil só sobe nos primeiros vinte anos. Dentro dele, escola, hospital, obra e juro sobem 0,84 juntos, a folha
+sobe 0,04 e as outras compras do Estado caem 0,94. Em 1984 a alfabetização passa de 63,5 % para 67,2 %, a vida de 62,2
+para 67,2 anos, e o PIB por pessoa cai de 6.437 para 6.179. O grupo é puxado pelos países maiores: no país mediano a
+arma cai 0,45 ponto, o imposto 0,05, e o gasto civil sobe 0,14.
 
 **RC1, a comida da família como renda.** Hoje a tela e a DEP1 não contam o que a família planta para comer. O GT2
 depende da mesma conta: quando a roça própria virar fazenda, a comida precisa ter valor dos dois lados.
@@ -203,7 +220,7 @@ depende da mesma conta: quando a roça própria virar fazenda, a comida precisa 
 | **GT4** | A roça própria vira só o que sobra? | A: sim, depois do GT3. B: fica a reserva por renda | A |
 | **RC1** | A comida da família conta como renda na tela e na DEP1? | A: sim, chave própria, desligada até medir. B: não | A, antes do GT2 |
 | **HS1** | O hospital sozinho libera menos remédio, e a escola o resto? | A: sim, desligada, medir nos países pobres. B: deixar como está | A, com a fonte fraca dita na regra |
-| **ES1** | O Estado pobre deixa de baixar imposto enquanto falta escola? | A: não mexer; medir antes para onde vai o dinheiro. B: segurar o imposto até a escola cobrir a meta da lei | A |
+| **ES1** | O Estado pobre deixa de baixar imposto enquanto falta escola? | A: não mexer (medido: o dinheiro da arma vai quase todo para imposto e dívida menores, seção 5). B: segurar o imposto até a escola cobrir a meta da lei | A |
 
 Ordem: GT0 e RC1, GT1, GT2, GT3, GT4. HS1 é independente. O terceiro degrau do trator, que melhora ano a ano,
 continua parado até o GT2 fechar.
