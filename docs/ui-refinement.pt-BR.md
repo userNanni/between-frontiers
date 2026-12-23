@@ -701,8 +701,6 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   regra; conferir com o desenho da C3.
 
 - **Gráficos das dicas** sem eixo nem anos marcados.
-- **Porcentagem com e sem casa decimal na mesma tela** ("guarnição 100 %" e "100,0 % mantida").
-  Na guerra, também "34 %" no apoio e "3,0 %" no movimento, lado a lado.
 - **Cartões das Leis (print 445).** Os cartões brancos de borda arredondada e os dos grupos de
   interesse ainda parecem de aplicativo, não de pasta. Candidato: fichas presas à folha, sem borda
   arredondada.

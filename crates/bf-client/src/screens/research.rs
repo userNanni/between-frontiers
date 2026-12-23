@@ -305,7 +305,7 @@ pub fn show(
             &i18n.tr_args(
                 "research-summary",
                 &[
-                    ("points", Arg::String(format!("{:.0}", view.points))),
+                    ("points", Arg::String(i18n.decimal(view.points, 0))),
                     ("focus", Arg::String(focus)),
                 ],
             ),
@@ -687,7 +687,7 @@ fn graph(
         let label = if width > 230.0 {
             i18n.tr_args(
                 "research-level",
-                &[("n", n), ("cost", Arg::String(cost.to_string()))],
+                &[("n", n), ("cost", Arg::String(i18n.int(i64::from(*cost))))],
             )
         } else if width > 70.0 {
             i18n.tr_args("research-level-short", &[("n", n)])
@@ -1006,7 +1006,7 @@ fn controls(ui: &mut Ui, canvas: Rect, i18n: &I18n, camera: &mut TreeCamera, lay
     ui.painter_at(canvas).text(
         Pos2::new(x + space::XS, base.y + h * 0.5),
         Align2::LEFT_CENTER,
-        format!("{:.0} %", camera.zoom * 100.0),
+        crate::text::pct_text(i18n, i18n.decimal(f64::from(camera.zoom) * 100.0, 0)),
         sans(size::HINT),
         color::TEXT_FAINT,
     );
@@ -1039,7 +1039,7 @@ fn tooltip(
             "research-cost",
             &[
                 ("n", Arg::String((tech.level + 1).to_string())),
-                ("cost", Arg::String(tech.cost.to_string())),
+                ("cost", Arg::String(i18n.int(i64::from(tech.cost)))),
             ],
         ))
         .font(sans(size::NOTE)),
