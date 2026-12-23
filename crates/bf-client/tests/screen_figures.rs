@@ -75,7 +75,7 @@ fn the_balance_and_the_names_stay_in_sight() {
             "Saldo",
             "Caixa do Tesouro",
             "Dívidas entre governos",
-            "Alemanha nos deve",
+            "A Alemanha nos deve",
             "Brasil",
         ),
         (

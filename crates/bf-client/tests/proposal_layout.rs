@@ -42,14 +42,7 @@ fn open(s: &bf_sim::game::Session, locale: &str) -> (H, std::path::PathBuf) {
 
 /// Runs frames until `part` shows; true when it did.
 fn wait(h: &mut H, part: &str) -> bool {
-    for _ in 0..400 {
-        if has(h, part) {
-            return true;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(25));
-        h.run_steps(1);
-    }
-    false
+    until(h, |h| has(h, part))
 }
 
 #[test]
@@ -134,11 +127,12 @@ fn without_the_switch_no_warning() {
     s.submit(bf_sim::game::GameCommand::ChoosePlayer { tag: "POL".into() });
     s.sim.run_until(Date::new(1925, 1, 15));
     let (mut h, user) = open(&s, "pt-BR");
+    assert!(wait(&mut h, "Acompanhamento"));
+    // A fixed time on purpose: it proves that the warning never comes.
     for _ in 0..40 {
         std::thread::sleep(std::time::Duration::from_millis(25));
         h.run_steps(1);
     }
-    assert!(has(&h, "Acompanhamento"));
     assert!(!has(&h, "Alemanha propõe"));
     let _ = std::fs::remove_dir_all(&user);
 }

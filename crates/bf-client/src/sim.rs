@@ -2,6 +2,7 @@
 //! reads a published snapshot and sends commands; it never waits for a tick, only for a save.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -219,6 +220,9 @@ pub type Rules = Option<bf_sim::game::Rules>;
 pub struct SimHandle {
     commands: Sender<Command>,
     snapshot: Arc<Mutex<Snapshot>>,
+    /// Commands sent, and those whose effect the snapshot already shows.
+    sent: AtomicU64,
+    answered: Arc<AtomicU64>,
 }
 
 fn short(hash: &laplace_schelling::StateHash) -> String {
@@ -1640,15 +1644,24 @@ impl SimHandle {
             &rules,
         )));
         let (tx, rx) = channel();
-        let shared = Arc::clone(&snapshot);
+        let answered = Arc::new(AtomicU64::new(0));
+        let shown = (Arc::clone(&snapshot), Arc::clone(&answered));
         std::thread::Builder::new()
             .name("simulation".into())
-            .spawn(move || run(session, rules, extras, monthly, rx, shared, repaint))
+            .spawn(move || run(session, rules, extras, monthly, rx, shown, repaint))
             .expect("spawn simulation thread");
         Self {
             commands: tx,
             snapshot,
+            sent: AtomicU64::new(0),
+            answered,
         }
+    }
+
+    /// Whether the snapshot shows every command sent so far: what a test waits for, instead of
+    /// a time that depends on how busy the machine is.
+    pub fn settled(&self) -> bool {
+        self.answered.load(Ordering::Acquire) >= self.sent.load(Ordering::Relaxed)
     }
 
     pub fn snapshot(&self) -> Snapshot {
@@ -1659,6 +1672,7 @@ impl SimHandle {
     }
 
     pub fn send(&self, command: Command) {
+        self.sent.fetch_add(1, Ordering::Relaxed);
         let _ = self.commands.send(command);
     }
 
@@ -1711,6 +1725,8 @@ fn write_save(session: &Session, paths: &[&std::path::Path], label: &str) -> Res
 
 /// The loop's state that commands change.
 struct Control {
+    /// Commands applied since the start.
+    applied: u64,
     paused: bool,
     speed: u8,
     /// A command changed what the interface shows.
@@ -1727,6 +1743,7 @@ struct Control {
 
 /// Applies one command.
 fn apply(session: &mut Session, ctl: &mut Control, command: Command) {
+    ctl.applied += 1;
     match command {
         Command::SetPaused(p) => {
             ctl.paused = p;
@@ -1792,10 +1809,11 @@ fn run(
     mut extras: Extras,
     mut monthly: Monthly,
     rx: Receiver<Command>,
-    shared: Arc<Mutex<Snapshot>>,
+    (shared, answered): (Arc<Mutex<Snapshot>>, Arc<AtomicU64>),
     repaint: impl Fn(),
 ) {
     let mut ctl = Control {
+        applied: 0,
         paused: true,
         speed: 2,
         changed: false,
@@ -1874,5 +1892,7 @@ fn run(
             *shared.lock().unwrap_or_else(|e| e.into_inner()) = snap;
             repaint();
         }
+        // After the snapshot: who sees the count sees what the commands did.
+        answered.store(ctl.applied, Ordering::Release);
     }
 }

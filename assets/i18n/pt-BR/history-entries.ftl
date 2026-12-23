@@ -67,15 +67,15 @@ history-dates = História: { $reference } · Partida: { $date }
 history-dates-pending = História: { $reference } · Partida: ainda não
 history-late-same = no mesmo mês
 history-late-before = { $months ->
-    [one] 1 mês antes
+    [1] 1 mês antes
    *[other] { $months } meses antes
 }
 history-late-after = { $months ->
-    [one] 1 mês depois
+    [1] 1 mês depois
    *[other] { $months } meses depois
 }
 history-late-overdue = { $months ->
-    [one] 1 mês de atraso
+    [1] 1 mês de atraso
    *[other] { $months } meses de atraso
 }
 history-late-came = veio
@@ -90,7 +90,7 @@ history-exit-since = Sem valer desde
 history-exit-holding = vale hoje
 history-exit-closes = Se nada mudar, fecha em
 history-years = { $years ->
-    [one] 1 ano seguido
+    [1] 1 ano seguido
    *[other] { $years } anos seguidos
 }
 history-condition-law = Lei: { $law }

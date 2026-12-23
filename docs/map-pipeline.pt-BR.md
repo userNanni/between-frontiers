@@ -637,6 +637,36 @@ leitura da imagem de volta (mediana, câmera parada, desligado → ligado):
 O que vale é a diferença entre as colunas: de 5 a 11 ms de perto, quase nada de longe. A medida se
 refaz com `cargo test -p bf-client --release --test shots_ground frame_cost -- --ignored --nocapture`.
 
+## Mata vista de perto
+
+`map/forest.rs` decide onde fica a mata, `map.wgsl` desenha as árvores. São duas fontes, cada uma com
+uma função:
+
+- **Quanta mata:** o `forest_km2` de cada estado em `land.ron`, de 1925.
+- **Onde:** `assets/map/forest.png`, que ordena os lugares do mais arborizado ao menos. Vem do
+  Copernicus Global Land Cover de 100 m, época 2019 (Zenodo 3939050, CC BY 4.0), do mapa de classes:
+  mata fechada conta inteira, mata aberta conta metade.
+
+O jogo toma os lugares do estado nessa ordem até completar a quantidade de 1925. Onde hoje há menos
+mata que em 1925, como na Mata Atlântica, ela se estende a partir da que restou: o valor dos lugares sem
+árvore é a proximidade da mata. **Aí o lugar é palpite.** Onde hoje há mais, como na Europa central,
+ficam só os lugares mais densos. Lugares de mesmo valor entram por sorteio fixo.
+
+No mundo as duas fontes dão a mesma área (42,8 milhões de km² em 2019, 42,9 em 1925). A parte de cada
+estado sob mata difere menos de 10 pontos em 443 de 866 estados; pelo menos 17 % da mata de 1925 cai onde
+não há árvore em 2019 (o Paraná tinha 83 % e hoje tem 39 %). A quantidade herda a fraqueza do
+`forest_km2`, contada em `data/scenario/1925/LAND.md`: Alemanha e Polônia saem com menos mata do que
+tinham, e o mapa mostra isso.
+
+`python3 -I tools/forest/cover.py read TRABALHO` lê o arquivo de 1,7 GB pela rede, numa conexão só, reduz
+cada bloco na memória e só grava a grade se o MD5 do arquivo inteiro bater com o do registro; o bruto não
+é guardado. `python3 -I tools/forest/cover.py write TRABALHO assets/map/forest.png` faz a imagem, de
+4,5 MB: a cobertura vai em passos de uns 4 %, e o mar é zero. Ela não
+depende das divisas: um estado novo ou dividido ordena os seus lugares sozinho.
+
+De perto, os campos arados se juntam no que a mata deixa livre. Sem `forest.png`, o chão só fica mais
+verde, como antes. É só desenho, e a mesma opção do chão em Ajustes desliga.
+
 ## Rios e ondas de perto
 
 Os rios e as ondas da costa aparecem junto com o chão: na lente política, na mesma aproximação e com

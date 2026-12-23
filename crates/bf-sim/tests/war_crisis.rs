@@ -89,6 +89,69 @@ fn a_small_payment_demanded_by_a_far_larger_army_is_paid() {
     assert!(moved > amount, "{moved:?}");
 }
 
+/// PG1b: a demand past what the target can pay at sight takes that much from its treasury and
+/// leaves the rest owed to the demander, twenty years at 5 %; off, all of it goes at once. Within
+/// the limit the switch changes nothing.
+#[test]
+fn past_the_cash_a_demand_becomes_a_debt() {
+    use bf_sim::treaty_table::{at_sight, rest_as_debt};
+    use bf_sim::war::crisis::crisis_week;
+    use bf_sim::war::{Crisis, Stage};
+    let mut w = data().new_world();
+    let at = |w: &bf_sim::game::GameWorld, tag: &str| {
+        w.countries.iter().position(|(_, c)| c.tag == tag).unwrap()
+    };
+    let (fra, bel) = (at(&w, "FRA"), at(&w, "BEL"));
+    let limit = at_sight(&w, "BEL").total();
+    assert!(limit > Fixed::ONE);
+    let ask = |amount: Fixed| {
+        let GameCommand::Demand { demand, .. } =
+            demand("FRA", "BEL", ClauseKind::Payment { amount })
+        else {
+            unreachable!()
+        };
+        demand
+    };
+    let none = std::collections::BTreeMap::new;
+    assert_eq!(rest_as_debt(&w, &ask(limit), none()), ask(limit));
+
+    let owed = limit * 2;
+    for id in 0..2 {
+        w.war.conflicts.crises.push(Crisis {
+            id,
+            by: fra as u16,
+            target: bel as u16,
+            demand: ask(limit + owed),
+            weeks_left: 1,
+            stage: Stage::Accepted,
+            casus_belli: false,
+        });
+    }
+    let mil = &data().war.as_ref().unwrap().military;
+    let mut setup = (*data().rules().crisis.clone().unwrap()).clone();
+    assert!(!setup.rest_as_debt);
+    let off = crisis_week(&setup, mil, &w);
+    let paid = |c: &bf_sim::war::crisis::CrisisWeek, i: usize| -> Fixed {
+        c.settled[i].payments.iter().map(|p| p.2).sum()
+    };
+    assert_eq!(paid(&off, 0), limit + owed);
+    assert_eq!(paid(&off, 1), limit + owed);
+
+    setup.rest_as_debt = true;
+    let on = crisis_week(&setup, mil, &w);
+    assert_eq!(on.settled.len(), 2);
+    // The second demand of the week finds nothing left at sight.
+    assert_eq!(paid(&on, 0), limit);
+    assert_eq!(paid(&on, 1), Fixed::ZERO);
+    let q = rest_as_debt(&w, &ask(limit + owed), none());
+    let ClauseKind::Debt { terms: Some(t) } = &q.clauses[1].kind else {
+        panic!("no debt: {q:?}");
+    };
+    assert_eq!((t.principal, t.years), (owed, 20));
+    let yearly = t.annuity.to_f64_lossy() / owed.to_f64_lossy();
+    assert!((yearly - 0.08024).abs() < 1e-4, "{yearly}");
+}
+
 /// Union is existential: refused whatever the odds, and the AI that demanded backs down.
 #[test]
 fn an_annexation_is_refused_and_the_ai_backs_down() {

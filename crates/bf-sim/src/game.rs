@@ -2358,6 +2358,11 @@ pub struct Switches {
     /// nothing at a debt of 150 % of GDP); between countries at war with each other there is no limit
     /// (PG1a). Off: the whole amount leaves the treasury, whatever is in it.
     pub payment_within_cash: bool,
+    /// PG1b (docs/treaties.pt-BR.md, "Exigência de crise"), with `crisis`: a payment demanded in a
+    /// crisis and accepted goes at sight up to the target's cash plus the year's deficit of PG1, and
+    /// the rest becomes a debt to the demander of twenty years at 5 %. Off: the whole amount leaves
+    /// the treasury, whatever is in it.
+    pub demand_rest_as_debt: bool,
     /// GV1 (`agenda_tension`, docs/relations.pt-BR.md, "A tensão das agendas"), with
     /// `history_agendas`: an agenda that rearms against a country raises the hostility between
     /// the two, over years while its condition holds, and the tension fades after. Off: the
@@ -3226,6 +3231,7 @@ impl Switches {
         "conscript_payroll",
         "career_cadre",
         "customs_duties",
+        "demand_rest_as_debt",
         "demob_follows_war",
         "depot_ammunition",
         "market_mood",
@@ -3401,6 +3407,7 @@ impl Switches {
             "claim_fades" => self.claim_fades = true,
             "land_not_for_sale" => self.land_not_for_sale = true,
             "payment_within_cash" => self.payment_within_cash = true,
+            "demand_rest_as_debt" => self.demand_rest_as_debt = true,
             "agenda_tension" => self.agenda_tension = true,
             "power_rivalry" => self.power_rivalry = true,
             "rival_race" => self.rival_race = true,

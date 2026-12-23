@@ -111,6 +111,7 @@ fn steps(h: &mut Harness<'_, App>) {
         std::thread::sleep(std::time::Duration::from_millis(20));
         h.run_steps(1);
     }
+    settle(h);
 }
 
 /// Types the key tip of element `id` (the leader key first when the tips are off); false when

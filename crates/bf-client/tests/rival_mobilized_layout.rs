@@ -43,14 +43,7 @@ fn open(s: &bf_sim::game::Session, locale: &str) -> (H, std::path::PathBuf) {
 
 /// Runs frames until `part` shows; true when it did.
 fn wait(h: &mut H, part: &str) -> bool {
-    for _ in 0..400 {
-        if has(h, part) {
-            return true;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(25));
-        h.run_steps(1);
-    }
-    false
+    until(h, |h| has(h, part))
 }
 
 #[test]

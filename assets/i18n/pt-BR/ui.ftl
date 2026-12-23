@@ -87,7 +87,7 @@ saves-new-rule-fixed = Vale para a campanha inteira e não muda depois.
 saves-rule-files = regra dos arquivos do jogo
 saves-new-rules-shared = As demais regras vêm dos arquivos do jogo e valem para todas as campanhas.
 saves-new-rules-advanced = { $n ->
-    [one] Avançado: 1 regra ligada
+    [1] Avançado: 1 regra ligada
    *[other] Avançado: { $n } regras ligadas
 }
 saves-error-io = Não foi possível gravar a campanha: { $error }
