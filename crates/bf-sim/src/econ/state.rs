@@ -82,6 +82,11 @@ pub struct Region {
     /// A copy of `GameWorld::farms`, which is what the save and the hash hold.
     #[serde(skip)]
     pub farm_tfp: Fixed,
+    /// Land of a crop level here, relative to `resources::land_per_level` (GT2,
+    /// `Switches::farm_by_land`); 0: not seeded, the same as one. A copy of
+    /// `GameWorld::farm_land`, which is what the save and the hash hold.
+    #[serde(skip)]
+    pub farm_land: Fixed,
     /// Id of the map state this region is (`StateDef::id`).
     #[serde(default)]
     pub state: u16,
@@ -701,6 +706,25 @@ impl Region {
         }
         self.tfp_start + (self.tfp - self.tfp_start) * super::milli(STAGNANT_GROWTH)
     }
+    /// Land of a crop level here, relative to the catalogue's.
+    pub fn land_size(&self) -> Fixed {
+        if self.farm_land > Fixed::ZERO {
+            self.farm_land
+        } else {
+            Fixed::ONE
+        }
+    }
+
+    /// Land of a level of `farm` here, km².
+    pub fn level_km2(&self, cat: &super::Catalogue, farm: u8) -> Fixed {
+        let km2 = Fixed::from_int(cat.farm_km2.get(usize::from(farm)).copied().unwrap_or(0));
+        if crate::resources::on_cropland(crate::resources::FARMS[usize::from(farm)]) {
+            km2 * self.land_size()
+        } else {
+            km2
+        }
+    }
+
     pub fn population(&self) -> i64 {
         self.pops.iter().map(|p| p.size).sum()
     }

@@ -221,6 +221,8 @@ struct RegionOrders {
     /// Each plant's scale this week ([`plant_run`]), for [`settle_region`]: it reads the same
     /// plant, region and productivity, which nothing in the week changes.
     scales: Vec<Fixed>,
+    /// What the farm families keep for their table; empty with `Switches::farm_by_land` off.
+    own: OwnTable,
 }
 
 #[cfg_attr(test, derive(Debug, PartialEq))]
@@ -547,6 +549,80 @@ pub fn subsistence_food(cat: &Catalogue, r: &Region, m: &Market) -> Fixed {
     wanted.min(land)
 }
 
+/// GT2 (`game::Switches::farm_by_land`): what the farm families of a state keep of their own
+/// harvest in a week. They eat first, up to a full ration, and sell the rest.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct OwnTable {
+    /// Share of the staples kept at home, the same on every farm a family works.
+    pub share: Fixed,
+    /// Staples kept, in units of the need.
+    pub food: Fixed,
+}
+
+impl OwnTable {
+    /// The share a plant keeps of the good `g`: zero where no family works, or it is no staple.
+    fn of(&self, cat: &Catalogue, method: &Method, g: GoodIx) -> Fixed {
+        if self.share > Fixed::ZERO && staple_weight(cat, g).is_some() && method.family_hands() > 0
+        {
+            self.share
+        } else {
+            Fixed::ZERO
+        }
+    }
+}
+
+/// What a unit of the good is worth as a staple, if it is one.
+fn staple_weight(cat: &Catalogue, g: GoodIx) -> Option<Fixed> {
+    let need = &cat.needs[cat.staple_need?];
+    need.goods.iter().find(|(x, _)| *x == g).map(|(_, w)| *w)
+}
+
+/// The table of the farm families of `r` ([`OwnTable`]); empty with the switch off. A farm sells
+/// at least what pays for its tools.
+pub fn own_table(cat: &Catalogue, r: &Region, m: &Market) -> OwnTable {
+    let none = OwnTable::default();
+    let Some(need) = cat.staple_need.filter(|_| r.farm_land > Fixed::ZERO) else {
+        return none;
+    };
+    let (mut harvest, mut free, mut hands) = (Fixed::ZERO, Fixed::ZERO, Fixed::ZERO);
+    for p in &r.plants {
+        if !cat.staple_farms.iter().any(|f| f.1 == p.kind) {
+            continue;
+        }
+        let (_, method, scale) = plant_run(cat, r, m, p);
+        let family = method.family_hands();
+        if family == 0 || scale <= Fixed::ZERO {
+            continue;
+        }
+        let grown: Fixed = method
+            .outputs
+            .iter()
+            .filter_map(|(g, q)| Some(*q * staple_weight(cat, *g)?))
+            .sum::<Fixed>()
+            * (scale * p.input_ratio);
+        let tools: Fixed = method
+            .inputs
+            .iter()
+            .map(|(g, q)| *q * cat.goods[usize::from(*g)].base_price)
+            .sum();
+        harvest += grown;
+        free += grown * (Fixed::ONE - fill(tools, method.output_value));
+        hands += Fixed::from_int(family * p.levels) * p.staffing;
+    }
+    let peasants = &r.pops[prof::PEASANT];
+    let adults = workers(peasants.size);
+    if harvest <= Fixed::ZERO || adults <= 0 {
+        return none;
+    }
+    let fed = hands.to_int_floor().min(peasants.employed).min(adults);
+    let people = peasants.size.mul_div_floor(fed, adults);
+    let food = per_capita(cat.needs[need].per_capita, people).min(free);
+    OwnTable {
+        share: fill(food, harvest),
+        food,
+    }
+}
+
 /// RC1 (`game::Switches::own_food_is_income`): what the people of `r` eat in a week of the
 /// staples grown on their own plots, at base prices, so in the money of 1925: the same plate is
 /// worth the same whatever the price in town does. Shared by everyone, as [`plan_pop`] shares it,
@@ -555,8 +631,8 @@ pub fn own_food_value(cat: &Catalogue, r: &Region, m: &Market) -> Fixed {
     let (Some(grain), Some(need)) = (cat.grain, cat.staple_need) else {
         return Fixed::ZERO;
     };
-    let eaten =
-        subsistence_food(cat, r, m).min(per_capita(cat.needs[need].per_capita, r.population()));
+    let eaten = (subsistence_food(cat, r, m) + own_table(cat, r, m).food)
+        .min(per_capita(cat.needs[need].per_capita, r.population()));
     eaten * cat.goods[usize::from(grain)].base_price
 }
 
@@ -591,6 +667,12 @@ fn subsistence_and_land(cat: &Catalogue, r: &Region, m: &Market) -> (Fixed, Fixe
         let used = r.levels_of(kind);
         free += per_level * (land - used).max(0);
     }
+    // A free level grows by hand what its land does, whatever a farm would hold on it.
+    let free = if r.farm_land > Fixed::ZERO {
+        free * r.farm_land
+    } else {
+        free
+    };
     (wanted, free * gain)
 }
 
@@ -687,6 +769,7 @@ fn region_orders<const SKIP_IDLE: bool>(
     let mut demand = vec![Fixed::ZERO; g];
     let mut supply = vec![Fixed::ZERO; g];
     let mut scales = Vec::with_capacity(r.plants.len());
+    let own = own_table(cat, r, m);
     for p in &r.plants {
         let (_, method, scale) = plant_run(cat, r, m, p);
         scales.push(scale);
@@ -704,7 +787,8 @@ fn region_orders<const SKIP_IDLE: bool>(
         }
         let out_scale = scale * p.input_ratio;
         for (gi, q) in &method.outputs {
-            supply[*gi as usize] += *q * out_scale;
+            let made = *q * out_scale;
+            supply[*gi as usize] += made - made * own.of(cat, method, *gi);
         }
     }
     let staple = subsistence_food(cat, r, m);
@@ -733,7 +817,10 @@ fn region_orders<const SKIP_IDLE: bool>(
                 Fixed::ZERO
             };
             let size = pop.size - (kept * pop.size).to_int_round();
-            let own_food = staple.mul_ratio(size, total);
+            let mut own_food = staple.mul_ratio(size, total);
+            if pi == prof::PEASANT {
+                own_food += own.food;
+            }
             let mut plan = plan_pop(
                 cat,
                 &mixes,
@@ -761,6 +848,7 @@ fn region_orders<const SKIP_IDLE: bool>(
         pops,
         orders,
         scales,
+        own,
     }
 }
 
@@ -1011,7 +1099,11 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
         let mut revenue = Fixed::ZERO;
         let mut revenue_base = Fixed::ZERO;
         for (gi, q) in method.outputs.iter().filter(|_| !idle) {
-            let sold = *q * out_scale * v.sell[*gi as usize];
+            let made = *q * out_scale;
+            let home = made * orders.own.of(cat, method, *gi);
+            // The family's own plate counts in GDP at the base price, as a smallholder's does.
+            gdp += home * cat.goods[*gi as usize].base_price;
+            let sold = (made - home) * v.sell[*gi as usize];
             revenue += sold * v.price[*gi as usize];
             revenue_base += sold * cat.goods[*gi as usize].base_price;
         }
@@ -1105,10 +1197,11 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
                 .max()
                 .unwrap_or(Fixed::ONE)
         } else {
-            method
-                .outputs
-                .first()
-                .map_or(Fixed::ONE, |(gi, _)| v.sell[*gi as usize])
+            method.outputs.first().map_or(Fixed::ONE, |(gi, _)| {
+                // What the family eats has its buyer.
+                let home = orders.own.of(cat, method, *gi);
+                home + (Fixed::ONE - home) * v.sell[*gi as usize]
+            })
         };
         let utilization = if sold_share >= milli(990) {
             (p.utilization + milli(50)).min(Fixed::ONE)

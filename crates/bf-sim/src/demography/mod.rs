@@ -1135,7 +1135,7 @@ impl Demography {
     }
 
     /// Cropland a region has and could still clear, in farm levels: open cropland and the
-    /// farming frontier (`Region::frontier`).
+    /// farming frontier (`Region::frontier`). Levels of the state's own size (`Region::land_size`).
     fn cropland(&self, r: &Region) -> i64 {
         let crop = |f: u8| self.crop.get(usize::from(f)).copied().unwrap_or(false);
         r.land
@@ -1372,7 +1372,7 @@ impl System<GameWorld> for Demography {
                 let land_total = self.cropland(r);
                 let farmers = r.pops[prof::PEASANT].size + r.pops[prof::FARM_LABORER].size;
                 let land_now = if farmers > 0 {
-                    Fixed::from_ratio(land_total * 1000, farmers)
+                    Fixed::from_ratio(land_total * 1000, farmers) * r.land_size()
                 } else {
                     Fixed::ZERO
                 };
@@ -1878,6 +1878,7 @@ mod tests {
             tfp: Fixed::ONE,
             tfp_start: Fixed::ONE,
             farm_tfp: Fixed::ZERO,
+            farm_land: Fixed::ZERO,
             state: 0,
             neighbours: Vec::new(),
             local: Vec::new(),

@@ -194,6 +194,123 @@ primeiro janeiro em que menos da metade das fazendas de grão trabalha à mão. 
 - **Próximo teste:** GT1 e GT2 juntas, com o mesmo critério (a) e (b), o mesmo trator e as mesmas sementes. Até lá a
   chave fica desligada.
 
+### A fazenda de 1925 pela terra (GT2)
+
+Chave `farm_by_land`, desligada (`econ::setup`, `econ::farm_land`). Muda o mapa de 1925 e só vale para partida nova.
+
+- **Quem trabalha na terra tem fazenda.** Acaba a reserva por renda; sem fazenda fica só a folga que a montagem já
+  deixa em todo ofício.
+- **Quem sobra na cidade não é camponês.** A montagem punha todo desempregado como camponês. Com a chave, só a parte
+  do campo no emprego do país (`workforce`) fica camponesa; o resto procura trabalho como operário. O que essa gente
+  vende na rua entra na conta do PIB de 1925 (`setup::street_work`).
+- **O nível tem sempre a mesma gente; o que varia é a terra.** A lavoura do estado (`land.ron`) é repartida entre as
+  fazendas dele. É a mesma conta de fixar a terra e variar a gente, sem mexer em nenhum posto.
+- **A colheita sai da divisão**, igual para todo país: a produção que a montagem calcula, dividida pela gente do campo
+  (`workforce.csv`) e pela lavoura. A tabela de 1920–24 (`crop-yields.pt-BR.md`) não entra no jogo; serve de régua.
+- **Dentro do país**, cada estado recebe fazendas na proporção da gente que mora fora das cidades, só com as culturas
+  que a terra dele aceita.
+- **Terra livre.** Em 1925 toda a lavoura está em uso. Fazenda nova depende de abrir pasto ou mata, e a roça própria
+  também.
+- **A família come da própria colheita e vende o resto** (`week::own_table`). Nas fazendas de comida que a família toca, ela
+  separa até uma ração inteira por pessoa. A fazenda vende pelo menos o que paga as ferramentas dela.
+- **O que fica em casa conta como produção e como renda.** Entra no PIB a preço de 1925, sem passar pelo mercado. Conta
+  também no ganho do campo que a migração compara com o da cidade.
+- **Simplificação.** Quem planta só algodão ou café compra a comida, como o operário. A família não guarda sobra de um ano
+  para outro.
+- **Save antigo** abre como estava, com a terra do catálogo em todo nível.
+
+**PIB de 1925 contra o do cenário.** Diferença entre o que os países produzem no primeiro ano e o PIB que o cenário dá a
+eles. Uma rodada de dois anos no `rd1`, a preços de 1925:
+
+| | Sem a chave | Com a chave |
+|---|---:|---:|
+| 44 maiores países, soma | +0,6 % | +2,6 % |
+| 44 maiores, desvio absoluto mediano por país | 3,4 % | 2,7 % |
+| China | −4,2 % | +1,5 % |
+| Índia | +0,4 % | +2,8 % |
+| Estados Unidos | +3,3 % | +5,8 % |
+| União Soviética | +11,1 % | +10,2 % |
+| Canadá | +13,3 % | +16,2 % |
+| Brasil | +3,2 % | +12,1 % |
+
+**Dependência: o Brasil fica alto demais.** O excesso está na colheita. Pôr a lavoura do censo de 1920 em cada estado
+(LB1, dado que não está no jogo) tira só cerca de um ponto dele. O resto não tem causa medida; Canadá e União
+Soviética passam do cenário também sem a chave.
+
+### A fazenda gasta que volta (GT5)
+
+Duas chaves, desligadas, que podem ser ligadas juntas ou uma só. O dono escolheu as duas juntas em 2026-12-23.
+
+- **O problema.** Todo nível privado perde 1,5 % ao ano, e cada tipo só abre um nível por mês em cada estado. Com a
+  GT2 a China tem 150 mil níveis pequenos: perde perto de 1.800 por ano e quase não repõe.
+- **A: repor (`farm_levels_put_back`, `econ::monthly::put_back`).** Só age onde a GT2 repartiu a terra. A
+  cada mês a fazenda repõe até um doze avos dos níveis que faltam na terra já aberta. O dinheiro continua sendo o do
+  fundo de obras, na ordem do retorno, e cada nível precisa de camponeses sem fazenda para tocá-lo.
+- **B: não gastar (`hand_farms_last`, `econ::yearly::kept_by_family`).** O nível tocado à mão não se gasta: a família o
+  mantém com o próprio trabalho. O nível com máquinas continua perdendo 1,5 % ao ano. Vale para lavoura, criação e pesca,
+  com ou sem a GT2. O fundo também deixa de pagar o conserto do último nível à mão do país (EF1).
+- **O que não muda.** A fazenda que dá prejuízo continua fechando. Abrir pasto ou mata segue em um nível por mês. O
+  nível novo escolhe o método como antes.
+
+**A triagem.** Dez anos do `rd1`, com a GT1 e a GT2 em todos os pacotes. As três sementes deram linhas idênticas, então
+vale como **uma rodada**. O critério foi escrito antes: a parte do campo nos empregos da Índia a até 5 pontos de 70,6 %
+(censo de 1931) em janeiro de 1930 e de 1934; na China, os camponeses sem fazenda não crescem mais que os camponeses
+adultos; e o PIB do mundo em janeiro de 1930 a até 5 % da base. **Os quatro pacotes reprovam.**
+
+Parte do campo nos empregos, em janeiro de 1925, 1930 e 1934:
+
+| | Sem as chaves | GT1 + GT2 | com A | com B | com A e B |
+|---|---|---|---|---|---|
+| Índia | 28,9 · 24,3 · 17,1 % | 74,8 · 66,1 · 57,2 % | 74,8 · 68,9 · 59,9 % | 74,8 · 69,3 · 60,2 % | 74,8 · 71,9 · 64,7 % |
+| China | 26,5 · 22,6 · 17,4 % | 79,5 · 73,3 · 59,9 % | 79,5 · 76,5 · 67,8 % | 79,5 · 75,8 · 64,8 % | 79,5 · 78,2 · 70,6 % |
+
+- **A conta da Índia foi corrigida depois de ver os números.** O critério pedia o campo sobre todos os empregos, mas a
+  fórmula escrita ao lado contava o campo duas vezes. Os limites não mudaram, e o veredito também não:
+
+| Índia, 1930 · 1934 | GT1 + GT2 | com A | com B | com A e B |
+|---|---|---|---|---|
+| Fórmula escrita (errada) | 39,8 · 36,4 % | 40,8 · 37,5 % | 40,9 · 37,6 % | 41,8 · 39,3 % |
+| Fórmula certa | 66,1 · 57,2 % | 68,9 · 59,9 % | 69,3 · 60,2 % | 71,9 · 64,7 % |
+
+- **1934 depende do trator (TR1).** Na Índia e na China as fazendas trocam a mão pela máquina no começo dos anos 30, e os
+  braços sobram. Com A e B, a Índia ainda tem 81 mil níveis à mão em 1930 e 51 mil em 1934.
+- **O PIB depende de onde nasce a demanda.** O PIB de 1929 do mundo passa 6,7 % da base com A e B, quase tudo em obras e
+  manutenção. Com `fear_keeps_money` ligada nos dois lados a diferença cai para 2,4 %; na Alemanha vai de 16,1 para
+  0,3 %, na França de 12,1 para 0,1 % e no Reino Unido de 7,2 para −1,5 %. Uma rodada por caso.
+
+### O que impede ligar as três chaves
+
+**`farm_by_land`, `farm_levels_put_back` e `hand_farms_last` não ligam no `rd1` antes de a IS1 estar medida**. A
+IS1 é a regra que vai acertar a indústria e os serviços de 1925; foi aprovada em 2026-12-23 e ainda não existe no jogo. A montagem só lê do cenário a parte da agricultura (`econ::setup`). Com a
+GT2 o campo chega ao censo, e a indústria fica com menos postos do que tinha.
+
+Em 1º de janeiro de 1925, censo · sem as chaves · com GT1, GT2, A e B:
+
+| | Campo, % dos ocupados | Indústria, % dos ocupados | Postos de indústria por posto de serviço |
+|---|---|---|---|
+| Itália | 55,7 · 17,5 · 58,9 | 29,1 · 34,2 · 15,2 | 1,90 · 0,71 · 0,59 |
+| Alemanha | 30,5 · 10,9 · 31,4 | 41,4 · 36,3 · 24,2 | 1,47 · 0,69 · 0,55 |
+| Polônia | 72,3 · 16,6 · 71,3 | 12,1 · 36,1 · 11,0 | 0,78 · 0,76 · 0,62 |
+
+Em milhões de postos na indústria: Itália 5,35 · 4,29 · 2,17; Alemanha 13,24 · 7,11 · 5,56; Polônia sem total no censo
+lido · 2,68 · 1,13. Os censos servem só de régua e não entram no jogo: Itália 1921 (*Annuario Statistico Italiano*
+1927, p. 27, tab. 10), Alemanha 1925 (*Wirtschaft und Statistik* 1927, nº 10, p. 448) e Polônia 1921 (*Mały Rocznik
+Statystyczny* 1930, tab. 19). O jogo conta transporte e construção na indústria; o número da Itália e o da Polônia
+incluem transporte, o da Alemanha não.
+
+**O dinheiro que os capitalistas não conseguem gastar.** Com menos fábricas há menos capitalistas, cada um mais rico. O
+que passa do teto de gasto deles (`SPARE_CEILING`, `econ::week`) vai para o fundo de obras. Medido em 1925, uma rodada,
+com `fear_keeps_money` nos dois lados; sem as chaves → com elas:
+
+| | Entrada a mais no fundo, % do PIB | Acima do teto, % do PIB | Capitalistas, mil |
+|---|---:|---:|---:|
+| Itália | +8,5 | 0,1 → 7,6 | 468 → 236 |
+| Polônia | +8,6 | 0,0 → 7,9 | 264 → 117 |
+| Espanha | +4,8 | 0,0 → 4,9 | 220 → 134 |
+| França | +4,0 | 1,9 → 5,4 | 773 → 536 |
+| Alemanha | +3,4 | 0,9 → 4,6 | 796 → 585 |
+| Japão | +1,4 | 0,0 → 0,9 | 724 → 496 |
+
 ## 4. O que isso diz sobre o atraso depois de 1950
 
 Medido no `rd1` de 101 anos, uma rodada: a China e a Índia param cedo em 200 a 280 níveis modernos por milhão de
