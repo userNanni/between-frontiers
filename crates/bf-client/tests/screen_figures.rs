@@ -164,14 +164,14 @@ fn a_positive_rate_never_reads_as_zero() {
     let i18n = &h.state().shared.i18n;
     let text = |x: f64, digits: usize| bf_client::text::share_text(i18n, x, digits);
     for (x, digits, wanted) in [
-        (0.0, 0, "0 %"),
-        (0.0002, 0, "menos de 0,1 %"),
-        (0.0008, 0, "0,1 %"),
-        (0.003, 0, "0,3 %"),
-        (0.006, 0, "1 %"),
-        (0.0002, 1, "menos de 0,1 %"),
-        (0.00002, 2, "menos de 0,01 %"),
-        (0.27, 0, "27 %"),
+        (0.0, 0, "0\u{a0}%"),
+        (0.0002, 0, "menos de 0,1\u{a0}%"),
+        (0.0008, 0, "0,1\u{a0}%"),
+        (0.003, 0, "0,3\u{a0}%"),
+        (0.006, 0, "1\u{a0}%"),
+        (0.0002, 1, "menos de 0,1\u{a0}%"),
+        (0.00002, 2, "menos de 0,01\u{a0}%"),
+        (0.27, 0, "27\u{a0}%"),
         (-0.002, 0, i18n_minus(i18n).as_str()),
     ] {
         assert_eq!(text(x, digits), wanted, "{x} with {digits}");

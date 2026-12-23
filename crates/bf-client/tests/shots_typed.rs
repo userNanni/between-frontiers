@@ -71,7 +71,12 @@ fn typed_tariff() {
     let _ = std::fs::remove_dir_all(&user);
     let save = campaign(&user.join("save"), "GBR", Date::new(1926, 2, 1));
     for (locale, size, tag, tip) in [
-        ("pt-BR", egui::vec2(1600.0, 900.0), "pt", "De 0 % a 200 %"),
+        (
+            "pt-BR",
+            egui::vec2(1600.0, 900.0),
+            "pt",
+            "De 0\u{a0}% a 200\u{a0}%",
+        ),
         (
             "en",
             egui::vec2(1280.0, 720.0),

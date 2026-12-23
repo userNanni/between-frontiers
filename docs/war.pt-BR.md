@@ -2776,6 +2776,61 @@ partes por mil; dados em `bf-study-data/war-cal/qp1/seeds`):
 - **O soldo é o que muda de forma estável:** em 1970 nenhum dos 45 países com exército paga menos de 15 % do
   soldo cheio, nos cinco pares. O menor é o Iraque, com 17 %, nas quatro sementes novas.
 
+### O passo da paz, medido (chave `peace_budget_pace`, desligada)
+
+A regra está em `docs/ai.pt-BR.md` ("O passo da paz"): em paz, o orçamento militar da IA anda no ritmo que a
+IA5 aprovou, 0,5 ponto do PIB por ano. Aqui fica o que ela faz no jogo.
+
+**A medida** (2026-12-23): perfil rd1 com e sem a chave, 5 pares de 60 anos e 3 pares de 101 anos. O critério
+foi escrito antes de rodar. Fora do acaso é |t| > 2,8 com 5 pares e |t| > 4,3 com 3.
+
+**Resultado: não passou.** Falhou na população em 1984 e no ritmo máximo. Por isso a chave fica fora do rd1.
+
+| mundo | rd1 | com a chave | diferença | t |
+|---|---|---|---|---|
+| população em 1984 (mi) | 5.179 | 5.171 | −8,06 (−0,16 %) | −3,1 |
+| PIB em 1984 (tri) | 46,19 | 46,49 | +0,30 | +4,7 |
+| expectativa de vida em 1984 | 62,08 | 61,90 | −0,185 | −2,4 |
+| dívida em 1984 (% do PIB) | 29,53 | 29,58 | +0,05 | +0,3 |
+| bens militares em 1984 (% do PIB) | 0,919 | 1,208 | +0,29 | +18,1 |
+| população em 2022 (mi), 3 pares | 8.065 | 8.052 | −12,2 | −1,1 |
+| PIB em 2022 (tri), 3 pares | 103,3 | 103,6 | +0,36 | +1,7 |
+| bens militares em 2022 (% do PIB), 3 pares | 0,875 | 1,272 | +0,40 | +35,7 |
+
+**População: em 101 anos o resultado é inconclusivo.**
+- Em 2025 os três pares dão −32,9, −11,5 e +8,6 milhões. Não dá para dizer se a perda de 1984 cresce, para ou
+  volta.
+- Em 1984, nos 5 pares, quase toda a perda é da URSS: −7,8 de −8,06 milhões. Ela tem menos nascimentos, e também
+  menos mortes, mais renda e mais alfabetizados. A leitura provável é uma transição demográfica um pouco
+  adiantada; a causa não foi isolada.
+- Os mortos em guerra são os mesmos nos dois lados: 3 mil por rodada de 101 anos.
+
+**Quem gasta** (bens e soldo, % do PIB, 5 pares, rd1 → com a chave):
+
+| | 1930 | 1938 | 1950 | 1984 |
+|---|---|---|---|---|
+| Japão | 2,06 → 1,40 | 1,87 → 4,13 | 1,58 → 4,01 | 1,51 → 6,00 |
+| Alemanha | 1,76 → 1,35 | 1,13 → 0,50 | 0,98 → 1,01 | 0,82 → 1,40 |
+| Reino Unido | 1,94 → 1,64 | 1,86 → 1,62 | 1,65 → 2,01 | 1,05 → 1,81 |
+| França | 2,47 → 2,04 | 2,17 → 2,01 | 1,78 → 2,05 | 1,96 → 1,94 |
+| mundo | 1,74 → 1,36 | 1,71 → 1,49 | 1,39 → 1,51 | 1,17 → 1,48 |
+
+- **O rearmamento dos anos 1930 não aparece.** Só o Japão se arma. Em janeiro de 1938 a meta alemã é de 0,3 a
+  0,4 % do PIB e a francesa, de 1,3 %: falta motivo, e não ritmo.
+- **O Japão chega a 6,1 a 6,6 % do PIB em bens militares em 2025.** A China é o seu maior rival em todos os anos
+  desde 1931, e o poder relativo do Japão cai enquanto o dela fica parado. O dinheiro sai das outras compras
+  do Estado: em 2021–25, bens militares +5,1 pontos do PIB e bens civis −4,5.
+
+**Limites conhecidos:**
+- **A parcela militar cresce com o orçamento entre dois planos.** A alavanca é uma parte do orçamento de bens. Se
+  o orçamento cresce mais que o PIB, o gasto militar sobe junto, sem plano. No Japão, de janeiro de 1931 a
+  julho de 1936, isso dá cerca de 0,6 ponto dos 3,4 que o gasto subiu (estimativa, uma rodada): 0,62 ponto por ano,
+  contra 0,5 da regra.
+- **A abertura de 1925:** o orçamento de bens da URSS mais que dobra entre janeiro e abril, e o gasto militar vai de
+  1,9 a 6,1 % do PIB. Acontece também sem a chave, e mais forte.
+- **Bolívia e Libéria, sem explicação:** em 2025, com a chave, a Bolívia termina com 2,8 milhões de pessoas a mais
+  (+12 %) e a Libéria com 2,3 milhões a mais (+39 %), na média de 3 pares.
+
 ### O teto do depósito (D2, chave `depot_cap`, desligada)
 
 Aprovada pelo orquestrador como chave própria, separada da OB1. **Fica desligada, no jogo e no perfil
