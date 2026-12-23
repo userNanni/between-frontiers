@@ -401,6 +401,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com o casus belli e a pressão histórica ligados, o marco de guerra de uma entrada histórica aberta soma a pressão histórica dela ao valor que a IA dá à exigência contra o alvo e ao ganho de entrar numa guerra contra ele, com o nome de pressão popular; nunca mexe no resultado da guerra.",
     ),
     (
+        "hospital_needs_school",
+        "Onde poucas mães foram à escola, o hospital sozinho libera 23 % do remédio que não chega por campanha, e a escola libera o resto. A fonte é fraca: dois povoados da Nigéria, lidos de segunda mão. Desligada, basta um dos dois para liberar tudo.",
+    ),
+    (
         "host_share_risk",
         "O risco de investir num país cresce com a parte das fábricas dele que já é de donos estrangeiros: o fundo pede de um lugar ali 0,15 × essa parte a mais de retorno por ano, no mesmo termo do risco de expropriação. Precisa da chave `foreign_flow`.",
     ),

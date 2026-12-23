@@ -2636,6 +2636,10 @@ pub struct Switches {
     /// of entering a war against it (FN11), named `push` in the record; it never touches the
     /// result. Needs `casus_belli`, `history_entries` and `history_pressure`. Off: no term.
     pub history_war_push: bool,
+    /// HS1 (docs/land-people.pt-BR.md, section 5): where few mothers went to school, hospitals
+    /// free 23 % of the medicine that does not arrive by campaigns, and schooling the rest. Off:
+    /// either of the two frees it all.
+    pub hospital_needs_school: bool,
     /// H6, the agendas of wave 1 (`agendas`, `data/history/agendas.ron`;
     /// `docs/history-rails.pt-BR.md`, "IA estratégica", HR14): an agenda of GER, ITA, JAP, SOV,
     /// USA, GBR, FRA or CHN holds while its condition holds and adds a named term (`agenda`) to
@@ -3105,6 +3109,7 @@ impl Switches {
         "history_entries",
         "history_pressure",
         "history_war_push",
+        "hospital_needs_school",
         "host_share_risk",
         "household_biomass",
         "independence",
@@ -3292,6 +3297,7 @@ impl Switches {
             "history_entries" => self.history_entries = true,
             "history_pressure" => self.history_pressure = true,
             "history_war_push" => self.history_war_push = true,
+            "hospital_needs_school" => self.hospital_needs_school = true,
             "host_share_risk" => self.host_share_risk = true,
             "household_biomass" => self.household_biomass = true,
             "independence" => self.independence = true,
@@ -3688,6 +3694,7 @@ pub fn schedule_with_diag(
                 .with_communities(communities)
                 .with_education(education)
                 .with_vacancy_pull(switches.migration_to_vacancy)
+                .with_hospital_needs_school(switches.hospital_needs_school)
                 .with_vital_rest(switches.carry_vital_rest),
         );
         // The works the governments asked for enter the queue the next day (D8).

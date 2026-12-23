@@ -434,6 +434,10 @@
     // against it (FN11), named `push`; never the result. Needs `casus_belli`,
     // `history_entries` and `history_pressure`. Off: no term.
     history_war_push: false,
+    // HS1 (docs/land-people.pt-BR.md, section 5): where few mothers went to school, hospitals free
+    // 23 % of the medicine that does not arrive by campaigns, and schooling the rest. The source is
+    // weak: two villages, read second hand. Off: either of the two frees it all.
+    hospital_needs_school: false,
     // The household fuel the countryside gathered (`docs/trade.pt-BR.md`, the trade's sign): rural
     // households buy only the fuel they did not gather (firewood, dung, straw), each country's
     // 1925 share (`data/economy/biomass.ron`) falling as it grows richer. Acts on the week and when
