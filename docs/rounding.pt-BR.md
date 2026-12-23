@@ -57,7 +57,20 @@ frações; o empate vai para a primeira tag em ordem alfabética, a metrópole a
   baixo, e uma fábrica de um nível só pode sumir ali.
 - Muda o mapa de 1925 e só vale para partida nova. Não há campo de save.
 
-**Ainda sem medida.**
+**Medida** (2026-12-23): perfil `rd1` com `farm_wage_picks_method`, `farm_by_land`, `farm_levels_put_back` e
+`hand_farms_last`, sem e com esta chave, 3 pares de 7 anos. Com três pares, nenhuma diferença do placar pode passar do ruído.
+
+| | sem a chave | com a chave | faixa escrita antes |
+|---|---|---|---|
+| fábricas de adubo na abertura (o mundo pede 3,59) | 0 | 4 | ao menos metade do pedido |
+| maior fila de obras de fábrica de adubo em 1925 | 683 a 684 | 176 | até 68: a fila não se forma; 69 a 342: em parte |
+| preço do adubo, média de 1925 (1 = preço-base) | 2,36 a 2,37 | 0,98 | 0,67 a 1,5 |
+| preço do adubo, média de 1926 | 0,94 a 0,95 | 1,00 | 0,67 a 1,5 |
+| PIB do mundo em 1930 | — | −0,3 a +0,1 % | só relatado |
+
+A falta de adubo de 1925 acaba. A fila de obras cai a um quarto, mas não some: a hipótese de que ela vinha só da falta de
+fábrica na abertura se confirma em parte, e o resto não foi estudado. O preço é a média dos países que compram adubo.
+Desligada, a chave não muda nada: os hashes de 10 anos e o de 101 anos do `rd1` são iguais aos do `main`.
 
 ## O que continua arredondado
 
