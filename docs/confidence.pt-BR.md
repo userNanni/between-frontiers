@@ -1463,7 +1463,7 @@ da bolsa, da perda e da fatia de famílias com ações não foi proposto porque 
 
 ## A bolsa (desenho, 2026-12-22)
 
-Etapa 2 da DM1. Nenhuma regra mudou. BL1 e BL2 estão decididas; faltam HM1 e BL1a, no fim.
+Etapa 2 da DM1. Nenhuma regra mudou. As decisões estão no fim.
 
 **O que se sabe antes de desenhar** (rd1, medido):
 
@@ -1580,8 +1580,8 @@ Variação de dezembro de 1923 a dezembro de 1924; o cálculo da variação é n
 | Canadá | 6,0 % | [Canada Year Book 1927-28](https://www66.statcan.gc.ca/eng/1927-28/192708400798_p.%20798.pdf), p. 798 | aberta, Statistics Canada |
 | Noruega | 14,8 % | [Statistisk årbok 1926-27](https://www.ssb.no/a/histstat/aarbok/1926-1927.pdf), p. 94 | CC BY 4.0 |
 | Dinamarca | 5,0 % (média do ano) | [Statistisk Aarbog 1926](https://dst.dk/pubfile/13804/hel), p. 107 | CC BY 4.0 |
-| Suécia | 10,8 % | [Riksbank, vol. II, tabela A6.5](https://www.riksbank.se/globalassets/media/forskning/monetar-statistik/volym2/chapter6_-volume2_140613.pdf) | **a confirmar** |
-| França | 2,0 % | [NBER m11024](https://data.nber.org/databases/macrohistory/rectdata/11/m11024.dat) | **sem licença declarada**: só citar até confirmar |
+| Suécia (começa em zero até confirmar) | 10,8 % | [Riksbank, vol. II, tabela A6.5](https://www.riksbank.se/globalassets/media/forskning/monetar-statistik/volym2/chapter6_-volume2_140613.pdf) | **a confirmar** |
+| França (começa em zero até confirmar) | 2,0 % | [NBER m11024](https://data.nber.org/databases/macrohistory/rectdata/11/m11024.dat) | **sem licença declarada** |
 
 - **O índice pesa:** as 25 industriais dos EUA subiram 23,3 %. Com elas e a força mais alta da esperança, o pico dos
   EUA vai para fevereiro ou março de 1929, com ou sem humor; nas outras duas forças continua em 1941 ou 1942. **A
@@ -1665,7 +1665,8 @@ aos poucos (4 % por mês). **O α1 variável é escolha de desenho, não estimat
   acima). O humor dá medo mais longo; quem desfaz a crise é a reserva que volta a ser gasta.
 
 Os números são de desenho e o ensaio não devolve nada à economia: ele não mede o laço de De Grauwe e Ji, em que a
-produção confirma o humor. Isso só o jogo mede.
+produção confirma o humor. Isso só o jogo mede,
+e por isso a data do pico no ensaio não é previsão.
 
 **Sem contar a mesma perda duas vezes:** o humor age no preço da ação. A confiança lê só a perda que o preço causou,
 nunca o humor. Conta inteira, com tabela no lugar da exponencial, para dar o mesmo resultado em qualquer máquina.
@@ -1718,7 +1719,7 @@ p. 43. São proporções do estoque, não a taxa de saída por mês, e ainda nã
 | **A** | só o investidor | a obra para e a família só sente pelo emprego; não medido em separado |
 | **B** (recomendada) | o investidor, o banco pelo que emprestou e a família na parte que tem ação | é o caminho de 1929; a parte das famílias só tem fonte para EUA e Reino Unido |
 
-**HM1. Como entra o humor? (a decidir)**
+**HM1. Como entra o humor?** **B**, pelo pedido do dono de 2026-12-22.
 
 | | O que entra | A favor | Contra |
 |---|---|---|---|
@@ -1726,7 +1727,7 @@ p. 43. São proporções do estoque, não a taxa de saída por mês, e ainda nã
 | **B** (recomendada) | o humor somado à esperança, com a imitação mais forte na crise | medo mais fundo e mais longo, que sempre volta | a imitação variável é desenho nosso, sem estimativa |
 | **C** | somado, com a imitação fixa em 0,63 | é o número que o Lux mediu no humor que move o preço | na crise, o medo não se alimenta mais do que na calmaria |
 
-**BL1a. E o país com bolsa e sem fonte de 1924? (a decidir)**
+**BL1a. E o país com bolsa e sem fonte de 1924?** **A**, decorre da BL1.
 
 | | O que entra | A favor | Contra |
 |---|---|---|---|
@@ -1751,4 +1752,6 @@ Todas decididas em 2026-11-16, como recomendado:
 
 Decididas em 2026-12-22, como recomendado: DM1 = C, a contração da demanda; BL1 = B, cada país com bolsa começa
 1925 com a alta que ela teve em 1924, com fonte; BL2 = B, perdem o investidor, o banco pelo que emprestou e a família
-na parte que tem ação. No mesmo dia o dono pediu o humor e o gráfico dele (seção "A bolsa").
+na parte que tem ação. No mesmo dia o dono pediu o humor e o gráfico dele (seção "A bolsa"). HM1 = B, pelo pedido
+do dono de 2026-12-22: o humor soma-se à esperança e pesa mais na crise. BL1a = A, decorre da BL1: país sem fonte
+começa em zero.
