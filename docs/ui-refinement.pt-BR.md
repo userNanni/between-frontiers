@@ -569,9 +569,10 @@ rolagem fica onde estava.
   diminui em vez de invadir a margem.
 - **Sobreposição no topo em 960 × 540: não aparece na tela.** Os testes liam o texto do painel do
   país rolado para cima, que não é desenhado, no lugar dos números do topo.
-- **Inglês.** Vários textos em inglês ainda dizem "against Soviet Union", sem "the".
-- **Sujeito sem artigo.** Em frases corridas o país como sujeito ainda vem sem artigo ("Itália
-  ganha uma causa contra você").
+- **Feito.** Em inglês, `ART($country)` põe o "the" ("against the Soviet Union"). Nos dois idiomas,
+  `N($weeks, "semana", "semanas")` escreve o número com o nome no singular ou no plural.
+- **Feito.** O país como sujeito leva o artigo e o verbo concorda, com `V($country, "recusa",
+  "recusam")`: "Os Estados Unidos recusam".
 
 ### Orçamento na pasta (print 440)
 
@@ -700,8 +701,6 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   regra; conferir com o desenho da C3.
 
 - **Gráficos das dicas** sem eixo nem anos marcados.
-- **Porcentagem com e sem casa decimal na mesma tela** ("guarnição 100 %" e "100,0 % mantida").
-  Na guerra, também "34 %" no apoio e "3,0 %" no movimento, lado a lado.
 - **Cartões das Leis (print 445).** Os cartões brancos de borda arredondada e os dos grupos de
   interesse ainda parecem de aplicativo, não de pasta. Candidato: fichas presas à folha, sem borda
   arredondada.

@@ -1,9 +1,9 @@
 # Scorched earth (Agendas and war window)
 points-reason-scorch = Before ordering scorched earth
-scorch-open = Scorched earth against { $country }…
-scorch-open-ordered = Scorched earth against { $country } (ordered)…
-scorch-title = Scorched earth against { $country }
-scorch-basis = With the order given, a region that passes to this enemy's side loses part of its buildings the week it falls, industry, mines and power first: { $first } in the first week of fighting, up to { $cap } after { $weeks } weeks. It holds against the enemy's whole side and for the land the country occupies. What burned comes back through the works queue.
+scorch-open = Scorched earth against { ART($country) }…
+scorch-open-ordered = Scorched earth against { ART($country) } (ordered)…
+scorch-title = Scorched earth against { ART($country) }
+scorch-basis = With the order given, a region that passes to this enemy's side loses part of its buildings the week it falls, industry, mines and power first: { $first } in the first week of fighting, up to { $cap } after { N($weeks, "week", "weeks") }. It holds against the enemy's whole side and for the land the country occupies. What burned comes back through the works queue.
 scorch-status-ordered = The order is given.
 scorch-status-none = No order given.
 scorch-order = Scorched earth
@@ -22,7 +22,7 @@ scorch-col-weeks = Weeks of fighting
 scorch-col-burn = Would burn if it fell now
 scorch-burn-note = The share of the levels destroyed if the region fell this week. It rises with each week of fighting.
 scorch-burned = What has burned
-scorch-burned-line = { $state }, falling to { $to } on { $date }: { $levels } levels destroyed ({ $share }).
+scorch-burned-line = { $state }, falling to { $to } on { $date }: { N($levels, "level", "levels") } destroyed ({ $share }).
 scorch-give = Give the order…
 scorch-give-confirm = Confirm scorched earth
 scorch-give-explain = The order holds until withdrawn. A restore point is written first.

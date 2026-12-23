@@ -140,12 +140,12 @@ fn levels_text(i18n: &I18n, levels: i64, building: i64) -> String {
         i18n.tr_args(
             "economy-levels-building",
             &[
-                ("levels", Arg::String(levels.to_string())),
-                ("building", Arg::String(building.to_string())),
+                ("levels", Arg::String(i18n.int(levels))),
+                ("building", Arg::String(i18n.int(building))),
             ],
         )
     } else {
-        levels.to_string()
+        i18n.int(levels)
     }
 }
 

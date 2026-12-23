@@ -521,7 +521,7 @@ fn war(
                     ("state", arg(state_name(i18n, world, k.state))),
                     (
                         "share",
-                        arg(super::budget::pct(i18n, f64::from(k.share) / 10.0, 1)),
+                        arg(crate::text::pct_read(i18n, f64::from(k.share) / 10.0)),
                     ),
                     ("civilians", arg(i18n.int(k.civilians as i64))),
                     ("count", Arg::Num(k.civilians as f64)),
@@ -807,7 +807,7 @@ fn front(
                             ("levels", arg(i18n.int(b.levels))),
                             (
                                 "share",
-                                arg(super::budget::pct(i18n, f64::from(b.share) / 10.0, 1)),
+                                arg(crate::text::pct_read(i18n, f64::from(b.share) / 10.0)),
                             ),
                             (
                                 "date",
@@ -1048,7 +1048,7 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
     }
     // Why: each term with its points and the measure behind it, as the support read it last week.
     // A term under half a point leaves the table.
-    let pm = |x: i32| super::budget::pct(i18n, f64::from(x) / 10.0, 1);
+    let pm = |x: i32| crate::text::pct_read(i18n, f64::from(x) / 10.0);
     let measure = |k: &str, x: i32| -> String {
         match k {
             "casualties" => s.killed_per_thousand.map(|n| {
@@ -1359,7 +1359,7 @@ fn garrisons(ui: &mut Ui, i18n: &I18n, list: &[crate::war_view::Garrison]) {
             let mut r = vec![
                 country_name(i18n, &g.by),
                 men(g.need as f64),
-                super::budget::pct(i18n, share * 100.0, 1),
+                crate::text::pct_read(i18n, share * 100.0),
                 men(posts as f64),
                 men((g.kept - posts) as f64),
             ];
@@ -2215,7 +2215,7 @@ fn fallout(
                 ("state", arg(state_name(i18n, world, f.state))),
                 (
                     "share",
-                    arg(super::budget::pct(i18n, f64::from(f.per_mille) / 10.0, 1)),
+                    arg(crate::text::pct_read(i18n, f64::from(f.per_mille) / 10.0)),
                 ),
                 ("half", arg(i18n.int(i64::from(f.half_years)))),
                 ("n", Arg::Num(f64::from(f.half_years))),

@@ -194,13 +194,15 @@ impl I18n {
             })?;
         }
         let mut out = Self { locale, bundle };
-        if locale == Locale::PtBr {
-            let articles: HashMap<_, _> = named
-                .iter()
-                .map(|id| (out.tr(id), out.attr(id, "article").unwrap_or_default()))
-                .collect();
-            grammar::add_functions(&mut out.bundle, articles);
+        let articles: HashMap<_, _> = named
+            .iter()
+            .map(|id| (out.tr(id), out.attr(id, "article").unwrap_or_default()))
+            .collect();
+        match locale {
+            Locale::PtBr => grammar::add_portuguese(&mut out.bundle, articles),
+            Locale::En => grammar::add_english(&mut out.bundle, articles),
         }
+        grammar::add_count(&mut out.bundle);
         Ok(out)
     }
 
@@ -381,6 +383,50 @@ hello = Olá, { $name }!\n    .tip = dica\n";
         assert_eq!(i.tr_args("hello", &[("name", "Rio".into())]), "Olá, Rio!");
         assert_eq!(i.attr("hello", "tip").as_deref(), Some("dica"));
         assert_eq!(i.tr("missing"), "‹missing›");
+    }
+
+    #[test]
+    fn english_names_take_their_article() {
+        let i = bundle(
+            Locale::En,
+            "so = Soviet Union\n    .article = the\nfr = France\n    .article = {\"\"}\n\
+             tt = Trinidad and Tobago\n    .article = {\"\"}\n\
+             all = { ART($n, caps: 1) } | against { ART($n) }\n",
+        );
+        let all = |n: &str| i.tr_args("all", &[("n", n.into())]);
+        let both = "The Soviet Union | against the Soviet Union";
+        assert_eq!(all("Soviet Union"), both);
+        assert_eq!(all("the Soviet Union"), both);
+        assert_eq!(all("France"), "France | against France");
+        assert_eq!(
+            all("Trinidad and Tobago"),
+            "Trinidad and Tobago | against Trinidad and Tobago"
+        );
+        assert_eq!(
+            all("France, Soviet Union and Soviet Union")
+                .split(" | ")
+                .last(),
+            Some("against France, the Soviet Union and the Soviet Union")
+        );
+    }
+
+    #[test]
+    fn a_number_takes_its_noun_and_a_country_its_verb() {
+        let i = bundle(
+            Locale::PtBr,
+            "it = Itália\n    .article = a\nus = Estados Unidos\n    .article = os\n\
+             n = { N($n, \"semana\", \"semanas\") }\n\
+             v = { ART($n, caps: 1) } { V($n, \"recusa\", \"recusam\") }\n",
+        );
+        let n = |a: Arg| i.tr_args("n", &[("n", a)]);
+        assert_eq!(n(Arg::Num(1.0)), "1 semana");
+        assert_eq!(n("1".into()), "1 semana");
+        assert_eq!(n("1.250".into()), "1.250 semanas");
+        assert_eq!(n(Arg::Num(0.0)), "0 semanas");
+        let v = |a: &str| i.tr_args("v", &[("n", a.into())]);
+        assert_eq!(v("Itália"), "A Itália recusa");
+        assert_eq!(v("Estados Unidos"), "Os Estados Unidos recusam");
+        assert_eq!(v("os Estados Unidos"), "Os Estados Unidos recusam");
     }
 
     #[test]

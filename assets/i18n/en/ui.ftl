@@ -87,10 +87,7 @@ game-country-gone = Your country no longer exists. Choose another to go on with 
 ## Country panel
 
 country-status-sovereign = Sovereign country
-country-status-subject = { $kind } of { $article ->
-    [the] the { $overlord }
-   *[other] { $overlord }
-}
+country-status-subject = { $kind } of { ART($overlord) }
 subject-kind-Dominion = Dominion
 subject-kind-Mandate = Mandate
 subject-kind-Protectorate = Protectorate
@@ -230,7 +227,7 @@ hud-colonies = Colonies
 hud-total = Total
 hud-includes-colonies = Colonies included.
 country-colonies = Colonies
-country-colonies-value = { $population } · { $states } states
+country-colonies-value = { $population } · { N($states, "state", "states") }
 settings-map-relief = Terrain relief on the map
 settings-map-ground = Terrain and farmland on the map up close
 saves-error-load = Could not open the campaign: { $error }
@@ -375,7 +372,4 @@ cmd-window-scroll-down = Scroll the window down
 cmd-window-scroll-up = Scroll the window up
     .short = Scroll ↑
 
-country-of = { $article ->
-    [the] the { $name }
-   *[other] { $name }
-}
+country-of = { ART($name) }

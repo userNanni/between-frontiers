@@ -178,13 +178,8 @@ pub struct CrisisInput<'a> {
 
 /// Formats a value.
 pub fn value(i18n: &I18n, v: Value) -> String {
-    let pct = |p: f64| {
-        let digits = if p.abs() < 10.0 { 1 } else { 0 };
-        i18n.tr_args(
-            "gov-pct",
-            &[("value", I18nArg::String(i18n.decimal(p, digits)))],
-        )
-    };
+    // From 10 up the decimal is noise.
+    let pct = |p: f64| crate::text::pct_read(i18n, if p.abs() < 10.0 { p } else { p.round() });
     // A value never breaks across lines.
     let out = match v {
         Value::Share(s) => pct(s * 100.0),
