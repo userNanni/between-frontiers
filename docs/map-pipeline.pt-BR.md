@@ -546,6 +546,39 @@ divisa nem costa: `Arcs::is_map_edge` os separa, para não serem desenhados.
   - num mundo sintético, fresta, sobreposição, lago e enclave saem com as divisas certas.
 - `cargo test -p bf-mapgen planar`: o corte das arestas e a cobertura das faces.
 
+## Divisas desenhadas de perto
+
+O cliente lê o `provinces.arcs` na carga e o usa de duas formas: o clique e o realce acham a
+província pelo vetor, em qualquer distância, e o desenho troca a imagem pelo vetor quando a câmera
+se aproxima. O código fica em `crates/bf-client/src/map/vector.rs` e `vector.wgsl`.
+
+**Quando troca.** Longe, cada pixel da tela cobre um ou mais texels da `provinces.png`, e a imagem
+basta. Quando um texel passa a cobrir mais de um pixel (`VECTOR_BELOW`), a escada apareceria, e
+as províncias e as divisas passam a vir do vetor. As cores, a hachura, o relevo e o realce são os
+mesmos nos dois casos, porque só muda de onde o shader lê a província de cada pixel.
+
+**Como desenha.** Na carga, os anéis de cada província viram triângulos (`earcut`) numa malha só, e
+cada trecho de arco vira um retângulo de pontas redondas. Quando a câmera se move, a placa de vídeo
+desenha as duas coisas em duas texturas do tamanho do mapa na tela:
+
+| Textura | O que guarda em cada pixel |
+|---|---|
+| províncias (`R16Uint`) | o id da província, 0 na água |
+| divisas (`Rgba8Unorm`) | quanto do pixel é divisa de país ou costa, de estado, de província e do país escolhido |
+
+O shader do mapa lê as duas e pinta. Com a câmera parada elas não são refeitas. A espessura da linha
+é em pixels e não cresce com a aproximação. O tipo da divisa sai da tabela de donos e estados
+a cada desenho, então mudar o dono de uma província não refaz a malha.
+
+A malha é dividida em blocos de 256 × 256 texels, e só os blocos à vista são desenhados.
+
+**Sem o arquivo.** Se o `provinces.arcs` faltar, estiver danificado ou for de outro mapa, o cliente
+registra o motivo no log e continua com a `provinces.png` em todas as distâncias.
+
+**Testes.** `cargo test -p bf-client --lib map::` confere que os triângulos cobrem a área exata de
+cada província e que os blocos não deixam nada de fora. `tests/shots_borders.rs` (com `--ignored`)
+grava o antes e o depois de Bélgica, Renânia, Egeu e do mapa de clima, e mede o custo por quadro.
+
 ## Fronteiras entre estados
 
 `bf-mapgen borders` grava em `assets/map/borders.ron` o comprimento em km da fronteira entre

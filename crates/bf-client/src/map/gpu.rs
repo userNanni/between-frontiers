@@ -4,7 +4,7 @@ use bytemuck::{Pod, Zeroable};
 use egui_wgpu::wgpu;
 use egui_wgpu::{CallbackResources, CallbackTrait, ScreenDescriptor};
 
-use super::MapData;
+use super::{MapData, vector};
 
 /// Province ids per row in the palette and owner tables.
 pub const TABLE_WIDTH: u32 = 256;
@@ -24,7 +24,9 @@ pub struct Uniforms {
     pub relief: f32,
     /// How far country colours are softened toward paper (political map) or not (map modes).
     pub pastel: f32,
-    pub _pad: [f32; 3],
+    /// 1 when the provinces and the borders are drawn as vectors ([`vector`]).
+    pub vector: u32,
+    pub _pad: [f32; 2],
 }
 
 /// Lives in egui-wgpu's callback resources for the whole session.
@@ -36,6 +38,10 @@ pub struct MapGpu {
     /// Version of the palette last written to `palette`.
     palette_version: u64,
     table_rows: u32,
+    near_layout: wgpu::BindGroupLayout,
+    /// Bound while the map is far.
+    no_near: wgpu::BindGroup,
+    near: Option<vector::VectorGpu>,
 }
 
 impl MapGpu {
@@ -44,6 +50,7 @@ impl MapGpu {
         queue: &wgpu::Queue,
         target: wgpu::TextureFormat,
         data: &MapData,
+        vector: Option<vector::Buffers>,
     ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("map"),
@@ -192,9 +199,10 @@ impl MapGpu {
                 },
             ],
         });
+        let near_layout = vector::targets_layout(device);
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("map"),
-            bind_group_layouts: &[Some(&layout)],
+            bind_group_layouts: &[Some(&layout), Some(&near_layout)],
             immediate_size: 0,
         });
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -230,9 +238,17 @@ impl MapGpu {
             palette,
             palette_version: 0,
             table_rows,
+            no_near: vector::empty_targets(device, &near_layout),
+            near: vector.map(|b| vector::VectorGpu::new(device, b, &view(&owners))),
+            near_layout,
         };
         gpu.set_palette(queue, &data.palette);
         gpu
+    }
+
+    /// The vector geometry, for the next [`MapGpu::new`]: owners change, borders do not.
+    pub fn vector(&self) -> Option<vector::Buffers> {
+        self.near.as_ref().map(|n| n.buffers.clone())
     }
 
     /// Replaces the colour of every province (map modes change only this table).
@@ -313,19 +329,33 @@ pub struct MapCallback {
     /// Province colours and their version; uploaded when the version is new.
     pub palette: std::sync::Arc<Vec<[u8; 4]>>,
     pub palette_version: u64,
+    /// The map on screen, in pixels.
+    pub size: [u32; 2],
 }
 
 impl CallbackTrait for MapCallback {
     fn prepare(
         &self,
-        _device: &wgpu::Device,
+        device: &wgpu::Device,
         queue: &wgpu::Queue,
         _screen: &ScreenDescriptor,
-        _encoder: &mut wgpu::CommandEncoder,
+        encoder: &mut wgpu::CommandEncoder,
         resources: &mut CallbackResources,
     ) -> Vec<wgpu::CommandBuffer> {
         if let Some(gpu) = resources.get_mut::<MapGpu>() {
-            queue.write_buffer(&gpu.uniforms, 0, bytemuck::bytes_of(&self.uniforms));
+            let mut uniforms = self.uniforms;
+            match &mut gpu.near {
+                Some(near) if uniforms.vector == 1 => near.prepare(
+                    device,
+                    queue,
+                    encoder,
+                    &gpu.near_layout,
+                    &uniforms,
+                    self.size,
+                ),
+                _ => uniforms.vector = 0,
+            }
+            queue.write_buffer(&gpu.uniforms, 0, bytemuck::bytes_of(&uniforms));
             if gpu.palette_version != self.palette_version {
                 gpu.set_palette(queue, &self.palette);
                 gpu.palette_version = self.palette_version;
@@ -343,6 +373,8 @@ impl CallbackTrait for MapCallback {
         if let Some(gpu) = resources.get::<MapGpu>() {
             pass.set_pipeline(&gpu.pipeline);
             pass.set_bind_group(0, &gpu.bind_group, &[]);
+            let near = gpu.near.as_ref().and_then(vector::VectorGpu::bind_group);
+            pass.set_bind_group(1, near.unwrap_or(&gpu.no_near), &[]);
             pass.draw(0..3, 0..1);
         }
     }

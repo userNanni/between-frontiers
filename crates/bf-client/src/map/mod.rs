@@ -4,6 +4,7 @@
 pub mod gpu;
 pub mod lens;
 pub mod sea;
+pub mod vector;
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -17,6 +18,9 @@ use crate::world::World;
 const FIELD_DIVISOR: u32 = 4;
 /// Distance, in field cells, that maps to the field's full value.
 const FIELD_RANGE: f32 = 40.0;
+/// Texels per pixel below which the provinces and the borders are drawn as vectors: from there on
+/// a texel covers more than a pixel and its steps would show.
+const VECTOR_BELOW: f32 = 1.0;
 
 /// Map data kept on the CPU: the id texture for picking, adjacency for labels.
 pub struct MapData {
@@ -39,6 +43,8 @@ pub struct MapData {
     pub labels: Vec<Label>,
     /// Shaded relief, 8-bit, 128 = flat; same extent as the ids, any resolution.
     pub relief: Relief,
+    /// The borders as vectors, for the click; without them it reads `ids`.
+    pub vector: Option<vector::VectorMap>,
 }
 
 pub struct Relief {
@@ -150,6 +156,7 @@ impl MapData {
             fields,
             labels,
             relief,
+            vector: None,
         }
     }
 
@@ -195,6 +202,9 @@ impl MapData {
         let (x, y) = (texel.x as u32, texel.y as u32);
         if x >= self.width || y >= self.height {
             return 0;
+        }
+        if let Some(v) = &self.vector {
+            return v.at(texel.x, texel.y);
         }
         self.ids[(y * self.width + x) as usize]
     }
@@ -527,6 +537,8 @@ pub struct MapView {
     pub show_labels: bool,
     /// 0 turns the terrain shading off, 1 is full.
     pub relief_strength: f32,
+    /// Whether the provinces are drawn as vectors up close; off, always from `provinces.png`.
+    pub vector: bool,
     /// Map mode.
     pub lens: lens::Lens,
     /// Current province colours and a version that changes with them; the GPU side uploads a
@@ -543,6 +555,7 @@ impl MapView {
             selected_owner: None,
             show_labels: true,
             relief_strength: 1.0,
+            vector: true,
             lens: lens::Lens::Political,
             palette: Arc::new(map.palette.clone()),
             palette_version: 1,
@@ -702,11 +715,13 @@ impl MapView {
         let ppp = ui.ctx().pixels_per_point();
         let view_size = view / camera.zoom;
         let origin = camera.center - view_size / 2.0;
+        let texel_per_px = 1.0 / (camera.zoom * ppp);
         let uniforms = gpu::Uniforms {
             view_origin: [origin.x, origin.y],
             view_size: [view_size.x, view_size.y],
             map_size: [map.width as f32, map.height as f32],
-            texel_per_px: 1.0 / (camera.zoom * ppp),
+            texel_per_px,
+            vector: u32::from(self.vector && texel_per_px < VECTOR_BELOW),
             time: ui.input(|i| i.time) as f32,
             hovered: self.hovered_owner.map_or(0, |o| o as u32 + 1),
             selected: self.selected_owner.map_or(0, |o| o as u32 + 1),
@@ -726,6 +741,7 @@ impl MapView {
                 uniforms,
                 palette: Arc::clone(&self.palette),
                 palette_version: self.palette_version,
+                size: [view.x, view.y].map(|v| ((v * ppp).round() as u32).max(1)),
             },
         ));
 
