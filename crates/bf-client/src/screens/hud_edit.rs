@@ -152,7 +152,7 @@ fn free_area_grips(ui: &mut Ui, free: Rect, screen: Rect) -> Option<(Rect, bool)
             g.shrink(3.0),
             radius::SM,
             color::POSITIVE,
-            Stroke::new(1.0, Color32::from_black_alpha(160)),
+            Stroke::new(1.0, color::KEYLINE_GRIP),
             egui::StrokeKind::Inside,
         );
         if resp.dragged() || resp.drag_stopped() {
@@ -235,8 +235,7 @@ pub fn show(
         return out;
     }
     // A veil over the map; it takes every click the panels and the toolbar do not.
-    ui.painter()
-        .rect_filled(screen, 0, Color32::from_black_alpha(110));
+    ui.painter().rect_filled(screen, 0, color::SCRIM_ARRANGE);
     let veil = ui.interact(
         screen,
         ui.make_persistent_id("hud-edit-veil"),
@@ -299,8 +298,7 @@ pub fn show(
         } else {
             color::ACCENT
         };
-        ui.painter()
-            .rect_filled(r, radius::LG, Color32::from_black_alpha(70));
+        ui.painter().rect_filled(r, radius::LG, color::SCRIM_PANEL);
         ui.painter().rect_stroke(
             r,
             radius::LG,
@@ -340,9 +338,9 @@ pub fn show(
             hide,
             radius::SM,
             if hide_resp.hovered() {
-                Color32::from_black_alpha(60)
+                color::ON_ACCENT_WELL_HOVER
             } else {
-                Color32::from_black_alpha(30)
+                color::ON_ACCENT_WELL
             },
         );
         ui.painter().galley(

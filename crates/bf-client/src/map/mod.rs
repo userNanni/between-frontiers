@@ -206,7 +206,7 @@ pub fn political_palette(world: &World) -> Vec<[u8; 4]> {
         let c = p
             .owner
             .map(|c| world.countries[c].def.color)
-            .unwrap_or((120, 112, 98));
+            .unwrap_or(bf_ui_kit::palette::map::UNOWNED);
         palette[p.def.id as usize] = [c.0, c.1, c.2, 255];
     }
     palette
@@ -767,7 +767,7 @@ impl MapView {
                 0.0,
                 egui::TextFormat {
                     font_id: bf_ui_kit::theme::serif(size),
-                    color: Color32::from_rgba_unmultiplied(22, 17, 12, alpha),
+                    color: bf_ui_kit::palette::map::label_ink(alpha),
                     extra_letter_spacing: size * 0.18,
                     ..Default::default()
                 },

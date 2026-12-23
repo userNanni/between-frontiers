@@ -177,7 +177,7 @@ fn good_cols(ui: &Ui, i18n: &I18n) -> GoodCols {
     let step_value = step_width(ui, &[pct(i18n, 200.0, 0)]);
     // − and + are small buttons beside the value.
     let stepper = step_value + 2.0 * (control::HEIGHT_SM + space::XS) + 4.0;
-    let seg = |t: String| text_w(ui, &t, sans_medium(size::SMALL + 1.0)) + space::LG * 2.0;
+    let seg = |t: String| text_w(ui, &t, sans_medium(size::LABEL)) + space::LG * 2.0;
     let choice = seg(i18n.tr("lever-rule")) + seg(i18n.tr("lever-fixed")) + 12.0;
     let used = revenue + imports + rate + stepper + choice + 5.0 * GAP;
     GoodCols {

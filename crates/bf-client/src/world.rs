@@ -325,7 +325,7 @@ fn new_country_def(tag: &str, candidates: &[bf_sim::borders::Candidate]) -> Coun
     let c = candidates.iter().find(|c| c.tag == tag);
     CountryDef {
         tag: tag.to_owned(),
-        color: c.map_or((150, 150, 140), |c| c.color),
+        color: c.map_or(bf_ui_kit::palette::map::NEW_COUNTRY, |c| c.color),
         status: Status::Sovereign,
         government: c
             .and_then(|c| c.government.clone())

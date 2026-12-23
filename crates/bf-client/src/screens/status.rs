@@ -7,8 +7,7 @@
 
 use bf_i18n::{Arg, I18n};
 use bf_ui_kit::theme::sans;
-use bf_ui_kit::tokens::radius;
-use bf_ui_kit::tokens::{color, size, space};
+use bf_ui_kit::tokens::{color, radius, size, space};
 use bf_ui_kit::{Button, ButtonSize};
 use egui::{Align2, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 

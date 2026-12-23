@@ -10,6 +10,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use bf_sim::sea::{Ice, SeaGraph, SeasFile};
+use bf_ui_kit::palette::sea as colors;
 use egui::{Color32, ColorImage, Pos2, TextureHandle, TextureOptions};
 
 /// The overlay is the zone map shrunk by this factor on each side: outlines and hatching read
@@ -62,20 +63,6 @@ fn read_zone_ids(path: &Path) -> Result<(u32, u32, Vec<u8>), String> {
         .map_err(|e| format!("{}: {e}", path.display()))?;
     buf.truncate((w * h) as usize);
     Ok((w, h, buf))
-}
-
-/// A quiet tint per zone, by its id: neighbours differ, no zone shouts.
-pub fn zone_tint(id: u8) -> Color32 {
-    const TINTS: [[u8; 3]; 6] = [
-        [70, 120, 160],
-        [60, 140, 150],
-        [90, 110, 170],
-        [60, 130, 130],
-        [100, 130, 165],
-        [75, 105, 145],
-    ];
-    let t = TINTS[(id as usize * 7) % TINTS.len()];
-    Color32::from_rgba_unmultiplied(t[0], t[1], t[2], 70)
 }
 
 impl SeaLayer {
@@ -235,24 +222,24 @@ fn overlay(graph: &SeaGraph, width: u32, height: u32, ids: &[u8]) -> ColorImage 
                     let n = at(nx as usize, ny as usize);
                     n != 0 && n != z
                 });
-            let mut c = zone_tint(z);
+            let mut c = colors::zone(z);
             match ice(z) {
                 Ice::Free => {}
                 Ice::Seasonal => {
                     if (x + y) % 6 == 0 {
-                        c = Color32::from_rgba_unmultiplied(225, 235, 245, 130);
+                        c = colors::ICE_SEASONAL;
                     }
                 }
                 Ice::Permanent => {
                     c = if (x + y) % 3 == 0 {
-                        Color32::from_rgba_unmultiplied(235, 242, 250, 170)
+                        colors::ICE_LINE
                     } else {
-                        Color32::from_rgba_unmultiplied(200, 215, 230, 110)
+                        colors::ICE
                     };
                 }
             }
             if edge {
-                c = Color32::from_rgba_unmultiplied(20, 35, 55, 200);
+                c = colors::ZONE_EDGE;
             }
             pixels[y * w + x] = c;
         }
