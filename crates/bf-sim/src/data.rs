@@ -2128,6 +2128,7 @@ impl GameData {
     /// The shadow's setup; `cause`: FN10 (`Switches::ai_cause`), else no reparation motive;
     /// `mobilise`: FN12 (`Switches::crisis_mobilise`), else `mobilise_at` 0; `held`:
     /// `Switches::claim_held`.
+    #[allow(clippy::too_many_arguments)]
     fn shadow_setup_with(
         &self,
         cause: bool,
