@@ -453,6 +453,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Os migrantes vão também para onde sobram vagas braçais: a parte das vagas de lavrador e de operário que ficou vazia multiplica (1 + 10 × vaga, valor de desenho) a vontade de sair do campo, a escolha da cidade de destino e a atração do país sobre quem vem de fora.",
     ),
     (
+        "founding_army",
+        "O país que nasce durante a partida ganha exército aos poucos. A colônia que sai por acordo leva a parte dela, pela população, da tropa colonial da metrópole, com o equipamento. Depois, a cada janeiro entra uma turma, até a parcela mediana dos países com a mesma lei militar e dentro do que o orçamento paga; os recrutas chegam sem treino e sem equipamento. Desligada, só quem nasce de revolta tem tropa.",
+    ),
+    (
         "negotiation",
         "A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos.",
     ),

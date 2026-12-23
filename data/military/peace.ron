@@ -83,6 +83,15 @@
     //   within the ceiling of the call-up and the equipment in the depot when those rules are on)
     //   and those already called up. False: the standing formations alone.
     depot_cap: Some((stock_mille: 1000, ammo_weeks: 4, ammo_called: true)),
+    // AE1a (switch founding_army, off): the army of a country born during the campaign moves toward
+    // the median share under arms of the countries with an army and the same military law.
+    // - laws: the `conscription` effect from which each group starts (data/politics/laws.ron:
+    //   volunteer_army 20, selective_service 300, universal_service 800).
+    // - least: a group of fewer countries gives no median of its own; every army's then.
+    //   DESIGN VALUE.
+    // - volunteer_months: without conscription a January brings in twelve months of these of the
+    //   goal: the seven years with the colours of the British infantry of the line (see `budget`).
+    founding: Some((laws: [0, 300, 800], least: 5, volunteer_months: 84)),
     by_class: Some((
         law_months: [(0, 0), (300, 12), (800, 24)],
     )),

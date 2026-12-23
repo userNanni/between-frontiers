@@ -35,6 +35,7 @@ pub mod doctrine;
 pub mod fight;
 pub mod fleet_fuel;
 pub mod forces;
+pub mod founding;
 pub mod fronts;
 pub mod grievance;
 pub mod join;

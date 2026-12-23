@@ -3005,6 +3005,36 @@ compra e deixa a meta militar como estava. As linhas "sem exército" somam os pa
 - País que escolhe não ter exército não é um caso à parte (AE1b, decisão do dono de 2026-12-22): para o jogo
   ele é igual ao que nunca teve.
 
+### O exército do país novo (AE1a, chave `founding_army`, desligada)
+
+**O defeito.** Quem nasce de uma revolta tem a tropa da sua guerra (`war::colonial::birth_forces`). Quem sai
+por acordo nasce sem um soldado, e nada no jogo levanta um exército do zero: a parcela em paz é medida no
+primeiro janeiro, dá zero, e fica zero para sempre. No rd1 de 94 chaves, 105 dos 151 países de 2022 não têm
+soldado.
+
+**A regra** (`war::founding`), em dois passos, nenhum de uma vez:
+1. **Herança.** Na semana seguinte à saída por acordo, a colônia leva a sua parte da tropa colonial terrestre da
+   metrópole, com o equipamento. A parte é a da população da colônia na de todas as colônias da metrópole. O que ela
+   leva sai da metrópole. Onde não havia tropa colonial, o país começa do zero.
+2. **Crescimento por turma.** A meta é a **mediana da parcela sob as armas dos países com exército e a mesma lei
+   militar** (decisão do dono de 2026-12-22), medida uma vez, no primeiro janeiro do país. A parcela é a tropa
+   terrestre em paz sobre os homens em idade militar. A cada janeiro entra uma turma: a que a lei de conscrição
+   chama ou, sem ela, um sétimo da meta, que é o tempo de serviço do voluntário (`volunteer_months: 84`).
+
+**O orçamento manda.** A turma passa pelo mesmo teto dos outros exércitos (`budget`, OB1). Quem não pode pagar
+fica abaixo da meta. A primeira turma forma infantaria da primeira geração, se o país puder equipar o tipo; chega
+sem treino e sem equipamento, e o equipamento se compra como reposição.
+
+**Grupos da mediana** (`founding.laws`): serviço voluntário, seletivo (300) e universal (800). Um grupo com
+menos de cinco países (`least: 5`, valor de desenho) usa a mediana de todos os exércitos. Só contam países que já
+existiam em 1925: o país novo segue uma dessas medianas e contá-lo repetiria o mesmo número.
+
+**Limites conhecidos:**
+- Os países de 1925 sem exército nos dados não ganham um por esta chave. É a parte B1, dado com fonte atrás de
+  `forces_1925_minor`.
+- País que escolhe não ter exército não é um caso à parte (AE1b, acima).
+- A herança só leva tropa terrestre. Navios e aviões ficam com a metrópole.
+
 ## Encomenda de forças (fatia A2)
 
 O jogador encomenda tropas, navios e aviões; o Estado paga com o teto militar, logo depois das

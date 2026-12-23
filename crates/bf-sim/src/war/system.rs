@@ -649,6 +649,37 @@ impl Forces {
         call_up_room(&self.military, &self.peace, world, ci, formations).left()
     }
 
+    /// AE1a: the share under arms in peace of each country with an army and not born during the
+    /// campaign (its share is one of these medians already), by its military law.
+    fn shares_under_arms(
+        &self,
+        world: &GameWorld,
+        rule: &super::founding::FoundingRule,
+    ) -> super::founding::Shares {
+        let mil = &self.military;
+        let armies = world
+            .war
+            .countries
+            .iter()
+            .enumerate()
+            .filter_map(|(ci, c)| {
+                let mine = c
+                    .formations
+                    .iter()
+                    .filter(|f| super::founding::standing(mil, f));
+                let under_arms: i64 = mine.map(|f| men(mil, f)).sum();
+                if under_arms <= 0 || super::founding::born(world, ci) {
+                    return None;
+                }
+                let of_age = self.men_of_service_age(world, ci);
+                (of_age > 0).then(|| {
+                    let share = Fixed::from_ratio(under_arms, of_age as i64);
+                    (self.conscription(world, ci), share)
+                })
+            });
+        super::founding::Shares::of(rule, armies)
+    }
+
     /// Men of service age in the metropole: the army in peace is drawn from them.
     fn men_of_service_age(&self, world: &GameWorld, country: usize) -> u64 {
         men_of_service_age(&self.military.rules, world, country)
@@ -949,6 +980,7 @@ impl Forces {
         world: &GameWorld,
         ci: usize,
         cw: &CountryWar,
+        shares: Option<&super::founding::Shares>,
     ) -> (
         CountryWar,
         Vec<super::composition::Conversion>,
@@ -1263,16 +1295,15 @@ impl Forces {
         }
         if new_year && self.peace.peace_size == PeaceSize::ShareOfServiceAge && !c.mobilized {
             let of_age = self.men_of_service_age(world, ci);
+            // AE1a: a country born during the campaign raises its army.
+            let founding = (self.peace.founding.as_ref())
+                .zip(shares)
+                .filter(|_| super::founding::born(world, ci));
             // Forces raised by an order stay outside the size in peace, and so do the colonial
             // ones: a colonial army was set by the metropole's budget and policy, not by its
             // men of service age (scaled by them, the colonies lost hands as the metropole
             // grew: docs/war.pt-BR.md, "Forças em paz").
-            let land = |f: &Formation| {
-                mil.types[f.unit as usize].domain == Domain::Land
-                    && !f.called_up
-                    && !f.raised
-                    && !f.colonial
-            };
+            let land = |f: &Formation| super::founding::standing(mil, f);
             let land_men: i64 = c
                 .formations
                 .iter()
@@ -1280,13 +1311,17 @@ impl Forces {
                 .map(|f| men(mil, f))
                 .sum();
             let law = self.conscription(world, ci);
-            if of_age > 0 && c.peace_share == Fixed::ZERO {
+            let measure = of_age > 0 && c.peace_share == Fixed::ZERO;
+            if measure {
+                let goal = founding.and_then(|(rule, shares)| shares.goal(rule, law));
                 c.peace_share = match self.peace.share_override.iter().find(|(t, _)| *t == tag) {
+                    _ if goal.is_some() => goal.map_or(Fixed::ZERO, |g| g.0),
                     Some((_, pm)) => Fixed::from_ratio(i64::from(*pm), 1000),
                     None => Fixed::from_ratio(land_men, of_age as i64),
                 };
                 c.law_then = law;
-            } else if of_age > 0 && land_men > 0 {
+            }
+            if of_age > 0 && (founding.is_some() || (!measure && land_men > 0)) {
                 let mut target = c.peace_share * of_age as i64;
                 if let Some(bc) = self.peace.by_class.as_ref() {
                     target = by_class(
@@ -1314,12 +1349,56 @@ impl Forces {
                         }
                     }
                 }
+                // AE1a: below its goal, a new army takes a class each January: the one the law
+                // calls, or a year's volunteers.
+                let first = founding.filter(|_| land_men == 0).and(self.infantry);
+                if let Some((rule, _)) = founding {
+                    let here = Fixed::from_int(land_men);
+                    let goal = match self.peace.by_class.as_ref() {
+                        Some(bc) => {
+                            by_class_parts(
+                                bc,
+                                self.peace.reserve_cohorts.as_ref(),
+                                res.as_ref().map(|r| r.serving_months),
+                                &tag,
+                                (law, c.law_then),
+                                (of_age, mil.rules.service_age),
+                                c.peace_share * of_age as i64,
+                                land_men,
+                            )
+                            .target
+                        }
+                        None => target,
+                    };
+                    let joined = here + super::founding::volunteers(rule, goal);
+                    if goal > here {
+                        target = match self.peace.by_class {
+                            Some(_) => target.max(goal.min(joined)),
+                            None => goal.min(joined),
+                        };
+                    }
+                }
+                // The first class forms infantry, if the country can equip it.
+                let recruits = first
+                    .filter(|&inf| self.can_equip(world, ci, inf, 0))
+                    .map(|inf| Formation {
+                        unit: inf,
+                        generation: 0,
+                        elements: target / i64::from(mil.spec(inf, 0).men.max(1)),
+                        colonial: false,
+                        called_up: false,
+                        equipment: Vec::new(),
+                        training: Fixed::ZERO,
+                        raised: false,
+                    });
+                // What the budget weighs: the army there is, or the first class.
+                let weighed = recruits.as_ref().map_or(land_men, |f| men(mil, f));
                 // OB1 A: no more men than the budget pays; those who serve complete their term.
                 if let Some(cap) = self.peace.budget.as_ref() {
                     let upkeep = land_upkeep(
                         mil,
                         self.peace.upkeep_scale,
-                        c.formations.iter().filter(|f| land(f)),
+                        c.formations.iter().filter(|f| land(f)).chain(&recruits),
                         &m.price,
                     );
                     let (young, old) = mil.rules.service_age;
@@ -1341,7 +1420,11 @@ impl Forces {
                         (cap.clone(), m.gov_workers, drafted)
                     });
                     let pay = self.peace.conscript_pay.as_ref();
-                    let ranks = ranks(&cap, pay, land_men, drafted, months);
+                    let mut ranks = ranks(&cap, pay, weighed, drafted, months);
+                    if recruits.is_some() {
+                        // Nobody serves yet: no term to complete.
+                        ranks.step = weighed;
+                    }
                     target = budget_target(
                         &cap,
                         target,
@@ -1351,12 +1434,19 @@ impl Forces {
                         m.gdp_last_year,
                     );
                 }
-                let factor = target / land_men;
-                for f in c.formations.iter_mut().filter(|f| land(f)) {
-                    f.elements *= factor;
-                    // Recruits join untrained: the average falls by the share they are.
-                    if factor > Fixed::ONE {
-                        f.training /= factor;
+                if land_men > 0 {
+                    let factor = target / land_men;
+                    for f in c.formations.iter_mut().filter(|f| land(f)) {
+                        f.elements *= factor;
+                        // Recruits join untrained: the average falls by the share they are.
+                        if factor > Fixed::ONE {
+                            f.training /= factor;
+                        }
+                    }
+                } else if let Some(mut f) = recruits {
+                    f.elements = target / i64::from(mil.spec(f.unit, 0).men.max(1));
+                    if men(mil, &f) > 0 {
+                        c.formations.push(f);
                     }
                 }
             }
@@ -1707,6 +1797,8 @@ impl System<GameWorld> for Forces {
             .read(crate::demography::DEMOGRAPHY)
             .read(crate::polity::POLITY)
             .read(crate::research_system::RESEARCH)
+            .read(crate::borders::op::BORDERS)
+            .read(crate::borders::independence::INDEPENDENCE)
             .write(WAR)
     }
 
@@ -1734,9 +1826,13 @@ impl System<GameWorld> for Forces {
         let mut demob = super::demob::DemobState::default();
         // MU1: the ammunition each country at war has this week over what it asked for.
         let mut ammunition = BTreeMap::new();
+        // AE1a: in January, the shares under arms the new countries' armies move toward.
+        let shares = (self.peace.founding.as_ref())
+            .filter(|_| ctx.date.month == 1 && ctx.date.day <= 7)
+            .map(|rule| self.shares_under_arms(world, rule));
         for ci in 0..world.countries.len().max(world.war.countries.len()) {
             let cw = world.war.countries.get(ci).unwrap_or(&empty);
-            let (c, k, r, d, fill) = self.country_week(ctx, world, ci, cw);
+            let (c, k, r, d, fill) = self.country_week(ctx, world, ci, cw, shares.as_ref());
             if let Some(x) = fill {
                 ammunition.insert(ci as u16, x);
             }
@@ -1746,6 +1842,10 @@ impl System<GameWorld> for Forces {
             if let Some(n) = d {
                 demob.countries.push((ci as u16, n));
             }
+        }
+        // AE1a: the colonies that left by agreement since last week take their troops.
+        if self.peace.founding.is_some() {
+            super::founding::inherit(&self.military, world, ctx.date, &mut countries);
         }
         let demob = self.peace.demob.as_ref().map(|_| demob);
         let reserve = self
