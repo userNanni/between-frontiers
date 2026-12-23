@@ -789,10 +789,27 @@ Decisão do dono em 2026-12-23: PG1 = B e PG1a.
 - **Em guerra** (PG1a), o que se paga a um inimigo não conta.
 - **Fora da regra, de propósito:** o freio dos juros e o teto de déficit fixado pelo governo, que a
   regra do orçamento também lê. A decisão só fala da dívida.
-- **Fora da regra, em aberto:** a exigência aceita numa crise, que paga sem passar pela mesa
-  (`war::crisis`).
+- **A exigência aceita numa crise** não passa pela mesa e tem regra própria, logo abaixo (PG1b).
 - **Para a tela:** `at_sight` dá caixa e crédito separados; `unpaid` dá quem não consegue pagar e quanto
   falta. Falta o segundo passo: o aviso na cláusula, o envio parado e "Passar o que falta para dívida".
+
+### Exigência de crise: à vista até o limite, o resto em dívida (PG1b, chave `demand_rest_as_debt`, desligada)
+
+Decisão do dono em 2026-12-23: PG1b = A.
+
+- **O problema:** a exigência aceita numa crise vai direto a `treaty_exec::settle`, sem a mesa. O valor
+  inteiro sai do Tesouro na hora, e recusar por falta de caixa não serve: quem cede já escolheu pagar.
+- **A regra** (`treaty_table::rest_as_debt`): cada pagamento sai à vista até o limite da PG1
+  (`at_sight`: caixa mais um ano do déficit admitido). O que falta vira dívida com quem exigiu: **20
+  anos, parcela igual, 5 % ao ano**, em valor de referência, sem carência. Prazo e juro são escolha do
+  dono.
+- **Duas exigências aceitas na mesma semana** dividem o mesmo limite.
+- **Entre países em guerra** o pagamento continua inteiro, como na PG1a.
+- **Chave própria:** vale com ou sem `payment_within_cash`.
+- **O que não mudou:** a IA decide se cede pelo valor exigido, à vista ou não. O juro da dívida não entra
+  nessa conta.
+- **Para a tela:** o acordo da crise leva a dívida como qualquer outro; quem exige ainda não vê, antes de
+  exigir, quanto receberia à vista.
 
 ### Feito: os limites de cada parâmetro
 
