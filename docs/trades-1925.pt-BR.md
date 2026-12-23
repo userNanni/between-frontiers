@@ -634,7 +634,28 @@ americanos, e usá-la entre países é extrapolar. A fonte usa o aluguel da máq
 Fonte: Olmstead e Rhode, "Reshaping the Landscape: The Impact and Diffusion of the Tractor in American Agriculture,
 1910–1960", *Journal of Economic History* 61(3), 2001, tabelas 1 e 5.
 
-**Ainda sem medida.**
+**Medida** (2026-12-23): perfil `rd1` com `farm_wage_picks_method`, `farm_by_land`, `farm_levels_put_back` e
+`hand_farms_last`, 3 pares de 36 anos (mediana) e uma rodada de 101 anos por caso. **As duas regras reprovam** no critério
+escrito antes: a simples fica lenta demais, a do ganho rápida demais. O que vem depois de 1960 é rodada única.
+
+| % com trator | fonte ou teto | sem regra | `tractor_by_imitation` | `tractor_pace_by_gain` |
+|---|---|---|---|---|
+| EUA, estados próprios, 1930 | 13,5 | 38 | 9 | 19 |
+| 1940 | 23,1 | 100 | 13 | 46 |
+| 1950 | 46,9 | 100 | 23 | 62 |
+| 1959 | 72,3 | 100 | 39 | 85 |
+| Índia, 1950 | até 5 | 100 | 0,4 | 10 |
+| China, 1950 | até 5 | 100 | 0,4 | 7 |
+| Japão, 1950 | até 5 | 100 | 0,2 | 18 |
+| França, 1950 e 1960 (rodada única) | 5–20 e 35–80 | 100 e 100 | 0,1 e 0,1 | 12 e 48 |
+| Alemanha, 1950 e 1960 (rodada única) | 5–20 e 35–80 | 100 e 100 | 0,4 e 1,1 | 24 e 49 |
+
+Contra o caso sem regra, o PIB do mundo de 1950 fica 5,5 % menor na simples e 5,1 % na do ganho, e a comida das quatro
+lavouras 31 a 41 % maior.
+
+**Erro na regra do ganho, achado depois da medida.** O 0,094 por ano é a média de 1920 a 1959, e a regra parte de 1925: o
+salto de 1920 a 1925 já está nos 7,4 % da partida e entra de novo. Contados de 1925, os efeitos de ano da tabela 5 somam 1,17
+até 1940 e 1,42 até 1950; a regra soma 1,41 e 2,35. A tabela acima é a da regra como está escrita, com o erro.
 
 ## Fontes e direitos
 
