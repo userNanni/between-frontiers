@@ -497,6 +497,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Em paz, o país sem nenhuma tropa e sem encomenda de tropa não compra armas para o depósito, e a meta militar da IA dele desce a zero no ritmo de sempre. Em guerra a regra não vale: quem perdeu o exército continua podendo se rearmar. O que já está no depósito fica e se desgasta. Desligada, esse país gasta o teto militar inteiro em armas que ninguém usa.",
     ),
     (
+        "no_army_no_purchases",
+        "Em paz, o país sem nenhuma tropa e sem encomenda de tropa não compra armas para o depósito, mas a meta militar da IA dele fica como estava: o dinheiro que não vira arma fica no Tesouro. Em guerra a regra não vale. Com `no_army_no_orders` também ligada, vale a outra, que leva a meta a zero. Desligada, esse país gasta o teto militar inteiro em armas que ninguém usa.",
+    ),
+    (
         "peace_budget_pace",
         "Em paz, o gasto militar da IA anda no ritmo que a regra dele diz: sobe até meio ponto do PIB por ano e desce um décimo da distância por mês. Precisa de `ai_budget`. Desligada, o passo do mês arredonda para zero: o gasto quase nunca sobe em paz e para de cair antes de chegar à meta.",
     ),
