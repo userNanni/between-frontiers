@@ -335,8 +335,8 @@ súdito chama o suserano para o lado dele, como uma aliança defensiva faria.
 
 Perfil rd1 com e sem a chave, 60 anos, 5 pares, critério escrito antes de rodar. Fora do acaso é |t| > 2,8.
 **Falhou na expectativa de vida do mundo em 1984, então a chave fica fora do rd1.** Medir de novo depois da medição
-conjunta da tensão das agendas com o orçamento de paz da IA (`agenda_tension`, `peace_budget_gap`,
-`peace_budget_pace`), que mexe no poder relativo.
+conjunta da tensão das agendas com o orçamento de paz da IA (`agenda_tension`, `peace_budget_gap`),
+que mexe no poder relativo.
 
 | mundo em 1984 | diferença | t | |
 |---|---:|---:|---|
@@ -345,7 +345,7 @@ conjunta da tensão das agendas com o orçamento de paz da IA (`agenda_tension`,
 | PIB | +0,05 % | +0,13 | passa |
 | alfabetizados | +0,05 % | +1,57 | passa |
 
-| guerras e exigências (iguais nas 5 sementes) | rd1 | com a chave |
+| guerras e exigências (iguais nos 5 pares) | rd1 | com a chave |
 |---|---|---|
 | China contra a Mongólia: meses de exigência com a URSS do lado do alvo | 0 de 35 | 26 de 26 |
 | China contra a Mongólia: desfecho | anexada em nov. de 1933 | igual |
