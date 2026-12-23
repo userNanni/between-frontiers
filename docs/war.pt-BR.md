@@ -1693,7 +1693,9 @@ de 1931 (a razão China/Japão de 7.483 ‰, a mesma de sem a qualidade). Com a 
   - Venezuela e Libéria aparecem na fonte sem um total do exército, e ficam sem linha.
   - **Sem fonte, que não é o mesmo que sem exército:** San Marino, Mônaco, Liechtenstein, Andorra, Danzig, Tibete, Butão,
     Hejaz, Nejd, Iêmen, Omã, Kuwait, Transjordânia, Terra Nova, Sarre, Mongólia e Tuva.
-  - Reserva, milícia e irregulares ficam de fora. Medida pendente; a chave segue desligada.
+  - Reserva, milícia e irregulares ficam de fora. Medida em 60 anos com cinco sementes: a regra não passou no
+    critério de população e segue desligada ([calibração da guerra](calibration-war.pt-BR.md), "Medidas de
+    2026-12-23").
 - A Etiópia tem fonte própria: a Guarda Imperial, 5 mil homens (Ayele, *The
   Ethiopian Army*, 2014, p. 6, via Wikipédia), marcada como estimativa; as levas dos ras ficam para
   quando houver reserva que a IA convoca.
