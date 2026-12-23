@@ -24,6 +24,7 @@ pub mod politics;
 pub mod polity;
 pub mod pressure;
 pub mod relations;
+pub mod remainders;
 pub mod research;
 pub mod research_system;
 pub mod resources;
