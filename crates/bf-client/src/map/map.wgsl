@@ -120,7 +120,8 @@ const SHADOW_TINT: vec3<f32> = vec3<f32>(0.80, 0.84, 0.95);
 fn plots(t: vec2<f32>, ground: vec3<f32>) -> vec4<f32> {
     // Bent a little, and turned from one stretch of country to the next.
     let bent = t + vec2<f32>(value_noise(t * 0.16), value_noise(t * 0.16 + 9.0)) * 3.5;
-    let turn = floor(value_noise(floor(t / 34.0) * 3.7) * 4.0) * 0.7;
+    let sway = vec2<f32>(value_noise(t * 0.11 + 3.0), value_noise(t * 0.11 + 17.0)) * 22.0;
+    let turn = floor(value_noise(floor((t + sway) / 34.0) * 3.7) * 4.0) * 0.7;
     let c = cos(turn);
     let s = sin(turn);
     var w = vec2<f32>(c * bent.x + s * bent.y, c * bent.y - s * bent.x) * vec2<f32>(0.42, 0.62);
@@ -137,7 +138,19 @@ fn plots(t: vec2<f32>, ground: vec3<f32>) -> vec4<f32> {
     }
     let px = u.texel_per_px * 0.62;
     let edge = min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y));
-    return vec4<f32>(mix(ground, crop, 0.62), 1.0 - smoothstep(px * 0.4, px * 1.4, edge));
+    var line = 1.0 - smoothstep(px * 0.4, px * 1.4, edge);
+    // Closer still each plot falls into strips.
+    let close = smoothstep(0.085, 0.040, u.texel_per_px);
+    if (close > 0.0) {
+        let v = w * vec2<f32>(4.0, 3.0);
+        let g = hash(floor(v) + 7.5);
+        crop = mix(crop, crop * (0.84 + 0.30 * g), close);
+        crop = mix(crop, vec3<f32>(0.50, 0.58, 0.31), close * step(0.82, g) * 0.6);
+        let f = fract(v);
+        let strip = min(min(f.x, 1.0 - f.x) / 4.0, min(f.y, 1.0 - f.y) / 3.0);
+        line = max(line, 0.45 * close * (1.0 - smoothstep(px * 0.3, px * 1.1, strip)));
+    }
+    return vec4<f32>(mix(ground, crop, 0.62), line);
 }
 
 // The land itself, before the light: `hill` is the slope from the relief, -1 to 1.
