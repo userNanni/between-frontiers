@@ -1,6 +1,6 @@
 # Reivindicações: o que as encerra e quanto pesam com o tempo
 
-**Situação:** estudo de 2026-12-23, com duas decisões à espera do dono (RV1 e RV2) e nenhum código delas. A regra de hoje está em `relations.pt-BR.md`, "Reivindicações". A primeira parte traz as opções; a segunda, as fontes, caso a caso.
+**Situação:** estudo de 2026-12-23. No mesmo dia o dono aprovou a opção B (RV1) e as meias-vidas de 2 e 17 anos (RV2). As regras estão no código com as chaves `claim_treaty` e `claim_fades`, as duas desligadas; `relations.pt-BR.md`, "Reivindicações", diz como funcionam. A primeira parte traz as opções; a segunda, as fontes, caso a caso.
 
 **Resposta curta:** a posição oficial do governo não se apaga só pela idade; o sentimento público pode se apagar, em ritmos muito diferentes. O que encerra uma reivindicação é um acontecimento: acordo, guerra ou desistência. **A recomendação é a B.**
 
@@ -17,9 +17,9 @@
 
 Resultados de estudos feitos sobre o COW ou o ICOW ficaram fora.
 
-### O que o jogo faz hoje
+### O que o jogo faz sem as regras da opção B
 
-| Fim da reivindicação | Hoje | Com `claim_land` (desligada) |
+| Fim da reivindicação | Sem as chaves | Com `claim_land` (desligada) |
 |---|---|---|
 | Data de fim em `claims.ron` | encerra | encerra |
 | O alvo perde a terra (cessão, independência, guerra) | só a exigência da IA para, com `claim_held` | para em todos os lugares; volta se ele a retomar |
@@ -36,10 +36,10 @@ Resultados de estudos feitos sobre o COW ou o ICOW ficaram fora.
 - **C: toda reivindicação aberta perde força com a idade**, chegando, por exemplo, à metade em 20 anos. É simples, mas contraria Malvinas, Gibraltar e Hungria, e confunde "metade das disputas acabou" com "cada disputa pesa a metade".
 - **D: a força segue o país**: pátria ou fronteira, regime, parentes do outro lado. É a mais próxima das fontes, mas pede classificar as 26 linhas à mão, e o termo de minoria já conta os parentes.
 
-### Decisões que ficam para o dono
+### Decisões do dono (2026-12-23)
 
-- **RV1:** A, B, C ou D. A recomendação é a B, com a regra 1 antes e a 2 depois, porque só a 2 mexe no save.
-- **RV2:** as meias-vidas de 2 e 17 anos, se a B entrar. São valores de desenho.
+- **RV1:** opção B. A regra 1 é `claim_treaty`; a 2, `claim_fades`, que guarda um número por par no save.
+- **RV2:** meia-vida de 2 anos depois da devolução e de 17 depois da renúncia por tratado. São valores de desenho.
 
 ### Anotado sobre o dado
 
