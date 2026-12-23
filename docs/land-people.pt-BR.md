@@ -181,6 +181,10 @@ moderno chega; com pouca escola, só o hospital libera tudo.
 - Não achamos fonte que meça o hospital sozinho em anos de vida.
 - Conserto possível: o hospital sozinho libera 23 % (20 ÷ 87) do que falta, e a escola libera o resto. *Conta*:
   6,5 a 9 anos em vez de 14 a 18.
+- **A regra: `hospital_needs_school` (desligada).** O dono aprovou em 2026-12-23. Do remédio que não chega por
+  campanha, a escola libera a parte das mães que foram à escola, e o hospital mais 23 % do que falta. Com todas as
+  mães na escola, ou sem hospital, a regra não muda nada. **A fonte é fraca:** dois povoados, de segunda mão. A
+  tela de saúde não muda: a expectativa de vida do estado já aparece em População.
 
 **O Estado pobre que baixa imposto (ES1).** `yearly_taxes` desce um degrau de 5 % da carga histórica por ano quando
 o juro é menor que 4 % da receita, a dívida menor que 40 % do PIB e o caixa maior que quatro meses e meio de
