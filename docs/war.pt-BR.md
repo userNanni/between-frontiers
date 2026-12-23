@@ -1693,7 +1693,9 @@ de 1931 (a razão China/Japão de 7.483 ‰, a mesma de sem a qualidade). Com a 
   - Venezuela e Libéria aparecem na fonte sem um total do exército, e ficam sem linha.
   - **Sem fonte, que não é o mesmo que sem exército:** San Marino, Mônaco, Liechtenstein, Andorra, Danzig, Tibete, Butão,
     Hejaz, Nejd, Iêmen, Omã, Kuwait, Transjordânia, Terra Nova, Sarre, Mongólia e Tuva.
-  - Reserva, milícia e irregulares ficam de fora. Medida pendente; a chave segue desligada.
+  - Reserva, milícia e irregulares ficam de fora. Medida em 60 anos com cinco sementes: a regra não passou no
+    critério de população e segue desligada ([calibração da guerra](calibration-war.pt-BR.md), "Medidas de
+    2026-12-23").
 - A Etiópia tem fonte própria: a Guarda Imperial, 5 mil homens (Ayele, *The
   Ethiopian Army*, 2014, p. 6, via Wikipédia), marcada como estimativa; as levas dos ras ficam para
   quando houver reserva que a IA convoca.
@@ -2877,7 +2879,7 @@ lida). O teto corta só a entrada.
   15/06/2023](https://euro-sd.com/2023/06/articles/32281/the-art-of-logistics-part-two/), que diz
   não saber a origem do número). Para os exércitos de 1925 é valor de desenho: a fonte não os cobre.
 
-**Limite sem a MU1:** sem a chave `depot_ammunition` (abaixo), nenhuma regra tira munição do depósito
+**Limite sem a MU1:** sem a chave `depot_ammunition` (abaixo; ligada no rd1), nenhuma regra tira munição do depósito
 no combate. O suprimento da frente lê só a munição que o mercado entregou na semana (`war::fight`), com
 ou sem a D2.
 
@@ -3019,11 +3021,10 @@ tabelas II, IV e V; Estados Unidos, OMB, *Historical Tables*, ano fiscal de 2021
 Senado francês, relatório 69 (1984-85), tomo 45, títulos V e VI. São números citados; nenhuma série
 entrou no repositório.
 
-### A munição do depósito (MU1, chave `depot_ammunition`, desligada)
+### A munição do depósito (MU1, chave `depot_ammunition`, ligada no perfil rd1)
 
-Decisão do dono de 2026-12-22. **Fora do perfil rd1** até o dono ver o efeito do `depot_cap` na
-população (`rules-together.pt-BR.md`). Faz sentido com a D2: sem o teto do depósito os países guardam anos
-de munição, e nenhuma frente ficaria sem ela.
+Decisão do dono de 2026-12-22, ligada no perfil rd1 em 2026-12-23 (DA1). O teto do depósito
+(`depot_cap`, D2) continua fora, pelo efeito dele na população (`rules-together.pt-BR.md`).
 
 **O defeito.** A frente só tem a munição que o mercado entregou na semana. Um país bloqueado, com o
 depósito cheio, luta a um quarto da força (`supply_floor`) já na primeira semana.

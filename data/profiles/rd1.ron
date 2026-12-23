@@ -3,7 +3,7 @@
 // so the default hash does not move). `BF_PROFILE=rd1` when the data load, `bf-bench --profile
 // rd1` for a run; `BF_RULES` and `--rule` go on top.
 //
-// Measured: 10 years 4fb6152e, 101 years 02bc5091 (docs/rules-together.pt-BR.md, "O perfil da
+// Measured: 10 years f75f67e5, 101 years 57746df6 (docs/rules-together.pt-BR.md, "O perfil da
 // RD1"). `account_by_people` is out by the owner's decision AB1, the capital switches of CP1 by
 // CP2, and `wage_by_scarcity` by EW2 until CG1 is measured.
 // `shadow_ai` is out because it only records what the AI would do: the same hash without it, for
@@ -46,9 +46,12 @@
         // raises the first one from goods (EF1, docs/economy.pt-BR.md).
         "savings_follow_people", "builder_from_goods",
         // The call-up takes from every trade and stops at 60 % of the men of service age (CV1,
-        // docs/war.pt-BR.md). The depot's ceiling and its ammunition (D2, MU1) are out until the
-        // owner sees what they do to the population (docs/rules-together.pt-BR.md).
+        // docs/war.pt-BR.md).
         "call_up_from_all", "essential_men",
+        // The front draws the ammunition of its own depot (DA1, docs/war.pt-BR.md, MU1). The
+        // depot's ceiling (D2, `depot_cap`) stays out: the world loses people and GDP with it
+        // (docs/rules-together.pt-BR.md).
+        "depot_ammunition",
         // The conscript earns the conscript's pay, and at least 15 % of the land army in peace is a
         // career cadre on the full wage (OB1b and QP1, docs/war.pt-BR.md).
         "conscript_payroll", "career_cadre",
