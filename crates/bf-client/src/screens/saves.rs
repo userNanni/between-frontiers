@@ -12,6 +12,7 @@ use egui::{Rect, RichText, Ui};
 
 use super::{backdrop_map, region};
 use crate::app::{Shared, Transition};
+use crate::history_view::StartingRule;
 use crate::keys;
 use crate::points::{self, Kind, Point};
 use crate::saves;
@@ -92,6 +93,27 @@ pub struct State {
     readable: Vec<saves::Readable>,
     /// The selected campaign does not read: focus goes to its restore points once.
     focus_points: bool,
+    /// The rules every campaign opens with; `None` when the file does not read (the campaign
+    /// then says why on opening).
+    rules: Option<Rules>,
+}
+
+/// The rules in force as the new campaign's form shows them.
+#[derive(Clone)]
+struct Rules {
+    start: StartingRule,
+    /// Every switch that is on, by its name in `data/rules.ron`.
+    on: Vec<&'static str>,
+}
+
+impl Rules {
+    fn read(shared: &Shared) -> Option<Self> {
+        let s = bf_sim::data::GameData::switches_in(&shared.paths.data).ok()?;
+        Some(Self {
+            start: StartingRule::of(&s),
+            on: s.names_on(),
+        })
+    }
 }
 
 impl State {
@@ -130,6 +152,7 @@ impl State {
             play_other: None,
             readable: shared.saves.iter().map(saves::readable).collect(),
             focus_points: false,
+            rules: Rules::read(shared),
         }
     }
 
@@ -305,7 +328,19 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 Some(save) if !state.creating => {
                     points_panel(state, shared, ui, side_rect, save, &mut out)
                 }
-                _ => new_form(state, shared, ui, inner, &mut out),
+                // The rules come after the buttons, and may not fit a low window.
+                _ => {
+                    egui::ScrollArea::vertical()
+                        .id_salt("new-campaign")
+                        .max_height(ui.available_height())
+                        .auto_shrink([false, true])
+                        .show(ui, |ui| {
+                            new_form(state, shared, ui, inner, &mut out);
+                            if let Some(rules) = &state.rules {
+                                starting_rules(shared, ui, rules);
+                            }
+                        });
+                }
             }
         });
     });
@@ -1183,6 +1218,38 @@ fn new_form(
     {
         state.creating = false;
         state.error = None;
+    }
+}
+
+/// The starting rule the campaign opens with, what it promises, and the other rules, folded.
+/// Only to read: neither the campaign's file nor the engine's save records a choice of rules.
+fn starting_rules(shared: &Shared, ui: &mut Ui, r: &Rules) {
+    ui.spacing_mut().item_spacing.y = space::SM;
+    bf_ui_kit::divider(ui);
+    bf_ui_kit::stat_row(
+        ui,
+        &shared.tr("history-rule"),
+        &shared.tr(if r.start.on {
+            "history-rule-value-on"
+        } else {
+            "history-rule-value-off"
+        }),
+    );
+    bf_ui_kit::small(
+        ui,
+        &shared.tr(if r.start.on {
+            "saves-new-rule-on"
+        } else {
+            "saves-new-rule-off"
+        }),
+    );
+    bf_ui_kit::small(ui, &shared.tr("saves-new-rules-shared"));
+    let title = shared.i18n.tr_args(
+        "saves-new-rules-advanced",
+        &[("n", Arg::Num(r.on.len() as f64))],
+    );
+    if super::history::fold_at(ui, "saves.new_rules", "R", &title) {
+        bf_ui_kit::small(ui, &r.on.join(", "));
     }
 }
 

@@ -69,9 +69,15 @@ fn name(ui: &mut Ui, text: &str) -> egui::Response {
     )
 }
 
-/// A folded part: its title opens and closes it. True while it is open.
+/// A folded part of the track.
 fn fold(ui: &mut Ui, id: &str, title: &str) -> bool {
-    let memory = egui::Id::new(("journal.history.fold", id));
+    fold_at(ui, &format!("journal.history.{id}"), id, title)
+}
+
+/// A folded part: its title opens and closes it. True while it is open. `path` is its stable id
+/// and `key` what its key tip is drawn from.
+pub(super) fn fold_at(ui: &mut Ui, path: &str, key: &str, title: &str) -> bool {
+    let memory = egui::Id::new(("fold", path));
     let mut open = ui
         .ctx()
         .data(|d| d.get_temp::<bool>(memory))
@@ -108,7 +114,7 @@ fn fold(ui: &mut Ui, id: &str, title: &str) -> bool {
             )
         })
         .inner;
-    if clicked || keys::item(ui, 'F', format!("journal.history.{id}"), id, rect) {
+    if clicked || keys::item(ui, 'F', path.to_owned(), key, rect) {
         open = !open;
         ui.ctx().data_mut(|d| d.insert_temp(memory, open));
     }

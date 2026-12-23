@@ -415,13 +415,16 @@ rolagem fica onde estava.
 - **Tela mínima.** O Trilho histórico abre com a regra de partida. Ligada, diz que H2 a H7 estão
   juntas e que só assim o século tende a seguir a história, desviando com a partida. Sem ela,
   lista as partes da H2 a H7 ligadas soltas e avisa que não há promessa de resultado histórico.
+- **Nova campanha, só leitura.** O formulário mostra a regra de partida em vigor, o que ela promete
+  e, em "Avançado" (recolhido), as chaves ligadas pelo nome.
 - **Falta:**
-  - escolher a regra numa tela de nova partida: hoje a regra vem do `data/rules.ron` ou do
-    `BF_RULES`, e o cliente não tem tela de regras;
+  - escolher a regra nesse formulário. O jogo relê `data/rules.ron` (e `BF_PROFILE`, `BF_RULES`) a
+    cada abertura, e nem o `campaign.ron` nem o cabeçalho do save guardam regras. É preciso um
+    campo opcional no `SaveMeta` e aplicá-lo depois do `GameData::load` em `screens/game.rs`;
   - os testes do desvio (`tests/deviation.rs`) como explicação no jogo: "o que mudaria se…"
     com o termo que explica a direção;
   - mostrar a regra também no menu de salvar e carregar, para saber com que regra a partida
-    começou.
+    começou: depende do mesmo campo no `SaveMeta`.
 
 ### A primeira paz espera e a paz segura o par (2a e 3, prints 257 e 258)
 

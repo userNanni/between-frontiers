@@ -79,6 +79,13 @@ saves-new-seed-hint = Para repetir a história, use a mesma semente e tome as me
 saves-new-create = Criar e escolher país
 saves-new-name-taken = Já existe uma campanha com esse nome.
 saves-new-name-empty = Dê um nome à campanha.
+saves-new-rule-on = As entradas históricas, a pressão da história, o casus belli, as agendas e os personagens entram juntos. O século tende a seguir a história e desvia com o que muda na partida.
+saves-new-rule-off = A história segue as causas simuladas, sem promessa de resultado histórico.
+saves-new-rules-shared = As regras vêm dos arquivos do jogo e valem para todas as campanhas.
+saves-new-rules-advanced = { $n ->
+    [one] Avançado: 1 regra ligada
+   *[other] Avançado: { $n } regras ligadas
+}
 saves-error-io = Não foi possível gravar a campanha: { $error }
 
 ## Escolha do país
