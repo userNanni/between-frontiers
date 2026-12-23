@@ -2,7 +2,6 @@
 //! training improves over the years, a class at a time, instead of within months.
 
 use std::path::PathBuf;
-use std::sync::OnceLock;
 
 use bf_sim::data::GameData;
 use bf_sim::game::{GameWorld, Session};
@@ -10,11 +9,8 @@ use bf_sim::war::Domain;
 use laplace_schelling::{Date, Fixed, hash_of};
 
 fn data(quality: bool, by_class: bool) -> GameData {
-    static DATA: OnceLock<GameData> = OnceLock::new();
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut d = DATA
-        .get_or_init(|| GameData::load(&root).unwrap_or_else(|e| panic!("{e}")))
-        .clone();
+    let mut d = GameData::load(&root).unwrap_or_else(|e| panic!("{e}"));
     d.switches.forces_1925_quality = quality;
     d.switches.training_by_class = by_class;
     d
