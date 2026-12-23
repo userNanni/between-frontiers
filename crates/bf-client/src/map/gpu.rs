@@ -26,7 +26,9 @@ pub struct Uniforms {
     pub pastel: f32,
     /// 1 when the provinces and the borders are drawn as vectors ([`vector`]).
     pub vector: u32,
-    pub _pad: [f32; 2],
+    /// How much of the ground shows through the country colours up close, 0 to 1.
+    pub ground: f32,
+    pub _pad: f32,
 }
 
 /// Lives in egui-wgpu's callback resources for the whole session.
@@ -115,6 +117,26 @@ impl MapGpu {
             &data.relief.pixels,
             1,
         );
+        let ground = upload(
+            device,
+            queue,
+            "map ground",
+            data.ground.width,
+            data.ground.height,
+            wgpu::TextureFormat::Rgba8Unorm,
+            &data.ground.colour,
+            4,
+        );
+        let cover = upload(
+            device,
+            queue,
+            "map cover",
+            data.ground.width,
+            data.ground.height,
+            wgpu::TextureFormat::Rg8Unorm,
+            &data.ground.cover,
+            2,
+        );
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("map fields"),
             mag_filter: wgpu::FilterMode::Linear,
@@ -162,6 +184,8 @@ impl MapGpu {
                     count: None,
                 },
                 tex(6, wgpu::TextureSampleType::Float { filterable: true }),
+                tex(7, wgpu::TextureSampleType::Float { filterable: true }),
+                tex(8, wgpu::TextureSampleType::Float { filterable: true }),
             ],
         });
         let view = |t: &wgpu::Texture| t.create_view(&wgpu::TextureViewDescriptor::default());
@@ -196,6 +220,14 @@ impl MapGpu {
                 wgpu::BindGroupEntry {
                     binding: 6,
                     resource: wgpu::BindingResource::TextureView(&view(&relief)),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 7,
+                    resource: wgpu::BindingResource::TextureView(&view(&ground)),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 8,
+                    resource: wgpu::BindingResource::TextureView(&view(&cover)),
                 },
             ],
         });

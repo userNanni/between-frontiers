@@ -7,6 +7,7 @@ use egui::{
     style::{Selection, WidgetVisuals, Widgets},
 };
 
+use crate::surface::Ink;
 use crate::tokens::{color, radius, size, space};
 
 /// Inter for interface text, EB Garamond for display and titles; Special Elite, Courier Prime and
@@ -137,6 +138,17 @@ fn widget(fill: egui::Color32, stroke: egui::Color32, text: egui::Color32) -> Wi
     }
 }
 
+/// egui's own widgets on a surface filled with `fill`.
+pub(crate) fn widgets(i: &Ink, fill: egui::Color32) -> Widgets {
+    Widgets {
+        noninteractive: widget(fill, i.border, i.text_muted),
+        inactive: widget(i.raised, i.border, i.text),
+        hovered: widget(i.hover, i.border_strong, i.text),
+        active: widget(i.hover, i.accent, i.text),
+        open: widget(i.raised, i.border_strong, i.text),
+    }
+}
+
 /// Installs fonts and the base style. Call once at start-up.
 pub fn install(ctx: &Context) {
     egui_extras::install_image_loaders(ctx);
@@ -170,13 +182,7 @@ pub fn install(ctx: &Context) {
             stroke: Stroke::new(1.0, color::ACCENT),
         };
         v.text_cursor.stroke = Stroke::new(1.5, color::ACCENT);
-        v.widgets = Widgets {
-            noninteractive: widget(color::SURFACE, color::BORDER, color::TEXT_MUTED),
-            inactive: widget(color::SURFACE_RAISED, color::BORDER, color::TEXT),
-            hovered: widget(color::SURFACE_HOVER, color::BORDER_STRONG, color::TEXT),
-            active: widget(color::SURFACE_HOVER, color::ACCENT, color::TEXT),
-            open: widget(color::SURFACE_RAISED, color::BORDER_STRONG, color::TEXT),
-        };
+        v.widgets = widgets(&crate::surface::DARK, color::SURFACE);
         style.visuals = v;
     });
 }
