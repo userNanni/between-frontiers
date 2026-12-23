@@ -1591,11 +1591,11 @@ impl Forces {
                 let total: i64 = priced().map(|(_, w)| w).sum();
                 // D2: each good up to the depot's ceiling; its share of the money beyond it is
                 // not spent.
-                let tops = self
-                    .peace
-                    .depot_cap
-                    .as_ref()
-                    .map(|cap| depot_tops(mil, &self.peace, cap, &c.formations));
+                let tops = self.peace.depot_cap.as_ref().map(|cap| {
+                    let reserve = res.as_ref().map_or(c.reserve, |r| r.men());
+                    let callable = callable_men(mil, &self.peace, cap, world, ci, &c, reserve);
+                    depot_tops(mil, &self.peace, cap, &c.formations, callable)
+                });
                 for (g, w) in priced() {
                     let mut q = left.mul_ratio(w, total.max(1)) / m.price[g as usize];
                     if let Some(tops) = &tops {
@@ -2522,36 +2522,76 @@ pub fn ammunition_reading(
 /// D2 (`Switches::depot_cap`): the depot's ceiling by good, from the standing formations (all but
 /// the called-up men): `cap.stock_mille` per mille of their equipment when complete, and
 /// `cap.ammo_weeks` weeks of the ammunition they fire at war (the land forces at the rate of
-/// combat, the others at their training rate, as [`needs_of`] orders it).
+/// combat, the others at their training rate, as [`needs_of`] orders it). With `cap.ammo_called`
+/// the ammunition also counts the called-up men and the `callable` ones ([`callable_men`]).
 fn depot_tops(
     mil: &Military,
     peace: &PeaceRules,
     cap: &super::state::DepotCap,
     formations: &[Formation],
+    callable: u64,
 ) -> Goods {
     let ammo = mil.rules.ammunition;
     let mut tops = Goods::new();
-    for f in formations.iter().filter(|f| !f.called_up) {
-        let spec = mil.spec(f.unit, f.generation as usize);
-        for (g, per) in &spec.equipment {
-            let kit = *per * f.elements;
-            add(
-                &mut tops,
-                *g,
-                kit.mul_ratio(i64::from(cap.stock_mille), 1000),
-            );
-        }
+    let fire = |tops: &mut Goods, unit: u16, spec: &super::catalogue::Spec, elements: Fixed| {
         for (_, q) in spec.upkeep.iter().filter(|(g, _)| *g == ammo) {
-            let q = if mil.types[f.unit as usize].domain == Domain::Land {
+            let q = if mil.types[unit as usize].domain == Domain::Land {
                 *q * mil.rules.combat_ammunition
             } else {
                 *q
             };
-            let week = q * f.elements * peace.upkeep_scale;
-            add(&mut tops, ammo, week * i64::from(cap.ammo_weeks));
+            let week = q * elements * peace.upkeep_scale;
+            add(tops, ammo, week * i64::from(cap.ammo_weeks));
+        }
+    };
+    for f in formations {
+        let spec = mil.spec(f.unit, f.generation as usize);
+        if !f.called_up {
+            for (g, per) in &spec.equipment {
+                let kit = *per * f.elements;
+                add(
+                    &mut tops,
+                    *g,
+                    kit.mul_ratio(i64::from(cap.stock_mille), 1000),
+                );
+            }
+        }
+        if !f.called_up || cap.ammo_called {
+            fire(&mut tops, f.unit, spec, f.elements);
         }
     }
+    if let Some(inf) = mil.unit("infantry").filter(|_| callable > 0) {
+        let spec = mil.spec(inf, 0);
+        let elements = Fixed::from_ratio(callable as i64, i64::from(spec.men.max(1)));
+        fire(&mut tops, inf, spec, elements);
+    }
     tops
+}
+
+/// D2 with `ammo_called`: the men of the `reserve` a mobilization of `ci` would put in uniform
+/// today, by the limits of the call-up: the equipment in the depot (`Switches::call_up_by_kit`)
+/// and the men of the metropole not yet in uniform (`Switches::call_up_from_all`).
+fn callable_men(
+    mil: &Military,
+    peace: &PeaceRules,
+    cap: &super::state::DepotCap,
+    world: &GameWorld,
+    ci: usize,
+    c: &CountryWar,
+    reserve: u64,
+) -> u64 {
+    let Some(inf) = mil.unit("infantry").filter(|_| cap.ammo_called) else {
+        return 0;
+    };
+    let mut n = reserve;
+    if n > 0 && peace.call_up_by_kit {
+        let spec = mil.spec(inf, 0);
+        n = n.min(kit_men(&spec.equipment, &c.depot, spec.men));
+    }
+    if n > 0 && peace.call_up_from_all {
+        n = n.min(call_up_room(mil, peace, world, ci, &c.formations).left());
+    }
+    n
 }
 
 /// A military good in the depot against its ceiling (D2, `Switches::depot_cap`).
@@ -2565,12 +2605,19 @@ pub struct DepotLine {
     pub weeks: Option<u32>,
 }
 
-/// The depot of `c` against its ceilings, in the order of the goods, with what it holds of goods
+/// The depot of country `ci` against its ceilings, in the order of the goods, with what it holds of goods
 /// no standing formation uses. `None` with the switch off. For the screen; the tick does not
 /// call it.
-pub fn depot_reading(mil: &Military, peace: &PeaceRules, c: &CountryWar) -> Option<Vec<DepotLine>> {
+pub fn depot_reading(
+    world: &GameWorld,
+    mil: &Military,
+    peace: &PeaceRules,
+    ci: usize,
+) -> Option<Vec<DepotLine>> {
     let cap = peace.depot_cap.as_ref()?;
-    let tops = depot_tops(mil, peace, cap, &c.formations);
+    let c = world.war.countries.get(ci)?;
+    let callable = callable_men(mil, peace, cap, world, ci, c, c.reserve);
+    let tops = depot_tops(mil, peace, cap, &c.formations, callable);
     let mut goods: Vec<u16> = tops.iter().chain(&c.depot).map(|(g, _)| *g).collect();
     goods.sort_unstable();
     goods.dedup();

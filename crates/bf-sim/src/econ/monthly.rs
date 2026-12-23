@@ -1055,13 +1055,31 @@ pub fn best_method(
     tfp: Fixed,
     wage: Fixed,
 ) -> Option<(u8, Fixed)> {
+    best_method_with_family(cat, kind, unlocks, country, price, buy, tfp, wage, 0)
+}
+
+/// [`best_method`] for a farm that already has `family` hands of its own a level, whose time is
+/// no saving (`Switches::family_hours_unpaid`): every method is charged only for the hands beyond
+/// them ([`super::catalogue::Method::profit_with_family`]).
+#[allow(clippy::too_many_arguments)]
+pub fn best_method_with_family(
+    cat: &Catalogue,
+    kind: usize,
+    unlocks: &Unlocks<'_>,
+    country: usize,
+    price: &[Fixed],
+    buy: &[Fixed],
+    tfp: Fixed,
+    wage: Fixed,
+    family: i64,
+) -> Option<(u8, Fixed)> {
     let b = &cat.buildings[kind];
     let mut best: Option<(u8, Fixed, Fixed)> = None;
     for (mi, m) in b.methods.iter().enumerate() {
         if !method_usable(cat, kind, mi, unlocks, country, buy) {
             continue;
         }
-        let profit = m.profit(price, tfp, wage);
+        let profit = m.profit_with_family(price, tfp, wage, family);
         let score = method_score(m, profit);
         if best.is_none_or(|(_, _, s)| score > s) {
             best = Some((mi as u8, profit, score));

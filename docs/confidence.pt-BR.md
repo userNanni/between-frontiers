@@ -1461,6 +1461,282 @@ euforia ou o crédito dos anos 20), nunca a queda nem a data; seria uma mudança
 **Limites.** O pânico foi imposto: nada aqui mostra que ele viria sozinho. Uma rodada por caso. O tamanho
 da bolsa, da perda e da fatia de famílias com ações não foi proposto porque não foi medido.
 
+## A bolsa (desenho, 2026-12-22)
+
+Etapa 2 da DM1. Nenhuma regra mudou. As decisões estão no fim.
+
+**O que se sabe antes de desenhar** (rd1, medido):
+
+- **A confiança do investidor não serve de euforia.** Nos EUA de julho de 1929 ela está em +26 de 1000, e o lucro
+  fica 7 % acima da tendência no ano. Não há euforia para virar nem perda para assustar.
+- **O pânico, quando existe, já derruba a venda** com `fear_keeps_money` (acima). A bolsa é o disparo, não o
+  tamanho da crise.
+- **Bolsa que cai, sozinha, não faz uma Depressão.** Em 17 países ricos, cinco anos depois do início de uma
+  recessão com bolha de ações o PIB por pessoa está cerca de 4 % acima do começo, contra 7 % numa recessão comum
+  ([FRBSF 2016-27](https://www.frbsf.org/research-and-insights/publications/economic-letter/2016/09/equity-and-housing-bubbles-and-consequences/)).
+  Se o jogo der uma Depressão, tem de ser por banco, dívida e ouro.
+
+### A regra
+
+Por país, uma vez por mês, sem sorteio e sem data:
+
+1. **Valor.** O lucro das fábricas na tendência de dois anos, que já existe. Lucro que cresce sobe o preço sem bolha.
+2. **Esperança.** Quem compra espera que o preço suba como subiu nos últimos doze meses. É o que as pesquisas com
+   investidores mostram ([Greenwood e Shleifer](https://nber.org/system/files/working_papers/w18686/w18686.pdf)) e
+   a base do modelo de bolha de [Barberis e outros](https://nber.org/system/files/working_papers/w21944/w21944.pdf).
+   Ela pesa mais quanto mais longe está a última crise: é a memória que já existe.
+3. **Compra a crédito.** A alta puxa empréstimo para comprar ação, até um teto. Em 1929 o comprador punha
+   tipicamente 10 % do preço ([Fed History](https://www.federalreservehistory.org/essays/stock-market-crash-of-1929)).
+4. **A virada.** Perto do teto falta comprador novo, a alta perde força e a esperança cai. Juro alto antecipa a
+   virada, porque o empréstimo passa a custar mais do que se espera ganhar.
+5. **A queda.** Quem deve é obrigado a vender, e a venda derruba mais o preço. Sobe em anos, cai em meses.
+6. **A volta.** A dívida zerada para de forçar venda, o preço volta aos poucos para o valor, e a memória da crise
+   segura a próxima euforia por décadas.
+
+**Nenhum dinheiro nasce ou some na alta e na queda:** preço de ação é papel. O que age na economia é a perda, que
+entra na conta de confiança que já existe: no investidor, pela queda; no banco, pela parte do empréstimo que a ação
+não cobre mais; na família, por quem tem ação (BL2).
+
+### Da queda à demissão na cidade
+
+| Elo | Situação |
+|---|---|
+| preço cai → confiança cai | **a fazer** (esta etapa) |
+| confiança cai → a família guarda, o fundo não abre obra → a venda cai | pronto e medido, desligado (`fear_keeps_money`) |
+| a venda cai → a fábrica demite | pronto, desligado (`jobs_follow_use`) |
+| o demitido fica contado e os movimentos sentem | pronto, desligado (`lost_living`, DEP1) |
+| um país assusta o outro | existe pela dívida e pela média do mundo; pela mercadoria, quase nada |
+
+**Medido: com pânico imposto e as três chaves, a demissão aparece, mas dura menos de um ano.** Perfil `rd1`, as três
+confianças a −1000 em outubro de 1929 por um mês, uma rodada por caso. Demitidos por 100 pessoas dos ofícios da
+cidade (`lost_living`) e emprego deles (julho de 1929 = 100):
+
+| | julho de 1930 | julho de 1931 | emprego em 1930 | a mesma rodada sem pânico, 1930 | com pânico e sem `jobs_follow_use`, 1930 |
+|---|---:|---:|---:|---:|---:|
+| EUA | 4,1 | 0,3 | 96 | 0,5 | 0,2 |
+| Alemanha | 6,3 | 0,4 | 93 | 0,9 | 0,1 |
+| Reino Unido | 6,5 | 0,0 | 93 | 0,2 | 0,0 |
+| França | 5,1 | 0,1 | 94 | 0,4 | 0,1 |
+| Itália | 4,6 | 0,1 | 95 | 0,0 | 0,1 |
+| Japão | 4,6 | 0,1 | 95 | 0,1 | 0,0 |
+| Brasil | 7,8 | 0,2 | 88 | 1,4 | 0,4 |
+| China | 1,8 | 0,0 | 98 | 0,1 | 0,1 |
+
+- **Sem `jobs_follow_use` a DEP1 continua muda** mesmo no pânico. A bolsa sozinha não basta: precisa dela.
+- **Falta a duração.** Em 1931 as vagas já voltaram, com a confiança da família ainda no fundo; na história o
+  desemprego subiu até 1932–33.
+
+**Por que as vagas voltam em 1931.** Quatro contraprovas do mesmo pânico, uma rodada cada, só estudo:
+
+| Emprego dos ofícios da cidade (julho de 1929 = 100) | EUA, jul/30 | jul/31 | jul/32 | Alemanha, jul/30 | jul/31 | jul/32 |
+|---|---:|---:|---:|---:|---:|---:|
+| pânico de um mês | 96 | 101 | 101 | 93 | 98 | 98 |
+| o fundo não abre obra até o fim de 1932 | 96 | 98 | 98 | 93 | 94 | 94 |
+| pânico mantido até o fim de 1932 | 96 | 98 | 98 | 93 | 94 | 94 |
+| a reserva da família não volta ao consumo | 74 | 52 | 36 | 63 | 36 | 23 |
+
+1. **A família para a queda, já em maio de 1930 nos EUA.** Ela guarda mais da renda, mas gasta 1 % da reserva por
+   semana. A reserva cresce, o gasto dela cresce junto, e a venda para de cair com a confiança em −1000. A última
+   linha tira essa volta por inteiro e a economia desaba: mostra o tamanho do freio, não é valor para usar.
+2. **A obra faz a recuperação.** Ela volta no mês em que o investidor sai de −1000 (outubro de 1930 nos EUA,
+   dezembro na Alemanha e no Brasil). O medo fecha uma **parte do fundo**, e parado o fundo dobra (EUA: 77 bilhões
+   em setembro de 1929, 163 um ano depois). Com a confiança em −953, abrir 5 % dele já paga 17 bilhões de obra,
+   quase o de agosto de 1929 (18).
+3. **Quem sai da conta foi quase sempre recontratado.** Do pico até julho de 1931, 12 % a 27 % da queda do estoque
+   é gente que se acomodou na rua (a regra tira 4 % por mês); o resto é vaga nova. Os ofícios da cidade não
+   perderam gente para o campo: cresceram de 1 % a 2 % nos oito países.
+4. **Numa crise longa seria o contrário.** Com o pânico mantido até 1932, a acomodação explica de 56 % a 72 % da
+   queda em seis dos oito países (Brasil 39 %, China 35 %): nos EUA o estoque cai de 1,45 para 0,42 milhão com só
+   0,62 milhão de vagas novas. Se a crise passar a durar, os 4 % por mês escondem o desempregado antigo.
+
+A parte acomodada é conta sobre a soma do país (4 % do estoque de cada mês), aproximada. "Não abre obra" também
+fecha o empréstimo ao exterior.
+
+### Ensaio fora do jogo
+
+Um programa à parte leu o lucro mensal do jogo (rd1, 1926 a 1950, sete países) e fez só os passos 1 a 6, **sem
+devolver nada à economia**. As forças são valores de desenho, escolhidos numa grade, sem fonte.
+
+- **A bolha nasce e estoura sozinha**, sem queda do lucro e sem data. A queda vai de 46 % a 85 %, conforme a força; a do índice Dow
+  Jones foi de 89 %, de setembro de 1929 a julho de 1932 (Fed History).
+- **Começando 1925 sem esperança, ela vem tarde:** o pico dos EUA cai entre 1934 e 1942, e o dos outros vai de 1933
+  a 1947. Em alguns países não há bolha antes de 1950.
+- **Começando com a esperança de quem já viu a bolsa subir 20 % a 30 % ao ano**, e com a força mais alta da grade,
+  o pico cai entre o fim de 1928 e meados de 1929 em cinco dos sete países. **Era um palpite, e a fonte o desmente:**
+  a alta de 1924 foi de 2 % a 15 % em quase todos os países (tabela abaixo).
+- **Com a alta de 1924 medida, a crise não cai em 1928–31.** O pico dos EUA fica em 1941 ou 1942 nas três forças. Só
+  a Itália, que subiu 41 %, tem pico em 1928, nas duas forças mais altas. A BL1 dá um ponto de partida verdadeiro, não
+  a data.
+
+### A alta de 1924 (BL1)
+
+Variação de dezembro de 1923 a dezembro de 1924; o cálculo da variação é nosso.
+
+| País | Alta | Fonte | Licença |
+|---|---:|---|---|
+| EUA | 10,5 % | 103 ações, [Survey of Current Business, fev. 1925](https://apps.bea.gov/scb/issues/1925/scb-1925-february.pdf), p. 143 | obra do governo dos EUA |
+| Reino Unido | 4,2 % | [Federal Reserve Bulletin, fev. 1925](https://fraser.stlouisfed.org/files/docs/publications/FRB/1920s/frb_021925.pdf), p. 120 | sem direito autoral nos EUA |
+| Itália | 41,3 % | [Federal Reserve Bulletin, mar. 1925](https://fraser.stlouisfed.org/files/docs/publications/FRB/1920s/frb_031925.pdf) | a mesma |
+| Canadá | 6,0 % | [Canada Year Book 1927-28](https://www66.statcan.gc.ca/eng/1927-28/192708400798_p.%20798.pdf), p. 798 | aberta, Statistics Canada |
+| Noruega | 14,8 % | [Statistisk årbok 1926-27](https://www.ssb.no/a/histstat/aarbok/1926-1927.pdf), p. 94 | CC BY 4.0 |
+| Dinamarca | 5,0 % (média do ano) | [Statistisk Aarbog 1926](https://dst.dk/pubfile/13804/hel), p. 107 | CC BY 4.0 |
+| Suécia (começa em zero até confirmar) | 10,8 % | [Riksbank, vol. II, tabela A6.5](https://www.riksbank.se/globalassets/media/forskning/monetar-statistik/volym2/chapter6_-volume2_140613.pdf) | **a confirmar** |
+| França (começa em zero até confirmar) | 2,0 % | [NBER m11024](https://data.nber.org/databases/macrohistory/rectdata/11/m11024.dat) | **sem licença declarada** |
+
+- **O índice pesa:** as 25 industriais dos EUA subiram 23,3 %. Com elas e a força mais alta da esperança, o pico dos
+  EUA vai para fevereiro ou março de 1929, com ou sem humor; nas outras duas forças continua em 1941 ou 1942. **A
+  escolha é pela cobertura, não pela data:** vale o índice de 103 ações, o mais amplo, como nos outros países.
+- **Alemanha:** não há dezembro de 1923 comparável, e a bolsa caiu forte no meio de 1924. Conta como sem fonte.
+- **Suíça:** há fonte (6,9 %), mas a licença proíbe uso comercial; não entra.
+- **Procurados, sem fonte:** Japão, Países Baixos, Bélgica, Austrália, Áustria e Tchecoslováquia.
+- **Ainda sem busca própria:** Espanha, Índia, Brasil, Argentina, África do Sul, Hungria e Polônia.
+
+### Quem tem ação (BL2)
+
+| | Ano | Acionistas | Da população |
+|---|---|---:|---:|
+| EUA | 1927 | 3,3 milhões | 2,8 % |
+| EUA | 1929 | 4 a 7 milhões (os autores chamam de palpite) | 3,4 a 5,8 % |
+| Reino Unido | 1911 | 1,1 milhão | 2,4 % |
+| Reino Unido | 1941 | 1,25 milhão | 2,6 % |
+
+Fonte: [Rutterford e Sotiropoulos, 2017](http://dpsotiropoulos.com/wp-content/uploads/2017/04/Rutterford-J-Sotiropoulos-DP_2017_The-rise-of-the-small-investor-in-the-US-and-UK-1895-1970.pdf),
+tabela 2. Para os outros países não achei número.
+
+**A família perde pouco direto.** Contando um acionista por família de quatro, são cerca de 11 em cada 100 famílias
+nos EUA (conta minha). O caminho da queda até a loja é o medo de quem não tem ação: depois de outubro de 1929 caiu a
+compra de bens duráveis e a de perecíveis subiu um pouco, e a autora atribui isso à incerteza sobre a renda
+([Romer, 1990](https://eml.berkeley.edu/~cromer/Reprints/CRomerQJE1990.pdf)).
+
+### O humor: medo que gera medo
+
+Pedido do dono (2026-12-22): medo e otimismo às vezes não têm fundamento, um alimenta o próximo, e isso pesa mais nas
+crises.
+
+**O que as fontes sustentam:**
+
+- **[Lux, 2009](https://www.kielinstitut.de/fileadmin/Dateiverwaltung/IfW-Publications/fis-import/a2242eee-e9cd-4625-a739-f910ecc050d4-kwp_1514.pdf):**
+  as pessoas trocam de lado conforme a maioria. A força da imitação é α1. Abaixo de 1 a opinião volta ao centro;
+  acima de 1 formam-se maiorias otimistas ou pessimistas. Entre investidores alemães, por semana, o humor curto tem
+  α1 = 1,055 e o de médio prazo 0,629.
+- **[De Grauwe e Ji, 2020](https://discovery.ucl.ac.uk/10092038/7/Ji_1-s2.0-S0014292120300271-main.pdf):** o otimismo
+  aumenta a produção e a produção o confirma. O humor passa muito tempo perto de zero e às vezes vai ao extremo.
+- **[Bordalo e outros](https://www.nber.org/papers/w22266):** a pessoa exagera a notícia recente.
+- **[Guiso e outros](http://www.eief.it/files/2013/09/wp-22-time-varying-risk-aversion.pdf):** um filme de terror
+  aumenta a aversão ao risco, o que aponta para medo e não para cálculo. O efeito vem de quem não gosta de terror.
+
+**O que o Lux não sustenta:**
+
+- **A alta do preço não explica o humor** nos dados dele (−0,014, com erro de 0,107). Ele cita estudos dos EUA e de
+  Xangai com o resultado contrário.
+- **O humor que move o preço é o de médio prazo**, com α1 abaixo de 1. O curto, acima de 1, não tem efeito
+  significativo.
+- **As maiorias se desmancham sozinhas por sorteio** entre um número finito de pessoas (68 na conta dele). Na equação média, sem
+  sorteio, isso não acontece: com α1 acima de 1 o humor só vira com notícia contrária.
+
+**A regra ensaiada.** Um humor x por país, de −1000 a +1000. Por mês, Δx = ν·[(1−x)·e^U − (1+x)·e^−U], com ν = 0,1 e
+U = α1·x + notícia + distância até a média dos países. A notícia é a alta de doze meses menos o juro, e o lucro contra a
+tendência; as demissões ficaram fora do ensaio. No α1 variável, ele sobe com o tamanho da surpresa recente e volta
+aos poucos (4 % por mês). **O α1 variável é escolha de desenho, não estimativa de nenhum artigo**, como são os pesos.
+
+**Ensaio fora do jogo**, rd1, 1926 a 1950, oito países, largada com a alta de 1924 (zero onde não há fonte):
+
+| | Quedas de mais de 40 % por país | Países sem nenhuma queda |
+|---|---:|---:|
+| só esperança (3 forças) | 0,62 | 38 % |
+| **humor no lugar da esperança** (12 casos), α1 = 0,63 | 0,12 | 88 % |
+| o mesmo, α1 = 1,2 | 0,04 | 96 % |
+| o mesmo, α1 variável de 0,63 a 1,5 | 0,12 | 88 % |
+| **humor somado à esperança** (12 casos), α1 = 0,63 | 0,71 | 29 % |
+| o mesmo, α1 = 1,2 | 0,74 | 26 % |
+| o mesmo, α1 variável de 0,63 a 1,5 | 0,72 | 28 % |
+
+- **O humor não substitui a esperança.** Ele tem teto: quando todos já são otimistas, para de empurrar, e a bolha
+  quase some. A esperança cresce com a própria alta, e é ela que faz a bolha. Não dizem o mesmo: a esperança é uma
+  conta sobre o preço dos últimos doze meses; o humor é quantos acreditam.
+- **α1 fixo acima de 1 não presta.** Com o lucro parado, um empurrão de seis meses deixa o humor em 0,66 (α1 = 1,2) ou
+  0,86 (1,5) vinte anos depois, para cima ou para baixo. É o mesmo defeito do contágio que prendia.
+- **α1 variável faz o que foi pedido.** Com força média, o fundo do humor dos EUA vai a −0,91, contra −0,74 com 0,63
+  fixo, e ele leva 41 meses para voltar a −0,2, contra 30. Voltou em todos os países que tiveram medo. O mesmo
+  empurrão com lucro parado some em cinco anos.
+- **Ele não muda a data.** Com a alta de 10,5 %, o pico dos EUA fica em 1941 ou 1942 em todos os casos com esperança e
+  queda, com ou sem humor.
+- **E não faz uma Depressão.** Com o pânico mantido até o fim de 1932 a queda do emprego não fica mais funda (tabela
+  acima). O humor dá medo mais longo; quem desfaz a crise é a reserva que volta a ser gasta.
+
+Os números são de desenho e o ensaio não devolve nada à economia: ele não mede o laço de De Grauwe e Ji, em que a
+produção confirma o humor. Isso só o jogo mede,
+e por isso a data do pico no ensaio não é previsão.
+
+**Sem contar a mesma perda duas vezes:** o humor age no preço da ação. A confiança lê só a perda que o preço causou,
+nunca o humor. Conta inteira, com tabela no lugar da exponencial, para dar o mesmo resultado em qualquer máquina.
+
+### Depois da bolsa: o gasto com medo
+
+- **Os dois freios parecem ter a mesma forma** (hipótese): o medo faz crescer uma reserva, da família e do fundo, e o
+  gasto é uma parte fixa dela, então a reserva desfaz o medo. A candidata é uma regra só: com medo, o gasto segue o que
+  entra no mês, não o que está guardado. Medir a família e o fundo separados e juntos.
+- **Os 4 % por mês da DEP1 ficam pendentes**, para rever quando a crise durar mais de um ano. Nesse ritmo, 39 % dos
+  demitidos saem da conta em um ano sem achar vaga. As fontes mostram muita gente parada por mais tempo:
+
+| Desempregados há mais de um ano | |
+|---|---:|
+| Reino Unido, segurados homens, junho de 1932 | 17,3 % |
+| Reino Unido, segurados homens, junho de 1936 | 26,6 % |
+| Massachusetts, censo de 1934 | 63 % |
+| EUA, homens, 1940, sem e com quem estava em frente de trabalho | 33 % e 41 % |
+
+Fontes: [ANU, documento 2012-01](https://cbe.anu.edu.au/researchpapers/CEH/WP201201.pdf), tabelas 3 (de Thomas, 1988)
+e 4; [Margo, 1993](https://fraser.stlouisfed.org/title/journal-economic-perspectives-1167/employment-unemployment-1930s-2391/fulltext),
+p. 43. São proporções do estoque, não a taxa de saída por mês, e ainda não dão um número para a regra.
+
+### Custo e tela
+
+- **Save 88:** quatro ou cinco números por país (preço sobre o valor, esperança, empréstimo, humor e a surpresa
+  recente). Conta minha: poucos KB em 2 MB, e tempo desprezível por ser uma conta mensal por país. Os dois serão medidos.
+- **Para a tela:** preço sobre o valor, alta em doze meses, quanto foi comprado a crédito e a perda do mês em cada
+  confiança. O jogador vê a bolha antes de ela estourar.
+- **O gráfico do humor** (pedido do dono, para o jogador avançado): por país e por mês, o humor, o preço sobre o valor
+  e o que mais pesou no humor (notícia, imitação ou outros países), para a tela explicar cada subida e cada queda.
+  Conta minha, a uns 5 bytes por mês e com 83 países: 0,5 MB em 101 anos, um quarto do save de 1930. **Proposta:** mês
+  a mês nos últimos dez anos e um ponto por ano no resto, perto de 0,1 MB. Fica com as séries anuais, fora do hash.
+- **O que o jogador pode fazer:** subir o juro, que já existe. Um limite legal de compra a crédito fica para depois.
+
+### Decisões
+
+**BL1. De onde vem o otimismo de 1925?** Decidida em 2026-12-22: **B**.
+
+| | O que entra | A favor | Contra |
+|---|---|---|---|
+| **A** | tudo começa em zero | nenhuma condição posta à mão | a crise vem nos anos 30 ou 40, quando vem |
+| **B** (recomendada) | cada país com bolsa começa 1925 com a alta que ela teve em 1924, com fonte | é dado de partida, como a dívida e o tesouro; a queda continua sem data e o jogador pode evitá-la | só há fonte para oito países; no ensaio não basta para 1928–31 |
+| **C** | A ou B, e a força ajustada até a crise cair em 1928–31 | acerta a data | força a história pelo número; contra a regra de não calibrar pelo placar |
+
+**BL2. Quem perde quando a bolsa cai?** Decidida em 2026-12-22: **B**.
+
+| | Quem | Efeito |
+|---|---|---|
+| **A** | só o investidor | a obra para e a família só sente pelo emprego; não medido em separado |
+| **B** (recomendada) | o investidor, o banco pelo que emprestou e a família na parte que tem ação | é o caminho de 1929; a parte das famílias só tem fonte para EUA e Reino Unido |
+
+**HM1. Como entra o humor?** **B**, pelo pedido do dono de 2026-12-22.
+
+| | O que entra | A favor | Contra |
+|---|---|---|---|
+| **A** | o humor no lugar da esperança | um estado a menos | a bolha quase some: 88 % dos casos sem queda |
+| **B** (recomendada) | o humor somado à esperança, com a imitação mais forte na crise | medo mais fundo e mais longo, que sempre volta | a imitação variável é desenho nosso, sem estimativa |
+| **C** | somado, com a imitação fixa em 0,63 | é o número que o Lux mediu no humor que move o preço | na crise, o medo não se alimenta mais do que na calmaria |
+
+**BL1a. E o país com bolsa e sem fonte de 1924?** **A**, decorre da BL1.
+
+| | O que entra | A favor | Contra |
+|---|---|---|---|
+| **A** (recomendada) | começa em zero, e ganha o número quando houver fonte | nada inventado | Alemanha e Japão largam sem otimismo |
+| **B** | começa com a média dos que têm fonte | largada parecida para todos | é número sem dado do país |
+
+**Como se mede depois**, com `tools/bench/cases.py`: quantos países entram em crise por década de 1925 a 2025, com
+que condições, quantos entre 1928 e 1931, e se há queda de bolsa sem Depressão, como em 1987.
+
 ## Decisões do dono
 
 Todas decididas em 2026-11-16, como recomendado:
@@ -1474,4 +1750,8 @@ Todas decididas em 2026-11-16, como recomendado:
    só causa.
 5. ~~A IA aprende com a crise~~: sim, pela memória da crise, sem data.
 
-Decidida em 2026-12-22, como recomendado: DM1 = C, a contração da demanda (seção anterior).
+Decididas em 2026-12-22, como recomendado: DM1 = C, a contração da demanda; BL1 = B, cada país com bolsa começa
+1925 com a alta que ela teve em 1924, com fonte; BL2 = B, perdem o investidor, o banco pelo que emprestou e a família
+na parte que tem ação. No mesmo dia o dono pediu o humor e o gráfico dele (seção "A bolsa"). HM1 = B, pelo pedido
+do dono de 2026-12-22: o humor soma-se à esperança e pesa mais na crise. BL1a = A, decorre da BL1: país sem fonte
+começa em zero.
