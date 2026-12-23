@@ -1,0 +1,29 @@
+// Between Frontiers: the monuments of the map. Format: bf_client::map::landmark::MonumentsFile;
+// the rule and every field are in docs/monuments.pt-BR.md. `position` is the monument's own
+// longitude and latitude. `Existing`: it stood already in 1925 and always shows.
+(
+    monuments: [
+        (
+            key: "eiffel_tower",
+            name: (pt: "Torre Eiffel", en: "Eiffel Tower"),
+            state: "FRA-ILE-DE-FRANCE", position: (2.29448, 48.8583), model: "eiffel_tower",
+            origin: Existing,
+            source: "Wikidata Q243 (CC0)",
+        ),
+        (
+            key: "tower_bridge",
+            name: (pt: "Tower Bridge", en: "Tower Bridge"),
+            state: "GBR-LONDON", position: (-0.07528, 51.50556), model: "tower_bridge",
+            origin: Existing,
+            source: "Wikidata Q83125 (CC0)",
+        ),
+        (
+            key: "taj_mahal",
+            name: (pt: "Taj Mahal", en: "Taj Mahal"),
+            state: "IND-UNITED-PROVINCES", position: (78.04194, 27.175), model: "taj_mahal",
+            origin: Existing,
+            town: Some((pt: "Agra", en: "Agra")),
+            source: "Wikidata Q9141 (CC0)",
+        ),
+    ],
+)
