@@ -1,7 +1,8 @@
 //! The mood of the share market in the money tab, under the confidence and folded by default: the
 //! mood with its zero in the middle and, below it on the same years, the price of the shares over
-//! their value. The crises are marked, the pointer reads a month and what weighed most in it, and
-//! another country can be drawn beside the player's.
+//! their value. The crises are marked, a reading in a fixed place says the month under the pointer
+//! (the last one without it) and what weighed most in it, and another country can be drawn beside
+//! the player's.
 
 use bf_i18n::{Arg, I18n};
 use bf_sim::econ::mood::MoodCause;
@@ -25,6 +26,13 @@ const MARK_H: f32 = 16.0;
 /// The column of the scale, left of both charts.
 const SCALE_W: f32 = 44.0;
 const LIST_HEIGHT: f32 = 240.0;
+/// The reading's column beside the charts, and the width from which it goes there; in a narrower
+/// window it goes under them, in a height that holds its longest text.
+const READING_W: f32 = 260.0;
+const WIDE: f32 = 760.0;
+const READING_H: f32 = 150.0;
+/// How near the pointer takes a crisis' month.
+const NEAR: f32 = 5.0;
 
 fn arg(s: String) -> Arg<'static> {
     Arg::String(s)
@@ -119,7 +127,32 @@ pub fn show(ui: &mut Ui, i18n: &I18n, v: &MoodView) {
             .as_ref()
             .and_then(|t| v.others.iter().find(|s| s.tag == *t));
         legend(ui, i18n, v, beside, &mut state.beside);
-        charts(ui, i18n, v, beside);
+        let width = ui.available_width();
+        let wide = width >= WIDE;
+        let layout = if wide {
+            egui::Layout::left_to_right(egui::Align::TOP)
+        } else {
+            egui::Layout::top_down(egui::Align::LEFT)
+        };
+        ui.with_layout(layout, |ui| {
+            ui.spacing_mut().item_spacing = vec2(space::LG, space::XS);
+            let part = if wide {
+                width - READING_W - space::LG
+            } else {
+                width
+            };
+            let q = ui
+                .vertical(|ui| {
+                    ui.set_width(part);
+                    charts(ui, i18n, v, beside)
+                })
+                .inner;
+            ui.vertical(|ui| {
+                ui.set_width(if wide { READING_W } else { width });
+                ui.set_min_height(READING_H);
+                reading(ui, i18n, v, beside, &q);
+            });
+        });
     }
     ui.data_mut(|d| d.insert_temp(id, state));
 }
@@ -148,7 +181,7 @@ fn header(ui: &mut Ui, i18n: &I18n, v: &MoodView, open: bool) -> bool {
         color::TEXT_MUTED,
         Stroke::NONE,
     ));
-    p.text(
+    let name = p.text(
         rect.left_center() + vec2(16.0, 0.0),
         Align2::LEFT_CENTER,
         &name,
@@ -157,8 +190,8 @@ fn header(ui: &mut Ui, i18n: &I18n, v: &MoodView, open: bool) -> bool {
     );
     let now = v.home.last().mood;
     p.text(
-        rect.right_center(),
-        Align2::RIGHT_CENTER,
+        pos2(name.right() + space::LG, rect.center().y),
+        Align2::LEFT_CENTER,
         mood_text(i18n, now),
         sans_medium(size::BODY),
         color::TEXT,
@@ -255,8 +288,14 @@ fn year_step(years: f32, width: f32) -> i32 {
         .unwrap_or(100)
 }
 
-/// Both charts with their scale, the years, the crises and the month under the pointer.
-fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) {
+/// The top of the price's scale: the next half of the value above every price, 150 % at least.
+fn price_top(most: u16) -> f32 {
+    f32::from(most.max(150).div_ceil(50) * 50)
+}
+
+/// Both charts with their scale, the years, the crises and the month under the pointer, which
+/// comes back for the reading; the last month without a pointer.
+fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) -> MoodAt {
     let first = v.home.points[0].at;
     let last = v.home.last().at;
     let caption = |ui: &mut Ui, key: &str| {
@@ -330,9 +369,8 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) {
         .chain(beside)
         .flat_map(|s| s.points.iter().map(|q| q.price))
         .max()
-        .unwrap_or(100)
-        .max(150);
-    let top = f32::from(top.div_ceil(50) * 50);
+        .unwrap_or(100);
+    let top = price_top(top);
     let py = |v: f32| price.bottom() - 4.0 - (price.height() - 8.0) * v / top;
     for value in [top, 100.0] {
         scale(
@@ -393,6 +431,12 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) {
                 color::TEXT,
             );
             free = r.right() + 8.0;
+            ui.interact(
+                r.union(Rect::from_center_size(c, vec2(10.0, 10.0))),
+                ui.scope_id().with(("mood-crisis", *at)),
+                Sense::hover(),
+            )
+            .on_hover_text(bf_ui_kit::tooltip_text(&crisis_text(i18n, v)));
         }
     }
     let label = i18n.tr("mood-chart-mood");
@@ -403,49 +447,53 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) {
     // The month under the pointer, on both charts.
     let both = mood_resp.union(price_resp);
     let Some(at) = both.hover_pos() else {
-        return;
+        return v.home.last();
     };
     let month = first + ((at.x - mood.left()) / mood.width() * span).round() as i32;
-    let q = v.home.nearest(month);
+    let crisis = v.home.crises.iter().find(|c| (x(**c) - at.x).abs() <= NEAR);
+    let q = v.home.nearest(crisis.copied().unwrap_or(month));
     for (r, y) in [(mood, my(q.mood as f32)), (price, py(f32::from(q.price)))] {
         p.vline(x(q.at), r.y_range(), Stroke::new(1.0, color::TEXT_MUTED));
         p.circle_filled(pos2(x(q.at), y), 3.0, color::ACCENT);
     }
-    // Above the charts: the lines stay in sight.
-    let mut tip = egui::Tooltip::for_widget(&both);
-    tip.popup = tip.popup.align(egui::RectAlign::TOP_START);
-    tip.show(|ui| {
-        ui.label(bf_ui_kit::tooltip_text(&month_tip(i18n, v, beside, &q)));
-    });
+    q
 }
 
-/// What the pointer reads: the month, what weighed most, the crisis and the other country.
-fn month_tip(i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>, q: &MoodAt) -> String {
-    let mut lines = vec![
-        point_text(i18n, q),
-        i18n.tr_args("mood-weighed", &[("cause", arg(cause_text(i18n, q.cause)))]),
-    ];
-    if v.home.crises.contains(&q.at) {
-        lines.push(i18n.tr_args(
-            "mood-crisis",
-            &[("fall", arg(pct(i18n, v.crash as f64, 0)))],
-        ));
-    }
-    if let Some(b) = beside {
-        let o = b.nearest(q.at);
-        lines.push(i18n.tr_args(
-            "mood-beside",
+fn crisis_text(i18n: &I18n, v: &MoodView) -> String {
+    i18n.tr_args(
+        "mood-crisis",
+        &[("fall", arg(pct(i18n, v.crash as f64, 0)))],
+    )
+}
+
+/// The month `q`: the mood and the price of each country, what weighed most, and the crisis.
+fn reading(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>, q: &MoodAt) {
+    bf_ui_kit::body(ui, &date(i18n, q));
+    let line = |ui: &mut Ui, tag: &str, p: &MoodAt| {
+        let text = i18n.tr_args(
+            "mood-country",
             &[
-                ("country", arg(country_name(i18n, &b.tag))),
-                ("mood", arg(mood_text(i18n, o.mood))),
-                ("price", arg(pct(i18n, f64::from(o.price), 0))),
+                ("country", arg(country_name(i18n, tag))),
+                ("mood", arg(mood_text(i18n, p.mood))),
+                ("price", arg(pct(i18n, f64::from(p.price), 0))),
             ],
-        ));
+        );
+        bf_ui_kit::small(ui, &text);
+    };
+    line(ui, &v.home.tag, q);
+    if let Some(b) = beside {
+        line(ui, &b.tag, &b.nearest(q.at));
+    }
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args("mood-weighed", &[("cause", arg(cause_text(i18n, q.cause)))]),
+    );
+    if v.home.crises.contains(&q.at) {
+        bf_ui_kit::small(ui, &crisis_text(i18n, v));
     }
     if q.at < v.home.monthly_from() {
-        lines.push(i18n.tr("mood-yearly"));
+        bf_ui_kit::small(ui, &i18n.tr("mood-yearly"));
     }
-    lines.join("\n")
 }
 
 /// A number of the scale, left of the chart `r` at the height `y`.
@@ -515,6 +563,14 @@ fn draw(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_scale_holds_every_price() {
+        assert_eq!(price_top(0), 150.0);
+        assert_eq!(price_top(150), 150.0);
+        assert_eq!(price_top(151), 200.0);
+        assert_eq!(price_top(10_000), 10_000.0);
+    }
 
     #[test]
     fn the_years_of_the_axis_keep_their_distance() {

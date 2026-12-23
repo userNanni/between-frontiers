@@ -46,10 +46,6 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             bf_ui_kit::gap(&mut cols[0], space::MD);
             confidence(&mut cols[0], cx.i18n, c);
         }
-        if let Some(m) = &v.mood {
-            bf_ui_kit::gap(&mut cols[0], space::MD);
-            super::mood_chart::show(&mut cols[0], cx.i18n, m);
-        }
         debt(&mut cols[1], cx.i18n, v);
         // Exchange and reserves, with the gold standard on.
         if let Some(g) = &v.gold {
@@ -57,6 +53,11 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             super::gold::show(&mut cols[1], cx, g);
         }
     });
+    // The mood of the share market, at the full width: its charts need it.
+    if let Some(m) = &v.mood {
+        bf_ui_kit::gap(ui, space::MD);
+        super::mood_chart::show(ui, cx.i18n, m);
+    }
 }
 
 fn bank(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {

@@ -27,17 +27,40 @@ fn market_mood() {
     // Where on the time axis the pointer reads.
     let at: f32 = var("BF_MOOD_AT", "0.9").parse().expect("a fraction");
     let switches = bf_sim::game::Switches::parse(&rules).expect("switches");
-    let s = session(&tag, Date::new(until, 7, 1), switches);
+    let mut s = session(&tag, Date::new(until, 7, 1), switches);
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let rules = data.rules();
     for ci in 0..s.world().countries.len() {
         let v = bf_client::mood_view::read(s.world(), ci, rules.shares.as_deref());
+        if let Some(v) = &v {
+            let most = v.home.points.iter().map(|p| p.price).max();
+            println!("{} most {most:?}", v.home.tag);
+        }
         if let Some(v) = v.filter(|v| !v.home.crises.is_empty()) {
             let years: Vec<i32> = v.home.crises.iter().map(|a| a.div_euclid(12)).collect();
             println!("{}: {years:?}", v.home.tag);
         }
     }
-    let theme = format!("mood/{tag}");
+    // `BF_MOOD_STRETCH` multiplies the player's recorded prices, per cent, to see the scale above
+    // 150 %; the images say so in their folder.
+    let stretch: u32 = var("BF_MOOD_STRETCH", "100").parse().expect("per cent");
+    let ci = (0..s.world().countries.len())
+        .find(|&i| {
+            s.world()
+                .countries
+                .iter()
+                .nth(i)
+                .is_some_and(|c| c.1.tag == tag)
+        })
+        .expect("the country");
+    let chart = &mut s.sim.world_mut().mood.markets[ci].chart;
+    for p in chart.months.iter_mut().chain(&mut chart.years) {
+        p.price = (u32::from(p.price) * stretch / 100) as u16;
+    }
+    let theme = match stretch {
+        100 => format!("mood/{tag}"),
+        n => format!("mood/{tag}-stretched-{n}"),
+    };
     let user = std::env::temp_dir().join(format!("bf-shots-mood-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     for (locale, size, name, tab, head, compare, chart, beside) in [
