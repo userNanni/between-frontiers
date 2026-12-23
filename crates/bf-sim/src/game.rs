@@ -2390,6 +2390,10 @@ pub struct Switches {
     /// each when its equipment is delivered, and a new level runs the method it was built for.
     /// Off: the whole plant changes on the day it orders the machines.
     pub switch_by_level: bool,
+    /// `econ::yearly::worth_switching` (docs/trades-1925.pt-BR.md): a farm or factory that loses
+    /// money changes method when the other one loses clearly less. Off: only when the other one
+    /// earns.
+    pub switch_by_real_loss: bool,
     /// TR1 (`econ::yearly`, docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as
     /// saved only the hands it pays: its peasants eat whether they work or not. Off: every hand
     /// a machine replaces counts as a wage saved.
@@ -3087,6 +3091,7 @@ impl Switches {
         "state_industry",
         "supply_path",
         "switch_by_level",
+        "switch_by_real_loss",
         "threat_orders",
         "tractor_cost_by_source",
         "tractor_harvest_by_source",
@@ -3227,6 +3232,7 @@ impl Switches {
             "bank_output_by_census" => self.bank_output_by_census = true,
             "shop_staff_by_census" => self.shop_staff_by_census = true,
             "switch_by_level" => self.switch_by_level = true,
+            "switch_by_real_loss" => self.switch_by_real_loss = true,
             "family_hours_unpaid" => self.family_hours_unpaid = true,
             "tractor_cost_by_source" => self.tractor_cost_by_source = true,
             "tractor_harvest_by_source" => self.tractor_harvest_by_source = true,
@@ -3666,6 +3672,7 @@ pub fn schedule_with_diag(
                     scarcity: switches.wage_by_scarcity,
                     by_level: switches.switch_by_level,
                     family_hours: switches.family_hours_unpaid,
+                    real_loss: switches.switch_by_real_loss,
                 },
             });
         }
@@ -3687,6 +3694,7 @@ pub fn schedule_with_diag(
             farm_gap: switches.farm_gap_closes,
             by_level: switches.switch_by_level,
             family_hours: switches.family_hours_unpaid,
+            real_loss: switches.switch_by_real_loss,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {

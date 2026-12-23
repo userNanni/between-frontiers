@@ -417,6 +417,42 @@ processador, porque o relógio com a máquina cheia não servia). O save cresce 
 origem e de destino, níveis encomendados, níveis prontos e a parte do equipamento que falta. Exemplo:
 "Iowa, fazendas: 12 de 40 níveis já com trator; faltam 35 % das máquinas".
 
+### O prejuízo real
+
+**A regra.** Chave `switch_by_real_loss`, desligada e neutra. Vale para fazenda e fábrica.
+
+Hoje, a instalação que dá prejuízo compara o método novo com zero: só troca quando o outro dá lucro. Entre
+perder 100 e perder 50 por semana, ela fica com os 100. Com a chave, ela compara com o que perde de fato e
+troca quando o outro corta o prejuízo em mais de 10 %, a mesma margem que já vale para o lucro. Quem dá lucro
+decide como antes, e um método que dá lucro substitui um que dá prejuízo com ou sem a chave.
+
+**O que muda.** Três repetições de 36 anos por caso, no perfil `rd1`, com o custo e a colheita do trator pela
+fonte (as duas chaves do degrau 2). Parcela dos níveis de trigo, milho, arroz e beterraba ainda à mão, em
+janeiro, mediana:
+
+| | 1930 | 1935 | 1940 | 1950 |
+|---|---:|---:|---:|---:|
+| EUA, sem | 74 % | 16 % | 10 % | 7 % |
+| EUA, com | 75 % | 6 % | 0 % | 0 % |
+| França, sem | 96 % | 61 % | 47 % | 26 % |
+| França, com | 87 % | 49 % | 23 % | 0 % |
+| Índia, sem | 58 % | 13 % | 0 % | 0 % |
+| Índia, com | 70 % | 13 % | 0 % | 0 % |
+| China, sem | 41 % | 0 % | 0 % | 0 % |
+| China, com | 41 % | 0 % | 0 % | 0 % |
+| Mundo, sem | 69 % | 29 % | 16 % | 7 % |
+| Mundo, com | 69 % | 27 % | 12 % | 1 % |
+
+Ela tira do lugar as fazendas dos EUA e da França que ficavam presas num método com prejuízo. **Não conserta a
+ordem dos países**: Índia e China continuam largando a lavoura à mão ao mesmo tempo que os EUA. O PIB de 1950
+muda menos de 2 % nos EUA, na Índia, na China e no mundo, sem sinal firme; com três repetições, nenhuma
+diferença pode passar do ruído. O efeito nas fábricas não foi medido em separado.
+
+O protótipo da medida comparava o lucro puro. A chave compara o lucro sobre o capital, como o resto da regra,
+o que só difere nos edifícios que declaram capital por método; nenhuma dessas lavouras declara.
+
+**O que a tela pode mostrar.** Nada novo: a troca aparece como as outras.
+
 ### A hora da família (TR1, degrau 1)
 
 **A regra.** Chave `family_hours_unpaid`, desligada. Ao pesar uma troca de método, a fazenda deixa de contar
