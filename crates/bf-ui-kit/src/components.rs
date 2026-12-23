@@ -1,12 +1,12 @@
 //! Components. Each one paints itself from the tokens; screens compose these and nothing else.
 
 use egui::{
-    Color32, CornerRadius, Frame, Margin, Rect, Response, RichText, Sense, Shadow, Stroke,
-    StrokeKind, TextFormat, Ui, Vec2, WidgetText, text::LayoutJob,
+    Color32, CornerRadius, Frame, Margin, Rect, Response, RichText, Sense, Stroke, StrokeKind,
+    TextFormat, Ui, Vec2, WidgetText, text::LayoutJob,
 };
 
 use crate::theme::{sans, sans_medium, sans_semibold, serif, serif_medium};
-use crate::tokens::{color, control, motion, radius, size, space};
+use crate::tokens::{color, control, motion, radius, shadow, size, space};
 
 fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
     let t = t.clamp(0.0, 1.0);
@@ -121,12 +121,7 @@ pub fn overlay_frame() -> Frame {
         .stroke(Stroke::new(1.0, color::BORDER))
         .corner_radius(radius::LG)
         .inner_margin(Margin::same(space::XL as i8))
-        .shadow(Shadow {
-            offset: [0, 8],
-            blur: 28,
-            spread: 0,
-            color: color::SHADOW,
-        })
+        .shadow(shadow::PANEL)
 }
 
 /// A card inside a panel.
@@ -159,7 +154,7 @@ pub fn swatch(ui: &mut Ui, fill: Color32, side: f32) -> Response {
         rect,
         radius::SM,
         fill,
-        Stroke::new(1.0, Color32::from_black_alpha(140)),
+        Stroke::new(1.0, color::KEYLINE),
         StrokeKind::Inside,
     );
     response
@@ -279,7 +274,7 @@ impl<'a> Button<'a> {
 
     pub fn show(self, ui: &mut Ui) -> Response {
         let (height, font) = match self.size {
-            ButtonSize::Large => (control::HEIGHT_LG, sans_semibold(size::BODY + 1.0)),
+            ButtonSize::Large => (control::HEIGHT_LG, sans_semibold(size::BODY_LG)),
             ButtonSize::Medium => (control::HEIGHT_MD, sans_medium(size::BODY)),
             ButtonSize::Small => (control::HEIGHT_SM, sans_medium(size::SMALL)),
         };
@@ -493,12 +488,12 @@ pub fn segmented_rects<T: PartialEq + Clone>(
         .inner_margin(Margin::same(3));
     frame.show(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 2.0;
+            ui.spacing_mut().item_spacing.x = space::XXS;
             for (option, label) in options {
                 let selected = *value == *option;
                 let galley = ui.painter().layout_no_wrap(
                     label.clone(),
-                    sans_medium(size::SMALL + 1.0),
+                    sans_medium(size::LABEL),
                     Color32::PLACEHOLDER,
                 );
                 let size = Vec2::new(galley.size().x + space::LG * 2.0, control::HEIGHT_SM);
@@ -627,7 +622,7 @@ fn stat_size(ui: &Ui, value: &str, width: f32) -> f32 {
 /// A headline number: caption, value, detail.
 pub fn stat_block(ui: &mut Ui, label: &str, value: &str, detail: Option<&str>) {
     ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 2.0;
+        ui.spacing_mut().item_spacing.y = space::XXS;
         caption(ui, label);
         // A number never wraps nor ends in an ellipsis: "US$ 35,3 bilhões" stays on one line, and
         // a longer one ("US$ 1.299 bilhões") gets smaller rather than run over the next block.
@@ -698,7 +693,7 @@ impl ListRow<'_> {
             painter.rect_stroke(
                 r,
                 radius::SM,
-                Stroke::new(1.0, Color32::from_black_alpha(140)),
+                Stroke::new(1.0, color::KEYLINE),
                 StrokeKind::Inside,
             );
             x += 30.0 + space::MD;
@@ -708,7 +703,7 @@ impl ListRow<'_> {
                 r,
                 radius::SM,
                 mark,
-                Stroke::new(1.0, Color32::from_black_alpha(140)),
+                Stroke::new(1.0, color::KEYLINE),
                 StrokeKind::Inside,
             );
             x += 18.0 + space::MD;
@@ -783,15 +778,7 @@ pub fn gap(ui: &mut Ui, size: f32) {
 /// panel's sections themselves (sidebars with a pinned footer).
 pub fn paint_overlay(ui: &Ui, rect: Rect) {
     let painter = ui.painter();
-    painter.add(
-        Shadow {
-            offset: [0, 8],
-            blur: 28,
-            spread: 0,
-            color: color::SHADOW,
-        }
-        .as_shape(rect, radius::LG),
-    );
+    painter.add(shadow::PANEL.as_shape(rect, radius::LG));
     painter.rect(
         rect,
         radius::LG,
