@@ -2378,14 +2378,14 @@ pub struct Switches {
     /// each when its equipment is delivered, and a new level runs the method it was built for.
     /// Off: the whole plant changes on the day it orders the machines.
     pub switch_by_level: bool,
-    /// TR1 (`econ::yearly`, docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as
-    /// saved only the hands it pays: its peasants eat whether they work or not. Off: every hand
-    /// a machine replaces counts as a wage saved.
-    pub family_hours_unpaid: bool,
     /// `econ::yearly::worth_switching` (docs/trades-1925.pt-BR.md): a farm or factory that loses
     /// money changes method when the other one loses clearly less. Off: only when the other one
     /// earns.
     pub switch_by_real_loss: bool,
+    /// TR1 (`econ::yearly`, docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as
+    /// saved only the hands it pays: its peasants eat whether they work or not. Off: every hand
+    /// a machine replaces counts as a wage saved.
+    pub family_hours_unpaid: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -3203,8 +3203,8 @@ impl Switches {
             "bank_output_by_census" => self.bank_output_by_census = true,
             "shop_staff_by_census" => self.shop_staff_by_census = true,
             "switch_by_level" => self.switch_by_level = true,
-            "family_hours_unpaid" => self.family_hours_unpaid = true,
             "switch_by_real_loss" => self.switch_by_real_loss = true,
+            "family_hours_unpaid" => self.family_hours_unpaid = true,
             "farm_gap_closes" => self.farm_gap_closes = true,
             "jobs_beyond_town_room" => self.jobs_beyond_town_room = true,
             "negotiation" => self.negotiation = true,
