@@ -8,7 +8,7 @@ use bf_i18n::{Arg, I18n};
 use bf_sim::econ::Catalogue;
 use bf_sim::research::TechTree;
 use bf_ui_kit::dossier::hatched_bar;
-use bf_ui_kit::theme::{sans, sans_medium, stamp, typed_bold};
+use bf_ui_kit::theme::{sans, sans_medium, sans_semibold, stamp, typed_bold};
 use bf_ui_kit::tokens::{color, radius, size, space};
 use egui::{Align2, Pos2, Rect, Sense, Ui, Vec2};
 

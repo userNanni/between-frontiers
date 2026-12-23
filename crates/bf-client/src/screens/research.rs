@@ -305,7 +305,10 @@ pub fn show(
             &i18n.tr_args(
                 "research-summary",
                 &[
-                    ("points", Arg::String(i18n.decimal(view.points, 0))),
+                    (
+                        "points",
+                        Arg::String(i18n.decimal(f64::from(view.points), 0)),
+                    ),
                     ("focus", Arg::String(focus)),
                 ],
             ),

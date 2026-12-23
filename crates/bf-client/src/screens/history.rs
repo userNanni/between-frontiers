@@ -77,7 +77,7 @@ fn fold(ui: &mut Ui, id: &str, title: &str) -> bool {
 /// A folded part: its title opens and closes it. True while it is open. `path` is its stable id
 /// and `key` what its key tip is drawn from.
 pub(super) fn fold_at(ui: &mut Ui, path: &str, key: &str, title: &str) -> bool {
-    let memory = egui::Id::new(("fold", path));
+    let memory = egui::Id::unique(("fold", path));
     let mut open = ui
         .ctx()
         .data(|d| d.get_temp::<bool>(memory))
