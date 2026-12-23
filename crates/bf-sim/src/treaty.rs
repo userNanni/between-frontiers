@@ -401,6 +401,10 @@ pub struct ClauseCatalogue {
     /// ([`crate::treaty_table::locked`]). `None` off. Set with the rules, not read from the file.
     #[serde(skip)]
     pub land_lock: Option<LandLock>,
+    /// PG1, `Switches::payment_within_cash`: what a payment at sight may reach
+    /// ([`crate::treaty_table::unpaid`]). Set with the rules, not read from the file.
+    #[serde(skip)]
+    pub within_cash: bool,
 }
 
 /// The claims the lock on land reads: (claimant, holder, last year; `None`: no end).
