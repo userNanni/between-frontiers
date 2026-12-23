@@ -192,20 +192,32 @@ Gupta e Schiff, 1997). Nos dez maiores cortes, porém, o gasto social subiu em m
 países sem exército em 1925 ganham 3,7 pontos de alfabetizados até 1984. A dívida dos países sem soldado cai 5,8
 pontos do PIB.
 
-O dinheiro foi quase todo para imposto menor e dívida menor. Medida nos mesmos 5 pares, média de 1925–84, em pontos
-do PIB dos 38 países somados:
+O grupo inteiro engana, porque a África do Sul sozinha responde por 0,82 do 1,35 ponto de imposto perdido. Medida
+nos mesmos 5 pares, em pontos do PIB dos países somados:
 
-| | 1925–84 | 1925–44 | 1945–64 | 1965–84 |
-|---|---:|---:|---:|---:|
-| Arma que deixou de ser comprada | 1,91 | 2,41 | 1,80 | 1,53 |
-| Imposto | −1,35 | −0,58 | −1,75 | −1,72 |
-| Déficit | −0,62 | −0,94 | −0,53 | −0,38 |
-| Gasto civil | −0,06 | +0,89 | −0,47 | −0,57 |
+| Média de 1925–84 | 38 países | sem a África do Sul | sem os 5 que mais gastavam em arma |
+|---|---:|---:|---:|
+| Arma que deixou de ser comprada | 1,91 | 1,76 | 0,51 |
+| Imposto | −1,35 | −0,73 | −0,09 |
+| Déficit | −0,62 | −0,66 | −0,28 |
+| Gasto civil | −0,05 | +0,38 | +0,14 |
 
-O gasto civil só sobe nos primeiros vinte anos. Dentro dele, escola, hospital, obra e juro sobem 0,84 juntos, a folha
-sobe 0,04 e as outras compras do Estado caem 0,94. Em 1984 a alfabetização passa de 63,5 % para 67,2 %, a vida de 62,2
-para 67,2 anos, e o PIB por pessoa cai de 6.437 para 6.179. O grupo é puxado pelos países maiores: no país mediano a
-arma cai 0,45 ponto, o imposto 0,05, e o gasto civil sobe 0,14.
+Os cinco são África do Sul, Etiópia, Afeganistão, Guatemala e Nepal. Sem a África do Sul, o dinheiro se divide em
+cerca de 40 % para imposto menor, 40 % para déficit menor e 20 % para gasto civil. Em 1984, nos 38 países, a
+alfabetização passa de 63,5 % para 67,2 %, a vida de 62,2 para 67,2 anos, e o PIB por pessoa cai de 6.437 para 6.179.
+
+Dentro do gasto civil, sem a África do Sul, escola, hospital, obra e juro sobem 0,74 juntos e as outras compras do
+Estado caem 0,38. Um par refeito com a sonda fiscal, de hash igual ao guardado, reparte esse 0,74: funcionamento de
+escolas e hospitais perto de +0,46, obras +0,37, juros −0,09. É um par só: serve para repartir o total, não para ler
+diferença pequena entre itens. As outras compras são serviços, transporte, papel e remédio. Não há arma nem depósito
+nelas: toda a compra de arma desses países era para o depósito e já está na primeira linha. Elas caem porque ficam com
+o que sobra do orçamento depois da folha, das escolas, das obras e dos juros, e a sobra encolhe com o imposto.
+
+**O imposto baixa e não volta.** A regra só sobe o imposto quando o juro passa de 12 % da receita ou o caixa fica
+negativo. O dinheiro da arma enche o caixa por alguns anos, o imposto desce, e continua embaixo depois que o caixa
+volta ao normal. Na África do Sul ele cai a 65 % da carga histórica até 1939 e fica ali até 1984. Isso já acontece no
+jogo de hoje, com a compra de arma: num par, 19 dos 38 países terminam abaixo da carga histórica, e nenhum subiu
+depois do ponto mais baixo.
 
 **RC1, a comida da família como renda.** Hoje a tela e a DEP1 não contam o que a família planta para comer. O GT2
 depende da mesma conta: quando a roça própria virar fazenda, a comida precisa ter valor dos dois lados.
@@ -220,7 +232,7 @@ depende da mesma conta: quando a roça própria virar fazenda, a comida precisa 
 | **GT4** | A roça própria vira só o que sobra? | A: sim, depois do GT3. B: fica a reserva por renda | A |
 | **RC1** | A comida da família conta como renda na tela e na DEP1? | A: sim, chave própria, desligada até medir. B: não | A, antes do GT2 |
 | **HS1** | O hospital sozinho libera menos remédio, e a escola o resto? | A: sim, desligada, medir nos países pobres. B: deixar como está | A, com a fonte fraca dita na regra |
-| **ES1** | O Estado pobre deixa de baixar imposto enquanto falta escola? | A: não mexer (medido: o dinheiro da arma vai quase todo para imposto e dívida menores, seção 5). B: segurar o imposto até a escola cobrir a meta da lei | A |
+| **ES1** | O imposto que baixou num ano de caixa cheio deve voltar? | A: não mexer. B: não baixar enquanto falta escola. C: baixar como hoje, e subir um degrau por ano até a carga histórica quando o caixa deixa de sobrar | C, em chave própria, desligada até medir |
 
 Ordem: GT0 e RC1, GT1, GT2, GT3, GT4. HS1 é independente. O terceiro degrau do trator, que melhora ano a ano,
 continua parado até o GT2 fechar.
