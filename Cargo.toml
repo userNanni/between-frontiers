@@ -13,6 +13,7 @@ repository = "https://github.com/userNanni/between-frontiers"
 laplace-schelling = { path = "crates/laplace-schelling" }
 bf-sim = { path = "crates/bf-sim" }
 bf-i18n = { path = "crates/bf-i18n" }
+bf-map = { path = "crates/bf-map" }
 bf-ui-kit = { path = "crates/bf-ui-kit" }
 
 serde = { version = "1.0.229", features = ["derive"] }

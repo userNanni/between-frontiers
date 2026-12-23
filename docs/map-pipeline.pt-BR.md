@@ -99,6 +99,7 @@ Britânica até 1937, como parte dele.
 |---|---|
 | `assets/map/provinces.png` | PNG cinza de 16 bits, 8192 × 4103. Pixel = id da província (1..N); 0 = água |
 | `assets/map/provinces.ron` | `MapFile` de `bf_sim::scenario`: meta, uma linha por província e uma por estado |
+| `assets/map/provinces.arcs` | Divisas das províncias em arcos vetoriais, no espaço da `provinces.png`; gerado por `bf-mapgen arcs` (ver "Divisas em arcos") |
 | `assets/map/ATTRIBUTION.md` | Crédito ao Natural Earth |
 | `target-preview/*.png` | Prévia por dono (`owners-*`) e por estado (`states-*`), com bordas e recortes de conferência. Não vai para o git |
 
@@ -487,6 +488,63 @@ Mar Amarelo. Quando o porto contar (fase 4), o gelo pode ir para o porto.
   - o controle segue a margem;
   - o Panamá abre em 1914, e Magalhães tem o Horn atrás.
 - Duas rodadas do gerador dão os mesmos bytes.
+
+## Divisas em arcos
+
+`bf-mapgen arcs` grava em `assets/map/provinces.arcs` as divisas das províncias em vetor, para o
+cliente desenhar de perto sem a escada da `provinces.png`. Precisa dos zips do Natural Earth:
+
+```bash
+cargo run -p bf-mapgen --release -- arcs            # gera assets/map/provinces.arcs
+cargo run -p bf-mapgen --release -- arcs --survey   # compara também o tamanho com outras tolerâncias
+```
+
+Rode de novo sempre que a `provinces.png` mudar. Os polígonos são os mesmos da imagem (exclusões,
+recortes, projeção), e o gerador para com erro se eles não reproduzirem a `provinces.png` pixel a
+pixel. A geração grava ainda `target-preview/arcs-*.png`, com o vetor sobre a imagem ampliada 12
+vezes.
+
+**O que há no arquivo.** Cada divisa aparece uma vez, com a província à esquerda e a província à
+direita de quem percorre o arco (0 = água ou fora do mapa). O lado é a província, e não o estado,
+porque o cliente pinta, realça e clica por id de província; o estado e o dono saem dela por tabela,
+e a divisa entre estados é o arco cujos lados têm estados diferentes. As coordenadas são as da
+`provinces.png`, em passos de 1/64 de texel. Algumas ilhas ficam abaixo da borda sul da imagem.
+
+O formato, o leitor (`Arcs::from_bytes`) e a montagem dos anéis de cada província (`Arcs::rings`)
+ficam no crate `bf-map`, sem dependências, que o `bf-mapgen` e o cliente podem usar.
+
+**Como os vizinhos se juntam.** No Natural Earth, quase toda divisa interna é igual nos dois
+vizinhos, mas não toda. O gerador resolve o resto em inteiros, na grade de 1/64 de texel:
+
+1. Todas as arestas são cortadas onde se cruzam ou se tocam, até só se encontrarem nas pontas.
+2. Cada face do desenho sabe quais polígonos a cobrem. Onde dois se sobrepõem, vale o de id maior,
+   como na imagem.
+3. Buraco com largura média de até 0,25 texel é fresta e vai para o vizinho com a divisa mais
+   longa. Os lagos têm mais de 1 texel de largura e continuam água.
+4. As arestas entre províncias diferentes viram arcos, de junção a junção.
+
+O resultado é uma partição do plano: não há fresta nem sobreposição entre vizinhos.
+
+**Simplificação.** Um vértice só sai se todo ponto original fica a até 0,04 texel da linha nova
+(cerca de 0,25 ponto de tela no zoom máximo, 6 pontos por texel) e se nenhum outro vértice do mapa
+está no triângulo que ele forma com os vizinhos. Por isso a simplificação não cruza divisas nem
+achata ilhas. São 17.062 arcos e 630.903 pontos,
+1,52 MB; sem simplificar seriam 852.189 pontos e 1,95 MB.
+
+**Antimeridiano.** O Natural Earth já corta os polígonos em 180°, e o arquivo mantém o corte, como a
+imagem. Os arcos que correm sobre a borda esquerda ou direita do mapa fecham a forma, mas não são
+divisa nem costa: `Arcs::is_map_edge` os separa, para não serem desenhados.
+
+**Testes** (sem os zips, contra os arquivos versionados):
+
+- `cargo test -p bf-map`: ida e volta do formato, arquivo danificado recusado e anéis com enclave e
+  com pontas que se tocam.
+- `cargo test -p bf-mapgen arcs`:
+  - toda província tem anéis fechados, e a área bate com os pixels;
+  - preenchidos de volta, os anéis só diferem da `provinces.png` a até 1 texel de uma divisa;
+  - os arcos só se encontram nas junções, e nenhum tem a mesma província dos dois lados;
+  - num mundo sintético, fresta, sobreposição, lago e enclave saem com as divisas certas.
+- `cargo test -p bf-mapgen planar`: o corte das arestas e a cobertura das faces.
 
 ## Fronteiras entre estados
 
