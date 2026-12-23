@@ -95,38 +95,52 @@ fn grain_cost() {
             Grain::Paper,
         ),
     ];
-    let mut h = egui_kittest::Harness::builder()
-        .with_size(vec2(1920.0, 1080.0))
-        .wgpu()
-        .build_ui_state(
-            move |ui, on: &mut bool| {
-                for (rect, grain) in panels {
-                    ui.painter()
-                        .rect_filled(rect, 0, bf_ui_kit::tokens::color::SURFACE);
-                    if *on {
-                        paint_grain(ui, rect, 0, grain);
+    // The tests draw on the processor, for the same image everywhere; the game, on the GPU.
+    for on_what in ["the processor", "the GPU"] {
+        let mut setup = egui_kittest::wgpu::default_wgpu_setup();
+        if on_what == "the GPU"
+            && let egui_wgpu::WgpuSetup::CreateNew(new) = &mut setup
+        {
+            new.native_adapter_selector = Some(std::sync::Arc::new(|adapters, _| {
+                let gpu = |a: &&wgpu::Adapter| a.get_info().device_type != wgpu::DeviceType::Cpu;
+                let a = adapters.iter().find(gpu).ok_or("no GPU")?;
+                println!("GPU: {}", a.get_info().name);
+                Ok(a.clone())
+            }));
+        }
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(vec2(1920.0, 1080.0))
+            .wgpu_setup(setup)
+            .build_ui_state(
+                move |ui, on: &mut bool| {
+                    for (rect, grain) in panels {
+                        ui.painter()
+                            .rect_filled(rect, 0, bf_ui_kit::tokens::color::SURFACE);
+                        if *on {
+                            paint_grain(ui, rect, 0, grain);
+                        }
                     }
-                }
-            },
-            true,
-        );
-    // The textures go up once, before the clock.
-    h.render().expect("render");
-    let mut times = [Vec::new(), Vec::new()];
-    for k in 0..200 {
-        let on = k % 2 == 0;
-        *h.state_mut() = on;
-        h.run_steps(1);
-        let t = Instant::now();
+                },
+                true,
+            );
+        // The textures go up once, before the clock.
         h.render().expect("render");
-        times[usize::from(on)].push(t.elapsed().as_secs_f64() * 1e3);
+        let mut times = [Vec::new(), Vec::new()];
+        for k in 0..200 {
+            let on = k % 2 == 0;
+            *h.state_mut() = on;
+            h.run_steps(1);
+            let t = Instant::now();
+            h.render().expect("render");
+            times[usize::from(on)].push(t.elapsed().as_secs_f64() * 1e3);
+        }
+        for t in &mut times {
+            t.sort_by(f64::total_cmp);
+        }
+        let [off, on] = times.map(|t| t[t.len() / 2]);
+        println!(
+            "grain at 1920 on {on_what}: median {off:.3} ms without, {on:.3} ms with, {:+.3} ms",
+            on - off
+        );
     }
-    for t in &mut times {
-        t.sort_by(f64::total_cmp);
-    }
-    let [off, on] = times.map(|t| t[t.len() / 2]);
-    println!(
-        "grain at 1920: median {off:.3} ms without, {on:.3} ms with, {:+.3} ms",
-        on - off
-    );
 }

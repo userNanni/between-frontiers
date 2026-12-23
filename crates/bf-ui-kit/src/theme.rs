@@ -169,7 +169,9 @@ pub fn install(ctx: &Context) {
         style.interaction.selectable_labels = false;
 
         // The scroll bar shows whenever a page goes on, not only under the pointer.
+        // It has a place of its own, or it covers the figures at the right.
         style.spacing.scroll.floating_width = 4.0;
+        style.spacing.scroll.floating_allocated_width = 8.0;
         style.spacing.scroll.dormant_handle_opacity = 0.7;
 
         let mut v = Visuals::light();

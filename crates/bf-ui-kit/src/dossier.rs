@@ -233,10 +233,16 @@ pub fn scroll(
     add: impl FnOnce(&mut Ui),
 ) {
     let top = ui.cursor().top();
+    // The pages of the folder leave the bar its room themselves.
+    let room = std::mem::take(&mut ui.spacing_mut().scroll.floating_allocated_width);
     let out = egui::ScrollArea::vertical()
         .id_salt(id)
         .auto_shrink([false, false])
-        .show(ui, add);
+        .show(ui, |ui| {
+            ui.spacing_mut().scroll.floating_allocated_width = room;
+            add(ui)
+        });
+    ui.spacing_mut().scroll.floating_allocated_width = room;
     if grows {
         let bottom = top + out.content_size.y;
         ui.data_mut(|d| {

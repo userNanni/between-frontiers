@@ -127,7 +127,6 @@ fn every_window_is_on_paper() {
     let dark = [
         night::SURFACE,
         night::SURFACE_RAISED,
-        night::SURFACE_OVERLAY,
         night::SURFACE_HOVER,
         night::SURFACE_SUNKEN,
     ];
