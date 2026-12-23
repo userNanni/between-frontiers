@@ -259,6 +259,29 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
   chega à meta. As alavancas vão ao milésimo mais próximo, e não ao de baixo. A guerra não muda, e nada
   novo vai ao save. A medida está em `docs/war.pt-BR.md` ("O passo da paz, medido"). O erro que sobra é o grão da alavanca: até meio milésimo do orçamento de bens por
   plano (0,015 ponto do PIB quando o Estado gasta 30 % do PIB em bens).
+- **A distância até a meta** (GV4, chave `peace_budget_gap`, desligada; precisa de `peace_budget_pace`). Meio
+  ponto por ano serve a país calmo e não comporta os rearmamentos dos anos 1930 e da Coreia: em um ano, o gasto
+  subiu 1,6 a 1,7 ponto no Japão (1932), 2,1 no Reino Unido e 5,7 nos Estados Unidos (1952). Com a chave:
+  - **o ritmo:** o orçamento fecha um terço da distância até a meta por ano (`gap_share`, 33 ‰ por mês), no
+    mínimo o meio ponto de antes. A ameaça já fixa a meta, então quem está longe dela corre e quem está perto
+    anda como hoje. A descida não muda;
+  - **quem paga** (`war::rearm`): meio ponto por ano sai das outras compras do Estado, como antes. O que passa
+    disso é dinheiro novo: imposto primeiro, dívida no que faltar;
+  - **o imposto** é revisto em janeiro, junto com as alíquotas do ano, e para no teto da correção fiscal da
+    regra (2,2 vezes a alíquota histórica) e nos tetos da lei tributária. O que a lei corta do imposto de renda
+    vai para o consumo, como sempre;
+  - **a dívida** cobre o ano até o próximo janeiro, e o que o imposto não alcança. O teto de déficit sobe com a
+    ameaça, de 5 % do PIB (a regra) até 10 % (o de guerra) com a ameaça cheia, sob os mesmos freios de dívida e
+    de juros;
+  - **sem margem de imposto nem crédito**, o ritmo volta a meio ponto;
+  - **na descida**, o que o gasto cai abate primeiro o que imposto e dívida pagam. Em guerra a parte paga por
+    imposto e dívida fica parada, e vale a regra da guerra.
+
+  O save guarda, por país, a parte do PIB que imposto e dívida pagam e a parte da receita que vem da sobretaxa
+  (`GameWorld::rearmament`, versão 93). Um save antigo com a chave ligada começa sem nada disso: o que o país
+  já gasta continua saindo das outras compras. O país que o jogador assume perde a sobretaxa no janeiro
+  seguinte. **Limite:** com o dividendo da paz (`peace_dividend`) ligado, a queda do gasto baixa o imposto pelas
+  duas regras; medir antes de ligar as duas juntas.
 - **Ritmo de leitura:** a ameaça é lida uma vez por trimestre (as medidas de relações são quase
   todo o custo, cerca de 12 ms); quem está em guerra replaneja todo mês.
 - **Painel do país**, em "Poder e relações": a meta, o gasto de agora e o piso; o que a segura

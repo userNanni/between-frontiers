@@ -361,6 +361,7 @@ fn quarters(
         )
         .expect("a plan");
         w.econ.markets[ci].levers = p.levers;
+        w.rearmament.set(ci as u16, p.fund);
         path.push(of(&w));
         last = Some(p);
     }
@@ -686,4 +687,149 @@ fn where_the_money_goes() {
             );
         }
     }
+}
+
+fn gap_data() -> GameData {
+    GameData::load_with(&root(), "ai_budget,peace_budget_pace,peace_budget_gap")
+        .unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// GV4: far from its target the budget closes a third of the gap in a year, and near it the pace
+/// is the half point of before.
+#[test]
+fn far_from_its_target_the_budget_closes_a_third_of_the_gap_a_year() {
+    let on = gap_data();
+    let mut s = session(&on);
+    s.sim.run_until(Date::new(1925, 2, 1));
+    let w = s.world();
+    let rule = on.rules().war.unwrap().1.ai_budget.clone().unwrap();
+    for tag in ["JAP", "FRA", "USA"] {
+        let ci = index(w, tag);
+        let (up, p) = quarters(&on, w, ci, (300, 10.0), rule.threat_full, 4);
+        let target = p.target.to_f64_lossy() * 1000.0;
+        let share = (up[4] - up[0]) / (target - up[0]);
+        println!(
+            "{tag}: {up:.2?} toward {target:.1}, {share:.3} of the gap, {:?}",
+            p.fund
+        );
+        assert!((share - 0.33).abs() < 0.02, "{tag}: {share:.3} of the gap");
+        // What passes the half point a year is new money, all of it debt before January.
+        let extra = f64::from(p.fund.extra) / 1000.0;
+        let over = up[4] - up[0] - f64::from(rule.peace_step);
+        assert!(
+            (extra - over).abs() < 1.5,
+            "{tag}: {extra:.2} against {over:.2}"
+        );
+        assert_eq!(p.fund.tax, 0, "{tag}: no January yet");
+        let cap = p.levers.deficit_cap.expect("the debt raises the cap");
+        assert!(cap > 50 && cap <= rule.war_deficit, "{tag}: cap {cap}");
+
+        // A point and a half from the target a third is the half point a year.
+        let near = |d: &GameData| quarters(d, w, ci, (300, target - 6.0), rule.threat_full, 1);
+        let (path, p) = near(&on);
+        assert!(
+            path[1] >= path[0] && path[1] - path[0] < 1.6,
+            "{tag}: {path:?}"
+        );
+        assert_eq!(p.fund, Default::default(), "{tag}: nothing to pay");
+    }
+}
+
+/// GV4: without a threat the deficit cap has nowhere to rise, and with the lenders gone neither
+/// has it: the budget goes at the pace of before.
+#[test]
+fn without_tax_or_credit_the_pace_is_the_half_point() {
+    let on = gap_data();
+    let mut s = session(&on);
+    s.sim.run_until(Date::new(1925, 2, 1));
+    let mut w = s.world().clone();
+    let rule = on.rules().war.unwrap().1.ai_budget.clone().unwrap();
+    let ci = index(&w, "JAP");
+    w.econ.markets[ci].money.bond_rate = laplace_schelling::Fixed::from_int(200);
+    let (up, p) = quarters(&on, &w, ci, (300, 10.0), rule.threat_full, 4);
+    println!("no credit: {up:.2?} {:?}", p.fund);
+    assert_eq!(p.fund, Default::default());
+    assert_eq!(p.levers.deficit_cap, None);
+    assert!(
+        (up[4] - up[0] - f64::from(rule.peace_step)).abs() < 0.8,
+        "{up:.2?}"
+    );
+}
+
+/// GV4: January puts the surcharge on the taxes, never past the ceiling of the rule's correction,
+/// and takes it away when there is nothing left to pay.
+#[test]
+fn january_moves_the_debt_to_the_taxes() {
+    use bf_sim::econ::public::{ADJUST_CEILING, yearly_taxes};
+    use bf_sim::war::rearm::{Fund, january};
+    let on = gap_data();
+    let mut s = session(&on);
+    s.sim.run_until(Date::new(1925, 6, 1));
+    let w = s.world();
+    for tag in ["JAP", "GBR", "GER"] {
+        let mut m = w.econ.markets[index(w, tag)].clone();
+        yearly_taxes(&mut m, 1926);
+        let plain = m.budget.clone();
+        let fund = Fund {
+            extra: 5_000,
+            tax: 0,
+        };
+        let got = january(&mut m, 1926, fund);
+        println!(
+            "{tag}: {:?} to {:?}, consumption {:?} to {:?}, {got:?}",
+            plain.tax_rates, m.budget.tax_rates, plain.indirect_rate, m.budget.indirect_rate
+        );
+        assert_eq!(got.extra, fund.extra);
+        assert!(got.tax > 0, "{tag}: the taxes pay");
+        let up = |b: &bf_sim::econ::state::Budget| {
+            b.tax_rates.iter().map(|r| r.raw()).sum::<i64>() + 3 * b.indirect_rate.raw()
+        };
+        assert!(up(&m.budget) > up(&plain), "{tag}");
+        // A fund no tax can pay stops at the ceiling.
+        let mut m2 = m.clone();
+        yearly_taxes(&mut m2, 1926);
+        let all = january(
+            &mut m2,
+            1926,
+            Fund {
+                extra: 900_000,
+                tax: 0,
+            },
+        );
+        assert!(
+            all.tax
+                < 1_000_000 - (1_000_000 * plain.adjust.raw() / ADJUST_CEILING.raw()) as u32
+                    + 50_000,
+            "{tag}: {all:?}"
+        );
+        // Nothing to pay: the rates are the rule's.
+        yearly_taxes(&mut m, 1926);
+        let rule = m.budget.clone();
+        assert_eq!(january(&mut m, 1926, Fund::default()), Fund::default());
+        assert_eq!(m.budget, rule, "{tag}");
+    }
+}
+
+/// GV4 in the running game: a threatened country's taxes take over the debt in January, and the
+/// country a player takes over goes back to the rule's rates.
+#[test]
+fn a_rearmament_is_paid_by_debt_and_then_by_taxes() {
+    let d = gap_data();
+    let mut rules = d.rules();
+    let mut setup = (**rules.ai_budget.as_ref().unwrap()).clone();
+    setup.rule.threat_full = 1;
+    rules.ai_budget = Some(std::sync::Arc::new(setup));
+    let mut s = session(&d);
+    s.sim.run_until(Date::new(1925, 12, 31));
+    let from = s.world().clone();
+    let mut s = Session::new(from, 1925, Date::new(1926, 1, 1), 2, Some(rules));
+    s.sim.run_until(Date::new(1926, 12, 1));
+    let before = s.world().rearmament.clone();
+    println!("1926: {before:?}");
+    assert!(!before.is_empty(), "someone rearms on new money");
+    s.sim.run_until(Date::new(1927, 2, 1));
+    let after = &s.world().rearmament;
+    let taxed = after.countries.iter().filter(|(_, f)| f.tax > 0).count();
+    println!("1927: {after:?}");
+    assert!(taxed > 0, "January taxes for it");
 }

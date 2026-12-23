@@ -131,6 +131,10 @@ pub struct PeaceRules {
     /// (`Switches::peace_budget_pace`); set by the switch.
     #[serde(skip)]
     pub budget_pace: bool,
+    /// The AI's peace budget closes a share of the gap to its target, the excess over the pace
+    /// paid by taxes and debt (`war::rearm`, `Switches::peace_budget_gap`); set by the switch.
+    #[serde(skip)]
+    pub budget_gap: bool,
     /// AE1a, the army of a country born during the campaign (`war::founding`, switch
     /// `founding_army`); `None` off: it never has one but by an order or a war.
     #[serde(default)]
