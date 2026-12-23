@@ -1,0 +1,836 @@
+//! The cities on the map up close: which ones are in sight, their shapes ([`super::city`]) and
+//! the drawing of them.
+//!
+//! Each state has at most one city, from `data/map/cities.ron`; how great it is, its works and
+//! its port come from the figures of the simulation. A shape is built when its city first comes
+//! in sight, a few a frame, and again when its plan changes. The buildings need a depth buffer
+//! that egui's pass has not, so they go into a texture of their own, drawn again only when the
+//! view or a shape changes.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use bytemuck::{Pod, Zeroable};
+use egui::{Pos2, Rect};
+use egui_wgpu::wgpu;
+
+use super::MapData;
+use super::city::{self, GroundVertex, Landmark, Plan, Shape, Vertex};
+use super::landmark::{Models, MonumentDef, Name, Origin};
+use crate::world::World;
+
+/// Pixels per texel at which the cities start to show, and at which they are all there.
+const FROM: f32 = 4.0;
+const FULL: f32 = 6.5;
+/// Shapes built in one frame, at some milliseconds each.
+const A_FRAME: usize = 2;
+/// Shapes kept while out of sight.
+const KEPT: usize = 96;
+/// How far past its radius a city reaches, in texels: the bends of its streets and its towers.
+const MARGIN: f32 = 1.6;
+
+/// One line of `data/map/cities.ron`.
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct CityDef {
+    pub state: String,
+    pub en: String,
+    pub pt: String,
+    pub at: (f64, f64),
+    /// Its people over those in the towns of its state, in 1925.
+    #[serde(default = "a_town")]
+    pub share: f64,
+}
+
+fn a_town() -> f64 {
+    0.3
+}
+
+struct City {
+    /// Key of its state.
+    key: String,
+    /// Index in `World::states`; none hides the city.
+    state: Option<usize>,
+    /// In the world open its state is still part of another: a mere town there, for the figures
+    /// are those of the whole state.
+    guest: bool,
+    /// What the shape is drawn from: the key of the state, or of the monument.
+    seed: String,
+    name: Name,
+    lon_lat: [f32; 2],
+    at: [f32; 2],
+    /// A town that stands here only for its landmark, of this radius; else the city of the
+    /// state.
+    town: Option<f32>,
+    /// Its people over those in the towns of its state.
+    share: f64,
+    landmarks: Vec<Landmark>,
+}
+
+/// A landmark this near a city, in texels, stands in it.
+const IN_CITY: f32 = 3.0;
+const TOWN: f32 = 1.1;
+
+/// The rivers near a point, for the cities to leave them room.
+#[derive(Default)]
+pub struct Rivers {
+    /// Stretches by cell of [`CELL`] texels, each in every cell it comes near.
+    cells: HashMap<(i32, i32), Vec<[f32; 4]>>,
+}
+
+const CELL: f32 = 4.0;
+/// Beyond this a river is not near.
+const REACH: f32 = 0.6;
+
+impl Rivers {
+    pub fn new(arcs: &bf_map::Arcs) -> Self {
+        let cell = |v: f32| (v / CELL).floor() as i32;
+        let mut cells: HashMap<_, Vec<_>> = HashMap::new();
+        for arc in &arcs.arcs {
+            for pair in arc.points.windows(2) {
+                let (a, b) = (arcs.texel(pair[0]), arcs.texel(pair[1]));
+                let s = [a.0 as f32, a.1 as f32, b.0 as f32, b.1 as f32];
+                for x in cell(s[0].min(s[2]) - REACH)..=cell(s[0].max(s[2]) + REACH) {
+                    for y in cell(s[1].min(s[3]) - REACH)..=cell(s[1].max(s[3]) + REACH) {
+                        cells.entry((x, y)).or_default().push(s);
+                    }
+                }
+            }
+        }
+        Self { cells }
+    }
+
+    /// Distance to the nearest river and the way to it; `f32::MAX` past [`REACH`].
+    fn nearest(&self, x: f32, y: f32) -> (f32, [f32; 2]) {
+        let mut best = (f32::MAX, [0.0, 0.0]);
+        let key = ((x / CELL).floor() as i32, (y / CELL).floor() as i32);
+        for s in self.cells.get(&key).into_iter().flatten() {
+            let (dx, dy) = (s[2] - s[0], s[3] - s[1]);
+            let l = (dx * dx + dy * dy).max(1e-9);
+            let t = (((x - s[0]) * dx + (y - s[1]) * dy) / l).clamp(0.0, 1.0);
+            let way = [s[0] + dx * t - x, s[1] + dy * t - y];
+            let d = way[0].hypot(way[1]);
+            if d < best.0 && d <= REACH {
+                best = (d, way);
+            }
+        }
+        best
+    }
+}
+
+struct Around<'a> {
+    map: &'a MapData,
+    rivers: &'a Rivers,
+}
+
+impl city::Site for Around<'_> {
+    fn water(&self, x: f32, y: f32) -> bool {
+        self.map.id_at(Pos2::new(x, y)) == 0
+    }
+
+    fn river(&self, x: f32, y: f32) -> (f32, [f32; 2]) {
+        self.rivers.nearest(x, y)
+    }
+}
+
+/// A shape as the GPU takes it: the number tells one build from the next.
+#[derive(Clone)]
+pub struct Built {
+    number: u64,
+    at: [f32; 2],
+    reach: f32,
+    shape: Arc<Shape>,
+}
+
+/// The label of a city in sight.
+pub struct Label<'a> {
+    pub name: &'a Name,
+    pub at: Pos2,
+    pub radius: f32,
+}
+
+#[derive(Default)]
+pub struct Cities {
+    list: Vec<City>,
+    rivers: Rivers,
+    models: Models,
+    /// By place in `list`.
+    built: HashMap<usize, (Plan, Built)>,
+    count: u64,
+}
+
+impl Cities {
+    pub fn new(defs: Vec<CityDef>, rivers: Rivers, models: Models, world: &World) -> Self {
+        let list = defs
+            .into_iter()
+            .filter_map(|def| {
+                let (x, y) = crate::world::project(&world.map.meta, def.at.0, def.at.1)?;
+                Some(City {
+                    key: def.state.clone(),
+                    state: None,
+                    guest: false,
+                    seed: def.state,
+                    name: Name {
+                        pt: def.pt,
+                        en: def.en,
+                    },
+                    lon_lat: [def.at.0 as f32, def.at.1 as f32],
+                    at: [x, y],
+                    town: None,
+                    share: def.share,
+                    landmarks: Vec::new(),
+                })
+            })
+            .collect();
+        let mut out = Self {
+            list,
+            rivers,
+            models,
+            ..Default::default()
+        };
+        out.follow(world, |_| None);
+        out
+    }
+
+    /// Finds the state of each city again: to be called when the list of states changes. The city
+    /// of a state the world does not have goes to the one it `came_from`; without either it is
+    /// hidden.
+    pub fn follow<'a>(&mut self, world: &World, came_from: impl Fn(&str) -> Option<&'a str>) {
+        let states: HashMap<&str, usize> = world
+            .states
+            .iter()
+            .enumerate()
+            .map(|(i, s)| (s.def.key.as_str(), i))
+            .collect();
+        for city in &mut self.list {
+            let own = states.get(city.key.as_str());
+            city.guest = own.is_none();
+            city.state = own.or_else(|| states.get(came_from(&city.key)?)).copied();
+        }
+    }
+
+    /// Puts up a monument that stands: in the city beside it, or in a town of its own.
+    pub fn add(&mut self, m: &MonumentDef, world: &World) {
+        let (lon, lat) = m.position;
+        let Some((x, y)) = crate::world::project(&world.map.meta, lon, lat) else {
+            return;
+        };
+        let landmark = Landmark {
+            at: [x, y],
+            model: m.model.clone(),
+        };
+        let far = |c: &City| (c.at[0] - x).hypot(c.at[1] - y);
+        let near = self
+            .list
+            .iter_mut()
+            .filter(|c| c.state.is_some() && far(c) < IN_CITY)
+            .min_by(|a, b| far(a).total_cmp(&far(b)));
+        if let Some(city) = near {
+            city.landmarks.push(landmark);
+            return;
+        }
+        self.list.push(City {
+            key: m.state.clone(),
+            state: world.states.iter().position(|s| s.def.key == m.state),
+            guest: false,
+            seed: m.key.clone(),
+            name: m.town.clone().unwrap_or_else(|| m.name.clone()),
+            lon_lat: [lon as f32, lat as f32],
+            at: [x, y],
+            town: Some(super::landmark::look(&m.model).clear + 0.9),
+            share: 0.0,
+            landmarks: vec![landmark],
+        });
+    }
+
+    /// The monuments that stood already in 1925.
+    pub fn add_existing(&mut self, monuments: &[MonumentDef], world: &World) {
+        for m in monuments.iter().filter(|m| m.origin == Origin::Existing) {
+            self.add(m, world);
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.list.is_empty()
+    }
+
+    /// How much of the cities shows at `px_per_texel`, 0 to 1.
+    pub fn shown(px_per_texel: f32) -> f32 {
+        let k = ((px_per_texel - FROM) / (FULL - FROM)).clamp(0.0, 1.0);
+        k * k * (3.0 - 2.0 * k)
+    }
+
+    fn plan(&self, c: &City, world: &World, year: i32) -> Option<Plan> {
+        let f = world.live_states.as_deref()?.states.get(c.state?)?;
+        let town = c.town.or(c.guest.then_some(TOWN));
+        let towns = f.population as f64 * f.urban;
+        // The city of a state with towns is never less than a town.
+        let people = if towns < city::TOWNS {
+            towns
+        } else {
+            (towns * c.share).max(city::TOWNS)
+        };
+        // In steps, so that a month's few births do not build the city anew.
+        let steps = |r: f32| ((r.ln() * 16.0).round() / 16.0).exp();
+        Some(Plan {
+            state: c.key.clone(),
+            seed: c.seed.clone(),
+            at: c.at,
+            lon_lat: c.lon_lat,
+            radius: match town {
+                Some(r) => r,
+                // A landmark stands even where no town does.
+                None => city::radius(people)
+                    .map(steps)
+                    .or_else(|| (!c.landmarks.is_empty()).then_some(TOWN))?,
+            },
+            industry: if town.is_some() {
+                0.0
+            } else {
+                (f.industry * 10.0).round() as f32 / 10.0
+            },
+            port: town.is_none() && f.plants.iter().any(|p| p.key == "port"),
+            landmarks: c.landmarks.clone(),
+            era: match year {
+                ..1950 => 0,
+                1950..1985 => 1,
+                _ => 2,
+            },
+        })
+    }
+
+    /// The cities within `sight` (texels), building what is missing; true when some are still
+    /// to be built.
+    pub fn in_sight(&mut self, sight: Rect, map: &MapData, world: &World) -> (Vec<Built>, bool) {
+        let year = world
+            .live_states
+            .as_deref()
+            .map_or(world.start.year, |s| s.month.0);
+        let (mut out, mut room, mut more) = (Vec::new(), A_FRAME, false);
+        for i in 0..self.list.len() {
+            let c = &self.list[i];
+            let at = Pos2::new(c.at[0], c.at[1]);
+            if !sight.expand(6.0).contains(at) {
+                continue;
+            }
+            let Some(plan) = self.plan(c, world, year) else {
+                self.built.remove(&i);
+                continue;
+            };
+            let old = self.built.get(&i);
+            if old.is_none_or(|(p, _)| *p != plan) {
+                if room == 0 {
+                    // The old shape serves until its turn comes.
+                    more = true;
+                    out.extend(old.map(|(_, b)| b.clone()));
+                    continue;
+                }
+                room -= 1;
+                self.count += 1;
+                let site = Around {
+                    map,
+                    rivers: &self.rivers,
+                };
+                let built = Built {
+                    number: self.count,
+                    at: plan.at,
+                    reach: plan.radius * city::UNIT * 1.35 + MARGIN,
+                    shape: Arc::new(city::build(&plan, &site, &self.models)),
+                };
+                self.built.insert(i, (plan, built));
+            }
+            out.extend(self.built.get(&i).map(|(_, b)| b.clone()));
+        }
+        if self.built.len() > KEPT + out.len() {
+            let seen: std::collections::HashSet<u64> = out.iter().map(|b| b.number).collect();
+            self.built.retain(|_, (_, b)| seen.contains(&b.number));
+        }
+        (out, more)
+    }
+
+    /// The names within `sight`, the greatest city first.
+    pub fn names(&self, sight: Rect) -> Vec<Label<'_>> {
+        let mut out: Vec<Label<'_>> = self
+            .built
+            .iter()
+            .map(|(i, (plan, _))| Label {
+                name: &self.list[*i].name,
+                at: Pos2::new(plan.at[0], plan.at[1]),
+                radius: plan.radius * city::UNIT,
+            })
+            .filter(|n| sight.contains(n.at))
+            .collect();
+        out.sort_by(|a, b| {
+            b.radius
+                .total_cmp(&a.radius)
+                .then_with(|| a.name.en.cmp(&b.name.en))
+        });
+        out
+    }
+}
+
+/// What the callback of a frame carries.
+#[derive(Clone, Default)]
+pub struct Scene {
+    pub cities: Vec<Built>,
+    /// 0 to 1.
+    pub shown: f32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
+struct Uniforms {
+    zoom: f32,
+    shown: f32,
+    size: [f32; 2],
+}
+
+struct Mesh {
+    ground: wgpu::Buffer,
+    solid: wgpu::Buffer,
+    /// Vertices of each.
+    count: [u32; 2],
+}
+
+struct Targets {
+    size: [u32; 2],
+    smooth: wgpu::TextureView,
+    depth: wgpu::TextureView,
+    drawn: wgpu::TextureView,
+    over: wgpu::BindGroup,
+}
+
+pub struct CitiesGpu {
+    uniforms: wgpu::Buffer,
+    bind_group: wgpu::BindGroup,
+    over_layout: wgpu::BindGroupLayout,
+    ground: wgpu::RenderPipeline,
+    shadow: wgpu::RenderPipeline,
+    solid: wgpu::RenderPipeline,
+    over: wgpu::RenderPipeline,
+    meshes: HashMap<u64, Mesh>,
+    /// Where each city drawn lies from the corner of the view, in texels.
+    places: wgpu::Buffer,
+    targets: Option<Targets>,
+    /// What the texture shows now: the view's corner, the zoom and the cities.
+    last: Option<([f32; 2], f32, Vec<u64>)>,
+}
+
+const DRAWN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth24PlusStencil8;
+const SAMPLES: u32 = 4;
+/// Cities in one view.
+const MOST: usize = 512;
+
+const PREMULTIPLIED: wgpu::BlendState = wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING;
+
+impl CitiesGpu {
+    /// `near` is the layout of the textures the map's shader reads up close.
+    pub fn new(
+        device: &wgpu::Device,
+        target: wgpu::TextureFormat,
+        near: &wgpu::BindGroupLayout,
+    ) -> Self {
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("map cities"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("city.wgsl").into()),
+        });
+        let buffer = |label, size, usage| {
+            device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some(label),
+                size,
+                usage: usage | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            })
+        };
+        let uniforms = buffer(
+            "map cities",
+            std::mem::size_of::<Uniforms>() as u64,
+            wgpu::BufferUsages::UNIFORM,
+        );
+        let places = buffer(
+            "map cities, places",
+            (MOST * 8) as u64,
+            wgpu::BufferUsages::VERTEX,
+        );
+        let uniform = wgpu::BindGroupLayoutEntry {
+            binding: 0,
+            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+            ty: wgpu::BindingType::Buffer {
+                ty: wgpu::BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: None,
+            },
+            count: None,
+        };
+        let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("map cities"),
+            entries: &[uniform],
+        });
+        let over_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("map cities, laid on the map"),
+            entries: &[
+                uniform,
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+            ],
+        });
+        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("map cities"),
+            layout: &layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: uniforms.as_entire_binding(),
+            }],
+        });
+        let pipeline_layout = |label, groups: &[Option<&wgpu::BindGroupLayout>]| {
+            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some(label),
+                bind_group_layouts: groups,
+                immediate_size: 0,
+            })
+        };
+        let in_texture = pipeline_layout("map cities", &[Some(&layout), Some(near)]);
+        let on_map = pipeline_layout("map cities, laid on the map", &[Some(&over_layout)]);
+        let pipeline = |label, layout, (vs, fs), buffers: &[_], format, depth| {
+            let multisample = wgpu::MultisampleState {
+                count: if Option::is_some(&depth) { SAMPLES } else { 1 },
+                ..Default::default()
+            };
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(layout),
+                vertex: wgpu::VertexState {
+                    module: &shader,
+                    entry_point: Some(vs),
+                    buffers,
+                    compilation_options: Default::default(),
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: &shader,
+                    entry_point: Some(fs),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format,
+                        blend: Some(PREMULTIPLIED),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                    compilation_options: Default::default(),
+                }),
+                primitive: wgpu::PrimitiveState::default(),
+                depth_stencil: depth,
+                multisample,
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        let depth = |write, compare, stencil| {
+            Some(wgpu::DepthStencilState {
+                format: DEPTH,
+                depth_write_enabled: Some(write),
+                depth_compare: Some(compare),
+                stencil,
+                bias: wgpu::DepthBiasState::default(),
+            })
+        };
+        // A shadow falls once on a spot, however many walls cast it.
+        let once = wgpu::StencilFaceState {
+            compare: wgpu::CompareFunction::Equal,
+            fail_op: wgpu::StencilOperation::Keep,
+            depth_fail_op: wgpu::StencilOperation::Keep,
+            pass_op: wgpu::StencilOperation::IncrementClamp,
+        };
+        let once = wgpu::StencilState {
+            front: once,
+            back: once,
+            read_mask: 0xFF,
+            write_mask: 0xFF,
+        };
+        let place_ground = wgpu::vertex_attr_array![2 => Float32x2];
+        let place_solid = wgpu::vertex_attr_array![4 => Float32x2];
+        let of_ground = wgpu::vertex_attr_array![0 => Float32x2, 1 => Unorm8x4];
+        let of_solid =
+            wgpu::vertex_attr_array![0 => Float32x3, 1 => Snorm8x4, 2 => Unorm8x4, 3 => Float32x2];
+        let vertices = |stride: usize, attributes| {
+            Some(wgpu::VertexBufferLayout {
+                array_stride: stride as u64,
+                step_mode: wgpu::VertexStepMode::Vertex,
+                attributes,
+            })
+        };
+        let places_of = |attributes| {
+            Some(wgpu::VertexBufferLayout {
+                array_stride: 8,
+                step_mode: wgpu::VertexStepMode::Instance,
+                attributes,
+            })
+        };
+        let solid_buffers = [
+            vertices(std::mem::size_of::<Vertex>(), &of_solid[..]),
+            places_of(&place_solid[..]),
+        ];
+        let always = wgpu::CompareFunction::Always;
+        Self {
+            ground: pipeline(
+                "map cities, ground",
+                &in_texture,
+                ("vs_ground", "fs_ground"),
+                &[
+                    vertices(std::mem::size_of::<GroundVertex>(), &of_ground[..]),
+                    places_of(&place_ground[..]),
+                ],
+                DRAWN,
+                depth(false, always, wgpu::StencilState::default()),
+            ),
+            shadow: pipeline(
+                "map cities, shadows",
+                &in_texture,
+                ("vs_shadow", "fs_shadow"),
+                &solid_buffers,
+                DRAWN,
+                depth(false, always, once),
+            ),
+            solid: pipeline(
+                "map cities, buildings",
+                &in_texture,
+                ("vs_solid", "fs_solid"),
+                &solid_buffers,
+                DRAWN,
+                depth(
+                    true,
+                    wgpu::CompareFunction::LessEqual,
+                    wgpu::StencilState::default(),
+                ),
+            ),
+            over: pipeline(
+                "map cities, laid on the map",
+                &on_map,
+                ("vs_over", "fs_over"),
+                &[],
+                target,
+                None,
+            ),
+            uniforms,
+            bind_group,
+            over_layout,
+            meshes: HashMap::new(),
+            places,
+            targets: None,
+            last: None,
+        }
+    }
+
+    fn targets(&self, device: &wgpu::Device, size: [u32; 2]) -> Targets {
+        let view = |label, format, samples, usage| {
+            device
+                .create_texture(&wgpu::TextureDescriptor {
+                    label: Some(label),
+                    size: wgpu::Extent3d {
+                        width: size[0],
+                        height: size[1],
+                        depth_or_array_layers: 1,
+                    },
+                    mip_level_count: 1,
+                    sample_count: samples,
+                    dimension: wgpu::TextureDimension::D2,
+                    format,
+                    usage: usage | wgpu::TextureUsages::RENDER_ATTACHMENT,
+                    view_formats: &[],
+                })
+                .create_view(&wgpu::TextureViewDescriptor::default())
+        };
+        let none = wgpu::TextureUsages::empty();
+        let drawn = view("map cities", DRAWN, 1, wgpu::TextureUsages::TEXTURE_BINDING);
+        let over = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("map cities, laid on the map"),
+            layout: &self.over_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: self.uniforms.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&drawn),
+                },
+            ],
+        });
+        Targets {
+            size,
+            smooth: view("map cities, smooth", DRAWN, SAMPLES, none),
+            depth: view("map cities, depth", DEPTH, SAMPLES, none),
+            drawn,
+            over,
+        }
+    }
+
+    /// Draws the cities of `scene` for this view, unless the texture already shows them. `near`
+    /// are the map's textures up close, drawn for the same view.
+    #[allow(clippy::too_many_arguments)]
+    pub fn prepare(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        encoder: &mut wgpu::CommandEncoder,
+        near: &wgpu::BindGroup,
+        map: &super::gpu::Uniforms,
+        size: [u32; 2],
+        scene: &Scene,
+    ) {
+        if scene.shown <= 0.0 {
+            // Far again: the memory goes back.
+            if self.targets.is_some() {
+                self.targets = None;
+                self.meshes.clear();
+                self.last = None;
+            }
+            return;
+        }
+        if self.targets.as_ref().is_none_or(|t| t.size != size) {
+            self.targets = Some(self.targets(device, size));
+            self.last = None;
+        }
+        let zoom = size[0] as f32 / map.view_size[0];
+        let u = Uniforms {
+            zoom,
+            shown: scene.shown * (1.0 - map.dim),
+            size: size.map(|v| v as f32),
+        };
+        queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&u));
+
+        let [x, y] = map.view_origin;
+        let [w, h] = map.view_size;
+        let seen: Vec<&Built> = scene
+            .cities
+            .iter()
+            .filter(|c| {
+                c.at[0] + c.reach > x
+                    && c.at[0] - c.reach < x + w
+                    && c.at[1] + c.reach > y
+                    && c.at[1] - c.reach < y + h
+            })
+            .take(MOST)
+            .collect();
+        let view = (
+            map.view_origin,
+            zoom,
+            seen.iter().map(|c| c.number).collect::<Vec<_>>(),
+        );
+        if self.last.as_ref() == Some(&view) {
+            return;
+        }
+        self.last = Some(view);
+        self.meshes
+            .retain(|n, _| scene.cities.iter().any(|c| c.number == *n));
+        for c in &seen {
+            self.meshes.entry(c.number).or_insert_with(|| {
+                let buffer = |label, bytes: &[u8]| {
+                    let b = device.create_buffer(&wgpu::BufferDescriptor {
+                        label: Some(label),
+                        // An empty buffer cannot be bound.
+                        size: (bytes.len() as u64).max(4),
+                        usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                        mapped_at_creation: false,
+                    });
+                    queue.write_buffer(&b, 0, bytes);
+                    b
+                };
+                Mesh {
+                    ground: buffer("city ground", bytemuck::cast_slice(&c.shape.ground)),
+                    solid: buffer("city buildings", bytemuck::cast_slice(&c.shape.solid)),
+                    count: [c.shape.ground.len() as u32, c.shape.solid.len() as u32],
+                }
+            });
+        }
+        let places: Vec<[f32; 2]> = seen.iter().map(|c| [c.at[0] - x, c.at[1] - y]).collect();
+        queue.write_buffer(&self.places, 0, bytemuck::cast_slice(&places));
+
+        let Some(t) = &self.targets else { return };
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("map cities"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &t.smooth,
+                depth_slice: None,
+                resolve_target: Some(&t.drawn),
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                    store: wgpu::StoreOp::Discard,
+                },
+            })],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &t.depth,
+                depth_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(1.0),
+                    store: wgpu::StoreOp::Discard,
+                }),
+                stencil_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(0),
+                    store: wgpu::StoreOp::Discard,
+                }),
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_bind_group(0, &self.bind_group, &[]);
+        pass.set_bind_group(1, near, &[]);
+        pass.set_stencil_reference(0);
+        pass.set_vertex_buffer(1, self.places.slice(..));
+        for (pipeline, k) in [(&self.ground, 0), (&self.shadow, 1), (&self.solid, 1)] {
+            pass.set_pipeline(pipeline);
+            for (i, c) in seen.iter().enumerate() {
+                let Some(m) = self.meshes.get(&c.number) else {
+                    continue;
+                };
+                pass.set_vertex_buffer(0, [&m.ground, &m.solid][k].slice(..));
+                pass.draw(0..m.count[k], i as u32..i as u32 + 1);
+            }
+        }
+    }
+
+    /// Lays the cities on the map.
+    pub fn paint(&self, pass: &mut wgpu::RenderPass<'static>) {
+        if let Some(t) = &self.targets {
+            pass.set_pipeline(&self.over);
+            pass.set_bind_group(0, &t.over, &[]);
+            pass.draw(0..3, 0..1);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_river_is_found_from_either_side_and_not_from_afar() {
+        let arcs = bf_map::Arcs {
+            width: 64,
+            height: 64,
+            scale: 64,
+            provinces: 10,
+            arcs: vec![bf_map::Arc {
+                left: 1,
+                right: 2,
+                points: vec![(0, 640), (4096, 640)],
+            }],
+        };
+        let r = Rivers::new(&arcs);
+        let (d, way) = r.nearest(20.0, 10.25);
+        assert!((d - 0.25).abs() < 1e-4 && way[1] < 0.0, "{d} {way:?}");
+        assert!((r.nearest(20.0, 9.5).0 - 0.5).abs() < 1e-4);
+        assert_eq!(r.nearest(20.0, 12.0).0, f32::MAX);
+    }
+
+    #[test]
+    fn cities_show_only_up_close() {
+        assert_eq!(Cities::shown(3.0), 0.0);
+        assert_eq!(Cities::shown(8.0), 1.0);
+    }
+}
