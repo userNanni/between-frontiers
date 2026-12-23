@@ -2924,6 +2924,9 @@ encomenda de tropa reabre a compra na mesma semana e a meta na revisão seguinte
 **Limites conhecidos:**
 - O país da IA sem exército não levanta um sozinho: a encomenda da IA só repete tipos que o país já tem. É a
   parte B da AE1 (`founding_army`).
+- A encomenda só vira tropa se o país puder equipar o tipo. Em 1925 só 18 países têm a tecnologia da
+  infantaria (`machine_gun`): a Polônia que perdesse o exército encomendaria e não levantaria nada. Já era
+  assim; `equip_abroad` abre a compra no exterior.
 - País que escolhe não ter exército não é um caso à parte (AE1b, decisão do dono de 2026-12-22): para o jogo
   ele é igual ao que nunca teve.
 

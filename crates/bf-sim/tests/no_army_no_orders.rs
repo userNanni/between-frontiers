@@ -113,25 +113,25 @@ fn a_country_that_lost_its_army_rearms() {
     let d = data(true);
     for at_war in [true, false] {
         let mut w = d.new_world();
-        let (pol, sov) = (index(&w, "POL"), index(&w, "SOV"));
+        let (bel, fra) = (index(&w, "BEL"), index(&w, "FRA"));
         if at_war {
-            war_between(&mut w, sov, pol);
+            war_between(&mut w, fra, bel);
         }
-        let c = &mut w.war.countries[pol];
+        let c = &mut w.war.countries[bel];
         let land = c.formations.iter().find(|f| !f.colonial).unwrap().unit;
         c.formations.clear();
         c.queue.clear();
         assert!(c.without_forces());
         let first = run(&d, w.clone(), Date::new(1925, 1, 12));
         assert_eq!(
-            bought(first.world(), pol).is_positive(),
+            bought(first.world(), bel).is_positive(),
             at_war,
             "at war: {at_war}"
         );
         let key = d.war.as_ref().unwrap().military.types[land as usize]
             .key
             .clone();
-        w.war.countries[pol].queue.push(ForceOrder {
+        w.war.countries[bel].queue.push(ForceOrder {
             unit: key,
             generation: None,
             colonial: false,
@@ -141,9 +141,9 @@ fn a_country_that_lost_its_army_rearms() {
             buying: Vec::new(),
             stalled: 0,
         });
-        assert!(!w.war.countries[pol].without_forces());
-        let after = run(&d, w, Date::new(1925, 6, 1));
-        let c = &after.world().war.countries[pol];
+        assert!(!w.war.countries[bel].without_forces());
+        let after = run(&d, w, Date::new(1925, 2, 12));
+        let c = &after.world().war.countries[bel];
         let raised: Fixed = c.formations.iter().map(|f| f.elements).sum();
         println!("at war {at_war}: raised {raised} elements");
         assert!(raised.is_positive(), "the order was raised");
