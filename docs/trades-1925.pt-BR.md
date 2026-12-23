@@ -515,6 +515,10 @@ parênteses. Níveis de fazenda ainda à mão, em % do mundo, em janeiro:
 | hora da família | 71 (71–71) | 33 (31–33) | 15 (14–15) | 2 (2–2) | 1 (1–1) |
 | os três | 69 (69–70) | 32 (31–33) | 15 (14–16) | 2 (2–2) | 1 (1–1) |
 
+- **O que a tabela conta.** Todos os níveis da agricultura: lavoura, plantação, leite, pesca, floresta e criação. "À
+  mão" é o nível que emprega camponês; floresta e criação nunca empregam e entram sempre do outro lado. Por isso a
+  tabela serve para comparar os casos entre si, não como a parte das fazendas com trator, e a comparação abaixo com
+  a vida real é só de ordem de grandeza. A conta só das lavouras que têm trator sai com a próxima medida.
 - **O ritmo continua rápido demais.** Collins (2010, tabela 1) dá aos animais 96,5 % da força de tração do mundo
   em 1930 e 86,3 % em 1948/49; no Extremo Oriente, perto de 100 % nas duas datas. No jogo, Índia e China não têm
   mais fazenda à mão em 1950. As duas medidas não são iguais (força de tração e níveis de fazenda), mas a
