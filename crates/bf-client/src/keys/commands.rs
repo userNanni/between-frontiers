@@ -106,16 +106,19 @@ pub enum Category {
     Windows,
     Research,
     System,
+    /// The tools for drawing over the map; their keys answer only while that mode is on.
+    Pen,
 }
 
 impl Category {
-    pub const ALL: [Category; 6] = [
+    pub const ALL: [Category; 7] = [
         Category::Time,
         Category::Map,
         Category::Government,
         Category::Windows,
         Category::Research,
         Category::System,
+        Category::Pen,
     ];
 
     /// Fluent message with the category's name.
@@ -127,8 +130,19 @@ impl Category {
             Category::Windows => "keys-cat-windows",
             Category::Research => "keys-cat-research",
             Category::System => "keys-cat-system",
+            Category::Pen => "keys-cat-pen",
         }
     }
+}
+
+/// Which keys a command answers to. A layer's keys come before the base ones while its mode is
+/// on, and mean nothing while it is off, so the same key can serve both.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Layer {
+    #[default]
+    Base,
+    /// Drawing over the map.
+    Pen,
 }
 
 /// One action of the interface.
@@ -171,6 +185,14 @@ impl CommandDef {
     pub fn held(mut self) -> Self {
         self.held = true;
         self
+    }
+
+    /// The layer of the command's keys.
+    pub fn layer(&self) -> Layer {
+        match self.category {
+            Category::Pen => Layer::Pen,
+            _ => Layer::Base,
+        }
     }
 
     /// Fluent message with the command's name.
@@ -329,6 +351,23 @@ pub mod id {
     /// The sheet of every key, to read.
     pub const KEYS_SHEET: &str = "system.keys_sheet";
     pub const HUD_CENTER_BAND: &str = "hud.center_band";
+
+    /// Drawing over the map, on or off.
+    pub const PEN: &str = "map.pen";
+    /// The drawing tools, in the order of `pen::Tool::ALL`.
+    pub const PEN_TOOLS: [&str; 7] = [
+        "pen.move",
+        "pen.pen",
+        "pen.marker",
+        "pen.arrow",
+        "pen.text",
+        "pen.eraser",
+        "pen.laser",
+    ];
+    pub const PEN_COLORS: [&str; 4] = ["pen.color_1", "pen.color_2", "pen.color_3", "pen.color_4"];
+    pub const PEN_UNDO: &str = "pen.undo";
+    pub const PEN_REDO: &str = "pen.redo";
+    pub const PEN_CLEAR: &str = "pen.clear";
 }
 
 fn builtin() -> Vec<CommandDef> {
@@ -510,5 +549,32 @@ fn builtin() -> Vec<CommandDef> {
     out.push(CommandDef::new(FULLSCREEN, System).keys([k(F11), k(Enter).alt()]));
     out.push(CommandDef::new(KEYS_SHEET, System).keys([k(F1)]));
     out.push(CommandDef::new(HUD_CENTER_BAND, Windows));
+    out.push(CommandDef::new(PEN, Map).keys([k(KeyP)]).hint('X'));
+    let tools = [
+        (KeyV, 'V'),
+        (KeyP, 'P'),
+        (KeyM, 'M'),
+        (KeyA, 'A'),
+        (KeyT, 'T'),
+        (KeyE, 'E'),
+        (KeyK, 'K'),
+    ];
+    for (cmd, (key, hint)) in PEN_TOOLS.into_iter().zip(tools) {
+        out.push(CommandDef::new(cmd, Pen).keys([k(key)]).hint(hint));
+    }
+    for (cmd, hint) in PEN_COLORS.into_iter().zip(['1', '2', '3', '4']) {
+        out.push(CommandDef::new(cmd, Pen).hint(hint));
+    }
+    out.push(
+        CommandDef::new(PEN_UNDO, Pen)
+            .keys([k(KeyZ).ctrl()])
+            .hint('U'),
+    );
+    out.push(
+        CommandDef::new(PEN_REDO, Pen)
+            .keys([k(KeyZ).ctrl().shift(), k(KeyY).ctrl()])
+            .hint('R'),
+    );
+    out.push(CommandDef::new(PEN_CLEAR, Pen).keys([k(Delete)]).hint('C'));
     out
 }

@@ -48,6 +48,13 @@ impl State {
     }
 }
 
+/// The layer the drawn keyboard shows: the selected command's, or the keys outside any mode.
+fn key_layer(shared: &Shared, st: &State) -> crate::keys::Layer {
+    st.selected
+        .map(|c| shared.keys.layer_of(c))
+        .unwrap_or_default()
+}
+
 /// Colour of each category on the keyboard and in the list.
 pub fn category_color(c: Category) -> Color32 {
     match c {
@@ -57,6 +64,7 @@ pub fn category_color(c: Category) -> Color32 {
         Category::Windows => Color32::from_rgb(0x5D, 0x80, 0xBC),
         Category::Research => Color32::from_rgb(0x91, 0x6E, 0xB6),
         Category::System => Color32::from_rgb(0x84, 0x90, 0x9C),
+        Category::Pen => Color32::from_rgb(0xB9, 0xA2, 0x4A),
     }
 }
 
@@ -459,7 +467,7 @@ fn keyboard(shared: &mut Shared, ui: &mut Ui, st: &mut State, area: Rect) {
         Some(k) if !k.is_modifier() => {
             let chord = Chord::with_mods(k, st.layer);
             let label = chord_label(chord, layout, &shared.i18n);
-            match shared.keys.holder(chord) {
+            match shared.keys.holder_in(key_layer(shared, st), chord) {
                 Some(cmd) => format!("{label} — {}", name(shared, cmd)),
                 None => format!("{label} — {}", shared.tr("keys-free")),
             }
@@ -519,7 +527,7 @@ fn key_cap(
     let holder = if key.is_modifier() {
         None
     } else {
-        shared.keys.holder(chord)
+        shared.keys.holder_in(key_layer(shared, st), chord)
     };
     let category = holder
         .and_then(|c| shared.keys.registry().get(c))
@@ -544,7 +552,9 @@ fn key_cap(
         base
     };
     let selected = holder.is_some() && holder == st.selected;
-    let conflict = conflicts.iter().any(|c| c.chord == chord);
+    let conflict = conflicts
+        .iter()
+        .any(|c| c.chord == chord && shared.keys.layer_of(c.held_by) == key_layer(shared, st));
     let pending = st.pending.is_some_and(|p| p.chord == chord);
     let is_leader = key == crate::keys::leader::leader_key(shared.keys.config().leader);
     let stroke = if is_leader {
