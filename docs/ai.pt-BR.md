@@ -257,7 +257,7 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
   Com a chave, o passo da paz é contado em dinheiro da semana e vale os três meses do plano: sobe até um
   quarto de `peace_step`; desce o que três meses de `cut_share` dão, no mínimo o mesmo quarto de ponto, e
   chega à meta. As alavancas vão ao milésimo mais próximo, e não ao de baixo. A guerra não muda, e nada
-  novo vai ao save. O erro que sobra é o grão da alavanca: até meio milésimo do orçamento de bens por
+  novo vai ao save. A medida está em `docs/war.pt-BR.md` ("O passo da paz, medido"). O erro que sobra é o grão da alavanca: até meio milésimo do orçamento de bens por
   plano (0,015 ponto do PIB quando o Estado gasta 30 % do PIB em bens).
 - **Ritmo de leitura:** a ameaça é lida uma vez por trimestre (as medidas de relações são quase
   todo o custo, cerca de 12 ms); quem está em guerra replaneja todo mês.
