@@ -7,8 +7,9 @@ use std::collections::BTreeSet;
 
 use bf_i18n::{Arg, I18n};
 use bf_sim::sea::{Holders, PassageKind, Route, RouteOptions, Season};
+use bf_ui_kit::palette::sea as sea_colors;
 use bf_ui_kit::theme::{sans, sans_semibold};
-use bf_ui_kit::tokens::{color, size, space};
+use bf_ui_kit::tokens::{color, radius, size, space};
 use bf_ui_kit::{Button, ButtonSize};
 use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, TextureHandle, Ui, Vec2};
 
@@ -239,23 +240,21 @@ pub fn show(
             continue;
         }
         let name = src.i18n.tr(&format!("sea-zone-{}", z.key));
-        let font = sans(if area > 60_000.0 { 13.0 } else { 11.0 });
+        let font = sans(if area > 60_000.0 {
+            size::SMALL
+        } else {
+            size::MARK
+        });
         for d in [Vec2::new(1.0, 1.0), Vec2::new(-1.0, -1.0)] {
             painter.text(
                 at + d,
                 Align2::CENTER_CENTER,
                 &name,
                 font.clone(),
-                Color32::from_black_alpha(160),
+                sea_colors::NAME_SHADOW,
             );
         }
-        painter.text(
-            at,
-            Align2::CENTER_CENTER,
-            &name,
-            font,
-            Color32::from_rgb(214, 228, 240),
-        );
+        painter.text(at, Align2::CENTER_CENTER, &name, font, sea_colors::NAME);
     }
 
     // The route, as a line through the zones it crosses.
@@ -287,7 +286,7 @@ pub fn show(
         let line: Vec<Pos2> = points.into_iter().map(to_screen).collect();
         painter.add(egui::Shape::line(
             line.clone(),
-            Stroke::new(5.0, Color32::from_black_alpha(140)),
+            Stroke::new(5.0, sea_colors::ROUTE_CASING),
         ));
         painter.add(egui::Shape::line(
             line,
@@ -300,7 +299,7 @@ pub fn show(
                 to_screen(c),
                 5.0,
                 color::ACCENT,
-                Stroke::new(1.5, Color32::BLACK),
+                Stroke::new(1.5, sea_colors::ROUTE_END),
             );
         }
     }
@@ -321,7 +320,7 @@ pub fn show(
         } else if on_route.contains(&id) {
             color::ACCENT_HOVER
         } else {
-            Color32::from_rgb(235, 228, 210)
+            sea_colors::PASSAGE
         };
         if !map_rect.contains_rect(Rect::from_center_size(at, Vec2::splat(16.0))) {
             continue;
@@ -339,19 +338,14 @@ pub fn show(
             PassageKind::Canal => {
                 painter.rect(
                     Rect::from_center_size(at, Vec2::splat(rad * 2.0)),
-                    2,
+                    radius::XS,
                     fill,
-                    Stroke::new(1.5, Color32::from_black_alpha(200)),
+                    Stroke::new(1.5, sea_colors::PASSAGE_EDGE),
                     egui::StrokeKind::Inside,
                 );
             }
             PassageKind::Strait => {
-                painter.circle(
-                    at,
-                    rad,
-                    fill,
-                    Stroke::new(1.5, Color32::from_black_alpha(200)),
-                );
+                painter.circle(at, rad, fill, Stroke::new(1.5, sea_colors::PASSAGE_EDGE));
             }
         }
         let typed = keys::item(ui, 'E', format!("sea.strait.{}", s.key), &s.key, r);

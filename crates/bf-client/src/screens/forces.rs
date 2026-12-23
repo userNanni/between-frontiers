@@ -6,7 +6,7 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::game::GameCommand;
 use bf_sim::war::Domain;
-use bf_ui_kit::tokens::{color, space};
+use bf_ui_kit::tokens::{color, radius, space};
 use bf_ui_kit::{Button, ButtonSize};
 use egui::Ui;
 
@@ -1929,10 +1929,10 @@ fn army(ui: &mut Ui, i18n: &I18n, a: &crate::army_view::ArmyView) {
     let width = ui.available_width().min(420.0);
     let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
     let p = ui.painter();
-    p.rect_filled(rect, 3.0, color::SURFACE_SUNKEN);
+    p.rect_filled(rect, radius::SM, color::SURFACE_SUNKEN);
     let mut fill = rect;
     fill.set_width(rect.width() * (a.total.min(1000) as f32 / 1000.0));
-    p.rect_filled(fill, 3.0, color::ACCENT);
+    p.rect_filled(fill, radius::SM, color::ACCENT);
     for (t, c) in [(a.down, color::TEXT_MUTED), (a.up, color::ACCENT_HOVER)] {
         let x = rect.left() + rect.width() * (t.min(1000) as f32 / 1000.0);
         p.vline(x, rect.expand(3.0).y_range(), egui::Stroke::new(1.5, c));

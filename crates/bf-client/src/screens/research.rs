@@ -9,8 +9,9 @@ use std::collections::BTreeSet;
 use bf_i18n::{Arg, I18n};
 use bf_sim::econ::Catalogue;
 use bf_sim::research::{ERAS, FIELDS, LEVELS_PER_ERA, Stage, TechTree};
+use bf_ui_kit::palette::tech as tech_colors;
 use bf_ui_kit::theme::{sans, sans_semibold};
-use bf_ui_kit::tokens::{color, radius, space};
+use bf_ui_kit::tokens::{color, radius, size, space};
 use bf_ui_kit::{Button, ButtonSize};
 use egui::epaint::CubicBezierShape;
 use egui::text::{LayoutJob, TextWrapping};
@@ -39,11 +40,11 @@ pub struct ResearchResponse {
 
 pub fn stage_color(stage: Stage) -> Color32 {
     match stage {
-        Stage::Unknown => color::TEXT_FAINT,
-        Stage::Science => Color32::from_rgb(0x7A, 0x9C, 0xC6),
-        Stage::Prototype => color::ACCENT,
-        Stage::Industrial => color::POSITIVE,
-        Stage::Diffused => Color32::from_rgb(0xA8, 0xD8, 0x8E),
+        Stage::Unknown => tech_colors::UNKNOWN,
+        Stage::Science => tech_colors::SCIENCE,
+        Stage::Prototype => tech_colors::PROTOTYPE,
+        Stage::Industrial => tech_colors::INDUSTRIAL,
+        Stage::Diffused => tech_colors::DIFFUSED,
     }
 }
 
@@ -66,22 +67,6 @@ fn open(tree: &TechTree, view: &ResearchView, t: usize) -> bool {
 fn closed_by_programme(tree: &TechTree, view: &ResearchView, t: usize) -> bool {
     tree.techs[t].programme_only && !view.programme
 }
-
-/// Colour of each field, in the order of `FIELDS`.
-pub const FIELD_COLORS: [Color32; 12] = [
-    Color32::from_rgb(0x8F, 0xB8, 0x60),
-    Color32::from_rgb(0xB0, 0x8A, 0x5A),
-    Color32::from_rgb(0xE0, 0xB0, 0x40),
-    Color32::from_rgb(0x9A, 0xA4, 0xB0),
-    Color32::from_rgb(0xB0, 0x7C, 0xC6),
-    Color32::from_rgb(0xD0, 0x88, 0x50),
-    Color32::from_rgb(0x60, 0xB0, 0xE0),
-    Color32::from_rgb(0x50, 0xC8, 0xB0),
-    Color32::from_rgb(0x70, 0x90, 0xE0),
-    Color32::from_rgb(0xE0, 0x70, 0x80),
-    Color32::from_rgb(0xC0, 0x50, 0x48),
-    Color32::from_rgb(0xD0, 0xA0, 0xC8),
-];
 
 /// Where each card sits in the tree, in tree units.
 pub struct TreeLayout {
@@ -284,8 +269,7 @@ pub fn show(
         .layout
         .take()
         .unwrap_or_else(|| TreeLayout::new(tree));
-    ui.painter()
-        .rect_filled(screen, 0, Color32::from_black_alpha(120));
+    ui.painter().rect_filled(screen, 0, color::SCRIM_WINDOW);
     let panel = Rect::from_min_max(
         screen.min + Vec2::new(space::XL, 72.0),
         screen.max - Vec2::splat(space::XL),
@@ -376,7 +360,7 @@ pub fn show(
         ui.spacing_mut().item_spacing.x = space::XS;
         let all = ui.selectable_label(
             camera.field.is_none(),
-            egui::RichText::new(i18n.tr("research-all-fields")).font(sans(12.5)),
+            egui::RichText::new(i18n.tr("research-all-fields")).font(sans(size::NOTE)),
         );
         if all.clicked() || keys::item(ui, 'Z', "research.field.all".into(), "all", all.rect) {
             camera.field = None;
@@ -387,13 +371,13 @@ pub fn show(
             job.append(
                 "● ",
                 0.0,
-                egui::TextFormat::simple(sans(12.5), FIELD_COLORS[f]),
+                egui::TextFormat::simple(sans(size::NOTE), tech_colors::FIELDS[f]),
             );
             job.append(
                 &i18n.tr(&format!("tech-field-{field}")),
                 0.0,
                 egui::TextFormat::simple(
-                    sans(12.5),
+                    sans(size::NOTE),
                     if on { color::TEXT } else { color::TEXT_MUTED },
                 ),
             );
@@ -408,7 +392,7 @@ pub fn show(
         let search = ui.add(
             egui::TextEdit::singleline(&mut camera.query)
                 .id(ui.make_persistent_id("research-search"))
-                .font(sans(12.5))
+                .font(sans(size::NOTE))
                 .hint_text(i18n.tr("research-search-hint"))
                 .desired_width(260.0)
                 .event_filter(bf_ui_kit::ESCAPE_KEPT),
@@ -537,7 +521,7 @@ fn graph(
             painter.rect_filled(
                 Rect::from_x_y_ranges(a..=b, canvas.y_range()),
                 0,
-                Color32::from_white_alpha(5),
+                color::BAND,
             );
         }
     }
@@ -693,7 +677,7 @@ fn graph(
                 Pos2::new(x, header.top() + 5.0),
                 Align2::LEFT_TOP,
                 i18n.tr(&format!("tech-era-{era}")).to_uppercase(),
-                sans_semibold(11.0),
+                sans_semibold(size::MARK),
                 color::ACCENT,
             );
         }
@@ -714,7 +698,7 @@ fn graph(
             Pos2::new(x, header.top() + 21.0),
             Align2::LEFT_TOP,
             label,
-            sans(12.0),
+            sans(size::HINT),
             color::TEXT_MUTED,
         );
     }
@@ -806,7 +790,7 @@ fn card(
             r.left_bottom() - Vec2::new(0.0, 5.0),
             Vec2::new(r.width(), 5.0),
         );
-        painter.rect_filled(strip, 2.0, dim(stage_color(stage), t));
+        painter.rect_filled(strip, radius::XS, dim(stage_color(stage), t));
         return picked;
     }
 
@@ -816,7 +800,7 @@ fn card(
     painter.circle_filled(
         Pos2::new(inner.left() + dot, inner.top() + 8.0 * z),
         dot,
-        dim(FIELD_COLORS[usize::from(tech.field)], t),
+        dim(tech_colors::FIELDS[usize::from(tech.field)], t),
     );
     let name_left = inner.left() + dot * 2.0 + 5.0 * z;
     let name = i18n.tr(&format!("tech-{}", tech.key));
@@ -825,7 +809,8 @@ fn card(
     } else {
         color::TEXT
     };
-    let mut job = LayoutJob::simple_singleline(name, sans_semibold(13.5 * z), dim(name_color, t));
+    let mut job =
+        LayoutJob::simple_singleline(name, sans_semibold(size::TREE_NAME * z), dim(name_color, t));
     job.wrap = TextWrapping {
         max_width: inner.right() - name_left,
         max_rows: 1,
@@ -857,14 +842,14 @@ fn card(
         Pos2::new(inner.left(), line),
         Align2::LEFT_TOP,
         status,
-        sans(12.0 * z),
+        sans(size::HINT * z),
         dim(status_color, t),
     );
     painter.text(
         Pos2::new(inner.right(), line),
         Align2::RIGHT_TOP,
         tech.demonstrated.to_string(),
-        sans(11.0 * z),
+        sans(size::MARK * z),
         dim(color::TEXT_FAINT, t),
     );
     // The four-step track.
@@ -879,7 +864,7 @@ fn card(
             Pos2::new(track.left() + i as f32 * (step_w + gap), track.top()),
             Vec2::new(step_w, track.height()),
         );
-        painter.rect_filled(seg, 2.0, dim(color::SURFACE_SUNKEN, t));
+        painter.rect_filled(seg, radius::XS, dim(color::SURFACE_SUNKEN, t));
         let filled = if stage >= *s {
             1.0
         } else if stage.next() == Some(*s) {
@@ -890,7 +875,7 @@ fn card(
         if filled > 0.0 {
             let mut done = seg;
             done.set_width(seg.width() * filled);
-            painter.rect_filled(done, 2.0, dim(stage_color(*s), t));
+            painter.rect_filled(done, radius::XS, dim(stage_color(*s), t));
         }
     }
     picked
@@ -928,7 +913,7 @@ fn minimap(
         } else {
             stage_color(stage)
         };
-        painter.rect_filled(r, 0.5, c);
+        painter.rect_filled(r, radius::HAIR, c);
     }
     let seen = Rect::from_min_max(
         at(camera.to_tree(canvas, canvas.min)),
@@ -937,7 +922,7 @@ fn minimap(
     .intersect(inner);
     painter.rect_stroke(
         seen,
-        2.0,
+        radius::XS,
         Stroke::new(1.5, color::ACCENT),
         egui::StrokeKind::Inside,
     );
@@ -994,7 +979,7 @@ fn controls(ui: &mut Ui, canvas: Rect, i18n: &I18n, camera: &mut TreeCamera, lay
         let response = ui
             .put(
                 r,
-                egui::Button::new(egui::RichText::new(label).font(sans_semibold(13.0)))
+                egui::Button::new(egui::RichText::new(label).font(sans_semibold(size::SMALL)))
                     .fill(color::SURFACE_RAISED)
                     .stroke(Stroke::new(1.0, color::BORDER)),
             )
@@ -1022,7 +1007,7 @@ fn controls(ui: &mut Ui, canvas: Rect, i18n: &I18n, camera: &mut TreeCamera, lay
         Pos2::new(x + space::XS, base.y + h * 0.5),
         Align2::LEFT_CENTER,
         format!("{:.0} %", camera.zoom * 100.0),
-        sans(12.0),
+        sans(size::HINT),
         color::TEXT_FAINT,
     );
 }
@@ -1040,12 +1025,12 @@ fn tooltip(
     ui.set_max_width(320.0);
     ui.label(
         egui::RichText::new(i18n.tr(&format!("tech-{}", tech.key)))
-            .font(sans_semibold(14.0))
+            .font(sans_semibold(size::LABEL))
             .color(color::TEXT),
     );
     ui.label(
         egui::RichText::new(i18n.tr(&format!("tech-{}-desc", tech.key)))
-            .font(sans(13.0))
+            .font(sans(size::SMALL))
             .color(color::TEXT_MUTED),
     );
     ui.add_space(space::XS);
@@ -1057,13 +1042,13 @@ fn tooltip(
                 ("cost", Arg::String(tech.cost.to_string())),
             ],
         ))
-        .font(sans(12.5)),
+        .font(sans(size::NOTE)),
     );
     let names = |list: Vec<String>| list.join(", ");
     if closed_by_programme(tree, view, t) {
         ui.label(
             egui::RichText::new(i18n.tr("research-programme-only"))
-                .font(sans(12.5))
+                .font(sans(size::NOTE))
                 .color(color::DANGER),
         );
     }
@@ -1076,7 +1061,7 @@ fn tooltip(
         );
         ui.label(
             egui::RichText::new(i18n.tr_args("research-requires", &[("list", Arg::String(req))]))
-                .font(sans(12.5)),
+                .font(sans(size::NOTE)),
         );
     }
     let mut unlocks: Vec<String> = tech
@@ -1101,7 +1086,7 @@ fn tooltip(
             egui::RichText::new(
                 i18n.tr_args("research-unlocks", &[("list", Arg::String(names(unlocks)))]),
             )
-            .font(sans(12.5)),
+            .font(sans(size::NOTE)),
         );
     }
     use super::tech_unlocks as tu;
@@ -1109,7 +1094,7 @@ fn tooltip(
         if !list.is_empty() {
             ui.label(
                 egui::RichText::new(i18n.tr_args(key, &[("list", Arg::String(names(list)))]))
-                    .font(sans(12.5)),
+                    .font(sans(size::NOTE)),
             );
         }
     };
@@ -1132,7 +1117,7 @@ fn tooltip(
         if missing.is_empty() {
             ui.label(
                 egui::RichText::new(i18n.tr("research-missing-none"))
-                    .font(sans(12.5))
+                    .font(sans(size::NOTE))
                     .color(color::POSITIVE),
             );
         } else {
@@ -1152,7 +1137,7 @@ fn tooltip(
                         ("list", Arg::String(list)),
                     ],
                 ))
-                .font(sans(12.5))
+                .font(sans(size::NOTE))
                 .color(color::ACCENT),
             );
         }
@@ -1168,7 +1153,7 @@ fn tooltip(
                 ),
             ],
         ))
-        .font(sans(12.5))
+        .font(sans(size::NOTE))
         .color(color::TEXT_FAINT),
     );
     let first = view.firsts[t][Stage::Industrial as usize];
@@ -1178,14 +1163,14 @@ fn tooltip(
                 "research-first-industrial",
                 &[("year", Arg::String(first.to_string()))],
             ))
-            .font(sans(12.5))
+            .font(sans(size::NOTE))
             .color(color::TEXT_FAINT),
         );
     }
     if tech.state_buyer {
         ui.label(
             egui::RichText::new(i18n.tr("research-state-buyer"))
-                .font(sans(12.5))
+                .font(sans(size::NOTE))
                 .color(color::TEXT_FAINT),
         );
     }

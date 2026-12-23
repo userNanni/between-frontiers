@@ -17,7 +17,7 @@ use bf_i18n::{Arg, I18n};
 use bf_sim::econ::levers::{Bottleneck, WorkKey};
 use bf_sim::econ::state::PUBLIC_CATEGORIES;
 use bf_sim::game::GameCommand;
-use bf_ui_kit::tokens::{color, size, space};
+use bf_ui_kit::tokens::{color, radius, size, space};
 use bf_ui_kit::{Button, ButtonSize};
 use egui::{Align, Layout, Rect, RichText, Sense, Ui, vec2};
 use laplace_schelling::calendar::Date;
@@ -407,10 +407,11 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         x += cols.state;
         // Progress: a bar and the share done.
         let bar = Rect::from_min_size(egui::pos2(x, line.center().y - 3.0), vec2(BAR, 6.0));
-        ui.painter().rect_filled(bar, 3.0, color::SURFACE_HOVER);
+        ui.painter()
+            .rect_filled(bar, radius::SM, color::SURFACE_HOVER);
         ui.painter().rect_filled(
             Rect::from_min_size(bar.min, vec2(BAR * r.progress.clamp(0.0, 1.0) as f32, 6.0)),
-            3.0,
+            radius::SM,
             color::ACCENT,
         );
         cell(
@@ -865,7 +866,7 @@ fn kinds_by_sector(
                 egui::Color32::TRANSPARENT
             };
             let painter = ui.painter();
-            painter.rect_filled(rect, 4.0, fill);
+            painter.rect_filled(rect, radius::ROW, fill);
             let y = rect.center().y;
             let tint = if picked { color::ACCENT } else { color::TEXT };
             painter.text(

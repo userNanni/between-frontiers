@@ -23,6 +23,7 @@ pub mod local;
 pub mod migration;
 pub mod money;
 pub mod monthly;
+pub mod mood;
 pub mod occupier;
 pub mod payments;
 pub mod private_debt;

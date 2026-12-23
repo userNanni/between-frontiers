@@ -22,11 +22,12 @@ use std::collections::BTreeSet;
 use bf_i18n::{Arg, I18n};
 use bf_sim::game::GameCommand;
 use bf_sim::war::fronts::Place;
-use bf_ui_kit::tokens::{color, size, space};
+use bf_ui_kit::palette;
+use bf_ui_kit::tokens::{color, radius, size, space};
 use bf_ui_kit::{Button, ButtonSize};
 use egui::{RichText, Sense, Ui, vec2};
 
-use crate::fronts_view::{COLOURS, DivisionRow, FrontRow, FrontsView};
+use crate::fronts_view::{DivisionRow, FrontRow, FrontsView};
 use crate::keys;
 use crate::text::{country_name, with_article};
 use crate::war_view::WarView;
@@ -134,10 +135,9 @@ fn division_name(i18n: &I18n, d: &DivisionRow) -> String {
     )
 }
 
-fn swatch(ui: &mut Ui, c: [u8; 3]) {
+fn swatch(ui: &mut Ui, c: palette::Rgb) {
     let (r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
-    ui.painter()
-        .rect_filled(r, 2.0, egui::Color32::from_rgb(c[0], c[1], c[2]));
+    ui.painter().rect_filled(r, radius::XS, palette::fill(c));
 }
 
 fn danger(ui: &mut Ui, text: &str) {
@@ -452,7 +452,7 @@ fn fronts(
     for (i, f) in v.fronts.iter().enumerate() {
         let n = (i + 1).to_string();
         ui.horizontal(|ui| {
-            swatch(ui, COLOURS[f.colour]);
+            swatch(ui, palette::map::FRONTS[f.colour]);
             // The name frames the front on the map.
             let b = Button::ghost(&place_name(i18n, v, Place::Front(f.id)))
                 .size(ButtonSize::Small)
@@ -898,7 +898,7 @@ fn divisions(ui: &mut Ui, i18n: &I18n, v: &FrontsView, state: &mut FrontsUi, out
                     egui::Color32::TRANSPARENT
                 };
                 let painter = ui.painter();
-                painter.rect_filled(rect, 3.0, fill);
+                painter.rect_filled(rect, radius::SM, fill);
                 let y = rect.center().y;
                 let tint = if on { color::ACCENT } else { color::TEXT };
                 painter.text(

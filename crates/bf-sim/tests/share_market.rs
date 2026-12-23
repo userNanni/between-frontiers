@@ -60,8 +60,43 @@ fn a_save_keeps_the_shares() {
     // A version 87 save lacks the field; the shares start again.
     let w = run("", Date::new(1925, 1, 9));
     let mut b = encode_world(&w, None).unwrap();
-    assert_eq!(b.pop(), Some(0));
+    // The empty mood (89) and shares (88).
+    assert_eq!([b.pop(), b.pop()], [Some(0); 2]);
     let at = WORLD_MAGIC.len();
     b[at..at + 4].copy_from_slice(&87u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
+}
+
+/// The mood needs its switch and the share market; with both, every market has one and a chart of
+/// its months, the save keeps them and the hash leaves the chart out.
+#[test]
+fn the_mood_only_under_its_switch() {
+    let until = Date::new(1925, 5, 2);
+    let off = run("confidence,share_market", until);
+    assert!(off.mood.is_empty() && off.mood.of(0).is_none());
+    assert!(run("confidence,market_mood", until).mood.is_empty());
+    let on = run("confidence,share_market,market_mood", until);
+    assert_eq!(on.mood.markets.len(), on.econ.markets.len());
+    let usa = on.countries.iter().position(|(_, c)| c.tag == "USA");
+    let m = on.mood.of(usa.unwrap()).unwrap();
+    assert!(m.now.mood > 0, "the rise of 1924 is good news: {m:?}");
+    let last = m.chart.points().last().copied().unwrap();
+    assert_eq!((last.0, last.1), (1925, 5));
+    let back = decode_world(&encode_world(&on, None).unwrap()).unwrap();
+    assert_eq!(back.mood, on.mood);
+    let mut other = on.clone();
+    other.mood.markets[0].chart.months.clear();
+    let hash = |w: &GameWorld| laplace_schelling::hash::hash_of(w);
+    assert_eq!(hash(&other), hash(&on));
+    other.mood.markets[0].now.mood += 1;
+    assert_ne!(hash(&other), hash(&on));
+    // A version 88 save lacks the field; the mood starts again.
+    let w = run("confidence,share_market", Date::new(1925, 3, 2));
+    let mut b = encode_world(&w, None).unwrap();
+    assert_eq!(b.pop(), Some(0));
+    let at = WORLD_MAGIC.len();
+    b[at..at + 4].copy_from_slice(&88u32.to_le_bytes());
+    let old = decode_world(&b).unwrap();
+    assert_eq!((hash(&old), &old.shares), (hash(&w), &w.shares));
+    assert!(old.mood.is_empty());
 }

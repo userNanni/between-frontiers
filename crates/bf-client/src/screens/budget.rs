@@ -188,7 +188,7 @@ pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
         bf_ui_kit::columns(ui, figures.len(), |cols| {
             for (ui, (label, value, of, tone, tip)) in cols.iter_mut().zip(figures) {
                 let block = ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.spacing_mut().item_spacing.y = space::XXS;
                     bf_ui_kit::small(ui, &i18n.tr(label));
                     ui.label(
                         egui::RichText::new(value)

@@ -1,7 +1,10 @@
 //! The campaign: map, top bar with date and speed, in-game menu.
 
-use bf_ui_kit::{Button, tokens::space};
-use egui::{Color32, Rect, Sense, Ui};
+use bf_ui_kit::{
+    Button,
+    tokens::{color, space},
+};
+use egui::{Rect, Sense, Ui};
 
 use super::government::Tab;
 use super::{country_panel, pick::paint_tip, region, top_bar};
@@ -1824,8 +1827,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
 
     // In-game menu
     if state.menu_open {
-        ui.painter()
-            .rect_filled(rect, 0, Color32::from_black_alpha(140));
+        ui.painter().rect_filled(rect, 0, color::SCRIM);
         let panel = Rect::from_center_size(rect.center(), egui::vec2(360.0, 400.0));
         keys::cover(ui, rect);
         super::frame(ui, panel, "game-menu");
@@ -1908,8 +1910,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
     }
     // Saving with a name: a small dialog over the map.
     if let Some(mut name) = state.naming.take() {
-        ui.painter()
-            .rect_filled(rect, 0, Color32::from_black_alpha(140));
+        ui.painter().rect_filled(rect, 0, color::SCRIM);
         let panel = Rect::from_center_size(rect.center(), egui::vec2(420.0, 200.0));
         keys::cover(ui, rect);
         super::frame(ui, panel, "save-named");
