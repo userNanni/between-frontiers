@@ -240,6 +240,9 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
 
   Com a regra `fronts` ligada, as duas aparecem juntas e podem discordar: no caso da passada, a
   aba Guerra mostrava "Atacar" e as frentes, "manter".
+- **Objetivo de outro inimigo (print 416).** A lista do objetivo traz todo estado inimigo vizinho
+  da frente: a frente contra a Polônia oferece a Bucovina, da Romênia. Candidato: filtrar pelo
+  inimigo da frente ou dizer o país na linha.
 
 ### Suprimento pela rota (prints 400 e 401, FN1 e FN1b)
 
@@ -570,6 +573,11 @@ rolagem fica onde estava.
 - **Sujeito sem artigo.** Em frases corridas o país como sujeito ainda vem sem artigo ("Itália
   ganha uma causa contra você").
 
+### Orçamento na pasta (print 440)
+
+- O nome "Escolas, hospitais e pesquisa" passa da coluna dos nomes e empurra a barra da linha
+  alguns pixels para a direita das outras.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o
@@ -651,6 +659,11 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
   - Conferido em `trades-1925.pt-BR.md`: o erro é geral, vem dos bancos, do comércio e da
     produtividade única por país, e o conserto é a decisão OF1.
 
+- **Importação por grupo de bens na Itália (aba Comércio, print 444, julho de 1926, rd1).** A soma
+  líquida da última semana × 52 dá US$ 4,7 bilhões de energia, contra US$ 1,7 milhão de bens de
+  consumo e US$ 58,7 mil de bens de capital. Pode ser só o líquido, que esconde o que o país compra
+  e vende do mesmo grupo, ou falta de comércio desses bens. Fica para a calibração.
+
 ## Mapa em máquina sem placa de vídeo
 
 - **Interruptor "divisas lisas" nas opções gráficas.** Quando o processador faz o desenho, o quadro
@@ -658,6 +671,12 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
   2026-12-23, 1920 × 1080). Com placa, mesmo integrada, os dois empatam. A saída barata é um
   interruptor ligado por padrão: `MapView::vector` já existe e, desligado, o mapa volta à imagem em
   todas as distâncias.
+
+## Lavoura do mapa de perto
+
+- **O vale do Nilo sai como deserto** (print 454): o clima e a lavoura são por estado, e o vale é uma
+  faixa estreita de estados desérticos. Ideia: dentro do estado, pôr os talhões primeiro perto dos
+  rios e fora do deserto, com a mesma quantidade do dado. Depende dos rios no mapa.
 
 ## Anotados antes
 

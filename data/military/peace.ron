@@ -83,6 +83,17 @@
     //   within the ceiling of the call-up and the equipment in the depot when those rules are on)
     //   and those already called up. False: the standing formations alone.
     depot_cap: Some((stock_mille: 1000, ammo_weeks: 4, ammo_called: true)),
+    // GV3 (switch training_by_class, off, with forces_1925_quality; war::training): the training of
+    // the armies of 1925 improves by the class.
+    // - career_mille: as conscript_pay.cadre_mille above, the same sources.
+    // - months: as law_months of the reserve; the volunteers' as budget.volunteer_months.
+    // - volunteer_law: the effect of volunteer_army, as conscript_pay's.
+    // - reference: the three armies whose median spending per man is the full equipment of
+    //   forces_quality.ron; here their budget per soldier in the first week of the game.
+    training: Some((
+        career_mille: 150, months: [(0, 84), (300, 12), (800, 24)], volunteer_law: 20,
+        reference: ["FRA", "ITA", "JAP"],
+    )),
     // AE1a (switch founding_army, off): the army of a country born during the campaign moves toward
     // the median share under arms of the countries with an army and the same military law.
     // - laws: the `conscription` effect from which each group starts (data/politics/laws.ron:
@@ -178,6 +189,10 @@
     // - peace_step 5 a year, cut_share 100 a month: rearming takes years (the 1930s),
     //   demobilizing months (1919, 1946). DESIGN VALUES, no page read. Harrison's table shows
     //   how high a prewar mobilization went: Germany 23 % and Japan 22 % in 1939, the UK 15 %.
+    // - gap_share 33 a month: a third of the gap closed in a year (0.967^12 = 0.67), the owner's
+    //   GV4 A. Studies of military spending find 20 to 35 % of the gap a year (Nordhaus, Oneal and
+    //   Russett) and 37 to 52 % (Eloranta, 1920-38), on logarithms; the share in points of GDP is
+    //   a simplification. DESIGN VALUE (switch `peace_budget_gap`).
     // - threat_full 4000: the whole ceiling with hostile power that reaches it at four times its
     //   own. Set so that the target of 1925 (the threats of 1925 are 80 to 1,050) gives the ten
     //   largest economies their order against each other in the COW's milex
@@ -188,6 +203,7 @@
         threat_full: 4000,
         peace_step: 5,
         cut_share: 100,
+        gap_share: 33,
         war_cap: 500,
         support_full: 600,
         war_step: 20,

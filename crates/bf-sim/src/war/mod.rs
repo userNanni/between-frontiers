@@ -50,6 +50,7 @@ pub mod nuclear_use;
 pub mod occupation;
 pub mod programme;
 pub mod range;
+pub mod rearm;
 pub mod record;
 pub mod reserve;
 pub mod resettle;
@@ -64,6 +65,7 @@ pub mod system;
 pub mod target;
 pub mod terrain;
 pub mod third;
+pub mod training;
 pub mod view;
 
 use std::path::Path;
@@ -183,6 +185,9 @@ pub fn load(
     let peace = if peace_path.is_file() {
         let peace = read::<PeaceRules>(&peace_path)?;
         if let Some(why) = peace.conscript_pay.as_ref().and_then(|r| r.check()) {
+            return Err(format!("{}: {why}", peace_path.display()));
+        }
+        if let Some(Err(why)) = peace.training.as_ref().map(|r| r.validate()) {
             return Err(format!("{}: {why}", peace_path.display()));
         }
         Some(peace)

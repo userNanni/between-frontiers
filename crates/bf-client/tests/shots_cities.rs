@@ -1,0 +1,161 @@
+//! Prints of the cities and the landmarks up close, and what a frame costs with them.
+//! `cargo test -p bf-client --release --test shots_cities -- --ignored`; images in
+//! `target/screenshots/cities/`.
+
+#[path = "common/shots.rs"]
+mod shots;
+
+use bf_client::map::Camera;
+use bf_client::map::landmark::{MonumentDef, Name, Origin};
+use laplace_schelling::calendar::Date;
+use shots::*;
+
+const THEME: &str = "cities";
+
+type App<'a> = egui_kittest::Harness<'a, bf_client::App>;
+
+fn settle(h: &mut App<'_>) {
+    for _ in 0..40 {
+        std::thread::sleep(std::time::Duration::from_millis(25));
+        h.run_steps(1);
+    }
+}
+
+fn look(h: &mut App<'_>, (lon, lat): (f64, f64), zoom: f32) {
+    let shared = &mut h.state_mut().shared;
+    let world = shared.world.as_ref().expect("the world");
+    let (x, y) = bf_client::world::project(&world.map.meta, lon, lat).expect("on the map");
+    let view = shared.map_view.as_mut().expect("the map");
+    view.camera = Some(Camera {
+        center: egui::pos2(x, y),
+        zoom,
+    });
+}
+
+fn game(user: &std::path::Path, size: egui::Vec2) -> App<'static> {
+    let s = session(
+        "BEL",
+        Date::new(1925, 1, 8),
+        bf_sim::data::GameData::load(&root())
+            .expect("game data")
+            .switches,
+    );
+    let save = write_campaign(user, &s, "Cidades", "BEL");
+    let mut h = harness(user.to_owned(), "pt-BR", size);
+    open(&mut h, save);
+    settle(&mut h);
+    h
+}
+
+fn user(name: &str) -> std::path::PathBuf {
+    let user = std::env::temp_dir().join(format!("bf-cities-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&user);
+    user
+}
+
+const PARIS: (f64, f64) = (2.32, 48.87);
+const LONDON: (f64, f64) = (-0.10, 51.50);
+const TOKYO: (f64, f64) = (139.75, 35.68);
+const AGRA: (f64, f64) = (78.042, 27.175);
+
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn cities() {
+    let user = user("shots");
+    for (size, tag) in [
+        (egui::vec2(1920.0, 1080.0), "1920"),
+        (egui::vec2(1280.0, 720.0), "1280"),
+    ] {
+        let mut h = game(&user, size);
+        {
+            // An example out of the date rule: built in 1958, it shows only by a decision.
+            let shared = &mut h.state_mut().shared;
+            let world = shared.world.as_ref().expect("the world");
+            let tower = MonumentDef {
+                key: "tokyo_tower".into(),
+                name: Name {
+                    pt: "Torre de Tóquio".into(),
+                    en: "Tokyo Tower".into(),
+                },
+                state: "JPN-TOKYO".into(),
+                position: (139.74556, 35.65861),
+                model: "tokyo_tower".into(),
+                origin: Origin::Existing,
+                town: None,
+                source: String::new(),
+            };
+            let view = shared.map_view.as_mut().expect("the map");
+            view.cities.add(&tower, world);
+        }
+        for (name, at) in [
+            ("470-paris", PARIS),
+            ("471-london", LONDON),
+            ("472-tokyo-example-out-of-date", TOKYO),
+            ("473-agra", AGRA),
+        ] {
+            for (how, zoom) in [("near", 40.0), ("middle", 16.0), ("far", 6.0)] {
+                look(&mut h, at, zoom);
+                settle(&mut h);
+                shot(&mut h, THEME, &format!("{name}-{how}-{tag}"));
+            }
+        }
+        // Away from any city: whether the ground, the borders and the coast hold that close.
+        for (name, at) in [
+            ("474-border-spain-portugal", (-6.95, 38.4)),
+            ("475-coast-brittany", (-4.65, 48.15)),
+            ("476-border-rhine", (7.58, 48.15)),
+            ("477-many-cities", (5.8, 51.2)),
+        ] {
+            for zoom in [16.0, 40.0] {
+                look(&mut h, at, zoom);
+                settle(&mut h);
+                shot(&mut h, THEME, &format!("{name}-{zoom}-{tag}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// Each frame is drawn and read back, so the figures count the reading too: what matters is the
+/// difference between the zooms, and between the map with its cities and without.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn frame_cost() {
+    let user = user("cost");
+    for size in [egui::vec2(1280.0, 720.0), egui::vec2(1920.0, 1080.0)] {
+        let mut h = game(&user, size);
+        let mut other = bf_client::map::cities::Cities::default();
+        for zoom in [1.0, 3.0, 6.0, 16.0, 40.0] {
+            // One way and the other in turns, so that a busy machine weighs on both alike.
+            let mut times = [Vec::new(), Vec::new()];
+            for round in 0..8 {
+                for with in [1, 0] {
+                    for i in 0..12 {
+                        // Moving by the same share of the screen at every zoom.
+                        let step = f64::from(round * 12 + i) * 0.05 / f64::from(zoom);
+                        look(&mut h, (PARIS.0 + step, PARIS.1), zoom);
+                        let t = std::time::Instant::now();
+                        h.run_steps(1);
+                        h.render().expect("render");
+                        if i >= 2 {
+                            times[with].push(t.elapsed().as_secs_f64() * 1e3);
+                        }
+                    }
+                    let view = h.state_mut().shared.map_view.as_mut().expect("the map");
+                    std::mem::swap(&mut view.cities, &mut other);
+                }
+            }
+            let mut line = format!("{} x {}, zoom {zoom}", size.x, size.y);
+            for (t, way) in times.iter_mut().zip(["without", "with cities"]) {
+                t.sort_by(f64::total_cmp);
+                line += &format!(
+                    ", {way} {:.2} ms (p90 {:.2})",
+                    t[t.len() / 2],
+                    t[t.len() * 9 / 10]
+                );
+            }
+            println!("{line}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}

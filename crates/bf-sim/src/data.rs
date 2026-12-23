@@ -1065,6 +1065,7 @@ impl GameData {
                 || switches.casus_belli
                 || switches.claim_fades
                 || switches.agenda_tension
+                || switches.power_rivalry
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -1716,9 +1717,18 @@ impl GameData {
             politics: self.politics.clone(),
             communities: self.community_table.clone(),
             // NLD3: the debt at a secession follows the income of every state that leaves.
-            borders: Some(if switches.secession_debt {
+            // LM1: a country born of a secession starts with a volunteer army.
+            borders: Some(if switches.secession_debt || switches.born_volunteers {
                 Arc::new(crate::borders::BorderRules {
-                    secession_debt: true,
+                    secession_debt: switches.secession_debt,
+                    born_volunteers: self
+                        .politics
+                        .as_ref()
+                        .filter(|_| switches.born_volunteers)
+                        .and_then(|p| {
+                            let law = p.law("volunteer_army")?;
+                            Some((usize::from(p.laws[law].group), law as u16))
+                        }),
                     ..(*self.border_rules).clone()
                 })
             } else {
@@ -1992,6 +2002,8 @@ impl GameData {
             },
             // GV1: the tension of the agendas, read by the relations' measures.
             agenda_tension: self.agenda_tension_setup(&switches).map(Arc::new),
+            // GF1: the rivalry of the great powers, read by the relations' measures.
+            rivalry: self.rivalry_setup(&switches).map(Arc::new),
             characters: self.characters.clone().filter(|_| switches.characters),
             // FN18: the lost territory feeds politics.
             lost_territory: if switches.lost_territory {
@@ -2095,6 +2107,23 @@ impl GameData {
         switches: &crate::game::Switches,
     ) -> Option<Arc<crate::agendas::AgendasSetup>> {
         self.agendas.clone().filter(|_| switches.history_agendas)
+    }
+
+    /// GF1 (`Switches::power_rivalry`): what the yearly step of the rivalries reads.
+    fn rivalry_setup(
+        &self,
+        switches: &crate::game::Switches,
+    ) -> Option<crate::rivalry::RivalrySetup> {
+        if !switches.power_rivalry {
+            return None;
+        }
+        let relations = self.relations_setup()?;
+        Some(crate::rivalry::RivalrySetup {
+            rules: relations.rules.rivalry?,
+            relations,
+            cat: self.catalogue.clone(),
+            table: self.community_table.clone(),
+        })
     }
 
     /// GV1 (`Switches::agenda_tension`): the agendas that make tension, with the agendas on.
@@ -2245,8 +2274,17 @@ impl GameData {
             peace.depot_ammunition = self.switches.depot_ammunition;
             // AE1 A: a country without forces buys nothing for the depot.
             peace.no_army_no_orders = self.switches.no_army_no_orders;
+            peace.no_army_no_purchases = self.switches.no_army_no_purchases;
             // IA5 at its own pace: off, the peace step rounds to zero.
             peace.budget_pace = self.switches.peace_budget_pace;
+            // GV4: far from its target it goes faster, and taxes and debt pay for it.
+            peace.budget_gap = self.switches.peace_budget_gap;
+            // GV2: the budget answers the largest hostile rival too.
+            peace.rival_race = self.switches.rival_race;
+            // GV3: over the quality of 1925 alone; full armies have nothing to improve.
+            if !(self.switches.training_by_class && self.switches.forces_1925_quality) {
+                peace.training = None;
+            }
             // AE1a: a country born during the campaign raises an army; off, it never does.
             if !self.switches.founding_army {
                 peace.founding = None;

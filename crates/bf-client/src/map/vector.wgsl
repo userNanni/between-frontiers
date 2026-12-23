@@ -1,13 +1,15 @@
 // The provinces and their borders up close, drawn into two textures the map's shader reads:
 // the province under each pixel (`fs_fill`) and how much of each kind of border covers it
 // (`fs_line`: r = country or coast, g = state, b = province, a = the selected country's outline).
+// The rivers go into a third one (`vs_river` with `fs_line`: r = how much of the pixel is river).
 
 struct Uniforms {
     origin: vec2<f32>,  // texel at the top-left corner
     zoom: f32,          // pixels per texel
     selected: u32,
     size: vec2<f32>,    // of the textures
-    _pad: vec2<f32>,
+    rivers: u32,
+    _pad: u32,
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -86,8 +88,40 @@ fn vs_line(
         out.kind = vec4<f32>(0.0, 0.0, 1.0, 0.0);
         out.half_width = 0.9;
     }
-    let a = to_px(head.xy);
-    let b = to_px(next.xy);
+    place(&out, i, head.xy, next.xy);
+    return out;
+}
+
+// Rivers: `head.z` is the rank, from 1. The great ones show first and wider, the small ones only
+// closer.
+@vertex
+fn vs_river(
+    @builtin(vertex_index) i: u32,
+    @location(0) head: vec3<u32>,
+    @location(1) next: vec3<u32>,
+) -> Line {
+    var out: Line;
+    out.pos = vec4<f32>(0.0, 0.0, 2.0, 1.0);
+    if (head.z == 0u) { return out; }
+    let rank = f32(head.z - 1u);
+    let first = 0.5 + rank * 0.28;
+    let shown = smoothstep(first, first * 1.6, u.zoom);
+    if (shown <= 0.0) { return out; }
+    let small = min(rank / 9.0, 1.0);
+    out.kind = vec4<f32>(shown * mix(1.0, 0.7, small), 0.0, 0.0, 0.0);
+    // The great ones stay wide: they must not get lost among the borders of the states.
+    out.half_width = mix(2.0, 0.35, smoothstep(0.0, 1.0, small)) * mix(0.8, 1.5, smoothstep(1.0, 6.0, u.zoom));
+    // At the closest a river has a width of its own on the map.
+    out.half_width = max(out.half_width, mix(0.11, 0.016, small) * u.zoom);
+    place(&out, i, head.xy, next.xy);
+    return out;
+}
+
+// The rectangle around a stretch, with room for its round ends.
+fn place(line: ptr<function, Line>, i: u32, head: vec2<u32>, next: vec2<u32>) {
+    var out = *line;
+    let a = to_px(head);
+    let b = to_px(next);
     let d = b - a;
     out.len = length(d);
     let along = select(vec2<f32>(1.0, 0.0), d / out.len, out.len > 0.0001);
@@ -97,7 +131,7 @@ fn vs_line(
     let y = array<f32, 6>(-1.0, -1.0, 1.0, 1.0, -1.0, 1.0)[i];
     out.at = vec2<f32>(mix(-reach, out.len + reach, x), y * reach);
     out.pos = to_clip(a + along * out.at.x + across * out.at.y);
-    return out;
+    *line = out;
 }
 
 @fragment

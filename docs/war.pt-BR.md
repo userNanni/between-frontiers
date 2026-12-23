@@ -1672,6 +1672,28 @@ de 1931 (a razão China/Japão de 7.483 ‰, a mesma de sem a qualidade). Com a 
   dois anos depois, o exército chinês segue abaixo de três décimos do equipamento cheio com a
   chave; sem ela, repõe mais.
 
+**O treino melhora por classe (atrás de `training_by_class`, desligada; GV3 do dono, 2026-12-23).** Só
+a qualidade, o treino baixo de 1925 dura meses: a regra da semana leva toda formação ao treino cheio
+nas semanas de treino do seu tipo. Com a chave (e a qualidade), `war::training`:
+- cada exército tem um **padrão**, que parte do treino de 1925. A formação de terra sobe até ele nas
+  mesmas semanas de antes; quem já está acima fica como está;
+- em janeiro, o padrão anda na direção de um **limite**: a alfabetização dos recrutas (20 a 24 anos,
+  na metrópole) sobre 90 %, com o piso de 0,3; os homens de carreira (150 ‰ do exército de
+  conscritos, o exército inteiro quando a lei é de voluntários) contam por inteiro. É por isso que o
+  exército profissional de um país pouco alfabetizado, como o Raj, pode chegar ao treino cheio;
+- só a **turma do ano** muda: doze meses sobre os meses de serviço (os da reserva por turmas, ou os
+  da lei; 84 para voluntários);
+- o **ritmo** é o orçamento militar por soldado sobre o de 1925 (a mediana de França, Itália e Japão
+  na primeira semana do jogo), no máximo 1. O orçamento é medido em conjuntos de equipamento de
+  infantaria por ano, a preços do próprio país, e por isso dispensa câmbio e deflator. Sem verba, a
+  turma nova sai como a antiga. Recruta pior que o exército dilui o treino com qualquer verba;
+- os reservistas de 1925 saem com o treino do exército deles, em vez do cheio;
+- país sem exército fica no limite, e o exército herdado da metrópole traz o treino que tinha;
+- save antigo com a chave ligada: o padrão começa no treino médio do exército daquele momento.
+
+Valores de desenho, sem fonte: o orçamento de referência e o ritmo linear até ele. A guerra não
+ensina: a experiência de combate segue na doutrina (`war::doctrine`).
+
 **Os exércitos que o `forces.ron` deixa de fora (atrás de `forces_1925_minor`, desligada).**
 - O `forces.ron` cobre 44 dos 83 países. O *Armaments Year-Book* de 1924 não traz nenhum dos de fora
   (Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador, Abissínia, Guatemala,
@@ -3112,8 +3134,8 @@ fila e sem mobilização:
 encomenda de tropa reabre a compra na mesma semana e a meta na revisão seguinte.
 
 **Medida** (2026-12-22, perfil rd1 de 92 chaves, uma rodada de 101 anos cada; dados em
-`bf-study-data/war-cal/ae1`). A terceira coluna é uma variante de estudo, que não está no código: corta a
-compra e deixa a meta militar como estava. As linhas "sem exército" somam os países sem nenhum soldado no ano
+`bf-study-data/war-cal/ae1`). A terceira coluna é a opção C (abaixo), medida então como variante de
+estudo: corta a compra e deixa a meta militar como estava. As linhas "sem exército" somam os países sem nenhum soldado no ano
 (105 em 2022).
 
 | | sem | a regra | só a compra cortada |
@@ -3141,6 +3163,18 @@ compra e deixa a meta militar como estava. As linhas "sem exército" somam os pa
   assim; `equip_abroad` abre a compra no exterior.
 - País que escolhe não ter exército não é um caso à parte (AE1b, decisão do dono de 2026-12-22): para o jogo
   ele é igual ao que nunca teve.
+
+### Só a compra cortada (AE1 C, chave `no_army_no_purchases`, desligada)
+
+Decisão do dono de 2026-12-23. É a primeira metade da AE1 A: o mesmo país, em paz, não compra para o depósito,
+mas a meta militar da IA dele fica como estava. O dinheiro que não vira arma fica no Tesouro e segue as regras de
+qualquer caixa: abate dívida, permite baixar imposto ou abre escola. Com as duas chaves ligadas vale a AE1 A,
+que também leva a meta a zero.
+
+**O que falta antes de ir ao perfil.** Na medida de 2026-12-22 (tabela acima) esta variante terminou fora da faixa
+de cinco sementes: 8.070 milhões de pessoas em 2025, contra 8.224 a 8.264, e PIB de 102,6 trilhões em 2022, contra
+103,2 a 103,5. A chave só vai ao dono depois de uma rodada de 101 anos com o código de hoje, com nascimentos e
+expectativa de vida ao lado, que diga se o resultado se repete.
 
 ### O exército do país novo (AE1a, chave `founding_army`, desligada)
 

@@ -100,6 +100,7 @@ Britânica até 1937, como parte dele.
 | `assets/map/provinces.png` | PNG cinza de 16 bits, 8192 × 4103. Pixel = id da província (1..N); 0 = água |
 | `assets/map/provinces.ron` | `MapFile` de `bf_sim::scenario`: meta, uma linha por província e uma por estado |
 | `assets/map/provinces.arcs` | Divisas das províncias em arcos vetoriais, no espaço da `provinces.png`; gerado por `bf-mapgen arcs` (ver "Divisas em arcos") |
+| `assets/map/rivers.arcs` | Rios do mapa de perto, no mesmo espaço; gerado por `bf-mapgen rivers` (ver "Rios e ondas de perto") |
 | `assets/map/ATTRIBUTION.md` | Crédito ao Natural Earth |
 | `target-preview/*.png` | Prévia por dono (`owners-*`) e por estado (`states-*`), com bordas e recortes de conferência. Não vai para o git |
 
@@ -600,6 +601,144 @@ registra o motivo no log e continua com a `provinces.png` em todas as distância
 **Testes.** `cargo test -p bf-client --lib map::` confere que os triângulos cobrem a área exata de
 cada província e que os blocos não deixam nada de fora. `tests/shots_borders.rs` (com `--ignored`)
 grava o antes e o depois de Bélgica, Renânia, Egeu e do mapa de clima, e mede o custo por quadro.
+
+## O chão visto de perto
+
+De perto, o mapa político mostra o chão: a cor da terra conforme o clima, as lavouras e o pasto. A
+cor do país fica forte junto à fronteira e na costa e enfraquece para dentro, sem sumir: num quadro
+sem fronteira, a terra ainda diz de quem é. O código fica em
+`crates/bf-client/src/map/ground.rs` e nas funções `plots` e `ground_at` de `map.wgsl`.
+
+**Quando aparece.** Aos poucos, entre 1 e 2,5 pixels por texel (`GROUND_FROM` e `GROUND_FULL`). De
+longe nada muda. Só a lente política o mostra, porque as outras falam pela cor. A opção "Terreno e
+lavouras no mapa visto de perto", em Ajustes, o desliga.
+
+**De onde vem.** De `land.ron`, por estado: os climas e as áreas de lavoura, pasto e floresta de
+1925. O desenho não acompanha a partida. Na carga, os valores vão para uma grade de 8 × 8 texels por
+célula, borrada só sobre a terra, para que o chão não mude de repente numa divisa. Os talhões são um
+desenho feito no shader: a quantidade segue a parte do estado que é lavoura, mas o lugar de cada um
+não vem de dado nenhum.
+
+**Limites.** Como o dado é por estado, um vale fértil num estado de deserto aparece como deserto: é o
+caso do Nilo. Num país pequeno, tudo está perto da fronteira e quase só se vê a cor dele.
+
+**Quanto custa.** A grade tem 1024 × 513 células e ocupa 3,2 MB; montá-la leva uns 65 ms, uma vez,
+na carga. Por quadro, em 1920 × 1080 numa Radeon Vega integrada, com a máquina ocupada e contando a
+leitura da imagem de volta (mediana, câmera parada, desligado → ligado):
+
+| Zoom (px por texel) | Desligado | Ligado |
+| --- | --- | --- |
+| 0,3 (longe) | 39,6 ms | 40,0 ms |
+| 1,05 | 29,7 ms | 35,1 ms |
+| 1,7 | 45,4 ms | 51,1 ms |
+| 2,5 | 30,2 ms | 37,4 ms |
+| 6 (o mais perto) | 45,2 ms | 56,3 ms |
+
+O que vale é a diferença entre as colunas: de 5 a 11 ms de perto, quase nada de longe. A medida se
+refaz com `cargo test -p bf-client --release --test shots_ground frame_cost -- --ignored --nocapture`.
+
+## Rios e ondas de perto
+
+Os rios e as ondas da costa aparecem junto com o chão: na lente política, na mesma aproximação e com
+a mesma opção em Ajustes. São só desenho; a simulação não os lê.
+
+**De onde vêm os rios.** Do Natural Earth 1:10m, rios e linhas centrais de lagos, versão 5.0.0,
+domínio público. `cargo run -p bf-mapgen --release -- rivers` projeta as linhas, simplifica com a
+tolerância das divisas e grava `assets/map/rivers.arcs`: 2265 linhas, 203632 pontos, 467 KB. O formato
+é o do `provinces.arcs`, com outro sentido para os lados: `left` é a ordem de grandeza do rio na fonte
+mais 1 (1 para os maiores) e `right` é sempre 0. Os canais ficam fora. A linha que passa dentro de um
+lago fica: a água a esconde, e onde uma represa atual é terra no mapa o rio continua inteiro.
+
+**Como desenha.** Os rios vão para uma terceira textura do tamanho da tela, pelo mesmo caminho das
+divisas (`vs_river`, em `vector.wgsl`). Os grandes aparecem primeiro e mais largos; os pequenos, só
+mais perto. Ficam por baixo das divisas, porque muitas seguem um rio. Sem o arquivo, o cliente
+registra o motivo no log e segue sem rios.
+
+**Ondas.** De perto, as duas faixas claras ao longo da costa dão lugar a linhas finas, cada vez mais
+espaçadas e fracas longe da terra. Não se mexem: o mapa parado não precisa ser redesenhado.
+
+**Limite.** Os cursos são os de hoje, não os de 1925.
+
+**Quanto custa.** Chão, rios e ondas juntos, na mesma medida da seção anterior (câmera parada,
+desligado → ligado): 42,7 → 44,3 ms de longe (0,3), 39,3 → 45,2 em 1,05, 39,5 → 46,9 em 1,7,
+41,6 → 50,9 em 2,5 e 41,5 → 52,2 no mais perto (6).
+
+## Cidades
+
+De perto, cada estado mostra uma cidade: quarteirões em volta de um centro, com o casario da região,
+fábricas e porto. É só desenho; a simulação não lê nada daqui. O dado fica em `data/map/cities.ron`
+(851 cidades: estado, nome em português e em inglês, longitude e latitude) e sai de
+`python3 -I tools/cities/cities.py`.
+
+**Qual cidade.** A mais populosa do estado em 1950, no Natural Earth 1:10m (lugares povoados); sem
+número de 1950, a mais populosa de hoje. Há duas exceções:
+
+- **A capital do país em 1925 vence.** Ela é a cidade do estado mesmo quando não é a maior: Ottawa em
+  vez de Toronto (`CAN-ON`), Quito em vez de Guayaquil (`ECU`), Punakha (`BTN`), Jidá em vez de Meca
+  (`SAU-HEJAZ`), Pretória em vez de Joanesburgo (`ZAF-TRANSVAAL`) e Wellington em vez de Auckland
+  (`NZL-NORTH-ISLAND`). Vale a capital que o jogo tem: a da Austrália é Melbourne, então `AUS-FCT`
+  segue a regra geral e mostra Camberra.
+- **Cidade fundada depois de 1925 não entra.** Ficam fora Goiânia (1933), Yellowknife (1936),
+  Gaborone (1965), El Aaiún (1938), a Bhubaneswar nova (1948), Karaganda (1931), Cancún (1970) e
+  Magadan (1929). No lugar vai outra do mesmo estado, escolhida à mão em `tools/cities/chosen.csv`,
+  com o motivo.
+
+**Lugar que falta na fonte.** Asaita (`ETH-DANAKIL`), Saint Peter Port, Saint Helier e Pondichéry têm
+a coordenada do Wikidata, também em `chosen.csv`. Ficam sem cidade 19 estados, quase todos ilhas
+desabitadas ou menores que um texel: `ATC`, `ATF`, `CAN-NT`, `CLP`, `CSI`, `GBR-BOUVET`, `GIB`,
+`HMD`, `IOA`, `IOT`, `NFK`, `NRU`, `PCN`, `PGA`, `SHN`, `SPM`, `UMI`, `USG` e `WLF`.
+
+**Nome.** O de 1925 quando o de hoje é outro: o nome oficial com data do Wikidata (CC0) ou o que o
+dado do jogo já usa. A lista está em `tools/cities/names.csv`.
+
+**Tamanho.** É o da própria cidade, não o das cidades do estado: Londres tinha 7,8 milhões num estado
+de 3,8, e Colônia, 0,4 milhão num de 3,8. O campo `share` de `cities.ron` é a gente da cidade em 1925
+sobre a população urbana que o jogo dá ao estado; o cliente multiplica pela população urbana do mês, e
+a cidade cresce com ela. Acima de 1, a cidade é maior que o estado. A gente de 1925 vem, nesta ordem:
+
+1. dos censos no Wikidata (CC0), entre os dois anos em volta de 1925, a no máximo 25 anos um do outro
+   (`tools/cities/people.csv`);
+2. do número de 1950 do Natural Earth (domínio público), vezes a razão entre 1925 e 1950 das cidades do
+   mesmo país que têm os dois, puxada para a do mundo onde são poucas;
+3. do número de hoje, pela mesma conta, com teto de 300 mil e da população urbana do estado: sem
+   número de 1950 na fonte, a cidade era pequena.
+
+É estimativa para desenhar, não dado da simulação: a fonte ora conta o município, ora a aglomeração.
+Critério: Londres e Nova York na frente; Tóquio, Paris e Berlim depois; Chicago abaixo delas; Viena,
+Buenos Aires e Moscou juntas; Calcutá por último das dez; e Colônia, Southend e Brighton menores que
+todas. `python3 -I tools/cities/cities.py --table` mostra a lista.
+
+O raio cresce com a raiz da população, de 0,36 a 3,6 (vezes 1,5 texel, `city::UNIT`); num estado com
+menos de 10 mil pessoas em cidades não há cidade (`city::radius`). Ela não passa para o outro lado de
+um braço de mar mais largo que meio texel.
+
+**Fábricas e porto.** Vêm da simulação, uma vez por mês (`state_view.rs`). A parte dos
+quarteirões de fora que vira fábrica segue a mão de obra da indústria sobre a força de trabalho das
+cidades do estado. O cais aparece quando o estado tem porto e a cidade encosta na água. Prédios de
+apartamentos entram em 1950 e torres em 1985.
+
+**Como desenha.** `city.rs` monta a forma por regra, sempre igual para a mesma cidade; `cities.rs`
+monta no máximo duas por quadro, quando entram na tela, e desenha todas numa textura própria, com
+profundidade e sombra, só quando a câmera ou uma cidade muda. As casas são muito maiores que na vida
+real, senão não se veriam. Aparecem entre 4 e 6,5 pixels por texel, na lente política e com a mesma
+opção do chão em Ajustes. Para chegar perto delas, a aproximação máxima passou de 6 para 40 pixels por
+texel; sem as divisas vetoriais continua em 6.
+
+## Marcos
+
+Os monumentos ficam em `data/history/monuments.ron`, no formato de `docs/monuments.pt-BR.md`. Os que
+já existiam em 1925 (`origin: Existing`) aparecem sempre; os de depois, só quando construídos no jogo.
+
+O marco vai para a cidade a menos de 3 texels dele ou, sem nenhuma perto, para uma vila própria, com o
+nome de `town`. Fica no seu lugar real ou, se ali houver água ou rio, no ponto livre mais próximo;
+ponte vai para cima do rio mais próximo, atravessada. A altura é de desenho, maior que a real.
+
+O desenho é geometria própria, sem modelo de terceiros: `python3 tools/models/landmarks.py` gera um
+arquivo pequeno (`.mesh`) por marco em `assets/map/models/`, com uma cor por triângulo. Marco sem
+malha aparece como um obelisco.
+
+Vista de topo, uma ponte vira uma tira. Por isso ela cruza o rio em diagonal quando o rio corre de
+leste a oeste, como o Tâmisa.
 
 ## Fronteiras entre estados
 

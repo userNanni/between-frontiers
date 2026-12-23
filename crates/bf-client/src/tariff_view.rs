@@ -262,10 +262,21 @@ impl TariffView {
         if k == 0 { Fixed::ZERO } else { sum / k }
     }
 
-    /// The customs revenue the table would collect in the year of `year` (or so far), from every
-    /// partner's imports at its effective tariff: what the screen shows while the tariff that
-    /// counts is off.
-    pub fn would_collect(&self, table: &TariffTable) -> f64 {
+    /// A week of a good's net imports, and what its rate collects on them: a row of the table.
+    pub fn week_of(&self, table: &TariffTable, g: &GoodLine) -> (f64, f64) {
+        let r = good_rate(table, self.rule, usize::from(g.good)).to_f64_lossy();
+        (g.imports, g.imports * r)
+    }
+
+    /// A week of customs revenue on every good of the table: the sum of its rows, which the
+    /// screen's head shows.
+    pub fn week_total(&self, table: &TariffTable) -> f64 {
+        self.goods().map(|g| self.week_of(table, g).1).sum()
+    }
+
+    /// The customs revenue on what was bought from each partner in the year of `year` (or so
+    /// far), at its effective tariff.
+    pub fn by_partner(&self, table: &TariffTable) -> f64 {
         self.partners
             .iter()
             .map(|p| p.imports * self.effective(table, p).to_f64_lossy())
@@ -350,11 +361,39 @@ mod tests {
     }
 
     #[test]
-    fn off_it_shows_what_the_table_would_collect() {
+    fn the_partners_revenue_is_on_the_year_s_purchases() {
         let v = view(Vec::new());
         let t = TariffTable::default();
         // One partner bought 1.0 at the rule's 26 %.
-        assert!((v.would_collect(&t) - 0.26).abs() < 1e-9);
+        assert!((v.by_partner(&t) - 0.26).abs() < 1e-9);
+    }
+
+    /// The head of the table is the sum of its rows, whatever the partners sold.
+    #[test]
+    fn the_total_is_the_sum_of_the_rows() {
+        let mut v = view(Vec::new());
+        v.categories[0].goods[0].imports = 100.0;
+        v.categories[0].goods[1].imports = 50.0;
+        v.categories.push(Category {
+            key: "energy".into(),
+            goods: vec![GoodLine {
+                good: 2,
+                imports: 10.0,
+            }],
+        });
+        let mut t = TariffTable::default();
+        t.set_good(1, Some(400));
+        for on in [true, false] {
+            v.on = on;
+            let rows: f64 = v
+                .categories
+                .iter()
+                .flat_map(|c| &c.goods)
+                .map(|g| v.week_of(&t, g).1)
+                .sum();
+            assert!((rows - (26.0 + 20.0 + 2.6)).abs() < 1e-9, "{rows}");
+            assert!((v.week_total(&t) - rows).abs() < 1e-9, "{on}");
+        }
     }
 
     #[test]

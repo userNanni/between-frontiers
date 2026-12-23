@@ -4,11 +4,14 @@
 //! That keeps egui's global style from leaking from one screen into another.
 
 pub mod components;
+pub mod dossier;
 pub mod icons;
 pub mod palette;
+pub mod surface;
 pub mod theme;
 pub mod tokens;
 
 pub use components::*;
 pub use icons::{Icon, close_button, icon, icon_button, paint_icon};
+pub use surface::{figure, ink, on_paper};
 pub use theme::install;

@@ -5,10 +5,11 @@ use egui::{
     TextFormat, Ui, Vec2, WidgetText, text::LayoutJob,
 };
 
+use crate::surface::{figure, ink, on_paper};
 use crate::theme::{sans, sans_medium, sans_semibold, serif, serif_medium};
 use crate::tokens::{color, control, motion, radius, shadow, size, space};
 
-fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
+pub(crate) fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
     let t = t.clamp(0.0, 1.0);
     let mix = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
     Color32::from_rgba_premultiplied(
@@ -32,18 +33,24 @@ pub fn display(ui: &mut Ui, text: &str) -> Response {
 }
 
 pub fn title(ui: &mut Ui, text: &str) -> Response {
+    if on_paper(ui) {
+        return crate::dossier::stamped_title(ui, text);
+    }
     ui.label(
         RichText::new(text)
             .font(serif(size::TITLE))
-            .color(color::TEXT),
+            .color(ink(ui).text),
     )
 }
 
 pub fn heading(ui: &mut Ui, text: &str) -> Response {
+    if on_paper(ui) {
+        return crate::dossier::section(ui, text);
+    }
     ui.label(
         RichText::new(text)
             .font(serif_medium(size::HEADING))
-            .color(color::TEXT),
+            .color(ink(ui).text),
     )
 }
 
@@ -52,7 +59,7 @@ pub fn body(ui: &mut Ui, text: &str) -> Response {
         egui::Label::new(
             RichText::new(text)
                 .font(sans(size::BODY))
-                .color(color::TEXT),
+                .color(ink(ui).text),
         )
         .wrap(),
     )
@@ -63,7 +70,7 @@ pub fn muted(ui: &mut Ui, text: &str) -> Response {
         egui::Label::new(
             RichText::new(text)
                 .font(sans(size::BODY))
-                .color(color::TEXT_MUTED),
+                .color(ink(ui).text_muted),
         )
         .wrap(),
     )
@@ -74,7 +81,7 @@ pub fn small(ui: &mut Ui, text: &str) -> Response {
         egui::Label::new(
             RichText::new(text)
                 .font(sans(size::SMALL))
-                .color(color::TEXT_MUTED),
+                .color(ink(ui).text_muted),
         )
         .wrap(),
     )
@@ -85,7 +92,7 @@ pub fn error_text(ui: &mut Ui, text: &str) -> Response {
         egui::Label::new(
             RichText::new(text)
                 .font(sans(size::SMALL))
-                .color(color::DANGER),
+                .color(ink(ui).danger),
         )
         .wrap(),
     )
@@ -93,7 +100,7 @@ pub fn error_text(ui: &mut Ui, text: &str) -> Response {
 
 /// Upper-case, letter-spaced label above a group or a field.
 pub fn caption(ui: &mut Ui, text: &str) -> Response {
-    ui.label(caption_job(text, color::TEXT_FAINT))
+    ui.label(caption_job(text, ink(ui).text_faint))
 }
 
 pub fn caption_job(text: &str, color: Color32) -> LayoutJob {
@@ -144,7 +151,7 @@ pub fn bar_frame() -> Frame {
 pub fn divider(ui: &mut Ui) {
     let width = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, 1.0), Sense::hover());
-    ui.painter().rect_filled(rect, 0, color::BORDER);
+    ui.painter().rect_filled(rect, 0, ink(ui).border);
 }
 
 /// A colour square, e.g. a country's map colour.
@@ -163,9 +170,9 @@ pub fn swatch(ui: &mut Ui, fill: Color32, side: f32) -> Response {
 /// Small rounded label, e.g. a country status.
 pub fn badge(ui: &mut Ui, text: &str, tone: Tone) -> Response {
     let (fg, bg) = match tone {
-        Tone::Neutral => (color::TEXT_MUTED, color::SURFACE_HOVER),
-        Tone::Accent => (color::ACCENT, color::ACCENT_SOFT),
-        Tone::Danger => (color::DANGER, color::DANGER_SOFT),
+        Tone::Neutral => (ink(ui).text_muted, ink(ui).hover),
+        Tone::Accent => (ink(ui).accent, ink(ui).accent_soft),
+        Tone::Danger => (ink(ui).danger, ink(ui).danger_soft),
     };
     let galley = ui
         .painter()
@@ -343,52 +350,52 @@ impl<'a> Button<'a> {
 
         let (fill, fill_hover, stroke, text, sub) = match self.variant {
             Variant::Primary => (
-                color::ACCENT,
-                color::ACCENT_HOVER,
+                ink(ui).primary,
+                ink(ui).primary_hover,
                 Color32::TRANSPARENT,
-                color::ON_ACCENT,
-                color::ON_ACCENT.gamma_multiply(0.75),
+                ink(ui).on_accent,
+                ink(ui).on_accent.gamma_multiply(0.75),
             ),
             Variant::Secondary => (
-                color::SURFACE_RAISED,
-                color::SURFACE_HOVER,
-                color::BORDER_STRONG,
-                color::TEXT,
-                color::TEXT_MUTED,
+                ink(ui).raised,
+                ink(ui).hover,
+                ink(ui).border_strong,
+                ink(ui).text,
+                ink(ui).text_muted,
             ),
             Variant::Ghost => (
                 Color32::TRANSPARENT,
-                color::SURFACE_HOVER,
+                ink(ui).hover,
                 Color32::TRANSPARENT,
-                color::TEXT,
-                color::TEXT_MUTED,
+                ink(ui).text,
+                ink(ui).text_muted,
             ),
             Variant::Danger => (
-                color::DANGER_SOFT,
-                lerp_color(color::DANGER_SOFT, color::DANGER, 0.25),
-                color::DANGER,
-                color::TEXT,
-                color::TEXT_MUTED,
+                ink(ui).danger_soft,
+                lerp_color(ink(ui).danger_soft, ink(ui).danger, 0.25),
+                ink(ui).danger,
+                ink(ui).text,
+                ink(ui).text_muted,
             ),
         };
         let mut fill = lerp_color(fill, fill_hover, hover);
         if pressed {
             fill = match self.variant {
-                Variant::Primary => color::ACCENT_PRESSED,
-                _ => color::SURFACE_SUNKEN,
+                Variant::Primary => ink(ui).primary_pressed,
+                _ => ink(ui).sunken,
             };
         }
         let (mut text, mut sub) = (text, sub);
         if !self.enabled {
             fill = match self.variant {
                 Variant::Ghost => Color32::TRANSPARENT,
-                _ => color::SURFACE_RAISED.gamma_multiply(0.6),
+                _ => ink(ui).raised.gamma_multiply(0.6),
             };
-            text = color::TEXT_FAINT;
-            sub = color::TEXT_FAINT;
+            text = ink(ui).text_faint;
+            sub = ink(ui).text_faint;
         }
         let stroke = if self.enabled && response.has_focus() {
-            Stroke::new(1.5, color::ACCENT)
+            Stroke::new(1.5, ink(ui).accent)
         } else {
             Stroke::new(1.0, stroke)
         };
@@ -429,8 +436,8 @@ impl<'a> Button<'a> {
 /// the window around it), and lets go of the focus itself; a second Escape reaches the window.
 pub fn text_field(ui: &mut Ui, value: &mut String, width: f32) -> Response {
     let frame = Frame::new()
-        .fill(color::SURFACE_SUNKEN)
-        .stroke(Stroke::new(1.0, color::BORDER_STRONG))
+        .fill(ink(ui).sunken)
+        .stroke(Stroke::new(1.0, ink(ui).border_strong))
         .corner_radius(radius::MD)
         .inner_margin(Margin::symmetric(space::MD as i8, (space::SM + 1.0) as i8));
     let response = frame
@@ -438,7 +445,7 @@ pub fn text_field(ui: &mut Ui, value: &mut String, width: f32) -> Response {
             ui.add(
                 egui::TextEdit::singleline(value)
                     .font(sans(size::BODY))
-                    .text_color(color::TEXT)
+                    .text_color(ink(ui).text)
                     .frame(Frame::NONE)
                     .desired_width(width - space::MD * 2.0)
                     .event_filter(ESCAPE_KEPT),
@@ -481,9 +488,16 @@ pub fn segmented_rects<T: PartialEq + Clone>(
 ) -> (bool, Vec<Rect>) {
     let mut changed = false;
     let mut rects = Vec::with_capacity(options.len());
+    let paper = on_paper(ui);
+    // On paper the options lie on the sheet itself, in the same places.
+    let (well, edge) = if paper {
+        (Color32::TRANSPARENT, Color32::TRANSPARENT)
+    } else {
+        (ink(ui).sunken, ink(ui).border)
+    };
     let frame = Frame::new()
-        .fill(color::SURFACE_SUNKEN)
-        .stroke(Stroke::new(1.0, color::BORDER))
+        .fill(well)
+        .stroke(Stroke::new(1.0, edge))
         .corner_radius(radius::MD)
         .inner_margin(Margin::same(3));
     frame.show(ui, |ui| {
@@ -509,19 +523,37 @@ pub fn segmented_rects<T: PartialEq + Clone>(
                     )
                 });
                 let hover = response.hovered();
+                if paper {
+                    crate::dossier::paint_choice(
+                        ui,
+                        rect,
+                        galley,
+                        selected,
+                        hover || response.has_focus(),
+                    );
+                    if response
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .clicked()
+                        && !selected
+                    {
+                        *value = option.clone();
+                        changed = true;
+                    }
+                    continue;
+                }
                 let (fill, text) = if selected {
-                    (color::ACCENT_SOFT, color::ACCENT)
+                    (ink(ui).accent_soft, ink(ui).accent)
                 } else if hover {
-                    (color::SURFACE_HOVER, color::TEXT)
+                    (ink(ui).hover, ink(ui).text)
                 } else {
-                    (Color32::TRANSPARENT, color::TEXT_MUTED)
+                    (Color32::TRANSPARENT, ink(ui).text_muted)
                 };
                 ui.painter().rect_filled(rect, radius::SM, fill);
                 if selected {
                     ui.painter().rect_stroke(
                         rect,
                         radius::SM,
-                        Stroke::new(1.0, color::ACCENT.gamma_multiply(0.6)),
+                        Stroke::new(1.0, ink(ui).accent.gamma_multiply(0.6)),
                         StrokeKind::Inside,
                     );
                 }
@@ -552,8 +584,8 @@ pub fn toggle(ui: &mut Ui, on: &mut bool) -> Response {
     let t = ui
         .ctx()
         .animate_bool_with_time(response.id, *on, motion::FAST * 1.5);
-    let track = lerp_color(color::SURFACE_SUNKEN, color::ACCENT_SOFT, t);
-    let border = lerp_color(color::BORDER_STRONG, color::ACCENT, t);
+    let track = lerp_color(ink(ui).sunken, ink(ui).accent_soft, t);
+    let border = lerp_color(ink(ui).border_strong, ink(ui).accent, t);
     ui.painter().rect(
         rect,
         CornerRadius::same(11),
@@ -562,7 +594,7 @@ pub fn toggle(ui: &mut Ui, on: &mut bool) -> Response {
         StrokeKind::Inside,
     );
     let x = egui::lerp(rect.left() + 11.0..=rect.right() - 11.0, t);
-    let knob = lerp_color(color::TEXT_MUTED, color::ACCENT, t);
+    let knob = lerp_color(ink(ui).text_muted, ink(ui).accent, t);
     ui.painter()
         .circle_filled(egui::pos2(x, rect.center().y), 7.5, knob);
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -591,13 +623,13 @@ pub fn stat_row(ui: &mut Ui, label: &str, value: &str) {
         ui.label(
             RichText::new(label)
                 .font(sans(size::BODY))
-                .color(color::TEXT_MUTED),
+                .color(ink(ui).text_muted),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.label(
                 RichText::new(value)
-                    .font(sans_medium(size::BODY))
-                    .color(color::TEXT),
+                    .font(figure(ui, sans_medium(size::BODY)))
+                    .color(ink(ui).text),
             );
         });
     });
@@ -609,7 +641,11 @@ fn stat_size(ui: &Ui, value: &str, width: f32) -> f32 {
     while size > size::BODY
         && ui
             .painter()
-            .layout_no_wrap(value.to_owned(), sans_semibold(size), color::TEXT)
+            .layout_no_wrap(
+                value.to_owned(),
+                figure(ui, sans_semibold(size)),
+                ink(ui).text,
+            )
             .size()
             .x
             > width
@@ -630,8 +666,8 @@ pub fn stat_block(ui: &mut Ui, label: &str, value: &str, detail: Option<&str>) {
         ui.add(
             egui::Label::new(
                 RichText::new(value)
-                    .font(sans_semibold(size))
-                    .color(color::TEXT),
+                    .font(figure(ui, sans_semibold(size)))
+                    .color(ink(ui).text),
             )
             .extend(),
         );
@@ -639,7 +675,7 @@ pub fn stat_block(ui: &mut Ui, label: &str, value: &str, detail: Option<&str>) {
             ui.label(
                 RichText::new(d)
                     .font(sans(size::SMALL))
-                    .color(color::TEXT_MUTED),
+                    .color(ink(ui).text_muted),
             );
         }
     });
@@ -667,14 +703,14 @@ impl ListRow<'_> {
             .ctx()
             .animate_bool_with_time(response.id, response.hovered(), motion::FAST);
         let fill = if self.selected {
-            color::ACCENT_SOFT
+            ink(ui).accent_soft
         } else {
-            lerp_color(color::SURFACE_RAISED, color::SURFACE_HOVER, hover)
+            lerp_color(ink(ui).raised, ink(ui).hover, hover)
         };
         let stroke = if self.selected {
-            Stroke::new(1.0, color::ACCENT.gamma_multiply(0.7))
+            Stroke::new(1.0, ink(ui).accent.gamma_multiply(0.7))
         } else {
-            Stroke::new(1.0, color::BORDER)
+            Stroke::new(1.0, ink(ui).border)
         };
         let painter = ui.painter();
         painter.rect(rect, radius::MD, fill, stroke, StrokeKind::Inside);
@@ -724,32 +760,32 @@ impl ListRow<'_> {
         let trailing = one_line(
             self.trailing,
             sans(size::SMALL),
-            color::TEXT_FAINT,
+            ink(ui).text_faint,
             (right - x) * 0.45,
         );
         let title = one_line(
             self.title,
             sans_semibold(size::BODY),
-            color::TEXT,
+            ink(ui).text,
             right - trailing.size().x - space::MD - x,
         );
         let subtitle = one_line(
             self.subtitle,
             sans(size::SMALL),
-            color::TEXT_MUTED,
+            ink(ui).text_muted,
             right - x,
         );
         let cut = title.elided || subtitle.elided || trailing.elided;
-        painter.galley(egui::pos2(x, rect.top() + 12.0), title, color::TEXT);
+        painter.galley(egui::pos2(x, rect.top() + 12.0), title, ink(ui).text);
         painter.galley(
             egui::pos2(x, rect.top() + 34.0),
             subtitle,
-            color::TEXT_MUTED,
+            ink(ui).text_muted,
         );
         painter.galley(
             egui::pos2(right - trailing.size().x, rect.top() + 14.0),
             trailing,
-            color::TEXT_FAINT,
+            ink(ui).text_faint,
         );
         let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
         if cut {
@@ -791,7 +827,7 @@ pub fn paint_overlay(ui: &Ui, rect: Rect) {
 /// Horizontal rule across a panel, at `y`.
 pub fn paint_rule(ui: &Ui, rect: Rect, y: f32) {
     ui.painter()
-        .hline(rect.x_range(), y, Stroke::new(1.0, color::BORDER));
+        .hline(rect.x_range(), y, Stroke::new(1.0, ink(ui).border));
 }
 
 /// The head of a lever the government may fix: its name on the left and, on the right, the
@@ -808,7 +844,7 @@ pub fn lever_header(
         ui.label(
             egui::RichText::new(label)
                 .font(sans_medium(size::BODY))
-                .color(color::TEXT),
+                .color(ink(ui).text),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             // Added from the right: the fixed option first, so the pair reads "rule | fixed".
@@ -832,7 +868,7 @@ pub fn lever_rule_line(ui: &mut Ui, rule: &str, note: Option<&str>) {
         egui::Label::new(
             egui::RichText::new(rule)
                 .font(sans(size::SMALL))
-                .color(color::TEXT_MUTED),
+                .color(ink(ui).text_muted),
         )
         .wrap(),
     );
@@ -841,7 +877,7 @@ pub fn lever_rule_line(ui: &mut Ui, rule: &str, note: Option<&str>) {
             egui::Label::new(
                 egui::RichText::new(n)
                     .font(sans(size::SMALL))
-                    .color(color::TEXT_FAINT),
+                    .color(ink(ui).text_faint),
             )
             .wrap(),
         );

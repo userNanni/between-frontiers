@@ -33,6 +33,14 @@ const SWITCHES: &[(&str, &str)] = &[
         "Independência: com o valor colonial e a guerra ligados, a metrópole pesa contra o custo o valor completo da colônia (tributo, mercado cativo, capital e colonos), e não só o tributo.",
     ),
     (
+        "power_rivalry",
+        "Duas grandes potências de regimes opostos e tamanho próximo viram rivais ao longo de 10 anos depois que acaba uma guerra entre grandes potências ou que uma delas cai, e a hostilidade entre as duas sobe. A rivalidade se desfaz no mesmo ritmo quando um dos lados muda de regime, fica para trás ou assina um acordo com o outro.",
+    ),
+    (
+        "rival_race",
+        "Com o orçamento militar da IA ligado, em paz ela também se arma pelo tamanho do maior rival hostil, e não só pela ameaça somada. Só faz efeito com o passo do orçamento de paz ligado.",
+    ),
+    (
         "agenda_tension",
         "Com as agendas históricas ligadas, a agenda de quem se rearma contra um país aumenta a hostilidade entre os dois: a tensão sobe em cerca de 4 anos enquanto a condição da agenda vale e cai pela metade a cada 2 anos depois. Desligada, a agenda pesa só nas escolhas da própria IA.",
     ),
@@ -297,6 +305,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Ao pesar a troca por máquina, a fazenda só conta como economia a mão de obra que ela paga: a família camponesa come trabalhando ou não. Desligada, cada pessoa que a máquina substitui conta como um salário poupado.",
     ),
     (
+        "fertility_custom",
+        "A escola que as mães ganham desde o início pesa 0,20 nos nascimentos, e não 0,57; os outros 0,37 seguem o costume da família pequena, que parte da escola do início e sobe, em uma geração, até o quanto os povos das mesmas famílias de línguas já andaram na transição. Desligada, só a escola pesa.",
+    ),
+    (
         "fiscal_capacity",
         "Um Estado com menos servidores do que precisa arrecada menos imposto.",
     ),
@@ -509,6 +521,14 @@ const SWITCHES: &[(&str, &str)] = &[
         "Em paz, o país sem nenhuma tropa e sem encomenda de tropa não compra armas para o depósito, e a meta militar da IA dele desce a zero no ritmo de sempre. Em guerra a regra não vale: quem perdeu o exército continua podendo se rearmar. O que já está no depósito fica e se desgasta. Desligada, esse país gasta o teto militar inteiro em armas que ninguém usa.",
     ),
     (
+        "peace_budget_gap",
+        "Em paz, o gasto militar da IA fecha um terço da distância até a meta por ano, no mínimo meio ponto do PIB. Meio ponto sai das outras compras do Estado, como antes; o que passa disso é pago por imposto, revisto em janeiro, e por dívida no que faltar, com um teto de déficit que sobe com a ameaça e nunca passa do de guerra. Sem margem de imposto nem crédito, volta ao meio ponto. Precisa de `peace_budget_pace`. Desligada, meio ponto é o máximo para todos.",
+    ),
+    (
+        "no_army_no_purchases",
+        "Em paz, o país sem nenhuma tropa e sem encomenda de tropa não compra armas para o depósito, mas a meta militar da IA dele fica como estava: o dinheiro que não vira arma fica no Tesouro. Em guerra a regra não vale. Com `no_army_no_orders` também ligada, vale a outra, que leva a meta a zero. Desligada, esse país gasta o teto militar inteiro em armas que ninguém usa.",
+    ),
+    (
         "peace_budget_pace",
         "Em paz, o gasto militar da IA anda no ritmo que a regra dele diz: sobe até meio ponto do PIB por ano e desce um décimo da distância por mês. Precisa de `ai_budget`. Desligada, o passo do mês arredonda para zero: o gasto quase nunca sobe em paz e para de cair antes de chegar à meta.",
     ),
@@ -539,6 +559,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "own_food_is_income",
         "A comida que a família planta para si conta como renda, a preço de 1925: na tela do estado e na conta de quem perdeu o sustento no campo (chave `lost_living`). Nenhuma compra, imposto ou PIB muda. Desligada, só o dinheiro conta.",
+    ),
+    (
+        "farm_wage_picks_method",
+        "A fazenda escolhe o método, na troca e no nível novo, pelo que o campo pagou no país no último ano, e não pelo salário médio, que conta também a cidade. Não muda o que ninguém recebe. Desligada, toda fábrica e fazenda usa a média do país.",
     ),
     (
         "own_plot_is_work",
@@ -595,6 +619,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "scorched_earth",
         "O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada.",
+    ),
+    (
+        "born_volunteers",
+        "Independência (decisão LM1): o país que nasce de uma separação começa com exército voluntário, e não com a lei de conscrição da antiga metrópole; a IA endurece a lei se a ameaça durar. Desligada, ele herda a lei da metrópole.",
     ),
     (
         "secession_debt",
@@ -711,6 +739,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "trade_gross",
         "Cada país compra de fora uma parte do que também produz, não só o que falta.",
+    ),
+    (
+        "training_by_class",
+        "Com a qualidade de 1925, o treino do exército melhora ao longo dos anos em vez de encher em poucos meses. Cada país tem um padrão de treino, que anda uma vez por ano, na medida da turma que entra. O limite é a alfabetização dos recrutas, e os homens de carreira treinam por inteiro. O ritmo é o orçamento militar por soldado: sem verba, a turma nova sai como a antiga. Precisa de `forces_1925_quality`. Desligada, todo exército chega ao treino cheio em meses.",
     ),
     (
         "treaties_in_force",

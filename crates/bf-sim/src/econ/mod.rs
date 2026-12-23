@@ -13,6 +13,7 @@ pub mod confidence;
 pub mod confidence_series;
 pub mod construction;
 pub mod customs;
+pub mod farm_pay;
 pub mod farms;
 pub mod gold;
 pub mod industry;

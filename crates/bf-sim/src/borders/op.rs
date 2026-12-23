@@ -291,6 +291,9 @@ pub struct BorderRules {
     /// every state that leaves, colonies included (the Round Table of 1949). Off: only the
     /// metropole states take debt, and a colony is born without.
     pub secession_debt: bool,
+    /// LM1 (`Switches::born_volunteers`): the law group and the law of the volunteer army a
+    /// country born of a secession takes in place of its parent's conscription. `None` off.
+    pub born_volunteers: Option<(usize, u16)>,
 }
 
 impl BorderRules {
@@ -339,6 +342,7 @@ impl BorderRules {
             recognition: None,
             colonial_kinds: Vec::new(),
             secession_debt: false,
+            born_volunteers: None,
         }
     }
 
@@ -1168,6 +1172,13 @@ fn execute(
             let (w, p) = weights(world, f, &rs);
             let w_metro = debt_share(world, rules, f, &rs, w);
             let c = ensure_country(world, rules, tag, f);
+            // LM1: a new state has no draft of its own yet. The heirs of a state that ends
+            // (`Dissolve`) keep its law, with its army.
+            if let Some((g, law)) = rules.born_volunteers
+                && let Some(l) = world.politics.laws.get_mut(c).and_then(|x| x.get_mut(g))
+            {
+                *l = Some(law);
+            }
             {
                 let (a, b) = two(&mut world.econ.markets, f, c);
                 shift(&mut a.pool, &mut b.pool, w);

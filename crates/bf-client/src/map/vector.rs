@@ -6,6 +6,9 @@
 //! the province under each pixel, and how much of each kind of border covers it. The map's shader
 //! then reads the province there instead of in `provinces.png`, so every colour, hatching and
 //! highlight works the same near and far.
+//!
+//! The rivers of `rivers.arcs` are lines too, in a third texture, drawn only while the ground
+//! shows.
 
 use bf_map::{Arcs, Locator, ring_area};
 use bytemuck::{Pod, Zeroable};
@@ -39,6 +42,9 @@ pub struct Mesh {
     fill_chunks: Vec<Chunk>,
     line: Vec<LinePoint>,
     line_chunks: Vec<Chunk>,
+    /// Points as in `line`, with the rank of the river (1 the greatest) in place of the provinces.
+    rivers: Vec<LinePoint>,
+    river_chunks: Vec<Chunk>,
 }
 
 /// The borders kept on the CPU, for the click.
@@ -189,6 +195,30 @@ fn triangulate(
         .collect()
 }
 
+/// The arcs as lines, chunk by chunk.
+fn lines<'a>(arcs: impl Iterator<Item = &'a bf_map::Arc>) -> (Vec<LinePoint>, Vec<Chunk>) {
+    let mut line: Vec<LinePoint> = Vec::new();
+    let pieces = arcs
+        .map(|a| {
+            let (min, max) = bounds(a.points.iter().copied());
+            (tile(min, max), min, max, a)
+        })
+        .collect();
+    let chunks = chunked(pieces, |a: &&bf_map::Arc| {
+        let sides = u32::from(a.left) | u32::from(a.right) << 16;
+        let last = a.points.len() - 1;
+        line.extend(a.points.iter().enumerate().map(|(i, p)| {
+            [
+                p.0.max(0) as u32,
+                p.1.max(0) as u32,
+                if i == last { 0 } else { sides },
+            ]
+        }));
+        line.len() as u32
+    });
+    (line, chunks)
+}
+
 impl Mesh {
     fn build(arcs: &Arcs) -> Result<Self, String> {
         let rings = arcs
@@ -232,35 +262,47 @@ impl Mesh {
             triangles.len() as u32
         });
 
-        let mut line: Vec<LinePoint> = Vec::new();
-        let pieces = arcs
-            .arcs
-            .iter()
-            .filter(|a| !arcs.is_map_edge(a))
-            .map(|a| {
-                let (min, max) = bounds(a.points.iter().copied());
-                (tile(min, max), min, max, a)
-            })
-            .collect();
-        let line_chunks = chunked(pieces, |a: &&bf_map::Arc| {
-            let sides = u32::from(a.left) | u32::from(a.right) << 16;
-            let last = a.points.len() - 1;
-            line.extend(a.points.iter().enumerate().map(|(i, p)| {
-                [
-                    p.0.max(0) as u32,
-                    p.1.max(0) as u32,
-                    if i == last { 0 } else { sides },
-                ]
-            }));
-            line.len() as u32
-        });
+        let (line, line_chunks) = lines(arcs.arcs.iter().filter(|a| !arcs.is_map_edge(a)));
         Ok(Self {
             corners,
             triangles,
             fill_chunks,
             line,
             line_chunks,
+            rivers: Vec::new(),
+            river_chunks: Vec::new(),
         })
+    }
+
+    /// Adds the rivers, from a file made for the same map.
+    pub fn add_rivers(&mut self, rivers: &Arcs) -> Result<(), String> {
+        if rivers.scale != SCALE {
+            return Err(format!(
+                "{} steps per texel, expected {SCALE}",
+                rivers.scale
+            ));
+        }
+        (self.rivers, self.river_chunks) = lines(rivers.arcs.iter());
+        Ok(())
+    }
+
+    /// The courses with their corners cut, for the closest look; where they start, end and meet
+    /// stays put.
+    pub fn round_courses(rivers: &mut Arcs) {
+        for arc in &mut rivers.arcs {
+            let [first, .., last] = arc.points[..] else {
+                continue;
+            };
+            let mut out = vec![first];
+            for w in arc.points.windows(2) {
+                let ((ax, ay), (bx, by)) = (w[0], w[1]);
+                out.push(((3 * ax + bx) / 4, (3 * ay + by) / 4));
+                out.push(((ax + 3 * bx) / 4, (ay + 3 * by) / 4));
+            }
+            out.push(last);
+            out.dedup();
+            arc.points = out;
+        }
     }
 
     /// What it takes on the GPU.
@@ -268,6 +310,7 @@ impl Mesh {
         std::mem::size_of_val(&self.corners[..])
             + std::mem::size_of_val(&self.triangles[..])
             + std::mem::size_of_val(&self.line[..])
+            + std::mem::size_of_val(&self.rivers[..])
     }
 }
 
@@ -284,7 +327,9 @@ struct Uniforms {
     zoom: f32,
     selected: u32,
     size: [f32; 2],
-    _pad: [f32; 2],
+    /// 1 when the rivers are drawn.
+    rivers: u32,
+    _pad: u32,
 }
 
 /// The geometry on the GPU. Cheap to clone; it outlives a change of owners.
@@ -295,6 +340,9 @@ pub struct Buffers {
     line: wgpu::Buffer,
     fill_chunks: std::sync::Arc<Vec<Chunk>>,
     line_chunks: std::sync::Arc<Vec<Chunk>>,
+    /// `None` without `rivers.arcs`.
+    rivers: Option<wgpu::Buffer>,
+    river_chunks: std::sync::Arc<Vec<Chunk>>,
 }
 
 impl Buffers {
@@ -327,6 +375,14 @@ impl Buffers {
             ),
             fill_chunks: mesh.fill_chunks.into(),
             line_chunks: mesh.line_chunks.into(),
+            rivers: (!mesh.rivers.is_empty()).then(|| {
+                buffer(
+                    "map rivers",
+                    bytemuck::cast_slice(&mesh.rivers),
+                    wgpu::BufferUsages::VERTEX,
+                )
+            }),
+            river_chunks: mesh.river_chunks.into(),
         }
     }
 }
@@ -336,6 +392,7 @@ struct Targets {
     size: [u32; 2],
     provinces: wgpu::TextureView,
     borders: wgpu::TextureView,
+    rivers: wgpu::TextureView,
     bind_group: wgpu::BindGroup,
 }
 
@@ -345,6 +402,7 @@ pub struct VectorGpu {
     bind_group: wgpu::BindGroup,
     fill: wgpu::RenderPipeline,
     line: wgpu::RenderPipeline,
+    river: wgpu::RenderPipeline,
     targets: Option<Targets>,
     /// What the textures show now.
     drawn: Option<Uniforms>,
@@ -352,6 +410,7 @@ pub struct VectorGpu {
 
 const PROVINCES: wgpu::TextureFormat = wgpu::TextureFormat::R16Uint;
 const BORDERS: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+const RIVERS: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
 
 /// Group 1 of the map's shader.
 pub fn targets_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
@@ -370,6 +429,7 @@ pub fn targets_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
         entries: &[
             tex(0, wgpu::TextureSampleType::Uint),
             tex(1, wgpu::TextureSampleType::Float { filterable: false }),
+            tex(2, wgpu::TextureSampleType::Float { filterable: false }),
         ],
     })
 }
@@ -396,6 +456,7 @@ fn targets(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, size: [u32; 2]
     };
     let provinces = view("map provinces up close", PROVINCES);
     let borders = view("map borders up close", BORDERS);
+    let rivers = view("map rivers up close", RIVERS);
     let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("map up close"),
         layout,
@@ -408,12 +469,17 @@ fn targets(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, size: [u32; 2]
                 binding: 1,
                 resource: wgpu::BindingResource::TextureView(&borders),
             },
+            wgpu::BindGroupEntry {
+                binding: 2,
+                resource: wgpu::BindingResource::TextureView(&rivers),
+            },
         ],
     });
     Targets {
         size,
         provinces,
         borders,
+        rivers,
         bind_group,
     }
 }
@@ -525,27 +591,37 @@ impl VectorGpu {
             operation: wgpu::BlendOperation::Max,
         };
         let stride = std::mem::size_of::<LinePoint>() as u64;
+        let blend = Some(wgpu::BlendState {
+            color: strongest,
+            alpha: strongest,
+        });
+        let stretch = [
+            Some(wgpu::VertexBufferLayout {
+                array_stride: stride,
+                step_mode: wgpu::VertexStepMode::Instance,
+                attributes: &wgpu::vertex_attr_array![0 => Uint32x3],
+            }),
+            Some(wgpu::VertexBufferLayout {
+                array_stride: stride,
+                step_mode: wgpu::VertexStepMode::Instance,
+                attributes: &wgpu::vertex_attr_array![1 => Uint32x3],
+            }),
+        ];
         let line = pipeline(
             "map borders up close",
             "vs_line",
             "fs_line",
-            &[
-                Some(wgpu::VertexBufferLayout {
-                    array_stride: stride,
-                    step_mode: wgpu::VertexStepMode::Instance,
-                    attributes: &wgpu::vertex_attr_array![0 => Uint32x3],
-                }),
-                Some(wgpu::VertexBufferLayout {
-                    array_stride: stride,
-                    step_mode: wgpu::VertexStepMode::Instance,
-                    attributes: &wgpu::vertex_attr_array![1 => Uint32x3],
-                }),
-            ],
+            &stretch,
             BORDERS,
-            Some(wgpu::BlendState {
-                color: strongest,
-                alpha: strongest,
-            }),
+            blend,
+        );
+        let river = pipeline(
+            "map rivers up close",
+            "vs_river",
+            "fs_line",
+            &stretch,
+            RIVERS,
+            blend,
         );
         Self {
             buffers,
@@ -553,6 +629,7 @@ impl VectorGpu {
             bind_group,
             fill,
             line,
+            river,
             targets: None,
             drawn: None,
         }
@@ -578,7 +655,8 @@ impl VectorGpu {
             zoom: size[0] as f32 / map.view_size[0],
             selected: map.selected,
             size: [size[0] as f32, size[1] as f32],
-            _pad: [0.0; 2],
+            rivers: u32::from(map.ground > 0.0),
+            _pad: 0,
         };
         let Some(t) = &self.targets else { return };
         if self.drawn == Some(u) {
@@ -625,14 +703,33 @@ impl VectorGpu {
                 p.draw_indexed(c.start..c.end, 0, 0..1);
             }
         }
-        let mut p = pass("map borders up close", &t.borders);
-        p.set_pipeline(&self.line);
-        p.set_bind_group(0, &self.bind_group, &[]);
-        p.set_vertex_buffer(0, b.line.slice(..));
-        p.set_vertex_buffer(1, b.line.slice(std::mem::size_of::<LinePoint>() as u64..));
-        for c in b.line_chunks.iter().filter(seen) {
-            // The last point of a chunk ends an arc: no stretch begins there.
-            p.draw(0..6, c.start..c.end - 1);
+        let mut stretches = |label, view, pipeline, points: &wgpu::Buffer, chunks: &[Chunk]| {
+            let mut p = pass(label, view);
+            p.set_pipeline(pipeline);
+            p.set_bind_group(0, &self.bind_group, &[]);
+            p.set_vertex_buffer(0, points.slice(..));
+            p.set_vertex_buffer(1, points.slice(std::mem::size_of::<LinePoint>() as u64..));
+            for c in chunks.iter().filter(seen) {
+                // The last point of a chunk ends an arc: no stretch begins there.
+                p.draw(0..6, c.start..c.end - 1);
+            }
+        };
+        let (line, river) = (&self.line, &self.river);
+        stretches(
+            "map borders up close",
+            &t.borders,
+            line,
+            &b.line,
+            &b.line_chunks,
+        );
+        if let Some(points) = b.rivers.as_ref().filter(|_| u.rivers == 1) {
+            stretches(
+                "map rivers up close",
+                &t.rivers,
+                river,
+                points,
+                &b.river_chunks,
+            );
         }
     }
 
@@ -657,6 +754,33 @@ mod tests {
             i64::from(c[0] >> 20 | (c[1] & 0x7F) << 12),
             c[1] >> 7,
         )
+    }
+
+    #[test]
+    fn a_rounded_course_keeps_its_ends() {
+        let mut arcs = Arcs {
+            width: 64,
+            height: 64,
+            scale: SCALE,
+            provinces: 1,
+            arcs: vec![bf_map::Arc {
+                left: 1,
+                right: 1,
+                points: vec![(0, 0), (400, 0), (400, 400)],
+            }],
+        };
+        Mesh::round_courses(&mut arcs);
+        assert_eq!(
+            arcs.arcs[0].points,
+            [
+                (0, 0),
+                (100, 0),
+                (300, 0),
+                (400, 100),
+                (400, 300),
+                (400, 400)
+            ]
+        );
     }
 
     /// The triangles cover each province exactly: their areas add up to its outline's.
