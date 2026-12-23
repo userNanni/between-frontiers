@@ -119,6 +119,7 @@ pub fn main() -> Result<(), String> {
             lost_territory: None,
             private_debt: None,
             confidence: None,
+            shares: None,
             history_entries: None,
             history_pressure: None,
             casus_belli: None,

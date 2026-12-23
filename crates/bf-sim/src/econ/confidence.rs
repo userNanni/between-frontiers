@@ -37,6 +37,7 @@ use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+use super::shares::SharesState;
 use super::state::{Economy, Market};
 use crate::game::GameWorld;
 
@@ -229,6 +230,8 @@ pub struct Inputs {
     pub fragility: i32,
     /// GDP, for the world's mean.
     pub gdp: Fixed,
+    /// The month's losses in the share market (`econ::shares`); none while its switch is off.
+    pub shares: super::shares::Losses,
 }
 
 /// Debt links: `debtors[c]` are `(b, share)`, the share of b's debts owed to c, per mille.
@@ -398,9 +401,21 @@ pub fn step_with(
             };
             // The banks lose with their debtors; the households, with the banks.
             let bank_loss = (default_loss + profit_loss.max(0) / 2).min(1000);
+            // A fall of the shares adds to the month's own losses; a gain elsewhere does not
+            // hide it.
+            let with_shares = |own: i32, shares: i32| {
+                if shares > 0 {
+                    (own.max(0) + shares).min(1000)
+                } else {
+                    own
+                }
+            };
+            let profit_loss = with_shares(profit_loss, x.shares.investor);
+            let bank_loss = with_shares(bank_loss, x.shares.bank);
             // Banks in panic fail, and the households see it.
             let bank_failing = if c.bank <= rule.run_at { 200 } else { 0 };
             let household_loss = (idle_loss + bank_failing).clamp(-1000, 1000);
+            let household_loss = with_shares(household_loss, x.shares.household);
             c.fragility = x.fragility;
             let top = ceiling(rule, year, c.last_crisis);
             let investor = walk(rule, c.investor, profit_loss, c.fragility, top, band);
@@ -430,7 +445,7 @@ pub fn step_with(
                 + gap(mean) * rule.contagion_narrative / 1000)
                 .clamp(-1000, 0) as i32;
             let investor = (investor + contagion).max(-1000);
-            if c.investor - investor > rule.crisis_drop {
+            if c.investor - investor > rule.crisis_drop || x.shares.crash {
                 c.last_crisis = year;
             }
             c.investor = investor;
@@ -569,6 +584,57 @@ pub struct ConfidenceMonth {
     pub insurance: Option<Arc<crate::politics::Politics>>,
     /// The rule switches (`contagion_pull`, `confidence_deadband`; [`Options`]).
     pub opts: Options,
+    /// The share market (`Switches::share_market`); `None`: off.
+    pub shares: Option<Arc<super::shares::ShareRule>>,
+}
+
+impl ConfidenceMonth {
+    /// The month of the share market: the new shares, with each market's losses put in `inputs`.
+    /// Reads last month's trend, memory and private debt.
+    fn shares(
+        &self,
+        rule: &super::shares::ShareRule,
+        world: &GameWorld,
+        prev: &[MarketConfidence],
+        inputs: &mut [Inputs],
+        year: i32,
+    ) -> SharesState {
+        let markets = inputs
+            .iter_mut()
+            .enumerate()
+            .map(|(i, x)| {
+                let tag = world
+                    .countries
+                    .iter()
+                    .nth(i)
+                    .map_or("", |(_, c)| c.tag.as_str());
+                let s = world
+                    .shares
+                    .markets
+                    .get(i)
+                    .copied()
+                    .unwrap_or_else(|| super::shares::start(rule, tag));
+                let c = prev.get(i);
+                let before = c.and_then(|c| c.trend_profit).unwrap_or(Fixed::ZERO);
+                let last = c.map_or(self.rule.last_crisis, |c| c.last_crisis);
+                let (s, losses) = super::shares::step(
+                    rule,
+                    s,
+                    &super::shares::Inputs {
+                        value_before: before,
+                        value: trend(&self.rule, c.and_then(|c| c.trend_profit), x.profit),
+                        rate: world.econ.markets[i].money.policy_rate,
+                        memory: i64::from(ceiling(&self.rule, year, last)),
+                        debt: x.stock,
+                        holders: super::shares::holders(rule, tag),
+                    },
+                );
+                x.shares = losses;
+                s
+            })
+            .collect();
+        SharesState { markets }
+    }
 }
 
 /// Whether the laws `laws` (one country's, by group) insure the deposits: the effect
@@ -582,7 +648,7 @@ pub fn insures(politics: &crate::politics::Politics, laws: &[Option<u16>]) -> bo
 }
 
 impl System<GameWorld> for ConfidenceMonth {
-    type Changes = Vec<MarketConfidence>;
+    type Changes = (Vec<MarketConfidence>, SharesState);
 
     fn name(&self) -> &'static str {
         "confidence"
@@ -621,18 +687,27 @@ impl System<GameWorld> for ConfidenceMonth {
             }
             None => &world.confidence.markets,
         };
-        step_with(
+        let year = ctx.date.year;
+        let mut inputs = inputs(world);
+        let shares = self
+            .shares
+            .as_ref()
+            .map_or_else(SharesState::default, |rule| {
+                self.shares(rule, world, prev, &mut inputs, year)
+            });
+        let markets = step_with(
             &self.rule,
             prev,
-            &inputs(world),
+            &inputs,
             &links(&world.econ, &world.capital),
-            ctx.date.year,
+            year,
             self.opts,
-        )
+        );
+        (markets, shares)
     }
 
     fn apply(&self, _ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
-        world.confidence.markets = changes;
+        (world.confidence.markets, world.shares) = changes;
         world.confidence.sync(&mut world.econ.markets);
     }
 }

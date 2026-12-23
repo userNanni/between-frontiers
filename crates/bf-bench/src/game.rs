@@ -775,6 +775,12 @@ fn probe(w: &bf_sim::game::GameWorld, d: Date) {
                     k.run,
                 )
             });
+        if let Some(s) = w.shares.markets.get(mi) {
+            println!(
+                "shares {}-{:02} {}: price {} hope {} loan {} from_top {} change {}",
+                d.year, d.month, c.tag, s.price, s.hope, s.loan, s.from_top, s.change
+            );
+        }
         let mo = &m.money;
         println!(
             "probe {}-{:02} {}: profit {:.4e} trend {:.4e} idle {:.4} trend {:.4} loss {:?} \
