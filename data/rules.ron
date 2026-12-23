@@ -216,6 +216,11 @@
     // world's confidence when they lie below its own. Needs `confidence`. Off: the contagion adds
     // their level every month, and a world all at −1000 stays there.
     contagion_pull: false,
+    // The share market (`econ::shares`, `docs/confidence.pt-BR.md`, "A bolsa"): one price of the
+    // shares per country, pushed by the last year's gains and by loans against shares; its falls
+    // are losses for the investors, the banks and the families that hold shares
+    // (`data/economy/shares.ron`). Needs `confidence`. Off: no share has a price.
+    share_market: false,
     // Fear keeps money (`docs/confidence.pt-BR.md`, "A contração da demanda de 1929"): the
     // precautionary saving stays with the households instead of going to the fund the same week,
     // and the investors' fear holds back the fund's money for new works and methods. Needs

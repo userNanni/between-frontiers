@@ -585,6 +585,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O país pobre começa uma escola que a verba de ensino do mês não paga inteira, se ela custar até 24 meses dessa verba, uma de cada vez, e paga conforme a obra anda; desligada, a escola só começa quando a verba de um único mês paga a obra toda, e muitos países nunca abrem nenhuma.",
     ),
     (
+        "share_market",
+        "Cada país tem um preço das ações: a alta dos últimos doze meses e o empréstimo para comprar puxam o preço, e o teto do empréstimo e o juro o viram. A queda conta como perda dos investidores, dos bancos que emprestaram e das famílias que têm ação. Precisa de `confidence`. Desligada, nenhuma ação tem preço.",
+    ),
+    (
         "seed_state_split",
         "A semente compra o que o Estado compra na semana 1: primeiro o que as forças de 1925 consomem, depois o resto do orçamento militar, e os bens civis com o que sobra, pelos pesos da cesta.",
     ),

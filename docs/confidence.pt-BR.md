@@ -1463,7 +1463,7 @@ da bolsa, da perda e da fatia de famílias com ações não foi proposto porque 
 
 ## A bolsa (desenho, 2026-12-22)
 
-Etapa 2 da DM1. Nenhuma regra mudou. As decisões estão no fim.
+Etapa 2 da DM1. As decisões estão no fim; o que entrou no jogo e a medida, em "A bolsa no jogo".
 
 **O que se sabe antes de desenhar** (rd1, medido):
 
@@ -1736,6 +1736,74 @@ p. 43. São proporções do estoque, não a taxa de saída por mês, e ainda nã
 
 **Como se mede depois**, com `tools/bench/cases.py`: quantos países entram em crise por década de 1925 a 2025, com
 que condições, quantos entre 1928 e 1931, e se há queda de bolsa sem Depressão, como em 1987.
+
+### A bolsa no jogo: a chave `share_market` (2026-12-23)
+
+Desligada e neutra; precisa de `confidence`. Save 88. Regra em `crates/bf-sim/src/econ/shares.rs`, números em
+`data/economy/shares.ron`. São os passos 1 a 6 acima, sem o humor, que terá chave própria.
+
+**Como a perda chega à economia.** O investidor perde a queda da ação além da queda do lucro, que a confiança já
+conta. O banco perde a parte do empréstimo que a ação não cobre mais. A família perde pela parte que tem ação. Ação
+que sobe menos que o lucro não é perda. Uma queda de 40 % desde o topo conta como crise para a memória.
+
+**Medido.** Perfil `rd1`, 36 anos (1925 a 1960), quatro repetições por caso, doze países acompanhados. Primeira queda
+grande de cada um, do topo ao fundo, com o lucro incluído:
+
+| País | Topo, do mais cedo ao mais tarde | Queda |
+|---|---|---:|
+| Itália | set. 1927, nas quatro | 56 a 57 % |
+| Alemanha | jun. 1934 a set. 1935 | 68 % |
+| Canadá | jan. a jul. 1936 | 69 a 70 % |
+| Noruega | jul. 1938 a jun. 1939 | 70 a 74 % |
+| Reino Unido | set. 1939 a jan. 1940 | 68 a 71 % |
+| **EUA** | **out. 1941 a jan. 1942** | **75 a 76 %** |
+| Índia britânica | fev. 1942 a mai. 1950 | 70 a 79 % |
+| Japão | fev. 1943 a nov. 1945 | 76 a 77 % |
+| Dinamarca | abr. 1943 a out. 1947 | 73 a 76 % |
+| China | mai. 1949 a jan. 1950 | 77 % |
+| França | mai. 1950 a jan. 1951 | 78 a 79 % |
+| Brasil | jun. 1952 a jan. 1957 | 76 a 78 % |
+
+- **A bolha nasce e estoura sozinha no jogo**, sem data escrita: 1,4 queda de 40 % ou mais por país em 36 anos. O
+  preço chega a no máximo 1,2 a 1,4 vez o valor.
+- **A data dos EUA fica em 1941–42**, como no ensaio. Só a Itália cai nos anos 20. Nenhuma força foi mexida para
+  mudar isso.
+- **Sozinha, a bolsa quase não faz crise.** Na queda de 75 % a confiança do investidor americano só desce de 49 para
+  5 a 9, de 1000. O motivo é o ritmo: a queda leva cerca de quatro anos, perto de 5 % por mês no pior trecho, e a
+  confiança ignora perda mensal de até 5 % (`confidence_deadband`, ligada no `rd1`). Em 1929 a bolsa americana caiu 89 %
+  em menos de três anos.
+- **O PIB não sente.** Dos seis números escolhidos antes da rodada, só o PIB do mundo em 1935 sai do ruído (−0,6 %).
+  Vem dos EUA, −2,0 a −2,7 % nas quatro repetições, só naquele ano. A ação americana não estava caindo e a confiança
+  do investidor era a mesma com e sem a chave. **A causa não foi encontrada.**
+- **Com `fear_keeps_money`** as datas mudam pouco e há 1,4 queda por país. O PIB do mundo em 1935 fica 1,3 % menor;
+  só o medo, sem bolsa, já tira 1,2 %.
+
+**O que falta para uma crise perto de 1929**, sem mexer na força para acertar a data:
+
+- **Queda em meses, não em anos.** O desenho pede que ela seja mais rápida que a subida; ela é, mas ainda lenta. A
+  venda cresce com a parte comprada a crédito, mas quem já deve mais do que a ação vale não é obrigado a vender tudo.
+- **Lucro dos anos 20.** Nos EUA do jogo a alta perde força em 1928 e só volta em 1931.
+- **Crédito e juro.** O empréstimo para ação não disputa dinheiro com a obra, e o juro não reage à bolha.
+- **Alta de 1924 para mais países:** só seis entram com número. Suécia e França começam em zero até a licença ser
+  confirmada, e os demais, sem fonte, também.
+
+**Limite.** Todo país do jogo tem preço de ação, mesmo os que não tinham bolsa em 1925. Sem alta de partida, eles
+só fazem bolha com lucro crescendo por anos.
+
+**Custo.** 0,001 % mais instruções em seis anos simulados (um thread, contador do processador). O save de 1930 fica
+em 2,0 MB com e sem a chave.
+
+**O que a tela pode mostrar**, por país, em `GameWorld::shares.markets`:
+
+| Campo | O que é |
+|---|---|
+| `price` | preço sobre o valor (1 milhão = no valor) |
+| `hope` | ganho por mês que o comprador espera |
+| `loan` | parte do preço comprada a crédito |
+| `from_top` | preço contra o último topo |
+| `change` | variação do mês |
+
+Exemplo: "Ações 20 % acima do que o lucro justifica; 60 % compradas a crédito".
 
 ## Decisões do dono
 

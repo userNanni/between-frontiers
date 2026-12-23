@@ -30,6 +30,7 @@ pub mod public;
 pub mod scarcity;
 pub mod series;
 pub mod setup;
+pub mod shares;
 pub mod split;
 pub mod state;
 pub mod stock;
