@@ -304,11 +304,7 @@ fn ceil(x: Fixed) -> i64 {
 }
 
 fn levels_of(world: &GameWorld, ri: usize, kind: u16) -> i64 {
-    world.econ.regions[ri]
-        .plants
-        .iter()
-        .find(|p| p.kind == kind)
-        .map_or(0, |p| p.levels)
+    world.econ.regions[ri].levels_of(kind)
 }
 
 impl WarEconomy {

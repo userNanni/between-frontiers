@@ -83,6 +83,8 @@ fn construction_this_week(left: Fixed) -> Fixed {
 }
 
 pub struct Week {
+    /// `game::Switches::switch_by_level` (TM1): a new level runs the method it was built for.
+    pub by_level: bool,
     /// The peace dividend (`game::Switches::peace_dividend`, DP1): the military cut is not
     /// spent on the civilian goods.
     pub peace_dividend: bool,
@@ -573,11 +575,7 @@ fn subsistence_and_land(cat: &Catalogue, r: &Region, m: &Market) -> (Fixed, Fixe
     let mut free = Fixed::ZERO;
     for &(farm, kind, per_level) in &cat.staple_farms {
         let land: i64 = r.land.iter().filter(|l| l.0 == farm).map(|l| l.1).sum();
-        let used = r
-            .plants
-            .iter()
-            .find(|p| p.kind == kind)
-            .map_or(0, |p| p.levels);
+        let used = r.levels_of(kind);
         free += per_level * (land - used).max(0);
     }
     (wanted, free * gain)
@@ -2123,12 +2121,7 @@ impl System<GameWorld> for Week {
                     let mut a = if self.keep_profit {
                         Vec::new()
                     } else {
-                        foreign.owners_in(ri as u32, year, |k| {
-                            r.plants
-                                .iter()
-                                .find(|p| p.kind == k)
-                                .map_or(0, |p| p.levels)
-                        })
+                        foreign.owners_in(ri as u32, year, |k| r.levels_of(k))
                     };
                     if self.local_payout {
                         for e in &mut a {
@@ -2278,6 +2271,11 @@ impl System<GameWorld> for Week {
         // (`margin_transfers`): trade makes and destroys no money.
         let construction_good = cat.construction;
         let mut done = Vec::new();
+        // The share of each market's equipment orders that came this week (`econ::switching`).
+        let mut delivered = match world.switching.is_empty() {
+            true => Vec::new(),
+            false => vec![vec![Fixed::ONE; cat.goods.len()]; markets.len()],
+        };
         let transfers = margin_transfers(cat, &markets);
         // Customs duties (`customs::duties`): from the importers' money to the treasury.
         let duties: Option<Vec<Fixed>> = changes.duties.clone().or_else(|| {
@@ -2367,6 +2365,9 @@ impl System<GameWorld> for Week {
                 if left > Fixed::ZERO {
                     let bought = construction_this_week(left) * m.buy_ratio[gi];
                     m.construction[gi] = (left - bought).max(Fixed::ZERO);
+                    if let Some(d) = delivered.get_mut(mi) {
+                        d[gi] = (bought / left).min(Fixed::ONE);
+                    }
                     m.pool -= bought * m.price[gi];
                 }
             }
@@ -2597,14 +2598,14 @@ impl System<GameWorld> for Week {
             // Foreign exchange is worth what its currency's exchange rate moved (PO7).
             super::gold::revalue(&mut world.gold, &mut world.reserves, &econ.markets);
         }
+        // The levels whose new equipment came run the new method (TM1).
+        if !delivered.is_empty() {
+            super::switching::week(cat, econ, &mut world.switching, &delivered);
+        }
         // Finished works start running; one paid from abroad becomes its owner's stake.
         for p in done {
             let r = &mut econ.regions[p.region as usize];
-            let plant = r.plant_mut(p.kind);
-            if plant.levels == 0 {
-                plant.method = p.method;
-            }
-            plant.levels += 1;
+            r.open_level(p.kind, p.method, self.by_level);
             // A productive level the state paid for is the state's (`econ::industry`, E0).
             // Only the works the government ordered: the rule's railways, roads and housing
             // stay private levels.
