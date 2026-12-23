@@ -716,6 +716,28 @@ fecha.
   - a chamada de defesa já está na guerra (`AnswerCall`, #184).
 - **Save:** versão 25.
 
+### A terra na mesa (RV3, passo 1, chave `land_not_for_sale`, desligada)
+
+Decisão do dono em 2026-12-23: a terra ganha preço em dois passos. Este é o primeiro, a trava; o
+segundo dá preço, em anos do produto do estado, a colônia e território distante.
+
+- **O problema:** a conta (`treaty::evaluate`) dá valor zero à terra cedida e à fronteira reconhecida.
+  A IA aceita todo saldo positivo, então vende um estado ou uma reivindicação por qualquer pagamento.
+- **A regra** (`treaty_table::locked`): em paz com quem recebe, a IA recusa o tratado em que ela
+  - cede estados, liberta um país dos seus estados ou entra em união com outro;
+  - reconhece a fronteira de um país contra o qual tem reivindicação em `claims.ron`. Conta a
+    reivindicação que ainda não começou; a que já acabou não conta.
+- **O pagamento não importa,** e a IA não faz contraproposta: recusa pelo termo "Território", que a
+  mesa mostra como resposta provável antes de enviar.
+- **Em guerra com quem recebe,** a trava não age: a paz pode tomar terra, como antes. Com um terceiro,
+  ela continua a valer.
+- **O que não muda:** o jogador cede o que quiser; a IA pode receber terra; a crise e a independência
+  têm regras próprias e não passam por aqui.
+- **Limite:** só trava as reivindicações de `claims.ron`. Os motivos "terra perdida" e "minoria"
+  (`ai.pt-BR.md`, GV1) ainda podem ser renunciados por dinheiro.
+- **Custo até o passo 2:** compras de terra em paz, como a das Ilhas Virgens (1917), ficam impossíveis
+  contra a IA.
+
 ### Feito: os limites de cada parâmetro
 
 - **Onde:** `limits` de cada cláusula em `clauses.ron`, com parâmetro, unidade (`ShareOfGdp`,

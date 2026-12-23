@@ -449,6 +449,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A fábrica que vende menos do que pode fazer demite parte da equipe a cada mês.",
     ),
     (
+        "land_not_for_sale",
+        "Em paz, a IA não assina tratado que entregue terra sua (estado, país libertado ou união) nem que renuncie a uma reivindicação sua, seja qual for o pagamento. Entre países em guerra nada muda. Desligada, a conta do tratado dá valor zero aos dois, e qualquer pagamento os compra.",
+    ),
+    (
         "last_plant_upkeep",
         "Todo janeiro o fundo do país paga, em bens e em obra, o desgaste do ano do último nível de cada tipo de fábrica enquanto ele dá lucro, e o que não paga se gasta; desligada, um nível único some inteiro 67 anos depois de feito.",
     ),
