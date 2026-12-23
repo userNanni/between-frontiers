@@ -67,23 +67,13 @@ fn sizes(h: &mut H, case: &str, overlaps: bool, failures: &mut Vec<String>) {
     h.run_steps(4);
 }
 
-/// Runs the game until `part` shows, then pauses; false when a week went by without it.
+/// Runs the game until `part` shows, then pauses; false when it never did.
 fn run_until(h: &mut H, part: &str) -> bool {
     h.key_press(egui::Key::Space);
-    let mut found = false;
-    for _ in 0..2400 {
-        std::thread::sleep(std::time::Duration::from_millis(10));
-        h.run_steps(1);
-        if has(h, part) {
-            found = true;
-            break;
-        }
-    }
+    let found = until(h, |h| has(h, part));
     h.key_press(egui::Key::Space);
-    for _ in 0..20 {
-        std::thread::sleep(std::time::Duration::from_millis(20));
-        h.run_steps(1);
-    }
+    h.run_steps(1);
+    settle(h);
     found
 }
 

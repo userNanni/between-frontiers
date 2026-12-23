@@ -2,6 +2,7 @@
 //! `cargo test -p bf-client --release --test shots_pen -- --ignored --nocapture`; images in
 //! `target/screenshots/pen/`.
 
+mod common;
 #[path = "common/pen_case.rs"]
 mod pen_case;
 #[path = "common/shots.rs"]

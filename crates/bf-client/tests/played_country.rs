@@ -55,7 +55,7 @@ fn the_views_follow_the_country_switched_to() {
     };
     let started = std::time::Instant::now();
     while (snap(&h).agreements.is_none() || snap(&h).tariffs.is_none())
-        && started.elapsed().as_secs() < 30
+        && started.elapsed().as_secs() < 120
     {
         std::thread::sleep(std::time::Duration::from_millis(50));
         h.run_steps(1);

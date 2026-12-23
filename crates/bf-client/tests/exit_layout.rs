@@ -42,14 +42,7 @@ fn open(s: &bf_sim::game::Session, locale: &str) -> (H, std::path::PathBuf) {
 
 /// Runs frames until `part` shows; true when it did.
 fn wait(h: &mut H, part: &str) -> bool {
-    for _ in 0..400 {
-        if has(h, part) {
-            return true;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(25));
-        h.run_steps(1);
-    }
-    false
+    until(h, |h| has(h, part))
 }
 
 /// The view: with the switch, Yugoslavia's exit, the player's among the partners; seen from
@@ -150,6 +143,7 @@ fn the_exit_reads_in_the_overview_and_the_agreements() {
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = exit_case::exit(&data, "ROM");
     let (mut h, user) = open(&s, "pt-BR");
+    // A fixed time on purpose: it proves that the warning never comes.
     for _ in 0..80 {
         std::thread::sleep(std::time::Duration::from_millis(25));
         h.run_steps(1);

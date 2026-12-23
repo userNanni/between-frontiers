@@ -12,6 +12,7 @@ pub fn steps(h: &mut Harness<'_, App>) {
         std::thread::sleep(std::time::Duration::from_millis(20));
         h.run_steps(1);
     }
+    crate::common::layout::settle(h);
 }
 
 /// Opens a new campaign of Sweden and waits for the map.
