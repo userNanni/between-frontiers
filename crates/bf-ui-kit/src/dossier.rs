@@ -207,7 +207,7 @@ const FADE_H: f32 = 36.0;
 const FADE_BARE: f32 = 10.0;
 
 fn need_id() -> egui::Id {
-    egui::Id::new("bf-dossier-page-need")
+    egui::Id::unique("bf-dossier-page-need")
 }
 
 /// Forgets what the page of the last frame wanted. Before a page is written.
@@ -245,13 +245,11 @@ pub fn scroll(
     let view = out.inner_rect;
     // The bar keeps its place at the right.
     let bar = ui.spacing().scroll.bar_width + 2.0;
-    let (above, below) = hidden(out.state.offset.y, out.content_size.y, view.height());
+    let (above, below) = hidden(out.state.offset().y, out.content_size.y, view.height());
     let x = egui::Rangef::new(view.left() - 4.0, view.right() - bar);
-    // The scroll area lets a few points through its edges.
-    let over = ui.visuals().clip_rect_margin;
     for (edge, inward, hidden) in [
-        (view.top() - over, 1.0, above),
-        (view.bottom() + over, -1.0, below),
+        (view.top(), 1.0, above),
+        (view.bottom(), -1.0, below),
     ] {
         if hidden > 0.5 {
             fade(ui, x, edge, inward, (hidden / FADE_BARE).min(1.0));
