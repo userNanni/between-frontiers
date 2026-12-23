@@ -178,6 +178,10 @@
     // - peace_step 5 a year, cut_share 100 a month: rearming takes years (the 1930s),
     //   demobilizing months (1919, 1946). DESIGN VALUES, no page read. Harrison's table shows
     //   how high a prewar mobilization went: Germany 23 % and Japan 22 % in 1939, the UK 15 %.
+    // - gap_share 33 a month: a third of the gap closed in a year (0.967^12 = 0.67), the owner's
+    //   GV4 A. Studies of military spending find 20 to 35 % of the gap a year (Nordhaus, Oneal and
+    //   Russett) and 37 to 52 % (Eloranta, 1920-38), on logarithms; the share in points of GDP is
+    //   a simplification. DESIGN VALUE (switch `peace_budget_gap`).
     // - threat_full 4000: the whole ceiling with hostile power that reaches it at four times its
     //   own. Set so that the target of 1925 (the threats of 1925 are 80 to 1,050) gives the ten
     //   largest economies their order against each other in the COW's milex
@@ -188,6 +192,7 @@
         threat_full: 4000,
         peace_step: 5,
         cut_share: 100,
+        gap_share: 33,
         war_cap: 500,
         support_full: 600,
         war_step: 20,
