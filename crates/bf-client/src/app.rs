@@ -284,6 +284,7 @@ impl App {
                 let mut view = MapView::new(&map);
                 view.show_labels = shared.settings.map_labels;
                 view.relief_strength = if shared.settings.map_relief { 1.0 } else { 0.0 };
+                view.ground = shared.settings.map_ground;
                 shared.map_view = Some(view);
                 shared.flags = crate::flags::Flags::load(
                     &cc.egui_ctx,
