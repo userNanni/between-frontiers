@@ -247,10 +247,7 @@ pub fn scroll(
     let bar = ui.spacing().scroll.bar_width + 2.0;
     let (above, below) = hidden(out.state.offset().y, out.content_size.y, view.height());
     let x = egui::Rangef::new(view.left() - 4.0, view.right() - bar);
-    for (edge, inward, hidden) in [
-        (view.top(), 1.0, above),
-        (view.bottom(), -1.0, below),
-    ] {
+    for (edge, inward, hidden) in [(view.top(), 1.0, above), (view.bottom(), -1.0, below)] {
         if hidden > 0.5 {
             fade(ui, x, edge, inward, (hidden / FADE_BARE).min(1.0));
         }
