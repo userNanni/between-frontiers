@@ -370,6 +370,9 @@ fn forces_of(
                 r.politics.as_deref(),
                 r.switches.small_market_wage_floor,
             )?;
+            if let Some(c) = v.came_from.as_mut() {
+                c.settled = crate::forces_view::last_settlement(session.clock());
+            }
             // AL1–AL3: the treaty caps by type on what may be ordered.
             if let (Some(o), Some(ci)) = (
                 v.orders.as_mut(),

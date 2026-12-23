@@ -935,6 +935,15 @@ fn came_from(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
     }
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::caption(ui, &i18n.tr("forces-came-from"));
+    // The Summary above may be of this week; these numbers stand still between settlements.
+    let settled = match c.settled {
+        Some(d) => i18n.tr_args(
+            "forces-came-from-settled",
+            &[("date", arg(crate::text::date_long(i18n, d)))],
+        ),
+        None => i18n.tr("forces-came-from-unsettled"),
+    };
+    bf_ui_kit::small(ui, &settled);
     for (name, n) in rows {
         bf_ui_kit::stat_row(ui, &name, &i18n.int(n));
     }

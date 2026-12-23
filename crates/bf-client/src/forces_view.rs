@@ -8,6 +8,7 @@ use bf_sim::war::conscript::{ConscriptReading, conscript_reading};
 use bf_sim::war::{CallUpRoom, CountryWar, Domain, Military, PeaceRules, men};
 use laplace_schelling::Fixed;
 use laplace_schelling::calendar::Date;
+use laplace_schelling::schedule::Clock;
 
 /// One unit type of the player's forces.
 #[derive(Clone, Debug, PartialEq)]
@@ -160,6 +161,17 @@ pub struct CameFrom {
     pub unrecorded: i64,
     /// All those of the colonies.
     pub colonies: i64,
+    /// The last monthly settlement in these numbers ([`last_settlement`]).
+    pub settled: Option<Date>,
+}
+
+/// The last 1st of a month `clock` has run, when `econ::monthly` settles who took and who left the
+/// uniform; `None` before the first of the campaign. The clock's date is the next day to run, so a
+/// reading made on the 1st still shows the settlement of the month before.
+pub fn last_settlement(clock: Clock) -> Option<Date> {
+    let last = Date::from_days(clock.date.to_days() - 1);
+    let days_ago = u64::from(last.day - 1);
+    (clock.tick > days_ago).then(|| Date::new(last.year, last.month, 1))
 }
 
 /// `regions`: whether it is a colony, the people of its soldiers and those of the record.
@@ -191,6 +203,7 @@ fn came_from(regions: impl Iterator<Item = (bool, i64, [i64; prof::P])>) -> Came
         trades,
         unrecorded: men(unrecorded),
         colonies: men(colonies),
+        settled: None,
     }
 }
 
@@ -1072,6 +1085,37 @@ mod tests {
         );
         assert_eq!(v.trades, [(prof::PEASANT, 280), (prof::CLERK, 120)]);
         assert_eq!((v.unrecorded, v.colonies), (200, 100));
+    }
+
+    /// Read on the 1st, before the day runs, the numbers are those of the month before; before the
+    /// campaign's first settlement there is no date.
+    #[test]
+    fn the_settlement_in_the_numbers_read() {
+        let start = Date::new(1925, 1, 1);
+        let at = |start: Date, date: Date| {
+            last_settlement(Clock {
+                tick: (date.to_days() - start.to_days()) as u64,
+                date,
+            })
+        };
+        assert_eq!(at(start, start), None);
+        assert_eq!(at(start, Date::new(1925, 1, 2)), Some(start));
+        assert_eq!(
+            at(start, Date::new(1925, 8, 1)),
+            Some(Date::new(1925, 7, 1))
+        );
+        assert_eq!(
+            at(start, Date::new(1925, 8, 2)),
+            Some(Date::new(1925, 8, 1))
+        );
+        assert_eq!(
+            at(start, Date::new(1926, 1, 1)),
+            Some(Date::new(1925, 12, 1))
+        );
+        // A campaign that starts mid-month waits for the next 1st.
+        let mid = Date::new(1925, 3, 10);
+        assert_eq!(at(mid, Date::new(1925, 4, 1)), None);
+        assert_eq!(at(mid, Date::new(1925, 4, 2)), Some(Date::new(1925, 4, 1)));
     }
 
     fn formation(elements: i64, raised: bool, steel: i64) -> Formation {
