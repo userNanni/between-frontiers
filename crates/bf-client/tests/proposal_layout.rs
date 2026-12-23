@@ -106,7 +106,11 @@ fn the_proposal_reads_in_the_overview() {
         if both != 2 {
             failures.push(format!("{locale}: a mutual clause in {both} columns"));
         }
-        if has(&h, "1 years") || has(&h, "1 anos") {
+        // Whole labels: the bar on top reads "47.1 years".
+        if nodes(&h)
+            .iter()
+            .any(|n| n.label == "1 years" || n.label == "1 anos")
+        {
             failures.push(format!("{locale}: one year in the plural"));
         }
         let _ = std::fs::remove_dir_all(&user);
