@@ -9,6 +9,7 @@ use std::path::Path;
 const WATER: [u8; 3] = [178, 196, 214];
 const COAST: [u8; 3] = [70, 80, 90];
 const COUNTRY_BORDER: [u8; 3] = [15, 15, 15];
+const LINE: [u8; 3] = [200, 0, 30];
 
 const PALETTE_SIZE: usize = 24;
 
@@ -103,6 +104,34 @@ pub fn write(
     owner_of: &[usize],
     colors: &[[u8; 3]],
 ) -> Result<(), String> {
+    write_rgb(path, grid, &render(grid, owner_of, colors))
+}
+
+/// Like [`write`], with lines over the grid, in its pixels.
+pub fn write_with_lines(
+    path: &Path,
+    grid: &Grid,
+    owner_of: &[usize],
+    colors: &[[u8; 3]],
+    lines: &[Vec<(f64, f64)>],
+) -> Result<(), String> {
+    let mut rgb = render(grid, owner_of, colors);
+    for w in lines.iter().flat_map(|line| line.windows(2)) {
+        let ((x0, y0), (x1, y1)) = (w[0], w[1]);
+        let steps = ((x1 - x0).hypot(y1 - y0) * 2.0).ceil().max(1.0);
+        for k in 0..=steps as u32 {
+            let t = f64::from(k) / steps;
+            let (x, y) = (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+            if x >= 0.0 && y >= 0.0 && x < f64::from(grid.width) && y < f64::from(grid.height) {
+                let i = (y as usize * grid.width as usize + x as usize) * 3;
+                rgb[i..i + 3].copy_from_slice(&LINE);
+            }
+        }
+    }
+    write_rgb(path, grid, &rgb)
+}
+
+fn render(grid: &Grid, owner_of: &[usize], colors: &[[u8; 3]]) -> Vec<u8> {
     let (w, h) = (grid.width as usize, grid.height as usize);
     let mut rgb = vec![0u8; w * h * 3];
     for y in 0..h {
@@ -141,11 +170,15 @@ pub fn write(
             rgb[(y * w + x) * 3..(y * w + x) * 3 + 3].copy_from_slice(&color);
         }
     }
+    rgb
+}
+
+fn write_rgb(path: &Path, grid: &Grid, rgb: &[u8]) -> Result<(), String> {
     let file = File::create(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut encoder = png::Encoder::new(BufWriter::new(file), grid.width, grid.height);
     encoder.set_color(png::ColorType::Rgb);
     encoder.set_depth(png::BitDepth::Eight);
     encoder.set_compression(png::Compression::Fast);
     let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
-    writer.write_image_data(&rgb).map_err(|e| e.to_string())
+    writer.write_image_data(rgb).map_err(|e| e.to_string())
 }

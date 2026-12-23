@@ -2,9 +2,11 @@
 //! Natural Earth admin-1 polygons, the 1925 ownership file and the 1925 state rules. Deterministic: the same inputs
 //! give byte-identical outputs. See `docs/map-pipeline.pt-BR.md`.
 
+mod arcs;
 mod borders;
 mod geom;
 mod owners;
+mod planar;
 mod preview;
 mod projection;
 mod raster;
@@ -65,21 +67,8 @@ fn repo_root() -> PathBuf {
     dir.canonicalize().unwrap_or(dir)
 }
 
-fn run() -> Result<(), String> {
-    let root = repo_root();
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().map(String::as_str) == Some("seas") {
-        let frame = Frame::new(WIDTH, LAT_TOP, LAT_BOTTOM);
-        return seas::run(&root, &frame, args.iter().any(|a| a == "--survey"));
-    }
-    if args.first().map(String::as_str) == Some("borders") {
-        let frame = Frame::new(WIDTH, LAT_TOP, LAT_BOTTOM);
-        return borders::run(&root, &frame);
-    }
-    if args.first().map(String::as_str) == Some("terrain") {
-        let frame = Frame::new(WIDTH, LAT_TOP, LAT_BOTTOM);
-        return terrain::run(&root, &frame);
-    }
+/// The provinces of the 1925 map in id order, from Natural Earth and the owners file.
+fn load_provinces(root: &Path) -> Result<(OwnersFile, Vec<Province>), String> {
     let raw = root.join("data/raw");
     let admin1_shp = sources::fetch(&sources::ADMIN1, &raw)?;
     let admin0_shp = sources::fetch(&sources::ADMIN0, &raw)?;
@@ -113,6 +102,41 @@ fn run() -> Result<(), String> {
     let mut provinces = collect_provinces(&owners, admin1, admin0)?;
     apply_carves(&owners, &mut provinces)?;
     provinces.sort_by(|a, b| a.key.cmp(&b.key));
+    Ok((owners, provinces))
+}
+
+/// The province id of every texel, 0 for water: the pixels of `provinces.png`.
+fn rasterize(frame: &Frame, projected: &[Vec<Vec<Ring>>]) -> Vec<u16> {
+    let mut buf = vec![0u16; frame.width as usize * frame.height as usize];
+    for (i, polygons) in projected.iter().enumerate() {
+        let id = (i + 1) as u16;
+        for rings in polygons {
+            raster::fill_polygon(&mut buf, frame.width, frame.height, rings, id);
+        }
+    }
+    buf
+}
+
+fn run() -> Result<(), String> {
+    let root = repo_root();
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("seas") {
+        let frame = Frame::new(WIDTH, LAT_TOP, LAT_BOTTOM);
+        return seas::run(&root, &frame, args.iter().any(|a| a == "--survey"));
+    }
+    if args.first().map(String::as_str) == Some("arcs") {
+        let frame = Frame::new(WIDTH, LAT_TOP, LAT_BOTTOM);
+        return arcs::run(&root, &frame, args.iter().any(|a| a == "--survey"));
+    }
+    if args.first().map(String::as_str) == Some("borders") {
+        let frame = Frame::new(WIDTH, LAT_TOP, LAT_BOTTOM);
+        return borders::run(&root, &frame);
+    }
+    if args.first().map(String::as_str) == Some("terrain") {
+        let frame = Frame::new(WIDTH, LAT_TOP, LAT_BOTTOM);
+        return terrain::run(&root, &frame);
+    }
+    let (owners, provinces) = load_provinces(&root)?;
     let colony = mark_colonies(&owners, &provinces)?;
     if provinces.len() >= usize::from(u16::MAX) {
         return Err(format!(
@@ -127,13 +151,7 @@ fn run() -> Result<(), String> {
         .map(|p| project(&frame, &p.geometry))
         .collect();
 
-    let mut buf = vec![0u16; frame.width as usize * frame.height as usize];
-    for (i, polygons) in projected.iter().enumerate() {
-        let id = (i + 1) as u16;
-        for rings in polygons {
-            raster::fill_polygon(&mut buf, frame.width, frame.height, rings, id);
-        }
-    }
+    let buf = rasterize(&frame, &projected);
     let mut pixels = vec![0u32; provinces.len() + 1];
     for &id in &buf {
         pixels[id as usize] += 1;
@@ -216,7 +234,11 @@ fn run() -> Result<(), String> {
     let png_path = out_dir.join("provinces.png");
     write_id_png(&png_path, &frame, &buf)?;
 
-    let relief_tif = sources::fetch_file(&sources::SHADED_RELIEF, &raw, "SR_50M.tif")?;
+    let relief_tif = sources::fetch_file(
+        &sources::SHADED_RELIEF,
+        &root.join("data/raw"),
+        "SR_50M.tif",
+    )?;
     let relief_source = relief::read_tiff(&relief_tif)?;
     let (relief_frame, relief_pixels) = relief::build(
         &relief_source,
@@ -680,13 +702,8 @@ fn write_previews(dir: &Path, frame: &Frame, buf: &[u16], map: &MapFile) -> Resu
     Ok(())
 }
 
-/// States coloured apart, with state borders in black: `states-*.png`.
-fn write_state_previews(
-    dir: &Path,
-    frame: &Frame,
-    buf: &[u16],
-    map: &MapFile,
-) -> Result<(), String> {
+/// The state of each province, from 0, and a colour per state that no neighbour shares.
+fn state_colors(frame: &Frame, buf: &[u16], map: &MapFile) -> (Vec<usize>, Vec<[u8; 3]>) {
     let mut state_of = vec![0usize; map.provinces.len() + 1];
     for p in &map.provinces {
         state_of[p.id as usize] = usize::from(p.state) - 1;
@@ -712,6 +729,17 @@ fn write_state_previews(
         }
     }
     let colors = preview::country_colors(map.states.len(), &touching);
+    (state_of, colors)
+}
+
+/// States coloured apart, with state borders in black: `states-*.png`.
+fn write_state_previews(
+    dir: &Path,
+    frame: &Frame,
+    buf: &[u16],
+    map: &MapFile,
+) -> Result<(), String> {
+    let (state_of, colors) = state_colors(frame, buf, map);
     let windows: [(&str, f64, f64, f64, f64, u32); 4] = [
         ("world", -180.0, 84.0, 180.0, -58.0, 4),
         ("europe", -12.0, 71.0, 42.0, 34.0, 1),
@@ -833,9 +861,9 @@ fn print_states(map: &MapFile, notes: &[String]) {
 const ATTRIBUTION: &str = "\
 # Map data attribution
 
-`provinces.png`, `provinces.ron`, `relief.png`, `seas.png`, `seas.ron`, `terrain.ron` and
-`borders.ron` (the km of border between states, from `provinces.png`) are generated by
-`bf-mapgen` from:
+`provinces.png`, `provinces.ron`, `provinces.arcs` (the borders of the provinces as vector arcs),
+`relief.png`, `seas.png`, `seas.ron`, `terrain.ron` and `borders.ron` (the km of border between
+states, from `provinces.png`) are generated by `bf-mapgen` from:
 
 - **Natural Earth** 1:10m cultural vectors, version 5.1.1: *Admin 1 – States, Provinces* (with
   large lakes) and *Admin 0 – Countries* (with large lakes). Made with Natural Earth. Free vector
