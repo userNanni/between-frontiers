@@ -34,14 +34,15 @@ fn every_profile_names_known_switches_once() {
 /// (CP2), takes the migration to the vacancy but not yet the wage by scarcity (EW2), and uses the
 /// starting rule H8 in place of the six switches of H2 to H7. The savings follow the person (PS1)
 /// and the first builder comes from goods (EF1), but the upkeep of the last plant stays out. The
-/// call-up ceiling (CV1) and the conscripts' pay with the career cadre (OB1b, QP1) are in; the
-/// depot's ceiling and ammunition (D2, MU1) and the peace army by budget are not. The shadow AI,
+/// call-up ceiling (CV1) and the conscripts' pay with the career cadre (OB1b, QP1) are in, and
+/// so is the depot's ammunition at the front (MU1, the owner's decision DA1); the depot's ceiling
+/// (D2) and the peace army by budget are not. The shadow AI,
 /// which only records, is out too: the same hash for less CPU.
 #[test]
 fn rd1_is_the_measured_profile() {
     let names = GameData::profile(&data(), "rd1").expect("rd1");
     let list: Vec<&str> = names.split(',').collect();
-    assert_eq!(list.len(), 94);
+    assert_eq!(list.len(), 95);
     assert!(!list.contains(&"shadow_ai"), "it only records");
     assert!(!list.contains(&"account_by_people"));
     for cp in ["foreign_flow", "capital_brake", "capital_local_payout"] {
@@ -61,7 +62,8 @@ fn rd1_is_the_measured_profile() {
     for pay in ["conscript_payroll", "career_cadre"] {
         assert!(list.contains(&pay), "{pay} is in rd1");
     }
-    for out in ["depot_cap", "depot_ammunition", "peace_army_budget"] {
+    assert!(list.contains(&"depot_ammunition"), "DA1");
+    for out in ["depot_cap", "peace_army_budget"] {
         assert!(!list.contains(&out), "{out} is not decided yet");
     }
     assert!(list.contains(&"historical_pressure"));

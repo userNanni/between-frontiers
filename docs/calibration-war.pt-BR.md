@@ -167,6 +167,56 @@ mede o parâmetro, não o fixa.
   Correlates of War: fora do repositório"). JST Macrohistory (CC BY-NC-SA) também fica fora sem
   decisão do dono.
 
+## Medidas de 2026-12-23
+
+Duas rodadas de 60 anos (1925 a 1984) com cinco sementes por caso. O critério foi escrito antes de cada uma: um caso
+reprova se população, PIB, alfabetizados ou expectativa de vida do mundo em 1984 pioram além do acaso
+(|t| > 2,8 nos cinco pares), ou se um dos 18 países com linha nova no `forces.ron` perde mais de 10 % do PIB de 1930.
+Dados em `bf-study-data/war-cal/terra` e `war-cal/presas`.
+
+### `claim_land` e `forces_1925_minor` sobre o perfil rd1
+
+A base é o rd1 antes de `depot_ammunition` entrar no perfil.
+
+| 1984, diferença contra o rd1 | `claim_land` | t | `forces_1925_minor` | t |
+|---|---:|---:|---:|---:|
+| população (milhões, de 5.179) | +4,7 | +4,8 | −6,1 | **−3,4** |
+| PIB do mundo (trilhões, de 46,19) | +0,28 | +5,0 | +0,04 | +0,5 |
+| alfabetizados (pontos) | +0,10 | +5,4 | +0,03 | +0,8 |
+| expectativa de vida (anos) | +0,12 | +5,8 | +0,01 | +0,2 |
+| soldados (milhões, de 15,9) | +0,05 | +1,3 | +1,51 | +79,8 |
+
+**`claim_land` passa.** Cinco reivindicações deixam de pesar porque o alvo não tem mais a terra: Sarre (1925 a
+1935), China contra Mongólia (1933), contra Tibete (1936) e contra Japão (Kwantung, 1937), e Guatemala contra Reino
+Unido (Belize, 1945 ou 1946). Nenhuma guerra aparece ou some. O país que não tem mais o que reivindicar se arma
+menos: de 1938 a 1984, o gasto em bens militares cai de 7,31 para 4,98 % do PIB na Guatemala, de 1,23 para 0,99 %
+no Japão e de 1,41 para 1,26 % na China. A hostilidade entre China e Japão vai a zero de um ano para o outro, o
+que é rápido demais; a queda aos poucos é uma regra à parte.
+
+**`forces_1925_minor` não passa,** pela população: 0,12 % a menos, com 6,7 milhões de nascimentos a menos desde 1926 e
+as mortes iguais. O resto do critério passa, e o país que mais perde PIB em 1930 é a África do Sul (3,3 %). Por que os
+nascimentos caem não foi medido. A regra será medida de novo junto com o treino por turma.
+
+### Exércitos menores com a qualidade de 1925
+
+A base é o rd1 com `peace_budget_pace` ligada, que **não** está no perfil: estes números não se comparam com os de cima.
+Os casos com qualidade ligam `forces_1925_minor` e `forces_1925_quality`; o valor é a qualidade, em milésimos, dada aos 18
+exércitos sem fonte.
+
+| 1984, diferença contra a base | só `forces_1925_minor` | qualidade 200 | qualidade 831 |
+|---|---:|---:|---:|
+| PIB do mundo | −0,64 % (t −2,5) | −0,42 % (t −2,2) | **−0,57 % (t −4,0)** |
+| população | −0,05 % (t −1,5) | −0,12 % (t −2,2) | −0,06 % (t −2,0) |
+| alfabetizados (pontos) | −0,04 (t −1,5) | −0,13 (t −2,2) | **−0,17 (t −5,2)** |
+
+- Só o caso de 831 reprova. A diferença direta entre 200 e 831 fica dentro do acaso (PIB −0,16 %, t −1,1), então
+  a medida não diz que um valor é melhor que o outro.
+- **A qualidade muda as guerras dos anos 30.** China contra Mongólia (1933) vira guerra nas cinco sementes com
+  qualidade, e em nenhuma da base. China contra Japão (1937) vira guerra em quatro das cinco com 200, em todas
+  com 831 e em nenhuma da base.
+- Em país pequeno, 5 % de diferença no PIB de 1984 não prova nada: entre as sementes da própria base, Honduras vai de
+  8,8 a 14,3 bilhões.
+
 ## Pendente para a calibração
 
 - **1925–1945 sem fonte livre de contagem.** As guerras entre Estados desse período precisam de uma
@@ -187,3 +237,8 @@ mede o parâmetro, não o fixa.
 - **Gasto militar em paz** (2026-12-22, `war.pt-BR.md`, D2): 1,32 % do PIB do mundo em 2022 no perfil rd1
   e 0,77 % com o `depot_cap`, contra 2,2 % (SIPRI). A diferença entre os dois é compra para estoque; o que
   falta está no gasto com as forças em pé.
+- **Sarre em 1925:** começa separado, a Alemanha o exige pela reivindicação desde janeiro, e no fim do ano o dono já é
+  a Alemanha, contra 1935 na história. É efeito das regras, não do mapa.
+- **Parcela militar entre dois planos:** a IA planeja o gasto de paz uma vez por trimestre, em parcela do orçamento
+  de bens. Se o orçamento cresce no meio do trimestre, o gasto militar cresce junto, sem plano. O tamanho do efeito não
+  foi medido.

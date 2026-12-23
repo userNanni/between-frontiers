@@ -150,7 +150,9 @@ CPU. No mesmo dia entraram `savings_follow_people` (PS1, a poupança vai com a p
 `economy.pt-BR.md`), por decisão do dono: 90 chaves. Ainda em 2026-12-22 entraram `call_up_from_all` e
 `essential_men` (CV1, o teto da convocação; `war.pt-BR.md`): 92 chaves. Por último, no mesmo dia, entraram
 `conscript_payroll` e `career_cadre` (OB1b e QP1, o soldo do conscrito e o quadro de carreira; decisão OQ1 do
-dono): 94 chaves, 10 anos `4fb6152e…`, 101 anos `02bc5091…`. A `last_plant_upkeep` fica fora. O
+dono): 94 chaves, 10 anos `4fb6152e…`, 101 anos `02bc5091…`. Em 2026-12-23 entrou `depot_ammunition`
+(MU1, a frente usa a munição do próprio depósito; decisão DA1 do dono): 95 chaves, 10 anos `f75f67e5…`, 101 anos
+`57746df6…`. A `last_plant_upkeep` fica fora. O
 `wage_by_scarcity` segue fora: medido na CG1 e à espera do dono (`capital-goods.pt-BR.md`).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
@@ -177,7 +179,7 @@ O dono ligou as duas juntas, porque sem o quadro (QP1) alguns exércitos pagam m
 Medidas em cinco pares de 101 anos (tabela em `war.pt-BR.md`, "O quadro de carreira"): o placar e o PIB não saem do
 ruído, e a população de 2025 cai cerca de 0,2 % na média, o que cinco pares não bastam para afirmar.
 
-| | 92 chaves | 94 chaves (perfil) |
+| | 92 chaves | 94 chaves (sem a DA1) |
 |---|---|---|
 | Hash de 10 anos | `db3a20b8…` | `4fb6152e…` |
 | Hash de 101 anos | `d34e01d4…` | `02bc5091…` |
@@ -220,6 +222,10 @@ do perfil de 90 chaves. Entraram só as duas da CV1:
 - **A `depot_ammunition` fica fora junto:** foi aprovada com o teto, e o dono decidiu sem saber desse
   efeito. Com as duas, a munição que chega à França vai de 30 para 92 % do pedido em 1965 e de 18 para
   50 % em 1985. As duas voltam ao dono.
+- **2026-12-23:** o dono ligou a `depot_ammunition` sozinha (DA1); o `depot_cap` continua fora. Medida
+  em 60 anos, cinco pares, no rd1 de 94 chaves com `schools_on_account`: a população mundial de 1984 não
+  muda, o PIB mundial varia +0,2 % (de 0,0 a +0,3 % por par) e nenhum dos 280 números do placar passa do
+  ruído. A queda da tabela acima vem do teto, não da munição.
 
 Versões anteriores: 88 chaves (sem a migração, `main` `133754cb`), na tabela acima; 83 chaves (sem
 a WR1, `main` `b9ceeeef`) 10 anos `243cbbb3…`, 101 anos `4c030e02…`; 81 chaves (sem as duas de confiança, `main` `cae6cabd`) 10 anos `b6a930be…`, 101
