@@ -2363,6 +2363,10 @@ pub struct Switches {
     /// the rest becomes a debt to the demander of twenty years at 5 %. Off: the whole amount leaves
     /// the treasury, whatever is in it.
     pub demand_rest_as_debt: bool,
+    /// RV3, step 2 (`treaty_table::land_worth`, `data/diplomacy/land_sales.ron`), with
+    /// `land_not_for_sale`: in peace the AI sells and buys colonies at 20 years of what they
+    /// produce, and asks for what is missing. Off: no land is for sale.
+    pub land_price: bool,
     /// GV1 (`agenda_tension`, docs/relations.pt-BR.md, "A tensão das agendas"), with
     /// `history_agendas`: an agenda that rearms against a country raises the hostility between
     /// the two, over years while its condition holds, and the tension fades after. Off: the
@@ -3282,6 +3286,7 @@ impl Switches {
         "jobs_beyond_town_room",
         "jobs_follow_use",
         "land_not_for_sale",
+        "land_price",
         "last_plant_upkeep",
         "launcher_range",
         "law_by_years",
@@ -3408,6 +3413,7 @@ impl Switches {
             "land_not_for_sale" => self.land_not_for_sale = true,
             "payment_within_cash" => self.payment_within_cash = true,
             "demand_rest_as_debt" => self.demand_rest_as_debt = true,
+            "land_price" => self.land_price = true,
             "agenda_tension" => self.agenda_tension = true,
             "power_rivalry" => self.power_rivalry = true,
             "rival_race" => self.rival_race = true,
@@ -4014,6 +4020,12 @@ pub fn schedule_with_diag(
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
             if let (true, Some(cat)) = (switches.negotiation, setup.clauses.clone()) {
+                // RV3c: the AI proposes to buy and sell land (`Switches::land_price`).
+                if switches.land_price && switches.land_not_for_sale {
+                    s.add(crate::land_offers::LandOffers {
+                        clauses: Arc::clone(&cat),
+                    });
+                }
                 s.add(crate::treaty_table::TableWeek {
                     cat,
                     own_victory: switches.ai_peace,

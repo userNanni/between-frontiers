@@ -203,6 +203,10 @@
     // the year's deficit of PG1, and the rest becomes a debt to the demander of twenty years at 5 %.
     // Off: the whole amount leaves the treasury, whatever is in it.
     demand_rest_as_debt: false,
+    // RV3, step 2 (docs/treaties.pt-BR.md, "O preço da terra"), with land_not_for_sale: in peace the
+    // AI sells and buys colonies at 20 years of what they produce (land_sales.ron), and asks for
+    // what is missing. Off: no land is for sale.
+    land_price: false,
     // GV1 (docs/relations.pt-BR.md, "A tensão das agendas"), with history_agendas: an agenda that
     // rearms against a country raises the hostility between the two, over years while its
     // condition holds, and the tension fades after (relations.ron, `agenda_tension`). Off: the
