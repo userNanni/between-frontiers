@@ -57,7 +57,7 @@ fn the_war_economy_line_shows_the_conversion_and_fits() {
             "Economia de guerra",
             "Fábrica de automóveis → Fábrica de blindados",
             "falta",
-            "10 %",
+            "10\u{a0}%",
             "Regra histórica",
         ),
         (

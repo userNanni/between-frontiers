@@ -209,10 +209,10 @@ fn the_share_of_the_freight_is_a_lever() {
             "pt-BR",
             "Ver ",
             "mais mal servido",
-            "o exército só pode tomar 30 % do frete do estado",
+            "o exército só pode tomar 30\u{a0}% do frete do estado",
             [
                 "Frete do exército",
-                "Pela regra, o exército toma até 30 %",
+                "Pela regra, o exército toma até 30\u{a0}%",
                 "lotes de frete por semana",
             ],
             "Fixado",

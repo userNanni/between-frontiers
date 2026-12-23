@@ -226,11 +226,11 @@ impl I18n {
         let message = self.bundle.get_message(id)?;
         let pattern = message.get_attribute(attr)?.value();
         let mut errors = vec![];
-        Some(
+        Some(bind_units(
             self.bundle
                 .format_pattern(pattern, None, &mut errors)
                 .into_owned(),
-        )
+        ))
     }
 
     fn format(&self, id: &str, attr: Option<&str>, args: Option<&[(&str, Arg<'_>)]>) -> String {
@@ -257,9 +257,11 @@ impl I18n {
             out
         });
         let mut errors = vec![];
-        self.bundle
-            .format_pattern(pattern, fluent_args.as_ref(), &mut errors)
-            .into_owned()
+        bind_units(
+            self.bundle
+                .format_pattern(pattern, fluent_args.as_ref(), &mut errors)
+                .into_owned(),
+        )
     }
 
     /// `1234567.0` → `1.234.567` (pt-BR) or `1,234,567` (en).
@@ -310,6 +312,32 @@ impl I18n {
             &[("value", Arg::String(text)), ("count", Arg::Num(rounded))],
         )
     }
+}
+
+/// The space no line breaks at.
+pub const NO_BREAK: char = '\u{A0}';
+
+/// Keeps a number and its unit on one line: the space between a digit and `%`, and the one after
+/// `$` before a digit, become [`NO_BREAK`]. Every text of the screen passes here, so the messages
+/// are written with common spaces.
+fn bind_units(text: String) -> String {
+    if !text.contains(" %") && !text.contains("$ ") {
+        return text;
+    }
+    let mut out = String::with_capacity(text.len() + 8);
+    let mut chars = text.chars().peekable();
+    let mut before = None;
+    while let Some(c) = chars.next() {
+        let digit = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit());
+        let binds = c == ' '
+            && match chars.peek() {
+                Some('%') => digit(before),
+                next => before == Some('$') && digit(next.copied()),
+            };
+        out.push(if binds { NO_BREAK } else { c });
+        before = Some(c);
+    }
+    out
 }
 
 fn round_to(value: f64, digits: usize) -> f64 {
@@ -388,6 +416,26 @@ hello = Olá, { $name }!\n    .tip = dica\n";
             Some("da Itália, do Brasil e de Portugal")
         );
         assert_eq!(all("Lua").split(" | ").next(), Some("de Lua"));
+    }
+
+    #[test]
+    fn a_number_and_its_unit_stay_on_one_line() {
+        let i = bundle(
+            Locale::PtBr,
+            "pct = { $v } % do PIB\n    .tip = até 30 % em $ ou %\nmoney = US$ { $v } bi\n",
+        );
+        assert_eq!(
+            i.tr_args("pct", &[("v", "12,5".into())]),
+            "12,5\u{A0}% do PIB"
+        );
+        assert_eq!(
+            i.attr("pct", "tip").as_deref(),
+            Some("até 30\u{A0}% em $ ou %")
+        );
+        assert_eq!(
+            i.tr_args("money", &[("v", "1.299".into())]),
+            "US$\u{A0}1.299 bi"
+        );
     }
 
     #[test]
