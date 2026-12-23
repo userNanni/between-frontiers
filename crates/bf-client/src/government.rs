@@ -74,6 +74,8 @@ pub struct GovernmentView {
     pub private_debt: Option<crate::private_debt_view::PrivateDebtView>,
     /// The confidence (C3) and its series (C1); `None` with `confidence` off.
     pub confidence: Option<crate::confidence_view::ConfidenceView>,
+    /// The mood of the share market and its chart; `None` with `market_mood` off.
+    pub mood: Option<crate::mood_view::MoodView>,
     /// Capital across borders and its brake; `None` with `foreign_flow` off.
     pub foreign_capital: Option<crate::foreign_capital_view::ForeignCapitalView>,
 }
@@ -275,6 +277,7 @@ pub fn read(
         war_economy: None,
         private_debt: None,
         confidence: None,
+        mood: None,
         foreign_capital: None,
         goods_rule: {
             use bf_sim::econ::public::{GOODS_PER_PAYROLL, austerity, goods_budget};
@@ -326,6 +329,7 @@ mod tests {
             war_economy: None,
             private_debt: None,
             confidence: None,
+            mood: None,
             foreign_capital: None,
             levers: None,
             purchases: None,

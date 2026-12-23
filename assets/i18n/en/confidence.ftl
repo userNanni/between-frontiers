@@ -58,3 +58,20 @@ conf-price-level = Price level
 conf-tip-price-level = The consumer price index, 1925 = 100.
 conf-reserves = Reserves
 conf-tip-reserves = Gold and currency in reserve. Zero while the settlement of external payments is off.
+
+# The mood of the share market (switch market_mood), folded in the Money and debt tab.
+mood-heading = Mood of the share market
+mood-tip = How many buyers of shares are hopeful and how many afraid: from −100 (all afraid) to +100 (all hopeful). The mood pushes the price of the shares; the investors' confidence feels the loss when the price falls. Click to see the chart.
+mood-point = { $date }: mood { $mood }; shares at { $price } of their value
+mood-weighed = What weighed most in the month: { $cause }
+mood-cause-news = the news (the rise of the shares against interest, and the plants' profit against its trend)
+mood-cause-herd = imitation (what most of the country already felt)
+mood-cause-others = the mood of the other countries
+mood-crisis = A fall of { $fall } or more from the last top. This screen counts it from the price in the chart.
+mood-last-crisis = Last fall of { $fall } or more: { $year }.
+mood-country = { $country }: mood { $mood }; shares at { $price } of their value
+mood-yearly = Before the last ten years, the record keeps only December of each year.
+mood-compare = Compare with…
+mood-compare-none = No country
+mood-chart-mood = Mood: hope above zero, fear below
+mood-chart-price = Price of the shares: 100% is what the profit sustains
