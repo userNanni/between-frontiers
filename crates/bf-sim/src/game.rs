@@ -300,6 +300,10 @@ pub struct GameWorld {
     /// demography.
     #[serde(default)]
     pub remainders: crate::remainders::Remainders,
+    /// What the claims that ended leave in the hostility, month by month (`crate::claim_memory`,
+    /// switch `claim_fades`); empty while it is off. Written with the war.
+    #[serde(default)]
+    pub claim_memory: crate::claim_memory::ClaimMemory,
 }
 
 impl HashState for GameWorld {
@@ -503,6 +507,11 @@ impl HashState for GameWorld {
             h.section("remainders");
             self.remainders.hash_state(h);
         }
+        // Worlds that keep none keep their hash.
+        if !self.claim_memory.is_empty() {
+            h.section("claim_memory");
+            self.claim_memory.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -628,6 +637,7 @@ impl GameWorld {
             shares: Default::default(),
             mood: Default::default(),
             remainders: Default::default(),
+            claim_memory: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
