@@ -633,6 +633,14 @@ const SWITCHES: &[(&str, &str)] = &[
         "A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente.",
     ),
     (
+        "tractor_cost_by_source",
+        "A fazenda com trator gasta por ano a máquina e o combustível que os levantamentos dos EUA nos anos 50 acharam, na medida da terra que trabalha. Desligada, a máquina e o combustível custam quase nada.",
+    ),
+    (
+        "tractor_harvest_by_source",
+        "O trator sozinho poupa braço, mas não aumenta a colheita: só o adubo e a semente aumentam. Desligada, ele traz 30 % de colheita a mais.",
+    ),
+    (
         "trade_by_pair",
         "Cada comprador escolhe de quem compra pelo custo de chegada.",
     ),

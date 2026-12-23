@@ -158,6 +158,8 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `supply_path` | desligada | O que chega à frente é o que o caminho desde a capital leva, pelo transporte de cada estado. |
 | `switch_by_level` | desligada | A fazenda ou a fábrica troca de método nível por nível, e cada nível só muda quando a máquina dele é entregue. Desligada, o estado inteiro muda no dia em que encomenda as máquinas. |
 | `threat_orders` | desligada | A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente. |
+| `tractor_cost_by_source` | desligada | A fazenda com trator gasta por ano a máquina e o combustível que os levantamentos dos EUA nos anos 50 acharam, na medida da terra que trabalha. Desligada, a máquina e o combustível custam quase nada. |
+| `tractor_harvest_by_source` | desligada | O trator sozinho poupa braço, mas não aumenta a colheita: só o adubo e a semente aumentam. Desligada, ele traz 30 % de colheita a mais. |
 | `trade_by_pair` | ligada | Cada comprador escolhe de quem compra pelo custo de chegada. |
 | `trade_gross` | ligada | Cada país compra de fora uma parte do que também produz, não só o que falta. |
 | `treaties_in_force` | ligada | Os tratados de 1925 valem como acordos: chamam aliados para as crises e a quebra fica registrada. |

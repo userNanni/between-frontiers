@@ -477,6 +477,67 @@ duas serão medidas separadas e juntas.
 **O que a tela pode mostrar.** Nada novo: a regra só muda a decisão, e o estado da troca já está em
 `GameWorld::switching`.
 
+### O custo e a colheita do trator (TR1, degrau 2)
+
+**A regra.** Duas chaves, desligadas, para medir cada uma sozinha. Mudam só os métodos de fazenda com trator
+(`under_switch` em `data/economy/buildings.ron`):
+
+- `tractor_cost_by_source`: a máquina e o combustível que a fazenda gasta por ano, pela terra que ela usa.
+- `tractor_harvest_by_source`: o trator sozinho não aumenta a colheita; adubo e semente continuam aumentando.
+
+**De onde vem cada número**, para um nível de trigo (50 km²), por ano:
+
+| | jogo | pela fonte | fonte |
+|---|---:|---:|---|
+| máquina, lotes | 4 | 270 | tratores por fazenda em 1953–55 e gasto com compra e conserto em 1955 (US$ 1,1 bilhão) |
+| combustível, t | 30 | 340 | levantamento de combustível da mesma época |
+| colheita a mais, só com trator | +30 % | 0 | nenhuma fonte sustenta os 30 % |
+
+- **O custo** é o dos EUA de 1953 a 1955: USDA, *Statistical Bulletin* 258 (tratores) e 344 (combustível); Olmstead
+  e Rhode (2001) para o gasto; deflator do PIB do FRED. A conversão para o nível do jogo é conta nossa. Com a
+  densidade de tratores de 1940 daria 96 lotes e 150 t. Arroz e beterraba usam menos terra por nível e pagam na
+  mesma proporção (135 e 170; 22 e 27).
+- **A colheita.** Olmstead e Rhode dizem que há ganho por plantar e colher na hora certa, sem número. Estudos do
+  Paquistão supõem de zero a 15–25 %, sem medição (OIT, 1973). A regressão do Banco Mundial não prova efeito.
+  Sem número com fonte, fica zero.
+- **Limite.** O preço de entrada da troca é uma parte do valor que o método produz, não do preço da máquina. Por
+  isso o trator mais caro pesa na conta de todo ano, mas não encarece a entrada.
+
+**O que muda no jogo.** 60 anos no perfil rd1, cinco repetições por caso; mediana, com a menor e a maior entre
+parênteses. Níveis de fazenda ainda à mão, em % do mundo, em janeiro:
+
+| caso | 1930 | 1935 | 1940 | 1950 | 1959 |
+|---|---:|---:|---:|---:|---:|
+| como hoje | 72 (71–72) | 37 (37–39) | 22 (21–22) | 4 (4–4) | 2 (2–2) |
+| custo pela fonte | 71 (71–72) | 37 (37–38) | 22 (21–23) | 4 (4–4) | 2 (2–2) |
+| colheita pela fonte | 70 (69–70) | 36 (35–37) | 20 (20–22) | 4 (3–4) | 2 (2–2) |
+| custo e colheita | 71 (70–71) | 36 (35–37) | 20 (20–21) | 4 (3–4) | 2 (2–2) |
+| hora da família | 71 (71–71) | 33 (31–33) | 15 (14–15) | 2 (2–2) | 1 (1–1) |
+| os três | 69 (69–70) | 32 (31–33) | 15 (14–16) | 2 (2–2) | 1 (1–1) |
+
+- **O ritmo continua rápido demais.** Collins (2010, tabela 1) dá aos animais 96,5 % da força de tração do mundo
+  em 1930 e 86,3 % em 1948/49; no Extremo Oriente, perto de 100 % nas duas datas. No jogo, Índia e China não têm
+  mais fazenda à mão em 1950. As duas medidas não são iguais (força de tração e níveis de fazenda), mas a
+  distância é grande demais para vir daí. Nos EUA, 23,1 % das fazendas tinham trator em 1940 e 72,3 % em 1959; no
+  jogo, só 4 % dos níveis americanos estão à mão em 1940.
+- **O dinheiro da máquina não é o freio.** Gastar 68 vezes mais máquina e 11 vezes mais combustível quase
+  não atrasa a troca, porque o jogo compara isso com os braços que o trator dispensa: 975 postos viram 445.
+- **O adubo também não explica.** Noutra medida (36 anos, três repetições), com custo, colheita e o adubo no preço
+  da fonte, o mundo fica com 61 % à mão em 1930, 33 em 1935, 19 em 1940 e 4 em 1950.
+- **A renda do camponês em 1933** (julho de 1929 = 100), de hoje para custo e colheita juntos: EUA 15 → 16, Índia
+  42 → 42, China 35 → 38, Alemanha 26 → 26. Com a hora da família também: 9, 36, 28 e 23.
+- **Índia e China em 1950** não mudam: colheita vendida 2 071 → 2 062 e 2 463 → 2 445 (milhões por semana, a preços
+  de 1925); necessidades básicas atendidas 0,72 → 0,72 e 0,62 → 0,62.
+- **O PIB** de 1950 (mundo, EUA, Itália, Índia, China) não sai do ruído em nenhum caso. O dos EUA em 1933 cai 0,4 %
+  só com a colheita e 1,0 % com os três.
+
+**O que falta.** O próximo suspeito são os braços dispensados, 54 % no jogo. Por fazenda que troca o animal pelo
+trator, as fontes da seção 7 dão menos da metade: 23 a 27 % nos EUA, e mediana de 24 % nas 24 comparações da Ásia
+(Pingali, Bigot e Binswanger, apêndice do cap. 11; de 56 % a menos a 13 % a mais). Os 33 % da seção 7 são só dos 12
+casos da Índia. Contra a enxada a economia é de uns 68 %. Este passo vem em chave própria. A sonda da seção 7, com
+33 %, sugere que ele sozinho também não segura a troca na Índia. Depois vem o que a regra não tem: tamanho da
+fazenda, crédito, importação da máquina e quem a conserte.
+
 ## Fontes e direitos
 
 Só números isolados, com citação; nenhuma tabela entrou no repositório. Nada de JST nem de COW.

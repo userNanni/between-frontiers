@@ -159,16 +159,18 @@ pub struct MethodDef {
     /// in the catalogue at all (`data::GameData::load`), so the world is the same as without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub switch: Option<String>,
-    /// Other output or staff while a rule switch is on (`data::GameData::load`); with it off,
-    /// the method is the one above.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub under_switch: Option<MethodUnderSwitch>,
+    /// Other inputs, output or staff while a rule switch is on (`data::GameData::load`), one entry
+    /// by switch; with all off, the method is the one above.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub under_switch: Vec<MethodUnderSwitch>,
 }
 
 /// What a rule switch changes in a method; an empty list leaves the method's own.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MethodUnderSwitch {
     pub switch: String,
+    #[serde(default)]
+    pub inputs: Vec<(String, f32)>,
     #[serde(default)]
     pub outputs: Vec<(String, f32)>,
     #[serde(default)]
