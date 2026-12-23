@@ -130,7 +130,7 @@ fn badge_parts(ui: &Ui, cmd: &str) -> Option<Badge> {
     let key = ui.painter().layout_no_wrap(
         key,
         bf_ui_kit::theme::sans_semibold(bf_ui_kit::tokens::size::TIP),
-        dossier::ON_ACTIVE,
+        bf_ui_kit::tokens::dossier::ON_ACTIVE,
     );
     let arrow_w = if shift { ARROW_W } else { 0.0 };
     let size = key.size() + egui::vec2(6.0 + arrow_w, 1.0);
