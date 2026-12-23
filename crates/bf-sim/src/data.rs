@@ -1707,6 +1707,7 @@ impl GameData {
                 }))
             });
         crate::game::Rules {
+            overlord_defends: self.overlord_defence(switches.overlord_defends),
             catalogue: Arc::clone(&self.catalogue),
             tree: self.tree.clone(),
             politics: self.politics.clone(),
@@ -2127,6 +2128,25 @@ impl GameData {
             log: Default::default(),
             push,
             agendas,
+        }))
+    }
+
+    /// The grades whose bundle holds a defence given by the overlord, with the bonds of the start
+    /// date; `None` with the switch off or without the clause catalogue.
+    fn overlord_defence(&self, on: bool) -> Option<Arc<crate::borders::OverlordDefence>> {
+        let cat = self.clauses.as_ref().filter(|_| on)?;
+        Some(Arc::new(crate::borders::OverlordDefence {
+            grades: cat
+                .bundles
+                .iter()
+                .filter(|b| {
+                    b.clauses
+                        .iter()
+                        .any(|l| l.clause == "defence" && l.overlord_gives)
+                })
+                .flat_map(|b| b.grades.iter().cloned())
+                .collect(),
+            start: self.border_rules.subjects.clone(),
         }))
     }
 
@@ -2575,6 +2595,8 @@ impl GameData {
                 .relations
                 .as_ref()
                 .is_some_and(|r| r.casus_belli.is_some());
+        // The overlords that defend their subjects (`Switches::overlord_defends`, off).
+        world.borders.defence = self.overlord_defence(self.switches.overlord_defends);
         // The treaties of 1925 in force as agreements (`Switches::treaties_in_force`, shipped on).
         if self.switches.treaties_in_force
             && let (Some(d), Some(cat)) = (&self.diplomacy, &self.clauses)

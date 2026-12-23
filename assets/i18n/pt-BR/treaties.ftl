@@ -213,6 +213,7 @@ agreements-in-force = Em vigor ({ $n })
 agreements-none = Nenhum acordo em vigor.
 agreements-in-play = Acordo de { $year }
 treaty-in-play = Acordo assinado em jogo
+treaty-overlord_defence = Defesa devida ao súdito
 agreements-parties = { $a } com { ART($b) }, assinado em { $year }
 agreements-term = prazo de { $years } anos, até { $end }
 agreements-term-none = sem prazo

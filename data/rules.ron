@@ -484,6 +484,11 @@
     // estado-maior"): a share of the military budget pays the officers' schooling, and the class
     // of each year leaves faster or slower by it. Off: the schooling runs by the rule, at no cost.
     officer_school: false,
+    // The overlord defends its subject (docs/treaties.pt-BR.md, section 7): a war or a demand
+    // against the subject calls the overlord in when the bundle of the grade holds a defence it
+    // gives (data/diplomacy/clauses.ron). Needs `crisis`. Off: the overlord of 1925 is never
+    // called.
+    overlord_defends: false,
     // Settlement in money and reserves (`docs/state.pt-BR.md`, "Padrão-ouro, reservas e balanço
     // de pagamentos", slice 2): each week goods and services move between the pools at base
     // prices, the balance of payments moves the reserves (gold and foreign exchange, the 1925

@@ -345,12 +345,20 @@ pub fn read(
         })
         .map(|b| {
             let a = find(b.agreement);
+            let bond = b.agreement == bf_sim::war::third::BOND;
             BreachLine {
                 date: b.date,
-                agreement: a.map_or_else(String::new, |a| a.key.clone()),
-                clause: a
-                    .and_then(|a| a.kept.get(usize::from(b.clause)))
-                    .map(|c| c.kind.key()),
+                agreement: if bond {
+                    crate::crisis_view::BOND_KEY.to_owned()
+                } else {
+                    a.map_or_else(String::new, |a| a.key.clone())
+                },
+                clause: if bond {
+                    Some("defence")
+                } else {
+                    a.and_then(|a| a.kept.get(usize::from(b.clause)))
+                        .map(|c| c.kind.key())
+                },
                 by: b.by.clone(),
                 harmed: b.harmed.clone(),
                 value: b.value.to_f64_lossy(),
