@@ -37,14 +37,12 @@ fn frame(h: &Harness<'_, App>, label: &str) -> Rect {
         .rect
 }
 
+type Fills = Vec<(Color32, Rect)>;
+type Texts = Vec<(Color32, Rect, String)>;
+
 /// Every colour of a filled rectangle or a text on the screen, and where it is.
-fn colours(h: &Harness<'_, App>) -> (Vec<(Color32, Rect)>, Vec<(Color32, Rect, String)>) {
-    fn walk(
-        shape: &Shape,
-        clip: Rect,
-        fills: &mut Vec<(Color32, Rect)>,
-        texts: &mut Vec<(Color32, Rect, String)>,
-    ) {
+fn colours(h: &Harness<'_, App>) -> (Fills, Texts) {
+    fn walk(shape: &Shape, clip: Rect, fills: &mut Fills, texts: &mut Texts) {
         match shape {
             Shape::Vec(all) => all.iter().for_each(|s| walk(s, clip, fills, texts)),
             Shape::Rect(r) => fills.push((r.fill, r.rect.intersect(clip))),
