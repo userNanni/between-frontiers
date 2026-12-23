@@ -32,7 +32,7 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 | Modo caneta | Desenhar por cima do mapa: mover, caneta, marca-texto, seta, texto, borracha e laser | Feito |
 | Escolher no mapa (P2) | Inventário das ações que pedem estado, país, zona ou frente; um modo de escolha único; botão direito no estado; UD5 | Aberto, depois do 2 |
 | 3a. Agendas com guerra | Grupo "Guerra" no alto (UD4), saída na linha do acordo (UD3), crise e guerra no Acompanhamento, textos do movimento por voto e de "Mobilizar" | Feito |
-| 3b. Decisões de guerra | Terra arrasada, reassentamento, rótulo dos botões de frente, cláusula recíproca | Aberto |
+| 3b. Decisões de guerra | Terra arrasada, reassentamento, objetivo da frente, cláusula recíproca, artigos e datas | Feito |
 | 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados; UD2 | Aberto |
 | 5. Gráficos e dicas | Eixo e anos, confiança como série, medidores | Aberto |
 | 6. Texto nos dois idiomas | "1 years", "p.p.", "the Soviet Union", casas decimais, separador de milhar; conferir se "não os números do país" (`laws-effects-inert`) ainda é verdade | Aberto |
@@ -131,6 +131,18 @@ As listas abaixo, até "Agendas, lista de decisões", ficam como registro do que
   nome do indicador nos movimentos tem de mudar junto; o da Confiança continua certo.
 - A cor do valor do apoio não mudou: depende dos limiares, que são da calibração.
 
+### Feito no lote 3b
+
+- **Terra arrasada:** o que é igual em todas as regiões vai numa linha, e a coluna some; a regra se
+  lê uma vez, ao lado do botão.
+- **Reassentamento:** o parágrafo ficou com o que é e o preço, os números da regra foram para uma
+  linha de rótulos, e a confirmação abre logo abaixo do estado escolhido. "p.p." nos dois lugares.
+- **Objetivo da frente:** o botão abre a lista dos estados inimigos vizinhos. A tecla continua
+  passando ao seguinte.
+- **Cláusula recíproca** nos dois lados da proposta, com o aviso; "1 ano" no singular.
+- **Artigo e número** nos avisos de crise ("A Itália exige", "Os Estados Unidos exigem") e data por
+  extenso no fim de uma cláusula.
+
 ### Feito no lote 3a
 
 - **Grupo "Guerra" (UD4):** no alto das Agendas, só com uma guerra em curso: as guerras, a terra
@@ -217,40 +229,11 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
   uma guerra comum ao mesmo tempo, são de cinco a sete botões. Sugestão: um subtítulo "Guerra"
   dentro de Decisões, com as decisões por guerra debaixo da linha "Em guerra: …".
 
-### Terra arrasada (print 327)
-
-- **Colunas sem informação.** A coluna "Semanas de luta" é 0 em todas as linhas, e "Queimaria se
-  caísse agora" é 12,5 % em todas. Repetem a primeira semana da regra, já dita no parágrafo de
-  cima. Sugestão: com o mesmo valor em todas as linhas, a coluna some e o valor vai para o
-  título da tabela.
-- **Explicação em três lugares.** O parágrafo de cima, a nota abaixo da tabela ("A última coluna
-  é…") e a frase antes do botão ("A ordem vale até ser retirada. Um ponto de restauração…").
-  Sugestão: juntar em um parágrafo só, acima do botão.
-- **"Terra arrasada … sem ordem" isolado à direita**, longe do rótulo: o mesmo caso das linhas
-  esticadas.
-
-### Reassentamento (prints 340 a 342)
-
-- **O parágrafo da regra é longo** (cinco linhas em 1600) e repete números que a tabela já põe
-  por estado. Sugestão: duas frases (o que é e o preço) e os números da regra numa linha de
-  rótulos.
-- **Unidades da alta da mobilização.** "+5,5 p.p." na coluna e "5,5 pontos percentuais" na
-  confirmação. Vale uma forma só para todas as telas da guerra; o apoio usa "pontos" sem unidade
-  ("causa da guerra +40").
-- **Segundo passo em vermelho abaixo da tabela.** Com muitos estados, a confirmação fica longe
-  do botão clicado. Sugestão: abrir o segundo passo logo abaixo da linha, como nas frentes.
-
 ### Frentes (prints 410 a 413)
 
-- **Botões demais por frente.** Cada frente tem seis botões em linha ("Postura: manter (clique
-  para atacar)", "Objetivo: nenhum", "Desenhar no mapa", "Editar os estados", "Selecionar as
-  divisões", "Apagar a frente…"). Em 1280 quebram em duas linhas. Sugestão:
-  - a postura e o objetivo como seletores à direita do título da frente;
-  - desenhar e editar num só botão com menu;
-  - apagar num "⋯".
-- **Texto de instrução no botão.** "Postura: manter (clique para atacar)" diz o que o clique faz
-  dentro do rótulo. Sugestão: um seletor segmentado "Manter | Atacar", como o "Segurar | Atacar"
-  da aba Guerra.
+- **Botões demais por frente.** Cada frente tem cinco botões em linha, e em 1280 quebram em duas.
+  Sugestão, que muda botão de lugar e pede decisão do dono: "Desenhar no mapa" e "Editar os
+  estados" num só botão com menu, e "Apagar a frente…" num "⋯".
 - **Duas posturas, uma por aba.**
   - A aba Guerra tem "Postura: Segurar | Atacar" por inimigo (`SetPosture`).
   - A aba Frentes tem a postura por frente (`SetFrontPosture`).
@@ -274,13 +257,8 @@ rolagem fica onde estava.
 
 ### Proposta recebida da IA (FN15, print 426)
 
-- **A não agressão parece de um lado só.** A cláusula é de todos para todos, mas a tela põe
-  "Não agressão" só em "Alemanha dá", e "Polônia dá" fica "Nada ainda". A conta da Polônia sai
-  US$ 0 com "Nada a pesar ainda": a promessa não tem valor na conta. Sugestão: a cláusula
-  recíproca nos dois lados, ou uma linha "recíproca", e um valor na conta (a mão livre contra o
-  maior inimigo).
-- **"1 years" em inglês** (`table-years`, aviso de denúncia e prazo): a chave recebe o número já
-  como texto, sem plural.
+- **A não agressão não tem valor na conta.** A tela diz que a mesa ainda não põe preço nela. O valor
+  (a mão livre contra o maior inimigo) é mudança na simulação.
 
 ### Pactos deixados por outros países (FN16, prints 436 e 437)
 
@@ -672,6 +650,14 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
     funcionários, 25,7 % operários e 21,3 % camponeses, a mesma composição.
   - Conferido em `trades-1925.pt-BR.md`: o erro é geral, vem dos bancos, do comércio e da
     produtividade única por país, e o conserto é a decisão OF1.
+
+## Mapa em máquina sem placa de vídeo
+
+- **Interruptor "divisas lisas" nas opções gráficas.** Quando o processador faz o desenho, o quadro
+  com a câmera em movimento logo depois da troca para o vetor passa de 95 para 318 ms (medido em
+  2026-12-23, 1920 × 1080). Com placa, mesmo integrada, os dois empatam. A saída barata é um
+  interruptor ligado por padrão: `MapView::vector` já existe e, desligado, o mapa volta à imagem em
+  todas as distâncias.
 
 ## Anotados antes
 

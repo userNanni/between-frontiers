@@ -614,6 +614,10 @@ fn proposals(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
                     "country",
                     Arg::String(crate::text::country_name(i18n, &l.from)),
                 ),
+                (
+                    "article",
+                    Arg::String(crate::text::country_article(i18n, &l.from)),
+                ),
                 ("kinds", Arg::String(kinds.join(", "))),
             ],
         );
@@ -663,6 +667,17 @@ fn notice(ui: &mut Ui, title: &str, line: &str, tint: egui::Color32) -> egui::Re
     }
 }
 
+/// A country at the head of a sentence: its name and the article, which gives the verb's number.
+fn named(i18n: &I18n, key: &'static str, tag: &str) -> [(&'static str, Arg<'static>); 2] {
+    [
+        (key, Arg::String(crate::text::country_name(i18n, tag))),
+        (
+            "article",
+            Arg::String(crate::text::country_article(i18n, tag)),
+        ),
+    ]
+}
+
 /// What a crisis or an ally asks of the player and nobody else answers: a demand on the country,
 /// a refused demand of its own, which waits for as long as the player does nothing, and a call to
 /// a war. Then the wars, with the way to their window.
@@ -688,8 +703,7 @@ fn crises(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
             ),
             _ => continue,
         };
-        let rival = crate::text::country_name(i18n, l.rival());
-        let title = i18n.tr_args(title, &[("rival", Arg::String(rival))]);
+        let title = i18n.tr_args(title, &named(i18n, "rival", l.rival()));
         let resp = notice(ui, &title, &line, danger);
         let typed = keys::item(ui, 'Z', format!("outliner.crisis.{}", l.id), "C", resp.rect);
         if resp.clicked() || typed {
@@ -748,8 +762,7 @@ fn rival_mobilized(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
         .as_deref()
         .is_some_and(|j| j.entry("forces").is_some());
     for l in crises.crises.iter().filter(|l| l.rival_mobilized()) {
-        let rival = crate::text::country_name(i18n, l.rival());
-        let title = i18n.tr_args("outliner-rival-mobilized", &[("rival", Arg::String(rival))]);
+        let title = i18n.tr_args("outliner-rival-mobilized", &named(i18n, "rival", l.rival()));
         let line = i18n.tr(if can {
             "outliner-rival-mobilized-line"
         } else {
@@ -788,11 +801,7 @@ fn partner_left(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
         // The treaty leads: a country's long name would cut the line.
         let treaty = super::ledger::treaty_name(i18n, &x.agreement);
         let title = i18n.tr_args("outliner-partner-left", &[("treaty", Arg::String(treaty))]);
-        let by = crate::text::country_name(i18n, &x.by);
-        let line = i18n.tr_args(
-            "outliner-partner-left-line",
-            &[("country", Arg::String(by))],
-        );
+        let line = i18n.tr_args("outliner-partner-left-line", &named(i18n, "country", &x.by));
         let resp = notice(ui, &title, &line, tone_color(crate::journal::Tone::Warning));
         let typed = keys::item(ui, 'Z', format!("outliner.left.{k}"), "D", resp.rect);
         if resp.clicked() || typed {

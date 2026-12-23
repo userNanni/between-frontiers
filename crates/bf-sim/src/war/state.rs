@@ -127,6 +127,10 @@ pub struct PeaceRules {
     /// the depot; set by the switch.
     #[serde(skip)]
     pub no_army_no_orders: bool,
+    /// The AI's peace budget worked out in money, at the pace the rule says
+    /// (`Switches::peace_budget_pace`); set by the switch.
+    #[serde(skip)]
+    pub budget_pace: bool,
     /// AE1a, the army of a country born during the campaign (`war::founding`, switch
     /// `founding_army`); `None` off: it never has one but by an order or a war.
     #[serde(default)]

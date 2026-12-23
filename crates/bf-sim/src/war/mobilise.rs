@@ -65,10 +65,12 @@ pub struct MobiliseRule {
 /// answers a threat that lasts, not one January's reading. DESIGN VALUES.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LawYearsRule {
-    /// The Januaries in a row above `MobiliseRule::law_up` before the AI asks for a stronger law.
+    /// The Januaries in a row above `MobiliseRule::law_up` before the AI asks for a stronger law,
+    /// and the least years since the group's last change (never under the politics' rest).
     pub up_years: i16,
     /// The Januaries in a row below `low`, in peace, before it takes back a step: never under
-    /// the law the country started with, which no threat of the game brought.
+    /// the law the country started with, which no threat of the game brought. Also the least years
+    /// since the group's last change, as `up_years`.
     pub down_years: i16,
     /// The drive under which the threat counts as low, per mille; in place of `law_down`.
     pub low: u32,
@@ -242,14 +244,6 @@ fn law_step(
     let s = &world.politics;
     let now = s.law_in_force(ci, g)?;
     let at = p.groups[g].laws.iter().position(|&l| l == now)?;
-    let resting = s.changes.iter().any(|r| {
-        usize::from(r.country) == ci
-            && usize::from(p.laws[usize::from(r.to)].group) == g
-            && year - r.date.year < crate::polity::COOLDOWN_YEARS
-    });
-    if resting {
-        return None;
-    }
     let laws = &p.groups[g].laws;
     let (up, down, down_backing) = match years {
         Some((y, run)) => (
@@ -263,13 +257,25 @@ fn law_step(
             rule.down_backing,
         ),
     };
-    let (next, least) = if up {
-        (laws.get(at + 1).copied()?, rule.up_backing)
+    // MB1: the count of years goes on after a step, so the next one waits as long again.
+    let (next, least, wait) = if up {
+        let wait = years.map_or(0, |(y, _)| y.up_years);
+        (laws.get(at + 1).copied()?, rule.up_backing, wait)
     } else if down {
-        (laws.get(at.checked_sub(1)?).copied()?, down_backing)
+        let wait = years.map_or(0, |(y, _)| y.down_years);
+        (laws.get(at.checked_sub(1)?).copied()?, down_backing, wait)
     } else {
         return None;
     };
+    let rest = crate::polity::COOLDOWN_YEARS.max(i32::from(wait));
+    let resting = s.changes.iter().any(|r| {
+        usize::from(r.country) == ci
+            && usize::from(p.laws[usize::from(r.to)].group) == g
+            && year - r.date.year < rest
+    });
+    if resting {
+        return None;
+    }
     (crate::polity::backing(p, s, ci, usize::from(next)) >= least).then_some(next)
 }
 

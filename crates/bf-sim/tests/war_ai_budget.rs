@@ -260,6 +260,14 @@ fn a_year_of_war_is_paid_by_the_rules_of_the_debt() {
             a.9 * 100.0
         );
     }
+    // `peace_budget_pace` leaves the war's budget as it is.
+    let mut paced = budget(&d);
+    let mut peace = (*paced.peace).clone();
+    peace.budget_pace = true;
+    paced.peace = std::sync::Arc::new(peace);
+    let at_war = budget(&d).plans_at_war(w);
+    assert!(at_war.len() >= 2);
+    assert_eq!(at_war, paced.plans_at_war(w));
     let rule = d.rules().war.unwrap().1.ai_budget.clone().unwrap();
     let l = w.levers.of(sov);
     assert_eq!(
@@ -308,6 +316,176 @@ fn a_year_of_war_is_paid_by_the_rules_of_the_debt() {
             .collect();
         assert!(ours.is_empty(), "saturated: {ours:#?}");
     }
+}
+
+/// The peace budget's plans, one a quarter for `quarters` quarters, of a country whose state
+/// spends about `goods` per mille of GDP on goods and `start` (per mille of GDP) on the military.
+/// Gives the budget over GDP, per mille, before the first plan and after each, and the last plan.
+fn quarters(
+    d: &GameData,
+    w: &GameWorld,
+    ci: usize,
+    (goods, start): (i64, f64),
+    threat: u32,
+    quarters: usize,
+) -> (Vec<f64>, Plan) {
+    let (b, mut w) = (budget(d), w.clone());
+    let m = &mut w.econ.markets[ci];
+    let week = m.gdp_last_year / 52;
+    m.budget.payroll = Fixed::ZERO;
+    m.budget.services = Fixed::ZERO;
+    m.budget.works = Fixed::ZERO;
+    m.budget.interest = Fixed::ZERO;
+    m.budget.revenue_avg = week.mul_ratio(goods, 1000);
+    m.treasury = m.budget.revenue_avg * 20;
+    m.levers.purchases = None;
+    let base = bf_sim::econ::public::goods_budget(m).to_f64_lossy();
+    m.levers.military = Some((start * week.to_f64_lossy() / base).round() as u16);
+    let of = |w: &GameWorld| {
+        let m = &w.econ.markets[ci];
+        bf_sim::econ::public::military_room(m, &d.catalogue).to_f64_lossy() * 1000.0
+            / week.to_f64_lossy()
+    };
+    let mut path = vec![of(&w)];
+    let mut last = None;
+    for _ in 0..quarters {
+        let p = bf_sim::war::budget::plan(
+            &b.setup.rule,
+            &b.mil,
+            &b.peace,
+            &b.cat,
+            &w,
+            ci,
+            threat,
+            b.combat,
+        )
+        .expect("a plan");
+        w.econ.markets[ci].levers = p.levers;
+        path.push(of(&w));
+        last = Some(p);
+    }
+    (path, last.unwrap())
+}
+
+/// `peace_budget_pace`: a year of peace under full threat raises the budget by `peace_step`
+/// (half a point of GDP), with a small and a large goods budget; off, it never rises. A gap
+/// smaller than that closes and stays closed.
+#[test]
+fn the_peace_budget_keeps_the_pace_of_its_rule() {
+    let on = GameData::load_with(&root(), "ai_budget,peace_budget_pace")
+        .unwrap_or_else(|e| panic!("{e}"));
+    let off = data(true);
+    let mut s = session(&on);
+    s.sim.run_until(Date::new(1925, 2, 1));
+    let w = s.world();
+    let rule = on.rules().war.unwrap().1.ai_budget.clone().unwrap();
+    let year = f64::from(rule.peace_step);
+    for tag in ["JAP", "FRA", "USA", "SOV", "BUL"] {
+        let ci = index(w, tag);
+        for goods in [30, 300] {
+            // The lever's own grain, in per mille of GDP: a thousandth of the goods budget.
+            let grain = (goods as f64 + 40.0) / 1000.0;
+            let (up, p) = quarters(&on, w, ci, (goods, 10.0), rule.threat_full, 4);
+            println!("{tag} {goods}: up {up:.2?}");
+            assert!(p.pace && !p.at_war, "{tag}: still on its way {p:?}");
+            let rose = up[4] - up[0];
+            assert!(
+                (rose - year).abs() <= 2.0 * grain + 0.05,
+                "{tag} {goods}: {rose:.3} per mille in a year, the rule says {year}"
+            );
+            let (stuck, _) = quarters(&off, w, ci, (goods, 10.0), rule.threat_full, 4);
+            assert!(
+                stuck[4] <= stuck[0] + 1e-9,
+                "{tag} {goods}: off {stuck:.3?}"
+            );
+
+            // Down: from three thousandths of GDP above the target, no threat.
+            let (_, p) = quarters(&on, w, ci, (goods, 10.0), 0, 1);
+            let floor = p.floor.to_f64_lossy() * 1000.0;
+            let (down, p) = quarters(&on, w, ci, (goods, floor + 3.0), 0, 8);
+            println!("{tag} {goods}: down to {floor:.2} {down:.2?}");
+            for q in down.windows(2) {
+                assert!(
+                    q[1] <= q[0] + 1e-9,
+                    "{tag} {goods}: it turns back {down:.3?}"
+                );
+            }
+            assert!(!p.pace, "{tag} {goods}: at the target {p:?}");
+            assert!(
+                (down[8] - floor).abs() <= grain + 1.0 && down[8] == down[4],
+                "{tag} {goods}: {down:.3?} against {floor:.3}"
+            );
+        }
+    }
+}
+
+/// `peace_budget_pace` in the running game, whose peace plans come once a quarter: over twelve
+/// months the budget rises by `peace_step` toward a target far above, and closes the gap to one
+/// far below at `cut_share` a month. Off, the same year gives no rise and a third of the descent.
+#[test]
+fn a_year_of_the_game_moves_the_peace_budget_by_the_rule() {
+    let on = GameData::load_with(&root(), "ai_budget,peace_budget_pace")
+        .unwrap_or_else(|e| panic!("{e}"));
+    let off = data(true);
+    // The first year by the rule as it is; then every threatened country's target jumps to the
+    // peace ceiling, or everyone's falls to the upkeep. Four plans: January to October.
+    let year = |d: &GameData, cap: u32| -> Vec<(String, f64, f64, f64)> {
+        let mut s = session(d);
+        s.sim.run_until(Date::new(1925, 12, 31));
+        let from = s.world().clone();
+        let mut rules = d.rules();
+        let mut setup = (**rules.ai_budget.as_ref().unwrap()).clone();
+        setup.rule.peace_cap = cap;
+        setup.rule.threat_full = 1;
+        rules.ai_budget = Some(std::sync::Arc::new(setup));
+        let before = from.clone();
+        let mut s = Session::new(from, 1925, Date::new(1926, 1, 1), 2, Some(rules));
+        s.sim.run_until(Date::new(1926, 10, 5));
+        let (w, ps) = (s.world(), plans(d, s.world(), 1926));
+        ["GBR", "FRA", "USA", "JAP", "SOV", "ITA", "POL"]
+            .iter()
+            .map(|t| {
+                let ci = index(w, t);
+                let floor = ps.iter().find(|p| usize::from(p.country) == ci).unwrap();
+                let of = |w: &GameWorld| military(d, w, Some(ci)) * 1000.0;
+                (
+                    (*t).to_string(),
+                    of(&before),
+                    of(w),
+                    floor.floor.to_f64_lossy() * 1000.0,
+                )
+            })
+            .collect()
+    };
+    let rule = on.rules().war.unwrap().1.ai_budget.clone().unwrap();
+    let kept = (1.0 - f64::from(rule.cut_share) / 1000.0).powi(12);
+    let (up, up_off) = (year(&on, 100), year(&off, 100));
+    for (a, b) in up.iter().zip(&up_off) {
+        println!("up, per mille of GDP: on {a:.2?}, off {b:.2?}");
+    }
+    let (down, down_off) = (year(&on, 0), year(&off, 0));
+    for (a, b) in down.iter().zip(&down_off) {
+        println!("down, per mille of GDP: on {a:.2?}, off {b:.2?}");
+    }
+    let mean =
+        |v: &[(String, f64, f64, f64)]| v.iter().map(|x| x.2 - x.1).sum::<f64>() / v.len() as f64;
+    let step = f64::from(rule.peace_step);
+    assert!(
+        (mean(&up) - step).abs() < 0.25 * step,
+        "{} against {step}",
+        mean(&up)
+    );
+    assert!(mean(&up_off) < 0.25 * step, "off {}", mean(&up_off));
+    let left = |v: &[(String, f64, f64, f64)]| {
+        v.iter().map(|x| x.2 - x.3).sum::<f64>() / v.iter().map(|x| x.1 - x.3).sum::<f64>()
+    };
+    println!(
+        "of the gap a year ago, left {:.2} on, {:.2} off; the rule {kept:.2}",
+        left(&down),
+        left(&down_off)
+    );
+    assert!((left(&down) - kept).abs() < 0.12);
+    assert!(left(&down_off) > left(&down) + 0.2);
 }
 
 /// The 1925 floor of the ten largest economies (the forces' upkeep, plus the soldiers' pay for

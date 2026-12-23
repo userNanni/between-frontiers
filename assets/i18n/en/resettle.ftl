@@ -6,7 +6,8 @@ resettle-open-ordered = Resettle the population: war with { $country } ({ $count
    *[other] { $n } orders given
 })…
 resettle-title = Resettlement of the population: war with { $country }
-resettle-basis = The metropole moves the rural people of a state it holds into guarded villages, as the Briggs plan did in Malaya and the regroupement in Algeria. It moves { $share } of the peasants and farm labourers in { $weeks } weeks. Among the people moved, the movement recruits { $cut } less. The price: { $deaths } of the people moved die each year of the camps' hunger and disease, the treasury pays for the move, and resentment raises the movement's mobilization in the rest of the unit.
+resettle-basis = The metropole moves the rural people of a state it holds into guarded villages, as the Briggs plan did in Malaya and the regroupement in Algeria. The price is deaths from hunger and disease in the camps, money from the treasury and a higher mobilization of the movement in the rest of the unit.
+resettle-rule = Moves { $share } of the peasants and farm labourers in { $weeks } weeks · Recruits among the people moved: -{ $cut } · Deaths among the people moved: { $deaths } a year
 resettle-moved-now = Moved today
 resettle-moved-now-value = { $share } of the unit's people ({ $people } people)
 resettle-candidates = States that may be resettled
@@ -20,7 +21,7 @@ resettle-col-rise = Mobilization rise
 resettle-col-order = Order
 resettle-rise = +{ $value } pp
 resettle-order = Resettle…
-resettle-confirm-explain = Resettle { $state }: { $people } people moved in { $weeks } weeks; { $deaths } of them die each year in the camps; { $cost } from the treasury; the movement's mobilization rises { $rise } percentage points in the rest of the unit. The order cannot be undone.
+resettle-confirm-explain = Resettle { $state }: { $people } people moved in { $weeks } weeks; { $deaths } of them die each year in the camps; { $cost } from the treasury; the movement's mobilization rises { $rise } pp in the rest of the unit. The order cannot be undone.
 resettle-confirm = Confirm the resettlement
 resettle-orders = Orders under way
 resettle-col-target = Target

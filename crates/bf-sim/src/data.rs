@@ -2173,6 +2173,8 @@ impl GameData {
             peace.depot_ammunition = self.switches.depot_ammunition;
             // AE1 A: a country without forces buys nothing for the depot.
             peace.no_army_no_orders = self.switches.no_army_no_orders;
+            // IA5 at its own pace: off, the peace step rounds to zero.
+            peace.budget_pace = self.switches.peace_budget_pace;
             // AE1a: a country born during the campaign raises an army; off, it never does.
             if !self.switches.founding_army {
                 peace.founding = None;

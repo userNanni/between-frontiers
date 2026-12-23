@@ -38,6 +38,7 @@ egui_kittest = { version = "0.37.0", features = ["wgpu", "snapshot", "eframe"] }
 wgpu = "30.0.2"
 shapefile = "0.9.0"
 geo = "0.33.1"
+earcut = "0.4.5"
 zip = { version = "9.6.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 # Dependencies (wgpu, egui, naga) carry no debug info: it made target/debug weigh over 20 GB and

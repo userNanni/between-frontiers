@@ -447,10 +447,12 @@ name = "bf-client"
 version = "0.0.1"
 dependencies = [
  "bf-i18n",
+ "bf-map",
  "bf-sim",
  "bf-ui-kit",
  "bytemuck",
  "directories",
+ "earcut",
  "eframe",
  "egui",
  "egui-wgpu",

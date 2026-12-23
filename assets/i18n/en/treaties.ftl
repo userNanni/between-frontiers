@@ -139,13 +139,19 @@ table-states-pick = Pick states…
 table-term = Term of the agreement
 table-term-none = No term
 table-term-tip = How long the agreement is in force
-table-years = { $n } years
+table-years = { $n ->
+    [1] 1 year
+   *[other] { $n } years
+}
 table-notice = Notice to denounce
 table-notice-tip = Years of notice to leave the agreement without a breach
 table-notice-some = With notice, either side may leave at the end of the notice, without a breach.
 table-notice-none = Without notice, leaving the agreement before its term is a breach.
 table-account = Account of { $country }:
 table-account-empty = Nothing to weigh yet.
+table-account-unpriced = Account of { $country }: the table does not price these clauses yet.
+table-mutual = Mutual: both sides give and receive.
+table-mutual-line = { $clause }: mutual, both sides give and receive.
 table-likely-accept = Likely answer: { $country } accepts.
 table-likely-counter = Likely answer: { $country } counters, with { $count ->
     [one] { $n } clause

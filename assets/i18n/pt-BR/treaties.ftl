@@ -136,13 +136,19 @@ table-states-pick = Escolher estados…
 table-term = Prazo do acordo
 table-term-none = Sem prazo
 table-term-tip = Quanto tempo o acordo vigora
-table-years = { $n } anos
+table-years = { $n ->
+    [1] 1 ano
+   *[other] { $n } anos
+}
 table-notice = Aviso para denunciar
 table-notice-tip = Anos de aviso para sair do acordo sem quebra
 table-notice-some = Com aviso, cada lado pode sair no fim do aviso, sem quebra.
 table-notice-none = Sem aviso, sair do acordo antes do prazo é quebra.
 table-account = Conta para { ART($country) }:
 table-account-empty = Nada a pesar ainda.
+table-account-unpriced = Conta para { ART($country) }: a mesa ainda não põe preço nestas cláusulas.
+table-mutual = Recíproca: os dois lados dão e recebem.
+table-mutual-line = { $clause }: recíproca, os dois lados dão e recebem.
 table-likely-accept = Resposta provável: { $country } aceita.
 table-likely-counter = Resposta provável: { $country } faz uma contraproposta, com { $count ->
     [one] { $n } cláusula

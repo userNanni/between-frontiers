@@ -149,8 +149,17 @@ fn a_gives(p: &Proposal, c: &Clause) -> bool {
     }
 }
 
+/// Whether both sides give clause `c`: every party to every other (non-aggression, an alliance).
+fn mutual(c: &Clause) -> bool {
+    matches!(c.giver, Side::All)
+}
+
 fn f(x: Fixed) -> f64 {
     x.to_f64_lossy()
+}
+
+fn years(i18n: &I18n, n: u16) -> String {
+    i18n.tr_args("table-years", &[("n", Arg::Num(f64::from(n)))])
 }
 
 /// A clause of kind `key` as the editor first puts it on the table, its parameters ten steps
@@ -555,6 +564,16 @@ fn side(
     );
     let mut any = false;
     for (ci, c) in p.clauses.iter().enumerate() {
+        // A mutual clause is edited in the other side's column and named in the player's.
+        if mutual(c) && mine {
+            any = true;
+            let clause = arg(i18n.tr(&format!("clause-{}", c.kind.key())));
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args("table-mutual-line", &[("clause", clause)]),
+            );
+            continue;
+        }
         if a_gives(p, c) != mine {
             continue;
         }
@@ -813,10 +832,7 @@ fn revision_lines(ui: &mut Ui, i18n: &I18n, kind: &ClauseKind) {
         ("table-param-principal", money(i18n, f(t.principal))),
         ("table-param-rate", pct(i18n, f(t.rate) * 100.0, 1)),
         ("table-annuity-label", money(i18n, f(t.annuity))),
-        (
-            "table-param-years",
-            i18n.tr_args("table-years", &[("n", arg(t.years.to_string()))]),
-        ),
+        ("table-param-years", years(i18n, t.years)),
     ] {
         bf_ui_kit::stat_row(ui, &i18n.tr(key), &value);
     }
@@ -824,7 +840,7 @@ fn revision_lines(ui: &mut Ui, i18n: &I18n, kind: &ClauseKind) {
         bf_ui_kit::stat_row(
             ui,
             &i18n.tr("table-param-grace_years"),
-            &i18n.tr_args("table-years", &[("n", arg(t.grace_years.to_string()))]),
+            &years(i18n, t.grace_years),
         );
     }
 }
@@ -940,7 +956,7 @@ fn param_typed(
 /// The term and the notice of the draft. Both values sit in one width, the longest either can
 /// show in this language ("No term", "99 years"), so the words stay clear of − and +.
 fn term(ui: &mut Ui, i18n: &I18n, p: &mut Proposal) {
-    let years = |n: u16| i18n.tr_args("table-years", &[("n", arg(n.to_string()))]);
+    let years = |n: u16| years(i18n, n);
     let term_text = |t: Option<u16>| t.map_or_else(|| i18n.tr("table-term-none"), years);
     let all: Vec<String> = TERMS.iter().map(|t| term_text(*t)).collect();
     let width = super::gov_ui::step_width(ui, &all);
@@ -1007,6 +1023,15 @@ fn signed(i18n: &I18n, x: f64) -> String {
 
 /// One party's account: the total and each term.
 fn account(ui: &mut Ui, i18n: &I18n, tag: &str, a: &Account) {
+    // Clauses the table does not price yet: "US$ 0" would read as worthless.
+    if a.terms.is_empty() && !a.clauses.is_empty() {
+        let country = arg(country_name(i18n, tag));
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args("table-account-unpriced", &[("country", country)]),
+        );
+        return;
+    }
     let total = signed(i18n, a.total);
     ui.horizontal(|ui| {
         ui.label(
@@ -1236,11 +1261,13 @@ pub fn show_received(
         );
         let mut any = false;
         for (ci, c) in p.clauses.iter().enumerate() {
-            if a_gives(&p, c) != mine {
+            if a_gives(&p, c) != mine && !mutual(c) {
                 continue;
             }
             any = true;
-            read_only(ui, i18n, world, ci, c, w);
+            // The worth to the player is told once, in its own column.
+            let worth = mine || !mutual(c);
+            read_only(ui, i18n, world, ci, c, w, worth);
         }
         if !any {
             bf_ui_kit::small(ui, &i18n.tr("table-gives-nothing"));
@@ -1257,14 +1284,10 @@ pub fn show_received(
     }
     let term = match p.term_years {
         None => i18n.tr("table-term-none"),
-        Some(y) => i18n.tr_args("table-years", &[("n", arg(y.to_string()))]),
+        Some(y) => years(i18n, y),
     };
     bf_ui_kit::stat_row(ui, &i18n.tr("table-term"), &term);
-    bf_ui_kit::stat_row(
-        ui,
-        &i18n.tr("table-notice"),
-        &i18n.tr_args("table-years", &[("n", arg(p.notice_years.to_string()))]),
-    );
+    bf_ui_kit::stat_row(ui, &i18n.tr("table-notice"), &years(i18n, p.notice_years));
     account(ui, i18n, me, &w.me);
     coalition(ui, i18n, w);
     bf_ui_kit::small(
@@ -1350,7 +1373,15 @@ pub fn show_received(
 }
 
 /// A clause of a proposal received, without editing.
-fn read_only(ui: &mut Ui, i18n: &I18n, world: Option<&World>, ci: usize, c: &Clause, w: &Weighed) {
+fn read_only(
+    ui: &mut Ui,
+    i18n: &I18n,
+    world: Option<&World>,
+    ci: usize,
+    c: &Clause,
+    w: &Weighed,
+    worth: bool,
+) {
     let key = c.kind.key();
     bf_ui_kit::card_frame().show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -1359,13 +1390,16 @@ fn read_only(ui: &mut Ui, i18n: &I18n, world: Option<&World>, ci: usize, c: &Cla
             .on_hover_text(bf_ui_kit::tooltip_text(
                 &i18n.tr(&format!("clause-{key}-effect")),
             ));
+        if mutual(c) {
+            bf_ui_kit::small(ui, &i18n.tr("table-mutual"));
+        }
         for (name, value) in bf_sim::treaty::params(&c.kind) {
             let shown = match name {
                 "amount" | "principal" => money(i18n, f(value)),
                 "yearly" => {
                     i18n.tr_args("table-per-year", &[("money", arg(money(i18n, f(value))))])
                 }
-                "years" => i18n.tr_args("table-years", &[("n", arg(i18n.int(f(value) as i64)))]),
+                "years" => years(i18n, f(value) as u16),
                 _ => pct(i18n, f(value) * 100.0, 1),
             };
             bf_ui_kit::stat_row(ui, &i18n.tr(&format!("table-param-{name}")), &shown);
@@ -1395,7 +1429,7 @@ fn read_only(ui: &mut Ui, i18n: &I18n, world: Option<&World>, ci: usize, c: &Cla
             bf_ui_kit::small(ui, &i18n.tr(&format!("front-{}", front.key())));
         }
         let mine = w.me.clauses.get(ci).copied().unwrap_or(0.0);
-        if mine != 0.0 {
+        if worth && mine != 0.0 {
             bf_ui_kit::small(
                 ui,
                 &i18n.tr_args("table-clause-mine", &[("value", arg(signed(i18n, mine)))]),

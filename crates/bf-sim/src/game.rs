@@ -2326,6 +2326,10 @@ pub struct Switches {
     /// buys nothing for the depot, and the AI's military target goes to zero. Off: its whole
     /// military ceiling fills a depot nobody uses.
     pub no_army_no_orders: bool,
+    /// The AI's peace budget at the pace of its rule (`war::budget::peace_budget`, docs/ai.pt-BR.md,
+    /// "O passo da paz"). Needs `ai_budget`. Off: a month's step rounds to zero, so in peace the
+    /// military budget hardly ever rises, and it stops falling before it reaches its target.
+    pub peace_budget_pace: bool,
     /// AE1a, the new country's army (`war::founding`, docs/war.pt-BR.md, "O exército do país novo
     /// (AE1a)"): a colony that leaves by agreement takes its share of the metropole's colonial
     /// troops, and a country born during the campaign raises its army a class each January toward
@@ -3005,6 +3009,7 @@ impl Switches {
         "depot_ammunition",
         "market_mood",
         "no_army_no_orders",
+        "peace_budget_pace",
         "founding_army",
         "depot_cap",
         "equip_abroad",
@@ -3184,6 +3189,7 @@ impl Switches {
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
             "no_army_no_orders" => self.no_army_no_orders = true,
+            "peace_budget_pace" => self.peace_budget_pace = true,
             "founding_army" => self.founding_army = true,
             "depot_cap" => self.depot_cap = true,
             "equip_abroad" => self.equip_abroad = true,

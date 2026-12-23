@@ -1641,10 +1641,22 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
   câmbio de meio a um dólar americano, sobre 1,6 milhão de homens, fica abaixo do piso.
 - **As libras dos Domínios** (Austrália, Nova Zelândia, África do Sul) não estão na tabela de câmbio:
   usam a esterlina, marcado como estimativa.
-- **Sem linha, entrando cheios (dependência anotada):** os que o Year-Book traz sem orçamento (URSS,
-  Polônia, Romênia, Grécia, Estônia, Letônia, Albânia, Luxemburgo, Brasil) e os que ele não traz
-  (Turquia, Portugal, Lituânia, Uruguai, México, Pérsia, Iraque, Sião, Irlanda). Austrália e Suíça
-  não têm exército em serviço no `forces.ron` e também ficam sem linha.
+- **O que o Year-Book não traz com orçamento** vem do *Statesman's Year-Book*, edições de 1928 e, para
+  Brasil, México e Portugal, de 1923. São 17 linhas, pela mesma conta: URSS, Polônia, Romênia, Turquia,
+  Grécia, Albânia, Estônia, Irlanda, Pérsia, Brasil, México, Portugal e cinco países com efetivo em
+  `forces_minor.ron` (Bolívia, Colômbia, Cuba, Guatemala, Egito). A África do Sul tem linha pelo Year-Book.
+  Aqui o orçamento é dividido pelo efetivo que a mesma edição dá, e não pelos homens do `forces.ron`.
+- **As linhas mais fracas** (a ressalva está em cada uma, em `estimate`):
+  - **URSS** (cheia): orçamento de 1927–28 no câmbio oficial, dois a três anos depois de 1925;
+  - **Polônia** (0,44): orçamento de 1928–29 e efetivo de 1927. A mesma página cita 84,3 milhões de zlotys
+    para 1926. Não foi usado: o efetivo não é desse ano, e o valor é um oitavo do de 1928–29;
+  - **Turquia** (0,52): a libra de papel entra a "cerca de um oitavo" da de ouro, como a fonte diz;
+  - **México** (cheio): efetivo nominal, que a própria fonte julga bem acima do real.
+- **Sem fonte, 18 exércitos em serviço:** Letônia, Lituânia, Luxemburgo, Uruguai, Iraque, Sião, Honduras,
+  El Salvador, Nicarágua, Costa Rica, Haiti, República Dominicana, Equador, Peru, Paraguai, Afeganistão,
+  Nepal e Etiópia. O campo `without_source` dá a todos um só valor de desenho. Hoje ele não está escrito,
+  e eles entram cheios, como antes; o valor sai da medida de 200 contra 831 ‰ (o piso e a mediana de quem
+  tem fonte e não tem limite de tratado).
 
 **O padrão de 1925 (atrás de `forces_1925_standard`, desligada; IA10 do dono, 2026-12-01).** Só a
 qualidade, o atraso de 1925 some em poucos anos: a regra de paz repõe o equipamento que falta em
@@ -1938,9 +1950,10 @@ vezes treino), em % do maior.
 | desligada | China 100 | França 44 | URSS 33 | Polônia 17 | Itália 16 | Japão 15 | Espanha 14 | Índia 13 | Holanda 11 | Reino Unido 10 |
 | ligada | França 100 | URSS 54 | Japão 46 | Polônia 42 | Itália 41 | Espanha 31 | Reino Unido 30 | EUA 26 | Tchecoslováquia 24 | Alemanha 20 |
 
-- Medido com o dado do *Armaments Year-Book* (a China fica em 11º, 19). URSS e Polônia entram cheias, sem orçamento no Year-Book.
+- Medido com o dado do *Armaments Year-Book* (a China fica em 11º, 19). A medida é
+  de antes das linhas do *Statesman's Year-Book*: nela, URSS e Polônia ainda entram cheias.
 - Ligada, a régua separa o que se esperava: a França é o maior exército da Europa; a URSS e a
-  Polônia ficam altas porque entram cheias (sem orçamento no Year-Book); Japão e Itália vêm
+  Polônia ficam altas porque entravam cheias (hoje a Polônia tem 0,44); Japão e Itália vêm
   depois; a China cai de 1º para 11º.
 - A Espanha (31) fica alta: o gasto da guerra do Marrocos entra como equipamento.
 - **China contra Japão:** desligada, a China tem 6,7 vezes o poder do Japão; ligada, 0,41. Com a
