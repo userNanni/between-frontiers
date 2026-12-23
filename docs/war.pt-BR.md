@@ -3052,6 +3052,34 @@ existiam em 1925: o país novo segue uma dessas medianas e contá-lo repetiria o
 - País que escolhe não ter exército não é um caso à parte (AE1b, acima).
 - A herança só leva tropa terrestre. Navios e aviões ficam com a metrópole.
 
+**Medida** (2026-12-22, perfil rd1 de 94 chaves, uma rodada de 101 anos de cada lado; dados em
+`bf-study-data/war-cal/ae1/founding`). "Países novos" são os que não existiam em 1925 e têm PIB no ano.
+
+| | 1950 | 1970 | 1990 | 2022 |
+|---|---|---|---|---|
+| países novos | 27 | 50 | 64 | 71 |
+| com soldado, sem a regra | 0 | 1 | 1 | 2 |
+| com soldado, com a regra | 27 | 50 | 64 | 71 |
+| soldados deles por mil habitantes, com a regra | 6,9 | 7,5 | 8,5 | 9,8 |
+| bens militares deles, sem a regra (% do PIB) | 1,91 | 1,08 | 1,30 | 1,15 |
+| bens militares deles, com a regra (% do PIB) | 2,45 | 1,50 | 1,64 | 1,36 |
+| soldados do mundo, sem a regra (milhões) | 9,5 | 12,7 | 17,2 | 21,9 |
+| soldados do mundo, com a regra (milhões) | 9,6 | 13,4 | 19,3 | 27,5 |
+
+- **O exército cresce em poucos anos.** O Senegal nasce em 1962 e passa de 0,9 para 5,8, 8,2 e 9,3 soldados por mil
+  habitantes em três janeiros, porque a lei universal chama classes inteiras. O Quênia, de 1977, leva cinco anos
+  para ir de 0,2 a 3,8.
+- A folha do Estado dos países novos vai de 1,26 para 1,53 % do PIB em 2022, e a dívida de 15,6 para 16,2 %.
+- Os soldados dos países de 1925 não mudam (21,87 e 21,86 milhões em 2022).
+- **O grupo pequeno aparece no jogo.** A lei seletiva tem só dois ou três países com exército o século inteiro. O
+  país novo com essa lei usa então a mediana de todos (3,3 a 3,5 % dos homens em idade militar, 40 países). A do
+  serviço voluntário fica entre 0,8 e 1,2 % (9 ou 10 países) e a do universal em 5,1 % (28 ou 29).
+- **O nível vem de 1925.** A parcela em paz de cada país é a de 1925, corrigida pela lei; a mediana a repete, e
+  o Congo chega a 621 mil soldados em 2022. O nível é a decisão da AE1a, e não foi conferido com uma fonte de
+  soldados por país de hoje.
+- População, PIB e alfabetização não foram comparados: com uma rodada de cada lado não se separa a regra do acaso.
+- Os 36 países ainda sem soldado em 2022 são de 1925: a parte B1.
+
 ## Encomenda de forças (fatia A2)
 
 O jogador encomenda tropas, navios e aviões; o Estado paga com o teto militar, logo depois das
