@@ -401,6 +401,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com o casus belli e a pressão histórica ligados, o marco de guerra de uma entrada histórica aberta soma a pressão histórica dela ao valor que a IA dá à exigência contra o alvo e ao ganho de entrar numa guerra contra ele, com o nome de pressão popular; nunca mexe no resultado da guerra.",
     ),
     (
+        "hospital_needs_school",
+        "Onde poucas mães foram à escola, o hospital sozinho libera 23 % do remédio que não chega por campanha, e a escola libera o resto. A fonte é fraca: dois povoados da Nigéria, lidos de segunda mão. Desligada, basta um dos dois para liberar tudo.",
+    ),
+    (
         "host_share_risk",
         "O risco de investir num país cresce com a parte das fábricas dele que já é de donos estrangeiros: o fundo pede de um lugar ali 0,15 × essa parte a mais de retorno por ano, no mesmo termo do risco de expropriação. Precisa da chave `foreign_flow`.",
     ),
@@ -523,6 +527,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "own_input_fix",
         "Um método não fica proibido por falta de um insumo que ele mesmo produz: quando faltam ferramentas, a fábrica de ferramentas, que usa ferramentas, ainda pode ser construída e adotada.",
+    ),
+    (
+        "own_food_is_income",
+        "A comida que a família planta para si conta como renda, a preço de 1925: na tela do estado e na conta de quem perdeu o sustento no campo (chave `lost_living`). Nenhuma compra, imposto ou PIB muda. Desligada, só o dinheiro conta.",
     ),
     (
         "own_plot_is_work",

@@ -29,6 +29,7 @@ fn month(d: &GameData, w: &mut GameWorld, month: u8) {
         savings_follow: true,
         from_all: true,
         lost_living: false,
+        own_food: false,
     };
     let ctx = TickCtx {
         date: Date::new(1925, month, 1),
