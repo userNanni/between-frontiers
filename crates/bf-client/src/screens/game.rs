@@ -51,6 +51,8 @@ pub struct State {
     edit: super::hud_edit::Edit,
     /// The folded map mode picker is open.
     lens_open: bool,
+    /// The drawings over the map and their mode.
+    pen: crate::pen::Pen,
     /// The sea lens' route and preview.
     sea: super::sea_lens::SeaView,
     /// The overview, folded into a button for want of room, is open.
@@ -178,6 +180,7 @@ impl State {
             fold: super::outliner::Fold::default(),
             edit: super::hud_edit::Edit::default(),
             lens_open: false,
+            pen: Default::default(),
             sea: super::sea_lens::SeaView::default(),
             overview_open: false,
             population: Default::default(),
@@ -241,6 +244,36 @@ impl State {
             out.push("research");
         }
         out
+    }
+
+    /// The drawings over the map (tests).
+    pub fn pen(&self) -> &crate::pen::Pen {
+        &self.pen
+    }
+
+    /// The same, to put drawings there (tests).
+    pub fn pen_mut(&mut self) -> &mut crate::pen::Pen {
+        &mut self.pen
+    }
+
+    /// Takes the drawings of `old` when it is the same campaign.
+    pub fn keep_drawings(&mut self, old: &mut State) {
+        if old.save.dir == self.save.dir {
+            self.pen = std::mem::take(&mut old.pen);
+        }
+    }
+
+    /// A window or the research screen covers the map. The war window steps aside while a front
+    /// is drawn on it.
+    fn map_covered(&self) -> bool {
+        self.war
+            .as_ref()
+            .is_some_and(|w| !w.fronts.draft.as_ref().is_some_and(|d| d.on_map))
+            || self.government.is_some()
+            || self.journal.is_some()
+            || self.influence.is_some()
+            || self.economy.is_some()
+            || self.research_open
     }
 
     /// Tab of the government window, while it is open.
@@ -664,11 +697,48 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             cam.frame(map, map_rect.size(), bounds);
         }
     }
+    // Drawing over the map waits while something else has it: a window, a front being drawn, the
+    // menu, the arranging of the HUD. The drawings stay in sight.
+    let can_draw = !drawing
+        && !state.map_covered()
+        && !state.menu_open
+        && !state.edit.on
+        && state.keys_sheet.is_none()
+        && state.naming.is_none();
+    let pen_active = state.pen.on && can_draw;
+    // Escape takes the keyboard from the text before the keys are read: it ends the text only.
+    let writing = pen_active && state.pen.writing.is_some();
+    if pen_active {
+        shared.keys.use_layer(keys::Layer::Pen);
+        super::pen::commands(ui.ctx(), &mut state.pen);
+    } else {
+        state.pen.commit_text();
+    }
     if let (Some(map), Some(view), Some(world)) = (&shared.map, &mut shared.map_view, &shared.world)
     {
         view.selected_owner = state.selected;
         let names = |c: usize| country_name(i18n, world.countries[c].tag());
-        let response = view.show(ui, map_rect, map, world, &names, MapMode::Interactive);
+        let mode = if pen_active {
+            MapMode::Annotate {
+                pan: state.pen.pans(),
+            }
+        } else {
+            MapMode::Interactive
+        };
+        let response = view.show(ui, map_rect, map, world, &names, mode);
+        if let Some(camera) = view.camera
+            && !state.research_open
+        {
+            if pen_active {
+                let now = ui.input(|i| i.time);
+                state.pen.pointer(&response.pen, camera.zoom, now);
+            }
+            super::pen::paint(ui, map_rect, &camera, &mut state.pen);
+            if pen_active {
+                super::pen::text_field(ui, map_rect, &camera, i18n, &mut state.pen);
+                super::pen::cursor(ui, map_rect, &camera, &state.pen, response.pen.hover);
+            }
+        }
         if let (Some(id), Some(layer)) = (response.clicked_province, &sea_layer) {
             // On the sea lens a click picks the ends of a route, not a country.
             if let Some(s) = world.provinces[id as usize - 1].state {
@@ -748,6 +818,10 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         // The government and journal windows cover the map; the mode picker would show
         // through.
         if let Some(r) = place(PanelId::MapModes) {
+            let (r, pen_button) = split_pen_button(r);
+            if super::pen::button(ui, pen_button, i18n, state.pen.on) && !state.edit.on {
+                toggle_pen(state);
+            }
             if shared.hud.layout.map_modes_open {
                 // Kept open: the panel as it always was, with a link to fold it.
                 fold_lens |=
@@ -994,12 +1068,20 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         state.overview_open = false;
     }
 
+    // The drawing toolbar, between the panels at the bottom.
+    if pen_active && state.pen.on {
+        let panels = PanelId::ALL.into_iter().filter_map(place);
+        let bar = super::pen::bar_place(rect, panels);
+        super::pen::bar(ui, bar, &shared.i18n, &mut state.pen);
+    }
+
     // The open map mode picker, over every panel of the HUD: a click anywhere else folds it.
     if state.lens_open
         && !shared.hud.layout.map_modes_open
         && let Some(r) = place(PanelId::MapModes)
         && let (Some(view), Some(world)) = (&mut shared.map_view, &shared.world)
     {
+        let r = split_pen_button(r).0;
         let catcher = ui.interact(rect, ui.make_persistent_id("lens-outside"), Sense::click());
         let ctx = ui.ctx().clone();
         let lens = view.lens;
@@ -1653,6 +1735,9 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 state.government.get_or_insert_with(Default::default).tab = tab;
             }
         }
+        if fired(id::PEN) && can_draw {
+            toggle_pen(state);
+        }
         if fired(id::COUNTRY) {
             state.selected = player;
             state.selected_state = None;
@@ -1677,6 +1762,10 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         } else if fired(id::BACK) {
             if state.lens_open {
                 state.lens_open = false;
+            } else if pen_active {
+                if !writing {
+                    state.pen.leave();
+                }
             } else if state.research_open {
                 state.research_open = false;
             } else if state.government.is_some() {
@@ -2016,17 +2105,7 @@ fn hud_sizes(
 ) -> std::collections::BTreeMap<PanelId, egui::Vec2> {
     let mut out = std::collections::BTreeMap::new();
     let editing = state.edit.on;
-    // The windows and the research screen cover the map. The war window steps aside while a front
-    // is drawn on it.
-    let window = state
-        .war
-        .as_ref()
-        .is_some_and(|w| !w.fronts.draft.as_ref().is_some_and(|d| d.on_map))
-        || state.government.is_some()
-        || state.journal.is_some()
-        || state.influence.is_some()
-        || state.economy.is_some()
-        || state.research_open;
+    let window = state.map_covered();
     if player.is_some() {
         out.insert(
             PanelId::Country,
@@ -2040,7 +2119,7 @@ fn hud_sizes(
     {
         out.insert(
             PanelId::MapModes,
-            if shared.hud.layout.map_modes_open {
+            with_pen_button(if shared.hud.layout.map_modes_open {
                 // Kept open, it may take most of the screen's height; the list scrolls past it.
                 super::lens_panel::size(
                     ctx,
@@ -2049,7 +2128,7 @@ fn hud_sizes(
                 )
             } else {
                 super::lens_panel::BUTTON
-            },
+            }),
         );
     }
     if editing || !(window || state.research_open) {
@@ -2127,6 +2206,33 @@ fn open_from_tile(state: &mut State, open: super::tiles::Open) {
     state.economy = None;
     state.war = None;
     state.research_open = false;
+}
+
+/// Turns the drawing over the map on or off (a command calls this).
+pub fn toggle_pen(state: &mut State) {
+    if state.pen.on {
+        state.pen.leave();
+    } else {
+        state.pen.on = true;
+        state.lens_open = false;
+    }
+}
+
+/// The map mode picker's place with room for the drawing button on its right: both are the
+/// map's.
+fn with_pen_button(picker: egui::Vec2) -> egui::Vec2 {
+    egui::vec2(
+        picker.x + space::SM + super::pen::BUTTON,
+        picker.y.max(super::pen::BUTTON),
+    )
+}
+
+/// The picker's own rectangle and the drawing button's, at its foot.
+fn split_pen_button(r: Rect) -> (Rect, Rect) {
+    let side = super::pen::BUTTON;
+    let button = Rect::from_min_size(r.max - egui::Vec2::splat(side), egui::Vec2::splat(side));
+    let picker = Rect::from_min_max(r.min, egui::pos2(button.left() - space::SM, r.max.y));
+    (picker, button)
 }
 
 /// Opens or closes the folded map mode picker (a command calls this).

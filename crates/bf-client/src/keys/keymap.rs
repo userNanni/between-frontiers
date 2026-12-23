@@ -9,7 +9,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use super::commands::{Chord, CommandDef, Registry, id};
+use super::commands::{Chord, CommandDef, Layer, Registry, id};
 use super::physical::{Layout, PhysKey};
 
 /// Version of the file format this build writes.
@@ -118,8 +118,8 @@ pub fn base_keys(profile: &str, def: &CommandDef) -> Vec<Chord> {
 #[derive(Clone, Debug, Default)]
 pub struct Resolved {
     pub by_command: HashMap<&'static str, Vec<Chord>>,
-    /// First command holding each chord, in registry order.
-    pub by_chord: HashMap<Chord, &'static str>,
+    /// First command holding each chord of a layer, in registry order.
+    pub by_chord: HashMap<(Layer, Chord), &'static str>,
 }
 
 impl Resolved {
@@ -127,9 +127,14 @@ impl Resolved {
         self.by_command.get(cmd).map_or(&[], Vec::as_slice)
     }
 
-    /// Commands bound to `chord`.
+    /// The command bound to `chord` outside any mode.
     pub fn holder(&self, chord: Chord) -> Option<&'static str> {
-        self.by_chord.get(&chord).copied()
+        self.holder_in(Layer::Base, chord)
+    }
+
+    /// The command of `layer` bound to `chord`.
+    pub fn holder_in(&self, layer: Layer, chord: Chord) -> Option<&'static str> {
+        self.by_chord.get(&(layer, chord)).copied()
     }
 }
 
@@ -218,7 +223,7 @@ impl KeyConfig {
                 continue;
             }
             // Keys the profile uses for the commands it knows.
-            let mut taken: HashMap<Chord, &str> = HashMap::new();
+            let mut taken: HashMap<(Layer, Chord), &str> = HashMap::new();
             for def in registry.all().iter().filter(|c| file.known.contains(c.id)) {
                 let keys = file
                     .bindings
@@ -226,7 +231,7 @@ impl KeyConfig {
                     .cloned()
                     .unwrap_or_else(|| base_keys(profile, def));
                 for k in keys {
-                    taken.entry(k).or_insert(def.id);
+                    taken.entry((def.layer(), k)).or_insert(def.id);
                 }
             }
             for def in new {
@@ -234,7 +239,7 @@ impl KeyConfig {
                 let kept: Vec<Chord> = base
                     .iter()
                     .copied()
-                    .filter(|k| !taken.contains_key(k))
+                    .filter(|k| !taken.contains_key(&(def.layer(), *k)))
                     .collect();
                 if kept.len() != base.len() {
                     notes.push(format!(
@@ -244,7 +249,7 @@ impl KeyConfig {
                     file.bindings.insert(def.id.to_owned(), kept.clone());
                 }
                 for k in kept {
-                    taken.entry(k).or_insert(def.id);
+                    taken.entry((def.layer(), k)).or_insert(def.id);
                 }
                 file.known.insert(def.id.to_owned());
             }
@@ -266,7 +271,7 @@ impl KeyConfig {
         for def in registry.all() {
             let keys = self.keys_of(def);
             for k in &keys {
-                out.by_chord.entry(*k).or_insert(def.id);
+                out.by_chord.entry((def.layer(), *k)).or_insert(def.id);
             }
             out.by_command.insert(def.id, keys);
         }
@@ -292,17 +297,18 @@ impl KeyConfig {
         }
     }
 
-    /// Who already holds `chord`, other than `cmd`.
+    /// Who already holds `chord` in `cmd`'s layer, other than `cmd`.
     pub fn conflict(
         &self,
         registry: &Registry,
         cmd: &'static str,
         chord: Chord,
     ) -> Option<Conflict> {
+        let layer = registry.get(cmd).map(CommandDef::layer).unwrap_or_default();
         registry
             .all()
             .iter()
-            .filter(|d| d.id != cmd)
+            .filter(|d| d.id != cmd && d.layer() == layer)
             .find(|d| self.keys_of(d).contains(&chord))
             .map(|d| Conflict {
                 chord,
@@ -373,20 +379,20 @@ impl KeyConfig {
         self.file_mut().bindings.clear();
     }
 
-    /// Every chord two or more commands share in the active profile.
+    /// Every chord two or more commands of one layer share in the active profile.
     pub fn conflicts(&self, registry: &Registry) -> Vec<Conflict> {
-        let mut seen: HashMap<Chord, &'static str> = HashMap::new();
+        let mut seen: HashMap<(Layer, Chord), &'static str> = HashMap::new();
         let mut out = Vec::new();
         for def in registry.all() {
             for k in self.keys_of(def) {
-                match seen.get(&k) {
+                match seen.get(&(def.layer(), k)) {
                     Some(&held_by) => out.push(Conflict {
                         chord: k,
                         wanted_by: def.id,
                         held_by,
                     }),
                     None => {
-                        seen.insert(k, def.id);
+                        seen.insert((def.layer(), k), def.id);
                     }
                 }
             }
@@ -462,6 +468,38 @@ mod tests {
         assert_eq!(cfg.conflicts(&r).len(), 1);
         cfg.reset_all();
         assert!(cfg.conflicts(&r).is_empty());
+    }
+
+    /// The drawing tools share letters with the commands outside their mode, and an old key file
+    /// gets them all; a key both ask for within the mode is a conflict.
+    #[test]
+    fn a_mode_has_keys_of_its_own() {
+        let r = registry();
+        let mut cfg = KeyConfig::default();
+        cfg.migrate(&r);
+        let v = Chord::key(PhysKey::KeyV);
+        let res = cfg.resolve(&r);
+        assert_eq!(res.holder(v), Some(id::LENS_PICKER));
+        assert_eq!(res.holder_in(Layer::Pen, v), Some(id::PEN_TOOLS[0]));
+        assert!(cfg.conflict(&r, id::PEN_TOOLS[1], v).is_some());
+        // T is free for the pen's text although it opens the forces.
+        let err = cfg.assign(&r, id::PEN_TOOLS[1], v, false).unwrap_err();
+        assert_eq!(err.held_by, id::PEN_TOOLS[0]);
+        cfg.assign(&r, id::PEN_TOOLS[1], Chord::key(PhysKey::KeyG), false)
+            .unwrap();
+        assert_eq!(
+            cfg.resolve(&r).holder(Chord::key(PhysKey::KeyG)),
+            Some(id::GOVERNMENT)
+        );
+        // The player's own P for something else stays; the mode's letters all arrive.
+        let old = r#"(version: 1, profiles: {"standard": (
+            known: ["time.pause"], bindings: {"time.pause": [(key: KeyP)]})})"#;
+        let mut cfg = KeyConfig::parse(old).unwrap();
+        cfg.migrate(&r);
+        let res = cfg.resolve(&r);
+        assert_eq!(res.holder(Chord::key(PhysKey::KeyP)), Some(id::PAUSE));
+        assert!(res.keys(id::PEN).is_empty());
+        assert_eq!(res.keys(id::PEN_TOOLS[1]), [Chord::key(PhysKey::KeyP)]);
     }
 
     /// A key file written before some commands existed, where the player gave one of the new

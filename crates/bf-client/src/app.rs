@@ -338,7 +338,13 @@ impl App {
                 Screen::Pick(state)
             }
             Transition::Game(save) => match screens::game::State::new(shared, save, ctx) {
-                Ok(state) => Screen::Game(Box::new(state)),
+                Ok(mut state) => {
+                    // Another point of the same campaign: the drawings on the map stay.
+                    if let Screen::Game(old) = &mut self.screen {
+                        state.keep_drawings(old);
+                    }
+                    Screen::Game(Box::new(state))
+                }
                 Err(e) => {
                     let now = ctx.input(|i| i.time);
                     let msg = shared
