@@ -245,7 +245,11 @@ pub fn scroll(
     let view = out.inner_rect;
     // The bar keeps its place at the right.
     let bar = ui.spacing().scroll.bar_width + 2.0;
-    let (above, below) = hidden(out.state.offset().y, out.content_size.y, view.height());
+    let (above, below) = hidden(
+        out.state.clamped_offset().y,
+        out.content_size.y,
+        view.height(),
+    );
     let x = egui::Rangef::new(view.left() - 4.0, view.right() - bar);
     for (edge, inward, hidden) in [(view.top(), 1.0, above), (view.bottom(), -1.0, below)] {
         if hidden > 0.5 {
