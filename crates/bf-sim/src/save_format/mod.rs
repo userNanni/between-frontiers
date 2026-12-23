@@ -123,11 +123,16 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 /// 91. what the ended claims leave (`GameWorld::claim_memory`), the last field of the world.
 /// 92. the tension of the agendas (`GameWorld::agenda_tension`), the last field of the world.
 /// 93. what pays for the AI's rearmament in peace (`GameWorld::rearmament`), the last field of the world.
-/// 94. what the land pays (`GameWorld::farm_pay`), the last field of the world.
+/// 94. what the land pays (`GameWorld::farm_pay`).
+/// 95. the training standards of the armies (`GameWorld::training`).
+/// 96. the rivalry of the great powers (`GameWorld::rivalry`), the last field of the world.
+/// 97. the custom of small families (`GameWorld::family_custom`, NE1-B), the last field of the
+///     world.
+/// 98. the land of a farm level in each state (`GameWorld::farm_land`), the last field of the world.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written. 85 was held too, never written.
-pub const WORLD_VERSION: u32 = 94;
+pub const WORLD_VERSION: u32 = 98;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -225,6 +230,7 @@ pub fn decode(bytes: &[u8]) -> Result<(GameWorld, Option<CatalogKeys>), WorldErr
         w.confidence.sync(&mut w.econ.markets);
         // So do the regions of their farms' productivity.
         w.farms.sync(&mut w.econ.regions);
+        w.farm_land.sync(&mut w.econ.regions);
         (w, keys)
     })
 }
@@ -340,7 +346,11 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         91 => return Ok(v91_to_v92(decode_snapshot(body)?)),
         92 => return Ok(v92_to_v93(decode_snapshot(body)?)),
         93 => return Ok(v93_to_v94(decode_snapshot(body)?)),
-        94 => return decode_snapshot(body),
+        94 => return Ok(v94_to_v95(decode_snapshot(body)?)),
+        95 => return Ok(v95_to_v96(decode_snapshot(body)?)),
+        96 => return Ok(v96_to_v97(decode_snapshot(body)?)),
+        97 => return Ok(v97_to_v98(decode_snapshot(body)?)),
+        98 => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))

@@ -3,6 +3,8 @@
 use bf_i18n::{I18n, Locale};
 use egui::{Rect, Ui};
 
+use crate::map::cities::{Cities, CityDef, Rivers};
+use crate::map::landmark::{Models, MonumentsFile};
 use crate::map::vector::{self, Buffers, Mesh};
 use crate::map::{MapData, MapView, gpu::MapGpu, read_ids};
 use crate::paths::Paths;
@@ -273,7 +275,7 @@ impl App {
         };
         shared.refresh_saves();
         match load_world(&shared.paths) {
-            Ok((world, map, mesh)) => {
+            Ok((world, map, mesh, cities)) => {
                 if let Some(rs) = &cc.wgpu_render_state {
                     let gpu = {
                         let vector = mesh.map(|m| Buffers::new(&rs.device, &rs.queue, m));
@@ -285,6 +287,7 @@ impl App {
                 view.show_labels = shared.settings.map_labels;
                 view.relief_strength = if shared.settings.map_relief { 1.0 } else { 0.0 };
                 view.ground = shared.settings.map_ground;
+                view.cities = cities;
                 shared.map_view = Some(view);
                 shared.flags = crate::flags::Flags::load(
                     &cc.egui_ctx,
@@ -414,7 +417,23 @@ fn read_optional<T: serde::de::DeserializeOwned>(path: &std::path::Path) -> Opti
     }
 }
 
-fn load_world(paths: &Paths) -> Result<(World, MapData, Option<Mesh>), String> {
+/// The cities and the landmarks of 1925; without their files the map goes without them.
+fn load_cities(paths: &Paths, rivers: Rivers, world: &World) -> Cities {
+    let (models, wrong) = Models::load(&paths.assets.join("map/models"));
+    for e in wrong {
+        log(&e);
+    }
+    let defs: Vec<CityDef> = read_optional(&paths.data.join("map/cities.ron")).unwrap_or_default();
+    let mut cities = Cities::new(defs, rivers, models, world);
+    if let Some(file) = read_optional::<MonumentsFile>(&paths.data.join("history/monuments.ron")) {
+        cities.add_existing(&file.monuments, world);
+    }
+    cities
+}
+
+type Loaded = (World, MapData, Option<Mesh>, Cities);
+
+fn load_world(paths: &Paths) -> Result<Loaded, String> {
     let map_dir = paths.assets.join("map");
     let mut world = World::load(
         &map_dir.join("provinces.ron"),
@@ -429,6 +448,7 @@ fn load_world(paths: &Paths) -> Result<(World, MapData, Option<Mesh>), String> {
         ));
     }
     world.locate_capitals(&ids);
+    let mut rivers = crate::map::cities::Rivers::default();
     let scenario = paths.data.join("scenario/1925");
     let deposits = read_optional(&scenario.join("deposits.ron"));
     let land = read_optional(&scenario.join("land.ron"));
@@ -445,7 +465,9 @@ fn load_world(paths: &Paths) -> Result<(World, MapData, Option<Mesh>), String> {
     let mesh = match load_vector(&map_dir.join("provinces.arcs"), &map) {
         Ok((v, mut mesh)) => {
             map.vector = Some(v);
-            if let Err(e) = add_rivers(&map_dir.join("rivers.arcs"), &map, &mut mesh) {
+            if let Err(e) =
+                add_rivers(&map_dir.join("rivers.arcs"), &map, &mut mesh).map(|r| rivers = r)
+            {
                 log(&format!("rivers.arcs: {e}; the map goes without rivers"));
             }
             Some(mesh)
@@ -455,7 +477,8 @@ fn load_world(paths: &Paths) -> Result<(World, MapData, Option<Mesh>), String> {
             None
         }
     };
-    Ok((world, map, mesh))
+    let cities = load_cities(paths, rivers, &world);
+    Ok((world, map, mesh, cities))
 }
 
 fn load_vector(path: &std::path::Path, map: &MapData) -> Result<(vector::VectorMap, Mesh), String> {
@@ -469,13 +492,15 @@ fn load_vector(path: &std::path::Path, map: &MapData) -> Result<(vector::VectorM
     vector::build(&arcs)
 }
 
-fn add_rivers(path: &std::path::Path, map: &MapData, mesh: &mut Mesh) -> Result<(), String> {
+fn add_rivers(path: &std::path::Path, map: &MapData, mesh: &mut Mesh) -> Result<Rivers, String> {
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-    let rivers = bf_map::Arcs::from_bytes(&bytes).map_err(|e| e.to_string())?;
+    let mut rivers = bf_map::Arcs::from_bytes(&bytes).map_err(|e| e.to_string())?;
     if (rivers.width, rivers.height) != (map.width, map.height) {
         return Err("made for another map".into());
     }
-    mesh.add_rivers(&rivers)
+    Mesh::round_courses(&mut rivers);
+    mesh.add_rivers(&rivers)?;
+    Ok(Rivers::new(&rivers))
 }
 
 impl eframe::App for App {

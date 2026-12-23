@@ -33,6 +33,14 @@ const SWITCHES: &[(&str, &str)] = &[
         "Independência: com o valor colonial e a guerra ligados, a metrópole pesa contra o custo o valor completo da colônia (tributo, mercado cativo, capital e colonos), e não só o tributo.",
     ),
     (
+        "power_rivalry",
+        "Duas grandes potências de regimes opostos e tamanho próximo viram rivais ao longo de 10 anos depois que acaba uma guerra entre grandes potências ou que uma delas cai, e a hostilidade entre as duas sobe. A rivalidade se desfaz no mesmo ritmo quando um dos lados muda de regime, fica para trás ou assina um acordo com o outro.",
+    ),
+    (
+        "rival_race",
+        "Com o orçamento militar da IA ligado, em paz ela também se arma pelo tamanho do maior rival hostil, e não só pela ameaça somada. Só faz efeito com o passo do orçamento de paz ligado.",
+    ),
+    (
         "agenda_tension",
         "Com as agendas históricas ligadas, a agenda de quem se rearma contra um país aumenta a hostilidade entre os dois: a tensão sobe em cerca de 4 anos enquanto a condição da agenda vale e cai pela metade a cada 2 anos depois. Desligada, a agenda pesa só nas escolhas da própria IA.",
     ),
@@ -297,6 +305,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Ao pesar a troca por máquina, a fazenda só conta como economia a mão de obra que ela paga: a família camponesa come trabalhando ou não. Desligada, cada pessoa que a máquina substitui conta como um salário poupado.",
     ),
     (
+        "fertility_custom",
+        "A escola que as mães ganham desde o início pesa 0,20 nos nascimentos, e não 0,57; os outros 0,37 seguem o costume da família pequena, que parte da escola do início e sobe, em uma geração, até o quanto os povos das mesmas famílias de línguas já andaram na transição. Desligada, só a escola pesa.",
+    ),
+    (
         "fiscal_capacity",
         "Um Estado com menos servidores do que precisa arrecada menos imposto.",
     ),
@@ -437,6 +449,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A fábrica que vende menos do que pode fazer demite parte da equipe a cada mês.",
     ),
     (
+        "land_not_for_sale",
+        "Em paz, a IA não assina tratado que entregue terra sua (estado, país libertado ou união) nem que renuncie a uma reivindicação sua, seja qual for o pagamento. Entre países em guerra nada muda. Desligada, a conta do tratado dá valor zero aos dois, e qualquer pagamento os compra.",
+    ),
+    (
         "last_plant_upkeep",
         "Todo janeiro o fundo do país paga, em bens e em obra, o desgaste do ano do último nível de cada tipo de fábrica enquanto ele dá lucro, e o que não paga se gasta; desligada, um nível único some inteiro 67 anos depois de feito.",
     ),
@@ -551,6 +567,18 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "farm_wage_picks_method",
         "A fazenda escolhe o método, na troca e no nível novo, pelo que o campo pagou no país no último ano, e não pelo salário médio, que conta também a cidade. Não muda o que ninguém recebe. Desligada, toda fábrica e fazenda usa a média do país.",
+    ),
+    (
+        "farm_by_land",
+        "Em 1925, quem trabalha na terra tem fazenda, e a lavoura do estado é repartida entre eles: onde há muita gente, cada nível tem pouca terra e colhe pouco. Muda o mapa de 1925 e só vale para partida nova. Desligada, a maior parte dos camponeses dos países pobres começa fora das fazendas, e todo nível tem a mesma terra.",
+    ),
+    (
+        "farm_levels_put_back",
+        "A fazenda que se gastou volta mais depressa: a cada mês, até um doze avos dos níveis que faltam na terra já aberta, se houver dinheiro para obras e camponeses sem fazenda. Só age com `farm_by_land`. Desligada, abre no máximo um nível de cada tipo por mês em cada estado.",
+    ),
+    (
+        "hand_farms_last",
+        "A fazenda tocada à mão não se gasta com o tempo: a família a mantém com o próprio trabalho. A que usa máquinas continua se gastando, e a que dá prejuízo continua fechando. Desligada, toda fazenda perde 1,5 % dos níveis por ano, como a fábrica.",
     ),
     (
         "own_plot_is_work",
@@ -727,6 +755,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "trade_gross",
         "Cada país compra de fora uma parte do que também produz, não só o que falta.",
+    ),
+    (
+        "training_by_class",
+        "Com a qualidade de 1925, o treino do exército melhora ao longo dos anos em vez de encher em poucos meses. Cada país tem um padrão de treino, que anda uma vez por ano, na medida da turma que entra. O limite é a alfabetização dos recrutas, e os homens de carreira treinam por inteiro. O ritmo é o orçamento militar por soldado: sem verba, a turma nova sai como a antiga. Precisa de `forces_1925_quality`. Desligada, todo exército chega ao treino cheio em meses.",
     ),
     (
         "treaties_in_force",

@@ -91,7 +91,7 @@ O exemplo da Torre Eiffel só mostra o formato; a lista dos marcos de 1925 entra
 | `key` | chave estável, gravada no save |
 | `state` | chave do estado em `states.ron`, escrita no dado: perto de uma divisa, a posição na imagem do mapa pode cair no vizinho |
 | `position` | longitude e latitude do próprio monumento |
-| `model` | desenho do cliente; um modelo que falta vira um marco simples, sem erro |
+| `model` | desenho do cliente, em `assets/map/models/`; um modelo que falta vira um marco simples, sem erro. Todos são geometria própria, feita por código em `tools/models/landmarks.py`, sem modelo de terceiros |
 | `started`, `finished` | datas históricas, só referência e base do prazo; `None` sem fonte |
 | `window` | anos em que a IA pode começar: do início à conclusão históricos |
 | `points` | custo em pontos de construção |

@@ -316,6 +316,22 @@ pub struct GameWorld {
     /// `farm_wage_picks_method`); empty while it is off. Written with the economy (`ECON`).
     #[serde(default)]
     pub farm_pay: crate::econ::farm_pay::FarmPay,
+    /// The training each army reaches and holds (`crate::war::training`, switch `training_by_class`);
+    /// empty while it is off. Written with the war.
+    #[serde(default)]
+    pub training: crate::war::training::Standards,
+    /// The rivalry between two great powers, year by year (`crate::rivalry`, switch `power_rivalry`);
+    /// empty while it is off. Written with the war.
+    #[serde(default)]
+    pub rivalry: crate::rivalry::Rivalry,
+    /// The custom of small families in each region, in `demography::CUSTOM_WHOLE`ths (switch
+    /// `fertility_custom`); empty while it is off.
+    #[serde(default)]
+    pub family_custom: Vec<i32>,
+    /// The land of a farm level in each state (`econ::farm_land`, switch `farm_by_land`); empty
+    /// while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub farm_land: crate::econ::farm_land::FarmLand,
 }
 
 impl HashState for GameWorld {
@@ -539,6 +555,26 @@ impl HashState for GameWorld {
             h.section("farm_pay");
             self.farm_pay.hash_state(h);
         }
+        // Worlds that keep none keep their hash.
+        if !self.training.is_empty() {
+            h.section("training");
+            self.training.hash_state(h);
+        }
+        // Worlds that keep none keep their hash.
+        if !self.rivalry.is_empty() {
+            h.section("rivalry");
+            self.rivalry.hash_state(h);
+        }
+        // Worlds without the custom of small families keep their hash.
+        if !self.family_custom.is_empty() {
+            h.section("family_custom");
+            self.family_custom.hash_state(h);
+        }
+        // Worlds whose farm levels hold the catalogue's land keep their hash.
+        if !self.farm_land.is_empty() {
+            h.section("farm_land");
+            self.farm_land.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -668,6 +704,10 @@ impl GameWorld {
             agenda_tension: Default::default(),
             rearmament: Default::default(),
             farm_pay: Default::default(),
+            training: Default::default(),
+            rivalry: Default::default(),
+            family_custom: Default::default(),
+            farm_land: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2094,6 +2134,8 @@ pub struct Rules {
     pub claim_memory: Option<Arc<crate::claim_memory::ClaimMemorySetup>>,
     /// GV1: the tension of the agendas that rearm (`Switches::agenda_tension`).
     pub agenda_tension: Option<Arc<crate::agenda_tension::TensionSetup>>,
+    /// GF1: the rivalry of the great powers (`Switches::power_rivalry`).
+    pub rivalry: Option<Arc<crate::rivalry::RivalrySetup>>,
     /// H7: the historical characters, without effect (`Switches::characters`).
     pub characters: Option<Arc<crate::characters::CharactersSetup>>,
 }
@@ -2305,11 +2347,20 @@ pub struct Switches {
     /// with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     /// part vanishes that month.
     pub claim_fades: bool,
+    /// RV3, step 1 (`treaty_table::locked`, docs/treaties.pt-BR.md, "A terra na mesa"), with
+    /// `negotiation`: in peace the AI signs no treaty that gives away its land or renounces its
+    /// claim, whatever it is paid. Off: the account values both at nothing, and any payment buys
+    /// them.
+    pub land_not_for_sale: bool,
     /// GV1 (`agenda_tension`, docs/relations.pt-BR.md, "A tensão das agendas"), with
     /// `history_agendas`: an agenda that rearms against a country raises the hostility between
     /// the two, over years while its condition holds, and the tension fades after. Off: the
     /// agendas weigh only in the AI's own choices.
     pub agenda_tension: bool,
+    /// GF1 (`rivalry`, docs/relations.pt-BR.md, "A rivalidade entre potências"): two great powers
+    /// of opposed regimes and near in size become rivals over ten years after a war between great
+    /// powers ends or one falls, and the hostility between them rises. Off: no rivalry is kept.
+    pub power_rivalry: bool,
     /// GV1 (`shadow::AiCrisis`, docs/ai.pt-BR.md, "Terra perdida e minoria"), with `ai_crisis`:
     /// the AI demands too the states it held in 1925 and lost to the other, and those over the
     /// border where most people are of its culture, by IA13's thresholds. Off: only the claims.
@@ -2401,6 +2452,21 @@ pub struct Switches {
     /// over the last year, not with the average pay that counts the towns. Pays nobody more or
     /// less. Off: the country's average, for every plant.
     pub farm_wage_picks_method: bool,
+    /// GT2 (`econ::setup`, `econ::farm_land`, docs/land-people.pt-BR.md, "A fazenda de 1925 pela
+    /// terra (GT2)"): in 1925 whoever works the land has a farm, and each state's cropland is
+    /// shared among them, so a level holds little land where hands are many. The harvest of each
+    /// country then follows from its hands, its land and its output. Off: most of the poor
+    /// countries' peasants are set aside by income, and every level holds the same land.
+    pub farm_by_land: bool,
+    /// GT5 (`econ::monthly::put_back`, docs/land-people.pt-BR.md, "A fazenda gasta que volta
+    /// (GT5)"): where the farms share the state's land (`farm_by_land`), a farm short of levels on
+    /// its open land puts up a twelfth of them a month, within the fund's money and the peasants
+    /// without a farm. Off: one level a month, whatever wore out.
+    pub farm_levels_put_back: bool,
+    /// GT5 (`econ::yearly::kept_by_family`, same section): a farm level worked by hand does not
+    /// wear out, for the family keeps it up; one with machines does. It still closes when it
+    /// loses money. Off: every private level loses 1.5 % a year.
+    pub hand_farms_last: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -2430,6 +2496,10 @@ pub struct Switches {
     /// budget closes a third of the gap to its target a year, at least half a point of GDP; taxes
     /// pay the excess, and debt the rest. Needs `peace_budget_pace`. Off: half a point at most.
     pub peace_budget_gap: bool,
+    /// GV2 (`war::budget`, docs/ai.pt-BR.md, "O rival hostil"), with `ai_budget`: the peace
+    /// budget answers the size of the largest hostile rival, not only the threat. It only shows
+    /// with `peace_budget_pace`. Off: the threat alone.
+    pub rival_race: bool,
     /// AE1a, the new country's army (`war::founding`, docs/war.pt-BR.md, "O exército do país novo
     /// (AE1a)"): a colony that leaves by agreement takes its share of the metropole's colonial
     /// troops, and a country born during the campaign raises its army a class each January toward
@@ -2668,6 +2738,11 @@ pub struct Switches {
     /// same week, and the investors' fear holds back the fund's money for new works and methods.
     /// Needs `confidence`. Off: a panic builds more.
     pub fear_keeps_money: bool,
+    /// NE1-B (docs/fertility-schooling.pt-BR.md): of the weight schooling has on births, the gain
+    /// since the start keeps 0.20 and the other 0.37 follows the custom of small families, which
+    /// climbs over a generation towards how far the state's language families have gone. Off:
+    /// schooling alone weighs 0.57.
+    pub fertility_custom: bool,
     /// H8, the starting rule "historical pressure" (`historical_pressure`;
     /// `docs/history-rails.pt-BR.md`, "Regras de partida", HR11): switches H2 to H7 on together
     /// (`casus_belli`, `characters`, `history_agendas`, `history_entries`, `history_pressure`,
@@ -2751,6 +2826,11 @@ pub struct Switches {
     /// Year-Book 1924, in dollars at the League's rates) and the
     /// training its men's literacy gives. Off: every army of 1925 fully equipped and trained.
     pub forces_1925_quality: bool,
+    /// GV3 (`war::training`, docs/war.pt-BR.md, "O treino melhora por classe"): with
+    /// `forces_1925_quality`, each army keeps the training of 1925 as its standard, and the
+    /// standard moves each January, a class at a time, toward what the recruits' schooling allows,
+    /// at the pace of the budget per soldier. Off: every army is fully trained within months.
+    pub training_by_class: bool,
     /// The standard of 1925 (the owner's IA10, `war::forces::Standard`): with
     /// `forces_1925_quality`, the 1925 share of each army's land equipment is what the peace rule
     /// makes good, until the army moves to a newer generation or reaches the doctrine. Off: the
@@ -3072,6 +3152,8 @@ impl Switches {
         "account_by_people",
         "account_full_value",
         "agenda_tension",
+        "power_rivalry",
+        "rival_race",
         "ai_agreements",
         "ai_alliance",
         "ai_budget",
@@ -3149,6 +3231,7 @@ impl Switches {
         "farm_gap_closes",
         "farm_productivity_seed",
         "fear_keeps_money",
+        "fertility_custom",
         "fixed_methods",
         "fleet_fuel",
         "fleet_missions",
@@ -3156,6 +3239,7 @@ impl Switches {
         "forces",
         "forces_1925_minor",
         "forces_1925_quality",
+        "training_by_class",
         "forces_1925_standard",
         "foreign_contract",
         "foreign_flow",
@@ -3178,12 +3262,16 @@ impl Switches {
         "influence_ties",
         "jobs_beyond_town_room",
         "jobs_follow_use",
+        "land_not_for_sale",
         "last_plant_upkeep",
         "launcher_range",
         "law_by_years",
         "ledger_record",
         "lost_living",
         "own_food_is_income",
+        "farm_by_land",
+        "farm_levels_put_back",
+        "hand_farms_last",
         "farm_wage_picks_method",
         "lost_territory",
         "market_orders_trade",
@@ -3297,7 +3385,10 @@ impl Switches {
             "claim_land" => self.claim_land = true,
             "claim_treaty" => self.claim_treaty = true,
             "claim_fades" => self.claim_fades = true,
+            "land_not_for_sale" => self.land_not_for_sale = true,
             "agenda_tension" => self.agenda_tension = true,
+            "power_rivalry" => self.power_rivalry = true,
+            "rival_race" => self.rival_race = true,
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,
@@ -3315,6 +3406,9 @@ impl Switches {
             "own_input_fix" => self.own_input_fix = true,
             "lost_living" => self.lost_living = true,
             "own_food_is_income" => self.own_food_is_income = true,
+            "farm_by_land" => self.farm_by_land = true,
+            "farm_levels_put_back" => self.farm_levels_put_back = true,
+            "hand_farms_last" => self.hand_farms_last = true,
             "farm_wage_picks_method" => self.farm_wage_picks_method = true,
             "own_plot_is_work" => self.own_plot_is_work = true,
             "seed_state_budget" => self.seed_state_budget = true,
@@ -3342,6 +3436,7 @@ impl Switches {
             "fallout_by_burst" => self.fallout_by_burst = true,
             "fallout_deaths" => self.fallout_deaths = true,
             "fear_keeps_money" => self.fear_keeps_money = true,
+            "fertility_custom" => self.fertility_custom = true,
             "fixed_methods" => self.fixed_methods = true,
             "fleet_fuel" => self.fleet_fuel = true,
             "fleet_missions" => self.fleet_missions = true,
@@ -3349,6 +3444,7 @@ impl Switches {
             "forces" => self.forces = true,
             "forces_1925_minor" => self.forces_1925_minor = true,
             "forces_1925_quality" => self.forces_1925_quality = true,
+            "training_by_class" => self.training_by_class = true,
             "forces_1925_standard" => self.forces_1925_standard = true,
             "foreign_contract" => self.foreign_contract = true,
             "foreign_flow" => self.foreign_flow = true,
@@ -3558,6 +3654,7 @@ pub fn schedule_with_diag(
         casus_belli,
         claim_memory,
         agenda_tension,
+        rivalry,
         characters,
     }) = rules
     {
@@ -3580,6 +3677,10 @@ pub fn schedule_with_diag(
         // GV1: the tension of the agendas that rearm.
         if let Some(setup) = agenda_tension {
             s.add(crate::agenda_tension::AgendaTensionMonth { setup });
+        }
+        // GF1: the rivalry of the great powers.
+        if let Some(setup) = rivalry {
+            s.add(crate::rivalry::RivalryMonth { setup });
         }
         // H7: the characters appear and die; they write only their own record.
         if let Some(setup) = characters.clone() {
@@ -3775,7 +3876,8 @@ pub fn schedule_with_diag(
                 .with_education(education)
                 .with_vacancy_pull(switches.migration_to_vacancy)
                 .with_hospital_needs_school(switches.hospital_needs_school)
-                .with_vital_rest(switches.carry_vital_rest),
+                .with_vital_rest(switches.carry_vital_rest)
+                .with_custom(switches.fertility_custom),
         );
         // The works the governments asked for enter the queue the next day (D8).
         s.add(crate::econ::monthly::WorkRequests {
@@ -3789,6 +3891,7 @@ pub fn schedule_with_diag(
         });
         s.add(crate::econ::monthly::Investment {
             family_hours: switches.family_hours_unpaid && switches.new_level_family_hours,
+            put_back: switches.farm_levels_put_back,
             by_level: switches.switch_by_level,
             cat: Arc::clone(&cat),
             tree: tree.clone(),
@@ -3882,6 +3985,7 @@ pub fn schedule_with_diag(
             family_hours: switches.family_hours_unpaid,
             real_loss: switches.switch_by_real_loss,
             taxes_climb_back: switches.taxes_climb_back,
+            hand_farms: switches.hand_farms_last,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {

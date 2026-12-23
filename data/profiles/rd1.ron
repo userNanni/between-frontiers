@@ -3,7 +3,7 @@
 // so the default hash does not move). `BF_PROFILE=rd1` when the data load, `bf-bench --profile
 // rd1` for a run; `BF_RULES` and `--rule` go on top.
 //
-// Measured: 10 years f75f67e5, 101 years 57746df6 (docs/rules-together.pt-BR.md, "O perfil da
+// Measured: 10 years c265c272, 101 years ef0f03ee (docs/rules-together.pt-BR.md, "O perfil da
 // RD1"). `account_by_people` is out by the owner's decision AB1, the capital switches of CP1 by
 // CP2, and `wage_by_scarcity` by EW2 until CG1 is measured.
 // `shadow_ai` is out because it only records what the AI would do: the same hash without it, for
@@ -55,5 +55,11 @@
         // The conscript earns the conscript's pay, and at least 15 % of the land army in peace is a
         // career cadre on the full wage (OB1b and QP1, docs/war.pt-BR.md).
         "conscript_payroll", "career_cadre",
+        // The custom of small families takes most of the schooling's weight on births (NE2,
+        // docs/fertility-schooling.pt-BR.md), together with the schools a poor country builds on
+        // account (SC1, docs/population.pt-BR.md): alone, the schools would cut births too much.
+        "fertility_custom", "schools_on_account",
+        // A tax cut climbs back to the historical load (ES2, docs/tax-floor.pt-BR.md).
+        "taxes_climb_back",
     ],
 )

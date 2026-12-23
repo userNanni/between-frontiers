@@ -1,8 +1,11 @@
 //! The political map: data prepared on the CPU, drawn by one shader, plus camera, picking and
 //! country labels painted by egui on top.
 
+pub mod cities;
+pub mod city;
 pub mod gpu;
 pub mod ground;
+pub mod landmark;
 pub mod lens;
 pub mod sea;
 pub mod vector;
@@ -25,6 +28,10 @@ const VECTOR_BELOW: f32 = 1.0;
 /// Pixels per texel at which the ground starts to show up close, and at which it is all there.
 const GROUND_FROM: f32 = 1.0;
 const GROUND_FULL: f32 = 2.5;
+/// Pixels per texel at the closest: near enough to see the houses of a city, or, without the
+/// borders as vectors, to see the steps of `provinces.png` no greater than they are.
+const CLOSEST: f32 = 40.0;
+const CLOSEST_STEPS: f32 = 6.0;
 
 /// Map data kept on the CPU: the id texture for picking, adjacency for labels.
 pub struct MapData {
@@ -467,7 +474,12 @@ impl Camera {
     }
 
     pub fn clamp(&mut self, map: &MapData, view: Vec2) {
-        self.zoom = self.zoom.clamp(Self::min_zoom(map, view), 6.0);
+        let closest = if map.vector.is_some() {
+            CLOSEST
+        } else {
+            CLOSEST_STEPS
+        };
+        self.zoom = self.zoom.clamp(Self::min_zoom(map, view), closest);
         let half = view / self.zoom / 2.0;
         self.center.x = self
             .center
@@ -551,6 +563,10 @@ pub struct MapView {
     pub vector: bool,
     /// Whether the political map shows the ground (crops, pasture, bare land) up close.
     pub ground: bool,
+    /// The cities, seen with the ground at the closest.
+    pub cities: cities::Cities,
+    /// Whether the names of the cities are in English.
+    pub english: bool,
     /// Map mode.
     pub lens: lens::Lens,
     /// Current province colours and a version that changes with them; the GPU side uploads a
@@ -569,6 +585,8 @@ impl MapView {
             relief_strength: 1.0,
             vector: true,
             ground: true,
+            cities: cities::Cities::default(),
+            english: false,
             lens: lens::Lens::Political,
             palette: Arc::new(map.palette.clone()),
             palette_version: 1,
@@ -643,7 +661,13 @@ impl MapView {
                     let scroll = ui.input(|i| i.smooth_scroll_delta.y);
                     if scroll != 0.0 {
                         let before = camera.to_texel(rect, pointer);
-                        camera.zoom *= (scroll * 0.0025).exp();
+                        // Among the cities the steps are longer, not to take twice as many.
+                        let step = if camera.zoom < CLOSEST_STEPS {
+                            0.0025
+                        } else {
+                            0.005
+                        };
+                        camera.zoom *= (scroll * step).exp();
                         camera.clamp(map, view);
                         let after = camera.to_texel(rect, pointer);
                         camera.center += before - after;
@@ -760,6 +784,23 @@ impl MapView {
             ground: self.ground_shown(texel_per_px),
             _pad: 0.0,
         };
+        let shown = if uniforms.vector == 1 && uniforms.ground > 0.0 {
+            cities::Cities::shown(1.0 / texel_per_px)
+        } else {
+            0.0
+        };
+        let sight = Rect::from_min_size(origin, view_size);
+        let mut scene = cities::Scene {
+            shown,
+            ..Default::default()
+        };
+        if shown > 0.0 {
+            let more;
+            (scene.cities, more) = self.cities.in_sight(sight, map, world);
+            if more {
+                ui.ctx().request_repaint();
+            }
+        }
         ui.painter().add(egui_wgpu::Callback::new_paint_callback(
             rect,
             gpu::MapCallback {
@@ -767,13 +808,43 @@ impl MapView {
                 palette: Arc::clone(&self.palette),
                 palette_version: self.palette_version,
                 size: [view.x, view.y].map(|v| ((v * ppp).round() as u32).max(1)),
+                cities: scene,
             },
         ));
 
         if self.show_labels {
             self.paint_labels(ui, rect, &camera, map, names, mode);
+            if shown > 0.0 {
+                self.paint_cities(ui, rect, &camera, sight, shown);
+            }
         }
         out
+    }
+
+    /// The names of the cities, under each; where two meet, the greater city keeps its own.
+    fn paint_cities(&self, ui: &Ui, rect: Rect, camera: &Camera, sight: Rect, shown: f32) {
+        let painter = ui.painter().with_clip_rect(rect);
+        let mut taken: Vec<Rect> = Vec::new();
+        for city in self.cities.names(sight) {
+            let size = (8.0 + city.radius * camera.zoom * 0.12).clamp(11.0, 22.0);
+            let text = if self.english {
+                &city.name.en
+            } else {
+                &city.name.pt
+            };
+            let font = bf_ui_kit::theme::serif(size);
+            let at = camera.to_screen(rect, city.at + Vec2::new(0.0, city.radius * 1.05));
+            let ink = bf_ui_kit::palette::map::label_ink((shown * 235.0) as u8);
+            let galley = painter.layout_no_wrap(text.clone(), font, ink);
+            let r = Align2::CENTER_TOP.anchor_size(at, galley.size());
+            if taken.iter().any(|t| t.intersects(r)) {
+                continue;
+            }
+            taken.push(r.expand(3.0));
+            let paper = bf_ui_kit::palette::map::label_paper((shown * 150.0) as u8);
+            painter.rect_filled(r.expand2(Vec2::new(5.0, 1.0)), 2.0, paper);
+            painter.galley(r.min, galley, ink);
+        }
     }
 
     fn paint_labels(

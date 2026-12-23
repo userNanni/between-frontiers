@@ -22,6 +22,9 @@
 //!   rises faster, by `gap_share` of the gap a month, and what goes beyond `peace_step` is paid by
 //!   taxes and debt (`war::rearm`).
 //!
+//! - **the rival** (switch `rival_race`): the threat is at least what the largest hostile rival
+//!   amounts to (`relations::CountryMeasures::race`), whole at `threat_full`.
+//!
 //! The threat is read once a quarter (the measures are most of the cost; the peace budget moves
 //! half a point a year); the countries at war plan every month.
 //!
@@ -97,7 +100,8 @@ pub enum Bound {
 pub struct Plan {
     pub country: u16,
     pub at_war: bool,
-    /// Per mille of the own power (`relations::CountryMeasures::threat`).
+    /// Per mille of the own power (`relations::CountryMeasures::threat`), or what its largest
+    /// hostile rival amounts to (`effective_threat`).
     pub threat: u32,
     /// The war's support, per mille, at war.
     pub support: Option<i32>,
@@ -118,6 +122,21 @@ pub struct Plan {
     pub levers: Levers,
     /// What taxes and debt pay of it (`Switches::peace_budget_gap`).
     pub fund: super::rearm::Fund,
+}
+
+/// The threat the budget answers: the hostile power against the own, or with `rival_race` (GV2)
+/// the largest hostile rival, whichever is more. The threat alone weighs an enemy by its size and
+/// the hostility at once, so a power the size of its rival hardly arms.
+fn effective_threat(
+    rule: &AiBudgetRule,
+    peace: &PeaceRules,
+    c: &crate::relations::CountryMeasures,
+) -> u32 {
+    if !peace.rival_race {
+        return c.threat;
+    }
+    let race = u64::from(c.race.min(1000)) * u64::from(rule.threat_full) / 1000;
+    c.threat.max(race as u32)
 }
 
 /// Whether `ci` is at war.
@@ -266,7 +285,12 @@ pub fn plan(
         } else {
             let basic = peace_budget(rule, gdp_week, room_now, target);
             if peace.budget_gap {
-                let fast = gap_budget(rule, room_now, target).max(basic);
+                // Only up: a budget over its target falls at the pace, and the fund with it.
+                let fast = if target > room_now {
+                    gap_budget(rule, room_now, target).max(basic)
+                } else {
+                    basic
+                };
                 let paid =
                     super::rearm::pay(rule, m, gdp_week, threat, fund, (room_now, basic, fast));
                 fund = paid.fund;
@@ -438,16 +462,9 @@ pub fn plans_from(
         .iter()
         .filter(|c| Some(usize::from(c.country)) != player)
         .filter_map(|c| {
-            plan(
-                rule,
-                mil,
-                peace,
-                cat,
-                world,
-                usize::from(c.country),
-                c.threat,
-                combat,
-            )
+            let ci = usize::from(c.country);
+            let threat = effective_threat(rule, peace, c);
+            plan(rule, mil, peace, cat, world, ci, threat, combat)
         })
         .collect()
 }

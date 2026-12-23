@@ -40,6 +40,9 @@ pub struct Inputs<'a> {
     pub state_deficit: bool,
     /// Farm productivity from the country's own farm workers (`Switches::farm_productivity_seed`).
     pub farm_seed: bool,
+    /// The farms of 1925 hold the hands and the land of their state (`Switches::farm_by_land`):
+    /// no peasants set aside by income, and `farm_seed`'s productivity.
+    pub farm_by_land: bool,
     /// The country's jobs without the states' roof (`Switches::jobs_beyond_town_room`).
     pub full_jobs: bool,
     /// The state's goods budget split as week 1 splits it (`Switches::seed_state_split`), by
@@ -201,6 +204,16 @@ impl Block {
         }
     }
 
+    /// Share of the people without a job who are peasants. GT2: only the land's part of the
+    /// workers, the rest look for work in the towns; before it, all of them.
+    fn left_on_land(&self) -> f64 {
+        if self.market_farming >= 1.0 {
+            self.agr
+        } else {
+            1.0
+        }
+    }
+
     /// Factor that takes the accounts of the solved plants to the scenario's GDP: plants' value
     /// added, the state's payroll and the peasants' food (eaten and sold) make up the GDP the
     /// market measures.
@@ -230,10 +243,21 @@ struct Accounts {
     pool: f64,
     taxes: f64,
     payroll: f64,
+    /// Services the jobless of the towns sell on their own ([`street_work`]).
+    street: f64,
 }
 
 /// Grain smallholders sell, as a share of the staples they grow (`week::peasant_surplus`).
 const PEASANT_SURPLUS: f64 = 0.16;
+
+/// GT2: services sold in a week by `hands` the towns' plants do not employ. From the first month
+/// they work on their own (`monthly::Labour`), at the block's productivity.
+fn street_work(cat: &Catalogue, b: &Block, hands: f64) -> Option<(usize, f64)> {
+    let m = cat.buildings[usize::from(cat.informal?)].methods.first()?;
+    let &(g, q) = m.outputs.first()?;
+    let levels = hands / m.workers.max(1) as f64;
+    Some((usize::from(g), q.to_f64_lossy() * levels * b.tfp))
+}
 
 fn block_accounts(cat: &Catalogue, b: &Block, levels: &[f64]) -> Accounts {
     let f = |x: Fixed| x.to_f64_lossy();
@@ -286,7 +310,20 @@ fn block_accounts(cat: &Catalogue, b: &Block, levels: &[f64]) -> Accounts {
         a.people[pi] += pop * per_mille as f64 / 1000.0;
     }
     let others: f64 = (1..P).map(|pi| a.people[pi]).sum();
+    let left = (pop - others - a.people[prof::PEASANT]).max(0.0);
     a.people[prof::PEASANT] = (pop - others).max(a.people[prof::PEASANT]);
+    let town = left * (1.0 - b.left_on_land());
+    if town > 0.0 {
+        a.people[prof::PEASANT] -= town;
+        a.people[prof::LABORER] += town;
+        if let Some((g, sold)) = street_work(cat, b, town * share) {
+            let va = sold * f(cat.goods[g].base_price);
+            a.street = sold;
+            a.va += va;
+            wages[prof::LABORER] += va;
+            jobs[prof::LABORER] += town * share;
+        }
+    }
     let rates = super::public::historical_rates(1925);
     let rate = |pi: usize| f(rates[super::public::CLASS_OF[pi]]);
     // The going wage the state pays its servants by (`monthly::market_wages`).
@@ -367,6 +404,12 @@ fn spending(
     }
     if let Some(g) = cat.grain {
         fd[g as usize] = (fd[g as usize] - b.in_kind * PEASANT_SURPLUS).max(0.0);
+    }
+    // What the street sells, the plants do not have to.
+    if a.street > 0.0
+        && let Some((g, _)) = street_work(cat, b, 0.0)
+    {
+        fd[g] = (fd[g] - a.street).max(0.0);
     }
     let services = public_services(cat, b, &mut fd);
     let services_value: f64 = services;
@@ -574,6 +617,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             tfp: Fixed::ONE,
             tfp_start: Fixed::ONE,
             farm_tfp: Fixed::ZERO,
+            farm_land: Fixed::ZERO,
             state: s.id,
             neighbours: Vec::new(),
             local: Vec::new(),
@@ -667,7 +711,12 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 || (0.85 - gdppc / 12_000.0).clamp(0.08, 0.85),
                 |w| f64::from(w.agriculture),
             );
-            let market_farming = (gdppc / 6_000.0).clamp(0.2, 0.9);
+            // GT2: whoever works the land has a farm; nobody is set aside by income.
+            let market_farming = if inp.farm_by_land {
+                1.0
+            } else {
+                (gdppc / 6_000.0).clamp(0.2, 0.9)
+            };
 
             let gdp_week = population as f64 * gdppc / 52.0;
             let mut final_demand = vec![0.0f64; ng];
@@ -903,7 +952,8 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                     .map(|ki| levels[ki] * cat.buildings[ki].methods[0].workers as f64)
                     .sum();
                 if used > 0.0 && b.farm_target > 0.0 {
-                    b.farm = (b.farm * (used / b.farm_target).powf(FARM_STEP)).clamp(0.1, 3.0);
+                    let floor = if inp.farm_by_land { 0.02 } else { 0.1 };
+                    b.farm = (b.farm * (used / b.farm_target).powf(FARM_STEP)).clamp(floor, 3.0);
                 }
             }
             // Workers the plants need against the market workers the block has: the same
@@ -1061,6 +1111,10 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             .chain((0..nb).filter(|&ki| local(ki)))
             .collect();
         let people: i64 = b.sizes.iter().sum::<i64>().max(1);
+        // GT2: each state's farms by the hands of its countryside, on the crops its land grows.
+        let on_land = inp
+            .farm_by_land
+            .then(|| farms_by_hands(cat, b, &regions, &lv[bi]));
         let mut town: Option<Vec<f64>> = None;
         let mut electrified = false;
         for ki in order {
@@ -1133,6 +1187,8 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                         } else {
                             0.0
                         }
+                    } else if let (Some(rows), Some(_)) = (&on_land, bd.farm) {
+                        rows[pos][ki]
                     } else if let Some(farm) = bd.farm {
                         regions[ri]
                             .land
@@ -1171,7 +1227,13 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                             .sum();
                         let hands =
                             size as f64 * TOWN_ROOM * WORKER_SHARE.to_f64_lossy() - used as f64;
-                        land.min((hands / per_level).max(0.0))
+                        let hands = (hands / per_level).max(0.0);
+                        if on_land.is_some() && bd.farm.is_some() {
+                            // The land follows the hands ([`share_land`]).
+                            if *land > 0.0 { hands } else { 0.0 }
+                        } else {
+                            land.min(hands)
+                        }
                     })
                     .collect();
                 let placed = fill_by_weight(n * k, &w, &room);
@@ -1286,7 +1348,10 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 people[pi] += size * share / 1000;
             }
             let used: i64 = people.iter().sum();
-            people[prof::PEASANT] += (size - used).max(0);
+            let left = (size - used).max(0);
+            let town = (left as f64 * (1.0 - b.left_on_land())) as i64;
+            people[prof::PEASANT] += left - town;
+            people[prof::LABORER] += town;
             let a = &accounts[bi];
             let k = b.scale(a);
             for (pi, pop) in r.pops.iter_mut().enumerate() {
@@ -1301,6 +1366,9 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 };
                 pop.income = fx(income);
                 pop.savings = fx(income * 6.0);
+            }
+            if inp.farm_by_land {
+                share_land(cat, r, cropland);
             }
             // City housing for every town dweller (by profession), whatever the census said.
             if let Some(hk) = housing_kind {
@@ -1516,6 +1584,91 @@ fn fill_by_weight(total: f64, weight: &[f64], room: &[f64]) -> Vec<f64> {
 
 /// Rounds of the setup's balance: plants for a spending, then the spending those plants pay for.
 const ROUNDS: usize = 6;
+/// Rounds that fit the farms to the hands of each state and to the levels of each farm.
+const HANDS_ROUNDS: usize = 40;
+
+/// GT2: the levels of each farm (by building) in each state of the block: as many as the block
+/// needs of each (`levels`), so that the states' farms take hands in proportion to their people
+/// outside the towns, and only on land the state has. Proportional fitting from the land's own mix.
+fn farms_by_hands(cat: &Catalogue, b: &Block, regions: &[Region], levels: &[f64]) -> Vec<Vec<f64>> {
+    let hands = |ki: usize| cat.buildings[ki].methods[0].workers.max(1) as f64;
+    let farms: Vec<(usize, u8)> = cat
+        .buildings
+        .iter()
+        .enumerate()
+        .filter_map(|(ki, x)| x.farm.map(|f| (ki, f)))
+        .filter(|(ki, _)| levels[*ki] > 0.0)
+        .collect();
+    let mut rows = vec![vec![0.0f64; cat.buildings.len()]; b.regions.len()];
+    for (row, &ri) in rows.iter_mut().zip(&b.regions) {
+        for &(ki, f) in &farms {
+            let land = regions[ri].land.iter().filter(|l| l.0 == f).map(|l| l.1);
+            row[ki] = land.sum::<i64>() as f64;
+        }
+    }
+    let rural: Vec<f64> = b
+        .sizes
+        .iter()
+        .zip(&b.urban)
+        .map(|(s, u)| *s as f64 * (1.0 - u).max(0.02))
+        .collect();
+    let all: f64 = rural.iter().sum::<f64>().max(1.0);
+    let wanted: f64 = farms.iter().map(|&(ki, _)| levels[ki] * hands(ki)).sum();
+    for _ in 0..HANDS_ROUNDS {
+        for (row, people) in rows.iter_mut().zip(&rural) {
+            let has: f64 = farms.iter().map(|&(ki, _)| row[ki] * hands(ki)).sum();
+            if has > 0.0 {
+                let k = wanted * people / all / has;
+                farms.iter().for_each(|&(ki, _)| row[ki] *= k);
+            }
+        }
+        for &(ki, _) in &farms {
+            let has: f64 = rows.iter().map(|r| r[ki]).sum();
+            if has > 0.0 {
+                let k = levels[ki] / has;
+                rows.iter_mut().for_each(|r| r[ki] *= k);
+            }
+        }
+    }
+    rows
+}
+
+/// GT2: the state's cropland of 1925 (`cropland`, km²) is what its farms work: the land of a
+/// level comes from the division, and the ceilings of the open land and of the frontier are
+/// counted in levels of that size.
+fn share_land(cat: &Catalogue, r: &mut Region, cropland: f64) {
+    let crop = |f: u8| crate::resources::on_cropland(FARMS[usize::from(f)]);
+    let km2 = |f: u8| cat.farm_km2.get(usize::from(f)).copied().unwrap_or(0) as f64;
+    let laid = |r: &Region, f: u8| -> i64 {
+        r.plants
+            .iter()
+            .filter(|p| cat.buildings[usize::from(p.kind)].farm == Some(f))
+            .map(|p| p.levels)
+            .sum()
+    };
+    let used: f64 = (0..FARMS.len() as u8)
+        .filter(|&f| crop(f))
+        .map(|f| laid(r, f) as f64 * km2(f))
+        .sum();
+    if used <= 0.0 || cropland <= 0.0 {
+        return;
+    }
+    let size = (cropland / used).clamp(0.02, 20.0);
+    // Land left by the largest farms allowed stays open, by the land's own mix.
+    let left = (1.0 - used * size / cropland).max(0.0);
+    r.farm_land = fx(size).max(milli(1));
+    let mut land = r.land.clone();
+    for l in land.iter_mut().filter(|l| crop(l.0)) {
+        l.1 = laid(r, l.0) + (l.1 as f64 * left / size) as i64;
+    }
+    land.retain(|l| l.1 > 0);
+    r.land = land;
+    for f in &mut r.frontier {
+        f.1 = (f.1 as f64 / size) as i64;
+    }
+    r.frontier.retain(|f| f.1 > 0);
+}
+
 /// With the farms' own productivity (`Inputs::farm_seed`): rounds, how far each goes toward the
 /// farm workers of 1925, and the jobs a round may plan above them (a full cap hides the demand).
 const FARM_ROUNDS: usize = 30;

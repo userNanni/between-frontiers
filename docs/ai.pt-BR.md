@@ -264,7 +264,7 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
   subiu 1,6 a 1,7 ponto no Japão (1932), 2,1 no Reino Unido e 5,7 nos Estados Unidos (1952). Com a chave:
   - **o ritmo:** o orçamento fecha um terço da distância até a meta por ano (`gap_share`, 33 ‰ por mês), no
     mínimo o meio ponto de antes. A ameaça já fixa a meta, então quem está longe dela corre e quem está perto
-    anda como hoje. A descida não muda;
+    anda como hoje. Acima da meta não há distância a fechar: a descida é a do passo da paz;
   - **quem paga** (`war::rearm`): meio ponto por ano sai das outras compras do Estado, como antes. O que passa
     disso é dinheiro novo: imposto primeiro, dívida no que faltar;
   - **o imposto** é revisto em janeiro, junto com as alíquotas do ano, e para no teto da correção fiscal da
@@ -274,7 +274,8 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
     ameaça, de 5 % do PIB (a regra) até 10 % (o de guerra) com a ameaça cheia, sob os mesmos freios de dívida e
     de juros;
   - **sem margem de imposto nem crédito**, o ritmo volta a meio ponto;
-  - **na descida**, o que o gasto cai abate primeiro o que imposto e dívida pagam. Em guerra a parte paga por
+  - **na descida**, o que o gasto cai abate primeiro o que imposto e dívida pagam, e os dois nunca pagam mais
+    do que o orçamento militar inteiro. Em guerra a parte paga por
     imposto e dívida fica parada, e vale a regra da guerra.
 
   O save guarda, por país, a parte do PIB que imposto e dívida pagam e a parte da receita que vem da sobretaxa
@@ -284,6 +285,16 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
   duas regras; medir antes de ligar as duas juntas.
   Com `taxes_climb_back` ligada, a receita que essa regra compara com o caixa já inclui a sobretaxa: enquanto
   o país se rearma, o corte de imposto fica mais difícil e a volta às alíquotas históricas, mais fácil.
+- **O rival hostil** (GV2, chave `rival_race`, desligada; precisa de `ai_budget` e só aparece com
+  `peace_budget_pace`). A ameaça multiplica hostilidade e poder, e por isso uma potência do tamanho do rival quase
+  não se arma. Com a chave, a ameaça que o orçamento lê é no mínimo a do maior rival:
+  - **a conta** (`relations::CountryMeasures::race`, de 0 a 1): hostilidade sobre 400 (`race_full`), no máximo 1,
+    vezes o poder do rival sobre o próprio, no máximo 1, vezes o alcance. Vale 1 com `threat_full`;
+  - **o alcance** é inteiro entre vizinhos, entre duas grandes potências e diante de quem tem ogivas; nos outros
+    casos, 300 por mil (`reach_far`);
+  - **conta só o maior rival**, sem somar: muitos inimigos pequenos já estão na ameaça;
+  - o painel do país mostra essa ameaça no orçamento, e a medida de "Poder e relações" continua a somada;
+  - os 400 são valor de desenho, o mesmo limiar que marca um país como inimigo (`enemy_from`).
 - **Ritmo de leitura:** a ameaça é lida uma vez por trimestre (as medidas de relações são quase
   todo o custo, cerca de 12 ms); quem está em guerra replaneja todo mês.
 - **Painel do país**, em "Poder e relações": a meta, o gasto de agora e o piso; o que a segura

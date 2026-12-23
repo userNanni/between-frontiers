@@ -118,10 +118,9 @@ da terra reclamada deixaria de fora o Chaco, quase sem gente e o mais violento d
   - Só vale o reconhecimento de quem reivindica, e só com a fronteira; reconhecer o Estado não basta.
   - Nenhum tratado de 1925 do cenário renuncia a uma das 26 reivindicações, e a IA ainda não propõe
     essa cláusula. Hoje a regra só age num tratado proposto por um jogador.
-  - **Falta o preço.** A conta do tratado (`treaty::evaluate`) dá valor zero ao reconhecimento, como
-    dá à cessão de estados (o termo Território não tem conta ainda). A IA aceita qualquer proposta de
-    saldo positivo, então aceitaria renunciar em troca de um pagamento mínimo. A chave não deve ligar
-    no perfil antes disso.
+  - **O preço.** A conta do tratado (`treaty::evaluate`) dá valor zero ao reconhecimento, como dá à
+    cessão de estados. Sem a trava `land_not_for_sale` (`treaties.pt-BR.md`, "A terra na mesa"), a IA
+    renunciaria em troca de um pagamento mínimo: `claim_treaty` só liga num perfil junto com ela.
 - **O que a reivindicação deixa** (chave `claim_fades`, desligada; decisão RV2 do dono, 2026-12-23;
   `claim_memory`; estudo em `claims.pt-BR.md`): quando a reivindicação deixa de pesar, a parte dela
   na hostilidade cai aos poucos, em vez de sumir no mês. O casus belli, as frentes e as exigências
@@ -168,6 +167,24 @@ tomar terra ou esfera de outro cria hostilidade sem reivindicação formal.
 - **Fora desta versão:** a tensão sozinha não abre a corrida armamentista (`arms_race`), que continua a
   pedir terra, reivindicação, minoria, causa ou guerra.
 - Peso e ritmos são valores de desenho, sem fonte de magnitude, a medir com peso 1000 e 2000.
+
+**A rivalidade entre potências** (chave `power_rivalry`, desligada; decisão GF1 do dono, 2026-12-23;
+`crates/bf-sim/src/rivalry.rs`): duas grandes potências de regimes opostos viram rivais depois de um
+choque, sem disputa de terra. Nenhum par é nomeado no código nem no dado.
+- **Condição, por par:** as duas são grandes potências; a menor tem ao menos metade do poder (CINC) da maior;
+  o termo de regime passa de 700; não há acordo nem inimigo comum entre elas.
+- **Choque:** nos últimos dez anos acabou uma guerra entre grandes potências, ou uma grande potência perdeu
+  mais da metade do poder de um janeiro para o outro (caiu, foi anexada ou se dividiu).
+- **Sobe aos poucos:** 100 por mil a cada janeiro com condição e choque aberto. Depois de aberta, segue subindo
+  só com a condição: dez anos até o total. Desce no mesmo passo quando a condição falha.
+- **O termo** entra na hostilidade com peso 250 (`weights.rivalry`): sozinho, inteiro, soma 250.
+- **O save** guarda a rivalidade por par, as potências do último janeiro, as guerras entre elas e o ano do choque
+  (`GameWorld::rivalry`, versão 96).
+- **1925 começa sem choque aberto.** Pela letra da regra, a guerra que acabou em 1918 deixaria a janela aberta
+  até 1928, e Estados Unidos e URSS, que já cumprem a condição, nasceriam rivais nos anos 1920. Isso não
+  aconteceu: é um limite da regra, não um dado.
+- **Sem guerra grande nem queda de potência no jogo, não nasce rivalidade.** É outro mundo, não defeito.
+- Limiar, metade, dez anos, passo e peso são valores de desenho, sem fonte de magnitude.
 
 **Duas escolhas medidas lado a lado** (as duas estão em `relations.ron`; fica a de melhor
 justificativa, não a que acerta mais pares):
