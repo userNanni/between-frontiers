@@ -28,6 +28,16 @@ pub enum Icon {
     Coin,
     Pie,
     Flask,
+    Hand,
+    Pen,
+    Marker,
+    Arrow,
+    Text,
+    Eraser,
+    Laser,
+    Undo,
+    Redo,
+    Trash,
 }
 
 impl Icon {
@@ -56,6 +66,16 @@ impl Icon {
             Icon::Crown => include_image!("../../../assets/icons/crown.svg"),
             Icon::Coin => include_image!("../../../assets/icons/coin.svg"),
             Icon::Pie => include_image!("../../../assets/icons/pie.svg"),
+            Icon::Hand => include_image!("../../../assets/icons/hand.svg"),
+            Icon::Pen => include_image!("../../../assets/icons/pen.svg"),
+            Icon::Marker => include_image!("../../../assets/icons/marker.svg"),
+            Icon::Arrow => include_image!("../../../assets/icons/arrow.svg"),
+            Icon::Text => include_image!("../../../assets/icons/text.svg"),
+            Icon::Eraser => include_image!("../../../assets/icons/eraser.svg"),
+            Icon::Laser => include_image!("../../../assets/icons/laser.svg"),
+            Icon::Undo => include_image!("../../../assets/icons/undo.svg"),
+            Icon::Redo => include_image!("../../../assets/icons/redo.svg"),
+            Icon::Trash => include_image!("../../../assets/icons/trash.svg"),
         }
     }
 }
