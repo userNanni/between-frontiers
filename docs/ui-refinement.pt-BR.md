@@ -307,12 +307,14 @@ rolagem fica onde estava.
 
 - **Tela mínima.** As entradas do país do jogador aparecem no fim da lista das Agendas, em texto:
   o estado da entrada e cada marco com o dia em que veio na partida, ao lado da data histórica.
-  Falta uma linha do tempo com as duas datas lado a lado, e o atraso ou adiantamento de cada
-  marco em meses.
+- **Resolvido (`screens/history.rs`).** Cada entrada tem uma linha do tempo: os marcos da história
+  acima, os da partida abaixo, hoje e a janela. Cada marco diz quantos meses veio antes ou depois,
+  ou quantos meses de atraso já tem, com as duas datas embaixo. "Condições", recolhida, mostra o
+  que abre a entrada e o que a fecha incompleta, com o valor de hoje ao lado do limiar e o mês em
+  que ela fecha se nada mudar. O marco que ainda não veio diz o que falta. As explicações longas
+  foram para "Como funciona", recolhida.
 - **Só o país do jogador.** As entradas dos outros países (as da onda 1 são de GER, ITA, JAP, SOV,
   USA, GBR, FRA e CHN) não aparecem; o painel do país, no mapa, seria o lugar delas.
-- **A condição de entrada e a de saída não aparecem** (desemprego, lei, movimento). A tela diz só
-  desde quando a condição falha.
 - **Achado de dado, não de tela.** No print, a Itália em junho de 1928 tem a entrada aberta e
   nenhum dos 4 marcos (sindicatos de Estado, censura, polícia política e lista única), que na
   história vieram de 1925 a 1928. O H2 só mede, e o empurrão vem com o H3.
@@ -322,9 +324,9 @@ rolagem fica onde estava.
 - **Tela mínima.** No topo do trilho histórico aparecem os movimentos que as entradas abertas
   empurram, com o fator sobre a margem. O termo "História" já aparece nas forças de cada
   movimento (#545).
-- **Falta:** de qual entrada vem cada empurrão, a proximidade das condições de entrada e o
-  fator da janela, que decaem separados. Também falta um aviso de que, sem margem, o fator
-  não move nada.
+- **Resolvido.** Cada movimento diz de qual entrada vem o empurrão, e cada entrada aberta mostra a
+  proximidade das condições e o fator da janela, separados (`history_pressure::sources`). Uma linha
+  avisa que movimento sem margem não ganha nada.
 - **Achado do print (medido).** Na Alemanha, a entrada da ascensão revisionista abre em
   jan/1928, mas a condição (desemprego de 15 %) falha desde nov/1928. Com isso, a entrada fecha
   sem completar em mai/1932, antes da crise que, na história, levou ao marco de 1933.
@@ -335,12 +337,13 @@ rolagem fica onde estava.
   vem (quebra de acordo, reivindicação ou marco de guerra de uma entrada histórica). Sem casus
   belli, mostra o custo (reputação geral sobre o PIB e rancor) e o rancor que os outros já têm
   contra o jogador.
-- **Falta:**
-  - qual reivindicação ou qual marco dá o casus belli, com o nome e o prazo;
-  - a lista, no painel do país, de contra quem o jogador tem casus belli;
-  - o rancor por país: hoje é um número só, o dos outros contra o jogador;
-  - o termo `pretext` nas relações, que já entra na conta mas não tem linha própria na janela
-    de relações.
+- **Resolvido:** o rascunho nomeia cada casus belli: os estados reivindicados e o ano em que a
+  reivindicação acaba, ou o marco de guerra, a entrada e o mês em que ela fecha. O painel do país
+  do jogador lista contra quem ele tem casus belli, e o de outro país mostra o que vale contra ele.
+  Os termos `pretext` e `rivalry` têm nome nas relações.
+- **Rancor por país.** A simulação guarda um número por país (o rancor de todos os outros contra
+  ele, `CasusBelliState::grudge`), não um por par. O painel mostra esse número em cada país; por
+  par, só com mudança de regra.
 - **Corrigido junto:** o rascunho dizia sempre "Sem motivo reconhecido", mesmo com uma causa.
   Agora lê a fonte do dia, como a exigência feita.
 
@@ -355,8 +358,8 @@ rolagem fica onde estava.
 - **Print com dado escrito no teste.** O `data/` ainda não tem marco de guerra com fonte. O print
   roda numa cópia em que o marco da entrada japonesa de 1925 (`peace_preservation`) aponta para
   a China. Refazer o print quando o dado tiver o primeiro marco real.
+- **Resolvido:** cada par traz o nome da entrada e do marco que dão a pressão.
 - **Falta:**
-  - o nome da entrada e do marco que dão a pressão (hoje só o par de países);
   - a pressão no painel do país-alvo e no rascunho de exigência, junto do casus belli da H4;
   - avisar quando a pressão contra o jogador começa ou cresce: hoje ela só aparece nas Agendas.
 
@@ -368,9 +371,11 @@ rolagem fica onde estava.
   ("pesa só na IA; a decisão é sua"), depois as que miram o jogador, depois as outras. A seção
   aparece sem a `history_entries`, desde que alguma decisão da IA pese as agendas
   (`ai_crisis`, `ai_join_war`, `ai_alliance` ou `ai_mobilise`).
+- **Resolvido:** a agenda que não vale lista as condições que faltam, com o valor de hoje ao lado
+  do limiar (a parte importada do bem, na `Dependence`). As agendas que não são do país do jogador
+  nem o miram ficam recolhidas em "Outras potências", e os personagens de fora, em "De outros
+  países".
 - **Falta:**
-  - qual condição falta quando a agenda não vale (hoje só "a condição não se cumpre"); a
-    `Dependence` de bem importado pede a fração atual ao lado do limiar;
   - a agenda no painel do país dono e no do alvo;
   - o peso na mesma escala das outras parcelas da decisão da IA: hoje é "+ 20 %" sobre o valor,
     sem dizer o que o valor sem a agenda seria;
@@ -411,13 +416,19 @@ rolagem fica onde estava.
 - **Tela mínima.** O Trilho histórico abre com a regra de partida. Ligada, diz que H2 a H7 estão
   juntas e que só assim o século tende a seguir a história, desviando com a partida. Sem ela,
   lista as partes da H2 a H7 ligadas soltas e avisa que não há promessa de resultado histórico.
+- **Nova campanha.** O formulário oferece as duas opções, com o que a escolhida promete. Começa no
+  que os arquivos do jogo dizem. Em "Avançado" (recolhido) ficam as chaves ligadas pelo nome.
+- **Onde fica a escolha.** No `campaign.ron` (`SaveMeta::historical_pressure`), só na criação; o
+  save do motor não muda. Todo caminho que abre a campanha passa por `saves::game_data`, que carrega
+  os dados já com a regra. A campanha antiga, sem o campo, segue os arquivos do jogo.
+- **Desligada na campanha e ligada no arquivo.** Sai a regra e o que ela junta. Uma chave da H2 à H7
+  ligada pelo próprio nome (`data/rules.ron`, `BF_PROFILE` ou `BF_RULES`) continua ligada, e o
+  formulário diz quais são.
+- **Campanha salva.** O painel à direita mostra a regra com que ela começou, ou "regra dos arquivos
+  do jogo" nas antigas.
 - **Falta:**
-  - escolher a regra numa tela de nova partida: hoje a regra vem do `data/rules.ron` ou do
-    `BF_RULES`, e o cliente não tem tela de regras;
   - os testes do desvio (`tests/deviation.rs`) como explicação no jogo: "o que mudaria se…"
-    com o termo que explica a direção;
-  - mostrar a regra também no menu de salvar e carregar, para saber com que regra a partida
-    começou.
+    com o termo que explica a direção.
 
 ### A primeira paz espera e a paz segura o par (2a e 3, prints 257 e 258)
 
@@ -435,11 +446,10 @@ rolagem fica onde estava.
     declarado. Se o refinamento quiser simetria, é regra, não tela;
   - nos encerrados, a linha é lida por ano (a tela de acordos se relê quando o ano vira). No
     último ano ela pode ficar até dezembro, depois do mês em que a paz deixou de segurar;
-  - a proteção também no painel do país (no mapa) e no rascunho de exigência da IA contra o
-    jogador.
-- **Regras sem tela de nova partida.** Confirmado pelo orquestrador em 2026-12-05: a escolha da
-  regra de partida (H8) e das chaves numa tela de nova partida fica para o refinamento final
-  (veja a seção da H8).
+  - a proteção também no rascunho de exigência da IA contra o jogador. No painel do país ela já
+    aparece, com o mês em que acaba, junto das relações.
+- **Chaves sem escolha na nova partida.** A regra de partida (H8) já se escolhe ao criar a campanha
+  (veja a seção da H8); as demais chaves só aparecem, em "Avançado".
 ### Exército de paz pela turma e reposição (1a e 3b, print 259)
 
 - **Tela mínima.**
@@ -553,7 +563,10 @@ rolagem fica onde estava.
   diferem.
 - **Falta:**
   - quanto o auxílio às famílias custa por semana ao Tesouro;
-  - o aviso de racionamento fora da aba Forças, na janela Guerra ou no diário.
+  - um botão no aviso de racionamento da janela Guerra que abra a aba Forças. O aviso já aparece
+    lá, com as teclas do caminho; o botão pede um campo na `Response` da janela e a troca de janela
+    em `screens/game.rs`;
+  - o mesmo aviso no diário.
 
 ### Exército em paz e teto do orçamento: linhas no lugar de parágrafos (print 262)
 

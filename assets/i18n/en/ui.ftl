@@ -70,6 +70,17 @@ saves-new-seed-hint = To replay a history, use the same seed and make the same d
 saves-new-create = Create and choose a country
 saves-new-name-taken = A campaign with this name already exists.
 saves-new-name-empty = Give the campaign a name.
+saves-new-rule-on = The historical entries, the pressure of history, the casus belli, the agendas and the characters come in together. The century tends to follow history and deviates with what changes in the run.
+saves-new-rule-off = History follows the simulated causes, with no promise of a historical result.
+saves-new-rule-choice-on = Historical pressure
+saves-new-rule-choice-off = No historical pressure
+saves-new-rule-fixed = It holds for the whole campaign and cannot change later.
+saves-rule-files = the game files' rule
+saves-new-rules-shared = The other rules come from the game's files and apply to every campaign.
+saves-new-rules-advanced = { $n ->
+    [one] Advanced: 1 rule on
+   *[other] Advanced: { $n } rules on
+}
 saves-error-io = Could not write the campaign: { $error }
 
 ## Country choice

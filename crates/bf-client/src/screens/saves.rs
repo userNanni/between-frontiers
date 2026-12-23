@@ -12,6 +12,7 @@ use egui::{Rect, RichText, Ui};
 
 use super::{backdrop_map, region};
 use crate::app::{Shared, Transition};
+use crate::history_view::StartingRule;
 use crate::keys;
 use crate::points::{self, Kind, Point};
 use crate::saves;
@@ -92,6 +93,48 @@ pub struct State {
     readable: Vec<saves::Readable>,
     /// The selected campaign does not read: focus goes to its restore points once.
     focus_points: bool,
+    /// The rules a new campaign may open with; `None` when the file does not read (the campaign
+    /// then says why on opening).
+    rules: Option<Rules>,
+}
+
+/// The new campaign's starting rule and the rules in force with each choice.
+struct Rules {
+    /// The choice: the game's files say the first one.
+    historical: bool,
+    without: InForce,
+    with: InForce,
+}
+
+struct InForce {
+    start: StartingRule,
+    /// Every switch that is on, by its name in `data/rules.ron`.
+    on: Vec<&'static str>,
+}
+
+impl Rules {
+    fn read(shared: &Shared) -> Option<Self> {
+        let switches = |h| bf_sim::data::GameData::switches_starting(&shared.paths.data, h).ok();
+        let in_force = |h| {
+            switches(Some(h)).map(|s| InForce {
+                start: StartingRule::of(&s),
+                on: s.names_on(),
+            })
+        };
+        Some(Self {
+            historical: switches(None)?.historical_pressure,
+            without: in_force(false)?,
+            with: in_force(true)?,
+        })
+    }
+
+    fn chosen(&self) -> &InForce {
+        if self.historical {
+            &self.with
+        } else {
+            &self.without
+        }
+    }
 }
 
 impl State {
@@ -130,6 +173,7 @@ impl State {
             play_other: None,
             readable: shared.saves.iter().map(saves::readable).collect(),
             focus_points: false,
+            rules: Rules::read(shared),
         }
     }
 
@@ -305,7 +349,19 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 Some(save) if !state.creating => {
                     points_panel(state, shared, ui, side_rect, save, &mut out)
                 }
-                _ => new_form(state, shared, ui, inner, &mut out),
+                // The rules come after the buttons, and may not fit a low window.
+                _ => {
+                    egui::ScrollArea::vertical()
+                        .id_salt("new-campaign")
+                        .max_height(ui.available_height())
+                        .auto_shrink([false, true])
+                        .show(ui, |ui| {
+                            new_form(state, shared, ui, inner, &mut out);
+                            if let Some(rules) = &state.rules {
+                                other_rules(shared, ui, rules.chosen());
+                            }
+                        });
+                }
             }
         });
     });
@@ -971,6 +1027,16 @@ fn points_panel(
         ],
     );
     bf_ui_kit::muted(ui, &summary);
+    // H8: the rule the campaign started with, for good.
+    bf_ui_kit::stat_row(
+        ui,
+        &shared.tr("history-rule"),
+        &shared.tr(match save.meta.historical_pressure {
+            Some(true) => "history-rule-value-on",
+            Some(false) => "history-rule-value-off",
+            None => "saves-rule-files",
+        }),
+    );
     if let Some(why) = state
         .selected
         .and_then(|i| state.readable.get(i))
@@ -1147,6 +1213,9 @@ fn new_form(
         state.seed.truncate(19);
         r
     });
+    if let Some(rules) = &mut state.rules {
+        starting_rule(shared, ui, rules);
+    }
     if let Some(e) = &state.error {
         bf_ui_kit::error_text(ui, e);
     }
@@ -1163,13 +1232,14 @@ fn new_form(
         } else if saves::name_taken(&dir, &name) {
             state.error = Some(shared.tr("saves-new-name-taken"));
         } else {
+            let rule = state.rules.as_ref().map(|r| r.historical);
             let seed = state.seed.parse().unwrap_or_else(|_| random_seed());
             let start = shared
                 .world
                 .as_ref()
                 .map(|w| w.start)
                 .unwrap_or(laplace_schelling::calendar::Date::new(1925, 1, 1));
-            match saves::create(&dir, &name, seed, start) {
+            match saves::create_with(&dir, &name, seed, start, rule) {
                 Ok(save) => *out = Some(Transition::Pick(save)),
                 Err(e) => state.error = Some(io_error(shared, e)),
             }
@@ -1183,6 +1253,44 @@ fn new_form(
     {
         state.creating = false;
         state.error = None;
+    }
+}
+
+/// The choice of the starting rule, for the whole campaign, with what the chosen one promises
+/// and, without it, the parts of it the game's files keep on.
+fn starting_rule(shared: &Shared, ui: &mut Ui, r: &mut Rules) {
+    bf_ui_kit::field(ui, &shared.tr("history-rule"), None, |ui| {
+        let options = [
+            (true, shared.tr("saves-new-rule-choice-on")),
+            (false, shared.tr("saves-new-rule-choice-off")),
+        ];
+        let tips = [
+            keys::Tip::Item('H', "saves.rule.on".into(), "1"),
+            keys::Tip::Item('H', "saves.rule.off".into(), "2"),
+        ];
+        keys::segmented(ui, &mut r.historical, &options, &tips);
+        let promise = if r.historical {
+            shared.tr("saves-new-rule-on")
+        } else {
+            super::history::starting_rule(&shared.i18n, &r.without.start)
+                .unwrap_or_else(|| shared.tr("saves-new-rule-off"))
+        };
+        bf_ui_kit::small(ui, &promise);
+        bf_ui_kit::small(ui, &shared.tr("saves-new-rule-fixed"));
+    });
+}
+
+/// The rules the campaign opens with, folded, and where the others come from.
+fn other_rules(shared: &Shared, ui: &mut Ui, r: &InForce) {
+    ui.spacing_mut().item_spacing.y = space::SM;
+    bf_ui_kit::divider(ui);
+    bf_ui_kit::small(ui, &shared.tr("saves-new-rules-shared"));
+    let title = shared.i18n.tr_args(
+        "saves-new-rules-advanced",
+        &[("n", Arg::Num(r.on.len() as f64))],
+    );
+    if super::history::fold_at(ui, "saves.new_rules", "R", &title) {
+        bf_ui_kit::small(ui, &r.on.join(", "));
     }
 }
 

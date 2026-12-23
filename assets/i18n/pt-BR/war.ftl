@@ -247,6 +247,9 @@ war-since-declared-on = Declarada contra nós em { $date }, há { $count ->
    *[other] { $weeks } semanas
 }.
 war-at-stake = Em jogo
+war-ammo-rationed = Munição racionada: a frente recebe { $share } do que pede, antes do transporte.
+war-ammo-place = O depósito e as compras estão em Governo, aba Forças.
+war-ammo-place-keys = O depósito e as compras estão em Governo, aba Forças ({ $window }, depois { $tab }).
 war-support = Apoio à guerra
 war-support-soon = O apoio de cada lado, que decide a paz e a rendição, aparece depois da primeira semana de guerra.
 war-occupation = Ocupação
