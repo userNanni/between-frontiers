@@ -7,7 +7,8 @@ use crate::keys::{self, id};
 use bf_i18n::{Arg, I18n};
 use bf_sim::econ::Catalogue;
 use bf_sim::research::TechTree;
-use bf_ui_kit::theme::{sans, sans_medium, sans_semibold};
+use bf_ui_kit::dossier::hatched_bar;
+use bf_ui_kit::theme::{sans, sans_medium, stamp, typed_bold};
 use bf_ui_kit::tokens::{color, radius, size, space};
 use egui::{Align2, Pos2, Rect, Sense, Ui, Vec2};
 
@@ -20,6 +21,8 @@ use bf_sim::war::Stage;
 
 pub const WIDTH: f32 = 300.0;
 const HEADER_H: f32 = 30.0;
+/// Height of the bar under a line.
+const BAR_H: f32 = 4.0;
 
 /// Which parts are folded; all open at first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -163,9 +166,9 @@ pub fn show(ui: &mut Ui, rect: Rect, src: Sources<'_>, fold: &mut Fold) -> Respo
 /// A clickable section title with its fold mark; true when clicked.
 fn fold_header(ui: &mut Ui, title: &str, open: bool, big: bool, cmd: &'static str) -> bool {
     let font = if big {
-        sans_semibold(size::BODY)
+        stamp(size::BODY_LG)
     } else {
-        sans_semibold(size::CAPTION)
+        stamp(size::SMALL)
     };
     let label = if big {
         title.to_owned()
@@ -247,10 +250,13 @@ fn paint_line(
     let right_w = if right.is_empty() {
         0.0
     } else {
-        p.layout_no_wrap(right.to_owned(), sans(size::CAPTION), color::TEXT_MUTED)
-            .size()
-            .x
-            + space::SM
+        p.layout_no_wrap(
+            right.to_owned(),
+            typed_bold(size::CAPTION),
+            color::TEXT_MUTED,
+        )
+        .size()
+        .x + space::SM
     };
     let (galley, cut) = one_line(
         p,
@@ -264,18 +270,18 @@ fn paint_line(
         Pos2::new(rect.right(), rect.top() + 2.0),
         Align2::RIGHT_TOP,
         right,
-        sans(size::CAPTION),
+        typed_bold(size::CAPTION),
         color::TEXT_MUTED,
     );
     if let Some(s) = share {
         let track = Rect::from_min_size(
             Pos2::new(rect.left(), rect.bottom() - 5.0),
-            Vec2::new(rect.width(), 3.0),
+            Vec2::new(rect.width(), BAR_H),
         );
-        p.rect_filled(track, radius::HAIR, color::SURFACE_SUNKEN);
+        p.rect_filled(track, 0, color::SURFACE_SUNKEN);
         let mut done = track;
         done.set_width(track.width() * s.clamp(0.0, 1.0));
-        p.rect_filled(done, radius::HAIR, fill);
+        hatched_bar(ui, done, fill);
     }
     cut
 }
@@ -330,7 +336,7 @@ fn works(ui: &mut Ui, src: &Sources<'_>, fold: &mut Fold, out: &mut Response) {
                         ("private", Arg::String(i18n.int(w.private as i64))),
                     ],
                 ))
-                .font(sans(size::CAPTION))
+                .font(typed_bold(size::CAPTION))
                 .color(color::TEXT_MUTED),
             );
         });
@@ -506,7 +512,7 @@ fn pinned(ui: &mut Ui, src: &Sources<'_>, fold: &mut Fold, out: &mut Response) {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(
                     egui::RichText::new(i18n.int(pinned_count as i64))
-                        .font(sans(size::CAPTION))
+                        .font(typed_bold(size::CAPTION))
                         .color(color::TEXT_MUTED),
                 );
             });
@@ -559,12 +565,12 @@ fn pinned(ui: &mut Ui, src: &Sources<'_>, fold: &mut Fold, out: &mut Response) {
                     if let Some(s) = share {
                         let lower = Rect::from_min_size(
                             Pos2::new(body.left(), body.bottom() - 5.0),
-                            Vec2::new(body.width(), 3.0),
+                            Vec2::new(body.width(), BAR_H),
                         );
-                        p.rect_filled(lower, radius::HAIR, color::SURFACE_SUNKEN);
+                        p.rect_filled(lower, 0, color::SURFACE_SUNKEN);
                         let mut d = lower;
                         d.set_width(lower.width() * s.clamp(0.0, 1.0));
-                        p.rect_filled(d, radius::HAIR, tone_color(e.tone));
+                        hatched_bar(ui, d, tone_color(e.tone));
                     }
                 }
                 let resp = if cut {
