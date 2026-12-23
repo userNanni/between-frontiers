@@ -220,6 +220,49 @@ fn amount(kind: &mut ClauseKind) -> Option<&mut Fixed> {
     }
 }
 
+/// RV3 (`Switches::land_not_for_sale`): the first clause of `p` that `party` does not sign in
+/// peace, whatever it is paid: the account has no price for land yet, so any payment would buy it.
+/// - Land it gives: its states ceded, a country released from them, its union with another.
+/// - Its recognition of the border of a country it has a claim on (`claims.ron`), unless the
+///   claim's dates are over; a claim still to open counts.
+///
+/// Between two countries at war the clause is the war's own business, and the lock is out.
+pub fn locked(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    p: &Proposal,
+    party: &str,
+) -> Option<usize> {
+    let lock = cat.land_lock.as_ref()?;
+    // The yearly record closes with the year: the year in course is the one after the last.
+    let year = world.econ.history.last().map_or(i32::MIN, |h| h.year + 1);
+    let me = index_of(world, party);
+    p.clauses.iter().position(|c| {
+        if !crate::treaty::side_members(&c.giver, p).contains(&party) {
+            return false;
+        }
+        crate::treaty::side_members(&c.receiver, p)
+            .into_iter()
+            .filter(|r| *r != party)
+            .any(|r| {
+                let given = match &c.kind {
+                    ClauseKind::CedeStates { .. }
+                    | ClauseKind::ReleaseCountry { .. }
+                    | ClauseKind::Union => true,
+                    ClauseKind::Recognition { border: true } => {
+                        lock.claims.iter().any(|(a, b, until)| {
+                            a == party && b == r && until.is_none_or(|u| u >= year)
+                        })
+                    }
+                    _ => false,
+                };
+                given
+                    && !matches!((me, index_of(world, r)), (Some(a), Some(b))
+                        if world.war.conflicts.at_war(a, b))
+            })
+    })
+}
+
 /// How `party` answers `p`: accept when its balance is positive; else the smallest change
 /// that closes it (lower the amount of its worst clause, or drop the clause; at most
 /// [`MAX_CHANGES`], in the order of the worst value first, ties by clause order); else refuse.
@@ -243,6 +286,9 @@ pub fn respond_with(
     may_counter: bool,
     bonus: Fixed,
 ) -> (ProposalAnswer, Option<ValueTerm>) {
+    if locked(world, cat, p, party).is_some() {
+        return (ProposalAnswer::Refuse, Some(ValueTerm::Territory));
+    }
     let account = |world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal, party: &str| {
         let mut v = account(world, cat, p, party);
         v.total += bonus;
