@@ -1672,6 +1672,28 @@ de 1931 (a razão China/Japão de 7.483 ‰, a mesma de sem a qualidade). Com a 
   dois anos depois, o exército chinês segue abaixo de três décimos do equipamento cheio com a
   chave; sem ela, repõe mais.
 
+**O treino melhora por classe (atrás de `training_by_class`, desligada; GV3 do dono, 2026-12-23).** Só
+a qualidade, o treino baixo de 1925 dura meses: a regra da semana leva toda formação ao treino cheio
+nas semanas de treino do seu tipo. Com a chave (e a qualidade), `war::training`:
+- cada exército tem um **padrão**, que parte do treino de 1925. A formação de terra sobe até ele nas
+  mesmas semanas de antes; quem já está acima fica como está;
+- em janeiro, o padrão anda na direção de um **limite**: a alfabetização dos recrutas (20 a 24 anos,
+  na metrópole) sobre 90 %, com o piso de 0,3; os homens de carreira (150 ‰ do exército de
+  conscritos, o exército inteiro quando a lei é de voluntários) contam por inteiro. É por isso que o
+  exército profissional de um país pouco alfabetizado, como o Raj, pode chegar ao treino cheio;
+- só a **turma do ano** muda: doze meses sobre os meses de serviço (os da reserva por turmas, ou os
+  da lei; 84 para voluntários);
+- o **ritmo** é o orçamento militar por soldado sobre o de 1925 (a mediana de França, Itália e Japão
+  na primeira semana do jogo), no máximo 1. O orçamento é medido em conjuntos de equipamento de
+  infantaria por ano, a preços do próprio país, e por isso dispensa câmbio e deflator. Sem verba, a
+  turma nova sai como a antiga. Recruta pior que o exército dilui o treino com qualquer verba;
+- os reservistas de 1925 saem com o treino do exército deles, em vez do cheio;
+- país sem exército fica no limite, e o exército herdado da metrópole traz o treino que tinha;
+- save antigo com a chave ligada: o padrão começa no treino médio do exército daquele momento.
+
+Valores de desenho, sem fonte: o orçamento de referência e o ritmo linear até ele. A guerra não
+ensina: a experiência de combate segue na doutrina (`war::doctrine`).
+
 **Os exércitos que o `forces.ron` deixa de fora (atrás de `forces_1925_minor`, desligada).**
 - O `forces.ron` cobre 44 dos 83 países. O *Armaments Year-Book* de 1924 não traz nenhum dos de fora
   (Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador, Abissínia, Guatemala,

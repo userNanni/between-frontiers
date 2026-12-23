@@ -168,6 +168,24 @@ tomar terra ou esfera de outro cria hostilidade sem reivindicação formal.
   pedir terra, reivindicação, minoria, causa ou guerra.
 - Peso e ritmos são valores de desenho, sem fonte de magnitude, a medir com peso 1000 e 2000.
 
+**A rivalidade entre potências** (chave `power_rivalry`, desligada; decisão GF1 do dono, 2026-12-23;
+`crates/bf-sim/src/rivalry.rs`): duas grandes potências de regimes opostos viram rivais depois de um
+choque, sem disputa de terra. Nenhum par é nomeado no código nem no dado.
+- **Condição, por par:** as duas são grandes potências; a menor tem ao menos metade do poder (CINC) da maior;
+  o termo de regime passa de 700; não há acordo nem inimigo comum entre elas.
+- **Choque:** nos últimos dez anos acabou uma guerra entre grandes potências, ou uma grande potência perdeu
+  mais da metade do poder de um janeiro para o outro (caiu, foi anexada ou se dividiu).
+- **Sobe aos poucos:** 100 por mil a cada janeiro com condição e choque aberto. Depois de aberta, segue subindo
+  só com a condição: dez anos até o total. Desce no mesmo passo quando a condição falha.
+- **O termo** entra na hostilidade com peso 250 (`weights.rivalry`): sozinho, inteiro, soma 250.
+- **O save** guarda a rivalidade por par, as potências do último janeiro, as guerras entre elas e o ano do choque
+  (`GameWorld::rivalry`, versão 96).
+- **1925 começa sem choque aberto.** Pela letra da regra, a guerra que acabou em 1918 deixaria a janela aberta
+  até 1928, e Estados Unidos e URSS, que já cumprem a condição, nasceriam rivais nos anos 1920. Isso não
+  aconteceu: é um limite da regra, não um dado.
+- **Sem guerra grande nem queda de potência no jogo, não nasce rivalidade.** É outro mundo, não defeito.
+- Limiar, metade, dez anos, passo e peso são valores de desenho, sem fonte de magnitude.
+
 **Duas escolhas medidas lado a lado** (as duas estão em `relations.ron`; fica a de melhor
 justificativa, não a que acerta mais pares):
 - **Minoria (`minority_by`):** pela parte da cultura que vive na metrópole de quem reivindica

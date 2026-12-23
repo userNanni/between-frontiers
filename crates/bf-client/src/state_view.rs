@@ -60,8 +60,14 @@ pub struct StateFigures {
     /// The food the families grow and eat themselves over a year, at this month's price level
     /// (RC1, `week::own_food_value`); `None` with the switch `own_food_is_income` off.
     pub own_food: Option<f64>,
+    /// What a hand earned last week on the land and in the towns' plants (GT1,
+    /// `econ::farm_pay`); `None` with the switch `farm_wage_picks_method` off, and each side
+    /// `None` with nobody at work in it.
+    pub hand_pay: Option<[Option<f64>; 2]>,
     pub literacy: f64,
     pub urban: f64,
+    /// Share of the labour force of the towns at work in light, heavy and military industry.
+    pub industry: f64,
     /// The plants' output over a year at this month's prices.
     pub output: f64,
     /// The country's GDP of last year shared by the states' household income, as the country
@@ -279,6 +285,15 @@ pub fn read(
                 })
             })
             .collect();
+        let in_works: f64 = plants
+            .iter()
+            .filter(|p| {
+                cat.buildings
+                    .get(usize::from(p.kind))
+                    .is_some_and(|b| b.group.ends_with("_industry"))
+            })
+            .map(|p| p.workers)
+            .sum();
         plants.sort_by(|a, b| b.levels.cmp(&a.levels).then(a.key.cmp(&b.key)));
         let mut works = [0usize; 2];
         for p in m.queue.iter().filter(|p| p.region as usize == ri) {
@@ -332,8 +347,26 @@ pub fn read(
                     / bf_sim::econ::money::INDEX_BASE.to_f64_lossy();
                 bf_sim::econ::week::own_food_value(cat, r, m).to_f64_lossy() * 52.0 * level
             }),
+            hand_pay: switches.farm_wage_picks_method.then(|| {
+                let on_land = [PEASANT, bf_sim::econ::prof::FARM_LABORER];
+                [true, false].map(|land| {
+                    let (income, hands) = r
+                        .pops
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, _)| !GOVERNMENT.contains(i) && on_land.contains(i) == land)
+                        .fold((0.0, 0), |(w, n), (_, p)| {
+                            (w + p.income.to_f64_lossy(), n + p.employed)
+                        });
+                    (hands > 0).then(|| income / hands as f64)
+                })
+            }),
             literacy: r.literacy.to_f64_lossy(),
             urban: r.urban_share().to_f64_lossy(),
+            industry: {
+                let hands = bf_sim::econ::workers(bf_sim::econ::migration::urban_population(r));
+                (in_works / hands.max(1) as f64).min(1.0)
+            },
             output: plants.iter().map(|p| p.output).sum(),
             gdp: None,
             plants,

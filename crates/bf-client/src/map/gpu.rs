@@ -4,7 +4,7 @@ use bytemuck::{Pod, Zeroable};
 use egui_wgpu::wgpu;
 use egui_wgpu::{CallbackResources, CallbackTrait, ScreenDescriptor};
 
-use super::{MapData, vector};
+use super::{MapData, cities, vector};
 
 /// Province ids per row in the palette and owner tables.
 pub const TABLE_WIDTH: u32 = 256;
@@ -44,6 +44,7 @@ pub struct MapGpu {
     /// Bound while the map is far.
     no_near: wgpu::BindGroup,
     near: Option<vector::VectorGpu>,
+    cities: cities::CitiesGpu,
 }
 
 impl MapGpu {
@@ -272,6 +273,7 @@ impl MapGpu {
             table_rows,
             no_near: vector::empty_targets(device, &near_layout),
             near: vector.map(|b| vector::VectorGpu::new(device, b, &view(&owners))),
+            cities: cities::CitiesGpu::new(device, target, &near_layout),
             near_layout,
         };
         gpu.set_palette(queue, &data.palette);
@@ -363,6 +365,7 @@ pub struct MapCallback {
     pub palette_version: u64,
     /// The map on screen, in pixels.
     pub size: [u32; 2],
+    pub cities: cities::Scene,
 }
 
 impl CallbackTrait for MapCallback {
@@ -387,6 +390,17 @@ impl CallbackTrait for MapCallback {
                 ),
                 _ => uniforms.vector = 0,
             }
+            if let Some(near) = gpu.near.as_ref().and_then(vector::VectorGpu::bind_group) {
+                gpu.cities.prepare(
+                    device,
+                    queue,
+                    encoder,
+                    near,
+                    &uniforms,
+                    self.size,
+                    &self.cities,
+                );
+            }
             queue.write_buffer(&gpu.uniforms, 0, bytemuck::bytes_of(&uniforms));
             if gpu.palette_version != self.palette_version {
                 gpu.set_palette(queue, &self.palette);
@@ -408,6 +422,33 @@ impl CallbackTrait for MapCallback {
             let near = gpu.near.as_ref().and_then(vector::VectorGpu::bind_group);
             pass.set_bind_group(1, near.unwrap_or(&gpu.no_near), &[]);
             pass.draw(0..3, 0..1);
+            if self.cities.shown > 0.0 {
+                gpu.cities.paint(pass);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::wgpu::naga;
+
+    /// A mistake in a shader shows here, without a GPU and before any print.
+    #[test]
+    fn shaders_are_valid() {
+        for (name, source) in [
+            ("map.wgsl", include_str!("map.wgsl")),
+            ("vector.wgsl", include_str!("vector.wgsl")),
+            ("city.wgsl", include_str!("city.wgsl")),
+        ] {
+            let module = naga::front::wgsl::parse_str(source)
+                .unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(source)));
+            naga::valid::Validator::new(
+                naga::valid::ValidationFlags::all(),
+                naga::valid::Capabilities::empty(),
+            )
+            .validate(&module)
+            .unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(source)));
         }
     }
 }
