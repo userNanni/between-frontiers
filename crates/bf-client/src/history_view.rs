@@ -10,12 +10,60 @@
 
 use std::sync::OnceLock;
 
-use bf_sim::agendas::{AgendasSetup, Text};
+use bf_sim::agendas::{AgendaCondition, AgendasSetup, Text};
 use bf_sim::game::GameWorld;
-use bf_sim::history_entries::{Day, EntriesFile};
+use bf_sim::history_entries::{AFTER_WINDOW_YEARS, Condition, Day, EntriesFile, Reading};
 use bf_sim::history_pressure::PressureSetup;
 use bf_sim::politics::Politics;
 use laplace_schelling::calendar::Date;
+
+/// One condition of an entry, a milestone or an agenda, measured now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConditionLine {
+    /// The condition with its catalogue key and threshold.
+    pub what: AgendaCondition,
+    pub reading: Reading,
+}
+
+impl ConditionLine {
+    /// The threshold, per mille, and whether it is a ceiling; `None` for a law.
+    pub fn limit(&self) -> Option<(u16, bool)> {
+        match self.what {
+            AgendaCondition::Law(_) | AgendaCondition::NotLaw(_) => None,
+            AgendaCondition::Movement(_, at)
+            | AgendaCondition::Unemployment(at)
+            | AgendaCondition::Dependence(_, at) => Some((at, false)),
+            AgendaCondition::LegitimacyAtMost(at) => Some((at, true)),
+        }
+    }
+}
+
+/// The conditions of an entry or a milestone measured in `country`; empty without the politics.
+fn condition_lines(
+    p: Option<&Politics>,
+    conditions: &[Condition],
+    world: &GameWorld,
+    country: Option<usize>,
+) -> Vec<ConditionLine> {
+    let (Some(p), Some(country)) = (p, country) else {
+        return Vec::new();
+    };
+    conditions
+        .iter()
+        .filter_map(|c| {
+            Some(ConditionLine {
+                what: match c {
+                    Condition::Law(k) => AgendaCondition::Law(k.clone()),
+                    Condition::NotLaw(k) => AgendaCondition::NotLaw(k.clone()),
+                    Condition::Movement(k, at) => AgendaCondition::Movement(k.clone(), *at),
+                    Condition::Unemployment(at) => AgendaCondition::Unemployment(*at),
+                    Condition::LegitimacyAtMost(at) => AgendaCondition::LegitimacyAtMost(*at),
+                },
+                reading: bf_sim::history_entries::reading(p, c, world, country)?,
+            })
+        })
+        .collect()
+}
 
 /// One milestone of an entry.
 #[derive(Clone, Debug, PartialEq)]
@@ -27,6 +75,18 @@ pub struct Milestone {
     /// The day it came in history (`YYYY-MM-DD`) and the act.
     pub reference: Option<Date>,
     pub source: String,
+    /// What must hold for it to come; empty without the politics.
+    pub when: Vec<ConditionLine>,
+}
+
+impl Milestone {
+    /// Months from the date in history to the day in the run, or to `month` while it has not
+    /// come; negative: the run is ahead.
+    pub fn months_late(&self, month: (i32, u8)) -> Option<i32> {
+        let at = self.reached.map_or(month, |(y, m, _)| (y, m));
+        let r = self.reference?;
+        Some((at.0 - r.year) * 12 + i32::from(at.1) - i32::from(r.month))
+    }
 }
 
 /// One entry of the player's country.
@@ -42,6 +102,36 @@ pub struct Entry {
     pub failing_since: Option<Day>,
     pub exit_years: u8,
     pub milestones: Vec<Milestone>,
+    /// What must hold for it to open and to stay open; empty: nothing, or no politics to read.
+    pub enter: Vec<ConditionLine>,
+}
+
+impl Entry {
+    /// The month it closes unfinished if nothing changes: the condition failing for
+    /// `exit_years` in a row, or the years after the window's end.
+    pub fn closes(&self) -> (i32, u8) {
+        let end = (self.window.1 + AFTER_WINDOW_YEARS + 1, 1);
+        self.failing_since.map_or(end, |(y, m, _)| {
+            end.min((y + i32::from(self.exit_years), m))
+        })
+    }
+}
+
+/// What one open entry pushes (`bf_sim::history_pressure::sources`), as fractions from 0 to 1.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SourceLine {
+    /// `history-entry-<key>` and its country.
+    pub entry: String,
+    pub tag: String,
+    /// How close its conditions are, and what the window leaves of the push.
+    pub proximity: f64,
+    pub window: f64,
+    /// What it adds to each movement's margin and to each war's value.
+    pub add: f64,
+    /// `movement-<key>`.
+    pub movements: Vec<String>,
+    /// The war milestones not reached yet (`history-milestone-<key>`) and their targets.
+    pub wars: Vec<(String, String)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -56,6 +146,9 @@ pub struct HistoryView {
     /// H5: the popular pressure of an open entry's war milestone, the pairs with the player's
     /// country first; empty with `history_war_push` off (or what it needs) or nothing pushed.
     pub war_push: Vec<WarPush>,
+    /// The open entries behind `pressure` and `war_push`, of every country; filled by the
+    /// caller ([`sources`]), empty with `history_pressure` off.
+    pub sources: Vec<SourceLine>,
     /// H6: the agendas of wave 1, the player's first, then those aimed at the player; empty with
     /// `history_agendas` off.
     pub agendas: Vec<AgendaLine>,
@@ -110,6 +203,8 @@ pub struct AgendaLine {
     pub against: Vec<String>,
     /// Whether it adds to the drive to rearm (IA15).
     pub rearm: bool,
+    /// What must hold, measured now.
+    pub conditions: Vec<ConditionLine>,
 }
 
 /// One pair the popular pressure pushes to war (H5).
@@ -165,6 +260,7 @@ pub fn read_with(
     if state.is_empty() && agendas.is_none() && world.characters.is_empty() {
         return None;
     }
+    let country = world.countries.iter().position(|(_, c)| c.tag == tag);
     let entries = file
         .entries
         .iter()
@@ -186,14 +282,13 @@ pub fn read_with(
                     reached: s.milestones.get(i).copied().flatten(),
                     reference: bf_sim::history_entries::parse_date(&m.reference_date),
                     source: m.source.clone(),
+                    when: condition_lines(politics, &m.when, world, country),
                 })
                 .collect(),
+            enter: condition_lines(politics, &d.enter, world, country),
         })
         .collect();
-    let pressure = match (
-        politics,
-        world.countries.iter().position(|(_, c)| c.tag == tag),
-    ) {
+    let pressure = match (politics, country) {
         (Some(p), Some(c)) if !world.history_pressure.is_empty() => p
             .movements
             .iter()
@@ -211,10 +306,61 @@ pub fn read_with(
         entries,
         pressure,
         war_push: push.map_or_else(Vec::new, |p| war_push(p, world, tag, date)),
+        sources: Vec::new(),
         agendas: agendas.map_or_else(Vec::new, |a| agenda_lines(a, world, tag)),
         characters: crate::characters_view::read(world, tag),
         rule: StartingRule::default(),
     })
+}
+
+/// The open entries and what each pushes this month, by name: where `HistoryView::pressure` and
+/// `HistoryView::war_push` come from.
+pub fn sources(
+    setup: &PressureSetup,
+    politics: &Politics,
+    world: &GameWorld,
+    date: Date,
+) -> Vec<SourceLine> {
+    shared().map_or_else(Vec::new, |f| sources_with(f, setup, politics, world, date))
+}
+
+/// [`sources`] with the entries given.
+pub fn sources_with(
+    file: &EntriesFile,
+    setup: &PressureSetup,
+    politics: &Politics,
+    world: &GameWorld,
+    date: Date,
+) -> Vec<SourceLine> {
+    let tags: Vec<&str> = world
+        .countries
+        .iter()
+        .map(|(_, c)| c.tag.as_str())
+        .collect();
+    let name = |i: u16| tags.get(usize::from(i)).map(|t| (*t).to_owned());
+    bf_sim::history_pressure::sources(setup, world, Date::new(date.year, date.month, 1))
+        .into_iter()
+        .filter_map(|s| {
+            let def = file.entries.get(s.entry)?;
+            Some(SourceLine {
+                entry: def.key.clone(),
+                tag: name(s.country)?,
+                proximity: s.proximity as f64 / 1000.0,
+                window: s.window as f64 / 1000.0,
+                add: s.add as f64 / 1000.0,
+                movements: s
+                    .movements
+                    .iter()
+                    .filter_map(|&k| Some(politics.movements.get(usize::from(k))?.key.clone()))
+                    .collect(),
+                wars: s
+                    .wars
+                    .iter()
+                    .filter_map(|&(m, t)| Some((def.milestones.get(m)?.key.clone(), name(t)?)))
+                    .collect(),
+            })
+        })
+        .collect()
 }
 
 /// H5: the pairs `war_push` gives on the first of the month (the day the AI's crisis weighs
@@ -263,6 +409,13 @@ fn agenda_lines(setup: &AgendasSetup, world: &GameWorld, tag: &str) -> Vec<Agend
             weight: a.weight,
             against: a.against.iter().map(|&t| name(t)).collect(),
             rearm: a.rearm,
+            conditions: a
+                .conditions
+                .iter()
+                .cloned()
+                .zip(a.readings(world))
+                .map(|(what, reading)| ConditionLine { what, reading })
+                .collect(),
         })
         .collect();
     out.sort_by_key(|a| {

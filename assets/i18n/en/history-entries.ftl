@@ -1,8 +1,8 @@
 # The country's historical entries (H2, rule history_entries), in the Agendas.
 
 journal-history = Historical track
-journal-history-hint = What history did in this country, and when. The game only measures: nothing here pushes the country.
-journal-history-pressure-hint = What history did in this country, and when. With the historical pressure on, an open entry strengthens the movements that ask for the laws still to come: their force grows in proportion to the margin they already have, and without a margin nothing changes.
+journal-history-hint = The entries say what history did in this country, and when. The game only measures: nothing here pushes the country.
+journal-history-pressure-hint = An open entry strengthens the movements that ask for the laws still to come. Their force grows in proportion to the margin they already have.
 history-rule-on = Starting rule: historical pressure. The entries, the pressure of history, the casus belli, the popular pressure for war, the agendas and the characters are on together. Only then does the century tend to follow history, and even so it deviates with what changes in the run.
 history-rule-off = Without the starting rule historical pressure; only these are on: { $parts }. History follows the simulated causes, with no promise of a historical result.
 history-rule-part-casus_belli = casus belli
@@ -12,18 +12,16 @@ history-rule-part-history_entries = entries
 history-rule-part-history_pressure = pressure of history
 history-rule-part-history_war_push = popular pressure for war
 history-pressure = Pressure of history
-history-pressure-line = { $movement }: + { $share } of the margin
 history-war-push = Popular pressure for war
 history-war-push-hint = While an open entry has a war milestone that has not come yet, the country's people demand that war: the AI adds the pressure to the value of a demand on the target and to the gain of entering a war against it. It grows near the milestone's window and goes away when the milestone comes or the entry closes.
-history-war-push-line = { $by } against { $against }: + { $share } on the AI's value
-history-war-push-against-you = { $by } against you: + { $share } on the AI's value of a demand or a war entry
-history-war-push-own = Your people demand war against { $against } ({ $share }); the decision is yours
+history-war-push-line = { $by } against { $against }
+history-war-push-against-you = { $by } against you
+history-war-push-own = Your people demand war against { $against }; the decision is yours
 history-agendas = The powers' agendas
 history-agendas-hint = While an agenda's condition holds, the country's AI adds its weight, by name, to the value of a demand on its targets, to the gain of entering a war against them and to the hostility by which it chooses its main enemy. An agenda never picks the action: without a motive there is no demand. When the condition stops holding, the agenda goes.
 history-agenda-title = { $country }: { $name }
-history-agenda-on = Holds now: { $weight } on the AI's value against { $targets }
-history-agenda-on-alone = Holds now: { $weight }
-history-agenda-off = Does not hold now: its condition is not met.
+history-agenda-on = holds now
+history-agenda-off = does not hold now
 history-agenda-rearm = Also adds to the drive to rearm.
 history-agenda-own = Your country's agenda: it weighs only on the AI; the decision is yours.
 history-characters = Characters
@@ -45,13 +43,78 @@ history-character-effect-head = adds { $share } to the legitimacy while in offic
 history-character-effect-on = Effect now: { $effect }.
 history-character-effect-off = Effect once in place: { $effect }.
 history-character-effect-dead = No effect: dead. Alive, { $effect }.
-history-entry-waiting = Window from { $from } to { $to }; not open yet.
-history-entry-open = Open since { $date }; { $done } of { $total } milestones.
-history-entry-failing = The condition has failed since { $date }; after { $years } years in a row like this, it closes unfinished.
-history-entry-done = Finished on { $date }: every milestone came.
-history-entry-failed = Closed on { $date } unfinished ({ $done } of { $total } milestones).
-history-milestone-reached = { $name }: came on { $date } (in history, { $reference })
-history-milestone-pending = { $name }: not yet (in history, { $reference })
+
+# The track in rows: state, timeline, conditions and where the pushes come from.
+history-month = { $month } { $year }
+history-how = How it works
+history-rule = Starting rule
+history-rule-value-on = historical pressure
+history-rule-value-off = no historical pressure
+history-state = State
+history-state-open = open
+history-state-waiting = not open yet
+history-state-missed = did not open
+history-state-done = finished
+history-state-failed = closed unfinished
+history-opened = Opened on
+history-closed = Closed on
+history-window = Window
+history-window-value = { $from } to { $to }
+history-milestones = Milestones
+history-count = { $done } of { $total }
+history-timeline-tip = Above the line, the milestones in history. Below it, those of the run. The vertical mark is today; the thick part is the entry's window.
+history-dates = History: { $reference } · Run: { $date }
+history-dates-pending = History: { $reference } · Run: not yet
+history-late-same = in the same month
+history-late-before = { $months ->
+    [one] 1 month earlier
+   *[other] { $months } months earlier
+}
+history-late-after = { $months ->
+    [one] 1 month later
+   *[other] { $months } months later
+}
+history-late-overdue = { $months ->
+    [one] 1 month overdue
+   *[other] { $months } months overdue
+}
+history-late-came = came
+history-late-never = did not come
+history-late-pending = not yet
+history-conditions = Conditions
+history-enter = To open
+history-enter-none = None: it opens with the window.
+history-exit = To close unfinished
+history-exit-failing = Condition not met for
+history-exit-since = Not met since
+history-exit-holding = met today
+history-exit-closes = If nothing changes, closes in
+history-years = { $years ->
+    [one] 1 year in a row
+   *[other] { $years } years in a row
+}
+history-condition-law = Law: { $law }
+history-condition-not-law = Without the law: { $law }
+history-condition-movement = Support: { $movement }
+history-condition-unemployment = Unemployment
+history-condition-legitimacy = Legitimacy
+history-condition-dependence = Imported: { $good }
+history-condition-least = { $now } (at least { $at })
+history-condition-most = { $now } (at most { $at })
+history-condition-met = met
+history-condition-unmet = missing
+history-plus = + { $share }
+history-minus = − { $share }
+history-pressure-value = + { $share } of the margin
+history-pressure-margin = A movement without a margin gains nothing.
+history-from = From: { $entries }
+history-source = { $entry }: conditions at { $proximity }, window at { $window }
+history-from-milestone = From { $entry }: { $milestone }
+history-war-push-weight = On the war's value to the AI
+history-agenda-weight = Weight on the AI
+history-agenda-targets = Targets
+history-agendas-others = Other powers ({ $n })
+history-characters-others = Of other countries ({ $n })
 
 history-entry-revisionist_rise = Revisionist rise
 history-entry-fascist_regime = Fascist regime

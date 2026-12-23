@@ -499,6 +499,9 @@ fn history_of(
             // H8: the starting rule, from the rules in force.
             if let Some(r) = rules.as_ref() {
                 v.rule = crate::history_view::StartingRule::of(&r.switches);
+                if let (Some(p), Some(politics)) = (&r.history_pressure, &r.politics) {
+                    v.sources = crate::history_view::sources(p, politics, session.world(), date);
+                }
             }
             Arc::new(v)
         }),

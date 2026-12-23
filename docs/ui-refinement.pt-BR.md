@@ -307,12 +307,14 @@ rolagem fica onde estava.
 
 - **Tela mínima.** As entradas do país do jogador aparecem no fim da lista das Agendas, em texto:
   o estado da entrada e cada marco com o dia em que veio na partida, ao lado da data histórica.
-  Falta uma linha do tempo com as duas datas lado a lado, e o atraso ou adiantamento de cada
-  marco em meses.
+- **Resolvido (`screens/history.rs`).** Cada entrada tem uma linha do tempo: os marcos da história
+  acima, os da partida abaixo, hoje e a janela. Cada marco diz quantos meses veio antes ou depois,
+  ou quantos meses de atraso já tem, com as duas datas embaixo. "Condições", recolhida, mostra o
+  que abre a entrada e o que a fecha incompleta, com o valor de hoje ao lado do limiar e o mês em
+  que ela fecha se nada mudar. O marco que ainda não veio diz o que falta. As explicações longas
+  foram para "Como funciona", recolhida.
 - **Só o país do jogador.** As entradas dos outros países (as da onda 1 são de GER, ITA, JAP, SOV,
   USA, GBR, FRA e CHN) não aparecem; o painel do país, no mapa, seria o lugar delas.
-- **A condição de entrada e a de saída não aparecem** (desemprego, lei, movimento). A tela diz só
-  desde quando a condição falha.
 - **Achado de dado, não de tela.** No print, a Itália em junho de 1928 tem a entrada aberta e
   nenhum dos 4 marcos (sindicatos de Estado, censura, polícia política e lista única), que na
   história vieram de 1925 a 1928. O H2 só mede, e o empurrão vem com o H3.
@@ -322,9 +324,9 @@ rolagem fica onde estava.
 - **Tela mínima.** No topo do trilho histórico aparecem os movimentos que as entradas abertas
   empurram, com o fator sobre a margem. O termo "História" já aparece nas forças de cada
   movimento (#545).
-- **Falta:** de qual entrada vem cada empurrão, a proximidade das condições de entrada e o
-  fator da janela, que decaem separados. Também falta um aviso de que, sem margem, o fator
-  não move nada.
+- **Resolvido.** Cada movimento diz de qual entrada vem o empurrão, e cada entrada aberta mostra a
+  proximidade das condições e o fator da janela, separados (`history_pressure::sources`). Uma linha
+  avisa que movimento sem margem não ganha nada.
 - **Achado do print (medido).** Na Alemanha, a entrada da ascensão revisionista abre em
   jan/1928, mas a condição (desemprego de 15 %) falha desde nov/1928. Com isso, a entrada fecha
   sem completar em mai/1932, antes da crise que, na história, levou ao marco de 1933.
@@ -355,8 +357,8 @@ rolagem fica onde estava.
 - **Print com dado escrito no teste.** O `data/` ainda não tem marco de guerra com fonte. O print
   roda numa cópia em que o marco da entrada japonesa de 1925 (`peace_preservation`) aponta para
   a China. Refazer o print quando o dado tiver o primeiro marco real.
+- **Resolvido:** cada par traz o nome da entrada e do marco que dão a pressão.
 - **Falta:**
-  - o nome da entrada e do marco que dão a pressão (hoje só o par de países);
   - a pressão no painel do país-alvo e no rascunho de exigência, junto do casus belli da H4;
   - avisar quando a pressão contra o jogador começa ou cresce: hoje ela só aparece nas Agendas.
 
@@ -368,9 +370,11 @@ rolagem fica onde estava.
   ("pesa só na IA; a decisão é sua"), depois as que miram o jogador, depois as outras. A seção
   aparece sem a `history_entries`, desde que alguma decisão da IA pese as agendas
   (`ai_crisis`, `ai_join_war`, `ai_alliance` ou `ai_mobilise`).
+- **Resolvido:** a agenda que não vale lista as condições que faltam, com o valor de hoje ao lado
+  do limiar (a parte importada do bem, na `Dependence`). As agendas que não são do país do jogador
+  nem o miram ficam recolhidas em "Outras potências", e os personagens de fora, em "De outros
+  países".
 - **Falta:**
-  - qual condição falta quando a agenda não vale (hoje só "a condição não se cumpre"); a
-    `Dependence` de bem importado pede a fração atual ao lado do limiar;
   - a agenda no painel do país dono e no do alvo;
   - o peso na mesma escala das outras parcelas da decisão da IA: hoje é "+ 20 %" sobre o valor,
     sem dizer o que o valor sem a agenda seria;
