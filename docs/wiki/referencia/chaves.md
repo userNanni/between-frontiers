@@ -119,6 +119,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `method_by_input_loss` | desligada | O método com insumo comprado abaixo da metade deixa de ser recusado quando a falta dos insumos custaria até um vigésimo da produção, cada insumo pela sua parte no valor do que a fábrica faz (valor de desenho): a falta de ferramentas não barra mais a construção. |
 | `migration_to_vacancy` | desligada | Os migrantes vão também para onde sobram vagas braçais: a parte das vagas de lavrador e de operário que ficou vazia multiplica (1 + 10 × vaga, valor de desenho) a vontade de sair do campo, a escolha da cidade de destino e a atração do país sobre quem vem de fora. |
 | `negotiation` | desligada | A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos. |
+| `new_level_family_hours` | desligada | A fazenda nova escolhe o método pela conta da `family_hours_unpaid`: não conta salário para os camponeses parados que vão trabalhar nela. Só age com aquela chave. |
 | `occupation_resistance` | desligada | Na terra ocupada, parte do povo passa a apoiar a resistência, alguns pegam em armas e emboscam a guarnição do ocupante. |
 | `occupied_works` | desligada | As obras em terra ocupada ficam paradas até a terra voltar ao dono. |
 | `occupier_works` | desligada | O ocupante constrói ferrovias e estradas na terra que controla, pagas pelo tesouro dele, e elas ficam com a terra na paz. |
@@ -161,6 +162,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `switch_by_level` | desligada | A fazenda ou a fábrica troca de método nível por nível, e cada nível só muda quando a máquina dele é entregue. Desligada, o estado inteiro muda no dia em que encomenda as máquinas. |
 | `threat_orders` | desligada | A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente. |
 | `tractor_cost_by_source` | desligada | A fazenda com trator gasta por ano a máquina e o combustível que os levantamentos dos EUA nos anos 50 acharam, na medida da terra que trabalha. Desligada, a máquina e o combustível custam quase nada. |
+| `tractor_hands_by_source` | desligada | A fazenda que troca o animal pelo trator dispensa 24 % dos braços, a mediana dos levantamentos. Desligada, dispensa 54 %. |
 | `tractor_harvest_by_source` | desligada | O trator sozinho poupa braço, mas não aumenta a colheita: só o adubo e a semente aumentam. Desligada, ele traz 30 % de colheita a mais. |
 | `trade_by_pair` | ligada | Cada comprador escolhe de quem compra pelo custo de chegada. |
 | `trade_gross` | ligada | Cada país compra de fora uma parte do que também produz, não só o que falta. |
