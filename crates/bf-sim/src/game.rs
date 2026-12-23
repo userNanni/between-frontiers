@@ -2382,6 +2382,10 @@ pub struct Switches {
     /// saved only the hands it pays: its peasants eat whether they work or not. Off: every hand
     /// a machine replaces counts as a wage saved.
     pub family_hours_unpaid: bool,
+    /// `econ::yearly::worth_switching` (docs/trades-1925.pt-BR.md): a farm or factory that loses
+    /// money changes method when the other one loses clearly less. Off: only when the other one
+    /// earns.
+    pub switch_by_real_loss: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -3061,6 +3065,7 @@ impl Switches {
         "state_industry",
         "supply_path",
         "switch_by_level",
+        "switch_by_real_loss",
         "threat_orders",
         "trade_by_pair",
         "trade_gross",
@@ -3199,6 +3204,7 @@ impl Switches {
             "shop_staff_by_census" => self.shop_staff_by_census = true,
             "switch_by_level" => self.switch_by_level = true,
             "family_hours_unpaid" => self.family_hours_unpaid = true,
+            "switch_by_real_loss" => self.switch_by_real_loss = true,
             "farm_gap_closes" => self.farm_gap_closes = true,
             "jobs_beyond_town_room" => self.jobs_beyond_town_room = true,
             "negotiation" => self.negotiation = true,
@@ -3633,6 +3639,7 @@ pub fn schedule_with_diag(
                     scarcity: switches.wage_by_scarcity,
                     by_level: switches.switch_by_level,
                     family_hours: switches.family_hours_unpaid,
+                    real_loss: switches.switch_by_real_loss,
                 },
             });
         }
@@ -3654,6 +3661,7 @@ pub fn schedule_with_diag(
             farm_gap: switches.farm_gap_closes,
             by_level: switches.switch_by_level,
             family_hours: switches.family_hours_unpaid,
+            real_loss: switches.switch_by_real_loss,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {

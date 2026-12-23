@@ -158,6 +158,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `state_industry` | desligada | O governo constrói fábricas: os níveis que o Tesouro pagou são do Estado, e o lucro ou o prejuízo deles vai ao Tesouro. |
 | `supply_path` | desligada | O que chega à frente é o que o caminho desde a capital leva, pelo transporte de cada estado. |
 | `switch_by_level` | desligada | A fazenda ou a fábrica troca de método nível por nível, e cada nível só muda quando a máquina dele é entregue. Desligada, o estado inteiro muda no dia em que encomenda as máquinas. |
+| `switch_by_real_loss` | desligada | A fazenda ou a fábrica que dá prejuízo troca de método quando o outro perde claramente menos. Desligada, ela só troca quando o outro dá lucro. |
 | `threat_orders` | desligada | A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente. |
 | `trade_by_pair` | ligada | Cada comprador escolhe de quem compra pelo custo de chegada. |
 | `trade_gross` | ligada | Cada país compra de fora uma parte do que também produz, não só o que falta. |

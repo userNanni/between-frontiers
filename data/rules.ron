@@ -684,6 +684,9 @@
     // TR1 (docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as saved only the hands
     // it pays, not its peasants. Off: every hand a machine replaces counts as a wage saved.
     family_hours_unpaid: false,
+    // A farm or factory that loses money changes method when the other one loses clearly less
+    // (docs/trades-1925.pt-BR.md). Off: only when the other one earns.
+    switch_by_real_loss: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,
