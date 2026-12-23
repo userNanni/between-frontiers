@@ -114,7 +114,7 @@ pub fn month(setup: &TensionSetup, world: &GameWorld) -> AgendaTension {
         .filter_map(|((a, b), v)| {
             let to = goal.get(&(a, b)).copied().unwrap_or(0);
             let v = if v < to {
-                let step = u64::from(to) * u64::from(setup.rules.rise) / 1_000_000;
+                let step = (u64::from(to) * u64::from(setup.rules.rise)).div_ceil(1_000_000);
                 (u64::from(v) + step).min(u64::from(to)) as u32
             } else {
                 to + faded(v - to, setup.rules.fall)

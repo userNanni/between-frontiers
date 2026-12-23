@@ -1134,6 +1134,13 @@ mesmos (`hostility_min`, `power_ratio`, `threat_max`, custo). Código em `shadow
 - **Terra perdida:** os estados com alguma região que o país tinha em 1925 e que hoje é do outro.
 - **Minoria:** os estados da metrópole do outro, na fronteira terrestre, onde mais da metade das pessoas
   é da cultura principal de quem exige. Minoria espalhada não vira exigência.
+- **O que isso alcança em 1925** (estados de fronteira com maioria, na parte da população do estado): Irlanda do
+  Norte (Irlanda, 99 %), Ticino (Itália, 91 %), Catalunha (Andorra, 86 %), Alsácia (Alemanha e Suíça, 85 %),
+  Suíça francesa (França, 77 %), Fronteira Noroeste do Raj (Afeganistão, 76 %), Kosovo (Albânia, 66 %), Sikkim (Nepal,
+  59 %) e Arabistão (Iraque, 54 %). O tamanho mínimo abaixo tira parte deles, como Ticino e Suíça francesa.
+- **Os Sudetos ficam de fora:** os estados do jogo são maiores que a faixa alemã. A Boêmia tem 32 % de alemães
+  e a Morávia, 24 %. Pelo mesmo motivo faltam os húngaros da Romênia (29 % na Transilvânia) e os
+  austríacos do Tirol do Sul (28 %). Exigir uma parte de um estado pede fronteira mais fina que a de hoje.
 - **Quem fica de fora:** país que não existia em 1925 (a metrópole não exige a ex-colônia de volta) e, com
   `claim_treaty`, o par em que quem exige reconheceu a fronteira por tratado.
 - **Tamanho mínimo:** os estados pedidos precisam somar `stake_min` (20 por mil) do povo de quem exige.

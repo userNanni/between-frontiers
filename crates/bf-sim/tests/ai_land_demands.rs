@@ -53,27 +53,30 @@ fn off_only_the_claims() {
     assert!(lands(&format!("{BASE},ai_land_demands")));
 }
 
-/// The minorities of 1925 that make a state's majority over the border, for the document.
+/// The minorities of 1925 that make a state's majority over the border, for the document. The
+/// states are too large for the Sudeten Germans: a third of Bohemia.
 #[test]
 fn the_minorities_of_1925() {
     let d = data(BASE);
-    let w = d.new_world();
-    let tags: Vec<String> = w.countries.iter().map(|(_, c)| c.tag.clone()).collect();
-    let s = d.relations_setup().unwrap();
-    let rel = bf_sim::relations::measure(&s, &d.catalogue, &w, d.community_table.as_deref(), 1925);
-    let mut found = 0;
-    for (&(a, b), &(_, abroad)) in &rel.stakes {
-        if abroad == 0 {
-            continue;
-        }
-        let (a, b) = (&tags[usize::from(a)], &tags[usize::from(b)]);
-        let st = stake(&d, &w, a, b, true);
-        if !st.is_empty() {
-            found += 1;
-            println!("{a} -> {b} ({abroad} per mille): {}", st.join(", "));
-        }
+    // The communities enter the world with the first weeks.
+    let mut run = Session::new(
+        d.new_world(),
+        1925,
+        Date::new(1925, 1, 1),
+        2,
+        Some(d.rules()),
+    );
+    run.sim.run_until(Date::new(1925, 2, 2));
+    let w = run.world();
+    for (a, b, states) in [
+        ("IRL", "GBR", vec!["GBR-NORTHERN-IRELAND"]),
+        ("ALB", "YUG", vec!["KOS"]),
+        ("AFG", "RAJ", vec!["PAK-NWFP"]),
+        ("GER", "CZE", vec![]),
+        ("HUN", "ROM", vec![]),
+    ] {
+        assert_eq!(stake(&d, w, a, b, true), states, "{a} {b}");
     }
-    assert!(found > 0);
 }
 
 /// Pomorze in German hands is Poland's lost land; it is not Germany's. A country born since 1925
