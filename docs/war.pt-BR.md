@@ -1664,8 +1664,25 @@ de 1931 (a razão China/Japão de 7.483 ‰, a mesma de sem a qualidade). Com a 
 - O `forces.ron` cobre 44 dos 83 países. O *Armaments Year-Book* de 1924 não traz nenhum dos de fora
   (Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador, Abissínia, Guatemala,
   Honduras, Libéria, Nepal, Nicarágua, Peru, Paraguai, El Salvador, Venezuela, Afeganistão,
-  Mongólia; conferido no sumário, pp. 825–844). Ficam sem exército, como dependência anotada.
-- Só a Etiópia ganha linha, com fonte própria: a Guarda Imperial, 5 mil homens (Ayele, *The
+  Mongólia; conferido no sumário, pp. 825–844).
+- **Desde 2026-12-23, 18 países têm linha** (AE1, parte B1), só com a força permanente. Dezessete vêm do *The Statesman's
+  Year-Book* (edição de 1928; Nicarágua, a de 1922), lidos na imagem da página, que cada linha cita:
+
+  | país | homens | país | homens | país | homens |
+  |---|---|---|---|---|---|
+  | Afeganistão | 25.000 | Peru | 9.445 | Haiti (gendarmaria) | 2.720 |
+  | Nepal | 20.000 | Equador | 8.215 | Honduras | 2.597 |
+  | Egito | 13.640 | Bolívia | 8.000 | Paraguai | 2.370 |
+  | Cuba | 12.559 | Colômbia | 6.386 | Nicarágua | 2.000 |
+  | Guatemala (teto de tratado) | 5.200 | El Salvador | 3.000 | África do Sul | 1.506 |
+  | República Dominicana (polícia nacional) | 3.000 | Costa Rica | 325 | | |
+
+  - Islândia e Panamá não tinham exército, segundo a mesma fonte.
+  - Venezuela e Libéria aparecem na fonte sem um total do exército, e ficam sem linha.
+  - **Sem fonte, que não é o mesmo que sem exército:** San Marino, Mônaco, Liechtenstein, Andorra, Danzig, Tibete, Butão,
+    Hejaz, Nejd, Iêmen, Omã, Kuwait, Transjordânia, Terra Nova, Sarre, Mongólia e Tuva.
+  - Reserva, milícia e irregulares ficam de fora. Medida pendente; a chave segue desligada.
+- A Etiópia tem fonte própria: a Guarda Imperial, 5 mil homens (Ayele, *The
   Ethiopian Army*, 2014, p. 6, via Wikipédia), marcada como estimativa; as levas dos ras ficam para
   quando houver reserva que a IA convoca.
 - **O que está abaixo foi medido com o dado antigo,** tirado do Correlates of War e removido

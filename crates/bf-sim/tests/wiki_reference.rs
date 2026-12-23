@@ -318,7 +318,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "forces_1925_minor",
-        "A Etiópia, sem exército no dado de 1925, começa com a sua guarda permanente; os outros países sem exército no Armaments Year-Book da Liga seguem sem.",
+        "Dezoito países sem exército no dado de 1925, como Cuba, Peru, Egito e Afeganistão, começam com a sua força permanente; os que não têm fonte seguem sem.",
     ),
     (
         "forces_1925_quality",
