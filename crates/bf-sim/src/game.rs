@@ -3651,7 +3651,9 @@ pub fn schedule_with_diag(
             own_food: switches.own_food_is_income,
             farm_pay: switches
                 .farm_wage_picks_method
-                .then_some(crate::econ::monthly::WageFloor(switches.small_market_wage_floor)),
+                .then_some(crate::econ::monthly::WageFloor(
+                    switches.small_market_wage_floor,
+                )),
         });
         // C3a: the confidence reads the banking laws (`Switches::banking_law`).
         let insurance = politics.clone().filter(|_| switches.banking_law);

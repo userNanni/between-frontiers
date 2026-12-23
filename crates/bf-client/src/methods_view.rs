@@ -170,7 +170,10 @@ pub fn read(
                         )
                     })
                     .collect(),
-                profit: me.profit(&m.price, mean_tfp, world.farm_pay.wage_for(b, ci, wage)).to_f64_lossy() * 52.0,
+                profit: me
+                    .profit(&m.price, mean_tfp, world.farm_pay.wage_for(b, ci, wage))
+                    .to_f64_lossy()
+                    * 52.0,
                 levels: levels[k][mi].0,
                 states: levels[k][mi].1,
             })

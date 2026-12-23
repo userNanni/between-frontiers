@@ -103,7 +103,11 @@ fn a_cheaper_hand_never_buys_a_machine() {
             continue;
         }
         let by_wage: Vec<_> = [5, 20, 60, 200, 600].map(|x| hands(k, x)).to_vec();
-        assert!(by_wage.is_sorted_by(|a, b| a >= b), "{}: {by_wage:?}", b.key);
+        assert!(
+            by_wage.is_sorted_by(|a, b| a >= b),
+            "{}: {by_wage:?}",
+            b.key
+        );
     }
 }
 

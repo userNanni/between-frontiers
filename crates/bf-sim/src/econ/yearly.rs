@@ -531,11 +531,10 @@ fn method_switches(
                         return None;
                     }
                     let b = &cat.buildings[p.kind as usize];
-                    let wage = world.farm_pay.wage_for(
-                        b,
-                        usize::from(r.market),
-                        wages[r.market as usize],
-                    );
+                    let wage =
+                        world
+                            .farm_pay
+                            .wage_for(b, usize::from(r.market), wages[r.market as usize]);
                     let wage = match &relative {
                         Some(rel) => wage * rel[ri],
                         None => wage,

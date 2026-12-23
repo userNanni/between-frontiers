@@ -563,7 +563,8 @@ impl System<GameWorld> for Labour {
         if let Some(WageFloor(floor)) = self.farm_pay
             && ctx.tick > 0
         {
-            let now = super::farm_pay::pay(&self.cat, &world.econ, market_wages(&world.econ, floor));
+            let now =
+                super::farm_pay::pay(&self.cat, &world.econ, market_wages(&world.econ, floor));
             world.farm_pay.follow(now);
         }
         let econ = &mut world.econ;
@@ -1442,11 +1443,10 @@ impl System<GameWorld> for Investment {
                     // A kind whose method the government fixed is built with it where it can
                     // run (`econ::industry`, M1); elsewhere the market's best, until it can.
                     let tfp = plant_tfp(r, m, b);
-                    let wage = world.farm_pay.wage_for(
-                        b,
-                        usize::from(r.market),
-                        wages[r.market as usize],
-                    );
+                    let wage =
+                        world
+                            .farm_pay
+                            .wage_for(b, usize::from(r.market), wages[r.market as usize]);
                     let wage = match &scarcity {
                         Some((_, rel)) => wage * rel[ri],
                         None => wage,
