@@ -73,13 +73,13 @@ fn forest() {
         let mut h = game(&user, size);
         for (name, at, zooms) in [
             (
-                "480-atlantic-forest",
+                "484-atlantic-forest",
                 texel(-50.5, -23.5),
                 &[3.0, 6.0, 16.0][..],
             ),
-            ("481-taiga", texel(42.0, 62.0), &[3.0, 6.0, 16.0]),
-            ("482-central-europe", texel(15.5, 50.0), &[3.0, 6.0, 16.0]),
-            ("483-black-forest", texel(8.25, 48.1), &[6.0, 16.0, 40.0]),
+            ("485-taiga", texel(42.0, 62.0), &[3.0, 6.0, 16.0]),
+            ("486-central-europe", texel(15.5, 50.0), &[3.0, 6.0, 16.0]),
+            ("487-black-forest", texel(8.25, 48.1), &[6.0, 16.0, 40.0]),
         ] {
             for &zoom in zooms {
                 look(&mut h, at, zoom);
