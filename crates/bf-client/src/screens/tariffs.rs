@@ -254,12 +254,31 @@ fn summary(ui: &mut Ui, i18n: &I18n, v: &TariffView, table: &TariffTable) {
         i18n.tr("tariff-imports-only")
     );
     bf_ui_kit::small(ui, &i18n.tr("tariff-line")).on_hover_text(bf_ui_kit::tooltip_text(&rule));
-    // Off, the revenue the table would collect from last year's imports (`would_collect`).
-    let yearly = if v.on {
-        v.revenue * WEEKS
-    } else {
-        v.would_collect(table)
-    };
+    // The sum of the rows below. What the customs took in, and what the year's purchases by
+    // partner would give, are other sums: they go under the pointer, each by its name.
+    let yearly = v.week_total(table) * WEEKS;
+    let mut tip = i18n.tr("tariff-total-tip");
+    if v.on {
+        tip.push_str("\n\n");
+        tip.push_str(&i18n.tr_args(
+            "tariff-total-collected",
+            &[("amount", arg(money(i18n, v.revenue * WEEKS)))],
+        ));
+    }
+    tip.push_str("\n\n");
+    tip.push_str(&i18n.tr_args(
+        if v.so_far {
+            "tariff-total-partners-so-far"
+        } else {
+            "tariff-total-partners"
+        },
+        &[
+            ("amount", arg(money(i18n, v.by_partner(table)))),
+            ("year", arg(v.year.to_string())),
+        ],
+    ));
+    tip.push_str("\n\n");
+    tip.push_str(&i18n.tr("tariff-mean-tip"));
     let mut parts = vec![
         i18n.tr_args("tariff-mean", &[("rate", arg(rate(i18n, v.mean(table))))]),
         i18n.tr_args(
@@ -288,7 +307,7 @@ fn summary(ui: &mut Ui, i18n: &I18n, v: &TariffView, table: &TariffTable) {
         )
         .wrap(),
     )
-    .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("tariff-mean-tip")));
+    .on_hover_text(bf_ui_kit::tooltip_text(&tip));
     if !v.on {
         bf_ui_kit::small(ui, &i18n.tr("tariff-off"));
     }
@@ -313,9 +332,8 @@ fn goods_header(ui: &mut Ui, i18n: &I18n, c: &GoodCols) {
 
 /// A year of a good's imports and of what its rate would collect on them.
 fn good_year(v: &TariffView, table: &TariffTable, g: &crate::tariff_view::GoodLine) -> (f64, f64) {
-    let imports = g.imports * WEEKS;
-    let r = good_rate(table, v.rule, usize::from(g.good)).to_f64_lossy();
-    (imports, imports * r)
+    let (imports, revenue) = v.week_of(table, g);
+    (imports * WEEKS, revenue * WEEKS)
 }
 
 fn money_or_dash(i18n: &I18n, v: f64) -> String {

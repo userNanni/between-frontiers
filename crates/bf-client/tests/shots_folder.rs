@@ -24,6 +24,7 @@ fn the_folder_tabs() {
     // The switches of the game, `data/rules.ron` with the profile on top, not the profile alone.
     let switches = bf_sim::data::GameData::switches_in(&root().join("data")).expect("switches");
     let s = session(TAG, Date::new(1926, 7, 1), switches);
+    customs(&s);
     let user = std::env::temp_dir().join(format!("bf-shots-folder-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let pt = [
@@ -72,4 +73,35 @@ fn the_folder_tabs() {
         }
     }
     let _ = std::fs::remove_dir_all(&user);
+}
+
+/// The customs revenue by the rows of the table and by the partners' purchases, for the largest
+/// countries, in `target/screenshots/folder/customs.txt`: two readings of the same trade.
+fn customs(s: &bf_sim::game::Session) {
+    use bf_client::tariff_view::{Sources, read};
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let rules = data.rules();
+    let src = Sources {
+        catalogue: &rules.catalogue,
+        politics: rules.politics.as_deref(),
+        duties: rules.duties.as_deref(),
+    };
+    let mut out = String::from("tag on rows_year by_partner so_far collected_year (millions)\n");
+    for tag in ["ITA", "USA", "GBR", "GER", "FRA", "JAP", "BRA", "SOV"] {
+        let Some(v) = read(s.world(), tag, s.clock().date, &src) else {
+            continue;
+        };
+        let m = |x: f64| x / 1e6;
+        out.push_str(&format!(
+            "{tag} {} {:.1} {:.1} {} {:.1}\n",
+            v.on,
+            m(v.week_total(&v.table) * 52.0),
+            m(v.by_partner(&v.table)),
+            v.so_far,
+            m(v.revenue * 52.0),
+        ));
+    }
+    let dir = root().join("target/screenshots/folder");
+    std::fs::create_dir_all(&dir).expect("the folder of the images");
+    std::fs::write(dir.join("customs.txt"), out).expect("customs.txt");
 }
