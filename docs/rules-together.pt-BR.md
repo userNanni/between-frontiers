@@ -152,7 +152,8 @@ CPU. No mesmo dia entraram `savings_follow_people` (PS1, a poupança vai com a p
 `conscript_payroll` e `career_cadre` (OB1b e QP1, o soldo do conscrito e o quadro de carreira; decisão OQ1 do
 dono): 94 chaves, 10 anos `4fb6152e…`, 101 anos `02bc5091…`. Em 2026-12-23 entrou `depot_ammunition`
 (MU1, a frente usa a munição do próprio depósito; decisão DA1 do dono): 95 chaves, 10 anos `f75f67e5…`, 101 anos
-`57746df6…`. A `last_plant_upkeep` fica fora. O
+`57746df6…`. No mesmo dia entraram `fertility_custom` com `schools_on_account` (NE1-B e SC1; decisão NE2 do dono) e
+`taxes_climb_back` (ES1; decisão ES2): 98 chaves, 10 anos `c265c272…`, 101 anos `ef0f03ee…`. A `last_plant_upkeep` fica fora. O
 `wage_by_scarcity` segue fora: medido na CG1 e à espera do dono (`capital-goods.pt-BR.md`).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
@@ -226,6 +227,45 @@ do perfil de 90 chaves. Entraram só as duas da CV1:
   em 60 anos, cinco pares, no rd1 de 94 chaves com `schools_on_account`: a população mundial de 1984 não
   muda, o PIB mundial varia +0,2 % (de 0,0 a +0,3 % por par) e nenhum dos 280 números do placar passa do
   ruído. A queda da tabela acima vem do teto, não da munição.
+
+### O costume da família pequena, a escola por conta e o imposto que volta (NE2 e ES2, 2026-12-23)
+
+O dono ligou as três sabendo que duas reprovam em parte do próprio critério: a `fertility_custom` em três dos cinco itens
+(`fertility-schooling.pt-BR.md`, seção 5) e a `taxes_climb_back` no item 2 (`tax-floor.pt-BR.md`, seção 5). Medidas
+em 101 anos × 3 pares contra o perfil de 95 chaves; mesmos territórios do real, média dos três pares:
+
+| | Real | 95 chaves | + `schools_on_account` | + `fertility_custom` | + `taxes_climb_back` (98, perfil) |
+|---|---:|---:|---:|---:|---:|
+| Hash de 10 anos | | `f75f67e5…` | | | `c265c272…` |
+| Hash de 101 anos | | `57746df6…` | | | `ef0f03ee…` |
+| População de 2025, bilhões | 8,23 | 8,21 | 7,84 | 8,69 | 8,69 |
+| População de 2025 sem a China | 6,81 | 6,19 | 5,81 | 6,52 | 6,52 |
+| População de 2000 sem a China | 4,90 | 4,91 | 4,75 | 5,16 | 5,16 |
+| Filhos por mulher em 1984, sem a China | 3,95 | 3,73 | 3,53 | 3,85 | 3,86 |
+| Filhos por mulher em 1984, África | 6,12 | 4,94 | 4,48 | 5,28 | 5,30 |
+| Filhos por mulher em 2015, sem a China | 2,71 | 2,15 | 2,01 | 2,08 | 2,06 |
+| Filhos por mulher em 2015, África | 4,55 | 2,39 | 2,15 | 2,15 | 2,15 |
+| PIB mundial de 2025 contra o de 95 chaves | | | −0,9 % | +3,4 % | +5,4 % (t 13) |
+
+- **O total de 2025 com a China fica mais longe do real** (de −0,2 % para +5,6 %). O acerto de antes era compensação: sobrava
+  gente na China, que no jogo não tem a política do filho único, e faltava no resto. Sem a China, 2025 vai de −9,1 % para
+  −4,3 %, 2000 piora (de +0,2 % para +5,2 %) e os nascimentos de 2015 ficam um pouco mais baixos, já abaixo do real.
+- **Quem mais pesa:** em 2025 a população sobe 5,7 % (mediana dos países +0,7 %), com a China em +148 milhões (+7,3 %) e a
+  União Soviética em +16,4 %. No PIB, a União Soviética (+15,3 %; mediana +2,3 %).
+- **Por que a União Soviética cresce tanto.** *Medido:* a queda dos nascimentos dela atrasa. São 5,8 filhos por mulher em 1955
+  (5,5 no perfil de 95 chaves), 4,9 em 1965 (4,4), 3,6 em 1975 (3,0) e 2,5 em 1984 (2,2); depois as duas linhas se juntam
+  em 1,75. A diferença aparece com a `fertility_custom` sozinha (+10,9 % de gente em 1984) e não com a
+  `schools_on_account`. *Lido no código:* a escola ganha desde 1925 passa a pesar 0,20 em vez de 0,57, e o costume sobe devagar,
+  em direção ao quanto a própria família de línguas já andou; quem parte de muitos filhos espera mais. *Não medido:*
+  quanto cabe a cada um desses dois. O ponto de partida já era errado antes da regra (cerca de 6 filhos em 1950, contra 3,1
+  no real), e ela o prolonga. No PIB, +8,2 % vêm com as duas primeiras chaves, menos que os +16,6 % de gente; o resto, até
+  +15,3 %, vem com a `taxes_climb_back` (*medido*), por um caminho *não explicado*.
+- **A renda por pessoa do mundo não sai do ruído** em 1950, 1984, 2000, 2010 e 2025. A dívida pública de 2025 cai 5,0 pontos do PIB.
+- **O imposto perdido por cortes que não voltavam** vai de 2,58 para 1,12 % do PIB mundial em 2010 e de 5,67 para 1,91 % em 2025
+  (com as outras duas chaves já ligadas), e nenhum país troca de sentido mais de 5 vezes entre 1996 e 2025.
+- **Custo:** nenhum que se meça. Em 101 anos, 912 s de CPU contra 911 s do perfil de 95 chaves (uma rodada de cada, ao mesmo
+  tempo, 2 threads). Em 10 anos, três rodadas alternadas de cada: 48 a 70 s contra 53 a 67 s, mais variação entre
+  rodadas que diferença entre perfis; a máquina tinha outras cargas.
 
 Versões anteriores: 88 chaves (sem a migração, `main` `133754cb`), na tabela acima; 83 chaves (sem
 a WR1, `main` `b9ceeeef`) 10 anos `243cbbb3…`, 101 anos `4c030e02…`; 81 chaves (sem as duas de confiança, `main` `cae6cabd`) 10 anos `b6a930be…`, 101

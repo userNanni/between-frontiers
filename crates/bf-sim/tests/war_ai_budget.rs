@@ -735,6 +735,67 @@ fn far_from_its_target_the_budget_closes_a_third_of_the_gap_a_year() {
     }
 }
 
+/// GV4: over its target the budget falls as it does without the gap, and what falls comes off what
+/// taxes and debt pay. (The gap's step once stood still there and charged the fall to the fund,
+/// quarter after quarter.)
+#[test]
+fn over_its_target_the_budget_falls_and_the_fund_with_it() {
+    let on = gap_data();
+    let pace = GameData::load_with(&root(), "ai_budget,peace_budget_pace")
+        .unwrap_or_else(|e| panic!("{e}"));
+    let mut s = session(&on);
+    s.sim.run_until(Date::new(1925, 2, 1));
+    let mut w = s.world().clone();
+    for tag in ["JAP", "FRA", "GBR"] {
+        let ci = index(&w, tag);
+        // Calm, from 6 % of GDP, with 3 % paid by taxes and debt.
+        let fund = bf_sim::war::rearm::Fund {
+            extra: 30_000,
+            tax: 100_000,
+        };
+        w.rearmament.set(ci as u16, fund);
+        let (down, p) = quarters(&on, &w, ci, (300, 60.0), 0, 4);
+        let (plain, _) = quarters(&pace, &w, ci, (300, 60.0), 0, 4);
+        println!("{tag}: {down:.2?}, at the pace {plain:.2?}, {:?}", p.fund);
+        assert!(down.windows(2).all(|x| x[1] < x[0]), "{tag}: {down:.2?}");
+        assert!((down[4] - plain[4]).abs() < 0.2, "{tag}: {plain:.2?}");
+        let fell = down[0] - down[4];
+        let off = 30.0 - f64::from(p.fund.extra) / 1000.0;
+        assert!(
+            (off - fell.min(30.0)).abs() < 1.5,
+            "{tag}: {off:.2} against {fell:.2}"
+        );
+    }
+}
+
+/// GV4: taxes and debt never pay more than the whole military budget: a fund larger than it (the
+/// goods budget shrank between two plans, or a save of before the fix) comes back to it.
+#[test]
+fn the_fund_never_passes_the_budget() {
+    let on = gap_data();
+    let mut s = session(&on);
+    s.sim.run_until(Date::new(1925, 2, 1));
+    let mut w = s.world().clone();
+    let rule = on.rules().war.unwrap().1.ai_budget.clone().unwrap();
+    for tag in ["JAP", "FRA", "GBR"] {
+        let ci = index(&w, tag);
+        for threat in [0, rule.threat_full] {
+            let fund = bf_sim::war::rearm::Fund {
+                extra: 200_000,
+                tax: 100_000,
+            };
+            w.rearmament.set(ci as u16, fund);
+            let (path, p) = quarters(&on, &w, ci, (300, 20.0), threat, 1);
+            println!("{tag}, threat {threat}: {path:.2?}, {:?}", p.fund);
+            assert!(
+                f64::from(p.fund.extra) / 1000.0 <= path[1] + 0.2,
+                "{tag}: {path:.2?} {:?}",
+                p.fund
+            );
+        }
+    }
+}
+
 /// GV4: without a threat the deficit cap has nowhere to rise, and with the lenders gone neither
 /// has it: the budget goes at the pace of before.
 #[test]

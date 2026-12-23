@@ -1,15 +1,15 @@
-//! What a component is drawn on. A window sets the surface of its content once ([`set_paper`]) and
-//! the shared components, and the screens through [`ink`], take their colours from it; everything
-//! else stays on the dark surface.
+//! What a component is drawn on. The whole game is on paper ([`crate::theme::install`]); the main
+//! menu, written straight over the dark map, puts itself at [`set_night`]. The shared components,
+//! and the screens through [`ink`], take their colours from the surface.
 //!
 //! The mark is `Visuals::dark_mode` of the [`Ui`]'s own style: child areas inherit it, and what
-//! opens in a layer of its own (tooltips, popups, other windows) starts from the global style,
-//! which is dark. Nothing has to be put back.
+//! opens in a layer of its own (tooltips, popups, windows) starts from the global style, which is
+//! paper. Nothing has to be put back.
 
-use egui::{Color32, FontId, Stroke, Ui, style::Selection};
+use egui::{Color32, FontId, Stroke, Ui, Visuals, style::Selection};
 
 use crate::theme::{typed_bold, widgets};
-use crate::tokens::{color, dossier};
+use crate::tokens::{dossier, night};
 
 /// The colours of a surface, by role; the names are those of [`crate::tokens::color`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,25 +36,25 @@ pub struct Ink {
     pub sunken: Color32,
 }
 
-pub static DARK: Ink = Ink {
-    text: color::TEXT,
-    text_muted: color::TEXT_MUTED,
-    text_faint: color::TEXT_FAINT,
-    accent: color::ACCENT,
-    accent_hover: color::ACCENT_HOVER,
-    on_accent: color::ON_ACCENT,
-    accent_soft: color::ACCENT_SOFT,
-    primary: color::ACCENT,
-    primary_hover: color::ACCENT_HOVER,
-    primary_pressed: color::ACCENT_PRESSED,
-    danger: color::DANGER,
-    danger_soft: color::DANGER_SOFT,
-    positive: color::POSITIVE,
-    border: color::BORDER,
-    border_strong: color::BORDER_STRONG,
-    raised: color::SURFACE_RAISED,
-    hover: color::SURFACE_HOVER,
-    sunken: color::SURFACE_SUNKEN,
+pub static NIGHT: Ink = Ink {
+    text: night::TEXT,
+    text_muted: night::TEXT_MUTED,
+    text_faint: night::TEXT_FAINT,
+    accent: night::ACCENT,
+    accent_hover: night::ACCENT_HOVER,
+    on_accent: night::ON_ACCENT,
+    accent_soft: night::ACCENT_SOFT,
+    primary: night::ACCENT,
+    primary_hover: night::ACCENT_HOVER,
+    primary_pressed: night::ACCENT_PRESSED,
+    danger: night::DANGER,
+    danger_soft: night::DANGER_SOFT,
+    positive: night::POSITIVE,
+    border: night::BORDER,
+    border_strong: night::BORDER_STRONG,
+    raised: night::SURFACE_RAISED,
+    hover: night::SURFACE_HOVER,
+    sunken: night::SURFACE_SUNKEN,
 };
 
 pub static PAPER: Ink = Ink {
@@ -81,7 +81,7 @@ pub static PAPER: Ink = Ink {
 
 /// The colours of the surface `ui` draws on.
 pub fn ink(ui: &Ui) -> &'static Ink {
-    if on_paper(ui) { &PAPER } else { &DARK }
+    if on_paper(ui) { &PAPER } else { &NIGHT }
 }
 
 pub fn on_paper(ui: &Ui) -> bool {
@@ -97,17 +97,17 @@ pub fn figure(ui: &Ui, today: FontId) -> FontId {
     }
 }
 
-/// Puts `ui` and what is drawn in it from here on a sheet of paper.
-pub fn set_paper(ui: &mut Ui) {
-    let i = &PAPER;
-    // The scroll bar shows whenever a page goes on, not only under the pointer.
-    let bar = &mut ui.style_mut().spacing.scroll;
-    bar.floating_width = 4.0;
-    bar.dormant_handle_opacity = 0.7;
-    let v = ui.visuals_mut();
-    v.dark_mode = false;
-    v.panel_fill = dossier::PAPER;
-    v.window_fill = dossier::PAPER;
+/// Puts `ui` and what is drawn in it from here straight over the dark map.
+pub fn set_night(ui: &mut Ui) {
+    dress(ui.visuals_mut(), &NIGHT, night::SURFACE, true);
+}
+
+/// egui's own visuals on a surface filled with `fill`.
+pub(crate) fn dress(v: &mut Visuals, i: &Ink, fill: Color32, dark: bool) {
+    v.dark_mode = dark;
+    v.override_text_color = None;
+    v.panel_fill = fill;
+    v.window_fill = fill;
     v.window_stroke = Stroke::new(1.0, i.border);
     v.extreme_bg_color = i.raised;
     v.faint_bg_color = i.hover;
@@ -119,5 +119,5 @@ pub fn set_paper(ui: &mut Ui) {
         stroke: Stroke::new(1.0, i.accent),
     };
     v.text_cursor.stroke = Stroke::new(1.5, i.accent);
-    v.widgets = widgets(i, dossier::PAPER);
+    v.widgets = widgets(i, fill);
 }

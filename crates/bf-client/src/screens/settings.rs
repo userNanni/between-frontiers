@@ -18,7 +18,7 @@ pub fn show(shared: &mut Shared, ui: &mut Ui, rect: Rect) -> bool {
     let panel = centered(rect, egui::vec2(600.0, 700.0));
     super::mark_frame(ui, panel, "settings");
     region(ui, panel, |ui| {
-        bf_ui_kit::overlay_frame().show(ui, |ui| {
+        bf_ui_kit::overlay(ui, |ui| {
             // Less the frame's own stroke on each side.
             ui.set_width(panel.width() - space::XL * 2.0 - 2.0);
             // On a short logical screen the settings scroll inside their frame.

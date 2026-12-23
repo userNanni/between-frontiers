@@ -328,6 +328,10 @@ pub struct GameWorld {
     /// `fertility_custom`); empty while it is off.
     #[serde(default)]
     pub family_custom: Vec<i32>,
+    /// The land of a farm level in each state (`econ::farm_land`, switch `farm_by_land`); empty
+    /// while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub farm_land: crate::econ::farm_land::FarmLand,
 }
 
 impl HashState for GameWorld {
@@ -566,6 +570,11 @@ impl HashState for GameWorld {
             h.section("family_custom");
             self.family_custom.hash_state(h);
         }
+        // Worlds whose farm levels hold the catalogue's land keep their hash.
+        if !self.farm_land.is_empty() {
+            h.section("farm_land");
+            self.farm_land.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -698,6 +707,7 @@ impl GameWorld {
             training: Default::default(),
             rivalry: Default::default(),
             family_custom: Default::default(),
+            farm_land: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2337,6 +2347,11 @@ pub struct Switches {
     /// with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     /// part vanishes that month.
     pub claim_fades: bool,
+    /// RV3, step 1 (`treaty_table::locked`, docs/treaties.pt-BR.md, "A terra na mesa"), with
+    /// `negotiation`: in peace the AI signs no treaty that gives away its land or renounces its
+    /// claim, whatever it is paid. Off: the account values both at nothing, and any payment buys
+    /// them.
+    pub land_not_for_sale: bool,
     /// GV1 (`agenda_tension`, docs/relations.pt-BR.md, "A tensão das agendas"), with
     /// `history_agendas`: an agenda that rearms against a country raises the hostility between
     /// the two, over years while its condition holds, and the tension fades after. Off: the
@@ -2437,6 +2452,21 @@ pub struct Switches {
     /// over the last year, not with the average pay that counts the towns. Pays nobody more or
     /// less. Off: the country's average, for every plant.
     pub farm_wage_picks_method: bool,
+    /// GT2 (`econ::setup`, `econ::farm_land`, docs/land-people.pt-BR.md, "A fazenda de 1925 pela
+    /// terra (GT2)"): in 1925 whoever works the land has a farm, and each state's cropland is
+    /// shared among them, so a level holds little land where hands are many. The harvest of each
+    /// country then follows from its hands, its land and its output. Off: most of the poor
+    /// countries' peasants are set aside by income, and every level holds the same land.
+    pub farm_by_land: bool,
+    /// GT5 (`econ::monthly::put_back`, docs/land-people.pt-BR.md, "A fazenda gasta que volta
+    /// (GT5)"): where the farms share the state's land (`farm_by_land`), a farm short of levels on
+    /// its open land puts up a twelfth of them a month, within the fund's money and the peasants
+    /// without a farm. Off: one level a month, whatever wore out.
+    pub farm_levels_put_back: bool,
+    /// GT5 (`econ::yearly::kept_by_family`, same section): a farm level worked by hand does not
+    /// wear out, for the family keeps it up; one with machines does. It still closes when it
+    /// loses money. Off: every private level loses 1.5 % a year.
+    pub hand_farms_last: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -2583,6 +2613,12 @@ pub struct Switches {
     /// the migration between countries does (`demography::migration::distance_weight`). Off: the
     /// colony is next door.
     pub colony_migration_distance: bool,
+    /// MC1, one road between the metropole and its colonies (docs/borders.pt-BR.md, "Uma estrada
+    /// só"): the internal migration no longer crosses between them, to a city or to a frontier,
+    /// and the metropole and the colonies rank their best-paying cities apart. Who crosses does
+    /// it by the migration between territories (`demography::migration::plan`), with a passage,
+    /// a cap and a diaspora. Off: both roads carry people.
+    pub colony_one_road: bool,
     /// The computer as a gain in efficiency (`MethodDef::switch`, docs/research.pt-BR.md): the
     /// laboratory and the university get methods that use computers and make more research and
     /// teaching per worker (with the electronic computer, the personal computer and deep
@@ -3168,6 +3204,7 @@ impl Switches {
         "colonial_cost",
         "colonial_value",
         "colony_migration_distance",
+        "colony_one_road",
         "commission_territory",
         "community_support",
         "computer_efficiency",
@@ -3232,12 +3269,16 @@ impl Switches {
         "influence_ties",
         "jobs_beyond_town_room",
         "jobs_follow_use",
+        "land_not_for_sale",
         "last_plant_upkeep",
         "launcher_range",
         "law_by_years",
         "ledger_record",
         "lost_living",
         "own_food_is_income",
+        "farm_by_land",
+        "farm_levels_put_back",
+        "hand_farms_last",
         "farm_wage_picks_method",
         "lost_territory",
         "market_orders_trade",
@@ -3351,6 +3392,7 @@ impl Switches {
             "claim_land" => self.claim_land = true,
             "claim_treaty" => self.claim_treaty = true,
             "claim_fades" => self.claim_fades = true,
+            "land_not_for_sale" => self.land_not_for_sale = true,
             "agenda_tension" => self.agenda_tension = true,
             "power_rivalry" => self.power_rivalry = true,
             "rival_race" => self.rival_race = true,
@@ -3359,6 +3401,7 @@ impl Switches {
             "colonial_cost" => self.colonial_cost = true,
             "colonial_value" => self.colonial_value = true,
             "colony_migration_distance" => self.colony_migration_distance = true,
+            "colony_one_road" => self.colony_one_road = true,
             "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,
@@ -3371,6 +3414,9 @@ impl Switches {
             "own_input_fix" => self.own_input_fix = true,
             "lost_living" => self.lost_living = true,
             "own_food_is_income" => self.own_food_is_income = true,
+            "farm_by_land" => self.farm_by_land = true,
+            "farm_levels_put_back" => self.farm_levels_put_back = true,
+            "hand_farms_last" => self.hand_farms_last = true,
             "farm_wage_picks_method" => self.farm_wage_picks_method = true,
             "own_plot_is_work" => self.own_plot_is_work = true,
             "seed_state_budget" => self.seed_state_budget = true,
@@ -3818,6 +3864,7 @@ pub fn schedule_with_diag(
             cat: Arc::clone(&cat),
             jobs_follow_use: switches.jobs_follow_use,
             colony_distance: switches.colony_migration_distance,
+            colony_one_road: switches.colony_one_road,
             soldiers_follow: switches.demob_follows_war,
             to_vacancy: switches.migration_to_vacancy,
             savings_follow: switches.savings_follow_people,
@@ -3853,6 +3900,7 @@ pub fn schedule_with_diag(
         });
         s.add(crate::econ::monthly::Investment {
             family_hours: switches.family_hours_unpaid && switches.new_level_family_hours,
+            put_back: switches.farm_levels_put_back,
             by_level: switches.switch_by_level,
             cat: Arc::clone(&cat),
             tree: tree.clone(),
@@ -3946,6 +3994,7 @@ pub fn schedule_with_diag(
             family_hours: switches.family_hours_unpaid,
             real_loss: switches.switch_by_real_loss,
             taxes_climb_back: switches.taxes_climb_back,
+            hand_farms: switches.hand_farms_last,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {

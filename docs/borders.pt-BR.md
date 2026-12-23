@@ -1334,6 +1334,27 @@ População da metrópole holandesa, em milhões. A referência é Maddison 2023
 
 A chave fica desligada até a etapa de calibração decidir.
 
+### MC1: uma estrada só entre a metrópole e as colônias (chave `colony_one_road`, 2026-12-23)
+
+Decisão do dono de 2026-12-23 (MC1 = A). O jogo tem duas migrações: a interna, entre estados do
+mesmo mercado (`econ::migration::plan`), e a entre territórios (`demography::migration::plan`), que
+trata a metrópole e as colônias de um país como dois lugares, com distância, passagem, porta aberta
+e diáspora. Quem ia da colônia para a metrópole contava nas duas, e na interna ia como quem muda
+para a cidade vizinha.
+
+**A regra.** Com a chave, a migração interna não atravessa entre a metrópole e as colônias, em
+nenhum dos dois sentidos. Quem atravessa vai só pela estrada entre territórios. Cada lado escolhe
+as três cidades que pagam melhor entre as suas, e a frente pioneira só ocupa estado vizinho do mesmo
+lado. A regra não tem valor de desenho.
+
+**O que muda junto.** As colônias passam a ter destinos próprios: um camponês sem trabalho que ia
+para a cidade da metrópole pode ir para a melhor cidade das colônias do mesmo mercado. Um país sem
+colônias não muda. O peso da distância da NLD4 fica sem uso com esta chave, porque não sobra
+travessia interna para pesar.
+
+**O que a tela já mostra.** As chegadas por estrada, de território a território, são as da migração
+entre países; com a chave elas passam a contar todos os que atravessam.
+
 ### I2: governo próprio por dono e tipo de vínculo (chave `self_rule_by_bond`, 2026-12-04)
 
 Decisão do dono de 2026-11-18: o governo próprio "depende do tipo de vínculo que os países têm entre

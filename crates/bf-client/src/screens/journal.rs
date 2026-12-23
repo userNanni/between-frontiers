@@ -1961,9 +1961,8 @@ fn entry_detail(
 ) {
     ui.spacing_mut().item_spacing.y = space::XS;
     let is_pinned = pinned.contains(&e.id);
-    ui.horizontal(|ui| {
-        bf_ui_kit::heading(ui, &text(i18n, world, &e.title));
-    });
+    // A long title wraps: in a row of its own it would push the page past its edge.
+    bf_ui_kit::heading(ui, &text(i18n, world, &e.title));
     ui.horizontal(|ui| {
         let unpin = i18n.tr("journal-unpin");
         let pin_label = i18n.tr("journal-pin");

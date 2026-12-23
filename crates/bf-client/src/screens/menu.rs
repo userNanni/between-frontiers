@@ -25,6 +25,7 @@ pub fn show(shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Option<Transition> 
     );
     let last = shared.saves.first().cloned();
     region(ui, column, |ui| {
+        bf_ui_kit::surface::set_night(ui);
         ui.spacing_mut().item_spacing.y = space::SM;
         bf_ui_kit::caption(ui, "1925 — 2025");
         bf_ui_kit::display(ui, &shared.tr("game-title"));
@@ -102,6 +103,7 @@ pub fn show(shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Option<Transition> 
         egui::vec2(COLUMN * 2.0, 24.0),
     );
     region(ui, footer, |ui| {
+        bf_ui_kit::surface::set_night(ui);
         let version = shared.i18n.tr_args(
             "game-version",
             &[("version", Arg::Str(env!("CARGO_PKG_VERSION")))],
@@ -113,7 +115,10 @@ pub fn show(shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Option<Transition> 
             egui::pos2(left, rect.bottom() - 96.0),
             egui::vec2(COLUMN * 2.0, 40.0),
         );
-        region(ui, r, |ui| bf_ui_kit::error_text(ui, e));
+        region(ui, r, |ui| {
+            bf_ui_kit::surface::set_night(ui);
+            bf_ui_kit::error_text(ui, e)
+        });
     }
     out
 }

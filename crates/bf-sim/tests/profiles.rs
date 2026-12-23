@@ -36,13 +36,14 @@ fn every_profile_names_known_switches_once() {
 /// and the first builder comes from goods (EF1), but the upkeep of the last plant stays out. The
 /// call-up ceiling (CV1) and the conscripts' pay with the career cadre (OB1b, QP1) are in, and
 /// so is the depot's ammunition at the front (MU1, the owner's decision DA1); the depot's ceiling
-/// (D2) and the peace army by budget are not. The shadow AI,
+/// (D2) and the peace army by budget are not. The custom of small families comes with the schools on
+/// account (NE2), and the tax cut climbs back (ES2). The shadow AI,
 /// which only records, is out too: the same hash for less CPU.
 #[test]
 fn rd1_is_the_measured_profile() {
     let names = GameData::profile(&data(), "rd1").expect("rd1");
     let list: Vec<&str> = names.split(',').collect();
-    assert_eq!(list.len(), 95);
+    assert_eq!(list.len(), 98);
     assert!(!list.contains(&"shadow_ai"), "it only records");
     assert!(!list.contains(&"account_by_people"));
     for cp in ["foreign_flow", "capital_brake", "capital_local_payout"] {
@@ -63,6 +64,10 @@ fn rd1_is_the_measured_profile() {
         assert!(list.contains(&pay), "{pay} is in rd1");
     }
     assert!(list.contains(&"depot_ammunition"), "DA1");
+    // NE2 and ES2.
+    for rule in ["fertility_custom", "schools_on_account", "taxes_climb_back"] {
+        assert!(list.contains(&rule), "{rule} is in rd1");
+    }
     for out in ["depot_cap", "peace_army_budget"] {
         assert!(!list.contains(&out), "{out} is not decided yet");
     }

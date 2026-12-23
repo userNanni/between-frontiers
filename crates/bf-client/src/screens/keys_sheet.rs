@@ -83,7 +83,7 @@ pub fn show(ui: &mut Ui, screen: Rect, shared: &Shared, sheet: &mut Sheet) -> bo
     {
         open = false;
     }
-    super::frame(ui, panel, "keys-sheet");
+    super::sheet(ui, panel, "keys-sheet");
     super::region(ui, panel.shrink(space::XL), |ui| {
         ui.spacing_mut().item_spacing.y = space::SM;
         ui.horizontal(|ui| {

@@ -331,6 +331,38 @@ súdito chama o suserano para o lado dele, como uma aliança defensiva faria.
   a chave ligada passa a defender os súditos que tem, dali em diante. Guerra já aberta não chama de
   novo.
 
+#### Medida (2026-12-23): não passou
+
+Perfil rd1 com e sem a chave, 60 anos, 5 pares, critério escrito antes de rodar. Fora do acaso é |t| > 2,8.
+**Falhou na expectativa de vida do mundo em 1984, então a chave fica fora do rd1.** Medir de novo depois da medição
+conjunta da tensão das agendas com o orçamento de paz da IA (`agenda_tension`, `peace_budget_gap`),
+que mexe no poder relativo.
+
+| mundo em 1984 | diferença | t | |
+|---|---:|---:|---|
+| expectativa de vida | −0,27 % (−0,17 ano) | −3,77 | reprova |
+| população | −0,09 % (−4,4 milhões) | −2,73 | passa por pouco |
+| PIB | +0,05 % | +0,13 | passa |
+| alfabetizados | +0,05 % | +1,57 | passa |
+
+| guerras e exigências (iguais nos 5 pares) | rd1 | com a chave |
+|---|---|---|
+| China contra a Mongólia: meses de exigência com a URSS do lado do alvo | 0 de 35 | 26 de 26 |
+| China contra a Mongólia: desfecho | anexada em nov. de 1933 | igual |
+| guerra da China com o Tibete | out. de 1936 | out. de 1931 |
+| guerras entre grandes potências | 0 | 0 |
+
+- **A regra chama quem deve, e quem deve não vem.** A URSS é chamada pela Mongólia, mas a IA só honra quando o
+  inimigo não tem mais poder que o lado dela, e em 1933 a China tem 3,0 vezes o poder da URSS (371.885 contra
+  123.930). Essa razão é assunto da calibração, não desta regra.
+- **O Tibete cai cinco anos antes**, porque a Mongólia deixou de ser o alvo mais fácil.
+- **A perda de expectativa de vida está quase toda na China** e vai e volta em degraus: −1,10 ano em 1973, −0,03 em
+  1975, −0,69 em 1984. Os pontos de pesquisa da China ficam de 3,6 a 9,8 % menores nos anos lidos de 1950 a 1984.
+- **Causa, verificada em parte (um par, com a sonda `BF_LIFE`):** as técnicas de medicina chegam à China mais tarde.
+  Em janeiro de 1973 e de 1974 o nível de medicina dela é 0,552 e 0,568, contra 0,567 e 0,599 no rd1, e volta a ser
+  igual em 1976: é o degrau de 1973–75. Em janeiro de 1984 o nível ainda é igual (0,671), então o degrau de 1984 não
+  está provado. Os hospitais ficam de 1 a 3,5 % abaixo de 1960 em diante. A causa da pesquisa menor não foi isolada.
+
 ### Como o súdito sai: condições medidas
 
 Três caminhos, nenhum por evento:
@@ -715,6 +747,28 @@ fecha.
   - `proposal_view` com quem é contra e a ratificação, para a tela;
   - a chamada de defesa já está na guerra (`AnswerCall`, #184).
 - **Save:** versão 25.
+
+### A terra na mesa (RV3, passo 1, chave `land_not_for_sale`, desligada)
+
+Decisão do dono em 2026-12-23: a terra ganha preço em dois passos. Este é o primeiro, a trava; o
+segundo dá preço, em anos do produto do estado, a colônia e território distante.
+
+- **O problema:** a conta (`treaty::evaluate`) dá valor zero à terra cedida e à fronteira reconhecida.
+  A IA aceita todo saldo positivo, então vende um estado ou uma reivindicação por qualquer pagamento.
+- **A regra** (`treaty_table::locked`): em paz com quem recebe, a IA recusa o tratado em que ela
+  - cede estados, liberta um país dos seus estados ou entra em união com outro;
+  - reconhece a fronteira de um país contra o qual tem reivindicação em `claims.ron`. Conta a
+    reivindicação que ainda não começou; a que já acabou não conta.
+- **O pagamento não importa,** e a IA não faz contraproposta: recusa pelo termo "Território", que a
+  mesa mostra como resposta provável antes de enviar.
+- **Em guerra com quem recebe,** a trava não age: a paz pode tomar terra, como antes. Com um terceiro,
+  ela continua a valer.
+- **O que não muda:** o jogador cede o que quiser; a IA pode receber terra; a crise e a independência
+  têm regras próprias e não passam por aqui.
+- **Limite:** só trava as reivindicações de `claims.ron`. Os motivos "terra perdida" e "minoria"
+  (`ai.pt-BR.md`, GV1) ainda podem ser renunciados por dinheiro.
+- **Custo até o passo 2:** compras de terra em paz, como a das Ilhas Virgens (1917), ficam impossíveis
+  contra a IA.
 
 ### Feito: os limites de cada parâmetro
 
