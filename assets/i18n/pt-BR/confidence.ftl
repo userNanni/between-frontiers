@@ -58,3 +58,20 @@ conf-price-level = Nível de preços
 conf-tip-price-level = O índice de preços ao consumidor, 1925 = 100.
 conf-reserves = Reservas
 conf-tip-reserves = Ouro e divisas em reserva. Zero enquanto o acerto dos pagamentos externos está desligado.
+
+# O humor do mercado de ações (chave market_mood), recolhido na aba Moeda e dívida.
+mood-heading = Humor do mercado de ações
+mood-tip = Quantos compradores de ações têm esperança e quantos têm medo: de −100 (todos com medo) a +100 (todos com esperança). O humor empurra o preço das ações; a confiança dos investidores sente a perda quando o preço cai. Clique para ver o gráfico.
+mood-point = Em { $date }: humor { $mood }; ação a { $price } do valor
+mood-weighed = O que mais pesou no mês: { $cause }
+mood-cause-news = a notícia (a alta das ações contra o juro e o lucro das fábricas contra a tendência)
+mood-cause-herd = a imitação (o que a maioria do país já sentia)
+mood-cause-others = o humor dos outros países
+mood-crisis = Crise: o preço sobre o valor completou uma queda de { $fall } desde o último pico.
+mood-last-crisis = Última queda de { $fall } ou mais: { $year }.
+mood-beside = { $country }: humor { $mood }; ação a { $price } do valor
+mood-yearly = Antes dos últimos dez anos, o registro guarda só dezembro de cada ano.
+mood-compare = Comparar com…
+mood-compare-none = Nenhum país
+mood-chart-mood = Humor: esperança acima de zero, medo abaixo
+mood-chart-price = Preço da ação: 100 % é o que o lucro sustenta

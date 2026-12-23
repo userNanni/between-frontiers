@@ -46,6 +46,10 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             bf_ui_kit::gap(&mut cols[0], space::MD);
             confidence(&mut cols[0], cx.i18n, c);
         }
+        if let Some(m) = &v.mood {
+            bf_ui_kit::gap(&mut cols[0], space::MD);
+            super::mood_chart::show(&mut cols[0], cx.i18n, m);
+        }
         debt(&mut cols[1], cx.i18n, v);
         // Exchange and reserves, with the gold standard on.
         if let Some(g) = &v.gold {
@@ -511,7 +515,7 @@ fn external(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
 }
 
 /// A confidence's word: panic, fear, calm, confidence or euphoria.
-fn mood(level: i32) -> &'static str {
+pub(super) fn mood(level: i32) -> &'static str {
     match level {
         ..=-500 => "conf-mood-panic",
         -499..=-1 => "conf-mood-fear",
