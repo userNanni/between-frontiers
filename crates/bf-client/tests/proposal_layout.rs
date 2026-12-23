@@ -59,9 +59,9 @@ fn the_proposal_reads_in_the_overview() {
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = proposal_case::asked(&data);
     let mut failures = Vec::new();
-    for (locale, warning, confirm) in [
-        ("pt-BR", "Alemanha propõe", "Recusar"),
-        ("en", "Germany proposes", "Refuse"),
+    for (locale, warning, confirm, mutual) in [
+        ("pt-BR", "A Alemanha propõe", "Recusar", "Recíproca"),
+        ("en", "Germany proposes", "Refuse", "Mutual:"),
     ] {
         let (mut h, user) = open(&s, locale);
         if !wait(&mut h, warning) {
@@ -97,6 +97,17 @@ fn the_proposal_reads_in_the_overview() {
             failures.push(format!(
                 "{locale}: the click did not open the proposal (clicked {clicked}; {seen:?})"
             ));
+        }
+        // The non-aggression binds both: it reads in both columns, and no "1 years".
+        let both = nodes(&h)
+            .iter()
+            .filter(|n| n.label.contains(mutual))
+            .count();
+        if both != 2 {
+            failures.push(format!("{locale}: a mutual clause in {both} columns"));
+        }
+        if has(&h, "1 years") || has(&h, "1 anos") {
+            failures.push(format!("{locale}: one year in the plural"));
         }
         let _ = std::fs::remove_dir_all(&user);
     }

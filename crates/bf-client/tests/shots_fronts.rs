@@ -65,6 +65,17 @@ fn fronts_tab() {
         assert!(click_containing(&mut h, tab), "no {tab} tab");
         settle(&mut h);
         shot(&mut h, THEME, &format!("410-fronts-{name}"));
+        let objective = if locale == "en" {
+            "Objective: "
+        } else {
+            "Objetivo: "
+        };
+        assert!(click_containing(&mut h, objective), "no {objective}");
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("416-fronts-objective-{name}"));
+        // A click on the button again folds the list.
+        assert!(click_containing(&mut h, objective), "no {objective}");
+        settle(&mut h);
         egui_kittest::kittest::Queryable::query_all(
             &h,
             egui_kittest::kittest::by().label_contains(select),

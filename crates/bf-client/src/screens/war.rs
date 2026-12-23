@@ -794,11 +794,7 @@ fn front(
         // Scorched earth, read only: the order is given in the Agendas.
         if let Some(sc) = &f.scorch {
             if sc.ordered {
-                pair(
-                    ui,
-                    &i18n.tr("scorch-front"),
-                    &i18n.tr("scorch-front-ordered"),
-                );
+                pair(ui, &i18n.tr("scorch-order"), &i18n.tr("scorch-order-given"));
             }
             for b in &sc.burned {
                 bf_ui_kit::small(

@@ -139,6 +139,10 @@ fn the_exit_reads_in_the_overview_and_the_agreements() {
             failures.extend(check(&h, &c));
             failures.extend(no_overlapping_text(&h, &c));
         }
+        // A clause's own end reads as a date, not as the data keeps it.
+        if has(&h, "1929-08-06") {
+            failures.push(format!("{locale}: a date as in the data"));
+        }
         let _ = std::fs::remove_dir_all(&user);
     }
     // Off: no warning.
