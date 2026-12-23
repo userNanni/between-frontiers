@@ -5,7 +5,8 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::treaty::{Currency, Pledge};
 use bf_ui_kit::theme::{sans, sans_semibold};
-use bf_ui_kit::tokens::{color, radius, size, space};
+use bf_ui_kit::tokens::{radius, size, space};
+use bf_ui_kit::{dossier, figure, ink, on_paper, surface::Ink};
 use egui::{Rect, RichText, Sense, Ui, vec2};
 
 use super::government::TabContext;
@@ -32,11 +33,11 @@ fn pct(i18n: &I18n, x: f64) -> String {
     crate::text::share_text(i18n, x, 1)
 }
 
-fn standing_color(s: Standing) -> egui::Color32 {
+fn standing_color(ink: &Ink, s: Standing) -> egui::Color32 {
     match s {
-        Standing::Current => color::POSITIVE,
-        Standing::Arrears | Standing::Broken => color::DANGER,
-        Standing::Moratorium => color::ACCENT,
+        Standing::Current => ink.positive,
+        Standing::Arrears | Standing::Broken => ink.danger,
+        Standing::Moratorium => ink.accent,
     }
 }
 
@@ -137,22 +138,20 @@ const DOT: f32 = 14.0;
 const GAP: f32 = 10.0;
 
 fn widths(ui: &Ui, i18n: &I18n) -> Widths {
-    let w = |t: String, size: f32| {
-        ui.painter()
-            .layout_no_wrap(t, sans(size), color::TEXT)
-            .size()
-            .x
-    };
+    let wide =
+        |t: String, font: egui::FontId| ui.painter().layout_no_wrap(t, font, ink(ui).text).size().x;
+    let w = |t: String, size: f32| wide(t, sans(size));
+    let typed = |t: String| wide(t, figure(ui, sans(size::SMALL)));
     let money = [999_999_999_999.0, 99_999_999_999.0, 999_999_999.0]
         .into_iter()
-        .map(|x| w(money_short(i18n, x), size::SMALL))
+        .map(|x| typed(money_short(i18n, x)))
         .chain(
             ["ledger-col-balance", "ledger-col-annuity"]
                 .into_iter()
                 .map(|k| w(i18n.tr(k), size::CAPTION)),
         )
         .fold(0.0, f32::max);
-    let years = w("999".into(), size::SMALL).max(w(i18n.tr("ledger-col-years"), size::CAPTION));
+    let years = typed("999".into()).max(w(i18n.tr("ledger-col-years"), size::CAPTION));
     Widths {
         money: money.ceil() + 2.0,
         years: years.ceil() + 2.0,
@@ -193,10 +192,11 @@ fn number(ui: &mut Ui, rect: Rect, text: RichText) {
 
 fn header(ui: &mut Ui, i18n: &I18n, w: &Widths) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::hover());
+    let tone = ink(ui).text_faint;
     let faint = |k: &str| {
         RichText::new(i18n.tr(k))
             .font(sans(size::CAPTION))
-            .color(color::TEXT_FAINT)
+            .color(tone)
     };
     let c = columns(r.shrink2(vec2(space::SM, 0.0)), w);
     cell(ui, c[0], faint("ledger-col-country"), false);
@@ -216,19 +216,26 @@ fn row(ui: &mut Ui, cx: &mut TabContext<'_>, l: &Line, w: &Widths) {
             r,
             radius::SM,
             if selected {
-                color::ACCENT_SOFT
+                ink(ui).accent_soft
             } else {
-                color::SURFACE_HOVER
+                ink(ui).hover
             },
         );
     }
-    let text = |s: String| RichText::new(s).font(sans(size::SMALL)).color(color::TEXT);
+    let tone = ink(ui).text;
+    let font = figure(ui, sans(size::SMALL));
+    let sum = |s: String| RichText::new(s).font(font.clone()).color(tone);
     let c = columns(r.shrink2(vec2(space::SM, 0.0)), w);
-    cell(ui, c[0], text(name), false);
+    cell(
+        ui,
+        c[0],
+        RichText::new(name).font(sans(size::SMALL)).color(tone),
+        false,
+    );
     // The table's sums short ("US$ 673 mi"), whole; the detail has them in full.
-    number(ui, c[1], text(money_short(i18n, l.principal)));
-    number(ui, c[2], text(money_short(i18n, l.annuity)));
-    number(ui, c[3], text(l.years_left.to_string()));
+    number(ui, c[1], sum(money_short(i18n, l.principal)));
+    number(ui, c[2], sum(money_short(i18n, l.annuity)));
+    number(ui, c[3], sum(l.years_left.to_string()));
     // The standing as a coloured dot; its name on hover and in the detail.
     let dot = ui.interact(
         c[4],
@@ -236,7 +243,7 @@ fn row(ui: &mut Ui, cx: &mut TabContext<'_>, l: &Line, w: &Widths) {
         Sense::hover(),
     );
     ui.painter()
-        .circle_filled(c[4].center(), 4.5, standing_color(l.standing));
+        .circle_filled(c[4].center(), 4.5, standing_color(ink(ui), l.standing));
     dot.on_hover_text(i18n.tr(l.standing.key()));
     let typed = keys::item(
         ui,
@@ -267,7 +274,14 @@ fn totals(ui: &mut Ui, i18n: &I18n, lines: &[&Line]) {
             &[("arrears", Arg::String(money(i18n, arrears)))],
         ));
     }
-    bf_ui_kit::small(ui, &text);
+    if !on_paper(ui) {
+        bf_ui_kit::small(ui, &text);
+        return;
+    }
+    bf_ui_kit::gap(ui, space::XS);
+    let line = ui.scope(|ui| bf_ui_kit::small(ui, &text)).response.rect;
+    dossier::total_lines(ui, line.expand2(vec2(0.0, space::XXS)));
+    bf_ui_kit::gap(ui, space::XS);
 }
 
 /// Who owes whom, and by which agreement.
@@ -286,7 +300,7 @@ fn detail_head(ui: &mut Ui, cx: &TabContext<'_>, v: &LedgerView) {
             &[("country", Arg::String(country_name(i18n, &l.other)))],
         ))
         .font(sans_semibold(size::BODY))
-        .color(color::TEXT),
+        .color(ink(ui).text),
     );
     bf_ui_kit::muted(ui, &treaty_name(i18n, &l.treaty));
     bf_ui_kit::gap(ui, space::SM);
@@ -346,7 +360,7 @@ fn detail(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
         ui.label(
             RichText::new(i18n.tr(l.standing.key()))
                 .font(sans(size::SMALL))
-                .color(standing_color(l.standing)),
+                .color(standing_color(ink(ui), l.standing)),
         )
         .on_hover_text(i18n.tr(&format!("{}-tip", l.standing.key())));
     });
