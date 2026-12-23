@@ -282,6 +282,8 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
   já gasta continua saindo das outras compras. O país que o jogador assume perde a sobretaxa no janeiro
   seguinte. **Limite:** com o dividendo da paz (`peace_dividend`) ligado, a queda do gasto baixa o imposto pelas
   duas regras; medir antes de ligar as duas juntas.
+  Com `taxes_climb_back` ligada, a receita que essa regra compara com o caixa já inclui a sobretaxa: enquanto
+  o país se rearma, o corte de imposto fica mais difícil e a volta às alíquotas históricas, mais fácil.
 - **Ritmo de leitura:** a ameaça é lida uma vez por trimestre (as medidas de relações são quase
   todo o custo, cerca de 12 ms); quem está em guerra replaneja todo mês.
 - **Painel do país**, em "Poder e relações": a meta, o gasto de agora e o piso; o que a segura

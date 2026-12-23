@@ -768,7 +768,7 @@ fn january_moves_the_debt_to_the_taxes() {
     let w = s.world();
     for tag in ["JAP", "GBR", "GER"] {
         let mut m = w.econ.markets[index(w, tag)].clone();
-        yearly_taxes(&mut m, 1926);
+        yearly_taxes(&mut m, 1926, false);
         let plain = m.budget.clone();
         let fund = Fund {
             extra: 5_000,
@@ -787,7 +787,7 @@ fn january_moves_the_debt_to_the_taxes() {
         assert!(up(&m.budget) > up(&plain), "{tag}");
         // A fund no tax can pay stops at the ceiling.
         let mut m2 = m.clone();
-        yearly_taxes(&mut m2, 1926);
+        yearly_taxes(&mut m2, 1926, false);
         let all = january(
             &mut m2,
             1926,
@@ -803,7 +803,7 @@ fn january_moves_the_debt_to_the_taxes() {
             "{tag}: {all:?}"
         );
         // Nothing to pay: the rates are the rule's.
-        yearly_taxes(&mut m, 1926);
+        yearly_taxes(&mut m, 1926, false);
         let rule = m.budget.clone();
         assert_eq!(january(&mut m, 1926, Fund::default()), Fund::default());
         assert_eq!(m.budget, rule, "{tag}");
