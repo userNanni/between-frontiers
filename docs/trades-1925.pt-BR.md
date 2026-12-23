@@ -657,6 +657,28 @@ lavouras 31 a 41 % maior.
 salto de 1920 a 1925 já está nos 7,4 % da partida e entra de novo. Contados de 1925, os efeitos de ano da tabela 5 somam 1,17
 até 1940 e 1,42 até 1950; a regra soma 1,41 e 2,35. A tabela acima é a da regra como está escrita, com o erro.
 
+**A regra do ganho corrigida (c2), medida e reprovada.** Uma mudança só: os efeitos de ano da tabela 5 contados de 1925, em
+reta entre os anos da tabela. Está só no binário de estudo, não no código deste ramo. A previsão foi escrita antes de rodar:
+a regra aplicada à razão preço/salário medida na versão com o erro. 3 pares de 36 anos; previsão em % do mercado inteiro.
+
+| | critério | medido | mercado, previsto | mercado, medido |
+|---|---|---|---|---|
+| EUA, estados próprios, 1930 | 13,5 ± 8 | 22,6–23,6, **não** | 22 | 18 |
+| 1940 | 23,1 ± 8 | 48,0–50,4, **não** | 46 | 45 |
+| 1950 | 46,9 ± 8 | 45,0–47,4 | 47 | 43 |
+| 1959 | 72,3 ± 8 | 66,1–69,0 | 77 | 74 |
+| Índia, 1940 e 1950 | até 2 e 5 | 2,1–2,2 **não** e 3,5 | 2,1 e 3,7 | 2,1–2,2 e 3,5 |
+| China, 1940 e 1950 | até 2 e 5 | 1,7 e 2,5 | 1,7 e 2,7 | 1,7 e 2,5 |
+| Japão, 1940 e 1950 | até 2 e 5 | 3,0–3,4 e 5,7–5,9, **não** | 3,2 e 7,0 | 3,0–3,4 e 5,7–5,9 |
+| França, 1950 e 1960 | 5–20 e 35–80 | 6,8–7,4 e 20–22 **não** | 9 e 32 (1959) | 6,8–7,4 e 20–22 |
+| Alemanha, 1950 e 1960 | 5–20 e 35–80 | 9,7–9,9 e 25–28 **não** | 10 e 28 (1959) | 9,7–9,9 e 25–28 |
+
+O PIB do mundo de 1950 fica 5,0 a 5,8 % menor que sem regra. A previsão listou que os EUA (1930 e 1940), o Japão e a Índia
+reprovariam. **Deixou de listar a Europa de 1960**, que a própria tabela dela já mostrava abaixo do piso.
+
+O excesso dos EUA em 1940 vem da razão preço/salário, que cai à metade porque o salário do campo sobe. O atraso da Europa é da
+própria equação, que é americana.
+
 ## Fontes e direitos
 
 Só números isolados, com citação; nenhuma tabela entrou no repositório. Nada de JST nem de COW.
