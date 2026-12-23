@@ -100,6 +100,7 @@ Britânica até 1937, como parte dele.
 | `assets/map/provinces.png` | PNG cinza de 16 bits, 8192 × 4103. Pixel = id da província (1..N); 0 = água |
 | `assets/map/provinces.ron` | `MapFile` de `bf_sim::scenario`: meta, uma linha por província e uma por estado |
 | `assets/map/provinces.arcs` | Divisas das províncias em arcos vetoriais, no espaço da `provinces.png`; gerado por `bf-mapgen arcs` (ver "Divisas em arcos") |
+| `assets/map/rivers.arcs` | Rios do mapa de perto, no mesmo espaço; gerado por `bf-mapgen rivers` (ver "Rios e ondas de perto") |
 | `assets/map/ATTRIBUTION.md` | Crédito ao Natural Earth |
 | `target-preview/*.png` | Prévia por dono (`owners-*`) e por estado (`states-*`), com bordas e recortes de conferência. Não vai para o git |
 
@@ -600,6 +601,67 @@ registra o motivo no log e continua com a `provinces.png` em todas as distância
 **Testes.** `cargo test -p bf-client --lib map::` confere que os triângulos cobrem a área exata de
 cada província e que os blocos não deixam nada de fora. `tests/shots_borders.rs` (com `--ignored`)
 grava o antes e o depois de Bélgica, Renânia, Egeu e do mapa de clima, e mede o custo por quadro.
+
+## O chão visto de perto
+
+De perto, o mapa político mostra o chão: a cor da terra conforme o clima, as lavouras e o pasto. A
+cor do país fica forte junto à fronteira e na costa e enfraquece para dentro, sem sumir: num quadro
+sem fronteira, a terra ainda diz de quem é. O código fica em
+`crates/bf-client/src/map/ground.rs` e nas funções `plots` e `ground_at` de `map.wgsl`.
+
+**Quando aparece.** Aos poucos, entre 1 e 2,5 pixels por texel (`GROUND_FROM` e `GROUND_FULL`). De
+longe nada muda. Só a lente política o mostra, porque as outras falam pela cor. A opção "Terreno e
+lavouras no mapa visto de perto", em Ajustes, o desliga.
+
+**De onde vem.** De `land.ron`, por estado: os climas e as áreas de lavoura, pasto e floresta de
+1925. O desenho não acompanha a partida. Na carga, os valores vão para uma grade de 8 × 8 texels por
+célula, borrada só sobre a terra, para que o chão não mude de repente numa divisa. Os talhões são um
+desenho feito no shader: a quantidade segue a parte do estado que é lavoura, mas o lugar de cada um
+não vem de dado nenhum.
+
+**Limites.** Como o dado é por estado, um vale fértil num estado de deserto aparece como deserto: é o
+caso do Nilo. Num país pequeno, tudo está perto da fronteira e quase só se vê a cor dele.
+
+**Quanto custa.** A grade tem 1024 × 513 células e ocupa 3,2 MB; montá-la leva uns 65 ms, uma vez,
+na carga. Por quadro, em 1920 × 1080 numa Radeon Vega integrada, com a máquina ocupada e contando a
+leitura da imagem de volta (mediana, câmera parada, desligado → ligado):
+
+| Zoom (px por texel) | Desligado | Ligado |
+| --- | --- | --- |
+| 0,3 (longe) | 39,6 ms | 40,0 ms |
+| 1,05 | 29,7 ms | 35,1 ms |
+| 1,7 | 45,4 ms | 51,1 ms |
+| 2,5 | 30,2 ms | 37,4 ms |
+| 6 (o mais perto) | 45,2 ms | 56,3 ms |
+
+O que vale é a diferença entre as colunas: de 5 a 11 ms de perto, quase nada de longe. A medida se
+refaz com `cargo test -p bf-client --release --test shots_ground frame_cost -- --ignored --nocapture`.
+
+## Rios e ondas de perto
+
+Os rios e as ondas da costa aparecem junto com o chão: na lente política, na mesma aproximação e com
+a mesma opção em Ajustes. São só desenho; a simulação não os lê.
+
+**De onde vêm os rios.** Do Natural Earth 1:10m, rios e linhas centrais de lagos, versão 5.0.0,
+domínio público. `cargo run -p bf-mapgen --release -- rivers` projeta as linhas, simplifica com a
+tolerância das divisas e grava `assets/map/rivers.arcs`: 2265 linhas, 203632 pontos, 467 KB. O formato
+é o do `provinces.arcs`, com outro sentido para os lados: `left` é a ordem de grandeza do rio na fonte
+mais 1 (1 para os maiores) e `right` é sempre 0. Os canais ficam fora. A linha que passa dentro de um
+lago fica: a água a esconde, e onde uma represa atual é terra no mapa o rio continua inteiro.
+
+**Como desenha.** Os rios vão para uma terceira textura do tamanho da tela, pelo mesmo caminho das
+divisas (`vs_river`, em `vector.wgsl`). Os grandes aparecem primeiro e mais largos; os pequenos, só
+mais perto. Ficam por baixo das divisas, porque muitas seguem um rio. Sem o arquivo, o cliente
+registra o motivo no log e segue sem rios.
+
+**Ondas.** De perto, as duas faixas claras ao longo da costa dão lugar a linhas finas, cada vez mais
+espaçadas e fracas longe da terra. Não se mexem: o mapa parado não precisa ser redesenhado.
+
+**Limite.** Os cursos são os de hoje, não os de 1925.
+
+**Quanto custa.** Chão, rios e ondas juntos, na mesma medida da seção anterior (câmera parada,
+desligado → ligado): 42,7 → 44,3 ms de longe (0,3), 39,3 → 45,2 em 1,05, 39,5 → 46,9 em 1,7,
+41,6 → 50,9 em 2,5 e 41,5 → 52,2 no mais perto (6).
 
 ## Fronteiras entre estados
 

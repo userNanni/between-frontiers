@@ -73,6 +73,10 @@
     // war under way on the winning side when the losing side holds its stake (thresholds of
     // data/diplomacy/shadow.ron). Needs `war`. Off: only the agreements' calls.
     ai_join_war: false,
+    // GV1 (docs/ai.pt-BR.md, "Terra perdida e minoria"), with ai_crisis: the AI demands too the
+    // states it held in 1925 and lost to the other, and those over the border where most people
+    // are of its culture, by the same thresholds. Off: only the claims of claims.ron.
+    ai_land_demands: false,
     // IA15 (docs/ai.pt-BR.md): each January a country without a player moves its conscription
     // law, its months of service and its research focus by its military budget over its forces'
     // floor (data/military/peace.ron, ai_mobilise). Needs ai_budget.
@@ -184,6 +188,11 @@
     // with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     // part vanishes that month.
     claim_fades: false,
+    // GV1 (docs/relations.pt-BR.md, "A tensão das agendas"), with history_agendas: an agenda that
+    // rearms against a country raises the hostility between the two, over years while its
+    // condition holds, and the tension fades after (relations.ron, `agenda_tension`). Off: the
+    // agendas weigh only in the AI's own choices.
+    agenda_tension: false,
     // The monthly step of the agreements in force (`docs/treaties.pt-BR.md`, "o teste mensal"):
     // tribute paid and tested, and an agreement with a fixed term ends when it runs out.
     // Off: nothing is paid and agreements never end by their term.
@@ -298,6 +307,10 @@
     // and eats is income, at base prices, on the state's screen and in the fall of the farm
     // income `lost_living` reads. Off: only money counts.
     own_food_is_income: false,
+    // GT1 (`econ::farm_pay`, docs/land-people.pt-BR.md): a farm weighs its methods, to switch and
+    // for a new level, with what the land pays in the country over the last year. Off: with the
+    // country's average pay, towns included.
+    farm_wage_picks_method: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
@@ -311,10 +324,17 @@
     // ordered buys nothing for the depot, and the AI's military target goes to zero. Off: its
     // whole military ceiling fills a depot nobody uses.
     no_army_no_orders: false,
+    // AE1 C: only the first half of the rule above. The depot buys nothing, the AI's military target
+    // stays, and the unspent money stays in the treasury. Off: as above.
+    no_army_no_purchases: false,
     // The AI's peace budget at the pace of its rule (`war::budget::peace_budget`; IA5: half a point
     // of GDP a year up, a tenth of the gap a month down). Needs ai_budget. Off: a month's step
     // rounds to zero, and in peace the budget hardly ever rises.
     peace_budget_pace: false,
+    // GV4 (`war::rearm`): in peace the AI's military budget closes a third of the gap to its target
+    // a year, at least half a point of GDP; taxes pay the excess, and debt the rest. Needs
+    // peace_budget_pace. Off: half a point a year at most, out of the other purchases.
+    peace_budget_gap: false,
     // AE1a (`war::founding`): a colony that leaves by agreement takes its share of the metropole's
     // colonial troops, and a country born during the campaign raises its army a class each January
     // toward the median of the countries with its military law, within its budget. Off: it has no
@@ -601,6 +621,10 @@
     // metropole's self-rule holds for its units of the same bond (data/borders/colonial_bonds.ron),
     // not by the law for every colony. Read only with `independence`. Off: the law `trusteeship`.
     self_rule_by_bond: false,
+    // The army of a new country (the owner's LM1, `docs/borders.pt-BR.md`, "Leis do país novo"): born
+    // of a secession, it starts with volunteers instead of its old owner's conscription; ai_mobilise
+    // raises the law if a threat lasts. Off: it keeps the old owner's law.
+    born_volunteers: false,
     // The debt at a secession (decision NLD3): the public debt follows the income of every state
     // that leaves, colonies included (the Round Table of 1949). Off: a colony is born without.
     secession_debt: false,

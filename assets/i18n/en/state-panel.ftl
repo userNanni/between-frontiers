@@ -7,6 +7,7 @@ state-panel-gdp = GDP (estimated)
 state-panel-gdp-note = share of the country's GDP by household income
 state-panel-income = Income per head
 state-panel-income-own-food = of which { $food } is food they grow for themselves
+state-panel-hand-pay = A hand earns { $land } a week on the land and { $town } in the towns. Farms weigh their machines against what the land pays in the whole country, averaged over a year.
 state-panel-urban = Urbanization
 state-panel-buildings = Buildings: { $levels } levels ({ $state } state), { $output } of output a year
 state-panel-switch-month = This state's buildings review their methods in { $month } (gradual switching).

@@ -17,8 +17,8 @@ use bf_i18n::{Arg, I18n};
 use bf_sim::econ::levers::{Bottleneck, WorkKey};
 use bf_sim::econ::state::PUBLIC_CATEGORIES;
 use bf_sim::game::GameCommand;
-use bf_ui_kit::tokens::{color, radius, size, space};
-use bf_ui_kit::{Button, ButtonSize};
+use bf_ui_kit::tokens::{radius, size, space};
+use bf_ui_kit::{Button, ButtonSize, figure, ink};
 use egui::{Align, Layout, Rect, RichText, Sense, Ui, vec2};
 use laplace_schelling::calendar::Date;
 
@@ -121,6 +121,23 @@ fn rows_in_order<'a>(view: &'a WorksView, draft: Option<&[WorkKey]>) -> Vec<&'a 
     rows
 }
 
+/// The font of a cell `w` wide: a number ("45 %", "US$ 3,2 mi") is typed on paper where it fits;
+/// words and dates are not.
+fn cell_font(ui: &Ui, text: &str, w: f32) -> egui::FontId {
+    let sans = bf_ui_kit::theme::sans(size::SMALL);
+    let number = text
+        .trim_start_matches("US")
+        .starts_with(|c: char| c.is_ascii_digit() || matches!(c, '$' | '−'));
+    if !number {
+        return sans;
+    }
+    let typed = figure(ui, sans.clone());
+    let wide = ui
+        .painter()
+        .layout_no_wrap(text.to_owned(), typed.clone(), ink(ui).text);
+    if wide.size().x <= w { typed } else { sans }
+}
+
 /// A text cell of a line, its left edge at `x` and `w` wide; never shortened.
 fn cell(ui: &mut Ui, top: f32, x: f32, w: f32, text: &str, tint: egui::Color32, right: bool) {
     let r = Rect::from_min_size(egui::pos2(x, top), vec2(w, ROW));
@@ -131,13 +148,9 @@ fn cell(ui: &mut Ui, top: f32, x: f32, w: f32, text: &str, tint: egui::Color32, 
     };
     ui.scope_builder(egui::UiBuilder::new().max_rect(r).layout(layout), |ui| {
         ui.add(
-            egui::Label::new(
-                RichText::new(text)
-                    .font(bf_ui_kit::theme::sans(size::SMALL))
-                    .color(tint),
-            )
-            .selectable(false)
-            .wrap_mode(egui::TextWrapMode::Extend),
+            egui::Label::new(RichText::new(text).font(cell_font(ui, text, w)).color(tint))
+                .selectable(false)
+                .wrap_mode(egui::TextWrapMode::Extend),
         );
     });
 }
@@ -209,8 +222,8 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
                 bf_ui_kit::small(ui, label);
                 ui.label(
                     RichText::new(value)
-                        .font(bf_ui_kit::theme::sans_semibold(size::BODY))
-                        .color(color::TEXT),
+                        .font(figure(ui, bf_ui_kit::theme::sans_semibold(size::BODY)))
+                        .color(ink(ui).text),
                 );
             });
         };
@@ -236,7 +249,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             ui.label(
                 RichText::new(line)
                     .font(bf_ui_kit::theme::sans(size::SMALL))
-                    .color(color::DANGER),
+                    .color(ink(ui).danger),
             );
         }
         None => {
@@ -319,7 +332,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         ui.label(
             RichText::new(i18n.tr("works-only-mine"))
                 .font(bf_ui_kit::theme::sans(size::SMALL))
-                .color(color::TEXT),
+                .color(ink(ui).text),
         );
     });
     bf_ui_kit::gap(ui, space::XS);
@@ -331,7 +344,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         // Header.
         let (head, _) = ui.allocate_exact_size(vec2(width, ROW), Sense::hover());
         let mut x = head.left() + cols.num;
-        let muted = color::TEXT_MUTED;
+        let muted = ink(ui).text_muted;
         name_cell(
             ui,
             head.top(),
@@ -375,18 +388,18 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         let (line, _) = ui.allocate_exact_size(vec2(width, ROW), Sense::hover());
         if i % 2 == 0 {
             ui.painter()
-                .rect_filled(line, 0.0, color::SURFACE_HOVER.gamma_multiply(0.5));
+                .rect_filled(line, 0.0, ink(ui).hover.gamma_multiply(0.5));
         }
         let top = line.top();
         let mut x = line.left();
-        let tint = color::TEXT;
+        let tint = ink(ui).text;
         cell(
             ui,
             top,
             x,
             cols.num - space::SM,
             &(i + 1).to_string(),
-            color::TEXT_MUTED,
+            ink(ui).text_muted,
             true,
         );
         x += cols.num;
@@ -407,13 +420,16 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         x += cols.state;
         // Progress: a bar and the share done.
         let bar = Rect::from_min_size(egui::pos2(x, line.center().y - 3.0), vec2(BAR, 6.0));
-        ui.painter()
-            .rect_filled(bar, radius::SM, color::SURFACE_HOVER);
-        ui.painter().rect_filled(
-            Rect::from_min_size(bar.min, vec2(BAR * r.progress.clamp(0.0, 1.0) as f32, 6.0)),
-            radius::SM,
-            color::ACCENT,
-        );
+        if bf_ui_kit::on_paper(ui) {
+            super::gov_ui::share_bar(ui, bar, r.progress as f32, ink(ui).accent, true);
+        } else {
+            ui.painter().rect_filled(bar, radius::SM, ink(ui).hover);
+            ui.painter().rect_filled(
+                Rect::from_min_size(bar.min, vec2(BAR * r.progress.clamp(0.0, 1.0) as f32, 6.0)),
+                radius::SM,
+                ink(ui).accent,
+            );
+        }
         cell(
             ui,
             top,
@@ -493,7 +509,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
                 ui.label(
                     RichText::new(i18n.tr("works-cancel-explain"))
                         .font(bf_ui_kit::theme::sans(size::SMALL))
-                        .color(color::DANGER),
+                        .color(ink(ui).danger),
                 );
                 let yes = Button::danger(&i18n.tr("works-cancel-yes"))
                     .size(ButtonSize::Small)
@@ -547,7 +563,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
                 let (line, _) = ui.allocate_exact_size(vec2(width, ROW), Sense::hover());
                 let top = line.top();
                 let mut x = line.left() + cols.num;
-                let tint = color::TEXT_MUTED;
+                let tint = ink(ui).text_muted;
                 name_cell(
                     ui,
                     top,
@@ -657,7 +673,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     );
     let state_w = (width - 3.0 * 130.0 - 170.0).max(180.0);
     let (head, _) = ui.allocate_exact_size(vec2(width, ROW), Sense::hover());
-    let muted = color::TEXT_MUTED;
+    let muted = ink(ui).text_muted;
     let mut x = head.left();
     name_cell(
         ui,
@@ -701,11 +717,11 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         let (line, _) = ui.allocate_exact_size(vec2(width, ROW), Sense::hover());
         if k % 2 == 0 {
             ui.painter()
-                .rect_filled(line, 0.0, color::SURFACE_HOVER.gamma_multiply(0.5));
+                .rect_filled(line, 0.0, ink(ui).hover.gamma_multiply(0.5));
         }
         let top = line.top();
         let mut x = line.left();
-        let tint = color::TEXT;
+        let tint = ink(ui).text;
         name_cell(
             ui,
             top,
@@ -859,16 +875,16 @@ fn kinds_by_sector(
                 egui::WidgetInfo::selected(egui::Role::Button, true, picked, &label)
             });
             let fill = if picked {
-                color::ACCENT.gamma_multiply(0.22)
+                ink(ui).accent.gamma_multiply(0.22)
             } else if resp.hovered() {
-                color::SURFACE_HOVER
+                ink(ui).hover
             } else {
                 egui::Color32::TRANSPARENT
             };
             let painter = ui.painter();
             painter.rect_filled(rect, radius::ROW, fill);
             let y = rect.center().y;
-            let tint = if picked { color::ACCENT } else { color::TEXT };
+            let tint = if picked { ink(ui).accent } else { ink(ui).text };
             painter.text(
                 egui::pos2(rect.left() + space::MD, y),
                 egui::Align2::LEFT_CENTER,
@@ -882,14 +898,14 @@ fn kinds_by_sector(
                 egui::Align2::RIGHT_CENTER,
                 &fits,
                 font.clone(),
-                color::TEXT_MUTED,
+                ink(ui).text_muted,
             );
             painter.text(
                 egui::pos2(rect.right() - space::MD, y),
                 egui::Align2::RIGHT_CENTER,
                 &cost,
                 font.clone(),
-                color::TEXT,
+                ink(ui).text,
             );
             if resp.clicked()
                 || keys::item(
