@@ -3112,8 +3112,8 @@ fila e sem mobilização:
 encomenda de tropa reabre a compra na mesma semana e a meta na revisão seguinte.
 
 **Medida** (2026-12-22, perfil rd1 de 92 chaves, uma rodada de 101 anos cada; dados em
-`bf-study-data/war-cal/ae1`). A terceira coluna é uma variante de estudo, que não está no código: corta a
-compra e deixa a meta militar como estava. As linhas "sem exército" somam os países sem nenhum soldado no ano
+`bf-study-data/war-cal/ae1`). A terceira coluna é a opção C (abaixo), medida então como variante de
+estudo: corta a compra e deixa a meta militar como estava. As linhas "sem exército" somam os países sem nenhum soldado no ano
 (105 em 2022).
 
 | | sem | a regra | só a compra cortada |
@@ -3141,6 +3141,18 @@ compra e deixa a meta militar como estava. As linhas "sem exército" somam os pa
   assim; `equip_abroad` abre a compra no exterior.
 - País que escolhe não ter exército não é um caso à parte (AE1b, decisão do dono de 2026-12-22): para o jogo
   ele é igual ao que nunca teve.
+
+### Só a compra cortada (AE1 C, chave `no_army_no_purchases`, desligada)
+
+Decisão do dono de 2026-12-23. É a primeira metade da AE1 A: o mesmo país, em paz, não compra para o depósito,
+mas a meta militar da IA dele fica como estava. O dinheiro que não vira arma fica no Tesouro e segue as regras de
+qualquer caixa: abate dívida, permite baixar imposto ou abre escola. Com as duas chaves ligadas vale a AE1 A,
+que também leva a meta a zero.
+
+**O que falta antes de ir ao perfil.** Na medida de 2026-12-22 (tabela acima) esta variante terminou fora da faixa
+de cinco sementes: 8.070 milhões de pessoas em 2025, contra 8.224 a 8.264, e PIB de 102,6 trilhões em 2022, contra
+103,2 a 103,5. A chave só vai ao dono depois de uma rodada de 101 anos com o código de hoje, com nascimentos e
+expectativa de vida ao lado, que diga se o resultado se repete.
 
 ### O exército do país novo (AE1a, chave `founding_army`, desligada)
 
