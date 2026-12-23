@@ -6,10 +6,12 @@ use std::path::PathBuf;
 
 use bf_sim::data::GameData;
 
-/// Levels of each building in the world as the game starts, after every cut of the seed.
+/// Levels of each building in the world as the game starts, after every cut of the seed, with the
+/// profile `rd1` and `rules` on top of it.
 fn levels(rules: &str) -> BTreeMap<String, i64> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let d = GameData::load_with(&root, rules).unwrap_or_else(|e| panic!("{e}"));
+    let rd1 = GameData::profile(&root.join("data"), "rd1").unwrap_or_else(|e| panic!("{e}"));
+    let d = GameData::load_with(&root, &format!("{rd1},{rules}")).unwrap_or_else(|e| panic!("{e}"));
     let mut out = BTreeMap::new();
     for p in d.new_world().econ.regions.iter().flat_map(|r| &r.plants) {
         let key = &d.catalogue.buildings[usize::from(p.kind)].key;
@@ -18,7 +20,7 @@ fn levels(rules: &str) -> BTreeMap<String, i64> {
     out
 }
 
-/// With the farms that ask for no fertilizer yet (GT1, GT2, GT5), the world wants 3.6 plants of
+/// With `rd1` and the farms that ask for no fertilizer yet (GT1, GT2, GT5), the world wants 3.6 plants of
 /// it for its explosives and started with none; the switch lays at least half of them.
 #[test]
 fn the_world_starts_with_its_fertilizer_plants() {
