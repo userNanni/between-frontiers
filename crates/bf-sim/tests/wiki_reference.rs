@@ -33,6 +33,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Independência: com o valor colonial e a guerra ligados, a metrópole pesa contra o custo o valor completo da colônia (tributo, mercado cativo, capital e colonos), e não só o tributo.",
     ),
     (
+        "agenda_tension",
+        "Com as agendas históricas ligadas, a agenda de quem se rearma contra um país aumenta a hostilidade entre os dois: a tensão sobe em cerca de 4 anos enquanto a condição da agenda vale e cai pela metade a cada 2 anos depois. Desligada, a agenda pesa só nas escolhas da própria IA.",
+    ),
+    (
         "ai_agreements",
         "Com as alianças da IA ligadas, o mais forte garante as fronteiras do mais fraco quando só ele honraria uma defesa mútua, dois países hostis com o inimigo principal em outro lugar assinam não agressão, e a IA propõe esses acordos ao jogador pela mesa.",
     ),
@@ -83,6 +87,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "ai_join_war",
         "Um país da IA entra numa guerra em curso, sem acordo que o chame, do lado que ganha, quando o lado que perde tem o que ele reivindica e a conta compensa.",
+    ),
+    (
+        "ai_land_demands",
+        "Com as crises da IA ligadas, um país da IA também exige os estados que tinha em 1925 e perdeu para o outro, e os do outro lado da fronteira onde a maioria é da sua cultura, com os mesmos limites de hostilidade, força e custo; ex-colônia não é exigida de volta. Desligada, só as reivindicações abertas viram exigência.",
     ),
     (
         "ai_mobilise",

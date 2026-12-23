@@ -304,6 +304,10 @@ pub struct GameWorld {
     /// switch `claim_fades`); empty while it is off. Written with the war.
     #[serde(default)]
     pub claim_memory: crate::claim_memory::ClaimMemory,
+    /// The tension the agendas make between two countries, month by month (`crate::agenda_tension`,
+    /// switch `agenda_tension`); empty while it is off. Written with the war.
+    #[serde(default)]
+    pub agenda_tension: crate::agenda_tension::AgendaTension,
 }
 
 impl HashState for GameWorld {
@@ -512,6 +516,11 @@ impl HashState for GameWorld {
             h.section("claim_memory");
             self.claim_memory.hash_state(h);
         }
+        // Worlds that keep none keep their hash.
+        if !self.agenda_tension.is_empty() {
+            h.section("agenda_tension");
+            self.agenda_tension.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -638,6 +647,7 @@ impl GameWorld {
             mood: Default::default(),
             remainders: Default::default(),
             claim_memory: Default::default(),
+            agenda_tension: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2062,6 +2072,8 @@ pub struct Rules {
     pub casus_belli: Option<Arc<crate::war::casus_belli::CasusBelliSetup>>,
     /// RV2: what an ended claim leaves in the hostility (`Switches::claim_fades`).
     pub claim_memory: Option<Arc<crate::claim_memory::ClaimMemorySetup>>,
+    /// GV1: the tension of the agendas that rearm (`Switches::agenda_tension`).
+    pub agenda_tension: Option<Arc<crate::agenda_tension::TensionSetup>>,
     /// H7: the historical characters, without effect (`Switches::characters`).
     pub characters: Option<Arc<crate::characters::CharactersSetup>>,
 }
@@ -2273,6 +2285,15 @@ pub struct Switches {
     /// with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     /// part vanishes that month.
     pub claim_fades: bool,
+    /// GV1 (`agenda_tension`, docs/relations.pt-BR.md, "A tensão das agendas"), with
+    /// `history_agendas`: an agenda that rearms against a country raises the hostility between
+    /// the two, over years while its condition holds, and the tension fades after. Off: the
+    /// agendas weigh only in the AI's own choices.
+    pub agenda_tension: bool,
+    /// GV1 (`shadow::AiCrisis`, docs/ai.pt-BR.md, "Terra perdida e minoria"), with `ai_crisis`:
+    /// the AI demands too the states it held in 1925 and lost to the other, and those over the
+    /// border where most people are of its culture, by IA13's thresholds. Off: only the claims.
+    pub ai_land_demands: bool,
     /// Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): demands with a
     /// deadline, answered by the AI by the force against the share asked for, and war declared
     /// on a refusal. Needs `forces`. Off: no crisis opens.
@@ -3013,6 +3034,7 @@ impl Switches {
     pub const NAMES: &'static [&'static str] = &[
         "account_by_people",
         "account_full_value",
+        "agenda_tension",
         "ai_agreements",
         "ai_alliance",
         "ai_budget",
@@ -3026,6 +3048,7 @@ impl Switches {
         "ai_fronts",
         "ai_honour",
         "ai_join_war",
+        "ai_land_demands",
         "ai_mobilise",
         "ai_nuclear",
         "ai_peace",
@@ -3202,6 +3225,7 @@ impl Switches {
             "ai_budget" => self.ai_budget = true,
             "ai_cause" => self.ai_cause = true,
             "ai_crisis" => self.ai_crisis = true,
+            "ai_land_demands" => self.ai_land_demands = true,
             "ai_currency" => self.ai_currency = true,
             "ai_deterrence" => self.ai_deterrence = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
@@ -3232,6 +3256,7 @@ impl Switches {
             "claim_land" => self.claim_land = true,
             "claim_treaty" => self.claim_treaty = true,
             "claim_fades" => self.claim_fades = true,
+            "agenda_tension" => self.agenda_tension = true,
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,
@@ -3487,6 +3512,7 @@ pub fn schedule_with_diag(
         history_pressure,
         casus_belli,
         claim_memory,
+        agenda_tension,
         characters,
     }) = rules
     {
@@ -3505,6 +3531,10 @@ pub fn schedule_with_diag(
         // RV2: what the ended claims leave in the hostility.
         if let Some(setup) = claim_memory {
             s.add(crate::claim_memory::ClaimMemoryMonth { setup });
+        }
+        // GV1: the tension of the agendas that rearm.
+        if let Some(setup) = agenda_tension {
+            s.add(crate::agenda_tension::AgendaTensionMonth { setup });
         }
         // H7: the characters appear and die; they write only their own record.
         if let Some(setup) = characters.clone() {

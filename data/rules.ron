@@ -73,6 +73,10 @@
     // war under way on the winning side when the losing side holds its stake (thresholds of
     // data/diplomacy/shadow.ron). Needs `war`. Off: only the agreements' calls.
     ai_join_war: false,
+    // GV1 (docs/ai.pt-BR.md, "Terra perdida e minoria"), with ai_crisis: the AI demands too the
+    // states it held in 1925 and lost to the other, and those over the border where most people
+    // are of its culture, by the same thresholds. Off: only the claims of claims.ron.
+    ai_land_demands: false,
     // IA15 (docs/ai.pt-BR.md): each January a country without a player moves its conscription
     // law, its months of service and its research focus by its military budget over its forces'
     // floor (data/military/peace.ron, ai_mobilise). Needs ai_budget.
@@ -184,6 +188,11 @@
     // with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     // part vanishes that month.
     claim_fades: false,
+    // GV1 (docs/relations.pt-BR.md, "A tensão das agendas"), with history_agendas: an agenda that
+    // rearms against a country raises the hostility between the two, over years while its
+    // condition holds, and the tension fades after (relations.ron, `agenda_tension`). Off: the
+    // agendas weigh only in the AI's own choices.
+    agenda_tension: false,
     // The monthly step of the agreements in force (`docs/treaties.pt-BR.md`, "o teste mensal"):
     // tribute paid and tested, and an agreement with a fixed term ends when it runs out.
     // Off: nothing is paid and agreements never end by their term.

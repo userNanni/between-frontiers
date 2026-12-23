@@ -188,7 +188,28 @@ fn unemployment_of(world: &GameWorld, c: usize) -> Fixed {
     }
 }
 
+impl Agenda {
+    /// Whether it makes tension with the countries it is against (`crate::agenda_tension`): it
+    /// rearms against them.
+    pub fn makes_tension(&self) -> bool {
+        self.rearm && self.weight > 0
+    }
+}
+
 impl AgendasSetup {
+    /// The agendas without those whose weight the hostility already holds
+    /// (`Switches::agenda_tension`): for who adds the agendas' weight to the hostility.
+    pub fn without_tension(&self) -> Self {
+        Self {
+            agendas: self
+                .agendas
+                .iter()
+                .filter(|a| !a.makes_tension())
+                .cloned()
+                .collect(),
+        }
+    }
+
     /// Whether each agenda holds now.
     pub fn active(&self, world: &GameWorld) -> Vec<bool> {
         let mut idle: BTreeMap<usize, Fixed> = BTreeMap::new();
