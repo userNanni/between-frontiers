@@ -352,9 +352,21 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) -
         .collect();
     fill(i, &p, &line, my);
     if let Some(b) = beside {
-        draw(i, &p, b, mood, x, |q| my(q.mood as f32), first, true);
+        draw(
+            i,
+            &p,
+            mood,
+            points(b, first, x, |q| my(q.mood as f32)),
+            true,
+        );
     }
-    draw(i, &p, &v.home, mood, x, |q| my(q.mood as f32), first, false);
+    draw(
+        i,
+        &p,
+        mood,
+        points(&v.home, first, x, |q| my(q.mood as f32)),
+        false,
+    );
 
     // The price over the value: from zero, with the line of 100 %, where it is worth its profit.
     let top = std::iter::once(&v.home)
@@ -379,16 +391,19 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) -
         Stroke::new(1.0, i.border_strong),
     );
     if let Some(b) = beside {
-        draw(i, &p, b, price, x, |q| py(f32::from(q.price)), first, true);
+        draw(
+            i,
+            &p,
+            price,
+            points(b, first, x, |q| py(f32::from(q.price))),
+            true,
+        );
     }
     draw(
         i,
         &p,
-        &v.home,
         price,
-        x,
-        |q| py(f32::from(q.price)),
-        first,
+        points(&v.home, first, x, |q| py(f32::from(q.price))),
         false,
     );
 
@@ -530,22 +545,22 @@ fn fill(i: &Ink, p: &egui::Painter, line: &[(f32, f32)], y: impl Fn(f32) -> f32)
     p.add(Shape::mesh(mesh));
 }
 
-fn draw(
-    i: &Ink,
-    p: &egui::Painter,
+/// The recorded months of a country from `first` on, placed on the chart.
+fn points(
     s: &MoodSeries,
-    r: Rect,
+    first: i32,
     x: impl Fn(i32) -> f32,
     y: impl Fn(&MoodAt) -> f32,
-    first: i32,
-    dashed: bool,
-) {
-    let line: Vec<Pos2> = s
-        .points
+) -> Vec<Pos2> {
+    s.points
         .iter()
         .filter(|q| q.at >= first)
         .map(|q| pos2(x(q.at), y(q)))
-        .collect();
+        .collect()
+}
+
+/// The line of the player's country, whole, or of the one beside it, dashed.
+fn draw(i: &Ink, p: &egui::Painter, r: Rect, line: Vec<Pos2>, dashed: bool) {
     let p = p.with_clip_rect(r.intersect(p.clip_rect()));
     if dashed {
         p.extend(Shape::dashed_line(&line, beside_stroke(i), 4.0, 3.0));

@@ -61,7 +61,8 @@ A colheita por hectare da época não era essa:
 No trigo, o hectare americano rendia 1,25 vez o indiano, e não 4,4. A comparação de 4,4 mistura todas as
 fazendas à mão, com misturas de cultura diferentes; a distância é grande demais para vir só disso.
 
-Os números foram conferidos na imagem das páginas do anuário do Instituto Internacional de Agricultura. No trigo do
+Os números foram conferidos na imagem das páginas 38, 39 e 46 a 49 do *International Statistical Year-Book 1926*, da
+Liga das Nações (Genebra, 1927), com dados do Instituto Internacional de Agricultura. No trigo do
 Japão, o anuário publica 12,5, mas a produção dividida pela área da mesma tabela (7.260 ÷ 497) dá 14,6; a tabela
 acima usa o publicado. A China não aparece nessas páginas.
 
@@ -249,7 +250,7 @@ continua parado até o GT2 fechar.
 | Ativos da Argentina, 1947 | [UN Statistical Yearbook 1955](https://archive.org/details/united-nations-statistical-yearbook_1955), p. 61 |
 | China, 1933 | [Maddison, *Chinese Economic Performance*](http://piketty.pse.ens.fr/files/Maddison07.pdf), p. 77, 114, 172 |
 | Brasil, 1920 e 1940 | [IBGE, Censo Agropecuário 1975](https://biblioteca.ibge.gov.br/visualizacao/periodicos/320/agro_1975_v14_br.pdf), confronto dos censos |
-| Área e colheita por hectare, 1909–25 | [Anuário do Instituto Internacional de Agricultura, reprodução](https://istmat.org/files/uploads/49491/5_strany_mira_-_proizvodstvo.pdf), tabelas 7, 13 e 14 |
+| Área e colheita por hectare, 1909–25 | [*International Statistical Year-Book 1926*, Liga das Nações (Genebra, 1927), reprodução](https://istmat.org/files/uploads/49491/5_strany_mira_-_proizvodstvo.pdf), tabelas 7, 13 e 14, p. 38, 39 e 46 a 49 |
 | Lewis 1954 | [texto](https://la.utexas.edu/users/hcleaver/368/368lewistable.pdf), p. 6–7 da reimpressão |
 | Hayami e Ruttan 1969; Akino e Hayami 1973 | [14272](https://ageconsearch.umn.edu/record/14272/files/p69-24.pdf), [13486](https://ageconsearch.umn.edu/record/13486/files/21546.pdf) |
 | Gripe de 1918 na Índia | [Donaldson e Keniston, preliminar](https://swlb1.aeaweb.org/conference/2020/preliminary/paper/THR2d53S), [Fenske e outros](https://warwick.ac.uk/fac/soc/economics/research/workingpapers/2020/twerp_1286_-_fenske.pdf) |

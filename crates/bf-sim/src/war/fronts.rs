@@ -24,6 +24,7 @@
 //! war, nothing here exists, and the game is the one before.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use laplace_schelling::Fixed;
 use laplace_schelling::hash::{HashState, StateHasher};
@@ -61,20 +62,28 @@ pub struct AiFrontRules {
     pub reserve_share: u32,
 }
 
-/// FN13, resolved: the rules and, by country, the map states it claims with the claim's years
-/// (`claims.ron`, `states`, `from`, `until`).
+/// A state a country claims: the state, the claim's holder, and its years (from, until).
+pub type ClaimedState = (u16, u16, i32, Option<i32>);
+
+/// FN13, resolved: the rules and, by country, the map states it claims with the claim's holder
+/// and years (`claims.ron`, `states`, `holder`, `from`, `until`).
 #[derive(Clone, Debug)]
 pub struct AiFronts {
     pub rules: AiFrontRules,
-    pub claims: BTreeMap<u16, Vec<(u16, i32, Option<i32>)>>,
+    pub claims: BTreeMap<u16, Vec<ClaimedState>>,
+    /// The land behind the claims (`Switches::claim_land`).
+    pub claim_land: Arc<crate::relations::ClaimLand>,
 }
 
 impl AiFronts {
     /// Whether country `c` claims map state `state` in `year`.
-    pub fn claims(&self, c: u16, state: u16, year: i32) -> bool {
+    pub fn claims(&self, world: &GameWorld, c: u16, state: u16, year: i32) -> bool {
         self.claims.get(&c).is_some_and(|l| {
-            l.iter().any(|&(s, from, until)| {
-                s == state && from <= year && until.is_none_or(|u| year <= u)
+            l.iter().any(|&(s, holder, from, until)| {
+                s == state
+                    && from <= year
+                    && until.is_none_or(|u| year <= u)
+                    && self.claim_land.weighs(world, c, holder)
             })
         })
     }

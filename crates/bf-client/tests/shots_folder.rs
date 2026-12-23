@@ -21,7 +21,8 @@ fn the_folder_tabs() {
     let rules = bf_sim::data::GameData::profile(&root().join("data"), "rd1").expect("rd1");
     let rules = format!("{rules},share_market,market_mood");
     env.set(&rules);
-    let switches = bf_sim::game::Switches::parse(&rules).expect("switches");
+    // The switches of the game, `data/rules.ron` with the profile on top, not the profile alone.
+    let switches = bf_sim::data::GameData::switches_in(&root().join("data")).expect("switches");
     let s = session(TAG, Date::new(1926, 7, 1), switches);
     let user = std::env::temp_dir().join(format!("bf-shots-folder-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
