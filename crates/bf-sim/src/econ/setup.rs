@@ -1128,10 +1128,6 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 let colony = regions[b.regions[0]].colony;
                 let target = electricity_1925(inp, cat, &inp.countries[b.market].tag, b, colony);
                 electrify(cat, b, &mut regions, target);
-                // The only country whose share of 1925 was read in a source (TR1).
-                if inp.us_tractors && !colony && inp.countries[b.market].tag == "USA" {
-                    super::tractor::place_1925(cat, &b.regions, &mut regions);
-                }
             }
             if !is_raw(ki) && !local(ki) && town.is_none() {
                 let need: f64 = (0..nb)
@@ -1305,6 +1301,11 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 }
             }
         }
+        // The only country whose share of 1925 was read in a source (TR1).
+        let mut tractors = (inp.us_tractors
+            && !regions[b.regions[0]].colony
+            && inp.countries[b.market].tag == "USA")
+            .then(super::tractor::Tractors1925::default);
         for (pos, &ri) in b.regions.iter().enumerate() {
             let r = &mut regions[ri];
             let size = b.sizes[pos];
@@ -1340,6 +1341,19 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                     p.levels = (Fixed::from_int(p.levels) * k).to_int_floor();
                 }
                 r.plants.retain(|p| p.levels > 0);
+                jobs = [0; P];
+                for p in &r.plants {
+                    for (pi, n) in &cat.buildings[p.kind as usize].methods[p.method as usize].jobs {
+                        jobs[*pi as usize] += *n * p.levels;
+                    }
+                }
+                people = jobs
+                    .iter()
+                    .map(|w| (Fixed::from_int(*w) / WORKER_SHARE).to_int_floor())
+                    .collect();
+            }
+            if let Some(tractors) = &mut tractors {
+                tractors.place(cat, r);
                 jobs = [0; P];
                 for p in &r.plants {
                     for (pi, n) in &cat.buildings[p.kind as usize].methods[p.method as usize].jobs {

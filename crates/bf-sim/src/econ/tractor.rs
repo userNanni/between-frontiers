@@ -41,7 +41,7 @@ const FIRST_SHARE: i128 = PPB / 1000;
 /// Share of the US farms with a tractor in 1925 (the same table).
 pub const US_1925: f64 = 0.074;
 /// Its logit, parts per billion.
-const US_1925_LOGIT: i128 = -2_526_848_000;
+const US_1925_LOGIT: i128 = -2_526_809_000;
 /// By the gain (table 5 of the same paper): the logit falls by 1.77 for a unit of the log of the
 /// tractor's cost over the farm wage, and rises by 0.094 a year by time alone. In thousandths.
 const COST: i128 = 1770;
@@ -358,32 +358,38 @@ fn costs(cat: &Catalogue, world: &GameWorld, wage_floor: bool) -> Vec<i64> {
 /// The tractors of 1925 ([`US_1925`] of the levels of each crop) in the states of a country, for
 /// the seed. The harvest stays: a level with a tractor stands for as many worked by hand as reap
 /// the same, so there are fewer of them (as `setup::electrify` does with the factories).
-pub fn place_1925(cat: &Catalogue, states: &[usize], regions: &mut [Region]) {
-    let tractor = Methods::new(cat, true);
-    for (kind, b) in cat.buildings.iter().enumerate() {
-        let kind = kind as u16;
-        let Some(me) = (0..b.methods.len())
-            .find(|&me| tractor.uses(kind, me as u8) && b.methods[me].available_from <= 1925)
-        else {
-            continue;
-        };
-        let reaps = |me: usize| b.methods[me].outputs[0].1.to_f64_lossy();
-        let worth = reaps(me) / reaps(0);
-        // The fractions pass from state to state: the country's share is the source's.
-        let (mut due, mut gone) = (0.0, 0.0);
-        for &ri in states {
-            let r = &mut regions[ri];
+#[derive(Default)]
+pub struct Tractors1925 {
+    /// Levels due to a tractor and levels by hand due to go, by building: the fractions pass
+    /// from state to state, so the country's share is the source's.
+    due: std::collections::BTreeMap<u16, (f64, f64)>,
+}
+
+impl Tractors1925 {
+    /// Places those of the next state, once its farms have their final size: the seed thins the
+    /// plants of a crowded state rounding down, which would drop most tractors.
+    pub fn place(&mut self, cat: &Catalogue, r: &mut Region) {
+        let tractor = Methods::new(cat, true);
+        for (kind, b) in cat.buildings.iter().enumerate() {
+            let kind = kind as u16;
+            let Some(me) = (0..b.methods.len())
+                .find(|&me| tractor.uses(kind, me as u8) && b.methods[me].available_from <= 1925)
+            else {
+                continue;
+            };
             let by_hand = r.levels_of(kind);
             if by_hand <= 0 {
                 continue;
             }
-            let after = by_hand as f64 / (US_1925 * worth + 1.0 - US_1925);
-            due += US_1925 * after;
+            let reaps = |me: usize| b.methods[me].outputs[0].1.to_f64_lossy();
+            let worth = reaps(me) / reaps(0);
+            let (due, gone) = self.due.entry(kind).or_default();
+            *due += US_1925 * by_hand as f64 / (US_1925 * worth + 1.0 - US_1925);
             let new = (due.round() as i64).clamp(0, by_hand);
-            due -= new as f64;
-            gone += new as f64 * worth;
+            *due -= new as f64;
+            *gone += new as f64 * worth;
             let left = (gone.round() as i64).clamp(0, by_hand);
-            gone -= left as f64;
+            *gone -= left as f64;
             if new > 0 {
                 r.leave_method(kind, 0, left);
                 r.plant_with(kind, me as u8).levels += new;
@@ -405,7 +411,7 @@ mod tests {
             let got = ln((x * B) as i128) as f64 / B;
             assert!((got - f64::ln(x)).abs() < 1e-5, "ln {x}: {got}");
         }
-        for z in [-9.0, -2.526_848, -0.3, 0.0, 0.7, 6.0] {
+        for z in [-9.0, -2.526_809, -0.3, 0.0, 0.7, 6.0] {
             let got = logistic((z * B) as i128) as f64 / B;
             assert!(
                 (got - 1.0 / (1.0 + f64::exp(-z))).abs() < 1e-7,
@@ -433,13 +439,14 @@ mod tests {
         with as f64 / levels as f64
     }
 
-    /// The numbers the design wrote before the code: 28 % in 1940, 53 % in 1950, 75 % in 1959.
+    /// The logistic curve from 7.4 % in 1925 at 0.11 a year: 29 % in 1940, 56 % in 1950 and 77 %
+    /// in 1959.
     #[test]
     fn imitation_follows_the_logistic_curve() {
         let by = |years| follow(6000, 444, years, |_, q, w| imitation(q, 6000, w));
-        for (years, share) in [(15, 0.28), (25, 0.53), (34, 0.75)] {
+        for (years, share) in [(15, 0.294), (25, 0.556), (34, 0.771)] {
             let got = by(years);
-            assert!((got - share).abs() < 0.02, "{years}: {got}");
+            assert!((got - share).abs() < 0.01, "{years}: {got}");
         }
         // From nothing: nobody has one soon, and a small country's first level still comes.
         let from_zero = follow(2000, 0, 25, |_, q, w| imitation(q, 2000, w));
