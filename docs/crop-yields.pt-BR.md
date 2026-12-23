@@ -8,8 +8,9 @@ aos poucos) do estudo sobre a terra e a gente da fazenda (`land-people.pt-BR.md`
 
 ## 1. Colheita por hectare
 
-Quintais por hectare, média das safras de 1920/21 a 1924/25. Anuário do Instituto Internacional de Agricultura,
-tabelas 7 (trigo), 13 (milho) e 14 (arroz), páginas 38, 39 e 46 a 49. Todos os números foram lidos na imagem da página.
+Quintais por hectare, média das safras de 1920/21 a 1924/25. *International Statistical Year-Book 1926*, da Liga das
+Nações (Genebra, 1927), cujos quadros agrícolas vêm do Instituto Internacional de Agricultura. Tabelas 7
+(trigo), 13 (milho) e 14 (arroz), páginas 38, 39 e 46 a 49. Todos os números foram lidos na imagem da página.
 Traço: a tabela não dá o rendimento desse período.
 
 | País | Trigo | Milho | Arroz |
@@ -46,11 +47,48 @@ Traço: a tabela não dá o rendimento desse período.
   milho (28.000 ÷ 2.450, só a safra de 1923/24). Em 1925 a tabela dá 8,3 e 14,4.
 - **As Filipinas em arroz destoam:** 5,8 em 1920–24, e a produção mais que dobra em 1925, sem área publicada.
 - **O milho da África do Sul** é a média de 1920 a 1923.
-- **Arroz com casca ou limpo:** as notas da tabela não dizem.
+- **Arroz com casca ou limpo:** as notas da tabela não dizem. Pela comparação abaixo, parece ser com casca.
+
+### Segunda fonte: USDA, média de 1921–25
+
+*Yearbook of Agriculture 1926* (Washington, 1927), tabelas 9 (trigo, p. 808–810), 47 (milho, p. 837–839) e 105 (arroz,
+p. 883–885), lidas na imagem. Quintais por hectare, *conta* a partir de bushels e libras por acre. **O arroz é limpo.**
+
+| País | Trigo | Milho | Arroz limpo |
+|---|---:|---:|---:|
+| EUA | 9,3 | 17,4 | 12,1 |
+| Canadá | 11,0 | 27,8 | – |
+| México | 3,4 | 7,1 | 8,2 |
+| Argentina | 8,1 | 15,8 | 14,9 |
+| Brasil | 10,1 | 15,8 | 13,1 |
+| França | 14,5 | 11,2 | – |
+| Alemanha | 18,4 | – | – |
+| Itália | 11,5 | 15,6 | 26,0 |
+| Espanha | 9,1 | 13,9 | 36,3 |
+| Polônia | 11,8 | 11,7 | – |
+| Rússia europeia | 6,2 | – | – |
+| Egito | 17,0 | 21,8 | 17,2 |
+| Índia | 7,7 | 8,8 | 9,7 |
+| Japão | 15,9 | 15,9 | 26,3 |
+| Coreia | 7,9 | 7,7 | 13,4 |
+| Indochina | – | – | 7,2 |
+| Java e Madura | – | 9,0 | 9,9 |
+| Sião | – | – | 10,6 |
+| Filipinas | – | 7,8 | 6,8 |
+
+- **As duas fontes não são independentes.** O USDA cita fontes oficiais e o mesmo Instituto.
+- **Não misture as colunas de arroz.** Nos EUA, na Índia e no Brasil, o USDA dá de 0,61 a 0,69 do número da Liga; no
+  Japão, 0,78. Que a Liga conte com casca é inferência nossa por essa razão.
+- **No trigo do Japão** o USDA dá 15,9, mais perto dos 14,6 da conta do que dos 12,5 publicados pela Liga.
 
 ### China
 
-Fora do anuário, que a exclui dos totais. O que achamos é da década seguinte: *Chinese Year Book* de 1937, páginas 780
+Fora do anuário, que a exclui dos totais. Dos anos 20 há só uma amostra: Buck, *Chinese Farm Economy* (1930), tabela
+13, páginas 203 e 204, lida na imagem. São 2.866 fazendas em 17 localidades de sete províncias, de 1921 a 1925, sem a
+Manchúria. Dá trigo 9,7, arroz 25,6 (com casca, por inferência) e milho 7,5 (só no Norte), em quintais por hectare. É
+média simples das localidades, e não média do país.
+
+Com cobertura maior, o que achamos é da década seguinte: *Chinese Year Book* de 1937, páginas 780
 e 782, 21 províncias, sem a Manchúria. Somamos as províncias na imagem, e os seis totais de 1931–35 fecham.
 
 | Média de 1931–35 | Área, mil shih mow | Produção, mil shih tan | Quintais por hectare (*conta*) |
@@ -61,7 +99,7 @@ e 782, 21 províncias, sem a Manchúria. Somamos as províncias na imagem, e os 
 
 Um shih mow é 1/15 de hectare e um shih tan são 50 kg.
 
-- **Não é 1920–24.** Não achamos colheita da China por cultura nesses anos.
+- **Não é 1920–24.** Não achamos média nacional da China por cultura nesses anos.
 - **O arroz é incerto.** A tabela não diz se é com casca. A produção total também diverge muito entre fontes: 42 milhões
   de toneladas aqui, contra 70 (Perkins, 1931–37) e 82 (Liu e Yeh, 1933), as duas citadas por Maddison (tabela A.21).
   Parte da diferença é de cobertura; o resto não resolvemos.
@@ -132,9 +170,11 @@ licença daquela fonte precisa ser resolvida.
 
 | Fonte | Licença |
 |---|---|
-| [Anuário do Instituto Internacional de Agricultura](https://istmat.org/files/uploads/49491/5_strany_mira_-_proizvodstvo.pdf), cópia do istmat.org | O site declara CC BY-SA 4.0 para o que publica. No volume, nada encontrado |
+| [*International Statistical Year-Book 1926*, Liga das Nações, 1927](https://istmat.org/files/uploads/49491/5_strany_mira_-_proizvodstvo.pdf), cópia do istmat.org | Domínio público nos EUA pela data (antes de 1931). O CC BY-SA 4.0 é do site |
+| [USDA, *Yearbook of Agriculture 1926*, 1927](https://archive.org/details/yoa1926) | Domínio público nos EUA pela data e por ser obra do governo federal |
+| [Buck, *Chinese Farm Economy*, 1930](https://archive.org/details/chinesefarmecono0000john) | Domínio público nos EUA pela data |
 | [Chinese Year Book 1937](https://archive.org/details/chinese-year-book-1937) | "All Rights Reserved" no livro |
-| [Censo do Brasil de 1920, volume III, 2ª parte](https://biblioteca.ibge.gov.br/visualizacao/livros/liv6456.pdf) | Não verificada: a página de termos do IBGE não abriu |
+| [Censo do Brasil de 1920, volume III, 2ª parte](https://biblioteca.ibge.gov.br/visualizacao/livros/liv6456.pdf) | Leitura nossa: domínio público. A Lei 5.988/1973, art. 46, protegia por 15 anos a obra encomendada pela União |
 | [Maddison, *Chinese Economic Performance*, 2007](http://piketty.pse.ens.fr/files/Maddison07.pdf) | Reprodução só com autorização escrita |
 | [USDA, Statistical Bulletin 523](https://ageconsearch.umn.edu/record/154103/files/sb523.pdf) | Não verificada |
 | [USDA, ERS-130](https://ageconsearch.umn.edu/record/320331/files/ERS-130.pdf), tabela 3 (saídas e voltas) | Não verificada |
@@ -146,7 +186,7 @@ licença daquela fonte precisa ser resolvida.
 
 ## 5. O que não deu para confirmar
 
-- A colheita da China por cultura em 1920–24, e se o arroz de 1931–35 é com casca.
+- A média nacional da colheita da China por cultura em 1920–24, e se o arroz de 1931–35 é com casca.
 - A colheita por cultura do levantamento de Buck (1929–33): o original só abre por empréstimo.
 - Por que o censo do Brasil e o anuário discordam no trigo.
 - As taxas da seção 3 na imagem das páginas.
