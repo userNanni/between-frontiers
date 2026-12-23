@@ -128,10 +128,11 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 /// 96. the rivalry of the great powers (`GameWorld::rivalry`), the last field of the world.
 /// 97. the custom of small families (`GameWorld::family_custom`, NE1-B), the last field of the
 ///     world.
+/// 98. the land of a farm level in each state (`GameWorld::farm_land`), the last field of the world.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written. 85 was held too, never written.
-pub const WORLD_VERSION: u32 = 97;
+pub const WORLD_VERSION: u32 = 98;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -229,6 +230,7 @@ pub fn decode(bytes: &[u8]) -> Result<(GameWorld, Option<CatalogKeys>), WorldErr
         w.confidence.sync(&mut w.econ.markets);
         // So do the regions of their farms' productivity.
         w.farms.sync(&mut w.econ.regions);
+        w.farm_land.sync(&mut w.econ.regions);
         (w, keys)
     })
 }
@@ -347,7 +349,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         94 => return Ok(v94_to_v95(decode_snapshot(body)?)),
         95 => return Ok(v95_to_v96(decode_snapshot(body)?)),
         96 => return Ok(v96_to_v97(decode_snapshot(body)?)),
-        97 => return decode_snapshot(body),
+        97 => return Ok(v97_to_v98(decode_snapshot(body)?)),
+        98 => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))

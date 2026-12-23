@@ -476,8 +476,8 @@ pub fn pioneers(cat: &Catalogue, r: &Region, m: &super::Market) -> (Fixed, Optio
     else {
         return (r.pioneer_km2, None);
     };
-    let km2 = cat.farm_km2.get(usize::from(farm)).copied().unwrap_or(0);
-    if km2 <= 0 || !super::week::short_of_land(cat, r, m) {
+    let km2 = r.level_km2(cat, farm);
+    if km2 <= Fixed::ZERO || !super::week::short_of_land(cat, r, m) {
         return (r.pioneer_km2, None);
     }
     let p = &r.pops[prof::PEASANT];
@@ -492,7 +492,7 @@ pub fn pioneers(cat: &Catalogue, r: &Region, m: &super::Market) -> (Fixed, Optio
     let open = r.frontier.iter().find(|f| f.0 == farm).map_or(0, |f| f.1);
     let levels = (total / km2).to_int_floor().min(open);
     (
-        total - Fixed::from_int(levels * km2),
+        total - km2 * levels,
         Some((farm, levels)).filter(|x| x.1 > 0),
     )
 }
@@ -725,6 +725,16 @@ pub struct Investment {
     /// `Switches::new_level_family_hours` with `Switches::family_hours_unpaid`: a new farm level
     /// counts no wage for the idle peasants who would work it ([`family_at_hand`]).
     pub family_hours: bool,
+    /// `Switches::farm_levels_put_back` (GT5): a farm short of levels on its open land puts up
+    /// several a month ([`put_back`]).
+    pub put_back: bool,
+}
+
+/// GT5: the levels a farm puts up in a month when its open land is `short` of so many: a twelfth
+/// of them, as far as the `idle` peasants can work them at `hands` a level; one at least, which
+/// is what every plant may ask for.
+pub fn put_back(short: i64, hands: i64, idle: i64) -> i64 {
+    ((short + 11) / 12).min(idle / hands.max(1)).max(1)
 }
 
 /// The hands of a new level of `b` that cost no wage: the farm families its hand-worked method
@@ -809,6 +819,7 @@ pub fn state_method(
     best_method(cat, kind, unlocks, mi, &m.price, &m.buy_ratio, tfp, wage).map(|(me, _)| me)
 }
 
+#[derive(Clone)]
 pub struct Build {
     region: usize,
     kind: u16,
@@ -1142,7 +1153,7 @@ fn clear_land(cat: &Catalogue, r: &mut Region, farm: u8) {
         Some(l) => l.1 += 1,
         None => r.land.push((farm, 1)),
     }
-    let km2 = cat.farm_km2.get(usize::from(farm)).copied().unwrap_or(0);
+    let km2 = r.level_km2(cat, farm).to_int_floor();
     let wild = r.wild_km2[0] + r.wild_km2[1];
     if wild <= 0 || km2 <= 0 {
         return;
@@ -1570,6 +1581,24 @@ impl System<GameWorld> for Investment {
         }
         let mut builds = Vec::new();
         let mut leftover = Vec::with_capacity(econ.markets.len());
+        // GT5: the peasants without a farm in each state, less those the farms on their way take.
+        let mut idle: Vec<i64> = if self.put_back {
+            let farm_hands = |k: u16| {
+                let b = &cat.buildings[usize::from(k)];
+                b.farm.map_or(0, |_| b.methods[0].workers)
+            };
+            econ.regions
+                .iter()
+                .zip(&queued)
+                .map(|(r, q)| {
+                    let p = &r.pops[prof::PEASANT];
+                    let coming: i64 = q.iter().map(|&(k, n)| farm_hands(k) * n).sum();
+                    (workers(p.size) - p.employed - coming).max(0)
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         // The fund's free money before the works at home (`Switches::capital_by_gap`).
         let mut free = Vec::with_capacity(econ.markets.len());
         for (mi, mut list) in by_market.into_iter().enumerate() {
@@ -1604,6 +1633,35 @@ impl System<GameWorld> for Investment {
                     continue;
                 }
                 budget -= build.cost.min(budget.max(Fixed::ZERO));
+                if let Some(idle) = idle.get_mut(build.region) {
+                    let r = &econ.regions[build.region];
+                    let b = &cat.buildings[usize::from(build.kind)];
+                    let coming = queued[build.region]
+                        .iter()
+                        .find(|(k, _)| *k == build.kind)
+                        .map_or(0, |e| e.1);
+                    let mut n = 1;
+                    let hands = b.methods[usize::from(build.method)].workers;
+                    let shared = r.farm_land > Fixed::ZERO
+                        && build.clears.is_none()
+                        && b.farm.is_some_and(|f| {
+                            crate::resources::on_cropland(crate::resources::FARMS[usize::from(f)])
+                        });
+                    let most = if shared {
+                        let open = super::public::level_ceiling(b, r, year);
+                        put_back(open - r.levels_of(build.kind) - coming, hands, *idle)
+                    } else {
+                        1
+                    };
+                    while n < most && build.cost <= budget {
+                        budget -= build.cost;
+                        builds.push(build.clone());
+                        n += 1;
+                    }
+                    if b.farm.is_some() {
+                        *idle = (*idle - n * hands).max(0);
+                    }
+                }
                 builds.push(build);
                 started += 1;
             }

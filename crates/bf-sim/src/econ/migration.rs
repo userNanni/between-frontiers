@@ -112,9 +112,17 @@ fn pay(cat: &Catalogue, r: &Region, m: &super::state::Market) -> (Fixed, Fixed) 
         }
         ps.iter().map(|&p| r.pops[p].income).sum::<Fixed>() / size + in_kind
     };
+    // GT2: what the farm families keep of their harvest is theirs, not shared.
+    let on_land: i64 = [prof::PEASANT, prof::FARM_LABORER]
+        .iter()
+        .map(|&p| r.pops[p].size)
+        .sum();
+    let table = cat.grain.map_or(Fixed::ZERO, |g| {
+        super::week::own_table(cat, r, m).food * cat.goods[g as usize].base_price / on_land.max(1)
+    });
     (
         per_head(&[prof::LABORER]),
-        per_head(&[prof::PEASANT, prof::FARM_LABORER]),
+        per_head(&[prof::PEASANT, prof::FARM_LABORER]) + table,
     )
 }
 
