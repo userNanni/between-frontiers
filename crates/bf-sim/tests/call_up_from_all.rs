@@ -24,6 +24,7 @@ fn month(d: &GameData, w: &mut GameWorld, month: u8) {
         cat: Arc::clone(&d.catalogue),
         jobs_follow_use: false,
         colony_distance: false,
+        colony_one_road: false,
         soldiers_follow: false,
         to_vacancy: false,
         savings_follow: true,
