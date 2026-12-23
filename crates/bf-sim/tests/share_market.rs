@@ -60,8 +60,8 @@ fn a_save_keeps_the_shares() {
     // A version 87 save lacks the field; the shares start again.
     let w = run("", Date::new(1925, 1, 9));
     let mut b = encode_world(&w, None).unwrap();
-    // The empty land's pay (91), remainders (90), mood (89) and shares (88).
-    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 4]);
+    // The empty land's pay (92), claim memory (91), remainders (90), mood (89) and shares (88).
+    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 5]);
     let at = WORLD_MAGIC.len();
     b[at..at + 4].copy_from_slice(&87u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
@@ -93,8 +93,8 @@ fn the_mood_only_under_its_switch() {
     // A version 88 save lacks the field; the mood starts again.
     let w = run("confidence,share_market", Date::new(1925, 3, 2));
     let mut b = encode_world(&w, None).unwrap();
-    // The empty land's pay (91), remainders (90) and mood (89).
-    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 3]);
+    // The empty land's pay (92), claim memory (91), remainders (90) and mood (89).
+    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 4]);
     let at = WORLD_MAGIC.len();
     b[at..at + 4].copy_from_slice(&88u32.to_le_bytes());
     let old = decode_world(&b).unwrap();

@@ -111,6 +111,9 @@ pub struct RelationsRules {
     /// `casus_belli`).
     #[serde(default)]
     pub casus_belli: Option<crate::war::casus_belli::CasusBelliRules>,
+    /// RV2, how fast an ended claim leaves the hostility (`claim_memory`, switch `claim_fades`).
+    #[serde(default)]
+    pub claim_fades: Option<crate::claim_memory::FadeRules>,
 }
 
 /// How much a country speaks for its people in a neighbour: the minority term is weighed by it.
@@ -154,7 +157,8 @@ pub struct RelationsSetup {
     pub claims: Vec<(u16, u16, i32, Option<i32>)>,
     /// The states of each claim (claimant, holder, states), for the AI's real demands (IA13).
     pub claim_states: Vec<(u16, u16, Vec<String>)>,
-    /// The same states by id, and whether a claim ends with them (`Switches::claim_land`).
+    /// What ends a claim: the same states by id (`Switches::claim_land`) and the treaty that
+    /// recognises the border (`Switches::claim_treaty`).
     pub claim_land: Arc<ClaimLand>,
 }
 
@@ -162,11 +166,14 @@ pub struct RelationsSetup {
 /// everything a claim weighs in: the hostility, the casus belli, the AI's fronts, a third
 /// country's entry in a war (`Switches::claim_land`) and the AI's demands
 /// (`Switches::claim_held`). Read from the map each time, so a claim whose land the target takes
-/// back weighs again.
+/// back weighs again. With `Switches::claim_treaty`, also whether the claimant recognised the
+/// target's border, read from the agreements in force in the same places.
 #[derive(Clone, Debug, Default)]
 pub struct ClaimLand {
     /// `Switches::claim_land`.
     pub on: bool,
+    /// `Switches::claim_treaty`.
+    pub treaty: bool,
     /// The states of each claim that names them, by (claimant, holder).
     pub states: BTreeMap<(u16, u16), Vec<u16>>,
 }
@@ -184,9 +191,25 @@ impl ClaimLand {
         })
     }
 
-    /// Whether the claim of `a` on `b`, open by its dates, weighs: always with the switch off.
+    /// Whether the claim of `a` on `b`, open by its dates, weighs: always with the switches off.
     pub fn weighs(&self, world: &GameWorld, a: u16, b: u16) -> bool {
-        !self.on || self.held(world, a, b)
+        (!self.on || self.held(world, a, b)) && !(self.treaty && renounced(world, a, b))
+    }
+}
+
+/// Whether `a` recognises the border of `b` by an agreement in force that neither broke against
+/// the other: what renounces a claim (Hungary and Romania, 1996).
+pub fn renounced(world: &GameWorld, a: u16, b: u16) -> bool {
+    let tag = |c: u16| {
+        world
+            .countries
+            .as_slice()
+            .get(usize::from(c))
+            .map(|x| x.tag.as_str())
+    };
+    match (tag(a), tag(b)) {
+        (Some(a), Some(b)) => world.treaties.recognises_border(a, b),
+        _ => false,
     }
 }
 
@@ -952,16 +975,28 @@ pub fn measure(
                 0
             };
             // An open claim between the two, either way.
-            t.claim = if claims.has(a, b) { 1000 } else { 0 };
+            // RV2: a claim that ended leaves a part that fades (`claim_memory`).
+            t.claim = if claims.has(a, b) {
+                1000
+            } else {
+                world.claim_memory.of(a, b).max(world.claim_memory.of(b, a))
+            };
             t.war = if at_war.has(a, b) { 1000 } else { 0 };
             // The arms race weighs between those already in conflict (land, a claim, people, a
-            // cause, a war): the higher military effort of the two.
-            if t.territory + t.claim + t.minority + t.causes + t.war > 0 {
+            // cause, a war): the higher military effort of the two. Where only the memory of an
+            // ended claim is left, by that memory.
+            let conflict = if t.territory + t.minority + t.causes + t.war > 0 {
+                1000
+            } else {
+                t.claim
+            };
+            if conflict > 0 {
                 let e = effort[usize::from(a)].max(effort[usize::from(b)]);
-                t.arms_race = scaled(
+                let race = scaled(
                     e.saturating_sub(r.effort_from),
                     r.effort_full - r.effort_from,
                 );
+                t.arms_race = race * conflict / 1000;
             }
             let smaller = world.econ.markets[usize::from(a)]
                 .gdp_last_year

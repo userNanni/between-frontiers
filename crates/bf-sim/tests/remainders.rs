@@ -59,8 +59,8 @@ fn a_save_keeps_the_remainders() {
 fn a_save_of_89_opens() {
     let w = data("").new_world();
     let mut b = encode_world(&w, None).unwrap();
-    // The empty land's pay (91) and remainders (90).
-    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 2]);
+    // The empty land's pay (92), claim memory (91) and remainders (90).
+    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 3]);
     let at = WORLD_MAGIC.len();
     b[at..at + 4].copy_from_slice(&89u32.to_le_bytes());
     let old = decode_world(&b).unwrap();

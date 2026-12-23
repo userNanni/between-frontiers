@@ -1063,6 +1063,7 @@ impl GameData {
                 || switches.lost_territory
                 || switches.war_memory
                 || switches.casus_belli
+                || switches.claim_fades
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -1079,6 +1080,7 @@ impl GameData {
                 || switches.rival_aid
                 || switches.ai_fronts
                 || switches.casus_belli
+                || switches.claim_fades
             {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
@@ -1966,6 +1968,18 @@ impl GameData {
             } else {
                 None
             },
+            // RV2: what the ended claims leave, read by the relations' measures.
+            claim_memory: if switches.claim_fades {
+                self.relations_setup().and_then(|rel| {
+                    Some(Arc::new(crate::claim_memory::ClaimMemorySetup {
+                        rules: rel.rules.claim_fades?,
+                        claims: rel.claims,
+                        claim_land: rel.claim_land,
+                    }))
+                })
+            } else {
+                None
+            },
             characters: self.characters.clone().filter(|_| switches.characters),
             // FN18: the lost territory feeds politics.
             lost_territory: if switches.lost_territory {
@@ -2323,12 +2337,12 @@ impl GameData {
         }))
     }
 
-    /// The world on the start date, economy included.
-    /// The states behind the claims by id, with `index` a country's index by its tag. The switch
-    /// is the data's own, so every reader of a claim takes the same one.
+    /// The states behind the claims by id, with `index` a country's index by its tag. The
+    /// switches are the data's own, so every reader of a claim takes the same ones.
     fn claim_land(&self, index: impl Fn(&str) -> Option<u16>) -> crate::relations::ClaimLand {
         crate::relations::ClaimLand {
             on: self.switches.claim_land,
+            treaty: self.switches.claim_treaty,
             states: self
                 .claims
                 .iter()
@@ -2420,6 +2434,7 @@ impl GameData {
         })
     }
 
+    /// The world on the start date, economy included.
     pub fn new_world(&self) -> GameWorld {
         let world = self.new_world_with(None);
         // The split of the state's goods budget (`Switches::seed_state_split`): a first world
