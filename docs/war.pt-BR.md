@@ -2858,8 +2858,25 @@ duas rodadas, em pontos do PIB por ano, média da década; o saldo positivo abat
 - **Países sem formação nenhuma também compram para o depósito.** São 85 que passam 5 anos ou mais sem
   um soldado; em 22 deles a compra leva 1 % do PIB ou mais nesses anos (Nepal 9,4 %, Afeganistão 9,1 %, Guatemala 8,3 %). Somados,
   fazem 4 % dos bens militares do mundo em 1930 e 17 % em 2022. Com o `depot_cap` o teto deles é zero.
-- A IA baixar a própria fatia quando não consegue gastá-la, e escolher o destino da sobra, é um item à
-  parte, com decisão do dono pendente.
+
+**A IA que baixa a própria fatia quando o depósito enche: tentada e abandonada (MU2).** Decisão do dono de
+2026-12-22 (MU3, opção B). A regra media quanto do teto militar o país encomendava e, em paz, levava a fatia
+até ali. Foi escrita e medida, e não entrou no jogo. Uma rodada de 101 anos cada, perfil rd1 de 92 chaves:
+
+| | rd1 | `depot_cap` e MU1 | `depot_cap`, MU1 e MU2 | faixa do rd1 |
+|---|---|---|---|---|
+| população do mundo, 2025 (milhões) | 8.224 | 7.792 | 8.040 | 8.234–8.263 |
+| PIB do mundo, 2022 (trilhões) | 103,34 | 100,06 | 101,54 | 103,00–104,95 |
+| PIB por pessoa | 12.828 | 13.058 | 12.865 | |
+| alfabetizados no mundo, 2022 (%) | 79,4 | 82,4 | 81,2 | |
+| alfabetizados na Turquia, 1970 (%) | 33 | 54 | 33 | |
+
+- **Por que não segue:** com a `ai_budget`, fatia militar menor vira cesta civil maior, e não escola. Sem a
+  MU2 o dinheiro que sobra fica no Tesouro, e o Tesouro cheio abre escola. A MU2 desfaz o ganho de
+  alfabetização da Turquia, do Afeganistão, do Sião e do Iraque.
+- **A população menor com o teto não é pobreza:** a alfabetização chega antes e a fecundidade cai antes. O PIB
+  por pessoa sobe.
+- **Para quem voltar ao assunto:** o que falta é escolher o destino da sobra, e não baixar a fatia.
 
 ### A munição do depósito (MU1, chave `depot_ammunition`, desligada)
 
@@ -2904,6 +2921,53 @@ colunas são só o mercado; as outras, mercado e depósito.
 - Quem começa sem depósito não ganha nada: o Congo de 1951 fica em 28 %.
 - A duração das guerras é a mesma em todas as rodadas, 8 semanas de combate no máximo. Baixas e
   território não foram comparados.
+
+### Sem exército, sem encomenda (AE1 A, chave `no_army_no_orders`, desligada)
+
+**O defeito.** O país sem nenhuma formação recebe a mesma meta militar dos outros (`war::budget`), e, como
+não tem necessidade a pagar, o teto militar inteiro vira compra para o depósito. No rd1 de 92 chaves, 85
+países passam cinco anos ou mais sem um soldado, e em 22 deles o depósito leva 1 % do PIB ou mais (Nepal
+9,4 %).
+
+**A regra** (`war::CountryWar::without_forces`). Vale em paz, para o país sem formação, sem encomenda na
+fila e sem mobilização:
+- não compra para o depósito;
+- com `ai_budget`, a meta militar da IA é zero, e a fatia desce no ritmo de sempre (`cut_share`);
+- o que já está no depósito fica e se desgasta.
+
+**Em guerra nada muda.** Quem perdeu a última formação continua comprando e podendo encomendar. Em paz, uma
+encomenda de tropa reabre a compra na mesma semana e a meta na revisão seguinte.
+
+**Medida** (2026-12-22, perfil rd1 de 92 chaves, uma rodada de 101 anos cada; dados em
+`bf-study-data/war-cal/ae1`). A terceira coluna é uma variante de estudo, que não está no código: corta a
+compra e deixa a meta militar como estava. As linhas "sem exército" somam os países sem nenhum soldado no ano
+(105 em 2022).
+
+| | sem | a regra | só a compra cortada |
+|---|---|---|---|
+| gasto militar, sem exército, 2022 (% do PIB) | 1,50 | 0 | 0 |
+| parte deles nas compras militares do mundo, 2022 (%) | 17,5 | 0 | 0 |
+| bens militares do mundo, 2022 (% do PIB) | 0,90 | 0,76 | 0,81 |
+| escolas, sem exército, 1970 | 533 | 521 | 2.333 |
+| alfabetizados, sem exército, 2022 (%) | 70,9 | 72,9 | 81,6 |
+| alfabetizados no Nepal, 2022 (%) | 48 | 60 | 77 |
+| PIB do mundo, 2022 (trilhões) | 103,34 | 103,31 | 102,60 |
+| população do mundo, 2025 (milhões) | 8.224 | 8.274 | 8.070 |
+
+- **O dinheiro muda de lugar conforme a meta.** Com a meta em zero a fatia passa para a cesta civil do Estado.
+  Só com a compra cortada ele fica no Tesouro, e o Tesouro cheio abre escola. É o mesmo efeito da MU2 (acima).
+- Cinco sementes do rd1 dão população de 8.224 a 8.264 milhões e PIB de 103,2 a 103,5 trilhões. A regra fica
+  na borda da faixa; a variante sai dela, com menos gente e mais alfabetizados.
+- Qual versão entra no perfil depende da medida junto com `schools_on_account`.
+
+**Limites conhecidos:**
+- O país da IA sem exército não levanta um sozinho: a encomenda da IA só repete tipos que o país já tem. É a
+  parte B da AE1 (`founding_army`).
+- A encomenda só vira tropa se o país puder equipar o tipo. Em 1925 só 18 países têm a tecnologia da
+  infantaria (`machine_gun`): a Polônia que perdesse o exército encomendaria e não levantaria nada. Já era
+  assim; `equip_abroad` abre a compra no exterior.
+- País que escolhe não ter exército não é um caso à parte (AE1b, decisão do dono de 2026-12-22): para o jogo
+  ele é igual ao que nunca teve.
 
 ## Encomenda de forças (fatia A2)
 

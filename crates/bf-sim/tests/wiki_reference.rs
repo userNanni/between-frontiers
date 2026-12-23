@@ -461,6 +461,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos.",
     ),
     (
+        "no_army_no_orders",
+        "Em paz, o país sem nenhuma tropa e sem encomenda de tropa não compra armas para o depósito, e a meta militar da IA dele desce a zero no ritmo de sempre. Em guerra a regra não vale: quem perdeu o exército continua podendo se rearmar. O que já está no depósito fica e se desgasta. Desligada, esse país gasta o teto militar inteiro em armas que ninguém usa.",
+    ),
+    (
         "occupation_resistance",
         "Na terra ocupada, parte do povo passa a apoiar a resistência, alguns pegam em armas e emboscam a guarnição do ocupante.",
     ),

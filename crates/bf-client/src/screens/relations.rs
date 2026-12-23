@@ -491,6 +491,7 @@ fn budget_lines(
             "relations-budget-why-peace-ceiling",
             &[("cap", arg(cap(v.budget_rule.0)))],
         ),
+        Bound::NoForces => i18n.tr("relations-budget-why-no-forces"),
         Bound::Support => i18n.tr_args(
             "relations-budget-why-support",
             &[
