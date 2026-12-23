@@ -7,8 +7,8 @@ use std::path::PathBuf;
 use bf_sim::data::GameData;
 use bf_sim::econ::public::{EDUCATION, PublicKinds, SCHOOL_MONTHS, level_points, public_works};
 use bf_sim::econ::{Unlocks, plant_tfp};
-use bf_sim::game::GameWorld;
-use laplace_schelling::Fixed;
+use bf_sim::game::{GameCommand, GameWorld, Session};
+use laplace_schelling::{Date, Fixed};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -85,4 +85,73 @@ fn a_school_too_dear_for_the_country_waits() {
         m.queue.clear();
     }
     assert_eq!(schools(&data, &mut w, SCHOOL_MONTHS * 4, true), 0);
+}
+
+/// Orders a factory of the state in a poor country and returns the month of the order and the
+/// months it took. `order`: months after January 1925; `None`: the first month with a school going
+/// up.
+fn state_factory(tag: &str, on_account: bool, order: Option<i32>) -> (i32, i32) {
+    let mut d = GameData::load(&root()).unwrap();
+    d.switches.state_industry = true;
+    d.switches.construction_loop_fix = true;
+    d.switches.schools_on_account = on_account;
+    let kind = d
+        .catalogue
+        .buildings
+        .iter()
+        .position(|b| b.key == "trade_center")
+        .unwrap() as u16;
+    let school = PublicKinds::new(&d.catalogue).school.unwrap();
+    let day = |month: i32| Date::new(1925 + month / 12, (month % 12 + 1) as u8, 2);
+    let start = Date::new(1925, 1, 1);
+    let mut s = Session::new(d.new_world(), 1925, start, 2, Some(d.rules()));
+    s.sim.step();
+    let w = s.world();
+    let ci = w.countries.iter().position(|(_, c)| c.tag == tag).unwrap();
+    let ri = w
+        .econ
+        .regions
+        .iter()
+        .position(|r| {
+            usize::from(r.market) == ci && r.plants.iter().any(|p| p.kind == kind && p.levels > 0)
+        })
+        .unwrap();
+    let ordered = (1..=120)
+        .find(|&month| {
+            s.sim.run_until(day(month));
+            order.map_or_else(
+                || {
+                    s.world().econ.markets[ci]
+                        .queue
+                        .iter()
+                        .any(|p| p.public && p.kind as usize == school)
+                },
+                |order| order == month,
+            )
+        })
+        .expect("no school going up in ten years");
+    s.submit(GameCommand::AddWork {
+        tag: tag.into(),
+        region: ri as u32,
+        kind,
+    });
+    let took = (1..=60)
+        .find(|&month| {
+            s.sim.run_until(day(ordered + month));
+            s.world().industry.state_level(ri, kind) > 0
+        })
+        .expect("the state's factory was never built");
+    (ordered, took)
+}
+
+/// The school on account shares the treasury with the factory the state ordered, and must not hold
+/// it back: the order goes straight to the queue.
+#[test]
+fn the_states_factory_does_not_wait_for_the_school() {
+    let (ordered, on) = state_factory("POR", true, None);
+    let (_, off) = state_factory("POR", false, Some(ordered));
+    eprintln!(
+        "state factory in Portugal, ordered {ordered} months into the game: {off} months without the switch, {on} with it"
+    );
+    assert!(on <= off + 1, "{off} -> {on} months");
 }

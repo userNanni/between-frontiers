@@ -455,7 +455,8 @@ nos países travados que constroem algo além de escola:
 O atraso é a diferença contra a rodada sem a chave. Quem espera é a moradia: até 1952, a casa mediana começa
 no mês 223, contra 185 sem a chave (contados de janeiro de 1925), e começam 5.070 casas em vez de 6.319; até
 1984, 22.889 em vez de 27.997. Hospital e laboratório não atrasam na mediana. Ferrovia, estrada e usina
-públicas quase não existem nesses países, e a fábrica do Estado não foi medida. Depois de 1952 parte da
+públicas quase não existem nesses países, e a fábrica do
+Estado não espera: com uma escola em obra em Portugal, a encomendada leva 18 meses com e sem a chave. Depois de 1952 parte da
 diferença é procura menor, porque a população é menor; não separei as duas causas.
 
 **O que falta.** O Estado do perfil `rd1` só constrói o ensino fundamental (`schooling` está
