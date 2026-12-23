@@ -1609,19 +1609,27 @@ impl GameData {
                                 .position(|c| c.tag == t)
                                 .map(|i| i as u16)
                         };
-                        let mut claims: BTreeMap<u16, Vec<(u16, i32, Option<i32>)>> =
+                        let mut claims: BTreeMap<u16, Vec<crate::war::fronts::ClaimedState>> =
                             BTreeMap::new();
                         for c in self.claims.iter().flat_map(|f| &f.claims) {
-                            let Some(by) = index(&c.claimant) else {
+                            let (Some(by), Some(holder)) = (index(&c.claimant), index(&c.holder))
+                            else {
                                 continue;
                             };
                             for s in &c.states {
                                 if let Some(&id) = self.border_rules.state_ids.get(s) {
-                                    claims.entry(by).or_default().push((id, c.from, c.until));
+                                    claims
+                                        .entry(by)
+                                        .or_default()
+                                        .push((id, holder, c.from, c.until));
                                 }
                             }
                         }
-                        Arc::new(crate::war::fronts::AiFronts { rules, claims })
+                        Arc::new(crate::war::fronts::AiFronts {
+                            rules,
+                            claims,
+                            claim_land: Arc::new(self.claim_land(index)),
+                        })
                     }),
                 colonial: colonial_rules.clone().map(|rules| {
                     let b = &self.border_rules;
@@ -1948,6 +1956,7 @@ impl GameData {
                     Some(Arc::new(crate::war::casus_belli::CasusBelliSetup {
                         rules: rel.rules.casus_belli.clone()?,
                         claims: rel.claims,
+                        claim_land: rel.claim_land,
                         entries: self
                             .history_entries
                             .clone()
@@ -2315,6 +2324,28 @@ impl GameData {
     }
 
     /// The world on the start date, economy included.
+    /// The states behind the claims by id, with `index` a country's index by its tag. The switch
+    /// is the data's own, so every reader of a claim takes the same one.
+    fn claim_land(&self, index: impl Fn(&str) -> Option<u16>) -> crate::relations::ClaimLand {
+        crate::relations::ClaimLand {
+            on: self.switches.claim_land,
+            states: self
+                .claims
+                .iter()
+                .flat_map(|f| &f.claims)
+                .filter(|c| !c.states.is_empty())
+                .filter_map(|c| {
+                    let ids = c
+                        .states
+                        .iter()
+                        .filter_map(|s| self.border_rules.state_ids.get(s).copied())
+                        .collect();
+                    Some(((index(&c.claimant)?, index(&c.holder)?), ids))
+                })
+                .collect(),
+        }
+    }
+
     /// What the relations' measures need (`relations::measure`), with `Switches::relations`.
     pub fn relations_setup(&self) -> Option<crate::relations::RelationsSetup> {
         self.relations.as_ref()?;
@@ -2372,6 +2403,13 @@ impl GameData {
                     })
                     .collect()
             },
+            claim_land: Arc::new(self.claim_land(|t| {
+                start
+                    .countries
+                    .iter()
+                    .position(|(_, c)| c.tag == t)
+                    .map(|i| i as u16)
+            })),
             warhead: self.war.as_ref().and_then(|w| {
                 w.military
                     .types

@@ -34,11 +34,21 @@ fn off_there_is_no_setup() {
         .iter()
         .position(|c| c.tag == "GER")
         .unwrap() as u16;
-    assert!(on.claims(ger, pomorze, 1925));
+    let mut w = d.new_world();
+    assert!(on.claims(&w, ger, pomorze, 1925));
     assert!(
-        !on.claims(ger, pomorze, 1935),
+        !on.claims(&w, ger, pomorze, 1935),
         "the Corridor's claim ends in 1934"
     );
+    // `claim_land`: with the state in other hands than the claim's holder's, no objective.
+    let land = f(&format!("{BASE},ai_fronts,claim_land")).unwrap();
+    assert!(land.claims(&w, ger, pomorze, 1925));
+    let sov = index(&w, "SOV");
+    for r in w.econ.regions.iter_mut().filter(|r| r.state == pomorze) {
+        r.market = sov;
+    }
+    assert!(!land.claims(&w, ger, pomorze, 1925));
+    assert!(on.claims(&w, ger, pomorze, 1925));
 }
 
 /// Four segments, the second into the objective, the last two against the strongest enemy:

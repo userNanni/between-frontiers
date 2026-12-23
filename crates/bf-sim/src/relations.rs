@@ -20,6 +20,7 @@
 //!   the economy keeps; no new state).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use laplace_schelling::Fixed;
 use serde::{Deserialize, Serialize};
@@ -153,6 +154,40 @@ pub struct RelationsSetup {
     pub claims: Vec<(u16, u16, i32, Option<i32>)>,
     /// The states of each claim (claimant, holder, states), for the AI's real demands (IA13).
     pub claim_states: Vec<(u16, u16, Vec<String>)>,
+    /// The same states by id, and whether a claim ends with them (`Switches::claim_land`).
+    pub claim_land: Arc<ClaimLand>,
+}
+
+/// The land behind the claims of `claims.ron`: whether the target still holds any of it. Read by
+/// everything a claim weighs in: the hostility, the casus belli, the AI's fronts, a third
+/// country's entry in a war (`Switches::claim_land`) and the AI's demands
+/// (`Switches::claim_held`). Read from the map each time, so a claim whose land the target takes
+/// back weighs again.
+#[derive(Clone, Debug, Default)]
+pub struct ClaimLand {
+    /// `Switches::claim_land`.
+    pub on: bool,
+    /// The states of each claim that names them, by (claimant, holder).
+    pub states: BTreeMap<(u16, u16), Vec<u16>>,
+}
+
+impl ClaimLand {
+    /// Whether `b` holds one of the states `a` claims from it; a claim without states always
+    /// counts.
+    pub fn held(&self, world: &GameWorld, a: u16, b: u16) -> bool {
+        self.states.get(&(a, b)).is_none_or(|ids| {
+            world
+                .econ
+                .regions
+                .iter()
+                .any(|r| r.market == b && ids.contains(&r.state))
+        })
+    }
+
+    /// Whether the claim of `a` on `b`, open by its dates, weighs: always with the switch off.
+    pub fn weighs(&self, world: &GameWorld, a: u16, b: u16) -> bool {
+        !self.on || self.held(world, a, b)
+    }
 }
 
 /// A territorial claim between governments, coded by hand with its source
@@ -832,7 +867,7 @@ pub fn measure(
     }
     let mut claims = Grid::new(n);
     for &(x, y, from, until) in &s.claims {
-        if from <= year && until.is_none_or(|u| year <= u) {
+        if from <= year && until.is_none_or(|u| year <= u) && s.claim_land.weighs(world, x, y) {
             claims.mark(x, y);
         }
     }

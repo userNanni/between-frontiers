@@ -145,6 +145,7 @@ fn an_entrys_war_milestone_is_a_casus_belli_until_reached() {
     let setup = CasusBelliSetup {
         rules: rules.rules.clone(),
         claims: Vec::new(),
+        claim_land: Default::default(),
         entries: Some(Arc::new(entries)),
     };
     let (jap, chn) = (index(&w, "JAP"), index(&w, "CHN"));

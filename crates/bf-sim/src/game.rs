@@ -2235,6 +2235,11 @@ pub struct Switches {
     /// demand only while the target holds one of them. Read with `ai_crisis`. Off: the claim's
     /// dates alone, and a claim already won is demanded again every `cooldown_months`.
     pub claim_held: bool,
+    /// War item 5 (`docs/relations.pt-BR.md`, "Reivindicações"): a claim that names states weighs
+    /// (hostility, casus belli, the AI's fronts and demands, a third country's entry in a war)
+    /// only while the target holds one of them, and again if it takes one back. Off: the claim's
+    /// dates alone, and land already handed over goes on feeding the hostility.
+    pub claim_land: bool,
     /// Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): demands with a
     /// deadline, answered by the AI by the force against the share asked for, and war declared
     /// on a refusal. Needs `forces`. Off: no crisis opens.
@@ -2992,6 +2997,7 @@ impl Switches {
         "characters",
         "civil_war",
         "claim_held",
+        "claim_land",
         "clause_tests",
         "coalition_peace",
         "colonial_cost",
@@ -3166,6 +3172,7 @@ impl Switches {
             "characters" => self.characters = true,
             "civil_war" => self.civil_war = true,
             "claim_held" => self.claim_held = true,
+            "claim_land" => self.claim_land = true,
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,
