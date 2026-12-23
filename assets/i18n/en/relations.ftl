@@ -47,6 +47,7 @@ relations-budget-credit = Credit holds the spending: the budget reaches { $reach
 # The neutral's grievance over the blockade (NB1)
 relations-term-grievance = blockade grievance
 relations-term-memory = memory of war
+relations-term-agenda = government's agenda
 relations-grievances = Blockade grievances
 relations-grievance = { $neutral } against { $against }: { $value } ‰
 relations-grievance-sunk = Merchant ships sunk by submarines this month: { $tonnes } t (+{ $added } ‰)

@@ -1125,6 +1125,22 @@ dela, só por reivindicação territorial. Código em `shadow::AiCrisis`; dado e
   - **NEG2 (a):** a reivindicação que cobre o alvo inteiro segue pedindo a união.
 - **O século** (`a_century_of_ai_crises`, com e sem a qualidade e o padrão de 1925): ver o PR.
 
+### Terra perdida e minoria (GV1, chave `ai_land_demands`, desligada)
+
+Decisão do dono em 2026-12-23, que amplia a IA13: além da reivindicação, a IA passa a exigir de
+verdade pelos motivos "terra perdida" e "minoria", que antes ficavam só na sombra. Os limites são os
+mesmos (`hostility_min`, `power_ratio`, `threat_max`, custo). Código em `shadow::AiCrisis` e
+`relations::states_at_stake`.
+- **Terra perdida:** os estados com alguma região que o país tinha em 1925 e que hoje é do outro.
+- **Minoria:** os estados da metrópole do outro, na fronteira terrestre, onde mais da metade das pessoas
+  é da cultura principal de quem exige. Minoria espalhada não vira exigência.
+- **Quem fica de fora:** país que não existia em 1925 (a metrópole não exige a ex-colônia de volta) e, com
+  `claim_treaty`, o par em que quem exige reconheceu a fronteira por tratado.
+- **Tamanho mínimo:** os estados pedidos precisam somar `stake_min` (20 por mil) do povo de quem exige.
+- **Custo:** nenhum dos dois motivos é casus belli. Com `casus_belli` ligada, a exigência custa reputação.
+- **Com `agenda_tension`:** sem ela, quase nenhum par com esses motivos chega a 400 de hostilidade (nos
+  anos 1930 do perfil rd1, Alemanha e Tchecoslováquia ficam em 16).
+
 ### Exigir por causa e agravo (FN10, chave `ai_cause`, desligada)
 
 Decisão do dono em 2026-12-03 ("recomendadas"): a mesma sombra, com os motivos "causa" e

@@ -47,6 +47,11 @@
         // demanded without a casus belli weighs as a regime apart plus a little (HR2). DESIGN
         // VALUE, no source of magnitude.
         pretext: 200,
+        // GV1 (switch agenda_tension, off): the term is the weight of the agendas that rearm
+        // (agendas.ron, 150 to 200); at 1000 it goes whole into the hostility, so a revisionist
+        // government alone does not reach the 400 of a demand. DESIGN VALUE, to be measured
+        // against 2000, at which it does.
+        agenda: 1000,
     ),
     // Lost territory or people abroad, per mille of the own people, for a whole term.
     people_full: 200,
@@ -121,4 +126,13 @@
     // DESIGN VALUES approved by the owner (2026-12-23): no measure of hostility between
     // governments by the age of a claim was found.
     claim_fades: Some((handed: 30000, renounced: 3392)),
+    // GV1 (switch agenda_tension, off; crates/bf-sim/src/agenda_tension.rs): a month's step of
+    // the tension toward the agendas' weight, per million of it, and the share of what is above
+    // the weight lost a month.
+    // - rise 20834: whole in four years. Germany left the League in October 1933 and demanded
+    //   the Sudetenland in 1938; no magnitude in it.
+    // - fall 30000: half in about two years, the pace of the grudge and of a claim whose land was
+    //   handed over.
+    // DESIGN VALUES, no source of magnitude.
+    agenda_tension: Some((rise: 20834, fall: 30000)),
 )
