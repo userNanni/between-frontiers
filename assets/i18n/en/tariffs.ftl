@@ -17,6 +17,7 @@ tariff-line = Tariff by good, with imports and revenue per year at 1925 base pri
 tariff-col-good = Good
 tariff-col-rule = Rule
 tariff-col-rate = Tariff
+tariff-col-net-imports = Net imports/year
 tariff-col-imports = Imports/year
 tariff-imports-tip = By good: last week's net imports (what the country bought abroad less what it sold), × 52, at base prices. A good the country exports more than it imports shows a dash. By partner: what was bought from it in the year.
 tariff-col-revenue = Revenue/year

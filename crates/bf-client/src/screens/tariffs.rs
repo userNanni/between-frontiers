@@ -169,7 +169,7 @@ fn money_col(ui: &Ui, i18n: &I18n, head: &str) -> f32 {
 
 fn good_cols(ui: &Ui, i18n: &I18n) -> GoodCols {
     let small = |t: &str| text_w(ui, t, figure(ui, sans(size::BODY)));
-    let imports = money_col(ui, i18n, "tariff-col-imports");
+    let imports = money_col(ui, i18n, "tariff-col-net-imports");
     let revenue = money_col(ui, i18n, "tariff-col-revenue");
     let rate = [
         small(&pct(i18n, 200.0, 1)),
@@ -318,7 +318,7 @@ fn goods_header(ui: &mut Ui, i18n: &I18n, c: &GoodCols) {
         cell(ui, c.stepper, false, |_| {});
         text_cell(ui, c.rate, true, faint(ui, i18n.tr("tariff-col-rate")));
         cell(ui, c.imports, true, |ui| {
-            ui.add(egui::Label::new(faint(ui, i18n.tr("tariff-col-imports"))).truncate())
+            ui.add(egui::Label::new(faint(ui, i18n.tr("tariff-col-net-imports"))).truncate())
                 .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("tariff-imports-tip")));
         });
         cell(ui, c.revenue, true, |ui| {
@@ -915,7 +915,7 @@ mod tests {
                         if paper {
                             bf_ui_kit::surface::set_paper(ui);
                         }
-                        let col = money_col(ui, &i18n, "tariff-col-imports");
+                        let col = money_col(ui, &i18n, "tariff-col-net-imports");
                         for v in [0.0, 9_999.0, 58_700.0, 433e3, 84.9e6, 939e6, 14.7e9, 999e9] {
                             let sum = money_short(&i18n, v);
                             let w = text_w(ui, &sum, figure(ui, sans(size::BODY)));

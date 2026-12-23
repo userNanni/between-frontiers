@@ -17,6 +17,7 @@ tariff-line = Tarifa por bem, com importação e receita por ano a preços-base 
 tariff-col-good = Bem
 tariff-col-rule = Regra
 tariff-col-rate = Tarifa
+tariff-col-net-imports = Importação líquida/ano
 tariff-col-imports = Importação/ano
 tariff-imports-tip = Por bem: a importação líquida da semana passada (o que o país comprou de fora menos o que vendeu), × 52, a preços de base. Um bem que o país exporta mais do que importa mostra um traço. Por parceiro: o que se comprou dele no ano.
 tariff-col-revenue = Receita/ano
