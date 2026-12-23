@@ -33,6 +33,14 @@ const SWITCHES: &[(&str, &str)] = &[
         "Independência: com o valor colonial e a guerra ligados, a metrópole pesa contra o custo o valor completo da colônia (tributo, mercado cativo, capital e colonos), e não só o tributo.",
     ),
     (
+        "power_rivalry",
+        "Duas grandes potências de regimes opostos e tamanho próximo viram rivais ao longo de 10 anos depois que acaba uma guerra entre grandes potências ou que uma delas cai, e a hostilidade entre as duas sobe. A rivalidade se desfaz no mesmo ritmo quando um dos lados muda de regime, fica para trás ou assina um acordo com o outro.",
+    ),
+    (
+        "rival_race",
+        "Com o orçamento militar da IA ligado, em paz ela também se arma pelo tamanho do maior rival hostil, e não só pela ameaça somada. Só faz efeito com o passo do orçamento de paz ligado.",
+    ),
+    (
         "agenda_tension",
         "Com as agendas históricas ligadas, a agenda de quem se rearma contra um país aumenta a hostilidade entre os dois: a tensão sobe em cerca de 4 anos enquanto a condição da agenda vale e cai pela metade a cada 2 anos depois. Desligada, a agenda pesa só nas escolhas da própria IA.",
     ),
@@ -295,6 +303,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "family_hours_unpaid",
         "Ao pesar a troca por máquina, a fazenda só conta como economia a mão de obra que ela paga: a família camponesa come trabalhando ou não. Desligada, cada pessoa que a máquina substitui conta como um salário poupado.",
+    ),
+    (
+        "fertility_custom",
+        "A escola que as mães ganham desde o início pesa 0,20 nos nascimentos, e não 0,57; os outros 0,37 seguem o costume da família pequena, que parte da escola do início e sobe, em uma geração, até o quanto os povos das mesmas famílias de línguas já andaram na transição. Desligada, só a escola pesa.",
     ),
     (
         "fiscal_capacity",
@@ -727,6 +739,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "trade_gross",
         "Cada país compra de fora uma parte do que também produz, não só o que falta.",
+    ),
+    (
+        "training_by_class",
+        "Com a qualidade de 1925, o treino do exército melhora ao longo dos anos em vez de encher em poucos meses. Cada país tem um padrão de treino, que anda uma vez por ano, na medida da turma que entra. O limite é a alfabetização dos recrutas, e os homens de carreira treinam por inteiro. O ritmo é o orçamento militar por soldado: sem verba, a turma nova sai como a antiga. Precisa de `forces_1925_quality`. Desligada, todo exército chega ao treino cheio em meses.",
     ),
     (
         "treaties_in_force",
