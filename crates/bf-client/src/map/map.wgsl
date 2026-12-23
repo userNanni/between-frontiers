@@ -162,6 +162,8 @@ fn woods_at(t: vec2<f32>) -> f32 {
     return v - 0.502 + (value_noise(t * 0.9 + 3.0) - 0.5) * 0.10 + (value_noise(t * 2.6) - 0.5) * 0.07;
 }
 
+const FIR: vec3<f32> = vec3<f32>(0.15, 0.31, 0.20);
+
 // The woods laid on the ground `c`: a dark floor, and up close the crowns of the trees, lit from
 // the south-west as the cities are.
 fn woods(t: vec2<f32>, c: vec3<f32>, leaf: vec3<f32>) -> vec3<f32> {
@@ -231,7 +233,8 @@ fn ground_at(t: vec2<f32>, hill: f32) -> vec3<f32> {
     c = mix(c, vec3<f32>(0.62, 0.56, 0.47), smoothstep(0.30, 0.75, steep) * 0.6);
     if (wooded) {
         // The greener the open ground, the brighter the leaves; cold land bears dark firs.
-        c = woods(t, c, base.rgb * vec3<f32>(0.46, 0.66, 0.50));
+        let leaf = base.rgb * vec3<f32>(0.46, 0.66, 0.50);
+        c = woods(t, c, mix(FIR, leaf, clamp((leaf.g - leaf.r) * 6.0, 0.25, 1.0)));
     }
     return c;
 }
@@ -288,7 +291,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             // The country's colour gathers along its border and coast and lets the ground through
             // inland, never all of it: with no border in sight, the land still says whose it is.
             let inland = field.g * 160.0;
-            let wash = 0.46 + 0.46 * exp(-inland / 11.0);
+            // Woods keep more of their green: under a red country they would turn to steppe.
+            let trees = smoothstep(-0.03, 0.03, woods_at(t));
+            let wash = 0.46 - 0.24 * trees + (0.46 + 0.10 * trees) * exp(-inland / 11.0);
             col = mix(col, mix(ground_at(t, hill), col, wash), u.ground);
         }
         // Small departures are scanning noise on plains: fade them out, keep slopes and ridges.

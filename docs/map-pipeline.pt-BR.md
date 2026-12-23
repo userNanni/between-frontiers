@@ -649,12 +649,19 @@ uma função:
 
 O jogo toma os lugares do estado nessa ordem até completar a quantidade de 1925. Onde hoje há menos
 mata que em 1925, como na Mata Atlântica, ela se estende a partir da que restou: o valor dos lugares sem
-árvore é a proximidade da mata. **Aí o lugar é palpite**; a quantidade não. Onde hoje há mais, como na
-Europa central, ficam só os lugares mais densos. Lugares de mesmo valor entram por sorteio fixo.
+árvore é a proximidade da mata. **Aí o lugar é palpite.** Onde hoje há mais, como na Europa central,
+ficam só os lugares mais densos. Lugares de mesmo valor entram por sorteio fixo.
+
+No mundo as duas fontes dão a mesma área (42,8 milhões de km² em 2019, 42,9 em 1925). A parte de cada
+estado sob mata difere menos de 10 pontos em 443 de 866 estados; pelo menos 17 % da mata de 1925 cai onde
+não há árvore em 2019 (o Paraná tinha 83 % e hoje tem 39 %). A quantidade herda a fraqueza do
+`forest_km2`, contada em `data/scenario/1925/LAND.md`: Alemanha e Polônia saem com menos mata do que
+tinham, e o mapa mostra isso.
 
 `python3 -I tools/forest/cover.py read TRABALHO` lê o arquivo de 1,7 GB pela rede, numa conexão só, reduz
 cada bloco na memória e só grava a grade se o MD5 do arquivo inteiro bater com o do registro; o bruto não
-é guardado. `python3 -I tools/forest/cover.py write TRABALHO assets/map/forest.png` faz a imagem. Ela não
+é guardado. `python3 -I tools/forest/cover.py write TRABALHO assets/map/forest.png` faz a imagem, de
+4,5 MB: a cobertura vai em passos de uns 4 %, e o mar é zero. Ela não
 depende das divisas: um estado novo ou dividido ordena os seus lugares sozinho.
 
 De perto, os campos arados se juntam no que a mata deixa livre. Sem `forest.png`, o chão só fica mais
