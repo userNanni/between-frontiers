@@ -433,6 +433,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O território perdido desde 1925 e o povo do país no vizinho alimentam o movimento revisionista.",
     ),
     (
+        "market_mood",
+        "Quem compra ação tem humor: esperança ou medo, conforme a alta do ano, o lucro das fábricas, os outros países e a maioria. Depois de um susto a maioria pesa mais, e medo gera medo, até o susto passar. O humor só empurra o preço da ação. Precisa da chave `share_market`. Desligada, só a alta do último ano e o crédito movem o preço.",
+    ),
+    (
         "market_orders_trade",
         "O que o Estado compra, os bens das obras e a manutenção do capital entram na procura do comércio com as encomendas das fábricas e das famílias: a falta de ferramentas e máquinas das obras passa a ser procurada lá fora.",
     ),

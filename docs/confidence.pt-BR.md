@@ -1805,6 +1805,48 @@ em 2,0 MB com e sem a chave.
 
 Exemplo: "Ações 20 % acima do que o lucro justifica; 60 % compradas a crédito".
 
+### O humor no jogo: a chave `market_mood` (2026-12-23)
+
+Desligada e neutra; precisa de `share_market`. Save 89. Regra em `crates/bf-sim/src/econ/mood.rs`, números em
+`data/economy/mood.ron`. É a regra de "O humor: medo que gera medo", com a imitação que varia: 0,63 em tempo calmo,
+a medida de Lux, até 1,5 depois de um susto, valor nosso. O susto some 4 % por mês.
+
+**Como entra na economia.** O humor só empurra o preço da ação, até 5 % por mês antes da memória e do empréstimo. A
+confiança lê a perda que o preço causou, nunca o humor, então o mesmo medo não conta duas vezes.
+
+**Medido.** Perfil `rd1`, 36 anos (1925 a 1960), quatro repetições por caso, doze países acompanhados:
+
+| | só a bolsa | com o humor |
+|---|---:|---:|
+| Quedas de 40 % ou mais, por país | 1,4 | 1,6 |
+| Queda dos EUA, do topo ao fundo | 75 a 76 % | 86 % |
+| Topo dos EUA | out. 1941 a jan. 1942 | jan. a out. 1941 |
+| Pior queda dos EUA em doze meses, mediana | 46 % | 55 % |
+| Fundo da confiança do investidor nos EUA, na queda (de 1000) | 5 a 9 | −541 a −383 |
+
+- **A crise fica mais funda, que é o pedido.** O Reino Unido, a Alemanha e o Canadá chegam a −1000 nas quedas dos
+  anos 50, no caso com humor.
+- **O medo se alimenta e depois passa.** Em 85 % dos meses o que mais pesa no humor é a imitação. Um medo forte
+  (humor abaixo de −50 na escala de −100 a 100) leva 50 meses, na mediana, para voltar acima de −20, e 59 no pior dos
+  56 casos terminados. Os que ainda estavam abertos em 1960 tinham no máximo 32 meses.
+- **O PIB de 1950 não se mexe** (EUA, Reino Unido, Itália e mundo dentro do ruído). O do mundo em 1935 sobe 0,5 %,
+  fora do ruído. Junto com `fear_keeps_money`, o mundo perde 1,0 % em 1935 e 0,5 % em 1950, os dois fora do ruído.
+- **A data não muda:** só a Itália cai nos anos 20, em 1928.
+
+**Custo.** As instruções não sobem de forma que se meça (menos de 0,02 % de diferença em seis anos). O save de 1930
+fica em 2,0 MB.
+
+**O gráfico para o jogador**, em `GameWorld::mood.of(país)`, só leitura (`None` com a chave desligada):
+
+| Campo | O que é |
+|---|---|
+| `now.mood` | humor do mês, de −1 milhão (todos com medo) a 1 milhão (todos com esperança) |
+| `now.cause` | o que mais pesou: notícia, imitação ou outros países |
+| `chart.points()` | ano, mês e ponto: humor de −100 a 100, preço em % do valor e a causa |
+
+Os últimos dez anos são mês a mês; antes disso fica um ponto por ano, o de dezembro. O gráfico é só registro: nenhuma
+regra o lê e a hash o deixa de fora.
+
 ## Decisões do dono
 
 Todas decididas em 2026-11-16, como recomendado:
