@@ -2349,6 +2349,12 @@ pub struct Switches {
     /// again; on the land, the fall of the real income below its own trend. Takes the place of
     /// `own_plot_is_work` in that reading. Off: as that switch says.
     pub lost_living: bool,
+    /// RC1 (`econ::week::own_food_value`, docs/peasant-income.pt-BR.md, "A comida própria conta
+    /// (RC1)"): the food a family grows and eats is income, at base prices: on the state's screen
+    /// and in the fall of the farm income `lost_living` reads. It changes no purchase, tax or
+    /// GDP. Off: only money counts, and a family that loses its farm but eats from its plot
+    /// looks almost without income.
+    pub own_food_is_income: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -3110,6 +3116,7 @@ impl Switches {
         "law_by_years",
         "ledger_record",
         "lost_living",
+        "own_food_is_income",
         "lost_territory",
         "market_orders_trade",
         "market_stock",
@@ -3236,6 +3243,7 @@ impl Switches {
             "contagion_pull" => self.contagion_pull = true,
             "own_input_fix" => self.own_input_fix = true,
             "lost_living" => self.lost_living = true,
+            "own_food_is_income" => self.own_food_is_income = true,
             "own_plot_is_work" => self.own_plot_is_work = true,
             "seed_state_budget" => self.seed_state_budget = true,
             "gradual_switches" => self.gradual_switches = true,
@@ -3671,6 +3679,7 @@ pub fn schedule_with_diag(
             savings_follow: switches.savings_follow_people,
             from_all: switches.call_up_from_all,
             lost_living: switches.lost_living,
+            own_food: switches.own_food_is_income,
         });
         // C3a: the confidence reads the banking laws (`Switches::banking_law`).
         let insurance = politics.clone().filter(|_| switches.banking_law);

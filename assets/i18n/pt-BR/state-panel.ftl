@@ -6,6 +6,7 @@ state-panel-colony = Colônia
 state-panel-gdp = PIB (estimado)
 state-panel-gdp-note = parte do PIB do país pela renda das famílias
 state-panel-income = Renda por pessoa
+state-panel-income-own-food = { $food } disso é comida que plantam para si
 state-panel-urban = Urbanização
 state-panel-buildings = Prédios: { $levels } níveis ({ $state } do Estado), produção de { $output } por ano
 state-panel-switch-month = Os prédios deste estado reveem os métodos em { $month } (troca gradual).

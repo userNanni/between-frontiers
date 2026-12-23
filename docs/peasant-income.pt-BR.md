@@ -68,7 +68,7 @@ planta para comer, dividido entre quem está sem emprego.
 - **Deflator:** não é a causa. O nível de preços é o mesmo do país, e os dois casos usam a mesma régua.
 - **Mudança de quem entra na conta:** é a causa da média cair, e é gente de verdade: quem ficou sem lugar.
 - **A regra da perda de sustento** (`econ::livelihood`, chave da DEP1) lê a mesma renda em dinheiro, sem a
-  comida. Pode exagerar a perda no país pobre. Não foi medido.
+  comida. Exagera a perda no país pobre: na Índia e na China, de três a quatro vezes (seção 9).
 
 ## 4. Quem continua plantando
 
@@ -140,9 +140,50 @@ corrigido, só a colheita corrigida e os dois juntos.
 
 1. **Não criar regra para a renda.** Consertar o ritmo da máquina, no degrau 2.
 2. **Contar a comida própria** quando a tela ou uma regra falar da renda do camponês. É mudança de medida, em
-   chave própria. Decisão em aberto.
+   chave própria (RC1, aprovada pelo dono em 2026-12-23; seção 9).
 3. **Perguntar ao estudo dos países pobres** por que tanta gente está na roça própria já em 1925, e não só
    depois.
+
+## 9. A comida própria conta (RC1)
+
+Chave `own_food_is_income`, desligada. A comida que a família planta e come passa a valer como renda em dois lugares:
+
+- **na tela do estado**: a renda por pessoa soma a comida, e a nota embaixo diz quanto dela é comida própria;
+- **na regra da perda de sustento** (`econ::livelihood`, chave `lost_living`): a renda do campo que a regra
+  acompanha é o dinheiro mais a comida.
+
+Como a conta é feita (`econ::week::own_food_value`):
+
+- **Só o que se come.** O valor vai até a necessidade de alimento básico das pessoas do estado. A sobra vendida já
+  entra como dinheiro e não é contada de novo.
+- **A preço de 1925.** O mesmo prato vale o mesmo em qualquer ano, então uma alta do preço na cidade não vira ganho
+  para quem planta para si. A tela multiplica pelo nível de preços do mês, para somar com o dinheiro.
+- **Dividida entre todos do estado**, porque é assim que a semana já reparte essa comida entre as famílias.
+
+Nenhuma compra, imposto, salário ou PIB muda. A `lost_living` está fora do perfil `rd1`; sem ela, ligar a RC1 muda
+só a tela, e a simulação fica idêntica.
+
+### O que a medida deu
+
+60 anos, cinco repetições, perfil `rd1` com `depot_ammunition` (igual ao `rd1` depois do #717) e `lost_living`
+ligada nos dois casos. Queda média da renda do campo abaixo da própria tendência, de 1926 a 1984:
+
+| | só dinheiro | com a comida | com ÷ sem (mediana) | menor a maior |
+|---|---:|---:|---:|---:|
+| Índia britânica | 6,0 % | 2,1 % | 0,35 | 0,35 a 0,37 |
+| China | 6,9 % | 1,7 % | 0,24 | 0,24 a 0,25 |
+| Brasil | 0,9 % | 0,8 % | 0,89 | 0,87 a 0,90 |
+| EUA | 3,7 % | 2,9 % | 0,80 | 0,79 a 0,80 |
+
+- **O critério escrito antes não passa, por causa do Brasil.** Ele pedia queda menor nos três países pobres em quatro
+  de cinco repetições (passou nas cinco) e correção proporcionalmente maior neles do que nos EUA. A Índia e a China
+  passam; o Brasil corrige 11 %, e os EUA, 20 %.
+- **Por que o Brasil corrige pouco.** No jogo o camponês brasileiro tem pouca comida própria: de um quarto (1925) a um décimo (1984) do que
+  recebe em dinheiro, contra 60 a 140 % na Índia. A queda dele já era pequena.
+- **Por que os EUA corrigem mais do que a média sugere.** A comida é só 5 % do dinheiro na média do país. A explicação
+  provável, não medida, é que as quedas estejam nos estados de renda baixa, onde a comida pesa mais.
+- **O mundo não muda.** PIB e população de 1950 são idênticos nos cinco pares, e em 1984 a diferença arredonda para
+  0,0 %. Só a política lê essa perda.
 
 ## Fontes
 
