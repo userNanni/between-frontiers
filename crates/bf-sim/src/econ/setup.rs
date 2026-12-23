@@ -43,6 +43,8 @@ pub struct Inputs<'a> {
     /// The farms of 1925 hold the hands and the land of their state (`Switches::farm_by_land`):
     /// no peasants set aside by income, and `farm_seed`'s productivity.
     pub farm_by_land: bool,
+    /// See [`first_levels`] (`Switches::first_levels_by_remainder`).
+    pub first_levels_by_remainder: bool,
     /// The country's jobs without the states' roof (`Switches::jobs_beyond_town_room`).
     pub full_jobs: bool,
     /// The state's goods budget split as week 1 splits it (`Switches::seed_state_split`), by
@@ -512,6 +514,103 @@ use super::monthly::STATE_SHARE;
 
 /// (block, building, levels) a raw good is split into.
 type Allocation = Vec<(usize, usize, f64)>;
+
+/// Farms and mines, which keep their size; manufacturing and services give way if people lack.
+fn is_raw(cat: &Catalogue, ki: usize) -> bool {
+    cat.buildings[ki].farm.is_some() || cat.buildings[ki].resource.is_some()
+}
+
+/// A block's levels against its workforce.
+#[derive(Clone, Copy)]
+struct Fit {
+    total_workers: i64,
+    /// Those the block sets aside on the land.
+    reserved: i64,
+    need_raw: f64,
+    need_other: f64,
+    /// What is left of the levels that are neither farms nor mines.
+    k_other: f64,
+}
+
+impl Fit {
+    fn new(cat: &Catalogue, b: &Block, levels: &[f64], full_jobs: bool) -> Self {
+        let total_workers: i64 = b.sizes.iter().map(|&s| workers(s)).sum();
+        let reserved = (total_workers as f64 * b.agr * (1.0 - b.market_farming)) as i64;
+        let room = (total_workers - reserved).max(0) as f64;
+        let need_raw: f64 = levels
+            .iter()
+            .enumerate()
+            .filter(|(ki, _)| is_raw(cat, *ki))
+            .map(|(ki, n)| n * cat.buildings[ki].methods[0].workers as f64)
+            .sum();
+        let need_other: f64 = levels
+            .iter()
+            .enumerate()
+            .filter(|(ki, _)| !is_raw(cat, *ki))
+            .map(|(ki, n)| n * cat.buildings[ki].methods[0].workers as f64)
+            .sum();
+        let state = if full_jobs {
+            total_workers as f64 * STATE_SHARE.iter().map(|s| s.1 as f64).sum::<f64>() / 1000.0
+        } else {
+            0.0
+        };
+        let left = (room * 0.95 - state - need_raw).max(0.0);
+        let k_other = if need_other > left {
+            left / need_other
+        } else {
+            1.0
+        };
+        Self {
+            total_workers,
+            reserved,
+            need_raw,
+            need_other,
+            k_other,
+        }
+    }
+}
+
+/// FR1 (`Inputs::first_levels_by_remainder`): the levels of 1925, by building and block, of the
+/// factories that [`by_remainder`] is about: those of a traded good, neither farm nor mine. `None`
+/// for the others, which each block rounds on its own. `asked` has the levels of each block, by
+/// building, in the order of `names` (tag, colony).
+fn first_levels(
+    cat: &Catalogue,
+    names: &[(&str, bool)],
+    asked: &[Vec<f64>],
+) -> Vec<Option<Vec<i64>>> {
+    (0..cat.buildings.len())
+        .map(|ki| {
+            let made = &cat.buildings[ki].methods[0].outputs;
+            let traded =
+                !made.is_empty() && made.iter().all(|(g, _)| cat.goods[*g as usize].tradable);
+            if !traded || is_raw(cat, ki) || super::local::local_output(cat, ki).is_some() {
+                return None;
+            }
+            by_remainder(names, |bi| asked[bi][ki])
+        })
+        .collect()
+}
+
+/// Where rounding block by block leaves less than half of the levels the world asks for, their
+/// sum rounded and shared by largest remainder; a tie goes to the first tag, and to the metropole
+/// before its colonies. The half has no source: it tells a good whose factories the rounding
+/// loses from the rest, whose sum it keeps within a fifth or so.
+fn by_remainder(names: &[(&str, bool)], asked: impl Fn(usize) -> f64) -> Option<Vec<i64>> {
+    let mut order: Vec<usize> = (0..names.len()).collect();
+    order.sort_by_key(|&bi| names[bi]);
+    let share: Vec<f64> = order.iter().map(|&bi| asked(bi)).collect();
+    let sum: f64 = share.iter().sum();
+    let laid: f64 = share.iter().map(|n| n.round()).sum();
+    if laid * 2.0 >= sum {
+        return None;
+    }
+    let mut out = vec![0; names.len()];
+    for (&bi, n) in order.iter().zip(split(sum.round() as i64, &share)) {
+        out[bi] = n;
+    }
+    Some(out)
+}
 
 pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
     let ng = cat.goods.len();
@@ -1018,36 +1117,34 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
 
     // 5. Fit each block into its workforce and lay the plants and people on its regions.
     let housing_kind = cat.building("urban_housing");
+    let fits: Vec<Fit> = blocks
+        .iter()
+        .zip(&lv)
+        .map(|(b, levels)| Fit::new(cat, b, levels, inp.full_jobs))
+        .collect();
+    let first = if inp.first_levels_by_remainder {
+        let names: Vec<(&str, bool)> = blocks
+            .iter()
+            .map(|b| (inp.countries[b.market].tag.as_str(), b.colony))
+            .collect();
+        let asked: Vec<Vec<f64>> = lv
+            .iter()
+            .zip(&fits)
+            .map(|(levels, fit)| levels.iter().map(|n| n * fit.k_other).collect())
+            .collect();
+        first_levels(cat, &names, &asked)
+    } else {
+        vec![None; nb]
+    };
     for (bi, b) in blocks.iter().enumerate() {
-        let total_workers: i64 = b.sizes.iter().map(|&s| workers(s)).sum();
-        let reserved = (total_workers as f64 * b.agr * (1.0 - b.market_farming)) as i64;
-        let room = (total_workers - reserved).max(0) as f64;
-        // Farms and mines keep their size; manufacturing and services give way if people lack.
-        let is_raw =
-            |ki: usize| cat.buildings[ki].farm.is_some() || cat.buildings[ki].resource.is_some();
-        let need_raw: f64 = lv[bi]
-            .iter()
-            .enumerate()
-            .filter(|(ki, _)| is_raw(*ki))
-            .map(|(ki, n)| n * cat.buildings[ki].methods[0].workers as f64)
-            .sum();
-        let need_other: f64 = lv[bi]
-            .iter()
-            .enumerate()
-            .filter(|(ki, _)| !is_raw(*ki))
-            .map(|(ki, n)| n * cat.buildings[ki].methods[0].workers as f64)
-            .sum();
-        let state = if inp.full_jobs {
-            total_workers as f64 * STATE_SHARE.iter().map(|s| s.1 as f64).sum::<f64>() / 1000.0
-        } else {
-            0.0
-        };
-        let left = (room * 0.95 - state - need_raw).max(0.0);
-        let k_other = if need_other > left {
-            left / need_other
-        } else {
-            1.0
-        };
+        let Fit {
+            total_workers,
+            reserved,
+            need_raw,
+            need_other,
+            k_other,
+        } = fits[bi];
+        let is_raw = |ki: usize| is_raw(cat, ki);
         if std::env::var_os("BF_SETUP_DEBUG").is_some() {
             eprintln!(
                 "block {} colony {}: workers {:.1} M, reserved {:.1} M, raw need {:.1} M, other need {:.1} M, k_other {:.2}, tfp {:.2}, farm {:.3}",
@@ -1150,7 +1247,9 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             }
             let n = &lv[bi][ki];
             let k = if is_raw(ki) { 1.0 } else { k_other };
-            let levels = (n * k).round() as i64;
+            let levels = first[ki]
+                .as_ref()
+                .map_or((n * k).round() as i64, |of| of[bi]);
             let bd = &cat.buildings[ki];
             let local_good = super::local::local_output(cat, ki).map(|li| cat.local[li] as usize);
             if levels <= 0 && (local_good.is_none() || n * k <= 0.0) {
@@ -1902,4 +2001,30 @@ fn solve_levels(
     }
 
     lv
+}
+
+#[cfg(test)]
+mod tests {
+    use super::by_remainder;
+
+    #[test]
+    fn a_good_the_rounding_loses_is_shared_by_remainder() {
+        let names = [
+            ("CHN", true),
+            ("CHN", false),
+            ("BRA", false),
+            ("AAA", false),
+        ];
+        let of = |v: [f64; 4]| by_remainder(&names, |bi| v[bi]);
+        // 1.75 asked, none laid: two, to the largest fractions.
+        assert_eq!(of([0.45, 0.48, 0.49, 0.33]), Some(vec![0, 1, 1, 0]));
+        // A tie: the first tag, then the metropole.
+        assert_eq!(of([0.4, 0.4, 0.4, 0.4]), Some(vec![0, 0, 1, 1]));
+        assert_eq!(of([0.4, 0.4, 0.4, 0.0]), Some(vec![0, 0, 1, 0]));
+        // Half laid is enough: each rounds on its own.
+        assert_eq!(of([0.4, 0.3, 0.3, 1.0]), None);
+        assert_eq!(of([0.0; 4]), None);
+        // Less than half a level in the whole world: none.
+        assert_eq!(of([0.1, 0.1, 0.1, 0.1]), Some(vec![0; 4]));
+    }
 }

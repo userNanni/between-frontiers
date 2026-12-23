@@ -191,6 +191,25 @@ table-received = { ART($country, caps: 1) } { V($country, "propõe", "propõem")
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 })
+table-land-received-buy = { $country } quer comprar terra ({ $count ->
+    [one] { $weeks } semana
+   *[other] { $weeks } semanas
+})
+table-land-received-sell = { $country } quer vender terra ({ $count ->
+    [one] { $weeks } semana
+   *[other] { $weeks } semanas
+})
+table-land-buys = { $country } quer comprar: { $land }
+table-land-sells = { $country } quer vender: { $land }
+table-land-why-history = Um caso da história: uma oferta por esta terra foi feita de verdade nesta época.
+table-land-why-claim = Motivo: { $country } reivindica esta terra.
+table-land-why-arrears = Motivo: { $country } deve a outro governo e está em atraso.
+table-land-price = Preço da terra
+table-land-price-rule = O preço é o que a terra produz em { $years } anos.
+table-land-offer = Pagamento oferecido
+table-land-treasury = Seu Tesouro hoje
+table-land-treasury-after = Seu Tesouro depois
+table-land-map = Ver no mapa
 table-section = Mesa de negociação
 table-outgoing = Proposta { A($country) } em { $date }: aguardando resposta.
 table-closed-signed = Acordo com { ART($country) } assinado em { $date }.

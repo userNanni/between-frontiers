@@ -130,6 +130,8 @@ pub struct Week {
     pub wage_by_scarcity: bool,
     /// `game::Switches::fear_keeps_money`: the households keep their precautionary saving.
     pub fear_keeps_money: bool,
+    /// `game::Switches::basics_by_own_goods`: tier 1 is met as far as its own goods were found.
+    pub basics_by_own_goods: bool,
     /// Capital crosses borders (`game::Switches::foreign_flow`); off, the week runs as before
     /// it: no foreign owner is read, no profit is remitted, no work becomes a stake.
     pub foreign_flow: bool,
@@ -198,6 +200,8 @@ pub(crate) struct PopPlan {
     /// The pop's orders: this range of its state's list ([`RegionOrders::orders`]; one list
     /// for all the state's pops, not one allocation by pop and week).
     pub(crate) orders: std::ops::Range<u32>,
+    /// Where the orders of tier 1 end in that range: the needs come by tier (`needs.ron`).
+    basics_end: u32,
     /// Money the full need of each tier would cost, and what the plan covers.
     tier_cost: [Fixed; 4],
     tier_planned: [Fixed; 4],
@@ -481,6 +485,7 @@ pub(crate) fn plan_pop(
         Fixed::ZERO
     };
     let start = out.len();
+    let mut basics_end = start;
     out.reserve(mixes.goods.len());
     let mut tier_planned = [Fixed::ZERO; 4];
     for (i, (qty, cost)) in need_cost.iter().enumerate() {
@@ -501,10 +506,14 @@ pub(crate) fn plan_pop(
                 out.push((g, units));
             }
         }
+        if t == 0 {
+            basics_end = out.len();
+        }
     }
     let placed: Fixed = tier_planned.iter().copied().sum();
     PopPlan {
         orders: start as u32..out.len() as u32,
+        basics_end: basics_end as u32,
         tier_cost,
         tier_planned,
         in_kind,
@@ -1039,6 +1048,8 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
     soldier_pay: Fixed,
     // `Switches::fear_keeps_money`.
     fear_keeps: bool,
+    // `Switches::basics_by_own_goods`.
+    own_basics: bool,
 ) -> RegionSettlement {
     let laws = m.laws.of(r);
     // The share of the taxes the state's servants here can collect (1 with the switch off), each
@@ -1283,12 +1294,28 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
                 }
                 // What was bought is what was fulfilled.
                 let ratio = fill(spent, wanted);
+                // Tier 1 by what was found of its own goods: a shortage of banking or of cars is
+                // not hunger.
+                let basics = if own_basics {
+                    let (mut spent, mut wanted) = (Fixed::ZERO, Fixed::ZERO);
+                    for (gi, q) in
+                        &orders.orders[plan.orders.start as usize..plan.basics_end as usize]
+                    {
+                        let money = *q * v.price[*gi as usize];
+                        wanted += money;
+                        spent += money * v.buy[*gi as usize];
+                    }
+                    fill(spent, wanted)
+                } else {
+                    ratio
+                };
                 let mut sat = [Fixed::ZERO; 4];
                 for t in 0..4 {
                     sat[t] = if plan.tier_cost[t] <= Fixed::ZERO {
                         Fixed::ONE
                     } else {
-                        fill(plan.tier_planned[t] * ratio, plan.tier_cost[t])
+                        let got = if t == 0 { basics } else { ratio };
+                        fill(plan.tier_planned[t] * got, plan.tier_cost[t])
                     };
                 }
                 sat[0] = (sat[0] + plan.in_kind).min(Fixed::ONE);
@@ -2251,6 +2278,7 @@ impl System<GameWorld> for Week {
                         scarcity.as_ref().map_or(Fixed::ONE, |f| f[ri]),
                         soldiers_of(r).pay,
                         self.fear_keeps_money,
+                        self.basics_by_own_goods,
                     )
                 })
                 .collect()
@@ -2280,6 +2308,7 @@ impl System<GameWorld> for Week {
                         scarcity.as_ref().map_or(Fixed::ONE, |f| f[ri]),
                         soldiers_of(r).pay,
                         self.fear_keeps_money,
+                        self.basics_by_own_goods,
                     )
                 })
                 .collect()
@@ -2946,6 +2975,84 @@ mod tests {
         assert!(checked > 10_000, "only {checked} cases");
     }
 
+    /// `basics_by_own_goods` moves only the satisfaction of tier 1: in every state of 1925, with
+    /// no banking to buy, off, the households go short of tier 1; on, they are as well fed as with
+    /// the banks open. Short of its own goods, tier 1 falls either way.
+    #[test]
+    fn a_shortage_of_banking_is_not_hunger() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let data = crate::data::GameData::load(&root).unwrap();
+        let cat = &*data.catalogue;
+        assert!(
+            cat.needs.is_sorted_by_key(|n| n.tier),
+            "`PopPlan::basics_end` reads the needs by tier"
+        );
+        let good = |k: &str| cat.goods.iter().position(|g| g.key == k).unwrap();
+        let (finance, grain) = (good("finance"), good("grain"));
+        let econ = data.new_world().econ;
+        let research = data.new_world().research;
+        let unlocks = Unlocks::new(cat, 1925, data.tree.as_deref(), &research);
+        let national =
+            super::super::local::national(cat, data.tree.as_deref(), &research, econ.markets.len());
+        let terms = method_terms(cat);
+        let (mut spared, mut hungry) = (0, 0);
+        for r in &econ.regions {
+            let nat = &national[r.market as usize];
+            let m = &econ.markets[r.market as usize];
+            let mixes = NeedMixes::new(cat, &m.price, &unlocks.goods);
+            let orders = region_orders::<true>(
+                cat,
+                &econ,
+                r,
+                &unlocks.goods,
+                nat,
+                &[],
+                Fixed::ZERO,
+                &[],
+                &mixes,
+                Fixed::ZERO,
+            );
+            let settle = |short: Option<usize>, own: bool| {
+                let mut v = View::last_week(cat, m, r, nat);
+                v.buy.iter_mut().for_each(|b| *b = Fixed::ONE);
+                if let Some(g) = short {
+                    v.buy[g] = Fixed::ZERO;
+                }
+                settle_region::<true, false>(
+                    cat,
+                    m,
+                    r,
+                    &orders,
+                    Fixed::from_int(3),
+                    &v,
+                    &[],
+                    None,
+                    &[],
+                    &[],
+                    &terms,
+                    Fixed::ONE,
+                    Fixed::ONE,
+                    false,
+                    own,
+                )
+            };
+            let full = settle(None, false);
+            assert_eq!(full, settle(None, true));
+            let (off, on) = (settle(Some(finance), false), settle(Some(finance), true));
+            let starved = settle(Some(grain), true);
+            for (pi, p) in on.pops.iter().enumerate() {
+                let (before, all) = (&off.pops[pi], &full.pops[pi]);
+                assert_eq!((p.0, p.1, &p.2[1..]), (before.0, before.1, &before.2[1..]));
+                assert_eq!(p.2[0], all.2[0]);
+                spared += usize::from(before.2[0] < p.2[0]);
+                hungry += usize::from(starved.pops[pi].2[0] < all.2[0]);
+            }
+            assert_eq!((on.pool, on.taxes, on.gdp), (off.pool, off.taxes, off.gdp));
+        }
+        assert!(spared > 100, "only {spared} pops spared");
+        assert!(hungry > 100, "only {hungry} pops hungry without grain");
+    }
+
     /// `fear_keeps_money` moves money and loses none: in every state of 1925 with households in
     /// panic, what leaves the fund's week is in the pops' savings, to the last unit, and nothing
     /// else changes; without fear the switch changes nothing.
@@ -3000,6 +3107,7 @@ mod tests {
                         Fixed::ONE,
                         Fixed::ONE,
                         keeps,
+                        false,
                     )
                 };
                 let (off, on) = (settle(false), settle(true));
@@ -3087,6 +3195,7 @@ mod tests {
                     Fixed::ONE,
                     Fixed::ONE,
                     false,
+                    false,
                 );
                 let f = settle_region::<false, false>(
                     cat,
@@ -3102,6 +3211,7 @@ mod tests {
                     &terms,
                     Fixed::ONE,
                     Fixed::ONE,
+                    false,
                     false,
                 );
                 assert_eq!(s, f, "settlement of state {ri}");

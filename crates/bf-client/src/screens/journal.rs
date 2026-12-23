@@ -143,6 +143,8 @@ pub struct Response {
     pub gold: Option<Option<bf_sim::econ::gold::GoldChoice>>,
     /// The proposal on the negotiation table, to weigh (`None` off the table).
     pub treaty_draft: Option<(String, bf_sim::treaty::Proposal)>,
+    /// Show this state (index into the map's states) on the map: the window closes.
+    pub goto_state: Option<usize>,
 }
 
 /// What the journal shows of the negotiation table.
