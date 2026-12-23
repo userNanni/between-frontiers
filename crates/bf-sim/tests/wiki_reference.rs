@@ -717,6 +717,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Cada país compra de fora uma parte do que também produz, não só o que falta.",
     ),
     (
+        "training_by_class",
+        "Com a qualidade de 1925, o treino do exército melhora ao longo dos anos em vez de encher em poucos meses. Cada país tem um padrão de treino, que anda uma vez por ano, na medida da turma que entra. O limite é a alfabetização dos recrutas, e os homens de carreira treinam por inteiro. O ritmo é o orçamento militar por soldado: sem verba, a turma nova sai como a antiga. Precisa de `forces_1925_quality`. Desligada, todo exército chega ao treino cheio em meses.",
+    ),
+    (
         "treaties_in_force",
         "Os tratados de 1925 valem como acordos: chamam aliados para as crises e a quebra fica registrada.",
     ),

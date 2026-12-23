@@ -388,6 +388,10 @@
     // the owner's IA8): equipment by defence budget per soldier (the League's Armaments Year-Book
     // 1924, in dollars at the League's rates), training by the men's literacy. Off: every army of 1925 fully equipped and trained.
     forces_1925_quality: false,
+    // GV3 (`war::training`; docs/war.pt-BR.md, "O treino melhora por classe"): with
+    // forces_1925_quality, the training of 1925 improves over the years, a class at a time, up to
+    // what the recruits' schooling allows. Off: every army is fully trained within months.
+    training_by_class: false,
     // The standard of 1925 (the owner's IA10, `docs/war.pt-BR.md`): with forces_1925_quality, the
     // 1925 share of each army's land equipment is what the peace rule makes good, until a newer
     // generation or the doctrine. Off: the budget refills every army in replace_weeks.

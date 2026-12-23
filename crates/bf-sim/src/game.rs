@@ -312,6 +312,10 @@ pub struct GameWorld {
     /// switch `peace_budget_gap`); empty while it is off. Written with the economy.
     #[serde(default)]
     pub rearmament: crate::war::rearm::Rearmament,
+    /// The training each army reaches and holds (`crate::war::training`, switch `training_by_class`);
+    /// empty while it is off. Written with the war.
+    #[serde(default)]
+    pub training: crate::war::training::Standards,
 }
 
 impl HashState for GameWorld {
@@ -530,6 +534,11 @@ impl HashState for GameWorld {
             h.section("rearmament");
             self.rearmament.hash_state(h);
         }
+        // Worlds that keep none keep their hash.
+        if !self.training.is_empty() {
+            h.section("training");
+            self.training.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -658,6 +667,7 @@ impl GameWorld {
             claim_memory: Default::default(),
             agenda_tension: Default::default(),
             rearmament: Default::default(),
+            training: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2732,6 +2742,11 @@ pub struct Switches {
     /// Year-Book 1924, in dollars at the League's rates) and the
     /// training its men's literacy gives. Off: every army of 1925 fully equipped and trained.
     pub forces_1925_quality: bool,
+    /// GV3 (`war::training`, docs/war.pt-BR.md, "O treino melhora por classe"): with
+    /// `forces_1925_quality`, each army keeps the training of 1925 as its standard, and the
+    /// standard moves each January, a class at a time, toward what the recruits' schooling allows,
+    /// at the pace of the budget per soldier. Off: every army is fully trained within months.
+    pub training_by_class: bool,
     /// The standard of 1925 (the owner's IA10, `war::forces::Standard`): with
     /// `forces_1925_quality`, the 1925 share of each army's land equipment is what the peace rule
     /// makes good, until the army moves to a newer generation or reaches the doctrine. Off: the
@@ -3132,6 +3147,7 @@ impl Switches {
         "forces",
         "forces_1925_minor",
         "forces_1925_quality",
+        "training_by_class",
         "forces_1925_standard",
         "foreign_contract",
         "foreign_flow",
@@ -3321,6 +3337,7 @@ impl Switches {
             "forces" => self.forces = true,
             "forces_1925_minor" => self.forces_1925_minor = true,
             "forces_1925_quality" => self.forces_1925_quality = true,
+            "training_by_class" => self.training_by_class = true,
             "forces_1925_standard" => self.forces_1925_standard = true,
             "foreign_contract" => self.foreign_contract = true,
             "foreign_flow" => self.foreign_flow = true,

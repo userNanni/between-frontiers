@@ -135,6 +135,10 @@ pub struct PeaceRules {
     /// paid by taxes and debt (`war::rearm`, `Switches::peace_budget_gap`); set by the switch.
     #[serde(skip)]
     pub budget_gap: bool,
+    /// GV3, the training that improves by the class (`war::training`, switch
+    /// `training_by_class`); `None` off: every army trains to the full within months.
+    #[serde(default)]
+    pub training: Option<super::training::TrainingRule>,
     /// AE1a, the army of a country born during the campaign (`war::founding`, switch
     /// `founding_army`); `None` off: it never has one but by an order or a war.
     #[serde(default)]

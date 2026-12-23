@@ -2249,6 +2249,10 @@ impl GameData {
             peace.budget_pace = self.switches.peace_budget_pace;
             // GV4: far from its target it goes faster, and taxes and debt pay for it.
             peace.budget_gap = self.switches.peace_budget_gap;
+            // GV3: over the quality of 1925 alone; full armies have nothing to improve.
+            if !(self.switches.training_by_class && self.switches.forces_1925_quality) {
+                peace.training = None;
+            }
             // AE1a: a country born during the campaign raises an army; off, it never does.
             if !self.switches.founding_army {
                 peace.founding = None;
