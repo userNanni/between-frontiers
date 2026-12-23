@@ -9,8 +9,8 @@ use bf_i18n::{Arg, I18n};
 use bf_sim::econ::customs::TariffTable;
 use bf_sim::game::GameCommand;
 use bf_ui_kit::theme::{sans, sans_medium};
-use bf_ui_kit::tokens::{color, control, radius, size, space};
-use bf_ui_kit::{Button, ButtonSize};
+use bf_ui_kit::tokens::{control, radius, size, space};
+use bf_ui_kit::{Button, ButtonSize, figure, ink};
 use egui::{Align, Layout, RichText, Sense, Ui, vec2};
 use laplace_schelling::Fixed;
 
@@ -116,16 +116,23 @@ fn text_cell(ui: &mut Ui, width: f32, right: bool, text: RichText) {
     });
 }
 
-fn faint(text: String) -> RichText {
+fn faint(ui: &Ui, text: String) -> RichText {
     RichText::new(text)
         .font(sans(size::CAPTION))
-        .color(color::TEXT_FAINT)
+        .color(ink(ui).text_faint)
 }
 
-fn body(text: String) -> RichText {
+fn body(ui: &Ui, text: String) -> RichText {
     RichText::new(text)
         .font(sans(size::BODY))
-        .color(color::TEXT)
+        .color(ink(ui).text)
+}
+
+/// A number of a row.
+fn number(ui: &Ui, text: String) -> RichText {
+    RichText::new(text)
+        .font(figure(ui, sans(size::BODY)))
+        .color(ink(ui).text)
 }
 
 /// Widths of the goods' columns, from the right: imports, rate, the stepper, the rule's
@@ -143,13 +150,13 @@ struct GoodCols {
 
 fn text_w(ui: &Ui, t: &str, font: egui::FontId) -> f32 {
     ui.painter()
-        .layout_no_wrap(t.to_owned(), font, color::TEXT)
+        .layout_no_wrap(t.to_owned(), font, ink(ui).text)
         .size()
         .x
 }
 
 fn good_cols(ui: &Ui, i18n: &I18n) -> GoodCols {
-    let small = |t: &str| text_w(ui, t, sans(size::BODY));
+    let small = |t: &str| text_w(ui, t, figure(ui, sans(size::BODY)));
     let imports = [
         small(&money_short(i18n, 999_000_000_000.0)),
         text_w(ui, &i18n.tr("tariff-col-imports"), sans(size::CAPTION)),
@@ -247,7 +254,7 @@ fn summary(ui: &mut Ui, i18n: &I18n, v: &TariffView, table: &TariffTable, tag: &
             ui.label(
                 RichText::new(country_name(i18n, tag))
                     .font(sans_medium(size::BODY))
-                    .color(color::TEXT_MUTED),
+                    .color(ink(ui).text_muted),
             );
         });
     });
@@ -281,7 +288,7 @@ fn summary(ui: &mut Ui, i18n: &I18n, v: &TariffView, table: &TariffTable, tag: &
         egui::Label::new(
             RichText::new(parts.join(" · "))
                 .font(sans_medium(size::BODY))
-                .color(color::TEXT),
+                .color(ink(ui).text),
         )
         .wrap(),
     )
@@ -295,16 +302,16 @@ fn summary(ui: &mut Ui, i18n: &I18n, v: &TariffView, table: &TariffTable, tag: &
 
 fn goods_header(ui: &mut Ui, i18n: &I18n, c: &GoodCols) {
     ui.horizontal(|ui| {
-        text_cell(ui, c.name, false, faint(i18n.tr("tariff-col-good")));
-        text_cell(ui, c.choice, false, faint(i18n.tr("tariff-col-rule")));
+        text_cell(ui, c.name, false, faint(ui, i18n.tr("tariff-col-good")));
+        text_cell(ui, c.choice, false, faint(ui, i18n.tr("tariff-col-rule")));
         cell(ui, c.stepper, false, |_| {});
-        text_cell(ui, c.rate, true, faint(i18n.tr("tariff-col-rate")));
+        text_cell(ui, c.rate, true, faint(ui, i18n.tr("tariff-col-rate")));
         cell(ui, c.imports, true, |ui| {
-            ui.add(egui::Label::new(faint(i18n.tr("tariff-col-imports"))).truncate())
+            ui.add(egui::Label::new(faint(ui, i18n.tr("tariff-col-imports"))).truncate())
                 .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("tariff-imports-tip")));
         });
         cell(ui, c.revenue, true, |ui| {
-            ui.add(egui::Label::new(faint(i18n.tr("tariff-col-revenue"))).truncate())
+            ui.add(egui::Label::new(faint(ui, i18n.tr("tariff-col-revenue"))).truncate())
                 .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("tariff-revenue-col-tip")));
         });
     });
@@ -380,7 +387,7 @@ fn category(
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, open, &head));
     let painter = ui.painter();
     if resp.hovered() {
-        painter.rect_filled(rect, radius::SM, color::SURFACE_HOVER);
+        painter.rect_filled(rect, radius::SM, ink(ui).hover);
     }
     // The disclosure triangle: down when open, right when closed.
     let at = rect.left_center() + vec2(space::XS + 5.0, 0.0);
@@ -399,7 +406,7 @@ fn category(
     };
     painter.add(egui::Shape::convex_polygon(
         tri,
-        color::TEXT_MUTED,
+        ink(ui).text_muted,
         egui::Stroke::NONE,
     ));
     let left = painter.text(
@@ -407,7 +414,7 @@ fn category(
         egui::Align2::LEFT_CENTER,
         &head,
         sans_medium(size::BODY),
-        color::TEXT,
+        ink(ui).text,
     );
     // The range of rates and the goods fixed end at the rate column; the year's imports and
     // revenue sit in their columns, as in the goods' rows.
@@ -421,7 +428,7 @@ fn category(
             egui::Align2::RIGHT_CENTER,
             &summary,
             sans(size::SMALL),
-            color::TEXT_MUTED,
+            ink(ui).text_muted,
         );
     }
     let (imports, revenue) = c
@@ -434,8 +441,8 @@ fn category(
             egui::pos2(x, rect.center().y),
             egui::Align2::RIGHT_CENTER,
             money_or_dash(i18n, value),
-            sans(size::BODY),
-            color::TEXT,
+            figure(ui, sans(size::BODY)),
+            ink(ui).text,
         );
     }
     let typed = keys::item(ui, 'K', format!("gov.tariff.cat.{}", c.key), &c.key, rect);
@@ -461,7 +468,7 @@ fn category(
         ui.label(
             RichText::new(i18n.tr("tariff-group-apply"))
                 .font(sans(size::BODY))
-                .color(color::TEXT_MUTED),
+                .color(ink(ui).text_muted),
         );
         match stepper_typed(
             ui,
@@ -516,7 +523,7 @@ fn category(
         ui.horizontal(|ui| {
             cell(ui, cols.name, false, |ui| {
                 ui.add_space(space::LG);
-                ui.add(egui::Label::new(body(good_name(i18n, key))).truncate());
+                ui.add(egui::Label::new(body(ui, good_name(i18n, key))).truncate());
             });
             let now = table.good(gi);
             let mut fixed = now.is_some();
@@ -567,11 +574,21 @@ fn category(
                 ui,
                 cols.rate,
                 true,
-                body(rate(i18n, good_rate(table, v.rule, gi))),
+                number(ui, rate(i18n, good_rate(table, v.rule, gi))),
             );
             let (imports, revenue) = good_year(v, table, g);
-            text_cell(ui, cols.imports, true, body(money_or_dash(i18n, imports)));
-            text_cell(ui, cols.revenue, true, body(money_or_dash(i18n, revenue)));
+            text_cell(
+                ui,
+                cols.imports,
+                true,
+                number(ui, money_or_dash(i18n, imports)),
+            );
+            text_cell(
+                ui,
+                cols.revenue,
+                true,
+                number(ui, money_or_dash(i18n, revenue)),
+            );
         });
     }
     bf_ui_kit::gap(ui, space::XS);
@@ -589,7 +606,7 @@ struct PartnerCols {
 }
 
 fn partner_cols(ui: &Ui, i18n: &I18n) -> PartnerCols {
-    let body_w = |t: &str| text_w(ui, t, sans(size::BODY));
+    let body_w = |t: &str| text_w(ui, t, figure(ui, sans(size::BODY)));
     let cap_w = |k: &str| text_w(ui, &i18n.tr(k), sans(size::CAPTION));
     let imports = body_w(&money_short(i18n, 999_000_000_000.0))
         .max(cap_w("tariff-col-imports"))
@@ -650,22 +667,37 @@ fn partners(
         .collect();
     let c = partner_cols(ui, i18n);
     ui.horizontal(|ui| {
-        text_cell(ui, c.name, false, faint(i18n.tr("tariff-col-partner")));
-        text_cell(ui, c.imports, true, faint(i18n.tr("tariff-col-imports")));
-        text_cell(ui, c.terms, false, faint(i18n.tr("tariff-col-agreement")));
-        text_cell(ui, c.stepper, false, faint(i18n.tr("tariff-col-points")));
-        text_cell(ui, c.rate, true, faint(i18n.tr("tariff-col-effective")));
+        text_cell(ui, c.name, false, faint(ui, i18n.tr("tariff-col-partner")));
+        text_cell(
+            ui,
+            c.imports,
+            true,
+            faint(ui, i18n.tr("tariff-col-imports")),
+        );
+        text_cell(
+            ui,
+            c.terms,
+            false,
+            faint(ui, i18n.tr("tariff-col-agreement")),
+        );
+        text_cell(
+            ui,
+            c.stepper,
+            false,
+            faint(ui, i18n.tr("tariff-col-points")),
+        );
+        text_cell(ui, c.rate, true, faint(ui, i18n.tr("tariff-col-effective")));
     });
     for (row, p) in shown.iter().enumerate() {
         let pm = (table.partner(p.country).to_f64_lossy() * 1000.0).round() as i32;
         ui.horizontal(|ui| {
-            text_cell(ui, c.name, false, body(country_name(i18n, &p.tag)));
+            text_cell(ui, c.name, false, body(ui, country_name(i18n, &p.tag)));
             let imports = if p.imports > 0.0 {
                 money_short(i18n, p.imports)
             } else {
                 "—".into()
             };
-            text_cell(ui, c.imports, true, body(imports));
+            text_cell(ui, c.imports, true, number(ui, imports));
             let terms = if p.terms.is_empty() {
                 i18n.tr("tariff-agreement-none")
             } else {
@@ -680,7 +712,7 @@ fn partners(
                     egui::Label::new(
                         RichText::new(terms)
                             .font(sans(size::SMALL))
-                            .color(color::TEXT_MUTED),
+                            .color(ink(ui).text_muted),
                     )
                     .truncate(),
                 );
@@ -746,7 +778,12 @@ fn partners(
                     }
                 }
             });
-            text_cell(ui, c.rate, true, body(rate(i18n, v.effective(table, p))));
+            text_cell(
+                ui,
+                c.rate,
+                true,
+                number(ui, rate(i18n, v.effective(table, p))),
+            );
         });
         if let Some((who, to)) = cx.tariffs.confirm.clone()
             && who == p.tag
@@ -766,7 +803,7 @@ fn partners(
                 ],
             );
             egui::Frame::new()
-                .fill(color::DANGER_SOFT)
+                .fill(ink(ui).danger_soft)
                 .corner_radius(radius::SM)
                 .inner_margin(space::SM)
                 .show(ui, |ui| {
@@ -774,7 +811,7 @@ fn partners(
                         egui::Label::new(
                             RichText::new(text)
                                 .font(sans(size::SMALL))
-                                .color(color::TEXT),
+                                .color(ink(ui).text),
                         )
                         .wrap(),
                     );
@@ -818,7 +855,7 @@ fn partners(
                 ui.label(
                     RichText::new(note)
                         .font(sans(size::SMALL))
-                        .color(color::ACCENT),
+                        .color(ink(ui).accent),
                 );
             });
         }
