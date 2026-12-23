@@ -651,6 +651,14 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
   - Conferido em `trades-1925.pt-BR.md`: o erro é geral, vem dos bancos, do comércio e da
     produtividade única por país, e o conserto é a decisão OF1.
 
+## Mapa em máquina sem placa de vídeo
+
+- **Interruptor "divisas lisas" nas opções gráficas.** Quando o processador faz o desenho, o quadro
+  com a câmera em movimento logo depois da troca para o vetor passa de 95 para 318 ms (medido em
+  2026-12-23, 1920 × 1080). Com placa, mesmo integrada, os dois empatam. A saída barata é um
+  interruptor ligado por padrão: `MapView::vector` já existe e, desligado, o mapa volta à imagem em
+  todas as distâncias.
+
 ## Anotados antes
 
 Itens ainda abertos da lista mantida desde 2026-11-19:
