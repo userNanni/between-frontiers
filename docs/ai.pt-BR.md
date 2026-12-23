@@ -244,6 +244,21 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
   juros do `deficit_room`, a austeridade com o caixa no vermelho, os tetos das alavancas. A
   memória são as próprias alavancas: nada novo no save. No primeiro mês a IA vai direto à meta,
   porque o teto da regra não é um orçamento que alguém escolheu.
+- **O passo da paz** (chave `peace_budget_pace`, desligada). Sem ela, o código não cumpre os ritmos de
+  paz escritos acima, por duas causas:
+  - **o arredondamento:** as contas têm três casas, e um doze avos de 0,005 (0,5 ponto por ano) dá zero.
+    O mesmo zero é o mínimo da descida, que por isso para antes da meta. No perfil rd1, em 25 anos e
+    cinco potências (Japão, China, França, Alemanha e URSS), 115 planos de paz tinham a meta acima do
+    gasto, e só 2 subiram;
+  - **o calendário:** em paz a IA planeja uma vez por trimestre, mas o passo era o de um mês. Mesmo sem o
+    arredondamento, o gasto subiria um terço do que a regra manda. A descida, um décimo da distância
+    por mês, também saía três vezes mais lenta.
+
+  Com a chave, o passo da paz é contado em dinheiro da semana e vale os três meses do plano: sobe até um
+  quarto de `peace_step`; desce o que três meses de `cut_share` dão, no mínimo o mesmo quarto de ponto, e
+  chega à meta. As alavancas vão ao milésimo mais próximo, e não ao de baixo. A guerra não muda, e nada
+  novo vai ao save. O erro que sobra é o grão da alavanca: até meio milésimo do orçamento de bens por
+  plano (0,015 ponto do PIB quando o Estado gasta 30 % do PIB em bens).
 - **Ritmo de leitura:** a ameaça é lida uma vez por trimestre (as medidas de relações são quase
   todo o custo, cerca de 12 ms); quem está em guerra replaneja todo mês.
 - **Painel do país**, em "Poder e relações": a meta, o gasto de agora e o piso; o que a segura
@@ -483,8 +498,11 @@ apoio de 300 à lei mais branda, que nenhum país teve em nenhum ano daquele sé
 **A regra** (`war::mobilise`, `next_run` e `law_step`; valores em `data/military/peace.ron`, `law_by_years`):
 - Cada país guarda quantos janeiros seguidos o impulso passou acima de `law_up` ou, em paz, abaixo de
   `low` (300). Um ano no meio zera a conta. A guerra conta como impulso cheio.
-- Com `up_years` (5) janeiros acima, a lei sobe um degrau; com `down_years` (5) abaixo, desce um. O descanso
-  de cinco anos entre duas leis do grupo continua valendo.
+- Com `up_years` (5) janeiros acima, a lei sobe um degrau; com `down_years` (5) abaixo, desce um.
+- Entre duas leis do grupo passam ao menos os cinco anos de descanso da política ou os `up_years`/`down_years` da
+  direção pedida, o que for maior. A conta não zera depois de um degrau, porque diz há quanto tempo a ameaça
+  dura; sem essa espera, com um prazo de dez anos o segundo degrau viria cinco depois do primeiro. Com cinco e
+  cinco nada muda.
 - A lei não desce além daquela com que o país começou. Sem esse piso, a conta desarmaria a França e
   outros por volta de 1930–35, só porque o impulso deles é baixo em paz.
 - Para descer, os grupos que contam não podem ser contra no total (`down_backing`, 0).
