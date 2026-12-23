@@ -40,7 +40,7 @@ works-new-note = A obra entra no fim da sua ordem na hora, se a regra a aceitar,
 works-new-step-building = 1. O que construir
 works-new-step-state = 2. Onde construir: { $building }
 works-kind = { $building } · { $states ->
-    [one] 1 estado
+    [1] 1 estado
    *[other] { $states } estados
 } · desde { $cost }
 works-levels-queued = { $levels } +{ $queued }
@@ -54,7 +54,7 @@ works-search = Buscar prédio
 works-search-none = Nenhum prédio com esse nome.
 works-sector = { $marker } { $sector } · { $n }
 works-fits = { $states ->
-    [one] cabe em 1 estado
+    [1] cabe em 1 estado
    *[other] cabe em { $states } estados
 }
 works-from = desde { $cost }

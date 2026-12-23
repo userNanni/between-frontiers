@@ -1,7 +1,7 @@
 //! The supply by the path on screen (FN1, FN1b): Italy, played, at war with Ethiopia in April
 //! 1925, its fronts reached by sea from Eritrea. The war window reads, on the front, the tonnes
-//! a week it asks and its worst-served state with the route's share and bottleneck; on each
-//! segment, the route of each side; and the transport the army buys in the states it holds, with
+//! a week it asks and its worst-served state with the route's share and bottleneck, in the tip; on
+//! each segment, the route of each side; and the transport the army buys in the states it holds, with
 //! its cost. The route is not saved: the game runs from the save until a week is fought. Both
 //! languages, 960 × 540 to 4K.
 
@@ -88,6 +88,30 @@ fn press(h: &mut H, text: &str) -> bool {
     true
 }
 
+/// Whether the tip of a line with `line` in it says `part`: the pointer rests on each one.
+fn tip_says(h: &mut H, line: &str, part: &str) -> bool {
+    let query = || egui_kittest::kittest::by().label_contains(line);
+    let lines = h.query_all(query()).count();
+    for k in 0..lines {
+        if let Some(n) = h.query_all(query()).nth(k) {
+            n.scroll_to_me();
+        }
+        h.run_steps(6);
+        if let Some(n) = h.query_all(query()).nth(k) {
+            n.hover();
+        }
+        for _ in 0..40 {
+            h.run_steps(1);
+            if has(h, part) {
+                h.hover_at(egui::Pos2::ZERO);
+                h.run_steps(4);
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// Runs the game until `part` shows, then pauses; false when a week went by without it.
 fn run_until(h: &mut H, part: &str) -> bool {
     h.key_press(egui::Key::Space);
@@ -115,18 +139,22 @@ fn the_route_to_the_front_reads_in_the_war_window() {
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = supply_case::at_war(&data, "ITA", "ETH", Date::new(1925, 4, 20));
     let mut failures = Vec::new();
-    for (locale, show, front, route, transport) in [
+    for (locale, show, front, front_tip, route, route_tip, transport) in [
         (
             "pt-BR",
             "Ver ",
+            "mais mal servido",
             "Suprimento: a frente pede",
+            "Suprimento: ",
             "Rota: chega",
             "Transporte do exército",
         ),
         (
             "en",
             "Show ",
+            "worst-served state",
             "Supply: the front asks",
+            "Supply: ",
             "Route: ",
             "The army's transport",
         ),
@@ -145,6 +173,12 @@ fn the_route_to_the_front_reads_in_the_war_window() {
                 failures.push(format!("{locale}: no \"{part}\" in the war window"));
             }
         }
+        // The tonnes, the route and its bottleneck are in the tips.
+        for (line, part) in [(front, front_tip), (route, route_tip)] {
+            if !tip_says(&mut h, line, part) {
+                failures.push(format!("{locale}: no \"{part}\" in the tip of \"{line}\""));
+            }
+        }
         if let Some(n) = h
             .query_all(egui_kittest::kittest::by().label_contains(front))
             .next()
@@ -160,7 +194,7 @@ fn the_route_to_the_front_reads_in_the_war_window() {
 }
 
 /// IU1: the share of the freight the army takes, as a lever in the war window: by the rule (30 %)
-/// at first, said in words in the front's bottleneck; fixed, the share's stepper, and it holds
+/// at first, said in words in the tip of the front's supply; fixed, the share's stepper, and it holds
 /// after a week of the game, once the simulation applied it. The factories' lost freight reads
 /// in the army's transport.
 #[test]
@@ -170,15 +204,15 @@ fn the_share_of_the_freight_is_a_lever() {
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = supply_case::at_war(&data, "ITA", "ETH", Date::new(1925, 4, 20));
     let mut failures = Vec::new();
-    for (locale, show, route, parts, fixed, share, ordered) in [
+    for (locale, show, front, limit, parts, fixed, share, ordered) in [
         (
             "pt-BR",
             "Ver ",
-            "Rota: chega",
+            "mais mal servido",
+            "o exército só pode tomar 30 % do frete do estado",
             [
                 "Frete do exército",
                 "Pela regra, o exército toma até 30 %",
-                "o exército só pode tomar 30 % do frete do estado",
                 "lotes de frete por semana",
             ],
             "Fixado",
@@ -188,11 +222,11 @@ fn the_share_of_the_freight_is_a_lever() {
         (
             "en",
             "Show ",
-            "Route: ",
+            "worst-served state",
+            "the army may take only 30% of the state's freight",
             [
                 "The army's freight",
                 "By the rule, the army takes up to 30%",
-                "the army may take only 30% of the state's freight",
                 "lots of freight a week",
             ],
             "Fixed",
@@ -204,8 +238,11 @@ fn the_share_of_the_freight_is_a_lever() {
         h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::W);
         h.run_steps(4);
         press(&mut h, show);
-        if !run_until(&mut h, route) {
-            failures.push(format!("{locale}: no route on a segment"));
+        if !run_until(&mut h, front) {
+            failures.push(format!("{locale}: no supply on the front"));
+        }
+        if !tip_says(&mut h, front, limit) {
+            failures.push(format!("{locale}: no \"{limit}\" in the tip of the supply"));
         }
         for part in parts {
             if !has(&h, part) {

@@ -3,10 +3,10 @@ war-tab-war = Guerra
 war-tab-fronts = Frentes
 fronts-basis = Cada frente é um trecho da linha que você desenha no mapa, com as divisões que você manda para ela. O trecho da linha sem frente fica vazio, e o inimigo entra se atacar. Toda mudança vale na hora; a lente "Frentes" do mapa mostra a linha.
 fronts-strip = { $fronts ->
-    [one] 1 frente
+    [1] 1 frente
    *[other] { $fronts } frentes
 } · na reserva: { $reserve ->
-    [one] 1 divisão
+    [1] 1 divisão
    *[other] { $reserve } divisões
 } ({ $reserve_men } homens) · a caminho: { $moving } · sem frente: { $idle }
 fronts-uncovered = Linha sem frente: { $km } km descobertos ({ $states }). O inimigo entra sem combate onde atacar.
@@ -15,24 +15,31 @@ fronts-heading = Frentes
 fronts-none = Nenhuma frente: toda a linha está descoberta.
 fronts-front-name = Frente contra { ART($enemy) }
 fronts-front-figures = { $states ->
-    [one] 1 estado
+    [1] 1 estado
    *[other] { $states } estados
 } · { $km } km · { $density } homens por km · { $divisions ->
-    [one] 1 divisão
+    [1] 1 divisão
    *[other] { $divisions } divisões
 }
 fronts-front-incoming = { $n ->
-    [one] 1 a caminho
+    [1] 1 a caminho
    *[other] { $n } a caminho
 }, a última chega em { $weeks ->
-    [one] 1 semana
+    [1] 1 semana
    *[other] { $weeks } semanas
 }
-fronts-posture-hold = Postura: manter (clique para atacar)
-fronts-posture-attack = Postura: atacar (clique para manter)
-fronts-posture-note = A postura geral vem de Atacar ou Segurar na aba Guerra e vale para todas as frentes contra o inimigo. Aqui você ajusta uma frente como exceção; uma nova ordem geral sobrescreve o ajuste.
-fronts-posture-hold-exception = Postura: manter, exceção à ordem geral (clique para atacar)
-fronts-posture-attack-exception = Postura: atacar, exceção à ordem geral (clique para manter)
+fronts-orders = Postura contra cada inimigo
+fronts-orders-note = Vale para todas as frentes contra o inimigo, inclusive as que ainda vão abrir, até você tratar uma delas de outro jeito nos botões dela, abaixo.
+fronts-orders-waiting = Sem frente aberta: a ordem vale quando ela abrir.
+fronts-orders-apart-attack = Ordem geral: atacar. { $n } de { $m } { $count ->
+    [1] frente
+   *[other] frentes
+} atacando.
+fronts-orders-apart-hold = Ordem geral: segurar. { $n } de { $m } { $count ->
+    [1] frente
+   *[other] frentes
+} atacando.
+fronts-exception = exceção
 fronts-objective = Objetivo: { $state }
 fronts-objective-none = nenhum
 fronts-draw-map = Desenhar no mapa
@@ -42,7 +49,7 @@ fronts-delete = Apagar a frente…
 fronts-new = Nova frente contra { ART($enemy) }
 fronts-drawing = Desenhando a frente contra { ART($enemy) }
 fronts-drawing-help = Clique nos estados da linha, no mapa, para pôr ou tirar. { $states ->
-    [one] 1 estado
+    [1] 1 estado
    *[other] { $states } estados
 }, { $km } km de linha. Enter salva, Escape cancela.
 fronts-draw-save = Salvar a frente
@@ -63,19 +70,19 @@ fronts-select-kind = Selecionar por tipo:
 fronts-kind = { $unit }, geração { $generation }
 fronts-select-clear = Limpar a seleção
 fronts-selected = { $n ->
-    [one] 1 divisão selecionada
+    [1] 1 divisão selecionada
    *[other] { $n } divisões selecionadas
 } · { $men } homens. Clique numa linha para pôr ou tirar; Shift e clique, ou arrastar sobre as linhas, pega o intervalo.
 fronts-send = Mandar para:
 fronts-send-to = { $place } (até { $weeks ->
-    [one] 1 semana
+    [1] 1 semana
    *[other] { $weeks } semanas
 } de trem)
 fronts-divisions-none = Nenhuma divisão aqui.
 fronts-division = Nº { $id } · { $unit }, geração { $generation }
 fronts-men = { $men } homens
 fronts-arrives = { $place }, chega em { $weeks ->
-    [one] 1 semana
+    [1] 1 semana
    *[other] { $weeks } semanas
 }
 lens-ties-fronts = Frentes: as suas, e a linha descoberta
@@ -84,7 +91,7 @@ legend-fronts-front = Frente contra { ART($enemy) }
 legend-fronts-objective = Objetivo da frente (hachurado)
 legend-fronts-open = Linha sem frente: { $km } km
 tip-fronts-front = Frente contra { ART($enemy) } · { $density } homens por km · { $divisions ->
-    [one] 1 divisão
+    [1] 1 divisão
    *[other] { $divisions } divisões
 }
 tip-fronts-open = Sem frente: { $km } km descobertos

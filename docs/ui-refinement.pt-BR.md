@@ -27,7 +27,8 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 |---|---|---|
 | 1. Uso | O que cobre, corta ou abre no lugar errado; alarme que se contradiz; texto de desenvolvimento | Feito |
 | 1b. Palavras e números | Do julgamento externo da interface: frases sem jargão, botão que diz o que faz, saldo à vista em 720 linhas, nome fixo ao rolar, taxa positiva que nunca vira zero | Feito |
-| 2. Janela Guerra | Apoio em tabela, movimento em linhas, ocupação e guarnição em tabela, prontidão em barra, suprimento em linha curta; UD1 | Aberto; antes, jogar uma guerra ao vivo |
+| 2. Janela Guerra | Apoio em tabela, movimento em linhas, ocupação e guarnição em tabela, prontidão em barra, suprimento em linha curta; UD1 | Feito; faltam os textos de Forças (2b) |
+| 2b. Textos de Forças | Frases do julgamento externo, munição entregue e disponível, total mobilizável | Aberto |
 | Escolher no mapa (P2) | Inventário das ações que pedem estado, país, zona ou frente; um modo de escolha único; botão direito no estado; UD5 | Aberto, depois do 2 |
 | 3. Agendas e decisões de guerra | Terra arrasada, reassentamento, rótulo dos botões de frente, cláusula recíproca; UD3 e UD4 | Aberto |
 | 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados; UD2 | Aberto |
@@ -36,7 +37,7 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 
 **Do julgamento externo, para os próximos lotes:**
 
-- Lote 2: munição entregue e munição disponível; o total mobilizável, que só fecha com as tropas em
+- Lote 2b: munição entregue e munição disponível; o total mobilizável, que só fecha com as tropas em
   terra da metrópole; textos de Forças.
 - Lote 3: no movimento por voto, dizer quem exige sem perder o limite de 50 % que a tela mostra;
   "Mobilizar" com 0 reservistas em casa.
@@ -78,6 +79,38 @@ caso: a Polônia atacando a Tchecoslováquia de março a dezembro de 1925 (a rec
 `shots_anti_war`), com as regras `anti_war`, `scorched_earth` e `fronts` ligadas. As telas foram
 lidas pausadas e rodando, em pt-BR 1600 × 900 e en 1280 × 720. Os prints de referência são o 330
 (apoio e queda), o 327 (terra arrasada), o 410 (frentes) e os 340 a 342 (reassentamento).
+
+### Feito no lote 2
+
+Conferido jogando a guerra da Itália contra o Reino dos Sérvios, Croatas e Eslovenos (`rd1`, 1929).
+As listas abaixo, até "Agendas, lista de decisões", ficam como registro do que motivou o lote.
+
+- **Apoio:** dois cartões iguais, o do jogador com a borda realçada. Motivos (com pontos e medida),
+  grupos e movimento em tabela; os motivos abaixo de meio ponto somem. Um bloco só de alerta.
+- **Foi para a dica:** o que significam os traços da barra; o que o voto e a censura fazem com o ritmo;
+  a rota inteira e o gargalo do suprimento; os números da prontidão; a regra da população sob o
+  inimigo enquanto não há ninguém sob ele.
+- **Saiu por repetir:** o total da ocupação em frase (virou a linha "Total" da tabela), o curso da frente
+  em frase (virou a medida do motivo), a "postura" escrita no botão da frente.
+- **Postura (UD1):** só na aba Frentes, contra cada inimigo (vale também para a frente que ainda vai
+  abrir) e por frente. A aba Guerra mostra e leva até lá. Sem a regra `fronts`, que não tem a aba, os
+  botões continuam na aba Guerra. Com uma frente tratada à parte, a linha do inimigo diz a ordem geral
+  e quantas frentes atacam.
+- **Zero no plural:** "1 divisão (0 homens)" aparecia sem nenhuma divisão; 25 frases corrigidas.
+- **Busca de país:** achava só com acento e cortava a lista em 40 países.
+- **Nome do acordo assinado em jogo:** aparecia a chave crua (`agreement-0`).
+
+**Visto na mesma partida, para os próximos lotes:**
+
+- Uma exigência recusada espera a decisão do jogador sem aviso fora das Agendas: passaram sete meses
+  sem ninguém notar. O Acompanhamento não mostra a crise nem a guerra (lote 3).
+- "Nova frente contra" só oferece inimigo com fronteira de terra (escolher no mapa).
+- "Selecione no mapa o país de quem exigir" aparece com a janela das Agendas cobrindo o mapa (escolher
+  no mapa).
+- "Fora do emprego assalariado" (nome do indicador nos movimentos) descreve a conta com a chave
+  `own_plot_is_work` desligada. Se ela for ligada, o camponês com roça sai da conta e a rua entra: o
+  nome do indicador nos movimentos tem de mudar junto; o da Confiança continua certo.
+- A cor do valor do apoio não mudou: depende dos limiares, que são da calibração.
 
 ### Apoio à guerra (o quadro do print 330)
 

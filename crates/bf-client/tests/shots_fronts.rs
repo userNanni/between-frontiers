@@ -65,6 +65,14 @@ fn fronts_tab() {
         assert!(click_containing(&mut h, tab), "no {tab} tab");
         settle(&mut h);
         shot(&mut h, THEME, &format!("410-fronts-{name}"));
+        egui_kittest::kittest::Queryable::query_all(
+            &h,
+            egui_kittest::kittest::by().label_contains(select),
+        )
+        .next()
+        .expect("select")
+        .scroll_to_me();
+        settle(&mut h);
         assert!(click_containing(&mut h, select), "no {select}");
         settle(&mut h);
         egui_kittest::kittest::Queryable::query_all(

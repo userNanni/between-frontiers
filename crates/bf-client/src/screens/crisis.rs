@@ -692,7 +692,7 @@ fn third_parties(ui: &mut Ui, i18n: &I18n, l: &CrisisLine) {
         let agreement = i18n.tr_args(
             "crisis-agreement",
             &[
-                ("name", arg(treaty_name(i18n, &j.agreement))),
+                ("name", arg(super::ledger::treaty_name(i18n, &j.agreement))),
                 ("year", arg(j.signed.to_string())),
             ],
         );
@@ -729,16 +729,6 @@ fn third_parties(ui: &mut Ui, i18n: &I18n, l: &CrisisLine) {
     }
 }
 
-/// A treaty's name: `treaty-<key>` when the Fluent files name it, else its key.
-fn treaty_name(i18n: &I18n, key: &str) -> String {
-    let id = format!("treaty-{key}");
-    if i18n.has(&id) {
-        i18n.tr(&id)
-    } else {
-        key.replace('_', " ")
-    }
-}
-
 /// The choice a call waits for: honour (`true`) or not, at its second click.
 #[derive(Clone, Debug, Default)]
 pub struct CallUi {
@@ -765,7 +755,7 @@ pub fn show_call(
                 arg(i18n.tr_args(
                     "crisis-agreement",
                     &[
-                        ("name", arg(treaty_name(i18n, &c.agreement))),
+                        ("name", arg(super::ledger::treaty_name(i18n, &c.agreement))),
                         ("year", arg(c.signed.to_string())),
                     ],
                 )),

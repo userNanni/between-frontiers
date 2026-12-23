@@ -77,6 +77,21 @@ pub fn with_article(i18n: &I18n, tag: &str) -> String {
     }
 }
 
+/// "a Polônia, a Romênia e a França".
+pub fn and_list(i18n: &I18n, mut parts: Vec<String>) -> String {
+    match parts.pop() {
+        None => String::new(),
+        Some(last) if parts.is_empty() => last,
+        Some(last) => i18n.tr_args(
+            "list-and",
+            &[
+                ("first", Arg::String(parts.join(", "))),
+                ("last", Arg::String(last)),
+            ],
+        ),
+    }
+}
+
 pub fn money(i18n: &I18n, value: f64) -> String {
     i18n.tr_args(
         "money-intl-dollars",
@@ -206,13 +221,43 @@ pub fn folded(s: &str) -> String {
     s.chars()
         .flat_map(char::to_lowercase)
         .map(|c| match c {
-            'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'í' | 'ì' | 'î' | 'ï' => 'i',
-            'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
-            'ú' | 'ù' | 'û' | 'ü' => 'u',
-            'ç' => 'c',
+            'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' | 'ā' | 'ă' | 'ą' => 'a',
+            'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ě' | 'ę' => 'e',
+            'í' | 'ì' | 'î' | 'ï' | 'ī' | 'ı' => 'i',
+            'ó' | 'ò' | 'ô' | 'õ' | 'ö' | 'ø' | 'ō' | 'ő' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' => 'u',
+            'ç' | 'ć' | 'č' => 'c',
+            'ñ' | 'ń' | 'ň' => 'n',
+            'ś' | 'š' | 'ş' | 'ș' => 's',
+            'ź' | 'ż' | 'ž' => 'z',
+            'ý' => 'y',
+            'ł' => 'l',
+            'ř' => 'r',
+            'ğ' => 'g',
+            'ť' | 'ţ' | 'ț' => 't',
+            'đ' | 'ď' => 'd',
             c => c,
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_last_of_a_list_comes_after_and() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/i18n");
+        for (locale, two, three) in [
+            (bf_i18n::Locale::PtBr, "a e b", "a, b e c"),
+            (bf_i18n::Locale::En, "a and b", "a, b and c"),
+        ] {
+            let i18n = I18n::load(&dir, locale).unwrap();
+            let list = |s: &[&str]| and_list(&i18n, s.iter().map(|s| (*s).to_owned()).collect());
+            assert_eq!(list(&[]), "");
+            assert_eq!(list(&["a"]), "a");
+            assert_eq!(list(&["a", "b"]), two);
+            assert_eq!(list(&["a", "b", "c"]), three);
+        }
+    }
 }

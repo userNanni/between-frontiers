@@ -229,6 +229,7 @@ war-title = War
 war-off = The war on land is off in this game.
 war-none = The country is not at war.
 war-sides = { $ours } against { $theirs }
+list-and = { $first } and { $last }
 war-since-declared = Declared on { $date }, { $count ->
     [one] { $weeks } week
    *[other] { $weeks } weeks
@@ -241,30 +242,34 @@ war-at-stake = At stake
 war-support = Support for the war
 war-support-soon = Each side's support, which decides peace and surrender, shows after the war's first week.
 war-occupation = Occupation
-war-taken = Held by us:
-war-lost = Ours, held by them:
-war-states-none = none
+war-taken = Held by us
+war-lost = Ours, held by the enemy
+war-occupied-none = No territory is occupied.
+war-taken-none = We hold no enemy territory.
+war-lost-none = None of our territory is occupied.
 war-fronts = Fronts
 war-fronts-basis = One front per enemy country, read from the last week of combat: segments, forces, losses and advance.
 war-front = Front with { $country }
 war-posture = Posture:
 war-posture-mixed = Mixed order: { $n } of { $m } fronts attacking
-war-mixed-note = Some fronts were set one by one in the Fronts tab; Attack or Hold here holds again on all of them.
-war-posture-fronts-note = This tab's order holds on every front against this enemy, new ones too; the Fronts tab can set one front as an exception.
+war-posture-link = Change in Fronts
+war-attacking = Attacking
+war-holding = Holding
 war-hold = Hold
 war-attack = Attack
 war-hold-note = Holding: the troops defend and fight only if the enemy attacks.
 war-attack-note = Attacking: the troops advance on every segment, with losses on both sides.
 war-front-none = No land border with this enemy this week.
-war-both = { $ours } us · { $theirs } them
 war-men = Men at the front
+war-us = Us
+war-them = Them
 war-power = Firepower
 war-week-losses = Losses this week
-war-advance = Advance this week
 war-advance-tip = Mean, in km, of what the front gained or lost over its segments this week; in brackets, the segment that moved the most. Each segment advances up to the depth of the next state, which then changes hands.
 war-enemy-losses = Enemy losses since the start
 war-our-losses = Our land losses since the start
-war-advance-value = { $mean } on average (up to { $most } km on one segment)
+war-advance-value = Advance this week: { $mean } on average (up to { $most } km on one segment)
+war-advance-still = The front stood still this week
 war-overrun = People under the enemy
 war-overrun-value = { $share }, of { $threshold } that bring the government down
 war-overrun-capital-taken = The capital is taken: the threshold falls from { $plain } to { $capital }.
@@ -310,25 +315,35 @@ war-peace = Propose peace to { $article ->
 war-peace-note = Peace is an agreement at the negotiation table, in the Agendas; signed between the leaders, the war ends and the occupation between them ends.
 war-support-thresholds = On the bar, the light tick is peace and the red one, collapse. An AI government below { $peace } asks for peace; below { $collapse }, it counts down to its fall.
 war-support-you = { $country } (you)
-war-support-tends-down = Support tends to fall to { $target }, from:
-war-support-tends-up = Support tends to rise to { $target }, from:
-war-support-tends-still = Support tends to stay at { $target }, from:
-war-support-why-start = cause of the war
-war-support-why-casualties = the dead
-war-support-why-duration = a long war
-war-support-why-deprivation = hardship at home
-war-support-why-territory-lost = land lost
-war-support-why-territory-won = land taken
-war-support-why-result-down = a front falling back
-war-support-why-result-up = a front moving forward
-war-support-pace = It moves slowly: { $count ->
+war-support-tends-down = Tends to fall to { $target }
+war-support-tends-up = Tends to rise to { $target }
+war-support-tends-still = Tends to stay at { $target }
+war-support-why-start = Cause of the war
+war-support-why-casualties = The dead
+war-support-why-duration = A long war
+war-support-why-deprivation = Hardship at home
+war-support-why-territory-lost = Land lost
+war-support-why-territory-won = Land taken
+war-support-why-result-down = A front falling back
+war-support-why-result-up = A front moving forward
+war-support-measure-killed = { $killed } per thousand people
+war-support-measure-basic = { $basic } of basic needs
+war-support-measure-occupied = { $occupied } of the people under the enemy
+war-support-measure-front = { $km } km a week
+war-support-col-term = Reason
+war-support-col-points = Points
+war-support-col-measure = Measure
+war-support-col-group = Group
+war-support-col-support = Support
+war-support-col-clout = Weight
+war-support-pace = half the way in { $count ->
     [one] { $weeks } week
    *[other] { $weeks } weeks
-} to go half the way
-war-support-censored = censorship slows the change
-war-support-censored-fall = censorship slows the fall
-war-support-vote-wide = with a wide vote, support reacts faster
-war-support-vote-narrow = with a narrow vote, opinion weighs in slowly
+}
+war-support-censored = The censorship in force slows the change.
+war-support-censored-fall = The censorship in force slows the fall.
+war-support-vote-wide = With a wide vote, support reacts faster.
+war-support-vote-narrow = With a narrow vote, opinion weighs in slowly.
 war-support-you-thresholds = For you: below { $peace } the AI would ask for peace, but you decide; below { $collapse }, the government falls in { $count ->
     [one] { $weeks } week
    *[other] { $weeks } weeks
@@ -346,8 +361,6 @@ war-devastation-more = and { $count ->
     [one] { $n } more region with a smaller loss
    *[other] { $n } more regions with smaller losses
 }
-war-support-term = { $term } { $value }
-war-support-group = { $group } { $value } (weight { $clout })
 war-support-speed-tip = The support moves toward its target little by little. A free vote makes opinion weigh in faster; the censorship of the laws in force slows it. Changing the press or the voting law changes this speed.
 war-support-countdown = Below the collapse: the government falls in { $count ->
     [one] { $weeks } week
@@ -355,11 +368,16 @@ war-support-countdown = Below the collapse: the government falls in { $count ->
 }; until then, peace may still be made on its own terms.
 war-support-fallen-regime = The government fell and another form of government came ({ $form }); the new government asks for peace. The security reputation was halved.
 war-support-fallen-cabinet = The cabinet fell; the new government asks for peace.
-war-occupied-line = { $state } — held by { $by } for { $count ->
-    [one] { $weeks } week
-   *[other] { $weeks } weeks
-}; resistance { $resistance }, garrison { $garrison } of what is needed; takes { $extraction } of the output ({ $taken } a week; rising to { $cap })
 war-occupied-tip = Resistance rises with what the occupier takes and with a short garrison; the garrison is the share kept of the troops the territory asks for. The occupier takes a share of the output that grows with the weeks up to the cap, cut when the garrison runs short.
+war-occupied-col-state = State
+war-occupied-col-by = Occupier
+war-occupied-col-weeks = Weeks
+war-occupied-col-resistance = Resistance
+war-occupied-col-garrison = Garrison
+war-occupied-col-share = Share of output
+war-occupied-col-taken = Takes a week
+war-occupied-share = { $extraction } (up to { $cap })
+war-occupied-total = Total
 war-devastation = Devastation
 war-wreck-ours = { $state } (ours): { $share } of the buildings destroyed, { $count ->
     [one] { $civilians } civilian killed
@@ -464,6 +482,8 @@ army-heading = Army generation
 army-basis = A second-generation army fights on a linear front, by fire and attrition, commanded from the centre; a third-generation one acts on the commander's intent, concentrates on one point, breaks through and exploits. The generation comes from the readiness, summed term by term and read at the start of each month.
 army-second = 2nd generation · readiness { $total } of 1,000; moves to the 3rd at { $up } ({ $short } to go)
 army-third = 3rd generation · readiness { $total } of 1,000; falls back to the 2nd below { $down }
+army-short-second = 2nd generation, moving to the 3rd
+army-short-third = 3rd generation
 army-war-tip = The generation our army fights with. In the 3rd, the front puts six tenths of its free men on the weakest segment, sends the mobile troops there and breaks through at three times the power. The way there is in the Government's Forces tab.
 army-points = { $points } of { $most }
 army-points-taken = −{ $points } of { $most }
@@ -508,6 +528,8 @@ war-fleet-blockade-head = Under our blockade: { $countries } · { $count ->
 }
 war-fleet-pair = { $a } and { $b }
 war-fleet-pair-value = { $value } a year
+war-fleet-col-partner = Trade with
+war-fleet-col-trade = Value
 war-fleet-pairs-more = and { $count ->
     [one] { $n } more pair
    *[other] { $n } more pairs
@@ -583,9 +605,6 @@ war-fallout = Nuclear fallout
 war-fallout-basis = The productivity each state lost to the fallout. The loss falls with caesium-137: half in 30 years.
 war-fallout-ours = { $state }: we lost { $share } of the productivity; it halves in { $half } years, under 1% in { $year }
 war-fallout-theirs = { $state }: they lost { $share } of the productivity; it halves in { $half } years, under 1% in { $year }
-war-occupation-week = A week, the occupation gives us { $ours } and takes { $theirs } from us.
-war-support-momentum-forward = The front moves forward { $km } km a week, over the last weeks.
-war-support-momentum-back = The front falls back { $km } km a week, over the last weeks.
 war-support-asked = It proposed peace { $weeks ->
     [one] 1 week
    *[other] { $weeks } weeks
@@ -599,7 +618,6 @@ war-support-first-ask = It has not proposed peace yet: the first proposal waits 
 } more, and the front decides before the table.
 war-support-next-regime = If it falls, { $form } comes in: a change of regime, and the security reputation is halved.
 war-support-next-cabinet = If it falls, only the cabinet goes: the form of government stays, with no cut to the reputation.
-war-support-measures = Behind the terms: killed in this war, { $killed } per thousand people · basic needs lost, { $basic } · people under the enemy, { $occupied }.
 war-rebuild-ours = Rebuilding our land (levels back, of those destroyed):
 war-rebuild-theirs = Rebuilding their land (levels back, of those destroyed):
 war-rebuild-building = { $building } { $back } of { $destroyed }
@@ -630,13 +648,16 @@ war-route-full = Route: all the front asks arrives ({ $path }).
 war-route-short = Route: { $fill } of what the front asks arrives; the bottleneck is { $state } ({ $path }).
 war-route-short-sea = Route: { $fill } of what the front asks arrives ({ $path }).
 war-route-cut = No route from the capital or a port: the front lives on { $fill } of what it asks, what the troops carry and take from the land.
-war-route-theirs = Theirs: { $fill }.
+war-segment-supply = Supply: { $ours }
+war-segment-supply-both = Supply: { $ours } ours, { $theirs } theirs
 war-route-tip = Supply is the ammunition the market delivered times what the route carries. The route runs from the capital, through the states the country controls, to the front's state; a front with no land link starts at a port, after the sea. In each state the army uses a share of its transport, split among the routes that pass there. The bottleneck is the state whose leg carries least.
 war-route-tip-depot = Supply is the ammunition the market delivered, plus what the depot made up, times what the route carries. The route runs from the capital, through the states the country controls, to the front's state; a front with no land link starts at a port, after the sea. In each state the army uses a share of its transport, split among the routes that pass there. The bottleneck is the state whose leg carries least.
 war-supply-full = Supply: the routes carry all the front asks, { $need } t a week in { $count ->
     [one] { $n } state.
    *[other] { $n } states.
 }
+war-supply-whole = Supply in full
+war-supply = Supply: { $fill } in { $state }, the worst-served state
 war-supply-short = Supply: the front asks { $need } t a week. The worst-served state, { $state }, gets { $fill } by its route; the bottleneck is { $bottleneck } ({ $path }): the army may take only { $share } of the state's freight.
 war-supply-short-sea = Supply: the front asks { $need } t a week. The worst-served state, { $state }, gets { $fill } by its route ({ $path }).
 war-supply-cut = Supply: the front asks { $need } t a week. { $state } has no route from the capital or a port and lives on { $fill }, what the troops carry and take from the land.
@@ -645,7 +666,9 @@ war-transport-basis = This week the army orders { $lots } lots of transport in {
     [one] { $n } state
    *[other] { $n } states
 } its routes cross, up to { $share } of what the other buyers ask there. Paid by the treasury, it costs about { $cost } a week.
-war-transport-state = { $lots } lots; the state met { $met } of its demand
+war-transport-col-state = State
+war-transport-col-lots = Lots
+war-transport-col-met = Met
 war-transport-more = { $count ->
     [one] and { $n } more state.
    *[other] and { $n } more states.
