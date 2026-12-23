@@ -77,59 +77,68 @@ pub fn show(
     };
     bf_ui_kit::title(ui, &name("scorch-title"));
     let pct = |x: i32| super::budget::pct(i18n, f64::from(x) / 10.0, 1);
-    bf_ui_kit::small(
+    bf_ui_kit::body(
         ui,
-        &i18n.tr_args(
-            "scorch-basis",
-            &[
-                ("first", arg(pct(s.first_week))),
-                ("cap", arg(pct(s.cap))),
-                ("weeks", Arg::Num(f64::from(s.full_weeks))),
-            ],
-        ),
-    );
-    bf_ui_kit::stat_row(
-        ui,
-        &i18n.tr("scorch-front"),
         &i18n.tr(if s.ordered {
-            "scorch-front-ordered"
+            "scorch-status-ordered"
         } else {
-            "scorch-front-none"
+            "scorch-status-none"
         }),
     );
     bf_ui_kit::heading(ui, &i18n.tr("scorch-regions"));
     if s.regions.is_empty() {
         bf_ui_kit::small(ui, &i18n.tr("scorch-regions-none"));
     } else {
+        // Fighting as long everywhere, they would burn alike: one line says it for all.
+        let alike = s.regions.len() > 1
+            && s.regions
+                .windows(2)
+                .all(|r| (r[0].weeks, r[0].would_burn) == (r[1].weeks, r[1].would_burn));
+        let burn = |x: i32| super::budget::pct(i18n, f64::from(x) / 10.0, 1);
+        if let Some(r) = s.regions.first().filter(|_| alike) {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "scorch-alike",
+                    &[
+                        ("weeks", Arg::Num(f64::from(r.weeks))),
+                        ("burn", arg(burn(r.would_burn))),
+                    ],
+                ),
+            );
+        }
         egui::Grid::new("scorch-regions")
-            .num_columns(5)
+            .num_columns(if alike { 3 } else { 5 })
             .striped(true)
             .show(ui, |ui| {
-                for key in [
-                    "scorch-col-state",
-                    "scorch-col-levels",
-                    "scorch-col-output",
-                    "scorch-col-weeks",
-                    "scorch-col-burn",
-                ] {
+                let header = |ui: &mut Ui, key: &str| {
                     ui.label(
                         RichText::new(i18n.tr(key))
                             .font(sans(size::SMALL))
                             .color(color::TEXT_MUTED),
-                    );
+                    )
+                };
+                header(ui, "scorch-col-state");
+                header(ui, "scorch-col-levels");
+                header(ui, "scorch-col-output");
+                if !alike {
+                    header(ui, "scorch-col-weeks");
+                    header(ui, "scorch-col-burn")
+                        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("scorch-burn-note")));
                 }
                 ui.end_row();
                 for r in &s.regions {
                     ui.label(super::war::state_name(i18n, world, r.state));
                     ui.label(i18n.int(r.levels));
                     ui.label(super::budget::pct(i18n, r.output * 100.0, 1));
-                    ui.label(i18n.int(i64::from(r.weeks)));
-                    ui.label(super::budget::pct(i18n, f64::from(r.would_burn) / 10.0, 1));
+                    if !alike {
+                        ui.label(i18n.int(i64::from(r.weeks)));
+                        ui.label(burn(r.would_burn));
+                    }
                     ui.end_row();
                 }
             });
     }
-    bf_ui_kit::small(ui, &i18n.tr("scorch-burn-note"));
     if !s.burned.is_empty() {
         bf_ui_kit::heading(ui, &i18n.tr("scorch-burned"));
         for b in &s.burned {
@@ -158,6 +167,18 @@ pub fn show(
         }
     }
     bf_ui_kit::gap(ui, space::SM);
+    // What the order does, once, beside its button.
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "scorch-basis",
+            &[
+                ("first", arg(pct(s.first_week))),
+                ("cap", arg(pct(s.cap))),
+                ("weeks", Arg::Num(f64::from(s.full_weeks))),
+            ],
+        ),
+    );
     let (ask, sure, explain) = if s.ordered {
         (
             "scorch-withdraw",

@@ -38,14 +38,21 @@ fn the_fronts_tab_fits() {
     unsafe { std::env::set_var("BF_RULES", "forces,crisis,war,fronts") };
     let session = war_case::at_war(&data);
     let mut failures = Vec::new();
-    for (locale, tab, select, delete) in [
+    for (locale, tab, objective, select, delete) in [
         (
             "pt-BR",
             "Frentes",
+            ["Objetivo: ", "nenhum"],
             "Selecionar as divisões",
             "Apagar a frente",
         ),
-        ("en", "Fronts", "Select its divisions", "Delete the front"),
+        (
+            "en",
+            "Fronts",
+            ["Objective: ", "none"],
+            "Select its divisions",
+            "Delete the front",
+        ),
     ] {
         let user =
             std::env::temp_dir().join(format!("bf-matrix-fronts-{locale}-{}", std::process::id()));
@@ -72,6 +79,31 @@ fn the_fronts_tab_fits() {
         if !click(&mut h, tab) {
             failures.push(format!("{locale}: no fronts tab"));
             continue;
+        }
+        // The objective is picked from the list of the enemy states next to the front.
+        let [label, none] = objective;
+        let unset = format!("{label}{none}");
+        if !click(&mut h, &unset) {
+            failures.push(format!("{locale}: no objective to pick"));
+        }
+        let listed = |h: &egui_kittest::Harness<'static, bf_client::App>| {
+            let list = nodes(h);
+            let at = list.iter().position(|n| n.label == none)?;
+            Some(list.get(at + 1)?.label.clone())
+        };
+        match listed(&h) {
+            None => failures.push(format!("{locale}: no list of objectives")),
+            Some(state) => {
+                click(&mut h, &state);
+                for _ in 0..20 {
+                    std::thread::sleep(std::time::Duration::from_millis(25));
+                    h.run_steps(1);
+                }
+                let chosen = format!("{label}{state}");
+                if !nodes(&h).iter().any(|n| n.label == chosen) {
+                    failures.push(format!("{locale}: \"{state}\" picked, not set"));
+                }
+            }
         }
         if !click(&mut h, select) {
             failures.push(format!("{locale}: no selection of a front's divisions"));

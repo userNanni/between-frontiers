@@ -311,6 +311,7 @@ pub fn list_label(i18n: &I18n, l: &CrisisLine) -> String {
         "crisis-list",
         &[
             ("by", arg(country_name(i18n, &l.by))),
+            ("by_article", arg(crate::text::country_article(i18n, &l.by))),
             ("target", arg(country_name(i18n, &l.target))),
             (
                 "article",
@@ -337,6 +338,7 @@ pub fn show_crisis(
             "crisis-title",
             &[
                 ("by", arg(country_name(i18n, &l.by))),
+                ("by_article", arg(crate::text::country_article(i18n, &l.by))),
                 ("target", arg(country_name(i18n, &l.target))),
                 (
                     "article",

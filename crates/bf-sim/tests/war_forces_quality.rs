@@ -94,6 +94,24 @@ fn the_disarmed_start_without_heavy_material() {
     );
 }
 
+/// An army no source covers takes the file's design value; without one it is fully equipped, and a
+/// row always wins.
+#[test]
+fn an_army_without_a_source_takes_the_design_value() {
+    if !local() {
+        return;
+    }
+    let mut q = data(true).war.unwrap().quality_1925.unwrap();
+    assert!(!q.countries.iter().any(|r| r.tag == "LAT"));
+    let row = q.share("CHN");
+    assert_eq!(row, Fixed::from_ratio(200, 1000));
+    q.without_source = None;
+    assert_eq!(q.share("LAT"), Fixed::ONE);
+    q.without_source = Some(300);
+    assert_eq!(q.share("LAT"), Fixed::from_ratio(300, 1000));
+    assert_eq!(q.share("CHN"), row);
+}
+
 /// The ten largest land powers of 1925 by combat power, off and on, for the doc.
 #[test]
 #[ignore]

@@ -133,8 +133,16 @@ journal-force-legitimacy = Legitimidade
 
 outliner-title = Acompanhamento
 journal-war-group = Guerra
-outliner-crisis-answer = { $rival } exige: cabe a nós responder
-outliner-crisis-refused = { $rival } recusou a nossa exigência
+outliner-crisis-answer = { ART($rival, caps: 1) } { $article ->
+    [os] exigem: cabe a nós responder
+    [as] exigem: cabe a nós responder
+   *[other] exige: cabe a nós responder
+}
+outliner-crisis-refused = { ART($rival, caps: 1) } { $article ->
+    [os] recusaram a nossa exigência
+    [as] recusaram a nossa exigência
+   *[other] recusou a nossa exigência
+}
 outliner-crisis-refused-line = Cabe a nós declarar ou recuar. Clique para ver.
 outliner-answer-line = { $weeks ->
     [0] Responder nesta semana. Clique para ver.
@@ -147,10 +155,18 @@ outliner-war-allies = { $allies ->
     [1] Com 1 aliado. Clique para abrir a janela Guerra.
    *[other] Com { $allies } aliados. Clique para abrir a janela Guerra.
 }
-outliner-rival-mobilized = { $rival } mobilizou na crise
+outliner-rival-mobilized = { ART($rival, caps: 1) } { $article ->
+    [os] mobilizaram na crise
+    [as] mobilizaram na crise
+   *[other] mobilizou na crise
+}
 outliner-rival-mobilized-line = Nós não. Clique para mobilizar.
 outliner-rival-mobilized-none = Nós não, e não temos reserva.
-outliner-proposal = { $country } propõe: { $kinds }
+outliner-proposal = { ART($country, caps: 1) } { $article ->
+    [os] propõem: { $kinds }
+    [as] propõem: { $kinds }
+   *[other] propõe: { $kinds }
+}
 outliner-proposal-line = { $count ->
     [one] Responder em { $weeks } semana. Clique para ver.
    *[other] Responder em { $weeks } semanas. Clique para ver.
@@ -227,4 +243,8 @@ journal-aging-type = { $unit }
 journal-aging-cost = Repor na geração mais nova, a preços de hoje
 
 outliner-partner-left = Pacto rompido: { $treaty }
-outliner-partner-left-line = { $country } saiu sem aviso. Clique para ver.
+outliner-partner-left-line = { ART($country, caps: 1) } { $article ->
+    [os] saíram sem aviso. Clique para ver.
+    [as] saíram sem aviso. Clique para ver.
+   *[other] saiu sem aviso. Clique para ver.
+}
