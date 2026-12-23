@@ -468,6 +468,8 @@ impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
             .read(super::state::WAR)
             .read(crate::demography::DEMOGRAPHY)
             .read(crate::polity::POLITY)
+            // `relations::measure` reads the alliances and the breaches.
+            .read(crate::treaty_system::TREATIES)
             .write(crate::econ::week::ECON)
     }
 

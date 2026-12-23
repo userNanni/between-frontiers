@@ -127,6 +127,10 @@ pub struct PeaceRules {
     /// the depot; set by the switch.
     #[serde(skip)]
     pub no_army_no_orders: bool,
+    /// AE1 C (`Switches::no_army_no_purchases`): the same, and the AI's military target stays as
+    /// it was; set by the switch.
+    #[serde(skip)]
+    pub no_army_no_purchases: bool,
     /// The AI's peace budget worked out in money, at the pace the rule says
     /// (`Switches::peace_budget_pace`); set by the switch.
     #[serde(skip)]
