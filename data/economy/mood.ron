@@ -1,0 +1,18 @@
+// The mood of the share market (switch `market_mood`, off; docs/confidence.pt-BR.md, "O humor").
+//
+// SOURCE: `herd_calm` is the imitation Lux measured in the mood that moves the price, 0.629
+// (Kiel Working Paper 1514, 2009). Every other number is a DESIGN VALUE of ours, from the trial in
+// the document, none chosen for the year the market falls.
+(
+    herd_calm: 630,
+    // Above 1000 a majority feeds itself; the strength fades with the fright, so it always lets go.
+    herd_fright: 1500,
+    // A month's move of the price beyond the value's that frightens in full, and how it fades.
+    jolt: 100,
+    fade: 40,
+    speed: 100,
+    news_price: 1000,
+    news_profit: 500,
+    others: 100,
+    push: 50,
+)

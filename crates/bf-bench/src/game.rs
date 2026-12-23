@@ -780,6 +780,12 @@ fn probe(w: &bf_sim::game::GameWorld, d: Date) {
                 "shares {}-{:02} {}: price {} hope {} loan {} from_top {} change {}",
                 d.year, d.month, c.tag, s.price, s.hope, s.loan, s.from_top, s.change
             );
+            if let Some(m) = w.mood.markets.get(mi) {
+                println!(
+                    "mood {}-{:02} {}: mood {} fright {} cause {:?}",
+                    d.year, d.month, c.tag, m.now.mood, m.now.fright, m.now.cause
+                );
+            }
         }
         let mo = &m.money;
         println!(

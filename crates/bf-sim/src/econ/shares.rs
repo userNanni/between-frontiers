@@ -121,6 +121,9 @@ pub struct Inputs {
     pub debt: Fixed,
     /// Families that hold shares, per mille.
     pub holders: i64,
+    /// The push of the mood on the month's price (`econ::mood::push`), parts per million; zero
+    /// while its switch is off.
+    pub mood: i64,
 }
 
 /// What a month's fall takes from the three confidences, per mille, and whether it is a crisis
@@ -146,8 +149,14 @@ pub fn holders(rule: &ShareRule, tag: &str) -> i64 {
     ShareRule::of(&rule.holders, tag)
 }
 
+/// A month's cost of a loan at `rate`, points a year, in parts per million: a point is a
+/// hundredth, ten thousand parts.
+pub fn month_cost(rate: Fixed) -> i64 {
+    rate.raw() * 10_000 / Fixed::SCALE / 12
+}
+
 /// `a · b / ONE`, in 128 bits.
-fn part(a: i64, b: i64) -> i64 {
+pub fn part(a: i64, b: i64) -> i64 {
     (i128::from(a) * i128::from(b) / i128::from(ONE)) as i64
 }
 
@@ -163,15 +172,17 @@ pub fn step(rule: &ShareRule, s: MarketShares, x: &Inputs) -> (MarketShares, Los
         0
     };
     // The hope against the month's cost of the loan.
-    // A point is a hundredth: ten thousand parts per million.
-    let cost = x.rate.raw() * 10_000 / Fixed::SCALE / 12;
-    let edge = s.hope - cost;
-    let push = edge * rule.hope_push / 1000;
-    let push = if edge > 0 {
-        part(push * x.memory / 1000, ONE - (s.loan * 1000 / cap) * 1000)
-    } else {
-        part(push, rule.free_sellers * 1000 + s.loan)
+    let edge = s.hope - month_cost(x.rate);
+    // Buyers weigh the memory of the last crisis and need room to borrow; sellers are those who
+    // owe and a few others.
+    let act = |push: i64| {
+        if push > 0 {
+            part(push * x.memory / 1000, ONE - (s.loan * 1000 / cap) * 1000)
+        } else {
+            part(push, rule.free_sellers * 1000 + s.loan)
+        }
     };
+    let push = act(edge * rule.hope_push / 1000) + act(x.mood);
     // Back to the value: 2(p − 1)/(p + 1), close to the logarithm of p.
     let gap =
         (i128::from(2 * (s.price - ONE)) * i128::from(ONE) / i128::from(s.price + ONE)) as i64;
@@ -247,6 +258,7 @@ mod tests {
                     memory: 1000 * years / (years + 15),
                     debt: Fixed::from_int(1_000_000_000),
                     holders: 110,
+                    mood: 0,
                 };
                 let (n, l) = step(&r, s, &x);
                 if l.crash {
@@ -369,6 +381,7 @@ mod tests {
                             memory: 1000,
                             debt: Fixed::ZERO,
                             holders: 1000,
+                            mood: 0,
                         };
                         let (n, l) = step(&r, s, &x);
                         assert!((0..=1000).contains(&l.bank), "{l:?}");

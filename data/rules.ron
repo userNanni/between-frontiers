@@ -221,6 +221,11 @@
     // are losses for the investors, the banks and the families that hold shares
     // (`data/economy/shares.ron`). Needs `confidence`. Off: no share has a price.
     share_market: false,
+    // The mood of the share market (`docs/confidence.pt-BR.md`, "O humor"): the buyers' hope and
+    // fear, which feed themselves after a fright, add to what moves the price of the shares
+    // (`data/economy/mood.ron`). Needs `share_market`. Off: only the last year's gains and the
+    // loans move it.
+    market_mood: false,
     // Fear keeps money (`docs/confidence.pt-BR.md`, "A contração da demanda de 1929"): the
     // precautionary saving stays with the households instead of going to the fund the same week,
     // and the investors' fear holds back the fund's money for new works and methods. Needs
