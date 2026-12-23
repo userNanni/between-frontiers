@@ -114,7 +114,9 @@ pub fn pay(
     (now, basic, fast): (Fixed, Fixed, Fixed),
 ) -> Paid {
     let raw = |x: Fixed| i128::from(x.raw());
-    let had = of_million(gdp_week, fund.extra);
+    // The budget can also shrink between two plans (the goods budget it is a share of falls):
+    // taxes and debt never pay more than all of it.
+    let had = of_million(gdp_week, fund.extra).min(raw(now).max(0));
     let gain = raw(fast) - raw(basic);
     let wanted = if fast < now {
         // What falls first is what the taxes and the debt pay.
