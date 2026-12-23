@@ -759,7 +759,7 @@ Decisões RV3a e RV3b do dono em 2026-12-23. Dados em `data/diplomacy/land_sales
 - **Só liga depois do limite do pagamento à vista** (PG1): sem ele, a compra é paga com dinheiro que o
   Tesouro não tem.
 - **Sem produto, não está à venda.** O preço de uma terra que não produz nada daria zero, e ela sairia
-  de graça. Na partida de 1925 são 23 dos estados da lista, quase todos ilhas, alguns de valor
+  de graça. Na partida de 1925 são 23 dos estados da lista, sem habitante no jogo, quase todos ilhas, alguns de valor
   estratégico: Bermudas, Gibraltar, Guam, Santa Helena, Maldivas, Seicheles, Polinésia Francesa, Wallis
   e Futuna, Terras Austrais Francesas, Clipperton, Ilhas do Mar de Coral, Ashmore e Cartier, Norfolk,
   Heard e McDonald, Cook, Niue, Pitcairn, Gilbert e Ellice, Bouvet, Ilhas Christmas e Cocos,

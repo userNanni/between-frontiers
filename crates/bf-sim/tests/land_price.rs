@@ -193,14 +193,34 @@ fn month(year: i32, month: u8) -> Date {
 
 fn arrears(w: &mut GameWorld, debtor: &str, amount: Fixed) {
     let i = index(w, debtor);
-    let d = w
-        .econ
-        .ledger
-        .debts
-        .iter_mut()
-        .find(|d| d.debtor == i)
-        .unwrap();
-    d.arrears = amount;
+    let debts = &mut w.econ.ledger.debts;
+    // In 1925 only Germany and the United Kingdom owe: another debtor takes a copy.
+    let at = debts.iter().position(|d| d.debtor == i).unwrap_or_else(|| {
+        let mut d = debts[0].clone();
+        d.debtor = i;
+        d.creditor = if d.creditor == i { 0 } else { d.creditor };
+        debts.push(d);
+        debts.len() - 1
+    });
+    debts[at].arrears = amount;
+}
+
+/// Land without people has no price, from the first day: the map's plant there has no hands yet.
+#[test]
+fn empty_land_is_not_for_sale() {
+    let (d, cat) = on();
+    let w = d.new_world();
+    let sale = cat.land_lock.as_ref().unwrap().sale.as_ref().unwrap();
+    let listed = |k: &str| sale.rule.also.iter().any(|x| x == k);
+    let empty = w.econ.regions.iter().filter(|r| {
+        let key = sale.ids.iter().find(|(_, id)| **id == r.state).unwrap().0;
+        (r.colony || listed(key))
+            && !sale.rule.never.contains(key)
+            && land_worth(&w, &cat, r.market, key).is_none()
+    });
+    // docs/treaties.pt-BR.md, "Sem produto, não está à venda".
+    assert_eq!(empty.count(), 23);
+    assert_eq!(land_worth(&w, &cat, index(&w, "GBR"), "GIB"), None);
 }
 
 /// RV3c: each case comes in its month only, at a price its seller could sign.

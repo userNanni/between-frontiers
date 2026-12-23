@@ -18,9 +18,10 @@ use laplace_schelling::{Date, Fixed};
 use serde::{Deserialize, Serialize};
 
 use crate::game::GameWorld;
+use crate::scenario::Tag;
 use crate::treaty::{
     Clause, ClauseCatalogue, ClauseKind, DebtTerms, InterstateDebt, LandSale, Obligation, Proposal,
-    Side, Tag, limit_violations, present_value,
+    Side, limit_violations, present_value,
 };
 use crate::treaty_table::{Inputs, account, discount, land_worth};
 

@@ -224,8 +224,12 @@ pub fn land_worth(
     if r.market != owner || has(&sale.rule.never) || !(r.colony || has(&sale.rule.also)) {
         return None;
     }
+    // Land where nothing is produced has no price: not for sale, instead of free. Without people
+    // nothing is, although the map's plants count as staffed until the first week.
+    if r.pops.iter().all(|p| p.size == 0) {
+        return None;
+    }
     let year = crate::borders::independence::value_added_year(&sale.goods, world, &[ri as u32]);
-    // Land where nothing is produced has no price: not for sale, instead of free.
     (year > Fixed::ZERO).then(|| year * Fixed::from_int(i64::from(sale.rule.years)))
 }
 
