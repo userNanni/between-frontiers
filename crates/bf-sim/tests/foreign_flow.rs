@@ -87,6 +87,7 @@ fn capital_abroad_moves_money_between_funds_and_keeps_the_stakes_consistent() {
     let (data, mut w) = world_in(1927);
     let rules = data.rules();
     let inv = Investment {
+        family_hours: false,
         by_level: false,
         cat: rules.catalogue.clone(),
         tree: rules.tree.clone(),

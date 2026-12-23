@@ -556,6 +556,20 @@ animal pelo trator dispensa 24 % dos braços, e não 54 %: dos 975 postos do ní
   troca do animal pelo trator.
 - **Efeito no jogo:** ainda não medido.
 
+### O nível novo
+
+**O que já era igual.** O nível novo e a fazenda que troca usam o mesmo preço, o mesmo salário (com o do estado, se a
+`wage_by_scarcity` estiver ligada), a mesma produtividade e as mesmas travas. A única diferença é a hora da
+família: com a `family_hours_unpaid`, a troca não conta salário para os camponeses da fazenda, e o nível novo conta.
+
+**A regra.** Chave `new_level_family_hours`, desligada; só age com a `family_hours_unpaid`. O nível novo também não
+conta salário para a sua família: os camponeses que o método à mão emprega, até o número de camponeses parados no
+estado. Sem camponês parado, a conta é a de hoje. O retorno que decide se a obra sai usa essa mesma conta, então
+pode abrir terra à mão onde hoje, com o salário cheio, o nível daria prejuízo.
+
+**Limite.** Sem a `switch_by_level`, o nível novo entra no método que o estado já usa, qualquer que seja o escolhido.
+O efeito no jogo ainda não foi medido.
+
 ## Fontes e direitos
 
 Só números isolados, com citação; nenhuma tabela entrou no repositório. Nada de JST nem de COW.

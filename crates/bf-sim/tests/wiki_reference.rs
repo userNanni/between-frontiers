@@ -473,6 +473,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos.",
     ),
     (
+        "new_level_family_hours",
+        "A fazenda nova escolhe o método pela conta da `family_hours_unpaid`: não conta salário para os camponeses parados que vão trabalhar nela. Só age com aquela chave.",
+    ),
+    (
         "no_army_no_orders",
         "Em paz, o país sem nenhuma tropa e sem encomenda de tropa não compra armas para o depósito, e a meta militar da IA dele desce a zero no ritmo de sempre. Em guerra a regra não vale: quem perdeu o exército continua podendo se rearmar. O que já está no depósito fica e se desgasta. Desligada, esse país gasta o teto militar inteiro em armas que ninguém usa.",
     ),

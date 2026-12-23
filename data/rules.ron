@@ -697,6 +697,9 @@
     // TR1: the tractor frees 24 % of the farm's hands (docs/trades-1925.pt-BR.md, "Os braços que o
     // trator dispensa"). Off: 54 %.
     tractor_hands_by_source: false,
+    // A new farm level weighs its method as a farm that switches does under family_hours_unpaid
+    // (docs/trades-1925.pt-BR.md, "O nível novo"). Off: every hand of it costs a wage.
+    new_level_family_hours: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,
