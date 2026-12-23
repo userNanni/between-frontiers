@@ -38,6 +38,7 @@ fn month(profit: i64, fragility: i32) -> Inputs {
         stock: Fixed::from_int(1000),
         fragility,
         gdp: Fixed::from_int(10_000),
+        shares: Default::default(),
     }
 }
 

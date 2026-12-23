@@ -105,6 +105,8 @@ pub struct GameData {
     pub private_debt: Option<Arc<crate::econ::private_debt::PrivateDebtRule>>,
     /// The confidence (`data/economy/confidence.ron`); read only with `Switches::confidence`.
     pub confidence: Option<Arc<crate::econ::confidence::ConfidenceRule>>,
+    /// The share market (`data/economy/shares.ron`); read only with `Switches::share_market`.
+    pub shares: Option<Arc<crate::econ::shares::ShareRule>>,
     /// The historical entries (`data/history/entries.ron`), resolved at load; read only with
     /// `Switches::history_entries`.
     pub history_entries: Option<Arc<crate::history_entries::EntriesSetup>>,
@@ -968,6 +970,8 @@ impl GameData {
             &data.join("economy/confidence.ron"),
         )?
         .map(Arc::new);
+        let shares = optional::<crate::econ::shares::ShareRule>(&data.join("economy/shares.ron"))?
+            .map(Arc::new);
         let arms =
             optional::<crate::war::arms::ArmsRules>(&data.join("military/arms.ron"))?.map(Arc::new);
         let fleet = optional::<crate::war::sea::FleetRules>(&data.join("military/fleet.ron"))?;
@@ -985,6 +989,7 @@ impl GameData {
             dividend,
             private_debt,
             confidence,
+            shares,
             history_entries,
             history_pressure,
             agendas,
@@ -1953,6 +1958,7 @@ impl GameData {
             },
             private_debt: self.private_debt.clone().filter(|_| switches.private_debt),
             confidence: self.confidence.clone().filter(|_| switches.confidence),
+            shares: self.shares.clone().filter(|_| switches.share_market),
         }
     }
 

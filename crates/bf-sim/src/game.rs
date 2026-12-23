@@ -287,6 +287,10 @@ pub struct GameWorld {
     /// `lost_living`); empty while it is off. Written with the economy (`ECON`).
     #[serde(default)]
     pub livelihood: crate::econ::livelihood::LivelihoodState,
+    /// The share market of each country (`econ::shares`, switch `share_market`); empty while it
+    /// is off. Written with the confidence.
+    #[serde(default)]
+    pub shares: crate::econ::shares::SharesState,
 }
 
 impl HashState for GameWorld {
@@ -475,6 +479,11 @@ impl HashState for GameWorld {
             h.section("livelihood");
             self.livelihood.hash_state(h);
         }
+        // Worlds without the share market keep their hash.
+        if !self.shares.is_empty() {
+            h.section("shares");
+            self.shares.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -597,6 +606,7 @@ impl GameWorld {
             drive_years: Default::default(),
             switching: Default::default(),
             livelihood: Default::default(),
+            shares: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2007,6 +2017,8 @@ pub struct Rules {
     pub private_debt: Option<Arc<crate::econ::private_debt::PrivateDebtRule>>,
     /// C3: the confidence (`Switches::confidence`).
     pub confidence: Option<Arc<crate::econ::confidence::ConfidenceRule>>,
+    /// The share market (`Switches::share_market`).
+    pub shares: Option<Arc<crate::econ::shares::ShareRule>>,
     /// H2: the historical entries that measure (`Switches::history_entries`).
     pub history_entries: Option<Arc<crate::history_entries::EntriesSetup>>,
     /// H3: the historical pressure (`Switches::history_pressure`).
@@ -2499,6 +2511,12 @@ pub struct Switches {
     /// unemployment is the cycle's noise, not a panic. Needs `confidence`. Off: every loss counts
     /// whole.
     pub confidence_deadband: bool,
+    /// The share market (`econ::shares`, `docs/confidence.pt-BR.md`, "A bolsa"): one price of the
+    /// shares per country, pushed by the last twelve months' gains and by loans against shares,
+    /// and turned by the cap of those loans and by the interest. Its falls count as losses of the
+    /// investors, of the banks that lent and of the families that hold shares. Needs
+    /// `confidence`. Off: no share has a price.
+    pub share_market: bool,
     /// The confidence's contagion pulls toward the lower level (`econ::confidence::step_with`,
     /// `docs/confidence.pt-BR.md`, "O contágio que prende em −1000"): a market moves toward the
     /// confidence of its creditors, its debtors and the world's mean when they lie below its own,
@@ -3027,6 +3045,7 @@ impl Switches {
         "savings_follow_people",
         "schooling",
         "schools_on_account",
+        "share_market",
         "scorched_earth",
         "secession_debt",
         "secession_trade",
@@ -3102,6 +3121,7 @@ impl Switches {
             "computer_efficiency" => self.computer_efficiency = true,
             "confidence" => self.confidence = true,
             "confidence_deadband" => self.confidence_deadband = true,
+            "share_market" => self.share_market = true,
             "construction_loop_fix" => self.construction_loop_fix = true,
             "contagion_pull" => self.contagion_pull = true,
             "own_input_fix" => self.own_input_fix = true,
@@ -3327,6 +3347,7 @@ pub fn schedule_with_diag(
         lost_territory,
         private_debt,
         confidence,
+        shares,
         history_entries,
         history_pressure,
         casus_belli,
@@ -3578,6 +3599,7 @@ pub fn schedule_with_diag(
                     pull: switches.contagion_pull,
                     deadband: switches.confidence_deadband,
                 },
+                shares,
             });
         }
         if let Some(tree) = &tree {
