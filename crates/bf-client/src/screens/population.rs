@@ -623,7 +623,8 @@ fn fertility_section(ui: &mut Ui, i18n: &I18n, part: &Part) {
         ),
     );
     let w = ui.available_width();
-    let num = 58.0;
+    // "Contribuição", the widest head, fits.
+    let num = 70.0;
     egui::Grid::new(("population-terms", part.colony))
         .num_columns(4)
         .min_col_width(num)
@@ -636,15 +637,28 @@ fn fertility_section(ui: &mut Ui, i18n: &I18n, part: &Part) {
                         .color(color::TEXT_FAINT),
                 );
             };
-            ui.allocate_ui(vec2(w - num * 3.0 - space::SM * 3.0, 0.0), |ui| {
-                head(ui, "population-term");
-            });
+            // A cell of a grid grows with its text: the terms wrap, and the numbers stay in sight.
+            let name_w = w - num * 3.0 - space::SM * 3.0;
+            let name = |ui: &mut Ui, text: RichText| {
+                let down = egui::Layout::top_down(egui::Align::LEFT);
+                ui.allocate_ui_with_layout(vec2(name_w, 0.0), down, |ui| {
+                    ui.set_width(name_w);
+                    ui.add(egui::Label::new(text).wrap());
+                });
+            };
+            name(
+                ui,
+                RichText::new(i18n.tr("population-term"))
+                    .font(sans(size::CAPTION))
+                    .color(color::TEXT_FAINT),
+            );
             head(ui, "population-value");
             head(ui, "population-weight");
             head(ui, "population-contribution");
             ui.end_row();
             for t in &part.terms {
-                ui.label(
+                name(
+                    ui,
                     RichText::new(i18n.tr(&format!("population-term-{}", t.key.replace('_', "-"))))
                         .font(sans_medium(size::SMALL))
                         .color(color::TEXT),
@@ -664,17 +678,15 @@ fn fertility_section(ui: &mut Ui, i18n: &I18n, part: &Part) {
                 ("population-term-class", "population-by-class-above"),
                 ("population-term-religion", "population-no-net-measure"),
             ] {
-                let faint = |ui: &mut Ui, s: String| {
-                    ui.label(
-                        RichText::new(s)
-                            .font(sans(size::SMALL))
-                            .color(color::TEXT_FAINT),
-                    );
+                let faint = |s: String| {
+                    RichText::new(s)
+                        .font(sans(size::SMALL))
+                        .color(color::TEXT_FAINT)
                 };
-                faint(ui, i18n.tr(key));
-                faint(ui, "—".into());
-                faint(ui, "—".into());
-                faint(ui, i18n.tr(why));
+                name(ui, faint(format!("{} ({})", i18n.tr(key), i18n.tr(why))));
+                for _ in 0..3 {
+                    ui.label(faint("—".into()));
+                }
                 ui.end_row();
             }
         });

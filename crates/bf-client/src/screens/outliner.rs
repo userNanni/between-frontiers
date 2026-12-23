@@ -10,7 +10,7 @@ use bf_sim::research::TechTree;
 use bf_ui_kit::dossier::hatched_bar;
 use bf_ui_kit::theme::{sans, sans_medium, sans_semibold, stamp, typed_bold};
 use bf_ui_kit::tokens::{color, radius, size, space};
-use egui::{Align2, Pos2, Rect, Sense, Ui, Vec2};
+use egui::{Pos2, Rect, Sense, Ui, Vec2};
 
 use super::journal::{one_line, text, tone_color, value};
 use crate::crisis_view::Role;
@@ -247,16 +247,22 @@ fn paint_line(
     fill: egui::Color32,
 ) -> bool {
     let p = ui.painter();
+    // The figure is typed; words before it keep the narrower letter and leave room to the name.
+    let (words, figure) = right
+        .rfind(" · ")
+        .map_or(("", right), |i| right.split_at(i + " · ".len()));
+    let mut job = egui::text::LayoutJob::default();
+    for (part, font) in [
+        (words, sans(size::CAPTION)),
+        (figure, typed_bold(size::CAPTION)),
+    ] {
+        job.append(part, 0.0, egui::TextFormat::simple(font, color::TEXT_MUTED));
+    }
+    let right_galley = p.layout_job(job);
     let right_w = if right.is_empty() {
         0.0
     } else {
-        p.layout_no_wrap(
-            right.to_owned(),
-            typed_bold(size::CAPTION),
-            color::TEXT_MUTED,
-        )
-        .size()
-        .x + space::SM
+        right_galley.size().x + space::SM
     };
     let (galley, cut) = one_line(
         p,
@@ -266,11 +272,9 @@ fn paint_line(
         rect.width() - right_w,
     );
     p.galley(rect.min + Vec2::new(0.0, 1.0), galley, color::TEXT);
-    p.text(
-        Pos2::new(rect.right(), rect.top() + 2.0),
-        Align2::RIGHT_TOP,
-        right,
-        typed_bold(size::CAPTION),
+    p.galley(
+        Pos2::new(rect.right() - right_galley.size().x, rect.top() + 2.0),
+        right_galley,
         color::TEXT_MUTED,
     );
     if let Some(s) = share {
