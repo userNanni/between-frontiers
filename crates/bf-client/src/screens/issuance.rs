@@ -9,7 +9,8 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::econ::levers::IssuanceView;
 use bf_sim::game::GameCommand;
-use bf_ui_kit::tokens::{color, space};
+use bf_ui_kit::ink;
+use bf_ui_kit::tokens::space;
 use egui::{RichText, Ui};
 
 use super::gov_ui::{StepTips, control_row, stepper};
@@ -153,7 +154,7 @@ fn warn(ui: &mut Ui, text: &str) {
         egui::Label::new(
             RichText::new(text)
                 .font(bf_ui_kit::theme::sans(bf_ui_kit::tokens::size::SMALL))
-                .color(color::DANGER),
+                .color(ink(ui).danger),
         )
         .wrap(),
     );

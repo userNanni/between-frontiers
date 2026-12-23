@@ -570,6 +570,11 @@ rolagem fica onde estava.
 - **Sujeito sem artigo.** Em frases corridas o país como sujeito ainda vem sem artigo ("Itália
   ganha uma causa contra você").
 
+### Orçamento na pasta (print 440)
+
+- O nome "Escolas, hospitais e pesquisa" passa da coluna dos nomes e empurra a barra da linha
+  alguns pixels para a direita das outras.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o
@@ -650,6 +655,11 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
     funcionários, 25,7 % operários e 21,3 % camponeses, a mesma composição.
   - Conferido em `trades-1925.pt-BR.md`: o erro é geral, vem dos bancos, do comércio e da
     produtividade única por país, e o conserto é a decisão OF1.
+
+- **Importação por grupo de bens na Itália (aba Comércio, print 444, julho de 1926, rd1).** A soma
+  líquida da última semana × 52 dá US$ 4,7 bilhões de energia, contra US$ 1,7 milhão de bens de
+  consumo e US$ 58,7 mil de bens de capital. Pode ser só o líquido, que esconde o que o país compra
+  e vende do mesmo grupo, ou falta de comércio desses bens. Fica para a calibração.
 
 ## Mapa em máquina sem placa de vídeo
 

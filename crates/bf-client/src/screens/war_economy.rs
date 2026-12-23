@@ -8,8 +8,9 @@
 
 use bf_i18n::{Arg, I18n};
 use bf_sim::game::GameCommand;
+use bf_ui_kit::ink;
 use bf_ui_kit::theme::sans;
-use bf_ui_kit::tokens::{color, size, space};
+use bf_ui_kit::tokens::{size, space};
 use egui::{RichText, Ui};
 
 use super::gov_ui::{StepTips, control_row, step_to, stepper_typed, typed_pct};
@@ -188,7 +189,7 @@ fn pairs(ui: &mut Ui, i18n: &I18n, rows: &[PairRow]) {
                     ],
                 ))
                 .font(sans(size::SMALL))
-                .color(color::TEXT),
+                .color(ink(ui).text),
             );
             let mut parts =
                 vec![i18n.tr_args("war-economy-sources", &[("n", arg(i18n.int(p.sources)))])];
@@ -214,7 +215,7 @@ fn pairs(ui: &mut Ui, i18n: &I18n, rows: &[PairRow]) {
                 egui::Label::new(
                     RichText::new(parts.join(" · "))
                         .font(sans(size::SMALL))
-                        .color(color::TEXT_MUTED),
+                        .color(ink(ui).text_muted),
                 )
                 .wrap(),
             );
