@@ -69,13 +69,13 @@ fn peace_by_class() {
             "pt-BR",
             egui::vec2(1600.0, 900.0),
             "pt",
-            "Exército de paz pela turma",
+            "TERRA, NA METRÓPOLE",
         ),
         (
             "en",
             egui::vec2(1280.0, 720.0),
             "en-1280",
-            "Army in peace by the class",
+            "LAND, IN THE METROPOLE",
         ),
     ] {
         let home = user.join(name);
