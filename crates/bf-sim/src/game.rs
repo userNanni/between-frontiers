@@ -2363,9 +2363,6 @@ pub struct Switches {
     /// many) and from abroad (the jobs term of the pull between countries): at 10 % of the places
     /// empty, twice the pull. Off: migrants follow the pay and the share of labourers in jobs.
     pub migration_to_vacancy: bool,
-    /// The fractions of a birth and of a death are kept for the next month
-    /// (`crate::remainders`, docs/rounding.pt-BR.md). Off: they are dropped, and small territories lose few people.
-    pub carry_vital_rest: bool,
     /// CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
     /// the upkeep are sought abroad with the plants' and households' orders. Off: they join the
     /// demand after trade, and a shortage of tools for the works is never imported.
@@ -2616,6 +2613,9 @@ pub struct Switches {
     /// and to the hostility by which IA16 chooses the main enemy; it never picks the action.
     /// Off: no term.
     pub history_agendas: bool,
+    /// The fractions of a birth and of a death are kept for the next month
+    /// (`crate::remainders`, docs/rounding.pt-BR.md). Off: they are dropped, and small territories lose few people.
+    pub carry_vital_rest: bool,
     /// H4, the casus belli (`war::casus_belli`, `relations.ron`, `casus_belli`;
     /// `docs/history-rails.pt-BR.md`, HR1 and HR2): a cause, an open claim or an open entry's
     /// war milestone gives a casus belli; a demand without one costs general reputation (with
@@ -3000,6 +3000,7 @@ impl Switches {
         "capital_by_gap",
         "capital_follows_rate",
         "capital_local_payout",
+        "carry_vital_rest",
         "casus_belli",
         "characters",
         "civil_war",
@@ -3082,7 +3083,6 @@ impl Switches {
         "merchant_grievance",
         "method_by_input_loss",
         "migration_to_vacancy",
-        "carry_vital_rest",
         "negotiation",
         "new_level_family_hours",
         "occupation_resistance",
@@ -3175,6 +3175,7 @@ impl Switches {
             "capital_by_gap" => self.capital_by_gap = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "capital_local_payout" => self.capital_local_payout = true,
+            "carry_vital_rest" => self.carry_vital_rest = true,
             "casus_belli" => self.casus_belli = true,
             "characters" => self.characters = true,
             "civil_war" => self.civil_war = true,
@@ -3259,7 +3260,6 @@ impl Switches {
             "media_effects" => self.media_effects = true,
             "merchant_grievance" => self.merchant_grievance = true,
             "migration_to_vacancy" => self.migration_to_vacancy = true,
-            "carry_vital_rest" => self.carry_vital_rest = true,
             "market_orders_trade" => self.market_orders_trade = true,
             "method_by_input_loss" => self.method_by_input_loss = true,
             "schools_on_account" => self.schools_on_account = true,
