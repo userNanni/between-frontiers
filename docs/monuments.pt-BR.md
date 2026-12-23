@@ -1,6 +1,6 @@
 # Monumentos por decisão
 
-Estado: desenho, **sem código**. Segue as decisões MN1 a MN6 do dono, de 2026-12-23. A regra entra
+Estado: desenho, **sem código**. Segue as decisões MN1 a MN7 do dono, de 2026-12-23. A regra entra
 em três PRs depois deste: o dado e os marcos de 1925 no mapa, a simulação e, por último, o efeito
 com a tela.
 
@@ -100,8 +100,8 @@ O exemplo da Torre Eiffel só mostra o formato; a lista dos marcos de 1925 entra
 | `when` | condições; todas têm de valer. Vazio: sempre |
 
 As condições reaproveitam `Law` e `NotLaw` de `history_entries::Condition`. São novas
-`Technology(chave)`, que o país precisa dominar, e `NotBefore(ano)`, que só serve para homenagem a
-uma pessoa ou a um acontecimento.
+`Technology(chave)`, que o país precisa dominar, `NotBefore(ano)`, só para homenagem a uma pessoa, e
+`AfterWar(tipo, ano)`, só para homenagem a uma guerra (MN7, abaixo).
 
 ### Como o custo foi convertido
 
@@ -210,13 +210,33 @@ dos Sovietes, 1931 a 1941, e Grande Salão do Povo, 1958 a 1959. As condições 
 | Atomium | `Technology("nuclear_fission")` | celebra o átomo |
 | Ópera de Sydney, Petronas, Burj Khalifa | `Technology("electronic_computer")` | a estrutura supõe cálculo por computador |
 | Anıtkabir | `NotBefore(1938)` | túmulo de Atatürk |
-| Vale dos Caídos | `NotBefore(1939)`, `Law("no_free_elections")` | memória da guerra civil |
-| A Mãe Pátria | `NotBefore(1943)` | memória de Stalingrado |
+| Vale dos Caídos | `AfterWar(Civil, 1939)`, `Law("no_free_elections")` | memória da guerra civil |
+| A Mãe Pátria | `AfterWar(Great, 1943)` | memória de Stalingrado |
 | Os demais | nenhuma | — |
 
-`NotBefore` prende três homenagens ao calendário, mesmo que a guerra ou a morte não tenham
-acontecido na partida. Para as duas de guerra existe um caminho medido, a memória de guerra
-(`war/memory.rs`), que depende da chave `war_memory`. A escolha está em aberto (MN7).
+### Homenagem a uma guerra (MN7)
+
+O túmulo de Atatürk fica preso ao ano de 1938. As duas homenagens a guerra dependem do que aconteceu
+na partida, lido da memória da guerra que a simulação já guarda (`GameWorld::war_memory`,
+`war/memory.rs`), sem estado novo:
+
+| Tipo | Vale quando | Chaves de que depende |
+|---|---|---|
+| `Great` | alguma memória do país, a maior entre a das perdas e a da ocupação, está em pelo menos 250 ‰ de uma memória inteira, e a guerra que a deixou acabou | `war_memory` |
+| `Civil` | o país tem memória contra o seu país rebelde (`CivilSetup::rebels_of`), de qualquer tamanho, e a guerra civil acabou, quem quer que a tenha vencido | `war_memory` e `civil_war` |
+
+- **Com alguma dessas chaves desligada**, a guerra não deixa registro, e vale o ano: 1939 para o Vale
+  dos Caídos, 1943 para A Mãe Pátria.
+- **Com as chaves ligadas, o ano não conta.** Sem a guerra, o monumento não fica disponível.
+- **Limite da memória de hoje:** em duas guerras ao mesmo tempo, o país só guarda a primeira
+  (`memory::enemy`). Uma guerra civil aberta durante outra guerra ficaria sem registro; a fatia da
+  simulação testa esse caso.
+- **O limiar de 250 ‰ é valor de desenho.** Pela regra de hoje, são 7.500 mortos por milhão de
+  habitantes ou um quarto do povo sob o inimigo.
+- **A memória se apaga aos poucos**, com a morte de quem viveu a guerra. Uma guerra pouco acima do
+  limiar deixa poucos anos para começar a obra; uma muito maior deixa décadas.
+- **A IA continua presa à janela (MN3).** Se a guerra acabar depois dela, só o jogador ergue a
+  homenagem.
 
 ## Na simulação
 
@@ -245,6 +265,7 @@ medição.
 | Chave desligada | hashes de dez anos iguais |
 | Quantos a IA ergue em 100 anos | entre 6 e 16 dos 20; nenhum fora da janela, nenhum começado em guerra |
 | Ano de início e de conclusão | tabela contra a lista, com o motivo de cada um que não saiu |
+| Homenagens a guerra | com as chaves ligadas, nenhuma começada sem a guerra na partida |
 | Legitimidade | nenhum país acima do teto de 20 por mil |
 | PIB mundial e dos países construtores | diferença média de até 0,5 %; reprova se passar disso com \|t\| > 2,8 |
 
@@ -252,9 +273,3 @@ medição.
 
 Monumento livre, com nome e lugar escolhidos (MN2); destruição na guerra (MN5); investimento privado
 (MN4); turismo e prestígio, que a simulação não tem; geração de energia pela Represa Hoover.
-
-## Decisão em aberto
-
-| Código | Decisão | Recomendação | Alternativa |
-|---|---|---|---|
-| MN7 | Como uma homenagem a pessoa ou guerra fica disponível | `NotBefore(ano)` na primeira versão: simples, funciona com qualquer conjunto de chaves | condição medida: a Mãe Pátria só com memória de uma guerra grande, o Vale dos Caídos só depois de uma guerra civil na partida |
