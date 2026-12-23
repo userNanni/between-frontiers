@@ -8178,6 +8178,7 @@ pub fn v92_to_v93(w: V92) -> GameWorld {
         agenda_tension: w.agenda_tension,
         rearmament: Default::default(),
         farm_pay: Default::default(),
+        training: Default::default(),
     }
 }
 
