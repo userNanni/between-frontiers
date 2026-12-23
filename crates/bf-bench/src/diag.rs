@@ -123,6 +123,7 @@ pub fn main() -> Result<(), String> {
             shares: None,
             mood: None,
             history_entries: None,
+            monuments: None,
             history_pressure: None,
             casus_belli: None,
             claim_memory: None,

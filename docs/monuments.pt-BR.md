@@ -1,8 +1,8 @@
 # Monumentos por decisão
 
-Estado: desenho, **sem código**. Segue as decisões MN1 a MN7 do dono, de 2026-12-23. A regra entra
-em três PRs depois deste: o dado e os marcos de 1925 no mapa, a simulação e, por último, o efeito
-com a tela.
+Estado: os marcos de 1925 já estão no mapa, e a regra está na simulação (`bf_sim::monuments`), atrás
+da chave `monuments`, **desligada e ainda não medida**. Faltam o efeito e a tela. Segue as decisões
+MN1 a MN7 do dono, de 2026-12-23.
 
 ## A regra
 
@@ -17,11 +17,13 @@ o canteiro, depois o marco pronto) e tem efeito. A data histórica nunca o faz a
    estado e não há outro monumento em obras ali.
 4. **Quando a IA constrói** (MN3). Uma vez por mês, dentro da janela do monumento, se as condições
    valem, o país está em paz, não tem outro monumento em obras e o dinheiro do Tesouro acima da
-   reserva e das obras já prometidas cobre o custo inteiro. A janela dá a oportunidade, não a ordem:
+   reserva e das obras já prometidas cobre o custo inteiro. Entre os que cabem, fica com o primeiro da
+   lista. A janela dá a oportunidade, não a ordem:
    um país em guerra ou sem dinheiro não constrói.
 5. **A obra.** Entra na fila de Obras como um prédio próprio, `monument`, no fim do catálogo de
    prédios. Compra pontos de construção no mercado nacional, paga pelo Tesouro, e disputa cimento,
-   aço, madeira e operários com as outras obras. Pode mudar de lugar na fila ou ser cancelada; o
+   aço, madeira e operários com as outras obras. Entra no fim da fila, inclusive na do novo dono do
+   estado: se faltam pontos no mercado, espera as da frente. Pode mudar de lugar na fila ou ser cancelada; o
    cancelamento perde o que já foi pago, como em qualquer obra, e o monumento volta a "nada".
 6. **O prazo.** Nenhuma obra termina antes do prazo histórico: por semana, ela recebe no máximo o
    custo dividido pelo prazo em semanas, no lugar das 26 semanas de `construction::MIN_WEEKS`. Falta
@@ -242,21 +244,27 @@ na partida, lido da memória da guerra que a simulação já guarda (`GameWorld:
 
 - **Chave:** `monuments`, desligada. Com ela desligada, nenhum monumento começa, e dez anos dão os
   mesmos hashes de antes.
-- **Comando:** `BuildMonument { tag, monument }`, no fim do `GameCommand`, com a chave do monumento.
+- **Comando:** `BuildMonument { tag, monument }`, com a chave do monumento. A sessão confere as
+  condições no clique e grava `QueueMonument`, que já leva a obra, como faz com `AddWork` e
+  `QueueWork`.
+- **IA:** no dia 1º de cada mês, antes de as obras públicas gastarem a sobra do Tesouro
+  (`MonumentsMonth`). No máximo um monumento por país; o país do jogador decide sozinho.
 - **Estado:** `GameWorld::monuments`, último campo do mundo, só com os iniciados: chave, situação (em
-  obras ou pronto), início, conclusão e quem concluiu. O efeito sai da data de conclusão e não é
-  gravado.
+  obras ou pronto), lugar da obra, início, conclusão e quem concluiu. O efeito sai da data de
+  conclusão e não é gravado.
 - **Fila:** o `Project` não muda. Como só há uma obra de monumento por estado, estado e prédio
   `monument` bastam para saber qual é, como em `industry.take_order`.
 - **Prédio:** `monument` não produz nem emprega, e fica fora da escolha automática de obras e de
-  fábricas.
+  fábricas. Só entra no catálogo com a chave ligada na carga dos dados.
 - **Cancelar e trocar de dono:** `CancelWork` tira o monumento do estado `monuments`; a troca de dono
   usa a transferência da fila que já existe em `borders/op.rs`.
 
 ## O que vai ser medido
 
-Os critérios ficam escritos antes da rodada. São **cinco pares** de partidas de cem anos, com a mesma
-semente em cada par e só a chave `monuments` diferente. Uma diferença conta como efeito quando
+Os critérios ficam escritos antes da rodada. São **cinco pares** de partidas de cem anos por
+`tools/bench/cases.py`: cada par parte do mesmo empurrão no estado inicial e só difere na chave
+`monuments`. A semente sozinha não serve de repetição, porque só mexe nos personagens. O `bf-bench`
+imprime uma linha `monument` a cada começo e fim de obra. Uma diferença conta como efeito quando
 **|t| > 2,8** nos cinco pares. Nada liga no perfil `rd1` sem voltar ao dono com a
 medição.
 

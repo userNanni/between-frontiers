@@ -332,6 +332,10 @@ pub struct GameWorld {
     /// while it is off. Written with the economy (`ECON`).
     #[serde(default)]
     pub farm_land: crate::econ::farm_land::FarmLand,
+    /// The monuments begun in the game (`crate::monuments`, switch `monuments`); empty while it is
+    /// off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub monuments: crate::monuments::MonumentsState,
 }
 
 impl HashState for GameWorld {
@@ -575,6 +579,11 @@ impl HashState for GameWorld {
             h.section("farm_land");
             self.farm_land.hash_state(h);
         }
+        // Worlds where no monument was begun keep their hash.
+        if !self.monuments.is_empty() {
+            h.section("monuments");
+            self.monuments.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -708,6 +717,7 @@ impl GameWorld {
             rivalry: Default::default(),
             family_custom: Default::default(),
             farm_land: Default::default(),
+            monuments: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1153,6 +1163,17 @@ pub enum GameCommand {
     /// school, per mille, or returns it to the rule (`None`; `docs/war.pt-BR.md`, "Escola de
     /// estado-maior"). Kept and without effect with the switch `officer_school` off.
     SetOfficerSchool { tag: String, share: Option<u16> },
+    /// The country `tag` builds the monument `monument` (key of `data/history/monuments.ron`) in
+    /// its state (`crate::monuments`): a rare decision of the Agendas. The session checks it and
+    /// logs `QueueMonument`; nothing without `Switches::monuments`.
+    BuildMonument { tag: String, monument: String },
+    /// `BuildMonument` as the session logs it, checked at the click and with the work that joins
+    /// the queue. The screens issue `BuildMonument`.
+    QueueMonument {
+        tag: String,
+        monument: String,
+        work: crate::econ::state::Project,
+    },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1822,6 +1843,7 @@ impl Command<GameWorld> for GameCommand {
                     .position(|p| p.public && crate::econ::levers::WorkKey::of(p) == *work)
                 {
                     m.queue.remove(i);
+                    world.monuments.cancel(work.region, work.kind);
                     // A state factory cancelled: its order goes with it (`econ::industry`).
                     world.industry.take_order(work.region, work.kind);
                 }
@@ -1954,6 +1976,23 @@ impl Command<GameWorld> for GameCommand {
                     if matches!(self, GameCommand::QueueStateWork { .. }) {
                         world.industry.add_order(work.region, work.kind);
                     }
+                }
+            }
+            // The session logs it as `QueueMonument`; without its rules there is no work to queue.
+            GameCommand::BuildMonument { .. } => {}
+            GameCommand::QueueMonument {
+                tag,
+                monument,
+                work,
+            } => {
+                let theirs = world
+                    .econ
+                    .regions
+                    .get(work.region as usize)
+                    .and_then(|r| world.countries.iter().nth(usize::from(r.market)))
+                    .is_some_and(|(_, c)| c.tag == *tag);
+                if theirs {
+                    crate::monuments::queue(world, monument, work.clone(), ctx.date);
                 }
             }
             GameCommand::SetPublicPriority { tag, weights } => {
@@ -2126,6 +2165,8 @@ pub struct Rules {
     pub mood: Option<Arc<crate::econ::mood::MoodRule>>,
     /// H2: the historical entries that measure (`Switches::history_entries`).
     pub history_entries: Option<Arc<crate::history_entries::EntriesSetup>>,
+    /// The monuments built by decision (`Switches::monuments`).
+    pub monuments: Option<Arc<crate::monuments::MonumentsSetup>>,
     /// H3: the historical pressure (`Switches::history_pressure`).
     pub history_pressure: Option<Arc<crate::history_pressure::PressureSetup>>,
     /// H4: the casus belli and the cost of a demand without one (`Switches::casus_belli`).
@@ -2939,6 +2980,12 @@ pub struct Switches {
     /// buyer is kept, up to some weeks of the market's output, and offered again with the next
     /// week's; its price does not fall below a floor. Off: what is not sold is lost.
     pub market_stock: bool,
+    /// Monuments built by decision (`crate::monuments`, `data/history/monuments.ron`,
+    /// docs/monuments.pt-BR.md): the country that owns the state of a monument may build it once,
+    /// as a public work of the building `monument`; the AI does so inside its window, at peace,
+    /// with the money at hand. Read at load too (the building's place in the catalogue). Off: no
+    /// monument begins.
+    pub monuments: bool,
     /// The reach of the mass media (`media`, slice 1; owner's decision MD1, reach measured): each
     /// country's newspapers, radio and television sets and internet users per thousand people as
     /// gradual stocks, and the share they reach (the indicator `media_reach`). Off: nothing is
@@ -3289,6 +3336,7 @@ impl Switches {
         "lost_territory",
         "market_orders_trade",
         "market_stock",
+        "monuments",
         "media",
         "media_effects",
         "merchant_grievance",
@@ -3491,6 +3539,7 @@ impl Switches {
             "ledger_record" => self.ledger_record = true,
             "lost_territory" => self.lost_territory = true,
             "market_stock" => self.market_stock = true,
+            "monuments" => self.monuments = true,
             "media" => self.media = true,
             "media_effects" => self.media_effects = true,
             "merchant_grievance" => self.merchant_grievance = true,
@@ -3666,6 +3715,7 @@ pub fn schedule_with_diag(
         shares,
         mood,
         history_entries,
+        monuments,
         history_pressure,
         casus_belli,
         claim_memory,
@@ -3860,6 +3910,7 @@ pub fn schedule_with_diag(
             split: switches.split_nontradeables,
             split_buyers: switches.split_state_buyers && switches.split_nontradeables,
             conscripts,
+            monuments: monuments.clone(),
         });
         // The war economy (EG1): civilian plants convert to the military goods and back.
         if let Some(rules) = &war_economy {
@@ -3906,6 +3957,13 @@ pub fn schedule_with_diag(
             own_input: switches.own_input_fix,
             input_loss: switches.method_by_input_loss,
         });
+        // The AI's monuments, before the public works spend what the treasury has to spare.
+        if let (Some(setup), Some(construction)) = (monuments, cat.construction) {
+            s.add(crate::monuments::MonumentsMonth {
+                setup,
+                construction,
+            });
+        }
         s.add(crate::econ::monthly::Investment {
             family_hours: switches.family_hours_unpaid && switches.new_level_family_hours,
             put_back: switches.farm_levels_put_back,
@@ -4050,6 +4108,8 @@ pub struct Session {
     /// What checks a work the player asks for (`AddWork` → `QueueWork`); without rules the
     /// request waits for the daily `WorkRequests`.
     works: Option<WorkRules>,
+    /// What checks a monument the player asks for (`BuildMonument` → `QueueMonument`).
+    monuments: Option<Arc<crate::monuments::MonumentsSetup>>,
     /// What works out the weeks of a division sent (`SendDivisions` → `SendDivisionsTimed`);
     /// without it the weekly step works them out.
     fronts: Option<FrontsTransit>,
@@ -4274,6 +4334,7 @@ impl Session {
     ) -> Self {
         let catalog = rules.as_ref().map(crate::save_format::CatalogKeys::of);
         let works = rules.as_ref().map(WorkRules::of);
+        let monuments = rules.as_ref().and_then(|r| r.monuments.clone());
         let fronts = rules.as_ref().and_then(FrontsTransit::of);
         if let Some(r) = &rules {
             world.borders.defence = r.overlord_defends.clone();
@@ -4284,6 +4345,7 @@ impl Session {
             players: Default::default(),
             catalog,
             works,
+            monuments,
             fronts,
         }
     }
@@ -4329,6 +4391,27 @@ impl Session {
                         work,
                     },
                     None => return,
+                }
+            }
+            _ => command,
+        };
+        // A monument asked for is checked now and its work joins the queue at once.
+        let command = match &command {
+            GameCommand::BuildMonument { tag, monument } => {
+                let world = self.sim.world();
+                let work = self.monuments.as_ref().and_then(|s| {
+                    let ci = world.countries.iter().position(|(_, c)| c.tag == *tag)?;
+                    let m = s.monument(monument)?;
+                    let region = s.check(world, self.sim.clock().date.year, ci, m).ok()?;
+                    Some(s.work(m, region))
+                });
+                let Some(work) = work else {
+                    return;
+                };
+                GameCommand::QueueMonument {
+                    tag: tag.clone(),
+                    monument: monument.clone(),
+                    work,
                 }
             }
             _ => command,
@@ -4447,6 +4530,7 @@ impl Session {
         }
         let catalog = rules.as_ref().map(crate::save_format::CatalogKeys::of);
         let works = rules.as_ref().map(WorkRules::of);
+        let monuments = rules.as_ref().and_then(|r| r.monuments.clone());
         let fronts = rules.as_ref().and_then(FrontsTransit::of);
         // A rule, not state: a save of before the switch takes it up on the bonds it holds.
         if let Some(r) = &rules {
@@ -4482,6 +4566,7 @@ impl Session {
             players,
             catalog,
             works,
+            monuments,
             fronts,
         })
     }

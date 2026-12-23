@@ -1031,6 +1031,43 @@ fn law_changes(data: &GameData, w: &bf_sim::game::GameWorld, seen: usize) -> usi
     changes.len()
 }
 
+/// Prints the monuments begun, finished and dropped since `seen` (`bf_sim::monuments`), with the
+/// country that holds the state of each; `seen` becomes the day's list.
+fn monument_changes(w: &bf_sim::game::GameWorld, d: Date, seen: &mut Vec<(String, bool)>) {
+    let started = &w.monuments.started;
+    let same = started.len() == seen.len()
+        && started
+            .iter()
+            .zip(seen.iter())
+            .all(|(s, (key, done))| s.key == *key && s.finished.is_some() == *done);
+    if same {
+        return;
+    }
+    let now: Vec<(String, bool)> = started
+        .iter()
+        .map(|s| (s.key.clone(), s.finished.is_some()))
+        .collect();
+    for (s, entry) in started.iter().zip(&now) {
+        if seen.contains(entry) {
+            continue;
+        }
+        let tag = w
+            .econ
+            .regions
+            .get(s.region as usize)
+            .and_then(|r| w.countries.iter().nth(usize::from(r.market)))
+            .map_or("?", |(_, c)| c.tag.as_str());
+        let what = if entry.1 { "finished" } else { "begun" };
+        println!("monument {d} {tag}: {} {what}", s.key);
+    }
+    for (key, _) in seen.iter() {
+        if !now.iter().any(|(k, _)| k == key) {
+            println!("monument {d}: {key} dropped");
+        }
+    }
+    *seen = now;
+}
+
 fn seed_goods(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) -> bool {
     let Ok(guard) = PROBE.lock() else { return true };
     let Some((tags, _, _)) = guard.as_ref() else {
@@ -1445,6 +1482,7 @@ fn run(
     // C3 (`confidence`): each market's panic and run as they start and end.
     let mut fear: Vec<(bool, bool)> = Vec::new();
     let mut law_changes_seen = 0usize;
+    let mut monuments_seen = Vec::new();
     let mut seed_dumped = false;
     while session.clock().date < until {
         if crate::borders::on() {
@@ -1479,6 +1517,7 @@ fn run(
         // The laws the governments changed (with a probe): when the AI enacts what.
         if report {
             law_changes_seen = law_changes(data, session.world(), law_changes_seen);
+            monument_changes(session.world(), d, &mut monuments_seen);
             if d.month == 1 && d.day == 2 {
                 movements_probe(data, session.world(), d);
             }

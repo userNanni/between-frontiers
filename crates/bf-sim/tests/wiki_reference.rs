@@ -493,6 +493,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O bem estocável que não acha comprador fica guardado no mercado e volta à venda depois.",
     ),
     (
+        "monuments",
+        "O país que é dono do estado de um monumento da lista pode erguê-lo uma vez, como obra pública com custo e prazo próprios; a IA o faz dentro da janela histórica, em paz e com o dinheiro na mão. Desligada, nenhum monumento começa.",
+    ),
+    (
         "media",
         "Mede o alcance da imprensa, do rádio, da televisão e da internet em cada país.",
     ),
