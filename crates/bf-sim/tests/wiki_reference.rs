@@ -173,6 +173,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a guerra ligada, quando o movimento por mudança de regime passa da marca num país de legitimidade baixa, os rebeldes se proclamam nos estados onde o governo tem menos soldados por pessoa e a guerra civil é lutada como uma guerra colonial dentro do país: vence o regime do movimento ou o governo.",
     ),
     (
+        "claim_fades",
+        "Quando uma reivindicação deixa de pesar, a parte dela na hostilidade entre os dois países cai aos poucos: metade em cerca de 2 anos se a terra foi entregue, metade em cerca de 17 se ela acabou por tratado ou pela data de fim com a terra ainda nas mãos do alvo. Desligada, a parte some no mês.",
+    ),
+    (
         "claim_held",
         "A IA só exige um estado reivindicado enquanto o alvo ainda o tem: uma reivindicação já ganha deixa de abrir crise a cada cinco anos.",
     ),

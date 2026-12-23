@@ -4,6 +4,7 @@ pub mod agendas;
 pub mod alliance;
 pub mod borders;
 pub mod characters;
+pub mod claim_memory;
 pub mod communities;
 pub mod data;
 pub mod demography;

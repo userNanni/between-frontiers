@@ -111,6 +111,9 @@ pub struct RelationsRules {
     /// `casus_belli`).
     #[serde(default)]
     pub casus_belli: Option<crate::war::casus_belli::CasusBelliRules>,
+    /// RV2, how fast an ended claim leaves the hostility (`claim_memory`, switch `claim_fades`).
+    #[serde(default)]
+    pub claim_fades: Option<crate::claim_memory::FadeRules>,
 }
 
 /// How much a country speaks for its people in a neighbour: the minority term is weighed by it.
@@ -972,16 +975,28 @@ pub fn measure(
                 0
             };
             // An open claim between the two, either way.
-            t.claim = if claims.has(a, b) { 1000 } else { 0 };
+            // RV2: a claim that ended leaves a part that fades (`claim_memory`).
+            t.claim = if claims.has(a, b) {
+                1000
+            } else {
+                world.claim_memory.of(a, b).max(world.claim_memory.of(b, a))
+            };
             t.war = if at_war.has(a, b) { 1000 } else { 0 };
             // The arms race weighs between those already in conflict (land, a claim, people, a
-            // cause, a war): the higher military effort of the two.
-            if t.territory + t.claim + t.minority + t.causes + t.war > 0 {
+            // cause, a war): the higher military effort of the two. Where only the memory of an
+            // ended claim is left, by that memory.
+            let conflict = if t.territory + t.minority + t.causes + t.war > 0 {
+                1000
+            } else {
+                t.claim
+            };
+            if conflict > 0 {
                 let e = effort[usize::from(a)].max(effort[usize::from(b)]);
-                t.arms_race = scaled(
+                let race = scaled(
                     e.saturating_sub(r.effort_from),
                     r.effort_full - r.effort_from,
                 );
+                t.arms_race = race * conflict / 1000;
             }
             let smaller = world.econ.markets[usize::from(a)]
                 .gdp_last_year

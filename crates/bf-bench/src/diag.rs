@@ -124,6 +124,7 @@ pub fn main() -> Result<(), String> {
             history_entries: None,
             history_pressure: None,
             casus_belli: None,
+            claim_memory: None,
             characters: None,
         }),
     );

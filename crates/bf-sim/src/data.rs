@@ -1063,6 +1063,7 @@ impl GameData {
                 || switches.lost_territory
                 || switches.war_memory
                 || switches.casus_belli
+                || switches.claim_fades
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -1079,6 +1080,7 @@ impl GameData {
                 || switches.rival_aid
                 || switches.ai_fronts
                 || switches.casus_belli
+                || switches.claim_fades
             {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
@@ -1960,6 +1962,18 @@ impl GameData {
                             .history_entries
                             .clone()
                             .filter(|_| switches.history_entries),
+                    }))
+                })
+            } else {
+                None
+            },
+            // RV2: what the ended claims leave, read by the relations' measures.
+            claim_memory: if switches.claim_fades {
+                self.relations_setup().and_then(|rel| {
+                    Some(Arc::new(crate::claim_memory::ClaimMemorySetup {
+                        rules: rel.rules.claim_fades?,
+                        claims: rel.claims,
+                        claim_land: rel.claim_land,
                     }))
                 })
             } else {

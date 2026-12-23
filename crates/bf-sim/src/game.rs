@@ -2048,6 +2048,8 @@ pub struct Rules {
     pub history_pressure: Option<Arc<crate::history_pressure::PressureSetup>>,
     /// H4: the casus belli and the cost of a demand without one (`Switches::casus_belli`).
     pub casus_belli: Option<Arc<crate::war::casus_belli::CasusBelliSetup>>,
+    /// RV2: what an ended claim leaves in the hostility (`Switches::claim_fades`).
+    pub claim_memory: Option<Arc<crate::claim_memory::ClaimMemorySetup>>,
     /// H7: the historical characters, without effect (`Switches::characters`).
     pub characters: Option<Arc<crate::characters::CharactersSetup>>,
 }
@@ -2254,6 +2256,11 @@ pub struct Switches {
     /// weigh, in the same places as `claim_land`; it returns if the agreement ends or is broken.
     /// Off: the clause does not touch the claim.
     pub claim_treaty: bool,
+    /// RV2 (`claim_memory`, docs/relations.pt-BR.md, "Reivindicações"): a claim that stops
+    /// weighing leaves its part of the hostility, which falls month by month: half in two years
+    /// with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
+    /// part vanishes that month.
+    pub claim_fades: bool,
     /// Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): demands with a
     /// deadline, answered by the AI by the force against the share asked for, and war declared
     /// on a refusal. Needs `forces`. Off: no crisis opens.
@@ -3009,6 +3016,7 @@ impl Switches {
         "casus_belli",
         "characters",
         "civil_war",
+        "claim_fades",
         "claim_held",
         "claim_land",
         "claim_treaty",
@@ -3188,6 +3196,7 @@ impl Switches {
             "claim_held" => self.claim_held = true,
             "claim_land" => self.claim_land = true,
             "claim_treaty" => self.claim_treaty = true,
+            "claim_fades" => self.claim_fades = true,
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,
@@ -3436,6 +3445,7 @@ pub fn schedule_with_diag(
         history_entries,
         history_pressure,
         casus_belli,
+        claim_memory,
         characters,
     }) = rules
     {
@@ -3450,6 +3460,10 @@ pub fn schedule_with_diag(
         // H4: the casus belli of the month and the cost of the demands without one.
         if let Some(setup) = casus_belli {
             s.add(crate::war::casus_belli::CasusBelliMonth { setup });
+        }
+        // RV2: what the ended claims leave in the hostility.
+        if let Some(setup) = claim_memory {
+            s.add(crate::claim_memory::ClaimMemoryMonth { setup });
         }
         // H7: the characters appear and die; they write only their own record.
         if let Some(setup) = characters.clone() {
