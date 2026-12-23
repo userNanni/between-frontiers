@@ -20,8 +20,8 @@ fn levels(rules: &str) -> BTreeMap<String, i64> {
     out
 }
 
-/// With `rd1` and the farms that ask for no fertilizer yet (GT1, GT2, GT5), the world wants 3.6 plants of
-/// it for its explosives and started with none; the switch lays at least half of them.
+/// With `rd1` and the farms that ask for no fertilizer yet (GT1, GT2, GT5), the world wants 3.6
+/// plants of it for its explosives and started with none; the switch lays at least half of them.
 #[test]
 fn the_world_starts_with_its_fertilizer_plants() {
     let farms = "farm_wage_picks_method,farm_by_land,farm_levels_put_back,hand_farms_last";
