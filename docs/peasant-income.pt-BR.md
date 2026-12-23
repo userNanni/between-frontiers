@@ -178,7 +178,7 @@ ligada nos dois casos. Queda média da renda do campo abaixo da própria tendên
 - **O critério escrito antes não passa, por causa do Brasil.** Ele pedia queda menor nos três países pobres em quatro
   de cinco repetições (passou nas cinco) e correção proporcionalmente maior neles do que nos EUA. A Índia e a China
   passam; o Brasil corrige 11 %, e os EUA, 20 %.
-- **Por que o Brasil corrige pouco.** No jogo o camponês brasileiro tem pouca comida própria: cerca de um quinto do que
+- **Por que o Brasil corrige pouco.** No jogo o camponês brasileiro tem pouca comida própria: de um quarto (1925) a um décimo (1984) do que
   recebe em dinheiro, contra 60 a 140 % na Índia. A queda dele já era pequena.
 - **Por que os EUA corrigem mais do que a média sugere.** A comida é só 5 % do dinheiro na média do país. A explicação
   provável, não medida, é que as quedas estejam nos estados de renda baixa, onde a comida pesa mais.
