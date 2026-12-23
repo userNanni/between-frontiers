@@ -426,7 +426,7 @@ fn ids_at(ids: &[u16], width: u32, height: u32, at: Pos2) -> u16 {
 }
 
 /// Camera over the map texture.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Camera {
     /// Texel at the centre of the view.
     pub center: Pos2,
@@ -489,6 +489,22 @@ pub struct MapResponse {
     pub hovered_province: Option<u16>,
     pub clicked_province: Option<u16>,
     pub clicked_sea: bool,
+    /// The pointer over the map while it is drawn on ([`MapMode::Annotate`]).
+    pub pen: PenPointer,
+}
+
+/// The primary button over the map this frame, in texels, for the drawing tools.
+#[derive(Clone, Debug, Default)]
+pub struct PenPointer {
+    pub hover: Option<Pos2>,
+    /// Where the press began.
+    pub origin: Option<Pos2>,
+    /// Every position since the last frame while the button was down: a slow frame loses no
+    /// curve.
+    pub path: Vec<Pos2>,
+    pub down: bool,
+    /// Pressed and released on the spot.
+    pub clicked: bool,
 }
 
 /// How the map is used on the current screen.
@@ -497,6 +513,11 @@ pub enum MapMode {
     /// Slowly drifting, darkened, no interaction: the main menu background.
     Backdrop,
     Interactive,
+    /// Drawn on: wheel and keys move it, clicks pick nothing. The primary button moves the map
+    /// only with `pan`; the middle and right ones always do.
+    Annotate {
+        pan: bool,
+    },
 }
 
 pub struct MapView {
@@ -544,7 +565,7 @@ impl MapView {
     ) -> MapResponse {
         let sense = match mode {
             MapMode::Backdrop => Sense::hover(),
-            MapMode::Interactive => Sense::click_and_drag(),
+            MapMode::Interactive | MapMode::Annotate { .. } => Sense::click_and_drag(),
         };
         let response = ui.interact(rect, ui.make_persistent_id("map"), sense);
         let view = rect.size();
@@ -567,8 +588,18 @@ impl MapView {
                 camera.center.y += (t * 0.05).sin() * 0.02;
                 ui.ctx().request_repaint();
             }
-            MapMode::Interactive => {
-                if response.dragged() {
+            MapMode::Interactive | MapMode::Annotate { .. } => {
+                use egui::PointerButton::{Middle, Primary, Secondary};
+                let drawing = matches!(mode, MapMode::Annotate { .. });
+                let pan = match mode {
+                    MapMode::Annotate { pan } => {
+                        response.dragged_by(Middle)
+                            || response.dragged_by(Secondary)
+                            || (pan && response.dragged_by(Primary))
+                    }
+                    _ => response.dragged(),
+                };
+                if pan {
                     camera.center -= response.drag_delta() / camera.zoom;
                 }
                 if let Some(pointer) = response.hover_pos() {
@@ -581,7 +612,7 @@ impl MapView {
                         camera.center += before - after;
                     }
                     let id = map.id_at(camera.to_texel(rect, pointer));
-                    if id != 0 {
+                    if id != 0 && !drawing {
                         out.hovered_province = Some(id);
                     }
                 }
@@ -605,7 +636,8 @@ impl MapView {
                     camera.zoom *= (zoom * dt * 1.6).exp();
                     ui.ctx().request_repaint();
                 }
-                if response.clicked()
+                if !drawing
+                    && response.clicked()
                     && let Some(p) = response.interact_pointer_pos()
                 {
                     let id = map.id_at(camera.to_texel(rect, p));
@@ -619,6 +651,27 @@ impl MapView {
         }
         camera.clamp(map, view);
         let camera = *camera;
+        if matches!(mode, MapMode::Annotate { .. }) {
+            let texel = |p: Pos2| camera.to_texel(rect, p);
+            // The response locks the context too: read it before the input, not inside it.
+            let hover = response.hover_pos().map(texel);
+            let held = response.is_pointer_button_down_on();
+            let clicked = response.clicked();
+            out.pen = ui.input(|i| PenPointer {
+                hover,
+                origin: i.pointer.press_origin().map(texel),
+                path: i
+                    .events
+                    .iter()
+                    .filter_map(|e| match e {
+                        egui::Event::PointerMoved(p) => Some(texel(*p)),
+                        _ => None,
+                    })
+                    .collect(),
+                down: held && i.pointer.primary_down(),
+                clicked,
+            });
+        }
 
         self.hovered_owner = out
             .hovered_province
