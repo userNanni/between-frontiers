@@ -2302,6 +2302,12 @@ pub struct Switches {
     /// buys nothing for the depot, and the AI's military target goes to zero. Off: its whole
     /// military ceiling fills a depot nobody uses.
     pub no_army_no_orders: bool,
+    /// AE1a, the new country's army (`war::founding`, docs/war.pt-BR.md, "O exército do país novo
+    /// (AE1a)"): a colony that leaves by agreement takes its share of the metropole's colonial
+    /// troops, and a country born during the campaign raises its army a class each January toward
+    /// the median of the countries with its military law, as far as the budget pays. Off: only the
+    /// one born of a revolt has troops, and nobody raises an army from nothing.
+    pub founding_army: bool,
     /// EW1 (A) (`econ::scarcity`, docs/labour-scarcity.pt-BR.md): a state whose plants have
     /// manual places left empty pays more, +10 % of the wage share for each 1 % empty (up to 95 %
     /// of value added); a new plant may hire away from the old ones while fewer than 5 % of the
@@ -2944,6 +2950,7 @@ impl Switches {
         "demob_follows_war",
         "depot_ammunition",
         "no_army_no_orders",
+        "founding_army",
         "depot_cap",
         "equip_abroad",
         "essential_men",
@@ -3114,6 +3121,7 @@ impl Switches {
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
             "no_army_no_orders" => self.no_army_no_orders = true,
+            "founding_army" => self.founding_army = true,
             "depot_cap" => self.depot_cap = true,
             "equip_abroad" => self.equip_abroad = true,
             "essential_men" => self.essential_men = true,

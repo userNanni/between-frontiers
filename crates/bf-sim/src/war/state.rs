@@ -127,6 +127,10 @@ pub struct PeaceRules {
     /// the depot; set by the switch.
     #[serde(skip)]
     pub no_army_no_orders: bool,
+    /// AE1a, the army of a country born during the campaign (`war::founding`, switch
+    /// `founding_army`); `None` off: it never has one but by an order or a war.
+    #[serde(default)]
+    pub founding: Option<super::founding::FoundingRule>,
     /// The nuclear programme (N1, N2); `None`: no programme can start.
     #[serde(default)]
     pub nuclear_programme: Option<super::programme::ProgrammeRule>,

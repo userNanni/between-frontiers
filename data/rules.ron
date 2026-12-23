@@ -279,6 +279,11 @@
     // ordered buys nothing for the depot, and the AI's military target goes to zero. Off: its
     // whole military ceiling fills a depot nobody uses.
     no_army_no_orders: false,
+    // AE1a (`war::founding`): a colony that leaves by agreement takes its share of the metropole's
+    // colonial troops, and a country born during the campaign raises its army a class each January
+    // toward the median of the countries with its military law, within its budget. Off: it has no
+    // army, unless it was born of a revolt.
+    founding_army: false,
     // FN12 (`docs/ai.pt-BR.md`, "Mobilizar na crise"): the AI's parties to a crisis mobilize
     // while the demander's force is near the threshold of war (data/diplomacy/shadow.ron,
     // mobilise_at). Needs `ai_crisis`. Off: the AI mobilizes when the war opens.
