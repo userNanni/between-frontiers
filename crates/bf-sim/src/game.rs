@@ -2755,6 +2755,10 @@ pub struct Switches {
     /// same week, and the investors' fear holds back the fund's money for new works and methods.
     /// Needs `confidence`. Off: a panic builds more.
     pub fear_keeps_money: bool,
+    /// Tier 1 (food, fuel, clothes, a roof) is met as far as its own goods were found
+    /// (docs/population.pt-BR.md, "Fome é falta da camada 1"). Off: by what was found of the
+    /// whole basket, so that a shortage of banking or of services kills as hunger does.
+    pub basics_by_own_goods: bool,
     /// NE1-B (docs/fertility-schooling.pt-BR.md): of the weight schooling has on births, the gain
     /// since the start keeps 0.20 and the other 0.37 follows the custom of small families, which
     /// climbs over a generation towards how far the state's language families have gone. Off:
@@ -3249,6 +3253,7 @@ impl Switches {
         "family_hours_unpaid",
         "farm_gap_closes",
         "farm_productivity_seed",
+        "basics_by_own_goods",
         "fear_keeps_money",
         "fertility_custom",
         "fixed_methods",
@@ -3458,6 +3463,7 @@ impl Switches {
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fallout_by_burst" => self.fallout_by_burst = true,
             "fallout_deaths" => self.fallout_deaths = true,
+            "basics_by_own_goods" => self.basics_by_own_goods = true,
             "fear_keeps_money" => self.fear_keeps_money = true,
             "fertility_custom" => self.fertility_custom = true,
             "fixed_methods" => self.fixed_methods = true,
@@ -3850,6 +3856,7 @@ pub fn schedule_with_diag(
             fiscal_capacity: switches.fiscal_capacity,
             wage_by_scarcity: switches.wage_by_scarcity,
             fear_keeps_money: switches.fear_keeps_money,
+            basics_by_own_goods: switches.basics_by_own_goods,
             orders_trade: switches.market_orders_trade,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),

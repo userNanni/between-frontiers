@@ -282,6 +282,10 @@
     // and the investors' fear holds back the fund's money for new works and methods. Needs
     // `confidence`. Off: a panic builds more.
     fear_keeps_money: false,
+    // Tier 1 (food, fuel, clothes, a roof) is met as far as its own goods were found
+    // (`econ::week`, docs/population.pt-BR.md, "Fome é falta da camada 1"). Off: by what was found
+    // of the whole basket, so that a shortage of banking or of services kills as hunger does.
+    basics_by_own_goods: false,
     // NE1-B (docs/fertility-schooling.pt-BR.md): the schooling gained since the start weighs 0.20
     // on births, not 0.57; the other 0.37 follows the custom of small families, which climbs over
     // a generation towards how far the state's language families have gone. Off: schooling alone.
