@@ -597,10 +597,13 @@ dos 18 países de `forces_minor.ron` perder mais de 10 % do PIB em 1930:
 - **A China muda a lei em paz** em zero de dez pares com a chave sozinha e em dez de dez com o treino: nove em 1951 e uma em
   1971. Em todas ela volta ao exército voluntário depois, em 1957 ou 1980; numa das nove, a lei sobe de novo em 1974 e desce
   em 1981. Só com o treino, sem esta chave, são também dez de dez, em 1942 ou 1947, sem volta.
+  *A previsão escrita antes de rodar estava errada:* era zero de dez nos dois casos, supondo que o impulso de uma guerra curta
+  durava um janeiro só.
 - **Por que cinco janeiros não bastam aí** (medido numa das rodadas): depois da guerra, o orçamento militar desce devagar.
   Fica em 13,2 % do PIB em janeiro de 1949, 9,0 % em 1950, 6,6 % em 1951 e 5,2 % em 1952, com alvo de 1,3 a 1,5 %. A conta lê
-  esses anos de paz como ameaça que dura. *Não medido:* deixar de contar os janeiros em que o orçamento só desce de uma guerra.
-- **Não explicado:** por que os nascimentos chineses ficam abaixo do rd1 daí em diante (39,6 contra 40,0 por mil em 1960).
+  esses anos de paz como ameaça que dura. *Candidata, sem código nem medida:* deixar de contar
+  os janeiros em que o orçamento só desce de uma guerra.
+- **Pergunta aberta:** por que os nascimentos chineses ficam abaixo do rd1 daí em diante (39,6 contra 40,0 por mil em 1960).
 
 ## O revisionismo no impulso (FN21, chave `revisionist_drive`, desligada)
 
