@@ -68,8 +68,20 @@ fn the_us_start_with_their_tractors() {
     assert!(before.iter().all(|c| c.1 == 0));
     for (mi, &(levels, with)) in after.iter().enumerate() {
         if mi == us {
-            let share = with as f64 / levels as f64;
-            assert!((share - US_1925).abs() < 0.003, "{with} of {levels}");
+            // The source counts the farms of the states, not those of the colonies.
+            let tractor = Methods::new(&d.catalogue, true);
+            let plants = || {
+                let own = on.econ.regions.iter().filter(|r| !r.colony);
+                own.filter(|r| usize::from(r.market) == us)
+                    .flat_map(|r| &r.plants)
+                    .filter(|p| tractor.covers(p.kind))
+            };
+            let own: i64 = plants().map(|p| p.levels).sum();
+            let mech = plants().filter(|p| tractor.uses(p.kind, p.method));
+            assert_eq!(mech.map(|p| p.levels).sum::<i64>(), with);
+            let share = with as f64 / own as f64;
+            let seen = format!("{with} of {own} ({levels} with the colonies)");
+            assert!((share - US_1925).abs() < 0.003, "{seen}");
         } else {
             assert_eq!((levels, with), before[mi], "market {mi}");
         }
@@ -130,12 +142,12 @@ fn a_save_keeps_the_quotas() {
     let back = decode_world(&encode_world(&w, None).unwrap()).unwrap();
     assert_eq!(back.tractors, w.tractors);
     assert_eq!(hash_of(&back), hash_of(&w));
-    // A version 99 save lacks the field.
+    // A version 98 save lacks the field.
     let w = run("", Date::new(1925, 1, 9));
     assert!(w.tractors.is_empty());
     let mut b = encode_world(&w, None).unwrap();
     assert_eq!(b.pop(), Some(0));
     let v = WORLD_MAGIC.len();
-    b[v..v + 4].copy_from_slice(&99u32.to_le_bytes());
+    b[v..v + 4].copy_from_slice(&98u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
 }
