@@ -2749,6 +2749,11 @@ depósito, sem limite. Só o desgaste (2 ‰ por semana) o segura, em cerca de d
 - A munição não é equipamento, é consumo. O teto dela é `depot_cap.ammo_weeks` semanas do que as
   formações em pé gastam em guerra: as de terra ao ritmo do combate (`combat_ammunition`, 10 vezes
   o treino), as de mar e ar ao do treino. O consumo da semana continua comprado à parte.
+- O teto da munição conta também **quem uma mobilização chamaria hoje** (`depot_cap.ammo_called`,
+  decisão do dono de 2026-12-22): a reserva, sem passar de quem o depósito arma (`call_up_by_kit`) e
+  de quem ainda pode vestir farda (`call_up_from_all`, `essential_men`), como infantaria da primeira
+  geração. Os já convocados contam do mesmo jeito, e o teto não cai enquanto eles se apresentam. O
+  teto do equipamento não muda.
 - Um bem que nenhuma formação guarda nem dispara tem teto zero.
 
 **O que já passa do teto escoa aos poucos.** Nada é apagado nem vendido. O excesso (de um jogo
