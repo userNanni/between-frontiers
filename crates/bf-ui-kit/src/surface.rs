@@ -100,6 +100,10 @@ pub fn figure(ui: &Ui, today: FontId) -> FontId {
 /// Puts `ui` and what is drawn in it from here on a sheet of paper.
 pub fn set_paper(ui: &mut Ui) {
     let i = &PAPER;
+    // The scroll bar shows whenever a page goes on, not only under the pointer.
+    let bar = &mut ui.style_mut().spacing.scroll;
+    bar.floating_width = 4.0;
+    bar.dormant_handle_opacity = 0.7;
     let v = ui.visuals_mut();
     v.dark_mode = false;
     v.panel_fill = dossier::PAPER;

@@ -6,7 +6,7 @@ use bf_i18n::{Arg, I18n};
 use bf_sim::treaty::{Currency, Pledge};
 use bf_ui_kit::theme::{sans, sans_semibold};
 use bf_ui_kit::tokens::{radius, size, space};
-use bf_ui_kit::{dossier, figure, ink, on_paper, surface::Ink};
+use bf_ui_kit::{dossier, figure, ink, surface::Ink};
 use egui::{Rect, RichText, Sense, Ui, vec2};
 
 use super::government::TabContext;
@@ -100,13 +100,10 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
 }
 
 fn scrolled(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug, add: impl FnOnce(&mut Ui)) {
-    egui::ScrollArea::vertical()
-        .id_salt(("ledger", id))
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            ui.set_max_width(ui.available_width() - super::government::SCROLL_GUTTER);
-            add(ui);
-        });
+    dossier::scroll(ui, ("ledger", id), true, |ui| {
+        ui.set_max_width(ui.available_width() - super::government::SCROLL_GUTTER);
+        add(ui);
+    });
 }
 
 fn tables(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
@@ -121,7 +118,7 @@ fn tables(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
             for l in &lines {
                 row(ui, cx, l, &w);
             }
-            totals(ui, cx.i18n, &lines);
+            totals(ui, cx.i18n, &lines, &w);
         }
         bf_ui_kit::gap(ui, space::MD);
     }
@@ -257,31 +254,48 @@ fn row(ui: &mut Ui, cx: &mut TabContext<'_>, l: &Line, w: &Widths) {
     }
 }
 
-fn totals(ui: &mut Ui, i18n: &I18n, lines: &[&Line]) {
+/// The totals under the columns they add up, between the lines that close an account; the sums in
+/// full on hover.
+fn totals(ui: &mut Ui, i18n: &I18n, lines: &[&Line], w: &Widths) {
     let sum = |f: fn(&Line) -> f64| lines.iter().map(|l| f(l)).sum::<f64>();
     let arrears = sum(|l| l.arrears);
-    let mut text = i18n.tr_args(
+    let (balance, annuity) = (sum(|l| l.principal), sum(|l| l.annuity));
+    bf_ui_kit::gap(ui, space::XS);
+    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
+    let tone = ink(ui).text;
+    let font = figure(ui, sans(size::SMALL));
+    let typed = |x: f64| {
+        RichText::new(money_short(i18n, x))
+            .font(font.clone())
+            .color(tone)
+    };
+    let c = columns(r.shrink2(vec2(space::SM, 0.0)), w);
+    cell(
+        ui,
+        c[0],
+        RichText::new(i18n.tr("gov-debt-total"))
+            .font(sans_semibold(size::SMALL))
+            .color(tone),
+        false,
+    );
+    number(ui, c[1], typed(balance));
+    number(ui, c[2], typed(annuity));
+    dossier::total_lines(ui, r);
+    resp.on_hover_text(i18n.tr_args(
         "ledger-totals",
         &[
-            ("balance", Arg::String(money(i18n, sum(|l| l.principal)))),
-            ("annuity", Arg::String(money(i18n, sum(|l| l.annuity)))),
+            ("balance", Arg::String(money(i18n, balance))),
+            ("annuity", Arg::String(money(i18n, annuity))),
         ],
-    );
+    ));
+    bf_ui_kit::gap(ui, space::XS);
     if arrears > 0.0 {
-        text.push_str(" · ");
-        text.push_str(&i18n.tr_args(
+        let text = i18n.tr_args(
             "ledger-totals-arrears",
             &[("arrears", Arg::String(money(i18n, arrears)))],
-        ));
-    }
-    if !on_paper(ui) {
+        );
         bf_ui_kit::small(ui, &text);
-        return;
     }
-    bf_ui_kit::gap(ui, space::XS);
-    let line = ui.scope(|ui| bf_ui_kit::small(ui, &text)).response.rect;
-    dossier::total_lines(ui, line.expand2(vec2(0.0, space::XXS)));
-    bf_ui_kit::gap(ui, space::XS);
 }
 
 /// Who owes whom, and by which agreement.

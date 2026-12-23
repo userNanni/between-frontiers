@@ -15,9 +15,13 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
 fn opened(name: &str) -> (Harness<'static, App>, std::path::PathBuf) {
+    opened_at(name, egui::vec2(1280.0, 720.0))
+}
+
+fn opened_at(name: &str, size: egui::Vec2) -> (Harness<'static, App>, std::path::PathBuf) {
     let user = std::env::temp_dir().join(format!("bf-folder-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
-    let mut h = app(user.clone(), "en", egui::vec2(1280.0, 720.0));
+    let mut h = app(user.clone(), "en", size);
     steps(&mut h);
     campaign(&mut h, &user);
     h.key_press(egui::Key::G);
@@ -131,4 +135,74 @@ fn the_paper_stays_in_the_government_window() {
     assert!(!fills.iter().any(|f| papers.contains(&f.0)), "paper left");
     assert!(!texts.iter().any(|t| t.0 == d::INK), "ink left");
     let _ = std::fs::remove_dir_all(&user);
+}
+
+/// Whether a page fades into the paper at the foot of the window: it goes on below.
+fn fades_at_the_foot(h: &Harness<'_, App>, window: Rect) -> bool {
+    fn meshes(shape: &Shape, out: &mut Vec<Rect>) {
+        match shape {
+            Shape::Vec(all) => all.iter().for_each(|s| meshes(s, out)),
+            // The fade: bare paper at the edge, nothing at the other end.
+            Shape::Mesh(m)
+                if m.vertices.first().is_some_and(|v| v.color == d::PAPER)
+                    && m.vertices
+                        .last()
+                        .is_some_and(|v| v.color == Color32::TRANSPARENT) =>
+            {
+                out.push(m.calc_bounds())
+            }
+            _ => {}
+        }
+    }
+    let mut all = Vec::new();
+    for s in &h.output().shapes {
+        meshes(&s.shape, &mut all);
+    }
+    all.iter()
+        .any(|r| window.contains_rect(*r) && window.bottom() - r.bottom() < 40.0)
+}
+
+/// The folder grows down to hold a long page, as far as the screen goes; where the page still goes
+/// on, it fades into the paper.
+#[test]
+fn the_folder_grows_to_its_page() {
+    let (mut h, user) = opened_at("grows", egui::vec2(1280.0, 720.0));
+    let small = frame(&h, "government");
+    assert!(small.bottom() <= 720.0, "{small:?}");
+    assert!(fades_at_the_foot(&h, small), "a page cut without a sign");
+    h.set_size(egui::vec2(1920.0, 1080.0));
+    steps(&mut h);
+    let tall = frame(&h, "government");
+    assert!(tall.height() > 700.0, "the budget does not fit in {tall:?}");
+    assert!(tall.bottom() <= 1080.0, "{tall:?}");
+    // Room enough for the whole budget: nothing hidden.
+    h.set_size(egui::vec2(1920.0, 2400.0));
+    steps(&mut h);
+    let whole = frame(&h, "government");
+    assert!(whole.bottom() < 2300.0, "{whole:?}");
+    assert!(!fades_at_the_foot(&h, whole), "a sign with nothing hidden");
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// The tabs that explain their numbers under the pointer say so in the same words.
+#[test]
+fn the_tabs_give_the_same_hint() {
+    let folder = common::layout::root().join("assets/i18n");
+    for (locale, hint) in [
+        ("pt-BR", "Passe o cursor sobre um valor para ver o cálculo."),
+        ("en", "Hover over a value to see how it is worked out."),
+    ] {
+        for (file, key) in [
+            ("government.ftl", "gov-budget-basis"),
+            ("government.ftl", "gov-money-basis"),
+            ("tariffs.ftl", "tariff-line"),
+        ] {
+            let text = std::fs::read_to_string(folder.join(locale).join(file)).unwrap();
+            let line = text
+                .lines()
+                .find(|l| l.starts_with(&format!("{key} =")))
+                .unwrap_or_else(|| panic!("{locale} {key}"));
+            assert!(line.ends_with(hint), "{locale}: {line}");
+        }
+    }
 }

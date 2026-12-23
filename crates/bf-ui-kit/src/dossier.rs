@@ -4,7 +4,8 @@
 //! write on it.
 //!
 //! Everything is painted as vectors, a mesh or two per piece: no texture, nothing kept between
-//! frames. The sheet has no ruled lines, because figures scroll all over it.
+//! frames, but for how tall a page wants to be ([`page_need`]). The sheet has no ruled lines, because
+//! figures scroll all over it.
 
 use std::sync::Arc;
 
@@ -57,7 +58,9 @@ impl Folder {
 
     /// The part of the sheet to write on.
     pub fn page(&self) -> Rect {
-        self.sheet.shrink2(vec2(space::LG, space::SM + space::XXS))
+        let mut page = self.sheet.shrink2(vec2(space::LG, space::SM + space::XXS));
+        page.min.y = self.sheet.top() + space::LG;
+        page
     }
 
     /// Paints the card and the sheet; the tabs come with [`tabs`].
@@ -75,14 +78,25 @@ impl Folder {
     }
 }
 
+/// Where a row of tabs was drawn.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TabRow {
+    /// Another page was opened.
+    pub changed: bool,
+    pub rects: Vec<Rect>,
+    /// The place of each tab's shortcut, after its label; `None` when the row has no room for them.
+    pub keys: Option<Vec<Rect>>,
+}
+
 /// The folder's tabs in `strip`, left to right, the open one running into the sheet under it.
-/// Returns whether the page changed and where each tab is (for key tips).
+/// `keys` is the size of each tab's shortcut (zero: none), kept free inside the tab.
 pub fn tabs<T: PartialEq + Clone>(
     ui: &mut Ui,
     strip: Rect,
     value: &mut T,
     options: &[(T, String)],
-) -> (bool, Vec<Rect>) {
+    keys: &[Vec2],
+) -> TabRow {
     let mut changed = false;
     let mut rects = Vec::with_capacity(options.len());
     // The two weights have the same width: the row does not move when a page opens.
@@ -99,9 +113,17 @@ pub fn tabs<T: PartialEq + Clone>(
         .collect();
     let n = options.len().max(1) as f32;
     let written: f32 = labels.iter().map(|g| g.size().x).sum();
-    let pad = ((strip.width() - written - TAB_GAP * (n - 1.0)) / (2.0 * n))
+    let key_room = |k: usize| match keys.get(k) {
+        Some(s) if s.x > 0.0 => s.x + space::XS,
+        _ => 0.0,
+    };
+    let free = strip.width() - written - TAB_GAP * (n - 1.0);
+    let keyed: f32 = (0..options.len()).map(key_room).sum();
+    let room = free - keyed >= 2.0 * n * TAB_PAD_MIN;
+    let pad = ((free - if room { keyed } else { 0.0 }) / (2.0 * n))
         .clamp(TAB_PAD_MIN, TAB_PAD)
         .floor();
+    let mut slots = Vec::with_capacity(options.len());
     ui.scope_builder(
         egui::UiBuilder::new()
             .max_rect(strip)
@@ -109,9 +131,10 @@ pub fn tabs<T: PartialEq + Clone>(
         |ui| {
             ui.spacing_mut().item_spacing.x = TAB_GAP;
             let open_now = value.clone();
-            for ((option, label), galley) in options.iter().zip(labels) {
+            for (k, ((option, label), galley)) in options.iter().zip(labels).enumerate() {
                 let open = open_now == *option;
-                let size = vec2(galley.size().x + 2.0 * pad, strip.height());
+                let key = if room { key_room(k) } else { 0.0 };
+                let size = vec2(galley.size().x + 2.0 * pad + key, strip.height());
                 let (id, rect) = ui.allocate_space(size);
                 // What lies under the window (the map) does not see the pointer through a tab.
                 ui.interact(rect, id.with("block"), Sense::CLICK | Sense::DRAG);
@@ -121,7 +144,12 @@ pub fn tabs<T: PartialEq + Clone>(
                     egui::WidgetInfo::selected(egui::Role::RadioButton, true, open, label)
                 });
                 let lit = response.hovered() || response.has_focus();
-                paint_tab(ui, rect, galley, open, lit);
+                let middle = paint_tab(ui, rect, pad, galley, open, lit);
+                let slot = keys.get(k).copied().unwrap_or_default();
+                slots.push(Rect::from_min_size(
+                    pos2(rect.right() - pad - slot.x, middle - slot.y / 2.0),
+                    slot,
+                ));
                 if response
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .clicked()
@@ -133,10 +161,15 @@ pub fn tabs<T: PartialEq + Clone>(
             }
         },
     );
-    (changed, rects)
+    TabRow {
+        changed,
+        rects,
+        keys: room.then_some(slots),
+    }
 }
 
-fn paint_tab(ui: &Ui, rect: Rect, label: Arc<Galley>, open: bool, lit: bool) {
+/// Paints a tab, its label `pad` from the left; returns the height its label is centred on.
+fn paint_tab(ui: &Ui, rect: Rect, pad: f32, label: Arc<Galley>, open: bool, lit: bool) -> f32 {
     let round = CornerRadius {
         nw: d::RADIUS_TAB,
         ne: d::RADIUS_TAB,
@@ -159,7 +192,95 @@ fn paint_tab(ui: &Ui, rect: Rect, label: Arc<Galley>, open: bool, lit: bool) {
             StrokeKind::Inside,
         );
     }
-    painter.galley(at.center() - label.size() / 2.0, label, d::INK);
+    let middle = at.center().y;
+    painter.galley(
+        pos2(rect.left() + pad, middle - label.size().y / 2.0),
+        label,
+        d::INK,
+    );
+    middle
+}
+
+/// Height over which a page fades where it goes on past the edge, and the part of it, at the very
+/// edge, that is bare paper: no line shows cut in half.
+const FADE_H: f32 = 36.0;
+const FADE_BARE: f32 = 10.0;
+
+fn need_id() -> egui::Id {
+    egui::Id::new("bf-dossier-page-need")
+}
+
+/// Forgets what the page of the last frame wanted. Before a page is written.
+pub fn page_begin(ui: &Ui) {
+    ui.data_mut(|d| d.remove::<f32>(need_id()));
+}
+
+/// The lowest point, on the screen, that what [`scroll`] holds would reach with nothing hidden,
+/// since [`page_begin`].
+pub fn page_need(ui: &Ui) -> Option<f32> {
+    ui.data(|d| d.get_temp(need_id()))
+}
+
+/// What scrolls on a sheet, in all the height left: a thin bar whenever something is hidden, and
+/// the page fading into the paper on the side where it goes on. `grows`: the folder may grow to
+/// show it whole ([`page_need`]); not for what fits itself to the height it is given.
+pub fn scroll(
+    ui: &mut Ui,
+    id: impl std::hash::Hash + std::fmt::Debug,
+    grows: bool,
+    add: impl FnOnce(&mut Ui),
+) {
+    let top = ui.cursor().top();
+    let out = egui::ScrollArea::vertical()
+        .id_salt(id)
+        .auto_shrink([false, false])
+        .show(ui, add);
+    if grows {
+        let bottom = top + out.content_size.y;
+        ui.data_mut(|d| {
+            let need = d.get_temp_mut_or(need_id(), bottom);
+            *need = need.max(bottom);
+        });
+    }
+    let view = out.inner_rect;
+    // The bar keeps its place at the right.
+    let bar = ui.spacing().scroll.bar_width + 2.0;
+    let (above, below) = hidden(out.state.offset.y, out.content_size.y, view.height());
+    let x = egui::Rangef::new(view.left() - 4.0, view.right() - bar);
+    // The scroll area lets a few points through its edges.
+    let over = ui.visuals().clip_rect_margin;
+    for (edge, inward, hidden) in [
+        (view.top() - over, 1.0, above),
+        (view.bottom() + over, -1.0, below),
+    ] {
+        if hidden > 0.5 {
+            fade(ui, x, edge, inward, (hidden / FADE_BARE).min(1.0));
+        }
+    }
+}
+
+/// How much of a page of height `content` lies above and below a view of height `view`.
+fn hidden(offset: f32, content: f32, view: f32) -> (f32, f32) {
+    (offset.max(0.0), (content - view - offset).max(0.0))
+}
+
+fn fade(ui: &Ui, x: egui::Rangef, edge: f32, inward: f32, strength: f32) {
+    let full = d::PAPER.gamma_multiply(strength);
+    let mut mesh = Mesh::default();
+    for (depth, c) in [
+        (0.0, full),
+        (FADE_BARE, full),
+        (FADE_H, Color32::TRANSPARENT),
+    ] {
+        let y = edge + inward * depth;
+        mesh.colored_vertex(pos2(x.min, y), c);
+        mesh.colored_vertex(pos2(x.max, y), c);
+    }
+    for k in [0, 2] {
+        mesh.add_triangle(k, k + 1, k + 3);
+        mesh.add_triangle(k, k + 3, k + 2);
+    }
+    ui.painter().add(Shape::mesh(mesh));
 }
 
 /// The folder's title, stamped.
@@ -344,13 +465,48 @@ mod tests {
         for width in [720.0, 1040.0] {
             let folder = Folder::of(Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 420.0)));
             run(&ctx, |ui| {
-                let (_, first) = tabs(ui, folder.tabs, &mut 0, &options);
-                let (_, other) = tabs(ui, folder.tabs, &mut 3, &options);
-                assert_eq!(first, other, "the row moves with the open page");
-                let last = first.last().unwrap().right();
+                let keys = [vec2(20.0, 13.0); 7];
+                let first = tabs(ui, folder.tabs, &mut 0, &options, &keys);
+                let other = tabs(ui, folder.tabs, &mut 3, &options, &keys);
+                assert_eq!(first.rects, other.rects, "the row moves with the open page");
+                let last = first.rects.last().unwrap().right();
                 assert!(last <= folder.sheet.right(), "{last} at {width}");
+                // The shortcuts lie inside their tabs, where there is room for them.
+                assert_eq!(first.keys.is_some(), width > 1000.0, "{width}");
+                for (slot, tab) in first.keys.iter().flatten().zip(&first.rects) {
+                    assert!(tab.contains_rect(*slot), "{slot:?} in {tab:?}");
+                }
             });
         }
+    }
+
+    #[test]
+    fn a_page_tells_what_it_hides() {
+        assert_eq!(hidden(0.0, 300.0, 400.0), (0.0, 0.0));
+        assert_eq!(hidden(0.0, 500.0, 400.0), (0.0, 100.0));
+        assert_eq!(hidden(100.0, 500.0, 400.0), (100.0, 0.0));
+        let ctx = context();
+        run(&ctx, |ui| {
+            page_begin(ui);
+            assert_eq!(page_need(ui), None);
+            let top = ui.cursor().top();
+            ui.scope(|ui| {
+                ui.set_max_height(100.0);
+                scroll(ui, "short", true, |ui| {
+                    ui.allocate_space(vec2(50.0, 40.0));
+                });
+            });
+            let short = page_need(ui).unwrap();
+            assert!(short - top < 100.0, "{short} from {top}");
+            scroll(ui, "itself", false, |ui| {
+                ui.allocate_space(vec2(50.0, 9000.0));
+            });
+            assert_eq!(page_need(ui), Some(short), "fits itself");
+            scroll(ui, "long", true, |ui| {
+                ui.allocate_space(vec2(50.0, 9000.0));
+            });
+            assert!(page_need(ui).unwrap() >= top + 9000.0);
+        });
     }
 
     #[test]

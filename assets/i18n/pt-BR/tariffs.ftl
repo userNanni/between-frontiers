@@ -9,6 +9,7 @@ tariff-revenue-would = Receita aduaneira que haveria { $amount }
 tariff-off = A tarifa que conta está desligada nesta partida: a tabela pesa só na escolha entre fornecedores, e nada vai ao Tesouro.
 tariff-law = Lei: { $law }
 tariff-basis = Cada bem paga a regra histórica (a lei de comércio em vigor, a partir da tarifa de 1925) ou a tarifa que o governo fixou. Os pontos de um parceiro somam-se à tarifa de cada bem, e os acordos em vigor limitam o resultado. A IA segue a regra histórica.
+tariff-line = Tarifa por bem, com importação e receita por ano a preços-base de 1925. Passe o cursor sobre um valor para ver o cálculo.
 tariff-col-good = Bem
 tariff-col-rule = Regra
 tariff-col-rate = Tarifa

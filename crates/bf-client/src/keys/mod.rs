@@ -105,33 +105,57 @@ pub fn badge_centred(ui: &Ui, rect: Rect, cmd: &str) {
     badge_at(ui, rect, cmd, true);
 }
 
-fn badge_at(ui: &Ui, rect: Rect, cmd: &str, centred: bool) {
-    use bf_ui_kit::{
-        ink,
-        tokens::{radius, size},
-    };
-    let Some(key) = shortcut(ui.ctx(), cmd) else {
-        return;
-    };
-    let painter = ui.painter();
+/// The size of a command's badge; zero without a shortcut.
+pub fn badge_size(ui: &Ui, cmd: &str) -> egui::Vec2 {
+    badge_parts(ui, cmd).map_or(egui::Vec2::ZERO, |b| b.size)
+}
+
+/// A badge ready to paint: whether Shift goes before the key, the key, and the whole size.
+struct Badge {
+    shift: bool,
+    key: Arc<egui::Galley>,
+    size: egui::Vec2,
+}
+
+/// Room of the arrow that stands for Shift.
+const ARROW_W: f32 = 8.0;
+
+fn badge_parts(ui: &Ui, cmd: &str) -> Option<Badge> {
+    let key = shortcut(ui.ctx(), cmd)?;
     // Shift as a small arrow (the fonts have no ⇧): "⇧B" instead of "Shift+B".
     let (shift, key) = match key.strip_prefix("Shift+") {
         Some(rest) => (true, rest.to_owned()),
         None => (false, key),
     };
-    let galley = painter.layout_no_wrap(
+    let key = ui.painter().layout_no_wrap(
         key,
-        bf_ui_kit::theme::sans_semibold(size::TIP),
-        ink(ui).text_muted,
+        bf_ui_kit::theme::sans_semibold(bf_ui_kit::tokens::size::TIP),
+        bf_ui_kit::ink(ui).text_muted,
     );
-    let arrow_w = if shift { 8.0 } else { 0.0 };
-    let size = galley.size() + egui::vec2(6.0 + arrow_w, 1.0);
+    let arrow_w = if shift { ARROW_W } else { 0.0 };
+    let size = key.size() + egui::vec2(6.0 + arrow_w, 1.0);
+    Some(Badge { shift, key, size })
+}
+
+fn badge_at(ui: &Ui, rect: Rect, cmd: &str, centred: bool) {
+    let Some(badge) = badge_parts(ui, cmd) else {
+        return;
+    };
+    let size = badge.size;
     let left = if centred {
         rect.center().x - size.x / 2.0
     } else {
         rect.right() - size.x + 2.0
     };
     let at = Rect::from_min_size(egui::pos2(left, rect.top() - size.y + 4.0), size);
+    paint_badge(ui, at, badge);
+}
+
+fn paint_badge(ui: &Ui, at: Rect, badge: Badge) {
+    use bf_ui_kit::{ink, tokens::radius};
+    let Badge { shift, key, .. } = badge;
+    let arrow_w = if shift { ARROW_W } else { 0.0 };
+    let painter = ui.painter();
     painter.rect(
         at,
         radius::SM,
@@ -162,7 +186,7 @@ fn badge_at(ui: &Ui, rect: Rect, cmd: &str, centred: bool) {
     }
     painter.galley(
         at.min + egui::vec2(3.0 + arrow_w, 0.5),
-        galley,
+        key,
         ink(ui).text_muted,
     );
 }
@@ -256,23 +280,31 @@ pub fn segmented<T: PartialEq + Clone>(
     tips: &[Tip<'_>],
 ) -> bool {
     let (changed, rects) = bf_ui_kit::segmented_rects(ui, value, options);
-    tips_over(ui, value, options, tips, rects) || changed
+    tips_over(ui, value, options, tips, rects, None) || changed
 }
 
 /// The key tips of options already drawn at `rects`: a typed one picks its option. True when it
-/// did.
+/// did. A command's badge goes in its place in `slots`, or over the option without them.
 pub fn tips_over<T: PartialEq + Clone>(
     ui: &Ui,
     value: &mut T,
     options: &[(T, String)],
     tips: &[Tip<'_>],
     rects: Vec<Rect>,
+    slots: Option<Vec<Rect>>,
 ) -> bool {
     let mut changed = false;
     for (i, rect) in rects.into_iter().enumerate() {
         let typed = match tips.get(i) {
             Some(Tip::Command(cmd)) => {
-                badge_centred(ui, rect, cmd);
+                match slots.as_ref().and_then(|s| s.get(i)) {
+                    Some(slot) => {
+                        if let Some(badge) = badge_parts(ui, cmd) {
+                            paint_badge(ui, *slot, badge);
+                        }
+                    }
+                    None => badge_centred(ui, rect, cmd),
+                }
                 target(ui, cmd, rect)
             }
             Some(Tip::Item(family, id, key)) => item(ui, *family, id.clone(), key, rect),

@@ -9,6 +9,7 @@ tariff-revenue-would = Customs revenue it would collect { $amount }
 tariff-off = The tariff that counts is off in this game: the table weighs only on the choice between sellers, and nothing goes to the treasury.
 tariff-law = Law: { $law }
 tariff-basis = Each good pays the historical rule (the trade law in force, from the 1925 tariff) or the rate the government fixed. A partner's points add to every good's tariff, and the agreements in force hold the result. The AI keeps the historical rule.
+tariff-line = Tariff by good, with imports and revenue per year at 1925 base prices. Hover over a value to see how it is worked out.
 tariff-col-good = Good
 tariff-col-rule = Rule
 tariff-col-rate = Tariff

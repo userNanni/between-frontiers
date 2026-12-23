@@ -213,7 +213,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     let mut out: Vec<GameCommand> = Vec::new();
     ui.spacing_mut().item_spacing = vec2(GAP, space::XS);
 
-    summary(ui, i18n, &v, &table, cx.tag);
+    summary(ui, i18n, &v, &table);
     bf_ui_kit::gap(ui, space::SM);
     let tag = cx.tag.to_owned();
     let mut set = |table: &mut TariffTable, goods: Vec<u16>, per_mille: Option<u16>| {
@@ -247,17 +247,13 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
 }
 
 /// The head: the mean rate, the customs revenue and the trade law.
-fn summary(ui: &mut Ui, i18n: &I18n, v: &TariffView, table: &TariffTable, tag: &str) {
-    ui.horizontal(|ui| {
-        bf_ui_kit::heading(ui, &i18n.tr("gov-tab-trade"));
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            ui.label(
-                RichText::new(country_name(i18n, tag))
-                    .font(sans_medium(size::BODY))
-                    .color(ink(ui).text_muted),
-            );
-        });
-    });
+fn summary(ui: &mut Ui, i18n: &I18n, v: &TariffView, table: &TariffTable) {
+    let rule = format!(
+        "{}\n\n{}",
+        i18n.tr("tariff-basis"),
+        i18n.tr("tariff-imports-only")
+    );
+    bf_ui_kit::small(ui, &i18n.tr("tariff-line")).on_hover_text(bf_ui_kit::tooltip_text(&rule));
     // Off, the revenue the table would collect from last year's imports (`would_collect`).
     let yearly = if v.on {
         v.revenue * WEEKS
@@ -294,10 +290,8 @@ fn summary(ui: &mut Ui, i18n: &I18n, v: &TariffView, table: &TariffTable, tag: &
     )
     .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("tariff-mean-tip")));
     if !v.on {
-        bf_ui_kit::muted(ui, &i18n.tr("tariff-off"));
+        bf_ui_kit::small(ui, &i18n.tr("tariff-off"));
     }
-    bf_ui_kit::small(ui, &i18n.tr("tariff-basis"));
-    bf_ui_kit::small(ui, &i18n.tr("tariff-imports-only"));
 }
 
 fn goods_header(ui: &mut Ui, i18n: &I18n, c: &GoodCols) {
@@ -436,14 +430,20 @@ fn category(
         .iter()
         .map(|g| good_year(v, table, g))
         .fold((0.0, 0.0), |(a, b), (x, y)| (a + x, b + y));
-    for (x, value) in [(imports_right, imports), (revenue_right, revenue)] {
-        painter.text(
+    for (x, value, tip) in [
+        (imports_right, imports, "tariff-imports-tip"),
+        (revenue_right, revenue, "tariff-revenue-col-tip"),
+    ] {
+        let at = painter.text(
             egui::pos2(x, rect.center().y),
             egui::Align2::RIGHT_CENTER,
             money_or_dash(i18n, value),
             figure(ui, sans(size::BODY)),
             ink(ui).text,
         );
+        // Under the pointer the number tells its sum; the click stays with the row.
+        ui.interact(at, resp.id.with(tip), Sense::hover())
+            .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr(tip)));
     }
     let typed = keys::item(ui, 'K', format!("gov.tariff.cat.{}", c.key), &c.key, rect);
     if resp.clicked() || typed {
