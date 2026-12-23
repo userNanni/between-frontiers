@@ -33,6 +33,14 @@ const SWITCHES: &[(&str, &str)] = &[
         "Independência: com o valor colonial e a guerra ligados, a metrópole pesa contra o custo o valor completo da colônia (tributo, mercado cativo, capital e colonos), e não só o tributo.",
     ),
     (
+        "power_rivalry",
+        "Duas grandes potências de regimes opostos e tamanho próximo viram rivais ao longo de 10 anos depois que acaba uma guerra entre grandes potências ou que uma delas cai, e a hostilidade entre as duas sobe. A rivalidade se desfaz no mesmo ritmo quando um dos lados muda de regime, fica para trás ou assina um acordo com o outro.",
+    ),
+    (
+        "rival_race",
+        "Com o orçamento militar da IA ligado, em paz ela também se arma pelo tamanho do maior rival hostil, e não só pela ameaça somada. Só faz efeito com o passo do orçamento de paz ligado.",
+    ),
+    (
         "agenda_tension",
         "Com as agendas históricas ligadas, a agenda de quem se rearma contra um país aumenta a hostilidade entre os dois: a tensão sobe em cerca de 4 anos enquanto a condição da agenda vale e cai pela metade a cada 2 anos depois. Desligada, a agenda pesa só nas escolhas da própria IA.",
     ),

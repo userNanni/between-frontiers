@@ -316,6 +316,10 @@ pub struct GameWorld {
     /// empty while it is off. Written with the war.
     #[serde(default)]
     pub training: crate::war::training::Standards,
+    /// The rivalry between two great powers, year by year (`crate::rivalry`, switch `power_rivalry`);
+    /// empty while it is off. Written with the war.
+    #[serde(default)]
+    pub rivalry: crate::rivalry::Rivalry,
 }
 
 impl HashState for GameWorld {
@@ -539,6 +543,11 @@ impl HashState for GameWorld {
             h.section("training");
             self.training.hash_state(h);
         }
+        // Worlds that keep none keep their hash.
+        if !self.rivalry.is_empty() {
+            h.section("rivalry");
+            self.rivalry.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -668,6 +677,7 @@ impl GameWorld {
             agenda_tension: Default::default(),
             rearmament: Default::default(),
             training: Default::default(),
+            rivalry: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2094,6 +2104,8 @@ pub struct Rules {
     pub claim_memory: Option<Arc<crate::claim_memory::ClaimMemorySetup>>,
     /// GV1: the tension of the agendas that rearm (`Switches::agenda_tension`).
     pub agenda_tension: Option<Arc<crate::agenda_tension::TensionSetup>>,
+    /// GF1: the rivalry of the great powers (`Switches::power_rivalry`).
+    pub rivalry: Option<Arc<crate::rivalry::RivalrySetup>>,
     /// H7: the historical characters, without effect (`Switches::characters`).
     pub characters: Option<Arc<crate::characters::CharactersSetup>>,
 }
@@ -2310,6 +2322,10 @@ pub struct Switches {
     /// the two, over years while its condition holds, and the tension fades after. Off: the
     /// agendas weigh only in the AI's own choices.
     pub agenda_tension: bool,
+    /// GF1 (`rivalry`, docs/relations.pt-BR.md, "A rivalidade entre potências"): two great powers
+    /// of opposed regimes and near in size become rivals over ten years after a war between great
+    /// powers ends or one falls, and the hostility between them rises. Off: no rivalry is kept.
+    pub power_rivalry: bool,
     /// GV1 (`shadow::AiCrisis`, docs/ai.pt-BR.md, "Terra perdida e minoria"), with `ai_crisis`:
     /// the AI demands too the states it held in 1925 and lost to the other, and those over the
     /// border where most people are of its culture, by IA13's thresholds. Off: only the claims.
@@ -2421,6 +2437,10 @@ pub struct Switches {
     /// budget closes a third of the gap to its target a year, at least half a point of GDP; taxes
     /// pay the excess, and debt the rest. Needs `peace_budget_pace`. Off: half a point at most.
     pub peace_budget_gap: bool,
+    /// GV2 (`war::budget`, docs/ai.pt-BR.md, "O rival hostil"), with `ai_budget`: the peace
+    /// budget answers the size of the largest hostile rival, not only the threat. It only shows
+    /// with `peace_budget_pace`. Off: the threat alone.
+    pub rival_race: bool,
     /// AE1a, the new country's army (`war::founding`, docs/war.pt-BR.md, "O exército do país novo
     /// (AE1a)"): a colony that leaves by agreement takes its share of the metropole's colonial
     /// troops, and a country born during the campaign raises its army a class each January toward
@@ -3064,6 +3084,8 @@ impl Switches {
         "account_by_people",
         "account_full_value",
         "agenda_tension",
+        "power_rivalry",
+        "rival_race",
         "ai_agreements",
         "ai_alliance",
         "ai_budget",
@@ -3288,6 +3310,8 @@ impl Switches {
             "claim_treaty" => self.claim_treaty = true,
             "claim_fades" => self.claim_fades = true,
             "agenda_tension" => self.agenda_tension = true,
+            "power_rivalry" => self.power_rivalry = true,
+            "rival_race" => self.rival_race = true,
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,
@@ -3546,6 +3570,7 @@ pub fn schedule_with_diag(
         casus_belli,
         claim_memory,
         agenda_tension,
+        rivalry,
         characters,
     }) = rules
     {
@@ -3568,6 +3593,10 @@ pub fn schedule_with_diag(
         // GV1: the tension of the agendas that rearm.
         if let Some(setup) = agenda_tension {
             s.add(crate::agenda_tension::AgendaTensionMonth { setup });
+        }
+        // GF1: the rivalry of the great powers.
+        if let Some(setup) = rivalry {
+            s.add(crate::rivalry::RivalryMonth { setup });
         }
         // H7: the characters appear and die; they write only their own record.
         if let Some(setup) = characters.clone() {

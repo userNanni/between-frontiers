@@ -135,6 +135,10 @@ pub struct PeaceRules {
     /// paid by taxes and debt (`war::rearm`, `Switches::peace_budget_gap`); set by the switch.
     #[serde(skip)]
     pub budget_gap: bool,
+    /// The AI's peace budget also answers the size of its largest hostile rival (GV2,
+    /// `Switches::rival_race`); set by the switch.
+    #[serde(skip)]
+    pub rival_race: bool,
     /// GV3, the training that improves by the class (`war::training`, switch
     /// `training_by_class`); `None` off: every army trains to the full within months.
     #[serde(default)]
