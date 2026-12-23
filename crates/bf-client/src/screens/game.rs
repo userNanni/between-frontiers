@@ -2273,6 +2273,9 @@ fn overview(
     if let Some(id) = res.unpin {
         state.toggle_pin(shared, &id, now);
     }
+    if res.open_war && state.war.is_none() {
+        toggle_war(state);
+    }
     if res.ask_mobilize {
         // IU3: the forces' agenda with the mobilization asked; the click there confirms it.
         state.journal = Some(super::journal::Window {
