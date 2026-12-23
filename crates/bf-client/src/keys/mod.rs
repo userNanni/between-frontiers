@@ -29,7 +29,7 @@ use std::sync::Arc;
 use bf_i18n::I18n;
 use egui::{Context, Id, Rect, Response, Ui};
 
-pub use commands::{Category, Chord, CommandDef, Mods, Registry, id};
+pub use commands::{Category, Chord, CommandDef, Layer, Mods, Registry, id};
 pub use keymap::{KeyConfig, Leader};
 pub use physical::{Layout, PhysKey};
 
@@ -294,6 +294,8 @@ pub struct Keys {
     typed: String,
     codes: BTreeMap<String, String>,
     activate: Option<String>,
+    /// The mode whose keys come before the base ones; a screen asks for it every frame.
+    layer: Layer,
     /// The key editor is listening for a key: nothing fires.
     pub capturing: bool,
 }
@@ -326,6 +328,7 @@ impl Keys {
                 typed: String::new(),
                 codes: BTreeMap::new(),
                 activate: None,
+                layer: Layer::Base,
                 capturing: false,
             },
             notes,
@@ -362,6 +365,25 @@ impl Keys {
 
     pub fn holder(&self, chord: Chord) -> Option<&'static str> {
         self.resolved.holder(chord)
+    }
+
+    /// The command of `layer` bound to `chord`.
+    pub fn holder_in(&self, layer: Layer, chord: Chord) -> Option<&'static str> {
+        self.resolved.holder_in(layer, chord)
+    }
+
+    /// The layer of a command's keys.
+    pub fn layer_of(&self, cmd: &str) -> Layer {
+        self.registry
+            .get(cmd)
+            .map(CommandDef::layer)
+            .unwrap_or_default()
+    }
+
+    /// Puts `layer`'s keys before the base ones for the next frame only: a mode asks for it
+    /// every frame it is on, so leaving the screen any way leaves the mode's keys too.
+    pub fn use_layer(&mut self, layer: Layer) {
+        self.layer = layer;
     }
 
     fn changed(&mut self) {
@@ -401,6 +423,7 @@ impl Keys {
             self.down.clear();
         }
         let typing = ctx.egui_wants_keyboard_input() || self.capturing;
+        let layer = std::mem::take(&mut self.layer);
         let mut fired = Vec::new();
         let mut leader = false;
         let mut escape_taken = false;
@@ -445,7 +468,11 @@ impl Keys {
                         continue;
                     }
                     let chord = Chord::with_mods(phys, self.mods(*modifiers));
-                    if let Some(cmd) = self.resolved.holder(chord)
+                    let cmd = self
+                        .resolved
+                        .holder_in(layer, chord)
+                        .or_else(|| self.resolved.holder(chord));
+                    if let Some(cmd) = cmd
                         && self.registry.get(cmd).is_some_and(|d| !d.held)
                     {
                         fired.push(cmd);
@@ -479,6 +506,9 @@ impl Keys {
                     .resolved
                     .keys(def.id)
                     .iter()
+                    .filter(|c| {
+                        layer == Layer::Base || self.resolved.holder_in(layer, **c).is_none()
+                    })
                     .any(|c| held_by(c, &self.down, mods));
                 if down {
                     held.push(def.id);

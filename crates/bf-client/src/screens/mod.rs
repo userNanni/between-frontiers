@@ -33,6 +33,7 @@ pub mod methods;
 pub mod money;
 pub mod nuclear;
 pub mod outliner;
+pub mod pen;
 pub mod pick;
 pub mod population;
 pub mod propaganda;

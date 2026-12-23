@@ -29,6 +29,7 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 | 1b. Palavras e números | Do julgamento externo da interface: frases sem jargão, botão que diz o que faz, saldo à vista em 720 linhas, nome fixo ao rolar, taxa positiva que nunca vira zero | Feito |
 | 2. Janela Guerra | Apoio em tabela, movimento em linhas, ocupação e guarnição em tabela, prontidão em barra, suprimento em linha curta; UD1 | Feito |
 | 2b. Textos de Forças | Frases do julgamento externo, munição entregue e disponível, total mobilizável, tipos sem fabricante juntos | Feito |
+| Modo caneta | Desenhar por cima do mapa: mover, caneta, marca-texto, seta, texto, borracha e laser | Feito |
 | Escolher no mapa (P2) | Inventário das ações que pedem estado, país, zona ou frente; um modo de escolha único; botão direito no estado; UD5 | Aberto, depois do 2 |
 | 3. Agendas e decisões de guerra | Terra arrasada, reassentamento, rótulo dos botões de frente, cláusula recíproca; UD3 e UD4 | Aberto |
 | 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados; UD2 | Aberto |
@@ -40,12 +41,32 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 - Do 2b ficaram para depois: um link da munição, na aba Forças, para a rota de cada frente na janela
   Guerra; e a linha "Em paz: a reserva fica em casa", que aparece também num país em guerra que não
   mobilizou.
+- Em Forças, pôr ao lado do total de homens por ofício a data do último acerto mensal da população. O
+  Resumo lê as formações, que perdem baixas toda semana; em guerra os dois se afastam até o acerto
+  seguinte (285.967 e 302.126 homens na Itália, em 30/10/1929).
 - Lote 3: no movimento por voto, dizer quem exige sem perder o limite de 50 % que a tela mostra;
   "Mobilizar" com 0 reservistas em casa.
 - Lote 4: em Prédios, dizer o que é o "+85" ao lado do número; em Métodos, comparar lado a lado.
+- Gráfico de otimismo e pessimismo (pedido do dono, para o jogador avançado): em Moeda e dívida, junto
+  da seção Confiança, recolhido por padrão, sem painel novo. A linha do humor com o zero no meio e,
+  abaixo, o preço da ação sobre o valor, no mesmo eixo de tempo; crises marcadas; ao passar o mouse, o
+  que mais pesou no mês (notícia, imitação, outros países); opção de comparar com outro país. Só começa
+  quando a regra do humor e a da bolsa estiverem na `main`; a calibração guarda as séries (#679).
 - Lote à parte: os nomes da França e da Itália aparecem mais nas possessões africanas do que em casa
   e confundem a escolha do país.
 - Cor, letra e moldura: não mexer até o dono decidir o estilo.
+
+**Modo caneta (como ficou):**
+
+- Entra pelo botão ao lado do modo de mapa ou pela tecla P; sai com Esc. O botão fica ali porque o
+  painel da data já ocupa, em 1280, toda a largura que os números do país deixam.
+- No modo, V, P, M, A, T, E e K são as ferramentas; fora dele nada muda. As duas camadas de teclas
+  têm conflitos separados no editor de atalhos. O A deixa de mover o mapa no modo: ficam as setas, a
+  roda e o arrastar com o botão direito ou do meio.
+- Os desenhos ficam nos pontos do mapa e acompanham a câmera; a espessura e a letra acompanham o zoom
+  entre um mínimo e um máximo. Duram até serem apagados ou a campanha ser fechada; carregar outro ponto
+  da mesma campanha os mantém. Não vão para o save nem para a simulação.
+- Com uma janela aberta sobre o mapa, ou desenhando uma frente, o modo espera.
 
 **Depois da calibração:** textos e cores que dependem dos limiares do apoio, faixa morta da
 confiança, capital, capital externo e falta de braços (EW1).
