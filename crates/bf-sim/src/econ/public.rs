@@ -484,8 +484,8 @@ pub fn level_points(cat: &Catalogue, kind: usize, construction: u16, tfp: Fixed)
 /// Most public works a country starts in a month.
 pub const MAX_PUBLIC_BUILDS: usize = 200;
 /// `game::Switches::schools_on_account`: months of the education share a school may cost and still
-/// start (design value). The state pays the works as they advance, and what is left to pay counts
-/// as promised in the next months.
+/// start (design value). The state pays the works as they advance, and what is left to pay holds
+/// back the education share of the next months, not the other categories'.
 pub const SCHOOL_MONTHS: i64 = 24;
 /// Infrastructure is built when its output trades this far above its base price.
 pub const SCARCE_PRICE: Fixed = milli(1100);
@@ -582,7 +582,23 @@ fn market_works(
     // are low.
     // The works' part of the peace dividend (DP1) is the works' own, above the reserve's rule.
     let dividend = dividend.map_or(Fixed::ZERO, |(d, r)| dividend_works(m, cat, d, r));
-    let budget = m.treasury - reserve - committed + super::money::borrowing_room(m) + dividend;
+    let mut budget = m.treasury - reserve - committed + super::money::borrowing_room(m) + dividend;
+    // What is left to pay of a school on account holds back the education's share alone, by purse
+    // (home, colonies): the other categories share the budget as if it were not promised. Such a
+    // school goes up alone; where several do, each was paid whole by its month's share, and they
+    // are promised like any other work.
+    let mut held = [Fixed::ZERO; 2];
+    if on_account {
+        let mut schools = m
+            .queue
+            .iter()
+            .filter(|p| p.public && kinds.category_of(p.kind as usize) == Some(EDUCATION));
+        if let (Some(p), None) = (schools.next(), schools.next()) {
+            let colony = econ.regions[p.region as usize].colony;
+            held[usize::from(colony)] = p.left * committed_price;
+            budget += held[usize::from(colony)];
+        }
+    }
     if budget <= Fixed::ZERO || regions.is_empty() {
         return Vec::new();
     }
@@ -702,7 +718,9 @@ fn market_works(
     );
     let weights: Vec<i64> = (0..PUBLIC_CATEGORIES)
         .map(|c| {
-            if cands[c].is_empty() {
+            // The school going up keeps its share when no state asks for another.
+            let paying = c == EDUCATION && held[0] + held[1] > Fixed::ZERO;
+            if cands[c].is_empty() && !paying {
                 0
             } else {
                 i64::from(m.budget.priority[c])
@@ -732,6 +750,15 @@ fn market_works(
         } else {
             Fixed::ZERO
         };
+        if c == EDUCATION {
+            // A colony's school is held from the metropole's money only without a colonial purse.
+            if services {
+                money -= held[0];
+                colony_money -= held[1];
+            } else {
+                money -= held[0] + held[1];
+            }
+        }
         let list = &mut cands[c];
         // Infrastructure: a few levels where the score is highest; services: fill the largest
         // gaps first, one level at a time.

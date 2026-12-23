@@ -93,6 +93,23 @@ fn the_forces_tab_holds_the_orders() {
             failures.push(format!("{locale}: no forces tab"));
             continue;
         }
+        // When it was read, and what the men in service count.
+        let said = if en {
+            ["Read monthly: March 1925", "Men in service, all forces"]
+        } else {
+            [
+                "Leitura mensal: março de 1925",
+                "Homens em serviço, em todas as forças",
+            ]
+        };
+        for t in said {
+            if h.query_all(egui_kittest::kittest::by().label_contains(t))
+                .next()
+                .is_none()
+            {
+                failures.push(format!("{locale}: no {t:?}"));
+            }
+        }
         // The queue holds the three orders.
         let queue = h
             .query_all(egui_kittest::kittest::by().label(if en { "Cancel" } else { "Cancelar" }))

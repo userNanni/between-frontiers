@@ -1,12 +1,12 @@
 //! The orders screen says why: Hungary in 1925, in peace, with an order of cavalry stalled and the
 //! military ceiling at zero. The waiting line gives the peace's reason (no war in it) and no date;
 //! the infantry, which no one Hungary trades with makes while `equip_abroad` is off, is offered
-//! with "(no maker)" and, picked, says why instead of an order button. Its own binary.
+//! under "No maker:" and, picked, says why instead of an order button. Its own binary.
 
 use bf_client::app::Transition;
 use bf_client::saves;
 use bf_sim::game::GameCommand;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use laplace_schelling::calendar::Date;
 
 mod common;
@@ -101,27 +101,28 @@ fn the_orders_screen_says_why() {
             failures.push(format!("{locale}: a date promised with no room"));
         }
         // 2. The infantry offered with its reason, and no order button once picked.
-        let mark = if en { "(no maker)" } else { "(sem fabricante)" };
-        let offered = text(&h, mark);
-        if offered
-            && let Some(n) = h
-                .query_all(egui_kittest::kittest::by().label_contains(mark))
-                .next()
-        {
-            n.scroll_to_me();
-        }
-        match offered {
+        let mark = if en { "No maker:" } else { "Sem fabricante:" };
+        let unit = if en { "Infantry" } else { "Infantaria" };
+        // The button of the type: its name is also a cell of the forces' table.
+        let button = |h: &egui_kittest::Harness<'_, bf_client::App>, press: bool| {
+            let mut all = h.query_all(egui_kittest::kittest::by().label(unit));
+            let found = all.find(|n| n.accesskit_node().role() == egui::accesskit::Role::Button);
+            if let Some(n) = &found {
+                if press { n.click() } else { n.scroll_to_me() }
+            }
+            found.is_some()
+        };
+        match text(&h, mark) && button(&h, false) {
             false => failures.push(format!("{locale}: the infantry is not offered")),
             true => {
                 h.run_steps(4);
-                if let Some(n) = h
-                    .query_all(egui_kittest::kittest::by().label_contains(mark))
-                    .next()
-                {
-                    n.click();
-                }
+                button(&h, true);
                 h.run_steps(4);
-                let why = if en { "No maker:" } else { "Sem fabricante:" };
+                let why = if en {
+                    "No maker: the"
+                } else {
+                    "Sem fabricante: o"
+                };
                 if !text(&h, why) {
                     failures.push(format!("{locale}: no reason once picked"));
                 }

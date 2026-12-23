@@ -5,7 +5,10 @@
 use std::path::PathBuf;
 
 use bf_sim::data::GameData;
-use bf_sim::econ::public::{EDUCATION, PublicKinds, SCHOOL_MONTHS, level_points, public_works};
+use bf_sim::econ::public::{
+    EDUCATION, HOUSING, PublicKinds, SCHOOL_MONTHS, level_points, public_works,
+};
+use bf_sim::econ::state::Project;
 use bf_sim::econ::{Unlocks, plant_tfp};
 use bf_sim::game::{GameCommand, GameWorld, Session};
 use laplace_schelling::{Date, Fixed};
@@ -85,6 +88,75 @@ fn a_school_too_dear_for_the_country_waits() {
         m.queue.clear();
     }
     assert_eq!(schools(&data, &mut w, SCHOOL_MONTHS * 4, true), 0);
+}
+
+/// Houses Portugal starts in a month with a school's price in the treasury, split evenly between
+/// education and housing, with `going_up` whole schools still to be paid.
+fn houses(data: &GameData, going_up: usize, on_account: bool) -> usize {
+    let mut w = data.new_world();
+    let rules = data.rules();
+    let cat = &rules.catalogue;
+    let kinds = PublicKinds::new(cat);
+    let (school, cg) = (kinds.school.unwrap(), kinds.construction.unwrap());
+    let mi = w
+        .countries
+        .iter()
+        .position(|(_, c)| c.tag == "POR")
+        .unwrap();
+    let ri = w
+        .econ
+        .regions
+        .iter()
+        .position(|r| r.market as usize == mi && !r.colony)
+        .unwrap();
+    let tfp = plant_tfp(
+        &w.econ.regions[ri],
+        &w.econ.markets[mi],
+        &cat.buildings[school],
+    );
+    let points = level_points(cat, school, cg, tfp);
+    let m = &mut w.econ.markets[mi];
+    m.queue.clear();
+    m.budget.priority.fill(0);
+    m.budget.priority[EDUCATION] = 1;
+    m.budget.priority[HOUSING] = 1;
+    m.budget.revenue_avg = Fixed::ZERO;
+    m.gdp_last_year = Fixed::ZERO;
+    m.treasury = points * m.price[cg as usize];
+    for _ in 0..going_up {
+        m.queue.push(Project {
+            region: ri as u32,
+            kind: school as u16,
+            method: 0,
+            public: true,
+            points,
+            left: points,
+        });
+    }
+    let unlocks = Unlocks::by_year(cat, 1925);
+    public_works(
+        cat, &w.econ, &unlocks, None, false, None, false, None, on_account,
+    )
+    .iter()
+    .filter(|p| {
+        Some(p.kind as usize) == kinds.housing
+            && w.econ.regions[p.region as usize].market as usize == mi
+    })
+    .count()
+}
+
+/// What is left to pay of the school holds back the schools alone: the houses of the month are
+/// those of a country with no school going up.
+#[test]
+fn the_school_does_not_hold_back_the_houses() {
+    let data = GameData::load(&root()).unwrap();
+    let free = houses(&data, 0, true);
+    assert!(free > 0);
+    assert_eq!(houses(&data, 1, true), free);
+    // Off, any promised work holds back every category.
+    assert_eq!(houses(&data, 1, false), 0);
+    // Several going up were each paid whole by a month's share: promised like any other work.
+    assert_eq!(houses(&data, 2, true), 0);
 }
 
 /// Orders a factory of the state in a poor country and returns the month of the order and the

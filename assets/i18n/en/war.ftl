@@ -2,15 +2,17 @@
 
 gov-tab-forces = Forces
 forces-none = No armed forces loaded.
-forces-basis = Strength, generation, equipment and training of each type, read once a month. Equipment is made good little by little with what the state buys; with room left in the military budget, part of the force moves to the next generation each week and the rest of the budget buys equipment for the war reserve, in store, which formations short of equipment draw on first (reservists called up, a newer generation). Training rises week by week.
+forces-basis = The state replaces equipment little by little. In peace, the money left over modernizes part of the troops every week, and the rest stocks the depot. Units short of equipment draw on the depot first. Training rises every week until it is complete.
+forces-reading-month = Read monthly: { $month } { $year }.
+forces-reading-week = Read weekly: week of { $date }.
 forces-summary = Summary
-forces-men = Men in service
+forces-men = Men in service, all forces
 forces-reserve = Trained reserve
 forces-share = Peace size: share of the men of service age (set in January)
 forces-goods = Goods for the forces
 forces-goods-value = { $week } a week ({ $gdp } of GDP a year)
 forces-peace = In peace: the reserve stays home.
-forces-mobilizing = Mobilizing: { $reported } of { $total } reservists reported.
+forces-mobilizing = Mobilization under way: { $reported } reservists in uniform, { $home } still at home.
 forces-units = Types
 forces-col-unit = Type
 forces-depot = War reserve in store
@@ -21,7 +23,7 @@ forces-col-men = Men
 forces-col-equipment = Equipment
 forces-col-training = Training
 forces-called-up = { $unit } (reservists)
-forces-decision-hint = Mobilizing is a decision of the journal, in Agendas, with a confirmation step. Disbanding takes whole elements of a type: pick how many and confirm.
+forces-decision-hint = To mobilize the reserve, open Agendas and confirm the call-up. To disband units, pick a whole number and confirm.
 forces-umbrella-title = Nuclear umbrella
 forces-umbrella = { $country_article ->
     [the] The { $country }
@@ -42,7 +44,12 @@ forces-disband-goods-more = { $goods } and { $count ->
 }
 forces-disband-no-goods = No equipment: nothing goes back to the depot.
 forces-disband-note-peace = The peace army comes back to its size in peace in January: disbanding now eases the budget until then. To be smaller for good, change the military service law.
-forces-by-class = Army in peace by the class: the law in force asks for { $target } land men in the metropole, { $here } today (a class of { $class } a year, { $months } months of service).
+forces-by-class = Land, in the metropole, in peacetime
+forces-by-class-here = Strength today
+forces-by-class-target = The law's target
+forces-by-class-age = Men per year of age
+forces-by-class-months = Service
+forces-by-class-months-value = { $months } months
 forces-by-class-there = It is already at the law's size.
 forces-by-class-next = Next January: { $next } ({ $change }); at that pace, { $years ->
     [one] 1 January
@@ -65,13 +72,14 @@ forces-room = Ceiling of the call-up
 forces-room-uniform = Men in uniform
 forces-room-value = { $uniform } of { $top }
 forces-room-work = Of { $of_age } men aged 18 to 45 in the metropole, { $work } stay at work: mines, railways, factories and farms.
-forces-room-full = The call-up has reached its ceiling and now only replaces losses. The other { $reserve } reservists stay home, at work.
+forces-room-full = New call-ups only replace losses. The other { $reserve } reservists stay in civilian work.
 forces-ammo = The front's ammunition
+forces-ammo-available = Available to the front, before transport
 forces-ammo-market = The market delivers
 forces-ammo-left = The depot covers what is missing for
 forces-ammo-alone = On the depot alone, the front fights for
 forces-ammo-weeks = { $weeks } weeks
-forces-ammo-rationed = Rationing: less than a week of combat is left in the depot. It gives only part of what is missing, and the front gets { $share } of the ammunition it asked for.
+forces-ammo-rationed = Ammunition rationed. The market and the depot cover { $share } of the order, before transport. Less than a week of combat is left in the depot.
 forces-ammo-empty = No ammunition in the depot: the front gets only what the market delivers, { $share } of what it asked for.
 forces-ammo-note = At last week's pace, with the men called up. On the way to the front, the route may still carry less.
 forces-depot-cap = Depot against its ceiling
@@ -179,7 +187,7 @@ orders-waiting-war = { $count ->
    *[other] Stalled for { $weeks } weeks
 }: the military ceiling goes all to keeping and supplying the forces (at war, the ammunition of combat). It moves when there is room left, or if the ceiling rises in the state's purchases.
 orders-no-forecast = no forecast while the military ceiling has no room left
-orders-no-maker-short = no maker
+orders-no-maker-short = No maker:
 orders-abroad = bought abroad: { $makers }{ $more ->
     [0] {""}
     [one] {" "}and one more country

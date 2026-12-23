@@ -19,9 +19,9 @@ const TEXTS: [(&str, [&str; 5]); 2] = [
         [
             "Reservistas convocados",
             "ficam no trabalho",
-            "A convocação chegou ao teto",
+            "Novas convocações só para repor",
             "O mercado entrega",
-            "Racionamento",
+            "Munição racionada",
         ],
     ),
     (
@@ -29,9 +29,9 @@ const TEXTS: [(&str, [&str; 5]); 2] = [
         [
             "Reservists called up",
             "stay at work",
-            "The call-up has reached its ceiling",
+            "New call-ups only replace losses",
             "The market delivers",
-            "Rationing",
+            "Ammunition rationed",
         ],
     ),
 ];
@@ -39,8 +39,9 @@ const TEXTS: [(&str, [&str; 5]); 2] = [
 #[test]
 fn the_forces_tab_is_unchanged_with_the_rules_off() {
     // SAFETY: the only test of this binary; nothing else reads the environment meanwhile.
-    unsafe { std::env::set_var("BF_RULES", war_rules::OFF) };
-    let mut session = war_rules::at_war(war_rules::OFF);
+    let rules = format!("{},reserve_cohorts", war_rules::OFF);
+    unsafe { std::env::set_var("BF_RULES", &rules) };
+    let mut session = war_rules::at_war(&rules);
     war_rules::ammunition(&mut session, 400, 550);
     let mut failures = Vec::new();
     for (locale, texts) in TEXTS {
@@ -72,12 +73,21 @@ fn the_forces_tab_is_unchanged_with_the_rules_off() {
                 .is_some()
         };
         let always = if locale == "en" {
-            "Mobilizing"
+            "Mobilization under way"
         } else {
-            "Mobilizando"
+            "Mobilização em curso"
         };
         if !has(always) {
             failures.push(format!("{locale}: not on the forces tab, or not mobilized"));
+        }
+        // What can be mobilized, with what the sum counts (the caption is in capitals).
+        let sum = if locale == "en" {
+            "CAN BE MOBILIZED ON LAND, IN THE METROPOLE"
+        } else {
+            "MOBILIZÁVEL EM TERRA, NA METRÓPOLE"
+        };
+        if !has(sum) {
+            failures.push(format!("{locale}: no {sum:?}"));
         }
         for t in texts {
             if has(t) {

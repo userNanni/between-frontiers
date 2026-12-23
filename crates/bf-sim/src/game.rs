@@ -2442,7 +2442,8 @@ pub struct Switches {
     /// A poor state's schools (`econ::public::market_works`, docs/population.pt-BR.md, "A escola
     /// que nunca começa"): a school the month's education share cannot pay whole starts if it
     /// costs up to `econ::public::SCHOOL_MONTHS` of those shares, one at a time, and the state
-    /// pays it as it goes up. Off: a level starts only when one month's share pays all of it.
+    /// pays it as it goes up, out of the education share alone. Off: a level starts only when one
+    /// month's share pays all of it.
     pub schools_on_account: bool,
     /// The method switches spread over the year (`docs/confidence.pt-BR.md`, "O gargalo de
     /// ferramentas"): each month a twelfth of the regions looks at its methods and pays the

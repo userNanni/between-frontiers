@@ -2,15 +2,17 @@
 
 gov-tab-forces = Forças
 forces-none = Sem forças armadas carregadas.
-forces-basis = Efetivo, geração, equipamento e treino de cada tipo, lidos uma vez por mês. O equipamento repõe-se aos poucos com o que o Estado compra; com sobra no orçamento militar, parte do efetivo passa à geração seguinte a cada semana e o resto do orçamento compra equipamento para a reserva de guerra, em depósito, de onde as formações sem equipamento tiram primeiro (reservistas chamados, geração nova). O treino sobe semana a semana.
+forces-basis = O Estado repõe o equipamento aos poucos. Em paz, a verba que sobra moderniza parte das tropas toda semana, e o restante abastece o depósito. Unidades sem equipamento recorrem primeiro ao depósito. O treino sobe toda semana, até ficar completo.
+forces-reading-month = Leitura mensal: { $month } de { $year }.
+forces-reading-week = Leitura semanal: semana de { $date }.
 forces-summary = Resumo
-forces-men = Homens em serviço
+forces-men = Homens em serviço, em todas as forças
 forces-reserve = Reserva treinada
 forces-share = Tamanho em paz: parcela dos homens em idade de serviço (fixada em janeiro)
 forces-goods = Bens das forças
 forces-goods-value = { $week } por semana ({ $gdp } do PIB por ano)
 forces-peace = Em paz: a reserva fica em casa.
-forces-mobilizing = Mobilizando: { $reported } de { $total } reservistas apresentados.
+forces-mobilizing = Mobilização em curso: { $reported } reservistas de farda, { $home } ainda em casa.
 forces-units = Tipos
 forces-col-unit = Tipo
 forces-depot = Reserva de guerra em depósito
@@ -21,7 +23,7 @@ forces-col-men = Homens
 forces-col-equipment = Equipamento
 forces-col-training = Treino
 forces-called-up = { $unit } (reservistas)
-forces-decision-hint = Mobilizar é decisão do diário, em Agendas, com confirmação. Dissolver tira elementos inteiros de um tipo: escolha o número e confirme.
+forces-decision-hint = Para mobilizar a reserva, abra Agendas e confirme a convocação. Para dissolver unidades, escolha uma quantidade inteira e confirme.
 forces-umbrella-title = Guarda-chuva nuclear
 forces-umbrella = Sob o guarda-chuva { DE($country) }: ele defende você por acordo e tem arma testada; no balanço de dissuasão, o arsenal dele conta do seu lado.
 forces-umbrella-ai = Sob um guarda-chuva, a IA não abre programa nuclear nem testa a arma.
@@ -39,7 +41,12 @@ forces-disband-goods-more = { $goods } e mais { $count ->
 }
 forces-disband-no-goods = Sem equipamento: nada volta ao depósito.
 forces-disband-note-peace = O exército de paz volta ao tamanho de paz em janeiro: dissolver agora alivia o orçamento até lá. Para ficar menor de vez, mude a lei do serviço militar.
-forces-by-class = Exército de paz pela turma: a lei em vigor pede { $target } homens em terra na metrópole, hoje { $here } (turma de { $class } por ano, { $months } meses de serviço).
+forces-by-class = Terra, na metrópole, em tempo de paz
+forces-by-class-here = Efetivo atual
+forces-by-class-target = Meta da lei
+forces-by-class-age = Homens por ano de idade
+forces-by-class-months = Serviço
+forces-by-class-months-value = { $months } meses
 forces-by-class-there = Já está no tamanho da lei.
 forces-by-class-next = No próximo janeiro: { $next } ({ $change }); nesse passo, { $years ->
     [1] 1 janeiro
@@ -62,13 +69,14 @@ forces-room = Teto da convocação
 forces-room-uniform = Homens de farda
 forces-room-value = { $uniform } de { $top }
 forces-room-work = De { $of_age } homens de 18 a 45 anos na metrópole, { $work } ficam no trabalho: minas, ferrovias, fábricas e campo.
-forces-room-full = A convocação chegou ao teto e agora só repõe as perdas. Os outros { $reserve } reservistas ficam em casa, no trabalho.
+forces-room-full = Novas convocações só para repor perdas. Os demais { $reserve } reservistas continuam no trabalho civil.
 forces-ammo = Munição da frente
+forces-ammo-available = Disponível para a frente, antes do transporte
 forces-ammo-market = O mercado entrega
 forces-ammo-left = O depósito cobre o que falta por
 forces-ammo-alone = Só com o depósito, a frente luta por
 forces-ammo-weeks = { $weeks } semanas
-forces-ammo-rationed = Racionamento: resta menos de uma semana de combate no depósito. Ele entrega só parte do que falta, e a frente recebe { $share } da munição que pediu.
+forces-ammo-rationed = Munição racionada. Mercado e depósito cobrem { $share } do pedido, antes do transporte. Resta menos de uma semana de combate no depósito.
 forces-ammo-empty = Depósito sem munição: a frente recebe só o que o mercado entrega, { $share } do que pediu.
 forces-ammo-note = Conta no ritmo da última semana, com os convocados. Na frente, a rota ainda pode levar menos.
 forces-depot-cap = Depósito contra o teto
@@ -176,7 +184,7 @@ orders-waiting-war = { $count ->
    *[other] Parada há { $weeks } semanas
 }: o teto militar vai todo para manter e abastecer as forças (em guerra, a munição de combate). Anda quando sobrar, ou se o teto subir nas compras do Estado.
 orders-no-forecast = sem previsão enquanto o teto militar não tiver sobra
-orders-no-maker-short = sem fabricante
+orders-no-maker-short = Sem fabricante:
 orders-abroad = comprado fora: { $makers }{ $more ->
     [0] {""}
     [one] {" "}e mais um país

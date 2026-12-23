@@ -148,12 +148,14 @@ faria e que nada lê no perfil (as decisões são da `ai_crisis`): 88 chaves, a 
 CPU. No mesmo dia entraram `savings_follow_people` (PS1, a poupança vai com a pessoa;
 `state.pt-BR.md`) e `builder_from_goods` (EF1, a primeira construtora feita de bens;
 `economy.pt-BR.md`), por decisão do dono: 90 chaves. Ainda em 2026-12-22 entraram `call_up_from_all` e
-`essential_men` (CV1, o teto da convocação; `war.pt-BR.md`): 92 chaves. A `last_plant_upkeep` fica fora. O
+`essential_men` (CV1, o teto da convocação; `war.pt-BR.md`): 92 chaves. Por último, no mesmo dia, entraram
+`conscript_payroll` e `career_cadre` (OB1b e QP1, o soldo do conscrito e o quadro de carreira; decisão OQ1 do
+dono): 94 chaves, 10 anos `4fb6152e…`, 101 anos `02bc5091…`. A `last_plant_upkeep` fica fora. O
 `wage_by_scarcity` segue fora: medido na CG1 e à espera do dono (`capital-goods.pt-BR.md`).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
 
-| | 88 chaves (sem a migração) | 89 chaves (com a migração) | 90 chaves (sem a CV1) | 92 chaves (perfil) |
+| | 88 chaves (sem a migração) | 89 chaves (com a migração) | 90 chaves (sem a CV1) | 92 chaves (sem o soldo) |
 |---|---|---|---|---|
 | Hash de 10 anos | `6ee9ce46…` | `8b65f2f4…` | `1e6dfd64…` | `db3a20b8…` |
 | Hash de 101 anos | `048e77ea…` | `cb5444ad…` | `ee8ace9b…` | `d34e01d4…` |
@@ -169,13 +171,30 @@ banda.
 
 Nas três primeiras versões, determinismo entre threads e salvar/carregar OK em 10 anos.
 
+### O soldo do conscrito e o quadro de carreira no perfil (OQ1, 2026-12-22)
+
+O dono ligou as duas juntas, porque sem o quadro (QP1) alguns exércitos pagam menos de 15 % do soldo cheio.
+Medidas em cinco pares de 101 anos (tabela em `war.pt-BR.md`, "O quadro de carreira"): o placar e o PIB não saem do
+ruído, e a população de 2025 cai cerca de 0,2 % na média, o que cinco pares não bastam para afirmar.
+
+| | 92 chaves | 94 chaves (perfil) |
+|---|---|---|
+| Hash de 10 anos | `db3a20b8…` | `4fb6152e…` |
+| Hash de 101 anos | `d34e01d4…` | `02bc5091…` |
+| PIB mundial de 2022 | 103,3 tri | 103,5 tri |
+| População mundial de 2025 (milhões) | 8.224 | 8.204 |
+| Soldo e demais salários do Estado, 2022 (% do PIB) | 1,72 | 1,50 |
+| Erro log. do PIB de 2022 | 0,77 | 0,80 |
+
+O hash é o mesmo com 2 e 4 threads (10 anos), e salvar e carregar em 1975 dá o mesmo hash de 101 anos.
+
 ### As quatro chaves de guerra de 2026-12-22: duas dentro, duas fora
 
 O dono aprovou a CV1 (`call_up_from_all`, `essential_men`) e a MU1 (`depot_ammunition`, com o teto
 `depot_cap`) para o perfil. Medidas uma rodada de 101 anos por versão, contra a faixa de nove rodadas
 do perfil de 90 chaves. Entraram só as duas da CV1:
 
-| | faixa das 90 chaves | com a CV1 (92, perfil) | com as quatro (94) | real |
+| | faixa das 90 chaves | com a CV1 (92) | com as quatro (94) | real |
 |---|---|---|---|---|
 | Hash de 10 anos | `1e6dfd64…` | `db3a20b8…` | `31a03a72…` | |
 | Hash de 101 anos | `ee8ace9b…` | `d34e01d4…` | `6ae91293…` | |
