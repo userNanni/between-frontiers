@@ -264,7 +264,7 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
   subiu 1,6 a 1,7 ponto no Japão (1932), 2,1 no Reino Unido e 5,7 nos Estados Unidos (1952). Com a chave:
   - **o ritmo:** o orçamento fecha um terço da distância até a meta por ano (`gap_share`, 33 ‰ por mês), no
     mínimo o meio ponto de antes. A ameaça já fixa a meta, então quem está longe dela corre e quem está perto
-    anda como hoje. A descida não muda;
+    anda como hoje. Acima da meta não há distância a fechar: a descida é a do passo da paz;
   - **quem paga** (`war::rearm`): meio ponto por ano sai das outras compras do Estado, como antes. O que passa
     disso é dinheiro novo: imposto primeiro, dívida no que faltar;
   - **o imposto** é revisto em janeiro, junto com as alíquotas do ano, e para no teto da correção fiscal da
@@ -274,7 +274,8 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
     ameaça, de 5 % do PIB (a regra) até 10 % (o de guerra) com a ameaça cheia, sob os mesmos freios de dívida e
     de juros;
   - **sem margem de imposto nem crédito**, o ritmo volta a meio ponto;
-  - **na descida**, o que o gasto cai abate primeiro o que imposto e dívida pagam. Em guerra a parte paga por
+  - **na descida**, o que o gasto cai abate primeiro o que imposto e dívida pagam, e os dois nunca pagam mais
+    do que o orçamento militar inteiro. Em guerra a parte paga por
     imposto e dívida fica parada, e vale a regra da guerra.
 
   O save guarda, por país, a parte do PIB que imposto e dívida pagam e a parte da receita que vem da sobretaxa

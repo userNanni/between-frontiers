@@ -76,6 +76,8 @@ pub fn pay(cat: &Catalogue, econ: &Economy, mut national: Vec<Fixed>) -> Vec<Fix
             let sold = week::peasant_surplus(m, week::subsistence_food(cat, r, m));
             let tax = m.budget.tax_rates[CLASS_OF[prof::PEASANT]] * m.laws.of(r).tax_collection;
             e.0 -= sold * m.sell_ratio[g] * m.price[g] * (Fixed::ONE - tax);
+            // GT2: a farm also pays its family in food.
+            e.0 += week::own_table(cat, r, m).food * m.price[g];
         }
         for p in [prof::PEASANT, prof::FARM_LABORER] {
             let p = &r.pops[p];
