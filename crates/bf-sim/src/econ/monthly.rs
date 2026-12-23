@@ -10,7 +10,7 @@ use super::catalogue::Catalogue;
 use super::prof::{self, P};
 use super::state::Region;
 use super::week::ECON;
-use super::{Unlocks, WORKER_SHARE, fill, milli, plant_tfp, workers};
+use super::{Unlocks, WORKER_SHARE, fill, livelihood, milli, plant_tfp, workers};
 use crate::game::GameWorld;
 
 // ---------------------------------------------------------------------------------------------
@@ -123,6 +123,9 @@ pub struct Labour {
     /// `game::Switches::call_up_from_all`: the soldiers come from every trade of their state and
     /// go back to the trade they left, all of the gap in the month (`econ::called`).
     pub from_all: bool,
+    /// DEP1 (`game::Switches::lost_living`): who lost a job or an income from the land is
+    /// counted (`econ::livelihood`).
+    pub lost_living: bool,
 }
 
 /// Share of the gap between the crew a plant has and the crew its use needs that it lays off
@@ -543,16 +546,24 @@ impl System<GameWorld> for Labour {
             })
             .collect()
     }
-    fn apply(&self, _ctx: &TickCtx, changes: Vec<LabourChange>, world: &mut GameWorld) {
+    fn apply(&self, ctx: &TickCtx, changes: Vec<LabourChange>, world: &mut GameWorld) {
         let econ = &mut world.econ;
         for m in &mut econ.markets {
             m.gov_workers = 0;
         }
         let mut called = Vec::new();
+        let lives = &mut world.livelihood.regions;
+        // Not on the first day of a game: the incomes are still the scenario's, not a week's, and the
+        // trend would start from them.
+        let lost_living = self.lost_living && ctx.tick > 0;
+        if lost_living {
+            lives.resize(econ.regions.len(), Default::default());
+        }
         for (ri, (r, c)) in econ.regions.iter_mut().zip(changes).enumerate() {
             if let Some(by) = c.called.filter(|by| by.iter().any(|&n| n > 0)) {
                 called.push((ri as u32, by));
             }
+            let before = lost_living.then(|| livelihood::hands(&self.cat, r));
             for (pi, (pop, (size, employed))) in r.pops.iter_mut().zip(c.pops).enumerate() {
                 if let Some(s) = &c.savings {
                     pop.savings = s[pi];
@@ -579,6 +590,12 @@ impl System<GameWorld> for Labour {
                 let p = r.plant_mut(k);
                 p.levels = levels;
                 p.method = 0;
+            }
+            if let Some(before) = before {
+                let l = &mut lives[ri];
+                l.laid_off =
+                    livelihood::laid_off(l.laid_off, before, livelihood::hands(&self.cat, r));
+                livelihood::land(l, r, &econ.markets[usize::from(r.market)]);
             }
             let gov: i64 = [prof::CIVIL_SERVANT, prof::SOLDIER, prof::CLERGY]
                 .iter()
@@ -664,6 +681,8 @@ pub struct Investment {
     /// The peace dividend (`Switches::peace_dividend`, DP1): its works' part joins the public
     /// works' budget.
     pub dividend: Option<Arc<super::public::DividendRule>>,
+    /// `Switches::schools_on_account`: a school starts on the next months' education shares.
+    pub schools_on_account: bool,
     /// `Switches::own_input_fix`: a plant short of its own output as input can still be built.
     pub own_input: bool,
     /// `Switches::method_by_input_loss` (CG1 b).
@@ -1571,6 +1590,7 @@ impl System<GameWorld> for Investment {
             self.dividend
                 .as_deref()
                 .map(|rule| (rule, world.dividend.as_slice())),
+            self.schools_on_account,
         );
         // Works the governments asked for (D8) that the daily `WorkRequests` did not take yet;
         // the state's own factories among them (`econ::industry`) will be its levels.

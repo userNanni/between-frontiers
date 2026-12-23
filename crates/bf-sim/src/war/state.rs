@@ -123,6 +123,10 @@ pub struct PeaceRules {
     /// market did not deliver; set by the switch.
     #[serde(skip)]
     pub depot_ammunition: bool,
+    /// AE1 A (`Switches::no_army_no_orders`): in peace a country without forces buys nothing for
+    /// the depot; set by the switch.
+    #[serde(skip)]
+    pub no_army_no_orders: bool,
     /// The nuclear programme (N1, N2); `None`: no programme can start.
     #[serde(default)]
     pub nuclear_programme: Option<super::programme::ProgrammeRule>,
@@ -282,6 +286,16 @@ pub struct CountryWar {
     pub depot: Vec<(u16, Fixed)>,
     /// Forces ordered and not yet delivered, in the order they were placed (slice A2).
     pub queue: Vec<ForceOrder>,
+}
+
+impl CountryWar {
+    /// No formation, none ordered and no mobilization (AE1 A): nobody to arm. At war it says
+    /// nothing: a country whose last formation fell still arms the next.
+    pub fn without_forces(&self) -> bool {
+        !self.mobilized
+            && self.queue.is_empty()
+            && !self.formations.iter().any(|f| f.elements.is_positive())
+    }
 }
 
 /// The forces of the world. Empty when the forces are not loaded: the economy then runs the

@@ -10,6 +10,8 @@
 //! - **in peace**: the floor plus `peace_cap` times the threat (`relations::measure`, the hostile
 //!   power that reaches it over its own), whole at `threat_full`; it rises at most `peace_step` a
 //!   year and falls by `cut_share` of the gap a month (demobilization is fast, rearmament slow);
+//! - **in peace, without forces** (switch `no_army_no_orders`): zero, at the same pace down, until
+//!   a formation exists or is ordered;
 //! - **at war**: `war_cap` times the war's support over `support_full`, at least the floor (the threat no longer counts);
 //!   it rises at most `war_step` a month, and the deficit cap rises to `war_deficit`.
 //!
@@ -69,6 +71,8 @@ pub enum Bound {
     Threat,
     /// The peace ceiling: the threat is at or above `threat_full`.
     PeaceCeiling,
+    /// No forces and none ordered (AE1 A, `Switches::no_army_no_orders`): nothing to pay for.
+    NoForces,
     /// At war, the support below `support_full`.
     Support,
     /// At war, the war ceiling.
@@ -176,6 +180,7 @@ pub fn plan(
             // At war the threat no longer counts: the war's support does. At least the floor.
             (t.max(floor), bound)
         }
+        None if peace.no_army_no_orders && cw.without_forces() => (Fixed::ZERO, Bound::NoForces),
         None => (
             peace_target,
             if threat >= rule.threat_full {
