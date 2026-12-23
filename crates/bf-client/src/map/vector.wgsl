@@ -109,7 +109,8 @@ fn vs_river(
     if (shown <= 0.0) { return out; }
     let small = min(rank / 9.0, 1.0);
     out.kind = vec4<f32>(shown * mix(1.0, 0.7, small), 0.0, 0.0, 0.0);
-    out.half_width = mix(1.35, 0.35, small) * mix(0.8, 1.5, smoothstep(1.0, 6.0, u.zoom));
+    // The great ones stay wide: they must not get lost among the borders of the states.
+    out.half_width = mix(2.0, 0.35, smoothstep(0.0, 1.0, small)) * mix(0.8, 1.5, smoothstep(1.0, 6.0, u.zoom));
     place(&out, i, head.xy, next.xy);
     return out;
 }

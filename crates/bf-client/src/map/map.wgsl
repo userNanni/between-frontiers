@@ -108,7 +108,7 @@ const INK: vec3<f32> = vec3<f32>(0.075, 0.063, 0.051);
 const GOLD: vec3<f32> = vec3<f32>(0.902, 0.757, 0.392);
 const SEA_DEEP: vec3<f32> = vec3<f32>(0.106, 0.180, 0.231);
 const SEA_SHALLOW: vec3<f32> = vec3<f32>(0.255, 0.384, 0.427);
-const RIVER: vec3<f32> = vec3<f32>(0.243, 0.376, 0.443);
+const RIVER: vec3<f32> = vec3<f32>(0.150, 0.290, 0.385);
 const BEYOND: vec3<f32> = vec3<f32>(0.043, 0.059, 0.078);
 // Country colours are softened toward this paper tone, so the relief reads through them.
 const PAPER: vec3<f32> = vec3<f32>(0.93, 0.89, 0.80);
@@ -260,7 +260,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     if (u.vector == 1u) {
         if (id != 0u && u.ground > 0.0) {
             // Under the borders: many of them run along a river.
-            col = mix(col, RIVER, textureLoad(near_rivers, near, 0).r * u.ground * 0.85);
+            col = mix(col, RIVER, textureLoad(near_rivers, near, 0).r * u.ground * 0.92);
         }
         let edge = textureLoad(near_borders, near, 0);
         col = mix(col, col * 0.62, province_k * 0.5 * edge.b);
