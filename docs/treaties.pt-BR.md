@@ -303,11 +303,33 @@ feixe**, não uma regra à parte; tirar uma cláusula muda o grau. Os feixes, co
 | Satélite | `foreign_policy` | `base` + `troops_quota` | `customs_union` ou preferência | — | — | `intervention` | Mongólia, Tuva |
 | Protegido (soberano sob tutela) | `foreign_policy` parcial | `base` | — | — | — | `intervention` | Cuba (Platt), Egito, Panamá |
 
-- Os 14 súditos de 1925 (`countries.ron`, `Status::Subject`) e as 4 proteções do `diplomacy.ron`
-  são convertidos para estes feixes, com o instrumento real como nome do acordo.
+- Os 14 súditos de 1925 (`countries.ron`, `Status::Subject`) têm o feixe do seu grau. **O feixe não
+  vira acordo em vigor:** `seed_1925` copia só os tratados com cláusulas escritas, e os 7 tratados
+  de sujeição trazem o nome do feixe no lugar delas. As cláusulas do feixe ainda não agem, salvo a
+  defesa, com a chave abaixo.
 - O vínculo `borders::Subject` (suserano, tipo, desde quando) da parte B continua sendo o ponto de
   leitura (`GameWorld::overlord_of`). O tipo dele passa a ser derivado do feixe em vigor; quando o
   feixe fica vazio, a diplomacia chama `Status` com suserano vazio.
+
+### A defesa devida ao súdito (`overlord_defends`, desligada)
+
+Quando o feixe do grau tem `defence` dada pelo suserano, uma exigência ou uma guerra contra o
+súdito chama o suserano para o lado dele, como uma aliança defensiva faria.
+
+- **Quem entra:** vale pelo grau, não por uma lista de tratados. Os cinco graus de país súdito têm
+  a cláusula em `clauses.ron`, então são os 14 súditos de 1925 e todo súdito que nasce em jogo
+  (secessão, dissolução ou mudança de situação criam protetorado).
+- **Até quando:** a regra lê o vínculo do dia (`BordersState::defended`). Independente, o súdito não
+  chama ninguém; com outro suserano, chama o novo.
+- **Quem não é chamado:** o suserano contra si mesmo e contra outro súdito seu. ESCOLHA DE DESENHO.
+- **Uma chamada só:** se um acordo de defesa em vigor já chama o suserano, vale o acordo.
+- **Não atender** é quebra de segurança, com causa para o súdito e perda de reputação. A quebra e a
+  chamada levam `third::BOND` no lugar do número do acordo.
+- **O que não muda:** o alvo de uma exigência continua a pesar só a própria força ao decidir se cede
+  (`crisis::force_ratio`), como já faz quem tem aliados.
+- **Save:** nada novo. A regra é posta ao criar ou carregar a campanha; um save antigo carregado com
+  a chave ligada passa a defender os súditos que tem, dali em diante. Guerra já aberta não chama de
+  novo.
 
 ### Como o súdito sai: condições medidas
 
