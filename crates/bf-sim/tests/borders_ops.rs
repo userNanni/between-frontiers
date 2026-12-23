@@ -174,6 +174,49 @@ fn a_colony_is_born_without_debt_and_with_capped_technique() {
     assert_eq!(w.borders.changes[0].born, Some(nga as u16));
 }
 
+/// LM1 (`Switches::born_volunteers`): Indochina leaves France, a country of conscription, with a
+/// volunteer army and every other law as without the switch; France keeps its own.
+#[test]
+fn a_country_born_of_a_secession_starts_with_volunteers() {
+    let p = data().politics.as_ref().unwrap();
+    let volunteers = p.law("volunteer_army").unwrap();
+    let group = usize::from(p.laws[volunteers].group);
+    let laws = |on: bool| {
+        let mut w = world();
+        let mut switches = bf_sim::game::Switches::shipped();
+        switches.born_volunteers = on;
+        let rules = data().rules_with(switches).borders.expect("border rules");
+        let states: Vec<String> = rules
+            .candidates
+            .countries
+            .iter()
+            .find(|c| c.tag == "VNM")
+            .expect("Vietnam in the catalogue")
+            .states
+            .clone();
+        w.borders.pending = vec![Operation::Secede {
+            from: "FRA".into(),
+            states,
+            tag: "VNM".into(),
+            overlord: None,
+            signatories: Vec::new(),
+            terms: Terms::default(),
+        }];
+        op::run_pending(&mut w, &rules, Date::new(1925, 2, 1));
+        assert!(w.borders.refused.is_empty(), "{:?}", w.borders.refused);
+        let of = |t: &str| w.politics.laws[ix(&w, t)].clone();
+        (of("FRA"), of("VNM"))
+    };
+    let ((fra_off, off), (fra_on, on)) = (laws(false), laws(true));
+    assert_eq!(fra_off, fra_on);
+    assert_eq!(off[group], fra_off[group]);
+    assert_eq!(on[group], Some(volunteers as u16));
+    assert_ne!(off[group], on[group], "France has conscription");
+    for g in (0..on.len()).filter(|&g| g != group) {
+        assert_eq!(on[g], off[g]);
+    }
+}
+
 /// NLD3 (`Switches::secession_debt`): a colony takes the debt by its income, as the preview of
 /// the liberation says, and the debt is conserved.
 #[test]

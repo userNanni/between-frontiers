@@ -269,6 +269,8 @@ Decisão HR14.
   - FN11: no ganho de entrar em guerra contra um alvo (campo `agenda` da entrada);
   - IA15: no impulso de rearmar, de 0 a 1000, se a agenda rearma (`MobiliseSetup::agenda`);
   - IA16: na hostilidade com que se escolhe o inimigo principal, contra os alvos.
+- **E na hostilidade do par** (GV1, chave `agenda_tension`): as agendas que rearmam sobem a hostilidade
+  aos poucos; ver `relations.pt-BR.md`, "A tensão das agendas".
 - **Nunca escolhe a ação.** Sem motivo (reivindicação, causa ou agravo) não há exigência, e a
   exigência cujo valor não cobre o custo não é feita.
 - **Onda 1.** Todos são valores de desenho:

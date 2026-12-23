@@ -47,6 +47,7 @@ relations-budget-credit = O crédito segura o gasto: { $reach } do PIB é o que 
 # Agravo do neutro pelo bloqueio (NB1)
 relations-term-grievance = agravo pelo bloqueio
 relations-term-memory = memória da guerra
+relations-term-agenda = agenda do governo
 relations-grievances = Agravos pelo bloqueio
 relations-grievance = { $neutral } contra { ART($against) }: { $value } ‰
 relations-grievance-sunk = Navios mercantes afundados pelos submarinos neste mês: { $tonnes } t (+{ $added } ‰)

@@ -302,6 +302,8 @@ pub struct ShadowSetup {
     pub push: Option<Arc<crate::history_pressure::PressureSetup>>,
     /// H6 (`Switches::history_agendas`): the agendas of wave 1; `None` with the switch off.
     pub agendas: Option<Arc<crate::agendas::AgendasSetup>>,
+    /// GV1 (`Switches::ai_land_demands`): the AI demands for lost land and for its people abroad.
+    pub lands: bool,
 }
 
 impl ShadowSetup {
@@ -856,6 +858,7 @@ impl System<GameWorld> for AiCrisis {
         for e in events.iter().filter(|e| {
             e.step == Step::Demand
                 && (e.motive == Motive::Claim
+                    || (s.lands && matches!(e.motive, Motive::LostLand | Motive::Minority))
                     || (r.cause.is_some() && matches!(e.motive, Motive::Cause | Motive::Grievance)))
         }) {
             let index = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
@@ -872,6 +875,24 @@ impl System<GameWorld> for AiCrisis {
                     .iter()
                     .find(|(x, y, _)| (*x, *y) == (a, b))
                     .map(|(_, _, st)| Ask::States(st.clone()))
+            } else if matches!(e.motive, Motive::LostLand | Motive::Minority) {
+                // GV1: the states behind the motive; none, no demand.
+                let ids = crate::relations::states_at_stake(
+                    &s.relations,
+                    world,
+                    s.table.as_deref(),
+                    (a, b),
+                    e.motive == Motive::Minority,
+                    r.stake_min,
+                );
+                let keys: Vec<String> = s
+                    .crisis
+                    .state_ids
+                    .iter()
+                    .filter(|(_, id)| ids.contains(id))
+                    .map(|(k, _)| k.clone())
+                    .collect();
+                (!keys.is_empty()).then_some(Ask::States(keys))
             } else {
                 // FN10: the reparation, in reference units.
                 r.cause

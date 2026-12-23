@@ -60,6 +60,10 @@ pub struct Weights {
     /// (`war::casus_belli`), a whole term at 1000; nothing while no grudge is kept.
     #[serde(default)]
     pub pretext: i32,
+    /// GV1: the tension of the agendas that rearm (`agenda_tension`), whose term is the agenda's
+    /// own weight; nothing while no tension is kept.
+    #[serde(default)]
+    pub agenda: i32,
 }
 
 /// `data/diplomacy/relations.ron`.
@@ -114,6 +118,10 @@ pub struct RelationsRules {
     /// RV2, how fast an ended claim leaves the hostility (`claim_memory`, switch `claim_fades`).
     #[serde(default)]
     pub claim_fades: Option<crate::claim_memory::FadeRules>,
+    /// GV1, how fast the tension of the agendas rises and falls (`agenda_tension`, switch
+    /// `agenda_tension`).
+    #[serde(default)]
+    pub agenda_tension: Option<crate::agenda_tension::TensionRules>,
 }
 
 /// How much a country speaks for its people in a neighbour: the minority term is weighed by it.
@@ -293,6 +301,8 @@ pub struct Terms {
     pub memory: i32,
     /// H4: the larger grudge of the others against either, for a demand without a casus belli.
     pub pretext: i32,
+    /// GV1: the larger tension of either's agendas against the other.
+    pub agenda: i32,
 }
 
 impl Terms {
@@ -307,7 +317,8 @@ impl Terms {
             + self.war * w.war
             + self.grievance * w.grievance
             + self.memory * w.memory
-            + self.pretext * w.pretext;
+            + self.pretext * w.pretext
+            + self.agenda * w.agenda;
         let down = self.trade * w.trade
             + self.agreement * w.agreement
             + self.common_enemy * w.common_enemy
@@ -727,6 +738,93 @@ pub fn lost_territory(
     (0..n as u16).map(|c| lands.lost_all(c, n)).collect()
 }
 
+/// The states `a` has a motive to demand of `b` without a claim (GV1,
+/// `Switches::ai_land_demands`): with `minority`, those of `b`'s metropole on `a`'s land border
+/// where most people are of `a`'s main culture; without, those with a region `a` held in 1925
+/// that `b` owns now. None if `b` did not exist in 1925 (a former colony is not demanded back),
+/// if `a` recognises `b`'s border (`Switches::claim_treaty`), or if the states hold less than
+/// `least` per mille of `a`'s own people.
+pub fn states_at_stake(
+    s: &RelationsSetup,
+    world: &GameWorld,
+    table: Option<&crate::demography::communities::CommunityTable>,
+    (a, b): (u16, u16),
+    minority: bool,
+    least: u32,
+) -> BTreeSet<u16> {
+    let none = BTreeSet::new();
+    if !s.owner_1925.contains(&b) || (s.claim_land.treaty && renounced(world, a, b)) {
+        return none;
+    }
+    let regions = &world.econ.regions;
+    // Each state's people at stake.
+    let mut at_stake: BTreeMap<u16, i128> = BTreeMap::new();
+    if minority {
+        let Some(t) = table else {
+            return none;
+        };
+        let rows: Vec<Vec<(crate::communities::CommunityId, i64)>> = world
+            .demography
+            .communities
+            .iter()
+            .take(regions.len())
+            .map(|c| c.by_community())
+            .collect();
+        let cultures =
+            crate::influence::main_cultures_of(world, t, |ri| rows.get(ri).map(Vec::as_slice));
+        let Some(ours) = cultures.get(usize::from(a)).copied().flatten() else {
+            return none;
+        };
+        let home: BTreeSet<u16> = regions
+            .iter()
+            .filter(|r| r.market == a && !r.colony)
+            .map(|r| r.state)
+            .collect();
+        let borders: BTreeSet<u16> = s
+            .state_borders
+            .iter()
+            .flat_map(|&(x, y)| [(x, y), (y, x)])
+            .filter(|(x, _)| home.contains(x))
+            .map(|(_, y)| y)
+            .collect();
+        // (people of `a`'s culture, everyone) of each state.
+        let mut by: BTreeMap<u16, (i128, i128)> = BTreeMap::new();
+        for (r, rows) in regions.iter().zip(&rows) {
+            if r.market != b || r.colony || !borders.contains(&r.state) {
+                continue;
+            }
+            let x = by.entry(r.state).or_default();
+            for &(id, k) in rows {
+                let k = i128::from(k.max(0));
+                x.1 += k;
+                if t.culture(id) == ours {
+                    x.0 += k;
+                }
+            }
+        }
+        at_stake.extend(
+            by.into_iter()
+                .filter(|(_, (own, all))| own * 2 > *all)
+                .map(|(st, (own, _))| (st, own)),
+        );
+    } else {
+        for (r, &was) in regions.iter().zip(&s.owner_1925) {
+            if was == a && r.market == b {
+                *at_stake.entry(r.state).or_default() += i128::from(r.population().max(0));
+            }
+        }
+    }
+    let people: i128 = regions
+        .iter()
+        .filter(|r| r.market == a)
+        .map(|r| i128::from(r.population().max(0)))
+        .sum();
+    if per_mille(at_stake.values().sum(), people) < least.max(1) {
+        return none;
+    }
+    at_stake.into_keys().collect()
+}
+
 /// Measures the world.
 pub fn measure(
     s: &RelationsSetup,
@@ -1004,6 +1102,11 @@ pub fn measure(
             t.grievance = i32::from(world.grievance.of(a, b).max(world.grievance.of(b, a)));
             t.memory = world.war_memory.term(a, b);
             t.pretext = i32::from(world.casus_belli.grudge(a).max(world.casus_belli.grudge(b)));
+            // GV1: a government that rearms for a goal at the other's cost.
+            t.agenda = world
+                .agenda_tension
+                .of(a, b)
+                .max(world.agenda_tension.of(b, a));
             t.trade = scaled(
                 per_mille(
                     flows(usize::from(a), usize::from(b)),
@@ -1152,6 +1255,7 @@ mod tests {
             grievance: 0,
             memory: 0,
             pretext: 0,
+            agenda: 0,
         }
     }
 

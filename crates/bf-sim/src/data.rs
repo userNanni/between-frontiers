@@ -1064,6 +1064,7 @@ impl GameData {
                 || switches.war_memory
                 || switches.casus_belli
                 || switches.claim_fades
+                || switches.agenda_tension
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -1715,9 +1716,18 @@ impl GameData {
             politics: self.politics.clone(),
             communities: self.community_table.clone(),
             // NLD3: the debt at a secession follows the income of every state that leaves.
-            borders: Some(if switches.secession_debt {
+            // LM1: a country born of a secession starts with a volunteer army.
+            borders: Some(if switches.secession_debt || switches.born_volunteers {
                 Arc::new(crate::borders::BorderRules {
-                    secession_debt: true,
+                    secession_debt: switches.secession_debt,
+                    born_volunteers: self
+                        .politics
+                        .as_ref()
+                        .filter(|_| switches.born_volunteers)
+                        .and_then(|p| {
+                            let law = p.law("volunteer_army")?;
+                            Some((usize::from(p.laws[law].group), law as u16))
+                        }),
                     ..(*self.border_rules).clone()
                 })
             } else {
@@ -1865,6 +1875,7 @@ impl GameData {
                     switches.claim_held,
                     self.war_push(&switches),
                     self.agendas_on(&switches),
+                    switches.ai_land_demands,
                 )
             } else {
                 None
@@ -1910,11 +1921,18 @@ impl GameData {
                 None
             },
             // IA16: the AI's alliances, by the honour account of IA4.
+            // GV1: the hostility already holds the weight of the agendas that make tension.
             ai_alliance: if switches.ai_alliance && switches.war {
                 self.alliance_setup(
                     switches.ai_agreements,
                     switches.negotiation,
-                    self.agendas_on(&switches),
+                    self.agendas_on(&switches).map(|g| {
+                        if self.agenda_tension_setup(&switches).is_some() {
+                            Arc::new(g.without_tension())
+                        } else {
+                            g
+                        }
+                    }),
                 )
             } else {
                 None
@@ -1934,6 +1952,7 @@ impl GameData {
                     false,
                     self.war_push(&switches),
                     self.agendas_on(&switches),
+                    false,
                 )
             } else {
                 None
@@ -1980,6 +1999,8 @@ impl GameData {
             } else {
                 None
             },
+            // GV1: the tension of the agendas, read by the relations' measures.
+            agenda_tension: self.agenda_tension_setup(&switches).map(Arc::new),
             characters: self.characters.clone().filter(|_| switches.characters),
             // FN18: the lost territory feeds politics.
             lost_territory: if switches.lost_territory {
@@ -2074,7 +2095,7 @@ impl GameData {
 
     /// What the AI's shadow needs (`shadow::ShadowSetup`), with a fresh record.
     fn shadow_setup(&self) -> Option<Arc<crate::shadow::ShadowSetup>> {
-        self.shadow_setup_with(false, false, false, false, None, None)
+        self.shadow_setup_with(false, false, false, false, None, None, false)
     }
 
     /// H6 (`Switches::history_agendas`): the agendas, read by the AI.
@@ -2083,6 +2104,20 @@ impl GameData {
         switches: &crate::game::Switches,
     ) -> Option<Arc<crate::agendas::AgendasSetup>> {
         self.agendas.clone().filter(|_| switches.history_agendas)
+    }
+
+    /// GV1 (`Switches::agenda_tension`): the agendas that make tension, with the agendas on.
+    fn agenda_tension_setup(
+        &self,
+        switches: &crate::game::Switches,
+    ) -> Option<crate::agenda_tension::TensionSetup> {
+        if !switches.agenda_tension {
+            return None;
+        }
+        Some(crate::agenda_tension::TensionSetup {
+            rules: self.relations.as_ref()?.agenda_tension?,
+            agendas: self.agendas_on(switches)?,
+        })
     }
 
     /// H5 (`Switches::history_war_push`): the historical pressure for the AI's popular
@@ -2102,6 +2137,7 @@ impl GameData {
     /// The shadow's setup; `cause`: FN10 (`Switches::ai_cause`), else no reparation motive;
     /// `mobilise`: FN12 (`Switches::crisis_mobilise`), else `mobilise_at` 0; `held`:
     /// `Switches::claim_held`.
+    #[allow(clippy::too_many_arguments)]
     fn shadow_setup_with(
         &self,
         cause: bool,
@@ -2110,6 +2146,7 @@ impl GameData {
         held: bool,
         push: Option<Arc<crate::history_pressure::PressureSetup>>,
         agendas: Option<Arc<crate::agendas::AgendasSetup>>,
+        lands: bool,
     ) -> Option<Arc<crate::shadow::ShadowSetup>> {
         let mut rules = self.shadow.clone()?;
         rules.claim_held = held;
@@ -2142,6 +2179,7 @@ impl GameData {
             log: Default::default(),
             push,
             agendas,
+            lands,
         }))
     }
 
@@ -2216,6 +2254,7 @@ impl GameData {
             peace.depot_ammunition = self.switches.depot_ammunition;
             // AE1 A: a country without forces buys nothing for the depot.
             peace.no_army_no_orders = self.switches.no_army_no_orders;
+            peace.no_army_no_purchases = self.switches.no_army_no_purchases;
             // IA5 at its own pace: off, the peace step rounds to zero.
             peace.budget_pace = self.switches.peace_budget_pace;
             // AE1a: a country born during the campaign raises an army; off, it never does.
@@ -2632,6 +2671,10 @@ impl GameData {
                 crate::war::forces::apply_quality(&w.military, q, &mut world);
             }
             crate::war::station_soldiers(&w.military, &mut world);
+        }
+        // GV1: the governments of 1925 already have their agendas (`Switches::agenda_tension`).
+        if let Some(setup) = self.agenda_tension_setup(&self.switches) {
+            world.agenda_tension = crate::agenda_tension::start(&setup, &world);
         }
         world
     }
