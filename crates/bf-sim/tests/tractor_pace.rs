@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 
 use bf_sim::data::GameData;
+use bf_sim::econ::catalogue::Catalogue;
 use bf_sim::econ::tractor::{Methods, US_1925, count};
 use bf_sim::game::{GameWorld, Session};
 use bf_sim::save_format::{WORLD_MAGIC, decode_world, encode_world};
@@ -25,6 +26,25 @@ fn run(rules: &str, until: Date) -> GameWorld {
 
 fn at(w: &GameWorld, tag: &str) -> usize {
     w.country_by_tag(tag).unwrap().index()
+}
+
+/// Levels of the four crops and those with a tractor in a country's own states. The source counts
+/// the farms of the US without the colonies, whose rice paddies are a quarter of the market's.
+fn at_home(cat: &Catalogue, w: &GameWorld, mi: usize) -> (i64, i64) {
+    let tractor = Methods::new(cat, true);
+    let states = w.econ.regions.iter().filter(|r| !r.colony);
+    let mut out = (0, 0);
+    for p in states
+        .filter(|r| usize::from(r.market) == mi)
+        .flat_map(|r| &r.plants)
+        .filter(|p| tractor.covers(p.kind))
+    {
+        out.0 += p.levels;
+        if tractor.uses(p.kind, p.method) {
+            out.1 += p.levels;
+        }
+    }
+    out
 }
 
 /// The harvest of a country's farms at base productivity, by building.
@@ -68,19 +88,10 @@ fn the_us_start_with_their_tractors() {
     assert!(before.iter().all(|c| c.1 == 0));
     for (mi, &(levels, with)) in after.iter().enumerate() {
         if mi == us {
-            // The source counts the farms of the states, not those of the colonies.
-            let tractor = Methods::new(&d.catalogue, true);
-            let plants = || {
-                let own = on.econ.regions.iter().filter(|r| !r.colony);
-                own.filter(|r| usize::from(r.market) == us)
-                    .flat_map(|r| &r.plants)
-                    .filter(|p| tractor.covers(p.kind))
-            };
-            let own: i64 = plants().map(|p| p.levels).sum();
-            let mech = plants().filter(|p| tractor.uses(p.kind, p.method));
-            assert_eq!(mech.map(|p| p.levels).sum::<i64>(), with);
-            let share = with as f64 / own as f64;
-            let seen = format!("{with} of {own} ({levels} with the colonies)");
+            let (own, mech) = at_home(&d.catalogue, &on, us);
+            assert_eq!(mech, with, "a tractor in the colonies");
+            let share = mech as f64 / own as f64;
+            let seen = format!("{mech} of {own} ({levels} with the colonies)");
             assert!((share - US_1925).abs() < 0.003, "{seen}");
         } else {
             assert_eq!((levels, with), before[mi], "market {mi}");
@@ -105,7 +116,7 @@ fn no_country_outruns_its_quota() {
     let (free, now) = (count(&cat, &free), count(&cat, &held));
     let us = at(&held, "USA");
     // Four years at 0.11 of logit, and the levels that closed on the other side.
-    let (levels, with) = now[us];
+    let (levels, with) = at_home(&cat, &held, us);
     let share = with as f64 / levels as f64;
     assert!((0.07..0.125).contains(&share), "{with} of {levels}");
     for (mi, &(levels, with)) in now.iter().enumerate() {
