@@ -155,24 +155,22 @@ fn text_w(ui: &Ui, t: &str, font: egui::FontId) -> f32 {
         .x
 }
 
+/// The width of a column of sums under the heading `head`: the longest short sum of every
+/// size, since "US$ 58,7 mil" is longer than "US$ 999 bi", and a margin.
+fn money_col(ui: &Ui, i18n: &I18n, head: &str) -> f32 {
+    let font = figure(ui, sans(size::BODY));
+    [88_800.0, 888_000.0, 88.8e6, 888e6, 88.8e9, 888e9]
+        .into_iter()
+        .map(|v| text_w(ui, &money_short(i18n, v), font.clone()))
+        .fold(text_w(ui, &i18n.tr(head), sans(size::CAPTION)), f32::max)
+        .ceil()
+        + space::MD
+}
+
 fn good_cols(ui: &Ui, i18n: &I18n) -> GoodCols {
     let small = |t: &str| text_w(ui, t, figure(ui, sans(size::BODY)));
-    let imports = [
-        small(&money_short(i18n, 999_000_000_000.0)),
-        text_w(ui, &i18n.tr("tariff-col-imports"), sans(size::CAPTION)),
-    ]
-    .into_iter()
-    .fold(0.0, f32::max)
-    .ceil()
-        + space::MD;
-    let revenue = [
-        small(&money_short(i18n, 999_000_000_000.0)),
-        text_w(ui, &i18n.tr("tariff-col-revenue"), sans(size::CAPTION)),
-    ]
-    .into_iter()
-    .fold(0.0, f32::max)
-    .ceil()
-        + space::MD;
+    let imports = money_col(ui, i18n, "tariff-col-imports");
+    let revenue = money_col(ui, i18n, "tariff-col-revenue");
     let rate = [
         small(&pct(i18n, 200.0, 1)),
         text_w(ui, &i18n.tr("tariff-col-rate"), sans(size::CAPTION)),
@@ -626,10 +624,7 @@ struct PartnerCols {
 fn partner_cols(ui: &Ui, i18n: &I18n) -> PartnerCols {
     let body_w = |t: &str| text_w(ui, t, figure(ui, sans(size::BODY)));
     let cap_w = |k: &str| text_w(ui, &i18n.tr(k), sans(size::CAPTION));
-    let imports = body_w(&money_short(i18n, 999_000_000_000.0))
-        .max(cap_w("tariff-col-imports"))
-        .ceil()
-        + 4.0;
+    let imports = money_col(ui, i18n, "tariff-col-imports");
     let rate = body_w(&pct(i18n, 200.0, 1))
         .max(cap_w("tariff-col-effective"))
         .ceil()
@@ -896,4 +891,41 @@ fn partners(
         cx.tariffs.picked.push(tag);
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// "US$ 58,7 mil" once ran into the rate and the revenue beside it.
+    #[test]
+    fn a_sum_of_any_size_fits_its_column() {
+        let assets = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/i18n");
+        for locale in [bf_i18n::Locale::PtBr, bf_i18n::Locale::En] {
+            let i18n = I18n::load(&assets, locale).expect("texts");
+            for paper in [false, true] {
+                let ctx = egui::Context::default();
+                bf_ui_kit::theme::install(&ctx);
+                // The fonts are there from the second frame on.
+                for pass in 0..2 {
+                    ctx.run_ui(egui::RawInput::default(), |ui| {
+                        if pass == 0 {
+                            return;
+                        }
+                        if paper {
+                            bf_ui_kit::surface::set_paper(ui);
+                        }
+                        let col = money_col(ui, &i18n, "tariff-col-imports");
+                        for v in [0.0, 9_999.0, 58_700.0, 433e3, 84.9e6, 939e6, 14.7e9, 999e9] {
+                            let sum = money_short(&i18n, v);
+                            let w = text_w(ui, &sum, figure(ui, sans(size::BODY)));
+                            assert!(w + space::SM <= col, "{sum}: {w} in {col}");
+                        }
+                    })
+                    .textures_delta
+                    .clear();
+                }
+            }
+        }
+    }
 }

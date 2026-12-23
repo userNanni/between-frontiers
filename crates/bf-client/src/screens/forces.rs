@@ -719,18 +719,9 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
         ),
         ("forces-depot", money(i18n, f.depot)),
     ];
-    // The values wrap: on a narrow window the goods' line is longer than its column.
-    let half = ui.available_width() / 2.0;
-    egui::Grid::new("forces-summary")
-        .num_columns(2)
-        .max_col_width(half)
-        .show(ui, |ui| {
-            for (key, value) in lines {
-                ui.add(egui::Label::new(i18n.tr(key)).wrap());
-                ui.add(egui::Label::new(value).wrap());
-                ui.end_row();
-            }
-        });
+    for (key, value) in lines {
+        bf_ui_kit::stat_row(ui, &i18n.tr(key), &value);
+    }
     let state = if f.mobilized {
         i18n.tr_args(
             "forces-mobilizing",
@@ -1112,6 +1103,7 @@ fn reserve(ui: &mut Ui, i18n: &I18n, s: &crate::forces_view::ServiceView) {
         .show(ui, |ui| {
             egui::Grid::new("reserve-cohorts-grid")
                 .num_columns(3)
+                .spacing(egui::vec2(space::LG, space::XS))
                 .striped(true)
                 .show(ui, |ui| {
                     for key in [
