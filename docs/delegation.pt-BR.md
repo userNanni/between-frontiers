@@ -105,11 +105,16 @@ pub struct Delegation {
   campos de `Levers` que o comando do jogador.
 - **A pasta não tem estado próprio.** "Sua" é a pasta com todas as alavancas assumidas; "delegada",
   a que não tem nenhuma. Não há como os dois registros discordarem.
-- **Versão:** 100, depois da 99 da TR1; o número se confirma antes de gravar. A migração deixa o
+- **Versão:** 100, reservada para a fatia 1, com a TR1 na 99. Se a fatia 1 ficar pronta antes da TR1,
+  o orquestrador decide quem leva qual; o número não se grava antes disso. A migração deixa o
   campo vazio, e vazio ele fica fora do hash.
 - **Campanha antiga.** Na primeira semana com a chave ligada, o que o jogador tinha fixado entra em
   `taken`, e o resto fica delegado. Com a chave desligada, a campanha continua igual.
-- **Troca de país.** O país novo começa todo delegado, e os valores que a IA tinha posto nele não
+- **Campanha antiga em que o jogador já trocou de país.** O país de agora pode trazer valores que a
+  IA fixou antes da troca, e o save não diz quem os pôs. Eles também entram em `taken`: é mais seguro
+  que soltar um valor que o jogador pode ter querido. A faixa da pasta avisa uma vez, com os valores
+  e "Devolver à pasta".
+- **Troca de país com a chave ligada.** O país novo começa todo delegado, e os valores que a IA tinha posto nele não
   contam como do jogador. O país deixado volta inteiro à IA, sem diretriz.
 
 ## Comandos
@@ -192,7 +197,15 @@ de armas velhas, a guarnição de ocupação) não são alavancas e ficam como e
 4. **Comércio, Obras e Pesquisa**.
 5. **Telas**: a faixa da pasta, o selo e o motivo. Só depois delas a chave liga no `rd1`.
 
+As fatias 1 e 2 não esperam a calibração. A 3 espera o desenho dela para a base do imposto (DT1): a
+sobretaxa de janeiro do `war/rearm.rs` lê `historical_rates`. O que depende da DL1 só entra em código
+depois da resposta do dono; a fatia 1 não depende.
+
 ## Testes
+
+O bench roda sem jogador. Por isso, ligar a chave no `rd1` não mexe em nenhuma referência, e hash
+igual ali não prova que a delegação funciona. As medidas que contam são o teste "jogador com tudo
+delegado anda como o mesmo país sem jogador" e o dono jogando.
 
 - Chave desligada: hashes de 10 e de 101 anos do padrão e do `rd1` iguais aos do `main`.
 - Chave ligada e sem jogador: hash igual ao da chave desligada, porque nada muda para a IA. A fatia
@@ -202,6 +215,8 @@ de armas velhas, a guarnição de ocupação) não são alavancas e ficam como e
 - Assumir e devolver uma alavanca no mesmo dia não muda o mundo na semana seguinte.
 - Uma alavanca assumida não se move, com as vizinhas da pasta se movendo.
 - Campanha antiga com valores fixados: abre com o mesmo hash e, ligada a chave, os mantém.
+- Campanha antiga em que o jogador trocou de país antes de a chave ligar: os valores fixados pela IA
+  ficam como assumidos, o aviso aparece uma vez e "Devolver à pasta" os solta.
 - Sair de um país e entrar em outro não deixa alavanca assumida em nenhum dos dois.
 
 ## Decisões em aberto
