@@ -108,12 +108,12 @@ uma pessoa ou a um acontecimento.
 Um ponto de construção é um lote de US$ 1.000 de obra a preço-base
 (`data/economy/goods.ron`, `construction`). Um custo com fonte passa para dólares pelo câmbio médio
 do ano, se preciso, e depois para dólares de 1925 pelo índice de preços ao consumidor dos Estados
-Unidos: 17,5 em 1925; 15,2 em 1931; 31,5 em 1965; 44,4 em 1973; 166,6 em 1999; 218,1 em 2010.
+Unidos: 17,5 em 1925; 15,2 em 1931; 14,4 em 1937; 14,7 em 1941; 28,9 em 1958; 31,5 em 1965; 44,4 em 1973; 166,6 em 1999; 218,1 em 2010.
 
 - **Índice de preços:** Bureau of Labor Statistics, na tabela do
   [Federal Reserve de Minneapolis](https://www.minneapolisfed.org/about-us/monetary-policy/inflation-calculator/consumer-price-index-1913-).
-- **Câmbio australiano de 1973:** 0,7041 dólar australiano por dólar americano, Banco Mundial,
-  `PA.NUS.FCRF`.
+- **Câmbio:** Banco Mundial, `PA.NUS.FCRF`. Em 1973, 0,7041 dólar australiano por dólar americano.
+  Para 1958, 360 ienes por dólar: é o valor de 1960, o primeiro ano da série.
 
 É uma aproximação: o preço da construção não andou igual ao do consumo, e o valor noticiado de uma
 obra às vezes inclui terreno e juros.
@@ -124,7 +124,7 @@ fonte:
 | Tamanho | Pontos | Âncora |
 |---|---|---|
 | pequeno | 300 | Cristo Redentor, 288 |
-| médio | 7.000 | Gateway Arch, 7.222 |
+| médio | 7.000 | Torre de Tóquio, 4.710; Gateway Arch, 7.222 |
 | grande | 50.000 | Empire State, 47.145; Represa Hoover, 56.414; Ópera de Sydney, 57.097 |
 | enorme | 120.000 | Burj Khalifa, 120.358 |
 
@@ -138,13 +138,13 @@ de desenho. Quando a fonte só dá o ano do início, o prazo conta a partir de 1
 | `cristo_redentor` | `BRA-RJ` | Q79961 | 1926 | 1931-10-12 | -43,21046, -22,95192 | 276 | 288 |
 | `empire_state` | `USA-NY` | Q9188 | 1930-03-17 | 1931-04-11 | -73,98556, 40,74833 | 56 | 47.145 |
 | `hoover_dam` | `USA-AZ` | Q172822 | 1931-04-20 [a] | 1936-03-01 [a] | -114,73778, 36,01583 | 254 | 56.414 |
-| `golden_gate` | `USA-CA` | Q44440 | 1933-01-05 [b] | 1937-04-19 | -122,47861, 37,81972 | 224 | 50.000 D |
-| `mount_rushmore` | `USA-SD` | Q83497 | 1927-10-04 [c] | 1941-10-31 [c] | -103,45917, 43,87889 | 734 | 300 D |
+| `golden_gate` | `USA-CA` | Q44440 | 1933-01-05 [b] | 1937-04-19 | -122,47861, 37,81972 | 224 | 35.970 |
+| `mount_rushmore` | `USA-SD` | Q83497 | 1927-10-04 [c] | 1941-10-31 [c] | -103,45917, 43,87889 | 734 | 1.179 |
 | `palace_of_soviets` | `RUS-MOSKVA` | Q585060 | sem fonte | não concluído | 37,60583, 55,74472 | 500 D | 120.000 D |
 | `moscow_university` | `RUS-MOSKVA` | Q2387534 | 1949 | 1953-09-01 | 37,53056, 55,70306 | 218 | 50.000 D |
 | `anitkabir` | `TUR-BATI-ANADOLU` | Q615404 | 1944-10-09 | 1953-10 | 32,83694, 39,92500 | 473 | 7.000 D |
 | `atomium` | `BEL-BRABANT` | Q180901 | 1956-03 | 1958-03-25 | 4,34139, 50,89500 | 108 | 7.000 D |
-| `tokyo_tower` | `JPN-TOKYO` | Q183536 | 1957-06-07 | 1958-12-18 | 139,74556, 35,65861 | 80 | 7.000 D |
+| `tokyo_tower` | `JPN-TOKYO` | Q183536 | 1957-06-07 | 1958-12-18 | 139,74556, 35,65861 | 80 | 4.710 |
 | `great_hall` | `CHN-ZHILI` | Q72891 | sem fonte | 1959-09 | 116,38750, 39,90333 | 52 D | 50.000 D |
 | `valley_of_the_fallen` | `ESP-CASTILLA-LA-NUEVA` | Q940833 | 1940 | 1959-04-01 | -4,15694, 40,64142 | 978 | 50.000 D |
 | `cristo_rei` | `PRT-LISBOA` | Q805446 | 1949-12-18 | 1959-05-17 | -9,17139, 38,67861 | 491 | 300 D |
@@ -181,13 +181,20 @@ Nacional, Ópera de Sydney, Torre CN e Petronas. Isso alonga um pouco o prazo.
 | Cristo Redentor | US$ 250.000 em 1931 | Wikidata Q79961 |
 | Empire State | US$ 40.948.900 | Wikidata Q9188, sem referência no item; convertido como dólar de 1931 |
 | Represa Hoover | quase US$ 49 milhões, contrato de 11 de março de 1931 | [National Park Service](https://www.nps.gov/articles/nevada-and-arizona-hoover-dam.htm); só o contrato principal, sem usina e canais |
+| Golden Gate | US$ 29,6 milhões: estrutura 27,125, engenharia 2,050 e administração 0,423 | [Golden Gate Bridge District](https://www.goldengate.org/bridge/history-research/bridge-construction/construction/); convertido como dólar de 1937. O total de US$ 35 milhões da mesma página inclui o financiamento e uma sobra, que não são obra |
+| Monte Rushmore | US$ 989.992,32 | [National Park Service](https://www.nps.gov/moru/learn/kidsyouth/student-guide.htm); convertido como dólar de 1941, embora o gasto venha de 1927 em diante |
+| Torre de Tóquio | cerca de 2,8 bilhões de ienes | [Nippon.com](https://www.nippon.com/ja/japan-glances/jg00136/); convertido como valor de 1958 |
 | Gateway Arch | US$ 13 milhões | [National Park Service](https://www.nps.gov/jeff/faqs.htm); convertido como dólar de 1965 |
 | Ópera de Sydney | 102 milhões de dólares australianos | [Sydney Opera House](https://www.sydneyoperahouse.com/building/interesting-facts-about-sydney-opera-house); convertido como valor de 1973 |
 | Torres Petronas | US$ 1,6 bilhão | Wikidata Q83063, sem referência nem ano no item; convertido como dólar de 1999 |
 | Burj Khalifa | US$ 1,5 bilhão | Wikidata Q12495, sem referência nem ano no item; convertido como dólar de 2010 |
 
-O item da Torre de Tóquio traz 280 milhões de ienes, sem referência. Pelo câmbio de 360 ienes por
-dólar seriam menos de US$ 0,8 milhão, pouco para uma torre desse porte; o número ficou de fora.
+O Wikidata dá 280 milhões de ienes para a Torre de Tóquio, sem referência, um décimo do que diz a
+página usada; o número do Wikidata ficou de fora. O custo da Torre CN continua como valor de desenho:
+a página da torre não o traz, e a da enciclopédia que o citaria não abriu.
+
+**Brasília.** O Congresso Nacional representa a construção de Brasília. A IA o ergue em Goiás sem que
+a capital do país mude: é uma simplificação.
 
 ### Janelas e condições
 
@@ -228,7 +235,9 @@ acontecido na partida. Para as duas de guerra existe um caminho medido, a memór
 
 ## O que vai ser medido
 
-Os critérios ficam escritos antes da rodada. Nada liga no perfil `rd1` sem voltar ao dono com a
+Os critérios ficam escritos antes da rodada. São **cinco pares** de partidas de cem anos, com a mesma
+semente em cada par e só a chave `monuments` diferente. Uma diferença conta como efeito quando
+**|t| > 2,8** nos cinco pares. Nada liga no perfil `rd1` sem voltar ao dono com a
 medição.
 
 | Medida | Critério |
@@ -237,7 +246,7 @@ medição.
 | Quantos a IA ergue em 100 anos | entre 6 e 16 dos 20; nenhum fora da janela, nenhum começado em guerra |
 | Ano de início e de conclusão | tabela contra a lista, com o motivo de cada um que não saiu |
 | Legitimidade | nenhum país acima do teto de 20 por mil |
-| PIB mundial e dos países construtores | diferença menor que 0,5 % em todos os anos comparados |
+| PIB mundial e dos países construtores | diferença média de até 0,5 %; reprova se passar disso com \|t\| > 2,8 |
 
 ## Fora da primeira versão
 
