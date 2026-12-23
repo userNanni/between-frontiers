@@ -1717,9 +1717,18 @@ impl GameData {
             politics: self.politics.clone(),
             communities: self.community_table.clone(),
             // NLD3: the debt at a secession follows the income of every state that leaves.
-            borders: Some(if switches.secession_debt {
+            // LM1: a country born of a secession starts with a volunteer army.
+            borders: Some(if switches.secession_debt || switches.born_volunteers {
                 Arc::new(crate::borders::BorderRules {
-                    secession_debt: true,
+                    secession_debt: switches.secession_debt,
+                    born_volunteers: self
+                        .politics
+                        .as_ref()
+                        .filter(|_| switches.born_volunteers)
+                        .and_then(|p| {
+                            let law = p.law("volunteer_army")?;
+                            Some((usize::from(p.laws[law].group), law as u16))
+                        }),
                     ..(*self.border_rules).clone()
                 })
             } else {
@@ -2265,6 +2274,7 @@ impl GameData {
             peace.depot_ammunition = self.switches.depot_ammunition;
             // AE1 A: a country without forces buys nothing for the depot.
             peace.no_army_no_orders = self.switches.no_army_no_orders;
+            peace.no_army_no_purchases = self.switches.no_army_no_purchases;
             // IA5 at its own pace: off, the peace step rounds to zero.
             peace.budget_pace = self.switches.peace_budget_pace;
             // GV4: far from its target it goes faster, and taxes and debt pay for it.
