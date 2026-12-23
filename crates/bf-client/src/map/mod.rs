@@ -279,7 +279,9 @@ fn distance_fields(width: u32, height: u32, ids: &[u16], owner_of: &[u16]) -> (u
     for i in 0..n {
         let q = |d: f32| ((d / FIELD_RANGE).clamp(0.0, 1.0) * 255.0).round() as u8;
         out[i * 2] = if owner[i] == 0 { q(sea[i]) } else { 0 };
-        out[i * 2 + 1] = if owner[i] == 0 { 255 } else { q(border[i]) };
+        // Also for sea cells: the shader blends neighbouring cells, and a sea cell at full distance
+        // would clear the rim along the coast in blocks of a cell.
+        out[i * 2 + 1] = q(border[i]);
     }
     (fw, fh, out)
 }
@@ -733,7 +735,7 @@ impl MapView {
             } else {
                 0.08
             },
-            _pad: [0.0; 3],
+            _pad: [0.0; 2],
         };
         ui.painter().add(egui_wgpu::Callback::new_paint_callback(
             rect,
@@ -796,5 +798,25 @@ impl MapView {
             taken.push(r);
             painter.galley(r.min, galley, Color32::BLACK);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_rim_of_a_coast_goes_on_over_the_first_sea_cell() {
+        // One province on the left half, sea on the right.
+        let (width, height) = (64, 16);
+        let ids: Vec<u16> = (0..width * height)
+            .map(|i| u16::from(i % width < width / 2))
+            .collect();
+        let (fw, _, field) = distance_fields(width, height, &ids, &[0, 1]);
+        let rim = |cell: u32| field[((fw + cell) * 2 + 1) as usize];
+        let coast = fw / 2 - 1;
+        assert_eq!(rim(coast), 0);
+        // One cell away on either side weighs the same: no step along the shore.
+        assert_eq!(rim(coast + 1), rim(coast - 1));
     }
 }

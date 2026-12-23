@@ -84,12 +84,12 @@ fn bounds(points: impl Iterator<Item = bf_map::Point>) -> ([f32; 2], [f32; 2]) {
     (min, max)
 }
 
-/// Puts the pieces of the same tile together: `(tile, min, max, piece)` sorted, and `add` writes
-/// a piece and returns where the buffer ends.
-fn chunked<T>(
-    mut pieces: Vec<((u32, u32), [f32; 2], [f32; 2], T)>,
-    mut add: impl FnMut(&T) -> u32,
-) -> Vec<Chunk> {
+/// Something to draw with its tile and the texels it covers (least, greatest).
+type Piece<T> = ((u32, u32), [f32; 2], [f32; 2], T);
+
+/// Puts the pieces of the same tile together: they are sorted, and `add` writes a piece and
+/// returns where the buffer ends.
+fn chunked<T>(mut pieces: Vec<Piece<T>>, mut add: impl FnMut(&T) -> u32) -> Vec<Chunk> {
     pieces.sort_by_key(|p| p.0);
     let mut out: Vec<((u32, u32), Chunk)> = Vec::new();
     let mut at = 0;
