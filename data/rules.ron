@@ -192,6 +192,12 @@
     // signs no treaty that gives away its land or renounces its claim, whatever it is paid. Off: the
     // account values both at nothing, and any payment buys them.
     land_not_for_sale: false,
+    // PG1, a payment at sight within the cash (`treaty_table::unpaid`, docs/treaties.pt-BR.md, "À
+    // vista até onde o caixa vai"), with `negotiation`: a treaty signed at the table moves at most the
+    // payer's cash plus a year of the deficit the budget rule allows it (5 % of GDP, falling to
+    // nothing at a debt of 150 % of GDP); between countries at war with each other there is no limit
+    // (PG1a). Off: the whole amount leaves the treasury, whatever is in it.
+    payment_within_cash: false,
     // GV1 (docs/relations.pt-BR.md, "A tensão das agendas"), with history_agendas: an agenda that
     // rearms against a country raises the hostility between the two, over years while its
     // condition holds, and the tension fades after (relations.ron, `agenda_tension`). Off: the
