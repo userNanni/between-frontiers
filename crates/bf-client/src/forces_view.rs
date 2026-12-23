@@ -209,12 +209,13 @@ pub struct DepotRow {
 
 /// The rows of [`ForcesView::depot_cap`].
 fn depot_rows(
+    world: &GameWorld,
     military: &Military,
     peace: &PeaceRules,
-    c: &CountryWar,
+    ci: usize,
     price: &[Fixed],
 ) -> Option<Vec<DepotRow>> {
-    let mut rows: Vec<DepotRow> = bf_sim::war::depot_reading(military, peace, c)?
+    let mut rows: Vec<DepotRow> = bf_sim::war::depot_reading(world, military, peace, ci)?
         .into_iter()
         .map(|l| {
             let p = f(price[usize::from(l.good)]);
@@ -986,7 +987,7 @@ pub fn read(
         budget: budget_line(world, military, peace, politics, ci, date),
         kit: bf_sim::war::kit_reading(world, military, peace, ci)
             .map(|(k, r)| ((k != u64::MAX).then_some(k), r)),
-        depot_cap: depot_rows(military, peace, c, &m.price),
+        depot_cap: depot_rows(world, military, peace, ci, &m.price),
         pay: conscript_reading(world, military, peace, politics, ci, date),
         room: bf_sim::war::call_up_reading(world, military, peace, ci),
         ammunition: bf_sim::war::ammunition_reading(world, military, peace, ci)
