@@ -601,6 +601,41 @@ registra o motivo no log e continua com a `provinces.png` em todas as distância
 cada província e que os blocos não deixam nada de fora. `tests/shots_borders.rs` (com `--ignored`)
 grava o antes e o depois de Bélgica, Renânia, Egeu e do mapa de clima, e mede o custo por quadro.
 
+## O chão visto de perto
+
+De perto, o mapa político mostra o chão: a cor da terra conforme o clima, as lavouras e o pasto. A
+cor do país fica forte junto à fronteira e na costa e enfraquece para dentro, sem sumir: num quadro
+sem fronteira, a terra ainda diz de quem é. O código fica em
+`crates/bf-client/src/map/ground.rs` e nas funções `plots` e `ground_at` de `map.wgsl`.
+
+**Quando aparece.** Aos poucos, entre 1 e 2,5 pixels por texel (`GROUND_FROM` e `GROUND_FULL`). De
+longe nada muda. Só a lente política o mostra, porque as outras falam pela cor. A opção "Terreno e
+lavouras no mapa visto de perto", em Ajustes, o desliga.
+
+**De onde vem.** De `land.ron`, por estado: os climas e as áreas de lavoura, pasto e floresta de
+1925. O desenho não acompanha a partida. Na carga, os valores vão para uma grade de 8 × 8 texels por
+célula, borrada só sobre a terra, para que o chão não mude de repente numa divisa. Os talhões são um
+desenho feito no shader: a quantidade segue a parte do estado que é lavoura, mas o lugar de cada um
+não vem de dado nenhum.
+
+**Limites.** Como o dado é por estado, um vale fértil num estado de deserto aparece como deserto: é o
+caso do Nilo. Num país pequeno, tudo está perto da fronteira e quase só se vê a cor dele.
+
+**Quanto custa.** A grade tem 1024 × 513 células e ocupa 3,2 MB; montá-la leva uns 65 ms, uma vez,
+na carga. Por quadro, em 1920 × 1080 numa Radeon Vega integrada, com a máquina ocupada e contando a
+leitura da imagem de volta (mediana, câmera parada, desligado → ligado):
+
+| Zoom (px por texel) | Desligado | Ligado |
+| --- | --- | --- |
+| 0,3 (longe) | 39,6 ms | 40,0 ms |
+| 1,05 | 29,7 ms | 35,1 ms |
+| 1,7 | 45,4 ms | 51,1 ms |
+| 2,5 | 30,2 ms | 37,4 ms |
+| 6 (o mais perto) | 45,2 ms | 56,3 ms |
+
+O que vale é a diferença entre as colunas: de 5 a 11 ms de perto, quase nada de longe. A medida se
+refaz com `cargo test -p bf-client --release --test shots_ground frame_cost -- --ignored --nocapture`.
+
 ## Fronteiras entre estados
 
 `bf-mapgen borders` grava em `assets/map/borders.ron` o comprimento em km da fronteira entre

@@ -106,6 +106,35 @@ fn ground() {
 fn frame_cost() {
     let user = user("cost");
     let mut h = game(&user, egui::vec2(1920.0, 1080.0));
+    {
+        let shared = &h.state().shared;
+        let (map, world) = (
+            shared.map.as_ref().expect("the map"),
+            shared.world.as_ref().expect("the world"),
+        );
+        let mut times: Vec<f64> = (0..5)
+            .map(|_| {
+                let t = std::time::Instant::now();
+                let g = bf_client::map::ground::Ground::build(
+                    world,
+                    map.width,
+                    map.height,
+                    &map.ids,
+                    &map.state_of,
+                );
+                assert_eq!(g.colour.len(), map.ground.colour.len());
+                t.elapsed().as_secs_f64() * 1e3
+            })
+            .collect();
+        times.sort_by(f64::total_cmp);
+        println!(
+            "built in {:.1} ms, {} x {} cells, {} bytes",
+            times[2],
+            map.ground.width,
+            map.ground.height,
+            map.ground.colour.len() + map.ground.cover.len()
+        );
+    }
     let europe = texel(8.0, 50.0);
     for (name, zoom) in [
         ("far", 0.3),

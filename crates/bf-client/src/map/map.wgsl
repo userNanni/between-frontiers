@@ -194,9 +194,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         // shadows darker and slightly cooler.
         let hill = (textureSampleLevel(relief_tex, field_sampler, t / u.map_size, 0.0).r - 0.5) * 2.0 * u.relief;
         if (u.ground > 0.0) {
-            // The country's colour gathers along its border and lets the ground through inland.
+            // The country's colour gathers along its border and coast and lets the ground through
+            // inland, never all of it: with no border in sight, the land still says whose it is.
             let inland = field.g * 160.0;
-            let wash = 0.30 + 0.58 * exp(-inland / 9.0);
+            let wash = 0.46 + 0.46 * exp(-inland / 11.0);
             col = mix(col, mix(ground_at(t, hill), col, wash), u.ground);
         }
         // Small departures are scanning noise on plains: fade them out, keep slopes and ridges.
