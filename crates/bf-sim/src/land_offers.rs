@@ -213,7 +213,7 @@ fn by_relief(
         currency: d.currency,
         deferrable: d.deferrable,
         transfer_cap: d.transfer_cap,
-        pledge: d.pledge.clone(),
+        pledge: d.pledge,
         contingent: d.contingent,
         grace_years: 0,
     };
@@ -391,7 +391,7 @@ pub fn why(
     let seller = *sellers(world, cat, p).first()?;
     let me = index(world, from)?;
     if me == seller {
-        return Some(Why::Arrears).filter(|_| ai_sells_to_ai(world, seller));
+        return ai_sells_to_ai(world, seller).then_some(Why::Arrears);
     }
     let keys: Vec<&String> = p
         .clauses
