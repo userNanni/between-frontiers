@@ -123,7 +123,8 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 /// 91. what the ended claims leave (`GameWorld::claim_memory`), the last field of the world.
 /// 92. the tension of the agendas (`GameWorld::agenda_tension`), the last field of the world.
 /// 93. what pays for the AI's rearmament in peace (`GameWorld::rearmament`), the last field of the world.
-/// 95. the training standards of the armies (`GameWorld::training`), the last field of the world; 94 is held for another PR.
+/// 94. what the land pays (`GameWorld::farm_pay`).
+/// 95. the training standards of the armies (`GameWorld::training`).
 /// 96. the rivalry of the great powers (`GameWorld::rivalry`), the last field of the world.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
@@ -340,7 +341,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         90 => return Ok(v90_to_v91(decode_snapshot(body)?)),
         91 => return Ok(v91_to_v92(decode_snapshot(body)?)),
         92 => return Ok(v92_to_v93(decode_snapshot(body)?)),
-        93 => return Ok(v93_to_v95(decode_snapshot(body)?)),
+        93 => return Ok(v93_to_v94(decode_snapshot(body)?)),
+        94 => return Ok(v94_to_v95(decode_snapshot(body)?)),
         95 => return Ok(v95_to_v96(decode_snapshot(body)?)),
         96 => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),

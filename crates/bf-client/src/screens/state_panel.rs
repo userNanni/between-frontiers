@@ -153,6 +153,20 @@ pub fn show(
         });
     bf_ui_kit::divider(ui);
 
+    // GT1: what a hand earns on the land, which picks the farms' methods, and in the towns.
+    if let Some(pay) = f.hand_pay {
+        let [land, town] =
+            pay.map(|x| x.map_or_else(|| "—".into(), |x| crate::text::money_exact(i18n, x)));
+        bf_ui_kit::caption(
+            ui,
+            &i18n.tr_args(
+                "state-panel-hand-pay",
+                &[("land", Arg::String(land)), ("town", Arg::String(town))],
+            ),
+        );
+        bf_ui_kit::divider(ui);
+    }
+
     // EW1: the hands the plants here lack.
     if let Some(s) = &f.scarcity {
         ui.scope(|ui| {

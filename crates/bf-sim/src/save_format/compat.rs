@@ -551,6 +551,7 @@ pub fn v15_to_v16(w: V15) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -639,6 +640,7 @@ pub fn v16_to_v17(w: V16) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -728,6 +730,7 @@ pub fn v17_to_v18(w: V17) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -818,6 +821,7 @@ pub fn v18_to_v20(w: V18) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -922,6 +926,7 @@ pub fn v20_to_v21(w: V20) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -1019,6 +1024,7 @@ pub fn v21_to_v22(w: V21) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -1109,6 +1115,7 @@ pub fn v22_to_v23(w: V22) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -1206,6 +1213,7 @@ pub fn v23_to_v24(w: V23) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -1303,6 +1311,7 @@ pub fn v24_to_v25(w: V24) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -1391,6 +1400,7 @@ pub fn v25_to_v26(w: V25) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -1479,6 +1489,7 @@ pub fn v26_to_v27(w: V26) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -1567,6 +1578,7 @@ pub fn v27_to_v28(w: V27) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -1655,6 +1667,7 @@ pub fn v28_to_v29(w: V28) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -1743,6 +1756,7 @@ pub fn v29_to_v30(w: V29) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -1832,6 +1846,7 @@ pub fn v30_to_v31(w: V30) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -1921,6 +1936,7 @@ pub fn v31_to_v32(w: V31) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -2011,6 +2027,7 @@ pub fn v32_to_v33(w: V32) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -2101,6 +2118,7 @@ pub fn v35_to_v36(w: V35) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -2191,6 +2209,7 @@ pub fn v33_to_v34(w: V33) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -2282,6 +2301,7 @@ pub fn v40_to_v41(w: V40) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -2372,6 +2392,7 @@ pub fn v34_to_v35(w: V34) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -2467,6 +2488,7 @@ pub fn v41_to_v42(w: V41) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -2561,6 +2583,7 @@ pub fn v42_to_v43(w: V42) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -2657,6 +2680,7 @@ pub fn v43_to_v44(w: V43) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -2780,6 +2804,7 @@ pub fn v45_to_v46(w: V45) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -2874,6 +2899,7 @@ pub fn v46_to_v47(w: V46) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -2941,6 +2967,7 @@ pub fn v44_to_v45(w: V44) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -3032,6 +3059,7 @@ pub fn v36_to_v37(w: V36) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -3123,6 +3151,7 @@ pub fn v37_to_v38(w: V37) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -3214,6 +3243,7 @@ pub fn v38_to_v39(w: V38) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -3305,6 +3335,7 @@ pub fn v39_to_v40(w: V39) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -3401,6 +3432,7 @@ pub fn v47_to_v48(w: V47) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -3497,6 +3529,7 @@ pub fn v48_to_v49(w: V48) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -3596,6 +3629,7 @@ pub fn v49_to_v50(w: V49) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -3693,6 +3727,7 @@ pub fn v50_to_v51(w: V50) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -3790,6 +3825,7 @@ pub fn v51_to_v52(w: V51) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -3887,6 +3923,7 @@ pub fn v52_to_v53(w: V52) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -3984,6 +4021,7 @@ pub fn v53_to_v54(w: V53) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -4082,6 +4120,7 @@ pub fn v54_to_v55(w: V54) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -4182,6 +4221,7 @@ pub fn v55_to_v56(w: V55) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -4281,6 +4321,7 @@ pub fn v56_to_v57(w: V56) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -4380,6 +4421,7 @@ pub fn v57_to_v58(w: V57) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -4480,6 +4522,7 @@ pub fn v58_to_v59(w: V58) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -4581,6 +4624,7 @@ pub fn v59_to_v60(w: V59) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -4683,6 +4727,7 @@ pub fn v60_to_v61(w: V60) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -4786,6 +4831,7 @@ pub fn v61_to_v62(w: V61) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -4889,6 +4935,7 @@ pub fn v62_to_v63(w: V62) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -4993,6 +5040,7 @@ pub fn v63_to_v64(w: V63) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -5098,6 +5146,7 @@ pub fn v64_to_v65(w: V64) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -5204,6 +5253,7 @@ pub fn v65_to_v66(w: V65) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -5311,6 +5361,7 @@ pub fn v66_to_v67(w: V66) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -5419,6 +5470,7 @@ pub fn v67_to_v68(w: V67) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -5545,6 +5597,7 @@ pub fn v68_to_v69(w: V68) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -5656,6 +5709,7 @@ pub fn v69_to_v70(w: V69) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -5766,6 +5820,7 @@ pub fn v70_to_v71(w: V70) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -5877,6 +5932,7 @@ pub fn v71_to_v72(w: V71) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -5989,6 +6045,7 @@ pub fn v72_to_v73(w: V72) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -6102,6 +6159,7 @@ pub fn v73_to_v74(w: V73) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -6216,6 +6274,7 @@ pub fn v74_to_v75(w: V74) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -6331,6 +6390,7 @@ pub fn v75_to_v76(w: V75) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -6447,6 +6507,7 @@ pub fn v76_to_v77(w: V76) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -6564,6 +6625,7 @@ pub fn v77_to_v78(w: V77) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -6682,6 +6744,7 @@ pub fn v78_to_v79(w: V78) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -6801,6 +6864,7 @@ pub fn v80_to_v81(w: V80) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -6921,6 +6985,7 @@ pub fn v81_to_v82(w: V81) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -7042,6 +7107,7 @@ pub fn v82_to_v83(w: V82) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -7164,6 +7230,7 @@ pub fn v83_to_v84(w: V83) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -7288,6 +7355,7 @@ pub fn v84_to_v86(w: V84) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -7412,6 +7480,7 @@ pub fn v86_to_v87(w: V86) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -7537,6 +7606,7 @@ pub fn v87_to_v88(w: V87) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -7663,6 +7733,7 @@ pub fn v88_to_v89(w: V88) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -7790,6 +7861,7 @@ pub fn v89_to_v90(w: V89) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -7918,6 +7990,7 @@ pub fn v90_to_v91(w: V90) -> GameWorld {
         claim_memory: Default::default(),
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -8047,6 +8120,7 @@ pub fn v91_to_v92(w: V91) -> GameWorld {
         claim_memory: w.claim_memory,
         agenda_tension: Default::default(),
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -8177,12 +8251,13 @@ pub fn v92_to_v93(w: V92) -> GameWorld {
         claim_memory: w.claim_memory,
         agenda_tension: w.agenda_tension,
         rearmament: Default::default(),
+        farm_pay: Default::default(),
         training: Default::default(),
         rivalry: Default::default(),
     }
 }
 
-/// Version 93: before the training standards of the armies (`GameWorld::training`).
+/// Version 93: before what the land pays (`GameWorld::farm_pay`).
 #[derive(Deserialize)]
 pub struct V93 {
     scenario: String,
@@ -8246,8 +8321,8 @@ pub struct V93 {
     rearmament: crate::war::rearm::Rearmament,
 }
 
-/// Version 93 lacks the training standards of the armies (`GameWorld::training`).
-pub fn v93_to_v95(w: V93) -> GameWorld {
+/// 93 → 94: before what the land pays (`GameWorld::farm_pay`).
+pub fn v93_to_v94(w: V93) -> GameWorld {
     GameWorld {
         scenario: w.scenario,
         player: w.player,
@@ -8308,6 +8383,140 @@ pub fn v93_to_v95(w: V93) -> GameWorld {
         claim_memory: w.claim_memory,
         agenda_tension: w.agenda_tension,
         rearmament: w.rearmament,
+        farm_pay: Default::default(),
+        training: Default::default(),
+        rivalry: Default::default(),
+    }
+}
+
+/// Version 94: before the training standards of the armies (`GameWorld::training`).
+#[derive(Deserialize)]
+pub struct V94 {
+    scenario: String,
+    player: Option<Id<Country>>,
+    countries: Table<Country, CountryState>,
+    census: Vec<CensusRecord>,
+    econ: crate::econ::Economy,
+    research: crate::research::ResearchState,
+    politics: crate::polity::PoliticsState,
+    demography: crate::demography::DemographyState,
+    borders: crate::borders::BordersState,
+    foreign: crate::foreign_stakes::ForeignState,
+    influence: crate::influence::InfluenceState,
+    treaties: crate::treaty::TreatyState,
+    war: crate::war::WarState,
+    education: crate::demography::education::EducationState,
+    independence: crate::borders::independence::IndependenceState,
+    levers: crate::econ::levers::LeversState,
+    tariffs: crate::econ::customs::TariffState,
+    payments: crate::econ::payments::PaymentsState,
+    reserves: crate::econ::payments::ReservesState,
+    gold: crate::econ::gold::GoldState,
+    capital: crate::econ::capital::CapitalState,
+    stocks: crate::econ::stock::StockState,
+    series: crate::econ::series::SeriesState,
+    media: crate::media::MediaState,
+    industry: crate::econ::industry::IndustryState,
+    dividend: Vec<laplace_schelling::Fixed>,
+    arms: crate::war::arms::ArmsState,
+    community_support: crate::borders::independence::CommunityState,
+    war_economy: crate::war::conversion::WarEconomyState,
+    grievance: crate::war::grievance::GrievanceState,
+    arms_abroad: crate::war::arms::ArmsAbroad,
+    army_transport: crate::war::supply_path::ArmyTransport,
+    ai_currency: crate::econ::gold::AiMemory,
+    war_memory: crate::war::memory::WarMemory,
+    occupation_resistance: crate::war::resistance::ResistanceState,
+    war_levers: crate::war::levers::WarLevers,
+    force_ages: crate::war::aging::ForceAges,
+    warhead_caps: Vec<(u16, u32)>,
+    confidence_series: crate::econ::confidence_series::ConfidenceSeries,
+    private_debt: crate::econ::private_debt::PrivateDebtState,
+    confidence: crate::econ::confidence::ConfidenceState,
+    self_rule_grants: Vec<(u16, crate::scenario::SubjectKind)>,
+    history_entries: crate::history_entries::EntriesState,
+    split_goods: Vec<Vec<crate::econ::state::LocalGood>>,
+    history_pressure: crate::history_pressure::PressureState,
+    casus_belli: crate::war::casus_belli::CasusBelliState,
+    characters: crate::characters::CharactersState,
+    war_demob: crate::war::demob::DemobState,
+    called: crate::econ::called::CalledState,
+    farms: crate::econ::farms::FarmsState,
+    drive_years: crate::war::mobilise::DriveYears,
+    switching: crate::econ::switching::SwitchingState,
+    livelihood: crate::econ::livelihood::LivelihoodState,
+    shares: crate::econ::shares::SharesState,
+    mood: crate::econ::mood::MoodState,
+    remainders: crate::remainders::Remainders,
+    claim_memory: crate::claim_memory::ClaimMemory,
+    agenda_tension: crate::agenda_tension::AgendaTension,
+    rearmament: crate::war::rearm::Rearmament,
+    farm_pay: crate::econ::farm_pay::FarmPay,
+}
+
+/// 94 → 95: before the training standards of the armies (`GameWorld::training`).
+pub fn v94_to_v95(w: V94) -> GameWorld {
+    GameWorld {
+        scenario: w.scenario,
+        player: w.player,
+        countries: w.countries,
+        census: w.census,
+        econ: w.econ,
+        research: w.research,
+        politics: w.politics,
+        demography: w.demography,
+        borders: w.borders,
+        foreign: w.foreign,
+        influence: w.influence,
+        treaties: w.treaties,
+        war: w.war,
+        education: w.education,
+        independence: w.independence,
+        levers: w.levers,
+        tariffs: w.tariffs,
+        payments: w.payments,
+        reserves: w.reserves,
+        gold: w.gold,
+        capital: w.capital,
+        stocks: w.stocks,
+        series: w.series,
+        media: w.media,
+        industry: w.industry,
+        dividend: w.dividend,
+        arms: w.arms,
+        community_support: w.community_support,
+        war_economy: w.war_economy,
+        grievance: w.grievance,
+        arms_abroad: w.arms_abroad,
+        army_transport: w.army_transport,
+        ai_currency: w.ai_currency,
+        war_memory: w.war_memory,
+        occupation_resistance: w.occupation_resistance,
+        war_levers: w.war_levers,
+        force_ages: w.force_ages,
+        warhead_caps: w.warhead_caps,
+        confidence_series: w.confidence_series,
+        private_debt: w.private_debt,
+        confidence: w.confidence,
+        self_rule_grants: w.self_rule_grants,
+        history_entries: w.history_entries,
+        split_goods: w.split_goods,
+        history_pressure: w.history_pressure,
+        casus_belli: w.casus_belli,
+        characters: w.characters,
+        war_demob: w.war_demob,
+        called: w.called,
+        farms: w.farms,
+        drive_years: w.drive_years,
+        switching: w.switching,
+        livelihood: w.livelihood,
+        shares: w.shares,
+        mood: w.mood,
+        remainders: w.remainders,
+        claim_memory: w.claim_memory,
+        agenda_tension: w.agenda_tension,
+        rearmament: w.rearmament,
+        farm_pay: w.farm_pay,
         training: Default::default(),
         rivalry: Default::default(),
     }
@@ -8375,6 +8584,7 @@ pub struct V95 {
     claim_memory: crate::claim_memory::ClaimMemory,
     agenda_tension: crate::agenda_tension::AgendaTension,
     rearmament: crate::war::rearm::Rearmament,
+    farm_pay: crate::econ::farm_pay::FarmPay,
     training: crate::war::training::Standards,
 }
 
@@ -8440,6 +8650,7 @@ pub fn v95_to_v96(w: V95) -> GameWorld {
         claim_memory: w.claim_memory,
         agenda_tension: w.agenda_tension,
         rearmament: w.rearmament,
+        farm_pay: w.farm_pay,
         training: w.training,
         rivalry: Default::default(),
     }

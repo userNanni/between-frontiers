@@ -158,6 +158,42 @@ Conta com a gente e a lavoura que o jogo já tem e toda a lavoura em fazenda de 
 - **Trator:** por nível, a máquina disputa com 440 braços caros nos EUA e 2.850 baratos na Índia. Só o preço do braço
   não garante a ordem; a sonda mede.
 
+### O salário do campo (GT1)
+
+Chave `farm_wage_picks_method`, desligada (`econ::farm_pay`).
+
+- **O que muda.** A fazenda pesa braço contra máquina com o que o campo paga, e não com a média do país, que conta a
+  cidade. Vale para a fazenda que troca de método e para o nível novo.
+- **O que é o salário do campo.** A renda da semana dos camponeses e trabalhadores rurais empregados, dividida por
+  eles, no país inteiro. Fica de fora a sobra que o camponês sem fazenda vende: nenhuma fazenda a paga, e na Índia
+  de 1955 ela seria um quarto da leitura (medido: 39 de 140 por braço). A leitura anda um doze avos por mês, para que uma safra não escolha a máquina de vinte anos.
+- **País com menos de 10 mil braços no campo** lê a média do país, como antes.
+- **O que não muda.** Nenhum salário, preço ou posto. Fábrica, mina e serviço seguem com a média do país.
+- **Na tela do estado**, o salário do campo aparece ao lado do da cidade.
+- **Save antigo** abre com a leitura vazia, e ela recomeça no mês seguinte.
+
+**A medida.** 60 anos, 5 repetições com sementes pareadas, `rd1` do main `e64a57f4` com o trator pelas fontes (GT0:
+`tractor_cost_by_source`, `tractor_harvest_by_source`, `tractor_hands_by_source`) nos dois lados. "Ano da troca" é o
+primeiro janeiro em que menos da metade das fazendas de grão trabalha à mão. O critério foi escrito antes da rodada.
+
+| País | ano da troca sem GT1 | ano da troca com GT1 | à mão em janeiro de 1932, sem → com |
+|---|---|---|---:|
+| EUA | 1931 nas cinco | 1932 nas cinco | 8 → 26 % |
+| Índia | 1931 em quatro, 1932 em uma | 1932 em duas, 1933 em três | 27 → 58 % |
+| China | 1931 nas cinco | 1931 em uma, 1932 em quatro | 14 → 30 % |
+
+- **(a) Os EUA trocam antes da Índia e da China em pelo menos 4 de 5 repetições: não passa, 0 de 5.** A Índia passa
+  a trocar depois dos EUA em três das cinco, mas a China troca no mesmo ano ou antes. E em 1940 não sobra fazenda à
+  mão em nenhum dos três.
+- **(b) O mundo de 1950 não piora com |t| > 2,8: passa.** PIB de +0,2 a +0,7 % (t = +4,2); população de −0,07 a
+  +0,01 % (t = −2,3).
+- **Sem o trator pelas fontes** (só informativo, mesma base e sementes): também 0 de 5. A Índia passa a trocar em 1933
+  nas cinco, depois dos EUA (1932 nas cinco); a China troca em 1931 em três e em 1932 em duas.
+- **Hipótese, não medida:** falta a GT2. Hoje a fazenda chinesa tem a mesma terra e a mesma gente que a americana, e
+  só o salário as separa.
+- **Próximo teste:** GT1 e GT2 juntas, com o mesmo critério (a) e (b), o mesmo trator e as mesmas sementes. Até lá a
+  chave fica desligada.
+
 ## 4. O que isso diz sobre o atraso depois de 1950
 
 Medido no `rd1` de 101 anos, uma rodada: a China e a Índia param cedo em 200 a 280 níveis modernos por milhão de

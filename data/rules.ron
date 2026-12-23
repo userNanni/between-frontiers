@@ -311,6 +311,10 @@
     // and eats is income, at base prices, on the state's screen and in the fall of the farm
     // income `lost_living` reads. Off: only money counts.
     own_food_is_income: false,
+    // GT1 (`econ::farm_pay`, docs/land-people.pt-BR.md): a farm weighs its methods, to switch and
+    // for a new level, with what the land pays in the country over the last year. Off: with the
+    // country's average pay, towns included.
+    farm_wage_picks_method: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
