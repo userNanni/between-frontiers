@@ -518,4 +518,11 @@ fn budget_lines(
     } else if p.pace {
         bf_ui_kit::small(ui, &i18n.tr("relations-budget-pace"));
     }
+    if p.fund.extra > 0 {
+        let extra = super::budget::pct(i18n, f64::from(p.fund.extra) / 10_000.0, 1);
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args("relations-budget-fund", &[("extra", arg(extra))]),
+        );
+    }
 }

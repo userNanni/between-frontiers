@@ -308,6 +308,10 @@ pub struct GameWorld {
     /// switch `agenda_tension`); empty while it is off. Written with the war.
     #[serde(default)]
     pub agenda_tension: crate::agenda_tension::AgendaTension,
+    /// What pays for the AI's rearmament in peace beyond the other purchases (`crate::war::rearm`,
+    /// switch `peace_budget_gap`); empty while it is off. Written with the economy.
+    #[serde(default)]
+    pub rearmament: crate::war::rearm::Rearmament,
     /// The custom of small families in each region, in `demography::CUSTOM_WHOLE`ths (switch
     /// `fertility_custom`); empty while it is off.
     #[serde(default)]
@@ -525,6 +529,11 @@ impl HashState for GameWorld {
             h.section("agenda_tension");
             self.agenda_tension.hash_state(h);
         }
+        // Worlds that keep none keep their hash.
+        if !self.rearmament.is_empty() {
+            h.section("rearmament");
+            self.rearmament.hash_state(h);
+        }
         // Worlds without the custom of small families keep their hash.
         if !self.family_custom.is_empty() {
             h.section("family_custom");
@@ -657,6 +666,7 @@ impl GameWorld {
             remainders: Default::default(),
             claim_memory: Default::default(),
             agenda_tension: Default::default(),
+            rearmament: Default::default(),
             family_custom: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
@@ -2411,6 +2421,10 @@ pub struct Switches {
     /// "O passo da paz"). Needs `ai_budget`. Off: a month's step rounds to zero, so in peace the
     /// military budget hardly ever rises, and it stops falling before it reaches its target.
     pub peace_budget_pace: bool,
+    /// GV4 (`war::rearm`, docs/ai.pt-BR.md, "A distância até a meta"): in peace the AI's military
+    /// budget closes a third of the gap to its target a year, at least half a point of GDP; taxes
+    /// pay the excess, and debt the rest. Needs `peace_budget_pace`. Off: half a point at most.
+    pub peace_budget_gap: bool,
     /// AE1a, the new country's army (`war::founding`, docs/war.pt-BR.md, "O exército do país novo
     /// (AE1a)"): a colony that leaves by agreement takes its share of the metropole's colonial
     /// troops, and a country born during the campaign raises its army a class each January toward
@@ -3123,6 +3137,7 @@ impl Switches {
         "no_army_no_orders",
         "no_army_no_purchases",
         "peace_budget_pace",
+        "peace_budget_gap",
         "founding_army",
         "depot_cap",
         "equip_abroad",
@@ -3317,6 +3332,7 @@ impl Switches {
             "no_army_no_orders" => self.no_army_no_orders = true,
             "no_army_no_purchases" => self.no_army_no_purchases = true,
             "peace_budget_pace" => self.peace_budget_pace = true,
+            "peace_budget_gap" => self.peace_budget_gap = true,
             "founding_army" => self.founding_army = true,
             "depot_cap" => self.depot_cap = true,
             "equip_abroad" => self.equip_abroad = true,

@@ -331,6 +331,10 @@
     // of GDP a year up, a tenth of the gap a month down). Needs ai_budget. Off: a month's step
     // rounds to zero, and in peace the budget hardly ever rises.
     peace_budget_pace: false,
+    // GV4 (`war::rearm`): in peace the AI's military budget closes a third of the gap to its target
+    // a year, at least half a point of GDP; taxes pay the excess, and debt the rest. Needs
+    // peace_budget_pace. Off: half a point a year at most, out of the other purchases.
+    peace_budget_gap: false,
     // AE1a (`war::founding`): a colony that leaves by agreement takes its share of the metropole's
     // colonial troops, and a country born during the campaign raises its army a class each January
     // toward the median of the countries with its military law, within its budget. Off: it has no

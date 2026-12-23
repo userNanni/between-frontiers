@@ -404,13 +404,7 @@ pub fn mark(ui: &mut Ui, m: Mark, tint: Color32) {
 /// A thin progress bar across `width`.
 pub fn bar(ui: &mut Ui, share: f32, fill: Color32, width: f32) {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, 5.0), Sense::hover());
-    let p = ui.painter();
-    p.rect_filled(rect, radius::SM, color::SURFACE_SUNKEN);
-    let mut done = rect;
-    done.set_width(rect.width() * share.clamp(0.0, 1.0));
-    if done.width() > 0.5 {
-        p.rect_filled(done, radius::SM, fill);
-    }
+    super::gov_ui::share_bar(ui, rect, share, fill, true);
 }
 
 #[allow(clippy::too_many_arguments)]

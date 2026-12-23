@@ -5,7 +5,8 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::treaty::{Currency, Pledge};
 use bf_ui_kit::theme::{sans, sans_semibold};
-use bf_ui_kit::tokens::{color, radius, size, space};
+use bf_ui_kit::tokens::{radius, size, space};
+use bf_ui_kit::{dossier, figure, ink, surface::Ink};
 use egui::{Rect, RichText, Sense, Ui, vec2};
 
 use super::government::TabContext;
@@ -32,11 +33,11 @@ fn pct(i18n: &I18n, x: f64) -> String {
     crate::text::share_text(i18n, x, 1)
 }
 
-fn standing_color(s: Standing) -> egui::Color32 {
+fn standing_color(ink: &Ink, s: Standing) -> egui::Color32 {
     match s {
-        Standing::Current => color::POSITIVE,
-        Standing::Arrears | Standing::Broken => color::DANGER,
-        Standing::Moratorium => color::ACCENT,
+        Standing::Current => ink.positive,
+        Standing::Arrears | Standing::Broken => ink.danger,
+        Standing::Moratorium => ink.accent,
     }
 }
 
@@ -99,13 +100,10 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
 }
 
 fn scrolled(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug, add: impl FnOnce(&mut Ui)) {
-    egui::ScrollArea::vertical()
-        .id_salt(("ledger", id))
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            ui.set_max_width(ui.available_width() - super::government::SCROLL_GUTTER);
-            add(ui);
-        });
+    dossier::scroll(ui, ("ledger", id), true, |ui| {
+        ui.set_max_width(ui.available_width() - super::government::SCROLL_GUTTER);
+        add(ui);
+    });
 }
 
 fn tables(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
@@ -120,7 +118,7 @@ fn tables(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
             for l in &lines {
                 row(ui, cx, l, &w);
             }
-            totals(ui, cx.i18n, &lines);
+            totals(ui, cx.i18n, &lines, &w);
         }
         bf_ui_kit::gap(ui, space::MD);
     }
@@ -137,22 +135,20 @@ const DOT: f32 = 14.0;
 const GAP: f32 = 10.0;
 
 fn widths(ui: &Ui, i18n: &I18n) -> Widths {
-    let w = |t: String, size: f32| {
-        ui.painter()
-            .layout_no_wrap(t, sans(size), color::TEXT)
-            .size()
-            .x
-    };
+    let wide =
+        |t: String, font: egui::FontId| ui.painter().layout_no_wrap(t, font, ink(ui).text).size().x;
+    let w = |t: String, size: f32| wide(t, sans(size));
+    let typed = |t: String| wide(t, figure(ui, sans(size::SMALL)));
     let money = [999_999_999_999.0, 99_999_999_999.0, 999_999_999.0]
         .into_iter()
-        .map(|x| w(money_short(i18n, x), size::SMALL))
+        .map(|x| typed(money_short(i18n, x)))
         .chain(
             ["ledger-col-balance", "ledger-col-annuity"]
                 .into_iter()
                 .map(|k| w(i18n.tr(k), size::CAPTION)),
         )
         .fold(0.0, f32::max);
-    let years = w("999".into(), size::SMALL).max(w(i18n.tr("ledger-col-years"), size::CAPTION));
+    let years = typed("999".into()).max(w(i18n.tr("ledger-col-years"), size::CAPTION));
     Widths {
         money: money.ceil() + 2.0,
         years: years.ceil() + 2.0,
@@ -193,10 +189,11 @@ fn number(ui: &mut Ui, rect: Rect, text: RichText) {
 
 fn header(ui: &mut Ui, i18n: &I18n, w: &Widths) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::hover());
+    let tone = ink(ui).text_faint;
     let faint = |k: &str| {
         RichText::new(i18n.tr(k))
             .font(sans(size::CAPTION))
-            .color(color::TEXT_FAINT)
+            .color(tone)
     };
     let c = columns(r.shrink2(vec2(space::SM, 0.0)), w);
     cell(ui, c[0], faint("ledger-col-country"), false);
@@ -216,19 +213,26 @@ fn row(ui: &mut Ui, cx: &mut TabContext<'_>, l: &Line, w: &Widths) {
             r,
             radius::SM,
             if selected {
-                color::ACCENT_SOFT
+                ink(ui).accent_soft
             } else {
-                color::SURFACE_HOVER
+                ink(ui).hover
             },
         );
     }
-    let text = |s: String| RichText::new(s).font(sans(size::SMALL)).color(color::TEXT);
+    let tone = ink(ui).text;
+    let font = figure(ui, sans(size::SMALL));
+    let sum = |s: String| RichText::new(s).font(font.clone()).color(tone);
     let c = columns(r.shrink2(vec2(space::SM, 0.0)), w);
-    cell(ui, c[0], text(name), false);
+    cell(
+        ui,
+        c[0],
+        RichText::new(name).font(sans(size::SMALL)).color(tone),
+        false,
+    );
     // The table's sums short ("US$ 673 mi"), whole; the detail has them in full.
-    number(ui, c[1], text(money_short(i18n, l.principal)));
-    number(ui, c[2], text(money_short(i18n, l.annuity)));
-    number(ui, c[3], text(l.years_left.to_string()));
+    number(ui, c[1], sum(money_short(i18n, l.principal)));
+    number(ui, c[2], sum(money_short(i18n, l.annuity)));
+    number(ui, c[3], sum(l.years_left.to_string()));
     // The standing as a coloured dot; its name on hover and in the detail.
     let dot = ui.interact(
         c[4],
@@ -236,7 +240,7 @@ fn row(ui: &mut Ui, cx: &mut TabContext<'_>, l: &Line, w: &Widths) {
         Sense::hover(),
     );
     ui.painter()
-        .circle_filled(c[4].center(), 4.5, standing_color(l.standing));
+        .circle_filled(c[4].center(), 4.5, standing_color(ink(ui), l.standing));
     dot.on_hover_text(i18n.tr(l.standing.key()));
     let typed = keys::item(
         ui,
@@ -250,24 +254,48 @@ fn row(ui: &mut Ui, cx: &mut TabContext<'_>, l: &Line, w: &Widths) {
     }
 }
 
-fn totals(ui: &mut Ui, i18n: &I18n, lines: &[&Line]) {
+/// The totals under the columns they add up, between the lines that close an account; the sums in
+/// full on hover.
+fn totals(ui: &mut Ui, i18n: &I18n, lines: &[&Line], w: &Widths) {
     let sum = |f: fn(&Line) -> f64| lines.iter().map(|l| f(l)).sum::<f64>();
     let arrears = sum(|l| l.arrears);
-    let mut text = i18n.tr_args(
+    let (balance, annuity) = (sum(|l| l.principal), sum(|l| l.annuity));
+    bf_ui_kit::gap(ui, space::XS);
+    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
+    let tone = ink(ui).text;
+    let font = figure(ui, sans(size::SMALL));
+    let typed = |x: f64| {
+        RichText::new(money_short(i18n, x))
+            .font(font.clone())
+            .color(tone)
+    };
+    let c = columns(r.shrink2(vec2(space::SM, 0.0)), w);
+    cell(
+        ui,
+        c[0],
+        RichText::new(i18n.tr("gov-debt-total"))
+            .font(sans_semibold(size::SMALL))
+            .color(tone),
+        false,
+    );
+    number(ui, c[1], typed(balance));
+    number(ui, c[2], typed(annuity));
+    dossier::total_lines(ui, r);
+    resp.on_hover_text(i18n.tr_args(
         "ledger-totals",
         &[
-            ("balance", Arg::String(money(i18n, sum(|l| l.principal)))),
-            ("annuity", Arg::String(money(i18n, sum(|l| l.annuity)))),
+            ("balance", Arg::String(money(i18n, balance))),
+            ("annuity", Arg::String(money(i18n, annuity))),
         ],
-    );
+    ));
+    bf_ui_kit::gap(ui, space::XS);
     if arrears > 0.0 {
-        text.push_str(" · ");
-        text.push_str(&i18n.tr_args(
+        let text = i18n.tr_args(
             "ledger-totals-arrears",
             &[("arrears", Arg::String(money(i18n, arrears)))],
-        ));
+        );
+        bf_ui_kit::small(ui, &text);
     }
-    bf_ui_kit::small(ui, &text);
 }
 
 /// Who owes whom, and by which agreement.
@@ -286,7 +314,7 @@ fn detail_head(ui: &mut Ui, cx: &TabContext<'_>, v: &LedgerView) {
             &[("country", Arg::String(country_name(i18n, &l.other)))],
         ))
         .font(sans_semibold(size::BODY))
-        .color(color::TEXT),
+        .color(ink(ui).text),
     );
     bf_ui_kit::muted(ui, &treaty_name(i18n, &l.treaty));
     bf_ui_kit::gap(ui, space::SM);
@@ -346,7 +374,7 @@ fn detail(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
         ui.label(
             RichText::new(i18n.tr(l.standing.key()))
                 .font(sans(size::SMALL))
-                .color(standing_color(l.standing)),
+                .color(standing_color(ink(ui), l.standing)),
         )
         .on_hover_text(i18n.tr(&format!("{}-tip", l.standing.key())));
     });

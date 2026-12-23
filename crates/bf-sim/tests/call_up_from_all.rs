@@ -186,9 +186,9 @@ fn a_save_of_81_opens() {
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
     assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
-    // The empty custom of small families (95), tension (92), claim memory (91), remainders (90), mood (89), shares (88), livings (87), switches (86), years of the drive (84), farms (83) and
-    // record (82), the last eleven bytes.
-    for _ in 0..11 {
+    // The empty custom of small families (95), rearmament (93), tension (92), claim memory (91), remainders (90), mood (89), shares (88), livings (87), switches (86), years of the drive (84), farms (83) and
+    // record (82), the last twelve bytes.
+    for _ in 0..12 {
         assert_eq!(b.pop(), Some(0));
     }
     b[at..at + 4].copy_from_slice(&81u32.to_le_bytes());
