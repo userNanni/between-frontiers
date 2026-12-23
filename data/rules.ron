@@ -609,6 +609,10 @@
     // `war`, each front gets what the route from the capital carries, by the transport of the
     // states it crosses. Off: the ammunition the market delivered alone.
     supply_path: false,
+    // ES1 (docs/tax-floor.pt-BR.md): a tax cut made with cash to spare is weighed against the
+    // revenue at the historical rates and taken back 0.05 a year once the cash is at the reserve.
+    // Off: weighed against the revenue the cut left, and it stays cut.
+    taxes_climb_back: false,
     // FN17 (`docs/war.pt-BR.md`, "A IA encomenda navios e aviões"): the AI's orders of ships and
     // aircraft take a share of the room over the needs by its threat ratio (peace.ron,
     // ai_orders.threat_share). Needs `ai_budget`. Off: the fixed `share`.

@@ -653,6 +653,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A fazenda ou a fábrica que dá prejuízo troca de método quando o outro perde claramente menos. Desligada, ela só troca quando o outro dá lucro.",
     ),
     (
+        "taxes_climb_back",
+        "O imposto que baixou por sobra de caixa volta. O caixa se compara com a receita que as alíquotas históricas dariam, e quando ele cai ao nível da reserva a correção sobe 0,05 por ano até a carga histórica. Desligada, ele se compara com a receita já cortada, e o imposto fica baixo.",
+    ),
+    (
         "threat_orders",
         "A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente.",
     ),
