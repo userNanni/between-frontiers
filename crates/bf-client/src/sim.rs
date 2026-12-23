@@ -1513,6 +1513,10 @@ fn snapshot_of(
                     v.pull = r.switches.contagion_pull;
                     Some(v)
                 });
+            g.mood = session
+                .player()
+                .and_then(|t| w.countries.iter().position(|(_, c)| c.tag == t))
+                .and_then(|ci| crate::mood_view::read(w, ci, rules.as_ref()?.shares.as_deref()));
             g.foreign_capital = session
                 .player()
                 .and_then(|t| w.countries.iter().position(|(_, c)| c.tag == t))
