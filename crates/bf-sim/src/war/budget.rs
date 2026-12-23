@@ -285,7 +285,12 @@ pub fn plan(
         } else {
             let basic = peace_budget(rule, gdp_week, room_now, target);
             if peace.budget_gap {
-                let fast = gap_budget(rule, room_now, target).max(basic);
+                // Only up: a budget over its target falls at the pace, and the fund with it.
+                let fast = if target > room_now {
+                    gap_budget(rule, room_now, target).max(basic)
+                } else {
+                    basic
+                };
                 let paid =
                     super::rearm::pay(rule, m, gdp_week, threat, fund, (room_now, basic, fast));
                 fund = paid.fund;

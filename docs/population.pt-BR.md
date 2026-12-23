@@ -441,7 +441,8 @@ está na fila de obras.
 
 **Decidido pelo dono em 2026-12-22 (SC1): por conta**, na chave `schools_on_account`. Ela entra desligada
 e neutra; as cinco repetições contra cinco da base, pedidas antes de ir para o perfil `rd1`, estão abaixo.
-Os 24 meses são valor de desenho.
+Os 24 meses são valor de desenho. **Ligada no perfil `rd1` em 2026-12-23**, junto com a `fertility_custom` (NE2;
+`rules-together.pt-BR.md`).
 
 **Só a verba do ensino espera.** O que falta pagar da escola por conta sai da parte do ensino nos meses
 seguintes. Na primeira versão contava como prometido por todas as áreas, e a moradia do país esperava. Medido em
