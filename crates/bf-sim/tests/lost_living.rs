@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use bf_sim::data::GameData;
 use bf_sim::econ::prof;
+use bf_sim::econ::week::own_food_value;
 use bf_sim::game::{GameWorld, Session};
 use bf_sim::save_format::{WORLD_MAGIC, decode_world, encode_world};
 use laplace_schelling::hash::hash_of;
@@ -60,4 +61,35 @@ fn a_save_keeps_who_lost_a_living() {
     let at = WORLD_MAGIC.len();
     b[at..at + 4].copy_from_slice(&86u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
+}
+
+/// RC1 (`own_food_is_income`): the food of the own plot joins the farm income the rule follows,
+/// and nothing else changes.
+#[test]
+fn the_own_food_is_income_of_the_land() {
+    let until = Date::new(1925, 4, 2);
+    let (money, both) = (
+        run("lost_living", until),
+        run("lost_living,own_food_is_income", until),
+    );
+    assert_eq!(hash_of(&money.econ), hash_of(&both.econ));
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let cat = GameData::load(&root).unwrap().catalogue;
+    let grain = cat.goods[usize::from(cat.grain.unwrap())].base_price;
+    let need = cat.needs[cat.staple_need.unwrap()].per_capita;
+    let (mut higher, mut plots) = (0, 0);
+    for (i, r) in both.econ.regions.iter().enumerate() {
+        let food = own_food_value(&cat, r, &both.econ.markets[usize::from(r.market)]);
+        // Never worth more than the staples everyone there needs.
+        let all = need.mul_ratio(r.population(), 1_000_000) * grain;
+        assert!(food >= Fixed::ZERO && food <= all, "{i}: {food:?} {all:?}");
+        let (a, b) = (money.livelihood.regions[i], both.livelihood.regions[i]);
+        assert_eq!(a.laid_off, b.laid_off);
+        assert!(b.trend >= a.trend, "{i}: {a:?} {b:?}");
+        if a.trend > Fixed::ZERO && food / r.population().max(1) > Fixed::from_ratio(1, 10) {
+            plots += 1;
+            higher += usize::from(b.trend > a.trend);
+        }
+    }
+    assert!(plots > 100 && higher == plots, "{higher} of {plots}");
 }

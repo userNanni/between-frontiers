@@ -99,7 +99,18 @@ pub fn show(
             let income = f
                 .income_per_head()
                 .map_or_else(|| "—".into(), |x| crate::text::money_exact(i18n, x));
-            bf_ui_kit::stat_block(ui, &i18n.tr("state-panel-income"), &income, None);
+            let own_food = f.own_food_per_head().map(|x| {
+                i18n.tr_args(
+                    "state-panel-income-own-food",
+                    &[("food", Arg::String(crate::text::money_exact(i18n, x)))],
+                )
+            });
+            bf_ui_kit::stat_block(
+                ui,
+                &i18n.tr("state-panel-income"),
+                &income,
+                own_food.as_deref(),
+            );
             let employed = i18n.tr_args(
                 "state-panel-employed-share",
                 &[(
