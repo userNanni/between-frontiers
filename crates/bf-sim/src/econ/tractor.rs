@@ -21,8 +21,9 @@ use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use serde::{Deserialize, Serialize};
 
 use super::state::Region;
+use super::week::ECON;
 use super::{Catalogue, Economy};
-use crate::game::{ECON, GameWorld};
+use crate::game::GameWorld;
 
 const PPB: i128 = 1_000_000_000;
 /// ln 2, parts per billion.
