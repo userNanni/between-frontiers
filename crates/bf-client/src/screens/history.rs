@@ -179,7 +179,7 @@ fn how(ui: &mut Ui, i18n: &I18n, h: &HistoryView) {
 }
 
 /// H8: the starting rule "historical pressure", or the parts of it on without it.
-fn starting_rule(i18n: &I18n, r: &StartingRule) -> Option<String> {
+pub(super) fn starting_rule(i18n: &I18n, r: &StartingRule) -> Option<String> {
     if r.on {
         return Some(i18n.tr("history-rule-on"));
     }

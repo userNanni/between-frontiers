@@ -81,7 +81,11 @@ saves-new-name-taken = Já existe uma campanha com esse nome.
 saves-new-name-empty = Dê um nome à campanha.
 saves-new-rule-on = As entradas históricas, a pressão da história, o casus belli, as agendas e os personagens entram juntos. O século tende a seguir a história e desvia com o que muda na partida.
 saves-new-rule-off = A história segue as causas simuladas, sem promessa de resultado histórico.
-saves-new-rules-shared = As regras vêm dos arquivos do jogo e valem para todas as campanhas.
+saves-new-rule-choice-on = Pressão histórica
+saves-new-rule-choice-off = Sem pressão histórica
+saves-new-rule-fixed = Vale para a campanha inteira e não muda depois.
+saves-rule-files = regra dos arquivos do jogo
+saves-new-rules-shared = As demais regras vêm dos arquivos do jogo e valem para todas as campanhas.
 saves-new-rules-advanced = { $n ->
     [one] Avançado: 1 regra ligada
    *[other] Avançado: { $n } regras ligadas

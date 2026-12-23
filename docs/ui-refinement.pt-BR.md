@@ -416,16 +416,19 @@ rolagem fica onde estava.
 - **Tela mínima.** O Trilho histórico abre com a regra de partida. Ligada, diz que H2 a H7 estão
   juntas e que só assim o século tende a seguir a história, desviando com a partida. Sem ela,
   lista as partes da H2 a H7 ligadas soltas e avisa que não há promessa de resultado histórico.
-- **Nova campanha, só leitura.** O formulário mostra a regra de partida em vigor, o que ela promete
-  e, em "Avançado" (recolhido), as chaves ligadas pelo nome.
+- **Nova campanha.** O formulário oferece as duas opções, com o que a escolhida promete. Começa no
+  que os arquivos do jogo dizem. Em "Avançado" (recolhido) ficam as chaves ligadas pelo nome.
+- **Onde fica a escolha.** No `campaign.ron` (`SaveMeta::historical_pressure`), só na criação; o
+  save do motor não muda. Todo caminho que abre a campanha passa por `saves::game_data`, que carrega
+  os dados já com a regra. A campanha antiga, sem o campo, segue os arquivos do jogo.
+- **Desligada na campanha e ligada no arquivo.** Sai a regra e o que ela junta. Uma chave da H2 à H7
+  ligada pelo próprio nome (`data/rules.ron`, `BF_PROFILE` ou `BF_RULES`) continua ligada, e o
+  formulário diz quais são.
+- **Campanha salva.** O painel à direita mostra a regra com que ela começou, ou "regra dos arquivos
+  do jogo" nas antigas.
 - **Falta:**
-  - escolher a regra nesse formulário. O jogo relê `data/rules.ron` (e `BF_PROFILE`, `BF_RULES`) a
-    cada abertura, e nem o `campaign.ron` nem o cabeçalho do save guardam regras. É preciso um
-    campo opcional no `SaveMeta` e aplicá-lo depois do `GameData::load` em `screens/game.rs`;
   - os testes do desvio (`tests/deviation.rs`) como explicação no jogo: "o que mudaria se…"
-    com o termo que explica a direção;
-  - mostrar a regra também no menu de salvar e carregar, para saber com que regra a partida
-    começou: depende do mesmo campo no `SaveMeta`.
+    com o termo que explica a direção.
 
 ### A primeira paz espera e a paz segura o par (2a e 3, prints 257 e 258)
 
@@ -445,9 +448,8 @@ rolagem fica onde estava.
     último ano ela pode ficar até dezembro, depois do mês em que a paz deixou de segurar;
   - a proteção também no rascunho de exigência da IA contra o jogador. No painel do país ela já
     aparece, com o mês em que acaba, junto das relações.
-- **Regras sem tela de nova partida.** Confirmado pelo orquestrador em 2026-12-05: a escolha da
-  regra de partida (H8) e das chaves numa tela de nova partida fica para o refinamento final
-  (veja a seção da H8).
+- **Chaves sem escolha na nova partida.** A regra de partida (H8) já se escolhe ao criar a campanha
+  (veja a seção da H8); as demais chaves só aparecem, em "Avançado".
 ### Exército de paz pela turma e reposição (1a e 3b, print 259)
 
 - **Tela mínima.**
