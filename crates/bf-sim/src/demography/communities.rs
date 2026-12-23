@@ -14,7 +14,9 @@ use laplace_schelling::hash::{HashState, StateHasher};
 use serde::{Deserialize, Serialize};
 
 use crate::communities::{CULTURE_FAMILIES, Communities, CommunityId, RELIGION_FAMILIES, RowRule};
-use crate::econ::{Region, prof};
+use crate::econ::{Economy, Region, prof};
+
+use super::{TFR_HIGH, TFR_LOW, Vital};
 
 /// Id of the "other minorities" row.
 pub const OTHERS: CommunityId = CommunityId::MAX;
@@ -501,6 +503,85 @@ impl Diffusion {
                 Fixed::from_raw((s / i128::from(total)) as i64)
             })
             .collect()
+    }
+}
+
+/// How far each language family has gone from the large family to the small one, in
+/// `CUSTOM_WHOLE`ths: 0 at `TFR_HIGH` children per woman, all of it at `TFR_LOW`, by the people of
+/// the family everywhere, at last month's fertility (`Switches::fertility_custom`).
+pub struct Advance {
+    /// By family; the world's mean for a family without people.
+    family: Vec<i32>,
+    world: i32,
+    /// The family of each community.
+    of: Vec<u8>,
+}
+
+impl Advance {
+    pub fn new(
+        table: Option<&CommunityTable>,
+        rows: Option<&[RegionRows]>,
+        econ: &Economy,
+        vital: &[Vital],
+    ) -> Self {
+        let gone = |v: &Vital| -> i128 {
+            if v.tfr <= Fixed::ZERO {
+                return 0;
+            }
+            let x = ((TFR_HIGH - v.tfr) / (TFR_HIGH - TFR_LOW)).clamp(Fixed::ZERO, Fixed::ONE);
+            i128::from(x.raw()) * 1000
+        };
+        let share = |sum: i128, people: i128| (sum / people.max(1)) as i32;
+        let (mut sum, mut people) = (0i128, 0i128);
+        for (r, v) in econ.regions.iter().zip(vital) {
+            let n = i128::from(r.population());
+            sum += gone(v) * n;
+            people += n;
+        }
+        let world = share(sum, people);
+        let mut by = vec![(0i128, 0i128); CULTURE_FAMILIES.len()];
+        if let (Some(table), Some(rows)) = (table, rows) {
+            for (rr, v) in rows.iter().zip(vital) {
+                let g = gone(v);
+                for (id, n) in rr.by_community() {
+                    if let Some(f) = by.get_mut(usize::from(table.family[usize::from(id)])) {
+                        f.0 += g * i128::from(n);
+                        f.1 += i128::from(n);
+                    }
+                }
+            }
+        }
+        Self {
+            family: by
+                .iter()
+                .map(|&(s, n)| if n > 0 { share(s, n) } else { world })
+                .collect(),
+            world,
+            of: table.map_or_else(Vec::new, |t| t.family.clone()),
+        }
+    }
+
+    /// The mean over the people of region `ri` of how far their families have gone.
+    pub fn of(&self, rows: Option<&[RegionRows]>, ri: usize) -> i32 {
+        let (mut sum, mut people) = (0i128, 0i128);
+        for (id, n) in rows
+            .and_then(|r| r.get(ri))
+            .into_iter()
+            .flat_map(RegionRows::by_community)
+        {
+            let gone = self
+                .of
+                .get(usize::from(id))
+                .and_then(|&f| self.family.get(usize::from(f)))
+                .unwrap_or(&self.world);
+            sum += i128::from(*gone) * i128::from(n);
+            people += i128::from(n);
+        }
+        if people > 0 {
+            (sum / people) as i32
+        } else {
+            self.world
+        }
     }
 }
 

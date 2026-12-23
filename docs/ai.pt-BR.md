@@ -285,6 +285,16 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
   duas regras; medir antes de ligar as duas juntas.
   Com `taxes_climb_back` ligada, a receita que essa regra compara com o caixa já inclui a sobretaxa: enquanto
   o país se rearma, o corte de imposto fica mais difícil e a volta às alíquotas históricas, mais fácil.
+- **O rival hostil** (GV2, chave `rival_race`, desligada; precisa de `ai_budget` e só aparece com
+  `peace_budget_pace`). A ameaça multiplica hostilidade e poder, e por isso uma potência do tamanho do rival quase
+  não se arma. Com a chave, a ameaça que o orçamento lê é no mínimo a do maior rival:
+  - **a conta** (`relations::CountryMeasures::race`, de 0 a 1): hostilidade sobre 400 (`race_full`), no máximo 1,
+    vezes o poder do rival sobre o próprio, no máximo 1, vezes o alcance. Vale 1 com `threat_full`;
+  - **o alcance** é inteiro entre vizinhos, entre duas grandes potências e diante de quem tem ogivas; nos outros
+    casos, 300 por mil (`reach_far`);
+  - **conta só o maior rival**, sem somar: muitos inimigos pequenos já estão na ameaça;
+  - o painel do país mostra essa ameaça no orçamento, e a medida de "Poder e relações" continua a somada;
+  - os 400 são valor de desenho, o mesmo limiar que marca um país como inimigo (`enemy_from`).
 - **Ritmo de leitura:** a ameaça é lida uma vez por trimestre (as medidas de relações são quase
   todo o custo, cerca de 12 ms); quem está em guerra replaneja todo mês.
 - **Painel do país**, em "Poder e relações": a meta, o gasto de agora e o piso; o que a segura

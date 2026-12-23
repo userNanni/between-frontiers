@@ -426,7 +426,7 @@ pub fn read_country(
                     tfr: v.tfr.to_f64_lossy(),
                 },
                 terms: d
-                    .fertility_breakdown(econ, c as u16, colony)
+                    .fertility_breakdown(econ, c as u16, colony, &world.family_custom)
                     .iter()
                     .map(Term::from)
                     .collect(),

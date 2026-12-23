@@ -240,6 +240,9 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
 
   Com a regra `fronts` ligada, as duas aparecem juntas e podem discordar: no caso da passada, a
   aba Guerra mostrava "Atacar" e as frentes, "manter".
+- **Objetivo de outro inimigo (print 416).** A lista do objetivo traz todo estado inimigo vizinho
+  da frente: a frente contra a Polônia oferece a Bucovina, da Romênia. Candidato: filtrar pelo
+  inimigo da frente ou dizer o país na linha.
 
 ### Suprimento pela rota (prints 400 e 401, FN1 e FN1b)
 
