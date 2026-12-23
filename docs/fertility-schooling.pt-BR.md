@@ -223,6 +223,48 @@ com ela.
 | Com a China (como estava escrito) | 4,95 | 3,66 | 2,52 |
 | Sem a China (o que vale) | 4,70 | 3,95 | 2,71 |
 
+### Segunda medida, com a contracepção repartida (a versão que ficou)
+
+**Reprova em três dos cinco itens, por pouco em dois deles. O dono decidiu em 2026-12-23 ligá-la no perfil `rd1` junto com
+`schools_on_account`, sabendo das três falhas; isso é um PR à parte, e aqui a chave entra desligada.** Perfil `rd1` com `depot_ammunition`, 60 anos × 5 pares e 101 anos × 3 pares, mesmo critério. Não haverá terceira
+versão: isso foi combinado antes de rodar.
+
+| Critério | Pedido | Medido | |
+|---|---|---|---|
+| 1. Desligada; primeiro mês com ela ligada | igual | igual | passa |
+| 2. Efeito da escola em 1984, filhos a menos por ponto | 0,016 a 0,034 | total 0,040, mediana 0,036 (sem a regra 0,074 e 0,067); quem mais pesa é o México, 13 % | **falha** |
+| 3. África, filhos por mulher | mais em 1984 e nunca menos até 2025 | 1984: 4,49 → 5,28 (real 6,12); de 2016–17 em diante, até 0,11 a menos | **falha** |
+| 4. Mundo sem a China | a menos de 0,4 do real, ou não mais longe que sem a regra | 1950: 5,16 → 5,20 (real 4,70); 1984: 3,53 → 3,86 (3,95); 2015: 2,01 → 2,08 (2,71) | **1950 falha por 0,04** |
+| 5. População do mundo em 1975 | até 3 % | +1,9 %; mediana +0,25 %; quem mais pesa é a URSS, +32 milhões, +7,8 % | passa |
+
+População de 2025, nos mesmos territórios (relato, não meta; a política de filho único da China não está no jogo):
+
+| Bilhões | Real | Sem a regra | Com a regra |
+|---|---:|---:|---:|
+| Com a China | 8,23 | 7,84 (−4,8 %) | 8,69 (+5,5 %) |
+| Sem a China | 6,81 | 5,81 (−14,7 %) | 6,52 (−4,3 %) |
+
+- **Longo prazo.** O combinado era dizer que a regra o piora se, sem a China, o jogo passasse do real em mais de 6 % e
+  ficasse mais longe dele que sem a regra. Não aconteceu: ficou mais perto. Com a China, passa de 4,8 %
+  abaixo do real para 5,5 % acima; a China sozinha tem 144 milhões de pessoas a mais que sem a regra.
+- **Com a regra contra sem ela em 2025:** +10,8 % de gente (mediana +8,1 %; quem mais pesa é a China, +144 milhões,
+  +7,1 %; a URSS tem +17,2 %).
+- **`schools_on_account`** tira 1,08 % da população do mundo de 1984 sem a regra (mediana −0,11 %; México −9,6 %) e 0,29 %
+  com ela (mediana −0,01 %; México −4,5 %).
+- **O que sobra no item 2**, pela mesma conta: 0,023 da escola, 0,012 da contracepção, 0,013 da sobrevivência das
+  crianças, e os outros termos descontam 0,006.
+
+| Previsão, escrita antes de rodar | Medido | |
+|---|---|---|
+| Item 2 perto de 0,033 | total 0,040, mediana 0,036 | errou para baixo, 0,007 no total |
+| África de 1984 acima dos 5,19 da primeira | 5,28 | acertou |
+| População de 2025 acima da primeira (8,53 bilhões, mesmos territórios) | 8,69 | acertou |
+
+**Um termo a estudar depois, fora desta regra.** O mundo pobre do jogo vive mais que o da história quase sem hospital, e isso
+também sustenta população. A suspeita é `MEDICINE_REACH`, os 55 % do remédio moderno que chegam sem hospital nem escola,
+sobre um nível (`H_MODERN`, 0,70) que não depende da renda. Num país pobre de 1984 com 35 % das mães na escola, isso dá
+perto de 20 anos de vida. *Conta, não medida.*
+
 ## Fontes
 
 - Drèze, J.; Murthi, M. *Fertility, Education and Development: Further Evidence from India*. LSE.
