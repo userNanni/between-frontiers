@@ -663,6 +663,83 @@ espaçadas e fracas longe da terra. Não se mexem: o mapa parado não precisa se
 desligado → ligado): 42,7 → 44,3 ms de longe (0,3), 39,3 → 45,2 em 1,05, 39,5 → 46,9 em 1,7,
 41,6 → 50,9 em 2,5 e 41,5 → 52,2 no mais perto (6).
 
+## Cidades
+
+De perto, cada estado mostra uma cidade: quarteirões em volta de um centro, com o casario da região,
+fábricas e porto. É só desenho; a simulação não lê nada daqui. O dado fica em `data/map/cities.ron`
+(851 cidades: estado, nome em português e em inglês, longitude e latitude) e sai de
+`python3 -I tools/cities/cities.py`.
+
+**Qual cidade.** A mais populosa do estado em 1950, no Natural Earth 1:10m (lugares povoados); sem
+número de 1950, a mais populosa de hoje. Há duas exceções:
+
+- **A capital do país em 1925 vence.** Ela é a cidade do estado mesmo quando não é a maior: Ottawa em
+  vez de Toronto (`CAN-ON`), Quito em vez de Guayaquil (`ECU`), Punakha (`BTN`), Jidá em vez de Meca
+  (`SAU-HEJAZ`), Pretória em vez de Joanesburgo (`ZAF-TRANSVAAL`) e Wellington em vez de Auckland
+  (`NZL-NORTH-ISLAND`). Vale a capital que o jogo tem: a da Austrália é Melbourne, então `AUS-FCT`
+  segue a regra geral e mostra Camberra.
+- **Cidade fundada depois de 1925 não entra.** Ficam fora Goiânia (1933), Yellowknife (1936),
+  Gaborone (1965), El Aaiún (1938), a Bhubaneswar nova (1948), Karaganda (1931), Cancún (1970) e
+  Magadan (1929). No lugar vai outra do mesmo estado, escolhida à mão em `tools/cities/chosen.csv`,
+  com o motivo.
+
+**Lugar que falta na fonte.** Asaita (`ETH-DANAKIL`), Saint Peter Port, Saint Helier e Pondichéry têm
+a coordenada do Wikidata, também em `chosen.csv`. Ficam sem cidade 19 estados, quase todos ilhas
+desabitadas ou menores que um texel: `ATC`, `ATF`, `CAN-NT`, `CLP`, `CSI`, `GBR-BOUVET`, `GIB`,
+`HMD`, `IOA`, `IOT`, `NFK`, `NRU`, `PCN`, `PGA`, `SHN`, `SPM`, `UMI`, `USG` e `WLF`.
+
+**Nome.** O de 1925 quando o de hoje é outro: o nome oficial com data do Wikidata (CC0) ou o que o
+dado do jogo já usa. A lista está em `tools/cities/names.csv`.
+
+**Tamanho.** É o da própria cidade, não o das cidades do estado: Londres tinha 7,8 milhões num estado
+de 3,8, e Colônia, 0,4 milhão num de 3,8. O campo `share` de `cities.ron` é a gente da cidade em 1925
+sobre a população urbana que o jogo dá ao estado; o cliente multiplica pela população urbana do mês, e
+a cidade cresce com ela. Acima de 1, a cidade é maior que o estado. A gente de 1925 vem, nesta ordem:
+
+1. dos censos no Wikidata (CC0), entre os dois anos em volta de 1925, a no máximo 25 anos um do outro
+   (`tools/cities/people.csv`);
+2. do número de 1950 do Natural Earth (domínio público), vezes a razão entre 1925 e 1950 das cidades do
+   mesmo país que têm os dois, puxada para a do mundo onde são poucas;
+3. do número de hoje, pela mesma conta, com teto de 300 mil e da população urbana do estado: sem
+   número de 1950 na fonte, a cidade era pequena.
+
+É estimativa para desenhar, não dado da simulação: a fonte ora conta o município, ora a aglomeração.
+Critério: Londres e Nova York na frente; Tóquio, Paris e Berlim depois; Chicago abaixo delas; Viena,
+Buenos Aires e Moscou juntas; Calcutá por último das dez; e Colônia, Southend e Brighton menores que
+todas. `python3 -I tools/cities/cities.py --table` mostra a lista.
+
+O raio cresce com a raiz da população, de 0,36 a 3,6 (vezes 1,5 texel, `city::UNIT`); num estado com
+menos de 10 mil pessoas em cidades não há cidade (`city::radius`). Ela não passa para o outro lado de
+um braço de mar mais largo que meio texel.
+
+**Fábricas e porto.** Vêm da simulação, uma vez por mês (`state_view.rs`). A parte dos
+quarteirões de fora que vira fábrica segue a mão de obra da indústria sobre a força de trabalho das
+cidades do estado. O cais aparece quando o estado tem porto e a cidade encosta na água. Prédios de
+apartamentos entram em 1950 e torres em 1985.
+
+**Como desenha.** `city.rs` monta a forma por regra, sempre igual para a mesma cidade; `cities.rs`
+monta no máximo duas por quadro, quando entram na tela, e desenha todas numa textura própria, com
+profundidade e sombra, só quando a câmera ou uma cidade muda. As casas são muito maiores que na vida
+real, senão não se veriam. Aparecem entre 4 e 6,5 pixels por texel, na lente política e com a mesma
+opção do chão em Ajustes. Para chegar perto delas, a aproximação máxima passou de 6 para 40 pixels por
+texel; sem as divisas vetoriais continua em 6.
+
+## Marcos
+
+Os monumentos ficam em `data/history/monuments.ron`, no formato de `docs/monuments.pt-BR.md`. Os que
+já existiam em 1925 (`origin: Existing`) aparecem sempre; os de depois, só quando construídos no jogo.
+
+O marco vai para a cidade a menos de 3 texels dele ou, sem nenhuma perto, para uma vila própria, com o
+nome de `town`. Fica no seu lugar real ou, se ali houver água ou rio, no ponto livre mais próximo;
+ponte vai para cima do rio mais próximo, atravessada. A altura é de desenho, maior que a real.
+
+O desenho é geometria própria, sem modelo de terceiros: `python3 tools/models/landmarks.py` gera um
+arquivo pequeno (`.mesh`) por marco em `assets/map/models/`, com uma cor por triângulo. Marco sem
+malha aparece como um obelisco.
+
+Vista de topo, uma ponte vira uma tira. Por isso ela cruza o rio em diagonal quando o rio corre de
+leste a oeste, como o Tâmisa.
+
 ## Fronteiras entre estados
 
 `bf-mapgen borders` grava em `assets/map/borders.ron` o comprimento em km da fronteira entre

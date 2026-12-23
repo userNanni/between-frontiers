@@ -64,6 +64,10 @@ pub struct Weights {
     /// own weight; nothing while no tension is kept.
     #[serde(default)]
     pub agenda: i32,
+    /// GF1: the rivalry of two great powers (`rivalry`), a whole term at 1000; nothing while no
+    /// rivalry is kept.
+    #[serde(default)]
+    pub rivalry: i32,
 }
 
 /// `data/diplomacy/relations.ron`.
@@ -122,6 +126,13 @@ pub struct RelationsRules {
     /// `agenda_tension`).
     #[serde(default)]
     pub agenda_tension: Option<crate::agenda_tension::TensionRules>,
+    /// GF1, when two great powers become rivals (`rivalry`, switch `power_rivalry`).
+    #[serde(default)]
+    pub rivalry: Option<crate::rivalry::RivalryRules>,
+    /// GV2: the hostility at which a rival's size weighs whole in the military budget
+    /// (`CountryMeasures::race`); at 0 it never weighs.
+    #[serde(default)]
+    pub race_full: i32,
 }
 
 /// How much a country speaks for its people in a neighbour: the minority term is weighed by it.
@@ -268,6 +279,11 @@ pub struct CountryMeasures {
     pub lost_territory: u32,
     /// Threat, per mille of its own power.
     pub threat: u32,
+    /// GV2: how much its largest hostile rival makes it arm, 0 to 1000: the hostility over
+    /// `race_full`, the rival's power over its own at most whole, and the reach. The largest,
+    /// not the sum: many small enemies do not make one rival. Read by the military budget with
+    /// `Switches::rival_race`.
+    pub race: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -303,6 +319,8 @@ pub struct Terms {
     pub pretext: i32,
     /// GV1: the larger tension of either's agendas against the other.
     pub agenda: i32,
+    /// GF1: the rivalry of two great powers.
+    pub rivalry: i32,
 }
 
 impl Terms {
@@ -318,7 +336,8 @@ impl Terms {
             + self.grievance * w.grievance
             + self.memory * w.memory
             + self.pretext * w.pretext
-            + self.agenda * w.agenda;
+            + self.agenda * w.agenda
+            + self.rivalry * w.rivalry;
         let down = self.trade * w.trade
             + self.agreement * w.agreement
             + self.common_enemy * w.common_enemy
@@ -1107,6 +1126,8 @@ pub fn measure(
                 .agenda_tension
                 .of(a, b)
                 .max(world.agenda_tension.of(b, a));
+            // GF1: two powers of opposed regimes after a shock.
+            t.rivalry = world.rivalry.of(a, b);
             t.trade = scaled(
                 per_mille(
                     flows(usize::from(a), usize::from(b)),
@@ -1193,6 +1214,25 @@ pub fn measure(
                         / 1_000_000
                 })
                 .sum();
+            let race = (0..n as u16)
+                .filter(|&o| o != c && r.race_full > 0)
+                .map(|o| {
+                    let oi = usize::from(o);
+                    let both = cinc[ci] >= r.great_power && cinc[oi] >= r.great_power;
+                    let reach = if is_near(c, o) || both || warheads[oi] {
+                        1000
+                    } else {
+                        u64::from(r.reach_far)
+                    };
+                    let hostile = u64::from(scaled(
+                        rel.hostility(c, o).max(0) as u32,
+                        r.race_full as u32,
+                    ) as u32);
+                    let size = (u64::from(cinc[oi]) * 1000 / own as u64).min(1000);
+                    (hostile * size * reach / 1_000_000) as u32
+                })
+                .max()
+                .unwrap_or(0);
             let lost_all = (0..n)
                 .filter(|&o| o != ci)
                 .map(|o| {
@@ -1223,6 +1263,7 @@ pub fn measure(
                 role,
                 lost_territory: lost_all,
                 threat: (threat * 1000 / own).clamp(0, 1_000_000) as u32,
+                race,
             }
         })
         .collect();
@@ -1256,6 +1297,7 @@ mod tests {
             memory: 0,
             pretext: 0,
             agenda: 0,
+            rivalry: 0,
         }
     }
 
