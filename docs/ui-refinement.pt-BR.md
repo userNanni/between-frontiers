@@ -659,6 +659,12 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
   interruptor ligado por padrão: `MapView::vector` já existe e, desligado, o mapa volta à imagem em
   todas as distâncias.
 
+## Lavoura do mapa de perto
+
+- **O vale do Nilo sai como deserto** (print 454): o clima e a lavoura são por estado, e o vale é uma
+  faixa estreita de estados desérticos. Ideia: dentro do estado, pôr os talhões primeiro perto dos
+  rios e fora do deserto, com a mesma quantidade do dado. Depende dos rios no mapa.
+
 ## Anotados antes
 
 Itens ainda abertos da lista mantida desde 2026-11-19:

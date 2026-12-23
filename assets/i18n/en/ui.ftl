@@ -232,6 +232,7 @@ hud-includes-colonies = Colonies included.
 country-colonies = Colonies
 country-colonies-value = { $population } · { $states } states
 settings-map-relief = Terrain relief on the map
+settings-map-ground = Terrain and farmland on the map up close
 saves-error-load = Could not open the campaign: { $error }
 hud-engine = Simulation day { $tick } · state { $hash }
 
