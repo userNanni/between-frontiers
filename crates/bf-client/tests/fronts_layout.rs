@@ -38,12 +38,14 @@ fn the_fronts_tab_fits() {
     unsafe { std::env::set_var("BF_RULES", "forces,crisis,war,fronts") };
     let session = war_case::at_war(&data);
     let mut failures = Vec::new();
-    for (locale, tab, objective, select, delete) in [
+    for (locale, tab, objective, select, draw, more, delete) in [
         (
             "pt-BR",
             "Frentes",
             ["Objetivo: ", "nenhum"],
             "Selecionar as divisões",
+            "Desenhar no mapa",
+            "Mais opções da frente",
             "Apagar a frente",
         ),
         (
@@ -51,6 +53,8 @@ fn the_fronts_tab_fits() {
             "Fronts",
             ["Objective: ", "none"],
             "Select its divisions",
+            "Draw on the map",
+            "More about the front",
             "Delete the front",
         ),
     ] {
@@ -108,7 +112,26 @@ fn the_fronts_tab_fits() {
         if !click(&mut h, select) {
             failures.push(format!("{locale}: no selection of a front's divisions"));
         }
-        if !click(&mut h, delete) {
+        // A front's buttons are one row: drawing on the map in sight, deleting under the "⋯".
+        h.set_size(egui::vec2(1280.0, 720.0));
+        h.run_steps(4);
+        let all = nodes(&h);
+        if all.iter().any(|n| n.label.contains(delete)) {
+            failures.push(format!("{locale}: the deletion outside the menu"));
+        }
+        let row = |label: &str| {
+            all.iter()
+                .find(|n| n.label.starts_with(label))
+                .map(|n| n.rect)
+        };
+        match (row(label), row(draw), row(select), row(more)) {
+            (Some(o), Some(d), Some(s), Some(m))
+                if [d, s, m]
+                    .iter()
+                    .all(|r| (r.center().y - o.center().y).abs() < 2.0) => {}
+            r => failures.push(format!("{locale}: not one row: {r:?}")),
+        }
+        if !click(&mut h, more) || !click(&mut h, delete) {
             failures.push(format!("{locale}: no delete"));
         }
         for (w, hh) in SIZES {
