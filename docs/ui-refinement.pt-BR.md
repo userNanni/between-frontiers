@@ -699,3 +699,11 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 - **Gráficos das dicas** sem eixo nem anos marcados.
 - **Porcentagem com e sem casa decimal na mesma tela** ("guarnição 100 %" e "100,0 % mantida").
   Na guerra, também "34 %" no apoio e "3,0 %" no movimento, lado a lado.
+- **Cartões das Leis (print 445).** Os cartões brancos de borda arredondada e os dos grupos de
+  interesse ainda parecem de aplicativo, não de pasta. Candidato: fichas presas à folha, sem borda
+  arredondada.
+- **Acompanhamento (print 471).** O painel usa a letra sem serifa em tudo, ao lado da barra do topo
+  em máquina de escrever; a diferença salta em 1920. Candidato: números e títulos datilografados.
+- **Fim da coluna no Orçamento (print 472, 1280).** A última linha da coluna esquerda some no
+  esfumado, e a única barra de rolagem fica longe dela, à direita. Candidato: indicar ali que a
+  página continua.
