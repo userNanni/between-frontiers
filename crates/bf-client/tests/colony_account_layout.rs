@@ -39,25 +39,19 @@ fn open(s: &bf_sim::game::Session, locale: &str) -> (H, std::path::PathBuf) {
 
 /// Waits for `part`, scrolled to it; false when it never shows.
 fn find(h: &mut H, part: &str) -> bool {
-    for _ in 0..400 {
-        let found = match h
-            .query_all(egui_kittest::kittest::by().label_contains(part))
+    let shown = until(h, |h| {
+        h.query_all(egui_kittest::kittest::by().label_contains(part))
             .next()
-        {
-            Some(n) => {
-                n.scroll_to_me();
-                true
-            }
-            None => false,
-        };
-        if found {
-            h.run_steps(4);
-            return true;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(25));
-        h.run_steps(1);
+            .is_some()
+    });
+    if let Some(n) = h
+        .query_all(egui_kittest::kittest::by().label_contains(part))
+        .next()
+    {
+        n.scroll_to_me();
     }
-    false
+    h.run_steps(4);
+    shown
 }
 
 #[test]

@@ -53,14 +53,7 @@ fn top(h: &H, part: &str) -> Option<f32> {
 }
 
 fn wait(h: &mut H, part: &str) -> bool {
-    for _ in 0..400 {
-        if has(h, part) {
-            return true;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(25));
-        h.run_steps(1);
-    }
-    false
+    until(h, |h| has(h, part))
 }
 
 fn click(h: &mut H, part: &str) {
@@ -236,6 +229,7 @@ fn overview_cost() {
     let mut cases = [("peace", peace), ("war", war)].map(|(name, s)| {
         let (mut h, user) = open(&s, "SOV", "pt-BR");
         assert!(wait(&mut h, "Agendas"), "{name}: no overview");
+        // A fixed time on purpose: the frames measured come after the opening's.
         for _ in 0..80 {
             std::thread::sleep(std::time::Duration::from_millis(25));
             h.run_steps(1);

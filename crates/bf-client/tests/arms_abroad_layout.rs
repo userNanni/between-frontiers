@@ -113,6 +113,7 @@ fn steps(h: &mut egui_kittest::Harness<'static, bf_client::App>) {
         std::thread::sleep(std::time::Duration::from_millis(20));
         h.run_steps(1);
     }
+    settle(h);
 }
 
 fn button(h: &egui_kittest::Harness<'static, bf_client::App>, text: &str, nth: usize) -> bool {

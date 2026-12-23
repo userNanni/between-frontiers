@@ -322,6 +322,11 @@ impl State {
         self.sim.snapshot()
     }
 
+    /// Whether the snapshot shows every order given so far ([`SimHandle::settled`]).
+    pub fn settled(&self) -> bool {
+        self.sim.settled()
+    }
+
     /// Writes an automatic restore point before a risky or irreversible decision, when the
     /// player's settings ask for it: the one door for every system that takes such a decision
     /// (a law, freeing territory, accepting an agreement; later war and treaties). Call it
