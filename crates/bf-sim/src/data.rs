@@ -1452,6 +1452,7 @@ impl GameData {
                         && switches.war
                         && switches.negotiation
                         && switches.ai_peace,
+                    rest_as_debt: switches.demand_rest_as_debt,
                 })
             });
         let fight = war.as_ref().filter(|_| switches.war).map(|_| {
@@ -2224,6 +2225,7 @@ impl GameData {
                 state_ids: self.border_rules.state_ids.clone(),
                 neighbours: Arc::new(self.border_rules.neighbours.clone()),
                 ai_declares: false,
+                rest_as_debt: false,
             },
             military: Arc::new(war.military.clone()),
             cat: Arc::clone(&self.catalogue),
