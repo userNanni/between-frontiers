@@ -2393,6 +2393,10 @@ pub struct Switches {
     /// buys nothing for the depot, and the AI's military target goes to zero. Off: its whole
     /// military ceiling fills a depot nobody uses.
     pub no_army_no_orders: bool,
+    /// AE1 C, no army, no purchases (docs/war.pt-BR.md, "Só a compra cortada (AE1 C)"): the first
+    /// half of `no_army_no_orders`. The depot buys nothing, the AI's military target stays, and the
+    /// unspent money stays in the treasury. With both on, `no_army_no_orders` prevails.
+    pub no_army_no_purchases: bool,
     /// The AI's peace budget at the pace of its rule (`war::budget::peace_budget`, docs/ai.pt-BR.md,
     /// "O passo da paz"). Needs `ai_budget`. Off: a month's step rounds to zero, so in peace the
     /// military budget hardly ever rises, and it stops falling before it reaches its target.
@@ -3102,6 +3106,7 @@ impl Switches {
         "depot_ammunition",
         "market_mood",
         "no_army_no_orders",
+        "no_army_no_purchases",
         "peace_budget_pace",
         "founding_army",
         "depot_cap",
@@ -3294,6 +3299,7 @@ impl Switches {
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
             "no_army_no_orders" => self.no_army_no_orders = true,
+            "no_army_no_purchases" => self.no_army_no_purchases = true,
             "peace_budget_pace" => self.peace_budget_pace = true,
             "founding_army" => self.founding_army = true,
             "depot_cap" => self.depot_cap = true,

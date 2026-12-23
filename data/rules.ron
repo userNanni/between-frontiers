@@ -320,6 +320,9 @@
     // ordered buys nothing for the depot, and the AI's military target goes to zero. Off: its
     // whole military ceiling fills a depot nobody uses.
     no_army_no_orders: false,
+    // AE1 C: only the first half of the rule above. The depot buys nothing, the AI's military target
+    // stays, and the unspent money stays in the treasury. Off: as above.
+    no_army_no_purchases: false,
     // The AI's peace budget at the pace of its rule (`war::budget::peace_budget`; IA5: half a point
     // of GDP a year up, a tenth of the gap a month down). Needs ai_budget. Off: a month's step
     // rounds to zero, and in peace the budget hardly ever rises.
