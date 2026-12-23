@@ -2482,6 +2482,12 @@ pub struct Switches {
     /// wear out, for the family keeps it up; one with machines does. It still closes when it
     /// loses money. Off: every private level loses 1.5 % a year.
     pub hand_farms_last: bool,
+    /// FR1 (`econ::setup::first_levels`, docs/rounding.pt-BR.md, "Os níveis que o arredondamento
+    /// perdia (FR1)"): in 1925, where rounding country by country leaves less than half of the
+    /// factories the world asks for of a traded good, their sum is rounded and shared by largest
+    /// remainder. Changes the map of 1925. Off: each country rounds on its own, and a good that
+    /// every country asks a fraction of a factory for starts with none.
+    pub first_levels_by_remainder: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -3301,6 +3307,7 @@ impl Switches {
         "farm_by_land",
         "farm_levels_put_back",
         "hand_farms_last",
+        "first_levels_by_remainder",
         "farm_wage_picks_method",
         "lost_territory",
         "market_orders_trade",
@@ -3443,6 +3450,7 @@ impl Switches {
             "farm_by_land" => self.farm_by_land = true,
             "farm_levels_put_back" => self.farm_levels_put_back = true,
             "hand_farms_last" => self.hand_farms_last = true,
+            "first_levels_by_remainder" => self.first_levels_by_remainder = true,
             "farm_wage_picks_method" => self.farm_wage_picks_method = true,
             "own_plot_is_work" => self.own_plot_is_work = true,
             "seed_state_budget" => self.seed_state_budget = true,
