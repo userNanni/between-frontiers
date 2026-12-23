@@ -470,3 +470,47 @@ impl HashState for CompositionState {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::state::Formation;
+    use super::*;
+
+    /// A conversion from two formations rounds each one's share, and the average of two full
+    /// trainings comes out a thousandth above one. The week's training takes it back to one, with
+    /// the standard of GV3 (`training_by_class`) below one and without it.
+    #[test]
+    fn a_conversion_never_leaves_training_above_complete() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let d = crate::data::GameData::load(&root).unwrap_or_else(|e| panic!("{e}"));
+        let mil = &d.war.as_ref().unwrap().military;
+        let land: Vec<u16> = (0..mil.types.len() as u16)
+            .filter(|&t| mil.types[usize::from(t)].domain == Domain::Land)
+            .collect();
+        let (src, ty) = (land[0], land[1]);
+        let full = |raised| Formation {
+            unit: src,
+            generation: 0,
+            elements: Fixed::from_int(10),
+            colonial: false,
+            called_up: false,
+            equipment: Vec::new(),
+            training: Fixed::ONE,
+            raised,
+        };
+        for standard in [Fixed::ONE, Fixed::from_ratio(1, 2)] {
+            let mut c = CountryWar {
+                formations: vec![full(false), full(true)],
+                ..Default::default()
+            };
+            convert(mil, &mut c, src, (ty, 0), Fixed::from_ratio(1001, 1000));
+            let converted = |c: &CountryWar| {
+                let mut of = c.formations.iter().filter(|f| f.unit == ty);
+                of.next().unwrap().training
+            };
+            assert_eq!(converted(&c), Fixed::from_ratio(1001, 1000), "the rounding");
+            super::super::system::train(mil, &mut c, standard);
+            assert_eq!(converted(&c), Fixed::ONE, "standard {standard:?}");
+        }
+    }
+}
