@@ -34,6 +34,7 @@ struct Uniforms {
 // of each border covers it.
 @group(1) @binding(0) var near_ids: texture_2d<u32>;
 @group(1) @binding(1) var near_borders: texture_2d<f32>;
+@group(1) @binding(2) var near_rivers: texture_2d<f32>;
 
 struct VsOut {
     @builtin(position) pos: vec4<f32>,
@@ -107,6 +108,7 @@ const INK: vec3<f32> = vec3<f32>(0.075, 0.063, 0.051);
 const GOLD: vec3<f32> = vec3<f32>(0.902, 0.757, 0.392);
 const SEA_DEEP: vec3<f32> = vec3<f32>(0.106, 0.180, 0.231);
 const SEA_SHALLOW: vec3<f32> = vec3<f32>(0.255, 0.384, 0.427);
+const RIVER: vec3<f32> = vec3<f32>(0.150, 0.290, 0.385);
 const BEYOND: vec3<f32> = vec3<f32>(0.043, 0.059, 0.078);
 // Country colours are softened toward this paper tone, so the relief reads through them.
 const PAPER: vec3<f32> = vec3<f32>(0.93, 0.89, 0.80);
@@ -150,14 +152,28 @@ fn ground_at(t: vec2<f32>, hill: f32) -> vec3<f32> {
     c = mix(c, vec3<f32>(0.33, 0.44, 0.28), cover.r * 0.45);
     let steep = abs(hill);
     // Plots gather in patches that take about the share of the land under crops, off the slopes.
-    let patchy = value_noise(t * 0.075 + 31.0) * 0.6 + value_noise(t * 0.21 + 5.0) * 0.4;
-    let tilled = smoothstep(-0.05, 0.05, base.a * 0.72 + 0.14 - patchy)
-        * smoothstep(0.02, 0.10, base.a) * (1.0 - smoothstep(0.10, 0.28, steep));
-    if (tilled > 0.0) {
-        let p = plots(t, c);
-        c = mix(c, p.rgb * (1.0 - 0.20 * p.a), tilled * 0.85);
+    let arable = smoothstep(0.02, 0.10, base.a) * (1.0 - smoothstep(0.10, 0.28, steep));
+    if (arable > 0.0) {
+        let patchy = value_noise(t * 0.075 + 31.0) * 0.6 + value_noise(t * 0.21 + 5.0) * 0.4;
+        let tilled = arable * smoothstep(-0.05, 0.05, base.a * 0.72 + 0.14 - patchy);
+        if (tilled > 0.0) {
+            let p = plots(t, c);
+            c = mix(c, p.rgb * (1.0 - 0.20 * p.a), tilled * 0.85);
+        }
     }
     return mix(c, vec3<f32>(0.62, 0.56, 0.47), smoothstep(0.30, 0.75, steep) * 0.6);
+}
+
+// Up close the two bands along the coast give way to ripples: thin lines, further apart and
+// fainter as they leave the shore, broken here and there. `off` is the distance in texels.
+fn ripples(t: vec2<f32>, off: f32) -> f32 {
+    let bent = max(off + (value_noise(t * 0.11) - 0.5) * 2.4, 0.01);
+    let k = sqrt(bent) * 0.95;
+    // How much of `k` a pixel takes, so that the line keeps its width at every zoom.
+    let px = u.texel_per_px * 0.475 / sqrt(bent);
+    let line = 1.0 - smoothstep(px * 0.5, px * 1.5, abs(fract(k) - 0.5));
+    let broken = smoothstep(0.30, 0.55, value_noise(t * 0.19 + 17.0));
+    return line * broken * 0.55 * smoothstep(1.5, 3.5, off) * (1.0 - smoothstep(9.0, 30.0, off));
 }
 
 @fragment
@@ -185,7 +201,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         col = mix(SEA_SHALLOW, SEA_DEEP, smoothstep(0.0, 0.55, d));
         let ring1 = 1.0 - smoothstep(0.0, 0.012, abs(d - 0.06));
         let ring2 = 1.0 - smoothstep(0.0, 0.010, abs(d - 0.14));
-        col = mix(col, SEA_SHALLOW * 1.25, ring1 * 0.35 + ring2 * 0.2);
+        col = mix(col, SEA_SHALLOW * 1.25, (ring1 * 0.35 + ring2 * 0.2) * (1.0 - u.ground));
+        if (u.ground > 0.0 && d < 0.2) {
+            col = mix(col, SEA_SHALLOW * 1.45, ripples(t, d * 160.0) * u.ground);
+        }
         col *= 0.94 + grain * 0.08;
     } else {
         let owner = owner_of(id);
@@ -239,6 +258,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let state_k = 1.0 - smoothstep(1.5, 6.0, u.texel_per_px);
     let province_k = 1.0 - smoothstep(0.6, 2.2, u.texel_per_px);
     if (u.vector == 1u) {
+        if (id != 0u && u.ground > 0.0) {
+            // Under the borders: many of them run along a river.
+            col = mix(col, RIVER, textureLoad(near_rivers, near, 0).r * u.ground * 0.92);
+        }
         let edge = textureLoad(near_borders, near, 0);
         col = mix(col, col * 0.62, province_k * 0.5 * edge.b);
         col = mix(col, col * 0.42, (0.12 + state_k * 0.63) * edge.g);
