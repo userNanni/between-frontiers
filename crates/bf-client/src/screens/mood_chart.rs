@@ -6,9 +6,10 @@
 
 use bf_i18n::{Arg, I18n};
 use bf_sim::econ::mood::MoodCause;
+use bf_ui_kit::surface::Ink;
 use bf_ui_kit::theme::{sans, sans_medium};
-use bf_ui_kit::tokens::{color, radius, size, space};
-use bf_ui_kit::{Button, ButtonSize};
+use bf_ui_kit::tokens::{radius, size, space};
+use bf_ui_kit::{Button, ButtonSize, ink};
 use egui::{Align2, Color32, Id, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 
 use super::budget::pct;
@@ -162,13 +163,10 @@ fn header(ui: &mut Ui, i18n: &I18n, v: &MoodView, open: bool) -> bool {
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
     let name = i18n.tr("mood-heading");
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, open, &name));
+    let i = ink(ui);
     let p = ui.painter();
     if resp.hovered() {
-        p.rect_filled(
-            rect.expand2(vec2(4.0, 0.0)),
-            radius::SM,
-            color::SURFACE_HOVER,
-        );
+        p.rect_filled(rect.expand2(vec2(4.0, 0.0)), radius::SM, i.hover);
     }
     let c = rect.left_center() + vec2(5.0, 0.0);
     let tri = if open {
@@ -178,7 +176,7 @@ fn header(ui: &mut Ui, i18n: &I18n, v: &MoodView, open: bool) -> bool {
     };
     p.add(Shape::convex_polygon(
         tri.map(|(x, y)| c + vec2(x, y)).to_vec(),
-        color::TEXT_MUTED,
+        i.text_muted,
         Stroke::NONE,
     ));
     let name = p.text(
@@ -186,7 +184,7 @@ fn header(ui: &mut Ui, i18n: &I18n, v: &MoodView, open: bool) -> bool {
         Align2::LEFT_CENTER,
         &name,
         sans_medium(size::BODY),
-        color::TEXT,
+        i.text,
     );
     let now = v.home.last().mood;
     p.text(
@@ -194,7 +192,7 @@ fn header(ui: &mut Ui, i18n: &I18n, v: &MoodView, open: bool) -> bool {
         Align2::LEFT_CENTER,
         mood_text(i18n, now),
         sans_medium(size::BODY),
-        color::TEXT,
+        i.text,
     );
     let key = keys::item(ui, 'H', "gov.mood.open".into(), "mood", rect);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -264,19 +262,19 @@ fn sample(ui: &mut Ui, name: &str, dashed: bool) {
     let ends = [rect.left_center(), rect.right_center()];
     if dashed {
         ui.painter()
-            .extend(Shape::dashed_line(&ends, beside_stroke(), 4.0, 3.0));
+            .extend(Shape::dashed_line(&ends, beside_stroke(ink(ui)), 4.0, 3.0));
     } else {
-        ui.painter().line_segment(ends, home_stroke());
+        ui.painter().line_segment(ends, home_stroke(ink(ui)));
     }
     bf_ui_kit::small(ui, name);
 }
 
-fn home_stroke() -> Stroke {
-    Stroke::new(1.6, color::ACCENT)
+fn home_stroke(i: &Ink) -> Stroke {
+    Stroke::new(1.6, i.accent)
 }
 
-fn beside_stroke() -> Stroke {
-    Stroke::new(1.2, color::TEXT)
+fn beside_stroke(i: &Ink) -> Stroke {
+    Stroke::new(1.2, i.text)
 }
 
 /// Years between the marks of the axis, so that they stay some 60 points apart.
@@ -311,14 +309,15 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) -
     let price = Rect::from_min_max(rect.min + vec2(SCALE_W, 0.0), rect.max - vec2(0.0, AXIS_H));
     let span = (last - first).max(1) as f32;
     let x = |at: i32| mood.left() + mood.width() * (at - first) as f32 / span;
+    let i = ink(ui);
     let p = ui.painter().clone();
     for r in [mood, price] {
-        p.rect_filled(r, radius::SM, color::SURFACE_SUNKEN);
+        p.rect_filled(r, radius::SM, i.sunken);
     }
 
     // The years, the same under both.
     let step = year_step(span / 12.0, mood.width());
-    let hair = Stroke::new(1.0, color::BORDER);
+    let hair = Stroke::new(1.0, i.border);
     let mut year = first.div_euclid(12) + 1;
     year += (step - year.rem_euclid(step)) % step;
     while year * 12 <= last {
@@ -332,7 +331,7 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) -
                 Align2::CENTER_TOP,
                 year.to_string(),
                 sans(size::CAPTION),
-                color::TEXT_MUTED,
+                i.text_muted,
             );
         }
         year += step;
@@ -341,29 +340,33 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) -
     // The mood: the hope above the zero and the fear below it.
     let half = mood.height() / 2.0 - 4.0;
     let my = |m: f32| mood.center().y - half * m / 100.0;
-    for (value, tone) in [
-        (100, color::POSITIVE),
-        (0, color::TEXT_MUTED),
-        (-100, color::DANGER),
-    ] {
+    for (value, tone) in [(100, i.positive), (0, i.text_muted), (-100, i.danger)] {
         scale(&p, mood, my(value as f32), &signed(i18n, value), tone);
     }
-    p.hline(
-        mood.x_range(),
-        my(0.0),
-        Stroke::new(1.0, color::BORDER_STRONG),
-    );
+    p.hline(mood.x_range(), my(0.0), Stroke::new(1.0, i.border_strong));
     let line: Vec<(f32, f32)> = v
         .home
         .points
         .iter()
         .map(|q| (x(q.at), q.mood as f32))
         .collect();
-    fill(&p, &line, my);
+    fill(i, &p, &line, my);
     if let Some(b) = beside {
-        draw(&p, b, mood, x, |q| my(q.mood as f32), first, true);
+        draw(
+            i,
+            &p,
+            mood,
+            points(b, first, x, |q| my(q.mood as f32)),
+            true,
+        );
     }
-    draw(&p, &v.home, mood, x, |q| my(q.mood as f32), first, false);
+    draw(
+        i,
+        &p,
+        mood,
+        points(&v.home, first, x, |q| my(q.mood as f32)),
+        false,
+    );
 
     // The price over the value: from zero, with the line of 100 %, where it is worth its profit.
     let top = std::iter::once(&v.home)
@@ -379,24 +382,28 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) -
             price,
             py(value),
             &pct(i18n, f64::from(value), 0),
-            color::TEXT_MUTED,
+            i.text_muted,
         );
     }
     p.hline(
         price.x_range(),
         py(100.0),
-        Stroke::new(1.0, color::BORDER_STRONG),
+        Stroke::new(1.0, i.border_strong),
     );
     if let Some(b) = beside {
-        draw(&p, b, price, x, |q| py(f32::from(q.price)), first, true);
+        draw(
+            i,
+            &p,
+            price,
+            points(b, first, x, |q| py(f32::from(q.price))),
+            true,
+        );
     }
     draw(
+        i,
         &p,
-        &v.home,
         price,
-        x,
-        |q| py(f32::from(q.price)),
-        first,
+        points(&v.home, first, x, |q| py(f32::from(q.price))),
         false,
     );
 
@@ -405,7 +412,7 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) -
     for at in &v.home.crises {
         let cx = x(*at);
         for r in [mood, price] {
-            p.vline(cx, r.y_range(), Stroke::new(1.0, color::DANGER));
+            p.vline(cx, r.y_range(), Stroke::new(1.0, i.danger));
         }
         let c = pos2(cx, mood.top() - 4.0);
         p.add(Shape::convex_polygon(
@@ -414,7 +421,7 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) -
                 c + vec2(4.0, -4.0),
                 c + vec2(0.0, 3.0),
             ],
-            color::DANGER,
+            i.danger,
             Stroke::NONE,
         ));
         let right = cx + 40.0 > mood.right();
@@ -429,7 +436,7 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) -
                 anchor,
                 at.div_euclid(12).to_string(),
                 sans(size::CAPTION),
-                color::TEXT,
+                i.text,
             );
             free = r.right() + 8.0;
             ui.interact(
@@ -454,8 +461,8 @@ fn charts(ui: &mut Ui, i18n: &I18n, v: &MoodView, beside: Option<&MoodSeries>) -
     let crisis = v.home.crises.iter().find(|c| (x(**c) - at.x).abs() <= NEAR);
     let q = v.home.nearest(crisis.copied().unwrap_or(month));
     for (r, y) in [(mood, my(q.mood as f32)), (price, py(f32::from(q.price)))] {
-        p.vline(x(q.at), r.y_range(), Stroke::new(1.0, color::TEXT_MUTED));
-        p.circle_filled(pos2(x(q.at), y), 3.0, color::ACCENT);
+        p.vline(x(q.at), r.y_range(), Stroke::new(1.0, i.text_muted));
+        p.circle_filled(pos2(x(q.at), y), 3.0, i.accent);
     }
     q
 }
@@ -509,13 +516,13 @@ fn scale(p: &egui::Painter, r: Rect, y: f32, text: &str, tone: Color32) {
 }
 
 /// Paints between the mood and its zero, split where the line crosses it.
-fn fill(p: &egui::Painter, line: &[(f32, f32)], y: impl Fn(f32) -> f32) {
+fn fill(i: &Ink, p: &egui::Painter, line: &[(f32, f32)], y: impl Fn(f32) -> f32) {
     let mut mesh = egui::Mesh::default();
     let mut piece = |a: (f32, f32), b: (f32, f32)| {
         let tone = if a.1 + b.1 >= 0.0 {
-            color::POSITIVE
+            i.positive
         } else {
-            color::DANGER
+            i.danger
         }
         .gamma_multiply(0.35);
         let n = mesh.vertices.len() as u32;
@@ -538,26 +545,27 @@ fn fill(p: &egui::Painter, line: &[(f32, f32)], y: impl Fn(f32) -> f32) {
     p.add(Shape::mesh(mesh));
 }
 
-fn draw(
-    p: &egui::Painter,
+/// The recorded months of a country from `first` on, placed on the chart.
+fn points(
     s: &MoodSeries,
-    r: Rect,
+    first: i32,
     x: impl Fn(i32) -> f32,
     y: impl Fn(&MoodAt) -> f32,
-    first: i32,
-    dashed: bool,
-) {
-    let line: Vec<Pos2> = s
-        .points
+) -> Vec<Pos2> {
+    s.points
         .iter()
         .filter(|q| q.at >= first)
         .map(|q| pos2(x(q.at), y(q)))
-        .collect();
+        .collect()
+}
+
+/// The line of the player's country, whole, or of the one beside it, dashed.
+fn draw(i: &Ink, p: &egui::Painter, r: Rect, line: Vec<Pos2>, dashed: bool) {
     let p = p.with_clip_rect(r.intersect(p.clip_rect()));
     if dashed {
-        p.extend(Shape::dashed_line(&line, beside_stroke(), 4.0, 3.0));
+        p.extend(Shape::dashed_line(&line, beside_stroke(i), 4.0, 3.0));
     } else {
-        p.add(Shape::line(line, home_stroke()));
+        p.add(Shape::line(line, home_stroke(i)));
     }
 }
 

@@ -67,7 +67,8 @@ pub mod color {
     pub const BAND: Color32 = Color32::from_rgba_premultiplied(5, 5, 5, 5);
 }
 
-/// The "Atlas and dossier" style: mid-century folders over the desk. No screen uses it yet.
+/// The "Atlas and dossier" style: mid-century folders over the desk. The government window uses it
+/// ([`crate::dossier`]); its content reads its inks from [`crate::surface`].
 ///
 /// Which ink goes on which surface is in the contrast test of this file; a pair that is not there
 /// is not for text. Numbers go on a plain surface, never over [`PAPER_RULE`] or a texture.
@@ -80,6 +81,8 @@ pub mod dossier {
     pub const FOLDER: Color32 = Color32::from_rgb(0xD9, 0xBF, 0x8F);
     /// The tab of a page that is not open.
     pub const FOLDER_TAB: Color32 = Color32::from_rgb(0xC4, 0xA5, 0x6F);
+    /// The edge of a tab and of the card.
+    pub const FOLDER_EDGE: Color32 = Color32::from_rgb(0xA8, 0x8A, 0x57);
     /// The sheet inside the folder and the tab of the open page.
     pub const PAPER: Color32 = Color32::from_rgb(0xEF, 0xEA, 0xDC);
     /// The sheet of the HUD: date, speed and tools.
@@ -91,6 +94,14 @@ pub mod dossier {
     /// The white mount around a flag or a photograph.
     pub const MOUNT: Color32 = Color32::from_rgb(0xF6, 0xF2, 0xE6);
 
+    /// On a sheet: a slip or a button laid on it, a row under the pointer, a well (the track of a
+    /// bar, a pressed button), what is picked, and a warning.
+    pub const PAPER_RAISED: Color32 = MOUNT;
+    pub const PAPER_HOVER: Color32 = Color32::from_rgb(0xE4, 0xDC, 0xC8);
+    pub const PAPER_SUNKEN: Color32 = Color32::from_rgb(0xDD, 0xD5, 0xC0);
+    pub const PAPER_PICKED: Color32 = Color32::from_rgb(0xDC, 0xE1, 0xDF);
+    pub const PAPER_DANGER: Color32 = Color32::from_rgb(0xF0, 0xD6, 0xCB);
+
     pub const INK: Color32 = Color32::from_rgb(0x2A, 0x27, 0x23);
     /// Notes and secondary text on a sheet.
     pub const INK_MUTED: Color32 = Color32::from_rgb(0x5C, 0x55, 0x48);
@@ -100,6 +111,8 @@ pub mod dossier {
     pub const INK_HEADING: Color32 = Color32::from_rgb(0x2F, 0x53, 0x79);
     /// The lighter stroke of a hatched bar of [`INK_HEADING`].
     pub const INK_HEADING_HATCH: Color32 = Color32::from_rgb(0x6F, 0x8C, 0xAB);
+    /// A good figure: a surplus, a group in favour.
+    pub const INK_POSITIVE: Color32 = Color32::from_rgb(0x2A, 0x60, 0x35);
     /// Title and frame of a telegram.
     pub const INK_TELEGRAM: Color32 = Color32::from_rgb(0x7A, 0x2A, 0x22);
 
@@ -111,6 +124,8 @@ pub mod dossier {
 
     /// A pressed or active tool: the ink as the surface.
     pub const ACTIVE: Color32 = INK;
+    /// The same under the pointer.
+    pub const ACTIVE_HOVER: Color32 = Color32::from_rgb(0x45, 0x40, 0x38);
     pub const ON_ACTIVE: Color32 = PAPER;
     pub const ON_ACTIVE_MUTED: Color32 = Color32::from_rgb(0xCF, 0xC7, 0xB2);
 
@@ -330,12 +345,36 @@ mod tests {
             ("heading", INK_HEADING),
             ("stamp", STAMP),
             ("telegram", INK_TELEGRAM),
+            ("positive", INK_POSITIVE),
         ] {
             for (k, s) in sheets.iter().enumerate() {
                 check(&mut wrong, &format!("{name} on sheet {k}"), ink, *s, None);
             }
         }
+        // What lies on the sheet takes every ink a screen may write with.
+        for (k, s) in [
+            PAPER_RAISED,
+            PAPER_HOVER,
+            PAPER_SUNKEN,
+            PAPER_PICKED,
+            PAPER_DANGER,
+        ]
+        .iter()
+        .enumerate()
+        {
+            for (name, ink) in [
+                ("ink", INK),
+                ("muted", INK_MUTED),
+                ("heading", INK_HEADING),
+                ("stamp", STAMP),
+                ("positive", INK_POSITIVE),
+            ] {
+                check(&mut wrong, &format!("{name} on slip {k}"), ink, *s, None);
+            }
+        }
         for (pair, ink, surface) in [
+            ("on active, hover", ON_ACTIVE, ACTIVE_HOVER),
+            ("on heading", ON_ACTIVE, INK_HEADING),
             ("ink on folder", INK, FOLDER),
             ("ink on tab", INK, FOLDER_TAB),
             ("muted on folder", INK_MUTED_ON_FOLDER, FOLDER),

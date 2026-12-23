@@ -9,8 +9,8 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::politics::Scope;
 use bf_ui_kit::theme::{sans, sans_medium, sans_semibold};
-use bf_ui_kit::tokens::{color, radius, size, space};
-use bf_ui_kit::{Button, ButtonSize};
+use bf_ui_kit::tokens::{radius, size, space};
+use bf_ui_kit::{Button, ButtonSize, figure, ink};
 use egui::text::LayoutJob;
 use egui::{Align2, Color32, Rect, Sense, Stroke, Ui, Vec2};
 
@@ -91,20 +91,17 @@ fn column(ui: &mut Ui, id: &str, width: f32, height: f32, add: impl FnOnce(&mut 
     ui.allocate_ui_with_layout(Vec2::new(width, height), layout, |ui| {
         ui.set_width(width);
         ui.set_height(height);
-        egui::ScrollArea::vertical()
-            .id_salt(id)
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                ui.set_width(width - space::MD);
-                ui.spacing_mut().item_spacing = Vec2::new(space::SM, space::SM);
-                add(ui);
-            });
+        bf_ui_kit::dossier::scroll(ui, id, true, |ui| {
+            ui.set_width(width - space::MD);
+            ui.spacing_mut().item_spacing = Vec2::new(space::SM, space::SM);
+            add(ui);
+        });
     });
 }
 
 fn divider_v(ui: &mut Ui, height: f32) {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(1.0, height), Sense::hover());
-    ui.painter().rect_filled(rect, 0, color::BORDER);
+    ui.painter().rect_filled(rect, 0, ink(ui).border);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -116,7 +113,7 @@ fn groups(ui: &mut Ui, i18n: &I18n, view: &LawsView, picked: &mut Picked) {
             ui,
             &i18n.tr("laws-legitimacy"),
             &crate::text::pct_text(i18n, percent(i18n, i32::from(live.legitimacy))),
-            color::TEXT,
+            ink(ui).text,
         );
         if live.movements.is_empty() {
             bf_ui_kit::small(ui, &i18n.tr("laws-movements-none"));
@@ -133,7 +130,7 @@ fn groups(ui: &mut Ui, i18n: &I18n, view: &LawsView, picked: &mut Picked) {
                     "laws-movement-support",
                     &[("value", Arg::String(percent(i18n, i32::from(m.support))))],
                 ),
-                color::ACCENT,
+                ink(ui).accent,
             );
         }
         bf_ui_kit::gap(ui, space::XS);
@@ -178,9 +175,9 @@ fn group_row(
         egui::WidgetInfo::selected(egui::Role::Button, true, selected, label.clone())
     });
     let fill = if selected {
-        color::ACCENT_SOFT
+        ink(ui).accent_soft
     } else if response.hovered() {
-        color::SURFACE_HOVER
+        ink(ui).hover
     } else {
         Color32::TRANSPARENT
     };
@@ -190,20 +187,20 @@ fn group_row(
         painter.rect_filled(
             Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())),
             radius::SM,
-            color::ACCENT,
+            ink(ui).accent,
         );
     }
     let x = rect.left() + space::MD;
     let w = rect.width() - space::MD * 1.5;
     painter.galley(
         egui::pos2(x, rect.top() + 4.0),
-        one_line(ui, title, sans_semibold(size::SMALL), color::TEXT, w),
-        color::TEXT,
+        one_line(ui, title, sans_semibold(size::SMALL), ink(ui).text, w),
+        ink(ui).text,
     );
     let sub = if held {
-        color::TEXT_MUTED
+        ink(ui).text_muted
     } else {
-        color::TEXT_FAINT
+        ink(ui).text_faint
     };
     painter.galley(
         egui::pos2(x, rect.top() + 21.0),
@@ -325,11 +322,11 @@ fn law_card(
     let name = i18n.tr(&format!("law-{key}"));
     let (fill, stroke) = if selected {
         (
-            color::ACCENT_SOFT,
-            Stroke::new(1.0, color::ACCENT.gamma_multiply(0.7)),
+            ink(ui).accent_soft,
+            Stroke::new(1.0, ink(ui).accent.gamma_multiply(0.7)),
         )
     } else {
-        (color::SURFACE_RAISED, Stroke::new(1.0, color::BORDER))
+        (ink(ui).raised, Stroke::new(1.0, ink(ui).border))
     };
     let frame = bf_ui_kit::card_frame()
         .fill(fill)
@@ -342,7 +339,7 @@ fn law_card(
             ui.label(
                 egui::RichText::new(&name)
                     .font(sans_semibold(size::BODY))
-                    .color(color::TEXT),
+                    .color(ink(ui).text),
             );
             if in_force {
                 bf_ui_kit::badge(ui, &i18n.tr("laws-in-force"), bf_ui_kit::Tone::Accent);
@@ -364,7 +361,7 @@ fn law_card(
                 i18n,
                 e.effect,
                 &value_text(i18n, e.effect, e.value),
-                color::TEXT,
+                ink(ui).text,
             );
         }
         let scopes: Vec<String> = view
@@ -381,7 +378,7 @@ fn law_card(
         ui.label(
             egui::RichText::new(scopes.join(" · "))
                 .font(sans(size::CAPTION))
-                .color(color::TEXT_FAINT),
+                .color(ink(ui).text_faint),
         );
     });
     let response = ui.interact(
@@ -406,20 +403,26 @@ fn effect_line(ui: &mut Ui, i18n: &I18n, effect: usize, value: &str, value_color
 
 fn pair_line(ui: &mut Ui, left: &str, right: &str, right_color: Color32) {
     let width = ui.available_width();
-    let right_g =
-        ui.painter()
-            .layout_no_wrap(right.to_owned(), sans_medium(size::SMALL), right_color);
+    // Only the numbers are typed: a value in words would take the name's room.
+    let right_font = if right.chars().any(|c| c.is_ascii_digit()) {
+        figure(ui, sans_medium(size::SMALL))
+    } else {
+        sans_medium(size::SMALL)
+    };
+    let right_g = ui
+        .painter()
+        .layout_no_wrap(right.to_owned(), right_font, right_color);
     let left_w = (width - right_g.size().x - space::MD).max(60.0);
     let left_g = ui.painter().layout(
         left.to_owned(),
         sans(size::SMALL),
-        color::TEXT_MUTED,
+        ink(ui).text_muted,
         left_w,
     );
     let h = left_g.size().y.max(right_g.size().y);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, h), Sense::hover());
     let painter = ui.painter();
-    painter.galley(rect.min, left_g, color::TEXT_MUTED);
+    painter.galley(rect.min, left_g, ink(ui).text_muted);
     painter.galley(
         egui::pos2(rect.right() - right_g.size().x, rect.top()),
         right_g,
@@ -459,9 +462,9 @@ fn stances(ui: &mut Ui, i18n: &I18n, view: &LawsView, law: usize) -> Option<Game
             egui::RichText::new(i18n.tr(reading))
                 .font(sans(size::SMALL))
                 .color(if b.against > b.for_ {
-                    color::DANGER
+                    ink(ui).danger
                 } else {
-                    color::POSITIVE
+                    ink(ui).positive
                 }),
         );
     }
@@ -523,7 +526,7 @@ fn stances(ui: &mut Ui, i18n: &I18n, view: &LawsView, law: usize) -> Option<Game
                 value_text(i18n, c.effect, c.from),
                 value_text(i18n, c.effect, c.to)
             );
-            effect_line(ui, i18n, c.effect, &text, color::TEXT);
+            effect_line(ui, i18n, c.effect, &text, ink(ui).text);
         }
     }
 
@@ -548,13 +551,13 @@ fn stance(ui: &mut Ui, i18n: &I18n, view: &LawsView, s: &Stance) {
     let name = i18n.tr(&format!("ig-{key}"));
     let total = s.total;
     let (word, tone) = match total.signum() {
-        1 => ("laws-stance-for", color::POSITIVE),
-        -1 => ("laws-stance-against", color::DANGER),
-        _ => ("laws-stance-indifferent", color::TEXT_FAINT),
+        1 => ("laws-stance-for", ink(ui).positive),
+        -1 => ("laws-stance-against", ink(ui).danger),
+        _ => ("laws-stance-indifferent", ink(ui).text_faint),
     };
     let frame = egui::Frame::new()
-        .fill(color::SURFACE_SUNKEN)
-        .stroke(Stroke::new(1.0, color::BORDER))
+        .fill(ink(ui).sunken)
+        .stroke(Stroke::new(1.0, ink(ui).border))
         .corner_radius(radius::MD)
         .inner_margin(egui::Margin::symmetric(space::MD as i8, space::SM as i8));
     let inner = frame.show(ui, |ui| {
@@ -581,10 +584,10 @@ fn stance(ui: &mut Ui, i18n: &I18n, view: &LawsView, s: &Stance) {
             ui,
             &name,
             sans_semibold(size::SMALL),
-            color::TEXT,
+            ink(ui).text,
             width - right_g.size().x - space::MD,
         );
-        ui.painter().galley(rect.min, name_g, color::TEXT);
+        ui.painter().galley(rect.min, name_g, ink(ui).text);
         ui.painter().galley(
             egui::pos2(rect.right() - right_g.size().x, rect.top()),
             right_g,
@@ -594,7 +597,7 @@ fn stance(ui: &mut Ui, i18n: &I18n, view: &LawsView, s: &Stance) {
             ui.label(
                 egui::RichText::new(i18n.tr("laws-terms-none"))
                     .font(sans(size::CAPTION))
-                    .color(color::TEXT_FAINT),
+                    .color(ink(ui).text_faint),
             );
         }
         for t in &s.terms {
@@ -623,24 +626,30 @@ fn stance(ui: &mut Ui, i18n: &I18n, view: &LawsView, s: &Stance) {
 
 fn term_line(ui: &mut Ui, left: &str, right: &str) {
     let width = ui.available_width();
-    let right_g = ui
-        .painter()
-        .layout(right.to_owned(), sans(size::HINT), color::TEXT, width * 0.6);
+    let right_g = ui.painter().layout(
+        right.to_owned(),
+        figure(ui, sans(size::HINT)),
+        ink(ui).text,
+        width * 0.6,
+    );
     let left_w = (width - right_g.size().x - space::SM).max(40.0);
-    let left_g = ui
-        .painter()
-        .layout(left.to_owned(), sans(size::HINT), color::TEXT_MUTED, left_w);
+    let left_g = ui.painter().layout(
+        left.to_owned(),
+        sans(size::HINT),
+        ink(ui).text_muted,
+        left_w,
+    );
     let h = left_g.size().y.max(right_g.size().y);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, h), Sense::hover());
     let painter = ui.painter();
-    painter.galley(rect.min, left_g, color::TEXT_MUTED);
+    painter.galley(rect.min, left_g, ink(ui).text_muted);
     let rg = right_g.size();
     painter.galley(
         Align2::RIGHT_TOP
             .anchor_size(egui::pos2(rect.right(), rect.top()), rg)
             .min,
         right_g,
-        color::TEXT,
+        ink(ui).text,
     );
 }
 

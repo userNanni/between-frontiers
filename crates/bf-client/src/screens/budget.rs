@@ -10,7 +10,8 @@ use bf_sim::econ::public::{
 use bf_sim::econ::state::{PUBLIC_CATEGORIES, TAX_CLASSES};
 use bf_sim::game::GameCommand;
 use bf_ui_kit::theme::sans_medium;
-use bf_ui_kit::tokens::{color, size, space};
+use bf_ui_kit::tokens::{size, space};
+use bf_ui_kit::{dossier, figure, ink, on_paper};
 use egui::Ui;
 
 use super::gov_ui::{
@@ -120,13 +121,13 @@ pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
     let balance = v.balance();
     let year = |x: f64| arg(money(i18n, x * WEEKS));
     let share = |x: f64| arg(of_gdp(i18n, x * WEEKS, gdp));
-    let sign = |x: f64, good| if x < 0.0 { color::DANGER } else { good };
+    let sign = |x: f64, good| if x < 0.0 { ink(ui).danger } else { good };
     let figures = [
         (
             "gov-revenue-total",
             money(i18n, revenue * WEEKS),
             Some(revenue),
-            color::TEXT,
+            ink(ui).text,
             i18n.tr_args(
                 "gov-tip-revenue",
                 &[
@@ -141,14 +142,14 @@ pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
             "gov-spending-total",
             money(i18n, spending * WEEKS),
             Some(spending),
-            color::TEXT,
+            ink(ui).text,
             i18n.tr_args("gov-tip-spending", &[("gdp", share(spending))]),
         ),
         (
             "gov-balance",
             signed_money(i18n, balance * WEEKS),
             Some(balance),
-            sign(balance, color::POSITIVE),
+            sign(balance, ink(ui).positive),
             i18n.tr_args(
                 if balance < 0.0 {
                     "gov-tip-deficit"
@@ -168,7 +169,7 @@ pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
             "gov-treasury",
             signed_money(i18n, v.treasury),
             None,
-            sign(v.treasury, color::TEXT),
+            sign(v.treasury, ink(ui).text),
             i18n.tr_args(
                 "gov-tip-treasury",
                 &[
@@ -183,7 +184,7 @@ pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
     ui.spacing_mut().item_spacing.y = space::XS;
     bf_ui_kit::small(ui, &i18n.tr("gov-budget-basis"));
     bf_ui_kit::gap(ui, space::XS);
-    ui.scope(|ui| {
+    let band = ui.scope(|ui| {
         ui.spacing_mut().item_spacing.x = space::LG;
         bf_ui_kit::columns(ui, figures.len(), |cols| {
             for (ui, (label, value, of, tone, tip)) in cols.iter_mut().zip(figures) {
@@ -192,7 +193,7 @@ pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
                     bf_ui_kit::small(ui, &i18n.tr(label));
                     ui.label(
                         egui::RichText::new(value)
-                            .font(sans_medium(size::BODY))
+                            .font(figure(ui, sans_medium(size::BODY)))
                             .color(tone),
                     );
                     if let Some(x) = of.filter(|_| gdp > 0.0) {
@@ -204,7 +205,14 @@ pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
             }
         });
     });
-    bf_ui_kit::divider(ui);
+    if on_paper(ui) {
+        // The totals of the account, between the lines that close one.
+        let rect = band.response.rect.expand2(egui::vec2(0.0, space::XXS));
+        dossier::total_lines(ui, rect);
+        bf_ui_kit::gap(ui, space::SM);
+    } else {
+        bf_ui_kit::divider(ui);
+    }
 }
 
 pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
@@ -369,7 +377,11 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
         );
         Account::new(&i18n.tr(&format!("gov-spend-{k}")), &value, &tip)
             .share(if total > 0.0 { amount / total } else { 0.0 })
-            .bar(if k == 4 { color::DANGER } else { color::ACCENT })
+            .bar(if k == 4 {
+                ink(ui).danger
+            } else {
+                ink(ui).accent
+            })
             .show(ui);
         // Research: the treasury's part is inside public services; the firms pay the rest out of
         // their fund. The law sets the treasury's share; the weight of "Research" among the public
@@ -389,7 +401,7 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
             Account::new(&i18n.tr("gov-spend-research"), &value, &tip)
                 .share(if total > 0.0 { state / total } else { 0.0 })
                 .part()
-                .bar(color::ACCENT)
+                .bar(ink(ui).accent)
                 .show(ui);
         }
     }

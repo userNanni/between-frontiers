@@ -1140,14 +1140,24 @@ pub fn yearly_taxes(m: &mut Market, year: i32, climb_back: bool) {
 /// (`Budget::indirect_rate`), at most [`INDIRECT_CEILING`]; it falls on what the pops buy, so
 /// those who save pay less.
 pub fn cap_taxes(m: &mut Market) {
-    let caps = m.laws.effects[0].tax_caps;
+    let (rates, indirect) = capped_rates(m.laws.effects[0].tax_caps, m.budget.tax_rates);
+    m.budget.tax_rates = rates;
+    m.budget.indirect_rate = indirect;
+}
+
+/// The class rates `rates` under the ceilings `caps`, and the tax on consumption that takes what
+/// they cut ([`cap_taxes`]).
+pub fn capped_rates(
+    caps: [Fixed; TAX_CLASSES],
+    mut rates: [Fixed; TAX_CLASSES],
+) -> ([Fixed; TAX_CLASSES], Fixed) {
     let mut cut = Fixed::ZERO;
-    for (r, cap) in m.budget.tax_rates.iter_mut().zip(caps) {
+    for (r, cap) in rates.iter_mut().zip(caps) {
         let capped = (*r).min(cap);
         cut += *r - capped;
         *r = capped;
     }
-    m.budget.indirect_rate = (cut / TAX_CLASSES as i64).min(INDIRECT_CEILING);
+    (rates, (cut / TAX_CLASSES as i64).min(INDIRECT_CEILING))
 }
 
 /// Highest tax on consumption: the highest rate the historical rule ever asks of the lower

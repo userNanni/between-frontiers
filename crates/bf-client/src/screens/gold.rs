@@ -7,8 +7,8 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::econ::gold::{GoldChoice, Posture, Regime};
 use bf_sim::game::GameCommand;
-use bf_ui_kit::tokens::{color, radius, space};
-use bf_ui_kit::{Button, ButtonSize};
+use bf_ui_kit::tokens::space;
+use bf_ui_kit::{Button, ButtonSize, ink};
 use egui::{Rect, Stroke, Ui, Vec2};
 
 use super::budget::pct;
@@ -211,9 +211,9 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, g: &GoldView) {
         &i18n.tr("gold-reserves-net-tip"),
     )
     .tone(if net < 0.0 {
-        color::DANGER
+        ink(ui).danger
     } else {
-        color::TEXT
+        ink(ui).text
     })
     .show(ui);
 
@@ -227,7 +227,7 @@ fn warn(ui: &mut Ui, text: &str) {
         egui::Label::new(
             egui::RichText::new(text)
                 .font(bf_ui_kit::theme::sans(bf_ui_kit::tokens::size::SMALL))
-                .color(color::DANGER),
+                .color(ink(ui).danger),
         )
         .wrap(),
     );
@@ -244,19 +244,17 @@ fn cover_bar(ui: &mut Ui, i18n: &I18n, g: &GoldView) {
         egui::pos2(rect.left(), rect.center().y - 4.0),
         egui::pos2(rect.right(), rect.center().y + 4.0),
     );
-    let painter = ui.painter();
-    painter.rect_filled(track, radius::SM, color::SURFACE_SUNKEN);
     let tone = if g.cover >= g.legal {
-        color::POSITIVE
+        ink(ui).positive
     } else if g.cover >= g.floor {
-        color::ACCENT
+        ink(ui).accent
     } else {
-        color::DANGER
+        ink(ui).danger
     };
-    let mut fill = track;
-    fill.set_right(x(g.cover));
-    painter.rect_filled(fill, radius::SM, tone);
-    for (v, c) in [(g.floor, color::DANGER), (g.legal, color::TEXT)] {
+    let share = ((x(g.cover) - track.left()) / track.width()).clamp(0.0, 1.0);
+    super::gov_ui::share_bar(ui, track, share, tone, true);
+    let painter = ui.painter();
+    for (v, c) in [(g.floor, ink(ui).danger), (g.legal, ink(ui).text)] {
         painter.line_segment(
             [
                 egui::pos2(x(v), rect.top()),
