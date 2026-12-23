@@ -754,6 +754,24 @@ real, senão não se veriam. Aparecem entre 4 e 6,5 pixels por texel, na lente p
 opção do chão em Ajustes. Para chegar perto delas, a aproximação máxima passou de 6 para 40 pixels por
 texel; sem as divisas vetoriais continua em 6.
 
+## Zonas comerciais
+
+De perto, na lente política, um brilho dourado marca os estados que mais compram e vendem agora. O jogo
+lê isso da simulação uma vez por mês, então as zonas mudam ao longo do século. É só desenho: nada volta
+para a simulação, e a mesma opção do chão em Ajustes desliga.
+
+**Quanto um estado comercia** (`zones::traded`): o que as fábricas e fazendas dele venderam e o que
+usaram na última semana, mais a parte dele, pela renda, no resto que o mercado do país comprou. Tudo aos
+preços do mercado nacional. Só contam bens que viajam: ficam de fora serviços e o que se consome dentro
+do próprio estado.
+
+**Quais aparecem.** Os que fazem pelo menos 0,15 % do comércio de todos os estados, no máximo 60. O brilho
+fica em volta da cidade do estado. O alcance cresce com a raiz da parte dele, até 45 texels e nunca mais
+de 150 pontos da tela; a força, com a raiz da parte dele sobre a do maior.
+
+**Limite.** A simulação não guarda por onde a mercadoria passa. Um porto de passagem, como Roterdã ou
+Singapura, só aparece pelo que o próprio estado produz e consome.
+
 ## Marcos
 
 Os monumentos ficam em `data/history/monuments.ron`, no formato de `docs/monuments.pt-BR.md`. Os que

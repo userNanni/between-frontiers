@@ -10,6 +10,7 @@ pub mod landmark;
 pub mod lens;
 pub mod sea;
 pub mod vector;
+pub mod zones;
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -816,6 +817,17 @@ impl MapView {
             },
         ));
 
+        if uniforms.ground > 0.0 {
+            let painter = ui.painter().with_clip_rect(rect);
+            zones::paint(
+                &painter,
+                rect,
+                &camera,
+                world,
+                &self.cities,
+                uniforms.ground,
+            );
+        }
         if self.show_labels {
             self.paint_labels(ui, rect, &camera, map, names, mode);
             if shown > 0.0 {

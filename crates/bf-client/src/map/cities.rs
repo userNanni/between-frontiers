@@ -249,6 +249,14 @@ impl Cities {
         }
     }
 
+    /// Where the city of a state stands (index in `World::states`), in texels.
+    pub fn of_state(&self, state: usize) -> Option<Pos2> {
+        self.list
+            .iter()
+            .find(|c| c.state == Some(state) && !c.guest && c.town.is_none())
+            .map(|c| Pos2::new(c.at[0], c.at[1]))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
     }
