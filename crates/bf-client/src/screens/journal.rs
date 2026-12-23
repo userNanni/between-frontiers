@@ -749,7 +749,91 @@ pub fn show(
                 });
             return;
         }
+        // UD4: the wars the country is in and the decisions they open, above every other; only with
+        // a war.
+        let war_group = |ui: &mut Ui, window: &mut Window| {
+            let wars = crises.view.map_or(&[][..], |v| &v.wars);
+            let decides = table.war.is_some_and(|w| {
+                !super::scorch::fronts(w).is_empty() || !super::resettle::wars(w).is_empty()
+            });
+            if wars.is_empty() && !decides {
+                return;
+            }
+            bf_ui_kit::heading(ui, &i18n.tr("journal-war-group"));
+            for (k, w) in wars.iter().enumerate() {
+                // Each side by its leader and how many stand with it; all the names in the
+                // tip.
+                let label = i18n.tr_args(
+                    "crisis-war-line",
+                    &[
+                        ("a", I18nArg::String(war_side(i18n, "a", &w.side_a))),
+                        ("b", I18nArg::String(war_side(i18n, "b", &w.side_b))),
+                        ("year", I18nArg::String(w.since.0.to_string())),
+                    ],
+                );
+                // The war's window: its fronts, postures and peace.
+                let mut b = Button::danger(&label).size(ButtonSize::Small).show(ui);
+                if w.side_a.len() > 1 || w.side_b.len() > 1 {
+                    b = b.on_hover_ui(|ui| {
+                        bf_ui_kit::small(ui, &war_names(i18n, &w.side_a));
+                        bf_ui_kit::small(ui, &i18n.tr("crisis-war-against"));
+                        bf_ui_kit::small(ui, &war_names(i18n, &w.side_b));
+                    });
+                }
+                if b.clicked()
+                    || keys::item(
+                        ui,
+                        'G',
+                        format!("journal.war.{}", w.id),
+                        &(k + 1).to_string(),
+                        b.rect,
+                    )
+                {
+                    window.picked = Some(OPEN_WAR.to_owned());
+                }
+            }
+            // Scorched earth: one decision per enemy fought, with its rule on.
+            if let Some(war) = table.war {
+                for (i, (enemy, s)) in super::scorch::fronts(war).into_iter().enumerate() {
+                    let b = Button::secondary(&super::scorch::open_label(i18n, enemy, s))
+                        .size(ButtonSize::Small)
+                        .show(ui);
+                    if b.clicked()
+                        || keys::item(
+                            ui,
+                            'A',
+                            format!("journal.decision.scorch.{enemy}"),
+                            &(i + 1).to_string(),
+                            b.rect,
+                        )
+                    {
+                        window.picked = Some(format!("{SCORCH}{enemy}"));
+                        window.scorch = Default::default();
+                    }
+                }
+                // Resettlement: one decision per colonial war of the player's, with its rule on.
+                for (i, (id, r)) in super::resettle::wars(war).into_iter().enumerate() {
+                    let b = Button::secondary(&super::resettle::open_label(i18n, r))
+                        .size(ButtonSize::Small)
+                        .show(ui);
+                    if b.clicked()
+                        || keys::item(
+                            ui,
+                            'R',
+                            format!("journal.decision.resettle.{id}"),
+                            &(i + 1).to_string(),
+                            b.rect,
+                        )
+                    {
+                        window.picked = Some(format!("{RESETTLE}{id}"));
+                        window.resettle = Default::default();
+                    }
+                }
+            }
+            bf_ui_kit::gap(ui, space::SM);
+        };
         let decisions = |ui: &mut Ui, window: &mut Window| {
+            war_group(ui, window);
             bf_ui_kit::heading(ui, &i18n.tr("decisions-title"));
             bf_ui_kit::small(ui, &i18n.tr("decisions-hint"));
             let b = Button::secondary(&i18n.tr("liberate-title"))
@@ -803,44 +887,6 @@ pub fn show(
                 if b.clicked() || keys::single(ui, "journal.decision.gold", 'U', b.rect) {
                     window.picked = Some(GOLD.to_owned());
                     window.gold = Default::default();
-                }
-            }
-            // Scorched earth: one decision per enemy fought, with its rule on.
-            if let Some(war) = table.war {
-                for (i, (enemy, s)) in super::scorch::fronts(war).into_iter().enumerate() {
-                    let b = Button::secondary(&super::scorch::open_label(i18n, enemy, s))
-                        .size(ButtonSize::Small)
-                        .show(ui);
-                    if b.clicked()
-                        || keys::item(
-                            ui,
-                            'A',
-                            format!("journal.decision.scorch.{enemy}"),
-                            &(i + 1).to_string(),
-                            b.rect,
-                        )
-                    {
-                        window.picked = Some(format!("{SCORCH}{enemy}"));
-                        window.scorch = Default::default();
-                    }
-                }
-                // Resettlement: one decision per colonial war of the player's, with its rule on.
-                for (i, (id, r)) in super::resettle::wars(war).into_iter().enumerate() {
-                    let b = Button::secondary(&super::resettle::open_label(i18n, r))
-                        .size(ButtonSize::Small)
-                        .show(ui);
-                    if b.clicked()
-                        || keys::item(
-                            ui,
-                            'R',
-                            format!("journal.decision.resettle.{id}"),
-                            &(i + 1).to_string(),
-                            b.rect,
-                        )
-                    {
-                        window.picked = Some(format!("{RESETTLE}{id}"));
-                        window.resettle = Default::default();
-                    }
                 }
             }
             // The citizen's status for a colonial community, with `community_support` on.
@@ -920,8 +966,8 @@ pub fn show(
                     }
                 }
             }
-            // With the crisis rule on: demand of the country picked on the map, and the crises
-            // and wars the country is in.
+            // With the crisis rule on: demand of the country picked on the map, and the crises the
+            // country is in.
             if let Some(v) = crises.view {
                 let label = match crises.target {
                     Some(t) => i18n.tr_args(
@@ -943,7 +989,7 @@ pub fn show(
                 if b.clicked() || keys::single(ui, "journal.decision.exigency", 'E', b.rect) {
                     window.picked = Some(CRISIS_DEMAND.to_owned());
                 }
-                if !v.crises.is_empty() || !v.wars.is_empty() || !v.calls.is_empty() {
+                if !v.crises.is_empty() || !v.calls.is_empty() {
                     bf_ui_kit::gap(ui, space::SM);
                     bf_ui_kit::caption(ui, &i18n.tr("crisis-section"));
                 }
@@ -978,38 +1024,6 @@ pub fn show(
                         )
                     {
                         window.picked = Some(format!("{CRISIS}{}", c.id));
-                    }
-                }
-                for (k, w) in v.wars.iter().enumerate() {
-                    // Each side by its leader and how many stand with it; all the names in the
-                    // tip.
-                    let label = i18n.tr_args(
-                        "crisis-war-line",
-                        &[
-                            ("a", I18nArg::String(war_side(i18n, "a", &w.side_a))),
-                            ("b", I18nArg::String(war_side(i18n, "b", &w.side_b))),
-                            ("year", I18nArg::String(w.since.0.to_string())),
-                        ],
-                    );
-                    // The war's window: its fronts, postures and peace.
-                    let mut b = Button::danger(&label).size(ButtonSize::Small).show(ui);
-                    if w.side_a.len() > 1 || w.side_b.len() > 1 {
-                        b = b.on_hover_ui(|ui| {
-                            bf_ui_kit::small(ui, &war_names(i18n, &w.side_a));
-                            bf_ui_kit::small(ui, &i18n.tr("crisis-war-against"));
-                            bf_ui_kit::small(ui, &war_names(i18n, &w.side_b));
-                        });
-                    }
-                    if b.clicked()
-                        || keys::item(
-                            ui,
-                            'G',
-                            format!("journal.war.{}", w.id),
-                            &(k + 1).to_string(),
-                            b.rect,
-                        )
-                    {
-                        window.picked = Some(OPEN_WAR.to_owned());
                     }
                 }
             }
@@ -1501,7 +1515,7 @@ fn agendas(ui: &mut Ui, i18n: &I18n, h: &crate::history_view::HistoryView) {
 
 /// A side of a war in a few words: "France and 3 more". `side` is "a" or "b", for the article
 /// after "against" in Portuguese.
-fn war_side(i18n: &I18n, side: &str, tags: &[String]) -> String {
+pub(super) fn war_side(i18n: &I18n, side: &str, tags: &[String]) -> String {
     let Some(leader) = tags.first() else {
         return String::new();
     };
@@ -1743,6 +1757,9 @@ fn decision(ui: &mut Ui, i18n: &I18n, e: &Entry, confirm: &mut Option<String>, o
         )
     };
     bf_ui_kit::small(ui, &i18n.tr(explain));
+    if !mobilized && e.reserve_home() == Some(0) {
+        bf_ui_kit::small(ui, &i18n.tr("journal-mobilize-no-reserve"));
+    }
     if confirm.as_deref() == Some(e.id.as_str()) {
         ui.horizontal(|ui| {
             let yes = Button::primary(&i18n.tr(sure))

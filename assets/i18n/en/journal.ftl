@@ -132,6 +132,21 @@ journal-change-line = { $from } → { $to }
 journal-force-legitimacy = Legitimacy
 
 outliner-title = Overview
+journal-war-group = War
+outliner-crisis-answer = { $rival } demands: ours to answer
+outliner-crisis-refused = { $rival } refused our demand
+outliner-crisis-refused-line = Ours to declare or back down. Click to see it.
+outliner-answer-line = { $weeks ->
+    [0] Answer this week. Click to see it.
+    [1] Answer within 1 week. Click to see it.
+   *[other] Answer within { $weeks } weeks. Click to see it.
+}
+outliner-war = At war with { $enemy }
+outliner-war-line = Click to open the War window.
+outliner-war-allies = { $allies ->
+    [1] With 1 ally. Click to open the War window.
+   *[other] With { $allies } allies. Click to open the War window.
+}
 outliner-rival-mobilized = { $rival } mobilized in the crisis
 outliner-rival-mobilized-line = We have not. Click to mobilize.
 outliner-rival-mobilized-none = We have not, and have no reserve.

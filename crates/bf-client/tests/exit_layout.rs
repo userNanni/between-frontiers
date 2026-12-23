@@ -1,7 +1,7 @@
 //! FN16: the pacts other countries left read in the agreements screen, and the overview warns
 //! when one was with the player's country: Romania, played, after Yugoslavia broke their pact in
-//! January 1925 (`common/exit_case.rs`). The click opens the agreements screen. Without the
-//! switch, no section and no warning. Both languages, 960 × 540 to 4K.
+//! January 1925 (`common/exit_case.rs`). The click opens the agreements screen, where the ended
+//! agreement's line tells the exit, once (UD3). Without the switch, no warning. Both languages, 960 × 540 to 4K.
 
 mod common;
 use common::layout::*;
@@ -92,15 +92,10 @@ fn the_exit_reads_in_the_overview_and_the_agreements() {
         (
             "pt-BR",
             "Pacto rompido",
-            "Pactos deixados por outros países",
-            "deixou Aliança Romeno-Iugoslava",
+            "Encerrados",
+            "saiu sem aviso, contra",
         ),
-        (
-            "en",
-            "Pact broken",
-            "Pacts other countries left",
-            "left Romanian–Yugoslav Alliance",
-        ),
+        ("en", "Pact broken", "Ended", "left without notice, against"),
     ] {
         let (mut h, user) = open(&s, locale);
         if !wait(&mut h, warning) {
@@ -130,6 +125,12 @@ fn the_exit_reads_in_the_overview_and_the_agreements() {
             failures.push(format!(
                 "{locale}: the click did not open the exits (clicked {clicked})"
             ));
+        }
+        // UD3: told once, on the agreement's line, and not again clause by clause.
+        for again in ["Iugoslávia quebrou", "Yugoslavia broke"] {
+            if has(&h, again) {
+                failures.push(format!("{locale}: the exit again among the breaches"));
+            }
         }
         for (w, hh) in [(960.0, 540.0), (1600.0, 900.0), (3840.0, 2160.0)] {
             h.set_size(egui::vec2(w, hh));

@@ -132,6 +132,21 @@ journal-change-line = { $from } → { $to }
 journal-force-legitimacy = Legitimidade
 
 outliner-title = Acompanhamento
+journal-war-group = Guerra
+outliner-crisis-answer = { $rival } exige: cabe a nós responder
+outliner-crisis-refused = { $rival } recusou a nossa exigência
+outliner-crisis-refused-line = Cabe a nós declarar ou recuar. Clique para ver.
+outliner-answer-line = { $weeks ->
+    [0] Responder nesta semana. Clique para ver.
+    [1] Responder em 1 semana. Clique para ver.
+   *[other] Responder em { $weeks } semanas. Clique para ver.
+}
+outliner-war = Em guerra contra { ART($enemy) }
+outliner-war-line = Clique para abrir a janela Guerra.
+outliner-war-allies = { $allies ->
+    [1] Com 1 aliado. Clique para abrir a janela Guerra.
+   *[other] Com { $allies } aliados. Clique para abrir a janela Guerra.
+}
 outliner-rival-mobilized = { $rival } mobilizou na crise
 outliner-rival-mobilized-line = Nós não. Clique para mobilizar.
 outliner-rival-mobilized-none = Nós não, e não temos reserva.

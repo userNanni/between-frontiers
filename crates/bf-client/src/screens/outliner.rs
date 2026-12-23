@@ -12,9 +12,11 @@ use bf_ui_kit::tokens::{color, radius, size, space};
 use egui::{Align2, Pos2, Rect, Sense, Ui, Vec2};
 
 use super::journal::{one_line, text, tone_color, value};
+use crate::crisis_view::Role;
 use crate::journal::{Journal, Value, WorkLine};
 use crate::sim::Snapshot;
 use crate::world::World;
+use bf_sim::war::Stage;
 
 pub const WIDTH: f32 = 300.0;
 const HEADER_H: f32 = 30.0;
@@ -49,6 +51,8 @@ pub struct Response {
     /// IU3: opens the journal on the forces' agenda with the mobilization asked, waiting for
     /// its confirmation.
     pub ask_mobilize: bool,
+    /// Opens the war window.
+    pub open_war: bool,
 }
 
 pub struct Sources<'a> {
@@ -130,6 +134,7 @@ pub fn show(ui: &mut Ui, rect: Rect, src: Sources<'_>, fold: &mut Fold) -> Respo
         .show(ui, |ui| {
             ui.set_max_width(inner.width() - 10.0);
             let content_top = ui.min_rect().top();
+            crises(ui, &src, &mut out);
             rival_mobilized(ui, &src, &mut out);
             if src.proposals {
                 proposals(ui, &src, &mut out);
@@ -620,37 +625,7 @@ fn proposals(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
                 ("count", Arg::Num(weeks as f64)),
             ],
         );
-        let (rect, resp) = row(ui, 40.0, &title);
-        let p = ui.painter();
-        p.rect_filled(
-            Rect::from_min_size(rect.min + Vec2::new(0.0, 3.0), Vec2::new(3.0, 14.0)),
-            radius::HAIR,
-            color::ACCENT,
-        );
-        let body = Rect::from_min_max(rect.min + Vec2::new(10.0, 0.0), rect.max);
-        let mut cut = paint_line(
-            ui,
-            Rect::from_min_size(body.min, Vec2::new(body.width(), 22.0)),
-            &title,
-            "",
-            None,
-            color::ACCENT,
-        );
-        let p = ui.painter();
-        let (g, line_cut) = one_line(
-            p,
-            &line,
-            sans(size::CAPTION),
-            color::TEXT_MUTED,
-            body.width(),
-        );
-        cut |= line_cut;
-        p.galley(body.min + Vec2::new(0.0, 18.0), g, color::TEXT_MUTED);
-        let resp = if cut {
-            resp.on_hover_text(bf_ui_kit::tooltip_text(&format!("{title}\n{line}")))
-        } else {
-            resp
-        };
+        let resp = notice(ui, &title, &line, color::ACCENT);
         let typed = keys::item(
             ui,
             'Z',
@@ -660,6 +635,99 @@ fn proposals(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
         );
         if resp.clicked() || typed {
             out.open_journal = Some(Some(format!("{}{}", super::journal::RECEIVED, l.id)));
+        }
+    }
+}
+
+/// A notice above the sections: a bar in `tint`, the title and a line under it, cut to the panel
+/// with the whole text in the tip.
+fn notice(ui: &mut Ui, title: &str, line: &str, tint: egui::Color32) -> egui::Response {
+    let (rect, resp) = row(ui, 40.0, title);
+    ui.painter().rect_filled(
+        Rect::from_min_size(rect.min + Vec2::new(0.0, 3.0), Vec2::new(3.0, 14.0)),
+        radius::HAIR,
+        tint,
+    );
+    let body = Rect::from_min_max(rect.min + Vec2::new(10.0, 0.0), rect.max);
+    let first = Rect::from_min_size(body.min, Vec2::new(body.width(), 22.0));
+    let mut cut = paint_line(ui, first, title, "", None, tint);
+    let (font, width) = (sans(size::CAPTION), body.width());
+    let (g, line_cut) = one_line(ui.painter(), line, font, color::TEXT_MUTED, width);
+    cut |= line_cut;
+    ui.painter()
+        .galley(body.min + Vec2::new(0.0, 18.0), g, color::TEXT_MUTED);
+    if cut {
+        resp.on_hover_text(bf_ui_kit::tooltip_text(&format!("{title}\n{line}")))
+    } else {
+        resp
+    }
+}
+
+/// What a crisis or an ally asks of the player and nobody else answers: a demand on the country,
+/// a refused demand of its own, which waits for as long as the player does nothing, and a call to
+/// a war. Then the wars, with the way to their window.
+fn crises(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
+    let Some(v) = src.snap.crises.as_deref() else {
+        return;
+    };
+    let i18n = src.i18n;
+    let danger = tone_color(crate::journal::Tone::Danger);
+    let weeks = |key: &str, n: u16| {
+        let n = f64::from(n);
+        i18n.tr_args(key, &[("weeks", Arg::Num(n))])
+    };
+    for l in &v.crises {
+        let (title, line) = match (l.role, l.stage) {
+            (Role::Target, Stage::Waiting) => (
+                "outliner-crisis-answer",
+                weeks("outliner-answer-line", l.weeks_left),
+            ),
+            (Role::Demander, Stage::Refused) => (
+                "outliner-crisis-refused",
+                i18n.tr("outliner-crisis-refused-line"),
+            ),
+            _ => continue,
+        };
+        let rival = crate::text::country_name(i18n, l.rival());
+        let title = i18n.tr_args(title, &[("rival", Arg::String(rival))]);
+        let resp = notice(ui, &title, &line, danger);
+        let typed = keys::item(ui, 'Z', format!("outliner.crisis.{}", l.id), "C", resp.rect);
+        if resp.clicked() || typed {
+            out.open_journal = Some(Some(format!("{}{}", super::journal::CRISIS, l.id)));
+        }
+    }
+    for c in &v.calls {
+        let title = super::crisis::call_label(i18n, c);
+        let line = weeks("outliner-answer-line", c.weeks_left);
+        let resp = notice(ui, &title, &line, danger);
+        let typed = keys::item(ui, 'Z', format!("outliner.call.{}", c.war), "H", resp.rect);
+        if resp.clicked() || typed {
+            out.open_journal = Some(Some(format!("{}{}", super::journal::CALL, c.war)));
+        }
+    }
+    for w in &v.wars {
+        let (ours, theirs) = if w.side_a.contains(&v.me) {
+            (&w.side_a, &w.side_b)
+        } else {
+            (&w.side_b, &w.side_a)
+        };
+        let title = i18n.tr_args(
+            "outliner-war",
+            &[(
+                "enemy",
+                Arg::String(super::journal::war_side(i18n, "b", theirs)),
+            )],
+        );
+        let line = if ours.len() > 1 {
+            let allies = Arg::Num((ours.len() - 1) as f64);
+            i18n.tr_args("outliner-war-allies", &[("allies", allies)])
+        } else {
+            i18n.tr("outliner-war-line")
+        };
+        let resp = notice(ui, &title, &line, danger);
+        let typed = keys::item(ui, 'Z', format!("outliner.war.{}", w.id), "G", resp.rect);
+        if resp.clicked() || typed {
+            out.open_war = true;
         }
     }
 }
@@ -687,37 +755,7 @@ fn rival_mobilized(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
         } else {
             "outliner-rival-mobilized-none"
         });
-        let (rect, resp) = row(ui, 40.0, &title);
-        let p = ui.painter();
-        p.rect_filled(
-            Rect::from_min_size(rect.min + Vec2::new(0.0, 3.0), Vec2::new(3.0, 14.0)),
-            radius::HAIR,
-            tone_color(crate::journal::Tone::Warning),
-        );
-        let body = Rect::from_min_max(rect.min + Vec2::new(10.0, 0.0), rect.max);
-        let mut cut = paint_line(
-            ui,
-            Rect::from_min_size(body.min, Vec2::new(body.width(), 22.0)),
-            &title,
-            "",
-            None,
-            tone_color(crate::journal::Tone::Warning),
-        );
-        let p = ui.painter();
-        let (g, line_cut) = one_line(
-            p,
-            &line,
-            sans(size::CAPTION),
-            color::TEXT_MUTED,
-            body.width(),
-        );
-        cut |= line_cut;
-        p.galley(body.min + Vec2::new(0.0, 18.0), g, color::TEXT_MUTED);
-        let resp = if cut {
-            resp.on_hover_text(bf_ui_kit::tooltip_text(&format!("{title}\n{line}")))
-        } else {
-            resp
-        };
+        let resp = notice(ui, &title, &line, tone_color(crate::journal::Tone::Warning));
         if can {
             let typed = keys::item(ui, 'Z', format!("outliner.rival.{}", l.id), "M", resp.rect);
             if resp.clicked() || typed {
@@ -755,37 +793,7 @@ fn partner_left(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
             "outliner-partner-left-line",
             &[("country", Arg::String(by))],
         );
-        let (rect, resp) = row(ui, 40.0, &title);
-        let p = ui.painter();
-        p.rect_filled(
-            Rect::from_min_size(rect.min + Vec2::new(0.0, 3.0), Vec2::new(3.0, 14.0)),
-            radius::HAIR,
-            tone_color(crate::journal::Tone::Warning),
-        );
-        let body = Rect::from_min_max(rect.min + Vec2::new(10.0, 0.0), rect.max);
-        let mut cut = paint_line(
-            ui,
-            Rect::from_min_size(body.min, Vec2::new(body.width(), 22.0)),
-            &title,
-            "",
-            None,
-            tone_color(crate::journal::Tone::Warning),
-        );
-        let p = ui.painter();
-        let (g, line_cut) = one_line(
-            p,
-            &line,
-            sans(size::CAPTION),
-            color::TEXT_MUTED,
-            body.width(),
-        );
-        cut |= line_cut;
-        p.galley(body.min + Vec2::new(0.0, 18.0), g, color::TEXT_MUTED);
-        let resp = if cut {
-            resp.on_hover_text(bf_ui_kit::tooltip_text(&format!("{title}\n{line}")))
-        } else {
-            resp
-        };
+        let resp = notice(ui, &title, &line, tone_color(crate::journal::Tone::Warning));
         let typed = keys::item(ui, 'Z', format!("outliner.left.{k}"), "D", resp.rect);
         if resp.clicked() || typed {
             out.open_journal = Some(Some(super::journal::AGREEMENTS.to_owned()));

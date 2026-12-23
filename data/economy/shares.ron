@@ -1,0 +1,43 @@
+// The share market (switch `share_market`, off; docs/confidence.pt-BR.md, "A bolsa").
+//
+// SOURCES: `start` is the rise of share prices from December 1923 to December 1924, our
+// arithmetic on
+//   USA  103 shares, Survey of Current Business, February 1925, p. 143 (US government work);
+//   GBR  security prices, Federal Reserve Bulletin, February 1925, p. 120;
+//   ITA  Federal Reserve Bulletin, March 1925;
+//   CAN  Canada Year Book 1927-28, p. 798 (Statistics Canada Open Licence);
+//   NOR  Statistisk aarbok 1926-27, table 95 (CC BY 4.0);
+//   DEN  Statistisk Aarbog 1926, table 104 (CC BY 4.0), mean of the year.
+// France and Sweden have a source whose licence is not confirmed, and every other country has no
+// source found: they start at zero.
+// `holders` counts the shareholders of Rutterford and Sotiropoulos (Enterprise & Society 18,
+// 2017, table 2: 2.8 % of the people of the United States in 1927, 2.4 % of the British in 1911)
+// as one in each family of four (ours). No source for the other countries: zero.
+//
+// Every other number is a DESIGN VALUE of ours, from the grid of the trial in the document. None
+// was chosen for the year the market falls.
+(
+    // The middle of the three strengths of the trial.
+    hope_push: 5000,
+    pull: 20,
+    hope_months: 12,
+    // The typical buyer of 1929 put down 10 % of the price (Federal Reserve History).
+    credit_cap: 900,
+    credit_draw: 2000,
+    free_sellers: 200,
+    max_move: 400,
+    crash: 400,
+    years_of_profit: 15,
+    start: [
+        ("USA", 105),
+        ("GBR", 42),
+        ("ITA", 413),
+        ("CAN", 60),
+        ("NOR", 148),
+        ("DEN", 50),
+    ],
+    holders: [
+        ("USA", 112),
+        ("GBR", 96),
+    ],
+)

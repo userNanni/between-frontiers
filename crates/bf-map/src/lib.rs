@@ -18,9 +18,11 @@
 //! The deltas run on from the last point of the arc before; the first arc starts from (0, 0).
 
 mod format;
+mod locate;
 mod rings;
 
 pub use format::ReadError;
+pub use locate::Locator;
 pub use rings::{ArcRef, Ring, ring_area};
 
 /// A point in steps of 1/[`Arcs::scale`] of a texel.

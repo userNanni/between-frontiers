@@ -1430,6 +1430,19 @@ fn debt_room_left(m: &Market) -> Option<f64> {
     (full > 0.0).then(|| (f(deficit_room(m)) / full).clamp(0.0, 1.0))
 }
 
+impl Entry {
+    /// The reservists still at home, in the forces' entry.
+    pub fn reserve_home(&self) -> Option<i64> {
+        let f = self.forces.iter().find(|f| f.label.id == RESERVE_HOME)?;
+        match f.value {
+            Some(Value::Count(n)) => Some(n),
+            _ => None,
+        }
+    }
+}
+
+const RESERVE_HOME: &str = "journal-force-reserve";
+
 /// The armed forces: an agenda with one decision, to mobilize or to send the reserve home.
 /// Mobilizing is gradual: the reserve reports over the weeks of the rule, and the entry shows
 /// how much of it has.
@@ -1476,7 +1489,7 @@ fn forces_entry(world: &GameWorld, c: usize, mil: &bf_sim::war::Military, out: &
         helps: true,
     });
     e.forces.push(Force {
-        label: label("journal-force-reserve"),
+        label: label(RESERVE_HOME),
         value: Some(Value::Count(reserve)),
         helps: true,
     });
