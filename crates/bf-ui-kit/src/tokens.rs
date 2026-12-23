@@ -23,7 +23,7 @@ pub mod color {
 
     pub const TEXT: Color32 = Color32::from_rgb(0xEC, 0xE3, 0xCF);
     pub const TEXT_MUTED: Color32 = Color32::from_rgb(0xA9, 0xA0, 0x8E);
-    pub const TEXT_FAINT: Color32 = Color32::from_rgb(0x72, 0x6C, 0x61);
+    pub const TEXT_FAINT: Color32 = Color32::from_rgb(0x9A, 0x94, 0x88);
 
     pub const ACCENT: Color32 = Color32::from_rgb(0xC9, 0xA4, 0x4C);
     pub const ACCENT_HOVER: Color32 = Color32::from_rgb(0xDD, 0xBA, 0x62);
@@ -32,7 +32,7 @@ pub mod color {
     /// Selected rows and active segments.
     pub const ACCENT_SOFT: Color32 = Color32::from_rgba_premultiplied(0x2E, 0x26, 0x12, 0xFF);
 
-    pub const DANGER: Color32 = Color32::from_rgb(0xC8, 0x5A, 0x4C);
+    pub const DANGER: Color32 = Color32::from_rgb(0xD4, 0x7D, 0x71);
     pub const DANGER_SOFT: Color32 = Color32::from_rgb(0x3A, 0x1D, 0x1A);
     pub const POSITIVE: Color32 = Color32::from_rgb(0x7F, 0xB0, 0x72);
 
@@ -260,9 +260,7 @@ mod tests {
         assert!((contrast(Color32::from_gray(0x76), Color32::WHITE) - 4.54).abs() < 0.01);
     }
 
-    /// The inks of today's screens on the surfaces they are drawn on. `Some` is the ratio of a
-    /// pair that was already under the minimum when the test was written: it may not get worse,
-    /// and leaves the list when it is fixed.
+    /// The inks of today's screens on the surfaces they are drawn on.
     #[test]
     fn inks_read_on_todays_surfaces() {
         let surfaces = [
@@ -273,47 +271,32 @@ mod tests {
             ("hover", color::SURFACE_HOVER),
             ("sunken", color::SURFACE_SUNKEN),
         ];
-        let known: [(&str, Color32, [Option<f32>; 5]); 6] = [
-            ("text", color::TEXT, [None; 5]),
-            ("muted", color::TEXT_MUTED, [None; 5]),
-            ("accent", color::ACCENT, [None; 5]),
-            ("positive", color::POSITIVE, [None; 5]),
-            (
-                "faint",
-                color::TEXT_FAINT,
-                [Some(3.3), Some(3.3), Some(2.9), Some(2.6), Some(3.5)],
-            ),
-            (
-                "danger",
-                color::DANGER,
-                [Some(4.1), Some(4.1), Some(3.6), Some(3.3), Some(4.4)],
-            ),
-        ];
         let mut wrong = Vec::new();
-        for (ink, c, floors) in known {
-            for ((surface, s), floor) in surfaces.iter().zip(floors) {
-                check(&mut wrong, &format!("{ink} on {surface}"), c, *s, floor);
+        for (ink, c) in [
+            ("text", color::TEXT),
+            ("muted", color::TEXT_MUTED),
+            ("accent", color::ACCENT),
+            ("positive", color::POSITIVE),
+            ("faint", color::TEXT_FAINT),
+            ("danger", color::DANGER),
+        ] {
+            for (surface, s) in surfaces {
+                check(&mut wrong, &format!("{ink} on {surface}"), c, s);
             }
         }
-        for (pair, ink, surface, floor) in [
-            ("on accent", color::ON_ACCENT, color::ACCENT, None),
-            (
-                "on accent, hover",
-                color::ON_ACCENT,
-                color::ACCENT_HOVER,
-                None,
-            ),
+        for (pair, ink, surface) in [
+            ("on accent", color::ON_ACCENT, color::ACCENT),
+            ("on accent, hover", color::ON_ACCENT, color::ACCENT_HOVER),
             (
                 "on accent, pressed",
                 color::ON_ACCENT,
                 color::ACCENT_PRESSED,
-                None,
             ),
-            ("accent, selected", color::ACCENT, color::ACCENT_SOFT, None),
-            ("text, danger button", color::TEXT, color::DANGER_SOFT, None),
-            ("danger badge", color::DANGER, color::DANGER_SOFT, Some(3.6)),
+            ("accent, selected", color::ACCENT, color::ACCENT_SOFT),
+            ("text, danger button", color::TEXT, color::DANGER_SOFT),
+            ("danger badge", color::DANGER, color::DANGER_SOFT),
         ] {
-            check(&mut wrong, pair, ink, surface, floor);
+            check(&mut wrong, pair, ink, surface);
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
@@ -332,7 +315,7 @@ mod tests {
             ("telegram", INK_TELEGRAM),
         ] {
             for (k, s) in sheets.iter().enumerate() {
-                check(&mut wrong, &format!("{name} on sheet {k}"), ink, *s, None);
+                check(&mut wrong, &format!("{name} on sheet {k}"), ink, *s);
             }
         }
         for (pair, ink, surface) in [
@@ -343,26 +326,15 @@ mod tests {
             ("on active", ON_ACTIVE, ACTIVE),
             ("muted on active", ON_ACTIVE_MUTED, ACTIVE),
         ] {
-            check(&mut wrong, pair, ink, surface, None);
+            check(&mut wrong, pair, ink, surface);
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
-    fn check(
-        wrong: &mut Vec<String>,
-        pair: &str,
-        ink: Color32,
-        surface: Color32,
-        known: Option<f32>,
-    ) {
+    fn check(wrong: &mut Vec<String>, pair: &str, ink: Color32, surface: Color32) {
         let r = contrast(ink, surface);
-        match known {
-            None if r < TEXT => wrong.push(format!("{pair}: {r:.2}, under {TEXT}")),
-            Some(floor) if r < floor => wrong.push(format!("{pair}: {r:.2}, was {floor}")),
-            Some(_) if r >= TEXT => {
-                wrong.push(format!("{pair}: {r:.2} passes now, drop it from the list"));
-            }
-            _ => {}
+        if r < TEXT {
+            wrong.push(format!("{pair}: {r:.2}, under {TEXT}"));
         }
     }
 }
