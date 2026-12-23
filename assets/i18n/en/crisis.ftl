@@ -1,6 +1,6 @@
 # Crisis and declaration (phase 5, slice B), in the Agendas.
 
-crisis-section = Crises and wars
+crisis-section = Crises and calls
 crisis-list = { $by } demands of { $target } · { $stage }
 crisis-title = { $by } demands of { $target }
 crisis-stage-answer = ours to answer

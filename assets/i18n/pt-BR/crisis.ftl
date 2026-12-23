@@ -1,6 +1,6 @@
 # Crise e declaração (fase 5, fatia B), nas Agendas.
 
-crisis-section = Crises e guerras
+crisis-section = Crises e chamados
 crisis-list = { $by } exige { DE($target) } · { $stage }
 crisis-title = { $by } exige { DE($target) }
 crisis-stage-answer = cabe a nós responder

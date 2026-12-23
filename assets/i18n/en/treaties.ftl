@@ -230,6 +230,7 @@ agreements-denounce-breach-yes = Break the agreement
 agreements-keep = Keep the agreement
 agreements-breaches = Breaches
 agreements-breaches-none = No breach touching the country.
+agreements-breaches-only-exits = None besides the exits told under Ended.
 agreements-breach = { $date }: { $by } broke { $clause } ({ $treaty }), against { $harmed }; { $cause }; value: { $value }.
 agreements-cause-held = The country holds a cause against { $country } (value: { $value }).
 agreements-cause-faced = { $country } holds a cause against the country (value: { $value }).
@@ -243,6 +244,8 @@ agreements-reputation-value = { $money } ({ $share } of GDP)
 agreements-us = { $country } (us)
 agreements-ended = Ended
 agreements-ended-line = { $name }: { $parties }, from { $signed } to { $ended }.
+agreements-left = Broken on { $date }: { $by } left without notice, against { $harmed }; breach worth { $value }.
+agreements-left-clauses = Clauses broken: { $clauses }.
 agreements-peace-holds = The peace holds the pair against the AI's crises ({ $countries }): none against us while this agreement holds, nor for { $months ->
     [one] 1 month
    *[other] { $months } months
@@ -263,7 +266,7 @@ agreements-clause-mutual = { $clause }: each party to the others
 agreements-value-unmeasured = not measured yet
 
 # FN16: the pacts other countries left.
-agreements-exits = Pacts other countries left
+agreements-exits = Pacts broken between other countries
 agreements-exits-basis = The AI leaves a security pact whose defence it would not honour. Without notice in the treaty it breaks it, and the breach weighs on its security reputation.
-agreements-exits-none = No pact left.
+agreements-exits-none = None between other countries.
 agreements-exit = { $date }: { $by } left { $treaty }, with { $partners }; breach worth { $value }.

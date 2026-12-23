@@ -47,7 +47,7 @@ pub fn name(i18n: &I18n, a: &AgreementLine) -> String {
     }
 }
 
-fn warn(ui: &mut Ui, text: &str) {
+fn warn(ui: &mut Ui, text: &str) -> egui::Response {
     ui.add(
         egui::Label::new(
             RichText::new(text)
@@ -55,7 +55,7 @@ fn warn(ui: &mut Ui, text: &str) {
                 .color(color::DANGER),
         )
         .wrap(),
-    );
+    )
 }
 
 pub fn show(
@@ -101,11 +101,78 @@ pub fn show(
     for (k, a) in view.in_force.iter().enumerate() {
         agreement(ui, i18n, view, a, k, st, out);
     }
+    // Ended, each with who left it.
+    if !view.ended.is_empty() {
+        bf_ui_kit::gap(ui, space::SM);
+        bf_ui_kit::heading(ui, &i18n.tr("agreements-ended"));
+        for a in &view.ended {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "agreements-ended-line",
+                    &[
+                        ("name", arg(name(i18n, a))),
+                        (
+                            "parties",
+                            arg(names(i18n, &[a.side_a.clone(), a.side_b.clone()].concat())),
+                        ),
+                        ("signed", arg(a.signed.to_string())),
+                        (
+                            "ended",
+                            arg(a.ends.map_or_else(String::new, |y| y.to_string())),
+                        ),
+                    ],
+                ),
+            );
+            for x in &a.left {
+                left(ui, i18n, x);
+            }
+            // 3: the pair still held, until the month the hold runs out (read by the year).
+            if let Some(months) = view.peace_holds {
+                let others = a.held_by_peace(&view.me);
+                if let Some((year, month)) = a.peace_until(months)
+                    && !others.is_empty()
+                    && year >= view_year(view)
+                {
+                    bf_ui_kit::small(
+                        ui,
+                        &i18n.tr_args(
+                            "agreements-peace-held-until",
+                            &[
+                                ("countries", arg(names(i18n, others))),
+                                (
+                                    "until",
+                                    arg(i18n.tr_args(
+                                        "date-month-year",
+                                        &[
+                                            (
+                                                "month",
+                                                arg(i18n.tr(&format!("month-short-{month}"))),
+                                            ),
+                                            ("year", arg(year.to_string())),
+                                        ],
+                                    )),
+                                ),
+                            ],
+                        ),
+                    );
+                }
+            }
+        }
+    }
     // Breaches and causes.
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::heading(ui, &i18n.tr("agreements-breaches"));
     if view.breaches.is_empty() {
-        bf_ui_kit::small(ui, &i18n.tr("agreements-breaches-none"));
+        let left = view.ended.iter().any(|a| !a.left.is_empty());
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr(if left {
+                "agreements-breaches-only-exits"
+            } else {
+                "agreements-breaches-none"
+            }),
+        );
     }
     for b in &view.breaches {
         let clause = b
@@ -144,15 +211,16 @@ pub fn show(
             ),
         );
     }
-    // FN16: the pacts other countries left.
+    // FN16: the pacts between other countries; one with the player's is on its line above.
     if let Some(exits) = &view.exits {
+        let mut others = exits.iter().filter(|x| !x.ours).peekable();
         bf_ui_kit::gap(ui, space::SM);
         bf_ui_kit::heading(ui, &i18n.tr("agreements-exits"));
         bf_ui_kit::small(ui, &i18n.tr("agreements-exits-basis"));
-        if exits.is_empty() {
+        if others.peek().is_none() {
             bf_ui_kit::small(ui, &i18n.tr("agreements-exits-none"));
         }
-        for x in exits {
+        for x in others {
             let line = i18n.tr_args(
                 "agreements-exit",
                 &[
@@ -166,11 +234,7 @@ pub fn show(
                     ("value", arg(value(i18n, x.value))),
                 ],
             );
-            if x.ours {
-                warn(ui, &line);
-            } else {
-                ui.add(egui::Label::new(RichText::new(line).font(sans(size::SMALL))).wrap());
-            }
+            ui.add(egui::Label::new(RichText::new(line).font(sans(size::SMALL))).wrap());
         }
     }
     // Reputation.
@@ -217,62 +281,29 @@ pub fn show(
                 }
             });
     }
-    // Ended.
-    if !view.ended.is_empty() {
-        bf_ui_kit::gap(ui, space::SM);
-        bf_ui_kit::heading(ui, &i18n.tr("agreements-ended"));
-        for a in &view.ended {
-            bf_ui_kit::small(
-                ui,
-                &i18n.tr_args(
-                    "agreements-ended-line",
-                    &[
-                        ("name", arg(name(i18n, a))),
-                        (
-                            "parties",
-                            arg(names(i18n, &[a.side_a.clone(), a.side_b.clone()].concat())),
-                        ),
-                        ("signed", arg(a.signed.to_string())),
-                        (
-                            "ended",
-                            arg(a.ends.map_or_else(String::new, |y| y.to_string())),
-                        ),
-                    ],
-                ),
-            );
-            // 3: the pair still held, until the month the hold runs out (read by the year).
-            if let Some(months) = view.peace_holds {
-                let others = a.held_by_peace(&view.me);
-                if let Some((year, month)) = a.peace_until(months)
-                    && !others.is_empty()
-                    && year >= view_year(view)
-                {
-                    bf_ui_kit::small(
-                        ui,
-                        &i18n.tr_args(
-                            "agreements-peace-held-until",
-                            &[
-                                ("countries", arg(names(i18n, others))),
-                                (
-                                    "until",
-                                    arg(i18n.tr_args(
-                                        "date-month-year",
-                                        &[
-                                            (
-                                                "month",
-                                                arg(i18n.tr(&format!("month-short-{month}"))),
-                                            ),
-                                            ("year", arg(year.to_string())),
-                                        ],
-                                    )),
-                                ),
-                            ],
-                        ),
-                    );
-                }
-            }
-        }
-    }
+}
+
+/// Who left an ended agreement without notice, whom it harmed and what the breach is worth; the
+/// clauses broken in the tip.
+fn left(ui: &mut Ui, i18n: &I18n, x: &crate::agreements_view::ExitLine) {
+    let line = i18n.tr_args(
+        "agreements-left",
+        &[
+            ("date", arg(date_long(i18n, x.date))),
+            ("by", arg(country_name(i18n, &x.by))),
+            ("harmed", arg(names(i18n, &x.partners))),
+            ("value", arg(value(i18n, x.value))),
+        ],
+    );
+    let clauses: Vec<String> = x
+        .clauses
+        .iter()
+        .map(|c| i18n.tr(&format!("clause-{c}")))
+        .collect();
+    warn(ui, &line).on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr_args(
+        "agreements-left-clauses",
+        &[("clauses", arg(clauses.join(", ")))],
+    )));
 }
 
 /// A breach's or a cause's value; the table prices clauses for the harmed later, until then it
