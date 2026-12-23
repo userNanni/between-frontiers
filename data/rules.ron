@@ -671,6 +671,9 @@
     // each when its equipment is delivered, and a new level runs the method it was built for.
     // Off: the whole plant changes on the day it orders the machines.
     switch_by_level: false,
+    // TR1 (docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as saved only the hands
+    // it pays, not its peasants. Off: every hand a machine replaces counts as a wage saved.
+    family_hours_unpaid: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,

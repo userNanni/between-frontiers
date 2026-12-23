@@ -363,7 +363,7 @@ poderia frear; na China adianta a troca em cerca de um ano.
 | **S4** | S3 mais o custo da mão de obra da família na conta da troca | segura também o país pobre com máquina à venda | precisa de fonte para esse custo; depois da S3 |
 
 A S3 vale para fábrica também, pela mesma regra. Medida depois do código: ela não atrasa a
-troca (próxima seção).
+troca (próxima seção). O custo da família, da S4, também não ("A hora da família", adiante).
 
 ### A troca nível a nível (TM1, decidida pelo dono em 2026-12-22: S3)
 
@@ -406,7 +406,8 @@ rodada por caso, sem faixa de ruído.
 dos anos 30. Ligada sozinha, afasta o jogo do que se queria. A etapa seguinte é a S4 (custo da
 mão de obra da família na conta da troca): que ela freie é hipótese, ainda não medida. Até lá, a chave não
 deve entrar no `rd1`.
-Falta medir a renda do camponês com a chave.
+A hora da família foi medida depois, na seção seguinte: não freia. A renda do camponês com a chave também
+está lá.
 
 **O custo.** 2,9 % mais instruções executadas em nove anos (1925 a 1933, um thread, medido pelo contador do
 processador, porque o relógio com a máquina cheia não servia). O save cresce até 0,1 MB: 2,1 contra 2,2 MB em
@@ -415,6 +416,66 @@ processador, porque o relógio com a máquina cheia não servia). O save cresce 
 **O que a tela pode mostrar.** `GameWorld::switching.orders`, por estado e tipo de instalação: método de
 origem e de destino, níveis encomendados, níveis prontos e a parte do equipamento que falta. Exemplo:
 "Iowa, fazendas: 12 de 40 níveis já com trator; faltam 35 % das máquinas".
+
+### A hora da família (TR1, degrau 1)
+
+**A regra.** Chave `family_hours_unpaid`, desligada. Ao pesar uma troca de método, a fazenda deixa de contar
+como salário a hora dos camponeses que ela já tem: a família come trabalhando ou não. Os dois lados da conta
+usam a mesma família, a do método de hoje, e só a mão de obra além dela custa salário. Fábrica não muda.
+
+**A medida.** Perfil `rd1` de antes do #678, 60 anos, cinco repetições por caso. Mediana, com o menor e o
+maior entre parênteses. Fazendas ainda à mão, em janeiro:
+
+| | caso | 1930 | 1935 | 1940 | 1950 |
+|---|---|---:|---:|---:|---:|
+| Mundo | sem chave | 72 % (71–73) | 38 % (37–39) | 24 % (23–25) | 4 % (4–4) |
+| Mundo | hora da família | 72 % (70–72) | 33 % (33–33) | 17 % (17–18) | 2 % (2–2) |
+| Mundo | nível a nível | 65 % (65–65) | 34 % (33–35) | 20 % (20–21) | 6 % (5–6) |
+| Mundo | as duas | 64 % (64–65) | 26 % (25–26) | 10 % (10–11) | 1 % (1–1) |
+| EUA | sem chave | 66 % (66–67) | 11 % (10–16) | 4 % (4–4) | 3 % (3–3) |
+| EUA | hora da família | 66 % (66–66) | 7 % (4–9) | 0 % (0–0) | 0 % (0–0) |
+| Índia britânica | sem chave | 75 % (75–76) | 15 % (14–18) | 7 % (6–12) | 0 % (0–0) |
+| Índia britânica | hora da família | 75 % (71–75) | 6 % (6–9) | 0 % (0–3) | 0 % (0–0) |
+| China | sem chave | 64 % (60–66) | 24 % (20–25) | 13 % (10–14) | 0 % (0–0) |
+| China | hora da família | 63 % (59–64) | 12 % (12–15) | 0 % (0–1) | 0 % (0–0) |
+
+**O resultado é o contrário da hipótese.** A regra não freia: acelera um pouco, no mundo e em cada um desses
+países. O PIB não sente: dos sete números escolhidos antes da rodada, nenhum passa do ruído.
+
+**Por quê** (conta feita com os dados do jogo, não medida na rodada). Aos preços de base, um nível de trigo à
+mão rende 4,20 milhões por ano, já sem os insumos. Com trator rende 5,44 milhões, e com trator e adubo, 7,52
+milhões. Trator e combustível custam 16 mil. A troca exige ganho de 10 %, e a colheita sozinha já passa disso:
+
+1. Com a família de graça, o trator com adubo ganha a qualquer salário. A mão de obra poupada nunca decidiu
+   essa troca.
+2. A regra antiga só recusava a máquina num caso: salário tão alto, ou grão tão barato, que até a fazenda com
+   trator daria prejuízo. Foi essa recusa que a chave tirou. Que seja ela a causa da pressa é inferência.
+
+**A renda do camponês.** Renda real por pessoa em julho de 1933, com julho de 1929 = 100:
+
+| | sem chave | hora da família | nível a nível | as duas |
+|---|---:|---:|---:|---:|
+| EUA | 15 (14–34) | 9 (9–15) | 55 (53–57) | 10 (9–13) |
+| Índia britânica | 43 (41–47) | 40 (36–42) | 46 (43–50) | 40 (38–45) |
+| China | 35 (35–39) | 27 (25–31) | 47 (46–50) | 34 (33–34) |
+| Itália | 29 (14–32) | 24 (15–34) | 49 (38–49) | 38 (33–47) |
+| Alemanha | 26 (26–29) | 24 (24–24) | 33 (32–39) | 29 (26–31) |
+| França | 85 (81–93) | 87 (84–92) | 97 (93–100) | 91 (85–96) |
+| Japão | 62 (53–66) | 75 (64–86) | 47 (45–59) | 49 (38–65) |
+| Brasil | 83 (74–93) | 83 (72–84) | 82 (75–86) | 82 (71–87) |
+
+A hora da família piora a renda na China e na Alemanha; nos outros as faixas se tocam. A troca nível a nível
+ajuda nos EUA, na China, na Itália e na Alemanha.
+
+**Em aberto.** Sem chave nenhuma, a renda do camponês em 1950 fica entre 7 (Japão) e 36 (Índia, Brasil),
+contra 100 em 1929. Falta ver se é gente que ficou sem fazenda ou queda de quem ainda planta.
+
+**Conclusão.** Sozinha, a chave não serve e fica fora do `rd1`. Ela só pode frear quando a máquina deixar de
+trazer colheita de graça: é o degrau 2, com preço e combustível do trator pela fonte e sem os 30 % a mais. As
+duas serão medidas separadas e juntas.
+
+**O que a tela pode mostrar.** Nada novo: a regra só muda a decisão, e o estado da troca já está em
+`GameWorld::switching`.
 
 ## Fontes e direitos
 
