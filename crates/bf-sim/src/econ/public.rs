@@ -1085,7 +1085,12 @@ pub const ADJUST_CEILING: Fixed = milli(2200);
 /// answers to the cost of the debt: a step up when interest takes more than 12 % of revenue,
 /// two when it takes more than a quarter or the treasury could not borrow (cash below zero),
 /// and a step down with little debt, cheap interest and cash half again above the reserve.
-pub fn yearly_taxes(m: &mut Market, year: i32) {
+///
+/// With `climb_back` (`Switches::taxes_climb_back`, ES1, docs/tax-floor.pt-BR.md) a cut is not for
+/// good. The cash is held against the revenue this economy gives at the historical rates, so a cut,
+/// which lowers the revenue, does not call for the next one; and once the cash is back at the
+/// reserve the correction climbs a step a year to the historical rates.
+pub fn yearly_taxes(m: &mut Market, year: i32, climb_back: bool) {
     let interest = super::money::interest_share(m);
     let debt_ratio = if m.gdp_last_year > Fixed::ZERO {
         m.budget.debt / m.gdp_last_year
@@ -1095,15 +1100,25 @@ pub fn yearly_taxes(m: &mut Market, year: i32) {
     let b = &mut m.budget;
     let yearly = b.revenue_avg * 52;
     if yearly > Fixed::ZERO {
+        let full = if climb_back && b.adjust < Fixed::ONE {
+            yearly / b.adjust.max(ADJUST_FLOOR)
+        } else {
+            yearly
+        };
         let step = if interest > milli(250) || m.treasury < Fixed::ZERO {
             milli(100)
         } else if interest > milli(120) {
             milli(50)
         } else if interest < milli(40)
             && debt_ratio < milli(400)
-            && m.treasury > yearly.mul_ratio(3, 8)
+            && m.treasury > full.mul_ratio(3, 8)
         {
             -milli(50)
+        } else if climb_back
+            && b.adjust < Fixed::ONE
+            && m.treasury <= full.mul_ratio(RESERVE_WEEKS, 52)
+        {
+            milli(50).min(Fixed::ONE - b.adjust)
         } else {
             Fixed::ZERO
         };
@@ -1162,24 +1177,62 @@ mod tests {
         let mut m = Market::empty(0);
         m.budget.revenue_avg = Fixed::from_int(100);
         m.budget.interest = Fixed::from_int(15);
-        yearly_taxes(&mut m, 1950);
+        yearly_taxes(&mut m, 1950, false);
         assert_eq!(m.budget.adjust, milli(1050));
         assert!(m.budget.tax_rates[0] > historical_rates(1950)[0]);
         // Cash it could not borrow counts twice.
         m.budget.interest = Fixed::ZERO;
         m.treasury = Fixed::from_int(-10);
-        yearly_taxes(&mut m, 1950);
+        yearly_taxes(&mut m, 1950, false);
         assert_eq!(m.budget.adjust, milli(1150));
         m.treasury = Fixed::from_int(5000);
-        yearly_taxes(&mut m, 1950);
-        yearly_taxes(&mut m, 1950);
-        yearly_taxes(&mut m, 1950);
+        yearly_taxes(&mut m, 1950, false);
+        yearly_taxes(&mut m, 1950, false);
+        yearly_taxes(&mut m, 1950, false);
         assert_eq!(m.budget.adjust, milli(1000));
         // Rates the player set are kept.
         m.budget.tax_auto = false;
         m.budget.tax_rates = [milli(10); TAX_CLASSES];
-        yearly_taxes(&mut m, 1960);
+        yearly_taxes(&mut m, 1960, false);
         assert_eq!(m.budget.tax_rates, [milli(10); TAX_CLASSES]);
+    }
+
+    /// ES1: a cut stops when the cash no longer covers the historical revenue, and is taken back a
+    /// step a year once the cash is at the reserve; without the rule it stays.
+    #[test]
+    fn a_tax_cut_climbs_back() {
+        let run = |climb: bool| {
+            let mut m = Market::empty(0);
+            m.budget.revenue_avg = Fixed::from_int(100);
+            m.treasury = Fixed::from_int(2100); // 40 % of a year of revenue
+            let mut seen = Vec::new();
+            for y in 0..12 {
+                yearly_taxes(&mut m, 1980 + y, climb);
+                // The revenue follows the rates; the cash falls to 24 % of it after four years.
+                m.budget.revenue_avg = Fixed::from_int(100) * m.budget.adjust;
+                if y == 3 {
+                    m.treasury = Fixed::from_int(1250);
+                }
+                seen.push(m.budget.adjust.raw());
+            }
+            seen
+        };
+        assert_eq!(run(false)[..5], [950, 900, 850, 800, 800]);
+        assert_eq!(run(false)[11], 800);
+        // 2,100 is above 3/8 of the historical 5,200 every year, not only of the shrunken revenue.
+        let on = run(true);
+        assert_eq!(on[..4], [950, 900, 850, 800]);
+        assert_eq!(on[4..9], [850, 900, 950, 1000, 1000]);
+        assert_eq!(on[11], 1000, "never above the historical rates");
+        // Between the two lines nothing moves.
+        let mut m = Market::empty(0);
+        m.budget.adjust = milli(800);
+        m.budget.revenue_avg = Fixed::from_int(80);
+        m.treasury = Fixed::from_int(1800); // 43 % of the revenue, 35 % of the historical one
+        yearly_taxes(&mut m, 1990, true);
+        assert_eq!(m.budget.adjust, milli(800));
+        yearly_taxes(&mut m, 1990, false);
+        assert_eq!(m.budget.adjust, milli(750));
     }
 
     #[test]

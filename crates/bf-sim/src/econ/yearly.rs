@@ -77,6 +77,8 @@ pub struct Yearly {
     pub family_hours: bool,
     /// `Switches::switch_by_real_loss`: see [`SwitchRule::real_loss`].
     pub real_loss: bool,
+    /// ES1 (`Switches::taxes_climb_back`): see `public::yearly_taxes`.
+    pub taxes_climb_back: bool,
 }
 
 pub struct YearlyChanges {
@@ -385,7 +387,7 @@ impl System<GameWorld> for Yearly {
         // Last year's inflation and the central banks; taxes for the year ahead.
         for (mi, m) in econ.markets.iter_mut().enumerate() {
             super::money::yearly(m, ctx.date.year);
-            super::public::yearly_taxes(m, ctx.date.year);
+            super::public::yearly_taxes(m, ctx.date.year, self.taxes_climb_back);
             if let Some(rule) = &self.dividend {
                 let reference = world.dividend.get(mi).copied().unwrap_or(Fixed::ZERO);
                 super::public::dividend_taxes(m, &self.cat, rule, reference);

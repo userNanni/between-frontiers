@@ -107,8 +107,38 @@ da terra reclamada deixaria de fora o Chaco, quase sem gente e o mais violento d
   sem estados segue só as datas. Sem a chave, a terra entregue continua a render hostilidade até a
   data de fim, e para sempre em Kwantung, no Tibete, na Mongólia, em Belize, nas Malvinas e na
   Irlanda do Norte, que não têm data. `claim_held` continua a valer só para a exigência da IA.
-  - **O termo cai de uma vez**, no mês em que a terra muda de mão; na vida real o ressentimento não
-    some no dia da entrega. Uma queda aos poucos fica como opção de desenho, sem código.
+  - **O termo cai de uma vez**, no mês em que a terra muda de mão. A queda aos poucos é a chave
+    `claim_fades`, abaixo.
+- **Fronteira reconhecida por tratado** (chave `claim_treaty`, desligada; decisão RV1 do dono,
+  2026-12-23; estudo em `claims.pt-BR.md`): enquanto quem reivindica reconhece a fronteira do alvo por
+  um acordo em vigor (cláusula `recognition` com `border`), a reivindicação não pesa, nos mesmos
+  lugares da `claim_land`. Ela volta se o acordo acabar, for denunciado ou for rompido por um dos dois
+  contra o outro. Nada vai para o save.
+  - A cláusula com data de fim própria (`until`) não conta: reconhecer até certa data não é renunciar.
+  - Só vale o reconhecimento de quem reivindica, e só com a fronteira; reconhecer o Estado não basta.
+  - Nenhum tratado de 1925 do cenário renuncia a uma das 26 reivindicações, e a IA ainda não propõe
+    essa cláusula. Hoje a regra só age num tratado proposto por um jogador.
+  - **Falta o preço.** A conta do tratado (`treaty::evaluate`) dá valor zero ao reconhecimento, como
+    dá à cessão de estados (o termo Território não tem conta ainda). A IA aceita qualquer proposta de
+    saldo positivo, então aceitaria renunciar em troca de um pagamento mínimo. A chave não deve ligar
+    no perfil antes disso.
+- **O que a reivindicação deixa** (chave `claim_fades`, desligada; decisão RV2 do dono, 2026-12-23;
+  `claim_memory`; estudo em `claims.pt-BR.md`): quando a reivindicação deixa de pesar, a parte dela
+  na hostilidade cai aos poucos, em vez de sumir no mês. O casus belli, as frentes e as exigências
+  acabam com ela, sem demora.
+  - **Terra entregue** (o alvo já não a tem): metade em cerca de 2 anos (3 % ao mês, o ritmo do
+    agravo da H4).
+  - **Encerrada com a terra ainda no alvo** (por tratado ou pela data de fim): metade em cerca de 17
+    anos (0,34 % ao mês), a queda alemã entre 1951 e 1972 na questão da linha Oder-Neisse. O mesmo
+    ritmo vale para as datas de `claims.ron`, porque quase todas são o ano de um acordo ou de uma
+    desistência.
+  - Uma reivindicação que volta a pesar volta inteira. Abaixo de 1 por mil, não resta nada.
+  - A corrida armamentista só conta entre quem já está em conflito. Se só resta a memória, ela conta
+    na mesma proporção, para não cair de uma vez no fim.
+  - O save guarda um número por par. Um save anterior à chave começa pelas reivindicações abertas:
+    as que já tinham acabado não deixam nada.
+  - Valores de desenho aprovados pelo dono: não foi achada medida da hostilidade entre governos pela
+    idade da reivindicação.
 - **Fora pelo critério:** Alsácia-Lorena e Eupen-Malmedy (renunciadas em Locarno, outubro de
   1925), o Schleswig do Norte, Gibraltar, a linha Durand, a Hungria contra a Romênia e a Iugoslávia
   (agitação, sem nota do governo), a Macedônia, a saída da Bolívia ao mar (acesso, não território
