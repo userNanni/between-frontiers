@@ -75,6 +75,18 @@ pub fn show(shared: &mut Shared, ui: &mut Ui, rect: Rect) -> bool {
                         bf_ui_kit::body(ui, &shared.tr("settings-map-relief"));
                     });
 
+                    ui.horizontal(|ui| {
+                        let mut ground = shared.settings.map_ground;
+                        if bf_ui_kit::toggle(ui, &mut ground).changed() {
+                            shared.settings.map_ground = ground;
+                            if let Some(v) = &mut shared.map_view {
+                                v.ground = ground;
+                            }
+                            shared.persist_settings();
+                        }
+                        bf_ui_kit::body(ui, &shared.tr("settings-map-ground"));
+                    });
+
                     let label = shared.tr("settings-keys");
                     let leader =
                         super::keys_editor::leader_name(shared, shared.keys.config().leader);

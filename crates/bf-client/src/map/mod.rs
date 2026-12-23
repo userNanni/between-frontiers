@@ -2,6 +2,7 @@
 //! country labels painted by egui on top.
 
 pub mod gpu;
+pub mod ground;
 pub mod lens;
 pub mod sea;
 pub mod vector;
@@ -21,6 +22,9 @@ const FIELD_RANGE: f32 = 40.0;
 /// Texels per pixel below which the provinces and the borders are drawn as vectors: from there on
 /// a texel covers more than a pixel and its steps would show.
 const VECTOR_BELOW: f32 = 1.0;
+/// Pixels per texel at which the ground starts to show up close, and at which it is all there.
+const GROUND_FROM: f32 = 1.0;
+const GROUND_FULL: f32 = 2.5;
 
 /// Map data kept on the CPU: the id texture for picking, adjacency for labels.
 pub struct MapData {
@@ -43,6 +47,8 @@ pub struct MapData {
     pub labels: Vec<Label>,
     /// Shaded relief, 8-bit, 128 = flat; same extent as the ids, any resolution.
     pub relief: Relief,
+    /// The look of the land up close.
+    pub ground: ground::Ground,
     /// The borders as vectors, for the click; without them it reads `ids`.
     pub vector: Option<vector::VectorMap>,
 }
@@ -142,6 +148,7 @@ impl MapData {
         let palette = political_palette(world);
         let (field_width, field_height, fields) = distance_fields(width, height, &ids, &owner_of);
         let labels = place_labels(world, width, height, &ids, &owner_of);
+        let ground = ground::Ground::build(world, width, height, &ids, &state_of);
         Self {
             width,
             height,
@@ -156,6 +163,7 @@ impl MapData {
             fields,
             labels,
             relief,
+            ground,
             vector: None,
         }
     }
@@ -541,6 +549,8 @@ pub struct MapView {
     pub relief_strength: f32,
     /// Whether the provinces are drawn as vectors up close; off, always from `provinces.png`.
     pub vector: bool,
+    /// Whether the political map shows the ground (crops, pasture, bare land) up close.
+    pub ground: bool,
     /// Map mode.
     pub lens: lens::Lens,
     /// Current province colours and a version that changes with them; the GPU side uploads a
@@ -558,6 +568,7 @@ impl MapView {
             show_labels: true,
             relief_strength: 1.0,
             vector: true,
+            ground: true,
             lens: lens::Lens::Political,
             palette: Arc::new(map.palette.clone()),
             palette_version: 1,
@@ -567,6 +578,17 @@ impl MapView {
     pub fn set_palette(&mut self, palette: Vec<[u8; 4]>) {
         self.palette = Arc::new(palette);
         self.palette_version += 1;
+    }
+
+    /// How much of the ground shows, 0 to 1. The other lenses speak through their colours, so
+    /// they keep them whole.
+    fn ground_shown(&self, texel_per_px: f32) -> f32 {
+        if !self.ground || self.lens != lens::Lens::Political {
+            return 0.0;
+        }
+        let k = (1.0 / texel_per_px - GROUND_FROM) / (GROUND_FULL - GROUND_FROM);
+        let k = k.clamp(0.0, 1.0);
+        k * k * (3.0 - 2.0 * k)
     }
 
     pub fn show(
@@ -735,7 +757,8 @@ impl MapView {
             } else {
                 0.08
             },
-            _pad: [0.0; 2],
+            ground: self.ground_shown(texel_per_px),
+            _pad: 0.0,
         };
         ui.painter().add(egui_wgpu::Callback::new_paint_callback(
             rect,

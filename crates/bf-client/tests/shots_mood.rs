@@ -26,7 +26,8 @@ fn market_mood() {
     let until: i32 = var("BF_MOOD_UNTIL", "1945").parse().expect("a year");
     // Where on the time axis the pointer reads.
     let at: f32 = var("BF_MOOD_AT", "0.9").parse().expect("a fraction");
-    let switches = bf_sim::game::Switches::parse(&rules).expect("switches");
+    // The switches of the game, `data/rules.ron` with the profile on top, not the profile alone.
+    let switches = bf_sim::data::GameData::switches_in(&root().join("data")).expect("switches");
     let mut s = session(&tag, Date::new(until, 7, 1), switches);
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let rules = data.rules();
