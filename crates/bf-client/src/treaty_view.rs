@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 
 use bf_sim::game::GameWorld;
-use bf_sim::treaty::{ClauseCatalogue, Front, Proposal, Valuation, ValueTerm};
+use bf_sim::treaty::{ClauseCatalogue, ClauseKind, Front, Proposal, Side, Valuation, ValueTerm};
 use bf_sim::treaty_table::{self, Outcome, ProposalAnswer};
 use laplace_schelling::Fixed;
 use laplace_schelling::calendar::Date;
@@ -256,6 +256,71 @@ pub struct OpenLine {
     pub round: u8,
     /// Weighed for the player (no likely answer: the player answers, or the AI does next week).
     pub weighed: Weighed,
+    /// The land bought or sold in peace, with its price (`Switches::land_price`).
+    pub land: Option<LandSold>,
+}
+
+/// A sale of land on the table (RV3c), in real dollars.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LandSold {
+    /// State keys.
+    pub states: Vec<String>,
+    /// Whoever proposed is the buyer.
+    pub buys: bool,
+    /// What the land is worth by the rule of the price.
+    pub price: f64,
+    /// The years of the land's product the price is.
+    pub years: u16,
+    /// What is paid at once; 0 when it is paid otherwise.
+    pub cash: f64,
+    /// The player's treasury now.
+    pub treasury: f64,
+    pub why: Option<bf_sim::land_offers::Why>,
+}
+
+/// The land for sale that `p`, sent by `from`, moves in peace; `None` without a price.
+fn land_sold(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    me: &str,
+    p: &treaty_table::Pending,
+) -> Option<LandSold> {
+    let index = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
+    let one = |s: &Side| match s {
+        Side::Senior => p.proposal.side_a.first(),
+        Side::Junior => p.proposal.side_b.first(),
+        _ => None,
+    };
+    let (states, seller, buyer) = p.proposal.clauses.iter().find_map(|c| match &c.kind {
+        ClauseKind::CedeStates { states } => Some((states, one(&c.giver)?, one(&c.receiver)?)),
+        _ => None,
+    })?;
+    let (s, b) = (index(seller)? as u16, index(buyer)? as u16);
+    if states.is_empty() || world.war.conflicts.at_war(s, b) {
+        return None;
+    }
+    let price: Fixed = states
+        .iter()
+        .map(|k| treaty_table::land_worth(world, cat, s, k))
+        .sum::<Option<Fixed>>()?;
+    let cash: Fixed = p
+        .proposal
+        .clauses
+        .iter()
+        .filter_map(|c| match c.kind {
+            ClauseKind::Payment { amount } if one(&c.giver) == Some(buyer) => Some(amount),
+            _ => None,
+        })
+        .sum();
+    Some(LandSold {
+        states: states.clone(),
+        buys: p.from == *buyer,
+        price: price.to_f64_lossy(),
+        years: cat.land_lock.as_ref()?.sale.as_ref()?.rule.years,
+        cash: cash.to_f64_lossy(),
+        treasury: world.econ.markets.get(index(me)?)?.treasury.to_f64_lossy(),
+        why: bf_sim::land_offers::why(world, cat, &p.proposal, &p.from, p.sent),
+    })
 }
 
 /// A proposal of the player's closed in the last months.
@@ -322,6 +387,7 @@ pub fn read(
             members: members(world, cat, me, &p.proposal, end_years),
             ..weigh(world, cat, me, other, &p.proposal, false)
         },
+        land: land_sold(world, cat, me, p),
     };
     let incoming = t
         .open

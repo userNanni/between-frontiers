@@ -552,7 +552,11 @@ pub fn colony_income(cat: &Catalogue, world: &GameWorld, o: usize, regions: &[u3
     let Some(m) = world.econ.markets.get(o) else {
         return Fixed::ZERO;
     };
-    let tribute = m.laws.effects[1].colonial_tribute;
+    value_added_year(cat, world, regions) * m.laws.effects[1].colonial_tribute
+}
+
+/// What the plants of `regions` add in a year, at base prices.
+pub fn value_added_year(cat: &Catalogue, world: &GameWorld, regions: &[u32]) -> Fixed {
     let mut va = Fixed::ZERO;
     for &ri in regions {
         let Some(r) = world.econ.regions.get(ri as usize) else {
@@ -568,7 +572,7 @@ pub fn colony_income(cat: &Catalogue, world: &GameWorld, o: usize, regions: &[u3
                 * 52;
         }
     }
-    va * tribute
+    va
 }
 
 /// FN20b (`Switches::colonial_value`): what a colony is worth to its owner a year, term by term,

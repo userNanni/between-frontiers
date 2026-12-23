@@ -70,6 +70,9 @@ pub struct GameData {
     pub shadow: Option<crate::shadow::ShadowRules>,
     /// The territorial claims (`data/diplomacy/claims.ron`), read with `Switches::relations`.
     pub claims: Option<crate::relations::ClaimsFile>,
+    /// The land for sale and its price (`data/diplomacy/land_sales.ron`), read with
+    /// `Switches::land_price`.
+    pub land_sales: Option<crate::treaty::LandSalesFile>,
     /// What the border operations read (map, communities, catalogue, the 1925 subjects).
     pub border_rules: Arc<crate::borders::BorderRules>,
     /// Who did not recognise whom on the start date, when `recognition.ron` exists.
@@ -1110,6 +1113,11 @@ impl GameData {
             } else {
                 None
             },
+            land_sales: if switches.land_price {
+                optional(&data.join("diplomacy/land_sales.ron"))?
+            } else {
+                None
+            },
             recognition: optional(&scenario.join("recognition.ron"))?,
         };
         Ok(data)
@@ -1796,6 +1804,18 @@ impl GameData {
                                         .flat_map(|f| &f.claims)
                                         .map(|c| (c.claimant.clone(), c.holder.clone(), c.until))
                                         .collect(),
+                                    sale: self.land_sales.clone().map(|rule| {
+                                        crate::treaty::LandSale {
+                                            rule,
+                                            ids: Arc::new(self.border_rules.state_ids.clone()),
+                                            goods: Arc::clone(&self.catalogue),
+                                            claims: self
+                                                .claims
+                                                .as_ref()
+                                                .map(|f| f.claims.clone())
+                                                .unwrap_or_default(),
+                                        }
+                                    }),
                                 });
                             Arc::new(c)
                         }),
@@ -2680,6 +2700,7 @@ impl GameData {
                 state_deficit: self.switches.seed_state_budget,
                 farm_seed: self.switches.farm_productivity_seed || self.switches.farm_by_land,
                 farm_by_land: self.switches.farm_by_land,
+                first_levels_by_remainder: self.switches.first_levels_by_remainder,
                 full_jobs: self.switches.jobs_beyond_town_room,
                 state_split,
             },

@@ -21,6 +21,7 @@ pub mod history_pressure;
 pub mod indicators;
 pub mod influence;
 pub mod initial;
+pub mod land_offers;
 pub mod media;
 pub mod monuments;
 pub mod politics;

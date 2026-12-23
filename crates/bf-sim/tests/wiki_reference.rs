@@ -337,6 +337,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Em 1925 a fazenda de cada país produz por trabalhador o que ocupa a gente que o censo contava na agricultura; o resto da economia completa o PIB. Desligada, a fazenda rende tanto quanto a fábrica e emprega gente de menos.",
     ),
     (
+        "basics_by_own_goods",
+        "Comida, combustível, roupa e moradia contam como atendidos pelo que a família achou desses bens. Desligada, a falta de qualquer outra coisa, como banco ou serviço, conta como fome e encurta a vida.",
+    ),
+    (
         "fear_keeps_money",
         "Com medo, a família guarda a poupança extra em vez de mandá-la ao fundo de investimento, e o investidor segura o dinheiro do fundo: o pânico derruba a venda e a obra em vez de virar mais obra. O dinheiro volta ao consumo e à obra aos poucos, conforme a confiança volta.",
     ),
@@ -459,6 +463,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "land_not_for_sale",
         "Em paz, a IA não assina tratado que entregue terra sua (estado, país libertado ou união) nem que renuncie a uma reivindicação sua, seja qual for o pagamento. Entre países em guerra nada muda. Desligada, a conta do tratado dá valor zero aos dois, e qualquer pagamento os compra.",
+    ),
+    (
+        "land_price",
+        "Com `land_not_for_sale`: em paz, a IA vende e compra colônia por 20 anos do que ela produz, e contrapropõe pedindo o que falta. Mandato da Liga, terra arrendada e o norte da Argélia não se vendem. Desligada, nenhuma terra está à venda.",
     ),
     (
         "last_plant_upkeep",
@@ -591,6 +599,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "hand_farms_last",
         "A fazenda tocada à mão não se gasta com o tempo: a família a mantém com o próprio trabalho. A que usa máquinas continua se gastando, e a que dá prejuízo continua fechando. Desligada, toda fazenda perde 1,5 % dos níveis por ano, como a fábrica.",
+    ),
+    (
+        "first_levels_by_remainder",
+        "Em 1925, quando arredondar país por país deixa menos de metade das fábricas que o mundo pede de um bem comerciável, a soma do mundo é arredondada e repartida pelos países com a maior fração. É o caso do adubo. Muda o mapa de 1925 e só vale para partida nova. Desligada, cada país arredonda sozinho, e um bem de que todos pedem só uma fração de fábrica começa quase sem nenhuma.",
     ),
     (
         "own_plot_is_work",
