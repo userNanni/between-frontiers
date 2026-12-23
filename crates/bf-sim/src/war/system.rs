@@ -127,6 +127,24 @@ fn join(
     }
 }
 
+/// A week of training: toward the army's `standard` on land, complete elsewhere. A formation
+/// better than the standard holds what it has, but never more than complete: the averages of a
+/// conversion round a little above it, and the excess goes the same week.
+pub(crate) fn train(mil: &Military, c: &mut CountryWar, standard: Fixed) {
+    for f in &mut c.formations {
+        let top = if mil.types[f.unit as usize].domain == Domain::Land {
+            standard.max(f.training).min(Fixed::ONE)
+        } else {
+            Fixed::ONE
+        };
+        let weeks = mil
+            .spec(f.unit, f.generation as usize)
+            .training_weeks
+            .max(1);
+        f.training = (f.training + Fixed::from_ratio(1, i64::from(weeks))).min(top);
+    }
+}
+
 /// Whether `country` can equip generation `generation` of type `ty`: every technology it needs
 /// made at home (Industrial stage or past it), or diffused somewhere, so it can be bought.
 pub fn can_equip(
@@ -1155,20 +1173,9 @@ impl Forces {
         }
         self.deliver(&mut c);
         // 2. Training rises a week at a time toward complete, over the type's training weeks; on
-        // land toward the army's standard with GV3, and a better formation holds what it has.
+        // land toward the army's standard with GV3.
         let standard = standards.and_then(|s| s.of(ci)).unwrap_or(Fixed::ONE);
-        for f in &mut c.formations {
-            let top = if mil.types[f.unit as usize].domain == Domain::Land {
-                standard.max(f.training)
-            } else {
-                Fixed::ONE
-            };
-            let weeks = mil
-                .spec(f.unit, f.generation as usize)
-                .training_weeks
-                .max(1);
-            f.training = (f.training + Fixed::from_ratio(1, i64::from(weeks))).min(top);
-        }
+        train(mil, &mut c, standard);
         // Wear: the catalogue's maintenance share a week, about a tenth of the value a year, in
         // the formations and in the depot alike.
         for f in &mut c.formations {
