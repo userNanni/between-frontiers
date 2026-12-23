@@ -712,9 +712,10 @@ O raio cresce com a raiz da população, de 0,36 a 3,6 (vezes 1,5 texel, `city::
 menos de 10 mil pessoas em cidades não há cidade (`city::radius`). Ela não passa para o outro lado de
 um braço de mar mais largo que meio texel.
 
-**Fábricas e porto.** Vêm da simulação, uma vez por mês (`state_view.rs`). A parte dos quarteirões de fora que vira fábrica segue a mão de obra da indústria
-sobre a força de trabalho das cidades do estado. O cais aparece quando o estado tem porto e a cidade
-encosta na água. Prédios de apartamentos entram em 1950 e torres em 1985.
+**Fábricas e porto.** Vêm da simulação, uma vez por mês (`state_view.rs`). A parte dos
+quarteirões de fora que vira fábrica segue a mão de obra da indústria sobre a força de trabalho das
+cidades do estado. O cais aparece quando o estado tem porto e a cidade encosta na água. Prédios de
+apartamentos entram em 1950 e torres em 1985.
 
 **Como desenha.** `city.rs` monta a forma por regra, sempre igual para a mesma cidade; `cities.rs`
 monta no máximo duas por quadro, quando entram na tela, e desenha todas numa textura própria, com

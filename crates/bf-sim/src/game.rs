@@ -312,6 +312,10 @@ pub struct GameWorld {
     /// switch `peace_budget_gap`); empty while it is off. Written with the economy.
     #[serde(default)]
     pub rearmament: crate::war::rearm::Rearmament,
+    /// What the land pays in each country, followed over a year (`econ::farm_pay`, switch
+    /// `farm_wage_picks_method`); empty while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub farm_pay: crate::econ::farm_pay::FarmPay,
 }
 
 impl HashState for GameWorld {
@@ -530,6 +534,11 @@ impl HashState for GameWorld {
             h.section("rearmament");
             self.rearmament.hash_state(h);
         }
+        // Worlds whose farms read the country's average pay keep their hash.
+        if !self.farm_pay.is_empty() {
+            h.section("farm_pay");
+            self.farm_pay.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -658,6 +667,7 @@ impl GameWorld {
             claim_memory: Default::default(),
             agenda_tension: Default::default(),
             rearmament: Default::default(),
+            farm_pay: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2386,6 +2396,11 @@ pub struct Switches {
     /// GDP. Off: only money counts, and a family that loses its farm but eats from its plot
     /// looks almost without income.
     pub own_food_is_income: bool,
+    /// GT1 (`econ::farm_pay`, docs/land-people.pt-BR.md, "O salário do campo (GT1)"): a farm
+    /// weighs its methods, to switch and for a new level, with what the land pays in the country
+    /// over the last year, not with the average pay that counts the towns. Pays nobody more or
+    /// less. Off: the country's average, for every plant.
+    pub farm_wage_picks_method: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -3169,6 +3184,7 @@ impl Switches {
         "ledger_record",
         "lost_living",
         "own_food_is_income",
+        "farm_wage_picks_method",
         "lost_territory",
         "market_orders_trade",
         "market_stock",
@@ -3299,6 +3315,7 @@ impl Switches {
             "own_input_fix" => self.own_input_fix = true,
             "lost_living" => self.lost_living = true,
             "own_food_is_income" => self.own_food_is_income = true,
+            "farm_wage_picks_method" => self.farm_wage_picks_method = true,
             "own_plot_is_work" => self.own_plot_is_work = true,
             "seed_state_budget" => self.seed_state_budget = true,
             "gradual_switches" => self.gradual_switches = true,
@@ -3744,6 +3761,11 @@ pub fn schedule_with_diag(
             from_all: switches.call_up_from_all,
             lost_living: switches.lost_living,
             own_food: switches.own_food_is_income,
+            farm_pay: switches
+                .farm_wage_picks_method
+                .then_some(crate::econ::monthly::WageFloor(
+                    switches.small_market_wage_floor,
+                )),
         });
         // C3a: the confidence reads the banking laws (`Switches::banking_law`).
         let insurance = politics.clone().filter(|_| switches.banking_law);

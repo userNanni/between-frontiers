@@ -60,6 +60,10 @@ pub struct StateFigures {
     /// The food the families grow and eat themselves over a year, at this month's price level
     /// (RC1, `week::own_food_value`); `None` with the switch `own_food_is_income` off.
     pub own_food: Option<f64>,
+    /// What a hand earned last week on the land and in the towns' plants (GT1,
+    /// `econ::farm_pay`); `None` with the switch `farm_wage_picks_method` off, and each side
+    /// `None` with nobody at work in it.
+    pub hand_pay: Option<[Option<f64>; 2]>,
     pub literacy: f64,
     pub urban: f64,
     /// Share of the labour force of the towns at work in light, heavy and military industry.
@@ -342,6 +346,20 @@ pub fn read(
                 let level = m.money.price_level.to_f64_lossy()
                     / bf_sim::econ::money::INDEX_BASE.to_f64_lossy();
                 bf_sim::econ::week::own_food_value(cat, r, m).to_f64_lossy() * 52.0 * level
+            }),
+            hand_pay: switches.farm_wage_picks_method.then(|| {
+                let on_land = [PEASANT, bf_sim::econ::prof::FARM_LABORER];
+                [true, false].map(|land| {
+                    let (income, hands) = r
+                        .pops
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, _)| !GOVERNMENT.contains(i) && on_land.contains(i) == land)
+                        .fold((0.0, 0), |(w, n), (_, p)| {
+                            (w + p.income.to_f64_lossy(), n + p.employed)
+                        });
+                    (hands > 0).then(|| income / hands as f64)
+                })
             }),
             literacy: r.literacy.to_f64_lossy(),
             urban: r.urban_share().to_f64_lossy(),

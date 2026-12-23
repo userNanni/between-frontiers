@@ -90,11 +90,12 @@ fn the_catalogue_changes_only_under_its_switch() {
 
 /// Without the seed no farm has a productivity of its own, no plant is changing method, no law
 /// waits for the years, nobody is counted as laid off and no share has a price or mood and no rounding, ended claim, tension or rearmament is kept, so the save's last
-/// fields are empty: a save of version 82, 83, 84, 86, 87, 88, 89, 90, 91 or 92, which lacks some of them, opens as the same world.
+/// fields are empty: a save of version 82, 83, 84, 86, 87, 88, 89, 90, 91, 92 or 93, which lacks some of them, opens as the same world.
 #[test]
-fn saves_of_82_to_92_open_in_93() {
+fn saves_of_82_to_93_open_in_94() {
     let w = data("").new_world();
     assert!(w.farms.is_empty() && w.switching.is_empty() && w.livelihood.is_empty());
+    assert!(w.farm_pay.is_empty());
     assert!(
         w.shares.is_empty()
             && w.mood.is_empty()
@@ -106,7 +107,7 @@ fn saves_of_82_to_92_open_in_93() {
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
     assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
-    for old in [92u32, 91, 90, 89, 88, 87, 86, 84, 83, 82] {
+    for old in [93u32, 92, 91, 90, 89, 88, 87, 86, 84, 83, 82] {
         assert_eq!(b.pop(), Some(0), "the empty field after {old}");
         b[at..at + 4].copy_from_slice(&old.to_le_bytes());
         assert_eq!(decode_world(&b).unwrap(), w);

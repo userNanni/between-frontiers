@@ -24,6 +24,7 @@ fn labour(d: &GameData, savings_follow: bool) -> Labour {
         from_all: false,
         lost_living: false,
         own_food: false,
+        farm_pay: None,
     }
 }
 
