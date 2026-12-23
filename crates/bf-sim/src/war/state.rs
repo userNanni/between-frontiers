@@ -127,6 +127,10 @@ pub struct PeaceRules {
     /// the depot; set by the switch.
     #[serde(skip)]
     pub no_army_no_orders: bool,
+    /// AE1a, the army of a country born during the campaign (`war::founding`, switch
+    /// `founding_army`); `None` off: it never has one but by an order or a war.
+    #[serde(default)]
+    pub founding: Option<super::founding::FoundingRule>,
     /// The nuclear programme (N1, N2); `None`: no programme can start.
     #[serde(default)]
     pub nuclear_programme: Option<super::programme::ProgrammeRule>,
@@ -216,6 +220,9 @@ pub struct DepotCap {
     /// The ceiling of the ammunition, which no formation holds as equipment: weeks of what the
     /// standing formations fire in combat.
     pub ammo_weeks: u32,
+    /// The ammunition's ceiling also counts the men a mobilization would call today and those
+    /// already called up, as infantry of the first generation; the equipment's does not.
+    pub ammo_called: bool,
 }
 
 /// One body of the same unit type and generation.

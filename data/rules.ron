@@ -279,6 +279,11 @@
     // ordered buys nothing for the depot, and the AI's military target goes to zero. Off: its
     // whole military ceiling fills a depot nobody uses.
     no_army_no_orders: false,
+    // AE1a (`war::founding`): a colony that leaves by agreement takes its share of the metropole's
+    // colonial troops, and a country born during the campaign raises its army a class each January
+    // toward the median of the countries with its military law, within its budget. Off: it has no
+    // army, unless it was born of a revolt.
+    founding_army: false,
     // FN12 (`docs/ai.pt-BR.md`, "Mobilizar na crise"): the AI's parties to a crisis mobilize
     // while the demander's force is near the threshold of war (data/diplomacy/shadow.ron,
     // mobilise_at). Needs `ai_crisis`. Off: the AI mobilizes when the war opens.
@@ -671,6 +676,9 @@
     // each when its equipment is delivered, and a new level runs the method it was built for.
     // Off: the whole plant changes on the day it orders the machines.
     switch_by_level: false,
+    // TR1 (docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as saved only the hands
+    // it pays, not its peasants. Off: every hand a machine replaces counts as a wage saved.
+    family_hours_unpaid: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,

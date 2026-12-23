@@ -76,7 +76,28 @@ impl Method {
 
     /// Weekly profit of a level at `price`: value added × productivity, less wages.
     pub fn profit(&self, price: &[Fixed], tfp: Fixed, wage: Fixed) -> Fixed {
-        self.value_added(|g| price[g]) * tfp - wage * self.workers
+        self.profit_with_family(price, tfp, wage, 0)
+    }
+
+    /// [`Self::profit`] where `family` of the hands are the farm family's own: they eat whether
+    /// they work or not, so only the hands beyond them cost a wage.
+    pub fn profit_with_family(
+        &self,
+        price: &[Fixed],
+        tfp: Fixed,
+        wage: Fixed,
+        family: i64,
+    ) -> Fixed {
+        self.value_added(|g| price[g]) * tfp - wage * (self.workers - family).max(0)
+    }
+
+    /// The farm families a level feeds: its peasants, per level.
+    pub fn family_hands(&self) -> i64 {
+        self.jobs
+            .iter()
+            .filter(|(pi, _)| usize::from(*pi) == super::prof::PEASANT)
+            .map(|(_, n)| n)
+            .sum()
     }
 }
 

@@ -2154,6 +2154,10 @@ impl GameData {
             peace.depot_ammunition = self.switches.depot_ammunition;
             // AE1 A: a country without forces buys nothing for the depot.
             peace.no_army_no_orders = self.switches.no_army_no_orders;
+            // AE1a: a country born during the campaign raises an army; off, it never does.
+            if !self.switches.founding_army {
+                peace.founding = None;
+            }
             // FN4 and FN5: the forces age, the warhead cap; off, as before.
             if !self.switches.force_aging {
                 peace.aging = None;

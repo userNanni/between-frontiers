@@ -649,6 +649,37 @@ impl Forces {
         call_up_room(&self.military, &self.peace, world, ci, formations).left()
     }
 
+    /// AE1a: the share under arms in peace of each country with an army and not born during the
+    /// campaign (its share is one of these medians already), by its military law.
+    fn shares_under_arms(
+        &self,
+        world: &GameWorld,
+        rule: &super::founding::FoundingRule,
+    ) -> super::founding::Shares {
+        let mil = &self.military;
+        let armies = world
+            .war
+            .countries
+            .iter()
+            .enumerate()
+            .filter_map(|(ci, c)| {
+                let mine = c
+                    .formations
+                    .iter()
+                    .filter(|f| super::founding::standing(mil, f));
+                let under_arms: i64 = mine.map(|f| men(mil, f)).sum();
+                if under_arms <= 0 || super::founding::born(world, ci) {
+                    return None;
+                }
+                let of_age = self.men_of_service_age(world, ci);
+                (of_age > 0).then(|| {
+                    let share = Fixed::from_ratio(under_arms, of_age as i64);
+                    (self.conscription(world, ci), share)
+                })
+            });
+        super::founding::Shares::of(rule, armies)
+    }
+
     /// Men of service age in the metropole: the army in peace is drawn from them.
     fn men_of_service_age(&self, world: &GameWorld, country: usize) -> u64 {
         men_of_service_age(&self.military.rules, world, country)
@@ -949,6 +980,7 @@ impl Forces {
         world: &GameWorld,
         ci: usize,
         cw: &CountryWar,
+        shares: Option<&super::founding::Shares>,
     ) -> (
         CountryWar,
         Vec<super::composition::Conversion>,
@@ -1263,16 +1295,15 @@ impl Forces {
         }
         if new_year && self.peace.peace_size == PeaceSize::ShareOfServiceAge && !c.mobilized {
             let of_age = self.men_of_service_age(world, ci);
+            // AE1a: a country born during the campaign raises its army.
+            let founding = (self.peace.founding.as_ref())
+                .zip(shares)
+                .filter(|_| super::founding::born(world, ci));
             // Forces raised by an order stay outside the size in peace, and so do the colonial
             // ones: a colonial army was set by the metropole's budget and policy, not by its
             // men of service age (scaled by them, the colonies lost hands as the metropole
             // grew: docs/war.pt-BR.md, "Forças em paz").
-            let land = |f: &Formation| {
-                mil.types[f.unit as usize].domain == Domain::Land
-                    && !f.called_up
-                    && !f.raised
-                    && !f.colonial
-            };
+            let land = |f: &Formation| super::founding::standing(mil, f);
             let land_men: i64 = c
                 .formations
                 .iter()
@@ -1280,13 +1311,17 @@ impl Forces {
                 .map(|f| men(mil, f))
                 .sum();
             let law = self.conscription(world, ci);
-            if of_age > 0 && c.peace_share == Fixed::ZERO {
+            let measure = of_age > 0 && c.peace_share == Fixed::ZERO;
+            if measure {
+                let goal = founding.and_then(|(rule, shares)| shares.goal(rule, law));
                 c.peace_share = match self.peace.share_override.iter().find(|(t, _)| *t == tag) {
+                    _ if goal.is_some() => goal.map_or(Fixed::ZERO, |g| g.0),
                     Some((_, pm)) => Fixed::from_ratio(i64::from(*pm), 1000),
                     None => Fixed::from_ratio(land_men, of_age as i64),
                 };
                 c.law_then = law;
-            } else if of_age > 0 && land_men > 0 {
+            }
+            if of_age > 0 && (founding.is_some() || (!measure && land_men > 0)) {
                 let mut target = c.peace_share * of_age as i64;
                 if let Some(bc) = self.peace.by_class.as_ref() {
                     target = by_class(
@@ -1314,12 +1349,56 @@ impl Forces {
                         }
                     }
                 }
+                // AE1a: below its goal, a new army takes a class each January: the one the law
+                // calls, or a year's volunteers.
+                let first = founding.filter(|_| land_men == 0).and(self.infantry);
+                if let Some((rule, _)) = founding {
+                    let here = Fixed::from_int(land_men);
+                    let goal = match self.peace.by_class.as_ref() {
+                        Some(bc) => {
+                            by_class_parts(
+                                bc,
+                                self.peace.reserve_cohorts.as_ref(),
+                                res.as_ref().map(|r| r.serving_months),
+                                &tag,
+                                (law, c.law_then),
+                                (of_age, mil.rules.service_age),
+                                c.peace_share * of_age as i64,
+                                land_men,
+                            )
+                            .target
+                        }
+                        None => target,
+                    };
+                    let joined = here + super::founding::volunteers(rule, goal);
+                    if goal > here {
+                        target = match self.peace.by_class {
+                            Some(_) => target.max(goal.min(joined)),
+                            None => goal.min(joined),
+                        };
+                    }
+                }
+                // The first class forms infantry, if the country can equip it.
+                let recruits = first
+                    .filter(|&inf| self.can_equip(world, ci, inf, 0))
+                    .map(|inf| Formation {
+                        unit: inf,
+                        generation: 0,
+                        elements: target / i64::from(mil.spec(inf, 0).men.max(1)),
+                        colonial: false,
+                        called_up: false,
+                        equipment: Vec::new(),
+                        training: Fixed::ZERO,
+                        raised: false,
+                    });
+                // What the budget weighs: the army there is, or the first class.
+                let weighed = recruits.as_ref().map_or(land_men, |f| men(mil, f));
                 // OB1 A: no more men than the budget pays; those who serve complete their term.
                 if let Some(cap) = self.peace.budget.as_ref() {
                     let upkeep = land_upkeep(
                         mil,
                         self.peace.upkeep_scale,
-                        c.formations.iter().filter(|f| land(f)),
+                        c.formations.iter().filter(|f| land(f)).chain(&recruits),
                         &m.price,
                     );
                     let (young, old) = mil.rules.service_age;
@@ -1341,7 +1420,11 @@ impl Forces {
                         (cap.clone(), m.gov_workers, drafted)
                     });
                     let pay = self.peace.conscript_pay.as_ref();
-                    let ranks = ranks(&cap, pay, land_men, drafted, months);
+                    let mut ranks = ranks(&cap, pay, weighed, drafted, months);
+                    if recruits.is_some() {
+                        // Nobody serves yet: no term to complete.
+                        ranks.step = weighed;
+                    }
                     target = budget_target(
                         &cap,
                         target,
@@ -1351,12 +1434,19 @@ impl Forces {
                         m.gdp_last_year,
                     );
                 }
-                let factor = target / land_men;
-                for f in c.formations.iter_mut().filter(|f| land(f)) {
-                    f.elements *= factor;
-                    // Recruits join untrained: the average falls by the share they are.
-                    if factor > Fixed::ONE {
-                        f.training /= factor;
+                if land_men > 0 {
+                    let factor = target / land_men;
+                    for f in c.formations.iter_mut().filter(|f| land(f)) {
+                        f.elements *= factor;
+                        // Recruits join untrained: the average falls by the share they are.
+                        if factor > Fixed::ONE {
+                            f.training /= factor;
+                        }
+                    }
+                } else if let Some(mut f) = recruits {
+                    f.elements = target / i64::from(mil.spec(f.unit, 0).men.max(1));
+                    if men(mil, &f) > 0 {
+                        c.formations.push(f);
                     }
                 }
             }
@@ -1591,11 +1681,11 @@ impl Forces {
                 let total: i64 = priced().map(|(_, w)| w).sum();
                 // D2: each good up to the depot's ceiling; its share of the money beyond it is
                 // not spent.
-                let tops = self
-                    .peace
-                    .depot_cap
-                    .as_ref()
-                    .map(|cap| depot_tops(mil, &self.peace, cap, &c.formations));
+                let tops = self.peace.depot_cap.as_ref().map(|cap| {
+                    let reserve = res.as_ref().map_or(c.reserve, |r| r.men());
+                    let callable = callable_men(mil, &self.peace, cap, world, ci, &c, reserve);
+                    depot_tops(mil, &self.peace, cap, &c.formations, callable)
+                });
                 for (g, w) in priced() {
                     let mut q = left.mul_ratio(w, total.max(1)) / m.price[g as usize];
                     if let Some(tops) = &tops {
@@ -1707,6 +1797,8 @@ impl System<GameWorld> for Forces {
             .read(crate::demography::DEMOGRAPHY)
             .read(crate::polity::POLITY)
             .read(crate::research_system::RESEARCH)
+            .read(crate::borders::op::BORDERS)
+            .read(crate::borders::independence::INDEPENDENCE)
             .write(WAR)
     }
 
@@ -1734,9 +1826,13 @@ impl System<GameWorld> for Forces {
         let mut demob = super::demob::DemobState::default();
         // MU1: the ammunition each country at war has this week over what it asked for.
         let mut ammunition = BTreeMap::new();
+        // AE1a: in January, the shares under arms the new countries' armies move toward.
+        let shares = (self.peace.founding.as_ref())
+            .filter(|_| ctx.date.month == 1 && ctx.date.day <= 7)
+            .map(|rule| self.shares_under_arms(world, rule));
         for ci in 0..world.countries.len().max(world.war.countries.len()) {
             let cw = world.war.countries.get(ci).unwrap_or(&empty);
-            let (c, k, r, d, fill) = self.country_week(ctx, world, ci, cw);
+            let (c, k, r, d, fill) = self.country_week(ctx, world, ci, cw, shares.as_ref());
             if let Some(x) = fill {
                 ammunition.insert(ci as u16, x);
             }
@@ -1746,6 +1842,10 @@ impl System<GameWorld> for Forces {
             if let Some(n) = d {
                 demob.countries.push((ci as u16, n));
             }
+        }
+        // AE1a: the colonies that left by agreement since last week take their troops.
+        if self.peace.founding.is_some() {
+            super::founding::inherit(&self.military, world, ctx.date, &mut countries);
         }
         let demob = self.peace.demob.as_ref().map(|_| demob);
         let reserve = self
@@ -2522,36 +2622,76 @@ pub fn ammunition_reading(
 /// D2 (`Switches::depot_cap`): the depot's ceiling by good, from the standing formations (all but
 /// the called-up men): `cap.stock_mille` per mille of their equipment when complete, and
 /// `cap.ammo_weeks` weeks of the ammunition they fire at war (the land forces at the rate of
-/// combat, the others at their training rate, as [`needs_of`] orders it).
+/// combat, the others at their training rate, as [`needs_of`] orders it). With `cap.ammo_called`
+/// the ammunition also counts the called-up men and the `callable` ones ([`callable_men`]).
 fn depot_tops(
     mil: &Military,
     peace: &PeaceRules,
     cap: &super::state::DepotCap,
     formations: &[Formation],
+    callable: u64,
 ) -> Goods {
     let ammo = mil.rules.ammunition;
     let mut tops = Goods::new();
-    for f in formations.iter().filter(|f| !f.called_up) {
-        let spec = mil.spec(f.unit, f.generation as usize);
-        for (g, per) in &spec.equipment {
-            let kit = *per * f.elements;
-            add(
-                &mut tops,
-                *g,
-                kit.mul_ratio(i64::from(cap.stock_mille), 1000),
-            );
-        }
+    let fire = |tops: &mut Goods, unit: u16, spec: &super::catalogue::Spec, elements: Fixed| {
         for (_, q) in spec.upkeep.iter().filter(|(g, _)| *g == ammo) {
-            let q = if mil.types[f.unit as usize].domain == Domain::Land {
+            let q = if mil.types[unit as usize].domain == Domain::Land {
                 *q * mil.rules.combat_ammunition
             } else {
                 *q
             };
-            let week = q * f.elements * peace.upkeep_scale;
-            add(&mut tops, ammo, week * i64::from(cap.ammo_weeks));
+            let week = q * elements * peace.upkeep_scale;
+            add(tops, ammo, week * i64::from(cap.ammo_weeks));
+        }
+    };
+    for f in formations {
+        let spec = mil.spec(f.unit, f.generation as usize);
+        if !f.called_up {
+            for (g, per) in &spec.equipment {
+                let kit = *per * f.elements;
+                add(
+                    &mut tops,
+                    *g,
+                    kit.mul_ratio(i64::from(cap.stock_mille), 1000),
+                );
+            }
+        }
+        if !f.called_up || cap.ammo_called {
+            fire(&mut tops, f.unit, spec, f.elements);
         }
     }
+    if let Some(inf) = mil.unit("infantry").filter(|_| callable > 0) {
+        let spec = mil.spec(inf, 0);
+        let elements = Fixed::from_ratio(callable as i64, i64::from(spec.men.max(1)));
+        fire(&mut tops, inf, spec, elements);
+    }
     tops
+}
+
+/// D2 with `ammo_called`: the men of the `reserve` a mobilization of `ci` would put in uniform
+/// today, by the limits of the call-up: the equipment in the depot (`Switches::call_up_by_kit`)
+/// and the men of the metropole not yet in uniform (`Switches::call_up_from_all`).
+fn callable_men(
+    mil: &Military,
+    peace: &PeaceRules,
+    cap: &super::state::DepotCap,
+    world: &GameWorld,
+    ci: usize,
+    c: &CountryWar,
+    reserve: u64,
+) -> u64 {
+    let Some(inf) = mil.unit("infantry").filter(|_| cap.ammo_called) else {
+        return 0;
+    };
+    let mut n = reserve;
+    if n > 0 && peace.call_up_by_kit {
+        let spec = mil.spec(inf, 0);
+        n = n.min(kit_men(&spec.equipment, &c.depot, spec.men));
+    }
+    if n > 0 && peace.call_up_from_all {
+        n = n.min(call_up_room(mil, peace, world, ci, &c.formations).left());
+    }
+    n
 }
 
 /// A military good in the depot against its ceiling (D2, `Switches::depot_cap`).
@@ -2565,12 +2705,19 @@ pub struct DepotLine {
     pub weeks: Option<u32>,
 }
 
-/// The depot of `c` against its ceilings, in the order of the goods, with what it holds of goods
+/// The depot of country `ci` against its ceilings, in the order of the goods, with what it holds of goods
 /// no standing formation uses. `None` with the switch off. For the screen; the tick does not
 /// call it.
-pub fn depot_reading(mil: &Military, peace: &PeaceRules, c: &CountryWar) -> Option<Vec<DepotLine>> {
+pub fn depot_reading(
+    world: &GameWorld,
+    mil: &Military,
+    peace: &PeaceRules,
+    ci: usize,
+) -> Option<Vec<DepotLine>> {
     let cap = peace.depot_cap.as_ref()?;
-    let tops = depot_tops(mil, peace, cap, &c.formations);
+    let c = world.war.countries.get(ci)?;
+    let callable = callable_men(mil, peace, cap, world, ci, c, c.reserve);
+    let tops = depot_tops(mil, peace, cap, &c.formations, callable);
     let mut goods: Vec<u16> = tops.iter().chain(&c.depot).map(|(g, _)| *g).collect();
     goods.sort_unstable();
     goods.dedup();

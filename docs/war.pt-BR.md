@@ -2766,6 +2766,11 @@ depósito, sem limite. Só o desgaste (2 ‰ por semana) o segura, em cerca de d
 - A munição não é equipamento, é consumo. O teto dela é `depot_cap.ammo_weeks` semanas do que as
   formações em pé gastam em guerra: as de terra ao ritmo do combate (`combat_ammunition`, 10 vezes
   o treino), as de mar e ar ao do treino. O consumo da semana continua comprado à parte.
+- O teto da munição conta também **quem uma mobilização chamaria hoje** (`depot_cap.ammo_called`,
+  decisão do dono de 2026-12-22): a reserva, sem passar de quem o depósito arma (`call_up_by_kit`) e
+  de quem ainda pode vestir farda (`call_up_from_all`, `essential_men`), como infantaria da primeira
+  geração. Os já convocados contam do mesmo jeito, e o teto não cai enquanto eles se apresentam. O
+  teto do equipamento não muda.
 - Um bem que nenhuma formação guarda nem dispara tem teto zero.
 
 **O que já passa do teto escoa aos poucos.** Nada é apagado nem vendido. O excesso (de um jogo
@@ -2939,6 +2944,37 @@ colunas são só o mercado; as outras, mercado e depósito.
 - A duração das guerras é a mesma em todas as rodadas, 8 semanas de combate no máximo. Baixas e
   território não foram comparados.
 
+**O teto que conta os convocáveis** (`depot_cap.ammo_called`, regra na D2). Medida de 2026-12-22: perfil rd1
+de 94 chaves com `depot_cap` e MU1, uma rodada de 101 anos cada; dados em `bf-study-data/war-cal/ammo-called`.
+Munição entregue sobre a pedida nas semanas de guerra, e semanas com menos da metade.
+
+| | só as formações em pé | com os convocáveis |
+|---|---|---|
+| Bélgica, 1951 | 90 %, 0 | 100 %, 0 |
+| França, 1965 | 81 %, 1 | 100 %, 0 |
+| França, 1975 | 56 %, 4 | 100 %, 0 |
+| França, 1985 | 44 %, 5 | 100 %, 0 |
+| Argélia, 1985 | 60 %, 2 | 58 %, 2 |
+| Congo, 1951 | 30 %, 7 | 29 %, 7 |
+| Japão, 2009 | sem guerra nesta rodada (52 %, 4 na medida anterior) | 100 %, 0 |
+| Coreia, 2009 | sem guerra nesta rodada (23 %, 7 na medida anterior) | 27 %, 7 |
+
+O custo é pequeno. Compra de munição para o depósito, em % do PIB do ano:
+
+| | mundo, em pé | mundo, com os convocáveis | França, em pé | França, com os convocáveis |
+|---|---|---|---|---|
+| 1930 | 0,006 | 0,032 | 0,010 | 0,058 |
+| 1939 | 0,009 | 0,035 | 0,013 | 0,061 |
+| 1970 | 0,004 | 0,012 | 0,005 | 0,020 |
+| 2008 | 0,002 | 0,008 | 0,002 | 0,010 |
+| 2022 | 0,002 | 0,006 | 0,002 | 0,009 |
+
+- O maior custo entre os cinco países lidos é o soviético, 0,10 % do PIB em 1930. O estoque de munição do
+  mundo em 1939 passa de 0,06 para 0,20 % do PIB.
+- **O Congo e a Coreia continuam sem munição.** O teto não é o que os segura; a causa não foi estudada.
+- População, PIB e alfabetização não foram comparados nesta medida: com uma rodada de cada lado não se
+  separa a regra do acaso.
+
 ### Sem exército, sem encomenda (AE1 A, chave `no_army_no_orders`, desligada)
 
 **O defeito.** O país sem nenhuma formação recebe a mesma meta militar dos outros (`war::budget`), e, como
@@ -2985,6 +3021,64 @@ compra e deixa a meta militar como estava. As linhas "sem exército" somam os pa
   assim; `equip_abroad` abre a compra no exterior.
 - País que escolhe não ter exército não é um caso à parte (AE1b, decisão do dono de 2026-12-22): para o jogo
   ele é igual ao que nunca teve.
+
+### O exército do país novo (AE1a, chave `founding_army`, desligada)
+
+**O defeito.** Quem nasce de uma revolta tem a tropa da sua guerra (`war::colonial::birth_forces`). Quem sai
+por acordo nasce sem um soldado, e nada no jogo levanta um exército do zero: a parcela em paz é medida no
+primeiro janeiro, dá zero, e fica zero para sempre. No rd1 de 94 chaves, 105 dos 151 países de 2022 não têm
+soldado.
+
+**A regra** (`war::founding`), em dois passos, nenhum de uma vez:
+1. **Herança.** Na semana seguinte à saída por acordo, a colônia leva a sua parte da tropa colonial terrestre da
+   metrópole, com o equipamento. A parte é a da população da colônia na de todas as colônias da metrópole. O que ela
+   leva sai da metrópole. Onde não havia tropa colonial, o país começa do zero.
+2. **Crescimento por turma.** A meta é a **mediana da parcela sob as armas dos países com exército e a mesma lei
+   militar** (decisão do dono de 2026-12-22), medida uma vez, no primeiro janeiro do país. A parcela é a tropa
+   terrestre em paz sobre os homens em idade militar. A cada janeiro entra uma turma: a que a lei de conscrição
+   chama ou, sem ela, um sétimo da meta, que é o tempo de serviço do voluntário (`volunteer_months: 84`).
+
+**O orçamento manda.** A turma passa pelo mesmo teto dos outros exércitos (`budget`, OB1). Quem não pode pagar
+fica abaixo da meta. A primeira turma forma infantaria da primeira geração, se o país puder equipar o tipo; chega
+sem treino e sem equipamento, e o equipamento se compra como reposição.
+
+**Grupos da mediana** (`founding.laws`): serviço voluntário, seletivo (300) e universal (800). Um grupo com
+menos de cinco países (`least: 5`, valor de desenho) usa a mediana de todos os exércitos. Só contam países que já
+existiam em 1925: o país novo segue uma dessas medianas e contá-lo repetiria o mesmo número.
+
+**Limites conhecidos:**
+- Os países de 1925 sem exército nos dados não ganham um por esta chave. É a parte B1, dado com fonte atrás de
+  `forces_1925_minor`.
+- País que escolhe não ter exército não é um caso à parte (AE1b, acima).
+- A herança só leva tropa terrestre. Navios e aviões ficam com a metrópole.
+
+**Medida** (2026-12-22, perfil rd1 de 94 chaves, uma rodada de 101 anos de cada lado; dados em
+`bf-study-data/war-cal/ae1/founding`). "Países novos" são os que não existiam em 1925 e têm PIB no ano.
+
+| | 1950 | 1970 | 1990 | 2022 |
+|---|---|---|---|---|
+| países novos | 27 | 50 | 64 | 71 |
+| com soldado, sem a regra | 0 | 1 | 1 | 2 |
+| com soldado, com a regra | 27 | 50 | 64 | 71 |
+| soldados deles por mil habitantes, com a regra | 6,9 | 7,5 | 8,5 | 9,8 |
+| bens militares deles, sem a regra (% do PIB) | 1,91 | 1,08 | 1,30 | 1,15 |
+| bens militares deles, com a regra (% do PIB) | 2,45 | 1,50 | 1,64 | 1,36 |
+| soldados do mundo, sem a regra (milhões) | 9,5 | 12,7 | 17,2 | 21,9 |
+| soldados do mundo, com a regra (milhões) | 9,6 | 13,4 | 19,3 | 27,5 |
+
+- **O exército cresce em poucos anos.** O Senegal nasce em 1962 e passa de 0,9 para 5,8, 8,2 e 9,3 soldados por mil
+  habitantes em três janeiros, porque a lei universal chama classes inteiras. O Quênia, de 1977, leva cinco anos
+  para ir de 0,2 a 3,8.
+- A folha do Estado dos países novos vai de 1,26 para 1,53 % do PIB em 2022, e a dívida de 15,6 para 16,2 %.
+- Os soldados dos países de 1925 não mudam (21,87 e 21,86 milhões em 2022).
+- **O grupo pequeno aparece no jogo.** A lei seletiva tem só dois ou três países com exército o século inteiro. O
+  país novo com essa lei usa então a mediana de todos (3,3 a 3,5 % dos homens em idade militar, 40 países). A do
+  serviço voluntário fica entre 0,8 e 1,2 % (9 ou 10 países) e a do universal em 5,1 % (28 ou 29).
+- **O nível vem de 1925.** A parcela em paz de cada país é a de 1925, corrigida pela lei; a mediana a repete, e
+  o Congo chega a 621 mil soldados em 2022. O nível é a decisão da AE1a, e não foi conferido com uma fonte de
+  soldados por país de hoje.
+- População, PIB e alfabetização não foram comparados: com uma rodada de cada lado não se separa a regra do acaso.
+- Os 36 países ainda sem soldado em 2022 são de 1925: a parte B1.
 
 ## Encomenda de forças (fatia A2)
 

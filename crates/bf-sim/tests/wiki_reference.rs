@@ -258,7 +258,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "depot_cap",
-        "Com as forças ligadas, o Estado para de comprar cada bem militar além das necessidades quando o depósito já tem um segundo equipamento das formações em pé, ou quatro semanas de munição de combate (valores de desenho); o dinheiro fica no Tesouro, e o que já passava do teto não some, só se desgasta e é usado.",
+        "Com as forças ligadas, o Estado para de comprar cada bem militar além das necessidades quando o depósito já tem um segundo equipamento das formações em pé, ou quatro semanas da munição que elas e os homens que uma mobilização chamaria gastam em combate (valores de desenho); o dinheiro fica no Tesouro, e o que já passava do teto não some, só se desgasta e é usado.",
     ),
     (
         "equip_abroad",
@@ -267,6 +267,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "essential_men",
         "Com a convocação de todos os ofícios ligada, a mobilização para quando 60 % dos homens de 18 a 45 anos da metrópole estão em uniforme, exército de paz incluído; os outros ficam no trabalho, ninguém volta para casa por causa do teto, e quem não foi chamado continua na reserva. Desligada, a convocação só para no último homem em idade de servir.",
+    ),
+    (
+        "family_hours_unpaid",
+        "Ao pesar a troca por máquina, a fazenda só conta como economia a mão de obra que ela paga: a família camponesa come trabalhando ou não. Desligada, cada pessoa que a máquina substitui conta como um salário poupado.",
     ),
     (
         "fiscal_capacity",
@@ -455,6 +459,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "migration_to_vacancy",
         "Os migrantes vão também para onde sobram vagas braçais: a parte das vagas de lavrador e de operário que ficou vazia multiplica (1 + 10 × vaga, valor de desenho) a vontade de sair do campo, a escolha da cidade de destino e a atração do país sobre quem vem de fora.",
+    ),
+    (
+        "founding_army",
+        "O país que nasce durante a partida ganha exército aos poucos. A colônia que sai por acordo leva a parte dela, pela população, da tropa colonial da metrópole, com o equipamento. Depois, a cada janeiro entra uma turma, até a parcela mediana dos países com a mesma lei militar e dentro do que o orçamento paga; os recrutas chegam sem treino e sem equipamento. Desligada, só quem nasce de revolta tem tropa.",
     ),
     (
         "negotiation",
