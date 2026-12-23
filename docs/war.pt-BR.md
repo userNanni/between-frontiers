@@ -2927,6 +2927,37 @@ colunas são só o mercado; as outras, mercado e depósito.
 - A duração das guerras é a mesma em todas as rodadas, 8 semanas de combate no máximo. Baixas e
   território não foram comparados.
 
+**O teto que conta os convocáveis** (`depot_cap.ammo_called`, regra na D2). Medida de 2026-12-22: perfil rd1
+de 94 chaves com `depot_cap` e MU1, uma rodada de 101 anos cada; dados em `bf-study-data/war-cal/ammo-called`.
+Munição entregue sobre a pedida nas semanas de guerra, e semanas com menos da metade.
+
+| | só as formações em pé | com os convocáveis |
+|---|---|---|
+| Bélgica, 1951 | 90 %, 0 | 100 %, 0 |
+| França, 1965 | 81 %, 1 | 100 %, 0 |
+| França, 1975 | 56 %, 4 | 100 %, 0 |
+| França, 1985 | 44 %, 5 | 100 %, 0 |
+| Argélia, 1985 | 60 %, 2 | 58 %, 2 |
+| Congo, 1951 | 30 %, 7 | 29 %, 7 |
+| Japão, 2009 | sem guerra nesta rodada (52 %, 4 na medida anterior) | 100 %, 0 |
+| Coreia, 2009 | sem guerra nesta rodada (23 %, 7 na medida anterior) | 27 %, 7 |
+
+O custo é pequeno. Compra de munição para o depósito, em % do PIB do ano:
+
+| | mundo, em pé | mundo, com os convocáveis | França, em pé | França, com os convocáveis |
+|---|---|---|---|---|
+| 1930 | 0,006 | 0,032 | 0,010 | 0,058 |
+| 1939 | 0,009 | 0,035 | 0,013 | 0,061 |
+| 1970 | 0,004 | 0,012 | 0,005 | 0,020 |
+| 2008 | 0,002 | 0,008 | 0,002 | 0,010 |
+| 2022 | 0,002 | 0,006 | 0,002 | 0,009 |
+
+- O maior custo entre os cinco países lidos é o soviético, 0,10 % do PIB em 1930. O estoque de munição do
+  mundo em 1939 passa de 0,06 para 0,20 % do PIB.
+- **O Congo e a Coreia continuam sem munição.** O teto não é o que os segura; a causa não foi estudada.
+- População, PIB e alfabetização não foram comparados nesta medida: com uma rodada de cada lado não se
+  separa a regra do acaso.
+
 ### Sem exército, sem encomenda (AE1 A, chave `no_army_no_orders`, desligada)
 
 **O defeito.** O país sem nenhuma formação recebe a mesma meta militar dos outros (`war::budget`), e, como
