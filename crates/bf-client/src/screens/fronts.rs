@@ -5,8 +5,8 @@
 //!   divisions on the way and those sent nowhere.
 //! - The order for every front against each enemy (`SetPosture`), those still to open included.
 //! - One block per front: its colour (the map's "Frentes" lens), enemy, states, km of line, men
-//!   per km, divisions and those on the way; its posture (`SetFrontPosture`), its objective, cycled
-//!   through the enemy states next to it (`SetFrontObjective`); drawing it on the map or editing
+//!   per km, divisions and those on the way; its posture (`SetFrontPosture`), its objective, picked
+//!   from the enemy states next to it (`SetFrontObjective`); drawing it on the map or editing
 //!   its states in a list (`DrawFront`); deleting it (`DeleteFront`); selecting its divisions.
 //! - The divisions: one line each (number, kind, men, place, weeks in transit), selected by a
 //!   click, a range with Shift or by dragging over the lines, by kind, or all of a front; the
@@ -27,7 +27,7 @@ use bf_ui_kit::tokens::{color, radius, size, space};
 use bf_ui_kit::{Button, ButtonSize};
 use egui::{RichText, Sense, Ui, vec2};
 
-use crate::fronts_view::{DivisionRow, FrontsView};
+use crate::fronts_view::{DivisionRow, FrontRow, FrontsView};
 use crate::keys;
 use crate::text::{country_name, with_article};
 use crate::war_view::WarView;
@@ -515,31 +515,11 @@ fn fronts(
                 .join(", "),
         );
         ui.horizontal_wrapped(|ui| {
-            // Objective: the next enemy state next to it, then none.
-            let objective = f.objective.map_or_else(
-                || i18n.tr("fronts-objective-none"),
-                |s| state_name(i18n, world, s),
-            );
-            let b =
-                Button::secondary(&i18n.tr_args("fronts-objective", &[("state", arg(objective))]))
-                    .size(ButtonSize::Small)
-                    .show(ui);
-            if (b.clicked()
-                || keys::item(ui, 'O', format!("fronts.objective.{}", f.id), &n, b.rect))
-                && !f.targets.is_empty()
-            {
-                let next = match f
-                    .objective
-                    .and_then(|o| f.targets.iter().position(|t| *t == o))
-                {
-                    None => Some(f.targets[0]),
-                    Some(k) if k + 1 < f.targets.len() => Some(f.targets[k + 1]),
-                    Some(_) => None,
-                };
+            if let Some(state) = objective(ui, i18n, world, f, &n) {
                 out.commands.push(GameCommand::SetFrontObjective {
                     tag: v.tag.clone(),
                     front: f.id,
-                    state: next,
+                    state,
                 });
             }
             let draft = |on_map: bool| Draft {
@@ -615,6 +595,56 @@ fn fronts(
             }
         }
     });
+}
+
+/// The front's objective: the button opens the list of the enemy states next to it, and the key
+/// goes to the next one. `Some` when another was chosen (`Some(None)`: no objective).
+fn objective(
+    ui: &mut Ui,
+    i18n: &I18n,
+    world: Option<&World>,
+    f: &FrontRow,
+    n: &str,
+) -> Option<Option<u16>> {
+    let name = |s: Option<u16>| {
+        s.map_or_else(
+            || i18n.tr("fronts-objective-none"),
+            |s| state_name(i18n, world, s),
+        )
+    };
+    let b =
+        Button::secondary(&i18n.tr_args("fronts-objective", &[("state", arg(name(f.objective)))]))
+            .size(ButtonSize::Small)
+            .enabled(!f.targets.is_empty())
+            .show(ui);
+    if f.targets.is_empty() {
+        return None;
+    }
+    if keys::item(ui, 'O', format!("fronts.objective.{}", f.id), n, b.rect) {
+        let at = f
+            .objective
+            .and_then(|o| f.targets.iter().position(|t| *t == o));
+        return Some(f.targets.get(at.map_or(0, |k| k + 1)).copied());
+    }
+    let mut chosen = None;
+    egui::Popup::menu(&b).show(|ui| {
+        egui::ScrollArea::vertical()
+            .max_height(LIST_HEIGHT)
+            .show(ui, |ui| {
+                for option in std::iter::once(None).chain(f.targets.iter().copied().map(Some)) {
+                    let label = name(option);
+                    let entry = if option == f.objective {
+                        Button::secondary(&label)
+                    } else {
+                        Button::ghost(&label)
+                    };
+                    if entry.size(ButtonSize::Small).show(ui).clicked() && option != f.objective {
+                        chosen = Some(option);
+                    }
+                }
+            });
+    });
+    chosen
 }
 
 /// The front being drawn, in a list of the line's states with a box each.

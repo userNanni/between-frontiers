@@ -3,18 +3,24 @@ points-reason-scorch = Antes de ordenar terra arrasada
 scorch-open = Terra arrasada contra { ART($country) }…
 scorch-open-ordered = Terra arrasada contra { ART($country) } (ordem dada)…
 scorch-title = Terra arrasada contra { ART($country) }
-scorch-basis = Com a ordem dada, a região que passar ao lado deste inimigo perde parte dos edifícios na semana em que cai: indústria, minas e energia primeiro. Na primeira semana de luta, queima { $first }; em { $weeks } semanas, até { $cap }. A ordem vale contra todo o lado do inimigo e também para a terra que o país ocupa. O que queimou volta pela fila de obras.
-scorch-front = Terra arrasada
-scorch-front-ordered = ordem dada
-scorch-front-none = sem ordem
+scorch-basis = Com a ordem dada, a região que passar ao lado deste inimigo perde parte dos edifícios na semana em que cai, indústria, minas e energia primeiro: { $first } na primeira semana de luta, até { $cap } em { $weeks } semanas. Vale contra todo o lado do inimigo e também para a terra que o país ocupa. O que queimou volta pela fila de obras.
+scorch-status-ordered = A ordem está dada.
+scorch-status-none = Nenhuma ordem dada.
+scorch-order = Terra arrasada
+scorch-order-given = ordem dada
 scorch-regions = Regiões em luta com este inimigo
 scorch-regions-none = Nenhuma região do país está em luta com este inimigo nesta semana.
+scorch-alike = { $weeks ->
+    [0] Em todas, a luta começou nesta semana; { $burn } dos níveis queimariam se caíssem agora.
+    [1] Em todas, 1 semana de luta; { $burn } dos níveis queimariam se caíssem agora.
+   *[other] Em todas, { $weeks } semanas de luta; { $burn } dos níveis queimariam se caíssem agora.
+}
 scorch-col-state = Região
 scorch-col-levels = Níveis de edifício
 scorch-col-output = Da produção do país
 scorch-col-weeks = Semanas de luta
 scorch-col-burn = Queimaria se caísse agora
-scorch-burn-note = A última coluna é a parte dos níveis destruída se a região caísse nesta semana; sobe a cada semana de luta.
+scorch-burn-note = A parte dos níveis destruída se a região caísse nesta semana. Sobe a cada semana de luta.
 scorch-burned = O que já queimou
 scorch-burned-line = { $state }, ao cair para { ART($to) } em { $date }: { $levels } níveis destruídos ({ $share }).
 scorch-give = Dar a ordem…

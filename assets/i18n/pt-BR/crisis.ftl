@@ -1,8 +1,16 @@
 # Crise e declaração (fase 5, fatia B), nas Agendas.
 
 crisis-section = Crises e chamados
-crisis-list = { $by } exige { DE($target) } · { $stage }
-crisis-title = { $by } exige { DE($target) }
+crisis-list = { ART($by, caps: 1) } { $by_article ->
+    [os] exigem { DE($target) }
+    [as] exigem { DE($target) }
+   *[other] exige { DE($target) }
+} · { $stage }
+crisis-title = { ART($by, caps: 1) } { $by_article ->
+    [os] exigem { DE($target) }
+    [as] exigem { DE($target) }
+   *[other] exige { DE($target) }
+}
 crisis-stage-answer = cabe a nós responder
 crisis-stage-waiting = esperando a resposta
 crisis-stage-decide = recusada: cabe a nós declarar ou recuar

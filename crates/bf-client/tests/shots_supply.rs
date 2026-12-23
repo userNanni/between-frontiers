@@ -45,7 +45,7 @@ fn supply() {
             egui::vec2(1600.0, 900.0),
             "pt",
             "Ver ",
-            "Suprimento: a frente pede",
+            "mais mal servido",
             "Transporte do exército",
             "Fixado",
         ),
@@ -54,7 +54,7 @@ fn supply() {
             egui::vec2(1280.0, 720.0),
             "en-1280",
             "Show ",
-            "Supply: the front asks",
+            "worst-served state",
             "The army's transport",
             "Fixed",
         ),
@@ -96,7 +96,14 @@ fn supply() {
             .unwrap()
             .scroll_to_me();
         settle(&mut h);
+        // The tonnes, the route and its bottleneck are in the tip.
+        h.query_all(egui_kittest::kittest::by().label_contains(front))
+            .next()
+            .unwrap()
+            .hover();
+        settle(&mut h);
         shot(&mut h, THEME, &format!("400-supply-front-{name}"));
+        h.hover_at(egui::Pos2::ZERO);
         h.query_all(egui_kittest::kittest::by().label_contains(transport))
             .next()
             .expect("the army's transport")
