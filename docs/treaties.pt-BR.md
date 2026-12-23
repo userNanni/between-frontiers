@@ -358,8 +358,10 @@ conjunta da tensão das agendas com o orçamento de paz da IA (`agenda_tension`,
 - **O Tibete cai cinco anos antes**, porque a Mongólia deixou de ser o alvo mais fácil.
 - **A perda de expectativa de vida está quase toda na China** e vai e volta em degraus: −1,10 ano em 1973, −0,03 em
   1975, −0,69 em 1984. Os pontos de pesquisa da China ficam de 3,6 a 9,8 % menores nos anos lidos de 1950 a 1984.
-- **Hipótese, não verificada:** as técnicas de medicina chegam à China alguns meses depois, e 1984 cai dentro de um
-  desses atrasos. O histórico não guarda a data das técnicas, e a causa da pesquisa menor não foi isolada.
+- **Causa, verificada em parte (um par, com a sonda `BF_LIFE`):** as técnicas de medicina chegam à China mais tarde.
+  Em janeiro de 1973 e de 1974 o nível de medicina dela é 0,552 e 0,568, contra 0,567 e 0,599 no rd1, e volta a ser
+  igual em 1976: é o degrau de 1973–75. Em janeiro de 1984 o nível ainda é igual (0,671), então o degrau de 1984 não
+  está provado. Os hospitais ficam de 1 a 3,5 % abaixo de 1960 em diante. A causa da pesquisa menor não foi isolada.
 
 ### Como o súdito sai: condições medidas
 
