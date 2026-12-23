@@ -6,8 +6,8 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::game::GameCommand;
 use bf_sim::war::Domain;
-use bf_ui_kit::tokens::{color, radius, space};
-use bf_ui_kit::{Button, ButtonSize};
+use bf_ui_kit::tokens::space;
+use bf_ui_kit::{Button, ButtonSize, ink};
 use egui::Ui;
 
 use super::budget::{WEEKS, of_gdp, pct};
@@ -493,7 +493,7 @@ fn confirm_step(ui: &mut Ui, i18n: &I18n, explain: &str, sure: &str, id: &str) -
         egui::Label::new(
             egui::RichText::new(i18n.tr(explain))
                 .font(bf_ui_kit::theme::sans(bf_ui_kit::tokens::size::SMALL))
-                .color(color::DANGER),
+                .color(ink(ui).danger),
         )
         .wrap(),
     );
@@ -665,7 +665,7 @@ fn composition(ui: &mut Ui, cx: &mut TabContext<'_>) {
                         ],
                     ))
                     .font(bf_ui_kit::theme::sans(bf_ui_kit::tokens::size::SMALL))
-                    .color(color::ACCENT),
+                    .color(ink(ui).accent),
                 )
                 .wrap(),
             );
@@ -871,7 +871,7 @@ fn accent(ui: &mut Ui, text: &str) {
         egui::Label::new(
             egui::RichText::new(text)
                 .font(bf_ui_kit::theme::sans(bf_ui_kit::tokens::size::SMALL))
-                .color(color::ACCENT),
+                .color(ink(ui).accent),
         )
         .wrap(),
     );
@@ -1122,19 +1122,25 @@ fn reserve(ui: &mut Ui, i18n: &I18n, s: &crate::forces_view::ServiceView) {
                         ui.label(
                             egui::RichText::new(i18n.tr(key))
                                 .font(bf_ui_kit::theme::sans(bf_ui_kit::tokens::size::SMALL))
-                                .color(color::TEXT_MUTED),
+                                .color(ink(ui).text_muted),
                         );
                     }
                     ui.end_row();
                     for (year, men, training) in &s.cohorts {
-                        ui.label(year.to_string());
-                        ui.label(i18n.int(*men as i64));
-                        ui.label(pct(i18n, training * 100.0, 0));
+                        number(ui, year.to_string());
+                        number(ui, i18n.int(*men as i64));
+                        number(ui, pct(i18n, training * 100.0, 0));
                         ui.end_row();
                     }
                 });
         });
     bf_ui_kit::small(ui, &i18n.tr("reserve-youngest-first"));
+}
+
+/// A number of a table.
+fn number(ui: &mut Ui, text: String) {
+    let font = bf_ui_kit::figure(ui, egui::TextStyle::Body.resolve(ui.style()));
+    ui.label(egui::RichText::new(text).font(font));
 }
 
 fn table(ui: &mut Ui, i18n: &I18n, f: &ForcesView, st: &mut OrdersUi) {
@@ -1166,9 +1172,9 @@ fn table(ui: &mut Ui, i18n: &I18n, f: &ForcesView, st: &mut OrdersUi) {
                 }
                 ui.label(name);
                 ui.label(i18n.tr(domain_key(r.domain)));
-                ui.label(i18n.int(i64::from(r.generation)));
-                ui.label(i18n.decimal(r.elements, 1));
-                ui.label(i18n.int(r.men));
+                number(ui, i18n.int(i64::from(r.generation)));
+                number(ui, i18n.decimal(r.elements, 1));
+                number(ui, i18n.int(r.men));
                 match r.standard {
                     // IA10: held to the 1925 share of the full equipment.
                     Some(s) => {
@@ -1182,10 +1188,10 @@ fn table(ui: &mut Ui, i18n: &I18n, f: &ForcesView, st: &mut OrdersUi) {
                         .on_hover_text(i18n.tr("forces-standard-tip"));
                     }
                     None => {
-                        ui.label(pct(i18n, r.equipment * 100.0, 0));
+                        number(ui, pct(i18n, r.equipment * 100.0, 0));
                     }
                 }
-                ui.label(pct(i18n, r.training * 100.0, 0));
+                number(ui, pct(i18n, r.training * 100.0, 0));
                 if f.disbandable(i) > 0 {
                     let open = st.disband.as_ref().is_some_and(|d| d.row == i);
                     let label = i18n.tr("forces-disband");
@@ -1588,12 +1594,7 @@ fn queue(
                 ),
             ),
         };
-        super::journal::bar(
-            ui,
-            share as f32,
-            bf_ui_kit::tokens::color::ACCENT,
-            width.min(360.0),
-        );
+        super::journal::bar(ui, share as f32, ink(ui).accent, width.min(360.0));
         let mut parts = vec![line];
         if let (Some(w), Some((year, month))) = (r.weeks, r.expected) {
             parts.push(i18n.tr_args(
@@ -1683,7 +1684,7 @@ fn warn(ui: &mut Ui, text: &str) {
         egui::Label::new(
             egui::RichText::new(text)
                 .font(bf_ui_kit::theme::sans(bf_ui_kit::tokens::size::SMALL))
-                .color(bf_ui_kit::tokens::color::DANGER),
+                .color(ink(ui).danger),
         )
         .wrap(),
     );
@@ -1928,12 +1929,10 @@ fn army(ui: &mut Ui, i18n: &I18n, a: &crate::army_view::ArmyView) {
     // The readiness out of 1,000, a light tick where it falls back, a gold one where it moves up.
     let width = ui.available_width().min(420.0);
     let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
+    let share = a.total.min(1000) as f32 / 1000.0;
+    super::gov_ui::share_bar(ui, rect, share, ink(ui).accent, true);
     let p = ui.painter();
-    p.rect_filled(rect, radius::SM, color::SURFACE_SUNKEN);
-    let mut fill = rect;
-    fill.set_width(rect.width() * (a.total.min(1000) as f32 / 1000.0));
-    p.rect_filled(fill, radius::SM, color::ACCENT);
-    for (t, c) in [(a.down, color::TEXT_MUTED), (a.up, color::ACCENT_HOVER)] {
+    for (t, c) in [(a.down, ink(ui).text_muted), (a.up, ink(ui).accent_hover)] {
         let x = rect.left() + rect.width() * (t.min(1000) as f32 / 1000.0);
         p.vline(x, rect.expand(3.0).y_range(), egui::Stroke::new(1.5, c));
     }
@@ -1967,9 +1966,9 @@ fn army(ui: &mut Ui, i18n: &I18n, a: &crate::army_view::ArmyView) {
                     ],
                     _ => Vec::new(),
                 };
-                (i18n.tr_args(h.key(), &args), color::ACCENT)
+                (i18n.tr_args(h.key(), &args), ink(ui).accent)
             }
-            None => (i18n.tr(&format!("army-do-{}", t.key)), color::TEXT_MUTED),
+            None => (i18n.tr(&format!("army-do-{}", t.key)), ink(ui).text_muted),
         };
         ui.add(
             egui::Label::new(
