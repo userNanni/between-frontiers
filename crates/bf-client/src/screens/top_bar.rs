@@ -7,9 +7,9 @@
 
 use bf_i18n::{Arg, I18n};
 use bf_sim::indicators::{INCOME_CEILING, INCOME_FLOOR, LIFE_CEILING, LIFE_FLOOR};
-use bf_ui_kit::theme::{sans, sans_semibold, serif};
-use bf_ui_kit::tokens::{color, radius, shadow, size, space};
-use bf_ui_kit::{Icon, icon_button, paint_icon};
+use bf_ui_kit::theme::{sans, sans_semibold, stamp, typed_bold};
+use bf_ui_kit::tokens::{color, dossier as d, radius, shadow, size, space};
+use bf_ui_kit::{Icon, dossier, paint_icon, tool_button};
 use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 
 use crate::flags::{Flags, paint_flag};
@@ -852,8 +852,8 @@ fn corner_panel(
         Vec2::new(size.x - BANNER.x + 6.0, size.y),
     );
 
-    // Panel behind the figures; it also blocks clicks from reaching the map.
-    bf_ui_kit::paint_overlay(ui, panel);
+    // One card behind the flag and the figures; it also blocks clicks from reaching the map.
+    bf_ui_kit::paint_card(ui, panel.union(banner));
     // The banner is part of it.
     let ui = &mut figures_ui(ui, panel.union(banner));
     ui.interact(
@@ -867,7 +867,7 @@ fn corner_panel(
         ui.painter().hline(
             (left - 2.0)..=(panel.right() - PAD),
             y,
-            Stroke::new(1.0, color::BORDER),
+            Stroke::new(1.0, d::FOLDER_EDGE),
         );
     };
 
@@ -925,7 +925,7 @@ fn cell_ui(
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, a11y.clone()));
     let painter = ui.painter();
     if response.hovered() {
-        painter.rect_filled(cell.expand(2.0), radius::SM, color::SURFACE_HOVER);
+        painter.rect_filled(cell.expand(2.0), radius::SM, d::FOLDER_HOVER);
     }
     let icon_size = if headline { 22.0 } else { 16.0 };
     let icon_rect = Rect::from_min_size(
@@ -945,9 +945,9 @@ fn cell_ui(
         item.icon,
         icon_rect,
         if headline {
-            color::ACCENT
+            d::INK
         } else {
-            color::TEXT_MUTED
+            d::INK_MUTED_ON_FOLDER
         },
     );
     let tx = icon_rect.right() + if headline { 8.0 } else { 6.0 };
@@ -957,7 +957,7 @@ fn cell_ui(
     let painter = ui.painter();
     while size > floor
         && painter
-            .layout_no_wrap(item.value.clone(), sans_semibold(size), color::TEXT)
+            .layout_no_wrap(item.value.clone(), typed_bold(size), d::INK)
             .size()
             .x
             > room
@@ -965,22 +965,22 @@ fn cell_ui(
         size -= 1.0;
     }
     let (galley, _) =
-        super::journal::one_line(painter, &item.value, sans_semibold(size), color::TEXT, room);
+        super::journal::one_line(painter, &item.value, typed_bold(size), d::INK, room);
     painter.galley(
         Pos2::new(tx, icon_rect.center().y - galley.size().y / 2.0),
         galley,
-        color::TEXT,
+        d::INK,
     );
     if headline && track {
         let track = Rect::from_min_size(
-            Pos2::new(tx, cell.bottom() - 9.0),
-            Vec2::new(cell.right() - tx - 6.0, 4.0),
+            Pos2::new(tx, cell.bottom() - 10.0),
+            Vec2::new(cell.right() - tx - 6.0, 6.0),
         );
-        painter.rect_filled(track, radius::XS, color::SURFACE_SUNKEN);
+        painter.rect_filled(track, 0.0, d::FOLDER_TAB);
         if let Some(f) = item.bar {
             let mut fill = track;
             fill.set_width(track.width() * f.clamp(0.0, 1.0));
-            painter.rect_filled(fill, radius::XS, bar_color(f));
+            dossier::hatched_bar(ui, fill, bar_color(f));
         }
     }
     let response = if opens {
@@ -993,7 +993,7 @@ fn cell_ui(
         .clicked()
 }
 
-/// Low values red, middle brass, high green: readable at a glance without reading the number.
+/// Low values red, middle blue, high green: readable at a glance without reading the number.
 fn bar_color(f: f32) -> Color32 {
     if f < 0.33 {
         color::DANGER
@@ -1076,42 +1076,29 @@ fn banner_ui(
     let c = &world.countries[p];
     let rank_gdp = world.figures().countries[p].rank_gdp;
     let response = ui.interact(banner, ui.make_persistent_id("hud-banner"), Sense::click());
-    ui.painter()
-        .add(shadow::BANNER.as_shape(banner, radius::MD));
-    paint_flag(ui, banner, flags, c, color::ACCENT);
+    // A print of the flag on a white mount, laid on the card.
+    let mount = banner.shrink(5.0);
+    ui.painter().add(shadow::BANNER.as_shape(mount, 0.0));
+    ui.painter().rect_filled(mount, 0.0, d::MOUNT);
+    let print = mount.shrink(3.0);
+    paint_flag(ui, print, flags, c, d::SEPARATOR);
     if response.hovered() {
-        ui.painter()
-            .rect_filled(banner, radius::SM, color::IMAGE_HOVER);
+        ui.painter().rect_filled(print, 0.0, color::IMAGE_HOVER);
     }
-    ui.painter().rect_stroke(
-        banner,
-        radius::SM,
-        Stroke::new(1.5, color::ACCENT),
-        egui::StrokeKind::Inside,
-    );
 
     // Economic rank medallion under the banner.
     let center = Pos2::new(banner.center().x, banner.bottom() + 12.0);
     let medal = Rect::from_center_size(center, Vec2::splat(34.0));
     let medal_response = ui.interact(medal, ui.make_persistent_id("hud-medal"), Sense::hover());
     let painter = ui.painter();
-    painter.circle(
-        center,
-        17.0,
-        color::SURFACE_RAISED,
-        Stroke::new(2.0, color::ACCENT),
-    );
-    painter.circle_stroke(
-        center,
-        13.5,
-        Stroke::new(1.0, color::ACCENT.gamma_multiply(0.5)),
-    );
+    painter.circle(center, 17.0, d::PAPER, Stroke::new(1.5, d::INK));
+    painter.circle_stroke(center, 13.5, Stroke::new(1.0, d::SEPARATOR));
     painter.text(
         center,
         Align2::CENTER_CENTER,
         rank_gdp.to_string(),
-        serif(size::MEDAL),
-        color::TEXT,
+        typed_bold(size::MEDAL),
+        d::INK,
     );
     let medal_tip = format!(
         "{}\n{}",
@@ -1184,7 +1171,7 @@ fn time_panel(
     // Each button triggers its command; the tooltip shows the command's key.
     let command = |ui: &mut Ui, icon: Icon, side: f32, text: &str, cmd: &'static str, on: bool| {
         let tip = keys::tip(ui.ctx(), text, cmd);
-        let response = icon_button(ui, icon, side, &tip, on);
+        let response = tool_button(ui, icon, side, &tip, on);
         keys::badge(ui, response.rect, cmd);
         keys::pressed(ui, cmd, &response)
     };
@@ -1218,7 +1205,7 @@ fn time_panel(
         } else {
             (Icon::Pause, i18n.tr("bar-pause"))
         };
-        if command(ui, icon, button, &tip, id::PAUSE, snap.paused) {
+        if command(ui, icon, button, &tip, id::PAUSE, true) {
             out.toggle_pause = true;
         }
     });
@@ -1279,22 +1266,14 @@ fn time_panel(
 
     let response = ui.interact(date_rect, ui.make_persistent_id("hud-date"), Sense::click());
     let painter = ui.painter();
-    painter.rect(
-        date_rect,
-        radius::MD,
-        if response.hovered() {
-            color::SURFACE_HOVER
-        } else {
-            color::SURFACE_SUNKEN
-        },
-        Stroke::new(1.0, color::BORDER),
-        egui::StrokeKind::Inside,
-    );
+    if response.hovered() {
+        painter.rect_filled(date_rect, radius::MD, color::SURFACE_HOVER);
+    }
     // The full size when it fits; smaller on a narrow screen; the short form when even the
     // smallest long one does not.
     let fits = |text: &str, font: f32| {
         painter
-            .layout_no_wrap(text.to_owned(), serif(font), color::TEXT)
+            .layout_no_wrap(text.to_owned(), stamp(font), d::STAMP)
             .size()
             .x
             <= date_w - 12.0
@@ -1311,20 +1290,16 @@ fn time_panel(
         Pos2::new(date_rect.center().x, date_rect.top() + 15.0),
         Align2::CENTER_CENTER,
         date,
-        serif(font),
-        if snap.paused {
-            color::TEXT_MUTED
-        } else {
-            color::TEXT
-        },
+        stamp(font),
+        d::STAMP,
     );
     if snap.paused {
         painter.text(
             Pos2::new(date_rect.center().x, date_rect.bottom() - 9.0),
             Align2::CENTER_CENTER,
-            i18n.tr("game-paused").to_uppercase(),
-            sans_semibold(size::TIP),
-            color::ACCENT,
+            i18n.tr("game-paused"),
+            typed_bold(size::TIP),
+            d::INK,
         );
     } else {
         let pip = Vec2::new(16.0, 4.0);
@@ -1334,11 +1309,7 @@ fn time_panel(
                 date_rect.center().x - total / 2.0 + i as f32 * (pip.x + 4.0),
                 date_rect.bottom() - 11.0,
             );
-            let fill = if i < snap.speed {
-                color::ACCENT
-            } else {
-                color::BORDER_STRONG
-            };
+            let fill = if i < snap.speed { d::INK } else { d::SEPARATOR };
             painter.rect_filled(Rect::from_min_size(min, pip), radius::XS, fill);
         }
     }

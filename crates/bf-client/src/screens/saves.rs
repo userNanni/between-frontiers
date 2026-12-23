@@ -241,6 +241,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
     // Header
     let header = Rect::from_min_size(outer.min, egui::vec2(width, 80.0));
     region(ui, header, |ui| {
+        bf_ui_kit::surface::set_night(ui);
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = space::XS;
@@ -278,7 +279,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
 
     super::mark_frame(ui, list_rect, "campaigns");
     region(ui, list_rect, |ui| {
-        bf_ui_kit::overlay_frame().show(ui, |ui| {
+        bf_ui_kit::overlay(ui, |ui| {
             ui.set_width(left_w - space::XL * 2.0);
             ui.set_min_height(list_rect.height() - space::XL * 2.0);
             if shared.saves.is_empty() {
@@ -295,7 +296,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
 
     super::mark_frame(ui, side_rect, "campaign-side");
     region(ui, side_rect, |ui| {
-        bf_ui_kit::overlay_frame().show(ui, |ui| {
+        bf_ui_kit::overlay(ui, |ui| {
             let inner = side_rect.width() - space::XL * 2.0;
             ui.set_width(inner);
             ui.set_min_height(side_rect.height() - space::XL * 2.0);

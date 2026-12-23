@@ -130,7 +130,7 @@ fn badge_parts(ui: &Ui, cmd: &str) -> Option<Badge> {
     let key = ui.painter().layout_no_wrap(
         key,
         bf_ui_kit::theme::sans_semibold(bf_ui_kit::tokens::size::TIP),
-        bf_ui_kit::ink(ui).text_muted,
+        bf_ui_kit::tokens::dossier::ON_ACTIVE,
     );
     let arrow_w = if shift { ARROW_W } else { 0.0 };
     let size = key.size() + egui::vec2(6.0 + arrow_w, 1.0);
@@ -152,15 +152,15 @@ fn badge_at(ui: &Ui, rect: Rect, cmd: &str, centred: bool) {
 }
 
 fn paint_badge(ui: &Ui, at: Rect, badge: Badge) {
-    use bf_ui_kit::{ink, tokens::radius};
+    use bf_ui_kit::tokens::{dossier, radius};
     let Badge { shift, key, .. } = badge;
     let arrow_w = if shift { ARROW_W } else { 0.0 };
     let painter = ui.painter();
     painter.rect(
         at,
         radius::SM,
-        ink(ui).sunken,
-        egui::Stroke::new(1.0, ink(ui).border),
+        dossier::ACTIVE,
+        egui::Stroke::new(1.0, dossier::PAPER),
         egui::StrokeKind::Inside,
     );
     if shift {
@@ -181,13 +181,13 @@ fn paint_badge(ui: &Ui, at: Rect, badge: Badge) {
         ];
         painter.add(egui::Shape::closed_line(
             points,
-            egui::Stroke::new(1.0, ink(ui).text_muted),
+            egui::Stroke::new(1.0, dossier::ON_ACTIVE),
         ));
     }
     painter.galley(
         at.min + egui::vec2(3.0 + arrow_w, 0.5),
         key,
-        ink(ui).text_muted,
+        dossier::ON_ACTIVE,
     );
 }
 
