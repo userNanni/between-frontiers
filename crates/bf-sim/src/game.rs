@@ -295,6 +295,11 @@ pub struct GameWorld {
     /// while it is off. Written with the confidence; the hash leaves the chart out.
     #[serde(default)]
     pub mood: crate::econ::mood::MoodState,
+    /// The fractions of a birth and of a death each region's last month left
+    /// (`crate::remainders`, switch `carry_vital_rest`); empty while it is off. Written with the
+    /// demography.
+    #[serde(default)]
+    pub remainders: crate::remainders::Remainders,
 }
 
 impl HashState for GameWorld {
@@ -493,6 +498,11 @@ impl HashState for GameWorld {
             h.section("mood");
             self.mood.hash_state(h);
         }
+        // Worlds that drop what the roundings leave out keep their hash.
+        if !self.remainders.is_empty() {
+            h.section("remainders");
+            self.remainders.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -617,6 +627,7 @@ impl GameWorld {
             livelihood: Default::default(),
             shares: Default::default(),
             mood: Default::default(),
+            remainders: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2602,6 +2613,9 @@ pub struct Switches {
     /// and to the hostility by which IA16 chooses the main enemy; it never picks the action.
     /// Off: no term.
     pub history_agendas: bool,
+    /// The fractions of a birth and of a death are kept for the next month
+    /// (`crate::remainders`, docs/rounding.pt-BR.md). Off: they are dropped, and small territories lose few people.
+    pub carry_vital_rest: bool,
     /// H4, the casus belli (`war::casus_belli`, `relations.ron`, `casus_belli`;
     /// `docs/history-rails.pt-BR.md`, HR1 and HR2): a cause, an open claim or an open entry's
     /// war milestone gives a casus belli; a demand without one costs general reputation (with
@@ -2990,6 +3004,7 @@ impl Switches {
         "capital_by_gap",
         "capital_follows_rate",
         "capital_local_payout",
+        "carry_vital_rest",
         "casus_belli",
         "characters",
         "civil_war",
@@ -3165,6 +3180,7 @@ impl Switches {
             "capital_by_gap" => self.capital_by_gap = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "capital_local_payout" => self.capital_local_payout = true,
+            "carry_vital_rest" => self.carry_vital_rest = true,
             "casus_belli" => self.casus_belli = true,
             "characters" => self.characters = true,
             "civil_war" => self.civil_war = true,
@@ -3620,7 +3636,8 @@ pub fn schedule_with_diag(
             crate::demography::Demography::new(Arc::clone(&cat), politics)
                 .with_communities(communities)
                 .with_education(education)
-                .with_vacancy_pull(switches.migration_to_vacancy),
+                .with_vacancy_pull(switches.migration_to_vacancy)
+                .with_vital_rest(switches.carry_vital_rest),
         );
         // The works the governments asked for enter the queue the next day (D8).
         s.add(crate::econ::monthly::WorkRequests {
