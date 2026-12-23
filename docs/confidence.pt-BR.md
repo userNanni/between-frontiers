@@ -1524,7 +1524,33 @@ cidade (`lost_living`) e emprego deles (julho de 1929 = 100):
 
 - **Sem `jobs_follow_use` a DEP1 continua muda** mesmo no pânico. A bolsa sozinha não basta: precisa dela.
 - **Falta a duração.** Em 1931 as vagas já voltaram, com a confiança da família ainda no fundo; na história o
-  desemprego subiu até 1932–33. Não investiguei por que voltam tão cedo. É a pergunta da etapa 3 da DM1.
+  desemprego subiu até 1932–33.
+
+**Por que as vagas voltam em 1931.** Quatro contraprovas do mesmo pânico, uma rodada cada, só estudo:
+
+| Emprego dos ofícios da cidade (julho de 1929 = 100) | EUA, jul/30 | jul/31 | jul/32 | Alemanha, jul/30 | jul/31 | jul/32 |
+|---|---:|---:|---:|---:|---:|---:|
+| pânico de um mês | 96 | 101 | 101 | 93 | 98 | 98 |
+| o fundo não abre obra até o fim de 1932 | 96 | 98 | 98 | 93 | 94 | 94 |
+| pânico mantido até o fim de 1932 | 96 | 98 | 98 | 93 | 94 | 94 |
+| a reserva da família não volta ao consumo | 74 | 52 | 36 | 63 | 36 | 23 |
+
+1. **A família para a queda, já em maio de 1930 nos EUA.** Ela guarda mais da renda, mas gasta 1 % da reserva por
+   semana. A reserva cresce, o gasto dela cresce junto, e a venda para de cair com a confiança em −1000. A última
+   linha tira essa volta por inteiro e a economia desaba: mostra o tamanho do freio, não é valor para usar.
+2. **A obra faz a recuperação.** Ela volta no mês em que o investidor sai de −1000 (outubro de 1930 nos EUA,
+   dezembro na Alemanha e no Brasil). O medo fecha uma **parte do fundo**, e parado o fundo dobra (EUA: 77 bilhões
+   em setembro de 1929, 163 um ano depois). Com a confiança em −953, abrir 5 % dele já paga 17 bilhões de obra,
+   quase o de agosto de 1929 (18).
+3. **Quem sai da conta foi quase sempre recontratado.** Do pico até julho de 1931, 12 % a 27 % da queda do estoque
+   é gente que se acomodou na rua (a regra tira 4 % por mês); o resto é vaga nova. Os ofícios da cidade não
+   perderam gente para o campo: cresceram de 1 % a 2 % nos oito países.
+4. **Numa crise longa seria o contrário.** Com o pânico mantido até 1932, a acomodação explica de 56 % a 72 % da
+   queda em seis dos oito países (Brasil 39 %, China 35 %): nos EUA o estoque cai de 1,45 para 0,42 milhão com só
+   0,62 milhão de vagas novas. Se a crise passar a durar, os 4 % por mês escondem o desempregado antigo.
+
+A parte acomodada é conta sobre a soma do país (4 % do estoque de cada mês), aproximada. "Não abre obra" também
+fecha o empréstimo ao exterior.
 
 ### Ensaio fora do jogo
 
