@@ -129,9 +129,10 @@ fn overlord_called(world: &GameWorld, attacker: &str, attacked: &str) -> Option<
     world.borders.defence.as_ref()?;
     let (a, b) = (market(world, attacker)?, market(world, attacked)?);
     let lord = world.borders.defended(usize::from(b))?.overlord;
+    // Any bond, also of a grade without defence: the attacker is still its own subject.
     let same = world
         .borders
-        .defended(usize::from(a))
+        .bond(usize::from(a))
         .is_some_and(|s| s.overlord == lord);
     if lord == a || same {
         return None;
@@ -200,7 +201,10 @@ pub fn betray(world: &mut GameWorld, call: &Call, date: Date) -> Option<u32> {
     }
     let value = forces_cost_year(world, call.party);
     if call.agreement == BOND {
-        // The subject left alone is the one harmed.
+        // The subject left alone is the one harmed: the first of side B. A bond calls only at the
+        // declaration (`on_declaration`), for the country declared on, and that one stays the
+        // first for the whole war: who enters later goes to the end (`join`), and nobody leaves a
+        // side before the war ends.
         let w = world.war.conflicts.wars.iter().find(|w| w.id == call.war)?;
         let subject = w.side_b.first().and_then(|&m| tag(world, m))?;
         return world.treaties.record_broken_bond(

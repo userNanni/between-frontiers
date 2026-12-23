@@ -203,18 +203,21 @@ pub struct OverlordDefence {
 }
 
 impl BordersState {
-    /// The bond of country `c` today, when its overlord owes it defence.
-    pub fn defended(&self, c: usize) -> Option<&Subject> {
+    /// The bond of country `c` today, whatever its grade; `None` with the defence off.
+    pub fn bond(&self, c: usize) -> Option<&Subject> {
         let d = self.defence.as_deref()?;
         let bonds = if self.subjects.is_empty() {
             &d.start
         } else {
             &self.subjects
         };
-        bonds
-            .get(c)?
-            .as_ref()
-            .filter(|s| d.grades.contains(&s.kind))
+        bonds.get(c)?.as_ref()
+    }
+
+    /// The bond of country `c` today, when its overlord owes it defence.
+    pub fn defended(&self, c: usize) -> Option<&Subject> {
+        let d = self.defence.as_deref()?;
+        self.bond(c).filter(|s| d.grades.contains(&s.kind))
     }
 
     pub fn is_empty(&self) -> bool {

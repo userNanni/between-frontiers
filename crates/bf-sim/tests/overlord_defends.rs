@@ -2,7 +2,7 @@
 //! subject calls its overlord in, by the grade of the bond, for as long as the bond lasts.
 
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use bf_sim::borders::Operation;
 use bf_sim::data::GameData;
@@ -10,7 +10,7 @@ use bf_sim::game::{GameCommand, GameWorld, Session};
 use bf_sim::scenario::{Status, SubjectKind};
 use bf_sim::treaty::{Agreement, AgreementStatus, Clause, ClauseKind, DutyKind, Proposal, Side};
 use bf_sim::war::WarOn;
-use bf_sim::war::third::{BOND, CallSide, answer, on_declaration, who_would_join};
+use bf_sim::war::third::{BOND, CallSide, answer, join, on_declaration, who_would_join};
 use laplace_schelling::Date;
 
 fn load(on: bool) -> GameData {
@@ -125,6 +125,43 @@ fn not_against_itself_nor_between_its_own() {
     assert!(defenders(&w, "SOV", "MGL").is_empty());
     assert!(!defenders(&w, "RAJ", "BHU").contains(&"GBR".to_owned()));
     assert!(defenders(&w, "CHN", "BHU").contains(&"GBR".to_owned()));
+    // Nor when only the attacked one's grade is owed defence: the attacker is a subject still.
+    let mut w = w;
+    let grade = |w: &GameWorld, tag: &str| {
+        let c = usize::from(index(w, tag));
+        w.borders.bond(c).expect("a subject").kind.clone()
+    };
+    let (raj, bhu) = (grade(&w, "RAJ"), grade(&w, "BHU"));
+    assert_ne!(raj, bhu);
+    let mut only = (**w.borders.defence.as_ref().unwrap()).clone();
+    only.grades = vec![bhu];
+    w.borders.defence = Some(Arc::new(only));
+    assert!(!defenders(&w, "RAJ", "BHU").contains(&"GBR".to_owned()));
+    assert!(defenders(&w, "CHN", "BHU").contains(&"GBR".to_owned()));
+}
+
+/// The breach is in the name of the subject declared on, whoever entered its side meanwhile; and a
+/// subject that enters another's war calls nobody by its bond.
+#[test]
+fn the_breach_names_the_subject_declared_on() {
+    let mut w = on().new_world();
+    let sov = index(&w, "SOV");
+    w.player = w.countries.iter().nth(usize::from(sov)).map(|(id, _)| id);
+    let date = Date::new(1925, 3, 2);
+    let tuva = index(&w, "TUV");
+    let mut first = w.clone();
+    war_on(&mut first, "CHN", "MGL");
+    on_declaration(&mut first, 0, 2, date);
+    // Tuva, another subject of the same overlord, enters before the answer.
+    join(&mut first, 0, tuva, CallSide::Defender);
+    answer(&mut first, 0, sov, false, date);
+    assert_eq!(first.treaties.breaches.len(), 1);
+    assert_eq!(first.treaties.breaches[0].harmed, vec!["MGL".to_owned()]);
+
+    war_on(&mut w, "CHN", "ARG");
+    on_declaration(&mut w, 0, 2, date);
+    join(&mut w, 0, tuva, CallSide::Defender);
+    assert!(w.war.conflicts.calls.iter().all(|c| c.agreement != BOND));
 }
 
 /// With a defence agreement besides the bond, the overlord is called once, by the agreement.
