@@ -203,9 +203,9 @@ fn a_save_of_83_opens() {
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
     assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
-    // The empty land of the farms (98), custom of small families (97), rivalry (96), training (95), land's pay (94), rearmament (93), tension (92), claim memory (91), remainders (90), mood (89), shares (88), livings (87), switches of method (86) and count (84),
-    // the last fourteen bytes.
-    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 14]);
+    // The empty pace of the tractor (99), land of the farms (98), custom of small families (97), rivalry (96), training (95), land's pay (94), rearmament (93), tension (92), claim memory (91), remainders (90), mood (89), shares (88), livings (87), switches of method (86) and count (84),
+    // the last fifteen bytes.
+    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 15]);
     b[at..at + 4].copy_from_slice(&83u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
 }

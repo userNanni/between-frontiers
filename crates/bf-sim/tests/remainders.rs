@@ -59,8 +59,8 @@ fn a_save_keeps_the_remainders() {
 fn a_save_of_89_opens() {
     let w = data("").new_world();
     let mut b = encode_world(&w, None).unwrap();
-    // The empty land of the farms (98), custom of small families (97), rivalry (96), training (95), land's pay (94), rearmament (93), tension (92), claim memory (91) and remainders (90).
-    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 9]);
+    // The empty pace of the tractor (99), land of the farms (98), custom of small families (97), rivalry (96), training (95), land's pay (94), rearmament (93), tension (92), claim memory (91) and remainders (90).
+    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 10]);
     let at = WORLD_MAGIC.len();
     b[at..at + 4].copy_from_slice(&89u32.to_le_bytes());
     let old = decode_world(&b).unwrap();

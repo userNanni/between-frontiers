@@ -1,0 +1,141 @@
+//! TR1, how fast the farms take up the tractor (switches `tractor_by_imitation` and
+//! `tractor_pace_by_gain`, off; docs/trades-1925.pt-BR.md, "O ritmo da troca para o trator").
+
+use std::path::PathBuf;
+
+use bf_sim::data::GameData;
+use bf_sim::econ::tractor::{Methods, US_1925, count};
+use bf_sim::game::{GameWorld, Session};
+use bf_sim::save_format::{WORLD_MAGIC, decode_world, encode_world};
+use laplace_schelling::Date;
+use laplace_schelling::hash::hash_of;
+
+fn data(rules: &str) -> GameData {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    GameData::load_with(&root, rules).unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn run(rules: &str, until: Date) -> GameWorld {
+    let d = data(rules);
+    let start = Date::new(1925, 1, 1);
+    let mut s = Session::new(d.new_world(), 1925, start, 2, Some(d.rules()));
+    s.sim.run_until(until);
+    s.world().clone()
+}
+
+fn at(w: &GameWorld, tag: &str) -> usize {
+    w.country_by_tag(tag).unwrap().index()
+}
+
+/// The harvest of a country's farms at base productivity, by building.
+fn harvest(d: &GameData, w: &GameWorld, mi: usize, kind: u16) -> f64 {
+    let b = &d.catalogue.buildings[usize::from(kind)];
+    w.econ
+        .regions
+        .iter()
+        .filter(|r| usize::from(r.market) == mi)
+        .flat_map(|r| &r.plants)
+        .filter(|p| p.kind == kind)
+        .map(|p| b.methods[usize::from(p.method)].outputs[0].1.to_f64_lossy() * p.levels as f64)
+        .sum()
+}
+
+/// Only four crops have a tractor.
+#[test]
+fn the_rule_is_about_four_crops() {
+    let d = data("");
+    let cat = &d.catalogue;
+    let on = Methods::new(cat, true);
+    let kinds: Vec<&str> = (0..cat.buildings.len())
+        .filter(|&k| on.covers(k as u16))
+        .map(|k| cat.buildings[k].key.as_str())
+        .collect();
+    assert_eq!(
+        kinds,
+        ["grain_farm", "maize_farm", "rice_paddy", "sugar_beet_farm"]
+    );
+    let off = Methods::new(cat, false);
+    assert!((0..cat.buildings.len()).all(|k| !off.covers(k as u16)));
+}
+
+/// The US start with the share of the source and the harvest they had; nobody else has one.
+#[test]
+fn the_us_start_with_their_tractors() {
+    let (d, d_on) = (data(""), data("tractor_by_imitation"));
+    let (off, on) = (d.new_world(), d_on.new_world());
+    let us = at(&on, "USA");
+    let (before, after) = (count(&d.catalogue, &off), count(&d.catalogue, &on));
+    assert!(before.iter().all(|c| c.1 == 0));
+    for (mi, &(levels, with)) in after.iter().enumerate() {
+        if mi == us {
+            let share = with as f64 / levels as f64;
+            assert!((share - US_1925).abs() < 0.003, "{with} of {levels}");
+        } else {
+            assert_eq!((levels, with), before[mi], "market {mi}");
+        }
+    }
+    for kind in 0..d.catalogue.buildings.len() as u16 {
+        if Methods::new(&d.catalogue, true).covers(kind) {
+            let (a, b) = (harvest(&d, &off, us, kind), harvest(&d, &on, us, kind));
+            assert!((b - a).abs() <= a * 0.01 + 1e4, "{kind}: {a} to {b}");
+        }
+    }
+}
+
+/// By a switch or as a new level, no country puts more levels on a tractor than its quotas let.
+#[test]
+fn no_country_outruns_its_quota() {
+    const RULES: &str = "gradual_switches,farm_wage_picks_method,farm_by_land,farm_levels_put_back";
+    let until = Date::new(1929, 1, 2);
+    let free = run(RULES, until);
+    let held = run(&format!("{RULES},tractor_by_imitation"), until);
+    let cat = data("").catalogue;
+    let (free, now) = (count(&cat, &free), count(&cat, &held));
+    let us = at(&held, "USA");
+    // Four years at 0.11 of logit, and the levels that closed on the other side.
+    let (levels, with) = now[us];
+    let share = with as f64 / levels as f64;
+    assert!((0.07..0.125).contains(&share), "{with} of {levels}");
+    for (mi, &(levels, with)) in now.iter().enumerate() {
+        assert!(held.tractors.countries[mi].quota >= 0, "market {mi}");
+        if mi != us {
+            assert!(with <= 1 + levels / 500, "market {mi}: {with} of {levels}");
+        }
+    }
+    let sum = |c: &[(i64, i64)]| c.iter().map(|x| x.1).sum::<i64>();
+    assert!(sum(&now) < sum(&free), "{} of {}", sum(&now), sum(&free));
+}
+
+/// By the gain, a country of cheap hands looks for fewer tractors than the US.
+#[test]
+fn cheap_hands_wait_longer() {
+    let w = run(
+        "farm_wage_picks_method,tractor_pace_by_gain",
+        Date::new(1926, 1, 2),
+    );
+    let cost = |tag: &str| w.tractors.countries[at(&w, tag)].cost_1925;
+    assert!(cost("USA") > 0);
+    assert!(
+        cost("CHN") > 2 * cost("USA"),
+        "{} {}",
+        cost("CHN"),
+        cost("USA")
+    );
+}
+
+#[test]
+fn a_save_keeps_the_quotas() {
+    let w = run("tractor_by_imitation", Date::new(1925, 3, 2));
+    assert!(!w.tractors.is_empty());
+    let back = decode_world(&encode_world(&w, None).unwrap()).unwrap();
+    assert_eq!(back.tractors, w.tractors);
+    assert_eq!(hash_of(&back), hash_of(&w));
+    // A version 99 save lacks the field.
+    let w = run("", Date::new(1925, 1, 9));
+    assert!(w.tractors.is_empty());
+    let mut b = encode_world(&w, None).unwrap();
+    assert_eq!(b.pop(), Some(0));
+    let v = WORLD_MAGIC.len();
+    b[v..v + 4].copy_from_slice(&99u32.to_le_bytes());
+    assert_eq!(decode_world(&b).unwrap(), w);
+}

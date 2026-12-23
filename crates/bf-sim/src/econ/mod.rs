@@ -38,6 +38,7 @@ pub mod split;
 pub mod state;
 pub mod stock;
 pub mod switching;
+pub mod tractor;
 pub mod trade;
 pub mod week;
 pub mod yearly;

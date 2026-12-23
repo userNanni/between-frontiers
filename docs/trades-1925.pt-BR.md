@@ -606,6 +606,35 @@ pode abrir terra à mão onde hoje, com o salário cheio, o nível daria prejuí
 **Limite.** Sem a `switch_by_level`, o nível novo entra no método que o estado já usa, qualquer que seja o escolhido.
 O efeito no jogo ainda não foi medido.
 
+### O ritmo da troca para o trator
+**O problema.** Custo, colheita, braços e hora da família pela fonte não freiam a troca: basta ganhar 10 % para o estado
+inteiro querer o trator, e o único limite é o dinheiro. Nas fazendas dos Estados Unidos a troca levou mais de quarenta anos.
+
+**A regra.** Duas chaves, desligadas e neutras; save 99. Valem para trigo, milho, arroz e beterraba, na troca e no nível
+novo. O ganho de 10 % continua exigido; a regra só limita quantos níveis do país passam ao trator por mês. A cota não
+usada acumula até doze meses, ou até completar o primeiro nível, porque cada estado olha o método uma vez por ano.
+- `tractor_by_imitation`: `L · 0,11/12 · s · (1 − s)` níveis por mês, com `L` = níveis das quatro lavouras e `s` = parte
+  já com trator. 0,11 por ano é o crescimento do logit nos Estados Unidos de 1920 a 1959 (0,095 a 0,136 por região).
+  Quem não tem nenhum conta como 0,1 %, **estimativa sem fonte**.
+- `tractor_pace_by_gain`: `s` procura `logit(7,4 %) + 0,094 · anos − 1,77 · ln(c / c dos EUA em 1925)`, com `c` = preço da
+  máquina sobre o salário do campo, seguido com atraso de doze meses. O logit não anda mais de 0,28 por ano. Com as duas
+  ligadas, vale esta.
+
+O método que o governo fixa não gasta cota, e a obra que ele pede sem fixar método começa à mão. Voltar ao animal é livre.
+
+**1925.** Os Estados Unidos partem com 7,4 % dos níveis no trator e a mesma colheita. Os outros países partem de zero **por
+falta de fonte lida, não por história**: a Grã-Bretanha e a França já tinham tratores.
+
+**Fraquezas conhecidas.** A fonte conta fazendas; o jogo conta níveis. O 0,11 sai da mesma série que confere os Estados
+Unidos: lá o teste só diz se a regra é obedecida, e a prova fora da amostra é a Ásia. A equação da segunda chave é de estados
+americanos, e usá-la entre países é extrapolar. A fonte usa o aluguel da máquina, cujo desgaste caiu de 13,3 % para
+5,6 % entre 1925 e 1960; o jogo só tem o preço. A troca dessas lavouras passa a ser nível a nível.
+
+Fonte: Olmstead e Rhode, "Reshaping the Landscape: The Impact and Diffusion of the Tractor in American Agriculture,
+1910–1960", *Journal of Economic History* 61(3), 2001, tabelas 1 e 5.
+
+**Ainda sem medida.**
+
 ## Fontes e direitos
 
 Só números isolados, com citação; nenhuma tabela entrou no repositório. Nada de JST nem de COW.

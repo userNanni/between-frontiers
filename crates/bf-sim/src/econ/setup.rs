@@ -43,6 +43,9 @@ pub struct Inputs<'a> {
     /// The farms of 1925 hold the hands and the land of their state (`Switches::farm_by_land`):
     /// no peasants set aside by income, and `farm_seed`'s productivity.
     pub farm_by_land: bool,
+    /// The US farms with a tractor in 1925 (`Switches::tractor_by_imitation`,
+    /// `tractor_pace_by_gain`, `econ::tractor`).
+    pub us_tractors: bool,
     /// The country's jobs without the states' roof (`Switches::jobs_beyond_town_room`).
     pub full_jobs: bool,
     /// The state's goods budget split as week 1 splits it (`Switches::seed_state_split`), by
@@ -1125,6 +1128,10 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 let colony = regions[b.regions[0]].colony;
                 let target = electricity_1925(inp, cat, &inp.countries[b.market].tag, b, colony);
                 electrify(cat, b, &mut regions, target);
+                // The only country whose share of 1925 was read in a source (TR1).
+                if inp.us_tractors && !colony && inp.countries[b.market].tag == "USA" {
+                    super::tractor::place_1925(cat, &b.regions, &mut regions);
+                }
             }
             if !is_raw(ki) && !local(ki) && town.is_none() {
                 let need: f64 = (0..nb)

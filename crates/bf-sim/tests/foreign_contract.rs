@@ -204,6 +204,7 @@ fn the_plants_profit_leaves_for_the_old_metropole_the_next_monday() {
     let rules = data().rules();
     let week = Week {
         by_level: false,
+        tractor: false,
         peace_dividend: false,
         annual_compound: false,
         cat: rules.catalogue.clone(),

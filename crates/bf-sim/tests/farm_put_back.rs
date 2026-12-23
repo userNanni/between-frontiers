@@ -39,6 +39,7 @@ fn left_after_ten_years(kind: &str, method: u8, on: bool) -> i64 {
     let kind = d.catalogue.building(kind).unwrap() as u16;
     let y = Yearly {
         by_level: false,
+        tractor: false,
         family_hours: false,
         real_loss: false,
         cat: Arc::clone(&d.catalogue),

@@ -577,6 +577,14 @@ const SWITCHES: &[(&str, &str)] = &[
         "A fazenda tocada à mão não se gasta com o tempo: a família a mantém com o próprio trabalho. A que usa máquinas continua se gastando, e a que dá prejuízo continua fechando. Desligada, toda fazenda perde 1,5 % dos níveis por ano, como a fábrica.",
     ),
     (
+        "tractor_by_imitation",
+        "As fazendas de trigo, milho, arroz e beterraba de um país passam ao trator aos poucos, copiando as vizinhas: quanto mais já têm um, mais trocam a cada mês, no ritmo que as dos Estados Unidos tiveram entre 1920 e 1959. Os Estados Unidos começam com 7,4 % delas no trator; os outros países, com nenhuma, por falta de fonte. A que o governo manda trocar não espera. Vale para partida nova. Desligada, toda fazenda que ganharia um décimo a mais troca assim que há dinheiro.",
+    ),
+    (
+        "tractor_pace_by_gain",
+        "Como `tractor_by_imitation`, mas o ritmo segue o ganho: a parte das fazendas com trator sobe onde o salário do campo é alto diante do preço da máquina, e para de subir onde ele é baixo. Com as duas ligadas, vale esta. Desligada, não muda nada.",
+    ),
+    (
         "own_plot_is_work",
         "Na política, o camponês que vive da própria roça deixa de contar como desempregado, e o operário que nenhuma fábrica emprega e vive de bicos na rua passa a contar; o camponês sem terra continua na conta. Só os movimentos leem essa conta. Desligada, todo camponês fora das fazendas conta como desempregado, e quem vive de bicos, não.",
     ),
