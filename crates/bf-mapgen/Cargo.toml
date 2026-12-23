@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+bf-map.workspace = true
 bf-sim.workspace = true
 serde.workspace = true
 ron.workspace = true
