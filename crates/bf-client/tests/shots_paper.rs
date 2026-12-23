@@ -67,3 +67,66 @@ fn hud_and_windows() {
     }
     let _ = std::fs::remove_dir_all(&user);
 }
+
+/// What the grain costs in a frame of 1920 × 1080: the HUD's two panels and a large window drawn
+/// with it and without it, in turns. Both times include reading the image back, the same in each.
+/// `cargo test -p bf-client --release --test shots_paper grain_cost -- --ignored --nocapture`.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn grain_cost() {
+    use bf_ui_kit::texture::{Grain, paint_grain};
+    use egui::{Rect, pos2, vec2};
+    use std::time::Instant;
+    let panels = [
+        (
+            Rect::from_min_size(pos2(12.0, 12.0), vec2(790.0, 122.0)),
+            Grain::Card,
+        ),
+        (
+            Rect::from_min_size(pos2(1330.0, 12.0), vec2(580.0, 56.0)),
+            Grain::Paper,
+        ),
+        (
+            Rect::from_min_size(pos2(12.0, 150.0), vec2(1200.0, 860.0)),
+            Grain::Card,
+        ),
+        (
+            Rect::from_min_size(pos2(24.0, 190.0), vec2(1176.0, 808.0)),
+            Grain::Paper,
+        ),
+    ];
+    let mut h = egui_kittest::Harness::builder()
+        .with_size(vec2(1920.0, 1080.0))
+        .wgpu()
+        .build_ui_state(
+            move |ui, on: &mut bool| {
+                for (rect, grain) in panels {
+                    ui.painter()
+                        .rect_filled(rect, 0, bf_ui_kit::tokens::color::SURFACE);
+                    if *on {
+                        paint_grain(ui, rect, 0, grain);
+                    }
+                }
+            },
+            true,
+        );
+    // The textures go up once, before the clock.
+    h.render().expect("render");
+    let mut times = [Vec::new(), Vec::new()];
+    for k in 0..200 {
+        let on = k % 2 == 0;
+        *h.state_mut() = on;
+        h.run_steps(1);
+        let t = Instant::now();
+        h.render().expect("render");
+        times[usize::from(on)].push(t.elapsed().as_secs_f64() * 1e3);
+    }
+    for t in &mut times {
+        t.sort_by(f64::total_cmp);
+    }
+    let [off, on] = times.map(|t| t[t.len() / 2]);
+    println!(
+        "grain at 1920: median {off:.3} ms without, {on:.3} ms with, {:+.3} ms",
+        on - off
+    );
+}
