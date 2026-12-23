@@ -1694,7 +1694,7 @@ nas semanas de treino do seu tipo. Com a chave (e a qualidade), `war::training`:
 Valores de desenho, sem fonte: o orçamento de referência e o ritmo linear até ele. A guerra não
 ensina: a experiência de combate segue na doutrina (`war::doctrine`).
 
-**Os exércitos que o `forces.ron` deixa de fora (atrás de `forces_1925_minor`, desligada).**
+**Os exércitos que o `forces.ron` deixa de fora (atrás de `forces_1925_minor`, desligada; ligada no perfil rd1).**
 - O `forces.ron` cobre 44 dos 83 países. O *Armaments Year-Book* de 1924 não traz nenhum dos de fora
   (Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador, Abissínia, Guatemala,
   Honduras, Libéria, Nepal, Nicarágua, Peru, Paraguai, El Salvador, Venezuela, Afeganistão,
