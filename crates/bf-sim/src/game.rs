@@ -2405,6 +2405,13 @@ pub struct Switches {
     /// TR1 (`data/economy/buildings.ron`, `under_switch`): the tractor alone brings no harvest,
     /// only fertilizer and seed do. Off: it adds 30 % to the hand farm's.
     pub tractor_harvest_by_source: bool,
+    /// TR1 (`data/economy/buildings.ron`, `under_switch`): the tractor frees 24 % of the hands of a
+    /// farm worked with animals, as the farm surveys find. Off: 54 %.
+    pub tractor_hands_by_source: bool,
+    /// `econ::monthly::family_at_hand` (docs/trades-1925.pt-BR.md): a new farm level picks its
+    /// method by the account of `family_hours_unpaid`, with the idle peasants of the state as its
+    /// family. Needs `family_hours_unpaid`. Off: every hand of a new level costs a wage.
+    pub new_level_family_hours: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -3051,6 +3058,7 @@ impl Switches {
         "method_by_input_loss",
         "migration_to_vacancy",
         "negotiation",
+        "new_level_family_hours",
         "occupation_resistance",
         "occupied_works",
         "occupier_works",
@@ -3094,6 +3102,7 @@ impl Switches {
         "switch_by_real_loss",
         "threat_orders",
         "tractor_cost_by_source",
+        "tractor_hands_by_source",
         "tractor_harvest_by_source",
         "trade_by_pair",
         "trade_gross",
@@ -3236,6 +3245,8 @@ impl Switches {
             "family_hours_unpaid" => self.family_hours_unpaid = true,
             "tractor_cost_by_source" => self.tractor_cost_by_source = true,
             "tractor_harvest_by_source" => self.tractor_harvest_by_source = true,
+            "tractor_hands_by_source" => self.tractor_hands_by_source = true,
+            "new_level_family_hours" => self.new_level_family_hours = true,
             "farm_gap_closes" => self.farm_gap_closes = true,
             "jobs_beyond_town_room" => self.jobs_beyond_town_room = true,
             "negotiation" => self.negotiation = true,
@@ -3603,6 +3614,7 @@ pub fn schedule_with_diag(
             input_loss: switches.method_by_input_loss,
         });
         s.add(crate::econ::monthly::Investment {
+            family_hours: switches.family_hours_unpaid && switches.new_level_family_hours,
             by_level: switches.switch_by_level,
             cat: Arc::clone(&cat),
             tree: tree.clone(),

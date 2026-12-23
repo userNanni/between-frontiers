@@ -356,6 +356,7 @@ fn switch_is_on(switches: &crate::game::Switches, name: &str) -> Option<bool> {
         "shop_staff_by_census" => Some(switches.shop_staff_by_census),
         "tractor_cost_by_source" => Some(switches.tractor_cost_by_source),
         "tractor_harvest_by_source" => Some(switches.tractor_harvest_by_source),
+        "tractor_hands_by_source" => Some(switches.tractor_hands_by_source),
         _ => None,
     }
 }
