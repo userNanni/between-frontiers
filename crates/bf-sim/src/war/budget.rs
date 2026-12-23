@@ -15,6 +15,10 @@
 //! - **at war**: `war_cap` times the war's support over `support_full`, at least the floor (the threat no longer counts);
 //!   it rises at most `war_step` a month, and the deficit cap rises to `war_deficit`.
 //!
+//! - **the peace pace** (switch `peace_budget_pace`): the peace budget is worked out in a week's
+//!   money instead of shares of GDP to three decimals, where a month of `peace_step` (0.0004)
+//!   rounds to zero and nothing rises, and each plan moves the three months it stands for.
+//!
 //! The threat is read once a quarter (the measures are most of the cost; the peace budget moves
 //! half a point a year); the countries at war plan every month.
 //!
@@ -129,6 +133,39 @@ fn milli(v: i64) -> Fixed {
     Fixed::from_ratio(v, 1000)
 }
 
+/// The months a peace plan stands for: the system plans in peace once a quarter.
+const PEACE_PLAN_MONTHS: i128 = 3;
+
+/// This plan's budget in peace, in a week's money, from what the levers give `now` toward
+/// `target`: up by at most the plan's months of `peace_step`, down by `cut_share` of the gap a
+/// month, compounded, and at least the pace up.
+fn peace_budget(rule: &AiBudgetRule, gdp_week: Fixed, now: Fixed, target: Fixed) -> Fixed {
+    let (gdp, now, target) = (
+        i128::from(gdp_week.raw()),
+        i128::from(now.raw()),
+        i128::from(target.raw()),
+    );
+    let up = gdp * i128::from(rule.peace_step) * PEACE_PLAN_MONTHS / 12_000;
+    let next = if target >= now {
+        target.min(now + up)
+    } else {
+        let whole = 1000i128.pow(PEACE_PLAN_MONTHS as u32);
+        let kept = i128::from(1000 - rule.cut_share.min(1000)).pow(PEACE_PLAN_MONTHS as u32);
+        let down = (now - target) * (whole - kept) / whole;
+        target.max(now - down.max(up))
+    };
+    Fixed::from_raw(next as i64)
+}
+
+/// `want` over `base`, per mille, to the nearest.
+fn nearest_mille(want: Fixed, base: Fixed) -> i64 {
+    let (want, base) = (i128::from(want.raw()), i128::from(base.raw()));
+    if base <= 0 {
+        return 0;
+    }
+    ((want * 1000 + base / 2) / base).clamp(0, i128::from(i64::MAX)) as i64
+}
+
 /// Country `ci`'s military budget this month, with threat `threat` (per mille of its power).
 /// `combat`: the war on land is on (`Switches::war`), and the forces at war order the
 /// ammunition of combat. `None` for a country without forces or GDP.
@@ -190,12 +227,33 @@ pub fn plan(
             },
         ),
     };
-    let now = share(crate::econ::public::military_room(m, cat), gdp_week);
+    let room_now = crate::econ::public::military_room(m, cat);
+    let now = share(room_now, gdp_week);
+    // `peace_budget_pace`: the step in a week's money.
+    let exact = (peace.budget_pace && !war).then(|| {
+        let target = if bound == Bound::NoForces {
+            Fixed::ZERO
+        } else {
+            let above = i128::from(gdp_week.raw())
+                * i128::from(rule.peace_cap)
+                * i128::from(threat.min(rule.threat_full))
+                / (1000 * i128::from(rule.threat_full.max(1)));
+            upkeep + Fixed::from_raw(above as i64)
+        };
+        let step = if m.levers.military.is_none() {
+            target
+        } else {
+            peace_budget(rule, gdp_week, room_now, target)
+        };
+        (step, step != target)
+    });
     // Up: a year's `peace_step` over twelve months in peace, `war_step` a month at war. Down:
     // `cut_share` of the gap a month, at least the peace pace. The first month the AI fixes the
     // levers (`military` still the rule's) it goes straight to the target: the rule's ceiling is
     // no budget anyone chose.
-    let step = if m.levers.military.is_none() {
+    let step = if let Some((step, _)) = exact {
+        share(step, gdp_week)
+    } else if m.levers.military.is_none() {
         target
     } else if target >= now {
         let up = if war {
@@ -215,20 +273,29 @@ pub fn plan(
     let mut probe = levers;
     probe.purchases = None;
     let base = crate::econ::public::goods_budget_with(m, &probe).max(Fixed::ZERO);
-    let want = step * gdp_week;
+    let want = exact.map_or_else(|| step * gdp_week, |(step, _)| step);
+    // The levers go to the nearest thousandth in the exact path: rounding down each plan would
+    // lose part of every step.
+    let mille = |want: Fixed, base: Fixed| {
+        if exact.is_some() {
+            nearest_mille(want, base)
+        } else {
+            ((want / base) * 1000).to_int_floor()
+        }
+    };
     let (lo, hi) = MILITARY_MILLE;
     let max_share = i64::from(hi);
     if base <= Fixed::ZERO {
         levers.military = Some(hi);
         levers.purchases = None;
     } else {
-        let needed = ((want / base) * 1000).to_int_floor().max(i64::from(lo));
+        let needed = mille(want, base).max(i64::from(lo));
         if needed <= max_share {
             levers.military = Some(needed as u16);
             levers.purchases = None;
         } else {
             levers.military = Some(hi);
-            let p = ((want / base.mul_ratio(max_share, 1000)) * 1000).to_int_floor();
+            let p = mille(want, base.mul_ratio(max_share, 1000));
             levers.purchases = Some(p.clamp(1000, i64::from(PURCHASES_MILLE.1)) as u16);
         }
     }
@@ -237,7 +304,10 @@ pub fn plan(
         .mul_ratio(i64::from(levers.military.unwrap_or(0)), 1000);
     let reach = share(room, gdp_week);
     // A thousandth of the step short is rounding, not credit.
-    let credit = reach + step / 1000 < step;
+    let credit = match exact {
+        Some((step, _)) => room + base / 1000 + step / 1000 < step,
+        None => reach + step / 1000 < step,
+    };
     Some(Plan {
         country: ci as u16,
         at_war: war,
@@ -249,7 +319,7 @@ pub fn plan(
         step,
         reach,
         bound,
-        pace: step != target,
+        pace: exact.map_or(step != target, |(_, short)| short),
         credit,
         levers,
     })

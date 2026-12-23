@@ -289,6 +289,10 @@
     // ordered buys nothing for the depot, and the AI's military target goes to zero. Off: its
     // whole military ceiling fills a depot nobody uses.
     no_army_no_orders: false,
+    // The AI's peace budget at the pace of its rule (`war::budget::peace_budget`; IA5: half a point
+    // of GDP a year up, a tenth of the gap a month down). Needs ai_budget. Off: a month's step
+    // rounds to zero, and in peace the budget hardly ever rises.
+    peace_budget_pace: false,
     // AE1a (`war::founding`): a colony that leaves by agreement takes its share of the metropole's
     // colonial troops, and a country born during the campaign raises its army a class each January
     // toward the median of the countries with its military law, within its budget. Off: it has no
