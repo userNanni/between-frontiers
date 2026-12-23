@@ -1,8 +1,8 @@
 //! Components. Each one paints itself from the tokens; screens compose these and nothing else.
 
 use egui::{
-    Color32, CornerRadius, Frame, Margin, Rect, Response, RichText, Sense, Stroke, StrokeKind,
-    TextFormat, Ui, Vec2, WidgetText, text::LayoutJob,
+    Color32, CornerRadius, FontId, Frame, Margin, Rect, Response, RichText, Sense, Stroke,
+    StrokeKind, TextFormat, Ui, Vec2, WidgetText, text::LayoutJob,
 };
 
 use crate::surface::{figure, ink, on_paper};
@@ -631,22 +631,41 @@ pub fn field<R>(ui: &mut Ui, label: &str, hint: Option<&str>, add: impl FnOnce(&
 // ---------------------------------------------------------------------------------------------
 // Data display
 
-/// Label on the left, value on the right.
+/// Label on the left, value on the right. A value in words may be too long for the line in the typed
+/// letter, which is wide: it goes in the text's letter then, and under the label if that is not
+/// enough. It never runs into the label nor past the sheet.
 pub fn stat_row(ui: &mut Ui, label: &str, value: &str) {
-    ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(label)
-                .font(sans(size::BODY))
-                .color(ink(ui).text_muted),
-        );
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(
-                RichText::new(value)
-                    .font(figure(ui, sans_medium(size::BODY)))
-                    .color(ink(ui).text),
-            );
+    let plain = sans_medium(size::BODY);
+    let typed = figure(ui, plain.clone());
+    let width = |text: &str, font: &FontId| {
+        let galley = ui
+            .painter()
+            .layout_no_wrap(text.to_owned(), font.clone(), Color32::WHITE);
+        galley.size().x
+    };
+    let room = ui.available_width() - width(label, &sans(size::BODY)) - space::MD;
+    let beside = [&typed, &plain]
+        .into_iter()
+        .find(|f| width(value, f) <= room);
+    let name = RichText::new(label)
+        .font(sans(size::BODY))
+        .color(ink(ui).text_muted);
+    let text = |font: &FontId| RichText::new(value).font(font.clone()).color(ink(ui).text);
+    if let Some(font) = beside {
+        let text = text(font);
+        ui.horizontal(|ui| {
+            ui.label(name);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(text);
+            });
         });
-    });
+    } else {
+        let text = text(&plain);
+        ui.label(name);
+        ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
+            ui.add(egui::Label::new(text).wrap());
+        });
+    }
 }
 
 /// The largest size, from the headline's down to the body's, at which `value` fits in `width`.
