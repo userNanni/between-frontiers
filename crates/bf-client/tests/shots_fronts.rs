@@ -35,13 +35,14 @@ fn fronts_tab() {
     d.switches = d.switches.with(RULES).expect("switches");
     rules.set(RULES);
     let s = case::at_war(&d);
-    for (locale, size, name, tab, draw, delete, select) in [
+    for (locale, size, name, tab, draw, more, delete, select) in [
         (
             "pt-BR",
-            egui::vec2(1600.0, 900.0),
+            egui::vec2(1920.0, 1080.0),
             "pt",
             "Frentes",
             "Desenhar no mapa",
+            "Mais opções da frente",
             "Apagar a frente…",
             "Selecionar as divisões",
         ),
@@ -51,6 +52,7 @@ fn fronts_tab() {
             "en-1280",
             "Fronts",
             "Draw on the map",
+            "More about the front",
             "Delete the front…",
             "Select its divisions",
         ),
@@ -101,12 +103,15 @@ fn fronts_tab() {
         shot(&mut h, THEME, &format!("411-fronts-selected-{name}"));
         egui_kittest::kittest::Queryable::query_all(
             &h,
-            egui_kittest::kittest::by().label_contains(delete),
+            egui_kittest::kittest::by().label_contains(more),
         )
         .next()
-        .expect("delete")
+        .expect("more")
         .scroll_to_me();
         settle(&mut h);
+        assert!(click_containing(&mut h, more), "no {more}");
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("417-fronts-more-{name}"));
         assert!(click_containing(&mut h, delete), "no {delete}");
         settle(&mut h);
         egui_kittest::kittest::Queryable::query_all(

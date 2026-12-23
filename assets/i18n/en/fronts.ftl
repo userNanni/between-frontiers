@@ -42,6 +42,7 @@ fronts-objective-none = none
 fronts-draw-map = Draw on the map
 fronts-draw-list = Edit the states
 fronts-select-front = Select its divisions
+fronts-more = More about the front
 fronts-delete = Delete the front…
 fronts-new = New front against { $enemy }
 fronts-drawing = Drawing the front against { $enemy }

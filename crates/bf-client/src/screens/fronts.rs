@@ -23,7 +23,7 @@ use bf_i18n::{Arg, I18n};
 use bf_sim::game::GameCommand;
 use bf_sim::war::fronts::Place;
 use bf_ui_kit::palette;
-use bf_ui_kit::tokens::{color, radius, size, space};
+use bf_ui_kit::tokens::{color, control, radius, size, space};
 use bf_ui_kit::{Button, ButtonSize};
 use egui::{RichText, Sense, Ui, vec2};
 
@@ -534,12 +534,6 @@ fn fronts(
             if b.clicked() || keys::item(ui, 'D', format!("fronts.draw.{}", f.id), &n, b.rect) {
                 state.draft = Some(draft(true));
             }
-            let b = Button::secondary(&i18n.tr("fronts-draw-list"))
-                .size(ButtonSize::Small)
-                .show(ui);
-            if b.clicked() || keys::item(ui, 'E', format!("fronts.edit.{}", f.id), &n, b.rect) {
-                state.draft = Some(draft(false));
-            }
             let b = Button::secondary(&i18n.tr("fronts-select-front"))
                 .size(ButtonSize::Small)
                 .show(ui);
@@ -551,10 +545,11 @@ fn fronts(
                     .map(|d| d.id)
                     .collect();
             }
-            let b = Button::ghost(&i18n.tr("fronts-delete"))
-                .size(ButtonSize::Small)
-                .show(ui);
-            if b.clicked() || keys::item(ui, 'R', format!("fronts.delete.{}", f.id), &n, b.rect) {
+            let (edit, delete) = more(ui, i18n, f.id, &n);
+            if edit {
+                state.draft = Some(draft(false));
+            }
+            if delete {
                 state.confirm = Some(Confirm {
                     command: GameCommand::DeleteFront {
                         tag: v.tag.clone(),
@@ -595,6 +590,47 @@ fn fronts(
             }
         }
     });
+}
+
+/// The "⋯" at the end of a front's row, with what is done to it now and then: whether its states
+/// were asked to be edited in the list, and whether the front was asked to be deleted. Their keys
+/// work with the menu closed.
+fn more(ui: &mut Ui, i18n: &I18n, front: u32, n: &str) -> (bool, bool) {
+    let b = bf_ui_kit::icon_button(
+        ui,
+        bf_ui_kit::Icon::More,
+        control::HEIGHT_SM,
+        &i18n.tr("fronts-more"),
+        false,
+    )
+    .on_hover_text(i18n.tr("fronts-more"));
+    let mut edit = keys::item_beside(
+        ui,
+        'E',
+        format!("fronts.edit.{front}"),
+        n,
+        b.rect,
+        keys::Side::Left,
+    );
+    let mut delete = keys::item_beside(
+        ui,
+        'R',
+        format!("fronts.delete.{front}"),
+        n,
+        b.rect,
+        keys::Side::Right,
+    );
+    egui::Popup::menu(&b).show(|ui| {
+        let mut entry = |key: &str| {
+            Button::ghost(&i18n.tr(key))
+                .size(ButtonSize::Small)
+                .show(ui)
+                .clicked()
+        };
+        edit |= entry("fronts-draw-list");
+        delete |= entry("fronts-delete");
+    });
+    (edit, delete)
 }
 
 /// The front's objective: the button opens the list of the enemy states next to it, and the key
