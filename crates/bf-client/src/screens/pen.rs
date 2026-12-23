@@ -176,7 +176,8 @@ pub fn text_field(ui: &mut Ui, rect: Rect, camera: &Camera, i18n: &I18n, pen: &m
         Vec2::new(size * (w.wide + 2.0).max(8.0) + 12.0, size * 1.3 + 8.0),
     );
     let tint = COLORS[w.color];
-    let out = super::region(ui, field, |ui| {
+    let letters = field.shrink2(Vec2::new(6.0, 4.0));
+    let out = super::region(ui, letters, |ui| {
         ui.painter().rect(
             field,
             radius::SM,
@@ -187,11 +188,11 @@ pub fn text_field(ui: &mut Ui, rect: Rect, camera: &Camera, i18n: &I18n, pen: &m
         egui::TextEdit::singleline(&mut w.text)
             .id(ui.make_persistent_id("pen-text"))
             .frame(egui::Frame::NONE)
-            .margin(egui::Margin::symmetric(6, 4))
+            .margin(egui::Margin::ZERO)
             .font(sans_semibold(size))
             .text_color(tint)
             .hint_text(i18n.tr("pen-text-hint"))
-            .desired_width(field.width())
+            .desired_width(letters.width())
             .show(ui)
     });
     w.wide = out.galley.size().x / size;

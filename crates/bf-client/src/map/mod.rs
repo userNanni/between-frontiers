@@ -503,7 +503,7 @@ pub struct PenPointer {
     /// curve.
     pub path: Vec<Pos2>,
     pub down: bool,
-    /// Pressed and released on the spot.
+    /// Pressed and released on the spot, or all within this frame.
     pub clicked: bool,
 }
 
@@ -657,19 +657,37 @@ impl MapView {
             let hover = response.hover_pos().map(texel);
             let held = response.is_pointer_button_down_on();
             let clicked = response.clicked();
-            out.pen = ui.input(|i| PenPointer {
-                hover,
-                origin: i.pointer.press_origin().map(texel),
-                path: i
-                    .events
-                    .iter()
-                    .filter_map(|e| match e {
-                        egui::Event::PointerMoved(p) => Some(texel(*p)),
-                        _ => None,
-                    })
-                    .collect(),
-                down: held && i.pointer.primary_down(),
-                clicked,
+            let over = response.contains_pointer();
+            out.pen = ui.input(|i| {
+                // In a slow frame the press, the way and the release may all come at once, and
+                // the response reports neither a click nor a drag.
+                let (mut pressed, mut released, mut path) = (None, false, Vec::new());
+                for e in &i.events {
+                    match e {
+                        egui::Event::PointerMoved(p) if !released => path.push(texel(*p)),
+                        egui::Event::PointerButton {
+                            pos,
+                            button: egui::PointerButton::Primary,
+                            pressed: down,
+                            ..
+                        } => {
+                            released = !down;
+                            if *down {
+                                // The way to the press is no part of the drawing.
+                                pressed = Some(*pos);
+                                path.clear();
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                PenPointer {
+                    hover,
+                    origin: pressed.or(i.pointer.press_origin()).map(texel),
+                    path,
+                    down: held && i.pointer.primary_down(),
+                    clicked: clicked || (over && released && pressed.is_some()),
+                }
             });
         }
 

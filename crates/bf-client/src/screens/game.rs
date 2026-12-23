@@ -706,6 +706,8 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         && state.keys_sheet.is_none()
         && state.naming.is_none();
     let pen_active = state.pen.on && can_draw;
+    // Escape takes the keyboard from the text before the keys are read: it ends the text only.
+    let writing = pen_active && state.pen.writing.is_some();
     if pen_active {
         shared.keys.use_layer(keys::Layer::Pen);
         super::pen::commands(ui.ctx(), &mut state.pen);
@@ -1761,7 +1763,9 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             if state.lens_open {
                 state.lens_open = false;
             } else if pen_active {
-                state.pen.leave();
+                if !writing {
+                    state.pen.leave();
+                }
             } else if state.research_open {
                 state.research_open = false;
             } else if state.government.is_some() {

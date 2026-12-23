@@ -44,6 +44,34 @@ fn the_map_is_drawn_on_and_still_moves() {
     assert_eq!(pen(&mut h).items().len(), 2, "a click leaves a dot");
     assert_eq!((camera(&h), selected(&h)), before);
 
+    // A slow frame: the way to the press, the press, the stroke and the release all at once.
+    let press = |pos, pressed| egui::Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    // Straight into the input: `h.event` runs a frame for each.
+    h.input_mut().events.extend([
+        egui::Event::PointerMoved(pos2(500.0, 600.0)),
+        egui::Event::PointerMoved(pos2(700.0, 550.0)),
+        press(pos2(700.0, 550.0), true),
+        egui::Event::PointerMoved(pos2(800.0, 560.0)),
+        egui::Event::PointerMoved(pos2(900.0, 550.0)),
+        press(pos2(900.0, 550.0), false),
+    ]);
+    steps(&mut h);
+    assert_eq!(pen(&mut h).items().len(), 3, "the stroke of a slow frame");
+    let Shape::Stroke { points, .. } = &pen(&mut h).items()[2].shape.clone() else {
+        panic!("not a stroke");
+    };
+    let zoom = camera(&h).zoom;
+    let wide = (points.last().unwrap().x - points[0].x) * zoom;
+    assert!((wide - 200.0).abs() < 1.0, "{wide}");
+    h.key_press_modifiers(Modifiers::CTRL, Key::Z);
+    steps(&mut h);
+    assert_eq!(pen(&mut h).items().len(), 2);
+
     // A is the arrow, not the pan to the left; T the text, not the forces.
     h.key_press(Key::A);
     steps(&mut h);
