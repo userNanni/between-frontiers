@@ -236,10 +236,12 @@ fn by_relief(
     None
 }
 
-/// `p` when `who` signs it and it is inside the catalogue's limits.
+/// `p` when `who` signs it, it is inside the catalogue's limits and the payer has the cash for it
+/// (PG1, `payment_within_cash`).
 fn closes(world: &GameWorld, cat: &ClauseCatalogue, p: Proposal, who: &str) -> Option<Proposal> {
     (account(world, cat, &p, who).total > Fixed::ZERO
-        && limit_violations(cat, &p, &Inputs::of(world).gdp).is_empty())
+        && limit_violations(cat, &p, &Inputs::of(world).gdp).is_empty()
+        && crate::treaty_table::unpaid(world, cat, &p).is_none())
     .then_some(p)
 }
 

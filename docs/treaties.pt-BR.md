@@ -770,6 +770,30 @@ segundo dá preço, em anos do produto do estado, a colônia e território dista
 - **Custo até o passo 2:** compras de terra em paz, como a das Ilhas Virgens (1917), ficam impossíveis
   contra a IA.
 
+### À vista até onde o caixa vai (PG1, chave `payment_within_cash`, desligada)
+
+Decisão do dono em 2026-12-23: PG1 = B e PG1a.
+
+- **O problema:** `treaty_exec::queue` tira o valor inteiro do Tesouro na assinatura. Antes dela a
+  mesa só confere o teto do catálogo (`limit_violations`). Um país sem caixa assina assim mesmo, e a
+  conta vira títulos, cortes de compras e calote.
+- **A regra** (`treaty_table::at_sight`, `unpaid`): o que um país paga à vista num tratado vai até o
+  **caixa** do Tesouro (zero se estiver no vermelho) mais o **crédito**, um ano do déficit que a regra
+  do orçamento admite: `5 % do PIB × (1 − dívida / 150 % do PIB)`. Os dois números são os de
+  `econ::money` (`DEFICIT_TARGET`, `DEBT_LIMIT`); nenhum valor novo.
+- **Conta-se o tratado inteiro:** a soma das cláusulas de pagamento de quem paga, repartida entre
+  pagadores e recebedores como `treaty_exec::settle` reparte.
+- **A IA que paga** oferece o que consegue pagar, se o resto do tratado ainda lhe servir; senão recusa
+  pelo termo "Dinheiro".
+- **Se o caixa sumiu depois do envio,** a assinatura falha e nada se move.
+- **Em guerra** (PG1a), o que se paga a um inimigo não conta.
+- **Fora da regra, de propósito:** o freio dos juros e o teto de déficit fixado pelo governo, que a
+  regra do orçamento também lê. A decisão só fala da dívida.
+- **Fora da regra, em aberto:** a exigência aceita numa crise, que paga sem passar pela mesa
+  (`war::crisis`).
+- **Para a tela:** `at_sight` dá caixa e crédito separados; `unpaid` dá quem não consegue pagar e quanto
+  falta. Falta o segundo passo: o aviso na cláusula, o envio parado e "Passar o que falta para dívida".
+
 ### O preço da terra (RV3, passo 2, chave `land_price`, desligada, junto com `land_not_for_sale`)
 
 Decisões RV3a e RV3b do dono em 2026-12-23. Dados em `data/diplomacy/land_sales.ron`.
@@ -822,6 +846,8 @@ históricos. A proposta chega à mesa como qualquer outra, com 4 semanas de praz
   máximo a cada 10. O jogador recebe no máximo uma oferta de terra por ano; o caso histórico passa na
   frente. Os freios saem do calendário, e o save não ganha campo.
 - **Só terra própria.** A IA nunca oferece terra de aliado ou de súdito.
+- **Só com quem pode pagar.** Com `payment_within_cash`, a IA não propõe uma venda à vista maior que o
+  caixa e o crédito de quem compra.
 - **Entre duas IAs** (RV3d, decisão do dono em 2026-12-23; `land_offers::ai_sells_to_ai`): o preço
   cheio não basta, e o vendedor só vende se está em atraso com outro governo. Com o jogador, o preço
   basta.

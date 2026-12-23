@@ -252,6 +252,30 @@ fn the_cases_come_once_and_at_the_price() {
     }
 }
 
+/// PG1 on: no offer asks at sight for more than the buyer can pay.
+#[test]
+fn the_buyer_has_the_cash() {
+    let (d, cat) = load(&format!("{BASE},land_price,payment_within_cash"));
+    let mut w = d.new_world();
+    let brought = |w: &GameWorld| -> Vec<i32> {
+        let months = [(1929, 10), (1936, 9), (1946, 12)];
+        let came = months
+            .iter()
+            .filter(|(y, m)| !offers(w, &cat, month(*y, *m)).is_empty());
+        came.map(|(y, _)| *y).collect()
+    };
+    let as_is = brought(&w);
+    println!("cases with the limit: {as_is:?}");
+    // The relief of the debt takes no cash.
+    assert!(as_is.contains(&1929), "{as_is:?}");
+    for m in &mut w.econ.markets {
+        m.treasury = Fixed::ZERO;
+        m.gdp_last_year = Fixed::ZERO;
+    }
+    assert!(!brought(&w).contains(&1936));
+    assert!(!brought(&w).contains(&1946));
+}
+
 /// The case does not come from a player, nor between countries at war.
 #[test]
 fn a_changed_world_drops_the_case() {
