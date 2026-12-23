@@ -172,6 +172,26 @@ Chave `farm_wage_picks_method`, desligada (`econ::farm_pay`).
 - **Na tela do estado**, o salário do campo aparece ao lado do da cidade.
 - **Save antigo** abre com a leitura vazia, e ela recomeça no mês seguinte.
 
+**A medida.** 60 anos, 5 repetições com sementes pareadas, `rd1` do main `e64a57f4` com o trator pelas fontes (GT0:
+`tractor_cost_by_source`, `tractor_harvest_by_source`, `tractor_hands_by_source`) nos dois lados. "Ano da troca" é o
+primeiro janeiro em que menos da metade das fazendas de grão trabalha à mão. O critério foi escrito antes da rodada.
+
+| País | ano da troca sem GT1 | ano da troca com GT1 | à mão em janeiro de 1932, sem → com |
+|---|---|---|---:|
+| EUA | 1931 nas cinco | 1932 nas cinco | 8 → 26 % |
+| Índia | 1931 em quatro, 1932 em uma | 1932 em duas, 1933 em três | 27 → 58 % |
+| China | 1931 nas cinco | 1931 em uma, 1932 em quatro | 14 → 30 % |
+
+- **(a) Os EUA trocam antes da Índia e da China em pelo menos 4 de 5 repetições: não passa, 0 de 5.** A Índia passa
+  a trocar depois dos EUA em três das cinco, mas a China troca no mesmo ano ou antes. E em 1940 não sobra fazenda à
+  mão em nenhum dos três.
+- **(b) O mundo de 1950 não piora com |t| > 2,8: passa.** PIB de +0,2 a +0,7 % (t = +4,2); população de −0,07 a
+  +0,01 % (t = −2,3).
+- **Hipótese, não medida:** falta a GT2. Hoje a fazenda chinesa tem a mesma terra e a mesma gente que a americana, e
+  só o salário as separa.
+- **Próximo teste:** GT1 e GT2 juntas, com o mesmo critério (a) e (b), o mesmo trator e as mesmas sementes. Até lá a
+  chave fica desligada.
+
 ## 4. O que isso diz sobre o atraso depois de 1950
 
 Medido no `rd1` de 101 anos, uma rodada: a China e a Índia param cedo em 200 a 280 níveis modernos por milhão de
