@@ -44,18 +44,6 @@ fn click(h: &mut App, label: &str, nth: usize) {
     h.run_steps(4);
 }
 
-/// Steps until the simulation's thread has answered, or gives up.
-fn until(h: &mut App, ok: impl Fn(&App) -> bool) -> bool {
-    for _ in 0..200 {
-        if ok(h) {
-            return true;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(25));
-        h.run_steps(1);
-    }
-    false
-}
-
 #[test]
 fn the_posture_is_given_in_the_fronts_tab_and_read_in_the_war_tab() {
     let env = rules_env();

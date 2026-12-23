@@ -13,6 +13,7 @@ fn steps(h: &mut Harness<'_, bf_client::App>) {
         std::thread::sleep(std::time::Duration::from_millis(20));
         h.run_steps(1);
     }
+    common::layout::settle(h);
 }
 
 fn chip(h: &Harness<'_, bf_client::App>) -> bool {

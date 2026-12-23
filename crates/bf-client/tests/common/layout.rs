@@ -245,3 +245,36 @@ pub fn overlaps(labels: &[Node], case: &str) -> Vec<String> {
     }
     out
 }
+
+/// How long a test waits for an answer that never comes. No test that passes takes this long.
+pub const LIMIT: std::time::Duration = std::time::Duration::from_secs(120);
+
+/// Runs frames until `ok`; false when it never was.
+pub fn until<'a>(h: &mut Harness<'a, App>, ok: impl Fn(&Harness<'a, App>) -> bool) -> bool {
+    let started = std::time::Instant::now();
+    while !ok(h) {
+        if started.elapsed() > LIMIT {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        h.run_steps(1);
+    }
+    true
+}
+
+/// Runs frames until the simulation's thread answered every order and the screen shows it: what
+/// a test does between an action and its effect, however busy the machine is.
+pub fn settle(h: &mut Harness<'_, App>) {
+    let settled = |h: &Harness<'_, App>| match &h.state().screen {
+        bf_client::screens::Screen::Game(g) => g.settled(),
+        _ => true,
+    };
+    // A frame that draws the answer may ask again (a view read on demand).
+    loop {
+        assert!(until(h, settled), "the simulation did not answer");
+        h.run_steps(2);
+        if settled(h) {
+            return;
+        }
+    }
+}

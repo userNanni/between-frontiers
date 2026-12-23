@@ -69,20 +69,19 @@ fn sizes(h: &mut H, case: &str, overlaps: bool, failures: &mut Vec<String>) {
 
 /// Scrolls the war window to `part`; true when it shows.
 fn reach(h: &mut H, part: &str) -> bool {
-    for _ in 0..200 {
-        let found = h
-            .query_all(egui_kittest::kittest::by().label_contains(part))
+    let shown = until(h, |h| {
+        h.query_all(egui_kittest::kittest::by().label_contains(part))
             .next()
-            .map(|n| n.scroll_to_me())
-            .is_some();
-        if found {
-            h.run_steps(2);
-            return true;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(10));
-        h.run_steps(1);
+            .is_some()
+    });
+    if let Some(n) = h
+        .query_all(egui_kittest::kittest::by().label_contains(part))
+        .next()
+    {
+        n.scroll_to_me();
     }
-    false
+    h.run_steps(2);
+    shown
 }
 
 #[test]
