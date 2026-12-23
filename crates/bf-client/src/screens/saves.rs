@@ -646,7 +646,7 @@ fn card(
                     mark.center(),
                     egui::Align2::CENTER_CENTER,
                     tag,
-                    theme::serif(9.0),
+                    theme::serif(size::CODE),
                     color::TEXT_MUTED,
                 );
             }
@@ -893,7 +893,7 @@ fn campaign_menu(state: &mut State, shared: &mut Shared, ui: &mut Ui, screen: Re
     super::frame(ui, r, "campaign-menu");
     let mut close = outside.clicked();
     region(ui, r.shrink(space::SM), |ui| {
-        ui.spacing_mut().item_spacing.y = 2.0;
+        ui.spacing_mut().item_spacing.y = space::XXS;
         for item in items {
             let danger = item == MenuItem::Delete;
             if danger {

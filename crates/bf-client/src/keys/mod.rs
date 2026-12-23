@@ -106,7 +106,7 @@ pub fn badge_centred(ui: &Ui, rect: Rect, cmd: &str) {
 }
 
 fn badge_at(ui: &Ui, rect: Rect, cmd: &str, centred: bool) {
-    use bf_ui_kit::tokens::{color, radius};
+    use bf_ui_kit::tokens::{color, radius, size};
     let Some(key) = shortcut(ui.ctx(), cmd) else {
         return;
     };
@@ -116,8 +116,11 @@ fn badge_at(ui: &Ui, rect: Rect, cmd: &str, centred: bool) {
         Some(rest) => (true, rest.to_owned()),
         None => (false, key),
     };
-    let galley =
-        painter.layout_no_wrap(key, bf_ui_kit::theme::sans_semibold(9.5), color::TEXT_MUTED);
+    let galley = painter.layout_no_wrap(
+        key,
+        bf_ui_kit::theme::sans_semibold(size::TIP),
+        color::TEXT_MUTED,
+    );
     let arrow_w = if shift { 8.0 } else { 0.0 };
     let size = galley.size() + egui::vec2(6.0 + arrow_w, 1.0);
     let left = if centred {
@@ -621,7 +624,7 @@ fn paint(
     screen: Rect,
 ) {
     use bf_ui_kit::theme::{sans, sans_semibold};
-    use bf_ui_kit::tokens::{color, radius};
+    use bf_ui_kit::tokens::{color, radius, size};
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Tooltip,
         Id::unique("bf-key-tips"),
@@ -637,7 +640,11 @@ fn paint(
     let sizes: Vec<(Rect, egui::Vec2, Side)> = shown
         .iter()
         .map(|(t, code)| {
-            let g = painter.layout_no_wrap((*code).clone(), sans_semibold(12.0), color::ON_ACCENT);
+            let g = painter.layout_no_wrap(
+                (*code).clone(),
+                sans_semibold(size::HINT),
+                color::ON_ACCENT,
+            );
             (
                 t.rect,
                 egui::vec2((g.size().x + 8.0).max(18.0), 18.0),
@@ -667,12 +674,15 @@ fn paint(
         job.append(
             &code[..done],
             0.0,
-            egui::TextFormat::simple(sans_semibold(12.0), color::ON_ACCENT.gamma_multiply(0.45)),
+            egui::TextFormat::simple(
+                sans_semibold(size::HINT),
+                color::ON_ACCENT.gamma_multiply(0.45),
+            ),
         );
         job.append(
             &code[done..],
             0.0,
-            egui::TextFormat::simple(sans_semibold(12.0), color::ON_ACCENT),
+            egui::TextFormat::simple(sans_semibold(size::HINT), color::ON_ACCENT),
         );
         let g = painter.layout_job(job);
         painter.galley(r.center() - g.size() / 2.0, g, color::ON_ACCENT);
@@ -686,7 +696,7 @@ fn paint(
             &[("typed", bf_i18n::Arg::String(typed.to_owned()))],
         )
     };
-    let galley = painter.layout_no_wrap(text, sans(13.0), color::TEXT);
+    let galley = painter.layout_no_wrap(text, sans(size::SMALL), color::TEXT);
     let r = Rect::from_center_size(
         egui::pos2(screen.center().x, screen.bottom() - 28.0),
         galley.size() + egui::vec2(28.0, 14.0),

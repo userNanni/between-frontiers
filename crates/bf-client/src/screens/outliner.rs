@@ -267,10 +267,10 @@ fn paint_line(
             Pos2::new(rect.left(), rect.bottom() - 5.0),
             Vec2::new(rect.width(), 3.0),
         );
-        p.rect_filled(track, 1.0, color::SURFACE_SUNKEN);
+        p.rect_filled(track, radius::HAIR, color::SURFACE_SUNKEN);
         let mut done = track;
         done.set_width(track.width() * s.clamp(0.0, 1.0));
-        p.rect_filled(done, 1.0, fill);
+        p.rect_filled(done, radius::HAIR, fill);
     }
     cut
 }
@@ -528,7 +528,7 @@ fn pinned(ui: &mut Ui, src: &Sources<'_>, fold: &mut Fold, out: &mut Response) {
                 let p = ui.painter();
                 p.rect_filled(
                     Rect::from_min_size(rect.min + Vec2::new(0.0, 3.0), Vec2::new(3.0, 14.0)),
-                    1.0,
+                    radius::HAIR,
                     tone_color(e.tone),
                 );
                 let body = Rect::from_min_max(rect.min + Vec2::new(10.0, 0.0), rect.max);
@@ -556,10 +556,10 @@ fn pinned(ui: &mut Ui, src: &Sources<'_>, fold: &mut Fold, out: &mut Response) {
                             Pos2::new(body.left(), body.bottom() - 5.0),
                             Vec2::new(body.width(), 3.0),
                         );
-                        p.rect_filled(lower, 1.0, color::SURFACE_SUNKEN);
+                        p.rect_filled(lower, radius::HAIR, color::SURFACE_SUNKEN);
                         let mut d = lower;
                         d.set_width(lower.width() * s.clamp(0.0, 1.0));
-                        p.rect_filled(d, 1.0, tone_color(e.tone));
+                        p.rect_filled(d, radius::HAIR, tone_color(e.tone));
                     }
                 }
                 let resp = if cut {
@@ -624,7 +624,7 @@ fn proposals(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
         let p = ui.painter();
         p.rect_filled(
             Rect::from_min_size(rect.min + Vec2::new(0.0, 3.0), Vec2::new(3.0, 14.0)),
-            1.0,
+            radius::HAIR,
             color::ACCENT,
         );
         let body = Rect::from_min_max(rect.min + Vec2::new(10.0, 0.0), rect.max);
@@ -691,7 +691,7 @@ fn rival_mobilized(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
         let p = ui.painter();
         p.rect_filled(
             Rect::from_min_size(rect.min + Vec2::new(0.0, 3.0), Vec2::new(3.0, 14.0)),
-            1.0,
+            radius::HAIR,
             tone_color(crate::journal::Tone::Warning),
         );
         let body = Rect::from_min_max(rect.min + Vec2::new(10.0, 0.0), rect.max);
@@ -759,7 +759,7 @@ fn partner_left(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
         let p = ui.painter();
         p.rect_filled(
             Rect::from_min_size(rect.min + Vec2::new(0.0, 3.0), Vec2::new(3.0, 14.0)),
-            1.0,
+            radius::HAIR,
             tone_color(crate::journal::Tone::Warning),
         );
         let body = Rect::from_min_max(rect.min + Vec2::new(10.0, 0.0), rect.max);

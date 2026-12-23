@@ -3,7 +3,7 @@
 //! flips the order); a line selects the state on the map and opens its panel.
 
 use bf_ui_kit::theme::{sans, sans_semibold};
-use bf_ui_kit::tokens::{color, space};
+use bf_ui_kit::tokens::{color, radius, size, space};
 use egui::{Align2, Rect, Sense, Ui, vec2};
 
 use crate::keys;
@@ -155,7 +155,7 @@ pub fn show(
         };
         let galley = ui.painter().layout(
             format!("{label}{arrow}"),
-            sans_semibold(11.5),
+            sans_semibold(size::CAPTION),
             if on || resp.hovered() {
                 color::ACCENT
             } else {
@@ -198,13 +198,14 @@ pub fn show(
                 } else {
                     row.name.clone()
                 };
-                let galley = ui
-                    .painter()
-                    .layout(name, sans(13.0), color::TEXT, name_w - space::SM);
+                let galley =
+                    ui.painter()
+                        .layout(name, sans(size::SMALL), color::TEXT, name_w - space::SM);
                 let height = ROW.max(galley.size().y + 8.0);
                 let (r, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click());
                 if resp.hovered() {
-                    ui.painter().rect_filled(r, 4.0, color::SURFACE_HOVER);
+                    ui.painter()
+                        .rect_filled(r, radius::ROW, color::SURFACE_HOVER);
                 }
                 ui.painter().galley(
                     egui::pos2(r.left(), r.center().y - galley.size().y / 2.0),
@@ -221,7 +222,7 @@ pub fn show(
                         egui::pos2(x_of(r, c), r.center().y),
                         Align2::RIGHT_CENTER,
                         text,
-                        sans(13.0),
+                        sans(size::SMALL),
                         color::TEXT,
                     );
                 }

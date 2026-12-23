@@ -8,7 +8,7 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::indicators::{INCOME_CEILING, INCOME_FLOOR, LIFE_CEILING, LIFE_FLOOR};
 use bf_ui_kit::theme::{sans, sans_semibold, serif};
-use bf_ui_kit::tokens::{color, radius, size, space};
+use bf_ui_kit::tokens::{color, radius, shadow, size, space};
 use bf_ui_kit::{Icon, icon_button, paint_icon};
 use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 
@@ -976,11 +976,11 @@ fn cell_ui(
             Pos2::new(tx, cell.bottom() - 9.0),
             Vec2::new(cell.right() - tx - 6.0, 4.0),
         );
-        painter.rect_filled(track, 2, color::SURFACE_SUNKEN);
+        painter.rect_filled(track, radius::XS, color::SURFACE_SUNKEN);
         if let Some(f) = item.bar {
             let mut fill = track;
             fill.set_width(track.width() * f.clamp(0.0, 1.0));
-            painter.rect_filled(fill, 2, bar_color(f));
+            painter.rect_filled(fill, radius::XS, bar_color(f));
         }
     }
     let response = if opens {
@@ -1076,19 +1076,12 @@ fn banner_ui(
     let c = &world.countries[p];
     let rank_gdp = world.figures().countries[p].rank_gdp;
     let response = ui.interact(banner, ui.make_persistent_id("hud-banner"), Sense::click());
-    ui.painter().add(
-        egui::Shadow {
-            offset: [0, 4],
-            blur: 14,
-            spread: 0,
-            color: color::SHADOW,
-        }
-        .as_shape(banner, radius::MD),
-    );
+    ui.painter()
+        .add(shadow::BANNER.as_shape(banner, radius::MD));
     paint_flag(ui, banner, flags, c, color::ACCENT);
     if response.hovered() {
         ui.painter()
-            .rect_filled(banner, radius::SM, Color32::from_white_alpha(16));
+            .rect_filled(banner, radius::SM, color::IMAGE_HOVER);
     }
     ui.painter().rect_stroke(
         banner,
@@ -1117,7 +1110,7 @@ fn banner_ui(
         center,
         Align2::CENTER_CENTER,
         rank_gdp.to_string(),
-        serif(17.0),
+        serif(size::MEDAL),
         color::TEXT,
     );
     let medal_tip = format!(
@@ -1330,7 +1323,7 @@ fn time_panel(
             Pos2::new(date_rect.center().x, date_rect.bottom() - 9.0),
             Align2::CENTER_CENTER,
             i18n.tr("game-paused").to_uppercase(),
-            sans_semibold(9.5),
+            sans_semibold(size::TIP),
             color::ACCENT,
         );
     } else {
@@ -1346,7 +1339,7 @@ fn time_panel(
             } else {
                 color::BORDER_STRONG
             };
-            painter.rect_filled(Rect::from_min_size(min, pip), 2, fill);
+            painter.rect_filled(Rect::from_min_size(min, pip), radius::XS, fill);
         }
     }
     let tip = format!(

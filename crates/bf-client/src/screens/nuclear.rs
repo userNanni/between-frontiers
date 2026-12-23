@@ -9,7 +9,7 @@ use egui::{RichText, Ui};
 use crate::nuclear_view::{Panel, PanelSide, rung_key};
 use crate::text::country_name;
 use bf_ui_kit::theme::sans;
-use bf_ui_kit::tokens::{color, size, space};
+use bf_ui_kit::tokens::{color, radius, size, space};
 
 fn arg(s: String) -> Arg<'static> {
     Arg::String(s)
@@ -189,8 +189,8 @@ pub fn show(ui: &mut Ui, i18n: &I18n, p: &Panel) {
     let mine = |ui: &mut Ui| {
         egui::Frame::new()
             .stroke(egui::Stroke::new(1.0, color::ACCENT))
-            .corner_radius(4.0)
-            .inner_margin(egui::Margin::same(8))
+            .corner_radius(radius::ROW)
+            .inner_margin(egui::Margin::same(space::SM as i8))
             .show(ui, |ui| side(ui, i18n, &p.sides[0], &p.sides[1].tag, true));
     };
     if ui.available_width() >= 680.0 {

@@ -6,7 +6,7 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::relations::{Pair, Role, Terms, Weights};
 use bf_ui_kit::theme::sans;
-use bf_ui_kit::tokens::{color, size, space};
+use bf_ui_kit::tokens::{color, radius, size, space};
 use egui::Ui;
 
 use crate::sim::RelationsView;
@@ -202,10 +202,11 @@ pub fn show(
                 color::TEXT_MUTED,
             );
             let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 8.0), egui::Sense::hover());
-            ui.painter().rect_filled(rect, 2.0, color::SURFACE_HOVER);
+            ui.painter()
+                .rect_filled(rect, radius::XS, color::SURFACE_HOVER);
             let mut fill = rect;
             fill.set_width(rect.width() * share as f32 / max);
-            ui.painter().rect_filled(fill, 2.0, color::ACCENT);
+            ui.painter().rect_filled(fill, radius::XS, color::ACCENT);
             let (value, _) = ui.allocate_exact_size(egui::vec2(VALUE, 14.0), egui::Sense::hover());
             ui.painter().text(
                 value.right_center(),

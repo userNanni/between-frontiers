@@ -3,7 +3,7 @@
 
 use bf_ui_kit::{
     Button, ButtonSize,
-    tokens::{color, space},
+    tokens::{color, size, space},
 };
 use egui::{Rect, Sense, Ui};
 
@@ -189,7 +189,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             let color = egui::Color32::PLACEHOLDER;
             ui.painter().layout(text.to_owned(), font, color, width)
         };
-        use bf_ui_kit::{theme, tokens::size};
+        use bf_ui_kit::theme;
         line(&title, theme::serif_medium(size::HEADING)).size().y
             + 2.0
             + line(&hint, theme::sans(size::SMALL)).size().y
@@ -204,7 +204,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         );
         region(ui, banner.shrink2(BANNER_PAD), |ui| {
             ui.vertical_centered(|ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.spacing_mut().item_spacing.y = space::XXS;
                 bf_ui_kit::heading(ui, &title);
                 bf_ui_kit::small(ui, &hint);
             });
@@ -379,18 +379,18 @@ pub fn paint_tip(ui: &Ui, pointer: egui::Pos2, title: &str, detail: &str, extra:
     ));
     let t = painter.layout_no_wrap(
         title.to_owned(),
-        bf_ui_kit::theme::sans_semibold(14.0),
+        bf_ui_kit::theme::sans_semibold(size::LABEL),
         color::TEXT,
     );
     let d = painter.layout_no_wrap(
         detail.to_owned(),
-        bf_ui_kit::theme::sans(12.5),
+        bf_ui_kit::theme::sans(size::NOTE),
         color::TEXT_MUTED,
     );
     let e = extra.map(|x| {
         painter.layout_no_wrap(
             x.to_owned(),
-            bf_ui_kit::theme::sans_medium(12.5),
+            bf_ui_kit::theme::sans_medium(size::NOTE),
             color::ACCENT,
         )
     });

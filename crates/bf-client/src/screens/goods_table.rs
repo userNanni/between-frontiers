@@ -5,7 +5,7 @@
 
 use bf_i18n::{Arg, I18n};
 use bf_ui_kit::theme::{sans, sans_semibold};
-use bf_ui_kit::tokens::{color, space};
+use bf_ui_kit::tokens::{color, radius, size, space};
 use bf_ui_kit::{Button, ButtonSize};
 use egui::{Align2, Rect, Sense, Ui, vec2};
 
@@ -183,7 +183,7 @@ pub fn show(ui: &mut Ui, i18n: &I18n, v: &GoodsView, st: &mut GoodsUi) -> Option
         };
         let mut job = egui::text::LayoutJob::simple(
             format!("{label}{arrow}"),
-            sans_semibold(11.5),
+            sans_semibold(size::CAPTION),
             if on || resp.hovered() {
                 color::ACCENT
             } else {
@@ -228,7 +228,7 @@ pub fn show(ui: &mut Ui, i18n: &I18n, v: &GoodsView, st: &mut GoodsUi) -> Option
                 if open || resp.hovered() {
                     ui.painter().rect_filled(
                         r,
-                        4.0,
+                        radius::ROW,
                         if open {
                             color::ACCENT_SOFT
                         } else {
@@ -237,9 +237,12 @@ pub fn show(ui: &mut Ui, i18n: &I18n, v: &GoodsView, st: &mut GoodsUi) -> Option
                     );
                 }
                 let label = name(g);
-                let galley =
-                    ui.painter()
-                        .layout(label.clone(), sans(13.0), color::TEXT, name_w - space::SM);
+                let galley = ui.painter().layout(
+                    label.clone(),
+                    sans(size::SMALL),
+                    color::TEXT,
+                    name_w - space::SM,
+                );
                 ui.painter().galley(
                     egui::pos2(r.left(), r.center().y - galley.size().y / 2.0),
                     galley,
@@ -265,7 +268,7 @@ pub fn show(ui: &mut Ui, i18n: &I18n, v: &GoodsView, st: &mut GoodsUi) -> Option
                         egui::pos2(x_of(r, c), r.center().y),
                         Align2::RIGHT_CENTER,
                         text,
-                        sans(13.0),
+                        sans(size::SMALL),
                         tone,
                     );
                 }
@@ -304,7 +307,7 @@ fn detail(ui: &mut Ui, i18n: &I18n, g: &GoodRow, st: &mut GoodsUi) -> Option<u16
     let name = i18n.tr(&format!("good-{}", g.key));
     egui::Frame::new()
         .fill(color::SURFACE_SUNKEN)
-        .corner_radius(6.0)
+        .corner_radius(radius::WELL)
         .inner_margin(egui::Margin::same(space::MD as i8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());

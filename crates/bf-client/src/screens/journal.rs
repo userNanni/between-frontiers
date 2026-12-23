@@ -1559,7 +1559,7 @@ fn list_row(
         egui::StrokeKind::Inside,
     );
     let mark = Rect::from_min_size(rect.min + Vec2::new(8.0, 10.0), Vec2::new(3.0, 26.0));
-    p.rect_filled(mark, 1.0, tone_color(e.tone));
+    p.rect_filled(mark, radius::HAIR, tone_color(e.tone));
     let x = rect.left() + 20.0;
     let title_w = width - 20.0 - if pinned { 54.0 } else { 10.0 };
     let (galley, mut cut) = one_line(p, &title, sans_medium(size::SMALL), color::TEXT, title_w);
@@ -1590,10 +1590,10 @@ fn list_row(
             egui::pos2(x, rect.bottom() - 6.0),
             Vec2::new(width - 30.0, 3.0),
         );
-        p.rect_filled(track, 1.0, color::SURFACE_SUNKEN);
+        p.rect_filled(track, radius::HAIR, color::SURFACE_SUNKEN);
         let mut done = track;
         done.set_width(track.width() * share.clamp(0.0, 1.0));
-        p.rect_filled(done, 1.0, tone_color(e.tone));
+        p.rect_filled(done, radius::HAIR, tone_color(e.tone));
     }
     let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
     if cut {

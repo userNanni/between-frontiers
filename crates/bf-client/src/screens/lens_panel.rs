@@ -2,9 +2,10 @@
 
 use bf_i18n::{Arg, I18n};
 use bf_sim::resources::{CLIMATES, FARMS, RESOURCES};
+use bf_ui_kit::palette::{fill as paint, map as map_colors, opaque, sea as sea_colors};
 use bf_ui_kit::theme::sans;
-use bf_ui_kit::tokens::{color, radius, space};
-use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use bf_ui_kit::tokens::{color, radius, size, space};
+use egui::{Align2, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 
 use crate::keys::{self, Tip, id};
 use crate::map::MapView;
@@ -337,8 +338,13 @@ pub fn button(ui: &mut Ui, rect: Rect, i18n: &I18n, lens: Lens, open: bool) -> b
         [c + Vec2::new(5.0, 5.0), c + Vec2::new(10.5, 10.5)],
         Stroke::new(2.5, tint),
     );
-    let (g, cut) =
-        super::journal::one_line(p, &label, sans(13.0), color::TEXT, rect.width() - 50.0);
+    let (g, cut) = super::journal::one_line(
+        p,
+        &label,
+        sans(size::SMALL),
+        color::TEXT,
+        rect.width() - 50.0,
+    );
     p.galley(
         Pos2::new(rect.left() + 38.0, rect.center().y - g.size().y / 2.0),
         g,
@@ -429,7 +435,7 @@ pub fn show(
                         .add(
                             egui::Label::new(
                                 egui::RichText::new(&text)
-                                    .font(sans(12.0))
+                                    .font(sans(size::HINT))
                                     .color(color::ACCENT),
                             )
                             .sense(Sense::click())
@@ -547,7 +553,7 @@ pub fn show(
                     let (g, _) = super::journal::one_line(
                         painter,
                         &label,
-                        sans(12.5),
+                        sans(size::NOTE),
                         if on { color::ACCENT } else { color::TEXT },
                         r.width() - 12.0,
                     );
@@ -608,7 +614,7 @@ fn ramp(ui: &mut Ui, from: [u8; 4], to: [u8; 4], low: &str, high: &str) {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 30.0), Sense::hover());
     let bar = Rect::from_min_size(rect.min, Vec2::new(w, 10.0));
     let mut mesh = egui::Mesh::default();
-    let c = |x: [u8; 4]| Color32::from_rgb(x[0], x[1], x[2]);
+    let c = |x: [u8; 4]| paint([x[0], x[1], x[2]]);
     mesh.colored_vertex(bar.left_top(), c(from));
     mesh.colored_vertex(bar.right_top(), c(to));
     mesh.colored_vertex(bar.right_bottom(), c(to));
@@ -619,7 +625,7 @@ fn ramp(ui: &mut Ui, from: [u8; 4], to: [u8; 4], low: &str, high: &str) {
     painter.add(mesh);
     painter.rect_stroke(
         bar,
-        2,
+        radius::XS,
         Stroke::new(1.0, color::BORDER),
         egui::StrokeKind::Inside,
     );
@@ -627,14 +633,14 @@ fn ramp(ui: &mut Ui, from: [u8; 4], to: [u8; 4], low: &str, high: &str) {
         Pos2::new(bar.left(), bar.bottom() + 4.0),
         Align2::LEFT_TOP,
         low,
-        sans(11.0),
+        sans(size::MARK),
         color::TEXT_MUTED,
     );
     painter.text(
         Pos2::new(bar.right(), bar.bottom() + 4.0),
         Align2::RIGHT_TOP,
         high,
-        sans(11.0),
+        sans(size::MARK),
         color::TEXT_MUTED,
     );
 }
@@ -707,8 +713,8 @@ fn legend(ui: &mut Ui, i18n: &I18n, current: Lens, world: &World) {
             bf_ui_kit::caption(ui, &i18n.tr("legend-suitability"));
             ramp(
                 ui,
-                [196, 188, 170, 255],
-                [40, 120, 50, 255],
+                opaque(map_colors::EMPTY),
+                opaque(map_colors::FARM_HIGH),
                 &i18n.tr("legend-low"),
                 &i18n.tr("legend-high"),
             );
@@ -720,17 +726,17 @@ fn legend(ui: &mut Ui, i18n: &I18n, current: Lens, world: &World) {
             for (i, key) in CLIMATES.iter().enumerate() {
                 let x = rect.left() + (i % 2) as f32 * (w / 2.0);
                 let y = rect.top() + (i / 2) as f32 * 20.0;
-                let c = lens::CLIMATE_COLORS[i];
+                let c = map_colors::CLIMATES[i];
                 painter.rect_filled(
                     Rect::from_min_size(Pos2::new(x, y + 3.0), Vec2::splat(12.0)),
-                    2,
-                    Color32::from_rgb(c[0], c[1], c[2]),
+                    radius::XS,
+                    paint(c),
                 );
                 painter.text(
                     Pos2::new(x + 18.0, y + 9.0),
                     Align2::LEFT_CENTER,
                     i18n.tr(&format!("climate-{key}")),
-                    sans(11.5),
+                    sans(size::CAPTION),
                     color::TEXT,
                 );
             }
@@ -749,24 +755,27 @@ fn legend(ui: &mut Ui, i18n: &I18n, current: Lens, world: &World) {
 
 /// The sea lens: the ice of each zone, and how to ask for a route.
 fn sea_legend(ui: &mut Ui, i18n: &I18n) {
-    use crate::map::sea::zone_tint;
     bf_ui_kit::caption(ui, &i18n.tr("legend-sea-ice"));
     ui.horizontal_wrapped(|ui| {
         for (key, fill, hatch) in [
-            ("sea-ice-free", zone_tint(3).gamma_multiply(2.5), None),
+            (
+                "sea-ice-free",
+                sea_colors::zone(3).gamma_multiply(2.5),
+                None,
+            ),
             (
                 "sea-ice-seasonal",
-                zone_tint(3).gamma_multiply(2.5),
-                Some(Color32::from_rgb(225, 235, 245)),
+                sea_colors::zone(3).gamma_multiply(2.5),
+                Some(sea_colors::LEGEND_ICE_SEASONAL),
             ),
             (
                 "sea-ice-permanent",
-                Color32::from_rgb(200, 215, 230),
-                Some(Color32::from_rgb(245, 248, 252)),
+                sea_colors::LEGEND_ICE,
+                Some(sea_colors::LEGEND_ICE_LINE),
             ),
         ] {
             let (r, _) = ui.allocate_exact_size(Vec2::new(16.0, 12.0), Sense::hover());
-            ui.painter().rect_filled(r, 2, fill);
+            ui.painter().rect_filled(r, radius::XS, fill);
             if let Some(h) = hatch {
                 for k in 0..3 {
                     let x = r.left() + 3.0 + k as f32 * 5.0;
@@ -778,10 +787,10 @@ fn sea_legend(ui: &mut Ui, i18n: &I18n) {
             }
             ui.label(
                 egui::RichText::new(i18n.tr(key))
-                    .font(sans(11.5))
+                    .font(sans(size::CAPTION))
                     .color(color::TEXT),
             );
-            ui.add_space(8.0);
+            ui.add_space(space::SM);
         }
     });
     bf_ui_kit::small(ui, &i18n.tr("legend-sea-route"));
@@ -881,26 +890,26 @@ fn swatch(ui: &mut Ui, fill: [u8; 4], hatch: bool, label: &str) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(Vec2::new(16.0, 12.0), Sense::hover());
         ui.painter()
-            .rect_filled(r, 2, Color32::from_rgb(fill[0], fill[1], fill[2]));
+            .rect_filled(r, radius::XS, paint([fill[0], fill[1], fill[2]]));
         if hatch {
             for k in 0..3 {
                 let x = r.left() + 2.0 + k as f32 * 5.0;
                 ui.painter().line_segment(
                     [Pos2::new(x, r.top()), Pos2::new(x + 5.0, r.bottom())],
-                    Stroke::new(1.2, Color32::from_black_alpha(140)),
+                    Stroke::new(1.2, color::KEYLINE),
                 );
             }
         }
         ui.painter().rect_stroke(
             r,
-            2,
+            radius::XS,
             Stroke::new(1.0, color::BORDER),
             egui::StrokeKind::Inside,
         );
         ui.add(
             egui::Label::new(
                 egui::RichText::new(label)
-                    .font(sans(11.5))
+                    .font(sans(size::CAPTION))
                     .color(color::TEXT),
             )
             .wrap(),
@@ -950,12 +959,12 @@ fn influence_legend(ui: &mut Ui, i18n: &I18n, world: &World, on: bool) {
                 Pos2::new(bar.left() + t1 * w, bar.bottom()),
             ),
             0,
-            Color32::from_rgb(c[0], c[1], c[2]),
+            paint([c[0], c[1], c[2]]),
         );
     }
     painter.rect_stroke(
         bar,
-        2,
+        radius::XS,
         Stroke::new(1.0, color::BORDER),
         egui::StrokeKind::Inside,
     );
@@ -970,21 +979,21 @@ fn influence_legend(ui: &mut Ui, i18n: &I18n, world: &World, on: bool) {
             Pos2::new(x, bar.bottom() + 2.0),
             align,
             decade(i18n, *share),
-            sans(11.0),
+            sans(size::MARK),
             color::TEXT_MUTED,
         );
     }
     ui.horizontal_wrapped(|ui| {
         swatch(
             ui,
-            [lens::FOCUS[0], lens::FOCUS[1], lens::FOCUS[2], 255],
+            opaque(map_colors::FOCUS),
             false,
             &i18n.tr_args("legend-influence-focus", &[("country", Arg::String(focus))]),
         );
         ui.add_space(space::SM);
         swatch(
             ui,
-            [lens::EMPTY[0], lens::EMPTY[1], lens::EMPTY[2], 255],
+            opaque(map_colors::EMPTY),
             false,
             &i18n.tr("legend-influence-nothing"),
         );
@@ -1000,7 +1009,7 @@ fn influence_legend(ui: &mut Ui, i18n: &I18n, world: &World, on: bool) {
     ui.add(
         egui::Label::new(
             egui::RichText::new(i18n.tr("legend-influence-scope"))
-                .font(sans(11.5))
+                .font(sans(size::CAPTION))
                 .color(color::TEXT_MUTED),
         )
         .sense(Sense::hover()),
@@ -1043,7 +1052,7 @@ fn blocs_legend(ui: &mut Ui, i18n: &I18n, world: &World, kind: usize) {
         .max_height(BLOC_ROWS * 18.0)
         .auto_shrink([false, true])
         .show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.spacing_mut().item_spacing.y = space::XXS;
             for (i, b) in order.iter().enumerate() {
                 swatch(
                     ui,
@@ -1067,7 +1076,7 @@ fn blocs_legend(ui: &mut Ui, i18n: &I18n, world: &World, kind: usize) {
             ui.add_space(space::SM);
             swatch(
                 ui,
-                [lens::EMPTY[0], lens::EMPTY[1], lens::EMPTY[2], 255],
+                opaque(map_colors::EMPTY),
                 true,
                 &i18n.tr("legend-blocs-customs"),
             );
@@ -1201,13 +1210,13 @@ fn war_legend(ui: &mut Ui, i18n: &I18n, world: &World) {
         .at_war
         .first()
         .and_then(|t| world.countries.iter().find(|c| c.tag() == t))
-        .map_or((120, 112, 98), |c| c.def.color);
+        .map_or(map_colors::UNOWNED, |c| c.def.color);
     let sample = [c.0, c.1, c.2, 255];
     swatch(ui, sample, false, &i18n.tr("legend-war-at-war"));
     swatch(ui, sample, true, &i18n.tr("legend-war-occupied"));
     swatch(
         ui,
-        lens::faded((150, 150, 150)),
+        lens::faded(map_colors::ANY_COUNTRY),
         false,
         &i18n.tr("legend-war-outside"),
     );
@@ -1230,23 +1239,21 @@ fn gold_legend(ui: &mut Ui, i18n: &I18n, world: &World) {
         bf_ui_kit::small(ui, &i18n.tr("legend-gold-off"));
         return;
     };
-    let g = lens::GOLD_ON;
-    let c = lens::GOLD_CONTROL;
     swatch(
         ui,
-        [g[0], g[1], g[2], 255],
+        opaque(map_colors::GOLD_ON),
         false,
         &i18n.tr("legend-gold-on"),
     );
     swatch(
         ui,
-        [c[0], c[1], c[2], 255],
+        opaque(map_colors::GOLD_CONTROL),
         true,
         &i18n.tr("legend-gold-control"),
     );
     swatch(
         ui,
-        lens::faded((150, 150, 150)),
+        lens::faded(map_colors::ANY_COUNTRY),
         false,
         &i18n.tr("legend-gold-float"),
     );
@@ -1341,10 +1348,10 @@ fn fronts_legend(ui: &mut Ui, i18n: &I18n, world: &World) {
         return;
     };
     for f in &v.fronts {
-        let c = crate::fronts_view::COLOURS[f.colour];
+        let c = map_colors::FRONTS[f.colour];
         swatch(
             ui,
-            [c[0], c[1], c[2], 255],
+            opaque(c),
             false,
             &i18n.tr_args(
                 "legend-fronts-front",
@@ -1356,18 +1363,12 @@ fn fronts_legend(ui: &mut Ui, i18n: &I18n, world: &World) {
         );
     }
     if let Some(f) = v.fronts.first() {
-        let c = crate::fronts_view::COLOURS[f.colour];
-        swatch(
-            ui,
-            [c[0], c[1], c[2], 255],
-            true,
-            &i18n.tr("legend-fronts-objective"),
-        );
+        let c = map_colors::FRONTS[f.colour];
+        swatch(ui, opaque(c), true, &i18n.tr("legend-fronts-objective"));
     }
-    let r = lens::UNCOVERED;
     swatch(
         ui,
-        [r[0], r[1], r[2], 255],
+        opaque(map_colors::UNCOVERED),
         true,
         &i18n.tr_args(
             "legend-fronts-open",

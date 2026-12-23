@@ -14,18 +14,6 @@ use bf_sim::war::fronts::{CountryFronts, Place};
 use bf_sim::war::{Domain, Military};
 use laplace_schelling::Fixed;
 
-/// Colours of the fronts on the map and in the tab, by front order (`FrontRow::colour`).
-pub const COLOURS: [[u8; 3]; 8] = [
-    [196, 120, 40],
-    [60, 120, 190],
-    [130, 70, 160],
-    [40, 140, 110],
-    [190, 160, 40],
-    [170, 70, 90],
-    [90, 150, 50],
-    [110, 110, 120],
-];
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct FrontRow {
     pub id: u32,
@@ -48,7 +36,7 @@ pub struct FrontRow {
     pub divisions: usize,
     /// Divisions on the way to it: (id, weeks left).
     pub incoming: Vec<(u32, u16)>,
-    /// Index into `COLOURS`.
+    /// Index into `palette::map::FRONTS`.
     pub colour: usize,
 }
 
@@ -329,7 +317,7 @@ pub fn read(
                     .filter(|d| d.transit > 0)
                     .map(|d| (d.id, d.transit))
                     .collect(),
-                colour: i % COLOURS.len(),
+                colour: i % bf_ui_kit::palette::map::FRONTS.len(),
             }
         })
         .collect();
