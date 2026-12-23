@@ -84,7 +84,7 @@ Ela tem duas partes:
 **Nada disto foi medido.** Se a opção for aprovada, a medida compara a C com o gatilho de hoje e a C com o gatilho
 novo, contra a regra atual, com mais de uma semente, e mostra o total, a mediana e o país que mais pesa.
 
-## 5. A regra: `taxes_climb_back` (desligada)
+## 5. A regra: `taxes_climb_back` (desligada; ligada no perfil rd1)
 
 O dono escolheu a C em 2026-12-23. Com a chave ligada, `yearly_taxes` muda em dois pontos, só para quem está
 abaixo da carga histórica:
@@ -169,3 +169,24 @@ As duas versões lado a lado, média dos três pares. As bases não são a mesma
 Com |t| abaixo de 4,3 a diferença não se separa do ruído de três pares. Na segunda versão, a mediana dos países em 2010 é
 0 no perdido, +0,74 % na renda por pessoa e −0,03 % na população. Quem mais pesa no perdido de 2010 muda com o par
 (Estados Unidos 28 %, Reino Unido 22 %, Alemanha 25 %); na renda, os Estados Unidos (+3,6 %).
+
+### Primeira versão medida de novo, com `depot_ammunition`, e ligada no `rd1`
+
+O dono decidiu em 2026-12-23 ligar a primeira versão no `rd1`, sabendo que o item 2 falha, se o perdido de 2010 e de 2025
+continuasse abaixo da metade e o imposto não oscilasse. Medida no main `422137fc` (hash de 10 anos do `rd1` `f75f67e5…`)
+mais `schools_on_account`, 101 anos × 3 pares, média dos três:
+
+| Item | Pedido | Previsto | Sem → com | |
+|---|---|---|---|---|
+| Parte do PIB mundial abaixo da carga em 2010 | menos da metade dos 39 % | perto de 38 % | 43,8 % → 45,2 % | **falha**, pior que na primeira medida |
+| Estados Unidos | 1,00 entre 1994 e 2010 | – | 1,00 em 2016, 2017 e 2024 | **falha** |
+| Mais de 5 inversões em 1996–2025 | menos de um país em dez | no máximo 2 | 0, 1 (Butão) e 0 | passa |
+| Perdido em 2010, % do PIB mundial | menos da metade | 1,2 | 2,91 → 1,28 | passa |
+| Perdido em 2025, % do PIB mundial | menos da metade | 2,3 | 6,22 → 2,10 | passa |
+
+Por que o primeiro item não cai (medido nas mesmas rodadas): ele conta o PIB inteiro de quem está em 0,95. Em 2010, a parte do
+PIB mundial em países abaixo de 0,80 cai de 29,7 % para 5,9 %, e a dos que estão em 0,95 sobe de 5,2 % para 24,2 %; os
+Estados Unidos estão em 0,95 nos três pares. A previsão desse item errou.
+
+Em 2010 a renda por pessoa do mundo sobe 1,56 % (t 8,2; mediana +0,33 %; Estados Unidos +6,8 %) e a dívida cai 2,8 pontos do PIB
+(t −14,7). A população muda −0,07 % (t −2,7, dentro do ruído).
