@@ -36,6 +36,10 @@ pub struct CrisisSetup {
     /// IA13 (`Switches::ai_crisis`): the AI that demanded and heard a refusal keeps the crisis
     /// for `shadow::AiCrisis` to declare or back down; off, it backs down at once.
     pub ai_declares: bool,
+    /// PG1b (`Switches::demand_rest_as_debt`): a demand accepted is paid at sight as far as the
+    /// target's treasury goes, and the rest is owed to the demander
+    /// ([`crate::treaty_table::rest_as_debt`]); off, all of it leaves the treasury at once.
+    pub rest_as_debt: bool,
 }
 
 /// How crises run (`data/military/crisis.ron`).
@@ -473,11 +477,21 @@ pub fn crisis_week(setup: &CrisisSetup, mil: &Military, world: &GameWorld) -> Cr
         }
         match k.stage {
             Stage::Accepted => {
-                if let Some(cat) = &setup.clauses
-                    && let Ok(s) =
-                        crate::treaty_exec::settle(cat, &k.demand, &format!("crisis-{}", k.id))
-                {
-                    out.settled.push(s);
+                if let Some(cat) = &setup.clauses {
+                    let demand = if setup.rest_as_debt {
+                        let mut spent = BTreeMap::new();
+                        for (from, _, x) in out.settled.iter().flat_map(|s| &s.payments) {
+                            *spent.entry(from.clone()).or_default() += *x;
+                        }
+                        crate::treaty_table::rest_as_debt(world, &k.demand, spent)
+                    } else {
+                        k.demand.clone()
+                    };
+                    if let Ok(s) =
+                        crate::treaty_exec::settle(cat, &demand, &format!("crisis-{}", k.id))
+                    {
+                        out.settled.push(s);
+                    }
                 }
             }
             // The AI that demanded and heard a refusal backs down.

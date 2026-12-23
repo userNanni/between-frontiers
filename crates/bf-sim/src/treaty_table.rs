@@ -20,7 +20,8 @@ use serde::{Deserialize, Serialize};
 use crate::game::GameWorld;
 use crate::scenario::Tag;
 use crate::treaty::{
-    ClauseCatalogue, ClauseKind, EvalInputs, Front, Proposal, Valuation, ValueTerm, evaluate,
+    ClauseCatalogue, ClauseKind, Currency, DebtTerms, EvalInputs, Front, Proposal, Side, Valuation,
+    ValueTerm, evaluate,
 };
 
 /// Weeks the other side has to answer (design choice, as the demands of independence).
@@ -328,6 +329,90 @@ pub fn pays_at_sight(world: &GameWorld, p: &Proposal, payer: &str) -> Vec<(usize
             .count();
         if mine > 0 {
             out.push((i, amount.mul_ratio(mine as i64, pairs as i64)));
+        }
+    }
+    out
+}
+
+/// PG1b, the terms of what a demand leaves owed (the owner, 2026-12-23): twenty years, level
+/// payments, 5 % a year.
+pub const DEMAND_DEBT_YEARS: u16 = 20;
+pub const DEMAND_DEBT_RATE: Fixed = Fixed::from_raw(50);
+
+/// PG1b (`Switches::demand_rest_as_debt`): `p` with each payment cut to what its payer can pay at
+/// sight ([`at_sight`]), clause by clause, and a debt to the same creditor for the rest. A payment
+/// to an enemy stays whole (PG1a). `spent`: what each payer already gives at sight elsewhere this
+/// week.
+pub fn rest_as_debt(world: &GameWorld, p: &Proposal, mut spent: BTreeMap<Tag, Fixed>) -> Proposal {
+    let mut out = Proposal {
+        clauses: Vec::with_capacity(p.clauses.len()),
+        ..p.clone()
+    };
+    for c in &p.clauses {
+        let ClauseKind::Payment { amount } = &c.kind else {
+            out.clauses.push(c.clone());
+            continue;
+        };
+        let givers = crate::treaty::side_members(&c.giver, p);
+        let receivers = crate::treaty::side_members(&c.receiver, p);
+        let pairs: Vec<(&str, &str)> = givers
+            .iter()
+            .flat_map(|g| receivers.iter().map(move |r| (*g, *r)))
+            .filter(|(g, r)| g != r)
+            .collect();
+        let share = amount.mul_ratio(1, pairs.len().max(1) as i64);
+        let mut split = Vec::new();
+        let mut short = false;
+        for (g, r) in pairs {
+            let enemies = matches!((index_of(world, g), index_of(world, r)), (Some(a), Some(b))
+                if world.war.conflicts.at_war(a, b));
+            let paid = if enemies {
+                share
+            } else {
+                let before = spent.entry(g.to_owned()).or_default();
+                let left = (at_sight(world, g).total() - *before).max(Fixed::ZERO);
+                let paid = share.min(left);
+                *before += paid;
+                paid
+            };
+            let owed = share - paid;
+            short |= owed > Fixed::ZERO;
+            let clause = |kind| crate::treaty::Clause {
+                kind,
+                giver: Side::Parties(vec![g.to_owned()]),
+                receiver: Side::Parties(vec![r.to_owned()]),
+                until: c.until.clone(),
+                note: c.note.clone(),
+            };
+            if paid > Fixed::ZERO {
+                split.push(clause(ClauseKind::Payment { amount: paid }));
+            }
+            if owed > Fixed::ZERO {
+                let annuity = crate::treaty::level_annuity(
+                    owed.to_f64_lossy(),
+                    DEMAND_DEBT_RATE.to_f64_lossy(),
+                    DEMAND_DEBT_YEARS,
+                );
+                split.push(clause(ClauseKind::Debt {
+                    terms: Some(DebtTerms {
+                        principal: owed,
+                        rate: DEMAND_DEBT_RATE,
+                        annuity: Fixed::from_f64_lossy(annuity),
+                        years: DEMAND_DEBT_YEARS,
+                        currency: Currency::Reference,
+                        deferrable: Fixed::ZERO,
+                        transfer_cap: None,
+                        pledge: None,
+                        contingent: Fixed::ZERO,
+                        grace_years: 0,
+                    }),
+                }));
+            }
+        }
+        if short {
+            out.clauses.extend(split);
+        } else {
+            out.clauses.push(c.clone());
         }
     }
     out
