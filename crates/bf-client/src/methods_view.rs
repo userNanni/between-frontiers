@@ -170,13 +170,20 @@ pub fn read(
                         )
                     })
                     .collect(),
-                profit: me.profit(&m.price, mean_tfp, wage).to_f64_lossy() * 52.0,
+                profit: me.profit(&m.price, mean_tfp, world.farm_pay.wage_for(b, ci, wage)).to_f64_lossy() * 52.0,
                 levels: levels[k][mi].0,
                 states: levels[k][mi].1,
             })
             .collect();
         let best = bf_sim::econ::monthly::best_method(
-            cat, k, &unlocks, ci, &m.price, &buy, mean_tfp, wage,
+            cat,
+            k,
+            &unlocks,
+            ci,
+            &m.price,
+            &buy,
+            mean_tfp,
+            world.farm_pay.wage_for(b, ci, wage),
         )
         .map(|(mi, _)| mi);
         let fixed = world.industry.fixed(ci, k as u16);

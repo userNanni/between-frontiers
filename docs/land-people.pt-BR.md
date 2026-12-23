@@ -158,6 +158,20 @@ Conta com a gente e a lavoura que o jogo já tem e toda a lavoura em fazenda de 
 - **Trator:** por nível, a máquina disputa com 440 braços caros nos EUA e 2.850 baratos na Índia. Só o preço do braço
   não garante a ordem; a sonda mede.
 
+### O salário do campo (GT1)
+
+Chave `farm_wage_picks_method`, desligada (`econ::farm_pay`).
+
+- **O que muda.** A fazenda pesa braço contra máquina com o que o campo paga, e não com a média do país, que conta a
+  cidade. Vale para a fazenda que troca de método e para o nível novo.
+- **O que é o salário do campo.** A renda da semana dos camponeses e trabalhadores rurais empregados, dividida por
+  eles, no país inteiro. Fica de fora a sobra que o camponês sem fazenda vende: nenhuma fazenda a paga, e na Índia
+  de 1955 ela seria um quarto da leitura (medido: 39 de 140 por braço). A leitura anda um doze avos por mês, para que uma safra não escolha a máquina de vinte anos.
+- **País com menos de 10 mil braços no campo** lê a média do país, como antes.
+- **O que não muda.** Nenhum salário, preço ou posto. Fábrica, mina e serviço seguem com a média do país.
+- **Na tela do estado**, o salário do campo aparece ao lado do da cidade.
+- **Save antigo** abre com a leitura vazia, e ela recomeça no mês seguinte.
+
 ## 4. O que isso diz sobre o atraso depois de 1950
 
 Medido no `rd1` de 101 anos, uma rodada: a China e a Índia param cedo em 200 a 280 níveis modernos por milhão de

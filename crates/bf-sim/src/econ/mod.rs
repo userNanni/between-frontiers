@@ -18,6 +18,7 @@ pub mod gold;
 pub mod industry;
 pub mod last_plant;
 pub mod levers;
+pub mod farm_pay;
 pub mod livelihood;
 pub mod local;
 pub mod migration;

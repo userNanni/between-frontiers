@@ -129,7 +129,15 @@ pub struct Labour {
     /// RC1 (`game::Switches::own_food_is_income`): the income from the land takes in the food
     /// the family grows and eats.
     pub own_food: bool,
+    /// GT1 (`game::Switches::farm_wage_picks_method`): what the land pays is followed
+    /// (`econ::farm_pay`), with the floor of the small markets (`Switches::small_market_wage_floor`)
+    /// where nobody is paid for it.
+    pub farm_pay: Option<WageFloor>,
 }
+
+/// `Switches::small_market_wage_floor`, for whoever reads [`market_wages`].
+#[derive(Clone, Copy, Debug)]
+pub struct WageFloor(pub bool);
 
 /// Share of the gap between the crew a plant has and the crew its use needs that it lays off
 /// in a month: 15 %, a half-life of about four months. Firms hoard labour when orders fall
@@ -550,6 +558,14 @@ impl System<GameWorld> for Labour {
             .collect()
     }
     fn apply(&self, ctx: &TickCtx, changes: Vec<LabourChange>, world: &mut GameWorld) {
+        // Before the hands move: last week's incomes are of the hands that earned them. Not on the
+        // first day of a game, when the incomes are still the scenario's.
+        if let Some(WageFloor(floor)) = self.farm_pay
+            && ctx.tick > 0
+        {
+            let now = super::farm_pay::pay(&self.cat, &world.econ, market_wages(&world.econ, floor));
+            world.farm_pay.follow(now);
+        }
         let econ = &mut world.econ;
         for m in &mut econ.markets {
             m.gov_workers = 0;
@@ -760,6 +776,7 @@ pub fn state_method(
         .get(mi)
         .copied()
         .unwrap_or(Fixed::ZERO);
+    let wage = world.farm_pay.wage_for(b, mi, wage);
     if let Some(fixed) = fixed_method(
         cat,
         world,
@@ -1425,9 +1442,14 @@ impl System<GameWorld> for Investment {
                     // A kind whose method the government fixed is built with it where it can
                     // run (`econ::industry`, M1); elsewhere the market's best, until it can.
                     let tfp = plant_tfp(r, m, b);
+                    let wage = world.farm_pay.wage_for(
+                        b,
+                        usize::from(r.market),
+                        wages[r.market as usize],
+                    );
                     let wage = match &scarcity {
-                        Some((_, rel)) => wages[r.market as usize] * rel[ri],
-                        None => wages[r.market as usize],
+                        Some((_, rel)) => wage * rel[ri],
+                        None => wage,
                     };
                     let unlocks = match &first_unlocks {
                         Some(u)

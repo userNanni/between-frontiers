@@ -517,6 +517,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A comida que a família planta para si conta como renda, a preço de 1925: na tela do estado e na conta de quem perdeu o sustento no campo (chave `lost_living`). Nenhuma compra, imposto ou PIB muda. Desligada, só o dinheiro conta.",
     ),
     (
+        "farm_wage_picks_method",
+        "A fazenda escolhe o método, na troca e no nível novo, pelo que o campo pagou no país no último ano, e não pelo salário médio, que conta também a cidade. Não muda o que ninguém recebe. Desligada, toda fábrica e fazenda usa a média do país.",
+    ),
+    (
         "own_plot_is_work",
         "Na política, o camponês que vive da própria roça deixa de contar como desempregado, e o operário que nenhuma fábrica emprega e vive de bicos na rua passa a contar; o camponês sem terra continua na conta. Só os movimentos leem essa conta. Desligada, todo camponês fora das fazendas conta como desempregado, e quem vive de bicos, não.",
     ),
