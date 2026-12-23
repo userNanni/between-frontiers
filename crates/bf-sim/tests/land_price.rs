@@ -6,10 +6,11 @@ use std::path::PathBuf;
 
 use bf_sim::data::GameData;
 use bf_sim::game::GameWorld;
+use bf_sim::land_offers::{Why, offers, why};
 use bf_sim::treaty::{Clause, ClauseCatalogue, ClauseKind, Proposal, Side, ValueTerm};
-use bf_sim::treaty_table::{ProposalAnswer, account, land_worth, respond};
+use bf_sim::treaty_table::{Outcome, ProposalAnswer, account, land_worth, respond, week_with};
 use bf_sim::war::crisis::War;
-use laplace_schelling::Fixed;
+use laplace_schelling::{Date, Fixed};
 
 const BASE: &str = "war,crisis,forces,relations,negotiation,land_not_for_sale";
 /// A British colony, with plants in it.
@@ -184,4 +185,158 @@ fn off_and_at_war_the_account_is_the_old_one() {
         since: (1925, 1, 1),
     });
     assert_eq!(account(&w, &cat, &p, "GBR"), account(&w, &off, &p, "GBR"));
+}
+
+fn month(year: i32, month: u8) -> Date {
+    Date::new(year, month, 7)
+}
+
+fn arrears(w: &mut GameWorld, debtor: &str, amount: Fixed) {
+    let i = index(w, debtor);
+    let d = w
+        .econ
+        .ledger
+        .debts
+        .iter_mut()
+        .find(|d| d.debtor == i)
+        .unwrap();
+    d.arrears = amount;
+}
+
+/// RV3c: each case comes in its month only, at a price its seller could sign.
+#[test]
+fn the_cases_come_once_and_at_the_price() {
+    let (d, cat) = on();
+    let w = d.new_world();
+    for (y, m, from, to, land) in [
+        (1929, 10, "USA", "GBR", vec!["BLZ", "TTO"]),
+        (1936, 9, "GUA", "GBR", vec!["BLZ"]),
+        (1946, 12, "USA", "DEN", vec!["GRL"]),
+    ] {
+        let o = offers(&w, &cat, month(y, m));
+        assert_eq!(o.len(), 1, "{y}");
+        assert_eq!((o[0].0, o[0].1), (index(&w, from), index(&w, to)));
+        let ClauseKind::CedeStates { states } = &o[0].2.clauses[0].kind else {
+            panic!("no land");
+        };
+        assert_eq!(*states, land);
+        assert_eq!(
+            respond(&w, &cat, &o[0].2, to, false).0,
+            ProposalAnswer::Accept
+        );
+        assert!(offers(&w, &cat, month(y, m - 1)).is_empty());
+        assert_eq!(
+            why(&w, &cat, &o[0].2, from, month(y, m)),
+            Some(Why::History)
+        );
+    }
+}
+
+/// The case does not come from a player, nor between countries at war.
+#[test]
+fn a_changed_world_drops_the_case() {
+    let (d, cat) = on();
+    let mut w = d.new_world();
+    w.player = w
+        .countries
+        .iter()
+        .find(|(_, c)| c.tag == "USA")
+        .map(|(id, _)| id);
+    assert!(offers(&w, &cat, month(1946, 12)).is_empty());
+    let mut w = d.new_world();
+    let (usa, den) = (index(&w, "USA"), index(&w, "DEN"));
+    w.war.conflicts.wars.push(War {
+        side_a: vec![usa],
+        side_b: vec![den],
+        demand: sale("USA", "DEN", "GRL", Fixed::ONE),
+        id: 0,
+        crisis: 0,
+        since: (1946, 1, 1),
+    });
+    assert!(offers(&w, &cat, month(1946, 12)).is_empty());
+}
+
+/// The brakes, over the century: five years between two offers of a country, ten for the same
+/// land, one a year to a player, and only one's own land.
+#[test]
+fn the_offers_are_rare() {
+    let (d, cat) = on();
+    let mut w = d.new_world();
+    w.player = w
+        .countries
+        .iter()
+        .find(|(_, c)| c.tag == "GBR")
+        .map(|(id, _)| id);
+    for t in ["FRA", "ITA", "BEL"] {
+        arrears(&mut w, t, Fixed::from_int(100));
+    }
+    let gbr = index(&w, "GBR");
+    let mut all: Vec<(i32, u16, u16, String)> = Vec::new();
+    for y in 1925..2026 {
+        for m in 1..=12 {
+            for (from, to, p) in offers(&w, &cat, month(y, m)) {
+                let ClauseKind::CedeStates { states } = &p.clauses[0].kind else {
+                    panic!("no land");
+                };
+                let holder = index(&w, &p.side_b[0]);
+                assert!(from == holder || to == holder);
+                for s in states {
+                    assert!(land_worth(&w, &cat, holder, s).is_some());
+                    all.push((y, from, to, s.clone()));
+                }
+            }
+        }
+    }
+    assert!(
+        all.iter().any(|(_, f, ..)| *f == index(&w, "FRA")),
+        "{all:?}"
+    );
+    assert!(
+        all.iter().any(|(_, f, ..)| *f == index(&w, "ARG")),
+        "{all:?}"
+    );
+    for (i, a) in all.iter().enumerate() {
+        for b in &all[i + 1..] {
+            let years = b.0 - a.0;
+            assert!(a.1 != b.1 || years == 0 || years >= 5, "{a:?} {b:?}");
+            assert!((a.1, &a.3) != (b.1, &b.3) || years >= 10, "{a:?} {b:?}");
+            assert!(
+                a.2 != gbr || b.2 != gbr || a.1 == b.1 || years >= 1,
+                "{a:?} {b:?}"
+            );
+        }
+    }
+}
+
+/// RV3d, provisional: between AIs the full price buys land only from who is in arrears.
+#[test]
+fn an_ai_sells_to_another_only_in_arrears() {
+    let (d, cat) = on();
+    for (owes, player) in [(false, false), (true, false), (false, true)] {
+        let mut w = d.new_world();
+        if owes {
+            arrears(&mut w, "GBR", Fixed::from_int(1));
+        }
+        if player {
+            w.player = w
+                .countries
+                .iter()
+                .find(|(_, c)| c.tag == "USA")
+                .map(|(id, _)| id);
+        }
+        let price = land_worth(&w, &cat, index(&w, "GBR"), COLONY).unwrap();
+        let p = sale("USA", "GBR", COLONY, price.mul_ratio(21, 20));
+        let day = month(1930, 6);
+        let id = w.treaties.table.propose("USA", "GBR", p, day).unwrap();
+        week_with(&mut w, &cat, day, false);
+        let out = &w
+            .treaties
+            .table
+            .closed
+            .iter()
+            .find(|c| c.id == id)
+            .unwrap()
+            .outcome;
+        assert_eq!(matches!(out, Outcome::Signed(_)), owes || player, "{out:?}");
+    }
 }

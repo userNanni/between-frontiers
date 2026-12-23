@@ -231,7 +231,12 @@ pub fn land_worth(
 
 /// The states clause `i` of `p` cedes, with what they are worth together; `None` for another
 /// clause, a cession with several givers or receivers, land not for sale, or two countries at war.
-fn land_sold(world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal, i: usize) -> Option<Fixed> {
+pub(crate) fn land_sold(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    p: &Proposal,
+    i: usize,
+) -> Option<Fixed> {
     let c = &p.clauses[i];
     let ClauseKind::CedeStates { states } = &c.kind else {
         return None;
@@ -691,6 +696,17 @@ pub fn week_full(
             } else {
                 let bonus = war_end(world, &p.proposal, &p.to, end_years);
                 respond_with(world, cat, &p.proposal, &p.to, p.round < MAX_ROUNDS, bonus)
+            };
+            // RV3d: between two AIs, the full price is not enough to sell land.
+            let (answer, why) = if answer != ProposalAnswer::Refuse
+                && !is_player(world, &p.from)
+                && crate::land_offers::sellers(world, cat, &p.proposal)
+                    .into_iter()
+                    .any(|s| !crate::land_offers::ai_sells_to_ai(world, s))
+            {
+                (ProposalAnswer::Refuse, Some(ValueTerm::Territory))
+            } else {
+                (answer, why)
             };
             let (answer, why) = coalition_answer(world, cat, &p, answer, why, end_years);
             settle_answer(world, cat, p, answer, why, date);

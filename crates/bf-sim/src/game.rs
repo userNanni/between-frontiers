@@ -3963,6 +3963,12 @@ pub fn schedule_with_diag(
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
             if let (true, Some(cat)) = (switches.negotiation, setup.clauses.clone()) {
+                // RV3c: the AI proposes to buy and sell land (`Switches::land_price`).
+                if switches.land_price && switches.land_not_for_sale {
+                    s.add(crate::land_offers::LandOffers {
+                        clauses: Arc::clone(&cat),
+                    });
+                }
                 s.add(crate::treaty_table::TableWeek {
                     cat,
                     own_victory: switches.ai_peace,

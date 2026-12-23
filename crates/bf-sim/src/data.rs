@@ -1786,6 +1786,11 @@ impl GameData {
                                             rule,
                                             ids: Arc::new(self.border_rules.state_ids.clone()),
                                             goods: Arc::clone(&self.catalogue),
+                                            claims: self
+                                                .claims
+                                                .as_ref()
+                                                .map(|f| f.claims.clone())
+                                                .unwrap_or_default(),
                                         }
                                     }),
                                 });

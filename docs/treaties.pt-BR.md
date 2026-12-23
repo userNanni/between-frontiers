@@ -758,7 +758,41 @@ Decisões RV3a e RV3b do dono em 2026-12-23. Dados em `data/diplomacy/land_sales
 - **Em guerra entre as partes,** nada disso conta: a paz toma terra como antes.
 - **Só liga depois do limite do pagamento à vista** (PG1): sem ele, a compra é paga com dinheiro que o
   Tesouro não tem.
-- **Falta:** a IA que propõe compra e venda (RV3c).
+- **Sem produto, não está à venda.** O preço de uma terra que não produz nada daria zero, e ela sairia
+  de graça. Na partida de 1925 são 23 dos estados da lista, quase todos ilhas, alguns de valor
+  estratégico: Bermudas, Gibraltar, Guam, Santa Helena, Maldivas, Seicheles, Polinésia Francesa, Wallis
+  e Futuna, Terras Austrais Francesas, Clipperton, Ilhas do Mar de Coral, Ashmore e Cartier, Norfolk,
+  Heard e McDonald, Cook, Niue, Pitcairn, Gilbert e Ellice, Bouvet, Território do Oceano Índico,
+  Chagos, Spratly e Ilhas Menores dos Estados Unidos.
+
+### A IA que propõe compra e venda (RV3c, mesma chave, com `negotiation`)
+
+Módulo `land_offers`. O dono pediu em 2026-12-23 que a IA também proponha, principalmente nos casos
+históricos. A proposta chega à mesa como qualquer outra, com 4 semanas de prazo.
+
+- **Os casos históricos** (`cases` de `land_sales.ron`). A IA do comprador propõe uma vez, no mês do
+  caso, ao preço da terra. Vale se os dois países existem, estão em paz entre si e o vendedor ainda tem
+  a terra. O caso dá a proposta, não a resposta. Na história, nenhuma das três ofertas foi aceita:
+
+  | Mês | Comprador | Vendedor | Terra | Pagamento | Fonte |
+  |---|---|---|---|---|---|
+  | out. 1929 | Estados Unidos | Reino Unido | Honduras Britânica e Trinidad (Bermudas não têm produto) | abatimento da dívida de guerra | Hoover, *Memoirs*, v. 2, p. 345-346 |
+  | set. 1936 | Guatemala | Reino Unido | Honduras Britânica | à vista | FRUS 1937, v. V, doc. 143 |
+  | dez. 1946 | Estados Unidos | Dinamarca | Groenlândia | à vista | FRUS 1947, v. III, doc. 414, nota |
+
+  O mês de 1936 é o da nota que conta a oferta como já recusada. A compra das Falklands, de 1953, fica
+  fora até haver fonte com página.
+- **Fora dos casos,** em janeiro, na vez de cada país:
+  - quem está em atraso com outro governo oferece terra ao maior credor: a mais barata que cobre o
+    atraso, ou a mais cara que tem;
+  - senão, quem tem reivindicação aberta (`claims.ron`) sobre terra à venda propõe comprá-la.
+- **Os freios são valores de desenho.** Um país tem a sua vez a cada 5 anos, e a mesma terra volta no
+  máximo a cada 10. O jogador recebe no máximo uma oferta de terra por ano; o caso histórico passa na
+  frente. Os freios saem do calendário, e o save não ganha campo.
+- **Só terra própria.** A IA nunca oferece terra de aliado ou de súdito.
+- **Entre duas IAs** (RV3d, provisória até a decisão do dono; `land_offers::ai_sells_to_ai`): o preço
+  cheio não basta, e o vendedor só vende se está em atraso com outro governo. Com o jogador, o preço
+  basta.
 
 ### Feito: os limites de cada parâmetro
 

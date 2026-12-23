@@ -420,6 +420,9 @@ pub struct LandSalesFile {
     pub also: Vec<String>,
     /// State keys never for sale.
     pub never: Vec<String>,
+    /// RV3c: the historical offers the AI repeats.
+    #[serde(default)]
+    pub cases: Vec<crate::land_offers::LandCase>,
 }
 
 /// [`LandSalesFile`] with what the price is read with.
@@ -429,6 +432,8 @@ pub struct LandSale {
     /// The map's state ids by key.
     pub ids: std::sync::Arc<BTreeMap<String, u16>>,
     pub goods: std::sync::Arc<crate::econ::catalogue::Catalogue>,
+    /// RV3c: the claims (`claims.ron`), with their states and dates.
+    pub claims: Vec<crate::relations::Claim>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

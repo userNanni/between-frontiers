@@ -25,4 +25,19 @@
         // The three departments of France in Algeria; the Southern Territories are not in.
         "DZA-ALGER", "DZA-ORAN", "DZA-CONSTANTINE",
     ],
+    // RV3c: offers made between states since 1925, that the AI of the buyer repeats once, at the
+    // price above, in the month of the case. None of them was accepted; the seller answers by its
+    // own account. Left out: the Falklands in 1953, whose source has no page yet.
+    cases: [
+        (key: "hoover_1929", buyer: "USA", seller: "GBR", states: ["BMU", "BLZ", "TTO"],
+            year: 1929, month: 10, pays: DebtRelief("baldwin_mellon_settlement"),
+            source: "H. Hoover, Memoirs, v. 2, The Cabinet and the Presidency, pp. 345-346: Bermuda, British Honduras and Trinidad for a credit upon the war debt; no figure"),
+        // The month is of the note, which tells the offer as already refused.
+        (key: "belize_1936", buyer: "GUA", seller: "GBR", states: ["BLZ"],
+            year: 1936, month: 9, pays: Cash,
+            source: "FRUS 1937, v. V, document 143: Guatemala offers 400,000 pounds for Belize"),
+        (key: "greenland_1946", buyer: "USA", seller: "DEN", states: ["GRL"],
+            year: 1946, month: 12, pays: Cash,
+            source: "FRUS 1947, v. III, document 414, note: Byrnes to Rasmussen, 14 December 1946, outright purchase; no figure"),
+    ],
 )
