@@ -91,14 +91,14 @@ abaixo da carga histórica:
 
 - **o gatilho do corte** compara o caixa com a receita que as alíquotas históricas dariam nesse ano (a receita
   dividida pelo fator). Essa medida acompanha o PIB e não encolhe com o corte. A linha continua em 37,5 %;
-- **a volta:** quando o caixa cai ao nível da reserva (13 semanas, 25 % dessa mesma receita), o fator sobe 0,05 por ano
-  até 1,00. Entre as duas linhas nada muda, para o imposto não subir e descer a cada ano.
+- **a volta:** quando o caixa sai da linha do corte (37,5 % dessa mesma receita), o fator sobe 0,05 por ano até 1,00. Na
+  primeira versão a volta esperava o caixa cair à reserva (13 semanas, 25 %), e demorava demais (medida abaixo).
 
 Não há constante nova nem campo novo no save. O juro caro e o caixa negativo continuam subindo o imposto como antes.
 
 **Na tela.** O painel do orçamento já mostra a correção fiscal da regra ("× 0,80"), que é o fator.
 
-### Medida
+### Medida da primeira versão, com a volta na reserva
 
 101 anos × 3 pares, perfil `rd1` com `schools_on_account` e **sem `depot_ammunition`**. O critério foi escrito antes de rodar.
 

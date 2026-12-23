@@ -670,7 +670,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "taxes_climb_back",
-        "O imposto que baixou por sobra de caixa volta. O caixa se compara com a receita que as alíquotas históricas dariam, e quando ele cai ao nível da reserva a correção sobe 0,05 por ano até a carga histórica. Desligada, ele se compara com a receita já cortada, e o imposto fica baixo.",
+        "O imposto que baixou por sobra de caixa volta. O caixa se compara com a receita que as alíquotas históricas dariam, e quando ele cai abaixo da linha que permitiu o corte a correção sobe 0,05 por ano até a carga histórica. Desligada, ele se compara com a receita já cortada, e o imposto fica baixo.",
     ),
     (
         "threat_orders",

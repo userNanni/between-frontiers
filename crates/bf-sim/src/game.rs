@@ -2924,8 +2924,8 @@ pub struct Switches {
     /// ammunition alone.
     pub supply_path: bool,
     /// ES1 (docs/tax-floor.pt-BR.md): a tax cut made with cash to spare is weighed against the
-    /// revenue at the historical rates and taken back a step a year once the cash is at the
-    /// reserve. Off: the cash is weighed against the revenue the cut left, and it stays cut.
+    /// revenue at the historical rates and taken back a step a year once the cash is under
+    /// the cut's line. Off: the cash is weighed against the revenue the cut left, and it stays cut.
     pub taxes_climb_back: bool,
     /// FN17 (`war::ai_orders`, docs/war.pt-BR.md, "A IA encomenda navios e aviões"): each January
     /// a country without a player orders new ships and aircraft with `threat_share` of the room

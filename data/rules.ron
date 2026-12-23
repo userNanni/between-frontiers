@@ -628,7 +628,7 @@
     // states it crosses. Off: the ammunition the market delivered alone.
     supply_path: false,
     // ES1 (docs/tax-floor.pt-BR.md): a tax cut made with cash to spare is weighed against the
-    // revenue at the historical rates and taken back 0.05 a year once the cash is at the reserve.
+    // revenue at the historical rates and taken back 0.05 a year once the cash is under the cut's line.
     // Off: weighed against the revenue the cut left, and it stays cut.
     taxes_climb_back: false,
     // FN17 (`docs/war.pt-BR.md`, "A IA encomenda navios e aviões"): the AI's orders of ships and
