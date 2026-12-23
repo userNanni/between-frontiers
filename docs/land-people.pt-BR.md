@@ -219,6 +219,9 @@ volta ao normal. Na África do Sul ele cai a 65 % da carga histórica até 1939 
 jogo de hoje, com a compra de arma: num par, 19 dos 38 países terminam abaixo da carga histórica, e nenhum subiu
 depois do ponto mais baixo.
 
+A leitura de todos os países, em 60 e 101 anos, e o motivo dos Estados Unidos estão em `docs/tax-floor.pt-BR.md`: em
+2025, 113 de 141 países ficam abaixo da carga histórica.
+
 **RC1, a comida da família como renda.** Hoje a tela e a DEP1 não contam o que a família planta para comer. O GT2
 depende da mesma conta: quando a roça própria virar fazenda, a comida precisa ter valor dos dois lados.
 
@@ -232,7 +235,7 @@ depende da mesma conta: quando a roça própria virar fazenda, a comida precisa 
 | **GT4** | A roça própria vira só o que sobra? | A: sim, depois do GT3. B: fica a reserva por renda | A |
 | **RC1** | A comida da família conta como renda na tela e na DEP1? | A: sim, chave própria, desligada até medir. B: não | A, antes do GT2 |
 | **HS1** | O hospital sozinho libera menos remédio, e a escola o resto? | A: sim, desligada, medir nos países pobres. B: deixar como está | A, com a fonte fraca dita na regra |
-| **ES1** | O imposto que baixou num ano de caixa cheio deve voltar? | A: não mexer. B: não baixar enquanto falta escola. C: baixar como hoje, e subir um degrau por ano até a carga histórica quando o caixa deixa de sobrar | C, em chave própria, desligada até medir |
+| **ES1** | O imposto que baixou num ano de caixa cheio deve voltar? | A: não mexer. B: não baixar enquanto falta escola. C: baixar como hoje, e subir um degrau por ano até a carga histórica quando o caixa deixa de sobrar, com o gatilho do corte medido contra o PIB ou o gasto (`docs/tax-floor.pt-BR.md`) | C, em chave própria, desligada até medir |
 
 Ordem: GT0 e RC1, GT1, GT2, GT3, GT4. HS1 é independente. O terceiro degrau do trator, que melhora ano a ano,
 continua parado até o GT2 fechar.
