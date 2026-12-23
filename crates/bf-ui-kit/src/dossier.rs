@@ -1,7 +1,6 @@
 //! The mid-century folder: a manila card around a sheet of paper, its pages as tabs along the top,
 //! and what is written on the sheet (stamped headings, hatched bars, double lines under a total,
-//! the choice in force circled in red). [`crate::surface::set_paper`] makes the shared components
-//! write on it.
+//! the choice in force circled with a red pen).
 //!
 //! Everything is painted as vectors, a mesh or two per piece: no texture, nothing kept between
 //! frames, but for how tall a page wants to be ([`page_need`]). The sheet has no ruled lines, because
@@ -11,11 +10,12 @@ use std::sync::Arc;
 
 use egui::{
     Color32, CornerRadius, Galley, Mesh, Pos2, Rect, Response, RichText, Sense, Shape, Stroke,
-    StrokeKind, Ui, Vec2, epaint::EllipseShape, pos2, vec2,
+    StrokeKind, Ui, Vec2, pos2, vec2,
 };
 
 use crate::components::lerp_color;
 use crate::surface::PAPER as SHEET;
+use crate::texture::{Grain, paint_grain};
 use crate::theme::{stamp, typed, typed_bold};
 use crate::tokens::{dossier as d, shadow, space};
 
@@ -74,7 +74,9 @@ impl Folder {
             Stroke::new(1.0, d::FOLDER_EDGE),
             StrokeKind::Inside,
         );
+        paint_grain(ui, self.card, d::RADIUS_FOLDER, Grain::Card);
         painter.rect_filled(self.sheet, 0, d::PAPER);
+        paint_grain(ui, self.sheet, 0, Grain::Paper);
     }
 }
 
@@ -231,10 +233,16 @@ pub fn scroll(
     add: impl FnOnce(&mut Ui),
 ) {
     let top = ui.cursor().top();
+    // The pages of the folder leave the bar its room themselves.
+    let room = std::mem::take(&mut ui.spacing_mut().scroll.floating_allocated_width);
     let out = egui::ScrollArea::vertical()
         .id_salt(id)
         .auto_shrink([false, false])
-        .show(ui, add);
+        .show(ui, |ui| {
+            ui.spacing_mut().scroll.floating_allocated_width = room;
+            add(ui)
+        });
+    ui.spacing_mut().scroll.floating_allocated_width = room;
     if grows {
         let bottom = top + out.content_size.y;
         ui.data_mut(|d| {
@@ -306,17 +314,7 @@ pub(crate) fn paint_choice(ui: &Ui, rect: Rect, label: Arc<Galley>, in_force: bo
     let painter = ui.painter();
     let at = rect.center() - label.size() / 2.0;
     if in_force {
-        // Two turns of the pen that do not quite meet.
-        let radius = rect.size() / 2.0 - vec2(1.0, 1.5);
-        for (off, grow, width) in [(vec2(0.0, 0.0), 0.0, 1.4), (vec2(0.6, 0.8), 0.5, 0.8)] {
-            painter.add(EllipseShape {
-                center: rect.center() + off,
-                radius: radius + Vec2::splat(grow),
-                fill: Color32::TRANSPARENT,
-                stroke: Stroke::new(width, d::STAMP),
-                angle: 0.0,
-            });
-        }
+        painter.add(Shape::mesh(pen_ring(rect, seed_of(label.text()))));
         painter.galley(at, label, d::STAMP);
         return;
     }
@@ -329,6 +327,101 @@ pub(crate) fn paint_choice(ui: &Ui, rect: Rect, label: Arc<Galley>, in_force: bo
         Stroke::new(1.0, d::CONTROL_BORDER),
     );
     painter.galley(at, label, SHEET.text);
+}
+
+/// A number that is always the same for the same words: each option keeps its own ring.
+fn seed_of(text: &str) -> u32 {
+    text.bytes().fold(0x811C_9DC5, |h, b| {
+        (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
+    })
+}
+
+/// Points along a ring, and how far apart it starts and ends.
+const RING_POINTS: usize = 96;
+/// Width of the pen in the middle of the stroke, and of the soft edge on each side.
+const PEN_W: f32 = 1.9;
+const PEN_SOFT: f32 = 0.8;
+
+/// The line a red pen leaves when it circles what lies in `rect`: one open stroke, a little over a
+/// turn, that starts inside, ends outside and never closes. Between an ellipse and a rounded box,
+/// so that a long label does not get pointed ends. `seed` changes the hand, not the shape.
+fn pen_line(rect: Rect, seed: u32) -> Vec<Pos2> {
+    use std::f32::consts::TAU;
+    let pick = |k: u32| (seed.rotate_left(k * 7) & 0xFF) as f32 / 255.0;
+    let half = rect.size() / 2.0 - vec2(1.5, 1.5);
+    // The longer the label, the flatter the top and the foot; the ends stay round.
+    let flat = 2.0 + 0.45 * (2.0 * half.x / half.y - 2.0).clamp(0.0, 8.0);
+    let start = -0.17 * TAU + 0.05 * TAU * pick(0);
+    let turn = TAU * (1.07 + 0.05 * pick(1));
+    let (p1, p2) = (TAU * pick(2), TAU * pick(3));
+    // A slight slant, less on a long label: its ends must not come over the words.
+    let tilt = (0.012 + 0.012 * pick(4)).min(1.2 / half.x);
+    let at = |s: f32| {
+        // Against the clock, as a right hand does.
+        let t = start - turn * s;
+        let (sin, cos) = t.sin_cos();
+        let x = cos.signum() * cos.abs().powf(2.0 / flat);
+        let y = sin.signum() * sin.abs().powf(2.0 / 2.7);
+        let shake = 0.45 * (2.0 * t + p1).sin() + 0.35 * (3.0 * t + p2).sin();
+        // From just inside to just outside.
+        let out = shake - 1.3 + 2.6 * s;
+        let p = vec2(x * (half.x + out), y * (half.y + out * 0.8));
+        rect.center() + vec2(p.x + p.y * tilt, p.y - p.x * tilt)
+    };
+    // The curve runs fast over the flat parts: spread the points evenly along it.
+    let fine: Vec<Pos2> = (0..=4 * RING_POINTS)
+        .map(|k| at(k as f32 / (4 * RING_POINTS) as f32))
+        .collect();
+    let mut run = vec![0.0];
+    for w in fine.windows(2) {
+        run.push(run[run.len() - 1] + w[0].distance(w[1]));
+    }
+    let whole = run[run.len() - 1];
+    let mut i = 0;
+    (0..=RING_POINTS)
+        .map(|k| {
+            let want = whole * k as f32 / RING_POINTS as f32;
+            while i + 2 < run.len() && run[i + 1] < want {
+                i += 1;
+            }
+            let step = (run[i + 1] - run[i]).max(f32::EPSILON);
+            fine[i].lerp(fine[i + 1], ((want - run[i]) / step).clamp(0.0, 1.0))
+        })
+        .collect()
+}
+
+/// [`pen_line`] as ink: thin where the pen lands and lifts, fuller between.
+fn pen_ring(rect: Rect, seed: u32) -> Mesh {
+    let line = pen_line(rect, seed);
+    let last = line.len() - 1;
+    let mut mesh = Mesh::default();
+    mesh.reserve_vertices(4 * line.len());
+    mesh.reserve_triangles(6 * last);
+    let phase = (seed & 0xFF) as f32;
+    for (k, p) in line.iter().enumerate() {
+        let along = line[(k + 1).min(last)] - line[k.saturating_sub(1)];
+        let side = along.normalized().rot90();
+        let s = k as f32 / last as f32;
+        let landing = (s / 0.10).min((1.0 - s) / 0.16).min(1.0);
+        let press = 1.0 + 0.16 * (11.0 * s + phase).sin();
+        let core = PEN_W * press * (0.35 + 0.65 * landing) / 2.0;
+        for (off, c) in [
+            (-core - PEN_SOFT, Color32::TRANSPARENT),
+            (-core, d::STAMP),
+            (core, d::STAMP),
+            (core + PEN_SOFT, Color32::TRANSPARENT),
+        ] {
+            mesh.colored_vertex(*p + side * off, c);
+        }
+        if k > 0 {
+            let b = 4 * k as u32;
+            for j in 0..3 {
+                mesh.add_triangle(b - 4 + j, b - 3 + j, b + j);
+                mesh.add_triangle(b - 3 + j, b + j, b + j + 1);
+            }
+        }
+    }
+    mesh
 }
 
 /// Distance between the strokes of a hatched bar, and their width.
@@ -409,7 +502,7 @@ pub fn total_lines(ui: &Ui, rect: Rect) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::surface::{DARK, PAPER, ink, set_paper};
+    use crate::surface::{NIGHT, PAPER, ink, set_night};
 
     fn context() -> egui::Context {
         let ctx = egui::Context::default();
@@ -424,24 +517,48 @@ mod tests {
             .clear();
     }
 
-    /// The dark surface is today's look, colour by colour, and paper stays in its own `Ui`.
+    /// Everything is on paper but what asks for the night, which stays in its own `Ui`.
     #[test]
-    fn paper_does_not_leak() {
+    fn night_does_not_leak() {
         let ctx = context();
         run(&ctx, |ui| {
-            assert_eq!(*ink(ui), DARK);
+            assert_eq!(*ink(ui), PAPER);
             ui.scope(|ui| {
-                set_paper(ui);
-                assert_eq!(*ink(ui), PAPER);
-                ui.horizontal(|ui| assert_eq!(*ink(ui), PAPER, "a child inherits it"));
-                egui::ScrollArea::vertical()
-                    .show(ui, |ui| assert_eq!(*ink(ui), PAPER, "so does what scrolls"));
-                egui::Area::new(egui::Id::unique("another window")).show(ui.ctx(), |ui| {
-                    assert_eq!(*ink(ui), DARK, "a layer does not")
+                set_night(ui);
+                assert_eq!(*ink(ui), NIGHT);
+                ui.horizontal(|ui| assert_eq!(*ink(ui), NIGHT, "a child inherits it"));
+                egui::Area::new(egui::Id::unique("a window")).show(ui.ctx(), |ui| {
+                    assert_eq!(*ink(ui), PAPER, "a layer does not")
                 });
             });
-            assert_eq!(*ink(ui), DARK, "nor what comes after");
+            assert_eq!(*ink(ui), PAPER, "nor what comes after");
         });
+    }
+
+    /// The pen goes round the label without touching it, hardly leaves its place, and does not
+    /// close; the same words always get the same ring.
+    #[test]
+    fn a_pen_ring_goes_round_and_stays_open() {
+        for (k, w) in [60.0, 95.0, 160.0, 260.0].into_iter().enumerate() {
+            let rect = Rect::from_min_size(pos2(20.0, 20.0), vec2(w, 28.0));
+            // Where the letters are: the line of text is taller than they.
+            let label = rect.shrink2(vec2(space::LG, 7.0));
+            for word in ["Histórico", "Regra histórica", "Attack", "É"] {
+                let seed = seed_of(word);
+                let line = pen_line(rect, seed);
+                assert_eq!(line, pen_line(rect, seed));
+                for p in &line {
+                    assert!(!label.contains(*p), "{word} {k}: {p:?} on the label");
+                    assert!(rect.expand(3.0).contains(*p), "{word} {k}: {p:?} far off");
+                }
+                let gap = line[0].distance(line[line.len() - 1]);
+                assert!(gap > 2.0, "{word} {k}: closed, {gap}");
+                // All four sides.
+                let at = Rect::from_points(&line);
+                assert!(at.contains_rect(label), "{word} {k}: {at:?}");
+                assert!(pen_ring(rect, seed).is_valid());
+            }
+        }
     }
 
     #[test]

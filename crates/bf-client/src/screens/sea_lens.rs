@@ -379,8 +379,7 @@ pub fn show(
                         "sea-strait-card",
                     );
                 }
-                let r = bf_ui_kit::overlay_frame()
-                    .show(ui, |ui| strait_card(ui, src, id, &closed))
+                let r = bf_ui_kit::overlay(ui, |ui| strait_card(ui, src, id, &closed))
                     .response
                     .rect;
                 ui.ctx().data_mut(|d| d.insert_temp(mem, r));

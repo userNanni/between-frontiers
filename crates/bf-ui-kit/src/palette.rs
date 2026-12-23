@@ -187,10 +187,10 @@ pub mod tech {
 
     /// How far a technology has come.
     pub const UNKNOWN: Color32 = color::TEXT_FAINT;
-    pub const SCIENCE: Color32 = Color32::from_rgb(0x7A, 0x9C, 0xC6);
-    pub const PROTOTYPE: Color32 = color::ACCENT;
+    pub const SCIENCE: Color32 = color::ACCENT;
+    pub const PROTOTYPE: Color32 = Color32::from_rgb(0x85, 0x56, 0x10);
     pub const INDUSTRIAL: Color32 = color::POSITIVE;
-    pub const DIFFUSED: Color32 = Color32::from_rgb(0xA8, 0xD8, 0x8E);
+    pub const DIFFUSED: Color32 = Color32::from_rgb(0x1C, 0x68, 0x68);
 
     /// Each field, in the order of the simulation's `FIELDS`.
     pub const FIELDS: [Color32; 12] = [
@@ -210,11 +210,11 @@ pub mod tech {
 }
 
 /// Levels of schooling in the pyramid: none, reads without school, primary, secondary, tertiary
-/// (a ramp from grey to light gold).
+/// (a ramp from sand to dark blue, as ink on paper).
 pub const SCHOOLING: [Color32; 5] = [
-    color::BORDER_STRONG,
-    color::TEXT_FAINT,
-    color::ACCENT_PRESSED,
-    color::ACCENT,
-    color::ACCENT_HOVER,
+    Color32::from_rgb(0xC9, 0xB9, 0x92),
+    Color32::from_rgb(0xA6, 0x9A, 0x7E),
+    Color32::from_rgb(0x8A, 0xA5, 0xC0),
+    Color32::from_rgb(0x4F, 0x77, 0xA0),
+    Color32::from_rgb(0x1F, 0x3D, 0x5E),
 ];

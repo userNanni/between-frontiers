@@ -2347,6 +2347,11 @@ pub struct Switches {
     /// with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     /// part vanishes that month.
     pub claim_fades: bool,
+    /// RV3, step 1 (`treaty_table::locked`, docs/treaties.pt-BR.md, "A terra na mesa"), with
+    /// `negotiation`: in peace the AI signs no treaty that gives away its land or renounces its
+    /// claim, whatever it is paid. Off: the account values both at nothing, and any payment buys
+    /// them.
+    pub land_not_for_sale: bool,
     /// GV1 (`agenda_tension`, docs/relations.pt-BR.md, "A tensão das agendas"), with
     /// `history_agendas`: an agenda that rearms against a country raises the hostility between
     /// the two, over years while its condition holds, and the tension fades after. Off: the
@@ -3257,6 +3262,7 @@ impl Switches {
         "influence_ties",
         "jobs_beyond_town_room",
         "jobs_follow_use",
+        "land_not_for_sale",
         "last_plant_upkeep",
         "launcher_range",
         "law_by_years",
@@ -3379,6 +3385,7 @@ impl Switches {
             "claim_land" => self.claim_land = true,
             "claim_treaty" => self.claim_treaty = true,
             "claim_fades" => self.claim_fades = true,
+            "land_not_for_sale" => self.land_not_for_sale = true,
             "agenda_tension" => self.agenda_tension = true,
             "power_rivalry" => self.power_rivalry = true,
             "rival_race" => self.rival_race = true,

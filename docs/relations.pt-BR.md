@@ -118,10 +118,9 @@ da terra reclamada deixaria de fora o Chaco, quase sem gente e o mais violento d
   - Só vale o reconhecimento de quem reivindica, e só com a fronteira; reconhecer o Estado não basta.
   - Nenhum tratado de 1925 do cenário renuncia a uma das 26 reivindicações, e a IA ainda não propõe
     essa cláusula. Hoje a regra só age num tratado proposto por um jogador.
-  - **Falta o preço.** A conta do tratado (`treaty::evaluate`) dá valor zero ao reconhecimento, como
-    dá à cessão de estados (o termo Território não tem conta ainda). A IA aceita qualquer proposta de
-    saldo positivo, então aceitaria renunciar em troca de um pagamento mínimo. A chave não deve ligar
-    no perfil antes disso.
+  - **O preço.** A conta do tratado (`treaty::evaluate`) dá valor zero ao reconhecimento, como dá à
+    cessão de estados. Sem a trava `land_not_for_sale` (`treaties.pt-BR.md`, "A terra na mesa"), a IA
+    renunciaria em troca de um pagamento mínimo: `claim_treaty` só liga num perfil junto com ela.
 - **O que a reivindicação deixa** (chave `claim_fades`, desligada; decisão RV2 do dono, 2026-12-23;
   `claim_memory`; estudo em `claims.pt-BR.md`): quando a reivindicação deixa de pesar, a parte dela
   na hostilidade cai aos poucos, em vez de sumir no mês. O casus belli, as frentes e as exigências
