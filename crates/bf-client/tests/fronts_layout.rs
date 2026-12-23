@@ -25,23 +25,6 @@ fn click(h: &mut egui_kittest::Harness<'static, bf_client::App>, part: &str) -> 
     found
 }
 
-/// Steps until `ok`, for the answers of the simulation's thread: they come when the machine lets
-/// them. The limit only ends a test whose answer never comes.
-fn until(
-    h: &mut egui_kittest::Harness<'static, bf_client::App>,
-    ok: impl Fn(&egui_kittest::Harness<'static, bf_client::App>) -> bool,
-) -> bool {
-    let started = std::time::Instant::now();
-    while !ok(h) {
-        if started.elapsed().as_secs() >= 120 {
-            return false;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(25));
-        h.run_steps(1);
-    }
-    true
-}
-
 #[test]
 fn the_fronts_tab_fits() {
     let mut data = bf_sim::data::GameData::load(&root()).expect("game data");

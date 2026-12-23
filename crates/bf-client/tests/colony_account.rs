@@ -27,7 +27,7 @@ fn data(cost: bool, value: bool) -> bf_sim::data::GameData {
 
 fn wait(sim: &SimHandle, ok: impl Fn(&Snapshot) -> bool) -> Option<Snapshot> {
     let start = Instant::now();
-    while start.elapsed() < Duration::from_secs(20) {
+    while start.elapsed() < Duration::from_secs(120) {
         let s = sim.snapshot();
         if ok(&s) {
             return Some(s);

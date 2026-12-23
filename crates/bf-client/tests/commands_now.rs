@@ -16,7 +16,7 @@ fn root() -> PathBuf {
 /// The first snapshot `ok` accepts within ten seconds.
 fn wait(sim: &SimHandle, ok: impl Fn(&Snapshot) -> bool) -> Option<Snapshot> {
     let start = Instant::now();
-    while start.elapsed() < Duration::from_secs(10) {
+    while start.elapsed() < Duration::from_secs(120) {
         let s = sim.snapshot();
         if ok(&s) {
             return Some(s);
@@ -148,14 +148,14 @@ fn the_works_screen_lists_a_work_asked_for_while_paused() {
     h.run_steps(4);
     let ctx = h.ctx.clone();
     h.state_mut().apply(Transition::Game(save), &ctx);
-    for _ in 0..20 {
-        std::thread::sleep(Duration::from_millis(25));
-        h.run_steps(1);
-    }
+    h.run_steps(4);
+    layout::settle(&mut h);
     h.key_press(egui::Key::G);
     h.run_steps(4);
     h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::B);
-    h.run_steps(4);
+    layout::until(&mut h, |h| {
+        layout::nodes(h).iter().any(|n| n.label == "Escola")
+    });
     let labels: Vec<String> = layout::nodes(&h).into_iter().map(|n| n.label).collect();
     assert!(
         labels.iter().any(|l| l == "Escola"),
