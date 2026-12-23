@@ -227,6 +227,7 @@ agreements-denounce-breach-yes = Quebrar o acordo
 agreements-keep = Manter o acordo
 agreements-breaches = Quebras
 agreements-breaches-none = Nenhuma quebra que toque o país.
+agreements-breaches-only-exits = Nenhuma além das saídas ditas em Encerrados.
 agreements-breach = { $date }: { $by } quebrou { $clause } ({ $treaty }), contra { ART($harmed) }; { $cause }; valor: { $value }.
 agreements-cause-held = O país tem uma causa contra { ART($country) } (valor: { $value }).
 agreements-cause-faced = { $country } tem uma causa contra o país (valor: { $value }).
@@ -240,6 +241,8 @@ agreements-reputation-value = { $money } ({ $share } do PIB)
 agreements-us = { $country } (nós)
 agreements-ended = Encerrados
 agreements-ended-line = { $name }: { $parties }, de { $signed } a { $ended }.
+agreements-left = Rompido em { $date }: { $by } saiu sem aviso, contra { ART($harmed) }; quebra de { $value }.
+agreements-left-clauses = Cláusulas quebradas: { $clauses }.
 agreements-peace-holds = A paz segura o par contra as crises da IA ({ $countries }): nenhuma contra nós enquanto este acordo vale, nem por { $months ->
     [1] 1 mês
    *[other] { $months } meses
@@ -260,7 +263,7 @@ agreements-clause-mutual = { $clause }: de cada parte às outras
 agreements-value-unmeasured = ainda não medido
 
 # FN16: os pactos que outros países deixaram.
-agreements-exits = Pactos deixados por outros países
+agreements-exits = Pactos rompidos entre outros países
 agreements-exits-basis = A IA deixa o pacto de segurança cuja defesa não honraria. Sem aviso no tratado, ela o quebra, e a quebra pesa na sua reputação de segurança.
-agreements-exits-none = Nenhum pacto deixado.
+agreements-exits-none = Nenhum entre outros países.
 agreements-exit = { $date }: { $by } deixou { $treaty }, com { ART($partners) }; quebra de { $value }.

@@ -1,5 +1,5 @@
 //! Prints of FN16: the overview warns that Yugoslavia left its pact with Romania, played, and the
-//! click opens the agreements screen on the pacts other countries left.
+//! click opens the agreements screen on the ended pact's line.
 //! `cargo test -p bf-client --release --test shots_exit -- --ignored`; images in
 //! `target/screenshots/overview/`.
 
@@ -36,14 +36,14 @@ fn exit() {
             egui::vec2(1600.0, 900.0),
             "pt",
             "Pacto rompido",
-            "Pactos deixados por outros países",
+            "saiu sem aviso, contra",
         ),
         (
             "en",
             egui::vec2(1280.0, 720.0),
             "en-1280",
             "Pact broken",
-            "Pacts other countries left",
+            "left without notice, against",
         ),
     ] {
         let home = user.join(tag);

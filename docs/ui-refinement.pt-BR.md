@@ -31,7 +31,8 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 | 2b. Textos de Forças | Frases do julgamento externo, munição entregue e disponível, total mobilizável, tipos sem fabricante juntos | Feito |
 | Modo caneta | Desenhar por cima do mapa: mover, caneta, marca-texto, seta, texto, borracha e laser | Feito |
 | Escolher no mapa (P2) | Inventário das ações que pedem estado, país, zona ou frente; um modo de escolha único; botão direito no estado; UD5 | Aberto, depois do 2 |
-| 3. Agendas e decisões de guerra | Terra arrasada, reassentamento, rótulo dos botões de frente, cláusula recíproca; UD3 e UD4 | Aberto |
+| 3a. Agendas com guerra | Grupo "Guerra" no alto (UD4), saída na linha do acordo (UD3), crise e guerra no Acompanhamento, textos do movimento por voto e de "Mobilizar" | Feito |
+| 3b. Decisões de guerra | Terra arrasada, reassentamento, rótulo dos botões de frente, cláusula recíproca | Aberto |
 | 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados; UD2 | Aberto |
 | 5. Gráficos e dicas | Eixo e anos, confiança como série, medidores | Aberto |
 | 6. Texto nos dois idiomas | "1 years", "p.p.", "the Soviet Union", casas decimais, separador de milhar; conferir se "não os números do país" (`laws-effects-inert`) ainda é verdade | Aberto |
@@ -44,8 +45,6 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 - Em Forças, pôr ao lado do total de homens por ofício a data do último acerto mensal da população. O
   Resumo lê as formações, que perdem baixas toda semana; em guerra os dois se afastam até o acerto
   seguinte (285.967 e 302.126 homens na Itália, em 30/10/1929).
-- Lote 3: no movimento por voto, dizer quem exige sem perder o limite de 50 % que a tela mostra;
-  "Mobilizar" com 0 reservistas em casa.
 - Lote 4: em Prédios, dizer o que é o "+85" ao lado do número; em Métodos, comparar lado a lado.
 - Gráfico de otimismo e pessimismo (pedido do dono, para o jogador avançado): em Moeda e dívida, junto
   da seção Confiança, recolhido por padrão, sem painel novo. A linha do humor com o zero no meio e,
@@ -124,8 +123,6 @@ As listas abaixo, até "Agendas, lista de decisões", ficam como registro do que
 
 **Visto na mesma partida, para os próximos lotes:**
 
-- Uma exigência recusada espera a decisão do jogador sem aviso fora das Agendas: passaram sete meses
-  sem ninguém notar. O Acompanhamento não mostra a crise nem a guerra (lote 3).
 - "Nova frente contra" só oferece inimigo com fronteira de terra (escolher no mapa).
 - "Selecione no mapa o país de quem exigir" aparece com a janela das Agendas cobrindo o mapa (escolher
   no mapa).
@@ -133,6 +130,17 @@ As listas abaixo, até "Agendas, lista de decisões", ficam como registro do que
   `own_plot_is_work` desligada. Se ela for ligada, o camponês com roça sai da conta e a rua entra: o
   nome do indicador nos movimentos tem de mudar junto; o da Confiança continua certo.
 - A cor do valor do apoio não mudou: depende dos limiares, que são da calibração.
+
+### Feito no lote 3a
+
+- **Grupo "Guerra" (UD4):** no alto das Agendas, só com uma guerra em curso: as guerras, a terra
+  arrasada e o reassentamento. O grupo de baixo passou a se chamar "Crises e chamados".
+- **Saída de acordo (UD3):** aparece só na linha do acordo encerrado, com as cláusulas quebradas na
+  dica; a lista de quebras não a repete. A seção de saídas ficou para os pactos entre outros países.
+- **Acompanhamento:** avisa da exigência a responder, da nossa exigência recusada que espera decisão,
+  do chamado de um aliado e de cada guerra. O clique abre a decisão ou a janela Guerra.
+- **Movimento por voto:** diz quem exige e os limites de 50 %.
+- **"Mobilizar"** avisa quando não há reservista em casa; o botão continua.
 
 ### Apoio à guerra (o quadro do print 330)
 

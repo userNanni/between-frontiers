@@ -119,6 +119,7 @@ journal-decision = Decisão
 journal-mobilize = Mobilizar a reserva…
 journal-mobilize-confirm = Confirmar a mobilização
 journal-mobilize-explain = A reserva deixa o trabalho e se apresenta aos poucos; a produção sente a falta. Um ponto de restauração é gravado antes.
+journal-mobilize-no-reserve = Não há reservista em casa: mobilizar agora não chama ninguém. A ordem fica valendo, e quem entrar na reserva depois é chamado.
 journal-demobilize = Mandar a reserva para casa…
 journal-demobilize-confirm = Confirmar a desmobilização
 journal-demobilize-explain = Os reservistas voltam para casa e para o trabalho.

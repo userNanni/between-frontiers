@@ -122,6 +122,7 @@ journal-decision = Decision
 journal-mobilize = Mobilize the reserve…
 journal-mobilize-confirm = Confirm the mobilization
 journal-mobilize-explain = The reserve leaves work and reports little by little; output feels the loss. A restore point is saved first.
+journal-mobilize-no-reserve = There is no reservist at home: mobilizing now calls no one. The order stands, and whoever enters the reserve later is called up.
 journal-demobilize = Send the reserve home…
 journal-demobilize-confirm = Confirm the demobilization
 journal-demobilize-explain = The reservists go back home and to work.

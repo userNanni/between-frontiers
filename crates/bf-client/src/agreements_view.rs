@@ -37,6 +37,9 @@ pub struct AgreementLine {
     /// and cap in the treaty's unit, and the clauses that hold them.
     pub arms: Vec<(bf_sim::treaty::ArmsCategory, u32)>,
     pub arms_clauses: usize,
+    /// Who left it without notice (ended ones): the exit reads on the agreement's own line and
+    /// not again among the breaches (UD3).
+    pub left: Vec<ExitLine>,
 }
 
 impl AgreementLine {
@@ -110,6 +113,7 @@ impl AgreementLine {
                     _ => false,
                 })
                 .count(),
+            left: Vec::new(),
             ends: match a.status {
                 AgreementStatus::Ended { year } => Some(year),
                 AgreementStatus::InForce => a.term_years.map(|t| a.signed + i32::from(t)),
@@ -153,6 +157,8 @@ pub struct ExitLine {
     pub date: laplace_schelling::calendar::Date,
     pub by: String,
     pub agreement: String,
+    /// The clauses it broke by leaving.
+    pub clauses: Vec<&'static str>,
     /// The parties it owed the clauses to.
     pub partners: Vec<String>,
     /// What the partners lose, real dollars (the breaches' sum).
@@ -247,22 +253,26 @@ fn suspicion(world: &GameWorld, me: &str, mine: bool) -> Vec<String> {
         .collect()
 }
 
-/// FN16: the pacts countries other than `me` left without notice, the latest first.
-fn exits(world: &GameWorld, me: &str) -> Vec<ExitLine> {
-    let t = &world.treaties;
+/// The agreements a country left without notice, by agreement, the latest first. A denunciation of
+/// the caps by type alone (AL6) leaves the agreement in force and is not here.
+fn exits(t: &bf_sim::treaty::TreatyState, me: &str) -> Vec<(u32, ExitLine)> {
     let mut out: Vec<(u32, ExitLine)> = Vec::new();
     for b in t
         .breaches
         .iter()
         .rev()
-        .filter(|b| matches!(b.cause, BreachCause::Denounced) && b.by != me)
+        .filter(|b| matches!(b.cause, BreachCause::Denounced))
     {
         let Some(a) = t.ended.iter().find(|a| a.id == b.agreement) else {
             continue;
         };
         let value = b.value.to_f64_lossy();
+        let clause = a.kept.get(usize::from(b.clause)).map(|c| c.kind.key());
         if let Some((_, x)) = out.iter_mut().find(|(id, x)| *id == a.id && x.by == b.by) {
             x.value += value;
+            if let Some(c) = clause.filter(|c| !x.clauses.contains(c)) {
+                x.clauses.push(c);
+            }
             for h in &b.harmed {
                 if !x.partners.contains(h) {
                     x.partners.push(h.clone());
@@ -277,13 +287,14 @@ fn exits(world: &GameWorld, me: &str) -> Vec<ExitLine> {
                 date: b.date,
                 by: b.by.clone(),
                 agreement: a.key.clone(),
+                clauses: clause.into_iter().collect(),
                 partners: b.harmed.clone(),
                 value,
                 ours: b.harmed.iter().any(|h| h == me),
             },
         ));
     }
-    out.into_iter().map(|(_, x)| x).collect()
+    out
 }
 
 /// The player's agreements; `None` without a player or without any agreement on record.
@@ -306,12 +317,20 @@ pub fn read(
         .filter(mine)
         .map(|a| AgreementLine::of(a, me))
         .collect();
+    let left = exits(t, me);
     let ended: Vec<AgreementLine> = t
         .ended
         .iter()
         .rev()
         .filter(mine)
-        .map(|a| AgreementLine::of(a, me))
+        .map(|a| AgreementLine {
+            left: left
+                .iter()
+                .filter(|(id, _)| *id == a.id)
+                .map(|(_, x)| x.clone())
+                .collect(),
+            ..AgreementLine::of(a, me)
+        })
         .collect();
     let find = |id: u32| t.agreements.iter().chain(&t.ended).find(|a| a.id == id);
     let breaches = t
@@ -319,6 +338,11 @@ pub fn read(
         .iter()
         .rev()
         .filter(|b| b.by == me || b.harmed.iter().any(|h| h == me))
+        .filter(|b| {
+            let told =
+                |a: &AgreementLine| a.id == b.agreement && a.left.iter().any(|x| x.by == b.by);
+            !matches!(b.cause, BreachCause::Denounced) || !ended.iter().any(told)
+        })
         .map(|b| {
             let a = find(b.agreement);
             BreachLine {
@@ -401,7 +425,10 @@ pub fn read(
         peace_holds: None,
         suspects: suspicion(world, me, true),
         suspected_by: suspicion(world, me, false),
-        exits: ai_denounce.then(|| exits(world, me)),
+        exits: ai_denounce.then(|| {
+            let others = left.into_iter().map(|(_, x)| x);
+            others.filter(|x| x.by != me).collect()
+        }),
         signature: signature(world, year),
     })
 }
@@ -423,6 +450,7 @@ mod tests {
             ends,
             arms: Vec::new(),
             arms_clauses: 0,
+            left: Vec::new(),
         }
     }
 
