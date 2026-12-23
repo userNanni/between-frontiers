@@ -49,5 +49,8 @@
         // docs/war.pt-BR.md). The depot's ceiling and its ammunition (D2, MU1) are out until the
         // owner sees what they do to the population (docs/rules-together.pt-BR.md).
         "call_up_from_all", "essential_men",
+        // The conscript earns the conscript's pay, and at least 15 % of the land army in peace is a
+        // career cadre on the full wage (OB1b and QP1, docs/war.pt-BR.md).
+        "conscript_payroll", "career_cadre",
     ],
 )
