@@ -610,6 +610,10 @@
     // metropole's self-rule holds for its units of the same bond (data/borders/colonial_bonds.ron),
     // not by the law for every colony. Read only with `independence`. Off: the law `trusteeship`.
     self_rule_by_bond: false,
+    // The army of a new country (the owner's LM1, `docs/borders.pt-BR.md`, "Leis do país novo"): born
+    // of a secession, it starts with volunteers instead of its old owner's conscription; ai_mobilise
+    // raises the law if a threat lasts. Off: it keeps the old owner's law.
+    born_volunteers: false,
     // The debt at a secession (decision NLD3): the public debt follows the income of every state
     // that leaves, colonies included (the Round Table of 1949). Off: a colony is born without.
     secession_debt: false,

@@ -1716,9 +1716,18 @@ impl GameData {
             politics: self.politics.clone(),
             communities: self.community_table.clone(),
             // NLD3: the debt at a secession follows the income of every state that leaves.
-            borders: Some(if switches.secession_debt {
+            // LM1: a country born of a secession starts with a volunteer army.
+            borders: Some(if switches.secession_debt || switches.born_volunteers {
                 Arc::new(crate::borders::BorderRules {
-                    secession_debt: true,
+                    secession_debt: switches.secession_debt,
+                    born_volunteers: self
+                        .politics
+                        .as_ref()
+                        .filter(|_| switches.born_volunteers)
+                        .and_then(|p| {
+                            let law = p.law("volunteer_army")?;
+                            Some((usize::from(p.laws[law].group), law as u16))
+                        }),
                     ..(*self.border_rules).clone()
                 })
             } else {

@@ -597,6 +597,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada.",
     ),
     (
+        "born_volunteers",
+        "Independência (decisão LM1): o país que nasce de uma separação começa com exército voluntário, e não com a lei de conscrição da antiga metrópole; a IA endurece a lei se a ameaça durar. Desligada, ele herda a lei da metrópole.",
+    ),
+    (
         "secession_debt",
         "Independência (decisão NLD3): na separação, a dívida pública da metrópole se reparte pela renda de todos os estados que saem, colônias incluídas, como a Indonésia na Mesa Redonda de 1949; desligada, a colônia nasce sem dívida.",
     ),

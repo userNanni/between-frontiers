@@ -394,6 +394,12 @@ Código em `crates/bf-sim/src/borders/op.rs`; testes em `crates/bf-sim/tests/bor
 - **Leis do país novo:** as do antigo dono sem as coloniais; o modelo do catálogo
   (`Candidate::laws`) fica para quando o catálogo tiver modelos. Quem recebe a primeira colônia
   ganha as leis coloniais de quem a cedeu.
+- **Exército do país novo** (chave `born_volunteers`, desligada; decisão LM1 do dono, 2026-12-23): quem nasce de uma
+  separação, por acordo ou revolta, começa com `volunteer_army` em vez da conscrição do antigo dono, que o país
+  novo ainda não tem como aplicar. A lei sobe pelo caminho de todos: a IA pede a seguinte se o impulso militar
+  passa do limite (`ai_mobilise`, com os anos seguidos de `law_by_years`). Os herdeiros de um país que acaba
+  (`Dissolve`) ficam com a lei dele, porque ficam com o exército. A regra só fixa a lei no nascimento: um país que
+  já nasceu, em save antigo, não muda.
 - **Pesos:** **w** é a renda da semana dos pops dos estados que saem sobre a do país; **p**, a
   população.
 - **Demografia:** a diáspora reparte como na seção 1. Quem estava no exterior e passou a morar no
