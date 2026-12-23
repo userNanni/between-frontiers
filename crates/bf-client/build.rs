@@ -20,26 +20,18 @@ fn main() {
 /// Runs this script again when the commit changes, and not at every file touched in the package,
 /// which is what cargo does when a script declares nothing. The commit is all it reads.
 fn watch_head() {
+    let path = |name: &str| git(&["rev-parse", "--git-path", name]);
+    let watch = |p: String| println!("cargo:rerun-if-changed={p}");
     // Its own in each worktree; a checkout writes it.
-    watch("HEAD");
-    // On a branch, a commit writes the branch's file instead.
-    let Some(branch) = git(&["symbolic-ref", "-q", "HEAD"]) else {
-        return;
-    };
-    if !watch(&branch) {
-        // The branch is only in `packed-refs`. Its next commit makes the file and leaves that one
-        // as it is: the log of HEAD tells.
-        watch("packed-refs");
-        watch("logs/HEAD");
+    path("HEAD").into_iter().for_each(watch);
+    // So is its log, which every commit, merge, reset and checkout of this worktree adds to. Not
+    // `packed-refs`: it belongs to all the worktrees, and a branch deleted in any of them would
+    // build the client again in every other.
+    if let Some(log) = path("logs/HEAD").filter(|p| Path::new(p).exists()) {
+        watch(log);
+    } else if let Some(branch) = git(&["symbolic-ref", "-q", "HEAD"]) {
+        // A repository that keeps no log: the file of the branch, which a commit writes. Where it
+        // is missing, the branch being packed, cargo runs this at every build, and is never wrong.
+        path(&branch).into_iter().for_each(watch);
     }
-}
-
-/// Declares a file of the repository if it is there: cargo takes a missing one for a change, at
-/// every build.
-fn watch(name: &str) -> bool {
-    let path = git(&["rev-parse", "--git-path", name]).filter(|p| Path::new(p).exists());
-    if let Some(p) = &path {
-        println!("cargo:rerun-if-changed={p}");
-    }
-    path.is_some()
 }
