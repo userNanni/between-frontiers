@@ -762,7 +762,7 @@ Decisões RV3a e RV3b do dono em 2026-12-23. Dados em `data/diplomacy/land_sales
   de graça. Na partida de 1925 são 23 dos estados da lista, quase todos ilhas, alguns de valor
   estratégico: Bermudas, Gibraltar, Guam, Santa Helena, Maldivas, Seicheles, Polinésia Francesa, Wallis
   e Futuna, Terras Austrais Francesas, Clipperton, Ilhas do Mar de Coral, Ashmore e Cartier, Norfolk,
-  Heard e McDonald, Cook, Niue, Pitcairn, Gilbert e Ellice, Bouvet, Território do Oceano Índico,
+  Heard e McDonald, Cook, Niue, Pitcairn, Gilbert e Ellice, Bouvet, Ilhas Christmas e Cocos,
   Chagos, Spratly e Ilhas Menores dos Estados Unidos.
 
 ### A IA que propõe compra e venda (RV3c, mesma chave, com `negotiation`)
