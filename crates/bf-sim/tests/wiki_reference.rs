@@ -258,7 +258,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "depot_cap",
-        "Com as forças ligadas, o Estado para de comprar cada bem militar além das necessidades quando o depósito já tem um segundo equipamento das formações em pé, ou quatro semanas de munição de combate (valores de desenho); o dinheiro fica no Tesouro, e o que já passava do teto não some, só se desgasta e é usado.",
+        "Com as forças ligadas, o Estado para de comprar cada bem militar além das necessidades quando o depósito já tem um segundo equipamento das formações em pé, ou quatro semanas da munição que elas e os homens que uma mobilização chamaria gastam em combate (valores de desenho); o dinheiro fica no Tesouro, e o que já passava do teto não some, só se desgasta e é usado.",
     ),
     (
         "equip_abroad",

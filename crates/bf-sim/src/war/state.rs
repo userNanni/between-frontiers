@@ -216,6 +216,9 @@ pub struct DepotCap {
     /// The ceiling of the ammunition, which no formation holds as equipment: weeks of what the
     /// standing formations fire in combat.
     pub ammo_weeks: u32,
+    /// The ammunition's ceiling also counts the men a mobilization would call today and those
+    /// already called up, as infantry of the first generation; the equipment's does not.
+    pub ammo_called: bool,
 }
 
 /// One body of the same unit type and generation.

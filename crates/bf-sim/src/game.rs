@@ -2288,7 +2288,9 @@ pub struct Switches {
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
-    /// `ammo_weeks` of their combat), and the money stays in the treasury. Off: the depot takes all the room left, about ten times a year's purchases.
+    /// `ammo_weeks` of their combat and of that of the men a mobilization would call), and the
+    /// money stays in the treasury. Off: the depot takes all the room left, about ten times a
+    /// year's purchases.
     pub depot_cap: bool,
     /// MU1, the depot's ammunition (`war::system::draw_ammunition`, docs/war.pt-BR.md, "A munição
     /// do depósito (MU1)"): in a war on land the depot gives the front what the market did not

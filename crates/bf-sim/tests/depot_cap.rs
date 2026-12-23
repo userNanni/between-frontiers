@@ -1,6 +1,7 @@
 //! D2, the depot's ceiling (switch `depot_cap`, off; docs/war.pt-BR.md, "O teto do depósito
 //! (D2)"): the purchases above the needs stop, good by good, at `stock_mille` of the standing
-//! formations' equipment. A depot already over it is not emptied: it wears out week by week.
+//! formations' equipment; the ammunition at weeks of combat of those formations and of the men a
+//! mobilization would call. A depot already over it is not emptied: it wears out week by week.
 
 use std::path::PathBuf;
 
@@ -84,7 +85,22 @@ fn a_depot_over_the_ceiling_wears_out_and_does_not_vanish() {
     }
 }
 
-/// The ammunition's ceiling: four weeks of what France's standing formations fire at war.
+/// `n` reservists in uniform.
+fn called_up(mil: &bf_sim::war::Military, inf: u16, n: u64) -> bf_sim::war::Formation {
+    bf_sim::war::Formation {
+        unit: inf,
+        generation: 0,
+        elements: Fixed::from_ratio(n as i64, i64::from(mil.spec(inf, 0).men)),
+        colonial: false,
+        called_up: true,
+        equipment: Vec::new(),
+        training: Fixed::ZERO,
+        raised: false,
+    }
+}
+
+/// The ammunition's ceiling of what France's standing formations and the men a
+/// mobilization would call fire at war.
 #[test]
 fn the_ammunition_stops_at_weeks_of_combat() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -93,12 +109,13 @@ fn the_ammunition_stops_at_weeks_of_combat() {
     let mil = war.military.clone();
     let peace = war.peace.as_ref().unwrap();
     let weeks = i64::from(peace.depot_cap.as_ref().unwrap().ammo_weeks);
-    let w = d.new_world();
+    let mut w = d.new_world();
     let fra = w
         .countries
         .iter()
         .position(|(_, c)| c.tag == "FRA")
         .unwrap();
+    w.war.countries[fra].reserve = 500_000;
     let mut s = Session::new(w, 1925, Date::new(1925, 1, 1), 2, Some(d.rules()));
     s.sim.run_until(Date::new(1930, 1, 1));
     let c = &s.world().war.countries[fra];
@@ -109,11 +126,20 @@ fn the_ammunition_stops_at_weeks_of_combat() {
             .map_or(Fixed::ZERO, |e| e.1)
     };
     assert!(c.formations.iter().all(|f| !f.called_up));
-    let week = get(&bf_sim::war::needs_of(&mil, peace, c, true, None).0);
+    let week =
+        |c: &bf_sim::war::CountryWar| get(&bf_sim::war::needs_of(&mil, peace, c, true, None).0);
     let depot = get(&c.depot);
-    println!("ammunition: depot {depot}, a week of combat {week}");
-    assert!(depot.is_positive(), "the depot holds ammunition");
-    assert!(depot <= (week * weeks).mul_ratio(101, 100));
+    // The whole reserve called up, as infantry of the first generation.
+    let inf = mil.unit("infantry").unwrap();
+    let mut all = c.clone();
+    all.formations.push(called_up(&mil, inf, c.reserve));
+    let (standing, called) = (week(c), week(&all));
+    println!("ammunition: depot {depot}, a week of combat {standing}, with the reserve {called}");
+    assert!(
+        depot > standing * weeks,
+        "more than the standing formations' weeks"
+    );
+    assert!(depot <= (called * weeks).mul_ratio(101, 100));
 }
 
 /// What the screen reads (`war::depot_reading`): the depot and the ceiling the purchases stop at,
@@ -127,14 +153,13 @@ fn the_reading_gives_the_depot_and_its_ceiling() {
     let (mil, peace) = (&war.military, war.peace.as_ref().unwrap());
     let arms = d.catalogue.good("small_arms").expect("small_arms");
     let grain = d.catalogue.good("grain").expect("grain");
-    let w = d.new_world();
-    let mut c = w
+    let mut w = d.new_world();
+    let fra = w
         .countries
         .iter()
-        .zip(&w.war.countries)
-        .find(|((_, x), _)| x.tag == "FRA")
-        .map(|(_, c)| c.clone())
+        .position(|(_, x)| x.tag == "FRA")
         .unwrap();
+    let c = &mut w.war.countries[fra];
     let kit: Fixed = c
         .formations
         .iter()
@@ -149,7 +174,7 @@ fn the_reading_gives_the_depot_and_its_ceiling() {
     // A good no formation uses, beside the arms.
     c.depot = vec![(arms, kit * 3), (grain, Fixed::ONE)];
     c.depot.sort_unstable();
-    let lines = bf_sim::war::depot_reading(mil, peace, &c).expect("on");
+    let lines = bf_sim::war::depot_reading(&w, mil, peace, fra).expect("on");
     let of = |g: u16| lines.iter().find(|l| l.good == g).copied();
     let a = of(arms).expect("the arms");
     assert_eq!((a.held, a.top, a.weeks), (kit * 3, kit, None));
@@ -163,5 +188,90 @@ fn the_reading_gives_the_depot_and_its_ceiling() {
     // The switch off takes the ceiling out of the session's rules, which the screen reads.
     let rules = load("war,forces").rules();
     let (mil, peace) = rules.war.as_ref().expect("war rules");
-    assert!(bf_sim::war::depot_reading(mil, peace, &c).is_none());
+    assert!(bf_sim::war::depot_reading(&w, mil, peace, fra).is_none());
+}
+
+/// The ammunition's ceiling counts the men a mobilization would call, in the reserve or already in
+/// uniform, and no more than the call-up takes; the equipment's does not count them.
+#[test]
+fn the_ammunition_counts_the_men_a_mobilization_would_call() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let rules = "war,forces,depot_cap,call_up_by_kit,call_up_from_all";
+    let d = GameData::load_with(&root, rules).unwrap_or_else(|e| panic!("{e}"));
+    let session = d.rules();
+    let (mil, peace) = session.war.as_ref().expect("war rules");
+    let inf = mil.unit("infantry").unwrap();
+    let ammo = mil.rules.ammunition;
+    // A few days, so that the ages of the population are there.
+    let mut s = Session::new(
+        d.new_world(),
+        1925,
+        Date::new(1925, 1, 1),
+        2,
+        Some(d.rules()),
+    );
+    s.sim.run_until(Date::new(1925, 2, 3));
+    let w = s.sim.world_mut();
+    let fra = w
+        .countries
+        .iter()
+        .position(|(_, x)| x.tag == "FRA")
+        .unwrap();
+    // Kits for `n` thousand men, `reserve` men at home and `up` in uniform: the ceilings of the
+    // ammunition and of everything else.
+    let mut tops = |peace: &bf_sim::war::PeaceRules, kits: i64, reserve: u64, up: u64| {
+        let c = &mut w.war.countries[fra];
+        c.formations.retain(|f| !f.called_up);
+        if up > 0 {
+            c.formations.push(called_up(mil, inf, up));
+        }
+        c.reserve = reserve;
+        let spec = mil.spec(inf, 0);
+        let elements = Fixed::from_ratio(kits * 1000, i64::from(spec.men));
+        // A hair over the kit, so that the division back to elements does not round down.
+        c.depot = spec
+            .equipment
+            .iter()
+            .map(|(g, q)| (*g, (*q * elements).mul_ratio(1001, 1000)))
+            .collect();
+        c.depot.sort_unstable();
+        let lines = bf_sim::war::depot_reading(w, mil, peace, fra).unwrap();
+        let top = lines.iter().find(|l| l.good == ammo).unwrap().top;
+        let rest: Vec<_> = lines
+            .iter()
+            .filter(|l| l.good != ammo)
+            .map(|l| (l.good, l.top))
+            .collect();
+        (top, rest)
+    };
+    let mut alone = bf_sim::war::PeaceRules::clone(peace);
+    alone.depot_cap.as_mut().unwrap().ammo_called = false;
+    let (standing, kit) = tops(&alone, 500, 400_000, 0);
+    let (none, _) = tops(peace, 500, 0, 0);
+    let (home, kit_home) = tops(peace, 500, 400_000, 0);
+    let (half, _) = tops(peace, 500, 200_000, 200_000);
+    let (up, kit_up) = tops(peace, 500, 0, 400_000);
+    let (short, _) = tops(peace, 100, 400_000, 0);
+    let (endless, _) = tops(peace, 1_000_000, 1_000_000_000, 0);
+    println!("{standing} {none} {home} {half} {up} short {short} endless {endless}");
+    assert_eq!(
+        standing, none,
+        "nobody to call: the standing formations alone"
+    );
+    let close = |a: Fixed, b: Fixed| (a - b).abs() <= b.mul_ratio(1, 1000);
+    assert!(home > standing);
+    assert!(
+        close(half, home) && close(up, home),
+        "the same as they report"
+    );
+    assert!(short > standing && close((short - standing) * 4, home - standing));
+    // The men of the metropole not in uniform bound it, not the reserve on paper.
+    let regions = w.econ.regions.iter();
+    let people: i64 = regions
+        .filter(|r| usize::from(r.market) == fra && !r.colony)
+        .map(|r| r.population())
+        .sum();
+    assert!(endless - standing < (home - standing).mul_ratio(people / 2, 400_000));
+    assert_eq!(kit, kit_home);
+    assert_eq!(kit, kit_up);
 }

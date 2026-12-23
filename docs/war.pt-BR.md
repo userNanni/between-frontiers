@@ -2766,6 +2766,11 @@ depósito, sem limite. Só o desgaste (2 ‰ por semana) o segura, em cerca de d
 - A munição não é equipamento, é consumo. O teto dela é `depot_cap.ammo_weeks` semanas do que as
   formações em pé gastam em guerra: as de terra ao ritmo do combate (`combat_ammunition`, 10 vezes
   o treino), as de mar e ar ao do treino. O consumo da semana continua comprado à parte.
+- O teto da munição conta também **quem uma mobilização chamaria hoje** (`depot_cap.ammo_called`,
+  decisão do dono de 2026-12-22): a reserva, sem passar de quem o depósito arma (`call_up_by_kit`) e
+  de quem ainda pode vestir farda (`call_up_from_all`, `essential_men`), como infantaria da primeira
+  geração. Os já convocados contam do mesmo jeito, e o teto não cai enquanto eles se apresentam. O
+  teto do equipamento não muda.
 - Um bem que nenhuma formação guarda nem dispara tem teto zero.
 
 **O que já passa do teto escoa aos poucos.** Nada é apagado nem vendido. O excesso (de um jogo
@@ -2938,6 +2943,37 @@ colunas são só o mercado; as outras, mercado e depósito.
 - Quem começa sem depósito não ganha nada: o Congo de 1951 fica em 28 %.
 - A duração das guerras é a mesma em todas as rodadas, 8 semanas de combate no máximo. Baixas e
   território não foram comparados.
+
+**O teto que conta os convocáveis** (`depot_cap.ammo_called`, regra na D2). Medida de 2026-12-22: perfil rd1
+de 94 chaves com `depot_cap` e MU1, uma rodada de 101 anos cada; dados em `bf-study-data/war-cal/ammo-called`.
+Munição entregue sobre a pedida nas semanas de guerra, e semanas com menos da metade.
+
+| | só as formações em pé | com os convocáveis |
+|---|---|---|
+| Bélgica, 1951 | 90 %, 0 | 100 %, 0 |
+| França, 1965 | 81 %, 1 | 100 %, 0 |
+| França, 1975 | 56 %, 4 | 100 %, 0 |
+| França, 1985 | 44 %, 5 | 100 %, 0 |
+| Argélia, 1985 | 60 %, 2 | 58 %, 2 |
+| Congo, 1951 | 30 %, 7 | 29 %, 7 |
+| Japão, 2009 | sem guerra nesta rodada (52 %, 4 na medida anterior) | 100 %, 0 |
+| Coreia, 2009 | sem guerra nesta rodada (23 %, 7 na medida anterior) | 27 %, 7 |
+
+O custo é pequeno. Compra de munição para o depósito, em % do PIB do ano:
+
+| | mundo, em pé | mundo, com os convocáveis | França, em pé | França, com os convocáveis |
+|---|---|---|---|---|
+| 1930 | 0,006 | 0,032 | 0,010 | 0,058 |
+| 1939 | 0,009 | 0,035 | 0,013 | 0,061 |
+| 1970 | 0,004 | 0,012 | 0,005 | 0,020 |
+| 2008 | 0,002 | 0,008 | 0,002 | 0,010 |
+| 2022 | 0,002 | 0,006 | 0,002 | 0,009 |
+
+- O maior custo entre os cinco países lidos é o soviético, 0,10 % do PIB em 1930. O estoque de munição do
+  mundo em 1939 passa de 0,06 para 0,20 % do PIB.
+- **O Congo e a Coreia continuam sem munição.** O teto não é o que os segura; a causa não foi estudada.
+- População, PIB e alfabetização não foram comparados nesta medida: com uma rodada de cada lado não se
+  separa a regra do acaso.
 
 ### Sem exército, sem encomenda (AE1 A, chave `no_army_no_orders`, desligada)
 
