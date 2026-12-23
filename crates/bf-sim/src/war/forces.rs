@@ -186,7 +186,25 @@ impl ForcesFile {
 /// training comes from the men's literacy at load ([`apply_quality`]).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct QualityFile {
+    /// Per mille for an army no source covers: a design value, the same for all. Absent: full
+    /// equipment.
+    #[serde(default)]
+    pub without_source: Option<u16>,
     pub countries: Vec<ArmyQuality>,
+}
+
+impl QualityFile {
+    /// The equipment share of a country's army: its row, or the value for an army without a source.
+    pub fn share(&self, tag: &str) -> laplace_schelling::Fixed {
+        let per_mille = self
+            .countries
+            .iter()
+            .find(|q| q.tag == tag)
+            .map(|q| q.equipment)
+            .or(self.without_source)
+            .unwrap_or(1000);
+        laplace_schelling::Fixed::from_ratio(i64::from(per_mille.min(1000)), 1000)
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -224,13 +242,7 @@ pub fn apply_quality(
     }
     for (ci, cw) in world.war.countries.iter_mut().enumerate() {
         let Some(tag) = tags.get(ci) else { continue };
-        let share = quality
-            .countries
-            .iter()
-            .find(|q| &q.tag == tag)
-            .map_or(Fixed::ONE, |q| {
-                Fixed::from_ratio(i64::from(q.equipment.min(1000)), 1000)
-            });
+        let share = quality.share(tag);
         let lit = literate
             .get(ci)
             .filter(|l| l.1 > 0)
@@ -257,7 +269,7 @@ pub fn apply_quality(
 /// A newer generation, or the doctrine's research industrial, is the modernization that ends it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Standard {
-    /// By market index: the equipment share of `forces_quality.ron` (1 without a row).
+    /// By market index: the equipment share of `forces_quality.ron` ([`QualityFile::share`]).
     pub share: Vec<laplace_schelling::Fixed>,
     /// (country, unit type, generation of 1925), sorted: the generations the armies started on.
     pub gens: Vec<(u16, u16, u8)>,
@@ -273,19 +285,7 @@ impl Standard {
         tags: &[String],
         doctrine: Option<u16>,
     ) -> Self {
-        use laplace_schelling::Fixed;
-        let share = tags
-            .iter()
-            .map(|t| {
-                quality
-                    .countries
-                    .iter()
-                    .find(|q| &q.tag == t)
-                    .map_or(Fixed::ONE, |q| {
-                        Fixed::from_ratio(i64::from(q.equipment.min(1000)), 1000)
-                    })
-            })
-            .collect();
+        let share = tags.iter().map(|t| quality.share(t)).collect();
         let mut gens: Vec<(u16, u16, u8)> = start
             .countries
             .iter()
