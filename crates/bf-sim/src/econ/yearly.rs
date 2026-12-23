@@ -75,6 +75,8 @@ pub struct Yearly {
     pub by_level: bool,
     /// TR1 (`Switches::family_hours_unpaid`): see [`SwitchRule::family_hours`].
     pub family_hours: bool,
+    /// `Switches::switch_by_real_loss`: see [`SwitchRule::real_loss`].
+    pub real_loss: bool,
 }
 
 pub struct YearlyChanges {
@@ -135,6 +137,7 @@ impl System<GameWorld> for Yearly {
                     scarcity: self.scarcity,
                     by_level: self.by_level,
                     family_hours: self.family_hours,
+                    real_loss: self.real_loss,
                 },
                 world,
                 year,
@@ -464,11 +467,25 @@ pub struct SwitchRule {
     /// TR1 (`Switches::family_hours_unpaid`): a farm weighing a method counts no wage for the
     /// peasants it already has, on either side of the comparison.
     pub family_hours: bool,
+    /// `Switches::switch_by_real_loss`: a plant that loses money weighs a new method against what
+    /// it loses, not against zero ([`worth_switching`]).
+    pub real_loss: bool,
 }
 
 /// What the switches decide: the methods the plants run next, the equipment ordered by market,
 /// and the levels that wait for it (`Switches::switch_by_level`).
 type Switched = (Vec<Vec<u8>>, Vec<Orders>, Vec<Switching>);
+
+/// Whether a method that scores `new` (`monthly::method_score`) beats the one in use, `current`,
+/// by [`SWITCH_MARGIN`]. A plant that loses money compares with zero, so it stays on its method
+/// until another one earns; with `real_loss` (`Switches::switch_by_real_loss`) it moves as soon
+/// as the other one cuts the loss by the same margin.
+pub fn worth_switching(new: Fixed, current: Fixed, real_loss: bool) -> bool {
+    if real_loss && current.is_negative() {
+        return new > current - current * (SWITCH_MARGIN - Fixed::ONE);
+    }
+    new > current.max(Fixed::ZERO) * SWITCH_MARGIN
+}
 
 /// The methods the plants run next and the equipment the switches order, by market. `cohort`:
 /// only the regions whose index is that month modulo 12 look at their methods (the others keep
@@ -558,13 +575,11 @@ fn method_switches(
                     ) {
                         Some((mi, profit))
                             if mi != p.method
-                                && super::monthly::method_score(
-                                    &b.methods[mi as usize],
-                                    profit,
-                                ) > super::monthly::method_score(
-                                    &b.methods[p.method as usize],
-                                    current.max(Fixed::ZERO),
-                                ) * SWITCH_MARGIN =>
+                                && worth_switching(
+                                    super::monthly::method_score(&b.methods[mi as usize], profit),
+                                    super::monthly::method_score(now, current),
+                                    rule.real_loss,
+                                ) =>
                         {
                             Some((mi, profit - current))
                         }

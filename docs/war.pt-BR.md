@@ -1641,10 +1641,22 @@ China, com 1,6 milhão no papel, pesa mais que qualquer outro exército.
   câmbio de meio a um dólar americano, sobre 1,6 milhão de homens, fica abaixo do piso.
 - **As libras dos Domínios** (Austrália, Nova Zelândia, África do Sul) não estão na tabela de câmbio:
   usam a esterlina, marcado como estimativa.
-- **Sem linha, entrando cheios (dependência anotada):** os que o Year-Book traz sem orçamento (URSS,
-  Polônia, Romênia, Grécia, Estônia, Letônia, Albânia, Luxemburgo, Brasil) e os que ele não traz
-  (Turquia, Portugal, Lituânia, Uruguai, México, Pérsia, Iraque, Sião, Irlanda). Austrália e Suíça
-  não têm exército em serviço no `forces.ron` e também ficam sem linha.
+- **O que o Year-Book não traz com orçamento** vem do *Statesman's Year-Book*, edições de 1928 e, para
+  Brasil, México e Portugal, de 1923. São 17 linhas, pela mesma conta: URSS, Polônia, Romênia, Turquia,
+  Grécia, Albânia, Estônia, Irlanda, Pérsia, Brasil, México, Portugal e cinco países com efetivo em
+  `forces_minor.ron` (Bolívia, Colômbia, Cuba, Guatemala, Egito). A África do Sul tem linha pelo Year-Book.
+  Aqui o orçamento é dividido pelo efetivo que a mesma edição dá, e não pelos homens do `forces.ron`.
+- **As linhas mais fracas** (a ressalva está em cada uma, em `estimate`):
+  - **URSS** (cheia): orçamento de 1927–28 no câmbio oficial, dois a três anos depois de 1925;
+  - **Polônia** (0,44): orçamento de 1928–29 e efetivo de 1927. A mesma página cita 84,3 milhões de zlotys
+    para 1926. Não foi usado: o efetivo não é desse ano, e o valor é um oitavo do de 1928–29;
+  - **Turquia** (0,52): a libra de papel entra a "cerca de um oitavo" da de ouro, como a fonte diz;
+  - **México** (cheio): efetivo nominal, que a própria fonte julga bem acima do real.
+- **Sem fonte, 18 exércitos em serviço:** Letônia, Lituânia, Luxemburgo, Uruguai, Iraque, Sião, Honduras,
+  El Salvador, Nicarágua, Costa Rica, Haiti, República Dominicana, Equador, Peru, Paraguai, Afeganistão,
+  Nepal e Etiópia. O campo `without_source` dá a todos um só valor de desenho. Hoje ele não está escrito,
+  e eles entram cheios, como antes; o valor sai da medida de 200 contra 831 ‰ (o piso e a mediana de quem
+  tem fonte e não tem limite de tratado).
 
 **O padrão de 1925 (atrás de `forces_1925_standard`, desligada; IA10 do dono, 2026-12-01).** Só a
 qualidade, o atraso de 1925 some em poucos anos: a regra de paz repõe o equipamento que falta em
@@ -1664,8 +1676,25 @@ de 1931 (a razão China/Japão de 7.483 ‰, a mesma de sem a qualidade). Com a 
 - O `forces.ron` cobre 44 dos 83 países. O *Armaments Year-Book* de 1924 não traz nenhum dos de fora
   (Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador, Abissínia, Guatemala,
   Honduras, Libéria, Nepal, Nicarágua, Peru, Paraguai, El Salvador, Venezuela, Afeganistão,
-  Mongólia; conferido no sumário, pp. 825–844). Ficam sem exército, como dependência anotada.
-- Só a Etiópia ganha linha, com fonte própria: a Guarda Imperial, 5 mil homens (Ayele, *The
+  Mongólia; conferido no sumário, pp. 825–844).
+- **Desde 2026-12-23, 18 países têm linha** (AE1, parte B1), só com a força permanente. Dezessete vêm do *The Statesman's
+  Year-Book* (edição de 1928; Nicarágua, a de 1922), lidos na imagem da página, que cada linha cita:
+
+  | país | homens | país | homens | país | homens |
+  |---|---|---|---|---|---|
+  | Afeganistão | 25.000 | Peru | 9.445 | Haiti (gendarmaria) | 2.720 |
+  | Nepal | 20.000 | Equador | 8.215 | Honduras | 2.597 |
+  | Egito | 13.640 | Bolívia | 8.000 | Paraguai | 2.370 |
+  | Cuba | 12.559 | Colômbia | 6.386 | Nicarágua | 2.000 |
+  | Guatemala (teto de tratado) | 5.200 | El Salvador | 3.000 | África do Sul | 1.506 |
+  | República Dominicana (polícia nacional) | 3.000 | Costa Rica | 325 | | |
+
+  - Islândia e Panamá não tinham exército, segundo a mesma fonte.
+  - Venezuela e Libéria aparecem na fonte sem um total do exército, e ficam sem linha.
+  - **Sem fonte, que não é o mesmo que sem exército:** San Marino, Mônaco, Liechtenstein, Andorra, Danzig, Tibete, Butão,
+    Hejaz, Nejd, Iêmen, Omã, Kuwait, Transjordânia, Terra Nova, Sarre, Mongólia e Tuva.
+  - Reserva, milícia e irregulares ficam de fora. Medida pendente; a chave segue desligada.
+- A Etiópia tem fonte própria: a Guarda Imperial, 5 mil homens (Ayele, *The
   Ethiopian Army*, 2014, p. 6, via Wikipédia), marcada como estimativa; as levas dos ras ficam para
   quando houver reserva que a IA convoca.
 - **O que está abaixo foi medido com o dado antigo,** tirado do Correlates of War e removido
@@ -1921,9 +1950,10 @@ vezes treino), em % do maior.
 | desligada | China 100 | França 44 | URSS 33 | Polônia 17 | Itália 16 | Japão 15 | Espanha 14 | Índia 13 | Holanda 11 | Reino Unido 10 |
 | ligada | França 100 | URSS 54 | Japão 46 | Polônia 42 | Itália 41 | Espanha 31 | Reino Unido 30 | EUA 26 | Tchecoslováquia 24 | Alemanha 20 |
 
-- Medido com o dado do *Armaments Year-Book* (a China fica em 11º, 19). URSS e Polônia entram cheias, sem orçamento no Year-Book.
+- Medido com o dado do *Armaments Year-Book* (a China fica em 11º, 19). A medida é
+  de antes das linhas do *Statesman's Year-Book*: nela, URSS e Polônia ainda entram cheias.
 - Ligada, a régua separa o que se esperava: a França é o maior exército da Europa; a URSS e a
-  Polônia ficam altas porque entram cheias (sem orçamento no Year-Book); Japão e Itália vêm
+  Polônia ficam altas porque entravam cheias (hoje a Polônia tem 0,44); Japão e Itália vêm
   depois; a China cai de 1º para 11º.
 - A Espanha (31) fica alta: o gasto da guerra do Marrocos entra como equipamento.
 - **China contra Japão:** desligada, a China tem 6,7 vezes o poder do Japão; ligada, 0,41. Com a
@@ -2745,6 +2775,61 @@ partes por mil; dados em `bf-study-data/war-cal/qp1/seeds`):
   efeito da regra (t de 2,6 contra o corte de 2,8 a 5 %).
 - **O soldo é o que muda de forma estável:** em 1970 nenhum dos 45 países com exército paga menos de 15 % do
   soldo cheio, nos cinco pares. O menor é o Iraque, com 17 %, nas quatro sementes novas.
+
+### O passo da paz, medido (chave `peace_budget_pace`, desligada)
+
+A regra está em `docs/ai.pt-BR.md` ("O passo da paz"): em paz, o orçamento militar da IA anda no ritmo que a
+IA5 aprovou, 0,5 ponto do PIB por ano. Aqui fica o que ela faz no jogo.
+
+**A medida** (2026-12-23): perfil rd1 com e sem a chave, 5 pares de 60 anos e 3 pares de 101 anos. O critério
+foi escrito antes de rodar. Fora do acaso é |t| > 2,8 com 5 pares e |t| > 4,3 com 3.
+
+**Resultado: não passou.** Falhou na população em 1984 e no ritmo máximo. Por isso a chave fica fora do rd1.
+
+| mundo | rd1 | com a chave | diferença | t |
+|---|---|---|---|---|
+| população em 1984 (mi) | 5.179 | 5.171 | −8,06 (−0,16 %) | −3,1 |
+| PIB em 1984 (tri) | 46,19 | 46,49 | +0,30 | +4,7 |
+| expectativa de vida em 1984 | 62,08 | 61,90 | −0,185 | −2,4 |
+| dívida em 1984 (% do PIB) | 29,53 | 29,58 | +0,05 | +0,3 |
+| bens militares em 1984 (% do PIB) | 0,919 | 1,208 | +0,29 | +18,1 |
+| população em 2022 (mi), 3 pares | 8.065 | 8.052 | −12,2 | −1,1 |
+| PIB em 2022 (tri), 3 pares | 103,3 | 103,6 | +0,36 | +1,7 |
+| bens militares em 2022 (% do PIB), 3 pares | 0,875 | 1,272 | +0,40 | +35,7 |
+
+**População: em 101 anos o resultado é inconclusivo.**
+- Em 2025 os três pares dão −32,9, −11,5 e +8,6 milhões. Não dá para dizer se a perda de 1984 cresce, para ou
+  volta.
+- Em 1984, nos 5 pares, quase toda a perda é da URSS: −7,8 de −8,06 milhões. Ela tem menos nascimentos, e também
+  menos mortes, mais renda e mais alfabetizados. A leitura provável é uma transição demográfica um pouco
+  adiantada; a causa não foi isolada.
+- Os mortos em guerra são os mesmos nos dois lados: 3 mil por rodada de 101 anos.
+
+**Quem gasta** (bens e soldo, % do PIB, 5 pares, rd1 → com a chave):
+
+| | 1930 | 1938 | 1950 | 1984 |
+|---|---|---|---|---|
+| Japão | 2,06 → 1,40 | 1,87 → 4,13 | 1,58 → 4,01 | 1,51 → 6,00 |
+| Alemanha | 1,76 → 1,35 | 1,13 → 0,50 | 0,98 → 1,01 | 0,82 → 1,40 |
+| Reino Unido | 1,94 → 1,64 | 1,86 → 1,62 | 1,65 → 2,01 | 1,05 → 1,81 |
+| França | 2,47 → 2,04 | 2,17 → 2,01 | 1,78 → 2,05 | 1,96 → 1,94 |
+| mundo | 1,74 → 1,36 | 1,71 → 1,49 | 1,39 → 1,51 | 1,17 → 1,48 |
+
+- **O rearmamento dos anos 1930 não aparece.** Só o Japão se arma. Em janeiro de 1938 a meta alemã é de 0,3 a
+  0,4 % do PIB e a francesa, de 1,3 %: falta motivo, e não ritmo.
+- **O Japão chega a 6,1 a 6,6 % do PIB em bens militares em 2025.** A China é o seu maior rival em todos os anos
+  desde 1931, e o poder relativo do Japão cai enquanto o dela fica parado. O dinheiro sai das outras compras
+  do Estado: em 2021–25, bens militares +5,1 pontos do PIB e bens civis −4,5.
+
+**Limites conhecidos:**
+- **A parcela militar cresce com o orçamento entre dois planos.** A alavanca é uma parte do orçamento de bens. Se
+  o orçamento cresce mais que o PIB, o gasto militar sobe junto, sem plano. No Japão, de janeiro de 1931 a
+  julho de 1936, isso dá cerca de 0,6 ponto dos 3,4 que o gasto subiu (estimativa, uma rodada): 0,62 ponto por ano,
+  contra 0,5 da regra.
+- **A abertura de 1925:** o orçamento de bens da URSS mais que dobra entre janeiro e abril, e o gasto militar vai de
+  1,9 a 6,1 % do PIB. Acontece também sem a chave, e mais forte.
+- **Bolívia e Libéria, sem explicação:** em 2025, com a chave, a Bolívia termina com 2,8 milhões de pessoas a mais
+  (+12 %) e a Libéria com 2,3 milhões a mais (+39 %), na média de 3 pares.
 
 ### O teto do depósito (D2, chave `depot_cap`, desligada)
 

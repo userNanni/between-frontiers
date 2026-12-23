@@ -56,7 +56,8 @@ fn nuclear_finish() {
             let c = w.countries.iter().position(|(_, c)| c.tag == tag).unwrap();
             w.war.countries[c].formations.push(bf_sim::war::Formation {
                 unit: mil.unit(key).unwrap(),
-                generation: 0,
+                // Thermonuclear warheads, the arsenals that deter.
+                generation: u8::from(key == "nuclear_warhead"),
                 elements: Fixed::from_int(n),
                 colonial: false,
                 called_up: false,

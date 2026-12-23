@@ -318,7 +318,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "forces_1925_minor",
-        "A Etiópia, sem exército no dado de 1925, começa com a sua guarda permanente; os outros países sem exército no Armaments Year-Book da Liga seguem sem.",
+        "Dezoito países sem exército no dado de 1925, como Cuba, Peru, Egito e Afeganistão, começam com a sua força permanente; os que não têm fonte seguem sem.",
     ),
     (
         "forces_1925_quality",
@@ -473,8 +473,16 @@ const SWITCHES: &[(&str, &str)] = &[
         "A mesa de negociação: o outro país responde às propostas, faz contrapropostas e pode denunciar acordos.",
     ),
     (
+        "new_level_family_hours",
+        "A fazenda nova escolhe o método pela conta da `family_hours_unpaid`: não conta salário para os camponeses parados que vão trabalhar nela. Só age com aquela chave.",
+    ),
+    (
         "no_army_no_orders",
         "Em paz, o país sem nenhuma tropa e sem encomenda de tropa não compra armas para o depósito, e a meta militar da IA dele desce a zero no ritmo de sempre. Em guerra a regra não vale: quem perdeu o exército continua podendo se rearmar. O que já está no depósito fica e se desgasta. Desligada, esse país gasta o teto militar inteiro em armas que ninguém usa.",
+    ),
+    (
+        "peace_budget_pace",
+        "Em paz, o gasto militar da IA anda no ritmo que a regra dele diz: sobe até meio ponto do PIB por ano e desce um décimo da distância por mês. Precisa de `ai_budget`. Desligada, o passo do mês arredonda para zero: o gasto quase nunca sobe em paz e para de cair antes de chegar à meta.",
     ),
     (
         "occupation_resistance",
@@ -637,12 +645,20 @@ const SWITCHES: &[(&str, &str)] = &[
         "A fazenda ou a fábrica troca de método nível por nível, e cada nível só muda quando a máquina dele é entregue. Desligada, o estado inteiro muda no dia em que encomenda as máquinas.",
     ),
     (
+        "switch_by_real_loss",
+        "A fazenda ou a fábrica que dá prejuízo troca de método quando o outro perde claramente menos. Desligada, ela só troca quando o outro dá lucro.",
+    ),
+    (
         "threat_orders",
         "A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente.",
     ),
     (
         "tractor_cost_by_source",
         "A fazenda com trator gasta por ano a máquina e o combustível que os levantamentos dos EUA nos anos 50 acharam, na medida da terra que trabalha. Desligada, a máquina e o combustível custam quase nada.",
+    ),
+    (
+        "tractor_hands_by_source",
+        "A fazenda que troca o animal pelo trator dispensa 24 % dos braços, a mediana dos levantamentos. Desligada, dispensa 54 %.",
     ),
     (
         "tractor_harvest_by_source",

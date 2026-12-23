@@ -1,0 +1,260 @@
+# Gente por terra: por que o país pobre não vira a chave (estudo, 2026-12-23)
+
+Pergunta: por que a Índia e a China trocam o braço pelo trator tão cedo quanto os EUA, e por que já em 1925
+há tanta gente na roça própria? Nenhuma regra nem dado mudou.
+
+**Resposta curta.** O jogo tem a gente e a terra certas em cada país, mas toda fazenda à mão tem os mesmos 975
+postos em 50 km², da Argentina ao Japão. Quem não cabe vai para a roça própria, que não disputa salário com a
+fazenda, então o salário do campo não cai onde sobra gente. E a produtividade alta dos EUA entra como colheita
+maior por km², quando na fonte ela é mais terra por braço.
+
+Cada número traz a origem: **fonte**, **medido** (rodada `rd1` de estudo, janeiro de 1925, uma repetição, sem
+código novo) ou **conta** (cálculo deste estudo sobre os outros dois).
+
+## 1. O dado
+
+Braços ativos no campo por km² de lavoura. A coluna da fonte também é *conta*: nenhuma fonte aberta que lemos
+publica a divisão pronta. No jogo, braço é 0,4 da gente camponesa, diarista e dona de terra; a lavoura é a do
+`land.ron`.
+
+| | fonte | faixa | jogo, toda a lavoura | jogo, num nível de grão à mão |
+|---|---:|---:|---:|---:|
+| Japão | 243 | 220–243 | 214 (com Coreia e Taiwan) | 19,5 |
+| Egito | 193 | 180–193 | 231 | 19,5 |
+| China | 163 | 163–200 | 136 | 19,5 |
+| Índia britânica | 64 | 62–85 | 57 | 19,5 |
+| Brasil | 60 | 50–60 | 187 | 19,5 |
+| Alemanha | 50 | 48–50 | 33 | 19,5 |
+| França | 36 | 33–39 | não separa as colônias | 19,5 |
+| EUA | 8,3 | 6,7–8,3 | 8,8 | 19,5 |
+| Argentina | 6,4 | frágil | 6,5 | 19,5 |
+
+- **A gente e a terra estão perto da fonte** em sete dos oito países que dá para comparar (a Alemanha fica um
+  terço abaixo). A exceção é o Brasil: o `land.ron` tem 41 mil km² de lavoura, e o censo brasileiro de 1920 tem 66 mil (188 mil em 1940).
+- **O nível é que não acompanha.** Ele emprega o dobro da fonte nos EUA e um oitavo dela na China. No arroz
+  o nível tem 25 km² e emprega 39 por km².
+- A fonte conta floresta e pesca junto e registra a mulher da família de modo muito diferente em cada país. Os
+  anos também variam (de 1930 a 1947). Serve para a ordem de grandeza, não para acertar a segunda casa.
+
+### Faltam fazendas nos EUA
+
+| | níveis à mão | valor por nível, a preço-base (Índia = 1) | níveis de grão, milho, arroz e beterraba | terra desses níveis, no máximo | trigo + milho + arroz em 1925, fonte |
+|---|---:|---:|---:|---:|---:|
+| EUA | 4.555 | 4,4 | 1.585 | 79 mil km² | 626 mil km² |
+| Índia britânica | 14.606 | 1,0 | 5.533 | 277 mil km² | 458 mil km², sem o milho |
+
+Os EUA usam 4 % da sua lavoura com essas quatro fazendas (*conta*: 50 km² por nível). A montagem de 1925 calcula
+uma produtividade por país e a multiplica pela colheita do nível; com colheita maior, bastam menos níveis.
+A colheita por hectare da época não era essa:
+
+| Quintais por hectare, média 1920–24, fonte | trigo | milho | arroz |
+|---|---:|---:|---:|
+| EUA | 9,9 | 17,8 | 19,8 |
+| Índia | 7,9 | 8,8 | 14,7 |
+| Japão | 12,5 | 16,4 | 33,9 |
+| Egito | 17,0 | 21,7 | 28,4 |
+| Alemanha | 16,7 | – | – |
+| França | 13,8 | 10,5 | – |
+| Argentina | 8,2 | 16,0 | – |
+| Brasil | 12,6 | 16,7 | 19,1 |
+
+No trigo, o hectare americano rendia 1,25 vez o indiano, e não 4,4. A comparação de 4,4 mistura todas as
+fazendas à mão, com misturas de cultura diferentes; a distância é grande demais para vir só disso.
+
+Os números foram conferidos na imagem das páginas do anuário do Instituto Internacional de Agricultura. No trigo do
+Japão, o anuário publica 12,5, mas a produção dividida pela área da mesma tabela (7.260 ÷ 497) dá 14,6; a tabela
+acima usa o publicado. A China não aparece nessas páginas.
+
+## 2. O mecanismo
+
+**Por que há tanta roça própria já em 1925.** São duas contas, uma em cada ponta:
+
+| | braços no campo (milhões) | postos em fazenda (milhões) | postos por braço | reserva que a regra faz |
+|---|---:|---:|---:|---:|
+| EUA | 16,0 | 4,1 | 26 % | 10 % |
+| Alemanha | 6,8 | 2,1 | 31 % | 10 % |
+| Argentina | 1,1 | 0,5 | 48 % | 10 % |
+| Japão | 15,2 | 3,3 | 22 % | 43 % |
+| Egito | 3,3 | 0,45 | 14 % | 73 % |
+| Brasil | 7,7 | 1,15 | 15 % | 78 % |
+| Índia britânica | 91,6 | 13,9 | 15 % | 80 % |
+| China | 135,5 | 16,4 | 12 % | 80 % |
+
+1. **País pobre: a regra reserva.** `econ/setup.rs` põe em fazenda uma parte da gente do campo igual à renda por
+   pessoa dividida por 6.000, entre 20 % e 90 %. O resto vai para a roça própria. É valor de desenho, sem fonte.
+2. **País rico: falta posto.** A reserva é de 10 %, mas as poucas fazendas, de colheita alta, não ocupam os
+   outros 90 %. Toda sobra de gente do estado entra como camponês, inclusive a que não é do campo.
+
+**Por que o salário do campo não cai sozinho.**
+
+- **A gente por nível é fixa** (`methods.jobs`). Mais braços no estado não entram na fazenda nem baixam o que ela
+  paga.
+- **A sobra sai do mercado.** Quem não tem posto planta para comer (`week::subsistence_food`) e não aparece na
+  conta de salário nenhuma.
+- **O salário que decide o método é um só por país** (`monthly::wages_and_hands`): a média de quem tem emprego,
+  cidade incluída.
+
+| Por braço e por semana, julho de 1926 (medido) | campo pago | cidade | média | campo ÷ média |
+|---|---:|---:|---:|---:|
+| EUA | 184,7 | 421,1 | 366,4 | 0,50 |
+| Japão | 83,8 | 142,1 | 123,7 | 0,68 |
+| Índia britânica | 50,0 | 80,5 | 68,4 | 0,73 |
+| China | 45,9 | 78,0 | 65,8 | 0,70 |
+
+Dentro da fazenda a Índia paga 50 por semana; na roça própria, com a comida contada, a mesma pessoa tem 9
+(*conta*). Nada liga os dois valores.
+
+**O que a literatura diz.**
+
+- Lewis (1954): onde sobram braços, o piso do salário é o que o lavrador médio colhe, e o emprego fora paga
+  30 % ou mais acima disso. No jogo a fazenda indiana paga mais de cinco vezes.
+- Dobrar os braços na mesma terra não dobra a colheita. A elasticidade fica perto de 0,4 em 38 países em 1960
+  (Hayami e Ruttan, 1969) e no Japão de 1930–35 (Akino e Hayami, 1973). *Conta*: 32 % a mais por hectare e 34 % a
+  menos por braço.
+- Boserup (1965): mais gente leva a cultivo mais intenso. Não achamos texto aberto, então não tiramos número.
+- Se havia braço totalmente ocioso é disputado. Sobre a gripe de 1918 na Índia, Donaldson e Keniston não veem o
+  salário rural mudar, e Fenske e outros veem subir. Por isso nenhum degrau supõe braço de produto zero.
+- **A elasticidade serve para a mudança, não para o ponto de partida.** Sozinha, ela daria aos EUA metade da
+  colheita por hectare da Índia, quando a fonte dá 1,25 vez. O nível de 1925 tem de vir da tabela de colheitas.
+
+## 3. Degraus, do menor ao maior
+
+Cada um em chave própria, desligada e neutra. Vale para qualquer país, sem fator por país.
+
+| Degrau | O que faz | Mapa de 1925 | O que o jogador vê |
+|---|---|---|---|
+| **GT0** (escrito, sem medida) `new_level_family_hours`, `tractor_hands_by_source` | o nível novo escolhe o método com a mesma conta da troca; o trator dispensa 24 % dos braços, como na fonte | não muda | na obra, o método escolhido e as horas da família que pesaram |
+| **GT1** salário do campo | a escolha do método na fazenda usa o que o campo paga, média móvel de 12 meses, em vez da média do país | não muda | salário do campo ao lado do da cidade, por estado |
+| **GT2** fazenda de 1925 pela terra | a colheita por nível vem da tabela da época; os postos por nível vêm dos braços e da lavoura do estado; a família come da própria colheita e vende o resto | muda, tabela abaixo | braços por km², colheita por hectare, terra em uso e terra livre |
+| **GT3** gente que entra e sai | a cada mês uma parte pequena da sobra entra na fazenda, ou sai para a cidade; a colheita cresce com 0,4 e o ganho por braço cai | igual ao GT2 | a pressão sobre a terra subindo ou caindo, e o salário que ela puxa |
+| **GT4** roça própria é o que sobra | acaba a reserva por renda; roça própria só onde há terra livre | igual ao GT2 | três grupos separados: na fazenda, na roça própria, sem terra |
+
+- **GT1 sozinho não resolve.** O campo já paga relativamente menos nos EUA (0,50) que na Índia (0,73). Com um
+  salário do campo de 0,3 imposto por igual, a sonda anterior pôs a troca americana antes da indiana, mas com
+  poucos tratores (68 mil em 1935, contra cerca de 1 milhão na vida real). Vale medir, não ligar só.
+- **GT2 é o degrau que conserta a causa e o mais caro.** Colheita e postos têm de mudar juntos: só a colheita
+  exigiria mais braços do que os EUA têm (*conta*: 26 mil níveis de 975 postos são 25 milhões). A parte difícil é
+  a comida: hoje a da roça própria fica fora da fazenda, e contá-la duas vezes inflaria a colheita do mundo.
+- **GT3 precisa de ritmo com fonte.** Não temos; é a primeira busca, se o degrau for aprovado.
+
+### O que o GT2 mudaria no mapa (tudo conta, nada medido)
+
+Conta com a gente e a lavoura que o jogo já tem e toda a lavoura em fazenda de 50 km². É o caso extremo.
+
+| | postos por nível: hoje → GT2 | camponeses sem fazenda: hoje → GT2 | ganho do braço por semana: hoje → GT2 |
+|---|---:|---:|---:|
+| EUA | 975 → 440 | 78 % → perto de 0 | 185 → cerca de 115 |
+| Índia britânica | 975 → 2.850 | 87 % → perto de 0 | 50 → cerca de 17 |
+| China | 975 → 6.800 | 90 % → perto de 0 | 46 → cerca de 7 |
+
+- **População por ofício:** o total de camponeses não muda; muda quem tem fazenda.
+- **Produção:** a meta é o mesmo total de 1925. Os EUA passam a ter várias vezes mais níveis, cada um com
+  colheita menor; a Índia, mais gente em cada nível.
+- **Renda:** a distância entre o braço americano e o indiano sobe de 3,7 para cerca de 7 vezes. A média do país
+  fica quase igual, porque a renda alta de poucos se reparte entre todos. O valor da China fica igual ao da comida
+  da roça própria de hoje (6,5): lá o nível precisa render mais, e a colheita chinesa ainda falta na tabela.
+- **Preço da comida:** deve ficar perto do atual se a produção total ficar. É a primeira coisa a medir.
+- **Trator:** por nível, a máquina disputa com 440 braços caros nos EUA e 2.850 baratos na Índia. Só o preço do braço
+  não garante a ordem; a sonda mede.
+
+## 4. O que isso diz sobre o atraso depois de 1950
+
+Medido no `rd1` de 101 anos, uma rodada: a China e a Índia param cedo em 200 a 280 níveis modernos por milhão de
+habitantes, e quem cresce chega a 440–570 até 1960. A informalidade sobe de 63 para 88 % do emprego na China e de
+59 para 79 % na Índia. A alfabetização não separa os grupos: em 1950 a Turquia, que cresce, tem 21 %, e a China,
+35 %. Gente por terra explica o salário e o trator, e pode explicar parte da informalidade. **Não está provado que
+explique a renda de 2022.** A porta que fecha a obra nesses países é a demanda, e ela é sintoma de renda que cresce
+pouco (`closed-doors.pt-BR.md`). A reforma chinesa de 1978 é dependência política, não meta.
+
+## 5. Os achados da guerra e a RC1
+
+**O hospital parece forte demais (HS1).** Medido no Nepal de 1984, com 42 % de alfabetizados: 12 a 14 anos de vida
+a mais. A fórmula (`demography::health`) usa o maior valor entre hospital e escola para dizer quanto do remédio
+moderno chega; com pouca escola, só o hospital libera tudo.
+
+- *Conta*: ir de nenhum hospital à cobertura completa vale de 14 a 18 anos com 35 % de escola e medicina moderna, e
+  8 a 11 com 70 %.
+- Fonte: tudo o que não era renda, alfabetização e comida somou 8,7 anos entre 1940 e 1970, com vacina e controle da
+  malária dentro (Preston, 1980).
+- Em dois povoados da Nigéria, o serviço de saúde sozinho baixou a mortalidade infantil em 20 %, e em 87 % com a
+  mãe instruída (citado por Ahonsi, 1992; é um caso só, de segunda mão).
+- Não achamos fonte que meça o hospital sozinho em anos de vida.
+- Conserto possível: o hospital sozinho libera 23 % (20 ÷ 87) do que falta, e a escola libera o resto. *Conta*:
+  6,5 a 9 anos em vez de 14 a 18.
+
+**O Estado pobre que baixa imposto (ES1).** `yearly_taxes` desce um degrau de 5 % da carga histórica por ano quando
+o juro é menor que 4 % da receita, a dívida menor que 40 % do PIB e o caixa maior que quatro meses e meio de
+receita. Não olha se faltam escola e hospital. A fonte dá razão a boa parte disso: em 51 países que cortaram gasto
+militar em 1985–92, o déficit caiu 2 pontos do PIB, o gasto não militar caiu 1,6 e às vezes o imposto caiu (Clements,
+Gupta e Schiff, 1997). Nos dez maiores cortes, porém, o gasto social subiu em média 2,1 pontos, nos sete com dado.
+
+**A parte da opção C da AE1 que vira escola.** Medida da guerra, 60 anos × 5: sem encomenda de armas, os 38
+países sem exército em 1925 ganham 3,7 pontos de alfabetizados até 1984. A dívida dos países sem soldado cai 5,8
+pontos do PIB.
+
+O grupo inteiro engana, porque a África do Sul sozinha responde por 0,82 do 1,35 ponto de imposto perdido. Medida
+nos mesmos 5 pares, em pontos do PIB dos países somados:
+
+| Média de 1925–84 | 38 países | sem a África do Sul | sem os 5 que mais gastavam em arma |
+|---|---:|---:|---:|
+| Arma que deixou de ser comprada | 1,91 | 1,76 | 0,51 |
+| Imposto | −1,35 | −0,73 | −0,09 |
+| Déficit | −0,62 | −0,66 | −0,28 |
+| Gasto civil | −0,05 | +0,38 | +0,14 |
+
+Os cinco são África do Sul, Etiópia, Afeganistão, Guatemala e Nepal. Sem a África do Sul, o dinheiro se divide em
+cerca de 40 % para imposto menor, 40 % para déficit menor e 20 % para gasto civil. Em 1984, nos 38 países, a
+alfabetização passa de 63,5 % para 67,2 %, a vida de 62,2 para 67,2 anos, e o PIB por pessoa cai de 6.437 para 6.179.
+
+Dentro do gasto civil, sem a África do Sul, escola, hospital, obra e juro sobem 0,74 juntos e as outras compras do
+Estado caem 0,38. Um par refeito com a sonda fiscal, de hash igual ao guardado, reparte esse 0,74: funcionamento de
+escolas e hospitais perto de +0,46, obras +0,37, juros −0,09. É um par só: serve para repartir o total, não para ler
+diferença pequena entre itens. As outras compras são serviços, transporte, papel e remédio. Não há arma nem depósito
+nelas: toda a compra de arma desses países era para o depósito e já está na primeira linha. Elas caem porque ficam com
+o que sobra do orçamento depois da folha, das escolas, das obras e dos juros, e a sobra encolhe com o imposto.
+
+**O imposto baixa e não volta.** A regra só sobe o imposto quando o juro passa de 12 % da receita ou o caixa fica
+negativo. O dinheiro da arma enche o caixa por alguns anos, o imposto desce, e continua embaixo depois que o caixa
+volta ao normal. Na África do Sul ele cai a 65 % da carga histórica até 1939 e fica ali até 1984. Isso já acontece no
+jogo de hoje, com a compra de arma: num par, 19 dos 38 países terminam abaixo da carga histórica, e nenhum subiu
+depois do ponto mais baixo.
+
+A leitura de todos os países, em 60 e 101 anos, e o motivo dos Estados Unidos estão em `docs/tax-floor.pt-BR.md`: em
+2025, 113 de 141 países ficam abaixo da carga histórica.
+
+**RC1, a comida da família como renda.** Hoje a tela e a DEP1 não contam o que a família planta para comer. O GT2
+depende da mesma conta: quando a roça própria virar fazenda, a comida precisa ter valor dos dois lados.
+
+## 6. Tabela de decisão
+
+| | Pergunta | Opções | Recomendada |
+|---|---|---|---|
+| **GT1** | A escolha do método na fazenda usa o salário do campo? | A: sim, chave desligada, medir junto do GT0. B: fica a média do país | A |
+| **GT2** | A fazenda de 1925 passa a ter a gente e a colheita da terra dela? | A: sim, desligada, depois de completar a tabela de colheitas e a lavoura do Brasil. B: só corrigir a colheita dos EUA. C: não mexer em 1925 | A |
+| **GT3** | A gente entra e sai da fazenda aos poucos, com ganho por braço decrescente? | A: sim, só depois do GT2 medido e de achar o ritmo na fonte. B: gente fixa em 1925 | A |
+| **GT4** | A roça própria vira só o que sobra? | A: sim, depois do GT3. B: fica a reserva por renda | A |
+| **RC1** | A comida da família conta como renda na tela e na DEP1? | A: sim, chave própria, desligada até medir. B: não | A, antes do GT2 |
+| **HS1** | O hospital sozinho libera menos remédio, e a escola o resto? | A: sim, desligada, medir nos países pobres. B: deixar como está | A, com a fonte fraca dita na regra |
+| **ES1** | O imposto que baixou num ano de caixa cheio deve voltar? | A: não mexer. B: não baixar enquanto falta escola. C: baixar como hoje, e subir um degrau por ano até a carga histórica quando o caixa deixa de sobrar, com o gatilho do corte medido contra o PIB ou o gasto (`docs/tax-floor.pt-BR.md`) | C, em chave própria, desligada até medir |
+
+Ordem: GT0 e RC1, GT1, GT2, GT3, GT4. HS1 é independente. O terceiro degrau do trator, que melhora ano a ano,
+continua parado até o GT2 fechar.
+
+## Fontes
+
+| Dado | Fonte |
+|---|---|
+| Lavoura (Ackerland) e ativos no campo: Índia, Japão, EUA, França, Alemanha; lavoura do Egito e da Argentina | [Statistisches Jahrbuch 1938](https://archive.org/details/per_statistisches-jahrbuch-fur-das-deutsche-reich_statistisches-jahrbuch-fr-das-deutsc_1938_57), p. 37*–41*, com área do Instituto Internacional de Agricultura |
+| Ativos do Egito, 1937 | [UN Statistical Yearbook 1948](https://archive.org/details/united-nations-statistical-yearbook_1948_1), p. 62 |
+| Ativos da Argentina, 1947 | [UN Statistical Yearbook 1955](https://archive.org/details/united-nations-statistical-yearbook_1955), p. 61 |
+| China, 1933 | [Maddison, *Chinese Economic Performance*](http://piketty.pse.ens.fr/files/Maddison07.pdf), p. 77, 114, 172 |
+| Brasil, 1920 e 1940 | [IBGE, Censo Agropecuário 1975](https://biblioteca.ibge.gov.br/visualizacao/periodicos/320/agro_1975_v14_br.pdf), confronto dos censos |
+| Área e colheita por hectare, 1909–25 | [Anuário do Instituto Internacional de Agricultura, reprodução](https://istmat.org/files/uploads/49491/5_strany_mira_-_proizvodstvo.pdf), tabelas 7, 13 e 14 |
+| Lewis 1954 | [texto](https://la.utexas.edu/users/hcleaver/368/368lewistable.pdf), p. 6–7 da reimpressão |
+| Hayami e Ruttan 1969; Akino e Hayami 1973 | [14272](https://ageconsearch.umn.edu/record/14272/files/p69-24.pdf), [13486](https://ageconsearch.umn.edu/record/13486/files/21546.pdf) |
+| Gripe de 1918 na Índia | [Donaldson e Keniston, preliminar](https://swlb1.aeaweb.org/conference/2020/preliminary/paper/THR2d53S), [Fenske e outros](https://warwick.ac.uk/fac/soc/economics/research/workingpapers/2020/twerp_1286_-_fenske.pdf) |
+| Preston 1980 | [NBER c9667](https://www.nber.org/chapters/c9667), p. 307 |
+| Ahonsi 1992, citando Orubuloye e Caldwell | [texto](https://archive.lib.msu.edu/DMC/African%20Journals/pdfs/social%20development/vol7no1/jsda007001008.txt), p. 79 |
+| Clements, Gupta e Schiff 1997 | [Finance & Development](https://www.imf.org/external/pubs/ft/fandd/1997/03/pdf/clements.pdf) |
+
+São referências citadas. Nenhuma tabela entrou em `data/`; antes disso falta conferir a licença de cada uma.

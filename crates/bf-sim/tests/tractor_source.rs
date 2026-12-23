@@ -1,6 +1,6 @@
-//! TR1, the tractor's cost and harvest by source (switches `tractor_cost_by_source` and
-//! `tractor_harvest_by_source`, off; docs/trades-1925.pt-BR.md, "O custo e a colheita do
-//! trator").
+//! TR1, the tractor's cost, harvest and hands by source (switches `tractor_cost_by_source`,
+//! `tractor_harvest_by_source` and `tractor_hands_by_source`, off; docs/trades-1925.pt-BR.md, "O
+//! custo e a colheita do trator" and "Os braços que o trator dispensa").
 
 use std::path::PathBuf;
 
@@ -80,6 +80,27 @@ fn the_tractor_alone_brings_no_harvest() {
             assert_eq!(own(a), own(b));
             assert_eq!(a.jobs, b.jobs);
         }
+    }
+}
+
+#[test]
+fn the_tractor_frees_a_quarter_of_the_hands() {
+    let (off, on) = (data(""), data("tractor_hands_by_source"));
+    let hands = |m: &Method| m.jobs.iter().map(|(_, n)| *n).sum::<i64>();
+    for (farm, _, _) in FARMS {
+        let by_hand = hands(method(&on, farm, "traditional"));
+        assert_eq!(by_hand, hands(method(&off, farm, "traditional")));
+        for key in ["mechanized", "fertilized"] {
+            let (a, b) = (method(&off, farm, key), method(&on, farm, key));
+            assert_eq!(hands(b), by_hand * 76 / 100);
+            assert_eq!((&a.inputs, &a.outputs), (&b.inputs, &b.outputs));
+        }
+        // The harvester and the herbicide of 1965 are another matter.
+        let (a, b) = (
+            method(&off, farm, "green_revolution"),
+            method(&on, farm, "green_revolution"),
+        );
+        assert_eq!(a.jobs, b.jobs);
     }
 }
 

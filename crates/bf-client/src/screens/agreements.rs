@@ -306,6 +306,18 @@ fn left(ui: &mut Ui, i18n: &I18n, x: &crate::agreements_view::ExitLine) {
     )));
 }
 
+/// A clause's own end, written as a date (the data keeps it as "1929-08-06").
+fn until(i18n: &I18n, iso: &str) -> String {
+    let mut n = iso.splitn(3, '-').map(str::parse::<u16>);
+    match (n.next(), n.next(), n.next()) {
+        (Some(Ok(year)), Some(Ok(month @ 1..=12)), Some(Ok(day @ 1..=31))) => date_long(
+            i18n,
+            laplace_schelling::calendar::Date::new(i32::from(year), month as u8, day as u8),
+        ),
+        _ => iso.to_owned(),
+    }
+}
+
 /// A breach's or a cause's value; the table prices clauses for the harmed later, until then it
 /// is zero and says so.
 fn value(i18n: &I18n, x: f64) -> String {
@@ -416,7 +428,7 @@ fn agreement(
             if let Some(u) = &c.until {
                 line = i18n.tr_args(
                     "agreements-clause-until",
-                    &[("line", arg(line)), ("until", arg(u.clone()))],
+                    &[("line", arg(line)), ("until", arg(until(i18n, u)))],
                 );
             }
             ui.add(

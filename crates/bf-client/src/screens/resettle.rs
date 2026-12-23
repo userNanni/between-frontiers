@@ -10,12 +10,12 @@ use bf_i18n::{Arg, I18n};
 use bf_ui_kit::theme::sans;
 use bf_ui_kit::tokens::{color, size, space};
 use bf_ui_kit::{Button, ButtonSize};
-use egui::{RichText, Ui};
+use egui::{RichText, Ui, vec2};
 
 use super::journal::Response;
 use crate::keys;
 use crate::text::{country_article, money, with_article};
-use crate::war_view::{Resettle, WarView};
+use crate::war_view::{Resettle, ResettleCandidate, WarView};
 use crate::world::World;
 
 fn arg(s: String) -> Arg<'static> {
@@ -85,10 +85,11 @@ pub fn show(
     let pct = |per_mille: f64| super::budget::pct(i18n, per_mille / 10.0, 1);
     let state = |s: u16| super::war::state_name(i18n, world, s);
     bf_ui_kit::title(ui, &i18n.tr_args("resettle-title", &names(i18n, r)));
+    bf_ui_kit::small(ui, &i18n.tr("resettle-basis"));
     bf_ui_kit::small(
         ui,
         &i18n.tr_args(
-            "resettle-basis",
+            "resettle-rule",
             &[
                 ("share", arg(pct(f64::from(r.share)))),
                 ("weeks", Arg::Num(f64::from(r.weeks))),
@@ -113,6 +114,7 @@ pub fn show(
     if r.candidates.is_empty() {
         bf_ui_kit::small(ui, &i18n.tr("resettle-candidates-none"));
     } else {
+        let width = ui.available_width();
         egui::Grid::new("resettle-candidates")
             .num_columns(6)
             .striped(true)
@@ -158,51 +160,13 @@ pub fn show(
                         st.confirming = Some(c.region);
                     }
                     ui.end_row();
+                    if st.confirming == Some(c.region) {
+                        second_step(ui, i18n, world, r, c, width, st, out);
+                        ui.end_row();
+                    }
                 }
             });
         bf_ui_kit::small(ui, &i18n.tr("resettle-candidates-note"));
-    }
-    // The second step: the costs of the state picked, again, and no way back.
-    if let Some(c) = st
-        .confirming
-        .and_then(|ri| r.candidates.iter().find(|c| c.region == ri))
-    {
-        bf_ui_kit::gap(ui, space::SM);
-        ui.add(
-            egui::Label::new(
-                RichText::new(i18n.tr_args(
-                    "resettle-confirm-explain",
-                    &[
-                        ("state", arg(state(c.state))),
-                        ("people", arg(i18n.int(c.people as i64))),
-                        ("weeks", Arg::Num(f64::from(r.weeks))),
-                        ("deaths", arg(i18n.int(c.deaths_year as i64))),
-                        ("cost", arg(money(i18n, c.cost))),
-                        ("rise", arg(i18n.decimal(c.rise / 10.0, 1))),
-                    ],
-                ))
-                .font(sans(size::SMALL))
-                .color(color::DANGER),
-            )
-            .wrap(),
-        );
-        let region = c.region;
-        ui.horizontal(|ui| {
-            let yes = Button::primary(&i18n.tr("resettle-confirm"))
-                .size(ButtonSize::Small)
-                .show(ui);
-            if yes.clicked() || keys::single(ui, "journal.resettle.yes", 'Y', yes.rect) {
-                out.resettle = Some(region);
-                st.confirming = None;
-                return;
-            }
-            let no = Button::ghost(&i18n.tr("journal-decision-cancel"))
-                .size(ButtonSize::Small)
-                .show(ui);
-            if no.clicked() || keys::single(ui, "journal.resettle.no", 'N', no.rect) {
-                st.confirming = None;
-            }
-        });
     }
     // After the order: each one under way or done.
     if !r.orders.is_empty() {
@@ -243,5 +207,70 @@ pub fn show(
                 }
             });
         bf_ui_kit::small(ui, &i18n.tr("resettle-orders-note"));
+    }
+}
+
+/// The second step, in the table just below the state picked: its costs again, and no way back.
+/// A grid has no cell across its columns, so the row takes the height drawn the frame before
+/// and the content is laid over the table's width.
+#[allow(clippy::too_many_arguments)]
+fn second_step(
+    ui: &mut Ui,
+    i18n: &I18n,
+    world: Option<&World>,
+    r: &Resettle,
+    c: &ResettleCandidate,
+    width: f32,
+    st: &mut ResettleUi,
+    out: &mut Response,
+) {
+    let id = egui::Id::unique("resettle-second-step");
+    let height = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or(72.0);
+    let (cell, _) = ui.allocate_exact_size(vec2(1.0, height), egui::Sense::hover());
+    let mut ui = ui.new_child(
+        egui::UiBuilder::new()
+            .id_salt("resettle-second-step")
+            .max_rect(egui::Rect::from_min_size(cell.min, vec2(width, height)))
+            .layout(egui::Layout::top_down(egui::Align::Min)),
+    );
+    let ui = &mut ui;
+    ui.add(
+        egui::Label::new(
+            RichText::new(i18n.tr_args(
+                "resettle-confirm-explain",
+                &[
+                    ("state", arg(super::war::state_name(i18n, world, c.state))),
+                    ("people", arg(i18n.int(c.people as i64))),
+                    ("weeks", Arg::Num(f64::from(r.weeks))),
+                    ("deaths", arg(i18n.int(c.deaths_year as i64))),
+                    ("cost", arg(money(i18n, c.cost))),
+                    ("rise", arg(i18n.decimal(c.rise / 10.0, 1))),
+                ],
+            ))
+            .font(sans(size::SMALL))
+            .color(color::DANGER),
+        )
+        .wrap(),
+    );
+    ui.horizontal(|ui| {
+        let yes = Button::primary(&i18n.tr("resettle-confirm"))
+            .size(ButtonSize::Small)
+            .show(ui);
+        if yes.clicked() || keys::single(ui, "journal.resettle.yes", 'Y', yes.rect) {
+            out.resettle = Some(c.region);
+            st.confirming = None;
+            return;
+        }
+        let no = Button::ghost(&i18n.tr("journal-decision-cancel"))
+            .size(ButtonSize::Small)
+            .show(ui);
+        if no.clicked() || keys::single(ui, "journal.resettle.no", 'N', no.rect) {
+            st.confirming = None;
+        }
+    });
+    let drawn = ui.min_rect().height();
+    if (drawn - height).abs() > 0.5 {
+        ui.data_mut(|d| d.insert_temp(id, drawn));
+        ui.ctx().request_repaint();
     }
 }

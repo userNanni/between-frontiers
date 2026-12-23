@@ -289,6 +289,10 @@
     // ordered buys nothing for the depot, and the AI's military target goes to zero. Off: its
     // whole military ceiling fills a depot nobody uses.
     no_army_no_orders: false,
+    // The AI's peace budget at the pace of its rule (`war::budget::peace_budget`; IA5: half a point
+    // of GDP a year up, a tenth of the gap a month down). Needs ai_budget. Off: a month's step
+    // rounds to zero, and in peace the budget hardly ever rises.
+    peace_budget_pace: false,
     // AE1a (`war::founding`): a colony that leaves by agreement takes its share of the metropole's
     // colonial troops, and a country born during the campaign raises its army a class each January
     // toward the median of the countries with its military law, within its budget. Off: it has no
@@ -341,9 +345,9 @@
     // `data/military/peace.ron` (`soldiers`). On since the PR that switched it, judged by the
     // eight-sample band of main (docs/war.pt-BR.md, "Chave").
     forces: true,
-    // The armies of 1925 that forces.ron leaves out (forces_minor.ron): the League's Armaments
-    // Year-Book 1924 has none of them; Ethiopia's standing army from its own sources. Read at
-    // load. Off: those countries start with no army.
+    // The armies of 1925 that forces.ron leaves out (forces_minor.ron): the standing forces
+    // of 18 countries, from The Statesman's Year-Book and, for Ethiopia, its own sources. Read at
+    // load. Off, and for the countries still without a source: no army.
     forces_1925_minor: false,
     // The quality of the armies of 1925 (`docs/war.pt-BR.md`, "Qualidade dos exércitos de 1925";
     // the owner's IA8): equipment by defence budget per soldier (the League's Armaments Year-Book
@@ -686,6 +690,9 @@
     // each when its equipment is delivered, and a new level runs the method it was built for.
     // Off: the whole plant changes on the day it orders the machines.
     switch_by_level: false,
+    // A farm or factory that loses money changes method when the other one loses clearly less
+    // (docs/trades-1925.pt-BR.md). Off: only when the other one earns.
+    switch_by_real_loss: false,
     // TR1 (docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as saved only the hands
     // it pays, not its peasants. Off: every hand a machine replaces counts as a wage saved.
     family_hours_unpaid: false,
@@ -694,6 +701,12 @@
     tractor_cost_by_source: false,
     // TR1: no extra harvest from the tractor alone. Off: +30 %.
     tractor_harvest_by_source: false,
+    // TR1: the tractor frees 24 % of the farm's hands (docs/trades-1925.pt-BR.md, "Os braços que o
+    // trator dispensa"). Off: 54 %.
+    tractor_hands_by_source: false,
+    // A new farm level weighs its method as a farm that switches does under family_hours_unpaid
+    // (docs/trades-1925.pt-BR.md, "O nível novo"). Off: every hand of it costs a wage.
+    new_level_family_hours: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,

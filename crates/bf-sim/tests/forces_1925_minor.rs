@@ -1,7 +1,7 @@
 //! The armies of 1925 that `forces.ron` leaves out (switch `forces_1925_minor`, off;
 //! `data/scenario/1925/forces_minor.ron`, written by `tools/war/forces_minor_1925.py`): the
-//! League's Armaments Year-Book 1924 has none of them; Ethiopia's standing army has its own
-//! sources.
+//! League's Armaments Year-Book 1924 leaves them out; their standing forces come from The Statesman's
+//! Year-Book, and Ethiopia's from its own sources.
 
 use std::path::PathBuf;
 
@@ -56,8 +56,8 @@ fn men(d: &GameData, w: &GameWorld, tag: &str) -> i64 {
 }
 
 /// Off, the armies of the local file have no men; on, each has the men of its rows, and the
-/// countries forces.ron has keep theirs. Panama (no army after 1904) and the countries the COW
-/// does not count in 1925 stay out.
+/// countries forces.ron has keep theirs. Panama and Iceland (no army) and Tibet (no
+/// source) stay out.
 #[test]
 fn the_armies_left_out_come_from_the_file() {
     let Some(text) = local("forces_minor.ron") else {
@@ -66,7 +66,8 @@ fn the_armies_left_out_come_from_the_file() {
     let (off, on) = (data(""), data("forces_1925_minor"));
     let (w0, w1) = (off.new_world(), on.new_world());
     let rows = file_men(&text);
-    assert!(rows.iter().any(|(t, _)| t == "ETH"), "{rows:?}");
+    assert_eq!(rows.len(), 18, "{rows:?}");
+    assert!(rows.contains(&("ETH".to_owned(), 5000)), "{rows:?}");
     for (tag, n) in &rows {
         assert_eq!(men(&off, &w0, tag), 0, "{tag} off");
         assert_eq!(men(&on, &w1, tag), *n, "{tag} on");
@@ -74,7 +75,7 @@ fn the_armies_left_out_come_from_the_file() {
     for tag in ["FRA", "CHL", "GER"] {
         assert_eq!(men(&off, &w0, tag), men(&on, &w1, tag), "{tag}");
     }
-    for tag in ["PAN", "TIB", "EGY"] {
+    for tag in ["PAN", "TIB", "ISL"] {
         assert_eq!(men(&on, &w1, tag), 0, "{tag}");
     }
 }

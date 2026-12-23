@@ -214,3 +214,53 @@ fn a_crisis_that_waits_for_us_is_told_and_in_peace_there_is_no_war() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+/// What a frame costs with the overview open, in peace and at war: the same country and window,
+/// in turns. Layout and shapes only, without the graphics card.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn overview_cost() {
+    let env = rules_env::rules_env();
+    env.set("forces,crisis,war,fronts,scorched_earth");
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let war = war_case::at_war(&data);
+    let mut peace = bf_sim::game::Session::new(
+        data.new_world(),
+        1925,
+        Date::new(1925, 1, 1),
+        2,
+        Some(data.rules()),
+    );
+    peace.submit(bf_sim::game::GameCommand::ChoosePlayer { tag: "SOV".into() });
+    peace.sim.run_until(Date::new(1925, 4, 1));
+    let mut cases = [("peace", peace), ("war", war)].map(|(name, s)| {
+        let (mut h, user) = open(&s, "SOV", "pt-BR");
+        assert!(wait(&mut h, "Agendas"), "{name}: no overview");
+        for _ in 0..80 {
+            std::thread::sleep(std::time::Duration::from_millis(25));
+            h.run_steps(1);
+        }
+        assert_eq!(has(&h, "Em guerra contra"), name == "war", "{name}");
+        (name, h, user, Vec::new())
+    });
+    for _ in 0..20 {
+        for (_, h, _, times) in &mut cases {
+            for _ in 0..30 {
+                let t = std::time::Instant::now();
+                h.run_steps(1);
+                times.push(t.elapsed().as_secs_f64() * 1e3);
+            }
+        }
+    }
+    for (name, _, user, times) in &mut cases {
+        times.sort_by(f64::total_cmp);
+        let (n, at) = (times.len(), |q: usize| times[times.len() * q / 100]);
+        println!(
+            "{name}: {:.3} ms (p10 {:.3}, p90 {:.3}; {n} frames)",
+            at(50),
+            at(10),
+            at(90)
+        );
+        let _ = std::fs::remove_dir_all(user);
+    }
+}

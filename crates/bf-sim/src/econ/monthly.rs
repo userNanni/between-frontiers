@@ -696,6 +696,16 @@ pub struct Investment {
     /// EF1 (`Switches::builder_from_goods`, `econ::last_plant`): a country without a building
     /// trade raises its first builder from goods and hands.
     pub builder_from_goods: bool,
+    /// `Switches::new_level_family_hours` with `Switches::family_hours_unpaid`: a new farm level
+    /// counts no wage for the idle peasants who would work it ([`family_at_hand`]).
+    pub family_hours: bool,
+}
+
+/// The hands of a new level of `b` that cost no wage: the farm families its hand-worked method
+/// feeds, as many as sit idle in the state. They eat whether they work or not.
+pub fn family_at_hand(b: &super::catalogue::Building, idle_peasants: i64) -> i64 {
+    let family = b.methods.iter().map(|m| m.family_hands()).max();
+    family.unwrap_or(0).min(idle_peasants).max(0)
 }
 
 impl Investment {
@@ -1432,8 +1442,13 @@ impl System<GameWorld> for Investment {
                         wage,
                     )
                     .flatten();
+                    let family = if self.family_hours {
+                        family_at_hand(b, idle_of(prof::PEASANT))
+                    } else {
+                        0
+                    };
                     let Some((method, profit)) = fixed.or_else(|| {
-                        best_method(
+                        best_method_with_family(
                             cat,
                             kind,
                             unlocks,
@@ -1442,6 +1457,7 @@ impl System<GameWorld> for Investment {
                             &view.buy,
                             tfp,
                             wage,
+                            family,
                         )
                     }) else {
                         continue;

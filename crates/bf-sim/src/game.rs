@@ -2326,6 +2326,10 @@ pub struct Switches {
     /// buys nothing for the depot, and the AI's military target goes to zero. Off: its whole
     /// military ceiling fills a depot nobody uses.
     pub no_army_no_orders: bool,
+    /// The AI's peace budget at the pace of its rule (`war::budget::peace_budget`, docs/ai.pt-BR.md,
+    /// "O passo da paz"). Needs `ai_budget`. Off: a month's step rounds to zero, so in peace the
+    /// military budget hardly ever rises, and it stops falling before it reaches its target.
+    pub peace_budget_pace: bool,
     /// AE1a, the new country's army (`war::founding`, docs/war.pt-BR.md, "O exército do país novo
     /// (AE1a)"): a colony that leaves by agreement takes its share of the metropole's colonial
     /// troops, and a country born during the campaign raises its army a class each January toward
@@ -2390,6 +2394,10 @@ pub struct Switches {
     /// each when its equipment is delivered, and a new level runs the method it was built for.
     /// Off: the whole plant changes on the day it orders the machines.
     pub switch_by_level: bool,
+    /// `econ::yearly::worth_switching` (docs/trades-1925.pt-BR.md): a farm or factory that loses
+    /// money changes method when the other one loses clearly less. Off: only when the other one
+    /// earns.
+    pub switch_by_real_loss: bool,
     /// TR1 (`econ::yearly`, docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as
     /// saved only the hands it pays: its peasants eat whether they work or not. Off: every hand
     /// a machine replaces counts as a wage saved.
@@ -2401,6 +2409,13 @@ pub struct Switches {
     /// TR1 (`data/economy/buildings.ron`, `under_switch`): the tractor alone brings no harvest,
     /// only fertilizer and seed do. Off: it adds 30 % to the hand farm's.
     pub tractor_harvest_by_source: bool,
+    /// TR1 (`data/economy/buildings.ron`, `under_switch`): the tractor frees 24 % of the hands of a
+    /// farm worked with animals, as the farm surveys find. Off: 54 %.
+    pub tractor_hands_by_source: bool,
+    /// `econ::monthly::family_at_hand` (docs/trades-1925.pt-BR.md): a new farm level picks its
+    /// method by the account of `family_hours_unpaid`, with the idle peasants of the state as its
+    /// family. Needs `family_hours_unpaid`. Off: every hand of a new level costs a wage.
+    pub new_level_family_hours: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2621,8 +2636,8 @@ pub struct Switches {
     /// men of the formations. Off, the old rule of `data/military/peace.ron` (`soldiers`).
     pub forces: bool,
     /// The armies of 1925 that `forces.ron` leaves out (`data/scenario/1925/forces_minor.ron`): the
-    /// League's Armaments Year-Book has none of them; Ethiopia's standing army, from its own sources.
-    /// Read at load. Off: those countries start with no army.
+    /// standing forces of 18 countries, from The Statesman's Year-Book and, for Ethiopia, its own
+    /// sources. Read at load. Off, and for the countries still without a source: no army.
     pub forces_1925_minor: bool,
     /// The quality of the armies of 1925 (`war::forces::apply_quality`, the owner's IA8): each army
     /// starts with the equipment its defence budget per soldier bought (the League's Armaments
@@ -2994,6 +3009,7 @@ impl Switches {
         "depot_ammunition",
         "market_mood",
         "no_army_no_orders",
+        "peace_budget_pace",
         "founding_army",
         "depot_cap",
         "equip_abroad",
@@ -3047,6 +3063,7 @@ impl Switches {
         "method_by_input_loss",
         "migration_to_vacancy",
         "negotiation",
+        "new_level_family_hours",
         "occupation_resistance",
         "occupied_works",
         "occupier_works",
@@ -3087,8 +3104,10 @@ impl Switches {
         "state_industry",
         "supply_path",
         "switch_by_level",
+        "switch_by_real_loss",
         "threat_orders",
         "tractor_cost_by_source",
+        "tractor_hands_by_source",
         "tractor_harvest_by_source",
         "trade_by_pair",
         "trade_gross",
@@ -3170,6 +3189,7 @@ impl Switches {
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
             "no_army_no_orders" => self.no_army_no_orders = true,
+            "peace_budget_pace" => self.peace_budget_pace = true,
             "founding_army" => self.founding_army = true,
             "depot_cap" => self.depot_cap = true,
             "equip_abroad" => self.equip_abroad = true,
@@ -3227,9 +3247,12 @@ impl Switches {
             "bank_output_by_census" => self.bank_output_by_census = true,
             "shop_staff_by_census" => self.shop_staff_by_census = true,
             "switch_by_level" => self.switch_by_level = true,
+            "switch_by_real_loss" => self.switch_by_real_loss = true,
             "family_hours_unpaid" => self.family_hours_unpaid = true,
             "tractor_cost_by_source" => self.tractor_cost_by_source = true,
             "tractor_harvest_by_source" => self.tractor_harvest_by_source = true,
+            "tractor_hands_by_source" => self.tractor_hands_by_source = true,
+            "new_level_family_hours" => self.new_level_family_hours = true,
             "farm_gap_closes" => self.farm_gap_closes = true,
             "jobs_beyond_town_room" => self.jobs_beyond_town_room = true,
             "negotiation" => self.negotiation = true,
@@ -3597,6 +3620,7 @@ pub fn schedule_with_diag(
             input_loss: switches.method_by_input_loss,
         });
         s.add(crate::econ::monthly::Investment {
+            family_hours: switches.family_hours_unpaid && switches.new_level_family_hours,
             by_level: switches.switch_by_level,
             cat: Arc::clone(&cat),
             tree: tree.clone(),
@@ -3666,6 +3690,7 @@ pub fn schedule_with_diag(
                     scarcity: switches.wage_by_scarcity,
                     by_level: switches.switch_by_level,
                     family_hours: switches.family_hours_unpaid,
+                    real_loss: switches.switch_by_real_loss,
                 },
             });
         }
@@ -3687,6 +3712,7 @@ pub fn schedule_with_diag(
             farm_gap: switches.farm_gap_closes,
             by_level: switches.switch_by_level,
             family_hours: switches.family_hours_unpaid,
+            real_loss: switches.switch_by_real_loss,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {

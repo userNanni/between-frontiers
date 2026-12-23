@@ -11,8 +11,11 @@ share of the full equipment of its land units (switch `forces_1925_quality`; the
   the budget year is the latest the Year-Book gives (1923-24 or 1924-25), and the rate is of
   the budget's calendar year. Each row says what its budget includes, as the Year-Book does.
 - Every number is read on the image of the page (the scans' OCR has errors), with its page.
-- A country the Year-Book has no budget for gets no row: it enters fully equipped (a dependency
-  noted in the doc).
+- Where the Year-Book has no budget, *The Statesman's Year-Book* gives the budget and the army's
+  strength together (editions of 1928 and, for Brazil, Mexico and Portugal, 1923), by the same
+  account over its own strength. Its budgets are two or three years off 1925; each row says the year.
+- An army neither source covers gets no row: the game gives it `without_source`, a design value
+  (WITHOUT_SOURCE below; None leaves it fully equipped).
 - The peace treaties' disarmed (Germany, Austria, Hungary, Bulgaria) start with the infantry fully
   equipped and no armour, aviation or heavy artillery: only the stock of 1925.
 
@@ -53,6 +56,32 @@ BUDGETS = {
     "ARG": ("1924 (the 1923 estimates, voted)", 100_738, 1000, "paper peso", 18, "army and navy", 1924),
     "CHL": ("1923 estimates", 35_559, 1000, "gold peso (as paper at the rate)", 330, "army and navy, in gold pesos; no pensions", 1923),
 }
+SYB28 = "The Statesman's Year-Book 1928"
+SYB23 = "The Statesman's Year-Book 1923"
+PAR = "par"
+# tag: (edition, page of the budget, budget year, total, unit multiplier, currency, what it includes,
+#       cents a unit, where the rate is from, page of the strength, men in service, estimate or None)
+STATESMAN = {
+    "SOV": (SYB28, 1252, "1927-28 estimates", 822_800, 1000, "rouble", "Military and Naval Commissariat", 51.500, "1926, 515.00 a chervonetz of ten roubles, p. 168", 1253, 540_000, "the official rate; budget and strength (1927) two to three years after 1925"),
+    "POL": (SYB28, 1211, "1928-29", 689_419, 1000, "zloty", "Ministry of War", 11.200, "1926, p. 168", 1212, 290_564, "budget and strength (1927) after 1925; p. 1212 also has 'the military budget for 1926 was 84.3 million zlotys', which would be under the floor"),
+    "ROM": (SYB28, 1239, "1926", 4_278_529, 1000, "leu", "military budget", 0.4623, "1926, p. 168", 1238, 140_686, "strength of 1927"),
+    "TUR": (SYB28, 1353, "1928-29 estimates", 68_604_947, 1, "£T", "National Defence, Marine and Military Factories", 54.95, "an eighth of the gold pound of 6.6147 grammes of fine gold, SYB28 p. 1358", 1354, 120_000, "the paper pound's rate is the source's 'about one-eighth' of gold; budget and strength (1927) after 1925"),
+    "GRE": (SYB28, 985, "1926-27", 1_472_129, 1000, "drachma", "army and navy", 1.2596, "1926, p. 167", 986, 65_439, "strength of 1927"),
+    "ALB": (SYB28, 648, "1927", 5_051_314, 1, "gold franc", "army", 19.295, PAR, 648, 7_557, "budget and strength after 1925"),
+    "EST": (SYB28, 841, "1926-27", 1_539_900, 1000, "Estonian mark", "military budget", 0.269, "1925, p. 167", 841, 17_340, None),
+    "IRL": (SYB28, 83, "1927-28 estimates", 2_401_000, 1, "£", "army", 485.82, "1926, p. 168", 84, 12_850, "budget and strength after 1925"),
+    "PRS": (SYB28, 1189, "a year, no date", 2_000_000, 1, "£", "army and navy, 'some 2,000,000l.'", 485.82, "1926, p. 168", 1189, 40_000, "round numbers"),
+    "BRA": (SYB23, 743, "1922 estimates", 212_250, 1000, "paper milreis", "Ministries of War and Marine; their 5,800,000 gold milreis are left out", 13.199, "1922, p. 165", 743, 54_000, "budget and strength before 1925"),
+    "MEX": (SYB23, 1131, "1921", 134_161_545, 1, "peso", "war and marine", 48.521, "1921, p. 165", 1132, 84_000, "the nominal strength of 1922, 'the actual strength is believed to be much lower'; the war footing of 1921"),
+    "POR": (SYB23, 1252, "1922-23", 88_770_320, 1, "escudo", "military budget", 6.912, "1922, p. 168", 1252, 42_800, "budget and strength (1922) before 1925"),
+    "BOL": (SYB28, 698, "1926 budget", 8_492_950, 1, "boliviano", "war ministry", 34.096, "1926, p. 165", 698, 8_000, None),
+    "COL": (SYB28, 762, "1927 estimates", 3_631_091, 1, "peso", "war", 98.471, "1926, p. 165", 762, 6_386, None),
+    "CUB": (SYB28, 774, "1927-28 estimates", 12_324_768, 1, "US dollar", "war and marine", 100.0, PAR, 774, 12_559, None),
+    "GUA": (SYB28, 994, "1927", 1_436_600, 1, "quetzal", "military budget", 100.0, "the quetzal at one dollar", 994, 5_200, "over the treaty's ceiling, not a strength"),
+    "EGY": (SYB28, 829, "1926-27, thirteen months taken to twelve", 1_526_049, 1, "£E", "Egyptian Army", 498.28, "sterling of 1926 (485.82) at the par of 97.5 piastres, p. 168", 830, 13_640, "the Egyptian pound is not in table 90"),
+}
+# The value for an army without a source, per mille; None writes no value (fully equipped).
+WITHOUT_SOURCE = None
 # Cents of a US dollar per unit, average of the year, and the page of table 90.
 RATES = {
     "£": {1923: (457.41, 168), 1924: (441.77, 168)},
@@ -92,7 +121,8 @@ LAND = {"infantry", "light_infantry", "cavalry", "artillery", "engineers", "irre
 
 def main():
     root = Path(__file__).resolve().parents[2]
-    text = (root / "data/scenario/1925/forces.ron").read_text()
+    scenario = root / "data/scenario/1925"
+    text = (scenario / "forces.ron").read_text() + (scenario / "forces_minor.ron").read_text()
     men = {}
     for block in re.finditer(r'\(tag: "([A-Z]{3})", rows: \[(.*?)\n        \]\),', text, flags=re.S):
         n = 0
@@ -113,6 +143,11 @@ def main():
         est = "the Dominion's pound is not in table 90: sterling's rate" if cur in DOMINION else None
         notes[tag] = (f"{AYB}, p. {page}: {year}, {total:,} x {mult:,} {cur} ({incl}); {FX}: {rate}; over {men[tag]:,} men", est)
     ref = statistics.median([per["FRA"], per["ITA"], per["JAP"]])
+    for tag, (book, page, year, total, mult, cur, incl, cents, rate, mpage, n, est) in STATESMAN.items():
+        per[tag] = total * mult * cents / 100 / n
+        fx = "par" if rate == PAR else f"{cents} cents a unit ({rate})"
+        table = "" if rate == PAR or tag in ("TUR", "GUA") else f"{FX}: "
+        notes[tag] = (f"{book}, p. {page}: {year}, {total:,} x {mult:,} {cur} ({incl}); {table}{fx}; over {n:,} men in service (p. {mpage})", est)
     out = []
     for block in re.finditer(r'\(tag: "([A-Z]{3})", rows:', text):
         tag = block.group(1)
@@ -134,9 +169,12 @@ def main():
         "// its land units (switch `forces_1925_quality`, the owner's IA8). The training of 1925 comes from\n"
         "// the men's literacy at load. Sources: League of Nations official documents, public domain:\n"
         "// Armaments Year-Book 1924 (https://deriv.nls.uk/dcn23/1939/6472/193964723.23.pdf) and\n"
-        "// International Statistical Year-Book 1926 (https://istmat.org/files/uploads/49491/7_strany_mira_-_finansy_i_ceny.pdf).\n"
+        "// International Statistical Year-Book 1926 (https://istmat.org/files/uploads/49491/7_strany_mira_-_finansy_i_ceny.pdf);\n"
+        "// The Statesman's Year-Book, 1928 (https://archive.org/details/in.ernet.dli.2015.101693) and 1923\n"
+        "// (https://archive.org/details/in.ernet.dli.2015.97231).\n"
     )
-    body = "(\n    countries: [\n" + "\n".join(out) + "\n    ],\n)\n"
+    rule = "" if WITHOUT_SOURCE is None else f"    without_source: Some({WITHOUT_SOURCE}),\n"
+    body = "(\n" + rule + "    countries: [\n" + "\n".join(out) + "\n    ],\n)\n"
     (root / "data/scenario/1925/forces_quality.ron").write_text(header + body)
     print(f"{len(out)} armies, reference {ref:,.0f} $ a man")
     for t in sorted(per, key=per.get):

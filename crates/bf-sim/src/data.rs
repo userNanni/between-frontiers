@@ -356,6 +356,7 @@ fn switch_is_on(switches: &crate::game::Switches, name: &str) -> Option<bool> {
         "shop_staff_by_census" => Some(switches.shop_staff_by_census),
         "tractor_cost_by_source" => Some(switches.tractor_cost_by_source),
         "tractor_harvest_by_source" => Some(switches.tractor_harvest_by_source),
+        "tractor_hands_by_source" => Some(switches.tractor_hands_by_source),
         _ => None,
     }
 }
@@ -2172,6 +2173,8 @@ impl GameData {
             peace.depot_ammunition = self.switches.depot_ammunition;
             // AE1 A: a country without forces buys nothing for the depot.
             peace.no_army_no_orders = self.switches.no_army_no_orders;
+            // IA5 at its own pace: off, the peace step rounds to zero.
+            peace.budget_pace = self.switches.peace_budget_pace;
             // AE1a: a country born during the campaign raises an army; off, it never does.
             if !self.switches.founding_army {
                 peace.founding = None;
