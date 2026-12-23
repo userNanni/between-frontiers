@@ -790,7 +790,7 @@ históricos. A proposta chega à mesa como qualquer outra, com 4 semanas de praz
   máximo a cada 10. O jogador recebe no máximo uma oferta de terra por ano; o caso histórico passa na
   frente. Os freios saem do calendário, e o save não ganha campo.
 - **Só terra própria.** A IA nunca oferece terra de aliado ou de súdito.
-- **Entre duas IAs** (RV3d, provisória até a decisão do dono; `land_offers::ai_sells_to_ai`): o preço
+- **Entre duas IAs** (RV3d, decisão do dono em 2026-12-23; `land_offers::ai_sells_to_ai`): o preço
   cheio não basta, e o vendedor só vende se está em atraso com outro governo. Com o jogador, o preço
   basta.
 

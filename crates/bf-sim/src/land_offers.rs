@@ -101,7 +101,7 @@ fn arrears(world: &GameWorld, debtor: u16, creditor: u16) -> Fixed {
         .sum()
 }
 
-/// RV3d, provisional (option B, 2026-12-23): whether AI `seller` sells land to another AI at the
+/// RV3d (owner, 2026-12-23, option B): whether AI `seller` sells land to another AI at the
 /// full price. Only in arrears with another government. The one place of this rule.
 pub fn ai_sells_to_ai(world: &GameWorld, seller: u16) -> bool {
     world

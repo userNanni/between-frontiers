@@ -308,7 +308,7 @@ fn the_offers_are_rare() {
     }
 }
 
-/// RV3d, provisional: between AIs the full price buys land only from who is in arrears.
+/// RV3d: between AIs the full price buys land only from who is in arrears.
 #[test]
 fn an_ai_sells_to_another_only_in_arrears() {
     let (d, cat) = on();
