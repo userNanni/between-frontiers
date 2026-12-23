@@ -1,6 +1,7 @@
 //! AE1 A (switch `no_army_no_orders`, off; docs/war.pt-BR.md, "Sem exército, sem encomenda (AE1
 //! A)"): in peace a country without forces buys nothing for the depot. A country at war that lost
-//! its last formation, and one that ordered a new one, still buy.
+//! its last formation, and one that ordered a new one, still buy. AE1 C (switch
+//! `no_army_no_purchases`, off) cuts the same purchases and leaves the AI's military target alone.
 
 use std::path::PathBuf;
 
@@ -13,12 +14,14 @@ use laplace_schelling::{Date, Fixed};
 
 const BASE: &str = "war,forces,ai_budget";
 
-fn data(on: bool) -> GameData {
+const NO_ORDERS: &str = "no_army_no_orders";
+const NO_PURCHASES: &str = "no_army_no_purchases";
+
+fn data(rule: Option<&str>) -> GameData {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let rules = if on {
-        format!("{BASE},no_army_no_orders")
-    } else {
-        BASE.into()
+    let rules = match rule {
+        Some(r) => format!("{BASE},{r}"),
+        None => BASE.into(),
     };
     GameData::load_with(&root, &rules).unwrap_or_else(|e| panic!("{e}"))
 }
@@ -67,7 +70,13 @@ fn war_between(w: &mut GameWorld, a: usize, b: usize) {
 /// The countries of 1925 without a formation stop buying; the others buy as before.
 #[test]
 fn only_the_armyless_stop_buying() {
-    let (off, on) = (data(false), data(true));
+    for rule in [NO_ORDERS, NO_PURCHASES] {
+        only_the_armyless_stop_buying_with(rule);
+    }
+}
+
+fn only_the_armyless_stop_buying_with(rule: &str) {
+    let (off, on) = (data(None), data(Some(rule)));
     let until = Date::new(1925, 1, 12);
     let a = run(&off, off.new_world(), until);
     let b = run(&on, on.new_world(), until);
@@ -90,27 +99,38 @@ fn only_the_armyless_stop_buying() {
     }
 }
 
-/// The AI's military ceiling of an armyless country goes to zero and stays there.
+/// The AI's military ceiling of an armyless country goes to zero and stays there; with only the
+/// purchases cut (AE1 C) it stays, and with both switches on it goes to zero.
 #[test]
 fn the_ceiling_of_the_armyless_goes_to_zero() {
-    let share = |on: bool| {
-        let d = data(on);
+    let share = |rule: Option<&str>| {
+        let d = data(rule);
         let s = run(&d, d.new_world(), Date::new(1927, 1, 11));
         let w = s.world();
         let m = &w.econ.markets[index(w, "AFG")];
         military_room(m, &d.catalogue) * 52 / m.gdp_last_year
     };
-    let (off, on) = (share(false), share(true));
-    println!("AFG military ceiling over GDP: off {off}, on {on}");
+    let both = format!("{NO_ORDERS},{NO_PURCHASES}");
+    let (off, on) = (share(None), share(Some(NO_ORDERS)));
+    let (purchases, both) = (share(Some(NO_PURCHASES)), share(Some(&both)));
+    println!("AFG military ceiling over GDP: off {off}, A {on}, C {purchases}, both {both}");
     assert!(off > Fixed::from_ratio(5, 1000));
     assert!(on < Fixed::from_ratio(1, 1000));
+    assert!(purchases > Fixed::from_ratio(5, 1000));
+    assert!(both < Fixed::from_ratio(1, 1000));
 }
 
 /// A country that loses every formation in the middle of a war keeps buying arms, and the
 /// formation it orders is raised and paid; in peace the same order opens the budget again.
 #[test]
 fn a_country_that_lost_its_army_rearms() {
-    let d = data(true);
+    for rule in [NO_ORDERS, NO_PURCHASES] {
+        a_country_that_lost_its_army_rearms_with(rule);
+    }
+}
+
+fn a_country_that_lost_its_army_rearms_with(rule: &str) {
+    let d = data(Some(rule));
     for at_war in [true, false] {
         let mut w = d.new_world();
         let (bel, fra) = (index(&w, "BEL"), index(&w, "FRA"));

@@ -2403,6 +2403,10 @@ pub struct Switches {
     /// buys nothing for the depot, and the AI's military target goes to zero. Off: its whole
     /// military ceiling fills a depot nobody uses.
     pub no_army_no_orders: bool,
+    /// AE1 C, no army, no purchases (docs/war.pt-BR.md, "Só a compra cortada (AE1 C)"): the first
+    /// half of `no_army_no_orders`. The depot buys nothing, the AI's military target stays, and the
+    /// unspent money stays in the treasury. With both on, `no_army_no_orders` prevails.
+    pub no_army_no_purchases: bool,
     /// The AI's peace budget at the pace of its rule (`war::budget::peace_budget`, docs/ai.pt-BR.md,
     /// "O passo da paz"). Needs `ai_budget`. Off: a month's step rounds to zero, so in peace the
     /// military budget hardly ever rises, and it stops falling before it reaches its target.
@@ -2925,6 +2929,10 @@ pub struct Switches {
     /// (`data/borders/colonial_bonds.ron`: crown colony, protectorate, mandate, integrated), not
     /// by the law for every colony. Read only with `independence`. Off: the law `trusteeship`.
     pub self_rule_by_bond: bool,
+    /// LM1 (docs/borders.pt-BR.md, "Leis do país novo"): a country born of a secession starts with
+    /// a volunteer army instead of the conscription law of its old owner; `ai_mobilise` raises the
+    /// law if a threat lasts. Off: it keeps the old owner's law.
+    pub born_volunteers: bool,
     /// NLD3, the debt at a secession (docs/borders.pt-BR.md, "Dívida na separação"): the public
     /// debt follows the income of every state that leaves, colonies included, as Indonesia took
     /// its share at the Round Table of 1949. Read with the rules (`GameData::rules_with`). Off:
@@ -3112,6 +3120,7 @@ impl Switches {
         "depot_ammunition",
         "market_mood",
         "no_army_no_orders",
+        "no_army_no_purchases",
         "peace_budget_pace",
         "peace_budget_gap",
         "founding_army",
@@ -3197,6 +3206,7 @@ impl Switches {
         "schools_on_account",
         "share_market",
         "scorched_earth",
+        "born_volunteers",
         "secession_debt",
         "secession_trade",
         "seed_state_budget",
@@ -3304,6 +3314,7 @@ impl Switches {
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
             "no_army_no_orders" => self.no_army_no_orders = true,
+            "no_army_no_purchases" => self.no_army_no_purchases = true,
             "peace_budget_pace" => self.peace_budget_pace = true,
             "peace_budget_gap" => self.peace_budget_gap = true,
             "founding_army" => self.founding_army = true,
@@ -3395,6 +3406,7 @@ impl Switches {
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,
             "self_rule_by_bond" => self.self_rule_by_bond = true,
+            "born_volunteers" => self.born_volunteers = true,
             "secession_debt" => self.secession_debt = true,
             "secession_trade" => self.secession_trade = true,
             "self_rule_literacy" => self.self_rule_literacy = true,

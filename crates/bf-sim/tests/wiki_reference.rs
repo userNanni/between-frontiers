@@ -513,6 +513,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Em paz, o gasto militar da IA fecha um terço da distância até a meta por ano, no mínimo meio ponto do PIB. Meio ponto sai das outras compras do Estado, como antes; o que passa disso é pago por imposto, revisto em janeiro, e por dívida no que faltar, com um teto de déficit que sobe com a ameaça e nunca passa do de guerra. Sem margem de imposto nem crédito, volta ao meio ponto. Precisa de `peace_budget_pace`. Desligada, meio ponto é o máximo para todos.",
     ),
     (
+        "no_army_no_purchases",
+        "Em paz, o país sem nenhuma tropa e sem encomenda de tropa não compra armas para o depósito, mas a meta militar da IA dele fica como estava: o dinheiro que não vira arma fica no Tesouro. Em guerra a regra não vale. Com `no_army_no_orders` também ligada, vale a outra, que leva a meta a zero. Desligada, esse país gasta o teto militar inteiro em armas que ninguém usa.",
+    ),
+    (
         "peace_budget_pace",
         "Em paz, o gasto militar da IA anda no ritmo que a regra dele diz: sobe até meio ponto do PIB por ano e desce um décimo da distância por mês. Precisa de `ai_budget`. Desligada, o passo do mês arredonda para zero: o gasto quase nunca sobe em paz e para de cair antes de chegar à meta.",
     ),
@@ -599,6 +603,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "scorched_earth",
         "O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada.",
+    ),
+    (
+        "born_volunteers",
+        "Independência (decisão LM1): o país que nasce de uma separação começa com exército voluntário, e não com a lei de conscrição da antiga metrópole; a IA endurece a lei se a ameaça durar. Desligada, ele herda a lei da metrópole.",
     ),
     (
         "secession_debt",
