@@ -2880,6 +2880,10 @@ pub struct Switches {
     /// (`data/borders/colonial_bonds.ron`: crown colony, protectorate, mandate, integrated), not
     /// by the law for every colony. Read only with `independence`. Off: the law `trusteeship`.
     pub self_rule_by_bond: bool,
+    /// LM1 (docs/borders.pt-BR.md, "Leis do país novo"): a country born of a secession starts with
+    /// a volunteer army instead of the conscription law of its old owner; `ai_mobilise` raises the
+    /// law if a threat lasts. Off: it keeps the old owner's law.
+    pub born_volunteers: bool,
     /// NLD3, the debt at a secession (docs/borders.pt-BR.md, "Dívida na separação"): the public
     /// debt follows the income of every state that leaves, colonies included, as Indonesia took
     /// its share at the Round Table of 1949. Read with the rules (`GameData::rules_with`). Off:
@@ -3147,6 +3151,7 @@ impl Switches {
         "schools_on_account",
         "share_market",
         "scorched_earth",
+        "born_volunteers",
         "secession_debt",
         "secession_trade",
         "seed_state_budget",
@@ -3340,6 +3345,7 @@ impl Switches {
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,
             "self_rule_by_bond" => self.self_rule_by_bond = true,
+            "born_volunteers" => self.born_volunteers = true,
             "secession_debt" => self.secession_debt = true,
             "secession_trade" => self.secession_trade = true,
             "self_rule_literacy" => self.self_rule_literacy = true,
