@@ -170,7 +170,7 @@ problema, de ponto de partida, e a NE1 não o resolve.
 ## 5. A regra: `fertility_custom` (desligada)
 
 O dono escolheu a NE1-B em 2026-12-23. Cada estado guarda um **costume da família pequena**, de 0 a 1
-(`GameWorld::family_custom`, versão 95 do save).
+(`GameWorld::family_custom`, versão 97 do save).
 
 - **Começo.** No primeiro mês ele é igual à escolaridade das mães daquele estado. Assim os
   nascimentos de 1925 são os mesmos com e sem a regra: o que separa os países em 1925 já está nos

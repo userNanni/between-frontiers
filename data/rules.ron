@@ -193,6 +193,10 @@
     // condition holds, and the tension fades after (relations.ron, `agenda_tension`). Off: the
     // agendas weigh only in the AI's own choices.
     agenda_tension: false,
+    // GF1 (`rivalry`, `docs/relations.pt-BR.md`, "A rivalidade entre potências"): two great powers
+    // of opposed regimes, near in size, become rivals over ten years after a war between great
+    // powers ends or one falls. Off: no rivalry is kept.
+    power_rivalry: false,
     // The monthly step of the agreements in force (`docs/treaties.pt-BR.md`, "o teste mensal"):
     // tribute paid and tested, and an agreement with a fixed term ends when it runs out.
     // Off: nothing is paid and agreements never end by their term.
@@ -311,6 +315,10 @@
     // and eats is income, at base prices, on the state's screen and in the fall of the farm
     // income `lost_living` reads. Off: only money counts.
     own_food_is_income: false,
+    // GT1 (`econ::farm_pay`, docs/land-people.pt-BR.md): a farm weighs its methods, to switch and
+    // for a new level, with what the land pays in the country over the last year. Off: with the
+    // country's average pay, towns included.
+    farm_wage_picks_method: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
@@ -335,6 +343,10 @@
     // a year, at least half a point of GDP; taxes pay the excess, and debt the rest. Needs
     // peace_budget_pace. Off: half a point a year at most, out of the other purchases.
     peace_budget_gap: false,
+    // GV2 (`war::budget`, `docs/ai.pt-BR.md`, "O rival hostil"): the AI's peace budget answers the
+    // size of its largest hostile rival, not only the threat. Needs ai_budget; it only shows with
+    // peace_budget_pace. Off: the threat alone.
+    rival_race: false,
     // AE1a (`war::founding`): a colony that leaves by agreement takes its share of the metropole's
     // colonial troops, and a country born during the campaign raises its army a class each January
     // toward the median of the countries with its military law, within its budget. Off: it has no
@@ -395,6 +407,10 @@
     // the owner's IA8): equipment by defence budget per soldier (the League's Armaments Year-Book
     // 1924, in dollars at the League's rates), training by the men's literacy. Off: every army of 1925 fully equipped and trained.
     forces_1925_quality: false,
+    // GV3 (`war::training`; docs/war.pt-BR.md, "O treino melhora por classe"): with
+    // forces_1925_quality, the training of 1925 improves over the years, a class at a time, up to
+    // what the recruits' schooling allows. Off: every army is fully trained within months.
+    training_by_class: false,
     // The standard of 1925 (the owner's IA10, `docs/war.pt-BR.md`): with forces_1925_quality, the
     // 1925 share of each army's land equipment is what the peace rule makes good, until a newer
     // generation or the doctrine. Off: the budget refills every army in replace_weeks.

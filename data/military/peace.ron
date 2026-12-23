@@ -83,6 +83,17 @@
     //   within the ceiling of the call-up and the equipment in the depot when those rules are on)
     //   and those already called up. False: the standing formations alone.
     depot_cap: Some((stock_mille: 1000, ammo_weeks: 4, ammo_called: true)),
+    // GV3 (switch training_by_class, off, with forces_1925_quality; war::training): the training of
+    // the armies of 1925 improves by the class.
+    // - career_mille: as conscript_pay.cadre_mille above, the same sources.
+    // - months: as law_months of the reserve; the volunteers' as budget.volunteer_months.
+    // - volunteer_law: the effect of volunteer_army, as conscript_pay's.
+    // - reference: the three armies whose median spending per man is the full equipment of
+    //   forces_quality.ron; here their budget per soldier in the first week of the game.
+    training: Some((
+        career_mille: 150, months: [(0, 84), (300, 12), (800, 24)], volunteer_law: 20,
+        reference: ["FRA", "ITA", "JAP"],
+    )),
     // AE1a (switch founding_army, off): the army of a country born during the campaign moves toward
     // the median share under arms of the countries with an army and the same military law.
     // - laws: the `conscription` effect from which each group starts (data/politics/laws.ron:

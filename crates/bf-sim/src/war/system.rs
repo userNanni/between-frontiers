@@ -52,6 +52,8 @@ pub struct ForcesChanges {
     ages: Option<super::aging::ForceAges>,
     /// D1: the installments of the countries demobilizing, with `demob_follows_war` on.
     demob: Option<super::demob::DemobState>,
+    /// GV3: the training standards of the armies, with `training_by_class` on.
+    training: Option<super::training::Standards>,
 }
 
 /// [`join`], for the conversions of the composition.
@@ -981,6 +983,7 @@ impl Forces {
         ci: usize,
         cw: &CountryWar,
         shares: Option<&super::founding::Shares>,
+        standards: Option<&super::training::Standards>,
     ) -> (
         CountryWar,
         Vec<super::composition::Conversion>,
@@ -1033,7 +1036,8 @@ impl Forces {
                         c.reserve,
                         r.years(&tag),
                         ctx.date.year,
-                        Fixed::ONE,
+                        // GV3: the reservists were trained as the army they left.
+                        standards.and_then(|s| s.of(ci)).unwrap_or(Fixed::ONE),
                         r.training_loss,
                     ),
                 }
@@ -1150,13 +1154,20 @@ impl Forces {
             }
         }
         self.deliver(&mut c);
-        // 2. Training rises a week at a time toward complete, over the type's training weeks.
+        // 2. Training rises a week at a time toward complete, over the type's training weeks; on
+        // land toward the army's standard with GV3, and a better formation holds what it has.
+        let standard = standards.and_then(|s| s.of(ci)).unwrap_or(Fixed::ONE);
         for f in &mut c.formations {
+            let top = if mil.types[f.unit as usize].domain == Domain::Land {
+                standard.max(f.training)
+            } else {
+                Fixed::ONE
+            };
             let weeks = mil
                 .spec(f.unit, f.generation as usize)
                 .training_weeks
                 .max(1);
-            f.training = (f.training + Fixed::from_ratio(1, i64::from(weeks))).min(Fixed::ONE);
+            f.training = (f.training + Fixed::from_ratio(1, i64::from(weeks))).min(top);
         }
         // Wear: the catalogue's maintenance share a week, about a tenth of the value a year, in
         // the formations and in the depot alike.
@@ -1817,6 +1828,7 @@ impl System<GameWorld> for Forces {
                 reserve: None,
                 ages: None,
                 demob: None,
+                training: None,
             };
         }
         // A country born since (a separation, a liberation, a revolt) gets its forces' entry,
@@ -1832,9 +1844,24 @@ impl System<GameWorld> for Forces {
         let shares = (self.peace.founding.as_ref())
             .filter(|_| ctx.date.month == 1 && ctx.date.day <= 7)
             .map(|rule| self.shares_under_arms(world, rule));
+        // GV3: the training each army reaches and holds.
+        let training = (self.peace.training.as_ref())
+            .zip(self.infantry)
+            .map(|(rule, infantry)| {
+                let setup = super::training::Setup {
+                    rule,
+                    mil: &self.military,
+                    cat: &self.cat,
+                    infantry,
+                    law: &|ci| self.conscription(world, ci),
+                };
+                let new_year = ctx.date.month == 1 && ctx.date.day <= 7;
+                super::training::week(&setup, world, new_year)
+            });
         for ci in 0..world.countries.len().max(world.war.countries.len()) {
             let cw = world.war.countries.get(ci).unwrap_or(&empty);
-            let (c, k, r, d, fill) = self.country_week(ctx, world, ci, cw, shares.as_ref());
+            let (c, k, r, d, fill) =
+                self.country_week(ctx, world, ci, cw, shares.as_ref(), training.as_ref());
             if let Some(x) = fill {
                 ammunition.insert(ci as u16, x);
             }
@@ -1930,6 +1957,7 @@ impl System<GameWorld> for Forces {
             reserve,
             ages,
             demob,
+            training,
         }
     }
 
@@ -1951,6 +1979,9 @@ impl System<GameWorld> for Forces {
         }
         if let Some(d) = changes.demob {
             world.war_demob = d;
+        }
+        if let Some(t) = changes.training {
+            world.training = t;
         }
         // The week at sea: ships sunk, and the fleets, control and blockades for the trade and
         // the screen; in peace, nothing.

@@ -52,6 +52,8 @@
         // government alone does not reach the 400 of a demand. DESIGN VALUE, to be measured
         // against 2000, at which it does.
         agenda: 1000,
+        // GF1 (`rivalry` below): the rivalry of two great powers. DESIGN VALUE.
+        rivalry: 250,
     ),
     // Lost territory or people abroad, per mille of the own people, for a whole term.
     people_full: 200,
@@ -135,4 +137,13 @@
     //   handed over.
     // DESIGN VALUES, no source of magnitude.
     agenda_tension: Some((rise: 20834, fall: 30000)),
+    // GF1 (`power_rivalry`, docs/relations.pt-BR.md, "A rivalidade entre potências"): two great
+    // powers of opposed regimes (term above `regime`), the smaller with at least `near` of the
+    // larger's power, become rivals once a war between great powers ends or a great power falls
+    // (below `fall` of its power in a year), within `shock_years`. `step` a year, up or down: ten
+    // years to the whole. DESIGN VALUES.
+    rivalry: Some((regime: 700, near: 500, shock_years: 10, step: 100, fall: 500)),
+    // GV2 (`rival_race`, docs/ai.pt-BR.md, "O rival hostil"): the hostility at which the size of a
+    // rival weighs whole in the military budget. The same 400 as `enemy_from`. DESIGN VALUE.
+    race_full: 400,
 )
