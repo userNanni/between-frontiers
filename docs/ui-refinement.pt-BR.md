@@ -337,12 +337,13 @@ rolagem fica onde estava.
   vem (quebra de acordo, reivindicação ou marco de guerra de uma entrada histórica). Sem casus
   belli, mostra o custo (reputação geral sobre o PIB e rancor) e o rancor que os outros já têm
   contra o jogador.
-- **Falta:**
-  - qual reivindicação ou qual marco dá o casus belli, com o nome e o prazo;
-  - a lista, no painel do país, de contra quem o jogador tem casus belli;
-  - o rancor por país: hoje é um número só, o dos outros contra o jogador;
-  - o termo `pretext` nas relações, que já entra na conta mas não tem linha própria na janela
-    de relações.
+- **Resolvido:** o rascunho nomeia cada casus belli: os estados reivindicados e o ano em que a
+  reivindicação acaba, ou o marco de guerra, a entrada e o mês em que ela fecha. O painel do país
+  do jogador lista contra quem ele tem casus belli, e o de outro país mostra o que vale contra ele.
+  Os termos `pretext` e `rivalry` têm nome nas relações.
+- **Rancor por país.** A simulação guarda um número por país (o rancor de todos os outros contra
+  ele, `CasusBelliState::grudge`), não um por par. O painel mostra esse número em cada país; por
+  par, só com mudança de regra.
 - **Corrigido junto:** o rascunho dizia sempre "Sem motivo reconhecido", mesmo com uma causa.
   Agora lê a fonte do dia, como a exigência feita.
 
@@ -442,8 +443,8 @@ rolagem fica onde estava.
     declarado. Se o refinamento quiser simetria, é regra, não tela;
   - nos encerrados, a linha é lida por ano (a tela de acordos se relê quando o ano vira). No
     último ano ela pode ficar até dezembro, depois do mês em que a paz deixou de segurar;
-  - a proteção também no painel do país (no mapa) e no rascunho de exigência da IA contra o
-    jogador.
+  - a proteção também no rascunho de exigência da IA contra o jogador. No painel do país ela já
+    aparece, com o mês em que acaba, junto das relações.
 - **Regras sem tela de nova partida.** Confirmado pelo orquestrador em 2026-12-05: a escolha da
   regra de partida (H8) e das chaves numa tela de nova partida fica para o refinamento final
   (veja a seção da H8).
@@ -560,7 +561,10 @@ rolagem fica onde estava.
   diferem.
 - **Falta:**
   - quanto o auxílio às famílias custa por semana ao Tesouro;
-  - o aviso de racionamento fora da aba Forças, na janela Guerra ou no diário.
+  - um botão no aviso de racionamento da janela Guerra que abra a aba Forças. O aviso já aparece
+    lá, com as teclas do caminho; o botão pede um campo na `Response` da janela e a troca de janela
+    em `screens/game.rs`;
+  - o mesmo aviso no diário.
 
 ### Exército em paz e teto do orçamento: linhas no lugar de parágrafos (print 262)
 

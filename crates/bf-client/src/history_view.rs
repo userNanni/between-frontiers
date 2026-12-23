@@ -110,11 +110,29 @@ impl Entry {
     /// The month it closes unfinished if nothing changes: the condition failing for
     /// `exit_years` in a row, or the years after the window's end.
     pub fn closes(&self) -> (i32, u8) {
-        let end = (self.window.1 + AFTER_WINDOW_YEARS + 1, 1);
-        self.failing_since.map_or(end, |(y, m, _)| {
-            end.min((y + i32::from(self.exit_years), m))
-        })
+        closes(self.window, self.exit_years, self.failing_since)
     }
+}
+
+fn closes(window: (i32, i32), exit_years: u8, failing_since: Option<Day>) -> (i32, u8) {
+    let end = (window.1 + AFTER_WINDOW_YEARS + 1, 1);
+    failing_since.map_or(end, |(y, m, _)| end.min((y + i32::from(exit_years), m)))
+}
+
+/// The keys of entry `entry` and of its milestone `milestone`, by index, and the month the
+/// entry closes if nothing changes; `None` without the file.
+pub fn milestone_of(
+    world: &GameWorld,
+    entry: usize,
+    milestone: usize,
+) -> Option<(String, String, (i32, u8))> {
+    let def = shared()?.entries.get(entry)?;
+    let state = world.history_entries.entries.get(entry)?;
+    Some((
+        def.key.clone(),
+        def.milestones.get(milestone)?.key.clone(),
+        closes(def.window, def.exit_years, state.failing_since),
+    ))
 }
 
 /// What one open entry pushes (`bf_sim::history_pressure::sources`), as fractions from 0 to 1.

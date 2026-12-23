@@ -390,6 +390,29 @@ fn war(
     if !at_stake.is_empty() {
         pair(ui, &i18n.tr("war-at-stake"), &at_stake.join(" · "));
     }
+    // MU1: the front fights short of ammunition; the depot is in the forces tab.
+    if let Some(a) = v.ammunition.as_ref().filter(|a| a.rationed) {
+        let share = crate::text::pct_text(i18n, i18n.decimal((a.share * 100.0).min(99.0), 0));
+        let text = i18n.tr_args("war-ammo-rationed", &[("share", arg(share))]);
+        ui.add(
+            egui::Label::new(
+                RichText::new(text)
+                    .font(sans(size::SMALL))
+                    .color(bf_ui_kit::surface::ink(ui).danger),
+            )
+            .wrap(),
+        );
+        // Where to act, with the keys that lead there.
+        let keys_ = [id::GOVERNMENT, id::TAB_FORCES].map(|c| keys::shortcut(ui.ctx(), c));
+        let place = match keys_ {
+            [Some(window), Some(tab)] => i18n.tr_args(
+                "war-ammo-place-keys",
+                &[("window", arg(window)), ("tab", arg(tab))],
+            ),
+            _ => i18n.tr("war-ammo-place"),
+        };
+        bf_ui_kit::small(ui, &place);
+    }
     // The war's support decides the peace (G4): the first block, each side's.
     bf_ui_kit::gap(ui, space::XS);
     bf_ui_kit::heading(ui, &i18n.tr("war-support"));

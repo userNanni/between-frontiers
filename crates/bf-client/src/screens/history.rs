@@ -26,7 +26,7 @@ fn day(i18n: &I18n, d: (i32, u8, u8)) -> String {
 }
 
 /// "mar. 1932".
-fn month(i18n: &I18n, m: (i32, u8)) -> String {
+pub(super) fn month(i18n: &I18n, m: (i32, u8)) -> String {
     i18n.tr_args(
         "history-month",
         &[

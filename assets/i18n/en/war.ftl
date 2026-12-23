@@ -250,6 +250,9 @@ war-since-declared-on = Declared on us on { $date }, { $count ->
    *[other] { $weeks } weeks
 } ago.
 war-at-stake = At stake
+war-ammo-rationed = Ammunition rationed: the front gets { $share } of what it asks for, before transport.
+war-ammo-place = The depot and its purchases are in Government, Forces tab.
+war-ammo-place-keys = The depot and its purchases are in Government, Forces tab ({ $window }, then { $tab }).
 war-support = Support for the war
 war-support-soon = Each side's support, which decides peace and surrender, shows after the war's first week.
 war-occupation = Occupation
