@@ -509,6 +509,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O governo paga a escola de estado-maior com parte do orçamento militar, em serviços; a turma de oficiais sai mais depressa ou para, e um exército sem tradição funda uma.",
     ),
     (
+        "overlord_defends",
+        "O suserano defende o súdito: quando alguém exige terra do súdito ou o ataca, o suserano é chamado para o lado dele, como numa aliança defensiva, enquanto o vínculo durar.",
+    ),
+    (
         "own_input_fix",
         "Um método não fica proibido por falta de um insumo que ele mesmo produz: quando faltam ferramentas, a fábrica de ferramentas, que usa ferramentas, ainda pode ser construída e adotada.",
     ),
