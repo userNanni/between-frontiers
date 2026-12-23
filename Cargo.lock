@@ -476,9 +476,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "bf-map"
+version = "0.0.1"
+
+[[package]]
 name = "bf-mapgen"
 version = "0.0.1"
 dependencies = [
+ "bf-map",
  "bf-sim",
  "blake3",
  "geo",
