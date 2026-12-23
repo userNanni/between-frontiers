@@ -266,6 +266,9 @@ o valor real da dívida, os juros e o crédito.
 
 ## Alavancas do orçamento e da dívida (desenho)
 
+A escolha entre "Regra histórica" e "Fixado" descrita aqui dá lugar à delegação por pasta
+(`docs/delegation.pt-BR.md`, AV1 a AV5, ainda desenho).
+
 Estado: **desenho**, sem código. Decisões do autor de 2026-11-17 (D1 a D9 e D13,
 `docs/wiki/o-que-o-jogador-decide.md`). Em cada alavanca, a regra de hoje continua como padrão
 ("Regra histórica") e o governo pode fixar o valor ("Fixado pelo governo"), como já faz com os
