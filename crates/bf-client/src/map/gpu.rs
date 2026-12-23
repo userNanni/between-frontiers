@@ -411,3 +411,26 @@ impl CallbackTrait for MapCallback {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::wgpu::naga;
+
+    /// A mistake in a shader shows here, without a GPU and before any print.
+    #[test]
+    fn shaders_are_valid() {
+        for (name, source) in [
+            ("map.wgsl", include_str!("map.wgsl")),
+            ("vector.wgsl", include_str!("vector.wgsl")),
+        ] {
+            let module = naga::front::wgsl::parse_str(source)
+                .unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(source)));
+            naga::valid::Validator::new(
+                naga::valid::ValidationFlags::all(),
+                naga::valid::Capabilities::empty(),
+            )
+            .validate(&module)
+            .unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(source)));
+        }
+    }
+}

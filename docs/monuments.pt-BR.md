@@ -1,0 +1,275 @@
+# Monumentos por decisão
+
+Estado: desenho, **sem código**. Segue as decisões MN1 a MN7 do dono, de 2026-12-23. A regra entra
+em três PRs depois deste: o dado e os marcos de 1925 no mapa, a simulação e, por último, o efeito
+com a tela.
+
+## A regra
+
+Um monumento construído no jogo nasce de uma decisão do país, aparece no mapa depois dela (primeiro
+o canteiro, depois o marco pronto) e tem efeito. A data histórica nunca o faz aparecer sozinho.
+
+1. **O que se pode construir.** Só os monumentos da lista em `data/history/monuments.ron` (MN2).
+   Cada um existe uma vez no mundo e fica no lugar em que a história o pôs.
+2. **Quem decide.** O país que é dono do estado naquele mês, não o de 1925. Enquanto a Malaia for
+   britânica, a decisão das Torres Petronas é do Reino Unido.
+3. **Quando o jogador pode.** Em qualquer ano, se as condições do monumento valem, o país controla o
+   estado e não há outro monumento em obras ali.
+4. **Quando a IA constrói** (MN3). Uma vez por mês, dentro da janela do monumento, se as condições
+   valem, o país está em paz, não tem outro monumento em obras e o dinheiro do Tesouro acima da
+   reserva e das obras já prometidas cobre o custo inteiro. A janela dá a oportunidade, não a ordem:
+   um país em guerra ou sem dinheiro não constrói.
+5. **A obra.** Entra na fila de Obras como um prédio próprio, `monument`, no fim do catálogo de
+   prédios. Compra pontos de construção no mercado nacional, paga pelo Tesouro, e disputa cimento,
+   aço, madeira e operários com as outras obras. Pode mudar de lugar na fila ou ser cancelada; o
+   cancelamento perde o que já foi pago, como em qualquer obra, e o monumento volta a "nada".
+6. **O prazo.** Nenhuma obra termina antes do prazo histórico: por semana, ela recebe no máximo o
+   custo dividido pelo prazo em semanas, no lugar das 26 semanas de `construction::MIN_WEEKS`. Falta
+   de material atrasa mais.
+7. **A entrega.** O monumento fica pronto, com a data, e não abre nível de fábrica nem emprega
+   ninguém.
+8. **Estado que muda de dono.** A obra acompanha o estado, como a fila já faz, e o novo dono decide
+   se continua. O monumento pronto fica onde está.
+9. **Guerra** (MN5). Nenhum monumento é destruído. A obra para enquanto o estado estiver ocupado, com
+   a mesma regra de `occupied_works`.
+10. **O efeito** (MN1). O país que concluiu ganha **10 por mil de legitimidade**, que diminuem todo
+    mês em partes iguais até acabar em **cinco anos**. A soma dos monumentos de um país não passa de
+    **20 por mil**. O ganho para se o país perder o estado. Um chefe de governo no cargo soma 50
+    (`characters::HEAD_LEGITIMACY`). Os três números são valores de desenho, a medir.
+
+**Simplificação (MN4).** O Empire State, as Petronas, a Torre de Tóquio e o Burj Khalifa não foram
+obras diretas do Estado. Na primeira versão a decisão se chama "autorizar" e o Tesouro paga do mesmo
+jeito. O certo seria o fundo de investimento privado pagar.
+
+**Obra que a história não concluiu (MN6).** O Palácio dos Sovietes entra. O jogador pode concluí-lo;
+a IA também, se as condições dela valerem.
+
+## O que o jogador vê
+
+- **No mapa de perto:** nada, canteiro com andaime ou marco pronto, lido da simulação.
+- **Em Agendas:** a decisão com custo, prazo e efeito, confirmação em dois passos e ponto de
+  restauração antes. O clique no lugar no mapa leva à mesma decisão; não há segundo painel.
+- **Em Obras:** a obra na fila, com o nome do monumento.
+
+## O dado: `data/history/monuments.ron`
+
+Um arquivo só para os marcos que já existiam em 1925 e para os que se constroem no jogo.
+
+```ron
+(
+    monuments: [
+        // Já estava pronto em 1925: aparece sempre, sem regra na simulação.
+        (
+            key: "eiffel_tower",
+            name: (pt: "Torre Eiffel", en: "Eiffel Tower"),
+            state: "FRA-…", position: (…, …), model: "eiffel_tower",
+            origin: Existing,
+            source: "…",
+        ),
+        // Só aparece por decisão.
+        (
+            key: "cristo_redentor",
+            name: (pt: "Cristo Redentor", en: "Christ the Redeemer"),
+            state: "BRA-RJ", position: (-43.21046, -22.95192), model: "cristo_redentor",
+            origin: Built(
+                started: Some("1926"), finished: Some("1931-10-12"),
+                window: (1926, 1931),
+                points: 288, weeks: 276,
+                authorised: false,
+                when: [],
+            ),
+            source: "Wikidata Q79961 (CC0)",
+        ),
+    ],
+)
+```
+
+O exemplo da Torre Eiffel só mostra o formato; a lista dos marcos de 1925 entra no PR do dado.
+
+| Campo | O que é |
+|---|---|
+| `key` | chave estável, gravada no save |
+| `state` | chave do estado em `states.ron`, escrita no dado: perto de uma divisa, a posição na imagem do mapa pode cair no vizinho |
+| `position` | longitude e latitude do próprio monumento |
+| `model` | desenho do cliente; um modelo que falta vira um marco simples, sem erro |
+| `started`, `finished` | datas históricas, só referência e base do prazo; `None` sem fonte |
+| `window` | anos em que a IA pode começar: do início à conclusão históricos |
+| `points` | custo em pontos de construção |
+| `weeks` | prazo mínimo |
+| `authorised` | verdadeiro para obra privada (MN4) |
+| `when` | condições; todas têm de valer. Vazio: sempre |
+
+As condições reaproveitam `Law` e `NotLaw` de `history_entries::Condition`. São novas
+`Technology(chave)`, que o país precisa dominar, `NotBefore(ano)`, só para homenagem a uma pessoa, e
+`AfterWar(tipo, ano)`, só para homenagem a uma guerra (MN7, abaixo).
+
+### Como o custo foi convertido
+
+Um ponto de construção é um lote de US$ 1.000 de obra a preço-base
+(`data/economy/goods.ron`, `construction`). Um custo com fonte passa para dólares pelo câmbio médio
+do ano, se preciso, e depois para dólares de 1925 pelo índice de preços ao consumidor dos Estados
+Unidos: 17,5 em 1925; 15,2 em 1931; 14,4 em 1937; 14,7 em 1941; 28,9 em 1958; 31,5 em 1965; 44,4 em 1973; 166,6 em 1999; 218,1 em 2010.
+
+- **Índice de preços:** Bureau of Labor Statistics, na tabela do
+  [Federal Reserve de Minneapolis](https://www.minneapolisfed.org/about-us/monetary-policy/inflation-calculator/consumer-price-index-1913-).
+- **Câmbio:** Banco Mundial, `PA.NUS.FCRF`. Em 1973, 0,7041 dólar australiano por dólar americano.
+  Para 1958, 360 ienes por dólar: é o valor de 1960, o primeiro ano da série.
+
+É uma aproximação: o preço da construção não andou igual ao do consumo, e o valor noticiado de uma
+obra às vezes inclui terreno e juros.
+
+Os custos sem fonte utilizável são **valores de desenho**, em quatro tamanhos ancorados nos que têm
+fonte:
+
+| Tamanho | Pontos | Âncora |
+|---|---|---|
+| pequeno | 300 | Cristo Redentor, 288 |
+| médio | 7.000 | Torre de Tóquio, 4.710; Gateway Arch, 7.222 |
+| grande | 50.000 | Empire State, 47.145; Represa Hoover, 56.414; Ópera de Sydney, 57.097 |
+| enorme | 120.000 | Burj Khalifa, 120.358 |
+
+## A lista: 20 monumentos
+
+Datas e coordenadas vêm do Wikidata (CC0), lido em 2026-12-23, ou da página indicada. "D" marca valor
+de desenho. Quando a fonte só dá o ano do início, o prazo conta a partir de 1º de julho.
+
+| Chave | Estado | Item | Início | Conclusão | Longitude, latitude | Prazo (semanas) | Pontos |
+|---|---|---|---|---|---|---|---|
+| `cristo_redentor` | `BRA-RJ` | Q79961 | 1926 | 1931-10-12 | -43,21046, -22,95192 | 276 | 288 |
+| `empire_state` | `USA-NY` | Q9188 | 1930-03-17 | 1931-04-11 | -73,98556, 40,74833 | 56 | 47.145 |
+| `hoover_dam` | `USA-AZ` | Q172822 | 1931-04-20 [a] | 1936-03-01 [a] | -114,73778, 36,01583 | 254 | 56.414 |
+| `golden_gate` | `USA-CA` | Q44440 | 1933-01-05 [b] | 1937-04-19 | -122,47861, 37,81972 | 224 | 35.970 |
+| `mount_rushmore` | `USA-SD` | Q83497 | 1927-10-04 [c] | 1941-10-31 [c] | -103,45917, 43,87889 | 734 | 1.179 |
+| `palace_of_soviets` | `RUS-MOSKVA` | Q585060 | sem fonte | não concluído | 37,60583, 55,74472 | 500 D | 120.000 D |
+| `moscow_university` | `RUS-MOSKVA` | Q2387534 | 1949 | 1953-09-01 | 37,53056, 55,70306 | 218 | 50.000 D |
+| `anitkabir` | `TUR-BATI-ANADOLU` | Q615404 | 1944-10-09 | 1953-10 | 32,83694, 39,92500 | 473 | 7.000 D |
+| `atomium` | `BEL-BRABANT` | Q180901 | 1956-03 | 1958-03-25 | 4,34139, 50,89500 | 108 | 7.000 D |
+| `tokyo_tower` | `JPN-TOKYO` | Q183536 | 1957-06-07 | 1958-12-18 | 139,74556, 35,65861 | 80 | 4.710 |
+| `great_hall` | `CHN-ZHILI` | Q72891 | sem fonte | 1959-09 | 116,38750, 39,90333 | 52 D | 50.000 D |
+| `valley_of_the_fallen` | `ESP-CASTILLA-LA-NUEVA` | Q940833 | 1940 | 1959-04-01 | -4,15694, 40,64142 | 978 | 50.000 D |
+| `cristo_rei` | `PRT-LISBOA` | Q805446 | 1949-12-18 | 1959-05-17 | -9,17139, 38,67861 | 491 | 300 D |
+| `national_congress` | `BRA-GO` | Q4155889 | 1956 [d] | 1960-04-21 | -47,86417, -15,79972 | 199 | 50.000 D |
+| `gateway_arch` | `USA-MO` | Q2027162 | 1963-02-12 [e] | 1965-10-28 [e] | -90,18497, 38,62461 | 141 | 7.222 |
+| `motherland_calls` | `RUS-VGG` | Q1601986 | 1959-05 [f] | 1967-10-15 [f] | 44,53708, 48,74228 | 441 | 7.000 D |
+| `sydney_opera` | `AUS-NSW` | Q45178 | 1959 | 1973-10-20 | 151,21490, -33,85706 | 746 | 57.097 |
+| `cn_tower` | `CAN-ON` | Q134883 | 1973-02-06 [g] | 1976-06-26 | -79,38715, 43,64275 | 177 | 7.000 D |
+| `petronas_towers` | `MYS-FMS` | Q83063 | 1993-03-01 | 1999-08-31 | 101,71167, 3,15778 | 339 | 168.067 |
+| `burj_khalifa` | `ARE` | Q12495 | 2004-01-06 | 2009-12-02 | 55,27417, 25,19722 | 308 | 120.358 |
+
+**Páginas das datas**
+
+- [a] Bureau of Reclamation, perguntas sobre a represa
+  ([cópia arquivada](https://web.archive.org/web/2023/https://www.usbr.gov/lc/hooverdam/faqs/damfaqs.html)):
+  prazo do contrato contado de 20 de abril de 1931, tudo pronto em 1º de março de 1936.
+- [b] [Golden Gate Bridge District](https://www.goldengate.org/bridge/history-research/statistics-data/faqs/).
+- [c] [National Park Service, Carving History](https://www.nps.gov/moru/learn/historyculture/carving-history.htm).
+- [d] É o ano em que começou **Brasília**, pela
+  [UNESCO](https://whc.unesco.org/en/list/445/); não achei página com o início do prédio.
+- [e] [National Park Service](https://www.nps.gov/jeff/faqs.htm).
+- [f] É o **conjunto** de Mamayev Kurgan, pela
+  [UNESCO, lista indicativa](https://whc.unesco.org/en/tentativelists/5936/).
+- [g] [CN Tower](https://www.cntower.ca/history).
+
+Onde o Wikidata não dá o fim da obra, a conclusão é a data de abertura ou de inauguração: Cristo
+Redentor, Universidade de Moscou, Grande Salão do Povo, Vale dos Caídos, Cristo Rei, Congresso
+Nacional, Ópera de Sydney, Torre CN e Petronas. Isso alonga um pouco o prazo.
+
+**Fontes dos custos**
+
+| Monumento | Valor na fonte | Fonte |
+|---|---|---|
+| Cristo Redentor | US$ 250.000 em 1931 | Wikidata Q79961 |
+| Empire State | US$ 40.948.900 | Wikidata Q9188, sem referência no item; convertido como dólar de 1931 |
+| Represa Hoover | quase US$ 49 milhões, contrato de 11 de março de 1931 | [National Park Service](https://www.nps.gov/articles/nevada-and-arizona-hoover-dam.htm); só o contrato principal, sem usina e canais |
+| Golden Gate | US$ 29,6 milhões: estrutura 27,125, engenharia 2,050 e administração 0,423 | [Golden Gate Bridge District](https://www.goldengate.org/bridge/history-research/bridge-construction/construction/); convertido como dólar de 1937. O total de US$ 35 milhões da mesma página inclui o financiamento e uma sobra, que não são obra |
+| Monte Rushmore | US$ 989.992,32 | [National Park Service](https://www.nps.gov/moru/learn/kidsyouth/student-guide.htm); convertido como dólar de 1941, embora o gasto venha de 1927 em diante |
+| Torre de Tóquio | cerca de 2,8 bilhões de ienes | [Nippon.com](https://www.nippon.com/ja/japan-glances/jg00136/); convertido como valor de 1958 |
+| Gateway Arch | US$ 13 milhões | [National Park Service](https://www.nps.gov/jeff/faqs.htm); convertido como dólar de 1965 |
+| Ópera de Sydney | 102 milhões de dólares australianos | [Sydney Opera House](https://www.sydneyoperahouse.com/building/interesting-facts-about-sydney-opera-house); convertido como valor de 1973 |
+| Torres Petronas | US$ 1,6 bilhão | Wikidata Q83063, sem referência nem ano no item; convertido como dólar de 1999 |
+| Burj Khalifa | US$ 1,5 bilhão | Wikidata Q12495, sem referência nem ano no item; convertido como dólar de 2010 |
+
+O Wikidata dá 280 milhões de ienes para a Torre de Tóquio, sem referência, um décimo do que diz a
+página usada; o número do Wikidata ficou de fora. O custo da Torre CN continua como valor de desenho:
+a página da torre não o traz, e a da enciclopédia que o citaria não abriu.
+
+**Brasília.** O Congresso Nacional representa a construção de Brasília. A IA o ergue em Goiás sem que
+a capital do país mude: é uma simplificação.
+
+### Janelas e condições
+
+A janela vai do ano de início ao de conclusão da tabela. As exceções são valores de desenho: Palácio
+dos Sovietes, 1931 a 1941, e Grande Salão do Povo, 1958 a 1959. As condições também são de desenho:
+
+| Monumento | Condição | Por quê |
+|---|---|---|
+| Represa Hoover | `Technology("hydroelectricity")` | é uma usina |
+| Palácio dos Sovietes | `Law("one_party_state")`, `Law("state_atheism")` | ergue-se no lugar de uma igreja, para o partido |
+| Universidade de Moscou, Grande Salão do Povo | `Law("one_party_state")` | obras do partido no poder |
+| Torre de Tóquio, Torre CN | `Technology("television")` | são torres de transmissão |
+| Atomium | `Technology("nuclear_fission")` | celebra o átomo |
+| Ópera de Sydney, Petronas, Burj Khalifa | `Technology("electronic_computer")` | a estrutura supõe cálculo por computador |
+| Anıtkabir | `NotBefore(1938)` | túmulo de Atatürk |
+| Vale dos Caídos | `AfterWar(Civil, 1939)`, `Law("no_free_elections")` | memória da guerra civil |
+| A Mãe Pátria | `AfterWar(Great, 1943)` | memória de Stalingrado |
+| Os demais | nenhuma | — |
+
+### Homenagem a uma guerra (MN7)
+
+O túmulo de Atatürk fica preso ao ano de 1938. As duas homenagens a guerra dependem do que aconteceu
+na partida, lido da memória da guerra que a simulação já guarda (`GameWorld::war_memory`,
+`war/memory.rs`), sem estado novo:
+
+| Tipo | Vale quando | Chaves de que depende |
+|---|---|---|
+| `Great` | alguma memória do país, a maior entre a das perdas e a da ocupação, está em pelo menos 250 ‰ de uma memória inteira, e a guerra que a deixou acabou | `war_memory` |
+| `Civil` | o país tem memória contra o seu país rebelde (`CivilSetup::rebels_of`), de qualquer tamanho, e a guerra civil acabou, quem quer que a tenha vencido | `war_memory` e `civil_war` |
+
+- **Com alguma dessas chaves desligada**, a guerra não deixa registro, e vale o ano: 1939 para o Vale
+  dos Caídos, 1943 para A Mãe Pátria.
+- **Com as chaves ligadas, o ano não conta.** Sem a guerra, o monumento não fica disponível.
+- **Limite da memória de hoje:** em duas guerras ao mesmo tempo, o país só guarda a primeira
+  (`memory::enemy`). Uma guerra civil aberta durante outra guerra ficaria sem registro; a fatia da
+  simulação testa esse caso.
+- **O limiar de 250 ‰ é valor de desenho.** Pela regra de hoje, são 7.500 mortos por milhão de
+  habitantes ou um quarto do povo sob o inimigo.
+- **A memória se apaga aos poucos**, com a morte de quem viveu a guerra. Uma guerra pouco acima do
+  limiar deixa poucos anos para começar a obra; uma muito maior deixa décadas.
+- **A IA continua presa à janela (MN3).** Se a guerra acabar depois dela, só o jogador ergue a
+  homenagem.
+
+## Na simulação
+
+- **Chave:** `monuments`, desligada. Com ela desligada, nenhum monumento começa, e dez anos dão os
+  mesmos hashes de antes.
+- **Comando:** `BuildMonument { tag, monument }`, no fim do `GameCommand`, com a chave do monumento.
+- **Estado:** `GameWorld::monuments`, último campo do mundo, só com os iniciados: chave, situação (em
+  obras ou pronto), início, conclusão e quem concluiu. O efeito sai da data de conclusão e não é
+  gravado.
+- **Fila:** o `Project` não muda. Como só há uma obra de monumento por estado, estado e prédio
+  `monument` bastam para saber qual é, como em `industry.take_order`.
+- **Prédio:** `monument` não produz nem emprega, e fica fora da escolha automática de obras e de
+  fábricas.
+- **Cancelar e trocar de dono:** `CancelWork` tira o monumento do estado `monuments`; a troca de dono
+  usa a transferência da fila que já existe em `borders/op.rs`.
+
+## O que vai ser medido
+
+Os critérios ficam escritos antes da rodada. São **cinco pares** de partidas de cem anos, com a mesma
+semente em cada par e só a chave `monuments` diferente. Uma diferença conta como efeito quando
+**|t| > 2,8** nos cinco pares. Nada liga no perfil `rd1` sem voltar ao dono com a
+medição.
+
+| Medida | Critério |
+|---|---|
+| Chave desligada | hashes de dez anos iguais |
+| Quantos a IA ergue em 100 anos | entre 6 e 16 dos 20; nenhum fora da janela, nenhum começado em guerra |
+| Ano de início e de conclusão | tabela contra a lista, com o motivo de cada um que não saiu |
+| Homenagens a guerra | com as chaves ligadas, nenhuma começada sem a guerra na partida |
+| Legitimidade | nenhum país acima do teto de 20 por mil |
+| PIB mundial e dos países construtores | diferença média de até 0,5 %; reprova se passar disso com \|t\| > 2,8 |
+
+## Fora da primeira versão
+
+Monumento livre, com nome e lugar escolhidos (MN2); destruição na guerra (MN5); investimento privado
+(MN4); turismo e prestígio, que a simulação não tem; geração de energia pela Represa Hoover.
