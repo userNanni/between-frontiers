@@ -12,19 +12,34 @@ use bf_client::saves;
 use egui_kittest::kittest::Queryable;
 use laplace_schelling::calendar::Date;
 
+/// Clicks what carries `part`, once it shows.
 fn click(h: &mut egui_kittest::Harness<'static, bf_client::App>, part: &str) -> bool {
-    let found = match h
-        .query_all(egui_kittest::kittest::by().label_contains(part))
-        .next()
-    {
-        Some(n) => {
-            n.click();
-            true
-        }
-        None => false,
-    };
+    use egui_kittest::kittest::by;
+    let found = until(h, |h| {
+        h.query_all(by().label_contains(part)).next().is_some()
+    });
+    if found && let Some(n) = h.query_all(by().label_contains(part)).next() {
+        n.click();
+    }
     h.run_steps(4);
     found
+}
+
+/// Steps until `ok`, for the answers of the simulation's thread: they come when the machine lets
+/// them. The limit only ends a test whose answer never comes.
+fn until(
+    h: &mut egui_kittest::Harness<'static, bf_client::App>,
+    ok: impl Fn(&egui_kittest::Harness<'static, bf_client::App>) -> bool,
+) -> bool {
+    let started = std::time::Instant::now();
+    while !ok(h) {
+        if started.elapsed().as_secs() >= 120 {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+        h.run_steps(1);
+    }
+    true
 }
 
 #[test]
@@ -70,9 +85,13 @@ fn the_fronts_tab_fits() {
         h.run_steps(4);
         let ctx = h.ctx.clone();
         h.state_mut().apply(Transition::Game(save), &ctx);
-        for _ in 0..20 {
-            std::thread::sleep(std::time::Duration::from_millis(25));
-            h.run_steps(1);
+        let ready = |h: &egui_kittest::Harness<'static, bf_client::App>| {
+            let shared = &h.state().shared;
+            shared.world.is_some() && shared.map.is_some()
+        };
+        if !until(&mut h, ready) {
+            failures.push(format!("{locale}: the campaign did not open"));
+            continue;
         }
         h.key_press(egui::Key::K);
         h.run_steps(4);
@@ -95,12 +114,8 @@ fn the_fronts_tab_fits() {
             None => failures.push(format!("{locale}: no list of objectives")),
             Some(state) => {
                 click(&mut h, &state);
-                for _ in 0..20 {
-                    std::thread::sleep(std::time::Duration::from_millis(25));
-                    h.run_steps(1);
-                }
                 let chosen = format!("{label}{state}");
-                if !nodes(&h).iter().any(|n| n.label == chosen) {
+                if !until(&mut h, |h| nodes(h).iter().any(|n| n.label == chosen)) {
                     failures.push(format!("{locale}: \"{state}\" picked, not set"));
                 }
             }
