@@ -147,7 +147,7 @@ fn a_quiet_country_goes_back_to_its_first_law_and_no_further() {
     assert!(asks(&sys, &w, 1940).is_empty());
 }
 
-/// Without the switch the count is empty and the save's last field: a save of version 83, which
+/// Without the switch the count is empty, one of the save's last fields: a save of version 83, which
 /// lacks it, opens as the same world.
 #[test]
 fn a_save_of_83_opens() {
@@ -156,7 +156,8 @@ fn a_save_of_83_opens() {
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
     assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
-    assert_eq!(b.pop(), Some(0), "the empty count, the last field");
+    // The empty switches of method (86) and count (84), the last two fields.
+    assert_eq!([b.pop(), b.pop()], [Some(0); 2]);
     b[at..at + 4].copy_from_slice(&83u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
 }

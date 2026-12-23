@@ -655,6 +655,10 @@
     // OF1: the farms' gap of 1925 closes by the share of them that work with machines or
     // fertilizer. Off: it stays for good.
     farm_gap_closes: false,
+    // TM1 (`econ::switching`, docs/trades-1925.pt-BR.md): a plant changes method level by level,
+    // each when its equipment is delivered, and a new level runs the method it was built for.
+    // Off: the whole plant changes on the day it orders the machines.
+    switch_by_level: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,

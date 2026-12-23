@@ -605,6 +605,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O que chega à frente é o que o caminho desde a capital leva, pelo transporte de cada estado.",
     ),
     (
+        "switch_by_level",
+        "A fazenda ou a fábrica troca de método nível por nível, e cada nível só muda quando a máquina dele é entregue. Desligada, o estado inteiro muda no dia em que encomenda as máquinas.",
+    ),
+    (
         "threat_orders",
         "A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente.",
     ),

@@ -724,11 +724,7 @@ pub fn state_buildable(
                 .enumerate()
                 .filter(|(_, b)| super::industry::state_builds(b))
                 .filter_map(|(k, b)| {
-                    let built = r
-                        .plants
-                        .iter()
-                        .find(|p| usize::from(p.kind) == k)
-                        .map_or(0, |p| p.levels);
+                    let built = r.levels_of(k as u16);
                     let queued = m
                         .queue
                         .iter()
