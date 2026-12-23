@@ -1082,6 +1082,7 @@ impl GameData {
                 || switches.ai_fronts
                 || switches.casus_belli
                 || switches.claim_fades
+                || switches.land_not_for_sale
             {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
@@ -1762,6 +1763,16 @@ impl GameData {
                         // The clauses that need the war count with it (`ClauseCatalogue::war_live`).
                         clauses: self.clauses.clone().map(|mut c| {
                             c.war_live = switches.war;
+                            // RV3: the claims the AI does not renounce at the table in peace.
+                            c.land_lock =
+                                switches.land_not_for_sale.then(|| crate::treaty::LandLock {
+                                    claims: self
+                                        .claims
+                                        .iter()
+                                        .flat_map(|f| &f.claims)
+                                        .map(|c| (c.claimant.clone(), c.holder.clone(), c.until))
+                                        .collect(),
+                                });
                             Arc::new(c)
                         }),
                     })
