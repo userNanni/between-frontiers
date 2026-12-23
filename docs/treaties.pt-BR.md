@@ -331,6 +331,36 @@ súdito chama o suserano para o lado dele, como uma aliança defensiva faria.
   a chave ligada passa a defender os súditos que tem, dali em diante. Guerra já aberta não chama de
   novo.
 
+#### Medida (2026-12-23): não passou
+
+Perfil rd1 com e sem a chave, 60 anos, 5 pares, critério escrito antes de rodar. Fora do acaso é |t| > 2,8.
+**Falhou na expectativa de vida do mundo em 1984, então a chave fica fora do rd1.** Medir de novo depois da medição
+conjunta da tensão das agendas com o orçamento de paz da IA (`agenda_tension`, `peace_budget_gap`,
+`peace_budget_pace`), que mexe no poder relativo.
+
+| mundo em 1984 | diferença | t | |
+|---|---:|---:|---|
+| expectativa de vida | −0,27 % (−0,17 ano) | −3,77 | reprova |
+| população | −0,09 % (−4,4 milhões) | −2,73 | passa por pouco |
+| PIB | +0,05 % | +0,13 | passa |
+| alfabetizados | +0,05 % | +1,57 | passa |
+
+| guerras e exigências (iguais nas 5 sementes) | rd1 | com a chave |
+|---|---|---|
+| China contra a Mongólia: meses de exigência com a URSS do lado do alvo | 0 de 35 | 26 de 26 |
+| China contra a Mongólia: desfecho | anexada em nov. de 1933 | igual |
+| guerra da China com o Tibete | out. de 1936 | out. de 1931 |
+| guerras entre grandes potências | 0 | 0 |
+
+- **A regra chama quem deve, e quem deve não vem.** A URSS é chamada pela Mongólia, mas a IA só honra quando o
+  inimigo não tem mais poder que o lado dela, e em 1933 a China tem 3,0 vezes o poder da URSS (371.885 contra
+  123.930). Essa razão é assunto da calibração, não desta regra.
+- **O Tibete cai cinco anos antes**, porque a Mongólia deixou de ser o alvo mais fácil.
+- **A perda de expectativa de vida está quase toda na China** e vai e volta em degraus: −1,10 ano em 1973, −0,03 em
+  1975, −0,69 em 1984. Os pontos de pesquisa da China ficam de 3,6 a 9,8 % menores nos anos lidos de 1950 a 1984.
+- **Hipótese, não verificada:** as técnicas de medicina chegam à China alguns meses depois, e 1984 cai dentro de um
+  desses atrasos. O histórico não guarda a data das técnicas, e a causa da pesquisa menor não foi isolada.
+
 ### Como o súdito sai: condições medidas
 
 Três caminhos, nenhum por evento:
