@@ -177,6 +177,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A IA só exige um estado reivindicado enquanto o alvo ainda o tem: uma reivindicação já ganha deixa de abrir crise a cada cinco anos.",
     ),
     (
+        "claim_land",
+        "Uma reivindicação que nomeia estados só pesa (na hostilidade, no casus belli, nas frentes e exigências da IA e na entrada de terceiros numa guerra) enquanto o alvo ainda tem um deles, e volta a pesar se ele retomar a terra.",
+    ),
+    (
         "clause_tests",
         "Os acordos em vigor são testados todo mês: o tributo é pago e cobrado, e o acordo com prazo acaba quando o prazo vence.",
     ),
