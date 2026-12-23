@@ -58,6 +58,9 @@ pub struct Facts {
     /// Labourers no plant employs, who live off street work ([`street_workers`]): among the
     /// unemployed with the same switch; zero while it is off.
     pub street: i64,
+    /// Who lost a living, by profession, with `Switches::lost_living` ([`lost_living`]): the only
+    /// ones `unemployment` then counts. `None` while it is off.
+    pub lost: Option<[i64; P]>,
     /// Raw [`Fixed`] sums: weekly income, size × (tiers 1 and 2 met) / 2, size × literacy.
     pub income: [i128; P],
     pub needs: [i128; P],
@@ -175,6 +178,9 @@ impl Facts {
                     if p == prof::LABORER {
                         out = (out + i128::from(self.street)).min(f);
                     }
+                    if let Some(lost) = &self.lost {
+                        out = i128::from(lost[p]).min(f);
+                    }
                     idle += w(p) * out.max(0);
                 }
                 Self::ratio(idle, force)?
@@ -246,6 +252,41 @@ pub fn street_workers(cat: &Catalogue, r: &Region) -> i64 {
         .map(|p| p.levels)
         .sum();
     levels * per_level
+}
+
+/// Workers of `r` who lost a living (DEP1, `econ::livelihood`), by profession: the jobless of the
+/// skilled trades as they are; the rest of the laid off among the labourers, whose street work is
+/// what they fell to; and of the peasants and farm workers, the share their income fell.
+pub fn lost_living(r: &Region, l: &crate::econ::livelihood::Livelihood) -> [i64; P] {
+    let mut out = [0i64; P];
+    let mut skilled = 0;
+    for p in 0..P {
+        let hands = workers(r.pops[p].size);
+        out[p] = match p {
+            prof::PEASANT | prof::FARM_LABORER => (Fixed::from_int(hands) * l.fall).to_int_floor(),
+            prof::LABORER => 0,
+            _ => (hands - r.pops[p].employed.max(0)).max(0),
+        };
+        if crate::econ::livelihood::WAGE_TRADES.contains(&p) {
+            skilled += out[p];
+        }
+    }
+    out[prof::LABORER] = (l.laid_off - skilled).clamp(0, workers(r.pops[prof::LABORER].size));
+    out
+}
+
+/// Adds to `facts` who lost a living in each country ([`lost_living`]); nothing with the switch
+/// `lost_living` off.
+pub fn add_lost_living(facts: &mut [[Facts; 2]], world: &crate::game::GameWorld) {
+    for (r, l) in world.econ.regions.iter().zip(&world.livelihood.regions) {
+        let Some(f) = facts.get_mut(usize::from(r.market)) else {
+            continue;
+        };
+        let lost = f[usize::from(r.colony)].lost.get_or_insert([0; P]);
+        for (a, b) in lost.iter_mut().zip(lost_living(r, l)) {
+            *a += b;
+        }
+    }
 }
 
 /// Facts of every country, `[metropole, colonies]`, in market order. `own_plot`
@@ -371,6 +412,37 @@ mod tests {
         f.street = hands / 4;
         let v = f.indicator(UNEMPLOYMENT, &town).unwrap();
         assert!((749..=751).contains(&v), "{v}");
+    }
+
+    /// `lost_living`: the laid off count once, among the labourers; the street of always and the
+    /// peasants do not, unless the income of the land fell.
+    #[test]
+    fn who_lost_a_living_is_the_unemployed() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let d = crate::data::GameData::load_with(&root, "").unwrap_or_else(|e| panic!("{e}"));
+        let w = d.new_world();
+        let mut r = w
+            .econ
+            .regions
+            .iter()
+            .find(|r| r.pops[prof::LABORER].size > 100_000 && r.pops[prof::PEASANT].size > 100_000)
+            .expect("a region with town and land")
+            .clone();
+        for p in &mut r.pops {
+            p.employed = workers(p.size);
+        }
+        r.pops[prof::SKILLED].size = 10_000;
+        r.pops[prof::SKILLED].employed = workers(10_000) - 100;
+        let mut l = crate::econ::livelihood::Livelihood {
+            laid_off: 1_000,
+            ..Default::default()
+        };
+        let lost = lost_living(&r, &l);
+        assert_eq!((lost[prof::SKILLED], lost[prof::LABORER]), (100, 900));
+        assert_eq!(lost[prof::PEASANT], 0);
+        l.fall = Fixed::from_ratio(1, 4);
+        let lost = lost_living(&r, &l);
+        assert_eq!(lost[prof::PEASANT], workers(r.pops[prof::PEASANT].size) / 4);
     }
 
     /// Where the farms take the land, the peasants left without it are not [`tillers`].

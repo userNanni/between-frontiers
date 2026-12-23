@@ -262,6 +262,10 @@
     // open land feeds, and takes in the town's labourers no plant employs, who live off street
     // work. Off: every peasant counts as unemployed and nobody on the street does.
     own_plot_is_work: false,
+    // DEP1 (`econ::livelihood`, docs/depression.pt-BR.md, "A regra"): the movements'
+    // `unemployment` counts who lost a living: the laid off not hired again, and the fall of the
+    // farm income below its own trend. Off: as `own_plot_is_work` says.
+    lost_living: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot

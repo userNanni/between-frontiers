@@ -656,6 +656,8 @@ impl System<GameWorld> for PoliticsSystem {
             self.own_plot,
             world,
         );
+        // DEP1: who lost a living (empty while `lost_living` is off).
+        measure::add_lost_living(&mut facts, world);
         // The lost territory, for the year's movements (FN18).
         if let Some(l) = self.lost.as_deref().filter(|_| ctx.date.month == 1) {
             let lost = crate::relations::lost_territory(&l.relations, world, l.table.as_deref());
