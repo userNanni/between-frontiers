@@ -187,6 +187,8 @@ primeiro janeiro em que menos da metade das fazendas de grão trabalha à mão. 
   mão em nenhum dos três.
 - **(b) O mundo de 1950 não piora com |t| > 2,8: passa.** PIB de +0,2 a +0,7 % (t = +4,2); população de −0,07 a
   +0,01 % (t = −2,3).
+- **Sem o trator pelas fontes** (só informativo, mesma base e sementes): também 0 de 5. A Índia passa a trocar em 1933
+  nas cinco, depois dos EUA (1932 nas cinco); a China troca em 1931 em três e em 1932 em duas.
 - **Hipótese, não medida:** falta a GT2. Hoje a fazenda chinesa tem a mesma terra e a mesma gente que a americana, e
   só o salário as separa.
 - **Próximo teste:** GT1 e GT2 juntas, com o mesmo critério (a) e (b), o mesmo trator e as mesmas sementes. Até lá a
