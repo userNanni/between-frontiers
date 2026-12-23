@@ -459,6 +459,13 @@ mod tests {
                 .collect();
             crate::raster::fill_polygon(&mut drawn, arcs.width, arcs.height, &rings, p.id);
         }
+        // A click by the borders gives the province the shapes fill, one texel in seven.
+        let locator = bf_map::Locator::new(&arcs);
+        for i in (0..drawn.len()).step_by(7) {
+            let (x, y) = (i % arcs.width as usize, i / arcs.width as usize);
+            let found = locator.at(x as f64 + 0.5, y as f64 + 0.5);
+            assert_eq!(found, drawn[i], "texel ({x}, {y})");
+        }
         let w = arcs.width as i32;
         let mut wrong: HashSet<(i32, i32)> = (0..image.len())
             .filter(|&i| drawn[i] != image[i])
