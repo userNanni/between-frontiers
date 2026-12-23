@@ -96,6 +96,34 @@ pub fn paint_icon(ui: &Ui, icon: Icon, rect: egui::Rect, color: Color32) {
         .paint_at(ui, rect);
 }
 
+/// A tool of the HUD: the icon alone on the sheet, a wash under the pointer, and a disc of ink when
+/// `active`.
+pub fn tool_button(ui: &mut Ui, icon: Icon, side: f32, tip: &str, active: bool) -> Response {
+    use crate::{surface::ink, tokens::radius};
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(side), egui::Sense::click());
+    let name = tip.to_owned();
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name.clone()));
+    let i = ink(ui);
+    let hovered = response.hovered();
+    let painter = ui.painter();
+    if active {
+        let fill = if hovered { i.primary_hover } else { i.primary };
+        painter.circle_filled(rect.center(), side / 2.0, fill);
+    } else if hovered {
+        painter.rect_filled(rect, radius::MD, i.hover);
+    }
+    // Focused from the keyboard: a line around it.
+    if response.has_focus() {
+        let line = egui::Stroke::new(1.5, i.accent);
+        painter.rect_stroke(rect, radius::MD, line, egui::StrokeKind::Outside);
+    }
+    let tint = if active { i.on_accent } else { i.text };
+    paint_icon(ui, icon, rect.shrink(side * 0.24), tint);
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(crate::components::tooltip_text(tip))
+}
+
 /// Square button showing only an icon; `tip` explains it on hover.
 pub fn icon_button(ui: &mut Ui, icon: Icon, side: f32, tip: &str, active: bool) -> Response {
     use crate::{surface::ink, tokens::radius};

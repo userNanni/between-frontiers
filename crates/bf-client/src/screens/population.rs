@@ -39,7 +39,7 @@ pub fn show(
     view: Option<(&PopulationView, &World)>,
     scope: &mut Scope,
 ) -> bool {
-    super::frame(ui, rect, "population");
+    super::sheet(ui, rect, "population");
     ui.interact(
         rect,
         ui.make_persistent_id("population-panel"),

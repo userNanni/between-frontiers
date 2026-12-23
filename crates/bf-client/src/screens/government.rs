@@ -248,7 +248,6 @@ pub fn show(
     dossier::page_begin(ui);
     let page = folder.page();
     region(ui, page, |ui| {
-        bf_ui_kit::surface::set_paper(ui);
         ui.horizontal(|ui| {
             bf_ui_kit::title(ui, &i18n.tr("gov-title"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

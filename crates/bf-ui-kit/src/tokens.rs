@@ -5,36 +5,37 @@
 
 use egui::Color32;
 
-/// Colours. Dark ink surfaces with parchment text and a brass accent, so the map stays the most
-/// colourful thing on screen.
+/// The colours of the game's interface: ink on paper. The same inks as [`dossier`], by the role
+/// they have in a window; what lies straight on the dark map is written with [`night`].
 pub mod color {
-    use super::Color32;
+    use super::{Color32, dossier};
 
     /// Behind everything when no map is drawn.
     pub const BACKDROP: Color32 = Color32::from_rgb(0x0B, 0x0F, 0x14);
-    pub const SURFACE: Color32 = Color32::from_rgb(0x15, 0x1B, 0x23);
+    pub const SURFACE: Color32 = dossier::PAPER;
     /// Panels laid over the map.
-    pub const SURFACE_OVERLAY: Color32 = Color32::from_rgba_premultiplied(0x13, 0x18, 0x1F, 0xF2);
-    pub const SURFACE_RAISED: Color32 = Color32::from_rgb(0x1D, 0x25, 0x30);
-    pub const SURFACE_HOVER: Color32 = Color32::from_rgb(0x24, 0x2D, 0x3A);
-    pub const SURFACE_SUNKEN: Color32 = Color32::from_rgb(0x0F, 0x14, 0x1A);
-    pub const BORDER: Color32 = Color32::from_rgb(0x2C, 0x35, 0x42);
-    pub const BORDER_STRONG: Color32 = Color32::from_rgb(0x46, 0x51, 0x62);
+    pub const SURFACE_OVERLAY: Color32 = dossier::PAPER_HUD;
+    pub const SURFACE_RAISED: Color32 = dossier::PAPER_RAISED;
+    pub const SURFACE_HOVER: Color32 = dossier::PAPER_HOVER;
+    pub const SURFACE_SUNKEN: Color32 = dossier::PAPER_SUNKEN;
+    pub const BORDER: Color32 = dossier::SEPARATOR;
+    pub const BORDER_STRONG: Color32 = dossier::CONTROL_BORDER;
 
-    pub const TEXT: Color32 = Color32::from_rgb(0xEC, 0xE3, 0xCF);
-    pub const TEXT_MUTED: Color32 = Color32::from_rgb(0xA9, 0xA0, 0x8E);
-    pub const TEXT_FAINT: Color32 = Color32::from_rgb(0x72, 0x6C, 0x61);
+    pub const TEXT: Color32 = dossier::INK;
+    pub const TEXT_MUTED: Color32 = dossier::INK_MUTED;
+    /// Paper has no fainter ink that still reads.
+    pub const TEXT_FAINT: Color32 = dossier::INK_MUTED;
 
-    pub const ACCENT: Color32 = Color32::from_rgb(0xC9, 0xA4, 0x4C);
-    pub const ACCENT_HOVER: Color32 = Color32::from_rgb(0xDD, 0xBA, 0x62);
-    pub const ACCENT_PRESSED: Color32 = Color32::from_rgb(0xAE, 0x8A, 0x38);
-    pub const ON_ACCENT: Color32 = Color32::from_rgb(0x1A, 0x14, 0x08);
+    pub const ACCENT: Color32 = dossier::INK_HEADING;
+    pub const ACCENT_HOVER: Color32 = Color32::from_rgb(0x23, 0x42, 0x63);
+    pub const ACCENT_PRESSED: Color32 = Color32::from_rgb(0x1B, 0x34, 0x50);
+    pub const ON_ACCENT: Color32 = dossier::ON_ACTIVE;
     /// Selected rows and active segments.
-    pub const ACCENT_SOFT: Color32 = Color32::from_rgba_premultiplied(0x2E, 0x26, 0x12, 0xFF);
+    pub const ACCENT_SOFT: Color32 = dossier::PAPER_PICKED;
 
-    pub const DANGER: Color32 = Color32::from_rgb(0xC8, 0x5A, 0x4C);
-    pub const DANGER_SOFT: Color32 = Color32::from_rgb(0x3A, 0x1D, 0x1A);
-    pub const POSITIVE: Color32 = Color32::from_rgb(0x7F, 0xB0, 0x72);
+    pub const DANGER: Color32 = dossier::STAMP;
+    pub const DANGER_SOFT: Color32 = dossier::PAPER_DANGER;
+    pub const POSITIVE: Color32 = dossier::INK_POSITIVE;
 
     pub const SHADOW: Color32 = Color32::from_rgba_premultiplied(0, 0, 0, 0x90);
 
@@ -67,8 +68,34 @@ pub mod color {
     pub const BAND: Color32 = Color32::from_rgba_premultiplied(5, 5, 5, 5);
 }
 
-/// The "Atlas and dossier" style: mid-century folders over the desk. The government window uses it
-/// ([`crate::dossier`]); its content reads its inks from [`crate::surface`].
+/// Light ink and brass, for what is written straight over the dark map: the main menu.
+pub mod night {
+    use super::Color32;
+
+    pub const SURFACE: Color32 = Color32::from_rgb(0x15, 0x1B, 0x23);
+    pub const SURFACE_RAISED: Color32 = Color32::from_rgb(0x1D, 0x25, 0x30);
+    pub const SURFACE_HOVER: Color32 = Color32::from_rgb(0x24, 0x2D, 0x3A);
+    pub const SURFACE_SUNKEN: Color32 = Color32::from_rgb(0x0F, 0x14, 0x1A);
+    pub const BORDER: Color32 = Color32::from_rgb(0x2C, 0x35, 0x42);
+    pub const BORDER_STRONG: Color32 = Color32::from_rgb(0x46, 0x51, 0x62);
+
+    pub const TEXT: Color32 = Color32::from_rgb(0xEC, 0xE3, 0xCF);
+    pub const TEXT_MUTED: Color32 = Color32::from_rgb(0xA9, 0xA0, 0x8E);
+    pub const TEXT_FAINT: Color32 = Color32::from_rgb(0x9A, 0x94, 0x88);
+
+    pub const ACCENT: Color32 = Color32::from_rgb(0xC9, 0xA4, 0x4C);
+    pub const ACCENT_HOVER: Color32 = Color32::from_rgb(0xDD, 0xBA, 0x62);
+    pub const ACCENT_PRESSED: Color32 = Color32::from_rgb(0xAE, 0x8A, 0x38);
+    pub const ON_ACCENT: Color32 = Color32::from_rgb(0x1A, 0x14, 0x08);
+    pub const ACCENT_SOFT: Color32 = Color32::from_rgb(0x2E, 0x26, 0x12);
+
+    pub const DANGER: Color32 = Color32::from_rgb(0xD4, 0x7D, 0x71);
+    pub const DANGER_SOFT: Color32 = Color32::from_rgb(0x3A, 0x1D, 0x1A);
+    pub const POSITIVE: Color32 = Color32::from_rgb(0x7F, 0xB0, 0x72);
+}
+
+/// The "Atlas and dossier" style: mid-century folders over the desk. [`crate::dossier`] draws its
+/// pieces; [`color`] gives its inks to every window by their role.
 ///
 /// Which ink goes on which surface is in the contrast test of this file; a pair that is not there
 /// is not for text. Numbers go on a plain surface, never over [`PAPER_RULE`] or a texture.
@@ -81,6 +108,8 @@ pub mod dossier {
     pub const FOLDER: Color32 = Color32::from_rgb(0xD9, 0xBF, 0x8F);
     /// The tab of a page that is not open.
     pub const FOLDER_TAB: Color32 = Color32::from_rgb(0xC4, 0xA5, 0x6F);
+    /// A figure on the card under the pointer.
+    pub const FOLDER_HOVER: Color32 = Color32::from_rgb(0xE4, 0xCE, 0xA4);
     /// The edge of a tab and of the card.
     pub const FOLDER_EDGE: Color32 = Color32::from_rgb(0xA8, 0x8A, 0x57);
     /// The sheet inside the folder and the tab of the open page.
@@ -245,7 +274,7 @@ pub mod control {
 
 #[cfg(test)]
 mod tests {
-    use super::{Color32, color, dossier};
+    use super::{Color32, color, dossier, night};
 
     /// WCAG 2.1 contrast ratio of two opaque colours.
     fn contrast(a: Color32, b: Color32) -> f32 {
@@ -275,60 +304,40 @@ mod tests {
         assert!((contrast(Color32::from_gray(0x76), Color32::WHITE) - 4.54).abs() < 0.01);
     }
 
-    /// The inks of today's screens on the surfaces they are drawn on. `Some` is the ratio of a
-    /// pair that was already under the minimum when the test was written: it may not get worse,
-    /// and leaves the list when it is fixed.
+    /// The light inks over the dark map: no exceptions.
     #[test]
-    fn inks_read_on_todays_surfaces() {
-        let surfaces = [
-            ("surface", color::SURFACE),
-            // Nearly opaque: over a white map it would be lighter by 13 at most.
-            ("overlay", color::SURFACE_OVERLAY.to_opaque()),
-            ("raised", color::SURFACE_RAISED),
-            ("hover", color::SURFACE_HOVER),
-            ("sunken", color::SURFACE_SUNKEN),
-        ];
-        let known: [(&str, Color32, [Option<f32>; 5]); 6] = [
-            ("text", color::TEXT, [None; 5]),
-            ("muted", color::TEXT_MUTED, [None; 5]),
-            ("accent", color::ACCENT, [None; 5]),
-            ("positive", color::POSITIVE, [None; 5]),
-            (
-                "faint",
-                color::TEXT_FAINT,
-                [Some(3.3), Some(3.3), Some(2.9), Some(2.6), Some(3.5)],
-            ),
-            (
-                "danger",
-                color::DANGER,
-                [Some(4.1), Some(4.1), Some(3.6), Some(3.3), Some(4.4)],
-            ),
-        ];
+    fn inks_read_at_night() {
+        use night::*;
         let mut wrong = Vec::new();
-        for (ink, c, floors) in known {
-            for ((surface, s), floor) in surfaces.iter().zip(floors) {
-                check(&mut wrong, &format!("{ink} on {surface}"), c, *s, floor);
+        for (name, ink) in [
+            ("text", TEXT),
+            ("muted", TEXT_MUTED),
+            ("faint", TEXT_FAINT),
+            ("accent", ACCENT),
+            ("danger", DANGER),
+            ("positive", POSITIVE),
+        ] {
+            for (k, s) in [
+                color::BACKDROP,
+                SURFACE,
+                SURFACE_RAISED,
+                SURFACE_HOVER,
+                SURFACE_SUNKEN,
+            ]
+            .iter()
+            .enumerate()
+            {
+                check(&mut wrong, &format!("{name} on night {k}"), ink, *s);
             }
         }
-        for (pair, ink, surface, floor) in [
-            ("on accent", color::ON_ACCENT, color::ACCENT, None),
-            (
-                "on accent, hover",
-                color::ON_ACCENT,
-                color::ACCENT_HOVER,
-                None,
-            ),
-            (
-                "on accent, pressed",
-                color::ON_ACCENT,
-                color::ACCENT_PRESSED,
-                None,
-            ),
-            ("accent, selected", color::ACCENT, color::ACCENT_SOFT, None),
-            ("text, danger button", color::TEXT, color::DANGER_SOFT, None),
-            ("danger badge", color::DANGER, color::DANGER_SOFT, Some(3.6)),
+        for (pair, ink, surface) in [
+            ("on accent", ON_ACCENT, ACCENT),
+            ("on accent, hover", ON_ACCENT, ACCENT_HOVER),
+            ("on accent, pressed", ON_ACCENT, ACCENT_PRESSED),
+            ("accent, selected", ACCENT, ACCENT_SOFT),
+            ("text, danger button", TEXT, DANGER_SOFT),
         ] {
-            check(&mut wrong, pair, ink, surface, floor);
+            check(&mut wrong, pair, ink, surface);
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
@@ -348,7 +357,7 @@ mod tests {
             ("positive", INK_POSITIVE),
         ] {
             for (k, s) in sheets.iter().enumerate() {
-                check(&mut wrong, &format!("{name} on sheet {k}"), ink, *s, None);
+                check(&mut wrong, &format!("{name} on sheet {k}"), ink, *s);
             }
         }
         // What lies on the sheet takes every ink a screen may write with.
@@ -369,12 +378,14 @@ mod tests {
                 ("stamp", STAMP),
                 ("positive", INK_POSITIVE),
             ] {
-                check(&mut wrong, &format!("{name} on slip {k}"), ink, *s, None);
+                check(&mut wrong, &format!("{name} on slip {k}"), ink, *s);
             }
         }
         for (pair, ink, surface) in [
             ("on active, hover", ON_ACTIVE, ACTIVE_HOVER),
             ("on heading", ON_ACTIVE, INK_HEADING),
+            ("on heading, hover", ON_ACTIVE, color::ACCENT_HOVER),
+            ("on heading, pressed", ON_ACTIVE, color::ACCENT_PRESSED),
             ("ink on folder", INK, FOLDER),
             ("ink on tab", INK, FOLDER_TAB),
             ("muted on folder", INK_MUTED_ON_FOLDER, FOLDER),
@@ -382,26 +393,15 @@ mod tests {
             ("on active", ON_ACTIVE, ACTIVE),
             ("muted on active", ON_ACTIVE_MUTED, ACTIVE),
         ] {
-            check(&mut wrong, pair, ink, surface, None);
+            check(&mut wrong, pair, ink, surface);
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
-    fn check(
-        wrong: &mut Vec<String>,
-        pair: &str,
-        ink: Color32,
-        surface: Color32,
-        known: Option<f32>,
-    ) {
+    fn check(wrong: &mut Vec<String>, pair: &str, ink: Color32, surface: Color32) {
         let r = contrast(ink, surface);
-        match known {
-            None if r < TEXT => wrong.push(format!("{pair}: {r:.2}, under {TEXT}")),
-            Some(floor) if r < floor => wrong.push(format!("{pair}: {r:.2}, was {floor}")),
-            Some(_) if r >= TEXT => {
-                wrong.push(format!("{pair}: {r:.2} passes now, drop it from the list"));
-            }
-            _ => {}
+        if r < TEXT {
+            wrong.push(format!("{pair}: {r:.2}, under {TEXT}"));
         }
     }
 }
