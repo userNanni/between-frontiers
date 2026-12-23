@@ -1063,6 +1063,7 @@ impl GameData {
                 || switches.lost_territory
                 || switches.war_memory
                 || switches.casus_belli
+                || switches.claim_fades
             {
                 optional(&data.join("diplomacy/relations.ron"))?
             } else {
@@ -1079,6 +1080,7 @@ impl GameData {
                 || switches.rival_aid
                 || switches.ai_fronts
                 || switches.casus_belli
+                || switches.claim_fades
             {
                 optional(&data.join("diplomacy/claims.ron"))?
             } else {
@@ -1707,6 +1709,7 @@ impl GameData {
                 }))
             });
         crate::game::Rules {
+            overlord_defends: self.overlord_defence(switches.overlord_defends),
             catalogue: Arc::clone(&self.catalogue),
             tree: self.tree.clone(),
             politics: self.politics.clone(),
@@ -1965,6 +1968,18 @@ impl GameData {
             } else {
                 None
             },
+            // RV2: what the ended claims leave, read by the relations' measures.
+            claim_memory: if switches.claim_fades {
+                self.relations_setup().and_then(|rel| {
+                    Some(Arc::new(crate::claim_memory::ClaimMemorySetup {
+                        rules: rel.rules.claim_fades?,
+                        claims: rel.claims,
+                        claim_land: rel.claim_land,
+                    }))
+                })
+            } else {
+                None
+            },
             characters: self.characters.clone().filter(|_| switches.characters),
             // FN18: the lost territory feeds politics.
             lost_territory: if switches.lost_territory {
@@ -2127,6 +2142,25 @@ impl GameData {
             log: Default::default(),
             push,
             agendas,
+        }))
+    }
+
+    /// The grades whose bundle holds a defence given by the overlord, with the bonds of the start
+    /// date; `None` with the switch off or without the clause catalogue.
+    fn overlord_defence(&self, on: bool) -> Option<Arc<crate::borders::OverlordDefence>> {
+        let cat = self.clauses.as_ref().filter(|_| on)?;
+        Some(Arc::new(crate::borders::OverlordDefence {
+            grades: cat
+                .bundles
+                .iter()
+                .filter(|b| {
+                    b.clauses
+                        .iter()
+                        .any(|l| l.clause == "defence" && l.overlord_gives)
+                })
+                .flat_map(|b| b.grades.iter().cloned())
+                .collect(),
+            start: self.border_rules.subjects.clone(),
         }))
     }
 
@@ -2303,12 +2337,12 @@ impl GameData {
         }))
     }
 
-    /// The world on the start date, economy included.
-    /// The states behind the claims by id, with `index` a country's index by its tag. The switch
-    /// is the data's own, so every reader of a claim takes the same one.
+    /// The states behind the claims by id, with `index` a country's index by its tag. The
+    /// switches are the data's own, so every reader of a claim takes the same ones.
     fn claim_land(&self, index: impl Fn(&str) -> Option<u16>) -> crate::relations::ClaimLand {
         crate::relations::ClaimLand {
             on: self.switches.claim_land,
+            treaty: self.switches.claim_treaty,
             states: self
                 .claims
                 .iter()
@@ -2400,6 +2434,7 @@ impl GameData {
         })
     }
 
+    /// The world on the start date, economy included.
     pub fn new_world(&self) -> GameWorld {
         let world = self.new_world_with(None);
         // The split of the state's goods budget (`Switches::seed_state_split`): a first world
@@ -2575,6 +2610,8 @@ impl GameData {
                 .relations
                 .as_ref()
                 .is_some_and(|r| r.casus_belli.is_some());
+        // The overlords that defend their subjects (`Switches::overlord_defends`, off).
+        world.borders.defence = self.overlord_defence(self.switches.overlord_defends);
         // The treaties of 1925 in force as agreements (`Switches::treaties_in_force`, shipped on).
         if self.switches.treaties_in_force
             && let (Some(d), Some(cat)) = (&self.diplomacy, &self.clauses)

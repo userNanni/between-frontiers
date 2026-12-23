@@ -173,12 +173,20 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a guerra ligada, quando o movimento por mudança de regime passa da marca num país de legitimidade baixa, os rebeldes se proclamam nos estados onde o governo tem menos soldados por pessoa e a guerra civil é lutada como uma guerra colonial dentro do país: vence o regime do movimento ou o governo.",
     ),
     (
+        "claim_fades",
+        "Quando uma reivindicação deixa de pesar, a parte dela na hostilidade entre os dois países cai aos poucos: metade em cerca de 2 anos se a terra foi entregue, metade em cerca de 17 se ela acabou por tratado ou pela data de fim com a terra ainda nas mãos do alvo. Desligada, a parte some no mês.",
+    ),
+    (
         "claim_held",
         "A IA só exige um estado reivindicado enquanto o alvo ainda o tem: uma reivindicação já ganha deixa de abrir crise a cada cinco anos.",
     ),
     (
         "claim_land",
         "Uma reivindicação que nomeia estados só pesa (na hostilidade, no casus belli, nas frentes e exigências da IA e na entrada de terceiros numa guerra) enquanto o alvo ainda tem um deles, e volta a pesar se ele retomar a terra.",
+    ),
+    (
+        "claim_treaty",
+        "Enquanto quem reivindica reconhece a fronteira do alvo por um acordo em vigor, a reivindicação não pesa (na hostilidade, no casus belli, nas frentes e exigências da IA e na entrada de terceiros numa guerra); ela volta se o acordo acabar ou for rompido.",
     ),
     (
         "clause_tests",
@@ -509,6 +517,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O governo paga a escola de estado-maior com parte do orçamento militar, em serviços; a turma de oficiais sai mais depressa ou para, e um exército sem tradição funda uma.",
     ),
     (
+        "overlord_defends",
+        "O suserano defende o súdito: quando alguém exige terra do súdito ou o ataca, o suserano é chamado para o lado dele, como numa aliança defensiva, enquanto o vínculo durar.",
+    ),
+    (
         "own_input_fix",
         "Um método não fica proibido por falta de um insumo que ele mesmo produz: quando faltam ferramentas, a fábrica de ferramentas, que usa ferramentas, ainda pode ser construída e adotada.",
     ),
@@ -655,6 +667,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "switch_by_real_loss",
         "A fazenda ou a fábrica que dá prejuízo troca de método quando o outro perde claramente menos. Desligada, ela só troca quando o outro dá lucro.",
+    ),
+    (
+        "taxes_climb_back",
+        "O imposto que baixou por sobra de caixa volta. O caixa se compara com a receita que as alíquotas históricas dariam, e quando ele cai ao nível da reserva a correção sobe 0,05 por ano até a carga histórica. Desligada, ele se compara com a receita já cortada, e o imposto fica baixo.",
     ),
     (
         "threat_orders",

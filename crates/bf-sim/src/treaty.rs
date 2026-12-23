@@ -1850,6 +1850,21 @@ impl TreatyState {
         out
     }
 
+    /// Whether `giver` recognises the present border of `receiver` by an agreement in force
+    /// (`Recognition` with `border`) that neither broke against the other. A clause with an end
+    /// of its own is no lasting recognition and does not count.
+    pub fn recognises_border(&self, giver: &str, receiver: &str) -> bool {
+        giver != receiver
+            && self.agreements.iter().any(|a| {
+                a.kept.iter().any(|c| {
+                    matches!(c.kind, ClauseKind::Recognition { border: true })
+                        && c.until.is_none()
+                        && a.side(&c.giver).contains(&giver)
+                        && a.side(&c.receiver).contains(&receiver)
+                }) && !self.broken_between(a.id, giver, receiver)
+            })
+    }
+
     /// Whether one of `x` and `y` broke agreement `agreement` against the other (9.2, by pair).
     fn broken_between(&self, agreement: u32, x: &str, y: &str) -> bool {
         self.breaches.iter().any(|b| {
@@ -1972,6 +1987,45 @@ impl TreatyState {
         if harmed.is_empty() {
             return None;
         }
+        Some(self.add_breach(
+            agreement,
+            clause as u16,
+            by,
+            harmed,
+            security,
+            value,
+            date,
+            cause,
+        ))
+    }
+
+    /// `by`, an overlord, leaves `subject` alone in a war (`Switches::overlord_defends`): a breach
+    /// of a security promise like any other, recorded under `bond` for want of an agreement.
+    pub fn record_broken_bond(
+        &mut self,
+        bond: u32,
+        by: &str,
+        subject: Tag,
+        value: Fixed,
+        date: Date,
+        cause: BreachCause,
+    ) -> Option<u32> {
+        (subject != by)
+            .then(|| self.add_breach(bond, 0, by, vec![subject], true, value, date, cause))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn add_breach(
+        &mut self,
+        agreement: u32,
+        clause: u16,
+        by: &str,
+        harmed: Vec<Tag>,
+        security: bool,
+        value: Fixed,
+        date: Date,
+        cause: BreachCause,
+    ) -> u32 {
         let id = self.breaches.last().map_or(0, |b| b.id + 1);
         let share = value.max(Fixed::ZERO).mul_ratio(1, harmed.len() as i64);
         for h in &harmed {
@@ -1985,7 +2039,7 @@ impl TreatyState {
         self.breaches.push(Breach {
             id,
             agreement,
-            clause: clause as u16,
+            clause,
             by: by.to_owned(),
             harmed,
             value: value.max(Fixed::ZERO),
@@ -2001,7 +2055,7 @@ impl TreatyState {
                 r.general += value.max(Fixed::ZERO);
             }
         }
-        Some(id)
+        id
     }
 
     /// H4 (HR2): a demand without a casus belli weighs on the general reputation of `by`, as a

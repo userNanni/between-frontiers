@@ -13,7 +13,7 @@
 pub mod independence;
 pub mod op;
 
-pub use op::{BorderRules, BordersState, Heir, Operation, Terms};
+pub use op::{BorderRules, BordersState, Heir, Operation, OverlordDefence, Terms};
 
 use std::collections::{BTreeMap, BTreeSet};
 

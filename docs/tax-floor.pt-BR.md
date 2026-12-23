@@ -1,6 +1,6 @@
 # O imposto que baixa e não volta (ES1)
 
-Estudo, sem código. Diz quantos países terminam abaixo da carga histórica de impostos, quanto isso pesa, por que
+Diz quantos países terminam abaixo da carga histórica de impostos, quanto isso pesa, por que
 acontece com os Estados Unidos, e o que a opção C precisa ter. Nasceu de `docs/land-people.pt-BR.md`, seção 5.
 
 ## 1. A regra de hoje
@@ -83,3 +83,53 @@ Ela tem duas partes:
 
 **Nada disto foi medido.** Se a opção for aprovada, a medida compara a C com o gatilho de hoje e a C com o gatilho
 novo, contra a regra atual, com mais de uma semente, e mostra o total, a mediana e o país que mais pesa.
+
+## 5. A regra: `taxes_climb_back` (desligada)
+
+O dono escolheu a C em 2026-12-23. Com a chave ligada, `yearly_taxes` muda em dois pontos, só para quem está
+abaixo da carga histórica:
+
+- **o gatilho do corte** compara o caixa com a receita que as alíquotas históricas dariam nesse ano (a receita
+  dividida pelo fator). Essa medida acompanha o PIB e não encolhe com o corte. A linha continua em 37,5 %;
+- **a volta:** quando o caixa cai ao nível da reserva (13 semanas, 25 % dessa mesma receita), o fator sobe 0,05 por ano
+  até 1,00. Entre as duas linhas nada muda, para o imposto não subir e descer a cada ano.
+
+Não há constante nova nem campo novo no save. O juro caro e o caixa negativo continuam subindo o imposto como antes.
+
+**Na tela.** O painel do orçamento já mostra a correção fiscal da regra ("× 0,80"), que é o fator.
+
+### Medida
+
+101 anos × 3 pares, perfil `rd1` com `schools_on_account` e **sem `depot_ammunition`**. O critério foi escrito antes de rodar.
+
+| Critério | Pedido | Medido | |
+|---|---|---|---|
+| Desligada | igual às hashes de referência | igual | passa |
+| Países abaixo da carga histórica em 2010, parte do PIB mundial | menos da metade dos 39 % de hoje | 40,1 % → 38,4 % | **falha** |
+| Estados Unidos | voltam a 1,00 entre 1994 e 2010 | 0,80 em 2000, 0,95 em 2010; 1,00 em 2017 ou 2018 em dois pares, 0,95 até o fim no outro | **falha** |
+| Ninguém passa de 1,00 pela regra | teste | passa | passa |
+| O fator não troca de sinal toda hora | menos de um país em dez com mais de 5 inversões em 30 anos | 1 de 153, 0 de 154 e 0 de 153 em 1996–2025 (Butão) | passa |
+
+O item que falha conta um país inteiro mesmo com o fator em 0,95. O que o corte tira do Tesouro cai
+para menos da metade. "Perdido" é a mesma conta da seção 2, média dos três pares:
+
+| Ano | Parte do PIB abaixo, sem → com | Perdido, % do PIB mundial, sem → com | Mediana dos países, com | Quem mais pesa no perdido, com |
+|---|---:|---:|---:|---|
+| 1984 | 5,1 → 0,3 | 0,26 → 0,01 | 0 | Noruega |
+| 2000 | 27,0 → 23,2 | 2,17 → 1,07 | 0 | Estados Unidos, 71 % |
+| 2010 | 40,1 → 38,4 | 2,86 → 1,16 | 0 a 0,5 % do PIB (sem a regra, 2,5 %) | Reino Unido, 22 a 28 % |
+| 2025 | 71,7 → 58,9 | 6,39 → 2,26 | 2,3 a 2,4 % do PIB (sem a regra, 7,3 %) | União Soviética, 15 a 24 % |
+
+Por que a volta demora: o corte começa com o caixa em 37,5 % da receita e a subida só com ele em 25 %. Os Estados
+Unidos param de cortar em 0,80 em vez de 0,60, e o caixa leva de dez a quinze anos para chegar à reserva.
+
+**No resto do mundo** (com menos sem; três pares, |t| precisa passar de 4,3):
+
+| Ano | População | Renda por pessoa | Dívida pública, pontos do PIB mundial |
+|---|---:|---:|---:|
+| 1984 | −0,02 % (t −0,7) | +0,55 % (t 1,3) | −0,5 (t −4,8) |
+| 2010 | −0,10 % (t −3,6) | +1,57 % (t 13,7) | −2,9 (t −34) |
+| 2025 | −0,12 % (t −4,4) | +2,83 % (t 12,8) | −5,5 (t −88) |
+
+A mediana da renda por pessoa muda +0,25 % em 2010 e +0,19 % em 2025; a da população, 0. Quem mais pesa no PIB são os
+Estados Unidos em 2010 (+5,4 % de renda por pessoa) e a União Soviética em 2025 (+8,5 %).
