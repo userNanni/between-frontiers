@@ -74,7 +74,7 @@ pub fn show(shared: &mut Shared, ui: &mut Ui, rect: Rect) {
     };
     let size = Vec2::new(1320.0, 840.0).min(rect.size() - Vec2::splat(24.0));
     let panel = centered(rect, size);
-    super::frame(ui, panel, "keys-editor");
+    super::sheet(ui, panel, "keys-editor");
     ui.interact(
         panel,
         ui.make_persistent_id("keys-editor"),

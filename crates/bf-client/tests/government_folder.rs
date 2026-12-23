@@ -1,5 +1,5 @@
 //! The Government window as a paper folder: its tabs open their pages, everything written on the
-//! sheet is in a dark ink, and the paper stays inside the window.
+//! sheet is in a dark ink, and the other windows and the HUD are paper too.
 
 mod common;
 #[path = "common/pen_case.rs"]
@@ -9,7 +9,7 @@ use pen_case::{campaign, game, steps};
 
 use bf_client::App;
 use bf_client::screens::government::Tab;
-use bf_ui_kit::tokens::{color, dossier as d};
+use bf_ui_kit::tokens::dossier as d;
 use egui::{Color32, Rect, Shape};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -103,7 +103,7 @@ fn a_folder_tab_opens_its_page_written_in_ink() {
         let badge = |at: Rect| {
             fills
                 .iter()
-                .any(|f| f.0 == color::SURFACE_SUNKEN && f.1.expand(1.0).contains_rect(at))
+                .any(|f| f.0 == d::ACTIVE && f.1.expand(1.0).contains_rect(at))
         };
         let pale: Vec<_> = texts
             .iter()
@@ -116,30 +116,46 @@ fn a_folder_tab_opens_its_page_written_in_ink() {
     let _ = std::fs::remove_dir_all(&user);
 }
 
+/// Every window of the campaign and the HUD around it are paper: nothing keeps the colours of the
+/// main menu, and light text lies only on ink.
 #[test]
-fn the_paper_stays_in_the_government_window() {
-    let (mut h, user) = opened("leak");
-    let papers = [d::PAPER, d::FOLDER, d::PAPER_RAISED, d::PAPER_SUNKEN];
-    let window = frame(&h, "government").expand(1.0);
-    let (fills, texts) = colours(&h);
-    for (c, at) in &fills {
-        assert!(!papers.contains(c) || window.contains_rect(*at), "{at:?}");
-    }
-    for (c, at, text) in &texts {
-        assert!(
-            *c != d::INK || window.contains_rect(*at),
-            "ink outside the folder: {text}"
-        );
-    }
-    // Another window, after it: as dark as before.
+fn every_window_is_on_paper() {
+    use bf_ui_kit::tokens::night;
+    let (mut h, user) = opened("everywhere");
     h.key_press(egui::Key::G);
     steps(&mut h);
-    h.key_press(egui::Key::Y);
-    steps(&mut h);
-    frame(&h, "population");
-    let (fills, texts) = colours(&h);
-    assert!(!fills.iter().any(|f| papers.contains(&f.0)), "paper left");
-    assert!(!texts.iter().any(|t| t.0 == d::INK), "ink left");
+    let dark = [
+        night::SURFACE,
+        night::SURFACE_RAISED,
+        night::SURFACE_OVERLAY,
+        night::SURFACE_HOVER,
+        night::SURFACE_SUNKEN,
+    ];
+    for (key, window) in [
+        (egui::Key::Y, "population"),
+        (egui::Key::R, "research-panel"),
+        (egui::Key::N, "economy"),
+        (egui::Key::J, "journal"),
+    ] {
+        h.key_press(key);
+        steps(&mut h);
+        let panels = [
+            frame(&h, window),
+            frame(&h, "country-figures"),
+            frame(&h, "time"),
+        ];
+        let (fills, texts) = colours(&h);
+        let left: Vec<_> = fills.iter().filter(|f| dark.contains(&f.0)).collect();
+        assert!(left.is_empty(), "{window}: still dark: {left:?}");
+        let pale: Vec<_> = texts
+            .iter()
+            .filter(|t| panels.iter().any(|p| p.contains_rect(t.1)))
+            .filter(|t| [night::TEXT, night::TEXT_MUTED, night::ACCENT].contains(&t.0))
+            .collect();
+        assert!(pale.is_empty(), "{window}: light text on paper: {pale:?}");
+        h.key_press(key);
+        steps(&mut h);
+    }
     let _ = std::fs::remove_dir_all(&user);
 }
 

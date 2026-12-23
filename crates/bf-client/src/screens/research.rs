@@ -275,7 +275,7 @@ pub fn show(
         screen.max - Vec2::splat(space::XL),
     );
     keys::cover(ui, panel);
-    super::frame(ui, panel, "research-panel");
+    super::sheet(ui, panel, "research-panel");
     let block = ui.interact(
         screen,
         ui.make_persistent_id("research-block"),

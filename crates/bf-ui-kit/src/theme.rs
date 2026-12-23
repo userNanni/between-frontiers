@@ -168,21 +168,13 @@ pub fn install(ctx: &Context) {
         style.spacing.scroll.bar_width = 6.0;
         style.interaction.selectable_labels = false;
 
-        let mut v = Visuals::dark();
-        v.override_text_color = None;
-        v.panel_fill = color::SURFACE;
-        v.window_fill = color::SURFACE;
-        v.window_stroke = Stroke::new(1.0, color::BORDER);
-        v.window_corner_radius = radius::LG.into();
-        v.extreme_bg_color = color::SURFACE_SUNKEN;
-        v.faint_bg_color = color::SURFACE_RAISED;
-        v.hyperlink_color = color::ACCENT;
-        v.selection = Selection {
-            bg_fill: color::ACCENT.gamma_multiply(0.35),
-            stroke: Stroke::new(1.0, color::ACCENT),
-        };
-        v.text_cursor.stroke = Stroke::new(1.5, color::ACCENT);
-        v.widgets = widgets(&crate::surface::DARK, color::SURFACE);
+        // The scroll bar shows whenever a page goes on, not only under the pointer.
+        style.spacing.scroll.floating_width = 4.0;
+        style.spacing.scroll.dormant_handle_opacity = 0.7;
+
+        let mut v = Visuals::light();
+        crate::surface::dress(&mut v, &crate::surface::PAPER, color::SURFACE, false);
+        v.window_corner_radius = radius::MD.into();
         style.visuals = v;
     });
 }

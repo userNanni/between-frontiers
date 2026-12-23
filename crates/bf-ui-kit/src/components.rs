@@ -6,8 +6,9 @@ use egui::{
 };
 
 use crate::surface::{figure, ink, on_paper};
+use crate::texture::{Grain, grain_shape, paint_grain};
 use crate::theme::{sans, sans_medium, sans_semibold, serif, serif_medium};
-use crate::tokens::{color, control, motion, radius, shadow, size, space};
+use crate::tokens::{color, control, dossier, motion, radius, shadow, size, space};
 
 pub(crate) fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
     let t = t.clamp(0.0, 1.0);
@@ -28,7 +29,7 @@ pub fn display(ui: &mut Ui, text: &str) -> Response {
     ui.label(
         RichText::new(text)
             .font(serif(size::DISPLAY))
-            .color(color::TEXT),
+            .color(ink(ui).text),
     )
 }
 
@@ -125,10 +126,23 @@ pub fn caption_job(text: &str, color: Color32) -> LayoutJob {
 pub fn overlay_frame() -> Frame {
     Frame::new()
         .fill(color::SURFACE_OVERLAY)
-        .stroke(Stroke::new(1.0, color::BORDER))
-        .corner_radius(radius::LG)
+        .stroke(Stroke::new(1.0, dossier::FOLDER_EDGE))
+        .corner_radius(dossier::RADIUS_HUD)
         .inner_margin(Margin::same(space::XL as i8))
-        .shadow(shadow::PANEL)
+        .shadow(shadow::DOSSIER)
+}
+
+/// [`overlay_frame`] around `add`, with the grain of the paper.
+pub fn overlay<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> egui::InnerResponse<R> {
+    // The size is known only after the content, and the grain goes under it.
+    overlay_frame().show(ui, |ui| {
+        let under = ui.painter().add(egui::Shape::Noop);
+        let out = add(ui);
+        let rect = ui.min_rect().expand(space::XL);
+        let grain = grain_shape(ui, rect, dossier::RADIUS_HUD, Grain::Paper);
+        ui.painter().set(under, grain);
+        out
+    })
 }
 
 /// A card inside a panel.
@@ -814,14 +828,41 @@ pub fn gap(ui: &mut Ui, size: f32) {
 /// panel's sections themselves (sidebars with a pinned footer).
 pub fn paint_overlay(ui: &Ui, rect: Rect) {
     let painter = ui.painter();
-    painter.add(shadow::PANEL.as_shape(rect, radius::LG));
+    painter.add(shadow::DOSSIER.as_shape(rect, dossier::RADIUS_HUD));
     painter.rect(
         rect,
-        radius::LG,
+        dossier::RADIUS_HUD,
         color::SURFACE_OVERLAY,
-        Stroke::new(1.0, color::BORDER),
+        Stroke::new(1.0, dossier::FOLDER_EDGE),
         StrokeKind::Inside,
     );
+    paint_grain(ui, rect, dossier::RADIUS_HUD, Grain::Paper);
+}
+
+/// Paints a window's background: a sheet on its manila card.
+pub fn paint_sheet(ui: &Ui, rect: Rect) {
+    let painter = ui.painter();
+    paint_card(ui, rect);
+    let sheet = rect.shrink(SHEET_EDGE);
+    painter.rect_filled(sheet, radius::XS, dossier::PAPER);
+    paint_grain(ui, sheet, radius::XS, Grain::Paper);
+}
+
+/// The card showing around the sheet of a window without tabs.
+const SHEET_EDGE: f32 = 7.0;
+
+/// Paints a bare piece of the folder's card, for what is written on the card itself.
+pub fn paint_card(ui: &Ui, rect: Rect) {
+    let painter = ui.painter();
+    painter.add(shadow::DOSSIER.as_shape(rect, dossier::RADIUS_FOLDER));
+    painter.rect(
+        rect,
+        dossier::RADIUS_FOLDER,
+        dossier::FOLDER,
+        Stroke::new(1.0, dossier::FOLDER_EDGE),
+        StrokeKind::Inside,
+    );
+    paint_grain(ui, rect, dossier::RADIUS_FOLDER, Grain::Card);
 }
 
 /// Horizontal rule across a panel, at `y`.

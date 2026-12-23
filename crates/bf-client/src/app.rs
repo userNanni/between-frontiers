@@ -397,7 +397,7 @@ impl App {
         painter.galley(
             r.center() - galley.size() / 2.0,
             galley,
-            egui::Color32::WHITE,
+            bf_ui_kit::tokens::color::TEXT,
         );
     }
 }

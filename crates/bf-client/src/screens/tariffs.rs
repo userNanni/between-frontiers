@@ -903,7 +903,7 @@ mod tests {
         let assets = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/i18n");
         for locale in [bf_i18n::Locale::PtBr, bf_i18n::Locale::En] {
             let i18n = I18n::load(&assets, locale).expect("texts");
-            for paper in [false, true] {
+            for night in [false, true] {
                 let ctx = egui::Context::default();
                 bf_ui_kit::theme::install(&ctx);
                 // The fonts are there from the second frame on.
@@ -912,8 +912,8 @@ mod tests {
                         if pass == 0 {
                             return;
                         }
-                        if paper {
-                            bf_ui_kit::surface::set_paper(ui);
+                        if night {
+                            bf_ui_kit::surface::set_night(ui);
                         }
                         let col = money_col(ui, &i18n, "tariff-col-net-imports");
                         for v in [0.0, 9_999.0, 58_700.0, 433e3, 84.9e6, 939e6, 14.7e9, 999e9] {
