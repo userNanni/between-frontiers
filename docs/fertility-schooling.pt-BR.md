@@ -167,7 +167,7 @@ Se for a B:
 O começo tardio da queda na URSS (6,1 filhos em 1950 contra 3,1), na Romênia e na Espanha é outro
 problema, de ponto de partida, e a NE1 não o resolve.
 
-## 5. A regra: `fertility_custom` (desligada)
+## 5. A regra: `fertility_custom` (desligada; ligada no perfil rd1)
 
 O dono escolheu a NE1-B em 2026-12-23. Cada estado guarda um **costume da família pequena**, de 0 a 1
 (`GameWorld::family_custom`, versão 97 do save).

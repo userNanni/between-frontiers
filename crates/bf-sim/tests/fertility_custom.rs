@@ -89,7 +89,8 @@ fn a_save_keeps_the_custom() {
 
     let w = data("").new_world();
     let mut b = encode_world(&w, None).unwrap();
-    assert_eq!(b.pop(), Some(0));
+    // The empty land of the farms (98) and custom (97).
+    assert_eq!([b.pop(), b.pop()], [Some(0); 2]);
     let v = WORLD_MAGIC.len();
     b[v..v + 4].copy_from_slice(&96u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);

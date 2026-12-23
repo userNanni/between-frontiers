@@ -40,6 +40,12 @@ const SCHOOL_GAIN: Fixed = milli(900);
 /// 6 % (Frankema 2012).
 pub const RELIGIOUS_SCHOOLS: Fixed = milli(400);
 
+/// GT5: whether the families who work a level of `b` by `method` keep it up with their own work,
+/// so that it asks for no goods and does not wear out: a farm worked by hand.
+pub fn kept_by_family(b: &super::catalogue::Building, method: u8) -> bool {
+    b.farm.is_some() && b.methods[usize::from(method)].family_hands() > 0
+}
+
 pub struct Yearly {
     pub cat: Arc<Catalogue>,
     pub tree: Option<Arc<crate::research::TechTree>>,
@@ -79,6 +85,8 @@ pub struct Yearly {
     pub real_loss: bool,
     /// ES1 (`Switches::taxes_climb_back`): see `public::yearly_taxes`.
     pub taxes_climb_back: bool,
+    /// GT5 (`Switches::hand_farms_last`): see [`kept_by_family`].
+    pub hand_farms: bool,
 }
 
 pub struct YearlyChanges {
@@ -281,11 +289,21 @@ impl System<GameWorld> for Yearly {
     }
     fn apply(&self, ctx: &TickCtx, changes: YearlyChanges, world: &mut GameWorld) {
         // The last levels the funds keep up this year (EF1), before the wear.
-        let kept = if self.last_plant_upkeep && ctx.tick > 0 {
+        let mut kept = if self.last_plant_upkeep && ctx.tick > 0 {
             super::last_plant::upkeep(&self.cat, world, DEPRECIATION)
         } else {
             Vec::new()
         };
+        if self.hand_farms {
+            // What does not wear out is not mended.
+            kept.retain(|u| {
+                let b = &self.cat.buildings[usize::from(u.kind)];
+                !world.econ.regions[u.region]
+                    .plants
+                    .iter()
+                    .any(|p| p.kind == u.kind && p.levels > 0 && kept_by_family(b, p.method))
+            });
+        }
         super::last_plant::order(&mut world.econ, &kept);
         let econ = &mut world.econ;
         // Trade by pair: the year closes on the first of January.
@@ -322,7 +340,8 @@ impl System<GameWorld> for Yearly {
                 for (p, m) in r.plants.iter_mut().zip(methods) {
                     p.method = m;
                     let b = &self.cat.buildings[p.kind as usize];
-                    if !b.public && !b.informal {
+                    let lasts = self.hand_farms && kept_by_family(b, p.method);
+                    if !b.public && !b.informal && !lasts {
                         p.wear += Fixed::from_int(p.levels) * DEPRECIATION;
                         if let Some(u) = kept.iter().find(|u| u.region == ri && u.kind == p.kind) {
                             p.wear -= DEPRECIATION * u.kept;
@@ -978,6 +997,7 @@ mod tests {
             tfp: Fixed::ONE,
             tfp_start: Fixed::ONE,
             farm_tfp: Fixed::ZERO,
+            farm_land: Fixed::ZERO,
             state: 0,
             neighbours: Vec::new(),
             local: vec![LocalGood {

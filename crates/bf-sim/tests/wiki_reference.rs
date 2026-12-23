@@ -565,6 +565,18 @@ const SWITCHES: &[(&str, &str)] = &[
         "A fazenda escolhe o método, na troca e no nível novo, pelo que o campo pagou no país no último ano, e não pelo salário médio, que conta também a cidade. Não muda o que ninguém recebe. Desligada, toda fábrica e fazenda usa a média do país.",
     ),
     (
+        "farm_by_land",
+        "Em 1925, quem trabalha na terra tem fazenda, e a lavoura do estado é repartida entre eles: onde há muita gente, cada nível tem pouca terra e colhe pouco. Muda o mapa de 1925 e só vale para partida nova. Desligada, a maior parte dos camponeses dos países pobres começa fora das fazendas, e todo nível tem a mesma terra.",
+    ),
+    (
+        "farm_levels_put_back",
+        "A fazenda que se gastou volta mais depressa: a cada mês, até um doze avos dos níveis que faltam na terra já aberta, se houver dinheiro para obras e camponeses sem fazenda. Só age com `farm_by_land`. Desligada, abre no máximo um nível de cada tipo por mês em cada estado.",
+    ),
+    (
+        "hand_farms_last",
+        "A fazenda tocada à mão não se gasta com o tempo: a família a mantém com o próprio trabalho. A que usa máquinas continua se gastando, e a que dá prejuízo continua fechando. Desligada, toda fazenda perde 1,5 % dos níveis por ano, como a fábrica.",
+    ),
+    (
         "own_plot_is_work",
         "Na política, o camponês que vive da própria roça deixa de contar como desempregado, e o operário que nenhuma fábrica emprega e vive de bicos na rua passa a contar; o camponês sem terra continua na conta. Só os movimentos leem essa conta. Desligada, todo camponês fora das fazendas conta como desempregado, e quem vive de bicos, não.",
     ),
