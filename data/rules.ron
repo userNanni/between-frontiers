@@ -174,6 +174,11 @@
     // while the target holds one of them, and again if it takes one back. Off: the claim's dates
     // alone.
     claim_land: false,
+    // RV1 (docs/relations.pt-BR.md, "Reivindicações"): while the claimant recognises the target's
+    // border by an agreement in force (`Recognition` with `border`), its claim does not weigh, in
+    // the same places; it returns if the agreement ends or is broken. Off: the clause does not
+    // touch the claim.
+    claim_treaty: false,
     // The monthly step of the agreements in force (`docs/treaties.pt-BR.md`, "o teste mensal"):
     // tribute paid and tested, and an agreement with a fixed term ends when it runs out.
     // Off: nothing is paid and agreements never end by their term.

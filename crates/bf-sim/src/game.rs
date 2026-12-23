@@ -2249,6 +2249,11 @@ pub struct Switches {
     /// only while the target holds one of them, and again if it takes one back. Off: the claim's
     /// dates alone, and land already handed over goes on feeding the hostility.
     pub claim_land: bool,
+    /// RV1 (`docs/relations.pt-BR.md`, "Reivindicações"): while the claimant recognises the
+    /// target's border by an agreement in force (`Recognition` with `border`), its claim does not
+    /// weigh, in the same places as `claim_land`; it returns if the agreement ends or is broken.
+    /// Off: the clause does not touch the claim.
+    pub claim_treaty: bool,
     /// Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): demands with a
     /// deadline, answered by the AI by the force against the share asked for, and war declared
     /// on a refusal. Needs `forces`. Off: no crisis opens.
@@ -3006,6 +3011,7 @@ impl Switches {
         "civil_war",
         "claim_held",
         "claim_land",
+        "claim_treaty",
         "clause_tests",
         "coalition_peace",
         "colonial_cost",
@@ -3181,6 +3187,7 @@ impl Switches {
             "civil_war" => self.civil_war = true,
             "claim_held" => self.claim_held = true,
             "claim_land" => self.claim_land = true,
+            "claim_treaty" => self.claim_treaty = true,
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,

@@ -2303,12 +2303,12 @@ impl GameData {
         }))
     }
 
-    /// The world on the start date, economy included.
-    /// The states behind the claims by id, with `index` a country's index by its tag. The switch
-    /// is the data's own, so every reader of a claim takes the same one.
+    /// The states behind the claims by id, with `index` a country's index by its tag. The
+    /// switches are the data's own, so every reader of a claim takes the same ones.
     fn claim_land(&self, index: impl Fn(&str) -> Option<u16>) -> crate::relations::ClaimLand {
         crate::relations::ClaimLand {
             on: self.switches.claim_land,
+            treaty: self.switches.claim_treaty,
             states: self
                 .claims
                 .iter()
@@ -2400,6 +2400,7 @@ impl GameData {
         })
     }
 
+    /// The world on the start date, economy included.
     pub fn new_world(&self) -> GameWorld {
         let world = self.new_world_with(None);
         // The split of the state's goods budget (`Switches::seed_state_split`): a first world

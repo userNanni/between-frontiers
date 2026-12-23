@@ -181,6 +181,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Uma reivindicação que nomeia estados só pesa (na hostilidade, no casus belli, nas frentes e exigências da IA e na entrada de terceiros numa guerra) enquanto o alvo ainda tem um deles, e volta a pesar se ele retomar a terra.",
     ),
     (
+        "claim_treaty",
+        "Enquanto quem reivindica reconhece a fronteira do alvo por um acordo em vigor, a reivindicação não pesa (na hostilidade, no casus belli, nas frentes e exigências da IA e na entrada de terceiros numa guerra); ela volta se o acordo acabar ou for rompido.",
+    ),
+    (
         "clause_tests",
         "Os acordos em vigor são testados todo mês: o tributo é pago e cobrado, e o acordo com prazo acaba quando o prazo vence.",
     ),

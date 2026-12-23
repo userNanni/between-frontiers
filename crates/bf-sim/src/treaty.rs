@@ -1850,6 +1850,21 @@ impl TreatyState {
         out
     }
 
+    /// Whether `giver` recognises the present border of `receiver` by an agreement in force
+    /// (`Recognition` with `border`) that neither broke against the other. A clause with an end
+    /// of its own is no lasting recognition and does not count.
+    pub fn recognises_border(&self, giver: &str, receiver: &str) -> bool {
+        giver != receiver
+            && self.agreements.iter().any(|a| {
+                a.kept.iter().any(|c| {
+                    matches!(c.kind, ClauseKind::Recognition { border: true })
+                        && c.until.is_none()
+                        && a.side(&c.giver).contains(&giver)
+                        && a.side(&c.receiver).contains(&receiver)
+                }) && !self.broken_between(a.id, giver, receiver)
+            })
+    }
+
     /// Whether one of `x` and `y` broke agreement `agreement` against the other (9.2, by pair).
     fn broken_between(&self, agreement: u32, x: &str, y: &str) -> bool {
         self.breaches.iter().any(|b| {

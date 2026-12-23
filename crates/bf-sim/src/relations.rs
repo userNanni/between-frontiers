@@ -154,7 +154,8 @@ pub struct RelationsSetup {
     pub claims: Vec<(u16, u16, i32, Option<i32>)>,
     /// The states of each claim (claimant, holder, states), for the AI's real demands (IA13).
     pub claim_states: Vec<(u16, u16, Vec<String>)>,
-    /// The same states by id, and whether a claim ends with them (`Switches::claim_land`).
+    /// What ends a claim: the same states by id (`Switches::claim_land`) and the treaty that
+    /// recognises the border (`Switches::claim_treaty`).
     pub claim_land: Arc<ClaimLand>,
 }
 
@@ -162,11 +163,14 @@ pub struct RelationsSetup {
 /// everything a claim weighs in: the hostility, the casus belli, the AI's fronts, a third
 /// country's entry in a war (`Switches::claim_land`) and the AI's demands
 /// (`Switches::claim_held`). Read from the map each time, so a claim whose land the target takes
-/// back weighs again.
+/// back weighs again. With `Switches::claim_treaty`, also whether the claimant recognised the
+/// target's border, read from the agreements in force in the same places.
 #[derive(Clone, Debug, Default)]
 pub struct ClaimLand {
     /// `Switches::claim_land`.
     pub on: bool,
+    /// `Switches::claim_treaty`.
+    pub treaty: bool,
     /// The states of each claim that names them, by (claimant, holder).
     pub states: BTreeMap<(u16, u16), Vec<u16>>,
 }
@@ -184,9 +188,25 @@ impl ClaimLand {
         })
     }
 
-    /// Whether the claim of `a` on `b`, open by its dates, weighs: always with the switch off.
+    /// Whether the claim of `a` on `b`, open by its dates, weighs: always with the switches off.
     pub fn weighs(&self, world: &GameWorld, a: u16, b: u16) -> bool {
-        !self.on || self.held(world, a, b)
+        (!self.on || self.held(world, a, b)) && !(self.treaty && renounced(world, a, b))
+    }
+}
+
+/// Whether `a` recognises the border of `b` by an agreement in force that neither broke against
+/// the other: what renounces a claim (Hungary and Romania, 1996).
+pub fn renounced(world: &GameWorld, a: u16, b: u16) -> bool {
+    let tag = |c: u16| {
+        world
+            .countries
+            .iter()
+            .nth(usize::from(c))
+            .map(|(_, x)| x.tag.as_str())
+    };
+    match (tag(a), tag(b)) {
+        (Some(a), Some(b)) => world.treaties.recognises_border(a, b),
+        _ => false,
     }
 }
 

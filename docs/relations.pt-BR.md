@@ -109,6 +109,19 @@ da terra reclamada deixaria de fora o Chaco, quase sem gente e o mais violento d
   Irlanda do Norte, que não têm data. `claim_held` continua a valer só para a exigência da IA.
   - **O termo cai de uma vez**, no mês em que a terra muda de mão; na vida real o ressentimento não
     some no dia da entrega. Uma queda aos poucos fica como opção de desenho, sem código.
+- **Fronteira reconhecida por tratado** (chave `claim_treaty`, desligada; decisão RV1 do dono,
+  2026-12-23; estudo em `claims.pt-BR.md`): enquanto quem reivindica reconhece a fronteira do alvo por
+  um acordo em vigor (cláusula `recognition` com `border`), a reivindicação não pesa, nos mesmos
+  lugares da `claim_land`. Ela volta se o acordo acabar, for denunciado ou for rompido por um dos dois
+  contra o outro. Nada vai para o save.
+  - A cláusula com data de fim própria (`until`) não conta: reconhecer até certa data não é renunciar.
+  - Só vale o reconhecimento de quem reivindica, e só com a fronteira; reconhecer o Estado não basta.
+  - Nenhum tratado de 1925 do cenário renuncia a uma das 26 reivindicações, e a IA ainda não propõe
+    essa cláusula. Hoje a regra só age num tratado proposto por um jogador.
+  - **Falta o preço.** A conta do tratado (`treaty::evaluate`) dá valor zero ao reconhecimento, como
+    dá à cessão de estados (o termo Território não tem conta ainda). A IA aceita qualquer proposta de
+    saldo positivo, então aceitaria renunciar em troca de um pagamento mínimo. A chave não deve ligar
+    no perfil antes disso.
 - **Fora pelo critério:** Alsácia-Lorena e Eupen-Malmedy (renunciadas em Locarno, outubro de
   1925), o Schleswig do Norte, Gibraltar, a linha Durand, a Hungria contra a Romênia e a Iugoslávia
   (agitação, sem nota do governo), a Macedônia, a saída da Bolívia ao mar (acesso, não território
