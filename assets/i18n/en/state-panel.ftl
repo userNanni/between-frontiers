@@ -6,6 +6,7 @@ state-panel-colony = Colony
 state-panel-gdp = GDP (estimated)
 state-panel-gdp-note = share of the country's GDP by household income
 state-panel-income = Income per head
+state-panel-income-own-food = of which { $food } is food they grow for themselves
 state-panel-urban = Urbanization
 state-panel-buildings = Buildings: { $levels } levels ({ $state } state), { $output } of output a year
 state-panel-switch-month = This state's buildings review their methods in { $month } (gradual switching).

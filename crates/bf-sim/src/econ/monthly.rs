@@ -126,6 +126,9 @@ pub struct Labour {
     /// DEP1 (`game::Switches::lost_living`): who lost a job or an income from the land is
     /// counted (`econ::livelihood`).
     pub lost_living: bool,
+    /// RC1 (`game::Switches::own_food_is_income`): the income from the land takes in the food
+    /// the family grows and eats.
+    pub own_food: bool,
 }
 
 /// Share of the gap between the crew a plant has and the crew its use needs that it lays off
@@ -595,7 +598,13 @@ impl System<GameWorld> for Labour {
                 let l = &mut lives[ri];
                 l.laid_off =
                     livelihood::laid_off(l.laid_off, before, livelihood::hands(&self.cat, r));
-                livelihood::land(l, r, &econ.markets[usize::from(r.market)]);
+                let m = &econ.markets[usize::from(r.market)];
+                let own_food = if self.own_food {
+                    super::week::own_food_value(&self.cat, r, m) / r.population().max(1)
+                } else {
+                    Fixed::ZERO
+                };
+                livelihood::land(l, r, m, own_food);
             }
             let gov: i64 = [prof::CIVIL_SERVANT, prof::SOLDIER, prof::CLERGY]
                 .iter()

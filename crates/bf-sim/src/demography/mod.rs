@@ -134,6 +134,12 @@ const H_MODERN_CARE: Fixed = milli(130);
 /// between the 1930s and the 1960s; India went from 32 to 51 years between 1941 and 1975 with
 /// a sixth of its women literate and 0.5 hospital beds per thousand.
 const MEDICINE_REACH: Fixed = milli(550);
+/// HS1 (`Switches::hospital_needs_school`): what the hospitals free, where no mother went to
+/// school, of the medicine beyond [`MEDICINE_REACH`]. From two Nigerian villages: the health
+/// service alone cut infant mortality by 20 %, with an educated mother by 87 %. A weak source,
+/// one case read second hand (Ahonsi 1992); no source was found for the hospital alone in years
+/// of life.
+const CARE_ALONE: Fixed = Fixed::from_raw(230);
 /// Strength of the medicine the richest countries already used in 1925 (vaccination, sanitation,
 /// antisepsis): it is part of the living standard in [`health`], so only what comes after it
 /// counts as modern medicine.
@@ -612,6 +618,8 @@ pub struct HealthInputs {
     pub care: Fixed,
     /// Strength of the medicine the country uses, 0–1.
     pub medicine: Fixed,
+    /// `Switches::hospital_needs_school`: hospitals alone free little of the medicine.
+    pub needs_school: bool,
 }
 
 pub fn health(i: &HealthInputs) -> Fixed {
@@ -620,7 +628,12 @@ pub fn health(i: &HealthInputs) -> Fixed {
         - (Fixed::ONE - i.food.min(Fixed::ONE)) * H_HUNGER)
         .clamp(Fixed::ZERO, Fixed::ONE);
     let modern = (H_MODERN + i.comfort * H_MODERN_COMFORT + i.care * H_MODERN_CARE).min(Fixed::ONE);
-    let reach = MEDICINE_REACH + (Fixed::ONE - MEDICINE_REACH) * i.care.max(i.schooling);
+    let freed = if i.needs_school {
+        i.schooling + i.care * CARE_ALONE * (Fixed::ONE - i.schooling)
+    } else {
+        i.care.max(i.schooling)
+    };
+    let reach = MEDICINE_REACH + (Fixed::ONE - MEDICINE_REACH) * freed;
     let modern_medicine = ((i.medicine - MEDICINE_1925) / (MEDICINE_FULL - MEDICINE_1925))
         .clamp(Fixed::ZERO, Fixed::ONE);
     let medicine = modern_medicine * reach;
@@ -832,6 +845,8 @@ pub struct Demography {
     schooling_price: Fixed,
     /// EW1 B: migrants abroad also follow the empty manual places (`Switches::migration_to_vacancy`).
     to_vacancy: bool,
+    /// `Switches::hospital_needs_school` (HS1).
+    needs_school: bool,
     /// The fractions of births and deaths wait for the next month (`Switches::carry_vital_rest`).
     vital_rest: bool,
     /// Part of the school's weight goes to the custom (`Switches::fertility_custom`).
@@ -842,6 +857,12 @@ impl Demography {
     /// With the pull of the empty manual places on migrants from abroad.
     pub fn with_vacancy_pull(mut self, on: bool) -> Self {
         self.to_vacancy = on;
+        self
+    }
+
+    /// With hospitals that need schooling to free the medicine (HS1).
+    pub fn with_hospital_needs_school(mut self, on: bool) -> Self {
+        self.needs_school = on;
         self
     }
 
@@ -1105,6 +1126,7 @@ impl Demography {
                 .map_or(Fixed::ZERO, |g| g.base_price),
             cat,
             to_vacancy: false,
+            needs_school: false,
             vital_rest: false,
             custom: false,
             table: None,
@@ -1337,6 +1359,7 @@ impl System<GameWorld> for Demography {
                         schooling: schooling * d,
                         care: care * d,
                         medicine: medicine * d,
+                        needs_school: self.needs_school,
                     });
                     let rates = mortality(h);
                     let by_class = class_tfr(d, rates[0]);
@@ -2010,6 +2033,28 @@ mod tests {
         let c60 = migration::cos_deg(Fixed::from_int(60));
         assert!((milli(490)..=milli(510)).contains(&c60), "{c60:?}");
         assert!(migration::cos_deg(Fixed::from_int(90)) <= milli(20));
+    }
+
+    /// HS1: with modern medicine, a hospital where a third of the mothers read adds half the years
+    /// it adds today; where all read, or without hospitals, nothing changes.
+    #[test]
+    fn a_hospital_alone_saves_fewer() {
+        let life = |care: i64, schooling: i64, needs_school: bool| {
+            life_expectancy(health(&HealthInputs {
+                comfort: milli(200),
+                food: Fixed::ONE,
+                schooling: milli(schooling),
+                care: milli(care),
+                medicine: milli(800),
+                needs_school,
+            }))
+        };
+        let gain = |s, rule| life(1000, s, rule) - life(0, s, rule);
+        println!("{:?} {:?}", gain(350, false), gain(350, true));
+        assert!(gain(350, true) < gain(350, false) * milli(700));
+        assert!(gain(350, true) > Fixed::ONE);
+        assert_eq!(life(0, 350, true), life(0, 350, false));
+        assert_eq!(life(1000, 1000, true), life(1000, 1000, false));
     }
 
     #[test]

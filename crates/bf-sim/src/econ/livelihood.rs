@@ -106,19 +106,23 @@ pub fn laid_off(stock: i64, before: (i64, i64), after: (i64, i64)) -> i64 {
 }
 
 /// Real weekly income per head of those who live off the land, `None` with nobody there.
-fn farm_income(r: &Region, m: &Market) -> Option<Fixed> {
+/// `own_food`: the value at base prices of the food the state's people grow for themselves, by
+/// head (`week::own_food_value`), zero while it does not count as income.
+fn farm_income(r: &Region, m: &Market, own_food: Fixed) -> Option<Fixed> {
     let (mut income, mut people) = (Fixed::ZERO, 0i64);
     for p in [prof::PEASANT, prof::FARM_LABORER] {
         income += r.pops[p].income;
         people += r.pops[p].size.max(0);
     }
-    (people > 0 && m.money.price_level > Fixed::ZERO)
-        .then(|| (income / people).mul_div(super::money::INDEX_BASE, m.money.price_level))
+    (people > 0 && m.money.price_level > Fixed::ZERO).then(|| {
+        (income / people).mul_div(super::money::INDEX_BASE, m.money.price_level) + own_food
+    })
 }
 
 /// A month of the countryside: the fall below the trend, then the trend takes a step.
-pub fn land(l: &mut Livelihood, r: &Region, m: &Market) {
-    let Some(now) = farm_income(r, m) else {
+/// `own_food`: as in [`farm_income`].
+pub fn land(l: &mut Livelihood, r: &Region, m: &Market, own_food: Fixed) {
+    let Some(now) = farm_income(r, m, own_food) else {
         l.fall = Fixed::ZERO;
         return;
     };

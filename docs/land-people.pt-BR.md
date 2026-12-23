@@ -182,6 +182,34 @@ moderno chega; com pouca escola, só o hospital libera tudo.
 - Não achamos fonte que meça o hospital sozinho em anos de vida.
 - Conserto possível: o hospital sozinho libera 23 % (20 ÷ 87) do que falta, e a escola libera o resto. *Conta*:
   6,5 a 9 anos em vez de 14 a 18.
+- **A regra: `hospital_needs_school` (desligada).** O dono aprovou em 2026-12-23. Do remédio que não chega por
+  campanha, a escola libera a parte das mães que foram à escola, e o hospital mais 23 % do que falta. Com todas as
+  mães na escola, ou sem hospital, a regra não muda nada. **A fonte é fraca:** dois povoados, de segunda mão. A
+  tela de saúde não muda: a expectativa de vida do estado já aparece em População.
+
+**Medida da HS1 (2026-12-23): a regra reprova em dois dos quatro itens e fica desligada, fora do perfil.** Perfil `rd1`
+com `depot_ammunition` e `schools_on_account`, 60 anos, 5 pares com e sem a chave. O critério foi escrito antes.
+
+| Item | Pedido | Medido | |
+|---|---|---|---|
+| Desligada | jogo igual, três hashes de 10 anos | iguais | passa |
+| Vida no Nepal em 1984 | cai de 3 a 9 anos | sobe 0,2 (48,3 → 48,5; real 50,2) | **reprova** |
+| 34 países com mais de 90 % de alfabetizados em 1964 | mediana muda menos de 0,3 ano em 1984 | −0,34; Itália −1,4 | **reprova** |
+| País que fica mais longe da vida real de 1984 | menos de 5 anos | o pior é Omã, 1,9 | passa |
+
+- **No mundo**, em 1984: vida −0,09 ano (mediana dos países −0,04; o que mais muda é a colônia sul-africana, −4,8) e
+  população −0,14 % (mediana −0,08 %; a que mais pesa é a Índia britânica, −2,0 milhões, −0,2 %).
+- **No mundo pobre** (23 países com vida real abaixo de 60 anos), o jogo dá 8,7 anos a mais que a história sem a regra e
+  8,4 com ela, na média.
+- **Por que o Nepal não muda:** ele quase não tem hospital. Uma sonda de um par por caso leu a cobertura de cada estado
+  em 1984: Nepal 2 %, Etiópia 1 %, Afeganistão 2 %, China 11 %, Índia britânica 16 %, mundo 32 %. Sem
+  `schools_on_account` os números são quase os mesmos. Só 17 % das pessoas vivem onde o hospital cobre mais gente do que
+  a escola alfabetizou, e a regra quase só age ali. O caso que a motivou, um Nepal com cobertura completa, não acontece
+  sozinho nesta base; o efeito nele continua sendo só *conta*.
+- **Por que os países alfabetizados mudam:** com hospital para todos, a regra passa a cobrar as mães que não leem. *Conta*:
+  cada ponto que falta na alfabetização custa perto de 0,2 ano, e a alfabetização do jogo para em 98,5 %, o que já dá
+  perto da mediana medida.
+- **O que sobra:** o excesso de vida do mundo pobre não vem do hospital, que quase não existe lá.
 
 **O Estado pobre que baixa imposto (ES1).** `yearly_taxes` desce um degrau de 5 % da carga histórica por ano quando
 o juro é menor que 4 % da receita, a dívida menor que 40 % do PIB e o caixa maior que quatro meses e meio de
