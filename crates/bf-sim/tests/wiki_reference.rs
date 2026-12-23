@@ -585,6 +585,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na política, o camponês que vive da própria roça deixa de contar como desempregado, e o operário que nenhuma fábrica emprega e vive de bicos na rua passa a contar; o camponês sem terra continua na conta. Só os movimentos leem essa conta. Desligada, todo camponês fora das fazendas conta como desempregado, e quem vive de bicos, não.",
     ),
     (
+        "payment_within_cash",
+        "Na mesa de negociação, um país só paga à vista o que tem em caixa mais um ano do déficit que a regra do orçamento admite (5 % do PIB, caindo a zero quando a dívida chega a 150 % do PIB); a IA que paga oferece até esse limite. Entre países em guerra não há limite. Desligada, o valor inteiro sai do Tesouro na assinatura, com ou sem caixa.",
+    ),
+    (
         "payments_settle",
         "O comércio e os pagamentos entre países mexem nas reservas de cada banco central.",
     ),

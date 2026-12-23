@@ -2352,6 +2352,12 @@ pub struct Switches {
     /// claim, whatever it is paid. Off: the account values both at nothing, and any payment buys
     /// them.
     pub land_not_for_sale: bool,
+    /// PG1, a payment at sight within the cash (`treaty_table::unpaid`, docs/treaties.pt-BR.md, "À
+    /// vista até onde o caixa vai"), with `negotiation`: a treaty signed at the table moves at most the
+    /// payer's cash plus a year of the deficit the budget rule allows it (5 % of GDP, falling to
+    /// nothing at a debt of 150 % of GDP); between countries at war with each other there is no limit
+    /// (PG1a). Off: the whole amount leaves the treasury, whatever is in it.
+    pub payment_within_cash: bool,
     /// GV1 (`agenda_tension`, docs/relations.pt-BR.md, "A tensão das agendas"), with
     /// `history_agendas`: an agenda that rearms against a country raises the hostility between
     /// the two, over years while its condition holds, and the tension fades after. Off: the
@@ -3290,6 +3296,7 @@ impl Switches {
         "overlord_defends",
         "own_input_fix",
         "own_plot_is_work",
+        "payment_within_cash",
         "payments_settle",
         "peace_army_by_class",
         "peace_army_budget",
@@ -3386,6 +3393,7 @@ impl Switches {
             "claim_treaty" => self.claim_treaty = true,
             "claim_fades" => self.claim_fades = true,
             "land_not_for_sale" => self.land_not_for_sale = true,
+            "payment_within_cash" => self.payment_within_cash = true,
             "agenda_tension" => self.agenda_tension = true,
             "power_rivalry" => self.power_rivalry = true,
             "rival_race" => self.rival_race = true,

@@ -263,6 +263,132 @@ pub fn locked(
     })
 }
 
+/// What a country can pay at sight (PG1): the treasury's cash, nothing if it is in the red, and a
+/// year of the deficit the budget rule allows it, which the debt brakes to nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AtSight {
+    pub cash: Fixed,
+    pub credit: Fixed,
+}
+
+impl AtSight {
+    pub fn total(&self) -> Fixed {
+        self.cash + self.credit
+    }
+}
+
+/// PG1: what `tag` can pay at sight today: its cash, and `DEFICIT_TARGET` of its GDP times the
+/// room left to `DEBT_LIMIT`. The rule's target, not the cap a government fixed: a treaty is not
+/// paid with a promise to spend more.
+pub fn at_sight(world: &GameWorld, tag: &str) -> AtSight {
+    use crate::econ::money::{DEBT_LIMIT, DEFICIT_TARGET};
+    let Some(m) = index_of(world, tag).and_then(|i| world.econ.markets.get(usize::from(i))) else {
+        return AtSight::default();
+    };
+    let gdp = m.gdp_last_year;
+    let credit = if gdp > Fixed::ZERO {
+        let room = Fixed::ONE - m.money.total_debt() / (gdp * DEBT_LIMIT);
+        gdp * DEFICIT_TARGET * room.clamp(Fixed::ZERO, Fixed::ONE)
+    } else {
+        Fixed::ZERO
+    };
+    AtSight {
+        cash: m.treasury.max(Fixed::ZERO),
+        credit,
+    }
+}
+
+/// PG1: what `payer` gives at sight by each payment clause of `p`, in clause order, split among
+/// givers and receivers as the bridge splits it (`treaty_exec::settle`). A payment to a country
+/// at war with the payer is left out: the limit does not hold there (PG1a).
+pub fn pays_at_sight(world: &GameWorld, p: &Proposal, payer: &str) -> Vec<(usize, Fixed)> {
+    let me = index_of(world, payer);
+    let enemy = |r: &str| {
+        matches!((me, index_of(world, r)), (Some(a), Some(b))
+            if world.war.conflicts.at_war(a, b))
+    };
+    let mut out = Vec::new();
+    for (i, c) in p.clauses.iter().enumerate() {
+        let ClauseKind::Payment { amount } = &c.kind else {
+            continue;
+        };
+        let givers = crate::treaty::side_members(&c.giver, p);
+        if !givers.contains(&payer) {
+            continue;
+        }
+        let receivers = crate::treaty::side_members(&c.receiver, p);
+        let pairs = givers
+            .iter()
+            .flat_map(|g| receivers.iter().filter(move |r| *r != g))
+            .count()
+            .max(1);
+        let mine = receivers
+            .iter()
+            .filter(|r| **r != payer && !enemy(r))
+            .count();
+        if mine > 0 {
+            out.push((i, amount.mul_ratio(mine as i64, pairs as i64)));
+        }
+    }
+    out
+}
+
+/// PG1 (`Switches::payment_within_cash`): the first country that `p` makes pay at sight more than
+/// it can, and how much is missing; `None` with the switch off.
+pub fn unpaid(world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal) -> Option<(Tag, Fixed)> {
+    if !cat.within_cash {
+        return None;
+    }
+    let mut seen: Vec<&str> = Vec::new();
+    for t in p.side_a.iter().chain(&p.side_b).map(String::as_str) {
+        if seen.contains(&t) {
+            continue;
+        }
+        seen.push(t);
+        let asked: Fixed = pays_at_sight(world, p, t).iter().map(|(_, x)| *x).sum();
+        if asked > Fixed::ZERO {
+            let missing = asked - at_sight(world, t).total();
+            if missing > Fixed::ZERO {
+                return Some((t.to_owned(), missing));
+            }
+        }
+    }
+    None
+}
+
+/// PG1: `p` with what `payer` gives at sight brought down to what it can pay, the first clauses
+/// first; a payment with nothing left goes. `None` when it can pay all of it, or the switch is
+/// off.
+fn within_cash(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    p: &Proposal,
+    payer: &str,
+) -> Option<Proposal> {
+    if !cat.within_cash {
+        return None;
+    }
+    let pays = pays_at_sight(world, p, payer);
+    let mut left = at_sight(world, payer).total();
+    if pays.iter().map(|(_, x)| *x).sum::<Fixed>() <= left {
+        return None;
+    }
+    let mut q = p.clone();
+    for (i, mine) in pays {
+        let paid = mine.min(left);
+        left -= paid;
+        if paid < mine
+            && let ClauseKind::Payment { amount } = &mut q.clauses[i].kind
+        {
+            // A hair less, so that the split's rounding does not pass the limit again.
+            *amount = (amount.mul_div(paid, mine) - Fixed::from_raw(1)).max(Fixed::ZERO);
+        }
+    }
+    q.clauses
+        .retain(|c| !matches!(&c.kind, ClauseKind::Payment { amount } if *amount <= Fixed::ZERO));
+    Some(q)
+}
+
 /// How `party` answers `p`: accept when its balance is positive; else the smallest change
 /// that closes it (lower the amount of its worst clause, or drop the clause; at most
 /// [`MAX_CHANGES`], in the order of the worst value first, ties by clause order); else refuse.
@@ -288,6 +414,23 @@ pub fn respond_with(
 ) -> (ProposalAnswer, Option<ValueTerm>) {
     if locked(world, cat, p, party).is_some() {
         return (ProposalAnswer::Refuse, Some(ValueTerm::Territory));
+    }
+    // PG1: more at sight than the treasury can pay is not signed. It offers what it can pay, if
+    // the rest of the treaty still suits it.
+    if let Some(q) = within_cash(world, cat, p, party) {
+        let refuse = (ProposalAnswer::Refuse, Some(ValueTerm::Money));
+        if !may_counter || q.clauses.is_empty() {
+            return refuse;
+        }
+        return match respond_with(world, cat, &q, party, true, bonus) {
+            (ProposalAnswer::Accept, _) => (ProposalAnswer::Counter(q), None),
+            (ProposalAnswer::Refuse, _)
+                if account(world, cat, p, party).total + bonus > Fixed::ZERO =>
+            {
+                refuse
+            }
+            other => other,
+        };
     }
     let account = |world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal, party: &str| {
         let mut v = account(world, cat, p, party);
@@ -611,6 +754,14 @@ fn settle_answer(
     why: Option<ValueTerm>,
     date: Date,
 ) {
+    // PG1: the cash may have gone since the proposal was sent.
+    if answer == ProposalAnswer::Accept
+        && let Some((tag, _)) = unpaid(world, cat, &p.proposal)
+    {
+        let why = format!("{tag} cannot pay it at sight");
+        close(world, &p, Outcome::Failed(why), date);
+        return;
+    }
     match answer {
         ProposalAnswer::Accept => {
             let key = format!("agreement-{}", p.id);

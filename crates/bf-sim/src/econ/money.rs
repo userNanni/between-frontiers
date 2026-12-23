@@ -197,7 +197,7 @@ const BORROWING_RATE_LIMIT: Fixed = pct(150);
 /// Deficit the state runs on purchases, as a share of GDP, while debt is below 150 % of GDP and
 /// the rate below 15 % (the room shrinks linearly to both limits).
 pub const DEFICIT_TARGET: Fixed = milli(50);
-const DEBT_LIMIT: Fixed = milli(1500);
+pub const DEBT_LIMIT: Fixed = milli(1500);
 /// Savers buy bonds at home at the square of the country's income against twice the world's
 /// (capped at 1), and at least this: thin markets and few banks in poor countries.
 const SHALLOW_MARKET: Fixed = milli(50);
