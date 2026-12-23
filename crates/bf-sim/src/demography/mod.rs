@@ -169,7 +169,8 @@ pub const F_DIFFUSION: Fixed = milli(100);
 /// With `Switches::fertility_custom` (docs/fertility-schooling.pt-BR.md, "NE1-B"): the part of
 /// [`F_SCHOOLING`] that the schooling gained since the start hands over to the custom of small
 /// families. What stays with the school, 0.20, is what Indian panels with controls find (0.020
-/// to 0.030 children per point of women's literacy; the full weight gives 0.071).
+/// to 0.030 children per point of women's literacy; the full weight gives 0.071). The reach of
+/// contraception is split the same way: those panels do not take it out of the school's effect.
 pub const F_CUSTOM: Fixed = milli(370);
 /// Months for the custom to close its gap to how far the peoples of the same language families
 /// have gone: a generation. Worked out on a stored century, India's births then fall by 0.30 per
@@ -1287,13 +1288,16 @@ impl System<GameWorld> for Demography {
                 let custom_gap = custom.map_or(Fixed::ZERO, |c| {
                     Fixed::from_raw(i64::from(c) / 1000) - schooling
                 });
+                // Family planning reaches mothers by what they learnt and by what is customary, in
+                // the shares that the school and the custom have in the score.
+                let taught = schooling + custom_gap * (F_CUSTOM / F_SCHOOLING);
                 let care = coverage(&self.cat, r, self.kinds.hospital, CARE_PER_PERSON);
                 let (medicine, contraception) =
                     match world.research.effects.get(usize::from(r.market)) {
                         Some(e) => (
                             e[0],
                             e[1] * (CONTRACEPTION_REACH
-                                + (Fixed::ONE - CONTRACEPTION_REACH) * schooling.max(care)),
+                                + (Fixed::ONE - CONTRACEPTION_REACH) * taught.max(care)),
                         ),
                         // Without research data, medicine spreads from 1935 to 1970.
                         None => (

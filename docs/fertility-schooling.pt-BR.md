@@ -180,6 +180,9 @@ O dono escolheu a NE1-B em 2026-12-23. Cada estado guarda um **costume da famíl
   filhos por mulher, 1 com 1,75. Não desce.
 - **Peso.** A escola fica com 0,20 e o costume com 0,37. Juntos são os 0,57 de hoje. Entre as classes de
   um mesmo estado nada muda.
+- **Contracepção.** Ela chega às mães pela escola ou pelo hospital, o que alcançar mais. Com a regra, a
+  parte da escola se reparte como o peso: 0,20/0,57 pela escola e 0,37/0,57 pelo costume. Uma
+  mulher sem escola usa o que as vizinhas usam. O hospital continua como estava.
 - A difusão pela língua que já existia (0,10, descontada a média do mundo) continua igual.
 
 **De onde saem os números.** O 0,20 é o meio da faixa da seção 4 (0,16 a 0,24). O prazo é de uma geração;
@@ -189,6 +192,36 @@ por década além de escola e mortalidade, contra 0,35 em Drèze e Murthi. Com 2
 
 **Na tela.** A lista "por que nascem tantos aqui" da tela de População ganha a linha "Costume da família
 pequena", com valor, peso e contribuição, e a linha da escola passa a mostrar o peso 0,20.
+
+### Primeira medida, sem repartir a contracepção
+
+> **Base antiga, não comparar linha a linha** com a medida seguinte: perfil `rd1` sem `depot_ammunition`.
+
+60 anos × 5 pares; 101 anos × 3 pares para 2000 em diante e para a África. O critério foi escrito antes de rodar.
+
+| Critério | Pedido | Medido | |
+|---|---|---|---|
+| Desligada; primeiro mês com ela ligada | igual | igual | passa |
+| Efeito da escola em 1984, filhos a menos por ponto de escolaridade das mães | 0,016 a 0,034 | total 0,047, mediana 0,046 (sem a regra 0,074 e 0,067); quem mais pesa é o México, 11 % | **falha** |
+| África, filhos por mulher | mais em 1984 e nunca menos até 2025 | 1984: 4,48 → 5,19 (real 6,12); de 2013–16 em diante, até 0,09 a menos | **falha** |
+| Mundo sem a China | a menos de 0,4 do real, ou não mais longe que sem a regra | 1950: 5,16 → 5,20; 1984: 3,53 → 3,80; 2015: 2,03 → 2,05 | **1950 falha por 0,04** |
+| População do mundo em 1975 | até 3 % | +1,8 %; mediana +0,3 %; quem mais pesa é a URSS, +7,3 % | passa |
+
+- `schools_on_account` tira 1,08 % da população do mundo de 1984 sem a regra (mediana −0,09 %; México −9,6 %) e
+  0,38 % com ela (mediana −0,05 %; México −5,1 %).
+- Em 2025 o mundo tem 8,8 % mais gente com a regra (mediana 6,3 %; quem mais pesa é a China, +103 milhões).
+- **Por que o efeito da escola falhou.** Conta sobre a curva do jogo, trocando um termo por vez: 0,023 vêm direto da
+  escola, 0,021 da contracepção que ela ajuda a alcançar, 0,013 da sobrevivência das crianças, e os outros termos
+  descontam 0,010. A seção 4 supunha que os outros caminhos encolheriam junto com o peso, e eles não encolheram. Daí a
+  contracepção repartida acima.
+
+**Os reais do critério foram corrigidos em 2026-12-23, depois desta medida.** O texto pedia "sem a China" e trazia os números
+com ela.
+
+| Filhos por mulher, real | 1950 | 1984 | 2015 |
+|---|---:|---:|---:|
+| Com a China (como estava escrito) | 4,95 | 3,66 | 2,52 |
+| Sem a China (o que vale) | 4,70 | 3,95 | 2,71 |
 
 ## Fontes
 
