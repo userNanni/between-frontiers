@@ -38,6 +38,27 @@ média dos cinco pares (renda e população em %, alfabetização em pontos).
 
 Save da versão 89 ou anterior abre com sobra zero. Nenhuma tela muda.
 
+## Os níveis que o arredondamento perdia (FR1): `first_levels_by_remainder` (desligada)
+
+Na partida, a conta de 1925 dá a cada país uma fração de nível de cada fábrica, e cada país arredonda a sua. Um bem que
+quase todos pedem em fração pequena some: no perfil `rd1`, o mundo pede 5,58 fábricas de adubo e nasce uma; com as chaves de
+fazenda da GT1, GT2 e GT5, pede 3,59 e não nasce nenhuma.
+
+**A regra.** Vale só para a fábrica de bem comerciável, que não seja mina, fazenda nem bem local, e só quando os níveis
+arredondados ficam abaixo de **metade** do que o mundo pede. A soma do mundo é então arredondada e repartida pelas maiores
+frações; o empate vai para a primeira tag em ordem alfabética, a metrópole antes das colônias. As outras fábricas não mudam.
+
+- **A metade é valor de desenho, sem fonte.** Ela separa o adubo do resto: o segundo pior caso medido, a fundição de metais
+  comuns, fica entre 79 e 86 %.
+- **O mapa do adubo não fica certo.** Pela maior fração, as fábricas vão para China, Reino Unido, Índia e Japão, e Alemanha e Estados
+  Unidos, que faziam adubo em 1925, ficam sem nenhuma. A regra não corrige isso com o lugar histórico: a fração vem da
+  procura, e no jogo ela é só a das fábricas de explosivos, porque toda fazenda começa sem adubo.
+- **Depois disso ainda há um corte.** O estado com mais postos do que gente perde níveis de toda fábrica, arredondados para
+  baixo, e uma fábrica de um nível só pode sumir ali.
+- Muda o mapa de 1925 e só vale para partida nova. Não há campo de save.
+
+**Ainda sem medida.**
+
 ## O que continua arredondado
 
 Conhecido e não corrigido. **Medido** é de rodada; **conta** é cálculo à parte.

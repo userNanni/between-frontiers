@@ -350,6 +350,11 @@
     // GT5 (`econ::yearly::kept_by_family`): a farm level worked by hand does not wear out; one
     // with machines does. Off: every private level loses 1.5 % a year.
     hand_farms_last: false,
+    // FR1 (`econ::setup::first_levels`, docs/rounding.pt-BR.md): where rounding country by country
+    // leaves less than half of the factories the world asks for of a traded good in 1925, their
+    // sum is rounded and shared by largest remainder. Changes the map of 1925. Off: such a good,
+    // as fertilizer, starts with next to no factory.
+    first_levels_by_remainder: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot

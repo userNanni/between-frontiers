@@ -589,6 +589,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A fazenda tocada à mão não se gasta com o tempo: a família a mantém com o próprio trabalho. A que usa máquinas continua se gastando, e a que dá prejuízo continua fechando. Desligada, toda fazenda perde 1,5 % dos níveis por ano, como a fábrica.",
     ),
     (
+        "first_levels_by_remainder",
+        "Em 1925, quando arredondar país por país deixa menos de metade das fábricas que o mundo pede de um bem comerciável, a soma do mundo é arredondada e repartida pelos países com a maior fração. É o caso do adubo. Muda o mapa de 1925 e só vale para partida nova. Desligada, cada país arredonda sozinho, e um bem de que todos pedem só uma fração de fábrica começa quase sem nenhuma.",
+    ),
+    (
         "own_plot_is_work",
         "Na política, o camponês que vive da própria roça deixa de contar como desempregado, e o operário que nenhuma fábrica emprega e vive de bicos na rua passa a contar; o camponês sem terra continua na conta. Só os movimentos leem essa conta. Desligada, todo camponês fora das fazendas conta como desempregado, e quem vive de bicos, não.",
     ),

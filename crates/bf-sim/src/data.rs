@@ -2636,6 +2636,7 @@ impl GameData {
                 state_deficit: self.switches.seed_state_budget,
                 farm_seed: self.switches.farm_productivity_seed || self.switches.farm_by_land,
                 farm_by_land: self.switches.farm_by_land,
+                first_levels_by_remainder: self.switches.first_levels_by_remainder,
                 full_jobs: self.switches.jobs_beyond_town_room,
                 state_split,
             },
