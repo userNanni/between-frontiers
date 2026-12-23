@@ -8172,7 +8172,7 @@ pub struct V93 {
 }
 
 /// Version 93 lacks the training standards of the armies (`GameWorld::training`).
-pub fn v93_to_v94(w: V93) -> GameWorld {
+pub fn v93_to_v95(w: V93) -> GameWorld {
     GameWorld {
         scenario: w.scenario,
         player: w.player,
