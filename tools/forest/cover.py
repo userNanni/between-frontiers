@@ -6,18 +6,18 @@ Run from the repository root:
     python3 -I tools/forest/cover.py write WORK assets/map/forest.png
 
 Reads the discrete classification of 2019 of the Copernicus Global Land Cover at 100 m (Zenodo
-record 3939050, CC BY 4.0) over the network, block by block, on one connection: about 1.7 GB pass by and the
-raw file is not kept, nor ever written to disk. The grid is written only if the MD5 of the whole file
-is that of the record. With a window in degrees only
-its blocks are read, for a trial, and there is no MD5 to check. WORK holds the share of each texel
-under trees between the two steps and can go afterwards.
+record 3939050, CC BY 4.0) over the network, block by block, on one connection: about 1.7 GB pass
+by and the raw file is not kept, nor ever written to disk. The grid is written only if the MD5 of
+the whole file is that of the record. With a window in degrees only its blocks are read, for a
+trial, and there is no MD5 to check. WORK (6 MB) holds the share of each texel under trees between
+the two steps and can go afterwards.
 
 The year 2019 only says where in a state the woods are. How much there is comes from `forest_km2`
 of 1925: the client takes the most wooded places of each state until it has that much.
 
 The value of a texel of the grid: 64 to 255 is the share of the land under trees in
-2019, open woods counting by half; 0 to 63 where there is none, greater the nearer to woods, for the
-states that had more of them in 1925.
+2019, open woods counting by half; 0 to 60 where there is none, greater the nearer to woods, for the
+states that had more of them in 1925. The sea is 0.
 """
 
 import concurrent.futures
@@ -192,8 +192,11 @@ def write(work, out):
     coarse = np.pad(share, ((0, -H % 4), (0, 0))).reshape(-1, 4, W // 4, 4).mean((1, 3), dtype=np.float32) / 255
     near = sum(blur(coarse, r) for r in (1, 4, 12, 40)) / 4
     near = np.asarray(Image.fromarray(near).resize((W, near.shape[0] * 4), Image.BILINEAR))[:H]
-    value = np.where(share > 0, 64 + share.astype(np.float32) * 0.749, 63 * np.sqrt(np.clip(near, 0, 1)))
-    Image.fromarray(np.round(value).astype(np.uint8)).save(out, optimize=True)
+    # In steps the eye does not tell, and nothing at sea: a third off the file.
+    woods = 64 + np.round(share.astype(np.float32) * 0.749 / 8) * 8
+    value = np.where(share > 0, np.minimum(woods, 255), np.round(15 * np.sqrt(np.clip(near, 0, 1))) * 4)
+    value[np.asarray(Image.open("assets/map/provinces.png")) == 0] = 0
+    Image.fromarray(value.astype(np.uint8)).save(out, optimize=True)
 
 
 if sys.argv[1] == "read":
