@@ -147,6 +147,53 @@ fn a_quiet_country_goes_back_to_its_first_law_and_no_further() {
     assert!(asks(&sys, &w, 1940).is_empty());
 }
 
+/// The years between two steps: the count goes on after the first, so the second waits as long
+/// again, never less than the politics' rest, and each way has its own wait.
+#[test]
+fn the_second_step_waits_as_long_as_the_first() {
+    let d = data(&format!("{BASE},law_by_years"));
+    let mut s = session(&d);
+    s.sim.run_until(Date::new(1926, 2, 1));
+    let p = d.rules().politics.unwrap();
+    let g = p
+        .groups
+        .iter()
+        .position(|g| g.key == "conscription")
+        .unwrap();
+    let laws = p.groups[g].laws.clone();
+    let mut w = s.world().clone();
+    w.politics
+        .changes
+        .retain(|r| usize::from(p.laws[usize::from(r.to)].group) != g);
+    let ci = w
+        .countries
+        .iter()
+        .position(|(_, c)| c.tag == "BRA")
+        .unwrap();
+    assert_eq!(w.politics.law_in_force(ci, g), Some(laws[1]));
+    w.politics.changes.push(LawChangeRecord {
+        date: Date::new(1930, 1, 10),
+        country: ci as u16,
+        from: laws[0],
+        to: laws[1],
+        by: Enactor::Command,
+    });
+    // The first year from 1931 in which Brazil asks, with a count that is long up.
+    let mut first = |high: bool, up: i16, down: i16| {
+        let mut sys = system(&d, high);
+        let mut setup = (*sys.setup).clone();
+        let y = setup.law_years.as_mut().unwrap();
+        (y.up_years, y.down_years) = (up, down);
+        sys.setup = Arc::new(setup);
+        w.drive_years.run.fill(if high { 20 } else { -20 });
+        (1931..1950).find(|&y| asks(&sys, &w, y).iter().any(|a| usize::from(a.0) == ci))
+    };
+    assert_eq!(first(false, 5, 8), Some(1938), "a weaker law");
+    assert_eq!(first(true, 8, 5), Some(1938), "a stronger law");
+    assert_eq!(first(true, 2, 2), Some(1935), "never under the rest");
+    assert_eq!(first(true, 5, 8), Some(1935), "each way has its own wait");
+}
+
 /// Without the switch the count is empty, one of the save's last fields: a save of version 83, which
 /// lacks it, opens as the same world.
 #[test]
