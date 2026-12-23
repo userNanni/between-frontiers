@@ -608,7 +608,8 @@ O efeito no jogo ainda não foi medido.
 
 ### O ritmo da troca para o trator
 **O problema.** Custo, colheita, braços e hora da família pela fonte não freiam a troca: basta ganhar 10 % para o estado
-inteiro querer o trator, e o único limite é o dinheiro. Nas fazendas dos Estados Unidos a troca levou mais de quarenta anos.
+inteiro querer o trator, e o único limite é o dinheiro. Nos Estados Unidos, as fazendas com trator foram de
+3,6 % em 1920 a 72,3 % em 1959.
 
 **A regra.** Duas chaves, desligadas e neutras; save 99. Valem para trigo, milho, arroz e beterraba, na troca e no nível
 novo. O ganho de 10 % continua exigido; a regra só limita quantos níveis do país passam ao trator por mês. A cota não
@@ -623,7 +624,7 @@ usada acumula até doze meses, ou até completar o primeiro nível, porque cada 
 O método que o governo fixa não gasta cota, e a obra que ele pede sem fixar método começa à mão. Voltar ao animal é livre.
 
 **1925.** Os Estados Unidos partem com 7,4 % dos níveis no trator e a mesma colheita. Os outros países partem de zero **por
-falta de fonte lida, não por história**: a Grã-Bretanha e a França já tinham tratores.
+falta de fonte lida, não por história**.
 
 **Fraquezas conhecidas.** A fonte conta fazendas; o jogo conta níveis. O 0,11 sai da mesma série que confere os Estados
 Unidos: lá o teste só diz se a regra é obedecida, e a prova fora da amostra é a Ásia. A equação da segunda chave é de estados
