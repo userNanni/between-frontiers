@@ -443,8 +443,11 @@ fn load_world(paths: &Paths) -> Result<(World, MapData, Option<Mesh>), String> {
         .unwrap_or_else(crate::map::Relief::flat);
     let mut map = MapData::build(&world, w, h, ids, relief);
     let mesh = match load_vector(&map_dir.join("provinces.arcs"), &map) {
-        Ok((v, mesh)) => {
+        Ok((v, mut mesh)) => {
             map.vector = Some(v);
+            if let Err(e) = add_rivers(&map_dir.join("rivers.arcs"), &map, &mut mesh) {
+                log(&format!("rivers.arcs: {e}; the map goes without rivers"));
+            }
             Some(mesh)
         }
         Err(e) => {
@@ -464,6 +467,15 @@ fn load_vector(path: &std::path::Path, map: &MapData) -> Result<(vector::VectorM
         return Err("made for another map".into());
     }
     vector::build(&arcs)
+}
+
+fn add_rivers(path: &std::path::Path, map: &MapData, mesh: &mut Mesh) -> Result<(), String> {
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let rivers = bf_map::Arcs::from_bytes(&bytes).map_err(|e| e.to_string())?;
+    if (rivers.width, rivers.height) != (map.width, map.height) {
+        return Err("made for another map".into());
+    }
+    mesh.add_rivers(&rivers)
 }
 
 impl eframe::App for App {

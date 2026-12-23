@@ -18,10 +18,10 @@ use crate::projection::Frame;
 use crate::raster::Ring;
 
 /// Steps per texel: about 76 m at the equator, a tenth of a point at the client's closest zoom.
-const SCALE: u32 = 64;
+pub const SCALE: u32 = 64;
 /// How far a simplified border may stray from the source, in texels: a quarter of a point at the
 /// client's closest zoom (6 points per texel).
-const TOLERANCE: f64 = 0.04;
+pub const TOLERANCE: f64 = 0.04;
 /// A hole of the source no wider than this on average (texels) is a mismatch between outlines and
 /// not a lake: the slits are under 0.05 wide, and the narrowest lake is over 1.
 const GAP_WIDTH: f64 = 0.25;
@@ -223,7 +223,7 @@ fn in_triangle(p: Point, a: Point, b: Point, c: Point) -> bool {
 /// A point goes only if no other vertex of the map lies in the triangle it makes with its
 /// neighbours and no edge joins those already. Nothing can then be crossed or squeezed flat, so
 /// the arcs still meet only at junctions and every province keeps its rings.
-fn simplify(arcs: &mut [Arc], tolerance: f64) {
+pub fn simplify(arcs: &mut [Arc], tolerance: f64) {
     const NONE: u32 = u32::MAX;
     let limit = tolerance * tolerance;
     // One entry per point, linked along its arc; ends have no link outwards and never go.
@@ -400,7 +400,7 @@ fn write_preview(
     Ok(())
 }
 
-fn report(name: &str, arcs: &Arcs, size: usize) {
+pub fn report(name: &str, arcs: &Arcs, size: usize) {
     let points: usize = arcs.arcs.iter().map(|a| a.points.len()).sum();
     println!(
         "{name}: {} arcs, {points} points, {size} bytes",

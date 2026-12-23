@@ -100,6 +100,7 @@ Britânica até 1937, como parte dele.
 | `assets/map/provinces.png` | PNG cinza de 16 bits, 8192 × 4103. Pixel = id da província (1..N); 0 = água |
 | `assets/map/provinces.ron` | `MapFile` de `bf_sim::scenario`: meta, uma linha por província e uma por estado |
 | `assets/map/provinces.arcs` | Divisas das províncias em arcos vetoriais, no espaço da `provinces.png`; gerado por `bf-mapgen arcs` (ver "Divisas em arcos") |
+| `assets/map/rivers.arcs` | Rios do mapa de perto, no mesmo espaço; gerado por `bf-mapgen rivers` (ver "Rios e ondas de perto") |
 | `assets/map/ATTRIBUTION.md` | Crédito ao Natural Earth |
 | `target-preview/*.png` | Prévia por dono (`owners-*`) e por estado (`states-*`), com bordas e recortes de conferência. Não vai para o git |
 
@@ -635,6 +636,32 @@ leitura da imagem de volta (mediana, câmera parada, desligado → ligado):
 
 O que vale é a diferença entre as colunas: de 5 a 11 ms de perto, quase nada de longe. A medida se
 refaz com `cargo test -p bf-client --release --test shots_ground frame_cost -- --ignored --nocapture`.
+
+## Rios e ondas de perto
+
+Os rios e as ondas da costa aparecem junto com o chão: na lente política, na mesma aproximação e com
+a mesma opção em Ajustes. São só desenho; a simulação não os lê.
+
+**De onde vêm os rios.** Do Natural Earth 1:10m, rios e linhas centrais de lagos, versão 5.0.0,
+domínio público. `cargo run -p bf-mapgen --release -- rivers` projeta as linhas, simplifica com a
+tolerância das divisas e grava `assets/map/rivers.arcs`: 2265 linhas, 203632 pontos, 467 KB. O formato
+é o do `provinces.arcs`, com outro sentido para os lados: `left` é a ordem de grandeza do rio na fonte
+mais 1 (1 para os maiores) e `right` é sempre 0. Os canais ficam fora. A linha que passa dentro de um
+lago fica: a água a esconde, e onde uma represa atual é terra no mapa o rio continua inteiro.
+
+**Como desenha.** Os rios vão para uma terceira textura do tamanho da tela, pelo mesmo caminho das
+divisas (`vs_river`, em `vector.wgsl`). Os grandes aparecem primeiro e mais largos; os pequenos, só
+mais perto. Ficam por baixo das divisas, porque muitas seguem um rio. Sem o arquivo, o cliente
+registra o motivo no log e segue sem rios.
+
+**Ondas.** De perto, as duas faixas claras ao longo da costa dão lugar a linhas finas, cada vez mais
+espaçadas e fracas longe da terra. Não se mexem: o mapa parado não precisa ser redesenhado.
+
+**Limite.** Os cursos são os de hoje, não os de 1925.
+
+**Quanto custa.** Chão, rios e ondas juntos, na mesma medida da seção anterior (câmera parada,
+desligado → ligado): 42,7 → 44,3 ms de longe (0,3), 39,3 → 45,2 em 1,05, 39,5 → 46,9 em 1,7,
+41,6 → 50,9 em 2,5 e 41,5 → 52,2 no mais perto (6).
 
 ## Fronteiras entre estados
 
