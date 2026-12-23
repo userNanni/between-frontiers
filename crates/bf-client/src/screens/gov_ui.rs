@@ -3,12 +3,16 @@
 //! they move to `bf_ui_kit`.
 
 use bf_ui_kit::theme::{sans, sans_medium};
-use bf_ui_kit::tokens::{color, radius, size, space};
-use bf_ui_kit::{Button, ButtonSize};
+use bf_ui_kit::tokens::{control, radius, size, space};
+use bf_ui_kit::{Button, ButtonSize, dossier, figure, ink, on_paper};
 use egui::{Align2, Color32, Rect, Sense, Ui, Vec2};
 
 /// Height of an account row.
 const ROW_H: f32 = 24.0;
+/// Room kept for the values right of the share bars. Typed values are wider, and on paper bars
+/// without a track must share one scale to be compared.
+const VALUE_W: f32 = 110.0;
+const VALUE_W_PAPER: f32 = 160.0;
 
 /// One line of an account: the label on the left, the value on the right, an optional bar for
 /// its share of the total in between, and the sum behind it on hover.
@@ -23,6 +27,8 @@ pub struct Account<'a> {
     pub tone: Option<Color32>,
     /// Colour of the share bar; the accent otherwise.
     pub bar: Option<Color32>,
+    /// Closes an account: on paper, a line above it and two below.
+    pub total: bool,
     /// A part of the row above: its label starts further in, its bar on the same scale.
     pub part: bool,
 }
@@ -35,6 +41,7 @@ impl<'a> Account<'a> {
             share: None,
             tip,
             strong: false,
+            total: false,
             tone: None,
             bar: None,
             part: false,
@@ -49,6 +56,11 @@ impl<'a> Account<'a> {
     pub fn strong(mut self) -> Self {
         self.strong = true;
         self
+    }
+
+    pub fn total(mut self) -> Self {
+        self.total = true;
+        self.strong()
     }
 
     pub fn tone(mut self, tone: Color32) -> Self {
@@ -71,11 +83,7 @@ impl<'a> Account<'a> {
         let (rect, response) = ui.allocate_exact_size(Vec2::new(width, ROW_H), Sense::hover());
         let painter = ui.painter();
         if response.hovered() {
-            painter.rect_filled(
-                rect.expand2(Vec2::new(4.0, 0.0)),
-                radius::SM,
-                color::SURFACE_HOVER,
-            );
+            painter.rect_filled(rect.expand2(Vec2::new(4.0, 0.0)), radius::SM, ink(ui).hover);
         }
         let font = if self.strong {
             sans_medium(size::BODY)
@@ -83,9 +91,9 @@ impl<'a> Account<'a> {
             sans(size::BODY)
         };
         let label_color = if self.strong {
-            color::TEXT
+            ink(ui).text
         } else {
-            color::TEXT_MUTED
+            ink(ui).text_muted
         };
         let inset = if self.part { space::LG } else { 0.0 };
         let label = painter.text(
@@ -95,31 +103,72 @@ impl<'a> Account<'a> {
             font.clone(),
             label_color,
         );
-        let value = painter.text(
-            rect.right_center(),
-            Align2::RIGHT_CENTER,
+        let value = value_galley(
+            ui,
             self.value,
-            sans_medium(size::BODY),
-            self.tone.unwrap_or(color::TEXT),
+            self.tone.unwrap_or(ink(ui).text),
+            rect.right() - label.right() - space::SM,
         );
+        let value_at = Align2::RIGHT_CENTER.anchor_size(rect.right_center(), value.size());
+        painter.galley(value_at.min, value, ink(ui).text);
+        if self.total && on_paper(ui) {
+            dossier::total_lines(ui, rect);
+        }
         if let Some(share) = self.share {
             // The bar sits in a fixed column so the rows line up.
             let left = (rect.left() + width * 0.42).max(label.right() + space::SM);
-            let right = (rect.right() - 110.0).min(value.left() - space::SM);
+            let reserved = if on_paper(ui) { VALUE_W_PAPER } else { VALUE_W };
+            let right = (rect.right() - reserved).min(value_at.left() - space::SM);
             if right > left + 8.0 {
                 let track = Rect::from_min_max(
                     egui::pos2(left, rect.center().y - 3.0),
                     egui::pos2(right, rect.center().y + 3.0),
                 );
-                painter.rect_filled(track, radius::SM, color::SURFACE_SUNKEN);
-                let mut fill = track;
-                fill.set_width(track.width() * share);
-                painter.rect_filled(fill, radius::SM, self.bar.unwrap_or(color::ACCENT));
+                share_bar(ui, track, share, self.bar.unwrap_or(ink(ui).accent), false);
             }
         }
         let label = self.label.to_owned();
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &label));
         response.on_hover_text(bf_ui_kit::tooltip_text(self.tip))
+    }
+}
+
+/// The value of an account row in `room`: typed on paper, a size smaller when it does not fit, and
+/// in the narrower letter of the labels when that is still too wide. Never cut.
+fn value_galley(ui: &Ui, value: &str, tone: Color32, room: f32) -> std::sync::Arc<egui::Galley> {
+    let lay = |font| ui.painter().layout_no_wrap(value.to_owned(), font, tone);
+    if on_paper(ui) {
+        for s in [size::BODY, size::SMALL] {
+            let g = lay(figure(ui, sans_medium(s)));
+            if g.size().x <= room {
+                return g;
+            }
+        }
+    }
+    lay(sans_medium(size::BODY))
+}
+
+/// The value of a stepper, in the middle of its cell.
+fn centred_value(ui: &Ui, cell: Rect, value: &str) {
+    let g = value_galley(ui, value, ink(ui).text, cell.width());
+    ui.painter()
+        .galley(cell.center() - g.size() / 2.0, g, ink(ui).text);
+}
+
+/// A bar filled up to `share` (0 to 1) of `track`: hatched on paper, plain elsewhere. On paper the
+/// rest of the track shows only when it says something (`whole`), as in work half done.
+pub fn share_bar(ui: &Ui, track: Rect, share: f32, fill: Color32, whole: bool) {
+    let painter = ui.painter();
+    let mut done = track;
+    done.set_width(track.width() * share.clamp(0.0, 1.0));
+    if on_paper(ui) {
+        if whole {
+            painter.rect_filled(track, 0, ink(ui).sunken);
+        }
+        dossier::hatched_bar(ui, done, fill);
+    } else {
+        painter.rect_filled(track, radius::SM, ink(ui).sunken);
+        painter.rect_filled(done, radius::SM, fill);
     }
 }
 
@@ -150,12 +199,12 @@ pub fn stepper(
 /// The width a stepper's value needs to hold the longest of `values` with room on each side, at
 /// least [`STEP_VALUE_W`]: steppers whose value is a word ("No term") stay clear of − and +.
 pub fn step_width(ui: &Ui, values: &[String]) -> f32 {
-    let font = sans_medium(size::BODY);
+    let font = figure(ui, sans_medium(size::BODY));
     let widest = values
         .iter()
         .map(|v| {
             ui.painter()
-                .layout_no_wrap(v.clone(), font.clone(), color::TEXT)
+                .layout_no_wrap(v.clone(), font.clone(), ink(ui).text)
                 .size()
                 .x
         })
@@ -273,17 +322,11 @@ fn typed_cell(
             ui.painter().rect_stroke(
                 rect.shrink(1.0),
                 radius::SM,
-                egui::Stroke::new(1.0, color::BORDER_STRONG),
+                egui::Stroke::new(1.0, ink(ui).border_strong),
                 egui::StrokeKind::Inside,
             );
         }
-        ui.painter().text(
-            rect.center(),
-            Align2::CENTER_CENTER,
-            value,
-            sans_medium(size::BODY),
-            color::TEXT,
-        );
+        centred_value(ui, rect, value);
         // Read by name as what the stepper sets: the first line of its tip.
         let name = tip.lines().next().unwrap_or_default().to_owned();
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
@@ -314,8 +357,8 @@ fn typed_cell(
         [width, ROW_H],
         egui::TextEdit::singleline(&mut e.text)
             .id(key.with("field"))
-            .font(sans_medium(size::BODY))
-            .text_color(color::TEXT)
+            .font(figure(ui, sans_medium(size::BODY)))
+            .text_color(ink(ui).text)
             .align(Align2::CENTER_CENTER)
             .char_limit(12)
             // Holds the focus on Escape, so that it reaches the field and not Back.
@@ -329,7 +372,7 @@ fn typed_cell(
         ui.painter().rect_stroke(
             response.rect,
             radius::SM,
-            egui::Stroke::new(1.5, color::DANGER),
+            egui::Stroke::new(1.5, ink(ui).danger),
             egui::StrokeKind::Outside,
         );
         response.show_tooltip_text(typed.range.as_str());
@@ -400,13 +443,7 @@ fn stepper_any(
                 0 => {
                     let (rect, response) =
                         ui.allocate_exact_size(Vec2::new(width, ROW_H), Sense::hover());
-                    ui.painter().text(
-                        rect.center(),
-                        Align2::CENTER_CENTER,
-                        value,
-                        sans_medium(size::BODY),
-                        color::TEXT,
-                    );
+                    centred_value(ui, rect, value);
                     response.on_hover_text(bf_ui_kit::tooltip_text(tip));
                 }
                 d => {
@@ -415,10 +452,13 @@ fn stepper_any(
                     } else {
                         ("+", can_up)
                     };
-                    let response = Button::secondary(label)
+                    let mut button = Button::secondary(label)
                         .size(ButtonSize::Small)
-                        .enabled(enabled)
-                        .show(ui);
+                        .enabled(enabled);
+                    if on_paper(ui) {
+                        button = button.width(control::HEIGHT_SM);
+                    }
+                    let response = button.show(ui);
                     let (name, digit) = if d < 0 {
                         ("down", tips.row * 2 + 1)
                     } else {
@@ -463,7 +503,7 @@ pub fn control_row<R>(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui) -> R) 
             ui.label(
                 egui::RichText::new(label)
                     .font(sans(size::BODY))
-                    .color(color::TEXT_MUTED),
+                    .color(ink(ui).text_muted),
             );
         },
         add,

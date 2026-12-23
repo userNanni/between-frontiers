@@ -1,7 +1,7 @@
 //! Government: one window over the map with a tab per area the player governs (budget, money
 //! and debt, laws). Each tab is a function in its own module that draws into the window's body
-//! and pushes the commands the player gave; this module owns the window, the tabs and the
-//! hand-off of the commands to the simulation.
+//! and pushes the commands the player gave; this module owns the window (a paper folder, see
+//! `bf_ui_kit::dossier`), the tabs and the hand-off of the commands to the simulation.
 
 use bf_i18n::I18n;
 use bf_sim::game::GameCommand;
@@ -171,9 +171,6 @@ pub struct GovernmentResponse {
     pub renegotiate: Option<(String, bf_sim::treaty::Proposal)>,
 }
 
-/// Width of the head below which the title gives its room to the tabs.
-const TITLE_ROOM: f32 = 960.0;
-
 /// Space kept clear of the scroll bar on the right of the window's body.
 pub(super) const SCROLL_GUTTER: f32 = 16.0;
 /// Window size: wide enough for two columns of figures, short enough for 1600 × 900.
@@ -216,7 +213,8 @@ pub fn show(
         screen.bottom() - top - space::LG,
     ));
     let default = Rect::from_min_size(egui::pos2(screen.center().x - size.x / 2.0, top), size);
-    let (rect, moved) = super::window_frame(ui, "government", default, screen, place, MIN_WINDOW);
+    let (rect, folder, moved) =
+        super::window_folder(ui, "government", default, screen, place, MIN_WINDOW);
     out.place_done |= moved;
     // A later tick carries what the player changed.
     if snap.tick > window.drafts.tick {
@@ -234,19 +232,17 @@ pub fn show(
         works,
         tariffs,
     } = window;
-    region(ui, rect.shrink(space::XL), |ui| {
+    let options: Vec<(Tab, String)> = Tab::ALL
+        .iter()
+        .map(|t| (*t, i18n.tr(t.label_key())))
+        .collect();
+    let tips = Tab::ALL.map(|t| Tip::Command(t.command()));
+    let (_, rects) = bf_ui_kit::dossier::tabs(ui, folder.tabs, tab, &options);
+    keys::tips_over(ui, tab, &options, &tips, rects);
+    region(ui, folder.page(), |ui| {
+        bf_ui_kit::surface::set_paper(ui);
         ui.horizontal(|ui| {
-            // On a narrow window the tabs need the title's room.
-            if ui.available_width() >= TITLE_ROOM {
-                bf_ui_kit::title(ui, &i18n.tr("gov-title"));
-                ui.add_space(space::LG);
-            }
-            let options: Vec<(Tab, String)> = Tab::ALL
-                .iter()
-                .map(|t| (*t, i18n.tr(t.label_key())))
-                .collect();
-            let tips = Tab::ALL.map(|t| Tip::Command(t.command()));
-            keys::segmented(ui, tab, &options, &tips);
+            bf_ui_kit::title(ui, &i18n.tr("gov-title"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let label = i18n.tr("gov-close");
                 let tip = keys::tip(ui.ctx(), &label, id::BACK);
@@ -256,7 +252,6 @@ pub fn show(
                 }
             });
         });
-        bf_ui_kit::divider(ui);
         let Some(tag) = tag else {
             bf_ui_kit::muted(ui, &i18n.tr("gov-no-player"));
             return;
@@ -306,7 +301,14 @@ pub fn show(
                 }
             });
     });
-    out.place_done |= super::window_grip(ui, "government", rect, place, MIN_WINDOW);
+    out.place_done |= super::window_grip_in(
+        ui,
+        "government",
+        rect,
+        place,
+        MIN_WINDOW,
+        &bf_ui_kit::surface::PAPER,
+    );
     out
 }
 

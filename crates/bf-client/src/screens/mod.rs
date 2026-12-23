@@ -172,12 +172,44 @@ pub fn window_frame(
     let rect = place.rect(default, screen, min);
     crate::keys::cover(ui, rect);
     frame(ui, rect, key);
+    let moved = window_hold(ui, key, rect, rect.min, place);
+    (rect, moved)
+}
+
+/// [`window_frame`] drawn as a paper folder: the tabs go over its card, and the window is moved by
+/// the head of its sheet. The map shows, and takes the pointer, beside the tabs.
+pub fn window_folder(
+    ui: &mut Ui,
+    key: &str,
+    default: Rect,
+    screen: Rect,
+    place: &mut crate::hud::WindowPlace,
+    min: egui::Vec2,
+) -> (Rect, bf_ui_kit::dossier::Folder, bool) {
+    let rect = place.rect(default, screen, min);
+    crate::keys::cover(ui, rect);
+    let folder = bf_ui_kit::dossier::Folder::of(rect);
+    folder.paint(ui);
+    mark_frame(ui, rect, key);
+    let moved = window_hold(ui, key, folder.card, folder.card.min, place);
+    (rect, folder, moved)
+}
+
+/// Blocks the map under `body`, and moves the window by the title strip at `title`; true when a
+/// move just ended.
+fn window_hold(
+    ui: &mut Ui,
+    key: &str,
+    body: Rect,
+    title: egui::Pos2,
+    place: &mut crate::hud::WindowPlace,
+) -> bool {
     ui.interact(
-        rect,
+        body,
         ui.make_persistent_id((key, "block")),
         egui::Sense::click_and_drag(),
     );
-    let title = Rect::from_min_size(rect.min, egui::vec2(rect.width(), WINDOW_TITLE_H));
+    let title = Rect::from_min_size(title, egui::vec2(body.width(), WINDOW_TITLE_H));
     let moved = ui
         .interact(
             title,
@@ -189,7 +221,7 @@ pub fn window_frame(
         let d = moved.drag_delta();
         place.offset = [place.offset[0] + d.x, place.offset[1] + d.y];
     }
-    (rect, moved.drag_stopped())
+    moved.drag_stopped()
 }
 
 /// The corner a window is resized from; true when a resize just ended.
@@ -200,6 +232,19 @@ pub fn window_grip(
     place: &mut crate::hud::WindowPlace,
     min: egui::Vec2,
 ) -> bool {
+    let ink = bf_ui_kit::ink(ui);
+    window_grip_in(ui, key, rect, place, min, ink)
+}
+
+/// [`window_grip`] in the colours of the surface at the window's corner.
+pub fn window_grip_in(
+    ui: &mut Ui,
+    key: &str,
+    rect: Rect,
+    place: &mut crate::hud::WindowPlace,
+    min: egui::Vec2,
+    ink: &bf_ui_kit::surface::Ink,
+) -> bool {
     let grip = Rect::from_min_max(rect.max - egui::Vec2::splat(WINDOW_GRIP), rect.max);
     let r = ui
         .interact(
@@ -209,9 +254,9 @@ pub fn window_grip(
         )
         .on_hover_cursor(egui::CursorIcon::ResizeNwSe);
     let tint = if r.hovered() || r.dragged() {
-        bf_ui_kit::tokens::color::ACCENT
+        ink.accent
     } else {
-        bf_ui_kit::tokens::color::BORDER_STRONG
+        ink.border_strong
     };
     for k in [5.0, 10.0] {
         ui.painter().line_segment(

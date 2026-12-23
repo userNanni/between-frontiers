@@ -106,7 +106,10 @@ pub fn badge_centred(ui: &Ui, rect: Rect, cmd: &str) {
 }
 
 fn badge_at(ui: &Ui, rect: Rect, cmd: &str, centred: bool) {
-    use bf_ui_kit::tokens::{color, radius, size};
+    use bf_ui_kit::{
+        ink,
+        tokens::{radius, size},
+    };
     let Some(key) = shortcut(ui.ctx(), cmd) else {
         return;
     };
@@ -119,7 +122,7 @@ fn badge_at(ui: &Ui, rect: Rect, cmd: &str, centred: bool) {
     let galley = painter.layout_no_wrap(
         key,
         bf_ui_kit::theme::sans_semibold(size::TIP),
-        color::TEXT_MUTED,
+        ink(ui).text_muted,
     );
     let arrow_w = if shift { 8.0 } else { 0.0 };
     let size = galley.size() + egui::vec2(6.0 + arrow_w, 1.0);
@@ -132,8 +135,8 @@ fn badge_at(ui: &Ui, rect: Rect, cmd: &str, centred: bool) {
     painter.rect(
         at,
         radius::SM,
-        color::SURFACE_SUNKEN,
-        egui::Stroke::new(1.0, color::BORDER),
+        ink(ui).sunken,
+        egui::Stroke::new(1.0, ink(ui).border),
         egui::StrokeKind::Inside,
     );
     if shift {
@@ -154,13 +157,13 @@ fn badge_at(ui: &Ui, rect: Rect, cmd: &str, centred: bool) {
         ];
         painter.add(egui::Shape::closed_line(
             points,
-            egui::Stroke::new(1.0, color::TEXT_MUTED),
+            egui::Stroke::new(1.0, ink(ui).text_muted),
         ));
     }
     painter.galley(
         at.min + egui::vec2(3.0 + arrow_w, 0.5),
         galley,
-        color::TEXT_MUTED,
+        ink(ui).text_muted,
     );
 }
 
@@ -252,7 +255,20 @@ pub fn segmented<T: PartialEq + Clone>(
     options: &[(T, String)],
     tips: &[Tip<'_>],
 ) -> bool {
-    let (mut changed, rects) = bf_ui_kit::segmented_rects(ui, value, options);
+    let (changed, rects) = bf_ui_kit::segmented_rects(ui, value, options);
+    tips_over(ui, value, options, tips, rects) || changed
+}
+
+/// The key tips of options already drawn at `rects`: a typed one picks its option. True when it
+/// did.
+pub fn tips_over<T: PartialEq + Clone>(
+    ui: &Ui,
+    value: &mut T,
+    options: &[(T, String)],
+    tips: &[Tip<'_>],
+    rects: Vec<Rect>,
+) -> bool {
+    let mut changed = false;
     for (i, rect) in rects.into_iter().enumerate() {
         let typed = match tips.get(i) {
             Some(Tip::Command(cmd)) => {
