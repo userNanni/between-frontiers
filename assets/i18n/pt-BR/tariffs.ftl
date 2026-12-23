@@ -48,8 +48,8 @@ tariff-points-none = sem ajuste
 tariff-points-tip = Pontos sobre a tarifa de cada bem para este parceiro: positivos, uma sobretaxa; negativos, uma preferência. De −100 a +100 pontos. A tarifa efetiva é a média dos bens, já dentro dos acordos em vigor.
 tariff-limit-cap = O acordo limita a tarifa a { $rate }: a sobretaxa acima disso não vale.
 tariff-limit-union = A união aduaneira não cobra tarifa deste parceiro: a sobretaxa não vale.
-tariff-breach-cap = Passar de { $rate } com { ART($partner) } ({ $points }) quebra a cláusula de tarifa do acordo em vigor: a sua reputação geral de honrar acordos cai, { $partner } ganha uma causa contra você e a cláusula deixa de valer entre os dois. Um ponto de restauração é gravado antes.
-tariff-breach-union = Cobrar tarifa { DE($partner) } ({ $points }) quebra a união aduaneira do acordo em vigor: a sua reputação geral de honrar acordos cai, { $partner } ganha uma causa contra você e a união deixa de valer entre os dois. Um ponto de restauração é gravado antes.
+tariff-breach-cap = Passar de { $rate } com { ART($partner) } ({ $points }) quebra a cláusula de tarifa do acordo em vigor: a sua reputação geral de honrar acordos cai, { ART($partner) } { V($partner, "ganha", "ganham") } uma causa contra você e a cláusula deixa de valer entre os dois. Um ponto de restauração é gravado antes.
+tariff-breach-union = Cobrar tarifa { DE($partner) } ({ $points }) quebra a união aduaneira do acordo em vigor: a sua reputação geral de honrar acordos cai, { ART($partner) } { V($partner, "ganha", "ganham") } uma causa contra você e a união deixa de valer entre os dois. Um ponto de restauração é gravado antes.
 tariff-breach-confirm = Quebrar a cláusula
 tariff-breach-cancel = Cancelar
 

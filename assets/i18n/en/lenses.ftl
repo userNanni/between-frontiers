@@ -18,7 +18,7 @@ legend-bloc-line = { $name } · { $count ->
 }
 legend-blocs-member = Light tone: member; strong tone: leader
 legend-blocs-customs = Customs union
-bloc-name-subjects = { $leader } and its subjects
+bloc-name-subjects = { ART($leader, caps: 1) } and its subjects
 tip-bloc-leader = { $name } (leader)
 tip-bloc-none = In no bloc of this kind
 lens-ties = Ties
@@ -27,29 +27,11 @@ lens-ties-influence_on = Influence of others over the country
 lens-ties-military = Military blocs
 lens-ties-monetary = Monetary blocs
 lens-ties-subjects = Subjects
-legend-influence-unit-over = Influence of { $article ->
-    [the] the { $country }
-   *[other] { $country }
-} over each country, as % of the GDP of the country influenced
-legend-influence-unit-on = Influence of each country over { $article ->
-    [the] the { $country }
-   *[other] { $country }
-}, as % of the GDP of { $article ->
-    [the] the { $country }
-   *[other] { $country }
-}
-bloc-name-military = Military bloc of { $article ->
-    [the] the { $leader }
-   *[other] { $leader }
-}
-bloc-name-monetary = Monetary bloc of { $article ->
-    [the] the { $leader }
-   *[other] { $leader }
-}
-bloc-name-customs = Customs bloc of { $article ->
-    [the] the { $leader }
-   *[other] { $leader }
-}
+legend-influence-unit-over = Influence of { ART($country) } over each country, as % of the GDP of the country influenced
+legend-influence-unit-on = Influence of each country over { ART($country) }, as % of the GDP of { ART($country) }
+bloc-name-military = Military bloc of { ART($leader) }
+bloc-name-monetary = Monetary bloc of { ART($leader) }
+bloc-name-customs = Customs bloc of { ART($leader) }
 legend-bloc-leaderless = { $name } · no leader · { $count ->
     [one] { $members } member
    *[other] { $members } members

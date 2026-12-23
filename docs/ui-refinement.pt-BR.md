@@ -569,9 +569,10 @@ rolagem fica onde estava.
   diminui em vez de invadir a margem.
 - **Sobreposição no topo em 960 × 540: não aparece na tela.** Os testes liam o texto do painel do
   país rolado para cima, que não é desenhado, no lugar dos números do topo.
-- **Inglês.** Vários textos em inglês ainda dizem "against Soviet Union", sem "the".
-- **Sujeito sem artigo.** Em frases corridas o país como sujeito ainda vem sem artigo ("Itália
-  ganha uma causa contra você").
+- **Feito.** Em inglês, `ART($country)` põe o "the" ("against the Soviet Union"). Nos dois idiomas,
+  `N($weeks, "semana", "semanas")` escreve o número com o nome no singular ou no plural.
+- **Feito.** O país como sujeito leva o artigo e o verbo concorda, com `V($country, "recusa",
+  "recusam")`: "Os Estados Unidos recusam".
 
 ### Orçamento na pasta (print 440)
 

@@ -1,8 +1,8 @@
 # Reserva por turma e prazo do serviço (aba Forças e Agendas)
 reserve-title = Reserva
 reserve-trained = Reserva treinada em casa
-reserve-service = Serviço de { $months } meses; a turma fica { $years } anos na reserva.
-reserve-service-moving = Serviço de { $law } meses pela lei, { $now } em efeito agora (sobe 12 por ano); a turma fica { $years } anos na reserva.
+reserve-service = Serviço de { N($months, "mês", "meses") }; a turma fica { N($years, "ano", "anos") } na reserva.
+reserve-service-moving = Serviço de { N($law, "mês", "meses") } pela lei, { $now } em efeito agora (sobe 12 por ano); a turma fica { N($years, "ano", "anos") } na reserva.
 reserve-no-conscription = Sem conscrição: o exército de paz é de voluntários e a reserva não recebe turmas.
 reserve-mobilizable = Mobilizável em terra, na metrópole
 reserve-in-service = Em serviço
@@ -12,13 +12,13 @@ reserve-col-year = Saída em
 reserve-col-men = Homens
 reserve-col-training = Treino
 reserve-youngest-first = A mobilização chama primeiro as turmas mais novas; cada turma perde treino a cada ano fora do serviço.
-reserve-service-shortening = Serviço de { $law } meses pela lei, { $now } em efeito até janeiro; a turma fica { $years } anos na reserva.
+reserve-service-shortening = Serviço de { N($law, "mês", "meses") } pela lei, { $now } em efeito até janeiro; a turma fica { N($years, "ano", "anos") } na reserva.
 points-reason-service = Antes de mudar o prazo do serviço
 service-title = Prazo do serviço militar
-service-now = Hoje o serviço é de { $months } meses.
+service-now = Hoje o serviço é de { N($months, "mês", "meses") }.
 service-ask = Alterar a duração do serviço…
-service-today = Hoje: { $months } meses
-service-months = { $months } meses
+service-today = Hoje: { N($months, "mês", "meses") }
+service-months = { N($months, "mês", "meses") }
 service-bounds = Entre { $min } e { $max } meses, de 6 em 6.
 service-effect-longer = O exército de paz cresce cerca de { $men } homens, ao longo de { $years } { $years ->
     [one] ano
