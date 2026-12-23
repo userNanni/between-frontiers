@@ -77,7 +77,7 @@ De 0 a 1000, termo a termo, cada termo de 0 a 1000 vezes o seu peso (por mil). T
 | Termo | Medida | Peso |
 |---|---|---|
 | território | o maior dos dois: a terra de um que o outro tem, por mil da população, cheia em 200 por mil (`people_full`) | +400 |
-| reivindicação | uma reivindicação territorial aberta entre os dois (`claims.ron`, abaixo), inteira enquanto aberta | +400 |
+| reivindicação | uma reivindicação territorial aberta entre os dois (`claims.ron`, abaixo), inteira enquanto aberta (com `claim_land`, só enquanto o alvo tem a terra) | +400 |
 | minoria | o maior dos dois: a cultura de um na metrópole do outro (até 1000 por mil da população de quem reivindica), vezes a parte da cultura que vive na metrópole de quem reivindica (`minority_by`), cheia em 200 por mil | +300 |
 | regime | a parte dos grupos de leis em que os dois diferem, vezes o alcance: inteiro entre vizinhos ou entre duas potências (`regime_reach`), `reach_far` nos outros pares | +200 |
 | causas | uma causa aberta (quebra de acordo) de um contra o outro | +200 |
@@ -99,6 +99,16 @@ de outro projeto é copiado: o ICOW (Issue Correlates of War) pede que os seus d
 redistribuídos, e o repositório é público. A escala é inteira enquanto a reivindicação está aberta
 (**desenho**): o jogo não sabe quais estados cada reivindicação cobre, e uma escala pela população
 da terra reclamada deixaria de fora o Chaco, quase sem gente e o mais violento dos anos 1930.
+- **Terra já entregue** (chave `claim_land`, desligada): com a chave, uma reivindicação que nomeia
+  estados (`states`; 14 das 26) só pesa enquanto o alvo tem ao menos um deles. A mesma conta
+  (`relations::ClaimLand`) vale para a hostilidade, o casus belli, o objetivo das frentes da IA, a
+  exigência da IA e a entrada de um terceiro numa guerra (`ai_join_war`). Ela lê o mapa a cada vez
+  e nada vai para o save: se o alvo retoma a terra, a reivindicação volta a pesar. A reivindicação
+  sem estados segue só as datas. Sem a chave, a terra entregue continua a render hostilidade até a
+  data de fim, e para sempre em Kwantung, no Tibete, na Mongólia, em Belize, nas Malvinas e na
+  Irlanda do Norte, que não têm data. `claim_held` continua a valer só para a exigência da IA.
+  - **O termo cai de uma vez**, no mês em que a terra muda de mão; na vida real o ressentimento não
+    some no dia da entrega. Uma queda aos poucos fica como opção de desenho, sem código.
 - **Fora pelo critério:** Alsácia-Lorena e Eupen-Malmedy (renunciadas em Locarno, outubro de
   1925), o Schleswig do Norte, Gibraltar, a linha Durand, a Hungria contra a Romênia e a Iugoslávia
   (agitação, sem nota do governo), a Macedônia, a saída da Bolívia ao mar (acesso, não território

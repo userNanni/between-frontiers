@@ -937,7 +937,7 @@ pub fn fight_week(
                 && setup
                     .ai_fronts
                     .as_ref()
-                    .is_some_and(|f| f.claims(me, into_state, date.year));
+                    .is_some_and(|f| f.claims(world, me, into_state, date.year));
             segs_of
                 .entry((me, theatre(me, enemy)))
                 .or_default()
