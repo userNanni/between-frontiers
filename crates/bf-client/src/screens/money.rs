@@ -4,7 +4,8 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::econ::money::{CentralBank, MAX_RATE, NEUTRAL_REAL, TARGET};
 use bf_sim::game::GameCommand;
-use bf_ui_kit::tokens::{color, space};
+use bf_ui_kit::ink;
+use bf_ui_kit::tokens::space;
 use egui::Ui;
 
 use super::budget::{WEEKS, of_gdp, pct, pending_note};
@@ -79,9 +80,9 @@ fn bank(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     let value = p(inflation, 1);
     Account::new(&i18n.tr("gov-inflation"), &value, &tip)
         .tone(if inflation > 10.0 {
-            color::DANGER
+            ink(ui).danger
         } else {
-            color::TEXT
+            ink(ui).text
         })
         .show(ui);
     let tip = i18n.tr_args(
@@ -166,9 +167,9 @@ fn bank(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     let tip = i18n.tr("gov-tip-monetized");
     Account::new(&i18n.tr("gov-monetized"), &value, &tip)
         .tone(if fx(m.monetized) > 0.5 {
-            color::DANGER
+            ink(ui).danger
         } else {
-            color::TEXT
+            ink(ui).text
         })
         .show(ui);
     bf_ui_kit::gap(ui, space::MD);
@@ -307,7 +308,7 @@ fn debt(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
         ],
     );
     Account::new(&i18n.tr("gov-debt-total"), &value, &tip)
-        .strong()
+        .total()
         .show(ui);
     bf_ui_kit::gap(ui, space::MD);
 
@@ -352,9 +353,9 @@ fn debt(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     let value = i18n.int(i64::from(m.defaults));
     Account::new(&i18n.tr("gov-defaults-count"), &value, &tip)
         .tone(if m.defaults > 0 {
-            color::DANGER
+            ink(ui).danger
         } else {
-            color::TEXT
+            ink(ui).text
         })
         .show(ui);
     let (value, tip) = if m.excluded_until > year {
@@ -430,7 +431,7 @@ fn private_debt(ui: &mut Ui, i18n: &I18n, d: &PrivateDebtView, gdp: f64) {
         let (value, label_text, tip) = (money(i18n, amount), i18n.tr(label), i18n.tr(tip));
         let late = label == "gov-private-debt-arrears" && amount > 0.0;
         Account::new(&label_text, &value, &tip)
-            .tone(if late { color::DANGER } else { color::TEXT })
+            .tone(if late { ink(ui).danger } else { ink(ui).text })
             .show(ui);
     }
 }
@@ -478,7 +479,13 @@ fn external(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
             ],
         )
     };
-    let tone = |x: f64| if x < 0.0 { color::DANGER } else { color::TEXT };
+    let tone = |x: f64| {
+        if x < 0.0 {
+            ink(ui).danger
+        } else {
+            ink(ui).text
+        }
+    };
     let current = fx(pv.current_account);
     let tip = [
         i18n.tr("gov-tip-current") + "\n",
@@ -543,7 +550,7 @@ fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
             ),
         );
         Account::new(&label, &value, &tip)
-            .tone(color::DANGER)
+            .tone(ink(ui).danger)
             .strong()
             .show(ui);
     }
@@ -575,9 +582,9 @@ fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
         Account::new(&label, &value, &tip)
             .share((f64::from(level) + 1000.0) / 2000.0)
             .tone(if level < 0 {
-                color::DANGER
+                ink(ui).danger
             } else {
-                color::TEXT
+                ink(ui).text
             })
             .show(ui);
     }
