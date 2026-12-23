@@ -38,6 +38,40 @@ média dos cinco pares (renda e população em %, alfabetização em pontos).
 
 Save da versão 89 ou anterior abre com sobra zero. Nenhuma tela muda.
 
+## Os níveis que o arredondamento perdia (FR1): `first_levels_by_remainder` (desligada)
+
+Na partida, a conta de 1925 dá a cada país uma fração de nível de cada fábrica, e cada país arredonda a sua. Um bem que
+quase todos pedem em fração pequena some: no perfil `rd1`, o mundo pede 5,58 fábricas de adubo e nasce uma; com as chaves de
+fazenda da GT1, GT2 e GT5, pede 3,59 e não nasce nenhuma.
+
+**A regra.** Vale só para a fábrica de bem comerciável, que não seja mina, fazenda nem bem local, e só quando os níveis
+arredondados ficam abaixo de **metade** do que o mundo pede. A soma do mundo é então arredondada e repartida pelas maiores
+frações; o empate vai para a primeira tag em ordem alfabética, a metrópole antes das colônias. As outras fábricas não mudam.
+
+- **A metade é valor de desenho, sem fonte.** Ela separa o adubo do resto: o segundo pior caso medido, a fundição de metais
+  comuns, fica entre 79 e 86 %.
+- **O mapa do adubo não fica certo.** Pela maior fração, as fábricas vão para China, Reino Unido, Índia e Japão, e Alemanha e Estados
+  Unidos, que faziam adubo em 1925, ficam sem nenhuma. A regra não corrige isso com o lugar histórico: a fração vem da
+  procura, e no jogo ela é só a das fábricas de explosivos, porque toda fazenda começa sem adubo.
+- **Depois disso ainda há um corte.** O estado com mais postos do que gente perde níveis de toda fábrica, arredondados para
+  baixo, e uma fábrica de um nível só pode sumir ali.
+- Muda o mapa de 1925 e só vale para partida nova. Não há campo de save.
+
+**Medida** (2026-12-23): perfil `rd1` com `farm_wage_picks_method`, `farm_by_land`, `farm_levels_put_back` e
+`hand_farms_last`, sem e com esta chave, 3 pares de 7 anos. Com três pares, nenhuma diferença do placar pode passar do ruído.
+
+| | sem a chave | com a chave | faixa escrita antes |
+|---|---|---|---|
+| fábricas de adubo na abertura (o mundo pede 3,59) | 0 | 4 | ao menos metade do pedido |
+| maior fila de obras de fábrica de adubo em 1925 | 683 a 684 | 176 | até 68: a fila não se forma; 69 a 342: em parte |
+| preço do adubo, média de 1925 (1 = preço-base) | 2,36 a 2,37 | 0,98 | 0,67 a 1,5 |
+| preço do adubo, média de 1926 | 0,94 a 0,95 | 1,00 | 0,67 a 1,5 |
+| PIB do mundo em 1930 | — | −0,3 a +0,1 % | só relatado |
+
+A falta de adubo de 1925 acaba. A fila de obras cai a um quarto, mas não some: a hipótese de que ela vinha só da falta de
+fábrica na abertura se confirma em parte, e o resto não foi estudado. O preço é a média dos países que compram adubo.
+Desligada, a chave não muda nada: os hashes de 10 anos e o de 101 anos do `rd1` são iguais aos do `main`.
+
 ## O que continua arredondado
 
 Conhecido e não corrigido. **Medido** é de rodada; **conta** é cálculo à parte.

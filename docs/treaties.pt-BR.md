@@ -811,6 +811,67 @@ Decisão do dono em 2026-12-23: PG1b = A.
 - **Para a tela:** o acordo da crise leva a dívida como qualquer outro; quem exige ainda não vê, antes de
   exigir, quanto receberia à vista.
 
+### O preço da terra (RV3, passo 2, chave `land_price`, desligada, junto com `land_not_for_sale`)
+
+Decisões RV3a e RV3b do dono em 2026-12-23. Dados em `data/diplomacy/land_sales.ron`.
+
+- **O que está à venda:** as colônias, mais o Alasca e o Havaí, que eram territórios e não estados da
+  União. Ficam fora:
+  - os 18 estados que são mandato da Liga das Nações. É regra nossa, apoiada no artigo 22 do Pacto e no
+    artigo 5 do mandato da Palestina; não lemos cláusula igual para cada um dos outros;
+  - Kwantung, Weihaiwei e Guangzhouwan, arrendados da China;
+  - Argel, Orã e Constantina, departamentos da França. O sul da Argélia está à venda.
+- **O preço** (`treaty_table::land_worth`): 20 anos do valor que as fábricas, minas e fazendas do estado
+  adicionam, a preço de base. Os 20 anos são um **valor de desenho**: a perpetuidade aos 5 % com que a
+  mesa desconta promessas. Não há fonte para o tamanho.
+- **A conta:** quem cede perde o preço e quem recebe ganha o mesmo, no termo "Território". A IA vende
+  acima do preço e compra abaixo dele.
+- **A contraproposta:** a IA que vende por menos pede o que falta para o preço, com a terra ainda no
+  tratado. A IA que compra por mais oferece o preço.
+- **Em guerra entre as partes,** nada disso conta: a paz toma terra como antes.
+- **Só liga depois do limite do pagamento à vista** (PG1): sem ele, a compra é paga com dinheiro que o
+  Tesouro não tem.
+- **Sem produto, não está à venda.** O preço de uma terra que não produz nada daria zero, e ela sairia
+  de graça. Na partida de 1925 são 23 dos estados da lista, sem habitante no jogo,
+  quase todos ilhas, alguns de valor estratégico: Bermudas, Gibraltar, Guam, Santa Helena, Maldivas,
+  Seicheles, Polinésia Francesa, Wallis e Futuna, Terras Austrais Francesas, Clipperton, Ilhas do Mar de Coral, Ashmore e Cartier, Norfolk,
+  Heard e McDonald, Cook, Niue, Pitcairn, Gilbert e Ellice, Bouvet, Ilhas Christmas e Cocos,
+  Chagos, Spratly e Ilhas Menores dos Estados Unidos.
+
+### A IA que propõe compra e venda (RV3c, mesma chave, com `negotiation`)
+
+Módulo `land_offers`. O dono pediu em 2026-12-23 que a IA também proponha, principalmente nos casos
+históricos. A proposta chega à mesa como qualquer outra, com 4 semanas de prazo.
+
+- **Os casos históricos** (`cases` de `land_sales.ron`). A IA do comprador propõe uma vez, no mês do
+  caso, ao preço da terra. Vale se os dois países existem, estão em paz entre si e o vendedor ainda tem
+  a terra. O caso dá a proposta, não a resposta. Na história, nenhuma das três ofertas foi aceita:
+
+  | Mês | Comprador | Vendedor | Terra | Pagamento | Fonte |
+  |---|---|---|---|---|---|
+  | out. 1929 | Estados Unidos | Reino Unido | Honduras Britânica e Trinidad (Bermudas não têm produto) | abatimento da dívida de guerra | Hoover, *Memoirs*, v. 2, p. 345-346 |
+  | set. 1936 | Guatemala | Reino Unido | Honduras Britânica | à vista | FRUS 1937, v. V, doc. 143 |
+  | dez. 1946 | Estados Unidos | Dinamarca | Groenlândia | à vista | FRUS 1947, v. III, doc. 414, nota |
+
+  O mês de 1936 é o da nota que conta a oferta como já recusada. A compra das Falklands, de 1953, fica
+  fora até haver fonte com página.
+- **Fora dos casos,** em janeiro, na vez de cada país:
+  - quem está em atraso com outro governo oferece terra ao maior credor: a mais barata que cobre o
+    atraso, ou a mais cara que tem;
+  - senão, quem tem reivindicação aberta (`claims.ron`) sobre terra à venda propõe comprá-la.
+- **Os freios são valores de desenho.** Um país tem a sua vez a cada 5 anos, e a mesma terra volta no
+  máximo a cada 10. O jogador recebe no máximo uma oferta de terra por ano; o caso histórico passa na
+  frente. Os freios saem do calendário, e o save não ganha campo.
+- **Só terra própria.** A IA nunca oferece terra de aliado ou de súdito.
+- **Só com quem pode pagar.** Com `payment_within_cash`, a IA não propõe uma venda à vista maior que o
+  caixa e o crédito de quem compra. Medido no mundo de 1925: com esse limite, a proposta de 1936 não
+  aparece, porque Honduras Britânica custa cerca de metade do PIB anual da Guatemala. A de 1946 aparece,
+  e a de 1929 também, porque é paga com abatimento de dívida. O pagamento financiado (PG1b) pode trazer
+  a de 1936 de volta.
+- **Entre duas IAs** (RV3d, decisão do dono em 2026-12-23; `land_offers::ai_sells_to_ai`): o preço
+  cheio não basta, e o vendedor só vende se está em atraso com outro governo. Com o jogador, o preço
+  basta.
+
 ### Feito: os limites de cada parâmetro
 
 - **Onde:** `limits` de cada cláusula em `clauses.ron`, com parâmetro, unidade (`ShareOfGdp`,

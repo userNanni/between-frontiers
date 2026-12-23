@@ -203,6 +203,10 @@
     // the year's deficit of PG1, and the rest becomes a debt to the demander of twenty years at 5 %.
     // Off: the whole amount leaves the treasury, whatever is in it.
     demand_rest_as_debt: false,
+    // RV3, step 2 (docs/treaties.pt-BR.md, "O preço da terra"), with land_not_for_sale: in peace the
+    // AI sells and buys colonies at 20 years of what they produce (land_sales.ron), and asks for
+    // what is missing. Off: no land is for sale.
+    land_price: false,
     // GV1 (docs/relations.pt-BR.md, "A tensão das agendas"), with history_agendas: an agenda that
     // rearms against a country raises the hostility between the two, over years while its
     // condition holds, and the tension fades after (relations.ron, `agenda_tension`). Off: the
@@ -282,6 +286,10 @@
     // and the investors' fear holds back the fund's money for new works and methods. Needs
     // `confidence`. Off: a panic builds more.
     fear_keeps_money: false,
+    // Tier 1 (food, fuel, clothes, a roof) is met as far as its own goods were found
+    // (`econ::week`, docs/population.pt-BR.md, "Fome é falta da camada 1"). Off: by what was found
+    // of the whole basket, so that a shortage of banking or of services kills as hunger does.
+    basics_by_own_goods: false,
     // NE1-B (docs/fertility-schooling.pt-BR.md): the schooling gained since the start weighs 0.20
     // on births, not 0.57; the other 0.37 follows the custom of small families, which climbs over
     // a generation towards how far the state's language families have gone. Off: schooling alone.
@@ -350,6 +358,11 @@
     // GT5 (`econ::yearly::kept_by_family`): a farm level worked by hand does not wear out; one
     // with machines does. Off: every private level loses 1.5 % a year.
     hand_farms_last: false,
+    // FR1 (`econ::setup::first_levels`, docs/rounding.pt-BR.md): where rounding country by country
+    // leaves less than half of the factories the world asks for of a traded good in 1925, their
+    // sum is rounded and shared by largest remainder. Changes the map of 1925. Off: such a good,
+    // as fertilizer, starts with next to no factory.
+    first_levels_by_remainder: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
