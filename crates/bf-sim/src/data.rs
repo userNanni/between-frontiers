@@ -1798,6 +1798,7 @@ impl GameData {
                         // The clauses that need the war count with it (`ClauseCatalogue::war_live`).
                         clauses: self.clauses.clone().map(|mut c| {
                             c.war_live = switches.war;
+                            c.within_cash = switches.payment_within_cash;
                             // RV3: the claims the AI does not renounce at the table in peace.
                             c.land_lock =
                                 switches.land_not_for_sale.then(|| crate::treaty::LandLock {
