@@ -45,6 +45,8 @@ pub struct CasusBelliSetup {
     pub rules: CasusBelliRules,
     /// The territorial claims (`RelationsSetup::claims`): (claimant, holder, from, until).
     pub claims: Vec<(u16, u16, i32, Option<i32>)>,
+    /// The land behind them (`Switches::claim_land`).
+    pub claim_land: Arc<crate::relations::ClaimLand>,
     /// The historical entries, with `history_entries` on.
     pub entries: Option<Arc<crate::history_entries::EntriesSetup>>,
 }
@@ -153,7 +155,7 @@ pub fn gather(setup: &CasusBelliSetup, world: &GameWorld, date: Date) -> Vec<(u1
     }
     let year = date.year;
     for &(a, b, from, until) in &setup.claims {
-        if from <= year && until.is_none_or(|u| year <= u) {
+        if from <= year && until.is_none_or(|u| year <= u) && setup.claim_land.weighs(world, a, b) {
             out.push((a, b, Source::Claim));
         }
     }
