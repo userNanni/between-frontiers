@@ -53,6 +53,11 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             super::gold::show(&mut cols[1], cx, g);
         }
     });
+    // The mood of the share market, at the full width: its charts need it.
+    if let Some(m) = &v.mood {
+        bf_ui_kit::gap(ui, space::MD);
+        super::mood_chart::show(ui, cx.i18n, m);
+    }
 }
 
 fn bank(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
@@ -511,7 +516,7 @@ fn external(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
 }
 
 /// A confidence's word: panic, fear, calm, confidence or euphoria.
-fn mood(level: i32) -> &'static str {
+pub(super) fn mood(level: i32) -> &'static str {
     match level {
         ..=-500 => "conf-mood-panic",
         -499..=-1 => "conf-mood-fear",
