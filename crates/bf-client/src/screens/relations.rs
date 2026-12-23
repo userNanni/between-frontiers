@@ -33,6 +33,7 @@ fn terms(t: &Terms, w: &Weights) -> Vec<(&'static str, i32)> {
         ("war", t.war * w.war / 1000),
         ("grievance", t.grievance * w.grievance / 1000),
         ("memory", t.memory * w.memory / 1000),
+        ("agenda", t.agenda * w.agenda / 1000),
         ("trade", -(t.trade * w.trade / 1000)),
         ("agreement", -(t.agreement * w.agreement / 1000)),
         ("common_enemy", -(t.common_enemy * w.common_enemy / 1000)),

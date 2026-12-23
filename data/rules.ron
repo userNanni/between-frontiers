@@ -73,6 +73,10 @@
     // war under way on the winning side when the losing side holds its stake (thresholds of
     // data/diplomacy/shadow.ron). Needs `war`. Off: only the agreements' calls.
     ai_join_war: false,
+    // GV1 (docs/ai.pt-BR.md, "Terra perdida e minoria"), with ai_crisis: the AI demands too the
+    // states it held in 1925 and lost to the other, and those over the border where most people
+    // are of its culture, by the same thresholds. Off: only the claims of claims.ron.
+    ai_land_demands: false,
     // IA15 (docs/ai.pt-BR.md): each January a country without a player moves its conscription
     // law, its months of service and its research focus by its military budget over its forces'
     // floor (data/military/peace.ron, ai_mobilise). Needs ai_budget.
@@ -184,6 +188,11 @@
     // with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     // part vanishes that month.
     claim_fades: false,
+    // GV1 (docs/relations.pt-BR.md, "A tensão das agendas"), with history_agendas: an agenda that
+    // rearms against a country raises the hostility between the two, over years while its
+    // condition holds, and the tension fades after (relations.ron, `agenda_tension`). Off: the
+    // agendas weigh only in the AI's own choices.
+    agenda_tension: false,
     // The monthly step of the agreements in force (`docs/treaties.pt-BR.md`, "o teste mensal"):
     // tribute paid and tested, and an agreement with a fixed term ends when it runs out.
     // Off: nothing is paid and agreements never end by their term.
@@ -294,6 +303,10 @@
     // `unemployment` counts who lost a living: the laid off not hired again, and the fall of the
     // farm income below its own trend. Off: as `own_plot_is_work` says.
     lost_living: false,
+    // RC1 (`econ::week::own_food_value`, docs/peasant-income.pt-BR.md): the food a family grows
+    // and eats is income, at base prices, on the state's screen and in the fall of the farm
+    // income `lost_living` reads. Off: only money counts.
+    own_food_is_income: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
@@ -430,6 +443,10 @@
     // against it (FN11), named `push`; never the result. Needs `casus_belli`,
     // `history_entries` and `history_pressure`. Off: no term.
     history_war_push: false,
+    // HS1 (docs/land-people.pt-BR.md, section 5): where few mothers went to school, hospitals free
+    // 23 % of the medicine that does not arrive by campaigns, and schooling the rest. The source is
+    // weak: two villages, read second hand. Off: either of the two frees it all.
+    hospital_needs_school: false,
     // The household fuel the countryside gathered (`docs/trade.pt-BR.md`, the trade's sign): rural
     // households buy only the fuel they did not gather (firewood, dung, straw), each country's
     // 1925 share (`data/economy/biomass.ron`) falling as it grows richer. Acts on the week and when

@@ -33,6 +33,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Independência: com o valor colonial e a guerra ligados, a metrópole pesa contra o custo o valor completo da colônia (tributo, mercado cativo, capital e colonos), e não só o tributo.",
     ),
     (
+        "agenda_tension",
+        "Com as agendas históricas ligadas, a agenda de quem se rearma contra um país aumenta a hostilidade entre os dois: a tensão sobe em cerca de 4 anos enquanto a condição da agenda vale e cai pela metade a cada 2 anos depois. Desligada, a agenda pesa só nas escolhas da própria IA.",
+    ),
+    (
         "ai_agreements",
         "Com as alianças da IA ligadas, o mais forte garante as fronteiras do mais fraco quando só ele honraria uma defesa mútua, dois países hostis com o inimigo principal em outro lugar assinam não agressão, e a IA propõe esses acordos ao jogador pela mesa.",
     ),
@@ -83,6 +87,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "ai_join_war",
         "Um país da IA entra numa guerra em curso, sem acordo que o chame, do lado que ganha, quando o lado que perde tem o que ele reivindica e a conta compensa.",
+    ),
+    (
+        "ai_land_demands",
+        "Com as crises da IA ligadas, um país da IA também exige os estados que tinha em 1925 e perdeu para o outro, e os do outro lado da fronteira onde a maioria é da sua cultura, com os mesmos limites de hostilidade, força e custo; ex-colônia não é exigida de volta. Desligada, só as reivindicações abertas viram exigência.",
     ),
     (
         "ai_mobilise",
@@ -401,6 +409,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com o casus belli e a pressão histórica ligados, o marco de guerra de uma entrada histórica aberta soma a pressão histórica dela ao valor que a IA dá à exigência contra o alvo e ao ganho de entrar numa guerra contra ele, com o nome de pressão popular; nunca mexe no resultado da guerra.",
     ),
     (
+        "hospital_needs_school",
+        "Onde poucas mães foram à escola, o hospital sozinho libera 23 % do remédio que não chega por campanha, e a escola libera o resto. A fonte é fraca: dois povoados da Nigéria, lidos de segunda mão. Desligada, basta um dos dois para liberar tudo.",
+    ),
+    (
         "host_share_risk",
         "O risco de investir num país cresce com a parte das fábricas dele que já é de donos estrangeiros: o fundo pede de um lugar ali 0,15 × essa parte a mais de retorno por ano, no mesmo termo do risco de expropriação. Precisa da chave `foreign_flow`.",
     ),
@@ -523,6 +535,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "own_input_fix",
         "Um método não fica proibido por falta de um insumo que ele mesmo produz: quando faltam ferramentas, a fábrica de ferramentas, que usa ferramentas, ainda pode ser construída e adotada.",
+    ),
+    (
+        "own_food_is_income",
+        "A comida que a família planta para si conta como renda, a preço de 1925: na tela do estado e na conta de quem perdeu o sustento no campo (chave `lost_living`). Nenhuma compra, imposto ou PIB muda. Desligada, só o dinheiro conta.",
     ),
     (
         "own_plot_is_work",

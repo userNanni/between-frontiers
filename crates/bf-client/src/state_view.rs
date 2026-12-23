@@ -57,6 +57,9 @@ pub struct StateFigures {
     pub jobless: i64,
     /// Households' income over a year, after tax, at last week's pace.
     pub income: f64,
+    /// The food the families grow and eat themselves over a year, at this month's price level
+    /// (RC1, `week::own_food_value`); `None` with the switch `own_food_is_income` off.
+    pub own_food: Option<f64>,
     pub literacy: f64,
     pub urban: f64,
     /// The plants' output over a year at this month's prices.
@@ -196,8 +199,17 @@ impl StateFigures {
         (self.others > 0).then(|| self.jobless as f64 / self.others as f64)
     }
 
+    /// The money and, where it counts, the food the families grow for themselves.
     pub fn income_per_head(&self) -> Option<f64> {
-        (self.population > 0).then(|| self.income / self.population as f64)
+        (self.population > 0)
+            .then(|| (self.income + self.own_food.unwrap_or(0.0)) / self.population as f64)
+    }
+
+    /// The part of [`Self::income_per_head`] that is food of their own.
+    pub fn own_food_per_head(&self) -> Option<f64> {
+        self.own_food
+            .filter(|_| self.population > 0)
+            .map(|x| x / self.population as f64)
     }
 
     pub fn levels(&self) -> i64 {
@@ -315,6 +327,11 @@ pub fn read(
                 .map(|p| p.income.to_f64_lossy().max(0.0))
                 .sum::<f64>()
                 * 52.0,
+            own_food: switches.own_food_is_income.then(|| {
+                let level = m.money.price_level.to_f64_lossy()
+                    / bf_sim::econ::money::INDEX_BASE.to_f64_lossy();
+                bf_sim::econ::week::own_food_value(cat, r, m).to_f64_lossy() * 52.0 * level
+            }),
             literacy: r.literacy.to_f64_lossy(),
             urban: r.urban_share().to_f64_lossy(),
             output: plants.iter().map(|p| p.output).sum(),

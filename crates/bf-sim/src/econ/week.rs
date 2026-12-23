@@ -547,6 +547,19 @@ pub fn subsistence_food(cat: &Catalogue, r: &Region, m: &Market) -> Fixed {
     wanted.min(land)
 }
 
+/// RC1 (`game::Switches::own_food_is_income`): what the people of `r` eat in a week of the
+/// staples grown on their own plots, at base prices, so in the money of 1925: the same plate is
+/// worth the same whatever the price in town does. Shared by everyone, as [`plan_pop`] shares it,
+/// and only as far as they need it; the surplus they sell is income already.
+pub fn own_food_value(cat: &Catalogue, r: &Region, m: &Market) -> Fixed {
+    let (Some(grain), Some(need)) = (cat.grain, cat.staple_need) else {
+        return Fixed::ZERO;
+    };
+    let eaten =
+        subsistence_food(cat, r, m).min(per_capita(cat.needs[need].per_capita, r.population()));
+    eaten * cat.goods[usize::from(grain)].base_price
+}
+
 /// Whether the jobless here want more staples than the open land the farms leave free can
 /// grow: they are short of land, and clear it if they can (`monthly::pioneers`).
 pub fn short_of_land(cat: &Catalogue, r: &Region, m: &Market) -> bool {

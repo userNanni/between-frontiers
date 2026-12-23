@@ -126,6 +126,7 @@ pub fn main() -> Result<(), String> {
             history_pressure: None,
             casus_belli: None,
             claim_memory: None,
+            agenda_tension: None,
             characters: None,
         }),
     );
