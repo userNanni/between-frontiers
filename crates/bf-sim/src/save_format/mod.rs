@@ -116,10 +116,11 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 ///     world.
 /// 86. the plants that change method level by level (`GameWorld::switching`, TM1), the last field
 ///     of the world.
+/// 87. who lost a living (`GameWorld::livelihood`, DEP1), the last field of the world.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written. 85 was held too, never written.
-pub const WORLD_VERSION: u32 = 86;
+pub const WORLD_VERSION: u32 = 87;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -324,7 +325,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         82 => return Ok(v82_to_v83(decode_snapshot(body)?)),
         83 => return Ok(v83_to_v84(decode_snapshot(body)?)),
         84 => return Ok(v84_to_v86(decode_snapshot(body)?)),
-        86 => return decode_snapshot(body),
+        86 => return Ok(v86_to_v87(decode_snapshot(body)?)),
+        87 => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))

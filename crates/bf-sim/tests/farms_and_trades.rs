@@ -85,17 +85,17 @@ fn the_catalogue_changes_only_under_its_switch() {
     }
 }
 
-/// Without the seed no farm has a productivity of its own, no plant is changing method and no law
-/// waits for the years, so the save's last fields are empty: a save of version 82, 83 or 84, which
-/// lacks some of them, opens as the same world.
+/// Without the seed no farm has a productivity of its own, no plant is changing method, no law
+/// waits for the years and nobody is counted as laid off, so the save's last fields are empty: a
+/// save of version 82, 83, 84 or 86, which lacks some of them, opens as the same world.
 #[test]
-fn saves_of_82_to_84_open_in_86() {
+fn saves_of_82_to_86_open_in_87() {
     let w = data("").new_world();
-    assert!(w.farms.is_empty() && w.switching.is_empty());
+    assert!(w.farms.is_empty() && w.switching.is_empty() && w.livelihood.is_empty());
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
     assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
-    for old in [84u32, 83, 82] {
+    for old in [86u32, 84, 83, 82] {
         assert_eq!(b.pop(), Some(0), "the empty field after {old}");
         b[at..at + 4].copy_from_slice(&old.to_le_bytes());
         assert_eq!(decode_world(&b).unwrap(), w);

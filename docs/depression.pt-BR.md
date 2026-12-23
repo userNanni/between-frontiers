@@ -1,7 +1,7 @@
 # A Depressão e quem perde o sustento (estudo, 2026-12-22)
 
-Estudo, sem regra nova. Pergunta: por que o jogo não tem desemprego na Depressão, e como ele deveria
-representar quem perde o sustento? "Medido" é saída de rodada; "conta minha" é derivado aqui.
+Estudo; a regra que saiu dele está na seção 5. Pergunta: por que o jogo não tem desemprego na
+Depressão, e como ele deveria representar quem perde o sustento? "Medido" é saída de rodada; "conta minha" é derivado aqui.
 
 ## 1. O alvo, com a base de cada série
 
@@ -110,7 +110,7 @@ Custos são **conta minha**, não medidos. Base: 870 estados, save de 2,0 MB, 2,
 | **C. Estoque de demitidos** | quem perde a vaga fica contado como demitido por estado até achar outra ou, aos poucos, virar rua de vez | um número por estado, cerca de 7 KB sem compressão | abaixo de 1 % | o operário da Depressão aparece; o ambulante antigo não; o agricultor continua fora |
 | **D. Demitidos e renda perdida** (recomendada) | a opção C para quem tem salário, e a queda da renda contra a própria tendência para quem vive da terra | C mais uma tendência por estado, cerca de 14 KB | abaixo de 1 % | cada um sente a crise como na história: vaga na cidade, preço no campo; `revisionism` volta a ter causa fora da cidade |
 
-**Recomendo a D.** É a única que cobre a Alemanha e a Bulgária. Ela é gradual e não usa a rua antiga
+**Recomendei a D, e o dono a escolheu.** É a única que cobre a Alemanha e a Bulgária. Ela é gradual e não usa a rua antiga
 como sinal de crise.
 
 **O que nenhuma opção faz sozinha.** Todas ficam quase mudas em 1929 enquanto faltar, nesta ordem:
@@ -118,6 +118,48 @@ como sinal de crise.
 1. a contração da demanda (`confidence.pt-BR.md`, "Por que 1929 não chega à confiança");
 2. a fábrica que demite (`jobs_follow_use`, que muda muitos países e ainda pede estudo próprio);
 3. o preço agrícola que cai, e a saída dos camponeses das fazendas num ritmo plausível.
+
+## 5. A regra (DEP1, chave `lost_living`, desligada)
+
+O dono escolheu a D em 2026-12-22. Código: `econ/livelihood.rs`; quem lê é `polity/measure.rs`.
+
+- **Na cidade, um estoque de demitidos por estado.** Todo mês entra quem perdeu a vaga, contado só até onde
+  mais gente ficou sem vaga: quem foi convocado ou mudou de estado não é demitido. Sai quem as fábricas do
+  estado contratam. Do resto, 4 % por mês deixam de contar, porque a rua virou o ofício deles (valor de
+  desenho: metade em um ano e meio).
+- **No campo, a queda da renda.** Cada estado guarda a tendência da renda real por pessoa de quem vive da terra
+  (camponeses e assalariados do campo juntos), que anda 1/60 da distância por mês (valor de desenho: cinco
+  anos). A parte da renda que falta para a tendência é a parte dessa gente que conta como sem sustento.
+- **Quem lê.** Só o `unemployment` dos movimentos, no lugar da conta de `own_plot_is_work`. Emprego, salário,
+  compra, moeda, história e agendas não mudam por ela; o resto do mundo muda só pelo que a política fizer.
+- **A conta começa no segundo mês do jogo.** No primeiro dia a renda ainda é a do cenário, e a dos camponeses
+  dos EUA é 57 % maior que a da primeira semana simulada. Quando a tendência nascia dali, o campo
+  americano aparecia 41 % abaixo dela em 1927 e 36 % em 1929.
+
+**Custo, medido.** Save de janeiro de 1935: 4.156 bytes de 2,06 MB (0,2 %). Tempo: +0,08 % de instruções em 10
+anos do `rd1`. A estimativa era de 14 KB e menos de 1 %.
+
+**O que ela conta hoje** (rd1, uma rodada por caso; demitidos por 100 pessoas dos ofícios da cidade / queda da
+renda do campo em %, em 1º de janeiro):
+
+| | 1929 | 1931 | 1933 | 1935 |
+|---|---:|---:|---:|---:|
+| EUA | 0,1 / 4 | 0,0 / 12 | 0,1 / 9 | 0,0 / 5 |
+| Alemanha | 0,0 / 6 | 0,1 / 8 | 0,0 / 2 | 0,0 / 0 |
+| Itália | 0,0 / 1 | 0,0 / 5 | 0,0 / 16 | 0,2 / 11 |
+| Índia | 0,3 / 8 | 0,0 / 12 | 0,0 / 13 | 0,1 / 11 |
+| França | 0,0 / 0 | 0,0 / 0 | 0,0 / 0 | 0,0 / 1 |
+| Bulgária | 0,0 / 1 | 0,0 / 0 | 0,0 / 0 | 0,0 / 0 |
+
+- **A cidade fica quase muda**, como a seção 4 previa: falta a crise que demite. Com `fear_keeps_money` e
+  `jobs_follow_use` ligadas o estoque sobe, mas não passa de 1,0 por 100 nos nove países medidos (EUA, 1938)
+  entre 1929 e 1940. A regra não cria a Depressão; ela a conta quando houver.
+- **O campo já se mexe.** Juntar camponês e assalariado do campo tira o erro da seção 3: quem troca a roça pela
+  vaga na fazenda não conta mais como perda. A queda dos EUA fica em 12 % no pior ano da tabela, e não em 85 %.
+- **A Bulgária continua sem crise no campo**, porque o preço agrícola não cai no jogo.
+
+**O que a tela pode mostrar:** por estado, os demitidos ainda sem vaga e quanto a renda do campo está abaixo do
+costume (`GameWorld::livelihood`).
 
 ## Limites
 

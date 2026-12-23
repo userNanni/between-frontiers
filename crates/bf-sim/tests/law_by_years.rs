@@ -156,8 +156,8 @@ fn a_save_of_83_opens() {
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
     assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
-    // The empty switches of method (86) and count (84), the last two fields.
-    assert_eq!([b.pop(), b.pop()], [Some(0); 2]);
+    // The empty livings (87), switches of method (86) and count (84), the last three fields.
+    assert_eq!([b.pop(), b.pop(), b.pop()], [Some(0); 3]);
     b[at..at + 4].copy_from_slice(&83u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
 }
