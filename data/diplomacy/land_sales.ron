@@ -1,0 +1,28 @@
+// The land the AI sells and buys at the table in peace (RV3, step 2; switch `land_price`, with
+// `land_not_for_sale`; docs/treaties.pt-BR.md, "O preço da terra").
+//
+// For sale: every colony of its owner, plus `also`, minus `never`. Owner's decision RV3a,
+// 2026-12-23.
+//
+// DESIGN VALUE: `years`, the price in years of what the land produces (its value added): a
+// perpetuity at the 5 % the table discounts promises at. No source gives its size.
+(
+    years: 20,
+    also: [
+        // Organised territories of the United States, not states of the Union, until 1959.
+        "USA-AK", "USA-HI",
+    ],
+    never: [
+        // The mandates of the League of Nations. Our rule, resting on article 22 of the Covenant
+        // ("sacred trust of civilisation") and article 5 of the mandate for Palestine ("no
+        // Palestine territory shall be ceded or leased to"); we have not read such an article for
+        // each of the others.
+        "SYR-ALAOUITES", "SYR-ALEP", "SYR-ALEXANDRETTE", "SYR-DAMAS", "SYR-DJEBEL-DRUZE", "LBN",
+        "GBR-PALESTINE", "TGO", "GHA-TOGOLAND", "CMR", "CMR-BRITISH", "BEL-RUANDA-URUNDI", "TZA",
+        "NAM", "PNG", "NRU", "WSM", "JAP-NANYO",
+        // Leased from China: not the holder's to sell.
+        "CHN-KWANTUNG", "CHN-WEIHAIWEI", "CHN-GUANGZHOUWAN",
+        // The three departments of France in Algeria; the Southern Territories are not in.
+        "DZA-ALGER", "DZA-ORAN", "DZA-CONSTANTINE",
+    ],
+)

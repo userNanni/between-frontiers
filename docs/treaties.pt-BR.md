@@ -738,6 +738,28 @@ segundo dá preço, em anos do produto do estado, a colônia e território dista
 - **Custo até o passo 2:** compras de terra em paz, como a das Ilhas Virgens (1917), ficam impossíveis
   contra a IA.
 
+### O preço da terra (RV3, passo 2, chave `land_price`, desligada, junto com `land_not_for_sale`)
+
+Decisões RV3a e RV3b do dono em 2026-12-23. Dados em `data/diplomacy/land_sales.ron`.
+
+- **O que está à venda:** as colônias, mais o Alasca e o Havaí, que eram territórios e não estados da
+  União. Ficam fora:
+  - os 18 estados que são mandato da Liga das Nações. É regra nossa, apoiada no artigo 22 do Pacto e no
+    artigo 5 do mandato da Palestina; não lemos cláusula igual para cada um dos outros;
+  - Kwantung, Weihaiwei e Guangzhouwan, arrendados da China;
+  - Argel, Orã e Constantina, departamentos da França. O sul da Argélia está à venda.
+- **O preço** (`treaty_table::land_worth`): 20 anos do valor que as fábricas, minas e fazendas do estado
+  adicionam, a preço de base. Os 20 anos são um **valor de desenho**: a perpetuidade aos 5 % com que a
+  mesa desconta promessas. Não há fonte para o tamanho.
+- **A conta:** quem cede perde o preço e quem recebe ganha o mesmo, no termo "Território". A IA vende
+  acima do preço e compra abaixo dele.
+- **A contraproposta:** a IA que vende por menos pede o que falta para o preço, com a terra ainda no
+  tratado. A IA que compra por mais oferece o preço.
+- **Em guerra entre as partes,** nada disso conta: a paz toma terra como antes.
+- **Só liga depois do limite do pagamento à vista** (PG1): sem ele, a compra é paga com dinheiro que o
+  Tesouro não tem.
+- **Falta:** a IA que propõe compra e venda (RV3c).
+
 ### Feito: os limites de cada parâmetro
 
 - **Onde:** `limits` de cada cláusula em `clauses.ron`, com parâmetro, unidade (`ShareOfGdp`,

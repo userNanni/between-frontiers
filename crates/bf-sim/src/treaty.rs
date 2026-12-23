@@ -407,6 +407,28 @@ pub struct ClauseCatalogue {
 #[derive(Clone, Debug, Default)]
 pub struct LandLock {
     pub claims: Vec<(Tag, Tag, Option<i32>)>,
+    /// RV3, step 2 (`Switches::land_price`): the land that has a price. `None` off.
+    pub sale: Option<LandSale>,
+}
+
+/// `data/diplomacy/land_sales.ron`: the land the AI sells and buys in peace, and its price.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LandSalesFile {
+    /// The price, in years of the land's value added.
+    pub years: u16,
+    /// State keys for sale besides the colonies.
+    pub also: Vec<String>,
+    /// State keys never for sale.
+    pub never: Vec<String>,
+}
+
+/// [`LandSalesFile`] with what the price is read with.
+#[derive(Clone, Debug, Default)]
+pub struct LandSale {
+    pub rule: LandSalesFile,
+    /// The map's state ids by key.
+    pub ids: std::sync::Arc<BTreeMap<String, u16>>,
+    pub goods: std::sync::Arc<crate::econ::catalogue::Catalogue>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

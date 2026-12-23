@@ -192,6 +192,10 @@
     // signs no treaty that gives away its land or renounces its claim, whatever it is paid. Off: the
     // account values both at nothing, and any payment buys them.
     land_not_for_sale: false,
+    // RV3, step 2 (docs/treaties.pt-BR.md, "O preço da terra"), with land_not_for_sale: in peace the
+    // AI sells and buys colonies at 20 years of what they produce (land_sales.ron), and asks for
+    // what is missing. Off: no land is for sale.
+    land_price: false,
     // GV1 (docs/relations.pt-BR.md, "A tensão das agendas"), with history_agendas: an agenda that
     // rearms against a country raises the hostility between the two, over years while its
     // condition holds, and the tension fades after (relations.ron, `agenda_tension`). Off: the
