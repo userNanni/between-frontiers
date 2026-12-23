@@ -279,6 +279,10 @@ pub struct GameWorld {
     /// (`POLITY`).
     #[serde(default)]
     pub drive_years: crate::war::mobilise::DriveYears,
+    /// The levels waiting for the equipment of a new method (`econ::switching`, switch
+    /// `switch_by_level`); empty while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub switching: crate::econ::switching::SwitchingState,
 }
 
 impl HashState for GameWorld {
@@ -457,6 +461,11 @@ impl HashState for GameWorld {
             h.section("drive_years");
             self.drive_years.hash_state(h);
         }
+        // Worlds with no switch under way keep their hash.
+        if !self.switching.is_empty() {
+            h.section("switching");
+            self.switching.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -577,6 +586,7 @@ impl GameWorld {
             called: Default::default(),
             farms: Default::default(),
             drive_years: Default::default(),
+            switching: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1727,8 +1737,11 @@ impl Command<GameWorld> for GameCommand {
                 if n <= 0 {
                     return;
                 }
-                if let Some(p) = r.plants.iter_mut().find(|p| p.kind == *kind) {
-                    p.levels = (p.levels - n).max(0);
+                let mut close = n;
+                for p in r.plants.iter_mut().filter(|p| p.kind == *kind) {
+                    let shut = close.min(p.levels);
+                    p.levels -= shut;
+                    close -= shut;
                 }
                 world.industry.add_state_level(ri, *kind, -n);
             }
@@ -2326,6 +2339,10 @@ pub struct Switches {
     /// OF1 (`data/economy/buildings.ron`, `under_switch`): half the clerks of the shops of 1925
     /// are shop hands (labourers), with the same staff in all. Off: nearly all are clerks.
     pub shop_staff_by_census: bool,
+    /// TM1 (`econ::switching`, docs/trades-1925.pt-BR.md): a plant changes method level by level,
+    /// each when its equipment is delivered, and a new level runs the method it was built for.
+    /// Off: the whole plant changes on the day it orders the machines.
+    pub switch_by_level: bool,
     /// AL11 (`war::arms`, docs/war.pt-BR.md, AL11): the control commission works only on the
     /// country's own territory, so a secret breach kept abroad (AL10) is found at the
     /// intelligence's rate, without the commission's factor. Needs `arms_abroad`. Off: the
@@ -2399,6 +2416,11 @@ pub struct Switches {
     /// short from January 1925. With this, the seed's budget is the first week's rule. Off: as
     /// before.
     pub seed_state_budget: bool,
+    /// A poor state's schools (`econ::public::market_works`, docs/population.pt-BR.md, "A escola
+    /// que nunca começa"): a school the month's education share cannot pay whole starts if it
+    /// costs up to `econ::public::SCHOOL_MONTHS` of those shares, one at a time, and the state
+    /// pays it as it goes up. Off: a level starts only when one month's share pays all of it.
+    pub schools_on_account: bool,
     /// The method switches spread over the year (`docs/confidence.pt-BR.md`, "O gargalo de
     /// ferramentas"): each month a twelfth of the regions looks at its methods and pays the
     /// switches from what the fund has free that month, instead of every plant on 1 January
@@ -2973,6 +2995,7 @@ impl Switches {
         "rival_aid",
         "savings_follow_people",
         "schooling",
+        "schools_on_account",
         "scorched_earth",
         "secession_debt",
         "secession_trade",
@@ -2987,6 +3010,7 @@ impl Switches {
         "split_state_buyers",
         "state_industry",
         "supply_path",
+        "switch_by_level",
         "threat_orders",
         "trade_by_pair",
         "trade_gross",
@@ -3113,12 +3137,14 @@ impl Switches {
             "migration_to_vacancy" => self.migration_to_vacancy = true,
             "market_orders_trade" => self.market_orders_trade = true,
             "method_by_input_loss" => self.method_by_input_loss = true,
+            "schools_on_account" => self.schools_on_account = true,
             "savings_follow_people" => self.savings_follow_people = true,
             "last_plant_upkeep" => self.last_plant_upkeep = true,
             "builder_from_goods" => self.builder_from_goods = true,
             "farm_productivity_seed" => self.farm_productivity_seed = true,
             "bank_output_by_census" => self.bank_output_by_census = true,
             "shop_staff_by_census" => self.shop_staff_by_census = true,
+            "switch_by_level" => self.switch_by_level = true,
             "farm_gap_closes" => self.farm_gap_closes = true,
             "jobs_beyond_town_room" => self.jobs_beyond_town_room = true,
             "negotiation" => self.negotiation = true,
@@ -3403,6 +3429,7 @@ pub fn schedule_with_diag(
             }
         }
         s.add(crate::econ::week::Week {
+            by_level: switches.switch_by_level,
             peace_dividend: switches.peace_dividend,
             annual_compound: switches.annual_rate_compound,
             cat: Arc::clone(&cat),
@@ -3482,6 +3509,7 @@ pub fn schedule_with_diag(
             input_loss: switches.method_by_input_loss,
         });
         s.add(crate::econ::monthly::Investment {
+            by_level: switches.switch_by_level,
             cat: Arc::clone(&cat),
             tree: tree.clone(),
             wage_floor: switches.small_market_wage_floor,
@@ -3497,6 +3525,7 @@ pub fn schedule_with_diag(
             fixed_methods: switches.fixed_methods,
             state_industry: switches.state_industry,
             loop_fix: switches.construction_loop_fix,
+            schools_on_account: switches.schools_on_account,
             fear_keeps: switches.fear_keeps_money,
             dividend: dividend.clone(),
             own_input: switches.own_input_fix,
@@ -3545,6 +3574,7 @@ pub fn schedule_with_diag(
                     own_input: switches.own_input_fix,
                     input_loss: switches.method_by_input_loss,
                     scarcity: switches.wage_by_scarcity,
+                    by_level: switches.switch_by_level,
                 },
             });
         }
@@ -3564,6 +3594,7 @@ pub fn schedule_with_diag(
             gradual: switches.gradual_switches,
             last_plant_upkeep: switches.last_plant_upkeep,
             farm_gap: switches.farm_gap_closes,
+            by_level: switches.switch_by_level,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {

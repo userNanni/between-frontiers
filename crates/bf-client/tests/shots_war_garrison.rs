@@ -155,14 +155,14 @@ fn war_garrison() {
             egui::vec2(1600.0, 900.0),
             "pt",
             "Itália",
-            "Guarnição de",
+            "Homens necessários",
         ),
         (
             "en",
             egui::vec2(1280.0, 720.0),
             "en-1280",
             "Italy",
-            "Garrison of",
+            "Men needed",
         ),
     ] {
         let home = user.join(tag);

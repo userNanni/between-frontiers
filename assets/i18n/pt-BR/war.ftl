@@ -42,7 +42,7 @@ forces-disband-note-peace = O exército de paz volta ao tamanho de paz em janeir
 forces-by-class = Exército de paz pela turma: a lei em vigor pede { $target } homens em terra na metrópole, hoje { $here } (turma de { $class } por ano, { $months } meses de serviço).
 forces-by-class-there = Já está no tamanho da lei.
 forces-by-class-next = No próximo janeiro: { $next } ({ $change }); nesse passo, { $years ->
-    [one] 1 janeiro
+    [1] 1 janeiro
    *[other] { $years } janeiros
 } até o tamanho da lei.
 forces-by-class-stuck = O próximo janeiro não muda o tamanho: a turma que sai ocupa toda a entrada.
@@ -225,7 +225,8 @@ cmd-window-war = Guerra
 war-title = Guerra
 war-off = A guerra em terra está desligada nesta partida.
 war-none = O país não está em guerra.
-war-sides = { $ours } contra { ART($theirs) }
+war-sides = { $ours } contra { $theirs }
+list-and = { $first } e { $last }
 war-since-declared = Declarada em { $date }, há { $count ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
@@ -238,30 +239,34 @@ war-at-stake = Em jogo
 war-support = Apoio à guerra
 war-support-soon = O apoio de cada lado, que decide a paz e a rendição, aparece depois da primeira semana de guerra.
 war-occupation = Ocupação
-war-taken = Ocupados por nós:
-war-lost = Nossos, ocupados:
-war-states-none = nenhum
+war-taken = Ocupados por nós
+war-lost = Nossos, ocupados pelo inimigo
+war-occupied-none = Nenhum território ocupado.
+war-taken-none = Não ocupamos nenhum território.
+war-lost-none = Nenhum território nosso está ocupado.
 war-fronts = Frentes
 war-fronts-basis = Uma frente por país inimigo, lida da última semana de combate: segmentos, forças, baixas e avanço.
 war-front = Frente com { ART($country) }
 war-posture = Postura:
 war-posture-mixed = Ordem mista: { $n } de { $m } frentes atacando
-war-mixed-note = Algumas frentes foram ajustadas uma a uma na aba Frentes; Atacar ou Segurar aqui vale de novo para todas elas.
-war-posture-fronts-note = A ordem desta aba vale para todas as frentes contra este inimigo, inclusive as novas; na aba Frentes dá para ajustar uma frente como exceção.
+war-posture-link = Mudar em Frentes
+war-attacking = Atacando
+war-holding = Segurando
 war-hold = Segurar
 war-attack = Atacar
 war-hold-note = Segurando: as tropas defendem e só lutam se o inimigo atacar.
 war-attack-note = Atacando: as tropas avançam em todos os segmentos, com baixas dos dois lados.
 war-front-none = Sem fronteira de terra com este inimigo nesta semana.
-war-both = { $ours } nós · { $theirs } eles
 war-men = Homens na frente
+war-us = Nós
+war-them = Eles
 war-power = Poder de fogo
 war-week-losses = Baixas na semana
-war-advance = Avanço na semana
 war-advance-tip = Média, em km, do que a frente avançou ou recuou nos segmentos nesta semana; entre parênteses, o segmento que mais andou. Cada segmento avança até a profundidade do estado vizinho, e aí o estado muda de mãos.
 war-enemy-losses = Baixas do inimigo desde o início
 war-our-losses = Nossas baixas em terra desde o início
-war-advance-value = { $mean } em média (até { $most } km num segmento)
+war-advance-value = Avanço na semana: { $mean } em média (até { $most } km num segmento)
+war-advance-still = Frente parada nesta semana
 war-overrun = População sob o inimigo
 war-overrun-value = { $share }, de { $threshold } que derrubam o governo
 war-overrun-capital-taken = A capital está tomada: o limiar cai de { $plain } para { $capital }.
@@ -304,25 +309,35 @@ war-peace = Propor paz { A($country) }…
 war-peace-note = A paz é um acordo na mesa de negociação, nas Agendas; assinado entre os líderes, a guerra acaba e a ocupação entre eles termina.
 war-support-thresholds = Na barra, o traço claro é a paz e o vermelho, o colapso. Um governo da IA abaixo de { $peace } pede a paz; abaixo de { $collapse }, entra em contagem para cair.
 war-support-you = { $country } (você)
-war-support-tends-down = O apoio tende a cair para { $target }, por:
-war-support-tends-up = O apoio tende a subir para { $target }, por:
-war-support-tends-still = O apoio tende a ficar em { $target }, por:
-war-support-why-start = causa da guerra
-war-support-why-casualties = mortos
-war-support-why-duration = guerra longa
-war-support-why-deprivation = privação em casa
-war-support-why-territory-lost = terra perdida
-war-support-why-territory-won = terra tomada
-war-support-why-result-down = frente que recua
-war-support-why-result-up = frente que avança
-war-support-pace = Muda devagar: { $count ->
+war-support-tends-down = Tende a cair para { $target }
+war-support-tends-up = Tende a subir para { $target }
+war-support-tends-still = Tende a ficar em { $target }
+war-support-why-start = Causa da guerra
+war-support-why-casualties = Mortos
+war-support-why-duration = Guerra longa
+war-support-why-deprivation = Privação em casa
+war-support-why-territory-lost = Terra perdida
+war-support-why-territory-won = Terra tomada
+war-support-why-result-down = Frente que recua
+war-support-why-result-up = Frente que avança
+war-support-measure-killed = { $killed } por mil habitantes
+war-support-measure-basic = { $basic } das necessidades básicas
+war-support-measure-occupied = { $occupied } do povo sob o inimigo
+war-support-measure-front = { $km } km por semana
+war-support-col-term = Motivo
+war-support-col-points = Pontos
+war-support-col-measure = Medida
+war-support-col-group = Grupo
+war-support-col-support = Apoio
+war-support-col-clout = Peso
+war-support-pace = metade do caminho em { $count ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
-} para andar metade do caminho
-war-support-censored = a censura atrasa a mudança
-war-support-censored-fall = a censura atrasa a queda
-war-support-vote-wide = com voto amplo, o apoio reage mais rápido
-war-support-vote-narrow = com voto restrito, a opinião pesa devagar
+}
+war-support-censored = A censura em vigor atrasa a mudança.
+war-support-censored-fall = A censura em vigor atrasa a queda.
+war-support-vote-wide = Com o voto amplo, o apoio reage mais rápido.
+war-support-vote-narrow = Com o voto restrito, a opinião pesa devagar.
 war-support-you-thresholds = Para você: abaixo de { $peace } a IA pediria a paz, mas quem decide é você; abaixo de { $collapse }, o governo cai em { $count ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
@@ -340,8 +355,6 @@ war-devastation-more = e mais { $count ->
     [one] { $n } região com perda menor
    *[other] { $n } regiões com perdas menores
 }
-war-support-term = { $term } { $value }
-war-support-group = { $group } { $value } (peso { $clout })
 war-support-speed-tip = O apoio anda para o alvo aos poucos. O voto livre faz a opinião pesar mais depressa; a censura das leis em vigor a freia. Mudar a lei de imprensa ou o voto muda essa velocidade.
 war-support-countdown = Abaixo do colapso: o governo cai em { $count ->
     [one] { $weeks } semana
@@ -349,11 +362,16 @@ war-support-countdown = Abaixo do colapso: o governo cai em { $count ->
 }; até lá, ainda dá para fechar a paz nos próprios termos.
 war-support-fallen-regime = O governo caiu e veio outra forma de governo ({ $form }); o novo governo pede a paz. A reputação de segurança caiu à metade.
 war-support-fallen-cabinet = O gabinete caiu; o novo governo pede a paz.
-war-occupied-line = { $state } — { DE($by) } há { $count ->
-    [one] { $weeks } semana
-   *[other] { $weeks } semanas
-}; resistência { $resistance }, guarnição { $garrison } da necessária; leva { $extraction } da produção ({ $taken } por semana; sobe até { $cap })
 war-occupied-tip = A resistência sobe com o que o ocupante leva e com a guarnição curta; a guarnição é a parte mantida da tropa que o território pede. O ocupante leva uma parte da produção que cresce com as semanas até o teto, cortada quando a guarnição fica curta.
+war-occupied-col-state = Estado
+war-occupied-col-by = Ocupante
+war-occupied-col-weeks = Semanas
+war-occupied-col-resistance = Resistência
+war-occupied-col-garrison = Guarnição
+war-occupied-col-share = Parte da produção
+war-occupied-col-taken = Leva por semana
+war-occupied-share = { $extraction } (até { $cap })
+war-occupied-total = Total
 war-devastation = Devastação
 war-wreck-ours = { $state } (nosso): { $share } dos edifícios destruídos, { $count ->
     [one] { $civilians } civil morto
@@ -455,6 +473,8 @@ army-heading = Geração do exército
 army-basis = Um exército de segunda geração luta em frente linear, pelo fogo e pelo desgaste, com o comando no centro; um de terceira age pela intenção do comandante, concentra num ponto, rompe e aproveita. A geração sai da prontidão, somada termo a termo e lida no começo de cada mês.
 army-second = 2ª geração · prontidão { $total } de 1.000; passa à 3ª em { $up } (faltam { $short })
 army-third = 3ª geração · prontidão { $total } de 1.000; volta à 2ª abaixo de { $down }
+army-short-second = 2ª geração, rumo à 3ª
+army-short-third = 3ª geração
 army-war-tip = A geração com que o nosso exército luta. Na 3ª, a frente põe seis décimos dos homens livres no segmento mais fraco, manda para lá as tropas móveis e rompe quando tem o triplo do poder. O caminho até ela está na aba Forças do Governo.
 army-points = { $points } de { $most }
 army-points-taken = −{ $points } de { $most }
@@ -499,6 +519,8 @@ war-fleet-blockade-head = Sob nosso bloqueio: { $countries } · { $count ->
 }
 war-fleet-pair = { $a } e { $b }
 war-fleet-pair-value = { $value } por ano
+war-fleet-col-partner = Comércio com
+war-fleet-col-trade = Valor
 war-fleet-pairs-more = e mais { $count ->
     [one] { $n } par
    *[other] { $n } pares
@@ -574,23 +596,19 @@ war-fallout = Precipitação nuclear
 war-fallout-basis = A produtividade que cada estado perdeu para a precipitação. A perda cai com o césio-137: metade em 30 anos.
 war-fallout-ours = { $state }: perdemos { $share } da produtividade; cai à metade em { $half } anos, abaixo de 1 % em { $year }
 war-fallout-theirs = { $state }: eles perderam { $share } da produtividade; cai à metade em { $half } anos, abaixo de 1 % em { $year }
-war-occupation-week = Por semana, a ocupação nos dá { $ours } e nos tira { $theirs }.
-war-support-momentum-forward = A frente avança { $km } km por semana, na média das últimas semanas.
-war-support-momentum-back = A frente recua { $km } km por semana, na média das últimas semanas.
 war-support-asked = Propôs a paz há { $weeks ->
-    [one] 1 semana
+    [1] 1 semana
    *[other] { $weeks } semanas
 }; pode propor de novo em { $again ->
-    [one] 1 semana
+    [1] 1 semana
    *[other] { $again } semanas
 }.
 war-support-first-ask = Ainda não propôs a paz: a primeira proposta só vem daqui a { $again ->
-    [one] 1 semana
+    [1] 1 semana
    *[other] { $again } semanas
 }, e a frente decide antes da mesa.
 war-support-next-regime = Se cair, vem { $form }: é troca de regime, e a reputação de segurança cai à metade.
 war-support-next-cabinet = Se cair, só o gabinete cai: a forma de governo fica, sem corte de reputação.
-war-support-measures = Por trás dos termos: mortos desta guerra, { $killed } por mil habitantes · necessidades básicas perdidas, { $basic } · povo sob o inimigo, { $occupied }.
 war-rebuild-ours = Reconstrução da nossa terra (níveis de volta, dos destruídos):
 war-rebuild-theirs = Reconstrução da terra deles (níveis de volta, dos destruídos):
 war-rebuild-building = { $building } { $back } de { $destroyed }
@@ -599,7 +617,7 @@ war-rebuild-more = e mais { $n } { $count ->
    *[other] prédios
 }
 war-rebuild-done = { $count ->
-    [one] 1 prédio reconstruído
+    [1] 1 prédio reconstruído
    *[other] { $n } prédios reconstruídos
 }
 # Mortes tardias pela precipitação (N11)
@@ -621,13 +639,16 @@ war-route-full = Rota: chega tudo o que a frente pede ({ $path }).
 war-route-short = Rota: chega { $fill } do que a frente pede; o gargalo é { $state } ({ $path }).
 war-route-short-sea = Rota: chega { $fill } do que a frente pede ({ $path }).
 war-route-cut = Sem rota desde a capital ou um porto: a frente vive com { $fill } do que pede, o que a tropa carrega e tira da terra.
-war-route-theirs = Deles: { $fill }.
+war-segment-supply = Suprimento: { $ours }
+war-segment-supply-both = Suprimento: { $ours } nosso, { $theirs } deles
 war-route-tip = O suprimento é a munição que o mercado entregou vezes o que a rota leva. A rota vai da capital, pelos estados que o país controla, até o estado da frente; a frente sem ligação por terra começa num porto, depois do mar. Em cada estado, o exército usa uma parte do transporte dele, dividida entre as rotas que passam ali. O gargalo é o estado cujo trecho leva menos.
 war-route-tip-depot = O suprimento é a munição que o mercado entregou, mais a que o depósito completou, vezes o que a rota leva. A rota vai da capital, pelos estados que o país controla, até o estado da frente; a frente sem ligação por terra começa num porto, depois do mar. Em cada estado, o exército usa uma parte do transporte dele, dividida entre as rotas que passam ali. O gargalo é o estado cujo trecho leva menos.
 war-supply-full = Suprimento: as rotas levam tudo o que a frente pede, { $need } t por semana em { $count ->
     [one] { $n } estado.
    *[other] { $n } estados.
 }
+war-supply-whole = Suprimento completo
+war-supply = Suprimento: { $fill } em { $state }, o estado mais mal servido
 war-supply-short = Suprimento: a frente pede { $need } t por semana. O estado mais mal servido, { $state }, recebe { $fill } pela rota; o gargalo é { $bottleneck } ({ $path }): o exército só pode tomar { $share } do frete do estado.
 war-supply-short-sea = Suprimento: a frente pede { $need } t por semana. O estado mais mal servido, { $state }, recebe { $fill } pela rota ({ $path }).
 war-supply-cut = Suprimento: a frente pede { $need } t por semana. { $state } não tem rota desde a capital ou um porto e vive com { $fill }, o que a tropa carrega e tira da terra.
@@ -636,7 +657,9 @@ war-transport-basis = Nesta semana o exército encomenda { $lots } lotes de tran
     [one] { $n } estado
    *[other] { $n } estados
 } por onde passam as rotas, até { $share } do que os outros compradores pedem ali. Pago pelo Tesouro, custa cerca de { $cost } por semana.
-war-transport-state = { $lots } lotes; o estado atendeu { $met } da demanda
+war-transport-col-state = Estado
+war-transport-col-lots = Lotes
+war-transport-col-met = Atendido
 war-transport-more = { $count ->
     [one] e mais { $n } estado.
    *[other] e mais { $n } estados.

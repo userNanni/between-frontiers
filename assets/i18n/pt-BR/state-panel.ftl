@@ -25,7 +25,7 @@ state-panel-unemployment-note = { $n } sem emprego, entre quem não é camponês
 state-panel-search = Buscar prédio neste estado
 state-panel-search-none = Nenhum prédio com esse nome aqui.
 state-panel-owned = do Estado: { $levels ->
-    [one] 1 nível
+    [1] 1 nível
    *[other] { $levels } níveis
 }; o lucro ou o prejuízo é do Tesouro
 state-panel-close = Fechar os níveis do Estado…

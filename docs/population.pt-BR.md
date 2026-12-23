@@ -380,6 +380,92 @@ média na parcela com escola dos 15–64, nas 94 unidades: 0,3 ponto
 - **Para outros sistemas.** `education::human_capital(&world, região)`: anos médios de estudo de
   25–64 e parcela com superior (pesquisa, produtividade).
 
+### A escola que nunca começa
+
+Em 39 países independentes, a alfabetização começa abaixo de 70 % e nenhuma escola pública abre por
+vinte anos ou mais. A verba existe; a regra das obras é que não deixa a primeira pedra sair.
+
+**Por que acontece.** No dia 1º, o Estado divide o dinheiro livre do mês entre as áreas, e um nível
+de escola só começa quando a parte do ensino **daquele mês** paga o nível inteiro. O que sobra não
+fica para o mês seguinte. Medido nesses 39 países, no perfil `rd1`:
+
+| | 28 anos (1925–1953) | 60 anos |
+|---|---:|---:|
+| leituras mensais dos 39 países em que a verba do ensino paga uma escola inteira | 10 de 13.104 | 979 de 27.835 |
+
+Na maioria deles, uma escola custa de 4 a 40 meses da verba do ensino; na Albânia, mais de 500. Com um nível dez vezes menor,
+a verba pagaria um nível em 36 % das leituras (conta sobre a rodada, sem simular): prédio menor
+ajuda, mas não resolve, e mudaria todos os países.
+
+**Três consertos medidos.** Uma rodada de 60 anos para cada um, contra a mesma rodada sem conserto;
+mediana dos 39 países, e o mundo inteiro na última linha. Sem repetição com outra semente: diferença
+de um país pequeno sozinho não quer dizer nada.
+
+- **por conta**: a escola começa se custar até 24 meses da verba do ensino, uma de cada vez, e o
+  Estado paga conforme a obra anda;
+- **guardar o ensino**: a verba do ensino que não pagou uma escola fica para o mês seguinte, até o
+  preço de uma escola;
+- **guardar tudo**: o mesmo para ensino, saúde e moradia.
+
+| | por conta | guardar o ensino | guardar tudo |
+|---|---:|---:|---:|
+| países, dos 39, sem nenhuma escola nova em 60 anos (sem conserto: 13) | 0 | 0 | 0 |
+| níveis de escola no fim, mediana (sem conserto: 7) | 66 | 89 | 59 |
+| alfabetização em 1953, pontos | +3,9 | +3,0 | +2,1 |
+| alfabetização em 1970, pontos | +7,6 | +7,4 | +5,3 |
+| alfabetização em 1984, pontos | +10,2 | +12,3 | +9,8 |
+| população em 1984 | −7,1 % | −6,4 % | −4,6 % |
+| PIB em 1984 | −2,1 % | −0,1 % | +2,7 % |
+| PIB por pessoa em 1984 | +5,5 % | +6,4 % | +6,3 % |
+| dívida pública em 1984, pontos do PIB | +1,1 | +1,7 | +4,5 |
+| PIB do mundo em 1984 | −0,14 % | −0,81 % | +1,65 % |
+
+**A população cai pela natalidade, não por mortes.** Com a obra por conta, os 39 países têm em sessenta
+anos 75 milhões de nascimentos a menos e 24 milhões de mortes a menos, e a expectativa de vida de 1984
+sobe 1,8 ano na mediana dos estados. A escolaridade baixa a natalidade ([Fecundidade](#fecundidade)). Por
+isso o PIB total fica igual ou menor, e o PIB por pessoa sobe.
+
+Nos outros países, a mediana da alfabetização muda no máximo 0,3 ponto nas três.
+
+Guardar dinheiro tem um defeito nos países minúsculos: eles juntam o preço de um nível feito para um
+país grande. Com o ensino guardado, o PIB de 1984 sobe 24 % em São Marinho, 66 % em Liechtenstein,
+113 % em Mônaco e 520 % em Andorra. Por conta, os quatro mudam no máximo 2 %, e o PIB por pessoa deles
+muda entre −0,8 % (Mônaco) e +2,5 % (São Marinho). Tuva é a exceção: +30 % no PIB, +29 % por pessoa.
+Não é efeito da escola. Tuva tem 190 mil pessoas e começa uma escola só, em novembro de 1983; a
+alfabetização é a mesma com e sem a chave, e o salto do PIB vem em 1981 e 1982, antes da obra. A escola
+custa cerca de um terço do PIB do país e só pesa no gasto público de 1984 (42 % do PIB). É um país em que
+poucas fábricas movem tudo: em oito rodadas do perfil rd1 sem a chave, com outras regras diferentes entre
+si, o PIB por pessoa de 1984 vai de 750 a 1.069 dólares. Com a chave deu 1.080, contra 839 da base.
+Guardar também põe um campo novo no save; por conta, não: o que falta pagar já
+está na fila de obras.
+
+**Decidido pelo dono em 2026-12-22 (SC1): por conta**, na chave `schools_on_account`. Ela entra desligada
+e neutra, e só vai para o perfil `rd1` depois de cinco repetições contra cinco da base com o código final.
+Os 24 meses são valor de desenho.
+
+**O que ela custa.** Enquanto a escola sobe, o que falta pagar conta como prometido, e as outras obras
+públicas do país esperam. Atraso da mesma obra na ordem de início (a 10ª casa contra a 10ª casa), só
+nos países travados que constroem algo além de escola:
+
+| | países | atraso, mediana dos países | pior país |
+|---|---:|---:|---|
+| até 1952 | 21 | 36 meses | Pérsia, 98 meses |
+| até 1984 | 30 | 28 meses | Romênia, 124 meses |
+
+O atraso é a diferença contra a rodada sem a chave. Quem espera é a moradia: até 1952, a casa mediana começa
+no mês 223, contra 185 sem a chave (contados de janeiro de 1925), e começam 5.070 casas em vez de 6.319; até
+1984, 22.889 em vez de 27.997. Hospital e laboratório não atrasam na mediana. Ferrovia, estrada e usina
+públicas quase não existem nesses países, e a fábrica do
+Estado não espera: com uma escola em obra em Portugal, a encomendada leva 18 meses com e sem a chave. Depois de 1952 parte da
+diferença é procura menor, porque a população é menor; não separei as duas causas.
+
+**O que falta.** O Estado do perfil `rd1` só constrói o ensino fundamental (`schooling` está
+desligada); com ela ligada, médio e superior disputam a mesma verba, e a medida precisa ser refeita.
+
+**O que a tela pode mostrar**, sem dado novo: a escola que o país espera e o que ela custa em meses
+da verba do ensino (`level_points` e a prioridade do orçamento) e, com a chave ligada, a obra na
+fila com o que falta pagar.
+
 ## Demografia
 
 Código: `crates/bf-sim/src/demography.rs` (sistema `demography`, todo dia 15). Estado salvo em

@@ -122,7 +122,7 @@ liberate-none = Não há território que o seu país possa libertar sem ficar se
 liberate-choose = O quê
 liberate-choose-hint = Um país do catálogo cujo território é seu, ou um estado só.
 liberate-option-detail = { $states ->
-        [one] 1 estado
+        [1] 1 estado
        *[other] { $states } estados
     } · { $people } pessoas
 liberate-how = Como
@@ -372,7 +372,7 @@ pick-find-count = { $n ->
 find-country = Escolher país pelo nome…
 find-country-cancel = Cancelar
 find-country-count = { $n ->
-    [one] 1 país
+    [1] 1 país
    *[other] { $n } países
 }
 cmd-window-scroll-down = Rolar a janela para baixo

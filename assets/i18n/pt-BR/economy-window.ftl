@@ -28,7 +28,7 @@ methods-kind = { $building } · { $levels }
 methods-best = Os donos escolheriam hoje, onde o estado tiver transporte e energia: { $method }
 methods-best-none = Nenhum método roda hoje: falta insumo no mercado.
 methods-in-use = em { $levels } níveis, { $states ->
-        [one] 1 estado
+        [1] 1 estado
        *[other] { $states } estados
     }
 methods-owners-pick = escolha dos donos hoje

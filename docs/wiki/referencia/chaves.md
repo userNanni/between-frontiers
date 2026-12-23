@@ -138,6 +138,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `rival_aid` | desligada | Na guerra colonial, o país sem jogador mais hostil à metrópole manda armas do próprio estoque aos irregulares do país novo e pressiona a metrópole, cujo apoio à guerra cai; ele nunca entra na guerra. |
 | `savings_follow_people` | desligada | Quem troca de profissão, de estado ou veste a farda leva a sua parte da poupança do grupo que deixa para o grupo em que entra, e a soma do país não muda; desligada, a poupança de cada grupo cresce ou encolhe com o tamanho dele, o que cria e destrói dinheiro. |
 | `schooling` | desligada | A escola por turma e por nível, e a campanha de alfabetização de adultos. |
+| `schools_on_account` | desligada | O país pobre começa uma escola que a verba de ensino do mês não paga inteira, se ela custar até 24 meses dessa verba, uma de cada vez, e paga conforme a obra anda; desligada, a escola só começa quando a verba de um único mês paga a obra toda, e muitos países nunca abrem nenhuma. |
 | `scorched_earth` | desligada | O jogador pode mandar queimar, ao recuar, as fábricas, as minas e a energia da terra que vai perder; quem a toma recebe terra devastada. |
 | `secession_debt` | desligada | Independência (decisão NLD3): na separação, a dívida pública da metrópole se reparte pela renda de todos os estados que saem, colônias incluídas, como a Indonésia na Mesa Redonda de 1949; desligada, a colônia nasce sem dívida. |
 | `secession_trade` | desligada | Independência (decisão NLD2): o país novo e a antiga metrópole compram um do outro como de casa na separação, e a preferência cai em linha reta até zero em 25 anos (preferências da Commonwealth, zona do franco). Precisa de `trade_gross` e `trade_by_pair`. |
@@ -152,6 +153,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `split_state_buyers` | desligada | Independência (decisão NLD1b): com `split_nontradeables`, a demanda das compras do Estado, das obras e da manutenção pesa no preço da metrópole e no das colônias pela renda de cada parte; desligada, pela oferta de cada parte. Nos dois casos, essas compras usam a sobra das duas partes juntas. |
 | `state_industry` | desligada | O governo constrói fábricas: os níveis que o Tesouro pagou são do Estado, e o lucro ou o prejuízo deles vai ao Tesouro. |
 | `supply_path` | desligada | O que chega à frente é o que o caminho desde a capital leva, pelo transporte de cada estado. |
+| `switch_by_level` | desligada | A fazenda ou a fábrica troca de método nível por nível, e cada nível só muda quando a máquina dele é entregue. Desligada, o estado inteiro muda no dia em que encomenda as máquinas. |
 | `threat_orders` | desligada | A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente. |
 | `trade_by_pair` | ligada | Cada comprador escolhe de quem compra pelo custo de chegada. |
 | `trade_gross` | ligada | Cada país compra de fora uma parte do que também produz, não só o que falta. |

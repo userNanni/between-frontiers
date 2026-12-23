@@ -569,6 +569,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A escola por turma e por nível, e a campanha de alfabetização de adultos.",
     ),
     (
+        "schools_on_account",
+        "O país pobre começa uma escola que a verba de ensino do mês não paga inteira, se ela custar até 24 meses dessa verba, uma de cada vez, e paga conforme a obra anda; desligada, a escola só começa quando a verba de um único mês paga a obra toda, e muitos países nunca abrem nenhuma.",
+    ),
+    (
         "seed_state_split",
         "A semente compra o que o Estado compra na semana 1: primeiro o que as forças de 1925 consomem, depois o resto do orçamento militar, e os bens civis com o que sobra, pelos pesos da cesta.",
     ),
@@ -607,6 +611,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "supply_path",
         "O que chega à frente é o que o caminho desde a capital leva, pelo transporte de cada estado.",
+    ),
+    (
+        "switch_by_level",
+        "A fazenda ou a fábrica troca de método nível por nível, e cada nível só muda quando a máquina dele é entregue. Desligada, o estado inteiro muda no dia em que encomenda as máquinas.",
     ),
     (
         "threat_orders",

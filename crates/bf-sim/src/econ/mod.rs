@@ -32,6 +32,7 @@ pub mod setup;
 pub mod split;
 pub mod state;
 pub mod stock;
+pub mod switching;
 pub mod trade;
 pub mod week;
 pub mod yearly;

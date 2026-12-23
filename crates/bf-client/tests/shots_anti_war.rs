@@ -191,14 +191,14 @@ fn run(fall: bool) {
             egui::vec2(1600.0, 900.0),
             "pt",
             "Polônia",
-            "Movimento contra a guerra",
+            "Cansaço da guerra",
         ),
         (
             "en",
             egui::vec2(1280.0, 720.0),
             "en-1280",
             "Poland",
-            "Movement against the war",
+            "War weariness",
         ),
     ] {
         let home = user.join(tag);

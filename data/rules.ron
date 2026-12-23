@@ -638,6 +638,10 @@
     // their savings by head along; the country's sum stays the same. Off: each group's savings
     // are scaled by its new size, which creates and destroys money.
     savings_follow_people: false,
+    // A school the month's education share cannot pay whole starts on up to 24 months of it, one
+    // at a time (`econ::public::SCHOOL_MONTHS`, docs/population.pt-BR.md, "A escola que nunca
+    // começa"). Off: a level starts only when one month's share pays all of it.
+    schools_on_account: false,
     // EF1 (`econ::last_plant`, docs/economy.pt-BR.md): each January the fund pays for the year's
     // wear of the country's last level of a kind while it earns. Off: a single level is gone 67
     // Januaries after it was built.
@@ -659,6 +663,10 @@
     // OF1: the farms' gap of 1925 closes by the share of them that work with machines or
     // fertilizer. Off: it stays for good.
     farm_gap_closes: false,
+    // TM1 (`econ::switching`, docs/trades-1925.pt-BR.md): a plant changes method level by level,
+    // each when its equipment is delivered, and a new level runs the method it was built for.
+    // Off: the whole plant changes on the day it orders the machines.
+    switch_by_level: false,
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,
