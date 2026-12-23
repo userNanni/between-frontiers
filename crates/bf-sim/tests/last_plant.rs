@@ -25,6 +25,7 @@ fn world() -> (GameData, GameWorld) {
 fn yearly(d: &GameData, on: bool) -> Yearly {
     Yearly {
         by_level: false,
+        family_hours: false,
         cat: Arc::clone(&d.catalogue),
         tree: None,
         wage_floor: false,

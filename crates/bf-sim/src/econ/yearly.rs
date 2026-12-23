@@ -7,7 +7,7 @@ use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use rayon::prelude::*;
 
 use super::catalogue::Catalogue;
-use super::monthly::best_method;
+use super::monthly::best_method_with_family;
 use super::state::YearRecord;
 use super::switching::{Switching, SwitchingState};
 use super::week::ECON;
@@ -73,6 +73,8 @@ pub struct Yearly {
     pub farm_gap: bool,
     /// TM1 (`Switches::switch_by_level`): see [`SwitchRule::by_level`].
     pub by_level: bool,
+    /// TR1 (`Switches::family_hours_unpaid`): see [`SwitchRule::family_hours`].
+    pub family_hours: bool,
 }
 
 pub struct YearlyChanges {
@@ -132,6 +134,7 @@ impl System<GameWorld> for Yearly {
                     input_loss: self.input_loss,
                     scarcity: self.scarcity,
                     by_level: self.by_level,
+                    family_hours: self.family_hours,
                 },
                 world,
                 year,
@@ -458,6 +461,9 @@ pub struct SwitchRule {
     /// TM1 (`Switches::switch_by_level`): the fund pays the switch level by level, and a level
     /// changes when its equipment comes (`econ::switching`).
     pub by_level: bool,
+    /// TR1 (`Switches::family_hours_unpaid`): a farm weighing a method counts no wage for the
+    /// peasants it already has, on either side of the comparison.
+    pub family_hours: bool,
 }
 
 /// What the switches decide: the methods the plants run next, the equipment ordered by market,
@@ -513,7 +519,13 @@ fn method_switches(
                         None => wages[r.market as usize],
                     };
                     let tfp = plant_tfp(r, m, b);
-                    let current = b.methods[p.method as usize].profit(&view.price, tfp, wage);
+                    let now = &b.methods[p.method as usize];
+                    let family = if rule.family_hours {
+                        now.family_hands()
+                    } else {
+                        0
+                    };
+                    let current = now.profit_with_family(&view.price, tfp, wage, family);
                     // A method the government fixed (`econ::industry`, M1): the plant moves
                     // to it whatever it earns, ahead of the market's switches, or keeps its
                     // method while it cannot run the fixed one.
@@ -533,7 +545,7 @@ fn method_switches(
                             .filter(|&(mi, _)| mi != p.method)
                             .map(|(mi, _)| (mi, MANDATED));
                     }
-                    match best_method(
+                    match best_method_with_family(
                         cat,
                         p.kind as usize,
                         &unlocks,
@@ -542,6 +554,7 @@ fn method_switches(
                         &view.buy,
                         tfp,
                         wage,
+                        family,
                     ) {
                         Some((mi, profit))
                             if mi != p.method
