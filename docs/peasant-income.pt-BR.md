@@ -140,9 +140,28 @@ corrigido, só a colheita corrigida e os dois juntos.
 
 1. **Não criar regra para a renda.** Consertar o ritmo da máquina, no degrau 2.
 2. **Contar a comida própria** quando a tela ou uma regra falar da renda do camponês. É mudança de medida, em
-   chave própria. Decisão em aberto.
+   chave própria (RC1, aprovada pelo dono em 2026-12-23; seção 9).
 3. **Perguntar ao estudo dos países pobres** por que tanta gente está na roça própria já em 1925, e não só
    depois.
+
+## 9. A comida própria conta (RC1)
+
+Chave `own_food_is_income`, desligada. A comida que a família planta e come passa a valer como renda em dois lugares:
+
+- **na tela do estado**: a renda por pessoa soma a comida, e a nota embaixo diz quanto dela é comida própria;
+- **na regra da perda de sustento** (`econ::livelihood`, chave `lost_living`): a renda do campo que a regra
+  acompanha é o dinheiro mais a comida.
+
+Como a conta é feita (`econ::week::own_food_value`):
+
+- **Só o que se come.** O valor vai até a necessidade de alimento básico das pessoas do estado. A sobra vendida já
+  entra como dinheiro e não é contada de novo.
+- **A preço de 1925.** O mesmo prato vale o mesmo em qualquer ano, então uma alta do preço na cidade não vira ganho
+  para quem planta para si. A tela multiplica pelo nível de preços do mês, para somar com o dinheiro.
+- **Dividida entre todos do estado**, porque é assim que a semana já reparte essa comida entre as famílias.
+
+Nenhuma compra, imposto, salário ou PIB muda. A `lost_living` está fora do perfil `rd1`; sem ela, ligar a RC1 muda
+só a tela, e a simulação fica idêntica.
 
 ## Fontes
 
