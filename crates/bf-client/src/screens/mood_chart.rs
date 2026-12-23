@@ -290,7 +290,8 @@ fn year_step(years: f32, width: f32) -> i32 {
 
 /// The top of the price's scale: the next half of the value above every price, 150 % at least.
 fn price_top(most: u16) -> f32 {
-    f32::from(most.max(150).div_ceil(50) * 50)
+    // In `u32`: the next step after the largest `u16` does not fit in one.
+    (u32::from(most).max(150).div_ceil(50) * 50) as f32
 }
 
 /// Both charts with their scale, the years, the crises and the month under the pointer, which
@@ -569,7 +570,8 @@ mod tests {
         assert_eq!(price_top(0), 150.0);
         assert_eq!(price_top(150), 150.0);
         assert_eq!(price_top(151), 200.0);
-        assert_eq!(price_top(10_000), 10_000.0);
+        assert_eq!(price_top(321), 350.0);
+        assert_eq!(price_top(u16::MAX), 65_550.0);
     }
 
     #[test]
