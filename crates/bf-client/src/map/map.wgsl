@@ -170,8 +170,8 @@ fn woods(t: vec2<f32>, c: vec3<f32>, leaf: vec3<f32>) -> vec3<f32> {
     let mottled = leaf * (0.82 + 0.30 * value_noise(t * 1.7 + 11.0));
     var out = mix(c, mix(mottled, leaf * 0.66, close * 0.7), here * 0.88);
     if (close <= 0.0) { return out; }
-    let step = 0.27;  // texels from tree to tree
-    let q = t / step;
+    let apart = 0.27;  // texels from tree to tree
+    let q = t / apart;
     let first = floor(q - 0.5);
     var top = -1.0;
     var crown = vec3<f32>(0.0);
@@ -180,7 +180,7 @@ fn woods(t: vec2<f32>, c: vec3<f32>, leaf: vec3<f32>) -> vec3<f32> {
         let luck = hash(cell + 0.5);
         let at = cell + 0.5 + (vec2<f32>(luck, hash(cell + 19.5)) - 0.5) * 0.72;
         // A gap here and there, and the wood thins out at its edge.
-        let deep = woods_at(at * step);
+        let deep = woods_at(at * apart);
         if (deep < 0.0 || fract(luck * 31.0) < 0.05 + 0.25 * smoothstep(0.06, 0.0, deep)) { continue; }
         let size = 0.38 + 0.25 * fract(luck * 7.0);
         let d = (q - at) / size;
@@ -194,7 +194,7 @@ fn woods(t: vec2<f32>, c: vec3<f32>, leaf: vec3<f32>) -> vec3<f32> {
             let n = vec3<f32>(d, sqrt(1.0 - r));
             let lit = max(dot(n, vec3<f32>(-0.50, 0.45, 0.74)), 0.0);
             // Stands of one kind and of another, one tree in a few lighter than the rest.
-            let kind = smoothstep(0.35, 0.65, value_noise(at * step * 0.8 + 41.0));
+            let kind = smoothstep(0.35, 0.65, value_noise(at * apart * 0.8 + 41.0));
             let hue = mix(vec3<f32>(0.86, 0.92, 0.94), vec3<f32>(1.10, 1.04, 0.86), kind);
             let tone = 0.52 + 0.22 * fract(luck * 13.0) + 0.16 * step(0.85, fract(luck * 53.0));
             crown = leaf * hue * (tone + 0.62 * lit * lit);
