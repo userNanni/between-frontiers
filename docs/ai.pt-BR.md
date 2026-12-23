@@ -483,8 +483,11 @@ apoio de 300 à lei mais branda, que nenhum país teve em nenhum ano daquele sé
 **A regra** (`war::mobilise`, `next_run` e `law_step`; valores em `data/military/peace.ron`, `law_by_years`):
 - Cada país guarda quantos janeiros seguidos o impulso passou acima de `law_up` ou, em paz, abaixo de
   `low` (300). Um ano no meio zera a conta. A guerra conta como impulso cheio.
-- Com `up_years` (5) janeiros acima, a lei sobe um degrau; com `down_years` (5) abaixo, desce um. O descanso
-  de cinco anos entre duas leis do grupo continua valendo.
+- Com `up_years` (5) janeiros acima, a lei sobe um degrau; com `down_years` (5) abaixo, desce um.
+- Entre duas leis do grupo passam ao menos os cinco anos de descanso da política ou os `up_years`/`down_years` da
+  direção pedida, o que for maior. A conta não zera depois de um degrau, porque diz há quanto tempo a ameaça
+  dura; sem essa espera, com um prazo de dez anos o segundo degrau viria cinco depois do primeiro. Com cinco e
+  cinco nada muda.
 - A lei não desce além daquela com que o país começou. Sem esse piso, a conta desarmaria a França e
   outros por volta de 1930–35, só porque o impulso deles é baixo em paz.
 - Para descer, os grupos que contam não podem ser contra no total (`down_backing`, 0).
