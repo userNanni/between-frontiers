@@ -815,8 +815,8 @@ Decisões RV3a e RV3b do dono em 2026-12-23. Dados em `data/diplomacy/land_sales
 - **Só liga depois do limite do pagamento à vista** (PG1): sem ele, a compra é paga com dinheiro que o
   Tesouro não tem.
 - **Sem produto, não está à venda.** O preço de uma terra que não produz nada daria zero, e ela sairia
-  de graça. Na partida de 1925 são 23 dos estados da lista, sem habitante no jogo, quase todos ilhas, alguns de valor
-  estratégico: Bermudas, Gibraltar, Guam, Santa Helena, Maldivas, Seicheles, Polinésia Francesa, Wallis
+  de graça. Na partida de 1925 são 23 dos estados da lista, sem habitante no jogo,
+  quase todos ilhas, alguns de valor estratégico: Bermudas, Gibraltar, Guam, Santa Helena, Maldivas, Seicheles, Polinésia Francesa, Wallis
   e Futuna, Terras Austrais Francesas, Clipperton, Ilhas do Mar de Coral, Ashmore e Cartier, Norfolk,
   Heard e McDonald, Cook, Niue, Pitcairn, Gilbert e Ellice, Bouvet, Ilhas Christmas e Cocos,
   Chagos, Spratly e Ilhas Menores dos Estados Unidos.
@@ -847,7 +847,10 @@ históricos. A proposta chega à mesa como qualquer outra, com 4 semanas de praz
   frente. Os freios saem do calendário, e o save não ganha campo.
 - **Só terra própria.** A IA nunca oferece terra de aliado ou de súdito.
 - **Só com quem pode pagar.** Com `payment_within_cash`, a IA não propõe uma venda à vista maior que o
-  caixa e o crédito de quem compra.
+  caixa e o crédito de quem compra. Medido no mundo de 1925: com esse limite, a proposta de 1936 não
+  aparece, porque Honduras Britânica custa cerca de metade do PIB anual da Guatemala. A de 1946 aparece,
+  e a de 1929 também, porque é paga com abatimento de dívida. O pagamento financiado (PG1b) pode trazer
+  a de 1936 de volta.
 - **Entre duas IAs** (RV3d, decisão do dono em 2026-12-23; `land_offers::ai_sells_to_ai`): o preço
   cheio não basta, e o vendedor só vende se está em atraso com outro governo. Com o jogador, o preço
   basta.
