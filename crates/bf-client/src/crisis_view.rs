@@ -73,6 +73,9 @@ impl CrisisLine {
     }
 }
 
+/// The name (`treaty-<key>`) of the defence an overlord owes its subject, which has no agreement.
+pub const BOND_KEY: &str = "overlord_defence";
+
 /// A third party an agreement in force would call, or bar, at the declaration.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Joiner {
@@ -254,8 +257,11 @@ pub fn add_reach(
     }
 }
 
-/// The agreement of id `id`: its key and year of signature.
+/// The agreement of id `id`: its key and year of signature (0 for the bond of a subject).
 fn agreement(world: &GameWorld, id: u32) -> (String, i32) {
+    if id == bf_sim::war::third::BOND {
+        return (BOND_KEY.to_owned(), 0);
+    }
     world
         .treaties
         .agreements
@@ -267,7 +273,7 @@ fn agreement(world: &GameWorld, id: u32) -> (String, i32) {
 /// Who would join if `by` declared on `target`; `None` with no agreement in force at all.
 fn joiners(world: &GameWorld, by: &str, target: &str) -> Option<Vec<Joiner>> {
     use bf_sim::treaty::DutyKind;
-    if world.treaties.agreements.is_empty() {
+    if world.treaties.agreements.is_empty() && world.borders.defence.is_none() {
         return None;
     }
     Some(

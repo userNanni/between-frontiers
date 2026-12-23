@@ -174,6 +174,16 @@
     // while the target holds one of them, and again if it takes one back. Off: the claim's dates
     // alone.
     claim_land: false,
+    // RV1 (docs/relations.pt-BR.md, "Reivindicações"): while the claimant recognises the target's
+    // border by an agreement in force (`Recognition` with `border`), its claim does not weigh, in
+    // the same places; it returns if the agreement ends or is broken. Off: the clause does not
+    // touch the claim.
+    claim_treaty: false,
+    // RV2 (docs/relations.pt-BR.md, "Reivindicações"): a claim that stops weighing leaves its part
+    // of the hostility, which falls month by month (relations.ron, `claim_fades`): half in two years
+    // with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
+    // part vanishes that month.
+    claim_fades: false,
     // The monthly step of the agreements in force (`docs/treaties.pt-BR.md`, "o teste mensal"):
     // tribute paid and tested, and an agreement with a fixed term ends when it runs out.
     // Off: nothing is paid and agreements never end by their term.
@@ -488,6 +498,11 @@
     // estado-maior"): a share of the military budget pays the officers' schooling, and the class
     // of each year leaves faster or slower by it. Off: the schooling runs by the rule, at no cost.
     officer_school: false,
+    // The overlord defends its subject (docs/treaties.pt-BR.md, section 7): a war or a demand
+    // against the subject calls the overlord in when the bundle of the grade holds a defence it
+    // gives (data/diplomacy/clauses.ron). Needs `crisis`. Off: the overlord of 1925 is never
+    // called.
+    overlord_defends: false,
     // Settlement in money and reserves (`docs/state.pt-BR.md`, "Padrão-ouro, reservas e balanço
     // de pagamentos", slice 2): each week goods and services move between the pools at base
     // prices, the balance of payments moves the reserves (gold and foreign exchange, the 1925
@@ -616,6 +631,10 @@
     // `war`, each front gets what the route from the capital carries, by the transport of the
     // states it crosses. Off: the ammunition the market delivered alone.
     supply_path: false,
+    // ES1 (docs/tax-floor.pt-BR.md): a tax cut made with cash to spare is weighed against the
+    // revenue at the historical rates and taken back 0.05 a year once the cash is at the reserve.
+    // Off: weighed against the revenue the cut left, and it stays cut.
+    taxes_climb_back: false,
     // FN17 (`docs/war.pt-BR.md`, "A IA encomenda navios e aviões"): the AI's orders of ships and
     // aircraft take a share of the room over the needs by its threat ratio (peace.ron,
     // ai_orders.threat_share). Needs `ai_budget`. Off: the fixed `share`.

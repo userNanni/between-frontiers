@@ -73,7 +73,7 @@ fn the_screen_splits_the_weight() {
     );
 }
 
-/// Saving in the middle changes nothing; a version 90 save opens, without the custom.
+/// Saving in the middle changes nothing; a version 91 save opens, without the custom.
 #[test]
 fn a_save_keeps_the_custom() {
     let d = data("fertility_custom");
@@ -91,6 +91,6 @@ fn a_save_keeps_the_custom() {
     let mut b = encode_world(&w, None).unwrap();
     assert_eq!(b.pop(), Some(0));
     let v = WORLD_MAGIC.len();
-    b[v..v + 4].copy_from_slice(&90u32.to_le_bytes());
+    b[v..v + 4].copy_from_slice(&91u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
 }
