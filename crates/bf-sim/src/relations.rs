@@ -203,9 +203,9 @@ pub fn renounced(world: &GameWorld, a: u16, b: u16) -> bool {
     let tag = |c: u16| {
         world
             .countries
-            .iter()
-            .nth(usize::from(c))
-            .map(|(_, x)| x.tag.as_str())
+            .as_slice()
+            .get(usize::from(c))
+            .map(|x| x.tag.as_str())
     };
     match (tag(a), tag(b)) {
         (Some(a), Some(b)) => world.treaties.recognises_border(a, b),

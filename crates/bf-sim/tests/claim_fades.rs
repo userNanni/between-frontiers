@@ -7,8 +7,9 @@ use std::path::PathBuf;
 use bf_sim::claim_memory::month;
 use bf_sim::data::GameData;
 use bf_sim::game::GameWorld;
+use bf_sim::treaty::{Agreement, AgreementStatus, BreachCause, Clause, ClauseKind, Side};
 use bf_sim::war::casus_belli::{Source, gather};
-use laplace_schelling::Date;
+use laplace_schelling::{Date, Fixed};
 
 const BASE: &str = "war,crisis,forces,reputation,casus_belli,claim_land,claim_treaty";
 
@@ -78,6 +79,67 @@ fn a_claim_closed_by_its_date_halves_in_seventeen_years() {
     months(&d, &mut w, 1935, 180);
     let half = term(&d, &w, "GER", "POL", 1935);
     assert!((490..510).contains(&half), "{half}");
+}
+
+/// With `claim_treaty`: Germany recognises the border while the Corridor is still Polish. The
+/// claim is over at once, its part of the hostility falls at the slow pace, and Germany breaking
+/// the treaty brings the whole of it back.
+#[test]
+fn a_claim_renounced_by_treaty_halves_in_seventeen_years_until_it_is_broken() {
+    let d = data(&format!("{BASE},claim_fades"));
+    let mut w = d.new_world();
+    let (ger, pol) = (index(&w, "GER"), index(&w, "POL"));
+    let casus_belli = |w: &GameWorld| {
+        gather(&d.rules().casus_belli.unwrap(), w, Date::new(1926, 1, 1)).contains(&(
+            ger,
+            pol,
+            Source::Claim,
+        ))
+    };
+    months(&d, &mut w, 1926, 1);
+    assert_eq!(term(&d, &w, "GER", "POL", 1926), 1000);
+    assert!(casus_belli(&w));
+    let id = w.treaties.sign(Agreement {
+        id: 0,
+        key: "test".into(),
+        side_a: vec!["GER".into()],
+        side_b: vec!["POL".into()],
+        signed: 1926,
+        term_years: None,
+        notice_years: 0,
+        kept: vec![Clause {
+            kind: ClauseKind::Recognition { border: true },
+            giver: Side::Senior,
+            receiver: Side::Junior,
+            until: None,
+            note: None,
+        }],
+        status: AgreementStatus::InForce,
+    });
+    months(&d, &mut w, 1926, 1);
+    assert_eq!(term(&d, &w, "GER", "POL", 1926), 996);
+    assert!(!casus_belli(&w));
+    // Two years on it is far from half, the pace of land handed over.
+    months(&d, &mut w, 1926, 23);
+    let two = term(&d, &w, "GER", "POL", 1926);
+    assert!((915..930).contains(&two), "{two}");
+    months(&d, &mut w, 1926, 180);
+    let half = term(&d, &w, "GER", "POL", 1926);
+    assert!((490..510).contains(&half), "{half}");
+    w.treaties
+        .record_breach(
+            id,
+            0,
+            "GER",
+            Fixed::ONE,
+            Date::new(1926, 1, 1),
+            BreachCause::TestFailed,
+        )
+        .unwrap();
+    assert_eq!(term(&d, &w, "GER", "POL", 1926), 1000);
+    assert!(casus_belli(&w));
+    months(&d, &mut w, 1926, 1);
+    assert_eq!(term(&d, &w, "GER", "POL", 1926), 1000);
 }
 
 /// Off, no memory is kept and the part goes with the claim; a claim that had ended before the
