@@ -167,6 +167,29 @@ Se for a B:
 O começo tardio da queda na URSS (6,1 filhos em 1950 contra 3,1), na Romênia e na Espanha é outro
 problema, de ponto de partida, e a NE1 não o resolve.
 
+## 5. A regra: `fertility_custom` (desligada)
+
+O dono escolheu a NE1-B em 2026-12-23. Cada estado guarda um **costume da família pequena**, de 0 a 1
+(`GameWorld::family_custom`, versão 91 do save).
+
+- **Começo.** No primeiro mês ele é igual à escolaridade das mães daquele estado. Assim os
+  nascimentos de 1925 são os mesmos com e sem a regra: o que separa os países em 1925 já está nos
+  dados, e a regra só muda o que acontece depois.
+- **Subida.** Todo mês ele fecha 1/360 da distância até o quanto os povos das suas famílias de línguas
+  já andaram da família grande para a pequena, no mundo todo, contando o próprio estado: 0 com 6,5
+  filhos por mulher, 1 com 1,75. Não desce.
+- **Peso.** A escola fica com 0,20 e o costume com 0,37. Juntos são os 0,57 de hoje. Entre as classes de
+  um mesmo estado nada muda.
+- A difusão pela língua que já existia (0,10, descontada a média do mundo) continua igual.
+
+**De onde saem os números.** O 0,20 é o meio da faixa da seção 4 (0,16 a 0,24). O prazo é de uma geração;
+numa conta sobre uma rodada guardada de cem anos, ele dá à Índia dos anos 80 uma queda de 0,30 filho
+por década além de escola e mortalidade, contra 0,35 em Drèze e Murthi. Com 20 anos daria 0,45, com 40,
+0,22. Nenhum dos dois foi ajustado ao total do mundo.
+
+**Na tela.** A lista "por que nascem tantos aqui" da tela de População ganha a linha "Costume da família
+pequena", com valor, peso e contribuição, e a linha da escola passa a mostrar o peso 0,20.
+
 ## Fontes
 
 - Drèze, J.; Murthi, M. *Fertility, Education and Development: Further Evidence from India*. LSE.

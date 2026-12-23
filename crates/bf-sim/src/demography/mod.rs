@@ -166,6 +166,17 @@ const F_CONTRACEPTION: Fixed = milli(170);
 /// (0.0095 a year; docs, "Cultura e religião na natalidade": Spolaore and Wacziarg 2022 give 7 to
 /// 12 years per standard deviation of linguistic distance).
 pub const F_DIFFUSION: Fixed = milli(100);
+/// With `Switches::fertility_custom` (docs/fertility-schooling.pt-BR.md, "NE1-B"): the part of
+/// [`F_SCHOOLING`] that the schooling gained since the start hands over to the custom of small
+/// families. What stays with the school, 0.20, is what Indian panels with controls find (0.020
+/// to 0.030 children per point of women's literacy; the full weight gives 0.071).
+pub const F_CUSTOM: Fixed = milli(370);
+/// Months for the custom to close its gap to how far the peoples of the same language families
+/// have gone: a generation. Worked out on a stored century, India's births then fall by 0.30 per
+/// woman in the 1980s beyond schooling and survival; Drèze and Murthi (2001) find 0.35.
+const CUSTOM_MONTHS: i64 = 360;
+/// The custom is kept in millionths: a month moves it by less than a thousandth.
+pub const CUSTOM_WHOLE: i32 = 1_000_000;
 const F_START: Fixed = milli(450);
 const F_END: Fixed = milli(900);
 /// Child deaths before 5 (per mille) at which survival counts as 0 and as 1 in the score.
@@ -398,22 +409,26 @@ impl DemographyState {
     /// Why women have the children they have in a territory (`market`, `colony`): every term
     /// of the fertility score with its value (0–1, weighted by population), its weight and its
     /// contribution (value × weight); the transition starts at a score of `F_START` and ends at
-    /// `F_END`. Empty before the first month.
+    /// `F_END`. Empty before the first month. `custom` is `GameWorld::family_custom`: with it the
+    /// school keeps part of its weight and the custom, one more term, has the rest.
     pub fn fertility_breakdown(
         &self,
         econ: &Economy,
         market: u16,
         colony: bool,
+        custom: &[i32],
     ) -> Vec<FertilityTerm> {
         let mut sum = [0i128; 5];
         let mut people = 0i128;
         let mut diffusion = [0i128; 2];
-        for (r, v) in econ.regions.iter().zip(&self.vital) {
+        let mut custom_sum = 0i128;
+        for (ri, (r, v)) in econ.regions.iter().zip(&self.vital).enumerate() {
             if r.market != market || r.colony != colony {
                 continue;
             }
             let n = i128::from(r.population());
             people += n;
+            custom_sum += custom.get(ri).map_or(0, |&c| i128::from(c) * n);
             for (s, x) in sum.iter_mut().zip(v.fertility_terms) {
                 *s += i128::from(x.raw()) * n;
             }
@@ -424,11 +439,17 @@ impl DemographyState {
         if people == 0 {
             return Vec::new();
         }
+        // With the custom, the school keeps part of its weight and the custom has the rest.
         let mut out: Vec<FertilityTerm> = FERTILITY_TERMS
             .iter()
             .zip(sum)
             .map(|(&(key, weight), s)| {
                 let value = Fixed::from_raw((s / people) as i64);
+                let weight = if key == "schooling" && !custom.is_empty() {
+                    weight - F_CUSTOM
+                } else {
+                    weight
+                };
                 FertilityTerm {
                     key,
                     value,
@@ -437,6 +458,15 @@ impl DemographyState {
                 }
             })
             .collect();
+        if !custom.is_empty() {
+            let value = Fixed::from_raw((custom_sum / people / 1000) as i64);
+            out.push(FertilityTerm {
+                key: "custom",
+                value,
+                weight: F_CUSTOM,
+                contribution: value * F_CUSTOM,
+            });
+        }
         // Diffusion, with the communities: its contribution is centred on the world mean.
         if self.communities.iter().any(|c| !c.ids.is_empty()) {
             let value = Fixed::from_raw((diffusion[0] / people) as i64);
@@ -625,6 +655,9 @@ pub struct FertilityInputs {
     /// family is further into the transition than the world, negative where it is behind
     /// (`communities::Diffusion`). Zero without communities.
     pub diffusion: Fixed,
+    /// The custom of small families less the mothers' schooling
+    /// (`Switches::fertility_custom`). Zero without the rule.
+    pub custom: Fixed,
 }
 
 /// What moves fertility, in the order of [`FERTILITY_TERMS`]: each value is 0–1, and the
@@ -659,11 +692,23 @@ pub fn fertility(i: &FertilityInputs) -> Fixed {
         .iter()
         .zip(FERTILITY_TERMS)
         .fold(Fixed::ZERO, |acc, (v, (_, w))| acc + *v * w)
-        + i.diffusion * F_DIFFUSION;
+        + i.diffusion * F_DIFFUSION
+        + i.custom * F_CUSTOM;
     let t = ((score - F_START) / (F_END - F_START)).clamp(Fixed::ZERO, Fixed::ONE);
     let smooth = t * t * (Fixed::from_int(3) - t * 2);
     let floor = TFR_LOW + TFR_WITHOUT_PILL * (Fixed::ONE - i.contraception.min(Fixed::ONE));
     floor + (TFR_HIGH - floor) * (Fixed::ONE - smooth)
+}
+
+/// A share as the custom keeps it.
+fn custom_of(share: Fixed) -> i32 {
+    (share.clamp(Fixed::ZERO, Fixed::ONE).raw() * 1000) as i32
+}
+
+/// A month of the custom towards `target` ([`CUSTOM_WHOLE`]ths). It does not fall back: no people
+/// that took to small families is known to have left them for good.
+fn custom_next(now: i32, target: i32) -> i32 {
+    now + (i64::from((target - now).max(0)) / CUSTOM_MONTHS) as i32
 }
 
 /// The parts of a birth and of a death that [`month`] counts in: women are half the group, a
@@ -788,6 +833,8 @@ pub struct Demography {
     to_vacancy: bool,
     /// The fractions of births and deaths wait for the next month (`Switches::carry_vital_rest`).
     vital_rest: bool,
+    /// Part of the school's weight goes to the custom (`Switches::fertility_custom`).
+    custom: bool,
 }
 
 impl Demography {
@@ -800,6 +847,12 @@ impl Demography {
     /// With the fractions of births and deaths kept for the next month.
     pub fn with_vital_rest(mut self, on: bool) -> Self {
         self.vital_rest = on;
+        self
+    }
+
+    /// With the custom of small families in the fertility score.
+    pub fn with_custom(mut self, on: bool) -> Self {
+        self.custom = on;
         self
     }
 
@@ -1052,6 +1105,7 @@ impl Demography {
             cat,
             to_vacancy: false,
             vital_rest: false,
+            custom: false,
             table: None,
             education: None,
         }
@@ -1094,6 +1148,8 @@ pub(crate) struct RegionMonth {
     deaths: i64,
     /// The fractions left for the next month; `None` with the rule off.
     rest: Option<VitalRest>,
+    /// The custom of small families, in [`CUSTOM_WHOLE`]ths; `None` with the rule off.
+    custom: Option<i32>,
     life: Fixed,
     tfr: Fixed,
     tfr_by_class: [Fixed; prof::P],
@@ -1190,6 +1246,14 @@ impl System<GameWorld> for Demography {
             }),
             _ => None,
         };
+        let advance = self.custom.then(|| {
+            communities::Advance::new(
+                self.table.as_deref(),
+                rows_now.as_deref(),
+                econ,
+                &state.vital,
+            )
+        });
         let regions: Vec<RegionMonth> = econ
             .regions
             .par_iter()
@@ -1212,6 +1276,17 @@ impl System<GameWorld> for Demography {
                     (None, Some(&s)) if !first => s + (women - s).mul_ratio(1, SCHOOLING_MONTHS),
                     _ => women,
                 };
+                // The custom starts at the schooling the mothers have, so the first month has the
+                // births it would have without it, and climbs towards its language families.
+                let custom = advance.as_ref().map(|adv| {
+                    match world.family_custom.get(ri).filter(|_| !first) {
+                        Some(&c) => custom_next(c, adv.of(rows_now.as_deref(), ri)),
+                        None => custom_of(schooling),
+                    }
+                });
+                let custom_gap = custom.map_or(Fixed::ZERO, |c| {
+                    Fixed::from_raw(i64::from(c) / 1000) - schooling
+                });
                 let care = coverage(&self.cat, r, self.kinds.hospital, CARE_PER_PERSON);
                 let (medicine, contraception) =
                     match world.research.effects.get(usize::from(r.market)) {
@@ -1243,6 +1318,7 @@ impl System<GameWorld> for Demography {
                                 comfort: p.satisfaction[2] * d,
                                 contraception: contraception * d,
                                 diffusion,
+                                custom: custom_gap * d,
                             })
                         })
                     };
@@ -1339,6 +1415,7 @@ impl System<GameWorld> for Demography {
                     comfort,
                     contraception,
                     diffusion: Fixed::ZERO,
+                    custom: custom_gap,
                 });
                 let mut ages = if first {
                     initial_pyramid(people, |d| {
@@ -1389,6 +1466,7 @@ impl System<GameWorld> for Demography {
                     births,
                     deaths,
                     rest,
+                    custom,
                     life: life_expectancy(h),
                     tfr,
                     tfr_by_class: by_class,
@@ -1444,6 +1522,8 @@ impl System<GameWorld> for Demography {
         };
         let rests = changes.regions.iter().filter_map(|m| m.rest);
         world.remainders.vital = rests.collect();
+        let customs = changes.regions.iter().filter_map(|m| m.custom);
+        world.family_custom = customs.collect();
         let state = &mut world.demography;
         let n = world.econ.regions.len();
         let linked = changes.regions.iter().any(|m| m.rows.is_some());
@@ -1877,6 +1957,7 @@ mod tests {
                 comfort: milli(500),
                 contraception: milli(200),
                 diffusion,
+                custom: Fixed::ZERO,
             })
         };
         // Ahead of the world: fewer children; behind it: more; at the mean, as without it.
@@ -1893,6 +1974,7 @@ mod tests {
             comfort: milli(200),
             contraception: Fixed::ZERO,
             diffusion: Fixed::ZERO,
+            custom: Fixed::ZERO,
         });
         let low = fertility(&FertilityInputs {
             child_deaths: mortality(milli(950))[0],
@@ -1901,6 +1983,7 @@ mod tests {
             comfort: milli(900),
             contraception: milli(900),
             diffusion: Fixed::ZERO,
+            custom: Fixed::ZERO,
         });
         assert_eq!(high, TFR_HIGH);
         // Past the transition, fertility sits on the floor that contraception allows.

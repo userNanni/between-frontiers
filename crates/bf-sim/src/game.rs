@@ -300,6 +300,10 @@ pub struct GameWorld {
     /// demography.
     #[serde(default)]
     pub remainders: crate::remainders::Remainders,
+    /// The custom of small families in each region, in `demography::CUSTOM_WHOLE`ths (switch
+    /// `fertility_custom`); empty while it is off.
+    #[serde(default)]
+    pub family_custom: Vec<i32>,
 }
 
 impl HashState for GameWorld {
@@ -503,6 +507,11 @@ impl HashState for GameWorld {
             h.section("remainders");
             self.remainders.hash_state(h);
         }
+        // Worlds without the custom of small families keep their hash.
+        if !self.family_custom.is_empty() {
+            h.section("family_custom");
+            self.family_custom.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -628,6 +637,7 @@ impl GameWorld {
             shares: Default::default(),
             mood: Default::default(),
             remainders: Default::default(),
+            family_custom: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2584,6 +2594,11 @@ pub struct Switches {
     /// same week, and the investors' fear holds back the fund's money for new works and methods.
     /// Needs `confidence`. Off: a panic builds more.
     pub fear_keeps_money: bool,
+    /// NE1-B (docs/fertility-schooling.pt-BR.md): of the weight schooling has on births, the gain
+    /// since the start keeps 0.20 and the other 0.37 follows the custom of small families, which
+    /// climbs over a generation towards how far the state's language families have gone. Off:
+    /// schooling alone weighs 0.57.
+    pub fertility_custom: bool,
     /// H8, the starting rule "historical pressure" (`historical_pressure`;
     /// `docs/history-rails.pt-BR.md`, "Regras de partida", HR11): switches H2 to H7 on together
     /// (`casus_belli`, `characters`, `history_agendas`, `history_entries`, `history_pressure`,
@@ -3042,6 +3057,7 @@ impl Switches {
         "farm_gap_closes",
         "farm_productivity_seed",
         "fear_keeps_money",
+        "fertility_custom",
         "fixed_methods",
         "fleet_fuel",
         "fleet_missions",
@@ -3221,6 +3237,7 @@ impl Switches {
             "fallout_by_burst" => self.fallout_by_burst = true,
             "fallout_deaths" => self.fallout_deaths = true,
             "fear_keeps_money" => self.fear_keeps_money = true,
+            "fertility_custom" => self.fertility_custom = true,
             "fixed_methods" => self.fixed_methods = true,
             "fleet_fuel" => self.fleet_fuel = true,
             "fleet_missions" => self.fleet_missions = true,
@@ -3631,7 +3648,8 @@ pub fn schedule_with_diag(
                 .with_communities(communities)
                 .with_education(education)
                 .with_vacancy_pull(switches.migration_to_vacancy)
-                .with_vital_rest(switches.carry_vital_rest),
+                .with_vital_rest(switches.carry_vital_rest)
+                .with_custom(switches.fertility_custom),
         );
         // The works the governments asked for enter the queue the next day (D8).
         s.add(crate::econ::monthly::WorkRequests {

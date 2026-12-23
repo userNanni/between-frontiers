@@ -55,8 +55,8 @@ fn a_save_keeps_who_lost_a_living() {
     // A version 86 save lacks the field; the count starts again.
     let w = run("", Date::new(1925, 1, 9));
     let mut b = encode_world(&w, None).unwrap();
-    // The empty remainders (90), mood (89), shares (88) and livings (87).
-    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 4]);
+    // The empty custom of small families (91), remainders (90), mood (89), shares (88) and livings (87).
+    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 5]);
     let at = WORLD_MAGIC.len();
     b[at..at + 4].copy_from_slice(&86u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
