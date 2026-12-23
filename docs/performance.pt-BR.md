@@ -713,6 +713,40 @@ ponto em 1935 e de 33 pontos em 2024.
   PIB mundial na faixa. É a instabilidade de trajetória, o primeiro item da fila de equilíbrio
   (docs/economy.pt-BR.md). Território longe fora da faixa, sem o agregado sair, é esse caso.
 
+### Casos × repetições: `tools/bench/cases.py`
+
+Uma rodada por caso não separa o efeito da regra do ruído. O `cases.py` lê um arquivo de casos
+(base, chaves ligadas, anos, repetições), roda só o que ainda não está guardado e compara cada caso
+com a base. O começo do script traz o formato do arquivo.
+
+- **Triagem com 60 anos × 4 repetições; confirmação com 101 × 8.** Com 4 contra 4, o teste
+  (Mann-Whitney exato, dos dois lados) só marca uma diferença quando as quatro rodadas de um lado
+  ficam todas acima das quatro do outro (p = 0,029). Com 3 contra 3 nada pode ser marcado.
+- **Os números que decidem são escritos antes**, em `numbers`. O resto do placar aparece como pista,
+  com a conta de quantos passariam do ruído sem efeito nenhum.
+- **`acts_from` é o ano em que a regra começa a agir.** Se ela age depois do fim da rodada, ou nos
+  seus últimos dez anos, o relatório avisa que a triagem não serve para reprovar.
+- **Cada par aparece**, além da mediana. O relatório diz também quanto parear pelo mesmo empurrão
+  reduz a variância; o teste não usa os pares.
+- **Onde fica:** `~/Projects/bf-study-data/runs/<chave>` (`BF_RUNS` muda). A chave é o hash do
+  binário, o hash dos dados que o bf-bench imprime, o perfil, as chaves, os anos e o empurrão. Uma
+  rodada usada dez vezes é refeita, e o hash final tem de bater.
+- **Não mexa no `data/` da raiz com a leva rodando.** Se a worktree vai mudar, aponte `root` para uma
+  cópia de `data/` e `assets/`.
+- **Um thread por processo.** Seis rodadas de 10 anos do rd1 com três processos ao mesmo tempo, em
+  2026-12-22, na ordem 2, 1, 1, 2 threads:
+
+  | threads | parede das 6 rodadas | rodadas por hora | CPU de usuário |
+  |---:|---:|---:|---:|
+  | 1 | 146 s | 148 | 203 s |
+  | 2 | 167 s | 129 | 238 s |
+
+  A máquina estava cheia (carga 12 a 27: duas compilações e o trem de merge), e as parcelas de cada
+  forma variaram de 68 a 78 s e de 75 a 92 s. Não medi com a máquina
+  vazia.
+- A conferência do save é feita no último mês (`--save-at`), e não na metade da rodada, onde ela
+  repetiria metade da simulação.
+
 ## Compilar
 
 - `~/.local/bin/bf-cargo` é o `cargo` com `sccache` (`~/.cache/sccache-bf`). Reaproveita as

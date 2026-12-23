@@ -1,0 +1,62 @@
+//! DEP1, who lost a living (switch `lost_living`, off; docs/depression.pt-BR.md, "A regra").
+
+use std::path::PathBuf;
+
+use bf_sim::data::GameData;
+use bf_sim::econ::prof;
+use bf_sim::game::{GameWorld, Session};
+use bf_sim::save_format::{WORLD_MAGIC, decode_world, encode_world};
+use laplace_schelling::hash::hash_of;
+use laplace_schelling::{Date, Fixed};
+
+fn run(rules: &str, until: Date) -> GameWorld {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let d = GameData::load_with(&root, rules).unwrap_or_else(|e| panic!("{e}"));
+    let start = Date::new(1925, 1, 1);
+    let mut s = Session::new(d.new_world(), 1925, start, 2, Some(d.rules()));
+    s.sim.run_until(until);
+    s.world().clone()
+}
+
+/// Off, nothing is kept. On, politics apart, the economy of the first months is the same: the rule
+/// changes no job, wage or purchase.
+#[test]
+fn only_politics_reads_it() {
+    let until = Date::new(1925, 4, 2);
+    let (off, on) = (run("", until), run("lost_living", until));
+    assert!(off.livelihood.is_empty());
+    assert_eq!(on.livelihood.regions.len(), on.econ.regions.len());
+    assert_eq!(hash_of(&off.econ), hash_of(&on.econ));
+    // The trend starts at the income of the first full month, wherever someone lives off the land.
+    for (r, l) in on.econ.regions.iter().zip(&on.livelihood.regions) {
+        let income = r.pops[prof::PEASANT].income + r.pops[prof::FARM_LABORER].income;
+        assert!(
+            income < Fixed::from_int(1_000) || l.trend > Fixed::ZERO,
+            "{}",
+            r.market
+        );
+        // Nothing happened yet: the scenario's own incomes, higher than the first week's in many
+        // countries, are not the trend.
+        assert!(
+            l.fall < Fixed::from_ratio(1, 4),
+            "{} {:?}",
+            r.market,
+            l.fall
+        );
+        assert!(l.laid_off >= 0 && l.fall >= Fixed::ZERO && l.fall <= Fixed::ONE);
+    }
+}
+
+#[test]
+fn a_save_keeps_who_lost_a_living() {
+    let w = run("lost_living", Date::new(1925, 3, 2));
+    let back = decode_world(&encode_world(&w, None).unwrap()).unwrap();
+    assert_eq!(back.livelihood, w.livelihood);
+    // A version 86 save lacks the field; the count starts again.
+    let w = run("", Date::new(1925, 1, 9));
+    let mut b = encode_world(&w, None).unwrap();
+    assert_eq!(b.pop(), Some(0));
+    let at = WORLD_MAGIC.len();
+    b[at..at + 4].copy_from_slice(&86u32.to_le_bytes());
+    assert_eq!(decode_world(&b).unwrap(), w);
+}

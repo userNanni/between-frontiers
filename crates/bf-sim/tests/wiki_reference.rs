@@ -421,6 +421,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Cada linha do livro de dívidas entre governos guarda o que foi pago e perdoado, e a que acaba fica no registro.",
     ),
     (
+        "lost_living",
+        "Na política, conta como desempregado quem perdeu o sustento: na cidade, o demitido que ainda não achou outra vaga; no campo, a parte da renda que caiu abaixo do costume dos últimos anos. Só os movimentos leem essa conta. Desligada, vale a conta de antes.",
+    ),
+    (
         "lost_territory",
         "O território perdido desde 1925 e o povo do país no vizinho alimentam o movimento revisionista.",
     ),
