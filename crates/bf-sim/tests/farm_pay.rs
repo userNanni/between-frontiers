@@ -118,11 +118,11 @@ fn a_save_keeps_the_reading() {
     let back = decode_world(&encode_world(&w, None).unwrap()).unwrap();
     assert_eq!(back.farm_pay, w.farm_pay);
     assert_eq!(hash_of(&back), hash_of(&w));
-    // A version 91 save lacks the field; the reading starts again.
+    // A version 93 save lacks the field; the reading starts again.
     let w = run("", Date::new(1925, 1, 9));
     let mut b = encode_world(&w, None).unwrap();
     assert_eq!(b.pop(), Some(0));
     let at = WORLD_MAGIC.len();
-    b[at..at + 4].copy_from_slice(&91u32.to_le_bytes());
+    b[at..at + 4].copy_from_slice(&93u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
 }

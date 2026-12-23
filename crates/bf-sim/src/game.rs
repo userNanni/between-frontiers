@@ -304,6 +304,14 @@ pub struct GameWorld {
     /// switch `claim_fades`); empty while it is off. Written with the war.
     #[serde(default)]
     pub claim_memory: crate::claim_memory::ClaimMemory,
+    /// The tension the agendas make between two countries, month by month (`crate::agenda_tension`,
+    /// switch `agenda_tension`); empty while it is off. Written with the war.
+    #[serde(default)]
+    pub agenda_tension: crate::agenda_tension::AgendaTension,
+    /// What pays for the AI's rearmament in peace beyond the other purchases (`crate::war::rearm`,
+    /// switch `peace_budget_gap`); empty while it is off. Written with the economy.
+    #[serde(default)]
+    pub rearmament: crate::war::rearm::Rearmament,
     /// What the land pays in each country, followed over a year (`econ::farm_pay`, switch
     /// `farm_wage_picks_method`); empty while it is off. Written with the economy (`ECON`).
     #[serde(default)]
@@ -516,6 +524,16 @@ impl HashState for GameWorld {
             h.section("claim_memory");
             self.claim_memory.hash_state(h);
         }
+        // Worlds that keep none keep their hash.
+        if !self.agenda_tension.is_empty() {
+            h.section("agenda_tension");
+            self.agenda_tension.hash_state(h);
+        }
+        // Worlds that keep none keep their hash.
+        if !self.rearmament.is_empty() {
+            h.section("rearmament");
+            self.rearmament.hash_state(h);
+        }
         // Worlds whose farms read the country's average pay keep their hash.
         if !self.farm_pay.is_empty() {
             h.section("farm_pay");
@@ -647,6 +665,8 @@ impl GameWorld {
             mood: Default::default(),
             remainders: Default::default(),
             claim_memory: Default::default(),
+            agenda_tension: Default::default(),
+            rearmament: Default::default(),
             farm_pay: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
@@ -2072,6 +2092,8 @@ pub struct Rules {
     pub casus_belli: Option<Arc<crate::war::casus_belli::CasusBelliSetup>>,
     /// RV2: what an ended claim leaves in the hostility (`Switches::claim_fades`).
     pub claim_memory: Option<Arc<crate::claim_memory::ClaimMemorySetup>>,
+    /// GV1: the tension of the agendas that rearm (`Switches::agenda_tension`).
+    pub agenda_tension: Option<Arc<crate::agenda_tension::TensionSetup>>,
     /// H7: the historical characters, without effect (`Switches::characters`).
     pub characters: Option<Arc<crate::characters::CharactersSetup>>,
 }
@@ -2283,6 +2305,15 @@ pub struct Switches {
     /// with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     /// part vanishes that month.
     pub claim_fades: bool,
+    /// GV1 (`agenda_tension`, docs/relations.pt-BR.md, "A tensão das agendas"), with
+    /// `history_agendas`: an agenda that rearms against a country raises the hostility between
+    /// the two, over years while its condition holds, and the tension fades after. Off: the
+    /// agendas weigh only in the AI's own choices.
+    pub agenda_tension: bool,
+    /// GV1 (`shadow::AiCrisis`, docs/ai.pt-BR.md, "Terra perdida e minoria"), with `ai_crisis`:
+    /// the AI demands too the states it held in 1925 and lost to the other, and those over the
+    /// border where most people are of its culture, by IA13's thresholds. Off: only the claims.
+    pub ai_land_demands: bool,
     /// Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): demands with a
     /// deadline, answered by the AI by the force against the share asked for, and war declared
     /// on a refusal. Needs `forces`. Off: no crisis opens.
@@ -2387,10 +2418,18 @@ pub struct Switches {
     /// buys nothing for the depot, and the AI's military target goes to zero. Off: its whole
     /// military ceiling fills a depot nobody uses.
     pub no_army_no_orders: bool,
+    /// AE1 C, no army, no purchases (docs/war.pt-BR.md, "Só a compra cortada (AE1 C)"): the first
+    /// half of `no_army_no_orders`. The depot buys nothing, the AI's military target stays, and the
+    /// unspent money stays in the treasury. With both on, `no_army_no_orders` prevails.
+    pub no_army_no_purchases: bool,
     /// The AI's peace budget at the pace of its rule (`war::budget::peace_budget`, docs/ai.pt-BR.md,
     /// "O passo da paz"). Needs `ai_budget`. Off: a month's step rounds to zero, so in peace the
     /// military budget hardly ever rises, and it stops falling before it reaches its target.
     pub peace_budget_pace: bool,
+    /// GV4 (`war::rearm`, docs/ai.pt-BR.md, "A distância até a meta"): in peace the AI's military
+    /// budget closes a third of the gap to its target a year, at least half a point of GDP; taxes
+    /// pay the excess, and debt the rest. Needs `peace_budget_pace`. Off: half a point at most.
+    pub peace_budget_gap: bool,
     /// AE1a, the new country's army (`war::founding`, docs/war.pt-BR.md, "O exército do país novo
     /// (AE1a)"): a colony that leaves by agreement takes its share of the metropole's colonial
     /// troops, and a country born during the campaign raises its army a class each January toward
@@ -2651,6 +2690,10 @@ pub struct Switches {
     /// of entering a war against it (FN11), named `push` in the record; it never touches the
     /// result. Needs `casus_belli`, `history_entries` and `history_pressure`. Off: no term.
     pub history_war_push: bool,
+    /// HS1 (docs/land-people.pt-BR.md, section 5): where few mothers went to school, hospitals
+    /// free 23 % of the medicine that does not arrive by campaigns, and schooling the rest. Off:
+    /// either of the two frees it all.
+    pub hospital_needs_school: bool,
     /// H6, the agendas of wave 1 (`agendas`, `data/history/agendas.ron`;
     /// `docs/history-rails.pt-BR.md`, "IA estratégica", HR14): an agenda of GER, ITA, JAP, SOV,
     /// USA, GBR, FRA or CHN holds while its condition holds and adds a named term (`agenda`) to
@@ -2901,6 +2944,10 @@ pub struct Switches {
     /// (`data/borders/colonial_bonds.ron`: crown colony, protectorate, mandate, integrated), not
     /// by the law for every colony. Read only with `independence`. Off: the law `trusteeship`.
     pub self_rule_by_bond: bool,
+    /// LM1 (docs/borders.pt-BR.md, "Leis do país novo"): a country born of a secession starts with
+    /// a volunteer army instead of the conscription law of its old owner; `ai_mobilise` raises the
+    /// law if a threat lasts. Off: it keeps the old owner's law.
+    pub born_volunteers: bool,
     /// NLD3, the debt at a secession (docs/borders.pt-BR.md, "Dívida na separação"): the public
     /// debt follows the income of every state that leaves, colonies included, as Indonesia took
     /// its share at the Round Table of 1949. Read with the rules (`GameData::rules_with`). Off:
@@ -3024,6 +3071,7 @@ impl Switches {
     pub const NAMES: &'static [&'static str] = &[
         "account_by_people",
         "account_full_value",
+        "agenda_tension",
         "ai_agreements",
         "ai_alliance",
         "ai_budget",
@@ -3037,6 +3085,7 @@ impl Switches {
         "ai_fronts",
         "ai_honour",
         "ai_join_war",
+        "ai_land_demands",
         "ai_mobilise",
         "ai_nuclear",
         "ai_peace",
@@ -3086,7 +3135,9 @@ impl Switches {
         "depot_ammunition",
         "market_mood",
         "no_army_no_orders",
+        "no_army_no_purchases",
         "peace_budget_pace",
+        "peace_budget_gap",
         "founding_army",
         "depot_cap",
         "equip_abroad",
@@ -3120,6 +3171,7 @@ impl Switches {
         "history_entries",
         "history_pressure",
         "history_war_push",
+        "hospital_needs_school",
         "host_share_risk",
         "household_biomass",
         "independence",
@@ -3170,6 +3222,7 @@ impl Switches {
         "schools_on_account",
         "share_market",
         "scorched_earth",
+        "born_volunteers",
         "secession_debt",
         "secession_trade",
         "seed_state_budget",
@@ -3213,6 +3266,7 @@ impl Switches {
             "ai_budget" => self.ai_budget = true,
             "ai_cause" => self.ai_cause = true,
             "ai_crisis" => self.ai_crisis = true,
+            "ai_land_demands" => self.ai_land_demands = true,
             "ai_currency" => self.ai_currency = true,
             "ai_deterrence" => self.ai_deterrence = true,
             "ai_economic_pressure" => self.ai_economic_pressure = true,
@@ -3243,6 +3297,7 @@ impl Switches {
             "claim_land" => self.claim_land = true,
             "claim_treaty" => self.claim_treaty = true,
             "claim_fades" => self.claim_fades = true,
+            "agenda_tension" => self.agenda_tension = true,
             "clause_tests" => self.clause_tests = true,
             "coalition_peace" => self.coalition_peace = true,
             "colonial_cost" => self.colonial_cost = true,
@@ -3276,7 +3331,9 @@ impl Switches {
             "demob_follows_war" => self.demob_follows_war = true,
             "depot_ammunition" => self.depot_ammunition = true,
             "no_army_no_orders" => self.no_army_no_orders = true,
+            "no_army_no_purchases" => self.no_army_no_purchases = true,
             "peace_budget_pace" => self.peace_budget_pace = true,
+            "peace_budget_gap" => self.peace_budget_gap = true,
             "founding_army" => self.founding_army = true,
             "depot_cap" => self.depot_cap = true,
             "equip_abroad" => self.equip_abroad = true,
@@ -3309,6 +3366,7 @@ impl Switches {
             "history_entries" => self.history_entries = true,
             "history_pressure" => self.history_pressure = true,
             "history_war_push" => self.history_war_push = true,
+            "hospital_needs_school" => self.hospital_needs_school = true,
             "host_share_risk" => self.host_share_risk = true,
             "household_biomass" => self.household_biomass = true,
             "independence" => self.independence = true,
@@ -3365,6 +3423,7 @@ impl Switches {
             "schooling" => self.schooling = true,
             "scorched_earth" => self.scorched_earth = true,
             "self_rule_by_bond" => self.self_rule_by_bond = true,
+            "born_volunteers" => self.born_volunteers = true,
             "secession_debt" => self.secession_debt = true,
             "secession_trade" => self.secession_trade = true,
             "self_rule_literacy" => self.self_rule_literacy = true,
@@ -3498,6 +3557,7 @@ pub fn schedule_with_diag(
         history_pressure,
         casus_belli,
         claim_memory,
+        agenda_tension,
         characters,
     }) = rules
     {
@@ -3516,6 +3576,10 @@ pub fn schedule_with_diag(
         // RV2: what the ended claims leave in the hostility.
         if let Some(setup) = claim_memory {
             s.add(crate::claim_memory::ClaimMemoryMonth { setup });
+        }
+        // GV1: the tension of the agendas that rearm.
+        if let Some(setup) = agenda_tension {
+            s.add(crate::agenda_tension::AgendaTensionMonth { setup });
         }
         // H7: the characters appear and die; they write only their own record.
         if let Some(setup) = characters.clone() {
@@ -3710,6 +3774,7 @@ pub fn schedule_with_diag(
                 .with_communities(communities)
                 .with_education(education)
                 .with_vacancy_pull(switches.migration_to_vacancy)
+                .with_hospital_needs_school(switches.hospital_needs_school)
                 .with_vital_rest(switches.carry_vital_rest),
         );
         // The works the governments asked for enter the queue the next day (D8).

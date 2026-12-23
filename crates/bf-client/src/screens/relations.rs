@@ -33,6 +33,7 @@ fn terms(t: &Terms, w: &Weights) -> Vec<(&'static str, i32)> {
         ("war", t.war * w.war / 1000),
         ("grievance", t.grievance * w.grievance / 1000),
         ("memory", t.memory * w.memory / 1000),
+        ("agenda", t.agenda * w.agenda / 1000),
         ("trade", -(t.trade * w.trade / 1000)),
         ("agreement", -(t.agreement * w.agreement / 1000)),
         ("common_enemy", -(t.common_enemy * w.common_enemy / 1000)),
@@ -516,5 +517,12 @@ fn budget_lines(
         );
     } else if p.pace {
         bf_ui_kit::small(ui, &i18n.tr("relations-budget-pace"));
+    }
+    if p.fund.extra > 0 {
+        let extra = super::budget::pct(i18n, f64::from(p.fund.extra) / 10_000.0, 1);
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args("relations-budget-fund", &[("extra", arg(extra))]),
+        );
     }
 }

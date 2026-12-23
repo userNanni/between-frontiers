@@ -43,10 +43,12 @@ relations-budget-why-no-forces = Without forces, and none ordered, there is nobo
 relations-budget-why-support = At war, a support of { $support } holds the target below the war ceiling of { $cap }.
 relations-budget-why-war-ceiling = At war, at the war ceiling of { $cap } of GDP.
 relations-budget-pace = It rises by steps: rearming takes years, a war economy months.
+relations-budget-fund = Extra taxes and debt pay { $extra } of GDP of this spending.
 relations-budget-credit = Credit holds the spending: the budget reaches { $reach } of GDP.
 # The neutral's grievance over the blockade (NB1)
 relations-term-grievance = blockade grievance
 relations-term-memory = memory of war
+relations-term-agenda = government's agenda
 relations-grievances = Blockade grievances
 relations-grievance = { $neutral } against { $against }: { $value } ‰
 relations-grievance-sunk = Merchant ships sunk by submarines this month: { $tonnes } t (+{ $added } ‰)

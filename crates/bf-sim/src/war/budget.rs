@@ -17,7 +17,10 @@
 //!
 //! - **the peace pace** (switch `peace_budget_pace`): the peace budget is worked out in a week's
 //!   money instead of shares of GDP to three decimals, where a month of `peace_step` (0.0004)
-//!   rounds to zero and nothing rises, and each plan moves the three months it stands for.
+//!   rounds to zero and nothing rises, and each plan moves the three months it stands for;
+//! - **the gap** (switch `peace_budget_gap`, with the pace): far from its target the budget
+//!   rises faster, by `gap_share` of the gap a month, and what goes beyond `peace_step` is paid by
+//!   taxes and debt (`war::rearm`).
 //!
 //! The threat is read once a quarter (the measures are most of the cost; the peace budget moves
 //! half a point a year); the countries at war plan every month.
@@ -26,7 +29,8 @@
 //! the purchases over the rule's; D5 at war: the deficit cap), so the money comes from where the
 //! player's would: the budget rule, the debt rule, the central bank. Credit limits it by the
 //! rules already there: the debt and rate brakes of `deficit_room`, austerity with the treasury
-//! in the red, the ceilings of the levers. The levers are the memory: nothing new is saved.
+//! in the red, the ceilings of the levers. The levers are the memory; only the gap saves
+//! something new, what taxes and debt pay (`GameWorld::rearmament`).
 //!
 //! Every number of `AiBudgetRule` is a DESIGN VALUE. The war cap and the war's pace are checked
 //! against Harrison (1998, table 1-8, p. 34, and p. 9) and Broadberry and Harrison (2005, table
@@ -52,6 +56,10 @@ pub struct AiBudgetRule {
     /// month (per mille of the gap).
     pub peace_step: u32,
     pub cut_share: u32,
+    /// The share of the gap up it closes in a month, when that is more than `peace_step` gives
+    /// (per mille; switch `peace_budget_gap`).
+    #[serde(default)]
+    pub gap_share: u32,
     /// At war, the most, reached at a support of `support_full` (per mille), and how fast it
     /// rises in a month.
     pub war_cap: u32,
@@ -108,6 +116,8 @@ pub struct Plan {
     pub credit: bool,
     /// The levers that carry it (only `military`, `purchases` and `deficit_cap` change).
     pub levers: Levers,
+    /// What taxes and debt pay of it (`Switches::peace_budget_gap`).
+    pub fund: super::rearm::Fund,
 }
 
 /// Whether `ci` is at war.
@@ -155,6 +165,14 @@ fn peace_budget(rule: &AiBudgetRule, gdp_week: Fixed, now: Fixed, target: Fixed)
         target.max(now - down.max(up))
     };
     Fixed::from_raw(next as i64)
+}
+
+/// This plan's budget in peace if it closes `gap_share` of the gap up a month, compounded.
+fn gap_budget(rule: &AiBudgetRule, now: Fixed, target: Fixed) -> Fixed {
+    let gap = i128::from((target - now).max(Fixed::ZERO).raw());
+    let whole = 1000i128.pow(PEACE_PLAN_MONTHS as u32);
+    let left = i128::from(1000 - rule.gap_share.min(1000)).pow(PEACE_PLAN_MONTHS as u32);
+    now + Fixed::from_raw((gap * (whole - left) / whole) as i64)
 }
 
 /// `want` over `base`, per mille, to the nearest.
@@ -229,6 +247,9 @@ pub fn plan(
     };
     let room_now = crate::econ::public::military_room(m, cat);
     let now = share(room_now, gdp_week);
+    // `peace_budget_gap`: what taxes and debt pay, and the deficit cap that carries the debt.
+    let mut fund = world.rearmament.of(ci as u16);
+    let mut deficit_cap = war.then_some(rule.war_deficit);
     // `peace_budget_pace`: the step in a week's money.
     let exact = (peace.budget_pace && !war).then(|| {
         let target = if bound == Bound::NoForces {
@@ -243,7 +264,17 @@ pub fn plan(
         let step = if m.levers.military.is_none() {
             target
         } else {
-            peace_budget(rule, gdp_week, room_now, target)
+            let basic = peace_budget(rule, gdp_week, room_now, target);
+            if peace.budget_gap {
+                let fast = gap_budget(rule, room_now, target).max(basic);
+                let paid =
+                    super::rearm::pay(rule, m, gdp_week, threat, fund, (room_now, basic, fast));
+                fund = paid.fund;
+                deficit_cap = paid.deficit_cap;
+                paid.budget
+            } else {
+                basic
+            }
         };
         (step, step != target)
     });
@@ -269,7 +300,7 @@ pub fn plan(
     };
     // The levers. The budget at the rule's purchases, with the deficit cap of war or peace.
     let mut levers = m.levers;
-    levers.deficit_cap = war.then_some(rule.war_deficit);
+    levers.deficit_cap = deficit_cap;
     let mut probe = levers;
     probe.purchases = None;
     let base = crate::econ::public::goods_budget_with(m, &probe).max(Fixed::ZERO);
@@ -322,6 +353,7 @@ pub fn plan(
         pace: exact.map_or(step != target, |(_, short)| short),
         credit,
         levers,
+        fund,
     })
 }
 
@@ -421,7 +453,7 @@ pub fn plans_from(
 }
 
 impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
-    type Changes = Vec<(usize, Levers)>;
+    type Changes = Vec<(usize, Levers, super::rearm::Fund)>;
 
     fn name(&self) -> &'static str {
         "ai_budget"
@@ -436,6 +468,8 @@ impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
             .read(super::state::WAR)
             .read(crate::demography::DEMOGRAPHY)
             .read(crate::polity::POLITY)
+            // `relations::measure` reads the alliances and the breaches.
+            .read(crate::treaty_system::TREATIES)
             .write(crate::econ::week::ECON)
     }
 
@@ -454,23 +488,48 @@ impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
         };
         plans
             .into_iter()
-            .filter(|p| p.levers != world.levers.of(usize::from(p.country)))
-            .map(|p| (usize::from(p.country), p.levers))
+            .filter(|p| {
+                p.levers != world.levers.of(usize::from(p.country))
+                    || p.fund != world.rearmament.of(p.country)
+            })
+            .map(|p| (usize::from(p.country), p.levers, p.fund))
             .collect()
     }
 
     fn apply(
         &self,
-        _ctx: &laplace_schelling::schedule::TickCtx,
+        ctx: &laplace_schelling::schedule::TickCtx,
         changes: Self::Changes,
         world: &mut GameWorld,
     ) {
-        for (ci, l) in changes {
+        for (ci, l, fund) in changes {
+            world.rearmament.set(ci as u16, fund);
             world.levers.set(&mut world.econ.markets, ci, |x| {
                 x.military = l.military;
                 x.purchases = l.purchases;
                 x.deficit_cap = l.deficit_cap;
             });
+        }
+        // The year's taxes, over the rates the yearly rule set two days ago. A country a player
+        // took over goes back to the rule's.
+        if ctx.date.month == 1 && !world.rearmament.is_empty() {
+            let player = world
+                .countries
+                .iter()
+                .position(|(id, _)| Some(id) == world.player);
+            for (c, fund) in std::mem::take(&mut world.rearmament.countries) {
+                let ci = usize::from(c);
+                if let Some(m) = world
+                    .econ
+                    .markets
+                    .get_mut(ci)
+                    .filter(|_| Some(ci) != player)
+                {
+                    world
+                        .rearmament
+                        .set(c, super::rearm::january(m, ctx.date.year, fund));
+                }
+            }
         }
     }
 }

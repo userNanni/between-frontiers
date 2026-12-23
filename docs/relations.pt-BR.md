@@ -148,6 +148,27 @@ da terra reclamada deixaria de fora o Chaco, quase sem gente e o mais violento d
   o Tirol do Sul, o Burgenland, o Epiro do Norte, o Dodecaneso, as fronteiras da Albânia, a Galícia
   Oriental, a Trácia Ocidental e a Guiana Essequiba.
 
+**A tensão das agendas** (chave `agenda_tension`, desligada; decisão GV1 do dono, 2026-12-23;
+`crates/bf-sim/src/agenda_tension.rs`; precisa de `history_agendas`): um governo que se rearma para
+tomar terra ou esfera de outro cria hostilidade sem reivindicação formal.
+- **Quais agendas contam:** só as que rearmam (`rearm`) e têm peso positivo: Alemanha, Itália, Japão e
+  URSS (`data/history/agendas.ron`), enquanto a condição de cada uma vale. A vigilância de França e
+  Reino Unido, a contenção dos Estados Unidos e a reunificação chinesa, que já tem reivindicação
+  aberta, não contam.
+- **O termo** é o peso da própria agenda (150 ou 200 por mil), da maior das duas direções do par, e
+  entra inteiro na hostilidade (`weights.agenda` 1000). Sozinho não chega aos 400 da exigência: precisa
+  de minoria, regime oposto ou outro motivo junto.
+- **Sobe aos poucos:** um passo por mês, inteiro em 4 anos. Quando a condição cai, metade em cerca de
+  2 anos. O save guarda um número por par, porque a condição diz que a agenda vale, mas não há quanto
+  tempo.
+- **Em 1925** começam inteiras as agendas cuja condição já vale, porque esses governos estão lá há anos.
+  Um save anterior à chave começa do zero e sobe.
+- **Sem contar duas vezes:** a escolha do inimigo principal nas alianças (IA16) soma o peso das agendas à
+  hostilidade; com a chave, só as que não criam tensão somam lá.
+- **Fora desta versão:** a tensão sozinha não abre a corrida armamentista (`arms_race`), que continua a
+  pedir terra, reivindicação, minoria, causa ou guerra.
+- Peso e ritmos são valores de desenho, sem fonte de magnitude, a medir com peso 1000 e 2000.
+
 **Duas escolhas medidas lado a lado** (as duas estão em `relations.ron`; fica a de melhor
 justificativa, não a que acerta mais pares):
 - **Minoria (`minority_by`):** pela parte da cultura que vive na metrópole de quem reivindica
