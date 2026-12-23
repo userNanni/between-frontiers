@@ -25,7 +25,6 @@ fn yearly(d: &GameData, farm_gap: bool) -> Yearly {
         by_level: false,
         family_hours: false,
         real_loss: false,
-        tfp_rest: false,
         cat: Arc::clone(&d.catalogue),
         tree: None,
         wage_floor: false,
@@ -99,8 +98,6 @@ fn saves_of_82_to_89_open_in_90() {
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
     assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
-    // The remainders are two empty lists.
-    assert_eq!(b.pop(), Some(0));
     for old in [89u32, 88, 87, 86, 84, 83, 82] {
         assert_eq!(b.pop(), Some(0), "the empty field after {old}");
         b[at..at + 4].copy_from_slice(&old.to_le_bytes());

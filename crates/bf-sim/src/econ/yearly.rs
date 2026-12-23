@@ -11,7 +11,7 @@ use super::monthly::best_method_with_family;
 use super::state::YearRecord;
 use super::switching::{Switching, SwitchingState};
 use super::week::ECON;
-use super::{Region, Unlocks, fill, milli, plant_tfp};
+use super::{Unlocks, fill, milli, plant_tfp};
 use crate::game::GameWorld;
 
 /// Share of a private plant's levels that wears out each year: capital lasts about sixty years,
@@ -77,9 +77,6 @@ pub struct Yearly {
     pub family_hours: bool,
     /// `Switches::switch_by_real_loss`: see [`SwitchRule::real_loss`].
     pub real_loss: bool,
-    /// `Switches::carry_tfp_rest`: the productivity's year is worked out to nine decimals and
-    /// what its three leave out waits for the next year (`crate::remainders`).
-    pub tfp_rest: bool,
 }
 
 pub struct YearlyChanges {
@@ -90,44 +87,12 @@ pub struct YearlyChanges {
     started: Vec<Switching>,
     literacy: Vec<Fixed>,
     tfp: Vec<Fixed>,
-    /// What `tfp` leaves out; empty without `Yearly::tfp_rest`.
-    tfp_rest: Vec<i32>,
     records: Vec<YearRecord>,
     /// The year's series for the charts (`econ::series`); `None` on the first tick.
     series: Option<(
         Vec<super::series::YearSeries>,
         Vec<super::series::YearPrices>,
     )>,
-}
-
-/// The rule of `Yearly::compute` for productivity, on the values with their remainders and to
-/// nine decimals: the regions' new productivity and what it leaves out (`crate::remainders`).
-fn tfp_with_rest(world: &GameWorld) -> (Vec<Fixed>, Vec<i32>) {
-    use crate::remainders::{NANO, nano, over, split, times};
-    let regions = &world.econ.regions;
-    let rest = &world.remainders.tfp;
-    let now = |i: usize, r: &Region| nano(r.tfp) + i128::from(rest.get(i).copied().unwrap_or(0));
-    let floor = nano(milli(1));
-    let all = || regions.iter().enumerate();
-    let leader = all().map(|(i, r)| now(i, r)).max().unwrap_or(NANO);
-    let start = regions.iter().map(|r| nano(r.tfp_start)).max();
-    let start = start.unwrap_or(NANO).max(floor);
-    all()
-        .map(|(i, r)| {
-            let (tfp, literacy) = (now(i, r), nano(r.literacy));
-            let own = if world.research.is_empty() {
-                nano(milli(4)) + times(literacy, nano(milli(14)))
-            } else {
-                0
-            };
-            let standing = over(nano(r.tfp_start), start).min(NANO);
-            let schooled = times(times(nano(CLOSE_WITH_SCHOOLING), literacy), literacy);
-            let reach = standing + times(NANO - standing, schooled);
-            let gap = over(times(leader, reach) - tfp, tfp.max(floor)).clamp(0, 2 * NANO);
-            let catch_up = times(gap, nano(milli(5)) + times(literacy, nano(milli(20))));
-            split(times(tfp, NANO + own + catch_up))
-        })
-        .unzip()
 }
 
 impl System<GameWorld> for Yearly {
@@ -240,10 +205,10 @@ impl System<GameWorld> for Yearly {
             .map(|r| r.tfp_start)
             .max()
             .unwrap_or(Fixed::ONE);
-        let (tfp, tfp_rest) = if self.tfp_rest {
-            tfp_with_rest(world)
-        } else {
-            let next = |r: &Region| {
+        let tfp = econ
+            .regions
+            .iter()
+            .map(|r| {
                 // With research, technology moves productivity by building group and only the
                 // rest of the 1925 gap (institutions, schooling) closes here.
                 let own = if world.research.is_empty() {
@@ -261,9 +226,8 @@ impl System<GameWorld> for Yearly {
                     .clamp(Fixed::ZERO, Fixed::from_int(2));
                 let catch_up = gap * (milli(5) + r.literacy * milli(20));
                 r.tfp * (Fixed::ONE + own + catch_up)
-            };
-            (econ.regions.iter().map(next).collect(), Vec::new())
-        };
+            })
+            .collect();
         let mut records = Vec::new();
         for (mi, m) in econ.markets.iter().enumerate() {
             let regions: Vec<_> = econ
@@ -309,7 +273,6 @@ impl System<GameWorld> for Yearly {
             started,
             literacy,
             tfp,
-            tfp_rest,
             records,
             series,
         }
@@ -322,10 +285,6 @@ impl System<GameWorld> for Yearly {
             Vec::new()
         };
         super::last_plant::order(&mut world.econ, &kept);
-        // As the productivity below: the first January has no year behind it.
-        if ctx.tick > 0 {
-            world.remainders.tfp = changes.tfp_rest;
-        }
         let econ = &mut world.econ;
         // Trade by pair: the year closes on the first of January.
         if ctx.tick > 0 {

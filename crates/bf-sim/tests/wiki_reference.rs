@@ -157,10 +157,6 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com o soldo do conscrito ligado (conscript_payroll), ao menos 15 % do exército de terra em paz é de carreira, oficiais e sargentos, e ganha o salário cheio, na folha do Tesouro e no teto do orçamento. Desligada, onde a lei chama mais homens do que o exército comporta, todos nele são conscritos.",
     ),
     (
-        "carry_tfp_rest",
-        "A parte da produtividade que não cabe nas três casas guardadas fica para o ano seguinte. Desligada, o avanço de um ano menor que 0,0005 se perde, e o estado pobre se aproxima dos ricos mais devagar do que a regra manda.",
-    ),
-    (
         "carry_vital_rest",
         "A fração de nascimento e de morte de cada mês fica para o mês seguinte. Desligada, ela se perde, e em território de poucos milhares de pessoas morre gente de menos.",
     ),
