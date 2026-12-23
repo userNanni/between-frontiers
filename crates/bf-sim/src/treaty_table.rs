@@ -204,7 +204,8 @@ pub fn account(world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal, party: &s
 
 /// RV3, step 2 (`Switches::land_price`): what state `key`, held by country `owner`, is worth at the
 /// table in peace: `years` of its value added at base prices. `None` for land not for sale: a
-/// state that is no colony nor in `also`, one in `never`, or one `owner` does not hold.
+/// state that is no colony nor in `also`, one in `never`, one `owner` does not hold, or one that
+/// produces nothing.
 pub fn land_worth(
     world: &GameWorld,
     cat: &ClauseCatalogue,
@@ -224,7 +225,8 @@ pub fn land_worth(
         return None;
     }
     let year = crate::borders::independence::value_added_year(&sale.goods, world, &[ri as u32]);
-    Some(year * Fixed::from_int(i64::from(sale.rule.years)))
+    // Land where nothing is produced has no price: not for sale, instead of free.
+    (year > Fixed::ZERO).then(|| year * Fixed::from_int(i64::from(sale.rule.years)))
 }
 
 /// The states clause `i` of `p` cedes, with what they are worth together; `None` for another
