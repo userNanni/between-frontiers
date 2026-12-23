@@ -2613,6 +2613,12 @@ pub struct Switches {
     /// the migration between countries does (`demography::migration::distance_weight`). Off: the
     /// colony is next door.
     pub colony_migration_distance: bool,
+    /// MC1, one road between the metropole and its colonies (docs/borders.pt-BR.md, "Uma estrada
+    /// só"): the internal migration no longer crosses between them, to a city or to a frontier,
+    /// and the metropole and the colonies rank their best-paying cities apart. Who crosses does
+    /// it by the migration between territories (`demography::migration::plan`), with a passage,
+    /// a cap and a diaspora. Off: both roads carry people.
+    pub colony_one_road: bool,
     /// The computer as a gain in efficiency (`MethodDef::switch`, docs/research.pt-BR.md): the
     /// laboratory and the university get methods that use computers and make more research and
     /// teaching per worker (with the electronic computer, the personal computer and deep
@@ -3198,6 +3204,7 @@ impl Switches {
         "colonial_cost",
         "colonial_value",
         "colony_migration_distance",
+        "colony_one_road",
         "commission_territory",
         "community_support",
         "computer_efficiency",
@@ -3394,6 +3401,7 @@ impl Switches {
             "colonial_cost" => self.colonial_cost = true,
             "colonial_value" => self.colonial_value = true,
             "colony_migration_distance" => self.colony_migration_distance = true,
+            "colony_one_road" => self.colony_one_road = true,
             "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,
@@ -3856,6 +3864,7 @@ pub fn schedule_with_diag(
             cat: Arc::clone(&cat),
             jobs_follow_use: switches.jobs_follow_use,
             colony_distance: switches.colony_migration_distance,
+            colony_one_road: switches.colony_one_road,
             soldiers_follow: switches.demob_follows_war,
             to_vacancy: switches.migration_to_vacancy,
             savings_follow: switches.savings_follow_people,
