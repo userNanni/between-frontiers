@@ -1461,6 +1461,114 @@ euforia ou o crédito dos anos 20), nunca a queda nem a data; seria uma mudança
 **Limites.** O pânico foi imposto: nada aqui mostra que ele viria sozinho. Uma rodada por caso. O tamanho
 da bolsa, da perda e da fatia de famílias com ações não foi proposto porque não foi medido.
 
+## A bolsa (desenho, 2026-12-22)
+
+Etapa 2 da DM1. Nenhuma regra mudou. Falta a decisão BL1, no fim.
+
+**O que se sabe antes de desenhar** (rd1, medido):
+
+- **A confiança do investidor não serve de euforia.** Nos EUA de julho de 1929 ela está em +26 de 1000, e o lucro
+  fica 7 % acima da tendência no ano. Não há euforia para virar nem perda para assustar.
+- **O pânico, quando existe, já derruba a venda** com `fear_keeps_money` (acima). A bolsa é o disparo, não o
+  tamanho da crise.
+- **Bolsa que cai, sozinha, não faz uma Depressão.** Em 17 países ricos, cinco anos depois do início de uma
+  recessão com bolha de ações o PIB por pessoa está cerca de 4 % acima do começo, contra 7 % numa recessão comum
+  ([FRBSF 2016-27](https://www.frbsf.org/research-and-insights/publications/economic-letter/2016/09/equity-and-housing-bubbles-and-consequences/)).
+  Se o jogo der uma Depressão, tem de ser por banco, dívida e ouro.
+
+### A regra
+
+Por país, uma vez por mês, sem sorteio e sem data:
+
+1. **Valor.** O lucro das fábricas na tendência de dois anos, que já existe. Lucro que cresce sobe o preço sem bolha.
+2. **Esperança.** Quem compra espera que o preço suba como subiu nos últimos doze meses. É o que as pesquisas com
+   investidores mostram ([Greenwood e Shleifer](https://nber.org/system/files/working_papers/w18686/w18686.pdf)) e
+   a base do modelo de bolha de [Barberis e outros](https://nber.org/system/files/working_papers/w21944/w21944.pdf).
+   Ela pesa mais quanto mais longe está a última crise: é a memória que já existe.
+3. **Compra a crédito.** A alta puxa empréstimo para comprar ação, até um teto. Em 1929 o comprador punha
+   tipicamente 10 % do preço ([Fed History](https://www.federalreservehistory.org/essays/stock-market-crash-of-1929)).
+4. **A virada.** Perto do teto falta comprador novo, a alta perde força e a esperança cai. Juro alto antecipa a
+   virada, porque o empréstimo passa a custar mais do que se espera ganhar.
+5. **A queda.** Quem deve é obrigado a vender, e a venda derruba mais o preço. Sobe em anos, cai em meses.
+6. **A volta.** A dívida zerada para de forçar venda, o preço volta aos poucos para o valor, e a memória da crise
+   segura a próxima euforia por décadas.
+
+**Nenhum dinheiro nasce ou some na alta e na queda:** preço de ação é papel. O que age na economia é a perda, que
+entra na conta de confiança que já existe: no investidor, pela queda; no banco, pela parte do empréstimo que a ação
+não cobre mais; na família, por quem tem ação (BL2).
+
+### Da queda à demissão na cidade
+
+| Elo | Situação |
+|---|---|
+| preço cai → confiança cai | **a fazer** (esta etapa) |
+| confiança cai → a família guarda, o fundo não abre obra → a venda cai | pronto e medido, desligado (`fear_keeps_money`) |
+| a venda cai → a fábrica demite | pronto, desligado (`jobs_follow_use`) |
+| o demitido fica contado e os movimentos sentem | pronto, desligado (`lost_living`, DEP1) |
+| um país assusta o outro | existe pela dívida e pela média do mundo; pela mercadoria, quase nada |
+
+**Medido: com pânico imposto e as três chaves, a demissão aparece, mas dura menos de um ano.** Perfil `rd1`, as três
+confianças a −1000 em outubro de 1929 por um mês, uma rodada por caso. Demitidos por 100 pessoas dos ofícios da
+cidade (`lost_living`) e emprego deles (julho de 1929 = 100):
+
+| | julho de 1930 | julho de 1931 | emprego em 1930 | a mesma rodada sem pânico, 1930 | com pânico e sem `jobs_follow_use`, 1930 |
+|---|---:|---:|---:|---:|---:|
+| EUA | 4,1 | 0,3 | 96 | 0,5 | 0,2 |
+| Alemanha | 6,3 | 0,4 | 93 | 0,9 | 0,1 |
+| Reino Unido | 6,5 | 0,0 | 93 | 0,2 | 0,0 |
+| França | 5,1 | 0,1 | 94 | 0,4 | 0,1 |
+| Itália | 4,6 | 0,1 | 95 | 0,0 | 0,1 |
+| Japão | 4,6 | 0,1 | 95 | 0,1 | 0,0 |
+| Brasil | 7,8 | 0,2 | 88 | 1,4 | 0,4 |
+| China | 1,8 | 0,0 | 98 | 0,1 | 0,1 |
+
+- **Sem `jobs_follow_use` a DEP1 continua muda** mesmo no pânico. A bolsa sozinha não basta: precisa dela.
+- **Falta a duração.** Em 1931 as vagas já voltaram, com a confiança da família ainda no fundo; na história o
+  desemprego subiu até 1932–33. Não investiguei por que voltam tão cedo. É a pergunta da etapa 3 da DM1.
+
+### Ensaio fora do jogo
+
+Um programa à parte leu o lucro mensal do jogo (rd1, 1926 a 1950, sete países) e fez só os passos 1 a 6, **sem
+devolver nada à economia**. As forças são valores de desenho, escolhidos numa grade, sem fonte.
+
+- **A bolha nasce e estoura sozinha**, sem queda do lucro e sem data. A queda vai de 46 % a 85 %, conforme a força; a do índice Dow
+  Jones foi de 89 %, de setembro de 1929 a julho de 1932 (Fed History).
+- **Começando 1925 sem esperança, ela vem tarde:** o pico dos EUA cai entre 1934 e 1942, e o dos outros vai de 1933
+  a 1947. Em alguns países não há bolha antes de 1950.
+- **Começando com a esperança de quem já viu a bolsa subir 20 % a 30 % ao ano**, e com a força mais alta da grade,
+  o pico cai entre o fim de 1928 e meados de 1929 em cinco dos sete países, quase ao mesmo tempo porque
+  começam iguais.
+- **A data depende muito da força escolhida:** com a mais fraca, o pico dos EUA fica em 1942 em qualquer começo.
+  Por isso o ensaio mostra que o mecanismo é possível, não que 1929 sai dele.
+
+### Custo e tela
+
+- **Save 88:** três números por país (preço sobre o valor, esperança, empréstimo). Conta minha: cerca de 2 KB em
+  2 MB, e tempo desprezível por ser uma conta mensal por país. Os dois serão medidos.
+- **Para a tela:** preço sobre o valor, alta em doze meses, quanto foi comprado a crédito e a perda do mês em cada
+  confiança. O jogador vê a bolha antes de ela estourar.
+- **O que o jogador pode fazer:** subir o juro, que já existe. Um limite legal de compra a crédito fica para depois.
+
+### Decisões
+
+**BL1. De onde vem o otimismo de 1925?**
+
+| | O que entra | A favor | Contra |
+|---|---|---|---|
+| **A** | tudo começa em zero | nenhuma condição posta à mão | a crise vem nos anos 30 ou 40, quando vem |
+| **B** (recomendada) | cada país com bolsa começa 1925 com a alta que ela teve em 1924, com fonte | é dado de partida, como a dívida e o tesouro; a queda continua sem data e o jogador pode evitá-la | precisa de fonte que possa ir para o repositório; pode não bastar para 1928–31 |
+| **C** | A ou B, e a força ajustada até a crise cair em 1928–31 | acerta a data | força a história pelo número; contra a regra de não calibrar pelo placar |
+
+**BL2. Quem perde quando a bolsa cai?**
+
+| | Quem | Efeito |
+|---|---|---|
+| **A** | só o investidor | a obra para e a família só sente pelo emprego; não medido em separado |
+| **B** (recomendada) | o investidor, o banco pelo que emprestou e a família na parte que tem ação | é o caminho de 1929; falta fonte para a parte das famílias com ação |
+
+**Como se mede depois**, com `tools/bench/cases.py`: quantos países entram em crise por década de 1925 a 2025, com
+que condições, quantos entre 1928 e 1931, e se há queda de bolsa sem Depressão, como em 1987.
+
 ## Decisões do dono
 
 Todas decididas em 2026-11-16, como recomendado:
