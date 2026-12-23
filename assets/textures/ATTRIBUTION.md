@@ -6,10 +6,11 @@ Grain of the paper and of the folder's card, embedded in the game
 [ambientCG](https://ambientcg.com), released under
 [CC0 1.0](https://docs.ambientcg.com/license/): no credit is required, given here all the same.
 
-| File | Use | Made from |
-|---|---|---|
-| paper.png | Sheets and slips | [Paper001](https://ambientcg.com/view?id=Paper001) (grain), [Paper003](https://ambientcg.com/view?id=Paper003) (soft folds) |
-| card.png | The manila card | [Paper006](https://ambientcg.com/view?id=Paper006) (fibres), [Paper003](https://ambientcg.com/view?id=Paper003) |
+| Material | Address | Licence | Used in |
+|---|---|---|---|
+| Paper001 | https://ambientcg.com/view?id=Paper001 | CC0 1.0 | `paper.png`, the grain of sheets and slips |
+| Paper003 | https://ambientcg.com/view?id=Paper003 | CC0 1.0 | `paper.png` and `card.png`, the soft folds |
+| Paper006 | https://ambientcg.com/view?id=Paper006 | CC0 1.0 | `card.png`, the fibres of the manila card |
 
 Each is a grey tile of 512 × 512 that repeats without a seam. Grey 128 leaves the colour under it
 as it is; darker and lighter greys shade it.
