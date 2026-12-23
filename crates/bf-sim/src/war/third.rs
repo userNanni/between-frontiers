@@ -9,7 +9,11 @@ use laplace_schelling::{Date, Fixed};
 use serde::{Deserialize, Serialize};
 
 use crate::game::GameWorld;
-use crate::treaty::{BreachCause, DutyKind};
+use crate::treaty::{BreachCause, Duty, DutyKind};
+
+/// The `agreement` of a call or a breach that comes from the bond between a subject and its
+/// overlord (`Switches::overlord_defends`) and not from an agreement in force.
+pub const BOND: u32 = u32::MAX;
 
 /// The side of a war a third party is called to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,7 +58,22 @@ pub struct Entry {
 /// only: defence comes before offence. A neutrality toward one side bars joining against it.
 pub fn who_would_join(world: &GameWorld, attacker: &str, attacked: &str) -> Vec<Entry> {
     let t = &world.treaties;
-    let duties = t.duties(attacker, attacked);
+    let mut duties = t.duties(attacker, attacked);
+    // The overlord defends its subject, unless an agreement in force already calls it.
+    if let Some(party) = overlord_called(world, attacker, attacked)
+        && !duties.iter().any(|d| {
+            d.kind == DutyKind::JoinDefender
+                && d.party == party
+                && !t.suspended(d.agreement, usize::from(d.clause), &party)
+        })
+    {
+        duties.push(Duty {
+            agreement: BOND,
+            clause: 0,
+            party,
+            kind: DutyKind::JoinDefender,
+        });
+    }
     // Neutralities: the party may not join against the partner (the receiver of the clause).
     let neutral_toward = |party: &str| -> (bool, bool) {
         let mut toward = (false, false); // (attacker, attacked)
@@ -102,6 +121,22 @@ pub fn who_would_join(world: &GameWorld, attacker: &str, attacked: &str) -> Vec<
             }
         })
         .collect()
+}
+
+/// The overlord that owes `attacked` defence against `attacker`. None against itself, nor against
+/// another of its own subjects: it does not go to war with one to defend the other.
+fn overlord_called(world: &GameWorld, attacker: &str, attacked: &str) -> Option<String> {
+    world.borders.defence.as_ref()?;
+    let (a, b) = (market(world, attacker)?, market(world, attacked)?);
+    let lord = world.borders.defended(usize::from(b))?.overlord;
+    let same = world
+        .borders
+        .defended(usize::from(a))
+        .is_some_and(|s| s.overlord == lord);
+    if lord == a || same {
+        return None;
+    }
+    tag(world, lord)
 }
 
 fn tag(world: &GameWorld, market: u16) -> Option<String> {
@@ -164,6 +199,19 @@ pub fn betray(world: &mut GameWorld, call: &Call, date: Date) -> Option<u32> {
         return None;
     }
     let value = forces_cost_year(world, call.party);
+    if call.agreement == BOND {
+        // The subject left alone is the one harmed.
+        let w = world.war.conflicts.wars.iter().find(|w| w.id == call.war)?;
+        let subject = w.side_b.first().and_then(|&m| tag(world, m))?;
+        return world.treaties.record_broken_bond(
+            BOND,
+            &by,
+            subject,
+            value,
+            date,
+            BreachCause::CallUnanswered { war: call.war },
+        );
+    }
     world.treaties.record_breach(
         call.agreement,
         call.clause as usize,

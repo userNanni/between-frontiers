@@ -216,6 +216,7 @@ agreements-in-force = In force ({ $n })
 agreements-none = No agreement in force.
 agreements-in-play = Agreement of { $year }
 treaty-in-play = Agreement signed in play
+treaty-overlord_defence = Defence owed to the subject
 agreements-parties = { $a } with { $b }, signed in { $year }
 agreements-term = term of { $years } years, until { $end }
 agreements-term-none = no term

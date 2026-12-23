@@ -187,9 +187,36 @@ pub struct BordersState {
     /// Overlord of every country, by country index; filled from the scenario at the first
     /// operation (until then [`BorderRules::subjects`] holds it).
     pub subjects: Vec<Option<Subject>>,
+    /// The overlords that defend their subjects (`Switches::overlord_defends`): a rule set when
+    /// the campaign starts or loads, neither saved nor hashed.
+    #[serde(skip)]
+    pub defence: Option<Arc<OverlordDefence>>,
+}
+
+/// Which subjects the overlord defends: by the grade of the bond, whatever paper stands behind it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OverlordDefence {
+    /// The grades whose bundle (`data/diplomacy/clauses.ron`) holds a defence the overlord gives.
+    pub grades: Vec<SubjectKind>,
+    /// The bonds of the start date, read while no border operation has run.
+    pub start: Vec<Option<Subject>>,
 }
 
 impl BordersState {
+    /// The bond of country `c` today, when its overlord owes it defence.
+    pub fn defended(&self, c: usize) -> Option<&Subject> {
+        let d = self.defence.as_deref()?;
+        let bonds = if self.subjects.is_empty() {
+            &d.start
+        } else {
+            &self.subjects
+        };
+        bonds
+            .get(c)?
+            .as_ref()
+            .filter(|s| d.grades.contains(&s.kind))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.pending.is_empty() && self.changes.is_empty() && self.refused.is_empty()
     }

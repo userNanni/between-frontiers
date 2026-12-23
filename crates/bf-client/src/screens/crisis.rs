@@ -680,6 +680,18 @@ fn casus_belli(ui: &mut Ui, i18n: &I18n, w: &crate::crisis_view::DraftWeighing) 
     }
 }
 
+/// An agreement by its name and year; the bond of a subject (year 0) by its name alone.
+fn agreement_text(i18n: &I18n, key: &str, signed: i32) -> String {
+    let name = super::ledger::treaty_name(i18n, key);
+    if signed == 0 {
+        return name;
+    }
+    i18n.tr_args(
+        "crisis-agreement",
+        &[("name", arg(name)), ("year", arg(signed.to_string()))],
+    )
+}
+
 fn third_parties(ui: &mut Ui, i18n: &I18n, l: &CrisisLine) {
     use bf_sim::treaty::DutyKind;
     let Some(joiners) = &l.joiners else {
@@ -691,13 +703,7 @@ fn third_parties(ui: &mut Ui, i18n: &I18n, l: &CrisisLine) {
         return;
     }
     for j in joiners {
-        let agreement = i18n.tr_args(
-            "crisis-agreement",
-            &[
-                ("name", arg(super::ledger::treaty_name(i18n, &j.agreement))),
-                ("year", arg(j.signed.to_string())),
-            ],
-        );
+        let agreement = agreement_text(i18n, &j.agreement, j.signed);
         let kind = match j.kind {
             DutyKind::JoinDefender => "crisis-duty-defend",
             DutyKind::JoinAttacker => "crisis-duty-attack",
@@ -754,13 +760,7 @@ pub fn show_call(
             "call-by",
             &[(
                 "agreement",
-                arg(i18n.tr_args(
-                    "crisis-agreement",
-                    &[
-                        ("name", arg(super::ledger::treaty_name(i18n, &c.agreement))),
-                        ("year", arg(c.signed.to_string())),
-                    ],
-                )),
+                arg(agreement_text(i18n, &c.agreement, c.signed)),
             )],
         ),
     );

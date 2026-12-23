@@ -1944,6 +1944,8 @@ pub struct Rules {
     /// Map, catalogue of countries and scenario the border operations read; without them border
     /// commands wait in the queue.
     pub borders: Option<Arc<crate::borders::BorderRules>>,
+    /// Which subjects their overlord defends (`Switches::overlord_defends`); `None` off.
+    pub overlord_defends: Option<Arc<crate::borders::OverlordDefence>>,
     /// Rules of influence (`data/diplomacy/influence.ron`); without them nobody holds any.
     pub influence: Option<Arc<crate::influence::InfluenceSetup>>,
     /// The unit catalogue and how the forces sit in peace; without them no forces run.
@@ -2720,6 +2722,11 @@ pub struct Switches {
     /// of each year leaves the schools faster or slower by that share, and an army without a
     /// recorded tradition founds one. Off: the schooling runs by the rule, at no cost.
     pub officer_school: bool,
+    /// The overlord defends its subject (`docs/treaties.pt-BR.md`, section 7): when the bundle of
+    /// the subject's grade holds a defence given by the overlord, a war or a demand against the
+    /// subject calls the overlord in, as a defence agreement would. Read from the bond of the
+    /// day, so it ends with it. Needs `crisis`. Off: the overlord of 1925 is never called.
+    pub overlord_defends: bool,
     /// The record of each line of the ledger of debts between governments (`treaty::Ledger`,
     /// docs/treaties.pt-BR.md): what was paid and written off, and a line that ends stays in
     /// `Ledger::closed`. Off, a line that ends leaves the ledger and nothing is recorded.
@@ -3068,6 +3075,7 @@ impl Switches {
         "occupied_works",
         "occupier_works",
         "officer_school",
+        "overlord_defends",
         "own_input_fix",
         "own_plot_is_work",
         "payments_settle",
@@ -3230,6 +3238,7 @@ impl Switches {
             "launcher_range" => self.launcher_range = true,
             "law_by_years" => self.law_by_years = true,
             "officer_school" => self.officer_school = true,
+            "overlord_defends" => self.overlord_defends = true,
             "ledger_record" => self.ledger_record = true,
             "lost_territory" => self.lost_territory = true,
             "market_stock" => self.market_stock = true,
@@ -3362,6 +3371,8 @@ pub fn schedule_with_diag(
     let mut s = Schedule::new(threads);
     s.add(Census);
     if let Some(Rules {
+        // Read by the world itself (`Session::new`), not by a system.
+        overlord_defends: _,
         catalogue: cat,
         tree,
         politics,
@@ -3975,7 +3986,7 @@ impl Session {
 
     /// [`Session::new`] with the diagnostics of capital across borders a study asks for.
     pub fn new_with_diag(
-        world: GameWorld,
+        mut world: GameWorld,
         seed: u64,
         start: Date,
         threads: usize,
@@ -3985,6 +3996,9 @@ impl Session {
         let catalog = rules.as_ref().map(crate::save_format::CatalogKeys::of);
         let works = rules.as_ref().map(WorkRules::of);
         let fronts = rules.as_ref().and_then(FrontsTransit::of);
+        if let Some(r) = &rules {
+            world.borders.defence = r.overlord_defends.clone();
+        }
         Self {
             sim: Simulation::new(world, seed, start, schedule_with_diag(threads, rules, diag)),
             earlier: Vec::new(),
@@ -4155,6 +4169,10 @@ impl Session {
         let catalog = rules.as_ref().map(crate::save_format::CatalogKeys::of);
         let works = rules.as_ref().map(WorkRules::of);
         let fronts = rules.as_ref().and_then(FrontsTransit::of);
+        // A rule, not state: a save of before the switch takes it up on the bonds it holds.
+        if let Some(r) = &rules {
+            world.borders.defence = r.overlord_defends.clone();
+        }
         let mut sim = Simulation::resume(
             world,
             file.header.seed,
