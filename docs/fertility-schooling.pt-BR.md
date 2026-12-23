@@ -1,0 +1,184 @@
+# Natalidade e escola
+
+Pergunta: a queda de nascimentos do jogo acompanha a escolaridade no ritmo das fontes?
+
+**Resposta curta.** No total, sim: entre 1950 e 2015 os nascimentos caem quase o mesmo por ponto de
+alfabetização no jogo e no mundo. Mas o jogo põe na escola quase toda a causa. Abrir escola derruba
+a natalidade cerca de **três vezes** mais do que nas fontes que separam o efeito da escola do resto.
+O erro aparece em dois lugares: na África, onde o jogo cai cedo demais, e em toda regra nova que
+abre escola, que tira gente demais do mundo.
+
+Estudo em documento: nenhuma regra e nenhum número do jogo mudou. A regra de hoje está em
+[population.pt-BR.md](population.pt-BR.md), "Fecundidade".
+
+## Como foi medido
+
+- **Unidade:** filhos por mulher (TFR) por **ponto percentual de alfabetização adulta**. 0,08 quer
+  dizer que 10 pontos a mais de alfabetização vêm com 0,8 filho a menos.
+- **Mundo:** `data/history/` (`fertility.csv`, `literacy.csv`, `vital.csv`, `maddison.csv`,
+  `population.csv`; licenças em `data/history/SOURCES.md`). Os países de hoje foram juntados nos
+  territórios de 1925 do jogo com `tools/history/mapping.csv`, com peso pela população. O território
+  só entra se os países com dado somam 80 % da gente dele. Falha de até 24 anos entre duas medidas
+  de alfabetização é preenchida em linha reta; nas pontas vale a medida mais próxima, até 6 anos.
+- **Jogo:** rodadas guardadas, perfil `rd1` com `schools_on_account` ligada. O período
+  1950–1984 é a média de 5 sementes de 60 anos. Os períodos que vão a 2015 e a tabela de nível saem
+  de **uma rodada só** de 101 anos, de um binário anterior: não dá para dizer quanto do número é
+  acaso.
+- **Total** é a soma da queda de filhos dividida pela soma da alta da alfabetização, com peso pela
+  população do jogo. **Mediana** é entre territórios em que a alfabetização subiu 8 pontos ou mais.
+
+## 1. O ritmo total está perto do real
+
+| Período | Territórios | Total, mundo | Total, jogo | Mediana, mundo | Mediana, jogo | Quem mais pesa |
+|---|---:|---:|---:|---:|---:|---|
+| 1950–1984 | 38 | 0,089 | 0,083 | 0,066 | **0,137** | China, 40 % da gente: 0,152 no mundo, 0,079 no jogo |
+| 1975–2015 | 26 | 0,109 | 0,106 | 0,116 | 0,117 | Raj, 51 %: 0,096 e 0,098 |
+| 1950–2015 | 54 | 0,074 | 0,089 | 0,072 | 0,097 | China, 39 %: 0,086 e 0,085 |
+
+O total de 1950–1984 engana: sem a China e o Raj ele é 0,059 no mundo e **0,119** no jogo. A China
+real caiu mais do que a escola explica, por política de natalidade, e isso esconde que o resto cai
+depressa demais no jogo. Em 1950–2015, sem os mesmos dois: 0,066 e 0,107.
+
+### Por grupo, 1950–2015
+
+| Grupo | n | Total, mundo | Total, jogo | Mediana, mundo | Mediana, jogo | Quem mais pesa (parte do grupo) |
+|---|---:|---:|---:|---:|---:|---|
+| Ásia oriental | 3 | 0,086 | 0,085 | 0,086 | 0,085 | China (99 %): 0,086 e 0,085 |
+| Ásia do sul | 4 | 0,065 | 0,075 | 0,063 | 0,059 | Raj (97 %): 0,065 e 0,075 |
+| Sudeste asiático | 3 | 0,052 | 0,100 | 0,120 | 0,118 | Índias Holandesas (68 %): 0,036 e 0,090 |
+| Oriente Médio e norte da África | 10 | 0,064 | 0,084 | 0,060 | 0,077 | Egito (30 %): 0,072 e 0,094 |
+| África subsaariana | 5 | 0,032 | **0,080** | 0,028 | **0,081** | Etiópia (29 %): 0,043 e 0,048 |
+| América Latina | 20 | 0,104 | 0,133 | 0,100 | 0,136 | Brasil (33 %): 0,098 e 0,137 |
+| Europa ocidental | 4 | 0,077 | 0,157 | 0,066 | 0,156 | Itália (50 %): 0,102 e 0,159 |
+| Europa oriental | 3 | 0,067 | 0,157 | 0,068 | 0,158 | Romênia (73 %): 0,068 e 0,158 |
+| Oceania (colônias) | 2 | 0,040 | 0,071 | 0,153 | 0,147 | colônias da Austrália (89 %): 0,035 e 0,067 |
+
+Na Europa o motivo é outro. São os poucos países em que a alfabetização ainda subia, e o jogo os
+deixa em 1950 com filhos demais: 4,18 por mulher na Europa ocidental desta tabela, contra 2,57. A
+queda que já tinha acontecido na história acontece depois no jogo, e por isso parece mais íngreme.
+
+### O nível: filhos por mulher, todos os territórios com dado de fecundidade (95)
+
+| Grupo | 1950, mundo / jogo | 1984, mundo / jogo | 2015, mundo / jogo | Quem mais pesa na distância em 2015 |
+|---|---:|---:|---:|---|
+| Mundo | 4,95 / 5,20 | 3,66 / 3,70 | 2,52 / 2,26 | China, +1,48 (31 %) |
+| África subsaariana | 6,32 / 6,37 | 6,15 / **4,47** | 4,56 / **2,09** | colônias britânicas, −2,63 (66 %) |
+| Ásia oriental | 5,53 / 5,41 | 2,50 / 4,01 | 1,63 / 2,97 | China, +1,48 (95 %) |
+| Ásia do sul | 5,91 / 6,01 | 4,88 / 4,53 | 2,55 / 2,51 | Afeganistão, −2,79 (66 %) |
+| América Latina | 5,89 / 5,85 | 3,82 / 2,77 | 2,07 / 1,76 | México, −0,39 (24 %) |
+| Oriente Médio e norte da África | 6,85 / 6,42 | 5,54 / 5,37 | 2,92 / 1,95 | Egito, −1,74 (44 %) |
+
+A mediana da distância entre os 95 territórios é −0,02 em 1950, −0,31 em 1984 e −0,02 em 2015. A
+média do mundo fecha porque a China (filhos demais) compensa a África (filhos de menos). Na China a
+diferença é política de Estado e não é meta.
+
+## 2. O efeito só da escola é forte demais
+
+### No jogo
+
+Medido com pares de rodadas iguais, com e sem `schools_on_account`, 5 sementes, lidos em 1984. Entram
+os 45 territórios (de 96) em que a regra subiu a alfabetização 2 pontos ou mais em 1964 e em 1984.
+
+| Filhos a menos por ponto | Total | Mediana |
+|---|---:|---:|
+| de alfabetização de 1984, no mesmo ano | 0,085 | 0,081 |
+| de alfabetização de 1964 (as mães de 1984) | 0,116 | 0,114 |
+| de escolaridade das **mulheres**, com o atraso da regra | – | 0,071 |
+
+Quem mais pesa nessa queda é a África do Sul, com 10 %. Os dois casos que deram origem à pergunta
+(Argentina 0,12 e Espanha 0,11) estão dentro do que a regra faz em toda parte.
+
+Por onde passa a queda desses 45 (conta sobre a curva do jogo, trocando um termo por vez):
+
+| Caminho | Filhos por mulher | Parte |
+|---|---:|---:|
+| escolaridade das mães, direto | −0,43 | 71 % |
+| contracepção, que alcança quem foi à escola | −0,14 | 23 % |
+| sobrevivência das crianças | −0,09 | 14 % |
+| conforto e trabalho fora do campo (a renda) | +0,01 | −1 % |
+| resto (médias de estados, fome de terra) | +0,04 | −7 % |
+| **total** | **−0,61** | 100 % |
+
+A mortalidade infantil e a renda explicam pouco: o efeito é direto.
+
+### Nas fontes
+
+| Fonte | O que mede | Filhos a menos por ponto |
+|---|---|---:|
+| Drèze e Murthi, distritos da Índia, 1981–91, tab. 3 | alfabetização feminina 15+, com efeito fixo de distrito, sem descontar a mortalidade infantil | 0,022 |
+| Os mesmos, tab. 5 | descontando a mortalidade infantil | 0,020 |
+| Mohanty e outros (2016), 1991–2011, tab. 4, modelo 1 | mudança da alfabetização feminina, descontando mortalidade até 5 anos e pobreza | 0,021 |
+| Os mesmos, modelo 3 | também com os níveis de partida | 0,029–0,030 |
+| Bongaarts (2010), 30 países da África subsaariana | mulher sem escola 6,3 filhos; com secundário ou mais, 3,4 | ≤ 0,029 |
+| DHS, *Comparative Reports* 3 | a mesma diferença: 3,1 filhos na média da América Latina e Caribe; 1,0 a 3,2 na África subsaariana; 0,2 a 2,3 na Ásia | ≤ 0,031 (média da América Latina) |
+
+As duas últimas linhas são teto, por conta deste estudo: levar 100 % das mulheres de nenhuma escola
+ao **secundário** é muito mais do que alfabetizar, e a diferença entre grupos inclui renda e lugar.
+
+A linha comparável do jogo é a das mulheres: **0,071 contra 0,020 a 0,030**, de 2,4 a 3,6 vezes. O
+0,07 lembrado de memória no pedido é a ordem de grandeza da **comparação entre países** (0,05 a 0,06
+nos mesmos dados), que mistura a escola com tudo que anda junto com ela.
+
+**O que falta à escola está no tempo.** Drèze e Murthi acham 0,5 filho a menos em dez anos em todos
+os distritos, que nenhuma causa medida explica (0,35 descontando a mortalidade infantil); Mohanty e outros, 0,5 em vinte anos. O jogo não
+tem esse termo. A difusão pela língua que já existe (peso 0,10) desconta a média do mundo: distribui
+a queda entre os povos e não a adianta para todos.
+
+### Limites
+
+- As fontes com controle são da Índia. Um distrito também recebe o costume do vizinho, e o efeito da
+  escola sobre o país inteiro pode ser maior do que 0,03. Não achei medida desse excedente.
+- O jogo usa a alfabetização de 20 anos antes; as fontes, a do mesmo ano.
+- Murtin (2013), só o resumo lido, aponta a escola primária como a causa mais firme da transição
+  desde 1870, à frente de renda e mortalidade. Isso apoia a escola como causa principal no longo
+  prazo, e é o argumento contra baixar demais o peso.
+- Regressão com efeito fixo nos mesmos territórios e anos, 1950–2015 (605 observações), sem outra
+  variável: 0,034 ± 0,007 no mundo e 0,054 ± 0,007 no jogo. Com expectativa de vida e renda, 0,020 ±
+  0,009 no mundo; no jogo, 0,004 ± 0,009, porque lá a expectativa de vida anda junto com a escola e
+  a regressão não separa as duas. Por isso o efeito do jogo sai dos pares de rodadas.
+
+## 3. O que isso custa hoje
+
+Com `schools_on_account`, o mundo de 1984 tem **64,5 milhões de pessoas a menos** (1,2 %; entre 1,15 %
+e 1,37 % nas 5 sementes). A mediana dos países é −0,2 %. Quem mais pesa é o México, −7,6 milhões
+(−11 %); no Peru são −22 %, na Colômbia −16 %, em Portugal −14 %. Se a escola pesasse como nas
+fontes, a perda seria perto de um terço disso (conta, não medida).
+
+## 4. Decisão
+
+| | O que faz | A favor | Contra |
+|---|---|---|---|
+| **NE1-A** | Deixa como está e anota | O total do mundo fecha; nada a recalibrar | A África segue caindo cedo, e toda regra que abre escola continua tirando gente demais |
+| **NE1-B** (recomendada) | Passa parte do peso da escola para um termo de **difusão da transição**: a queda se espalha conforme mais povos já passaram por ela. Chave própria, desligada | Segue as fontes nos dois lados: escola em 0,02 a 0,03 e a queda comum no tempo. Sai do estado do mundo, sem data escrita no código | Recalibra a natalidade; pede rodadas de 100 anos com várias sementes |
+| **NE1-C** | Só baixa o peso da escola | Uma constante | Quebra o total, que hoje fecha: o mundo ficaria com filhos demais |
+
+Se for a B:
+
+- O peso da escola iria de 0,57 para perto de **0,2** (conta: 0,57 × 0,020 a 0,030 ÷ 0,071 dá 0,16 a
+  0,24, supondo que os outros caminhos encolham junto). A faixa vem das fontes, não do placar.
+- Medir com a chave ligada e desligada: o efeito da escola nos mesmos pares, o total e a mediana por
+  grupo das tabelas acima e a população do mundo.
+- China e outras políticas de natalidade continuam dependência política, não meta.
+- **Risco a olhar primeiro:** a difusão pode adiantar ainda mais a África, onde o jogo já cai cedo.
+  O termo só serve se o atraso de quem está longe da fronteira da transição for grande o bastante.
+- **Tela:** o termo entra na decomposição que a tela de População já mostra ("por que nascem tantos
+  aqui"), como mais uma linha.
+
+O começo tardio da queda na URSS (6,1 filhos em 1950 contra 3,1), na Romênia e na Espanha é outro
+problema, de ponto de partida, e a NE1 não o resolve.
+
+## Fontes
+
+- Drèze, J.; Murthi, M. *Fertility, Education and Development: Further Evidence from India*. LSE.
+  <http://eprints.lse.ac.uk/6663/1/Fertility,_Education_and_Development.pdf>
+- Mohanty, S. K. e outros (2016). "Distal determinants of fertility decline: Evidence from 640 Indian
+  districts". *Demographic Research* 34, art. 13.
+  <https://www.demographic-research.org/volumes/vol34/13/34-13.pdf>
+- Bongaarts, J. (2010). "The causes of educational differences in fertility in Sub-Saharan Africa".
+  *Vienna Yearbook of Population Research* 8: 31–50. <https://hw.oeaw.ac.at/0xc1aa5576%200x0024fc3f.pdf>
+- MEASURE DHS+, *Comparative Reports* 3, ORC Macro. <https://dhsprogram.com/pubs/pdf/CR3/cr3.pdf>
+- Murtin, F. (2013). "Long-Term Determinants of the Demographic Transition, 1870–2000". *Review of
+  Economics and Statistics* 95(2): 617–631 (só o resumo).
+  <https://ideas.repec.org/a/tpr/restat/v95y2013i2p617-631.html>
+
+Os números destas fontes são só citados; nenhum entrou em `data/`.
