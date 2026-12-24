@@ -1,0 +1,97 @@
+//! The war window warns of the rationing of ammunition (`depot_ammunition`) and says where the
+//! depot is, only while it is rationed, and fits in both languages. Its own binary: only a
+//! process alone may write `BF_RULES`.
+
+use bf_client::app::Transition;
+use bf_client::saves;
+use egui_kittest::kittest::Queryable;
+
+mod common;
+use common::layout::*;
+#[path = "common/war_rules.rs"]
+mod war_rules;
+
+type H = egui_kittest::Harness<'static, bf_client::App>;
+
+fn has(h: &H, part: &str) -> bool {
+    h.query_all(egui_kittest::kittest::by().label_contains(part))
+        .next()
+        .is_some()
+}
+
+/// The war window of the session's save, open.
+fn open(session: &bf_sim::game::Session, locale: &str, name: &str) -> (H, std::path::PathBuf) {
+    let user = std::env::temp_dir().join(format!("bf-ammo-{name}-{locale}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&user);
+    let date = session.clock().date;
+    let mut save = saves::create(&user.join("saves"), "Munição", 1925, date).unwrap();
+    save.meta.player = Some(war_rules::TAG.into());
+    std::fs::write(
+        save.dir.join(saves::WORLD_FILE),
+        session.save("test", "ammunition").unwrap(),
+    )
+    .unwrap();
+    saves::write(&save).unwrap();
+    let mut h = app(user.clone(), locale, egui::vec2(1600.0, 900.0));
+    h.run_steps(4);
+    let ctx = h.ctx.clone();
+    h.state_mut().apply(Transition::Game(save), &ctx);
+    h.run_steps(4);
+    h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::W);
+    h.run_steps(4);
+    (h, user)
+}
+
+#[test]
+fn the_war_window_warns_of_the_rationing() {
+    // SAFETY: the only test of this binary; nothing else reads the environment meanwhile.
+    unsafe { std::env::set_var("BF_RULES", war_rules::ON) };
+    let mut session = war_rules::at_war(war_rules::ON);
+    let mut failures = Vec::new();
+    for (locale, support, warning, place) in [
+        (
+            "pt-BR",
+            "Apoio à guerra",
+            "Munição racionada: a frente recebe",
+            "Governo, aba Forças (G",
+        ),
+        (
+            "en",
+            "Support for the war",
+            "Ammunition rationed: the front gets",
+            "Government, Forces tab (G",
+        ),
+    ] {
+        // Little in the depot and a market that delivers half: rationed.
+        war_rules::ammunition(&mut session, 400, 550);
+        let (mut h, user) = open(&session, locale, "short");
+        for part in [support, warning, place] {
+            if !has(&h, part) {
+                failures.push(format!("{locale}: no \"{part}\""));
+            }
+        }
+        for (w, hh) in [(1280.0, 720.0), (1920.0, 1080.0)] {
+            h.set_size(egui::vec2(w, hh));
+            h.run_steps(4);
+            let case = format!("{locale} {w}×{hh} ammunition");
+            // As the war window's other tests (`war_end_layout`): it lies over the HUD, whose
+            // panels and texts under it do not count.
+            failures.extend(check(&h, &case).into_iter().filter(|f| {
+                !(f.contains(" cut to ")
+                    || f.contains(" out of country-")
+                    || f.contains(" out of time "))
+            }));
+        }
+        drop(h);
+        let _ = std::fs::remove_dir_all(&user);
+        // The market delivers it all: no warning.
+        war_rules::ammunition(&mut session, 4000, 1000);
+        let (h, user) = open(&session, locale, "full");
+        if !has(&h, support) || has(&h, warning) {
+            failures.push(format!("{locale}: a warning without rationing"));
+        }
+        drop(h);
+        let _ = std::fs::remove_dir_all(&user);
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

@@ -283,3 +283,50 @@ fn the_starting_rule() {
         }
     }
 }
+
+/// Each milestone's months ahead of or behind history, the conditions with the value now, and
+/// the month an entry closes unfinished.
+#[test]
+fn the_months_and_the_conditions() {
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let p = data.politics.as_ref().expect("politics");
+    let mut world = data.new_world();
+    let f = file();
+    let at = f
+        .entries
+        .iter()
+        .position(|e| e.key == "revisionist_rise")
+        .expect("Germany's entry");
+    let mut entries: Vec<EntryState> = f
+        .entries
+        .iter()
+        .map(|e| EntryState {
+            milestones: vec![None; e.milestones.len()],
+            ..EntryState::default()
+        })
+        .collect();
+    entries[at].opened = Some((1930, 1, 8));
+    entries[at].milestones[0] = Some((1932, 4, 8));
+    entries[at].milestones[1] = Some((1933, 8, 8));
+    world.history_entries = EntriesState { entries };
+    let read = |w: &bf_sim::game::GameWorld| {
+        let date = Date::new(1935, 3, 1);
+        bf_client::history_view::read_with(&f, w, Some(p), None, None, "GER", date).expect("view")
+    };
+    let v = read(&world);
+    let e = &v.entries[0];
+    let months: Vec<_> = e.milestones[..3]
+        .iter()
+        .map(|m| m.months_late(v.month))
+        .collect();
+    // February 1933, May 1933 and July 1933 in history; the last has not come by March 1935.
+    assert_eq!(months, vec![Some(-10), Some(3), Some(20)]);
+    assert_eq!(e.enter.len(), 1);
+    assert_eq!(e.enter[0].limit(), Some((150, false)));
+    assert!(e.enter[0].reading.now.is_some());
+    assert_eq!(e.milestones[2].when.len(), 1);
+    // The window ends in 1938, and the entry waits two years more.
+    assert_eq!(e.closes(), (1941, 1));
+    world.history_entries.entries[at].failing_since = Some((1934, 6, 8));
+    assert_eq!(read(&world).entries[0].closes(), (1937, 6));
+}

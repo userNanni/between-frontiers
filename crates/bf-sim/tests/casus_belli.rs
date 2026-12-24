@@ -10,7 +10,7 @@ use bf_sim::data::GameData;
 use bf_sim::game::GameWorld;
 use bf_sim::history_entries::{EntriesFile, EntryState};
 use bf_sim::treaty::Proposal;
-use bf_sim::war::casus_belli::{CasusBelliSetup, Source, gather, month};
+use bf_sim::war::casus_belli::{CasusBelliSetup, Detail, Source, details, gather, month};
 use bf_sim::war::crisis::open_crisis;
 use laplace_schelling::{Date, Fixed};
 
@@ -158,6 +158,13 @@ fn an_entrys_war_milestone_is_a_casus_belli_until_reached() {
     assert!(gather(&setup, &w, at).is_empty());
     w.history_entries.entries[0].opened = Some((1931, 9, 1));
     assert_eq!(gather(&setup, &w, at), vec![(jap, chn, Source::Entry)]);
+    let milestone = Detail::Entry {
+        entry: 0,
+        milestone: 0,
+    };
+    assert_eq!(details(Some(&setup), &w, at, jap), vec![(chn, milestone)]);
+    assert!(details(Some(&setup), &w, at, chn).is_empty());
+    assert!(details(None, &w, at, jap).is_empty());
     // Reached: no more.
     w.history_entries.entries[0].milestones[0] = Some((1937, 7, 7));
     assert!(gather(&setup, &w, at).is_empty());
@@ -165,4 +172,37 @@ fn an_entrys_war_milestone_is_a_casus_belli_until_reached() {
     w.history_entries.entries[0].milestones[0] = None;
     w.history_entries.entries[0].closed = Some(((1936, 1, 1), false));
     assert!(gather(&setup, &w, at).is_empty());
+}
+
+/// The details a screen shows are the pairs the month gathers, each with its first source.
+#[test]
+fn the_details_are_what_the_month_gathers() {
+    let d = data(ON);
+    let rules = d.rules();
+    let setup = rules.casus_belli.as_deref().expect("on");
+    let w = d.new_world();
+    let at = Date::new(1926, 1, 1);
+    let mut all = Vec::new();
+    for by in 0..w.countries.len() as u16 {
+        for (to, detail) in details(Some(setup), &w, at, by) {
+            let source = match detail {
+                Detail::Cause => Source::Cause,
+                Detail::Claim { .. } => Source::Claim,
+                Detail::Entry { .. } => Source::Entry,
+            };
+            all.push((by, to, source));
+        }
+    }
+    all.dedup_by_key(|x| (x.0, x.1));
+    assert_eq!(all, gather(setup, &w, at));
+    // The Polish Corridor: to 1934, over the state Poland holds.
+    let (ger, pol) = (index(&w, "GER"), index(&w, "POL"));
+    let corridor = details(Some(setup), &w, at, ger)
+        .into_iter()
+        .find(|(to, _)| *to == pol);
+    let Some((_, Detail::Claim { until, states })) = corridor else {
+        panic!("no claim on Poland: {corridor:?}");
+    };
+    assert_eq!(until, Some(1934));
+    assert_eq!(states.len(), 1);
 }

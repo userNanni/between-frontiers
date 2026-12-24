@@ -25,10 +25,7 @@ forces-col-training = Training
 forces-called-up = { $unit } (reservists)
 forces-decision-hint = To mobilize the reserve, open Agendas and confirm the call-up. To disband units, pick a whole number and confirm.
 forces-umbrella-title = Nuclear umbrella
-forces-umbrella = { $country_article ->
-    [the] The { $country }
-   *[other] { $country }
-} defends you by agreement and has a tested weapon: in the balance of deterrence, its arsenal counts on your side.
+forces-umbrella = { ART($country, caps: 1) } defends you by agreement and has a tested weapon: in the balance of deterrence, its arsenal counts on your side.
 forces-umbrella-ai = Under an umbrella, the AI opens no nuclear programme and does not test the weapon.
 forces-disband = Disband…
 forces-disband-title = Disband: { $unit }
@@ -49,7 +46,7 @@ forces-by-class-here = Strength today
 forces-by-class-target = The law's target
 forces-by-class-age = Men per year of age
 forces-by-class-months = Service
-forces-by-class-months-value = { $months } months
+forces-by-class-months-value = { N($months, "month", "months") }
 forces-by-class-there = It is already at the law's size.
 forces-by-class-next = Next January: { $next } ({ $change }); at that pace, { $years ->
     [one] 1 January
@@ -78,13 +75,13 @@ forces-ammo-available = Available to the front, before transport
 forces-ammo-market = The market delivers
 forces-ammo-left = The depot covers what is missing for
 forces-ammo-alone = On the depot alone, the front fights for
-forces-ammo-weeks = { $weeks } weeks
+forces-ammo-weeks = { N($weeks, "week", "weeks") }
 forces-ammo-rationed = Ammunition rationed. The market and the depot cover { $share } of the order, before transport. Less than a week of combat is left in the depot.
 forces-ammo-empty = No ammunition in the depot: the front gets only what the market delivers, { $share } of what it asked for.
 forces-ammo-note = At last week's pace, with the men called up. On the way to the front, the route may still carry less.
 forces-depot-cap = Depot against its ceiling
 forces-depot-cap-value = { $held } of { $top }
-forces-depot-cap-weeks = { $held } of { $top } weeks of combat
+forces-depot-cap-weeks = { $held } of { N($top, "week", "weeks") } of combat
 forces-depot-cap-unused = { $held }, no formation uses it
 forces-depot-cap-note = At the ceiling the state stops buying the good for the depot, and the money stays in the Treasury. The ceiling follows the standing formations, without the called-up men; the one for ammunition also counts the called-up men and the reservists a mobilization would call today.
 forces-depot-cap-over = What is above the ceiling does not vanish: it leaves by wear and by the formations' use.
@@ -112,7 +109,7 @@ forces-domain-strategic = Strategic
 journal-group-forces = Armed forces
 journal-forces-title = Armed forces in peace
 journal-forces-mobilizing-title = Mobilization under way
-journal-forces-cause = The army in peace follows the men of service age and the conscription law. Mobilizing calls up the reserve, which reports over { $weeks } weeks and leaves work.
+journal-forces-cause = The army in peace follows the men of service age and the conscription law. Mobilizing calls up the reserve, which reports over { N($weeks, "week", "weeks") } and leaves work.
 journal-force-in-service = Men in service
 journal-force-reserve = Reserve still at home
 journal-force-reported = Reservists reported
@@ -180,7 +177,7 @@ orders-colonial-unit = { $unit } (colonial)
 orders-delivered = { $done } of { $ordered } delivered
 orders-raising = { $share } of the men have reported; their training comes after
 orders-building = { $share } of the equipment built; they join whole, at the end
-orders-weeks = delivered { $weeks } weeks after the order, expected { $month } { $year }
+orders-weeks = delivered { N($weeks, "week", "weeks") } after the order, expected { $month } { $year }
 orders-waiting = { $count ->
     [one] Stalled for { $weeks } week
    *[other] Stalled for { $weeks } weeks
@@ -224,8 +221,8 @@ orders-cost-build = To build, at this week's prices
 orders-cost-yearly = Every year once it serves
 orders-cost-yearly-share = { $money } ({ $share } of the military budget)
 orders-lead = Time to service
-orders-lead-land = { $weeks } weeks for the men to report, then { $training } of training
-orders-lead-build = { $weeks } weeks on the slipway or the line
+orders-lead-land = { N($weeks, "week", "weeks") } for the men to report, then { $training } of training
+orders-lead-build = { N($weeks, "week", "weeks") } on the slipway or the line
 orders-confirm = A large order: { $unit }, { $amount }. It costs { $build } to build and { $yearly } every year after.
 orders-confirm-yes = Place the order
 orders-confirm-no = Back
@@ -250,6 +247,9 @@ war-since-declared-on = Declared on us on { $date }, { $count ->
    *[other] { $weeks } weeks
 } ago.
 war-at-stake = At stake
+war-ammo-rationed = Ammunition rationed: the front gets { $share } of what it asks for, before transport.
+war-ammo-place = The depot and its purchases are in Government, Forces tab.
+war-ammo-place-keys = The depot and its purchases are in Government, Forces tab ({ $window }, then { $tab }).
 war-support = Support for the war
 war-support-soon = Each side's support, which decides peace and surrender, shows after the war's first week.
 war-occupation = Occupation
@@ -260,7 +260,7 @@ war-taken-none = We hold no enemy territory.
 war-lost-none = None of our territory is occupied.
 war-fronts = Fronts
 war-fronts-basis = One front per enemy country, read from the last week of combat: segments, forces, losses and advance.
-war-front = Front with { $country }
+war-front = Front with { ART($country) }
 war-posture = Posture:
 war-posture-mixed = Mixed order: { $n } of { $m } fronts attacking
 war-posture-link = Change in Fronts
@@ -318,11 +318,8 @@ war-segment-density-tip = The denser the defender, the slower the attacker advan
 war-segment-dug = Dug in { $share }: still for { $weeks ->
     [one] { $weeks } week
    *[other] { $weeks } weeks
-}; full at { $full } weeks, when the defender's terrain counts double.
-war-peace = Propose peace to { $article ->
-    [the] the { $country }
-   *[other] { $country }
-}…
+}; full at { N($full, "week", "weeks") }, when the defender's terrain counts double.
+war-peace = Propose peace to { ART($country) }…
 war-peace-note = Peace is an agreement at the negotiation table, in the Agendas; signed between the leaders, the war ends and the occupation between them ends.
 war-support-thresholds = On the bar, the light tick is peace and the red one, collapse. An AI government below { $peace } asks for peace; below { $collapse }, it counts down to its fall.
 war-support-you = { $country } (you)
@@ -442,27 +439,24 @@ composition-tracks = On tracks
 nuclear-balance = Balance of deterrence
 nuclear-warheads = { $n } warheads
 nuclear-warheads-opaque = { $n } warheads, as you read an arsenal never tested
-nuclear-umbrella = Under the umbrella of { $who }: if { $foe } attacks, the defence by agreement calls them in, and their arsenals count on this side.
+nuclear-umbrella = Under the umbrella of { ART($who) }: if { ART($foe) } attacks, the defence by agreement calls them in, and their arsenals count on this side.
 nuclear-unarmed-allies = Allies without the bomb that the same defence calls in: { $who }.
-nuclear-joining = Joining this country in the war it declares on { $foe }: { $who }; their arsenals count on this side. The umbrella of those who only defend it does not count in an attack.
+nuclear-joining = Joining this country in the war it declares on { ART($foe) }: { $who }; their arsenals count on this side. The umbrella of those who only defend it does not count in an attack.
 nuclear-unarmed-joining = Allies without the bomb that join the attack: { $who }.
-nuclear-joining-none = No ally joins this country in the war it declares on { $foe }: the umbrella of those who only defend it does not count in an attack.
+nuclear-joining-none = No ally joins this country in the war it declares on { ART($foe) }: the umbrella of those who only defend it does not count in an attack.
 nuclear-second-strike = After suffering the first strike, it still delivers { $delivered } warheads; the other holds { $needed } as unacceptable.
 nuclear-secure = A secure second strike: the other cannot escape the answer.
 nuclear-not-secure = No secure second strike: a first strike by the other leaves it without an answer that counts.
 nuclear-first-strike = It gains by striking first: only it holds a secure second strike.
 nuclear-ceiling = How far it can climb against the other: { $rung }.
-nuclear-reach = To { $capital }, the capital of { $country_article ->
-    [the] the { $country }
-   *[other] { $country }
-}:
+nuclear-reach = To { $capital }, the capital of { ART($country) }:
 nuclear-reach-bomber = bombers: { $reaching } of { $armed } armed reach it
 nuclear-reach-missile = missiles: { $reaching } of { $armed } armed reach it
 nuclear-reach-submarine = submarines: { $reaching } of { $armed } armed reach it (from the nearest coast)
 nuclear-reach-mobile = mobile launchers: { $reaching } of { $armed } armed reach it
 nuclear-reach-from-home = The bombers and missiles launch from home territory; the submarine, from the sea.
 nuclear-reach-from-bases = The bombers and missiles launch from home territory and from bases in { $hosts }; the submarine, from the sea.
-nuclear-escalation = In { $weeks } weeks of direct war, a { $chance }% chance of escalating to use of the weapon. Above { $max }%, the AI neither declares nor joins the war.
+nuclear-escalation = In { N($weeks, "week", "weeks") } of direct war, a { $chance }% chance of escalating to use of the weapon. Above { $max }%, the AI neither declares nor joins the war.
 nuclear-mutual = Mutual deterrence: direct war stays open, but carries { $risk }% a week of escalation risk; coercion has no credit.
 nuclear-not-mutual = Deterrence is not mutual: each side's ceiling is above.
 nuclear-opacity-note = An arsenal never tested counts { $share }% for the others; yours counts whole for you. Warheads fit on launchers (submarines, missiles, bombers); without a launcher, they do not count.
@@ -474,7 +468,7 @@ nuclear-rung-war = conventional war
 nuclear-rung-coercion = nuclear coercion
 nuclear-rung-use = use of the weapon
 
-war-expedition = Expedition to { $country }
+war-expedition = Expedition to { ART($country) }
 war-expedition-by-land = The colony is reached by land: the army gets there without landing and without a cap.
 war-expedition-landed = Men landed
 war-expedition-goal = Expedition goal
@@ -524,8 +518,8 @@ army-hold-regime = The form of government changed: the officer corps answers to 
 war-expedition-cut = Landing stopped: the route { $from }–{ $to } is cut at { $zone }, a zone the enemy controls.
 
 war-fleet = Fleet
-war-fleet-blockading = Stronger on the surface than { $country }: it holds the way out of its sea and cuts the trade that passes there.
-war-fleet-home = Weaker on the surface than { $country }: it stays at its own way out to sea, a fleet in being, without seeking battle.
+war-fleet-blockading = Stronger on the surface than { ART($country) }: it holds the way out of its sea and cuts the trade that passes there.
+war-fleet-home = Weaker on the surface than { ART($country) }: it stays at its own way out to sea, a fleet in being, without seeking battle.
 war-fleet-home-alone = The enemy has no fleet: yours stays at its own way out to sea.
 war-fleet-ships = Ships
 war-fleet-zone = Zone
@@ -537,7 +531,7 @@ war-fleet-blockade-head = Under our blockade: { $countries } · { $count ->
     [one] { $pairs } pair cut
    *[other] { $pairs } pairs cut
 }
-war-fleet-pair = { $a } and { $b }
+war-fleet-pair = { ART($a, caps: 1) } and { ART($b) }
 war-fleet-pair-value = { $value } a year
 war-fleet-col-partner = Trade with
 war-fleet-col-trade = Value
@@ -548,11 +542,11 @@ war-fleet-pairs-more = and { $count ->
 war-fleet-blockade-note = The value is what the pair traded in the last year, both ways, before the cut. Pairs by land, and routes that do not pass the zones you control, stay open.
 # FN14: the enemy navies against the player.
 war-against-us = Enemy navies against us
-war-against-us-blockade = { $country } blockades our gateway in the { $zone }, with { $ships } { $count ->
+war-against-us-blockade = { ART($country, caps: 1) } blockades our gateway in the { $zone }, with { $ships } { $count ->
     [one] ship.
    *[other] ships.
 }
-war-against-us-raid = { $country } raids our trade with submarines in the { $zone }, with { $ships } { $count ->
+war-against-us-raid = { ART($country, caps: 1) } raids our trade with submarines in the { $zone }, with { $ships } { $count ->
     [one] boat
    *[other] boats
 }: it cuts the routes that pass only there. An escort in the zone takes them on.
@@ -574,7 +568,7 @@ programme-stage-science = understood; prototype at { $progress }
 programme-stage-prototype = prototype; industry at { $progress }
 programme-stage-industrial = in production
 programme-stage-diffused = diffused
-programme-months = At last month's pace, the step under way ends in about { $months } months.
+programme-months = At last month's pace, the step under way ends in about { N($months, "month", "months") }.
 programme-months-none = No credit last month yet, or the whole chain is in production.
 programme-warheads = Warheads
 programme-warheads-value = { $n } ready, { $ordered } on order
@@ -609,13 +603,13 @@ strike-confirm = Confirm the launch
 strike-confirm-line = { $n ->
     [one] { $warheads } warhead
    *[other] { $warheads } warheads
-} on { $country }, about { $dead } dead. It cannot be undone. A restore point is saved first.
+} on { ART($country) }, about { $dead } dead. It cannot be undone. A restore point is saved first.
 
 # The fallout (N8)
 war-fallout = Nuclear fallout
 war-fallout-basis = The productivity each state lost to the fallout. The loss falls with caesium-137: half in 30 years.
-war-fallout-ours = { $state }: we lost { $share } of the productivity; it halves in { $half } years, under 1% in { $year }
-war-fallout-theirs = { $state }: they lost { $share } of the productivity; it halves in { $half } years, under 1% in { $year }
+war-fallout-ours = { $state }: we lost { $share } of the productivity; it halves in { N($half, "year", "years") }, under 1% in { $year }
+war-fallout-theirs = { $state }: they lost { $share } of the productivity; it halves in { N($half, "year", "years") }, under 1% in { $year }
 war-support-asked = It proposed peace { $weeks ->
     [one] 1 week
    *[other] { $weeks } weeks

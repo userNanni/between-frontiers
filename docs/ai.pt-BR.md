@@ -524,7 +524,7 @@ ignorado).
   e o Iraque (1935) tiveram mesmo a conscrição; a Irlanda e a Nova Zelândia (que a aboliu em
   1930), não. É calibração da ameaça da IA5 para países pequenos, para a fila de equilíbrio.
 
-### A lei por anos de ameaça (MB1, chave `law_by_years`, desligada)
+### A lei por anos de ameaça (MB1, chave `law_by_years`, desligada; ligada no perfil rd1)
 
 **O defeito medido** (perfil rd1 de 92 chaves, 101 anos): a lei só sobe. São 43 subidas e nenhuma descida
 em um século. Quatorze das subidas são em janeiro de 1926, o primeiro mês em que a regra corre: o
@@ -604,6 +604,8 @@ dos 18 países de `forces_minor.ron` perder mais de 10 % do PIB em 1930:
   Fica em 13,2 % do PIB em janeiro de 1949, 9,0 % em 1950, 6,6 % em 1951 e 5,2 % em 1952, com alvo de 1,3 a 1,5 %. A conta lê
   esses anos de paz como ameaça que dura. *Candidata, sem código nem medida:* deixar de contar
   os janeiros em que o orçamento só desce de uma guerra.
+- **Medida de novo sobre o perfil com `forces_1925_minor`, passa,** e em nenhum dos dez pares a China muda a lei. O dono a ligou
+  no rd1 sozinha (MB2, 2026-12-23); a tabela está em `rules-together.pt-BR.md`.
 - **Pergunta aberta:** por que os nascimentos chineses ficam abaixo do rd1 daí em diante (39,6 contra 40,0 por mil em 1960).
 
 ## O revisionismo no impulso (FN21, chave `revisionist_drive`, desligada)

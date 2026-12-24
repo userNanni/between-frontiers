@@ -3694,6 +3694,19 @@ impl Switches {
         self
     }
 
+    /// The names of the switches that are on, in the order of `NAMES`, for a screen.
+    pub fn names_on(&self) -> Vec<&'static str> {
+        Self::NAMES
+            .iter()
+            .copied()
+            .filter(|name| {
+                // On already: switching it on changes nothing.
+                let mut s = *self;
+                s.switch_on(name).is_ok() && s == *self
+            })
+            .collect()
+    }
+
     /// The switches named in a comma-separated list on, the others off.
     pub fn parse(names: &str) -> Result<Self, String> {
         Self::default().with(names)

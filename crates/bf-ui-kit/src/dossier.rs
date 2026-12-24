@@ -261,7 +261,9 @@ pub fn scroll(
     let x = egui::Rangef::new(view.left() - 4.0, view.right() - bar);
     for (edge, inward, hidden) in [(view.top(), 1.0, above), (view.bottom(), -1.0, below)] {
         if hidden > 0.5 {
-            fade(ui, x, edge, inward, (hidden / FADE_BARE).min(1.0));
+            let strength = (hidden / FADE_BARE).min(1.0);
+            fade(ui, x, edge, inward, strength);
+            goes_on(ui, pos2(x.center(), edge), inward, strength);
         }
     }
 }
@@ -288,6 +290,16 @@ fn fade(ui: &Ui, x: egui::Rangef, edge: f32, inward: f32, strength: f32) {
         mesh.add_triangle(k, k + 3, k + 2);
     }
     ui.painter().add(Shape::mesh(mesh));
+}
+
+/// The mark that the page goes on past `edge`: a small arrowhead in ink on the bare paper there.
+fn goes_on(ui: &Ui, edge: Pos2, inward: f32, strength: f32) {
+    let tip = edge + vec2(0.0, inward * 2.0);
+    let back = inward * (FADE_BARE - 4.0);
+    ui.painter().line(
+        vec![tip + vec2(-8.0, back), tip, tip + vec2(8.0, back)],
+        Stroke::new(1.6, d::INK_MUTED.gamma_multiply(strength)),
+    );
 }
 
 /// The folder's title, stamped.

@@ -725,15 +725,38 @@ impl GameData {
     /// The switches of `data/rules.ron` (`data` is the `data/` folder), with the profile
     /// `BF_PROFILE` names and `BF_RULES` on as well: what [`GameData::load`] starts with.
     pub fn switches_in(data: &Path) -> Result<crate::game::Switches, String> {
+        Self::switches_starting(data, None)
+    }
+
+    /// [`GameData::switches_in`] with the starting rule `historical_pressure` (H8) as a campaign
+    /// chose it; `None` as the files have it. Chosen off, the rule's name is passed over
+    /// wherever it stands, and a switch of H2 to H7 named on its own stays on.
+    pub fn switches_starting(
+        data: &Path,
+        historical: Option<bool>,
+    ) -> Result<crate::game::Switches, String> {
         let profile = match std::env::var("BF_PROFILE") {
             Ok(name) if !name.trim().is_empty() => Self::profile(data, name.trim())?,
             _ => String::new(),
         };
-        optional::<crate::game::Switches>(&data.join("rules.ron"))?
-            .unwrap_or_default()
-            .with(&profile)
+        let named = |names: String| {
+            if historical != Some(false) {
+                return names;
+            }
+            let kept = names
+                .split(',')
+                .filter(|n| n.trim() != "historical_pressure");
+            kept.collect::<Vec<_>>().join(",")
+        };
+        let mut switches =
+            optional::<crate::game::Switches>(&data.join("rules.ron"))?.unwrap_or_default();
+        if let Some(on) = historical {
+            switches.historical_pressure = on;
+        }
+        switches
+            .with(&named(profile))
             .map_err(|e| format!("BF_PROFILE: {e}"))?
-            .with(&std::env::var("BF_RULES").unwrap_or_default())
+            .with(&named(std::env::var("BF_RULES").unwrap_or_default()))
             .map_err(|e| format!("BF_RULES: {e}"))
             .map(|s| s.bundled())
     }
@@ -757,9 +780,20 @@ impl GameData {
     /// As [`GameData::load`], with the switches named in `rules` (comma-separated) on as well:
     /// for the switches read at load (`radium`).
     pub fn load_with(root: &Path, rules: &str) -> Result<Self, String> {
+        let switches = Self::switches_in(&root.join("data"))?;
+        Self::load_switched(root, switches.with(rules)?.bundled())
+    }
+
+    /// As [`GameData::load`], with the starting rule a campaign chose
+    /// ([`GameData::switches_starting`]).
+    pub fn load_starting(root: &Path, historical: Option<bool>) -> Result<Self, String> {
+        let switches = Self::switches_starting(&root.join("data"), historical)?;
+        Self::load_switched(root, switches)
+    }
+
+    fn load_switched(root: &Path, switches: crate::game::Switches) -> Result<Self, String> {
         let data = root.join("data");
         let scenario = data.join("scenario/1925");
-        let switches = Self::switches_in(&data)?.with(rules)?.bundled();
         let mut goods: GoodsFile = read(&data.join("economy/goods.ron"))?;
         let mut buildings: BuildingsFile = read(&data.join("economy/buildings.ron"))?;
         if !switches.radium {

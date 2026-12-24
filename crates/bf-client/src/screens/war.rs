@@ -390,6 +390,29 @@ fn war(
     if !at_stake.is_empty() {
         pair(ui, &i18n.tr("war-at-stake"), &at_stake.join(" · "));
     }
+    // MU1: the front fights short of ammunition; the depot is in the forces tab.
+    if let Some(a) = v.ammunition.as_ref().filter(|a| a.rationed) {
+        let share = crate::text::pct_text(i18n, i18n.decimal((a.share * 100.0).min(99.0), 0));
+        let text = i18n.tr_args("war-ammo-rationed", &[("share", arg(share))]);
+        ui.add(
+            egui::Label::new(
+                RichText::new(text)
+                    .font(sans(size::SMALL))
+                    .color(bf_ui_kit::surface::ink(ui).danger),
+            )
+            .wrap(),
+        );
+        // Where to act, with the keys that lead there.
+        let keys_ = [id::GOVERNMENT, id::TAB_FORCES].map(|c| keys::shortcut(ui.ctx(), c));
+        let place = match keys_ {
+            [Some(window), Some(tab)] => i18n.tr_args(
+                "war-ammo-place-keys",
+                &[("window", arg(window)), ("tab", arg(tab))],
+            ),
+            _ => i18n.tr("war-ammo-place"),
+        };
+        bf_ui_kit::small(ui, &place);
+    }
     // The war's support decides the peace (G4): the first block, each side's.
     bf_ui_kit::gap(ui, space::XS);
     bf_ui_kit::heading(ui, &i18n.tr("war-support"));
@@ -521,7 +544,7 @@ fn war(
                     ("state", arg(state_name(i18n, world, k.state))),
                     (
                         "share",
-                        arg(super::budget::pct(i18n, f64::from(k.share) / 10.0, 1)),
+                        arg(crate::text::pct_read(i18n, f64::from(k.share) / 10.0)),
                     ),
                     ("civilians", arg(i18n.int(k.civilians as i64))),
                     ("count", Arg::Num(k.civilians as f64)),
@@ -807,7 +830,7 @@ fn front(
                             ("levels", arg(i18n.int(b.levels))),
                             (
                                 "share",
-                                arg(super::budget::pct(i18n, f64::from(b.share) / 10.0, 1)),
+                                arg(crate::text::pct_read(i18n, f64::from(b.share) / 10.0)),
                             ),
                             (
                                 "date",
@@ -1048,7 +1071,7 @@ fn support_body(ui: &mut Ui, i18n: &I18n, v: &WarView, s: &SupportLine, mine: bo
     }
     // Why: each term with its points and the measure behind it, as the support read it last week.
     // A term under half a point leaves the table.
-    let pm = |x: i32| super::budget::pct(i18n, f64::from(x) / 10.0, 1);
+    let pm = |x: i32| crate::text::pct_read(i18n, f64::from(x) / 10.0);
     let measure = |k: &str, x: i32| -> String {
         match k {
             "casualties" => s.killed_per_thousand.map(|n| {
@@ -1359,7 +1382,7 @@ fn garrisons(ui: &mut Ui, i18n: &I18n, list: &[crate::war_view::Garrison]) {
             let mut r = vec![
                 country_name(i18n, &g.by),
                 men(g.need as f64),
-                super::budget::pct(i18n, share * 100.0, 1),
+                crate::text::pct_read(i18n, share * 100.0),
                 men(posts as f64),
                 men((g.kept - posts) as f64),
             ];
@@ -2215,7 +2238,7 @@ fn fallout(
                 ("state", arg(state_name(i18n, world, f.state))),
                 (
                     "share",
-                    arg(super::budget::pct(i18n, f64::from(f.per_mille) / 10.0, 1)),
+                    arg(crate::text::pct_read(i18n, f64::from(f.per_mille) / 10.0)),
                 ),
                 ("half", arg(i18n.int(i64::from(f.half_years)))),
                 ("n", Arg::Num(f64::from(f.half_years))),

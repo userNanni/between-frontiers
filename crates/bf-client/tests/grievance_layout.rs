@@ -38,7 +38,7 @@ fn the_grievance_reads_in_the_relations() {
         (
             "en",
             "blockade grievance",
-            "United States against United Kingdom",
+            "United States against the United Kingdom",
             "Source:",
         ),
     ] {
