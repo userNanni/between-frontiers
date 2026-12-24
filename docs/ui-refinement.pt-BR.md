@@ -633,7 +633,8 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   O mapa repete a história em vez de surpreender. Ideia: a janela começar alguns anos depois ou
   antes conforme o país vai bem, ou a obra pedir uma razão própria (um governo novo, um aniversário).
 - **Um monumento por país de cada vez (MN8).** Nos Estados Unidos, o Monte Rushmore leva quatorze anos e
-  segura o Empire State, a Represa Hoover e a Ponte Golden Gate, cujas janelas passam. Ideia: contar
+  segura a Represa Hoover e a Ponte Golden Gate, cujas janelas passam; o Empire State, só autorizado, já
+  não espera (MN9). Ideia: contar
   um por estado, como já vale para o jogador, com um teto de gasto no lugar do teto de obras.
 
 ## Achados que não são da tela
