@@ -14,6 +14,7 @@ use egui::{Align2, Color32, Id, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2
 
 use super::budget::pct;
 use super::money::mood as word;
+use super::year_chart::year_step;
 use crate::keys;
 use crate::mood_view::{MoodAt, MoodSeries, MoodView};
 use crate::text::country_name;
@@ -51,13 +52,17 @@ fn signed(i18n: &I18n, v: i32) -> String {
     if v > 0 { format!("+{n}") } else { n }
 }
 
+/// Where the market's mood, on the scale of the confidence, is called a panic: the screen's
+/// choice, as the market's rule has no threshold.
+const PANIC: i32 = -500;
+
 /// "−62 · pânico".
 fn mood_text(i18n: &I18n, v: i32) -> String {
     i18n.tr_args(
         "conf-level-value",
         &[
             ("level", arg(signed(i18n, v))),
-            ("mood", arg(i18n.tr(word(v * 10)))),
+            ("mood", arg(i18n.tr(word(v * 10, PANIC)))),
         ],
     )
 }
@@ -275,15 +280,6 @@ fn home_stroke(i: &Ink) -> Stroke {
 
 fn beside_stroke(i: &Ink) -> Stroke {
     Stroke::new(1.2, i.text)
-}
-
-/// Years between the marks of the axis, so that they stay some 60 points apart.
-fn year_step(years: f32, width: f32) -> i32 {
-    let most = (width / 60.0).max(1.0);
-    [1, 2, 5, 10, 20, 25, 50]
-        .into_iter()
-        .find(|s| years / *s as f32 <= most)
-        .unwrap_or(100)
 }
 
 /// The top of the price's scale: the next half of the value above every price, 150 % at least.
@@ -580,18 +576,5 @@ mod tests {
         assert_eq!(price_top(151), 200.0);
         assert_eq!(price_top(321), 350.0);
         assert_eq!(price_top(u16::MAX), 65_550.0);
-    }
-
-    #[test]
-    fn the_years_of_the_axis_keep_their_distance() {
-        for years in [1.0f32, 5.0, 10.0, 26.0, 101.0] {
-            for width in [240.0f32, 480.0, 900.0] {
-                let step = year_step(years, width);
-                assert!(
-                    width * step as f32 / years >= 55.0,
-                    "{years} {width}: {step}"
-                );
-            }
-        }
     }
 }
