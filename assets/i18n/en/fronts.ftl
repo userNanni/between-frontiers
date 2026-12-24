@@ -13,7 +13,7 @@ fronts-uncovered = Line without a front: { $km } km uncovered ({ $states }). The
 fronts-reinforced = Last week the reserve reinforced { $front }.
 fronts-heading = Fronts
 fronts-none = No front: the whole line is uncovered.
-fronts-front-name = Front against { $enemy }
+fronts-front-name = Front against { ART($enemy) }
 fronts-front-figures = { $states ->
     [one] 1 state
    *[other] { $states } states
@@ -44,15 +44,15 @@ fronts-draw-list = Edit the states
 fronts-select-front = Select its divisions
 fronts-more = More about the front
 fronts-delete = Delete the front…
-fronts-new = New front against { $enemy }
-fronts-drawing = Drawing the front against { $enemy }
+fronts-new = New front against { ART($enemy) }
+fronts-drawing = Drawing the front against { ART($enemy) }
 fronts-drawing-help = Click the line's states on the map to put them in or take them out. { $states ->
     [one] 1 state
    *[other] { $states } states
 }, { $km } km of line. Enter saves, Escape cancels.
 fronts-draw-save = Save the front
 fronts-draw-cancel = Cancel
-fronts-line-state = { $state } · { $km } km · against { $enemies }
+fronts-line-state = { $state } · { $km } km · against { ART($enemies) }
 fronts-confirm-draw = The states that leave this front stand without a front: { $km } km of line uncovered, where the enemy walks in. Save it so?
 fronts-confirm-delete = Deleting the front leaves { $km } km of line uncovered, and its divisions are sent nowhere (they neither fight nor reinforce). Delete?
 fronts-confirm-send = Sending these divisions away leaves fronts with no division: { $km } km of line uncovered. Send them so?
@@ -85,14 +85,14 @@ fronts-arrives = { $place }, arriving in { $weeks ->
 }
 lens-ties-fronts = Fronts: yours, and the line uncovered
 legend-fronts-none = No fronts drawn: the rule is off or the country is not at war.
-legend-fronts-front = Front against { $enemy }
+legend-fronts-front = Front against { ART($enemy) }
 legend-fronts-objective = The front's objective (hatched)
 legend-fronts-open = Line without a front: { $km } km
-tip-fronts-front = Front against { $enemy } · { $density } men per km · { $divisions ->
+tip-fronts-front = Front against { ART($enemy) } · { $density } men per km · { $divisions ->
     [one] 1 division
    *[other] { $divisions } divisions
 }
 tip-fronts-open = No front: { $km } km uncovered
-tip-fronts-objective = Objective of the front against { $enemy }
+tip-fronts-objective = Objective of the front against { ART($enemy) }
 points-reason-front = Before leaving line without a front
 fronts-see = See the front on the map

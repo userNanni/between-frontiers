@@ -212,7 +212,7 @@ fn programme(ui: &mut Ui, cx: &mut TabContext<'_>) {
     bf_ui_kit::heading(ui, &i18n.tr("programme-title"));
     bf_ui_kit::small(ui, &i18n.tr("programme-basis"));
     let tag = cx.tag.to_owned();
-    let pm = |x: u16| pct(i18n, f64::from(x) / 10.0, 1);
+    let pm = |x: u16| crate::text::pct_read(i18n, f64::from(x) / 10.0);
     if p.share == 0 {
         // An ended programme's order waits in the queue with what it holds.
         if let Some(o) = &p.order {
@@ -532,7 +532,7 @@ fn composition(ui: &mut Ui, cx: &mut TabContext<'_>) {
     else {
         return;
     };
-    let p = |x: f64| pct(i18n, x * 100.0, 1);
+    let p = |x: f64| crate::text::pct_read(i18n, x * 100.0);
     let pm = |x: u32| pct(i18n, f64::from(x) / 10.0, 0);
     bf_ui_kit::heading(ui, &i18n.tr("composition-title"));
     bf_ui_kit::small(ui, &i18n.tr("composition-basis"));
@@ -702,7 +702,7 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
         (
             "forces-share",
             if f.peace_share > 0.0 {
-                pct(i18n, f.peace_share * 100.0, 1)
+                crate::text::pct_read(i18n, f.peace_share * 100.0)
             } else {
                 "—".into()
             },
@@ -760,7 +760,7 @@ fn conscript_pay(ui: &mut Ui, i18n: &I18n, p: &bf_sim::war::conscript::Conscript
     if p.conscripts + p.called <= 0 {
         return;
     }
-    let share = |mille: u32| arg(pct(i18n, f64::from(mille) / 10.0, 1));
+    let share = |mille: u32| arg(crate::text::pct_read(i18n, f64::from(mille) / 10.0));
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::caption(ui, &i18n.tr("forces-pay"));
     if p.conscripts > 0 {
@@ -970,7 +970,10 @@ fn budget(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::BudgetLine, by_class
     let head = i18n.tr_args(
         "forces-budget",
         &[
-            ("share", arg(pct(i18n, f64::from(b.mille) / 10.0, 1))),
+            (
+                "share",
+                arg(crate::text::pct_read(i18n, f64::from(b.mille) / 10.0)),
+            ),
             ("afford", n(b.afford)),
             ("cost", arg(crate::text::money(i18n, b.per_man_year))),
         ],
@@ -1463,7 +1466,7 @@ fn threat(
     tag: &str,
     commands: &mut Vec<GameCommand>,
 ) {
-    let pm = |x: u32| pct(i18n, f64::from(x) / 10.0, 1);
+    let pm = |x: u32| crate::text::pct_read(i18n, f64::from(x) / 10.0);
     bf_ui_kit::stat_row(
         ui,
         &i18n.tr("orders-threat"),
@@ -1795,7 +1798,10 @@ fn new_order(
                 ("money", arg(money(i18n, yearly))),
                 (
                     "share",
-                    arg(pct(i18n, yearly / view.military_year * 100.0, 1)),
+                    arg(crate::text::pct_read(
+                        i18n,
+                        yearly / view.military_year * 100.0,
+                    )),
                 ),
             ],
         )
@@ -2232,7 +2238,7 @@ fn secret_lines(ui: &mut Ui, i18n: &I18n, s: &crate::orders_view::Secret) {
             } else {
                 "orders-arms-secret-chance"
             },
-            &[("chance", arg(pct(i18n, s.chance * 100.0, 1)))],
+            &[("chance", arg(crate::text::pct_read(i18n, s.chance * 100.0)))],
         ),
     );
     if s.suspected_by > 0 {
@@ -2264,7 +2270,7 @@ fn where_lines(
     }
     let now = st.abroad_sent.clone().unwrap_or_else(|| a.host.clone());
     bf_ui_kit::caption(ui, &i18n.tr("orders-arms-where"));
-    let month = |x: f64| pct(i18n, x * 100.0, 1);
+    let month = |x: f64| crate::text::pct_read(i18n, x * 100.0);
     let mut choice: Option<Option<String>> = None;
     let home = ui.radio(
         now.is_none(),

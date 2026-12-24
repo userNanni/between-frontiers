@@ -51,6 +51,24 @@ fn character_effects() {
         settle(&mut h);
         h.key_press(egui::Key::J);
         h.run_steps(4);
+        // The characters of other countries come folded.
+        let others = if locale == "en" {
+            "Of other countries ("
+        } else {
+            "De outros países ("
+        };
+        for click in [false, true] {
+            let fold = h
+                .query_all(egui_kittest::kittest::by().label_contains(others))
+                .next()
+                .expect("the other countries");
+            if click {
+                fold.click();
+            } else {
+                fold.scroll_to_me();
+            }
+            settle(&mut h);
+        }
         h.query_all(egui_kittest::kittest::by().label_contains(title))
             .next()
             .expect("the characters")

@@ -7,7 +7,7 @@ use egui::{
 
 use crate::surface::{figure, ink, on_paper};
 use crate::texture::{Grain, grain_shape, paint_grain};
-use crate::theme::{sans, sans_medium, sans_semibold, serif, serif_medium};
+use crate::theme::{sans, sans_medium, sans_semibold, serif, serif_medium, stamp};
 use crate::tokens::{color, control, dossier, motion, radius, shadow, size, space};
 
 pub(crate) fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
@@ -145,12 +145,11 @@ pub fn overlay<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> egui::InnerRes
     })
 }
 
-/// A card inside a panel.
+/// A card inside a panel: a slip of paper lying on the sheet, with cut corners and no outline.
 pub fn card_frame() -> Frame {
     Frame::new()
         .fill(color::SURFACE_RAISED)
-        .stroke(Stroke::new(1.0, color::BORDER))
-        .corner_radius(radius::MD)
+        .shadow(shadow::SLIP)
         .inner_margin(Margin::same(space::LG as i8))
 }
 
@@ -181,19 +180,29 @@ pub fn swatch(ui: &mut Ui, fill: Color32, side: f32) -> Response {
     response
 }
 
-/// Small rounded label, e.g. a country status.
+/// Small label, e.g. a country status: stamped on paper, a filled chip elsewhere.
 pub fn badge(ui: &mut Ui, text: &str, tone: Tone) -> Response {
     let (fg, bg) = match tone {
         Tone::Neutral => (ink(ui).text_muted, ink(ui).hover),
         Tone::Accent => (ink(ui).accent, ink(ui).accent_soft),
         Tone::Danger => (ink(ui).danger, ink(ui).danger_soft),
     };
-    let galley = ui
-        .painter()
-        .layout_no_wrap(text.to_owned(), sans_medium(size::SMALL), fg);
+    let stamped = on_paper(ui);
+    let font = if stamped {
+        stamp(size::SMALL)
+    } else {
+        sans_medium(size::SMALL)
+    };
+    let galley = ui.painter().layout_no_wrap(text.to_owned(), font, fg);
     let size = galley.size() + Vec2::new(space::SM * 2.0, space::XS * 2.0);
     let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
-    ui.painter().rect_filled(rect, radius::SM, bg);
+    if stamped {
+        let line = Stroke::new(1.2, fg);
+        ui.painter()
+            .rect_stroke(rect, radius::XS, line, StrokeKind::Inside);
+    } else {
+        ui.painter().rect_filled(rect, radius::SM, bg);
+    }
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, fg);
     response

@@ -16,7 +16,6 @@ use crate::points::{self, Kind, Point, Reason};
 use crate::saves::{self, Save};
 use crate::sim::{Command, SimHandle};
 use crate::text::country_name;
-use bf_sim::data::GameData;
 use bf_sim::game::{GameCommand, Session};
 
 pub struct State {
@@ -119,7 +118,7 @@ impl State {
             .data
             .parent()
             .ok_or("data folder has no parent")?;
-        let data = GameData::load(root)?;
+        let data = saves::game_data(root, &save.meta)?;
         let rules = Some(data.rules());
         let session = if path.is_file() {
             let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;

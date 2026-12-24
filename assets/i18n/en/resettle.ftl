@@ -1,13 +1,13 @@
 # Resettlement of the population in a colonial war (GC7, Agendas)
 points-reason-resettle = Before resettling the people of a state
-resettle-open = Resettle the population: war with { $country }…
-resettle-open-ordered = Resettle the population: war with { $country } ({ $count ->
+resettle-open = Resettle the population: war with { ART($country) }…
+resettle-open-ordered = Resettle the population: war with { ART($country) } ({ $count ->
     [one] { $n } order given
    *[other] { $n } orders given
 })…
-resettle-title = Resettlement of the population: war with { $country }
+resettle-title = Resettlement of the population: war with { ART($country) }
 resettle-basis = The metropole moves the rural people of a state it holds into guarded villages, as the Briggs plan did in Malaya and the regroupement in Algeria. The price is deaths from hunger and disease in the camps, money from the treasury and a higher mobilization of the movement in the rest of the unit.
-resettle-rule = Moves { $share } of the peasants and farm labourers in { $weeks } weeks · Recruits among the people moved: -{ $cut } · Deaths among the people moved: { $deaths } a year
+resettle-rule = Moves { $share } of the peasants and farm labourers in { N($weeks, "week", "weeks") } · Recruits among the people moved: -{ $cut } · Deaths among the people moved: { $deaths } a year
 resettle-moved-now = Moved today
 resettle-moved-now-value = { $share } of the unit's people ({ $people } people)
 resettle-candidates = States that may be resettled
@@ -21,7 +21,7 @@ resettle-col-rise = Mobilization rise
 resettle-col-order = Order
 resettle-rise = +{ $value } pp
 resettle-order = Resettle…
-resettle-confirm-explain = Resettle { $state }: { $people } people moved in { $weeks } weeks; { $deaths } of them die each year in the camps; { $cost } from the treasury; the movement's mobilization rises { $rise } pp in the rest of the unit. The order cannot be undone.
+resettle-confirm-explain = Resettle { $state }: { $people } people moved in { N($weeks, "week", "weeks") }; { $deaths } of them die each year in the camps; { $cost } from the treasury; the movement's mobilization rises { $rise } pp in the rest of the unit. The order cannot be undone.
 resettle-confirm = Confirm the resettlement
 resettle-orders = Orders under way
 resettle-col-target = Target

@@ -2,6 +2,7 @@
 //! with the metrics of the map's state lenses and the estimated GDP; sorted by any column (again
 //! flips the order); a line selects the state on the map and opens its panel.
 
+use bf_ui_kit::figure;
 use bf_ui_kit::theme::{sans, sans_semibold};
 use bf_ui_kit::tokens::{color, radius, size, space};
 use egui::{Align2, Rect, Sense, Ui, vec2};
@@ -222,7 +223,7 @@ pub fn show(
                         egui::pos2(x_of(r, c), r.center().y),
                         Align2::RIGHT_CENTER,
                         text,
-                        sans(size::SMALL),
+                        figure(ui, sans(size::SMALL)),
                         color::TEXT,
                     );
                 }

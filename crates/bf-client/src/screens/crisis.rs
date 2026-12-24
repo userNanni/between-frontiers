@@ -17,7 +17,7 @@ use egui::{RichText, Sense, Ui, vec2};
 use laplace_schelling::Fixed;
 
 use super::journal::Response;
-use crate::crisis_view::{CrisisLine, DraftWeighing, Role};
+use crate::crisis_view::{CauseLine, CrisisLine, DraftWeighing, Role};
 use crate::keys;
 use crate::text::country_name;
 use crate::world::World;
@@ -590,7 +590,7 @@ pub fn show_demand(
                 &[("weeks", arg(w.line.deadline_weeks.to_string()))],
             ),
         );
-        casus_belli(ui, i18n, w);
+        casus_belli(ui, i18n, world, w);
         if !empty {
             weighing(ui, i18n, &w.line);
         }
@@ -640,10 +640,52 @@ pub fn show_demand(
     Some((target.to_owned(), p))
 }
 
-/// Who would join at the declaration, by which agreement, and the non-aggression broken (W4).
+/// One casus belli by name with its deadline: "Reivindicação: Pomerânia · até o fim de 1934".
+pub(super) fn cause_text(i18n: &I18n, world: &World, c: &CauseLine) -> String {
+    let (what, until) = match c {
+        CauseLine::Breach => return i18n.tr("cause-breach"),
+        CauseLine::Claim { until, states } => (
+            if states.is_empty() {
+                i18n.tr("cause-claim")
+            } else {
+                let states: Vec<String> = states
+                    .iter()
+                    .map(|&s| super::war::state_name(i18n, Some(world), s))
+                    .collect();
+                i18n.tr_args("cause-claim-states", &[("states", arg(states.join(", ")))])
+            },
+            until.map(|y| i18n.tr_args("cause-until-year", &[("year", arg(y.to_string()))])),
+        ),
+        CauseLine::Milestone {
+            entry,
+            milestone,
+            closes,
+        } => (
+            i18n.tr_args(
+                "cause-milestone",
+                &[
+                    (
+                        "milestone",
+                        arg(i18n.tr(&format!("history-milestone-{milestone}"))),
+                    ),
+                    ("entry", arg(i18n.tr(&format!("history-entry-{entry}")))),
+                ],
+            ),
+            Some(i18n.tr_args(
+                "cause-until-month",
+                &[("month", arg(super::history::month(i18n, *closes)))],
+            )),
+        ),
+    };
+    match until {
+        Some(until) => format!("{what} · {until}"),
+        None => what,
+    }
+}
+
 /// H4: the player's casus belli against the target and where it comes from, or what a demand
 /// without one costs, with the grudge the others already hold.
-fn casus_belli(ui: &mut Ui, i18n: &I18n, w: &crate::crisis_view::DraftWeighing) {
+fn casus_belli(ui: &mut Ui, i18n: &I18n, world: &World, w: &DraftWeighing) {
     use bf_sim::war::casus_belli::Source;
     match w.source {
         Some(s) => bf_ui_kit::small(
@@ -656,6 +698,10 @@ fn casus_belli(ui: &mut Ui, i18n: &I18n, w: &crate::crisis_view::DraftWeighing) 
         ),
         None => bf_ui_kit::small(ui, &i18n.tr("crisis-no-cause")),
     };
+    // The sentence above says all there is of a breach.
+    for c in w.causes.iter().filter(|c| **c != CauseLine::Breach) {
+        bf_ui_kit::small(ui, &cause_text(i18n, world, c));
+    }
     if let Some((reputation, grudge, now)) = w.cost {
         if w.source.is_none() {
             ui.label(
@@ -692,6 +738,7 @@ fn agreement_text(i18n: &I18n, key: &str, signed: i32) -> String {
     )
 }
 
+/// Who would join at the declaration, by which agreement, and the non-aggression broken (W4).
 fn third_parties(ui: &mut Ui, i18n: &I18n, l: &CrisisLine) {
     use bf_sim::treaty::DutyKind;
     let Some(joiners) = &l.joiners else {

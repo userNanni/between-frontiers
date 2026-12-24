@@ -128,3 +128,17 @@ fn a_negative_term_holds_back_but_never_below_zero() {
     assert_eq!(with_term(500, -300), 200);
     assert_eq!(with_term(100, -300), 0);
 }
+
+/// The conditions a screen shows are those the agenda is measured by: it holds exactly when all
+/// of them do.
+#[test]
+fn the_readings_agree_with_the_agendas() {
+    let d = data("history_agendas");
+    let g = d.agendas.as_deref().expect("loaded");
+    let w = d.new_world();
+    for (a, on) in g.agendas.iter().zip(g.active(&w)) {
+        let r = a.readings(&w);
+        assert_eq!(r.len(), a.conditions.len(), "{}", a.key);
+        assert_eq!(r.iter().all(|x| x.holds), on, "{}", a.key);
+    }
+}
