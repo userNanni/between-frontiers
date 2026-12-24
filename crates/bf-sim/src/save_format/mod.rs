@@ -136,10 +136,12 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 ///      world.
 /// 102. the central bank by cause (`CentralBank::ByCause`): a variant added at the end of its
 ///      enum, so a version 101 world reads as a 102.
+/// 104. the defence folder (`delegation::Lever`, `Motive` and `RareAct`): variants added at the
+///      end of their enums, so a version 102 world reads as a 104. 103 is held for another PR.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written. 85 was held too, never written.
-pub const WORLD_VERSION: u32 = 102;
+pub const WORLD_VERSION: u32 = 104;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -360,7 +362,7 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         98 => return Ok(v98_to_v99(decode_snapshot(body)?)),
         99 => return Ok(v99_to_v100(decode_snapshot(body)?)),
         100 => return Ok(v100_to_v101(decode_snapshot(body)?)),
-        101 | WORLD_VERSION => return decode_snapshot(body),
+        101 | 102 | WORLD_VERSION => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))
