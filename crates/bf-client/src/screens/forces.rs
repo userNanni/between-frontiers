@@ -36,6 +36,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         return;
     };
     ui.spacing_mut().item_spacing.y = space::XS;
+    super::defence_folder::show(ui, cx);
     bf_ui_kit::small(ui, &reading(i18n, f));
     bf_ui_kit::gap(ui, space::SM);
     summary(ui, i18n, f, cx.view.map_or(0.0, |v| v.gdp_last_year));
@@ -1466,7 +1467,9 @@ pub fn orders(ui: &mut Ui, cx: &mut TabContext<'_>) {
             &[("room", arg(money(i18n, view.spare_week.max(0.0))))],
         ),
     );
-    if let Some(t) = &view.threat {
+    if !super::defence_folder::orders(ui, cx, view.threat.as_ref())
+        && let Some(t) = &view.threat
+    {
         threat(ui, i18n, t, cx.tag, cx.commands);
     }
     queue(ui, i18n, view, cx.orders, cx.tag, cx.commands);
@@ -1483,7 +1486,6 @@ fn threat(
     tag: &str,
     commands: &mut Vec<GameCommand>,
 ) {
-    let pm = |x: u32| crate::text::pct_read(i18n, f64::from(x) / 10.0);
     bf_ui_kit::stat_row(
         ui,
         &i18n.tr("orders-threat"),
@@ -1493,21 +1495,7 @@ fn threat(
             "orders-threat-off"
         }),
     );
-    let detail = i18n.tr_args(
-        if t.on {
-            "orders-threat-detail-on"
-        } else {
-            "orders-threat-detail-off"
-        },
-        &[
-            ("share", arg(pm(t.share.share))),
-            ("room", arg(pct(i18n, t.share.room * 100.0, 2))),
-            ("cap", arg(pm(t.cap))),
-            ("ratio", arg(pm(t.share.ratio))),
-            ("full", arg(pm(t.full))),
-        ],
-    );
-    bf_ui_kit::small(ui, &detail);
+    bf_ui_kit::small(ui, &threat_detail(i18n, t, t.on));
     if t.mobilized {
         bf_ui_kit::small(ui, &i18n.tr("orders-threat-mobilized"));
     }
@@ -1527,12 +1515,31 @@ fn threat(
     bf_ui_kit::gap(ui, space::SM);
 }
 
-fn unit_name(i18n: &I18n, unit: &str) -> String {
+/// What is ordered in January at the threat ratio, or (`on` false) would be.
+pub(super) fn threat_detail(i18n: &I18n, t: &crate::orders_view::ThreatOrders, on: bool) -> String {
+    let pm = |x: u32| crate::text::pct_read(i18n, f64::from(x) / 10.0);
+    i18n.tr_args(
+        if on {
+            "orders-threat-detail-on"
+        } else {
+            "orders-threat-detail-off"
+        },
+        &[
+            ("share", arg(pm(t.share.share))),
+            ("room", arg(pct(i18n, t.share.room * 100.0, 2))),
+            ("cap", arg(pm(t.cap))),
+            ("ratio", arg(pm(t.share.ratio))),
+            ("full", arg(pm(t.full))),
+        ],
+    )
+}
+
+pub(super) fn unit_name(i18n: &I18n, unit: &str) -> String {
     i18n.tr(&format!("unit-{unit}"))
 }
 
 /// What `elements` of a type are, in men, ships or aircraft.
-fn amount(i18n: &I18n, domain: Domain, elements: f64, men_each: u32) -> String {
+pub(super) fn amount(i18n: &I18n, domain: Domain, elements: f64, men_each: u32) -> String {
     let n = |x: f64| i18n.int(x.round() as i64);
     match domain {
         Domain::Land => i18n.tr_args(

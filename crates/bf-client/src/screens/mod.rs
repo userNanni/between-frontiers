@@ -5,6 +5,7 @@ pub mod budget;
 pub mod country_find;
 pub mod country_panel;
 pub mod crisis;
+pub mod defence_folder;
 pub mod demand;
 pub mod economy;
 pub mod embargo;
