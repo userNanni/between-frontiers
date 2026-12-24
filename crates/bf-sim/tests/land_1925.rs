@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use bf_sim::resources::{CLIMATES, FARMS, LandFile};
+use bf_sim::resources::{CLIMATES, FARMS, LandFile, OrchardFile};
 use bf_sim::scenario::MapFile;
 
 fn repo_root() -> PathBuf {
@@ -163,4 +163,35 @@ fn known_states_look_right() {
     assert!(farm("RUS-SA", "forestry") >= 0.9);
     assert_eq!(farm("SWE-NORRLAND", "coffee_plantation"), 0.0);
     assert_eq!(farm("CHE-ZURICH", "fishery"), 0.0);
+}
+
+/// The temperate orchards (`temperate_orchards`): each state once, with crops and some oceanic or
+/// continental climate, and always a better suitability than the one of `land.ron`.
+#[test]
+fn temperate_orchards_only_add() {
+    let land = land();
+    let orchards: OrchardFile = read("data/scenario/1925/orchards.ron");
+    assert!(!orchards.states.is_empty());
+    let mut seen = BTreeSet::new();
+    for (state, suit) in &orchards.states {
+        assert!(seen.insert(state.as_str()), "{state}: listed twice");
+        let s = land
+            .states
+            .iter()
+            .find(|s| s.state == *state)
+            .unwrap_or_else(|| panic!("{state}: not in land.ron"));
+        assert!(s.cropland_km2 > 0.0, "{state}: no cropland");
+        assert!(
+            s.climate
+                .iter()
+                .any(|(k, _)| matches!(k.as_str(), "oceanic" | "humid_continental")),
+            "{state}: no temperate climate"
+        );
+        let now = s
+            .farms
+            .iter()
+            .find(|(f, _)| f == "fruit_plantation")
+            .map_or(0.0, |f| f.1);
+        assert!(*suit > now && *suit <= 1.0, "{state}: {suit} after {now}");
+    }
 }

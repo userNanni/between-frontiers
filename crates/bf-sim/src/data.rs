@@ -16,7 +16,7 @@ use crate::politics::{
     InterestGroupsFile, LawsFile, LawsInForce, MovementsFile, Politics, ScenarioLawsFile,
 };
 use crate::research::{ResearchState, TechTree, TechnologiesFile};
-use crate::resources::{DepositsFile, LandFile};
+use crate::resources::{DepositsFile, LandFile, OrchardFile};
 use crate::scenario::{CountriesFile, MapFile};
 
 pub struct GameData {
@@ -32,6 +32,8 @@ pub struct GameData {
     trade_geography: std::sync::OnceLock<Arc<crate::econ::trade::Geography>>,
     pub deposits: Option<DepositsFile>,
     pub land: Option<LandFile>,
+    /// Orchards of temperate climate (`scenario/1925/orchards.ron`), when it exists.
+    pub orchards: Option<OrchardFile>,
     pub population: Option<PopulationFile>,
     pub industry: Option<IndustryFile>,
     /// Organizations, treaties, monetary regimes and tariffs (phase 4; not simulated yet).
@@ -1131,6 +1133,7 @@ impl GameData {
             fertility_before_fall,
             deposits: optional(&scenario.join("deposits.ron"))?,
             land: optional(&scenario.join("land.ron"))?,
+            orchards: optional(&scenario.join("orchards.ron"))?,
             population: optional(&scenario.join("population.ron"))?,
             industry,
             diplomacy,
@@ -2830,6 +2833,10 @@ impl GameData {
                 map: &self.map,
                 deposits: self.deposits.as_ref(),
                 land: self.land.as_ref(),
+                orchards: self
+                    .orchards
+                    .as_ref()
+                    .filter(|_| self.switches.temperate_orchards),
                 population: self.population.as_ref(),
                 industry: self.industry.as_ref(),
                 rail: self.rail.as_ref().filter(|_| self.switches.rail_by_line),

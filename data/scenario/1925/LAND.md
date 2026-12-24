@@ -28,7 +28,7 @@ unzip -o -j data/raw/hyde33/general_files.zip 'general_files/*.asc' -d data/raw/
 unzip -o -j data/raw/hyde33/1920AD_lu.zip -d data/raw/hyde33/asc
 unzip -o -j data/raw/hyde33/1930AD_lu.zip -d data/raw/hyde33/asc
 python3 -I tools/land/aggregate.py   # rasters → tools/land/state_stats.csv (~25 s, ~3 GB de RAM)
-python3 -I tools/land/farms.py       # state_stats.csv → land.ron e tools/land/check.md
+python3 -I tools/land/farms.py       # state_stats.csv → land.ron, orchards.ron e tools/land/check.md
 ```
 
 Só numpy e Pillow; `tools/land/state_stats.csv` (versionado) guarda o resultado da agregação, de
@@ -156,6 +156,15 @@ Pesos (vazio = 0; "Cs" = `mediterranean`, "Dfb…" = `humid_continental` sem o v
 | `vineyard` |  |  |  |  |  | 0.25 | 0.25 | 1 | 0.2 | 0.4 | 0.1 | 0.15 |  |  |  |  |  | 0.6 | 0.5 | ≥ 28° e ≤ 52° |
 | `fishery` | 0.4 | 0.4 | 0.4 | 0.45 | 0.5 | 0.45 | 0.5 | 0.5 | 0.6 | 0.9 | 0.7 | 0.6 | 0.9 | 0.7 | 0.3 | 0.6 | 0.5 | 1 |  |  |
 
+**Pomar de clima temperado (`orchards.ron`).** Os pesos de fruta acima são de banana e de cítricos;
+maçã, pera, ameixa e horta ficam de fora. `orchards.ron` (formato `bf_sim::resources::OrchardFile`)
+lista os estados em que elas dão mais do que a fruta de hoje, com a aptidão que entra no lugar da de
+`land.ron`: escala da fruta (0,35) × 0,3 × a parcela de Cfb, Dfb e Dfa, só onde há lavoura e o
+resultado chega a 0,05. Não há limite de latitude, porque esses climas já dizem até onde o frio
+deixa. Os planaltos tropicais não contam como Cfb (passo 1). O peso 0,3 é valor de desenho, metade
+do subtropical úmido, sem fonte. Só a chave `temperate_orchards` lê esse arquivo; sem ela o jogo usa
+`land.ron` como está.
+
 Pisos por fazenda (lista completa em `FLOOR`, `tools/land/farms.py`; os estados são os produtores
 de 1925 das histórias agrícolas usuais, sem tonelagem conferida estado a estado):
 
@@ -234,6 +243,7 @@ desloca, mesmo com a aptidão certa.
    | Arquivo | O que vem do HYDE |
    |---|---|
    | `data/scenario/1925/land.ron` | Lavoura, pasto, floresta e irrigação por estado (HYDE 3.3) |
+   | `data/scenario/1925/orchards.ron` | Só quais estados têm lavoura (HYDE 3.3); a aptidão vem do clima |
    | `data/scenario/1925/population.ron` | População e parcela urbana por estado (HYDE 3.3; ver `INITIAL.md`) |
    | `tools/initial/state_hyde.csv`, `tools/initial/population_check.md`, `tools/land/check.md` | Somas das grades do HYDE 3.3 por estado e as conferências feitas sobre elas |
    | `data/scenario/1925/countries.ron` | O campo de urbanização (HYDE 3.5 via OWID; ver `SOURCES.md` do cenário) |
