@@ -111,6 +111,7 @@ pub fn main() -> Result<(), String> {
             ai_crisis: None,
             ai_nuclear: None,
             pressure: None,
+            folders: None,
             grievance: None,
             war_memory: None,
             ai_alliance: None,
