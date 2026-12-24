@@ -23,7 +23,7 @@ use super::budget::pct;
 use super::journal::Response;
 use crate::keys;
 use crate::text::{country_name, date_long, money};
-use crate::treaty_view::{Account, LandSold, Likely, OpenLine, TableView, Weighed};
+use crate::treaty_view::{Account, ClauseNote, LandSold, Likely, OpenLine, TableView, Weighed};
 use crate::world::World;
 
 fn arg(s: String) -> Arg<'static> {
@@ -489,6 +489,31 @@ struct Edit {
     param: Option<(usize, &'static str, Fixed)>,
     toggle_state: Option<(usize, String)>,
     border: Option<(usize, bool)>,
+    /// PG1: what the clause asks beyond what its giver can pay at sight goes to a debt.
+    to_debt: Option<(usize, Fixed)>,
+}
+
+/// PG1, "the rest as a debt": payment `ci` loses `over`, and a debt of `over` with the editor's
+/// first terms (`default_kind`), of the same giver to the same receiver, joins the draft. A
+/// payment with nothing left goes.
+fn rest_as_debt(p: &mut Proposal, cat: &ClauseCatalogue, ci: usize, over: Fixed) {
+    let Some(c) = p.clauses.get_mut(ci) else {
+        return;
+    };
+    let ClauseKind::Payment { amount } = &mut c.kind else {
+        return;
+    };
+    let Some(mut kind) = default_kind(cat, "debt", 0.0) else {
+        return;
+    };
+    set_param(&mut kind, "principal", over);
+    *amount -= over;
+    let none_left = *amount <= Fixed::ZERO;
+    let debt = Clause { kind, ..c.clone() };
+    p.clauses.push(debt);
+    if none_left {
+        p.clauses.remove(ci);
+    }
 }
 
 impl Edit {
@@ -530,6 +555,9 @@ impl Edit {
                 p.clauses.get_mut(ci).map(|c| &mut c.kind)
         {
             *border = on;
+        }
+        if let Some((ci, over)) = self.to_debt {
+            rest_as_debt(p, cat, ci, over);
         }
         if let Some(ci) = self.remove
             && ci < p.clauses.len()
@@ -795,6 +823,23 @@ fn clause(
             }
             if n.unrecognised {
                 warn(ui, &i18n.tr("table-unrecognised"));
+            }
+            at_sight(ui, i18n, n);
+            if n.to_debt > Fixed::ZERO {
+                let b = Button::secondary(&i18n.tr("table-rest-as-debt"))
+                    .size(ButtonSize::Small)
+                    .show(ui);
+                if b.clicked()
+                    || keys::item(
+                        ui,
+                        'D',
+                        format!("treaty.debt.{ci}"),
+                        &(ci + 1).to_string(),
+                        b.rect,
+                    )
+                {
+                    edit.to_debt = Some((ci, n.to_debt));
+                }
             }
         }
         if let Some(w) = w {
@@ -1207,6 +1252,29 @@ fn warn(ui: &mut Ui, text: &str) {
     );
 }
 
+/// PG1: how far each payer of a payment can pay at sight, and the warning past it.
+fn at_sight(ui: &mut Ui, i18n: &I18n, n: &ClauseNote) {
+    for a in &n.at_sight {
+        let who = || ("country", arg(country_name(i18n, &a.payer)));
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "table-at-sight",
+                &[
+                    who(),
+                    ("limit", arg(money(i18n, a.cash + a.credit))),
+                    ("cash", arg(money(i18n, a.cash))),
+                    ("credit", arg(money(i18n, a.credit))),
+                ],
+            ),
+        )
+        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("table-at-sight-credit")));
+        if a.over > Fixed::ZERO {
+            warn(ui, &i18n.tr_args("table-at-sight-over", &[who()]));
+        }
+    }
+}
+
 /// A proposal received: what each side gives, the player's account, the deadline, and the three
 /// answers: accept and refuse in two steps, counter on the table.
 pub fn show_received(
@@ -1303,7 +1371,23 @@ pub fn show_received(
             &[("date", arg(date_long(i18n, line.deadline)))],
         ),
     );
-    if let Some((id, accept)) = st.confirm.filter(|(id, _)| *id == line.id) {
+    // PG1: the cash went since it was sent; it cannot be signed as it is.
+    let unpaid = w.unpaid();
+    if unpaid {
+        let may_counter = line.round < bf_sim::treaty_table::MAX_ROUNDS;
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr(if may_counter {
+                "table-accept-at-sight-counter"
+            } else {
+                "table-accept-at-sight"
+            }),
+        );
+    }
+    if let Some((id, accept)) = st
+        .confirm
+        .filter(|(id, accept)| *id == line.id && !(*accept && unpaid))
+    {
         bf_ui_kit::body(
             ui,
             &i18n.tr(if accept {
@@ -1348,8 +1432,11 @@ pub fn show_received(
     ui.horizontal(|ui| {
         let accept = Button::primary(&i18n.tr("table-accept"))
             .size(ButtonSize::Medium)
+            .enabled(!unpaid)
             .show(ui);
-        if accept.clicked() || keys::single(ui, "treaty.answer.accept", 'A', accept.rect) {
+        if !unpaid
+            && (accept.clicked() || keys::single(ui, "treaty.answer.accept", 'A', accept.rect))
+        {
             st.confirm = Some((line.id, true));
         }
         let refuse = Button::secondary(&i18n.tr("table-refuse"))
@@ -1525,6 +1612,9 @@ fn read_only(
         {
             bf_ui_kit::small(ui, &i18n.tr(&format!("front-{}", front.key())));
         }
+        if let Some(n) = w.notes.get(ci) {
+            at_sight(ui, i18n, n);
+        }
         let mine = w.me.clauses.get(ci).copied().unwrap_or(0.0);
         if worth && mine != 0.0 {
             bf_ui_kit::small(
@@ -1667,6 +1757,92 @@ mod tests {
         assert!(before > 0.0);
         set_param(&mut kind, "years", Fixed::from_int(40));
         assert!(annuity(&kind) < before, "a longer debt pays less a year");
+    }
+
+    /// PG1: what is past the limit becomes a debt between the same two countries, and the two
+    /// clauses add up to what was offered; a payment with nothing at sight goes.
+    #[test]
+    fn the_rest_of_a_payment_becomes_a_debt() {
+        let cat = catalogue();
+        let draft = Proposal {
+            side_a: vec!["GBR".into()],
+            side_b: vec!["FRA".into()],
+            clauses: vec![Clause {
+                kind: ClauseKind::Payment {
+                    amount: Fixed::from_int(100),
+                },
+                giver: Side::Junior,
+                receiver: Side::Senior,
+                until: None,
+                note: None,
+            }],
+            term_years: None,
+            notice_years: 0,
+        };
+        let terms = |c: &Clause| match &c.kind {
+            ClauseKind::Debt { terms: Some(t) } => t.clone(),
+            k => panic!("not a debt: {k:?}"),
+        };
+        let mut p = draft.clone();
+        rest_as_debt(&mut p, &cat, 0, Fixed::from_int(30));
+        let ClauseKind::Payment { amount } = p.clauses[0].kind else {
+            panic!("the payment went");
+        };
+        assert_eq!(amount, Fixed::from_int(70));
+        let t = terms(&p.clauses[1]);
+        assert_eq!((t.principal, t.years), (Fixed::from_int(30), 20));
+        assert!(t.annuity > Fixed::ZERO);
+        assert_eq!(p.clauses[1].giver, Side::Junior);
+        assert_eq!(p.clauses[1].receiver, Side::Senior);
+
+        let mut p = draft;
+        rest_as_debt(&mut p, &cat, 0, Fixed::from_int(100));
+        assert_eq!(p.clauses.len(), 1);
+        assert_eq!(terms(&p.clauses[0]).principal, Fixed::from_int(100));
+    }
+
+    /// PG1 with two payers: the first can pay its half and the second cannot. The button moves what
+    /// the second lacks, for both halves, and then nobody is past its limit.
+    #[test]
+    fn the_shortest_of_two_payers_sets_the_debt() {
+        let data = bf_sim::data::GameData::load(
+            &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+        )
+        .unwrap();
+        let mut world = data.new_world();
+        let mut cat = data.clauses.clone().unwrap();
+        cat.within_cash = true;
+        let limit =
+            |w: &bf_sim::game::GameWorld, t: &str| bf_sim::treaty_table::at_sight(w, t).total();
+        let italy = limit(&world, "ITA");
+        assert!(italy > Fixed::ZERO);
+        let half = italy * 2;
+        let i = (world.countries.iter())
+            .position(|(_, c)| c.tag == "GBR")
+            .unwrap();
+        world.econ.markets[i].treasury = half * 2;
+        let mut p = Proposal {
+            side_a: vec!["GBR".into(), "ITA".into()],
+            side_b: vec!["FRA".into()],
+            clauses: vec![Clause {
+                kind: ClauseKind::Payment { amount: half * 2 },
+                giver: Side::Senior,
+                receiver: Side::Junior,
+                until: None,
+                note: None,
+            }],
+            term_years: None,
+            notice_years: 0,
+        };
+        let w = crate::treaty_view::weigh(&world, &cat, "GBR", "FRA", &p, false);
+        let n = &w.notes[0];
+        assert_eq!(n.at_sight[0].over, Fixed::ZERO, "Britain can pay its half");
+        assert!(n.at_sight[1].over > Fixed::ZERO && w.unpaid());
+        rest_as_debt(&mut p, &cat, 0, n.to_debt);
+        assert_eq!(p.clauses.len(), 2);
+        let w = crate::treaty_view::weigh(&world, &cat, "GBR", "FRA", &p, false);
+        assert!(!w.unpaid(), "{:?}", w.notes);
+        assert_eq!(w.notes[0].to_debt, Fixed::ZERO);
     }
 
     #[test]
