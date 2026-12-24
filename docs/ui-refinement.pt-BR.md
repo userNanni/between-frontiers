@@ -703,7 +703,8 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
 ## Cidades e marcos do mapa de perto
 
 - **O Coliseu ainda é quase tão largo quanto Roma.** Ele já encolhe para caber no terreno, mas a
-  cidade desenhada é pequena.
+  cidade desenhada é pequena. Pelo mesmo motivo ele fica colado no Tibre, e o Coliseu real fica a cerca
+  de 1 km do rio.
 - **A lavoura à beira do rio talvez custe de 1 a 3 ms por quadro no Nilo,** com a câmera parada e bem
   perto. A diferença apareceu nas medidas do #800, mas a máquina estava ocupada. Medir de novo com a
   máquina livre antes de mexer.
