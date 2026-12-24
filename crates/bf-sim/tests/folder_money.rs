@@ -70,6 +70,9 @@ fn take(lever: Lever) -> GameCommand {
             posture: Posture::Devalue,
         },
         Lever::CapitalControls => GameCommand::SetCapitalControls { tag, on: true },
+        Lever::GoodsTariffs | Lever::PartnerTariffs => {
+            unreachable!("the trade folder's, in folder_trade.rs")
+        }
     }
 }
 

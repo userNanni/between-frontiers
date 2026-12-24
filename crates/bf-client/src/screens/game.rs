@@ -1585,6 +1585,7 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             trade: snap.tariffs.as_deref(),
             monuments: snap.monuments.as_deref(),
             gold: snap.government.as_deref().and_then(|g| g.gold.as_ref()),
+            folder: snap.government.as_deref().and_then(|g| g.folder.as_ref()),
             war: snap.war.as_deref(),
             status: snap.status.as_deref(),
         };
@@ -1689,6 +1690,11 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             state
                 .sim
                 .send(Command::Issue(GameCommand::SetGoldStandard { tag, choice }));
+        }
+        if let (Some(act), Some(tag)) = (res.refuse_offer, snap.player.clone()) {
+            state
+                .sim
+                .send(Command::Issue(GameCommand::RefuseOffer { tag, act }));
         }
         // The land of an offer: its panel, the window closed so the map shows.
         if let Some(s) = res.goto_state

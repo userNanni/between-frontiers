@@ -45,6 +45,20 @@ pub fn date_short(i18n: &I18n, date: Date) -> String {
     )
 }
 
+/// "mar. 1925", of `(year, month)`.
+pub fn month_year(i18n: &I18n, (year, month): (i32, u8)) -> String {
+    i18n.tr_args(
+        "date-month-year",
+        &[
+            (
+                "month",
+                Arg::String(i18n.tr(&format!("month-short-{month}"))),
+            ),
+            ("year", Arg::String(year.to_string())),
+        ],
+    )
+}
+
 pub fn country_name(i18n: &I18n, tag: &str) -> String {
     i18n.tr(&format!("country-{tag}"))
 }

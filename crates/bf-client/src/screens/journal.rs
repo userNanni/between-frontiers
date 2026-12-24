@@ -87,6 +87,8 @@ pub const EMBARGO: &str = "decision:embargo";
 pub const TABLE: &str = "decision:treaty";
 /// The prefix of a proposal received in `Window::picked`, before its id.
 pub const RECEIVED: &str = "proposal:";
+/// The prefix of an act a folder of the government proposes in `Window::picked`, before its id.
+pub const OFFER: &str = "offer:";
 
 /// The decision to free land: the option picked (index into the view's options), independent
 /// or subject, and whether the player is at the confirmation step.
@@ -151,6 +153,8 @@ pub struct Response {
     pub goto_monument: Option<String>,
     /// The player confirmed a choice of exchange regime (`None` inside: back to the rule).
     pub gold: Option<Option<bf_sim::econ::gold::GoldChoice>>,
+    /// The player refused an act a folder of the government proposed.
+    pub refuse_offer: Option<bf_sim::delegation::RareAct>,
     /// The proposal on the negotiation table, to weigh (`None` off the table).
     pub treaty_draft: Option<(String, bf_sim::treaty::Proposal)>,
     /// Show this state (index into the map's states) on the map: the window closes.
@@ -173,6 +177,8 @@ pub struct TableInput<'a> {
     pub monuments: Option<&'a crate::monuments_view::MonumentsView>,
     /// The exchange regime and its choices; `None` with the gold standard off.
     pub gold: Option<&'a crate::gold_view::GoldView>,
+    /// What the folders of the government propose; `None` with `folder_delegation` off.
+    pub folder: Option<&'a crate::folder_view::FolderView>,
     /// The player's wars (scorched earth, with its rule on).
     pub war: Option<&'a crate::war_view::WarView>,
     /// The colonial units by community (grant of the citizen's status); `None` with
@@ -545,6 +551,32 @@ pub fn show(
                 });
             return;
         }
+        // An act a folder proposes takes the whole window too.
+        let offer = window
+            .picked
+            .as_deref()
+            .and_then(|p| p.strip_prefix(OFFER))
+            .and_then(|id| table.folder?.offers.iter().find(|o| o.id() == id));
+        if let Some(o) = offer {
+            let back = Button::ghost(&format!("←  {}", i18n.tr("journal-agendas")))
+                .size(ButtonSize::Small)
+                .show(ui);
+            if back.clicked() || keys::single(ui, "journal.decision.back", 'B', back.rect) {
+                window.picked = None;
+                return;
+            }
+            egui::ScrollArea::vertical()
+                .id_salt("folder-offer")
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    ui.set_max_width(ui.available_width() - space::LG);
+                    super::scroll_keys(ui);
+                    if super::folder_offer::show(ui, i18n, o, table.trade, table.gold, &mut out) {
+                        window.picked = None;
+                    }
+                });
+            return;
+        }
         // Scorched earth against an enemy takes the whole window too.
         let scorch_pick = window
             .picked
@@ -861,8 +893,29 @@ pub fn show(
             }
             bf_ui_kit::gap(ui, space::SM);
         };
+        // What the folders of the government ask the player to sign; only with something to sign.
+        let offers_group = |ui: &mut Ui, window: &mut Window| {
+            let Some(f) = table.folder.filter(|f| !f.offers.is_empty()) else {
+                return;
+            };
+            bf_ui_kit::heading(ui, &i18n.tr("folder-offers"));
+            bf_ui_kit::small(ui, &i18n.tr("folder-offers-hint"));
+            for (k, o) in f.offers.iter().enumerate() {
+                let b = Button::primary(&super::folder_offer::title(i18n, o))
+                    .size(ButtonSize::Small)
+                    .show(ui);
+                let key = (k + 1).to_string();
+                if b.clicked()
+                    || keys::item(ui, 'F', format!("journal.offer.{}", o.id()), &key, b.rect)
+                {
+                    window.picked = Some(format!("{OFFER}{}", o.id()));
+                }
+            }
+            bf_ui_kit::gap(ui, space::SM);
+        };
         let decisions = |ui: &mut Ui, window: &mut Window| {
             war_group(ui, window);
+            offers_group(ui, window);
             bf_ui_kit::heading(ui, &i18n.tr("decisions-title"));
             bf_ui_kit::small(ui, &i18n.tr("decisions-hint"));
             let b = Button::secondary(&i18n.tr("liberate-title"))

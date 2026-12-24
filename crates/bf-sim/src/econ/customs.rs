@@ -217,6 +217,13 @@ impl TariffTable {
             })
     }
 
+    /// The points set for `partner`, in thousandths (zero when none).
+    pub fn points(&self, partner: u16) -> i16 {
+        self.partners
+            .binary_search_by_key(&partner, |&(k, _)| k)
+            .map_or(0, |i| self.partners[i].1)
+    }
+
     /// Fixes `good` at `per_mille`, or with `None` hands it back to the rule.
     pub fn set_good(&mut self, good: u16, per_mille: Option<u16>) {
         set_sorted(&mut self.goods, good, per_mille);

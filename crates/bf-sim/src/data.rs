@@ -1983,11 +1983,18 @@ impl GameData {
                         relations: self.relations_setup()?,
                         cat: Arc::clone(&self.catalogue),
                         table: self.community_table.clone(),
+                        folders: switches.folder_delegation,
                     }))
                 })
             } else {
                 None
             },
+            folders: switches.folder_delegation.then(|| {
+                let gold = self.gold.as_ref().filter(|_| {
+                    switches.gold_standard && switches.payments_settle && switches.ai_currency
+                });
+                gold.and_then(|g| g.ai)
+            }),
             // NB1: the grievance of the neutrals harmed by a blockade, with the war at sea.
             grievance: if switches.blockade_grievance && switches.war {
                 self.relations

@@ -262,7 +262,7 @@ fn the_first_fold_tells_a_delegated_folder_from_the_players() {
         "Devolver à pasta: Taxa básica",
         "Juros do governo",
         "Segura a paridade com os juros",
-        "A pasta não decide nada aqui",
+        "A pasta não decide nenhuma destas alavancas",
     ] {
         if !in_sight(&h, part) {
             failures.push(format!("the player's: \"{part}\" is not in the first fold"));
