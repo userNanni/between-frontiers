@@ -14,6 +14,8 @@ pub const WIDEST: f32 = 3.0;
 const NARROWEST: f32 = 0.5;
 /// Length of river, in texels, that has farms or not as a whole.
 const STRETCH: f32 = 4.0;
+/// Length, in texels, along which a strip widens and narrows.
+const SWELL: f32 = 12.0;
 /// Times the widths are tried and corrected.
 const ROUNDS: u16 = 4;
 /// Points measured per texel, along each axis.
@@ -35,6 +37,34 @@ struct Stretch {
     state: usize,
     /// The great rivers come first, the rest by lot.
     turn: f32,
+    /// How much of the width beyond `NARROWEST` it takes, up to 1.
+    part: f32,
+}
+
+impl Stretch {
+    /// The width of the state's farms that would reach `far` from this stretch.
+    fn widest_for(&self, far: f32) -> f32 {
+        far.min(NARROWEST) + (far - NARROWEST).max(0.0) / self.part
+    }
+
+    /// Its own width, given that of the state's farms.
+    fn width(&self, wide: f32) -> f32 {
+        wide.min(NARROWEST) + (wide - NARROWEST).max(0.0) * self.part
+    }
+}
+
+/// A great river waters more land than a small one, and no valley is as wide all along. The data
+/// says neither, only how much there is in all.
+fn part(rank: u16, x: f32, y: f32) -> f32 {
+    let small = (f32::from(rank.saturating_sub(1)) / 9.0).min(1.0);
+    let (x, y) = (x / SWELL, y / SWELL);
+    let (i, j) = (x.floor(), y.floor());
+    let ease = |f: f32| f * f * (3.0 - 2.0 * f);
+    let (fx, fy) = (ease(x - i), ease(y - j));
+    let lot = |di: usize, dj: usize| super::forest::lot(i as usize + di, j as usize + dj);
+    let row = |dj: usize| lot(0, dj) * (1.0 - fx) + lot(1, dj) * fx;
+    let swell = row(0) * (1.0 - fy) + row(1) * fy;
+    (1.0 - 0.55 * small) * (0.6 + 0.4 * swell)
 }
 
 const NONE: u32 = u32::MAX;
@@ -147,6 +177,7 @@ fn lay(rivers: &Arcs, width: usize, ids: &[u16], state_of: &[u16], wanted: &[f32
                     stretches.push(Stretch {
                         state: s,
                         turn: f32::from(arc.left) + lot * 3.0,
+                        part: part(arc.left, mid[0], mid[1]),
                     });
                 }
                 open[k].0 -= len;
@@ -181,7 +212,7 @@ fn lay(rivers: &Arcs, width: usize, ids: &[u16], state_of: &[u16], wanted: &[f32
     let reach: Vec<f32> = (0..wanted.len())
         .map(|s| {
             let straight = wanted[s] * land[s] as f32 / long[s].max(1.0);
-            (straight * 3.0 + 0.8).min(WIDEST)
+            (straight * 5.0 + 0.8).min(WIDEST)
         })
         .collect();
     let of_side = |i: u32| stretches.get(i as usize).map_or(0.0, |s| reach[s.state]);
@@ -193,8 +224,10 @@ fn lay(rivers: &Arcs, width: usize, ids: &[u16], state_of: &[u16], wanted: &[f32
     near.each(|x, y, n| {
         let s = state(x, y);
         n.state = s as u16;
-        if stretches[n.of as usize].state == s && n.far < reach[s] {
-            banks[s].push((n.far, n.of));
+        let stretch = &stretches[n.of as usize];
+        let wide = stretch.widest_for(n.far);
+        if stretch.state == s && wide < reach[s] {
+            banks[s].push((wide, n.of));
         }
     });
     let mut turns: Vec<Vec<u32>> = vec![Vec::new(); wanted.len()];
@@ -216,6 +249,7 @@ fn lay(rivers: &Arcs, width: usize, ids: &[u16], state_of: &[u16], wanted: &[f32
             choose(
                 near,
                 &turns[s],
+                &stretches,
                 goals[s].round() as usize,
                 reach[s],
                 &mut widths,
@@ -243,8 +277,15 @@ fn lay(rivers: &Arcs, width: usize, ids: &[u16], state_of: &[u16], wanted: &[f32
 }
 
 /// Widths for the stretches of a state (`turns`, in their order) so that they take `goal` of the
-/// points `near` them, `widest` at most.
-fn choose(near: &mut [(f32, u32)], turns: &[u32], goal: usize, widest: f32, widths: &mut [f32]) {
+/// points `near` them (`Stretch::widest_for`), `widest` at most.
+fn choose(
+    near: &mut [(f32, u32)],
+    turns: &[u32],
+    stretches: &[Stretch],
+    goal: usize,
+    widest: f32,
+    widths: &mut [f32],
+) {
     let mut room = std::collections::HashMap::new();
     let mut narrow = 0;
     for n in near.iter().filter(|n| n.0 < NARROWEST) {
@@ -260,7 +301,7 @@ fn choose(near: &mut [(f32, u32)], turns: &[u32], goal: usize, widest: f32, widt
             widest
         };
         for &i in turns {
-            widths[i as usize] = wide.max(NARROWEST);
+            widths[i as usize] = stretches[i as usize].width(wide.max(NARROWEST));
         }
         return;
     }
@@ -425,11 +466,23 @@ mod tests {
     #[test]
     fn what_does_not_fit_by_the_river_is_not_placed() {
         let (banks, drawn) = valley([0.5, 0.5], &[(1, 20)]);
-        assert!((banks.placed[1] - 0.15).abs() < 0.01, "{:?}", banks.placed);
-        assert!((drawn[0] - 0.15).abs() < 0.01);
+        // At most the greatest width on both sides, a little less where the valley narrows.
+        assert!(
+            (0.09..0.15).contains(&banks.placed[1]),
+            "{:?}",
+            banks.placed
+        );
+        assert!((drawn[0] - banks.placed[1]).abs() < 0.004);
         // Without a river nothing is.
         assert_eq!(banks.placed[2], 0.0);
         assert_eq!(drawn[1], 0.0);
+    }
+
+    #[test]
+    fn a_great_river_has_wider_farms_than_a_small_one() {
+        let (banks, _) = valley([0.12, 0.0], &[(9, 10), (1, 30)]);
+        let mean = |a: usize| banks.widths[a].iter().map(|w| w[0]).sum::<f32>() / 40.0;
+        assert!(mean(0) > NARROWEST && mean(1) > mean(0) * 1.4);
     }
 
     #[test]
@@ -508,6 +561,16 @@ mod tests {
         for &id in &ids {
             texels[usize::from(state_of[usize::from(id)])] += 1.0;
         }
+        // Widths by state, by length of river: how the valleys come out.
+        let mut wide: std::collections::BTreeMap<usize, Vec<f32>> = Default::default();
+        for (arc, widths) in rivers.arcs.iter().zip(&banks.widths) {
+            for (p, w) in arc.points.iter().zip(widths) {
+                let (x, y) = rivers.texel(*p);
+                wide.entry(state(x as usize, y as usize))
+                    .or_default()
+                    .extend(w.iter().filter(|w| **w > 0.0));
+            }
+        }
         for (s, l) in world.states.iter().zip(&world.land) {
             let id = usize::from(s.def.id);
             let (Some(l), true) = (l, banks.placed[id] > 0.0) else {
@@ -515,11 +578,17 @@ mod tests {
             };
             let km2 = |share: f32| share * s.def.area_km2;
             let (said, drawn) = (km2(banks.placed[id]), km2(drawn[id] / texels[id]));
+            let mut wide = wide.remove(&id).unwrap_or_default();
+            wide.sort_by(f32::total_cmp);
+            let tenth = |n: usize| wide.get(wide.len() * n / 10).copied().unwrap_or(0.0);
             println!(
-                "{:22} crops {:8.0} banks {said:8.0} drawn {drawn:8.0} off {:+.1} %",
+                "{:22} crops {:8.0} banks {said:8.0} drawn {drawn:8.0} off {:+.1} % wide {:.2} {:.2} {:.2}",
                 s.def.key,
                 l.cropland_km2,
-                (drawn - said) / l.cropland_km2 * 100.0
+                (drawn - said) / l.cropland_km2 * 100.0,
+                tenth(1),
+                tenth(5),
+                tenth(9)
             );
             // Some states have fewer farms than a few texels.
             let off = (drawn - said).abs();

@@ -625,8 +625,10 @@ parte do estado em `hot_desert` ou `cold_desert`) vai para faixas verdes dos doi
 que mostra o vale e o delta do Nilo, a Mesopotâmia e o Indo. O código fica em
 `crates/bf-client/src/map/banks.rs`:
 
-- A largura é a mesma no estado inteiro, a que dá a área do dado, até 3 texels de cada lado (uns
-  13 km na latitude do Nilo). O que não cabe continua espalhado pelo estado.
+- A largura sai da área do dado, estado por estado, até 3 texels de cada lado (uns 13 km na latitude
+  do Nilo). O que não cabe continua espalhado pelo estado: no Sind e no Punjab, perto da metade.
+- Dentro do estado, o rio pequeno tem faixa mais estreita que o grande, e a largura ondula ao longo do
+  curso (`part`). Isso é desenho: o dado só diz a soma, que não muda.
 - Uma faixa com menos de meio texel não se veria. Nesse caso só parte do rio tem lavoura, primeiro os
   rios maiores.
 - A faixa é contada a partir da beira do rio como ele é desenhado, mais largo que o de verdade: por
@@ -638,7 +640,9 @@ O teste `the_farms_of_the_real_rivers_have_the_area_they_are_said_to` mede as fa
 área fica a menos de 2 % da lavoura do estado, ou a menos de 80 km² (quatro texels) onde ela é pouca.
 
 **Limites.** Oásis longe de rio e canal de irrigação não aparecem. Um estado que só encosta no rio põe
-ali a lavoura toda: os Distritos de Fronteira do Egito têm uma mancha larga ao sul de Luxor. Num
+ali a lavoura de lugares longe dele: os Distritos de Fronteira do Egito têm uma mancha larga ao sul de
+Luxor, com a lavoura dos oásis e da costa do Mediterrâneo. No Alto Egito a faixa é fina porque os
+4 mil km² do estado se dividem por todo o vale. Num
 país pequeno, tudo está perto da fronteira e quase só se vê a cor dele.
 
 **Quanto custa.** A grade tem 1024 × 513 células e ocupa 3,2 MB; montá-la leva uns 65 ms, uma vez,
