@@ -46,6 +46,8 @@ pub struct GameData {
     pub literacy_campaign: Option<crate::demography::education::CampaignRules>,
     /// Children per woman of 1925 (`scenario/1925/fertility.ron`), when it exists.
     pub fertility_1925: Option<Arc<crate::demography::FertilityStart>>,
+    /// Life expectancy of 1925 of the countries of `life.ron`, from `countries.ron`.
+    pub life_1925: Option<Arc<crate::demography::LifeStart>>,
     /// What the simulation reads of them, built once.
     pub community_table: Option<Arc<crate::demography::communities::CommunityTable>>,
     /// Laws, interest groups and movements, when `data/politics/laws.ron` exists.
@@ -218,6 +220,32 @@ struct GoldFile {
     prewar: Vec<(String, i64)>,
     /// Tags the rule never takes back to gold.
     outside: Vec<String>,
+}
+
+/// `data/scenario/1925/life.ron`: the countries whose `life_expectancy` in `countries.ron` comes
+/// from statistics of the time.
+#[derive(serde::Deserialize)]
+struct LifeFile {
+    countries: Vec<String>,
+}
+
+impl LifeFile {
+    fn resolve(self, file: &CountriesFile) -> Result<crate::demography::LifeStart, String> {
+        let unit = |tag: String| {
+            let life = file
+                .countries
+                .iter()
+                .find(|c| c.tag == tag)
+                .ok_or_else(|| format!("scenario life.ron: unknown tag {tag}"))?
+                .life_expectancy
+                .ok_or_else(|| format!("scenario life.ron: {tag} has no life expectancy"))?;
+            // Tenths of a year in the file.
+            let life = Fixed::from_ratio((f64::from(life) * 10.0).round() as i64, 10);
+            Ok(crate::demography::LifeUnit { tag, life })
+        };
+        let units: Result<_, String> = self.countries.into_iter().map(unit).collect();
+        Ok(crate::demography::LifeStart { units: units? })
+    }
 }
 
 impl GoldFile {
@@ -849,6 +877,10 @@ impl GameData {
         let fertility_1925 = optional(&scenario.join("fertility.ron"))?.map(Arc::new);
         let literacy_campaign = optional(&data.join("economy/literacy_campaign.ron"))?;
         let countries: CountriesFile = read(&scenario.join("countries.ron"))?;
+        let life_1925 = optional::<LifeFile>(&scenario.join("life.ron"))?
+            .map(|f| f.resolve(&countries))
+            .transpose()?
+            .map(Arc::new);
         let politics = if data.join("politics/laws.ron").is_file() {
             // Without their switches, the banking laws and the movement against the war are not
             // in the catalogue: the politics is main's.
@@ -1091,6 +1123,7 @@ impl GameData {
             education_1925,
             literacy_campaign,
             fertility_1925,
+            life_1925,
             deposits: optional(&scenario.join("deposits.ron"))?,
             land: optional(&scenario.join("land.ron"))?,
             population: optional(&scenario.join("population.ron"))?,
@@ -1865,6 +1898,7 @@ impl GameData {
                 .fertility_1925
                 .clone()
                 .filter(|_| switches.fertility_start_1925),
+            life_1925: self.life_1925.clone().filter(|_| switches.life_start_1925),
             education: match (&self.education_1925, &self.literacy_campaign) {
                 (Some(start), Some(campaign)) => {
                     Some(Arc::new(crate::demography::education::EducationRules {

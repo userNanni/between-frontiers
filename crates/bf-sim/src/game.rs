@@ -345,6 +345,10 @@ pub struct GameWorld {
     /// (`ECON`).
     #[serde(default)]
     pub delegation: crate::delegation::Delegation,
+    /// What the life of 1925 still adds to (takes from, if negative) the health of each region, in
+    /// `demography::LIFE_WHOLE`ths (switch `life_start_1925`); empty while it is off.
+    #[serde(default)]
+    pub life_start: Vec<i32>,
 }
 
 impl HashState for GameWorld {
@@ -603,6 +607,11 @@ impl HashState for GameWorld {
             h.section("delegation");
             self.delegation.hash_state(h);
         }
+        // Worlds that start at the life of the rule keep their hash.
+        if !self.life_start.is_empty() {
+            h.section("life_start");
+            self.life_start.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -739,6 +748,7 @@ impl GameWorld {
             monuments: Default::default(),
             tractors: Default::default(),
             delegation: Default::default(),
+            life_start: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2176,6 +2186,8 @@ pub struct Rules {
     pub education: Option<Arc<crate::demography::education::EducationRules>>,
     /// Children per woman of 1925 (`Switches::fertility_start_1925`).
     pub fertility_1925: Option<Arc<crate::demography::FertilityStart>>,
+    /// Life expectancy of 1925 (`Switches::life_start_1925`).
+    pub life_1925: Option<Arc<crate::demography::LifeStart>>,
     /// Independence by movement (`data/borders/independence.ron`); without it colonies only
     /// grow their movement.
     pub independence: Option<Arc<crate::borders::independence::IndependenceSetup>>,
@@ -2940,6 +2952,11 @@ pub struct Switches {
     /// (`data/scenario/1925/fertility.ron`) put it. Needs `fertility_custom`. Off: it starts at
     /// the mothers' schooling everywhere.
     pub fertility_start_1925: bool,
+    /// VP1 (docs/population.pt-BR.md): the countries whose life expectancy of 1925 is known from
+    /// statistics (`data/scenario/1925/life.ron`) start at it. What it adds to the health of the
+    /// rule fades over a generation; what it takes, over five years. Off: every country starts at
+    /// the life its comfort, schooling and food give.
+    pub life_start_1925: bool,
     /// H8, the starting rule "historical pressure" (`historical_pressure`;
     /// `docs/history-rails.pt-BR.md`, "Regras de partida", HR11): switches H2 to H7 on together
     /// (`casus_belli`, `characters`, `history_agendas`, `history_entries`, `history_pressure`,
@@ -3489,6 +3506,7 @@ impl Switches {
         "launcher_range",
         "law_by_years",
         "ledger_record",
+        "life_start_1925",
         "lost_living",
         "own_food_is_income",
         "farm_by_land",
@@ -3679,6 +3697,7 @@ impl Switches {
             "fear_keeps_money" => self.fear_keeps_money = true,
             "fertility_custom" => self.fertility_custom = true,
             "fertility_start_1925" => self.fertility_start_1925 = true,
+            "life_start_1925" => self.life_start_1925 = true,
             "fixed_methods" => self.fixed_methods = true,
             "fleet_fuel" => self.fleet_fuel = true,
             "fleet_missions" => self.fleet_missions = true,
@@ -3880,6 +3899,7 @@ pub fn schedule_with_diag(
         switches,
         education,
         fertility_1925,
+        life_1925,
         independence,
         crisis,
         treaties,
@@ -4150,7 +4170,8 @@ pub fn schedule_with_diag(
                 .with_vital_rest(switches.carry_vital_rest)
                 .with_small_schooling_steps(switches.mothers_schooling_step)
                 .with_custom(switches.fertility_custom)
-                .with_fertility_start(fertility_1925),
+                .with_fertility_start(fertility_1925)
+                .with_life_start(life_1925),
         );
         // The works the governments asked for enter the queue the next day (D8).
         s.add(crate::econ::monthly::WorkRequests {
