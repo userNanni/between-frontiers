@@ -391,6 +391,10 @@
     // the land has a farm, and the state's cropland is shared among them. Changes the map of
     // 1925. Off: the poor countries' peasants are set aside by income.
     farm_by_land: false,
+    // The orchards and gardens of the oceanic and continental climates (`econ::setup`,
+    // data/scenario/1925/orchards.ron, docs/land-people.pt-BR.md). Changes the map of 1925. Off:
+    // fruit grows only in the climates of bananas and citrus.
+    temperate_orchards: false,
     // GT5 (`econ::monthly::put_back`, docs/land-people.pt-BR.md): with farm_by_land, a farm short
     // of levels on its open land puts up a twelfth of them a month, within the fund's money and
     // the peasants without a farm. Off: one level a month.

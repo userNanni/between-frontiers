@@ -657,6 +657,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Em 1925, quem trabalha na terra tem fazenda, e a lavoura do estado é repartida entre eles: onde há muita gente, cada nível tem pouca terra e colhe pouco. Muda o mapa de 1925 e só vale para partida nova. Desligada, a maior parte dos camponeses dos países pobres começa fora das fazendas, e todo nível tem a mesma terra.",
     ),
     (
+        "temperate_orchards",
+        "Os climas oceânico e continental também têm pomar e horta em 1925, e a Alemanha, a Polônia ou o norte dos Estados Unidos plantam a própria fruta. Muda o mapa de 1925 e só vale para partida nova. Desligada, só os climas da banana e dos cítricos plantam, e esses países compram fora quase tudo o que comem.",
+    ),
+    (
         "farm_levels_put_back",
         "A fazenda que se gastou volta mais depressa: a cada mês, até um doze avos dos níveis que faltam na terra já aberta, se houver dinheiro para obras e camponeses sem fazenda. Só age com `farm_by_land`. Desligada, abre no máximo um nível de cada tipo por mês em cada estado.",
     ),

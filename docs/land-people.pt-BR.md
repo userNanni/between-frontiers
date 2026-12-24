@@ -278,6 +278,20 @@ Parte do campo nos empregos, em janeiro de 1925, 1930 e 1934:
   manutenção. Com `fear_keeps_money` ligada nos dois lados a diferença cai para 2,4 %; na Alemanha vai de 16,1 para
   0,3 %, na França de 12,1 para 0,1 % e no Reino Unido de 7,2 para −1,5 %. Uma rodada por caso.
 
+### O pomar de clima temperado
+
+Chave `temperate_orchards`, desligada (`econ::setup`). Muda o mapa de 1925 e só vale para partida nova.
+
+- **O que falta hoje.** A fruta só nasce em clima quente e até 42° de latitude. Alemanha, Polônia, Tchecoslováquia e
+  Suécia não plantam nenhuma e compram fora toda a que comem.
+- **A regra.** Clima oceânico e continental também aceita fruta, com aptidão baixa (`data/scenario/1925/orchards.ron`,
+  método em `LAND.md`). Vale a maior entre ela e a de hoje: nenhum estado perde terra para fruta, e nenhuma outra
+  fazenda muda de teto.
+- **O bem continua um só.** Maçã, laranja e banana são a mesma fruta. Quem planta a própria maçã deixa de comprar
+  também a banana, e o comércio de banana, que existia em 1925, encolhe junto.
+- **O que esperar (conta, nada medido).** O comércio mundial de fruta cai de 21,7 para cerca de 1,5 milhão de
+  toneladas. As tabelas do USDA de 1925 somam 1,4, só com maçã, laranja e limão.
+
 ### O que impede ligar as três chaves
 
 **`farm_by_land`, `farm_levels_put_back` e `hand_farms_last` não ligam no `rd1` antes de a IS1 estar medida**. A
