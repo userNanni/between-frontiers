@@ -320,6 +320,9 @@ Chave `temperate_orchards`, desligada (`econ::setup`). Muda o mapa de 1925 e só
 - **Quem ganha e quem perde (fora do critério, olhado depois).** PIB, média dos 4 pares, em %; entre parênteses, o limite
   do ruído. Honduras e Costa Rica começam mais pobres e, em 2025, a diferença se perde no ruído. A Índia fica cerca de
   2 % abaixo até o fim. A Alemanha e a França ficam acima em 1960.
+- **De onde vem a queda da Índia.** Em 1925 é a fruta: a produção de bens cai 4,3 bilhões de dólares, 4,1 deles em
+  fruta, e o PIB cai 1,1 % (4 bilhões). Que ela chegue a 2 % em 1960 não está explicado: falta medir a renda da roça
+  indiana por bem em 1960, sem e com a chave, porque o histórico guardado só traz oito bens e nenhum é a fruta.
 
 | | 1930 | 1960 | 2025 |
 |---|---|---|---|
