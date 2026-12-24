@@ -341,6 +341,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Ao pesar a troca por máquina, a fazenda só conta como economia a mão de obra que ela paga: a família camponesa come trabalhando ou não. Desligada, cada pessoa que a máquina substitui conta como um salário poupado.",
     ),
     (
+        "fertility_before_fall",
+        "Antes de a natalidade cair, a mulher tem 5,5 filhos nos estados que a China tinha em 1925 e 5,8 nos da Índia, como nos estudos da época, e não 6,5; a queda parte desse nível e segue as mesmas causas. Desligada, todos partem de 6,5.",
+    ),
+    (
         "fertility_custom",
         "A escola que as mães ganham desde o início pesa 0,20 nos nascimentos, e não 0,57; os outros 0,37 seguem o costume da família pequena, que parte da escola do início e sobe, em uma geração, até o quanto os povos das mesmas famílias de línguas já andaram na transição. Desligada, só a escola pesa.",
     ),

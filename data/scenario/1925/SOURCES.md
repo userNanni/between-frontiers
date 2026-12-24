@@ -1492,6 +1492,21 @@ What stands behind each number (`checked` in the file):
   the United States): checked against a second source, not reproduced here.
 - `none` (21): Gapminder alone.
 
+## Children per woman before the fall (`fertility_before_fall.ron`)
+
+Two numbers, each an isolated fact cited from an article; no table or series was copied. The originals
+were not opened: each is read as cited in the second work, at the page given.
+
+- **China, 5.5**: Barclay, G. W.; Coale, A. J.; Stoto, M. A.; Trussell, T. J. (1976), "A Reassessment of
+  the Demography of Traditional Rural China", *Population Index* 42(4): 606–635. Total fertility of 5.50,
+  adjusted, from the rural survey of 1929–31. Cited in Pu (1997), thesis, London School of Economics,
+  p. 47, <https://researchonline.lse.ac.uk/id/eprint/133226/1/U615187.pdf>. Contested: the same page
+  gives 5.78 (Wolf, 1984) and 6.38 (Chiang-yin county, 1931–35).
+- **India, 5.8** (the Raj, Burma included): Mari Bhat, 5.81 in 1926, in Dyson, T. (ed.) (1989), *India's
+  Historical Demography*. Cited in Gapminder's fertility documentation (2010), table 10, p. 45,
+  <https://www.gapminder.org/documentation/documentation/gapdoc008_v2.pdf>, which also gives 5.85
+  (Davis, 1951).
+
 ## Adult literacy campaign (`data/economy/literacy_campaign.ron`)
 
 Reach, durability and cost from Abadzi (2003), *Adult Literacy: A Review of Implementation

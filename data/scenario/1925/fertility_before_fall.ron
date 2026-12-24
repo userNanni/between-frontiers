@@ -1,0 +1,9 @@
+// Between Frontiers: children per woman before the fall, in the countries of 1925 where a study of
+// the period gives fewer than the 6.5 of the rule. Two isolated numbers cited from articles, not a
+// copied table; see SOURCES.md. The metropole alone, by the states it held in 1925.
+(
+    units: [
+        (tag: "CHN", tfr: "5.5"),
+        (tag: "RAJ", tfr: "5.8"),
+    ],
+)

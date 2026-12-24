@@ -333,6 +333,65 @@ fica desligada.
 
 **Na tela.** Nada novo: a linha "Costume da família pequena" mostra o costume com que o país começou.
 
+## 7. O nível antes da queda (`fertility_before_fall`, desligada)
+
+**O problema.** A regra dá 6,5 filhos por mulher a todo país cuja natalidade ainda não caiu. Na China e na Índia os
+estudos do período dão menos: 5,5 e 5,8. Em 1950 o jogo tem 702 milhões de chineses (real 544) e 504 milhões de
+indianos (real 441).
+
+**A regra.** Os estados que a China e a Índia (Birmânia incluída) tinham em 1925 partem do nível delas. O número fica
+com o estado, e não com quem o governa depois. As causas da queda, o piso e o freio da terra não mudam. As duas contas
+que comparam um povo com o nível antes da queda usam o nível do próprio estado: a que diz se ele já está na transição
+(um décimo abaixo do nível) e a que mede quanto da queda ele já fez. Sem isso a China pareceria adiantada e puxaria os
+vizinhos.
+
+**Por que só as duas.** São as que têm fonte e pesam no mundo. Uma regra geral, em que o nível subiria com a saúde, foi
+testada nos dados da ONU e não se sustentou. Os 6,5 de partida da União Soviética não são o problema dela.
+
+**Fontes.** Dois números isolados, citados em `data/scenario/1925/SOURCES.md`. O da China é contestado (5,78 e 6,38 em
+outros estudos).
+
+**Critério, escrito antes da medida** (perfil rd1, 101 anos, 4 pares, em dois casos: os dois países, e só a China):
+
+1. Desligada, nada muda em 10 nem em 101 anos.
+2. Janeiro de 1925: China 5,50 ± 0,05 e Índia 5,80 ± 0,05; nenhum outro país muda.
+3. População de 1950: cada país tratado fica mais perto da real, nos 4 pares.
+4. População de 1984 e de 2023: em cada país tratado e no mundo, o erro não cresce mais de 3 pontos (mediana).
+5. Filhos por mulher de 1950: o erro contra a ONU não passa de 0,5.
+6. Países não tratados com mais de 10 milhões: a população de 1950 muda no máximo 1 % (mediana).
+
+**Previsão, de papel.** A China melhora em 1950 (623 milhões), 1984 (999, real 1.044) e 2023 (1.530, real 1.423), e
+reprova por pouco no item 5 (5,18 filhos contra 5,81). A Índia melhora em 1950 (466) e reprova no item 4: 842 milhões em
+1984 (real 984) e 1.367 em 2023 (real 1.911).
+
+**Medido** (2026-12-24, os quatro pares, sobre a simulação do main `23580c57`):
+
+| | Os dois países | Só a China |
+|---|---|---|
+| 1. Desligada, 10 e 101 anos | nada muda: passa | (a mesma chave) |
+| 2. Janeiro de 1925 | China 5,50, Índia 5,80, fora delas nada: passa | China 5,50: passa |
+| 3. População de 1950 | China e Índia mais perto: passa | mais perto: passa |
+| 4. Erro da população, 1984 e 2023, em pontos | China −22,6 e −28,3, mundo −8,7 e −2,4; Índia +10,7 e +13,2: **não passa** | China −22,6 e −29,5, mundo −5,5 e −5,9: passa |
+| 5. Erro dos filhos por mulher de 1950 | China 0,55: **não passa**; Índia 0,27 | China 0,54: **não passa** |
+| 6. Maior mudança em país não tratado, 1950 | Argentina, −1,15 %: **não passa** | Argentina, −0,9 %: passa |
+
+População em milhões, média dos pares:
+
+| | 1950 | 1984 | 2025 |
+|---|---|---|---|
+| China: real | 544 | 1.044 | 1.416 |
+| China: sem a regra → com os dois → só a China | 702 → 615 → 615 | 1.285 → 1.048 → 1.050 | 2.171 → 1.747 → 1.740 |
+| Índia: real | 441 | 984 | 1.950 |
+| Índia: sem a regra → com os dois → só a China | 504 → 460 → 504 | 997 → 867 → 998 | 1.707 → 1.448 → 1.703 |
+| Mundo: real | 2.492 | 4.780 | 8.229 |
+| Mundo: sem a regra → com os dois → só a China | 2.863 → 2.728 → 2.773 | 5.323 → 4.908 → 5.058 | 8.715 → 7.867 → 8.152 |
+
+Índia inclui Paquistão, Bangladesh e Birmânia. O real de 2025 é projeção. O PIB mundial de 2025 cai de 0,6 a 1,6 % com os
+dois países e de 0,2 a 1,3 % só com a China.
+
+Nenhum dos dois casos passa em tudo. Só com a China falta um item, por 0,04 filho: em 1950 ela tem 5,27 filhos por mulher
+(ONU 5,81), e sem a regra tinha 5,83. A chave fica desligada.
+
 ## Fontes
 
 - Drèze, J.; Murthi, M. *Fertility, Education and Development: Further Evidence from India*. LSE.

@@ -427,13 +427,26 @@ pub struct Diffusion {
 /// pre-transition 6.5 (the Princeton dating of the onset, a 10 % fall).
 pub const IN_TRANSITION: Fixed = Fixed::from_raw(5850);
 
+/// Whether a state with `tfr` children per woman (zero: not known yet) is in transition: a tenth
+/// below its own level before the fall.
+pub fn in_transition(tfr: Fixed, before_fall: Fixed) -> bool {
+    let limit = IN_TRANSITION + (before_fall - TFR_HIGH) * Fixed::from_ratio(9, 10);
+    tfr > Fixed::ZERO && tfr <= limit
+}
+
 impl Diffusion {
-    pub fn new(table: &CommunityTable, rows: &[RegionRows], tfr: &[Fixed]) -> Self {
+    /// `before_fall`: children per woman before the fall in each region.
+    pub fn new(
+        table: &CommunityTable,
+        rows: &[RegionRows],
+        tfr: &[Fixed],
+        before_fall: impl Fn(usize) -> Fixed,
+    ) -> Self {
         let nf = CULTURE_FAMILIES.len();
         let mut people = vec![0i64; nf];
         let mut moving = vec![0i64; nf];
-        for (rr, &t) in rows.iter().zip(tfr) {
-            let moved = t > Fixed::ZERO && t <= IN_TRANSITION;
+        for (ri, (rr, &t)) in rows.iter().zip(tfr).enumerate() {
+            let moved = in_transition(t, before_fall(ri));
             for (id, n) in rr.by_community() {
                 let f = table.family[id as usize];
                 if usize::from(f) < nf {
@@ -507,7 +520,7 @@ impl Diffusion {
 }
 
 /// How far each language family has gone from the large family to the small one, in
-/// `CUSTOM_WHOLE`ths: 0 at `TFR_HIGH` children per woman, all of it at `TFR_LOW`, by the people of
+/// `CUSTOM_WHOLE`ths: 0 at the state's children per woman before the fall, all of it at `TFR_LOW`, by the people of
 /// the family everywhere, at last month's fertility (`Switches::fertility_custom`).
 pub struct Advance {
     /// By family; the world's mean for a family without people.
@@ -523,26 +536,28 @@ impl Advance {
         rows: Option<&[RegionRows]>,
         econ: &Economy,
         vital: &[Vital],
+        before_fall: impl Fn(usize) -> Fixed,
     ) -> Self {
-        let gone = |v: &Vital| -> i128 {
+        let gone = |ri: usize, v: &Vital| -> i128 {
             if v.tfr <= Fixed::ZERO {
                 return 0;
             }
-            let x = ((TFR_HIGH - v.tfr) / (TFR_HIGH - TFR_LOW)).clamp(Fixed::ZERO, Fixed::ONE);
+            let high = before_fall(ri);
+            let x = ((high - v.tfr) / (high - TFR_LOW)).clamp(Fixed::ZERO, Fixed::ONE);
             i128::from(x.raw()) * 1000
         };
         let share = |sum: i128, people: i128| (sum / people.max(1)) as i32;
         let (mut sum, mut people) = (0i128, 0i128);
-        for (r, v) in econ.regions.iter().zip(vital) {
+        for (ri, (r, v)) in econ.regions.iter().zip(vital).enumerate() {
             let n = i128::from(r.population());
-            sum += gone(v) * n;
+            sum += gone(ri, v) * n;
             people += n;
         }
         let world = share(sum, people);
         let mut by = vec![(0i128, 0i128); CULTURE_FAMILIES.len()];
         if let (Some(table), Some(rows)) = (table, rows) {
-            for (rr, v) in rows.iter().zip(vital) {
-                let g = gone(v);
+            for (ri, (rr, v)) in rows.iter().zip(vital).enumerate() {
+                let g = gone(ri, v);
                 for (id, n) in rr.by_community() {
                     if let Some(f) = by.get_mut(usize::from(table.family[usize::from(id)])) {
                         f.0 += g * i128::from(n);

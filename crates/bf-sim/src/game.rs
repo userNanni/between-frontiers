@@ -2219,6 +2219,9 @@ pub struct Rules {
     pub fertility_1925: Option<Arc<crate::demography::FertilityStart>>,
     /// Life expectancy of 1925 (`Switches::life_start_1925`).
     pub life_1925: Option<Arc<crate::demography::LifeStart>>,
+    /// Children per woman before the fall, by state id less one
+    /// (`Switches::fertility_before_fall`).
+    pub fertility_before_fall: Option<Arc<Vec<Fixed>>>,
     /// Independence by movement (`data/borders/independence.ron`); without it colonies only
     /// grow their movement.
     pub independence: Option<Arc<crate::borders::independence::IndependenceSetup>>,
@@ -2979,6 +2982,10 @@ pub struct Switches {
     /// (`ai_economic_pressure`), and embargoes and devaluations (`ai_currency`) come as offers to
     /// sign. Off: the government's rate holds with any bank, and nothing moves or is offered.
     pub folder_delegation: bool,
+    /// Children per woman before the fall (docs/fertility-schooling.pt-BR.md, section 7): the
+    /// states of the countries in `data/scenario/1925/fertility_before_fall.ron` have their own
+    /// level instead of 6.5. Off: 6.5 everywhere.
+    pub fertility_before_fall: bool,
     /// NE1-B (docs/fertility-schooling.pt-BR.md): of the weight schooling has on births, the gain
     /// since the start keeps 0.20 and the other 0.37 follows the custom of small families, which
     /// climbs over a generation towards how far the state's language families have gone. Off:
@@ -3504,6 +3511,7 @@ impl Switches {
         "farm_productivity_seed",
         "basics_by_own_goods",
         "fear_keeps_money",
+        "fertility_before_fall",
         "fertility_custom",
         "fertility_start_1925",
         "fixed_methods",
@@ -3733,6 +3741,7 @@ impl Switches {
             "fallout_deaths" => self.fallout_deaths = true,
             "basics_by_own_goods" => self.basics_by_own_goods = true,
             "fear_keeps_money" => self.fear_keeps_money = true,
+            "fertility_before_fall" => self.fertility_before_fall = true,
             "fertility_custom" => self.fertility_custom = true,
             "fertility_start_1925" => self.fertility_start_1925 = true,
             "life_start_1925" => self.life_start_1925 = true,
@@ -3939,6 +3948,7 @@ pub fn schedule_with_diag(
         education,
         fertility_1925,
         life_1925,
+        fertility_before_fall,
         independence,
         crisis,
         treaties,
@@ -4212,7 +4222,8 @@ pub fn schedule_with_diag(
                 .with_small_schooling_steps(switches.mothers_schooling_step)
                 .with_custom(switches.fertility_custom)
                 .with_fertility_start(fertility_1925)
-                .with_life_start(life_1925),
+                .with_life_start(life_1925)
+                .with_before_fall(fertility_before_fall),
         );
         // The works the governments asked for enter the queue the next day (D8).
         s.add(crate::econ::monthly::WorkRequests {

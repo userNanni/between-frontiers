@@ -48,6 +48,9 @@ pub struct GameData {
     pub fertility_1925: Option<Arc<crate::demography::FertilityStart>>,
     /// Life expectancy of 1925 of the countries of `life.ron`, from `countries.ron`.
     pub life_1925: Option<Arc<crate::demography::LifeStart>>,
+    /// Children per woman before the fall (`scenario/1925/fertility_before_fall.ron`), when it
+    /// exists.
+    pub fertility_before_fall: Option<crate::demography::FertilityBeforeFall>,
     /// What the simulation reads of them, built once.
     pub community_table: Option<Arc<crate::demography::communities::CommunityTable>>,
     /// Laws, interest groups and movements, when `data/politics/laws.ron` exists.
@@ -875,6 +878,7 @@ impl GameData {
         let communities = crate::communities::load(&data, &map)?;
         let education_1925 = optional(&scenario.join("education.ron"))?;
         let fertility_1925 = optional(&scenario.join("fertility.ron"))?.map(Arc::new);
+        let fertility_before_fall = optional(&scenario.join("fertility_before_fall.ron"))?;
         let literacy_campaign = optional(&data.join("economy/literacy_campaign.ron"))?;
         let countries: CountriesFile = read(&scenario.join("countries.ron"))?;
         let life_1925 = optional::<LifeFile>(&scenario.join("life.ron"))?
@@ -1124,6 +1128,7 @@ impl GameData {
             literacy_campaign,
             fertility_1925,
             life_1925,
+            fertility_before_fall,
             deposits: optional(&scenario.join("deposits.ron"))?,
             land: optional(&scenario.join("land.ron"))?,
             population: optional(&scenario.join("population.ron"))?,
@@ -1315,6 +1320,19 @@ impl GameData {
                     .map(|(_, id)| (c.tag.clone(), id))
             })
             .collect()
+    }
+
+    /// Children per woman before the fall by state id less one: the country's own in the
+    /// metropole it had in 1925, the world's elsewhere.
+    fn before_fall_by_state(&self, f: &crate::demography::FertilityBeforeFall) -> Vec<Fixed> {
+        let mut out = vec![crate::demography::TFR_HIGH; self.border_rules.state_ids.len()];
+        for s in &self.map.states {
+            let own = (f.units.iter()).find(|u| u.tag == s.owner && !s.colony);
+            if let (Some(u), Some(x)) = (own, out.get_mut(usize::from(s.id).wrapping_sub(1))) {
+                *x = u.tfr;
+            }
+        }
+        out
     }
 
     /// States whose climate is mostly cold (continental, subarctic and polar): winter slows
@@ -1900,6 +1918,11 @@ impl GameData {
                 .clone()
                 .filter(|_| switches.fertility_start_1925),
             life_1925: self.life_1925.clone().filter(|_| switches.life_start_1925),
+            fertility_before_fall: self
+                .fertility_before_fall
+                .as_ref()
+                .filter(|_| switches.fertility_before_fall)
+                .map(|f| Arc::new(self.before_fall_by_state(f))),
             education: match (&self.education_1925, &self.literacy_campaign) {
                 (Some(start), Some(campaign)) => {
                     Some(Arc::new(crate::demography::education::EducationRules {
