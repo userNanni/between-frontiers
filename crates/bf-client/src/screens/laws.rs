@@ -37,7 +37,7 @@ struct Picked {
 
 /// Where what the player picked for `tag` is kept.
 fn picked_id(tag: &str) -> egui::Id {
-    egui::Id::new(("laws-tab", tag))
+    egui::Id::unique(("laws-tab", tag))
 }
 
 /// Picks the law group `key` for the next time the tab shows.
