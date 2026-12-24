@@ -141,10 +141,13 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 ///      end of their enums, so a version 103 world reads as a 104.
 /// 105. the months of service and the conscription law in the defence folder: variants of the same
 ///      enums, at the end, so a version 104 world reads as a 105.
+/// 106. the research focus and the public works in their folders: variants of the same enums, at
+///      the end, so a version 105 world reads as a 106. With the folders already open, a focus
+///      or weights set there are marked as the player's (`hand_set`).
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written. 85 was held too, never written.
-pub const WORLD_VERSION: u32 = 105;
+pub const WORLD_VERSION: u32 = 106;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -365,11 +368,33 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         98 => return Ok(v98_to_v99(decode_snapshot(body)?)),
         99 => return Ok(v99_to_v100(decode_snapshot(body)?)),
         100 => return Ok(v100_to_v101(decode_snapshot(body)?)),
-        101 | 102 => return Ok(v102_to_v103(decode_snapshot(body)?)),
-        103 | 104 | WORLD_VERSION => return decode_snapshot(body),
+        101 | 102 => return Ok(hand_set(v102_to_v103(decode_snapshot(body)?))),
+        103..=105 => return Ok(hand_set(decode_snapshot(body)?)),
+        WORLD_VERSION => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))
+}
+
+/// Before version 106 no folder held the research focus nor the weights of the public works of the
+/// country the folders looked at, so what is set there is the player's.
+fn hand_set(mut w: GameWorld) -> GameWorld {
+    use crate::delegation::Lever::{ResearchFocus, WorksWeights};
+    let Some(ci) = w.delegation.country.map(usize::from) else {
+        return w;
+    };
+    let focus = w.research.focus.get(ci).copied().flatten().is_some();
+    let weights = w
+        .econ
+        .markets
+        .get(ci)
+        .is_some_and(|m| m.budget.priority != crate::econ::public::DEFAULT_PRIORITY);
+    for (set, lever) in [(focus, ResearchFocus), (weights, WorksWeights)] {
+        if set && !w.delegation.taken.contains(&lever) {
+            w.delegation.taken.push(lever);
+        }
+    }
+    w
 }
 
 /// A snapshot written before the header: the version is not written, so the layouts are tried

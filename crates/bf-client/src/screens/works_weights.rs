@@ -44,6 +44,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     let b = &v.budget;
     bf_ui_kit::heading(ui, &i18n.tr("works-weights"));
     bf_ui_kit::small(ui, &i18n.tr("works-weights-note"));
+    super::works_folder::weights(ui, cx);
     let weights = cx.drafts.priority.unwrap_or(b.priority);
     let sum: u32 = weights.iter().map(|w| u32::from(*w)).sum();
     let by_cat = by_category(cx.catalogue, &v.works);
@@ -110,6 +111,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
                     });
                     cx.drafts.touch(cx.snap.tick);
                     cx.drafts.priority = Some(new);
+                    cx.drafts.weights_taken = Some(true);
                 }
             }
         });

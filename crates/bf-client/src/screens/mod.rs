@@ -48,6 +48,7 @@ pub mod population;
 pub mod propaganda;
 pub mod relations;
 pub mod research;
+pub mod research_folder;
 pub mod resettle;
 pub mod saves;
 pub mod scorch;
@@ -67,6 +68,7 @@ pub mod treaty_table;
 pub mod war;
 pub mod war_economy;
 pub mod works;
+pub mod works_folder;
 pub mod works_weights;
 pub mod year_chart;
 

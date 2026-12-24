@@ -219,6 +219,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     let today = cx.snap.date;
     ui.spacing_mut().item_spacing.y = space::XS;
 
+    super::works_folder::strip(ui, cx, &view);
     // 1. How the queue goes.
     let width = ui.available_width();
     ui.horizontal_wrapped(|ui| {
@@ -296,6 +297,9 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             ),
         );
     }
+    super::works_folder::order(ui, cx, &view);
+    // With the folders on, the head above says whose the order is and changes it.
+    let folders = super::works_folder::on(cx);
     ui.horizontal_wrapped(|ui| {
         let ordered = draft.as_ref().map_or(view.ordered, Option::is_some);
         let mut mode = ordered;
@@ -307,10 +311,12 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             Tip::Item('W', "works.order.arrival".into(), "arrival"),
             Tip::Item('W', "works.order.mine".into(), "mine"),
         ];
-        if keys::segmented(ui, &mut mode, &options, &tips) {
-            new_order = Some(mode.then(|| keys_now.clone()));
+        if !folders {
+            if keys::segmented(ui, &mut mode, &options, &tips) {
+                new_order = Some(mode.then(|| keys_now.clone()));
+            }
+            ui.add_space(space::LG);
         }
-        ui.add_space(space::LG);
         // "Only my list": every priority at zero, the rule proposes nothing.
         let priority = cx
             .drafts
@@ -339,6 +345,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             });
             cx.drafts.touch(cx.snap.tick);
             cx.drafts.priority = Some(weights);
+            cx.drafts.weights_taken = Some(true);
         }
         ui.label(
             RichText::new(i18n.tr("works-only-mine"))

@@ -21,6 +21,15 @@
 //! those belong to the treasury. The orders of ships and aircraft of January are the AI's
 //! (`war::ai_orders`), and with the folder they take the place of the lever of IU2. The months of
 //! service move each January by the drive of `war::mobilise`.
+//!
+//! **The research folder.** The focus is the military one of `war::mobilise`; without it the points
+//! go to the cheapest science of any field, as in every country. A focus already found out stays
+//! with who set it: nothing goes back to the folder without an act of the player.
+//!
+//! **The works folder.** The weights and the order of the queue are the rule's, and only the
+//! player's commands change them. The order tells whose it is; the weights have no value of their
+//! own for the rule's, so [`Delegation`] keeps whose they are. A work the player asks for takes
+//! neither.
 
 use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use laplace_schelling::{Date, Fixed, HashState, StateHasher, Weekday};
@@ -52,6 +61,12 @@ pub enum Lever {
     ArmsOrders,
     /// The months of military service.
     ServiceMonths,
+    /// The technology whose science the country looks for first.
+    ResearchFocus,
+    /// The weights of the public works by category.
+    WorksWeights,
+    /// The order of the public works.
+    WorksOrder,
 }
 
 impl Lever {
@@ -67,13 +82,19 @@ impl Lever {
     pub const TRADE: [Self; 2] = [Self::GoodsTariffs, Self::PartnerTariffs];
     /// The defence folder's levers, in the order its page shows them.
     pub const DEFENCE: [Self; 3] = [Self::MilitaryShare, Self::ServiceMonths, Self::ArmsOrders];
-    /// The levers a folder writes in the same place as the player's commands, so that
-    /// [`Delegation::taken`] keeps whose they are.
-    const KEPT: [Self; 4] = [
+    /// The research folder's only lever.
+    pub const RESEARCH: [Self; 1] = [Self::ResearchFocus];
+    /// The works folder's levers, in the order its page shows them.
+    pub const WORKS: [Self; 2] = [Self::WorksWeights, Self::WorksOrder];
+    /// The levers whose value does not tell whose they are, as those a folder writes in the same
+    /// place as the player's commands: [`Delegation::taken`] keeps it.
+    const KEPT: [Self; 6] = [
         Self::PartnerTariffs,
         Self::MilitaryShare,
         Self::ArmsOrders,
         Self::ServiceMonths,
+        Self::ResearchFocus,
+        Self::WorksWeights,
     ];
 }
 
@@ -116,6 +137,8 @@ pub enum Motive {
     WarTime,
     /// The months of service that the conscription law in force sets.
     ServiceLaw,
+    /// No military technology is in its time (`Switches::military_focus_in_time`).
+    NothingInTime,
 }
 
 /// A move a folder made by itself.
@@ -164,6 +187,9 @@ pub struct Offer {
     /// The player said no: kept, unseen, until the reason passes.
     pub refused: bool,
 }
+
+/// In a [`FolderMove`] of the research focus, no technology chosen.
+pub const NO_FOCUS: i32 = -1;
 
 /// The moves kept, the newest last.
 pub const LOG_MAX: usize = 48;
@@ -415,6 +441,27 @@ pub fn service_moved(
     });
 }
 
+/// The research folder moved the focus (`war::mobilise`), by technology. Called before it changes.
+pub fn focus_moved(
+    world: &mut GameWorld,
+    ci: usize,
+    (from, to): (Option<u16>, Option<u16>),
+    motive: Motive,
+    date: Date,
+) {
+    adopt(world, ci);
+    let of = |t: Option<u16>| t.map_or(NO_FOCUS, i32::from);
+    world.delegation.record(FolderMove {
+        lever: Lever::ResearchFocus,
+        subject: 0,
+        from: of(from),
+        to: of(to),
+        motive,
+        year: date.year,
+        month: date.month,
+    });
+}
+
 /// The conscription law the defence folder would ask for this January, if any
 /// (`war::mobilise`).
 pub fn conscription_january(
@@ -622,6 +669,17 @@ pub fn taken(world: &GameWorld, ci: usize, lever: Lever) -> bool {
         Lever::ArmsOrders | Lever::ServiceMonths => {
             at_work(world, ci) && world.delegation.taken.contains(&lever)
         }
+        Lever::ResearchFocus => match world.delegation.country {
+            Some(c) => usize::from(c) == ci && world.delegation.taken.contains(&lever),
+            None => world.research.focus.get(ci).copied().flatten().is_some(),
+        },
+        Lever::WorksWeights => match world.delegation.country {
+            Some(c) => usize::from(c) == ci && world.delegation.taken.contains(&lever),
+            None => {
+                market.is_some_and(|m| m.budget.priority != crate::econ::public::DEFAULT_PRIORITY)
+            }
+        },
+        Lever::WorksOrder => world.levers.order(ci).is_some(),
     }
 }
 
@@ -659,6 +717,28 @@ pub fn give_back(world: &mut GameWorld, ci: usize, lever: Lever) {
         Lever::GoodsTariffs => {
             if let Some(t) = world.tariffs.countries.get_mut(ci) {
                 t.goods.clear();
+            }
+        }
+        // The folder never lets go of a focus outside its field, so the player's goes with the
+        // lever.
+        Lever::ResearchFocus => {
+            if player(world) == Some(ci) {
+                adopt(world, ci);
+                world.delegation.taken.retain(|l| *l != lever);
+                if let Some(f) = world.research.focus.get_mut(ci) {
+                    *f = None;
+                }
+            }
+        }
+        Lever::WorksWeights => {
+            if let Some(m) = market {
+                m.budget.priority = crate::econ::public::DEFAULT_PRIORITY;
+            }
+            unset_by_hand(world, ci, lever);
+        }
+        Lever::WorksOrder => {
+            if market.is_some() {
+                world.levers.set_order(ci, None);
             }
         }
         // The value stays: the folder walks it from there, at its own pace.
