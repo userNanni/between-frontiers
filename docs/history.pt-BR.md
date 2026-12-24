@@ -752,7 +752,7 @@ Arquivo: `target/history/events.json`, gravado por `bf-bench --game --events-out
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "events": [
     {
       "id": "GBR-women-suffrage-equal",
@@ -798,6 +798,22 @@ dá:
 - adiantadas (aconteceram na rodada, com referência depois do fim dela).
 
 A versão 2 do arquivo troca a lista `summary` da versão 1 por esses dois campos.
+
+**Guerras e crises (versão 3).** Três listas, sem referência histórica e fora da nota:
+
+| Lista | Cada linha |
+|---|---|
+| `crises` | `id`, `demand` (`from`, `to`, `casus_belli` e as cláusulas pedidas), `start`, `end` e `war` (o `id` da guerra em que virou, ou `null`) |
+| `wars` | `id`, `crisis`, `colonial`, `side_a` (quem declarou) e `side_b`, `joined` (quem entrou depois, de que lado e quando), `demand`, `start`, `end`, `fallen` (governos que caíram) e `states_changed` |
+| `states_changed` | todo estado que mudou de dono na rodada, por qualquer meio: `state`, `from`, `to`, `date` |
+
+- `end` é `null` quando a guerra ou a crise ainda corre no fim da rodada. É o primeiro dia em que ela
+  já não está na lista do mundo.
+- O `states_changed` de uma guerra traz só o que passou entre os dois lados, do início até o mês
+  seguinte ao fim: a cessão de um tratado roda dias depois da paz.
+- Um estado cedido na crise, sem guerra, aparece na lista geral, com a crise fechada e `war: null`.
+- Um motivo da exigência (reivindicação, terra perdida, minoria) não fica guardado no mundo; o
+  arquivo dá as cláusulas pedidas.
 
 O que aconteceu na rodada sem linha de referência vai numa segunda lista, `unreferenced` (`id`,
 `country`, `question`, `simulated_date`), fora da conta de acertos: as crises (`<tag>-crisis-<alvo>-<n>`),
