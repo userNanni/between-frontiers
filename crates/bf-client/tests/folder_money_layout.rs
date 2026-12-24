@@ -79,6 +79,14 @@ fn says(h: &Harness<'_, bf_client::App>, part: &str) -> bool {
     nodes(h).iter().any(|n| n.label.contains(part))
 }
 
+/// Whether a text with `part` is in the part of the tab that shows, without scrolling.
+fn in_sight(h: &Harness<'_, bf_client::App>, part: &str) -> bool {
+    let screen = h.ctx.content_rect();
+    nodes(h)
+        .iter()
+        .any(|n| n.label.contains(part) && !n.scrolled && screen.contains_rect(n.rect))
+}
+
 fn click(h: &mut Harness<'_, bf_client::App>, label: &str) {
     // The lever may be below the fold of the tab.
     h.get_by_label(label).scroll_to_me();
@@ -219,6 +227,53 @@ fn an_autonomous_bank_keeps_the_rate_from_the_government() {
     assert!(shows(&h, "Devolver à pasta: Taxa básica"));
     drop(h);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The levers open the tab: at 1280 × 720, before any scrolling, the folder says why the rate and
+/// the gold posture stand where they do, and what the player took shows its control. The strip
+/// speaks of "the rest" only while the folder still holds some lever.
+#[test]
+fn the_first_fold_tells_a_delegated_folder_from_the_players() {
+    let env = rules_env();
+    env.set(RULES);
+    let dir = user("fold");
+    let mut h = open_money("pt-BR", &dir, Vec::new());
+    h.set_size(egui::vec2(1280.0, 720.0));
+    h.run_steps(8);
+    let rest = "a pasta segue com o resto";
+    let mut failures = Vec::new();
+    for part in [
+        "Assumir: Banco central",
+        "O banco responde ao Tesouro até",
+        "Assumir: Taxa básica",
+        "a pasta sobe os juros quando",
+        "Assumir: Abaixo do piso",
+        rest,
+    ] {
+        if !in_sight(&h, part) {
+            failures.push(format!("delegated: \"{part}\" is not in the first fold"));
+        }
+    }
+    if says(&h, "Juros do governo") {
+        failures.push("delegated: the rate has the player's control".into());
+    }
+    click(&mut h, "Assumir a pasta");
+    for part in [
+        "Devolver à pasta: Taxa básica",
+        "Juros do governo",
+        "Segura a paridade com os juros",
+        "A pasta não decide nada aqui",
+    ] {
+        if !in_sight(&h, part) {
+            failures.push(format!("the player's: \"{part}\" is not in the first fold"));
+        }
+    }
+    if says(&h, rest) {
+        failures.push("the player's: the folder is said to go on with the rest".into());
+    }
+    drop(h);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]

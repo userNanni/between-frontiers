@@ -80,6 +80,17 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, g: &GoldView) {
             &i18n.tr_args("gold-pending", &[("choice", arg(i18n.tr(choice_key(c))))]),
         );
     }
+    // With the folders on the levers come first; what they are judged by follows.
+    if g.folders {
+        if g.regime == Regime::Gold {
+            floor_warning(ui, i18n, g);
+            posture_lever(ui, cx, g);
+        }
+        if let Some(c) = &g.capital {
+            controls(ui, cx, c, g);
+            bf_ui_kit::gap(ui, space::SM);
+        }
+    }
     if g.regime != Regime::Float {
         let value = i18n.tr_args(
             "gold-parity-value",
@@ -93,64 +104,9 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, g: &GoldView) {
 
     // The cover, against the legal cover and the floor.
     cover_bar(ui, i18n, g);
-    if g.regime == Regime::Gold {
-        let weeks = |n: u16| Arg::Num(f64::from(n));
-        if g.weeks_floor > 0 {
-            let left = weeks(g.exit_weeks.saturating_sub(g.weeks_floor));
-            let line = match g.posture {
-                Posture::Rule => i18n.tr_args(
-                    if g.folders {
-                        "gold-below-floor-folder"
-                    } else {
-                        "gold-below-floor-rule"
-                    },
-                    &[("weeks", weeks(g.weeks_floor)), ("left", left)],
-                ),
-                Posture::Defend => i18n.tr_args(
-                    "gold-below-floor-defend",
-                    &[("weeks", weeks(g.weeks_floor))],
-                ),
-                Posture::Devalue => i18n.tr_args(
-                    "gold-below-floor-devalue",
-                    &[
-                        ("weeks", weeks(g.weeks_floor)),
-                        ("left", left),
-                        ("share", arg(p(g.devaluation))),
-                    ],
-                ),
-            };
-            warn(ui, &line);
-        } else if g.weeks_short > 0 {
-            // The rate's part holds only without a rate the government fixed; the money's part
-            // says whether the bank already withdraws.
-            let mut parts =
-                vec![i18n.tr_args("gold-below-legal", &[("weeks", weeks(g.weeks_short))])];
-            parts.push(if g.rate_fixed {
-                i18n.tr("gold-below-legal-rate-fixed")
-            } else {
-                i18n.tr_args(
-                    "gold-below-legal-rate",
-                    &[("points", arg(points_text(i18n, g.defense)))],
-                )
-            });
-            parts.push(if g.weeks_short >= g.withdraw_weeks {
-                i18n.tr_args(
-                    "gold-below-legal-withdrawing",
-                    &[("share", arg(pct(i18n, g.withdraw, 1)))],
-                )
-            } else {
-                i18n.tr_args(
-                    "gold-below-legal-stop",
-                    &[("left", weeks(g.withdraw_weeks - g.weeks_short))],
-                )
-            });
-            warn(ui, &parts.join(" "));
-        }
-        if g.folders {
-            posture_lever(ui, cx, g);
-        } else {
-            posture(ui, cx, g);
-        }
+    if g.regime == Regime::Gold && !g.folders {
+        floor_warning(ui, i18n, g);
+        posture(ui, cx, g);
     }
     if g.premium > 0.0 {
         Account::new(
@@ -233,7 +189,10 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, g: &GoldView) {
     .show(ui);
 
     if let Some(c) = &g.capital {
-        capital(ui, cx, c, g);
+        capital(ui, i18n, c);
+        if !g.folders {
+            controls(ui, cx, c, g);
+        }
     }
 }
 
@@ -291,6 +250,62 @@ fn cover_bar(ui: &mut Ui, i18n: &I18n, g: &GoldView) {
         .font(bf_ui_kit::theme::sans(bf_ui_kit::tokens::size::SMALL))
         .color(tone),
     );
+}
+
+/// What the cover below the floor, or below the legal cover, brings on.
+fn floor_warning(ui: &mut Ui, i18n: &I18n, g: &GoldView) {
+    let p = |x: f64| pct(i18n, x * 100.0, 0);
+    let weeks = |n: u16| Arg::Num(f64::from(n));
+    if g.weeks_floor > 0 {
+        let left = weeks(g.exit_weeks.saturating_sub(g.weeks_floor));
+        let line = match g.posture {
+            Posture::Rule => i18n.tr_args(
+                if g.folders {
+                    "gold-below-floor-folder"
+                } else {
+                    "gold-below-floor-rule"
+                },
+                &[("weeks", weeks(g.weeks_floor)), ("left", left)],
+            ),
+            Posture::Defend => i18n.tr_args(
+                "gold-below-floor-defend",
+                &[("weeks", weeks(g.weeks_floor))],
+            ),
+            Posture::Devalue => i18n.tr_args(
+                "gold-below-floor-devalue",
+                &[
+                    ("weeks", weeks(g.weeks_floor)),
+                    ("left", left),
+                    ("share", arg(p(g.devaluation))),
+                ],
+            ),
+        };
+        warn(ui, &line);
+    } else if g.weeks_short > 0 {
+        // The rate's part holds only without a rate the government fixed; the money's part
+        // says whether the bank already withdraws.
+        let mut parts = vec![i18n.tr_args("gold-below-legal", &[("weeks", weeks(g.weeks_short))])];
+        parts.push(if g.rate_fixed {
+            i18n.tr("gold-below-legal-rate-fixed")
+        } else {
+            i18n.tr_args(
+                "gold-below-legal-rate",
+                &[("points", arg(points_text(i18n, g.defense)))],
+            )
+        });
+        parts.push(if g.weeks_short >= g.withdraw_weeks {
+            i18n.tr_args(
+                "gold-below-legal-withdrawing",
+                &[("share", arg(pct(i18n, g.withdraw, 1)))],
+            )
+        } else {
+            i18n.tr_args(
+                "gold-below-legal-stop",
+                &[("left", weeks(g.withdraw_weeks - g.weeks_short))],
+            )
+        });
+        warn(ui, &parts.join(" "));
+    }
 }
 
 /// On gold, how the country meets a cover below the floor: the historical rule, or a posture
@@ -417,10 +432,8 @@ fn posture_lever(ui: &mut Ui, cx: &mut TabContext<'_>, g: &GoldView) {
     bf_ui_kit::gap(ui, space::SM);
 }
 
-/// Private capital across the border, and capital controls: on and off in two steps, each
-/// saying what changes.
-fn capital(ui: &mut Ui, cx: &mut TabContext<'_>, c: &crate::gold_view::CapitalView, g: &GoldView) {
-    let i18n = cx.i18n;
+/// Private capital across the border.
+fn capital(ui: &mut Ui, i18n: &I18n, c: &crate::gold_view::CapitalView) {
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::caption(ui, &i18n.tr("gold-capital"));
     let tip = i18n.tr("gold-capital-tip");
@@ -433,6 +446,11 @@ fn capital(ui: &mut Ui, cx: &mut TabContext<'_>, c: &crate::gold_view::CapitalVi
         let value = money(i18n, x);
         Account::new(&i18n.tr(key), &value, &tip).show(ui);
     }
+}
+
+/// Capital controls: on and off in two steps, each saying what changes.
+fn controls(ui: &mut Ui, cx: &mut TabContext<'_>, c: &crate::gold_view::CapitalView, g: &GoldView) {
+    let i18n = cx.i18n;
     let chosen = cx.drafts.controls.unwrap_or(c.chosen);
     // Handed back this tick: the folder closes the border only behind exchange control.
     let on = match (cx.drafts.controls, chosen) {

@@ -8,6 +8,7 @@ folder-yours-count = { $n ->
    *[other] { $n } das { $total } alavancas são suas
 }; a pasta decide as outras.
 folder-directive = Diretriz: manter o rumo. A alavanca que você assume começa do valor de hoje, e a pasta segue com o resto.
+folder-directive-all-yours = A pasta não decide nada aqui até você devolver uma alavanca.
 folder-take-all = Assumir a pasta
 folder-give-back-all = Devolver a pasta
 folder-take = Assumir

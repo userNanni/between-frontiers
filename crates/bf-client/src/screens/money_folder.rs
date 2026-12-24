@@ -307,7 +307,13 @@ pub fn strip(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
             }
         });
     });
-    bf_ui_kit::small(ui, &i18n.tr("folder-directive"));
+    // Nothing is left with the folder once every lever is the player's.
+    let directive = if delegated.is_empty() {
+        "folder-directive-all-yours"
+    } else {
+        "folder-directive"
+    };
+    bf_ui_kit::small(ui, &i18n.tr(directive));
 }
 
 /// Who the central bank answers to, and its rate.

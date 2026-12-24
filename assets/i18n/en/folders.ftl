@@ -8,6 +8,7 @@ folder-yours-count = { $n ->
    *[other] { $n } of { $total } levers are yours
 }; the folder decides the others.
 folder-directive = Directive: stay the course. A lever you take starts from today's value, and the folder goes on with the rest.
+folder-directive-all-yours = The folder decides nothing here until you hand a lever back.
 folder-take-all = Take the folder
 folder-give-back-all = Hand the folder back
 folder-take = Take over
