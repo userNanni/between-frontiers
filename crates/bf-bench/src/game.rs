@@ -1920,7 +1920,7 @@ pub fn main(
     let mut history = history_out.map(|_| crate::history::History::new(&data, &session));
     let mut saves: Vec<(Date, Option<Vec<u8>>)> =
         save_points.iter().map(|&at| (at, None)).collect();
-    let mut events = events_out.map(|_| crate::events::Events::new(&session));
+    let mut events = events_out.map(|_| crate::events::Events::new(&data, &session));
     let main = run(
         &data,
         session,

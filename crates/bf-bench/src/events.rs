@@ -21,6 +21,8 @@
 //!   (by agreement and colonial), the governments a war brought down and the law changes the
 //!   reference does not list. A crisis or a war has no reference date with a page source yet
 //!   (HR12): nothing there is scored.
+//! - **`wars`**, **`crises`** and **`states_changed`** (version 3): each war and crisis from start
+//!   to end, with its sides, and every state that changed hands (`crate::wars`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,7 +33,7 @@ use laplace_schelling::Date;
 use serde::Serialize;
 
 /// Version of the file's format (`docs/history.pt-BR.md`).
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 
 /// One closed question with its reference.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -85,6 +87,9 @@ pub struct EventsFile {
     /// The questions whose date comes from Wikidata alone, outside the main score (HR12a).
     pub wikidata_only: Layer,
     pub unreferenced: Vec<Unreferenced>,
+    pub crises: Vec<crate::wars::CrisisRow>,
+    pub wars: Vec<crate::wars::WarRow>,
+    pub states_changed: Vec<crate::wars::StateChange>,
 }
 
 /// What the run is watched for, a tick at a time.
@@ -101,13 +106,14 @@ pub struct Events {
     held: BTreeMap<String, bool>,
     born: BTreeMap<String, Date>,
     unreferenced: Vec<Unreferenced>,
+    log: crate::wars::Log,
 }
 
-fn iso(d: Date) -> String {
+pub(crate) fn iso(d: Date) -> String {
     format!("{:04}-{:02}-{:02}", d.year, d.month, d.day)
 }
 
-fn tag(w: &GameWorld, c: u16) -> String {
+pub(crate) fn tag(w: &GameWorld, c: u16) -> String {
     w.countries
         .iter()
         .nth(usize::from(c))
@@ -155,7 +161,7 @@ fn holding(w: &GameWorld) -> BTreeSet<String> {
 }
 
 impl Events {
-    pub fn new(s: &Session) -> Self {
+    pub fn new(data: &GameData, s: &Session) -> Self {
         let mut heirs = BTreeMap::new();
         for c in borders().map(|b| b.changes).unwrap_or_default() {
             if c.kind == ChangeKind::Secession {
@@ -175,6 +181,7 @@ impl Events {
             held,
             born: BTreeMap::new(),
             unreferenced: Vec::new(),
+            log: crate::wars::Log::new(data, s.world()),
         }
     }
 
@@ -224,7 +231,9 @@ impl Events {
             .filter(|s| s.fallen.is_some())
             .map(|s| s.country)
             .collect();
-        for &m in fallen.difference(&self.fallen) {
+        let fell: Vec<u16> = fallen.difference(&self.fallen).copied().collect();
+        self.log.tick(w, date, &fell);
+        for m in fell {
             let country = tag(w, m);
             self.unreferenced.push(Unreferenced {
                 id: format!("{country}-war-fall-{}", date.year),
@@ -388,6 +397,7 @@ impl Events {
         let end = iso(s.clock().date);
         // HR12a: the main score is the page layer; Wikidata alone is a layer apart.
         let main = score("page", &events, &end);
+        let (crises, wars, states_changed) = self.log.finish();
         let wikidata_only = score("wikidata", &events, &end);
         EventsFile {
             version: VERSION,
@@ -395,6 +405,9 @@ impl Events {
             score: main,
             wikidata_only,
             unreferenced,
+            crises,
+            wars,
+            states_changed,
         }
     }
 }
@@ -496,7 +509,7 @@ mod tests {
     fn the_questions_of_1925_carry_their_sources() {
         let data = data();
         let s = crate::game::new_session(&data, 1, 1);
-        let file = Events::new(&s).finish(&data, &s);
+        let file = Events::new(&data, &s).finish(&data, &s);
         let laws = file
             .events
             .iter()
@@ -524,6 +537,7 @@ mod tests {
         assert_eq!(mck.reference_date.as_deref(), Some("1932-03-01"));
         assert_eq!(mck.source.as_deref(), Some("Wikidata Q30623 P571"));
         assert!(file.unreferenced.is_empty());
+        assert!(file.wars.is_empty() && file.crises.is_empty() && file.states_changed.is_empty());
         assert!(file.events.iter().all(|e| e.source_kind
             == if e.id.contains("-law-") {
                 "page"
