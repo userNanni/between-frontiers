@@ -231,3 +231,37 @@ fn without_the_folders_the_player_is_left_alone() {
         assert_eq!(others, steps);
     }
 }
+
+#[test]
+fn months_set_on_the_first_day_stay() {
+    let tag = "FRA";
+    let d = data();
+    let start = Date::new(1925, 1, 1);
+    let rules = d.rules_with(switches(true));
+    let mut s = Session::new(d.new_world(), 1925, start, 2, Some(rules));
+    s.submit(GameCommand::ChoosePlayer { tag: tag.into() });
+    // In pause, before the folders' first Tuesday.
+    s.submit(GameCommand::SetServiceMonths {
+        tag: tag.into(),
+        months: 12,
+    });
+    let ci = index(s.world(), tag);
+    assert!(taken(s.world(), ci, Lever::ServiceMonths));
+    s.sim.run_until(Date::new(1925, 1, 20));
+    let mut w = s.world().clone();
+    at_war(&mut w, tag, "GER");
+    // A January that would raise them.
+    let rise = january(true, |s| s.rule.months_full = 36);
+    let mut free = w.clone();
+    order(
+        &mut free,
+        GameCommand::ReturnLever {
+            tag: tag.into(),
+            lever: Lever::ServiceMonths,
+        },
+    );
+    run(&rise, &mut free);
+    assert!(months(&free, ci) > 12);
+    run(&rise, &mut w);
+    assert_eq!(months(&w, ci), 12);
+}
