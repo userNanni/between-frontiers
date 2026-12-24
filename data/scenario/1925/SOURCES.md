@@ -1005,7 +1005,7 @@ Every tag and every `colonies` entry has all three values; no `None` was needed.
 | Series (Our World in Data) | Download | Origins used and their licences |
 |---|---|---|
 | "Literacy rate", indicator 1271900, updated 2026-05-12 | `https://ourworldindata.org/grapher/cross-country-literacy-rates.csv?v=1&csvType=full&useColumnShortNames=true` | UNESCO (1953) *Progress of literacy in various countries* and UNESCO (1957) *World illiteracy at mid-century*, CC BY 3.0 IGO; van Zanden et al. (2014) *How Was Life? Global Well-being since 1820*, ch. "Education", OECD, CC BY 4.0 |
-| "Life expectancy – Riley; Zijdeman et al.; HMD; UN WPP – Long-run data", indicator 1118466, updated 2025-10-22 | `https://ourworldindata.org/grapher/life-expectancy.csv?v=1&csvType=full&useColumnShortNames=true` | Human Mortality Database (2025), CC BY 4.0; Zijdeman, Ribeira da Silva et al. (2015) *Life Expectancy at Birth (Total)*, Clio Infra / IISH, CC0 1.0; UN *World Population Prospects 2024* (1950 values), CC BY 3.0 IGO |
+| "Life expectancy – Riley; Zijdeman et al.; HMD; UN WPP – Long-run data", indicator 1118466, updated 2025-10-22 | `https://ourworldindata.org/grapher/life-expectancy.csv?v=1&csvType=full&useColumnShortNames=true` | Human Mortality Database (2025), CC BY 4.0; Zijdeman, Ribeira da Silva et al. (2015) *Life Expectancy at Birth (Total)*, Clio Infra / IISH, CC0 1.0 in the versions published before this download (see the licence note below); UN *World Population Prospects 2024* (1950 values), CC BY 3.0 IGO |
 | "Population share in urban areas" (chart "Share of population living in urbanized areas"), indicator 1269916, updated 2026-06-08 | `https://ourworldindata.org/grapher/urbanization-last-500-years.csv?v=1&csvType=full&useColumnShortNames=true` | HYDE 3.5, "HYDE data for the Global Carbon Budget (2025)", PBL / Utrecht University, doi:10.24416/UU01-F45D44, CC BY 4.0 (see the licence note below) |
 | "Population" (already listed above) | as above | Weights when one component spans several modern countries |
 
@@ -1024,6 +1024,13 @@ Licence notes:
 - **Riley (2005)** is the only origin of the life-expectancy series under restrictive terms (JSTOR).
   OWID uses it only for regional and world rows before 1950. No regional or world row was used as
   input here; the world rows appear only as a comparison in the world check.
+- **Zijdeman and Ribeira da Silva (Clio Infra)**, doi:10.34894/RFRR6D. On DataverseNL, versions 1.0
+  to 1.2 (2026-01-08 to 2026-10-04) are CC0 1.0; version 1.3, of 2026-12-13, is CC BY-SA 4.0. The
+  values here came through Our World in Data (indicator updated 2025-10-22), downloaded on
+  2026-11-15, before the change. They feed `life_expectancy` in `countries.ron`; the same OWID
+  series is in `data/history/vital.csv`. Licence checked on 2026-12-24 in the public APIs of
+  DataCite and DataverseNL. Do not download this series again without a new decision of the project
+  owner: a new copy would come under CC BY-SA 4.0.
 - Buringh and van Zanden (literacy before 1800) feed only points before 1870, which are ignored.
 
 ### Social method
