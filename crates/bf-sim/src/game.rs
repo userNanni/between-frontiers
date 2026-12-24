@@ -3138,6 +3138,10 @@ pub struct Switches {
     /// falls on a Monday, the day the forces run, opens none, and the colony goes free without a
     /// fight.
     pub colonial_war_any_day: bool,
+    /// The metropole holds the first port of a colony in revolt even with no soldier there
+    /// (`war::colonial::partition`), with `war`. Off: without a garrison the whole unit goes, the
+    /// port included, and the metropole has nowhere to land its men.
+    pub colony_port_held: bool,
     /// GC6, the loyal local forces (`war::colonial::local_forces`): with `community_support`, the
     /// loyal communities of a unit at colonial war raise local forces that count in the
     /// metropole's garrison at half a soldier. Off: only the metropole's men count.
@@ -3534,6 +3538,7 @@ impl Switches {
         "guerrilla_garrison",
         "colony_fights_on",
         "colonial_war_any_day",
+        "colony_port_held",
         "loyal_local_forces",
         "helicopter",
         "historical_pressure",
@@ -3765,6 +3770,7 @@ impl Switches {
             "guerrilla_garrison" => self.guerrilla_garrison = true,
             "colony_fights_on" => self.colony_fights_on = true,
             "colonial_war_any_day" => self.colonial_war_any_day = true,
+            "colony_port_held" => self.colony_port_held = true,
             "loyal_local_forces" => self.loyal_local_forces = true,
             "helicopter" => self.helicopter = true,
             "historical_pressure" => {

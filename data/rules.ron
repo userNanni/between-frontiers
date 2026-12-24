@@ -539,6 +539,9 @@
     // A colonial revolt opens its war whatever the day. Needs `war`. Off: one that falls on a
     // Monday opens none, and the colony goes free without a fight.
     colonial_war_any_day: false,
+    // The metropole holds the first port of a colony in revolt even with no soldier there. Needs
+    // `war`. Off: without a garrison the port goes too, and it has nowhere to land its men.
+    colony_port_held: false,
     // GC6, the loyal local forces (docs/war.pt-BR.md): with community_support, the loyal
     // communities of a unit at colonial war raise local forces that count in the garrison at half
     // a soldier. Off: only the metropole's men count.

@@ -113,7 +113,13 @@ fn revolt_at(
     let w = s.world();
     let owner = index(w, owner_tag);
     let regions = unit_regions(d, w, unit, owner);
-    let (kept, released) = colonial::partition(w, &regions, &k.coastal, k.rules.garrison);
+    let (kept, released) = colonial::partition(
+        w,
+        &regions,
+        &k.coastal,
+        k.rules.garrison,
+        d.switches.colony_port_held,
+    );
     let states: Vec<String> = released.iter().map(|&r| state_key(d, w, r)).collect();
     s.submit(GameCommand::Borders {
         op: Operation::Secede {
@@ -1097,4 +1103,28 @@ fn a_revolt_opens_its_war_whatever_the_day() {
     let (off, on) = (opened(false), opened(true));
     println!("days that open a war: off {off:?}, on {on:?}");
     assert_eq!((off.len(), on.len()), (6, 7));
+}
+
+/// `colony_port_held`: Belgium has no colonial troops in the data of 1925, so the whole Congo goes
+/// with its port and nobody ever lands; with the switch the port stays and the men land.
+#[test]
+fn the_metropole_without_a_garrison_keeps_the_port_and_lands() {
+    let landed = |on: bool| {
+        let d = load(|d| d.switches.colony_port_held = on);
+        let (mut s, kept, released) = revolt_at(&d, "COD", "BEL", Date::new(1925, 2, 3));
+        let kept: Vec<String> = kept.iter().map(|&r| state_key(&d, s.world(), r)).collect();
+        for _ in 0..4 {
+            week(&mut s);
+        }
+        let landed = s.world().war.colonial.iter().map(|c| c.landed).max();
+        (kept, released.len(), landed)
+    };
+    assert_eq!(landed(false), (vec![], 4, Some(0)), "off");
+    let (kept, released, men) = landed(true);
+    assert_eq!(
+        (kept, released),
+        (vec!["COD-CONGO-KASAI".to_owned()], 3),
+        "on"
+    );
+    assert!(men.unwrap() > 0, "on, the men land");
 }

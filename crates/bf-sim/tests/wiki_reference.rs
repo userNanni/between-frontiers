@@ -445,6 +445,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Toda revolta de colônia recusada pela metrópole abre uma guerra. Desligada, a revolta que cai numa segunda-feira não abre nenhuma, e a colônia fica livre sem lutar.",
     ),
     (
+        "colony_port_held",
+        "A metrópole fica com o primeiro porto da colônia revoltada mesmo sem soldado lá, e tem por onde desembarcar. Desligada, sem guarnição a colônia inteira se separa, com o porto junto. A colônia de um estado só sai sempre inteira.",
+    ),
+    (
         "guerrilla_garrison",
         "Na guerra colonial, a guerrilha recruta mais depressa onde a guarnição da metrópole não chega à cobertura: a parte da população da colônia que vive sem tropa bastante alimenta o movimento armado.",
     ),

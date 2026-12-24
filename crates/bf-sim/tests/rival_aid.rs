@@ -65,7 +65,7 @@ fn revolt_of(d: &GameData, unit: &str, owner_tag: &str) -> Session {
         .filter(|(_, r)| states.contains(&r.state) && r.market == owner)
         .map(|(i, _)| i as u32)
         .collect();
-    let (_, released) = colonial::partition(w, &regions, &k.coastal, k.rules.garrison);
+    let (_, released) = colonial::partition(w, &regions, &k.coastal, k.rules.garrison, false);
     let names: Vec<String> = released
         .iter()
         .map(|&r| {

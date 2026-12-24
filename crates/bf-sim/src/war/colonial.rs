@@ -235,18 +235,22 @@ impl HashState for Colonial {
 /// first, then by people (most first). The first port (the most populous) is always kept: the
 /// administration and the fleet are there ([`first_port`]). The movement always takes one state
 /// at least: the last in that order.
+///
+/// `port_held` (`Switches::colony_port_held`): without a single soldier in the unit the first port
+/// still stays with the metropole. Off: the whole unit goes.
 pub fn partition(
     world: &GameWorld,
     regions: &[u32],
     coastal: &BTreeSet<u16>,
     garrison: u32,
+    port_held: bool,
 ) -> (Vec<u32>, Vec<u32>) {
     let rs = &world.econ.regions;
     let men: i64 = regions
         .iter()
         .map(|&r| world.war.soldiers.get(r as usize).copied().unwrap_or(0))
         .sum();
-    if men <= 0 || regions.len() < 2 {
+    if (men <= 0 && !port_held) || regions.len() < 2 {
         return (Vec::new(), regions.to_vec());
     }
     let port = first_port(world, regions, coastal);

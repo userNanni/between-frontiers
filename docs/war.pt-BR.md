@@ -4089,6 +4089,13 @@ segundas, antes da independência, e abrem a guerra das revoltas com menos de se
 cai numa segunda só seria vista sete dias depois e ficava de fora: nenhuma guerra, e a colônia livre
 sem lutar. Com a chave, ela também abre a guerra.
 
+**O porto sem guarnição (atrás de `colony_port_held`, desligada).** A partição na revolta promete o
+primeiro porto à metrópole "mesmo sem guarnição que pague", mas com zero soldado na unidade ela
+entregava tudo. É o caso de toda metrópole sem tropa colonial nos dados de 1925, como a Bélgica no
+Congo: sem porto ninguém desembarca, ninguém combate, e a guerra só acaba quando o apoio da colônia
+se esgota. Com a chave, o primeiro porto fica com a metrópole também nesse caso. A colônia de um
+estado só segue saindo inteira.
+
 **Reassentamento (GC7, atrás de `resettlement`, desligada).** É decisão rara do jogador, com os
 custos humanos à vista. Código em `war::resettle`; dado em `data/military/war.ron`,
 `colonial.resettle`.
