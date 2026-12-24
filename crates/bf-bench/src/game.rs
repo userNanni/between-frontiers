@@ -1038,6 +1038,8 @@ struct MonumentLog {
     setup: Option<std::sync::Arc<bf_sim::monuments::MonumentsSetup>>,
     seen: Vec<(String, bool)>,
     waits: Vec<(usize, bf_sim::monuments::Wait)>,
+    /// The monuments whose country already masters the technology they ask for.
+    mastered: std::collections::BTreeSet<usize>,
     begun_at_war: usize,
     /// The greatest addition to a legitimacy, per mille, whose and when.
     most: Option<(i32, String, Date)>,
@@ -1053,7 +1055,7 @@ impl MonumentLog {
 
     /// Prints what is new on the day `d`.
     fn day(&mut self, data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
-        use bf_sim::monuments::{Wait, legitimacy, waits};
+        use bf_sim::monuments::{Resolved, Wait, legitimacy, waits};
         let (Some(setup), Some(cg)) = (self.setup.clone(), data.catalogue.construction) else {
             return;
         };
@@ -1106,6 +1108,17 @@ impl MonumentLog {
             println!("monument-wait {d}: {} {why}", m.key);
         }
         self.waits = waiting;
+        for (i, m) in setup.monuments.iter().enumerate() {
+            let home = bf_sim::monuments::region_of(w, m.state).and_then(owner);
+            let asks = |c: &&Resolved| matches!(c, Resolved::Technology(_));
+            if let (Some(ci), Some(c)) = (home, m.when.iter().find(asks))
+                && setup.holds(*c, w, d.year, ci)
+                && self.mastered.insert(i)
+            {
+                let tag = country(ci).unwrap_or("?");
+                println!("monument-technology {d} {tag}: {}", m.key);
+            }
+        }
         for ci in 0..w.countries.iter().count() {
             let l = legitimacy(w, ci, d);
             if l > self.most.as_ref().map_or(0, |m| m.0) {

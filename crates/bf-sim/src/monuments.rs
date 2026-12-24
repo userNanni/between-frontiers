@@ -304,7 +304,8 @@ impl MonumentsSetup {
     }
 }
 
-fn region_of(world: &GameWorld, state: u16) -> Option<u32> {
+/// The region of a map state.
+pub fn region_of(world: &GameWorld, state: u16) -> Option<u32> {
     world
         .econ
         .regions
