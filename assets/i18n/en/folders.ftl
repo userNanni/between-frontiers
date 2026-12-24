@@ -1,7 +1,8 @@
 # The government's folders: who decides each lever (switch folder_delegation)
 
 folder-money = Money folder
-folder-all-delegated = The folder decides every lever on this tab.
+folder-all-delegated = The folder decides every lever the government has on this tab.
+folder-all-yours = Every lever the government has on this tab is yours.
 folder-yours-count = { $n ->
     [1] 1 of { $total } levers is yours
    *[other] { $n } of { $total } levers are yours

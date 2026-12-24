@@ -268,6 +268,8 @@ pub fn strip(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     ui.horizontal(|ui| {
         let line = if own.is_empty() {
             i18n.tr("folder-all-delegated")
+        } else if delegated.is_empty() {
+            i18n.tr("folder-all-yours")
         } else {
             i18n.tr_args(
                 "folder-yours-count",

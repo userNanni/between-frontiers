@@ -1,7 +1,8 @@
 # As pastas do governo: quem decide cada alavanca (chave folder_delegation)
 
 folder-money = Pasta da Moeda
-folder-all-delegated = A pasta decide todas as alavancas desta aba.
+folder-all-delegated = A pasta decide todas as alavancas do governo nesta aba.
+folder-all-yours = Todas as alavancas do governo nesta aba são suas.
 folder-yours-count = { $n ->
     [1] 1 das { $total } alavancas é sua
    *[other] { $n } das { $total } alavancas são suas

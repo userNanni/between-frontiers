@@ -100,13 +100,14 @@ fn every_lever_is_taken_and_handed_back_and_the_tab_fits() {
     let env = rules_env();
     env.set(RULES);
     let mut failures = Vec::new();
-    for (locale, take, back, take_all, back_all, levers, old) in [
+    for (locale, take, back, take_all, back_all, all_yours, levers, old) in [
         (
             "pt-BR",
             "Assumir",
             "Devolver à pasta",
             "Assumir a pasta",
             "Devolver a pasta",
+            "Todas as alavancas do governo nesta aba são suas.",
             [
                 "Banco central",
                 "Taxa básica",
@@ -122,6 +123,7 @@ fn every_lever_is_taken_and_handed_back_and_the_tab_fits() {
             "Hand back",
             "Take the folder",
             "Hand the folder back",
+            "Every lever the government has on this tab is yours.",
             [
                 "Central bank",
                 "Policy rate",
@@ -155,6 +157,12 @@ fn every_lever_is_taken_and_handed_back_and_the_tab_fits() {
         }
         // The whole folder: the tab at its longest, at every size.
         click(&mut h, take_all);
+        // Nothing is left for "the folder decides the others".
+        if !shows(&h, all_yours) {
+            failures.push(format!(
+                "{locale}: the strip does not say every lever is the player's"
+            ));
+        }
         for l in levers {
             if !shows(&h, &format!("{back}: {l}")) {
                 failures.push(format!("{locale}: {l} was not taken with the folder"));
