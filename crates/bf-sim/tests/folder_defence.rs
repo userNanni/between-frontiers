@@ -273,6 +273,39 @@ fn january_orders_are_the_folders_until_taken() {
 }
 
 #[test]
+fn an_order_of_the_first_day_takes_its_lever() {
+    let lever = Lever::ArmsOrders;
+    let off = || GameCommand::SetThreatOrders {
+        tag: TAG.into(),
+        on: false,
+    };
+    // Before the first Tuesday, in pause.
+    let mut s = session(true, Some(TAG));
+    let ci = index(s.world(), TAG);
+    s.submit(off());
+    assert!(taken(s.world(), ci, lever));
+    assert_eq!(s.world().delegation.taken, vec![lever]);
+    // The save and the log carry it.
+    let r = data().rules_with(switches(true));
+    let mut back = Session::load(&s.save("test", "first day").unwrap(), 2, Some(r)).unwrap();
+    assert_eq!(back.state_hash(), s.state_hash());
+    for s in [&mut s, &mut back] {
+        s.sim.run_until(Date::new(1925, 1, 20));
+        assert_eq!(s.world().delegation.taken, vec![lever]);
+    }
+    assert_eq!(back.state_hash(), s.state_hash());
+    // The country left on the first day leaves nothing marked in the next.
+    s = session(true, Some(TAG));
+    s.submit(off());
+    s.submit(GameCommand::SwitchCountry { tag: "GER".into() });
+    assert!(s.world().delegation.taken.is_empty());
+    // With the switch off nothing is kept.
+    let mut s = session(false, Some(TAG));
+    s.submit(off());
+    assert_eq!(s.world().delegation, Default::default());
+}
+
+#[test]
 fn a_nuclear_programme_waits_for_the_player() {
     let mut w = year().clone();
     let ci = index(&w, TAG);
