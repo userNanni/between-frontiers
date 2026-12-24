@@ -224,10 +224,25 @@ fn nearest_mille(want: Fixed, base: Fixed) -> i64 {
 
 /// Country `ci`'s military budget this month, with threat `threat` (per mille of its power).
 /// `combat`: the war on land is on (`Switches::war`), and the forces at war order the
-/// ammunition of combat. `share_only`: only the military share moves, within the purchases and the
-/// deficit cap the country has. `None` for a country without forces or GDP.
+/// ammunition of combat. `None` for a country without forces or GDP.
 #[allow(clippy::too_many_arguments)]
 pub fn plan(
+    rule: &AiBudgetRule,
+    mil: &Military,
+    peace: &PeaceRules,
+    cat: &Catalogue,
+    world: &GameWorld,
+    ci: usize,
+    threat: u32,
+    combat: bool,
+) -> Option<Plan> {
+    plan_within(rule, mil, peace, cat, world, ci, threat, combat, false)
+}
+
+/// [`plan`]; with `share_only`, only the military share moves, within the purchases and the
+/// deficit cap the country has.
+#[allow(clippy::too_many_arguments)]
+fn plan_within(
     rule: &AiBudgetRule,
     mil: &Military,
     peace: &PeaceRules,
@@ -444,7 +459,7 @@ impl AiBudget {
             None if at_war(world, ci) => 0,
             None => return None,
         };
-        plan(
+        plan_within(
             &self.setup.rule,
             &self.mil,
             &self.peace,
@@ -501,7 +516,6 @@ impl AiBudget {
                     ci,
                     0,
                     self.combat,
-                    false,
                 )
             })
             .chain(self.folder_plan(world, None))
@@ -533,7 +547,7 @@ pub fn plans_from(
         .filter_map(|c| {
             let ci = usize::from(c.country);
             let threat = effective_threat(rule, peace, c);
-            plan(rule, mil, peace, cat, world, ci, threat, combat, false)
+            plan(rule, mil, peace, cat, world, ci, threat, combat)
         })
         .collect()
 }

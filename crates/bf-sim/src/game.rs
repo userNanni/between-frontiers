@@ -1519,7 +1519,8 @@ impl Command<GameWorld> for GameCommand {
                 if world.war.is_empty() {
                     return;
                 }
-                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
+                let ci = world.countries.iter().position(|(_, c)| c.tag == *tag);
+                if let Some(ci) = ci {
                     let d = ctx.date;
                     world.war.nuclear.set(
                         ci as u16,
@@ -1540,7 +1541,8 @@ impl Command<GameWorld> for GameCommand {
                 }
             }
             GameCommand::SetThreatOrders { tag, on } => {
-                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
+                let ci = world.countries.iter().position(|(_, c)| c.tag == *tag);
+                if let Some(ci) = ci {
                     world.war_levers.set_threat_orders(ci as u16, *on);
                     // With the folders on, the lever is the defence folder's or the player's.
                     let lever = crate::delegation::Lever::ArmsOrders;
@@ -1885,7 +1887,8 @@ impl Command<GameWorld> for GameCommand {
                 let (g, mil) = (*goods, *military);
                 // The military share the player changed is theirs (`delegation`); the goods
                 // alone leave it where it is, with whoever has it.
-                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag)
+                let ci = world.countries.iter().position(|(_, c)| c.tag == *tag);
+                if let Some(ci) = ci
                     && world.levers.of(ci).military != mil
                 {
                     let lever = crate::delegation::Lever::MilitaryShare;
