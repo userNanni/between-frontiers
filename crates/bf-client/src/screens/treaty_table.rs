@@ -1260,15 +1260,16 @@ fn at_sight(ui: &mut Ui, i18n: &I18n, n: &ClauseNote) {
             ui,
             &i18n.tr_args(
                 "table-at-sight",
-                &[
-                    who(),
-                    ("limit", arg(money(i18n, a.cash + a.credit))),
-                    ("cash", arg(money(i18n, a.cash))),
-                    ("credit", arg(money(i18n, a.credit))),
-                ],
+                &[who(), ("limit", arg(money(i18n, a.cash + a.credit)))],
             ),
         )
-        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("table-at-sight-credit")));
+        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr_args(
+            "table-at-sight-credit",
+            &[
+                ("cash", arg(money(i18n, a.cash))),
+                ("credit", arg(money(i18n, a.credit))),
+            ],
+        )));
         if a.over > Fixed::ZERO {
             warn(ui, &i18n.tr_args("table-at-sight-over", &[who()]));
         }
@@ -1373,17 +1374,6 @@ pub fn show_received(
     );
     // PG1: the cash went since it was sent; it cannot be signed as it is.
     let unpaid = w.unpaid();
-    if unpaid {
-        let may_counter = line.round < bf_sim::treaty_table::MAX_ROUNDS;
-        bf_ui_kit::small(
-            ui,
-            &i18n.tr(if may_counter {
-                "table-accept-at-sight-counter"
-            } else {
-                "table-accept-at-sight"
-            }),
-        );
-    }
     if let Some((id, accept)) = st
         .confirm
         .filter(|(id, accept)| *id == line.id && !(*accept && unpaid))
@@ -1458,6 +1448,17 @@ pub fn show_received(
                 counter: Some(line.id),
                 ..TableUi::default()
             };
+        }
+        // Beside the buttons, not above them: the answers stay on the first screen.
+        if unpaid {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr(if may_counter {
+                    "table-accept-at-sight-counter"
+                } else {
+                    "table-accept-at-sight"
+                }),
+            );
         }
     });
     if line.round >= bf_sim::treaty_table::MAX_ROUNDS {
