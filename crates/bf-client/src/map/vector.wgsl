@@ -1,7 +1,8 @@
 // The provinces and their borders up close, drawn into two textures the map's shader reads:
 // the province under each pixel (`fs_fill`) and how much of each kind of border covers it
 // (`fs_line`: r = country or coast, g = state, b = province, a = the selected country's outline).
-// The rivers go into a third one (`vs_river` with `fs_line`: r = how much of the pixel is river).
+// The rivers go into a third one (`fs_river`: r = how much of the pixel is river, g = how deep it
+// lies in the farms along it: 0.5 is their edge, 1 a texel inside).
 
 struct Uniforms {
     origin: vec2<f32>,  // texel at the top-left corner
@@ -98,29 +99,49 @@ fn vs_line(
     return out;
 }
 
-// Rivers: `head.z` is the rank, from 1. The great ones show first and wider, the small ones only
-// closer.
+const BANK_STEPS: f32 = 1024.0;
+// Room for the ragged edge of the farms, in texels (`ground_at` in the map's shader).
+const FRAY: f32 = 0.3;
+
+struct River {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) at: vec2<f32>,
+    @location(1) @interpolate(flat) len: f32,
+    @location(2) @interpolate(flat) half_width: f32,
+    @location(3) @interpolate(flat) shown: f32,
+    // Width of the farms on the left and on the right, in pixels.
+    @location(4) @interpolate(flat) banks: vec2<f32>,
+};
+
+// Rivers: `head.z` is the rank from 1 in 8 bits, then the width of the farms on the left and on
+// the right (`BANK_STEPS` a texel), in 12 bits each. The great ones show
+// first and wider, the small ones only closer.
 @vertex
 fn vs_river(
     @builtin(vertex_index) i: u32,
     @location(0) head: vec3<u32>,
     @location(1) next: vec3<u32>,
-) -> Line {
+) -> River {
     var out: Line;
     out.pos = vec4<f32>(0.0, 0.0, 2.0, 1.0);
-    if (head.z == 0u) { return out; }
-    let rank = f32(head.z - 1u);
+    if (head.z == 0u) { return River(out.pos, out.at, 0.0, 0.0, 0.0, vec2<f32>(0.0)); }
+    let banks = vec2<f32>(f32((head.z >> 8u) & 0xFFFu), f32(head.z >> 20u)) / BANK_STEPS * u.zoom;
+    let farmed = max(banks.x, banks.y);
+    let rank = f32((head.z & 0xFFu) - 1u);
     let first = 0.5 + rank * 0.28;
     let shown = smoothstep(first, first * 1.6, u.zoom);
-    if (shown <= 0.0) { return out; }
+    if (shown <= 0.0 && farmed <= 0.0) { return River(out.pos, out.at, 0.0, 0.0, 0.0, vec2<f32>(0.0)); }
     let small = min(rank / 9.0, 1.0);
-    out.kind = vec4<f32>(shown * mix(1.0, 0.7, small), 0.0, 0.0, 0.0);
     // The great ones stay wide: they must not get lost among the borders of the states.
     out.half_width = mix(2.0, 0.35, smoothstep(0.0, 1.0, small)) * mix(0.8, 1.5, smoothstep(1.0, 6.0, u.zoom));
     // At the closest a river has a width of its own on the map.
     out.half_width = max(out.half_width, mix(0.11, 0.016, small) * u.zoom);
+    let river = out.half_width * step(0.0001, shown);
+    // The farms lie beyond the water as drawn, which is wider than the real one: under it they
+    // would be lost.
+    out.half_width = select(river, river + farmed + FRAY * u.zoom, farmed > 0.0);
     place(&out, i, head.xy, next.xy);
-    return out;
+    return River(out.pos, out.at, out.len, river, shown * mix(1.0, 0.7, small), banks);
 }
 
 // The rectangle around a stretch, with room for its round ends.
@@ -146,4 +167,15 @@ fn fs_line(in: Line) -> @location(0) vec4<f32> {
     let past = in.at.x - clamp(in.at.x, 0.0, in.len);
     let d = length(vec2<f32>(past, in.at.y));
     return in.kind * clamp(in.half_width + 0.5 - d, 0.0, 1.0);
+}
+
+@fragment
+fn fs_river(in: River) -> @location(0) vec4<f32> {
+    let past = in.at.x - clamp(in.at.x, 0.0, in.len);
+    let d = length(vec2<f32>(past, in.at.y));
+    let water = in.shown * clamp(in.half_width + 0.5 - d, 0.0, 1.0);
+    // `at.y` grows to the right hand of who walks down the stretch.
+    let bank = select(in.banks.x, in.banks.y, in.at.y > 0.0);
+    let deep = select(0.0, 0.5 + 0.5 * (in.half_width + bank - d) / u.zoom, bank > 0.0);
+    return vec4<f32>(water, clamp(deep, 0.0, 1.0), 0.0, 0.0);
 }

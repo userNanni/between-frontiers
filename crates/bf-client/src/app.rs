@@ -3,7 +3,9 @@
 use bf_i18n::{I18n, Locale};
 use egui::{Rect, Ui};
 
+use crate::map::banks::Banks;
 use crate::map::cities::{Cities, CityDef, Rivers};
+use crate::map::ground::Ground;
 use crate::map::landmark::{Models, MonumentsFile};
 use crate::map::vector::{self, Buffers, Mesh};
 use crate::map::{MapData, MapView, gpu::MapGpu, read_ids};
@@ -479,8 +481,8 @@ fn load_world(paths: &Paths) -> Result<Loaded, String> {
     let mesh = match load_vector(&map_dir.join("provinces.arcs"), &map) {
         Ok((v, mut mesh)) => {
             map.vector = Some(v);
-            if let Err(e) =
-                add_rivers(&map_dir.join("rivers.arcs"), &map, &mut mesh).map(|r| rivers = r)
+            if let Err(e) = add_rivers(&map_dir.join("rivers.arcs"), &world, &mut map, &mut mesh)
+                .map(|r| rivers = r)
             {
                 log(&format!("rivers.arcs: {e}; the map goes without rivers"));
             }
@@ -506,14 +508,29 @@ fn load_vector(path: &std::path::Path, map: &MapData) -> Result<(vector::VectorM
     vector::build(&arcs)
 }
 
-fn add_rivers(path: &std::path::Path, map: &MapData, mesh: &mut Mesh) -> Result<Rivers, String> {
+fn add_rivers(
+    path: &std::path::Path,
+    world: &World,
+    map: &mut MapData,
+    mesh: &mut Mesh,
+) -> Result<Rivers, String> {
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
     let mut rivers = bf_map::Arcs::from_bytes(&bytes).map_err(|e| e.to_string())?;
     if (rivers.width, rivers.height) != (map.width, map.height) {
         return Err("made for another map".into());
     }
     Mesh::round_courses(&mut rivers);
-    mesh.add_rivers(&rivers)?;
+    let banks = Banks::build(world, &rivers, map.width, &map.ids, &map.state_of);
+    mesh.add_rivers(&rivers, &banks)?;
+    // The farms by the rivers are no longer spread over the land.
+    map.ground = Ground::build(
+        world,
+        map.width,
+        map.height,
+        &map.ids,
+        &map.state_of,
+        &banks.placed,
+    );
     Ok(Rivers::new(&rivers))
 }
 
