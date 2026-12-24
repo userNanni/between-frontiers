@@ -53,6 +53,10 @@ pub struct Settings {
     pub map_relief: bool,
     /// The ground drawn on the map up close.
     pub map_ground: bool,
+    /// The table the map lies on, seen from far.
+    pub map_table: bool,
+    /// The map leaning away as the camera comes closer.
+    pub map_tilt: bool,
     /// Interval of the automatic restore points.
     pub autosave: Autosave,
     /// Automatic points kept per campaign; older ones rotate out.
@@ -83,6 +87,8 @@ impl Default for Settings {
             map_labels: true,
             map_relief: true,
             map_ground: true,
+            map_table: true,
+            map_tilt: true,
             autosave: Autosave::Quarterly,
             autosave_keep: 5,
             point_before_risk: true,

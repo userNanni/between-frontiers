@@ -17,7 +17,15 @@ struct Uniforms {
     pastel: f32,
     vector: u32,  // 1: provinces and borders come from group 1
     ground: f32,  // how much of the ground shows up close, 0 to 1
-    _pad: f32,
+    tilt: f32,    // radians the sheet leans away from the viewer
+    // The table's wood; its grain, how strong; the felt; its thread.
+    wood: vec4<f32>,
+    grain: vec4<f32>,
+    felt: vec4<f32>,
+    thread: vec4<f32>,
+    table: f32,   // 1: the table lies around the map
+    fold: f32,    // how much the folds of the sheet show
+    _pad: vec2<f32>,
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -37,6 +45,9 @@ struct Uniforms {
 @group(1) @binding(0) var near_ids: texture_2d<u32>;
 @group(1) @binding(1) var near_borders: texture_2d<f32>;
 @group(1) @binding(2) var near_rivers: texture_2d<f32>;
+
+// Texels a pixel takes here: with the sheet leaning, more far away than close by.
+var<private> texel_per_px: f32;
 
 struct VsOut {
     @builtin(position) pos: vec4<f32>,
@@ -138,11 +149,11 @@ fn plots(t: vec2<f32>, ground: vec3<f32>) -> vec4<f32> {
     } else if (h < 0.80) {
         crop = vec3<f32>(0.55, 0.60, 0.32);
     }
-    let px = u.texel_per_px * 0.62;
+    let px = texel_per_px * 0.62;
     let edge = min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y));
     var line = 1.0 - smoothstep(px * 0.4, px * 1.4, edge);
     // Closer still each plot falls into strips.
-    let close = smoothstep(0.085, 0.040, u.texel_per_px);
+    let close = smoothstep(0.085, 0.040, texel_per_px);
     if (close > 0.0) {
         let v = w * vec2<f32>(4.0, 3.0);
         let g = hash(floor(v) + 7.5);
@@ -171,7 +182,7 @@ fn woods(t: vec2<f32>, inside: f32, c: vec3<f32>, leaf: vec3<f32>) -> vec3<f32> 
     // Further out than any crown reaches.
     if (inside < -0.2) { return c; }
     let here = smoothstep(-0.03, 0.03, inside);
-    let close = smoothstep(0.30, 0.13, u.texel_per_px);
+    let close = smoothstep(0.30, 0.13, texel_per_px);
     let mottled = leaf * (0.82 + 0.30 * value_noise(t * 1.7 + 11.0));
     var out = mix(c, mix(mottled, leaf * 0.66, close * 0.7), here * 0.88);
     if (close <= 0.0) { return out; }
@@ -254,17 +265,83 @@ fn ripples(t: vec2<f32>, off: f32) -> f32 {
     let bent = max(off + (value_noise(t * 0.11) - 0.5) * 2.4, 0.01);
     let k = sqrt(bent) * 0.95;
     // How much of `k` a pixel takes, so that the line keeps its width at every zoom.
-    let px = u.texel_per_px * 0.475 / sqrt(bent);
+    let px = texel_per_px * 0.475 / sqrt(bent);
     let line = 1.0 - smoothstep(px * 0.5, px * 1.5, abs(fract(k) - 0.5));
     let broken = smoothstep(0.30, 0.55, value_noise(t * 0.19 + 17.0));
     return line * broken * 0.55 * smoothstep(1.5, 3.5, off) * (1.0 - smoothstep(9.0, 30.0, off));
 }
 
+// Wood, felt and the margin of the sheet, off the map. Measures in units of the table
+// (`table.rs`), in which the map is 1188 wide.
+fn desk(t: vec2<f32>) -> vec3<f32> {
+    let unit = u.map_size.x / 1188.0;
+    let p = t / unit;
+    let size = u.map_size / unit;
+    let px = texel_per_px / unit;
+    // How far outside the map, and outside the felt.
+    let off = max(max(-p.x, p.x - size.x), max(-p.y, p.y - size.y));
+    if (off < 14.0) {
+        let line = 1.0 - smoothstep(0.6, 0.6 + px, off);
+        let paper = vec3<f32>(0.910, 0.878, 0.796) * (0.95 + 0.05 * value_noise(p * 0.9) + 0.03 * value_noise(p * 0.05));
+        return folded(mix(paper, vec3<f32>(0.290, 0.247, 0.169), line), t);
+    }
+    let cloth = max(max(-30.0 - p.x, p.x - size.x - 30.0), max(-79.0 - p.y, p.y - size.y - 78.0));
+    var col: vec3<f32>;
+    if (cloth < 0.0) {
+        col = u.felt.rgb * (0.80 + 0.28 * hash(floor(p * 1.3)) * smoothstep(1.6, 0.6, px) + 0.10 * value_noise(p * 0.12));
+        col = mix(col, u.thread.rgb, 1.0 - smoothstep(0.8, 0.8 + px, abs(cloth + 10.0)));
+    } else {
+        // The grain runs along the table.
+        var q = p * vec2<f32>(0.0045, 0.12) + 40.0;
+        var n = 0.0;
+        var k = 0.5;
+        for (var i = 0; i < 5; i++) {
+            n += value_noise(q) * k;
+            q *= 2.03;
+            k *= 0.5;
+        }
+        let vein = clamp(2.6 * n - 0.85, 0.0, 1.0) * u.grain.a;
+        col = mix(u.wood.rgb, u.grain.rgb, vein);
+        col *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 9.0, cloth));
+    }
+    // The sheet's shadow.
+    let low = p - vec2<f32>(0.0, 7.0);
+    let under = max(max(-low.x, low.x - size.x), max(-low.y, low.y - size.y)) - 14.0;
+    col *= 1.0 - 0.55 * (1.0 - smoothstep(-2.0, 14.0, under));
+    // A lamp at the upper left.
+    let lamp = distance(p * vec2<f32>(1.0 / 1600.0, 1.0 / 900.0) + vec2<f32>(0.129, 0.19), vec2<f32>(0.12, 0.0));
+    col = mix(col, vec3<f32>(1.0, 0.85, 0.60), 0.26 * (1.0 - smoothstep(0.0, 0.60, lamp)));
+    return col * (1.0 - 0.5 * smoothstep(0.45, 1.25, lamp));
+}
+
+// The folds of the sheet: a lit edge and a dark one, three down and one across.
+fn folded(c: vec3<f32>, t: vec2<f32>) -> vec3<f32> {
+    if (u.fold <= 0.0) { return c; }
+    let unit = u.map_size.x / 1188.0;
+    let px = texel_per_px / unit;
+    let step_x = u.map_size.x / 4.0;
+    let k = clamp(round(t.x / step_x), 1.0, 3.0);
+    let d = vec2<f32>(t.x - k * step_x, t.y - u.map_size.y * 0.5) / unit;
+    let lit = 1.0 - smoothstep(vec2<f32>(0.7), vec2<f32>(0.7 + px), abs(d));
+    let dark = 1.0 - smoothstep(vec2<f32>(0.6), vec2<f32>(0.6 + px), abs(d - 1.8));
+    let out = mix(c, vec3<f32>(1.0), 0.15 * u.fold * max(lit.x, lit.y));
+    return out * (1.0 - 0.24 * u.fold * max(dark.x, dark.y));
+}
+
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
-    let t = u.view_origin + in.uv * u.view_size;
+    // Where this pixel looks on the sheet, from an eye two heights of the view away
+    // (`Camera::flat`).
+    let lean = vec2<f32>(sin(u.tilt), cos(u.tilt));
+    let up = in.uv.y - 0.5;
+    let deep = 2.0 * lean.y + up * lean.x;
+    let y = 2.0 * up / deep;
+    let wide = 1.0 - y * lean.x * 0.5;
+    texel_per_px = u.texel_per_px * sqrt(wide * 4.0 * lean.y) / deep;
+    let t = u.view_origin + (vec2<f32>((in.uv.x - 0.5) * wide, y) + 0.5) * u.view_size;
     if (t.y < 0.0 || t.y >= u.map_size.y || t.x < 0.0 || t.x >= u.map_size.x) {
-        return vec4<f32>(BEYOND * (1.0 - u.dim), 1.0);
+        let c = select(BEYOND, desk(t), u.table > 0.0);
+        return vec4<f32>(c * (1.0 - u.dim), 1.0);
     }
     var id: u32;
     var near = vec2<i32>(0, 0);
@@ -342,8 +419,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
     // State borders: a hint at world scale; from mid zoom on, darker and twice as wide as
     // province borders, so the two read apart. Province borders fade in as the camera zooms in.
-    let state_k = 1.0 - smoothstep(1.5, 6.0, u.texel_per_px);
-    let province_k = 1.0 - smoothstep(0.6, 2.2, u.texel_per_px);
+    let state_k = 1.0 - smoothstep(1.5, 6.0, texel_per_px);
+    let province_k = 1.0 - smoothstep(0.6, 2.2, texel_per_px);
     if (u.vector == 1u) {
         if (id != 0u && u.ground > 0.0) {
             // Under the borders: many of them run along a river.
@@ -354,11 +431,11 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         col = mix(col, col * 0.42, (0.12 + state_k * 0.63) * edge.g);
         col = mix(col, INK, edge.r);
         col = mix(col, GOLD, edge.a);
-        return vec4<f32>(col * (1.0 - u.dim), 1.0);
+        return vec4<f32>(folded(col, t) * (1.0 - u.dim), 1.0);
     }
 
     // Borders, kept about 1.3 screen pixels wide at every zoom.
-    let w = max(u.texel_per_px * 1.3, 0.02);
+    let w = max(texel_per_px * 1.3, 0.02);
     let n0 = id_at(t + vec2<f32>(w, 0.0));
     let n1 = id_at(t - vec2<f32>(w, 0.0));
     let n2 = id_at(t + vec2<f32>(0.0, w));
@@ -398,5 +475,5 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         }
     }
 
-    return vec4<f32>(col * (1.0 - u.dim), 1.0);
+    return vec4<f32>(folded(col, t) * (1.0 - u.dim), 1.0);
 }

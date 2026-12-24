@@ -390,6 +390,8 @@ struct Uniforms {
     zoom: f32,
     shown: f32,
     size: [f32; 2],
+    tilt: f32,
+    _pad: [f32; 3],
 }
 
 struct Mesh {
@@ -419,8 +421,8 @@ pub struct CitiesGpu {
     /// Where each city drawn lies from the corner of the view, in texels.
     places: wgpu::Buffer,
     targets: Option<Targets>,
-    /// What the texture shows now: the view's corner, the zoom and the cities.
-    last: Option<([f32; 2], f32, Vec<u64>)>,
+    /// What the texture shows now: the view's corner, the zoom, the tilt and the cities.
+    last: Option<([f32; 2], [f32; 2], Vec<u64>)>,
 }
 
 const DRAWN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
@@ -688,6 +690,7 @@ impl CitiesGpu {
         encoder: &mut wgpu::CommandEncoder,
         near: &wgpu::BindGroup,
         map: &super::gpu::Uniforms,
+        sight: Rect,
         size: [u32; 2],
         scene: &Scene,
     ) {
@@ -709,25 +712,24 @@ impl CitiesGpu {
             zoom,
             shown: scene.shown * (1.0 - map.dim),
             size: size.map(|v| v as f32),
+            tilt: map.tilt,
+            _pad: [0.0; 3],
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&u));
 
         let [x, y] = map.view_origin;
-        let [w, h] = map.view_size;
         let seen: Vec<&Built> = scene
             .cities
             .iter()
             .filter(|c| {
-                c.at[0] + c.reach > x
-                    && c.at[0] - c.reach < x + w
-                    && c.at[1] + c.reach > y
-                    && c.at[1] - c.reach < y + h
+                let at = Pos2::new(c.at[0], c.at[1]);
+                sight.expand(c.reach).contains(at)
             })
             .take(MOST)
             .collect();
         let view = (
             map.view_origin,
-            zoom,
+            [zoom, map.tilt],
             seen.iter().map(|c| c.number).collect::<Vec<_>>(),
         );
         if self.last.as_ref() == Some(&view) {

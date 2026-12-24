@@ -241,6 +241,8 @@ country-colonies = Colonies
 country-colonies-value = { $population } · { N($states, "state", "states") }
 settings-map-relief = Terrain relief on the map
 settings-map-ground = Terrain and farmland on the map up close
+settings-map-table = Table around the map when zooming out
+settings-map-tilt = Lean the map when zooming in
 saves-error-load = Could not open the campaign: { $error }
 hud-engine = Simulation day { $tick } · state { $hash }
 
@@ -384,3 +386,9 @@ cmd-window-scroll-up = Scroll the window up
     .short = Scroll ↑
 
 country-of = { ART($name) }
+
+# The objects on the table around the map.
+desk-telegram = Telegram
+desk-folder-1 = Debt
+desk-folder-2 = War
+desk-folder-3 = Treaties

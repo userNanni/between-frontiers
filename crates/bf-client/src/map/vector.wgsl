@@ -9,7 +9,7 @@ struct Uniforms {
     selected: u32,
     size: vec2<f32>,    // of the textures
     rivers: u32,
-    _pad: u32,
+    tilt: f32,
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -21,9 +21,15 @@ fn to_px(steps: vec2<u32>) -> vec2<f32> {
     return (vec2<f32>(steps) * STEP - u.origin) * u.zoom;
 }
 
+// The flat sheet leaning away by `u.tilt`, as `Camera::to_screen` has it.
+fn lay(p: vec4<f32>) -> vec4<f32> {
+    let w = 1.0 + p.y * sin(u.tilt) * 0.25;
+    return vec4<f32>(p.x, p.y * cos(u.tilt), p.z * w, w);
+}
+
 fn to_clip(px: vec2<f32>) -> vec4<f32> {
     let p = px / u.size * 2.0 - 1.0;
-    return vec4<f32>(p.x, -p.y, 0.0, 1.0);
+    return lay(vec4<f32>(p.x, -p.y, 0.0, 1.0));
 }
 
 struct Fill {

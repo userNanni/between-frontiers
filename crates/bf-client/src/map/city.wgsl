@@ -6,6 +6,9 @@ struct Uniforms {
     zoom: f32,  // pixels per texel
     shown: f32, // 0 to 1
     size: vec2<f32>,
+    tilt: f32,
+    _pad0: f32,
+    _pad1: vec2<f32>,
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -20,11 +23,17 @@ const LEAN: f32 = 0.72;
 // Taller than anything, in texels.
 const CEILING: f32 = 4.0;
 
+// The flat sheet leaning away by `u.tilt`, as `Camera::to_screen` has it.
+fn lay(p: vec4<f32>) -> vec4<f32> {
+    let w = 1.0 + p.y * sin(u.tilt) * 0.25;
+    return vec4<f32>(p.x, p.y * cos(u.tilt), p.z * w, w);
+}
+
 fn clip(at: vec3<f32>, city: vec2<f32>) -> vec4<f32> {
     let px = (at.xy + city) * u.zoom - vec2<f32>(0.0, at.z * LEAN * u.zoom);
     let p = px / u.size * 2.0 - 1.0;
     // Along one line of sight, what is higher is nearer.
-    return vec4<f32>(p.x, -p.y, 1.0 - at.z / CEILING, 1.0);
+    return lay(vec4<f32>(p.x, -p.y, 1.0 - at.z / CEILING, 1.0));
 }
 
 fn hash(p: vec2<f32>) -> f32 {

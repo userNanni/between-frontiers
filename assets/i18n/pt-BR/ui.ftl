@@ -250,6 +250,8 @@ country-colonies = Colônias
 country-colonies-value = { $population } · { N($states, "estado", "estados") }
 settings-map-relief = Relevo do terreno no mapa
 settings-map-ground = Terreno e lavouras no mapa visto de perto
+settings-map-table = Mesa em volta do mapa ao afastar
+settings-map-tilt = Inclinar o mapa ao aproximar
 saves-error-load = Não foi possível abrir a campanha: { $error }
 hud-engine = Dia { $tick } da simulação · estado { $hash }
 
@@ -393,3 +395,9 @@ cmd-window-scroll-up = Rolar a janela para cima
     .short = Rolar ↑
 
 country-of = { DE($name) }
+
+# Os objetos na mesa em volta do mapa.
+desk-telegram = Telegrama
+desk-folder-1 = Dívida
+desk-folder-2 = Guerra
+desk-folder-3 = Tratados

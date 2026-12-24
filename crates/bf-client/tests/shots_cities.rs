@@ -26,10 +26,7 @@ fn look(h: &mut App<'_>, (lon, lat): (f64, f64), zoom: f32) {
     let world = shared.world.as_ref().expect("the world");
     let (x, y) = bf_client::world::project(&world.map.meta, lon, lat).expect("on the map");
     let view = shared.map_view.as_mut().expect("the map");
-    view.camera = Some(Camera {
-        center: egui::pos2(x, y),
-        zoom,
-    });
+    view.camera = Some(Camera::at(egui::pos2(x, y), zoom));
 }
 
 fn game(user: &std::path::Path, size: egui::Vec2) -> App<'static> {
