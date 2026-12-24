@@ -33,35 +33,50 @@ copiado de texto de terceiros. Não se usou base de dados NC nem GPL.
 ## Desemprego (lista `added`, chave `unemployment_law_apart`)
 
 Conta a norma nacional que em 1/1/1925 já dava direito a auxílio ou subsídio, sem depender de outro
-ato (escolha de desenho). Os países fora da tabela não tinham lei; para Mônaco e Andorra não há
-fonte. **Suíça: nada.** A lei de 17/10/1924 só vigora em 15/4/1925
-([Fedlex](https://www.fedlex.admin.ch/eli/oc/41/235_239_233/de)). Aqui só entram nome e data da
-norma, que são fatos; nenhum texto foi copiado. "Que a cita" quer dizer que a página é um documento
-oficial posterior, não a publicação original.
+ato (escolha de desenho). Os países fora da tabela não têm linha em `added`; para Mônaco e Andorra
+não há fonte. **Suíça: nada.** A lei de 17/10/1924 só vigora em 15/4/1925
+([Fedlex](https://www.fedlex.admin.ch/eli/oc/41/235_239_233/de)).
 
-| País | Norma | Página | Condições da página |
-|---|---|---|---|
-| GBR | Unemployment Insurance Act 1920, 9/8/1920 | [Hansard, sanção real](https://api.parliament.uk/historic-hansard/commons/1920/aug/09/royal-assent) | © UK Parliament; termos não abertos. Só nome, data e link |
-| IRL | Unemployment Insurance Act 1923, n.º 17 | [Irish Statute Book](https://www.irishstatutebook.ie/eli/1923/act/17/enacted/en/print) | CC BY 4.0 |
-| ITA | R.D.L. 19/10/1919 n.º 2214; R.D. 30/12/1923 n.º 3158 | [Normattiva](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1923-12-30;3158) | reprodução livre com a fonte |
-| AUT | Lei de 24/3/1920, StGBl. 153 | [Parlamento, 987 der Beilagen](https://www.parlament.gv.at/dokument/KN/I-KN/987/imfname_719992.pdf), que a cita | sem licença expressa para o PDF |
-| POL | Lei de 18/7/1924, Dz.U. 67 poz. 650 | [Dziennik Ustaw](https://api.sejm.gov.pl/eli/acts/DU/1924/650) | ato normativo fora do direito autoral ([lei polonesa, art. 4](https://api.sejm.gov.pl/eli/acts/DU/2025/24/text.pdf)) |
-| SOV | Código do Trabalho da RSFSR, 9/11/1922, SU 1922 n.º 70, art. 903 | [Biblioteca de Documentos Históricos](https://docs.historyrussia.org/ru/nodes/496422-kodeks-zakonov-o-trude-rsfsr-v-redaktsii-1922-g-9-noyabrya-1922-g) | não achada |
-| FRA | Decreto de 9/9/1905 | sem página oficial aberta; data pelo [BLS, *Bulletin* 544 (1931)](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf) | publicação do governo dos EUA; termos não achados na página |
-| BEL | Decreto real que cria o Fonds national de crise, 30 ou 31/12/1920 | Câmara: [30/12](https://www.dekamer.be/FLWB/pdf/digidoc/DPS/K3202/K32020927/K32020927.pdf) e [31/12](https://www.lachambre.be/doc/flwb/pdf/digidoc/DPS/K3100/K31001748/K31001748.pdf) | atos oficiais fora do direito autoral na lei belga; termos da Câmara não achados |
-| NLD | Decreto real de 2/12/1916, Staatsblad 522 | [Nationaal Archief, inventário 2.15.01](https://www.nationaalarchief.nl/onderzoeken/archief/2.15.01/download/pdf) | CC0 para os inventários, com exceções não conferidas |
-| FIN | Decreto de 2/11/1917, 95/1917 | [Finlex](https://www.finlex.fi/fi/lainsaadanto/saadoskokoelma/1917/95-004) | CC BY 4.0 |
-| NOR | Lei n.º 3 de 6/8/1915 | [Norsk Lovtidende](https://www.nb.no/items/URN:NBN:no-nb_digitidsskrift_2015110481243_001?page=694) | domínio público |
-| DEN | Lei de 22/12/1921 | [Betænkning 345 (1964)](https://bitfinder.kb.dk/kuana-dab/0275e481-d307-4469-8480-91dffaebd8de), que a cita | não achada |
-| ESP | R.D. 18/3/1919 e 27/4/1923 | Gaceta: [1919](https://www.boe.es/gazeta/dias/1919/03/19/pdfs/GMD-1919-78.pdf) e [1923](https://www.boe.es/gazeta/dias/1923/04/28/pdfs/GMD-1923-118.pdf) | livre com citação |
-| LUX | Lei e ordem de 6/8/1921 | Mémorial: [lei](https://legilux.public.lu/eli/etat/leg/loi/1921/08/06/n4/jo) e [ordem](https://legilux.public.lu/eli/etat/leg/agd/1921/08/06/n2/jo) | CC BY 4.0 |
-| GER | Verordnung über Erwerbslosenfürsorge, texto de 16/2/1924 | [RGBl. I p. 127, fac-símile](https://commons.wikimedia.org/wiki/File:Deutsches_Reichsgesetzblatt_24T1_014_0127.jpg) | domínio público |
-| DNZ | Lei de 28/3/1922 | [Kreisblatt Großes Werder, 5/3/1931](https://dlibra.bibliotekaelblaska.pl//Content/68767/PDF/09_400.pdf), que a cita | não achada |
-| CZE | Lei 322/1921, de 12/8/1921 | [documento parlamentar 4634](https://www.psp.cz/eknih/1920ns/ps/tisky/t4634_00.htm), que a cita | livre com citação |
-| SWE | Notificação real de 7/7/1922, SFS 1922:419 | Prop. 1926:213 (weburn.kb.se), que a cita | livre com citação; cobertura não confirmada |
-| SAA | Ordenança de 23/9/1924 | [Amtsblatt 28/1924](https://www.amtsblatt.uni-saarland.de/hefte/1924/1924-028.pdf) | restritiva: só nome, data e link |
+"Fonte do dado" é de onde saem nome, data e degrau, com a licença conferida. "Leitura" é só um link:
+dela nada entra no dado. Nenhum texto foi copiado. "Que a cita" quer dizer que a página é um
+documento oficial posterior, não a publicação original.
 
-A Espanha é a mais incerta: as fontes da época divergem sobre o alcance do subsídio às caixas.
+"Domínio público (EUA)": o boletim 544 (julho de 1931) e a *Monthly Labor Review* são do Bureau of
+Labor Statistics, e os relatórios por país do boletim são de cônsules do Departamento de Estado (p. 1).
+Obra do governo federal não tem direito autoral nos EUA
+([17 U.S.C. § 105](https://www.law.cornell.edu/uscode/text/17/105),
+[Department of Labor](https://www.dol.gov/general/aboutdol/copyright)).
+
+| País | Norma | Fonte do dado | Licença da fonte | Leitura |
+|---|---|---|---|---|
+| GBR | Unemployment Insurance Act 1920, em vigor em 8/11/1920 | [*Monthly Labor Review*](https://fraser.stlouisfed.org/title/monthly-labor-review-6130/october-1920-608037), p. [802]; [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 277 e 304 | domínio público (EUA) | [Hansard](https://api.parliament.uk/historic-hansard/commons/1920/aug/09/royal-assent) |
+| IRL | Leis britânicas de 1911 e 1920, mantidas; Unemployment Insurance Act 1923, n.º 17 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 304; [Irish Statute Book](https://www.irishstatutebook.ie/eli/1923/act/17/enacted/en/print) | domínio público (EUA); CC BY 4.0 | a mesma |
+| ITA | R.D.L. 19/10/1919 n.º 2214; R.D. 30/12/1923 n.º 3158 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 308; [Normattiva](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1923-12-30;3158) | domínio público (EUA); reprodução livre com a fonte ([nota legal](https://www.normattiva.it/staticPage/legal)) | a mesma |
+| AUT | Lei de 24/3/1920 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 179 | domínio público (EUA) | [Parlamento, 987 der Beilagen](https://www.parlament.gv.at/dokument/KN/I-KN/987/imfname_719992.pdf), que a cita |
+| POL | Lei de 18/7/1924, Dz.U. 67 poz. 650 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 333; [Dziennik Ustaw](https://api.sejm.gov.pl/eli/acts/DU/1924/650) | domínio público (EUA); ato normativo fora do direito autoral ([lei polonesa, art. 4](https://api.sejm.gov.pl/eli/acts/DU/2025/24/text.pdf)) | a mesma |
+| SOV | Código do Trabalho da RSFSR, ordem de 9/11/1922 | [*Monthly Labor Review*](https://fraser.stlouisfed.org/title/monthly-labor-review-6130/july-1923-608076), p. 212 a 219 | domínio público (EUA) | [Biblioteca de Documentos Históricos](https://docs.historyrussia.org/ru/nodes/496422-kodeks-zakonov-o-trude-rsfsr-v-redaktsii-1922-g-9-noyabrya-1922-g) |
+| FRA | Decreto de 9/9/1905 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 236 | domínio público (EUA) | a mesma |
+| BEL | Decreto real do fim de dezembro de 1920 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 194 (30/12) | domínio público (EUA) | Câmara: [30/12](https://www.dekamer.be/FLWB/pdf/digidoc/DPS/K3202/K32020927/K32020927.pdf) e [31/12](https://www.lachambre.be/doc/flwb/pdf/digidoc/DPS/K3100/K31001748/K31001748.pdf) |
+| NLD | Decreto real de 2/12/1916 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 317 | domínio público (EUA) | [Nationaal Archief, inventário 2.15.01](https://www.nationaalarchief.nl/onderzoeken/archief/2.15.01/download/pdf) |
+| FIN | Decreto de 2/11/1917, 95/1917 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 227; [Finlex](https://www.finlex.fi/fi/lainsaadanto/saadoskokoelma/1917/95-004) | domínio público (EUA); CC BY 4.0 | a mesma |
+| NOR | Lei n.º 3 de 6/8/1915 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 328; [Norsk Lovtidende](https://www.nb.no/items/URN:NBN:no-nb_digitidsskrift_2015110481243_001?page=694) | domínio público (EUA); domínio público | a mesma |
+| DEN | Lei de 22/12/1921 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 215 | domínio público (EUA) | [Betænkning 345 (1964)](https://bitfinder.kb.dk/kuana-dab/0275e481-d307-4469-8480-91dffaebd8de), que a cita |
+| ESP | R.D. 18/3/1919 e 27/4/1923 | Gaceta: [1919](https://www.boe.es/gazeta/dias/1919/03/19/pdfs/GMD-1919-78.pdf) e [1923](https://www.boe.es/gazeta/dias/1923/04/28/pdfs/GMD-1923-118.pdf) | reutilização livre com citação ([BOE](https://www.boe.es/informacion/aviso_legal/)) | a mesma |
+| LUX | Lei e ordem de 6/8/1921 | Mémorial: [lei](https://legilux.public.lu/eli/etat/leg/loi/1921/08/06/n4/jo) e [ordem](https://legilux.public.lu/eli/etat/leg/agd/1921/08/06/n2/jo) | CC BY 4.0, escrita no próprio documento | a mesma |
+| GER | Verordnung über Erwerbslosenfürsorge, texto de 16/2/1924 | [RGBl. I p. 127, fac-símile](https://commons.wikimedia.org/wiki/File:Deutsches_Reichsgesetzblatt_24T1_014_0127.jpg) | ato oficial sem direito autoral ([UrhG § 5](https://www.gesetze-im-internet.de/urhg/__5.html)) | a mesma |
+| DNZ | Lei de 28/3/1922, Gesetzblatt n.º 19, p. 91 | [Gesetzblatt für die Freie Stadt Danzig, fac-símile](https://www.freecitysourcebook.com/uploads/2/6/1/2/26123343/1922_no_19.pdf) | ato oficial sem direito autoral (UrhG § 5); o [site](https://www.freecitysourcebook.com/) declara domínio público | a mesma |
+| CZE | Lei 322/1921, de 12/8/1921 | [documento parlamentar 4634](https://www.psp.cz/eknih/1920ns/ps/tisky/t4634_00.htm), que a cita; [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 203 | livre com citação ([Câmara](https://www.psp.cz/sqw/hp.sqw?k=1300)); domínio público (EUA) | a mesma |
+| SWE | Notificação real de 7/7/1922, SFS 1922:419 | [Prop. 1926:213](https://data.riksdagen.se/dokument/DN30213), que a cita | livre com citação ([Riksdag](https://data.riksdagen.se/)) | a mesma |
+| SAA | Ordenança da decisão de 23/9/1924, em vigor em 15/9/1924 | [Kreisblatt de Ottweiler, 14/10/1924](https://digital.sulb.uni-saarland.de/viewer/fulltext/1905214480_1924/138/) | Public Domain Mark 1.0 | [Amtsblatt 28/1924](https://www.amtsblatt.uni-saarland.de/hefte/1924/1924-028.pdf) |
+
+Onde as fontes divergem:
+
+- **Espanha, a mais incerta:** os decretos da Gaceta subsidiam as sociedades que seguram contra o
+  desemprego; o BLS 544 (p. 350) diz que não havia sistema definido em lei até 1931.
+- **Bélgica:** a data é 30 ou 31/12/1920, conforme o documento.
+- **Luxemburgo:** o seguro da lei nunca foi posto em prática (BLS 544, p. 315); o degrau vem da ordem
+  de socorro, em vigor desde 14/8/1921.
+- **Tchecoslováquia:** as caixas subsidiadas, votadas em 1921, só começam em 1/4/1925.
 
 ## Confiança
 
