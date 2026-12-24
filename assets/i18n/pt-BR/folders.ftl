@@ -135,7 +135,7 @@ folder-offer-programme-means = O programa começa com { $share } do PIB por ano,
 folder-service = Meses de serviço
 folder-service-tip = Quanto tempo o recruta serve. Um serviço mais longo aumenta o exército de paz e tira mais homens do trabalho.
 folder-service-why = Em janeiro, a pasta ajusta o prazo ao esforço militar do país, alguns meses por ano. Sem ameaça, volta ao prazo da lei.
-folder-service-means = A pasta não muda mais o prazo. Você o altera nas Agendas, no item "".
+folder-service-means = A pasta não muda mais o prazo. Você o altera nas Agendas, no item "Forças armadas em paz".
 folder-move-service = { $when }, meses de serviço: de { $from } para { $to }. { $why }
 
 folder-offer-law = Mudar a lei de serviço militar: { $law }

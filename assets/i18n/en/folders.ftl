@@ -135,7 +135,7 @@ folder-offer-programme-means = The programme starts at { $share } of GDP a year,
 folder-service = Months of service
 folder-service-tip = How long a conscript serves. A longer service makes the army in peace larger and keeps more men out of work.
 folder-service-why = In January the folder fits the length to the country's military effort, a few months a year. With no threat it goes back to the law's.
-folder-service-means = The folder no longer changes the length. You change it in the Agendas, under "".
+folder-service-means = The folder no longer changes the length. You change it in the Agendas, under "Armed forces in peace".
 folder-move-service = { $when }, months of service: from { $from } to { $to }. { $why }
 
 folder-offer-law = Change the conscription law: { $law }
