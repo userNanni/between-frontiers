@@ -111,15 +111,19 @@ fn the_us_start_with_their_tractors() {
 fn no_country_outruns_its_quota() {
     const RULES: &str = "gradual_switches,farm_wage_picks_method,farm_by_land,farm_levels_put_back";
     let until = Date::new(1929, 1, 2);
+    let on = format!("{RULES},tractor_pace_by_gain");
     let free = run(RULES, until);
-    let held = run(&format!("{RULES},tractor_pace_by_gain"), until);
-    let cat = data("").catalogue;
-    let (free, now) = (count(&cat, &free), count(&cat, &held));
+    let held = run(&on, until);
+    let d = data(&on);
+    let (cat, start) = (&d.catalogue, count(&d.catalogue, &d.new_world()));
+    let (free, now) = (count(cat, &free), count(cat, &held));
     let us = at(&held, "USA");
-    // The logit of the US moves 0.28 a year at most.
-    let (levels, with) = at_home(&cat, &held, us);
-    let share = with as f64 / levels as f64;
-    assert!((0.07..0.20).contains(&share), "{with} of {levels}");
+    // The logit of the share moves 0.28 a year at most, in the whole market: that is what the
+    // quota counts, colonies included.
+    let logit = |(levels, with): (i64, i64)| (with as f64 / (levels - with) as f64).ln();
+    let gained = logit(now[us]) - logit(start[us]);
+    let seen = format!("{:?} to {:?}: {gained}", start[us], now[us]);
+    assert!((0.0..=4.0 * 0.28).contains(&gained), "{seen}");
     for (mi, &(levels, with)) in now.iter().enumerate() {
         let left = held.tractors.countries[mi].quota;
         assert!(left >= Quota::default(), "market {mi}: {left:?}");
