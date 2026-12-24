@@ -48,17 +48,20 @@ forces-by-class-age = Men per year of age
 forces-by-class-months = Service
 forces-by-class-months-value = { N($months, "month", "months") }
 forces-by-class-there = It is already at the law's size.
-forces-by-class-next = Next January: { $next } ({ $change }); at that pace, { $years ->
-    [one] 1 January
-   *[other] { $years } Januaries
-} to the law's size.
+forces-by-class-next = Next January
+forces-by-class-next-value = { $next } ({ $change })
+forces-by-class-years = Januaries to the target, at that pace
+forces-by-class-room = Places to grow each January
 forces-by-class-stuck = Next January does not change the size: the class that leaves takes the whole intake.
-forces-by-class-refill = A January brings in only the share of the class the law takes: after replacing the class that leaves, { $room } men are left to grow.
-forces-by-class-budget = Next January: { $next } ({ $change }); the budget pays for no more.
-forces-budget = Budget ceiling: { $share } of GDP pays for { $afford } land men (a man's pay and upkeep: { $cost } a year).
-forces-budget-room = Today { $here }: it fits.
-forces-budget-over-class = Today { $here }: over the ceiling; each January cuts { $step } at most (part of the men whose term ends; the rest get a successor).
-forces-budget-over = Today { $here }: over the ceiling. Next January, { $next }; each January cuts { $step } at most (part of the men whose term ends; the rest get a successor).
+forces-by-class-refill = A January brings in only the share of the class the law takes. The places to grow are those left after replacing the class that leaves.
+forces-by-class-budget = The budget pays for no more.
+forces-budget = Budget ceiling, on land
+forces-budget-pays = Men the budget pays for
+forces-budget-pays-value = { $afford } ({ $share } of GDP)
+forces-budget-cost = A man's pay and upkeep, a year
+forces-budget-step = Most a January cuts
+forces-budget-over = Over the ceiling: next January cuts the army to { $next } men.
+forces-budget-note = The cut is part of the men whose term ends; the rest get a successor.
 forces-pay = Pay of the men called
 forces-pay-conscript = Conscripts
 forces-pay-called = Reservists called up

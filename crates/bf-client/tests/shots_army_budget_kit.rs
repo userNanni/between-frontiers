@@ -81,9 +81,9 @@ fn army_budget_and_kit() {
             "pt-BR",
             egui::vec2(1600.0, 900.0),
             "pt",
-            "Teto do orçamento",
+            "TETO DO ORÇAMENTO",
         ),
-        ("en", egui::vec2(1280.0, 720.0), "en-1280", "Budget ceiling"),
+        ("en", egui::vec2(1280.0, 720.0), "en-1280", "BUDGET CEILING"),
     ] {
         let home = user.join(name);
         let save = write_campaign(&home, &s, "Teto", &tag);
