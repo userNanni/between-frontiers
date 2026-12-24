@@ -743,3 +743,7 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 - **Feito: P1 no programa nuclear e na Guerra.** O teste da arma e o fim do programa ficam só na aba
   Forças; a entrada das Agendas diz onde e o botão dela abre a aba já no programa. Na Guerra, o nome
   do estado ocupado abre o painel dele, e a geração do exército leva à aba Forças.
+- **Lista das pastas do governo na aba Orçamento.** Não há aba "Visão geral": a lista só diz quem decide em cada
+  pasta e abre a página dela. Rever na rodada final se o lugar é esse.
+- **A folha da árvore de pesquisa cobre os números da barra do topo.** Ela começa em y = 72 e os números do país
+  ficam por baixo dela. Decidir na rodada final: a barra some enquanto a folha está aberta, ou a folha desce.

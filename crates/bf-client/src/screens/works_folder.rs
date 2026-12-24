@@ -36,6 +36,15 @@ fn weights_taken(cx: &TabContext<'_>) -> bool {
     cx.drafts.weights_taken.unwrap_or(taken)
 }
 
+/// How many of the folder's levers are the player's, and how many its own; `None` with the folders
+/// off or before the works are read.
+pub fn count(cx: &TabContext<'_>) -> Option<(usize, usize)> {
+    let view = cx.snap.works.as_ref().filter(|_| on(cx))?;
+    let held = |l: &Lever| holder(cx, view, *l) == Holder::Player;
+    let own = Lever::WORKS.iter().filter(|l| held(l)).count();
+    Some((own, Lever::WORKS.len() - own))
+}
+
 /// Takes `lever` as it is, or hands it back to the rule's.
 fn act(cx: &mut TabContext<'_>, view: &WorksView, lever: Lever, asked: Act) {
     let tag = cx.tag.to_owned();

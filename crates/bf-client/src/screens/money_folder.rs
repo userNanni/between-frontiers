@@ -281,6 +281,15 @@ pub fn act(cx: &mut TabContext<'_>, v: &GovernmentView, lever: Lever, asked: Opt
     }
 }
 
+/// How many of the folder's levers are the player's, and how many its own.
+pub fn count(cx: &TabContext<'_>, v: &GovernmentView) -> (usize, usize) {
+    let of = |who: Holder| {
+        let held = |l: &Lever| holder(cx, v, *l) == Some(who);
+        Lever::MONEY.iter().filter(|l| held(l)).count()
+    };
+    (of(Holder::Player), of(Holder::Folder))
+}
+
 /// The strip that opens the tab: the folder, how many of its levers are the player's, and the
 /// buttons that take or hand back all of them.
 pub fn strip(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
