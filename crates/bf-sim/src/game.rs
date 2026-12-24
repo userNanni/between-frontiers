@@ -1226,6 +1226,11 @@ pub enum GameCommand {
     /// The folders look at the player's country before its first order (`delegation::open`). The
     /// session logs it ahead of that order, with `Switches::folder_delegation` on; no screen does.
     OpenFolders,
+    /// The folders look at a country nobody played until now, with every lever delegated
+    /// (`delegation::open_delegated`). The session logs it right after the `ChoosePlayer` or
+    /// `SwitchCountry` that gave the campaign its first player, with `Switches::folder_delegation`
+    /// on, and refuses it otherwise; no screen does.
+    OpenFoldersDelegated,
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1414,6 +1419,7 @@ impl Command<GameWorld> for GameCommand {
                 crate::delegation::refuse(world, ci, *act);
             }
             GameCommand::OpenFolders => crate::delegation::open(world),
+            GameCommand::OpenFoldersDelegated => crate::delegation::open_delegated(world),
             GameCommand::SetScorchedEarth { tag, enemy, on } => {
                 let find = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
                 if let (Some(c), Some(e)) = (find(tag), find(enemy))
@@ -4787,12 +4793,30 @@ impl Session {
                 }
                 self.players.insert(issuer, tag.clone());
             }
+            // The world does not know the switch: this is where it is refused.
+            GameCommand::OpenFoldersDelegated
+                if !self.folders || !crate::delegation::unopened(self.sim.world()) =>
+            {
+                return;
+            }
             _ => {}
         }
-        if self.folders && crate::delegation::unopened(self.sim.world()) {
+        // Until its first player, the AI set every lever of the country taken.
+        let first_player = self.world().player.is_none()
+            && matches!(
+                command,
+                GameCommand::ChoosePlayer { .. } | GameCommand::SwitchCountry { .. }
+            );
+        if self.folders
+            && crate::delegation::unopened(self.sim.world())
+            && !matches!(command, GameCommand::OpenFoldersDelegated)
+        {
             self.sim.submit(issuer, GameCommand::OpenFolders);
         }
         self.sim.submit(issuer, command);
+        if self.folders && first_player {
+            self.sim.submit(issuer, GameCommand::OpenFoldersDelegated);
+        }
         // A decision holds at once, even paused (`Simulation::apply_due`): the world after the
         // next tick is the same, and the screens show it now. With more than one issuer the
         // commands wait for their tick, so that each tick applies them in key order.

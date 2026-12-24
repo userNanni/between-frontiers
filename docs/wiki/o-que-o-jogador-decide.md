@@ -100,6 +100,8 @@ Exceções:
 - `OpenFolders` é da sessão: com a delegação por pastas ligada (`folder_delegation`), vai antes da
   primeira ordem da campanha, para que a alavanca mexida ainda no primeiro dia já conte como do
   jogador.
+- `OpenFoldersDelegated` é da sessão: com a mesma regra, vai logo depois da escolha do país numa
+  campanha que corria sem jogador, para que o que a IA deixou nas alavancas continue com as pastas.
 
 ## Desenhadas, sem comando ainda
 
