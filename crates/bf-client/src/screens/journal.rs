@@ -113,10 +113,6 @@ pub struct Response {
     pub liberate: Option<(Vec<String>, Option<String>, bool)>,
     /// The player confirmed mobilizing (`true`) or sending the reserve home (`false`).
     pub mobilize: Option<bool>,
-    /// The player confirmed ending the nuclear programme.
-    pub programme_end: bool,
-    /// The player confirmed a nuclear test.
-    pub nuclear_test: bool,
     /// The player confirmed a new length of military service, months.
     pub service_months: Option<u16>,
     /// The player confirmed an answer to a demand of independence: (unit, answer).
@@ -1410,38 +1406,20 @@ fn section(ui: &mut Ui, i18n: &I18n, key: &str) {
     bf_ui_kit::caption(ui, &i18n.tr(key));
 }
 
-/// The decision of an agenda, in two steps: the first click asks, the second confirms. The
-/// forces' entry has one (mobilize, or send the reserve home), and the nuclear programme's
-/// (test the weapon, end the programme).
+/// The decision of an agenda, in two steps: the first click asks, the second confirms. Only the
+/// forces' entry has one (mobilize, or send the reserve home); the nuclear programme's says that
+/// its test and its end are given in the forces tab, where the entry's button leads.
 fn decision(ui: &mut Ui, i18n: &I18n, e: &Entry, confirm: &mut Option<String>, out: &mut Response) {
     if let Kind::NuclearProgramme { can_test } = e.kind {
-        if can_test {
-            two_steps(
-                ui,
-                i18n,
-                e,
-                confirm,
-                [
-                    "journal-programme-test",
-                    "journal-programme-test-confirm",
-                    "journal-programme-test-explain",
-                ],
-                ("journal.decision.test", 'T'),
-                || out.nuclear_test = true,
-            );
-        }
-        two_steps(
+        bf_ui_kit::gap(ui, space::SM);
+        bf_ui_kit::heading(ui, &i18n.tr("journal-decision"));
+        bf_ui_kit::small(
             ui,
-            i18n,
-            e,
-            confirm,
-            [
-                "journal-programme-end",
-                "journal-programme-end-confirm",
-                "journal-programme-end-explain",
-            ],
-            ("journal.decision", 'D'),
-            || out.programme_end = true,
+            &i18n.tr(if can_test {
+                "journal-programme-where-test"
+            } else {
+                "journal-programme-where"
+            }),
         );
         return;
     }
@@ -1621,49 +1599,6 @@ fn service(
     });
 }
 
-/// One decision in two steps: `keys` are the first button, the confirmation and the sentence
-/// that says what changes; `id` and `letter` the shortcut; `done` runs on the confirmation.
-fn two_steps(
-    ui: &mut Ui,
-    i18n: &I18n,
-    e: &Entry,
-    confirm: &mut Option<String>,
-    keys: [&str; 3],
-    (id, letter): (&str, char),
-    done: impl FnOnce(),
-) {
-    let [ask, sure, explain] = keys;
-    bf_ui_kit::gap(ui, space::SM);
-    bf_ui_kit::heading(ui, &i18n.tr("journal-decision"));
-    bf_ui_kit::small(ui, &i18n.tr(explain));
-    let asked = format!("{}#{ask}", e.id);
-    if confirm.as_deref() == Some(asked.as_str()) {
-        ui.horizontal(|ui| {
-            let yes = Button::primary(&i18n.tr(sure))
-                .size(ButtonSize::Small)
-                .show(ui);
-            if yes.clicked() || keys::single(ui, &format!("{id}.yes"), 'Y', yes.rect) {
-                done();
-                *confirm = None;
-                return;
-            }
-            let no = Button::ghost(&i18n.tr("journal-decision-cancel"))
-                .size(ButtonSize::Small)
-                .show(ui);
-            if no.clicked() || keys::single(ui, &format!("{id}.no"), 'N', no.rect) {
-                *confirm = None;
-            }
-        });
-    } else {
-        let first = Button::secondary(&i18n.tr(ask))
-            .size(ButtonSize::Small)
-            .show(ui);
-        if first.clicked() || keys::single(ui, id, letter, first.rect) {
-            *confirm = Some(asked);
-        }
-    }
-}
-
 fn entry_detail(
     ui: &mut Ui,
     i18n: &I18n,
@@ -1701,6 +1636,9 @@ fn entry_detail(
         let open = open.on_hover_text(keys::tip(ui.ctx(), &i18n.tr(go), id::JOURNAL_GO));
         if keys::pressed(ui, id::JOURNAL_GO, &open) || keys::fired(ui.ctx(), id::JOURNAL_GO) {
             out.open = Some(e.screen);
+            if matches!(e.kind, Kind::NuclearProgramme { .. }) {
+                super::forces::show_programme(ui.ctx());
+            }
         }
     });
     bf_ui_kit::gap(ui, space::XS);

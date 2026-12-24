@@ -4,20 +4,19 @@
 #![allow(dead_code)]
 
 use bf_sim::data::GameData;
-use bf_sim::game::{GameCommand, Session};
+use bf_sim::game::{GameCommand, GameWorld, Session};
+use laplace_schelling::Fixed;
 use laplace_schelling::calendar::Date;
 
 /// The rules the cases need, for `BF_RULES`.
 pub const RULES: &str = "forces,crisis,war,force_aging,warhead_cap";
 
 fn session(d: &GameData, tag: &str, until: Date) -> Session {
-    let mut s = Session::new(
-        d.new_world(),
-        1925,
-        Date::new(1925, 1, 1),
-        2,
-        Some(d.rules()),
-    );
+    session_in(d, d.new_world(), tag, until)
+}
+
+fn session_in(d: &GameData, w: GameWorld, tag: &str, until: Date) -> Session {
+    let mut s = Session::new(w, 1925, Date::new(1925, 1, 1), 2, Some(d.rules()));
     s.submit(GameCommand::ChoosePlayer { tag: tag.into() });
     while s.clock().date < until {
         s.sim.step();
@@ -42,6 +41,35 @@ pub fn capped_programme(d: &GameData) -> Session {
     s.submit(GameCommand::WarheadCap {
         tag: "USA".into(),
         cap: Some(40),
+    });
+    while s.clock().date < Date::new(1925, 3, 2) {
+        s.sim.step();
+    }
+    s
+}
+
+/// The United States, played, in March 1925 with a programme of 0.5 % of GDP and 40 warheads
+/// never tested: the test and the end of the programme can both be asked.
+pub fn untested_warheads(d: &GameData) -> Session {
+    let mil = &d.war.as_ref().expect("war data").military;
+    let mut w = d.new_world();
+    let usa = w.countries.iter().position(|(_, c)| c.tag == "USA");
+    w.war.countries[usa.expect("the United States")]
+        .formations
+        .push(bf_sim::war::Formation {
+            unit: mil.unit("nuclear_warhead").expect("warheads"),
+            generation: 0,
+            elements: Fixed::from_int(40),
+            colonial: false,
+            called_up: false,
+            equipment: Vec::new(),
+            training: Fixed::ONE,
+            raised: true,
+        });
+    let mut s = session_in(d, w, "USA", Date::new(1925, 1, 8));
+    s.submit(GameCommand::NuclearProgramme {
+        tag: "USA".into(),
+        share: Some(5),
     });
     while s.clock().date < Date::new(1925, 3, 2) {
         s.sim.step();

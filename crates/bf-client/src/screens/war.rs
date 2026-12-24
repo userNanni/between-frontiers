@@ -98,6 +98,10 @@ pub struct Response {
     pub gap: bool,
     /// Frame these states on the map (a front, from its name).
     pub frame: Option<Vec<u16>>,
+    /// Open this state's panel (a line of the occupation): the window closes.
+    pub goto_state: Option<u16>,
+    /// Open the forces tab (the army's generation).
+    pub open_forces: bool,
 }
 
 /// A label and its value, at most this wide: past it the eye loses the line between them.
@@ -117,6 +121,19 @@ fn table(
     id: impl std::hash::Hash + std::fmt::Debug,
     head: &[String],
     rows: &[Vec<String>],
+) -> egui::Response {
+    table_linked(ui, id, head, rows, 0, &mut |_, _, _| {})
+}
+
+/// [`table`] whose first `links` rows open something from their first cell: `link` gets the row
+/// and the cell's response.
+fn table_linked(
+    ui: &mut Ui,
+    id: impl std::hash::Hash + std::fmt::Debug,
+    head: &[String],
+    rows: &[Vec<String>],
+    links: usize,
+    link: &mut dyn FnMut(&Ui, usize, &egui::Response),
 ) -> egui::Response {
     egui::ScrollArea::horizontal()
         .id_salt(&id)
@@ -140,8 +157,21 @@ fn table(
                     if !head.is_empty() {
                         ui.end_row();
                     }
-                    for r in rows {
+                    for (n, r) in rows.iter().enumerate() {
                         for (i, c) in r.iter().enumerate() {
+                            if i == 0 && n < links {
+                                let cell = ui
+                                    .add(
+                                        egui::Label::new(
+                                            RichText::new(c).font(sans(size::SMALL)).underline(),
+                                        )
+                                        .wrap_mode(egui::TextWrapMode::Extend)
+                                        .sense(egui::Sense::click()),
+                                    )
+                                    .on_hover_cursor(egui::CursorIcon::PointingHand);
+                                link(ui, n, &cell);
+                                continue;
+                            }
                             let tint = if i == 0 && head.is_empty() {
                                 color::TEXT_MUTED
                             } else {
@@ -465,7 +495,15 @@ fn war(
                 continue;
             }
             bf_ui_kit::caption(ui, &i18n.tr(key));
-            occupied(ui, i18n, world, &list, &v.me, key);
+            // The lines lost are numbered on from the lines taken.
+            let first = if ours {
+                0
+            } else {
+                w.occupied.iter().filter(|o| o.ours).count()
+            };
+            if let Some(s) = occupied(ui, i18n, world, &list, &v.me, (key, first)) {
+                out.goto_state = Some(s);
+            }
         }
     }
     // The garrison each occupier keeps: the men needed, the share kept, its garrison troops and
@@ -635,7 +673,7 @@ fn war(
     bf_ui_kit::heading(ui, &i18n.tr("war-fronts"));
     bf_ui_kit::small(ui, &i18n.tr("war-fronts-basis"));
     if let Some(a) = army {
-        generation(ui, i18n, a);
+        out.open_forces |= generation(ui, i18n, a);
     }
     for (k, f) in w.fronts.iter().enumerate() {
         front(ui, i18n, world, v, k, f, drawn, window, out);
@@ -1244,8 +1282,10 @@ pub(super) fn posture(
 }
 
 /// The generation our army fights with, and the readiness on a bar to the next one (or down to
-/// where it falls back); the numbers in the tip.
-fn generation(ui: &mut Ui, i18n: &I18n, a: &ArmyView) {
+/// where it falls back); the numbers in the tip. What moves it is in the forces tab: true when
+/// the button that leads there is pressed.
+fn generation(ui: &mut Ui, i18n: &I18n, a: &ArmyView) -> bool {
+    let mut open = false;
     ui.horizontal(|ui| {
         ui.label(
             RichText::new(i18n.tr(if a.generation >= 3 {
@@ -1268,6 +1308,10 @@ fn generation(ui: &mut Ui, i18n: &I18n, a: &ArmyView) {
             rect.expand(3.0).y_range(),
             egui::Stroke::new(1.5, color::TEXT_MUTED),
         );
+        let b = Button::ghost(&i18n.tr("journal-open-forces"))
+            .size(ButtonSize::Small)
+            .show(ui);
+        open = b.clicked() || keys::single(ui, "war.forces", 'G', b.rect);
     })
     .response
     .on_hover_text(bf_ui_kit::tooltip_text(&format!(
@@ -1275,18 +1319,20 @@ fn generation(ui: &mut Ui, i18n: &I18n, a: &ArmyView) {
         super::forces::generation_line(i18n, a),
         i18n.tr("army-war-tip")
     )));
+    open
 }
 
 /// The regions one side holds: what each resists, the garrison kept and what it yields. The
-/// occupier has a column only when there is more than one, or one that is not the player.
+/// occupier has a column only when there is more than one, or one that is not the player. The
+/// state's name opens its panel: the state clicked, if any.
 fn occupied(
     ui: &mut Ui,
     i18n: &I18n,
     world: Option<&World>,
     list: &[&Occupied],
     me: &str,
-    id: &str,
-) {
+    (id, first): (&str, usize),
+) -> Option<u16> {
     let by = list.iter().any(|o| o.by != me);
     let mut head = vec![i18n.tr("war-occupied-col-state")];
     if by {
@@ -1332,8 +1378,22 @@ fn occupied(
         *r.last_mut().unwrap() = crate::text::money(i18n, list.iter().map(|o| o.taken).sum());
         rows.push(r);
     }
-    table(ui, id, &head, &rows)
-        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-occupied-tip")));
+    let mut open = None;
+    table_linked(ui, id, &head, &rows, list.len(), &mut |ui, n, r| {
+        let state = list[n].state;
+        let typed = keys::item(
+            ui,
+            'O',
+            format!("war.occupied.{state}"),
+            &(first + n + 1).to_string(),
+            r.rect,
+        );
+        if r.clicked() || typed {
+            open = Some(state);
+        }
+    })
+    .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-occupied-tip")));
+    open
 }
 
 /// The garrison each occupier keeps: the men needed, the share kept, where they come from (its

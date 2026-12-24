@@ -379,7 +379,7 @@ war-support-countdown = Abaixo do colapso: o governo cai em { $count ->
 }; até lá, ainda dá para fechar a paz nos próprios termos.
 war-support-fallen-regime = O governo caiu e veio outra forma de governo ({ $form }); o novo governo pede a paz. A reputação de segurança caiu à metade.
 war-support-fallen-cabinet = O gabinete caiu; o novo governo pede a paz.
-war-occupied-tip = A resistência sobe com o que o ocupante leva e com a guarnição curta; a guarnição é a parte mantida da tropa que o território pede. O ocupante leva uma parte da produção que cresce com as semanas até o teto, cortada quando a guarnição fica curta.
+war-occupied-tip = A resistência sobe com o que o ocupante leva e com a guarnição curta; a guarnição é a parte mantida da tropa que o território pede. O ocupante leva uma parte da produção que cresce com as semanas até o teto, cortada quando a guarnição fica curta. Clique no nome para abrir o painel do estado.
 war-occupied-col-state = Estado
 war-occupied-col-by = Ocupante
 war-occupied-col-weeks = Semanas
