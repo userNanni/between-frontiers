@@ -265,6 +265,49 @@ também sustenta população. A suspeita é `MEDICINE_REACH`, os 55 % do remédi
 sobre um nível (`H_MODERN`, 0,70) que não depende da renda. Num país pobre de 1984 com 35 % das mães na escola, isso dá
 perto de 20 anos de vida. *Conta, não medida.*
 
+## 6. O começo: `fertility_start_1925` (NT1, desligada)
+
+A regra lê a escola das mães e erra o ponto de partida nos dois sentidos. Numa rodada do rd1, em 1925, o
+Japão tem 2,55 filhos por mulher (real 5,22), a Holanda 2,28 (3,26), os Estados Unidos 2,37 (3,01), Portugal
+6,49 (4,24), a Grécia 6,40 (3,52) e a Espanha 5,92 (3,82).
+
+**O que é dado.** Os filhos por mulher de 1925 de 34 países (`data/scenario/1925/fertility.ron`): os que já
+estavam na queda, abaixo de 5,85, e têm o número de estatística, não de estimativa do autor. O primeiro mês
+lê esse número, e mais nada depois dele.
+
+**O que é regra.** No primeiro mês, cada um desses países recebe o costume da família pequena que dá os
+filhos de 1925. O que se soma ao costume é igual em toda a metrópole, e por isso os estados guardam as
+suas diferenças; as colônias não mudam. Daí em diante o costume sobe como na seção 5, e o resto da queda
+vem da sobrevivência das crianças, da escola, do conforto, da contracepção e da terra. Alguns países partem
+de um costume acima de 1 (Portugal, Romênia, Grécia): famílias menores do que a escola explica. A parte que
+ensina contracepção continua limitada a 1.
+
+**O piso.** Antes da pílula, a fórmula não desce de 2,25 filhos por mulher (1,75 mais 0,5). O Reino Unido (2,2) e a
+Alemanha (2,21) ficam abaixo disso em 1925, e por isso partem de 2,25: um erro de 0,05 e de 0,04. O piso não foi mexido.
+
+**Quem fica na regra.** Os outros todos. China, Brasil, Turquia, Etiópia, Iugoslávia, Sião, Pérsia, África do Sul e
+Colômbia só têm estimativa. Danzig, Sarre e Terra Nova teriam o número da Polônia, da Alemanha e do Canadá
+de hoje. A União Soviética ainda não caía, e a queda que falta a ela depois (6,15 filhos em 1950 contra 3,07) não
+se conserta com o ponto de partida.
+
+**Conta de papel, não medida** (44 países com estatística; erro absoluto em filhos por mulher, média e mediana):
+
+| | 1925 | 1935 | 1950 | 1965 |
+|---|---|---|---|---|
+| Sem a regra | 0,77 / 0,54 | 0,94 / 0,52 | 0,97 / 0,65 | 0,83 / 0,52 |
+| Com os 34 | 0,13 / 0,00 | 0,61 / 0,50 | 0,59 / 0,30 | 0,74 / 0,49 |
+
+**Critério, escrito antes da medida** (perfil rd1, 101 anos, 4 pares):
+
+1. Desligada, nada muda em 10 nem em 101 anos.
+2. 1925: erro médio dos 34 até 0,05.
+3. 1950: o erro médio dos 44 cai ao menos 25 % e a mediana não sobe, nos 4 pares.
+4. 1965: o erro médio dos 44 não sobe mais de 5 %.
+5. Fora dos 34, os filhos por mulher de 1950 não mudam mais de 0,1 na mediana.
+6. A população do mundo de 1950 não fica mais longe da real. A de 2025 e o PIB só se relatam.
+
+**Na tela.** Nada novo: a linha "Costume da família pequena" mostra o costume com que o país começou.
+
 ## Fontes
 
 - Drèze, J.; Murthi, M. *Fertility, Education and Development: Further Evidence from India*. LSE.
@@ -279,4 +322,7 @@ perto de 20 anos de vida. *Conta, não medida.*
   Economics and Statistics* 95(2): 617–631 (só o resumo).
   <https://ideas.repec.org/a/tpr/restat/v95y2013i2p617-631.html>
 
-Os números destas fontes são só citados; nenhum entrou em `data/`.
+- Gapminder, *Total fertility rate*, versão 15 (2024), CC BY 4.0. <https://gapm.io/dtfr>. É o dado da seção 6; o crédito e quem
+  confere cada número estão em `data/scenario/1925/SOURCES.md`.
+
+Fora os da Gapminder, os números destas fontes são só citados; nenhum entrou em `data/`.

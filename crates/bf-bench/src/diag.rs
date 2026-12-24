@@ -85,6 +85,7 @@ pub fn main() -> Result<(), String> {
             politics: None,
             communities: None,
             education: None,
+            fertility_1925: None,
             borders: None,
             overlord_defends: None,
             influence: None,

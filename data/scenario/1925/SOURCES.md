@@ -1454,6 +1454,30 @@ countries the unit held (`tools/history/mapping.csv`) and weighted by their 1925
 (Ethiopia, Yugoslavia, the Baltic states, Arabia, Mongolia and smaller ones; 2.1 % of the world's
 1925 population) take the mean of their scorecard region and say so (`estimate`).
 
+## Children per woman in 1925 (`fertility.ron`)
+
+Based on free material from [GAPMINDER.ORG](https://www.gapminder.org/data/), CC BY 4.0: *Total
+fertility rate* (babies per woman), version 15 of 2024-08-08, <https://gapm.io/dtfr>, sheet
+`data-for-countries-etc-by-year`, read on 2026-12-23. The file's own ABOUT sheet puts the sheets whose
+names start with "data" under that licence. Gapminder compiles earlier publications; the licence of
+each original publication was not read.
+
+Thirty-four countries: those below 5.85 children per woman in 1925 (already in the transition,
+`demography::communities::IN_TRANSITION`) with quality notes 1 to 3 of 5 for most of their people. The
+notes are those of version 6 of the same series; the documentation says that notes 4 and 5 should not
+be used for research. A unit of 1925 takes the mean of the modern countries it held, weighted by their
+1925 population (`data/history/population.csv`). The metropole alone; colonies start from the rule.
+Danzig, the Saar and Newfoundland are left out: theirs would be the numbers of today's Poland, Germany
+and Canada.
+
+What stands behind each number (`checked` in the file):
+
+- `HFD` (4: Canada, Denmark, Spain, Sweden): checked against the
+  [Human Fertility Database](https://www.humanfertility.org) (CC BY 4.0); mean difference 0.02.
+- `other` (9: Australia, Czechoslovakia, Finland, France, Iceland, Japan, Norway, the United Kingdom,
+  the United States): checked against a second source, not reproduced here.
+- `none` (21): Gapminder alone.
+
 ## Adult literacy campaign (`data/economy/literacy_campaign.ron`)
 
 Reach, durability and cost from Abadzi (2003), *Adult Literacy: A Review of Implementation
