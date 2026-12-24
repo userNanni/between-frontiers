@@ -45,7 +45,7 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 - Em Forças, pôr ao lado do total de homens por ofício a data do último acerto mensal da população. O
   Resumo lê as formações, que perdem baixas toda semana; em guerra os dois se afastam até o acerto
   seguinte (285.967 e 302.126 homens na Itália, em 30/10/1929).
-- Lote 4: em Prédios, dizer o que é o "+85" ao lado do número; em Métodos, comparar lado a lado.
+- Feito no lote 4: Prédios diz o que é o "+85", Métodos compara lado a lado em tabela e Estados tem busca por nome.
 - Gráfico de otimismo e pessimismo (pedido do dono, para o jogador avançado): em Moeda e dívida, junto
   da seção Confiança, recolhido por padrão, sem painel novo. A linha do humor com o zero no meio e,
   abaixo, o preço da ação sobre o valor, no mesmo eixo de tempo; crises marcadas; ao passar o mouse, o
