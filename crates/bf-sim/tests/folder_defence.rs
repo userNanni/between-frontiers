@@ -254,9 +254,8 @@ fn january_orders_are_the_folders_until_taken() {
         assert!(there, "{key}, {m:?}: {q:?}");
         assert!(matches!(m.motive, Motive::Spare(s) if s > 0), "{m:?}");
     }
-    // Taken since the start, January orders nothing; the command of IU2 takes it and gives it.
+    // Taken on the first day, neither January orders anything; the command of IU2 takes it and gives it.
     let mut s = session(true, Some(TAG));
-    s.sim.run_until(Date::new(1925, 2, 1));
     let threat = |on| GameCommand::SetThreatOrders {
         tag: TAG.into(),
         on,
