@@ -184,6 +184,10 @@ pub const F_CUSTOM: Fixed = milli(370);
 const CUSTOM_MONTHS: i64 = 360;
 /// The custom is kept in millionths: a month moves it by less than a thousandth.
 pub const CUSTOM_WHOLE: i32 = 1_000_000;
+/// The most the custom may start at (`Switches::fertility_start_1925`): a country whose families
+/// were smaller than its schools explain (Portugal, Romania, Greece) starts above the 1 the
+/// custom climbs to.
+const CUSTOM_START_MAX: i32 = 2 * CUSTOM_WHOLE;
 const F_START: Fixed = milli(450);
 const F_END: Fixed = milli(900);
 /// Child deaths before 5 (per mille) at which survival counts as 0 and as 1 in the score.
@@ -208,6 +212,24 @@ const GIRLS_GAP: Fixed = milli(500);
 /// Literacy of the women of a region whose literacy is `l`.
 pub fn women_literacy(l: Fixed) -> Fixed {
     l * (Fixed::ONE - GIRLS_GAP * (Fixed::ONE - l))
+}
+
+/// `data/scenario/1925/fertility.ron` (`Switches::fertility_start_1925`): children per woman in
+/// 1925 of the countries whose fertility was already falling and is known from statistics. Read
+/// in the first month alone, to set where their custom of small families starts.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FertilityStart {
+    pub units: Vec<FertilityUnit>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FertilityUnit {
+    pub tag: String,
+    /// Children per woman in 1925, the metropole alone.
+    pub tfr: Fixed,
+    /// Who else gives the number: `HFD`, `other` (a second source that is not named here, see
+    /// SOURCES.md) or `none`.
+    pub checked: String,
 }
 
 /// Age pyramid and migration links of every state, saved and hashed.
@@ -851,6 +873,8 @@ pub struct Demography {
     vital_rest: bool,
     /// Part of the school's weight goes to the custom (`Switches::fertility_custom`).
     custom: bool,
+    /// Children per woman of 1925 that the custom starts from (`Switches::fertility_start_1925`).
+    start_1925: Option<Arc<FertilityStart>>,
 }
 
 impl Demography {
@@ -876,6 +900,65 @@ impl Demography {
     pub fn with_custom(mut self, on: bool) -> Self {
         self.custom = on;
         self
+    }
+
+    /// With the custom starting where the children per woman of 1925 put it. Needs the custom.
+    pub fn with_fertility_start(mut self, start: Option<Arc<FertilityStart>>) -> Self {
+        self.start_1925 = start;
+        self
+    }
+
+    /// What each country's custom starts above (below, if negative) the mothers' schooling, in
+    /// thousandths: the least shift, the same in all its metropole, that brings its children per
+    /// woman down to those of 1925. `tfr` gives a region's children per woman at a shift.
+    fn start_shifts(
+        &self,
+        world: &GameWorld,
+        tfr: impl Fn(usize, &Region, i32) -> Fixed + Sync,
+    ) -> Vec<i32> {
+        let mut out = vec![0; world.econ.markets.len()];
+        let Some(start) = self.start_1925.as_ref().filter(|_| self.custom) else {
+            return out;
+        };
+        for (m, (_, c)) in world.countries.iter().enumerate().take(out.len()) {
+            let Some(unit) = start.units.iter().find(|u| u.tag == c.tag) else {
+                continue;
+            };
+            let regions: Vec<(usize, &Region)> = world
+                .econ
+                .regions
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| usize::from(r.market) == m && !r.colony && r.population() > 0)
+                .collect();
+            let people: i128 = regions
+                .iter()
+                .map(|(_, r)| i128::from(r.population()))
+                .sum();
+            if people == 0 {
+                continue;
+            }
+            let above = |shift: i32| {
+                let sum: i128 = regions
+                    .par_iter()
+                    .map(|&(ri, r)| {
+                        i128::from(tfr(ri, r, shift).raw()) * i128::from(r.population())
+                    })
+                    .sum();
+                sum > i128::from(unit.tfr.raw()) * people
+            };
+            let (mut low, mut high) = (-1000, CUSTOM_START_MAX / 1000);
+            while low < high {
+                let mid = (low + high).div_euclid(2);
+                if above(mid) {
+                    low = mid + 1;
+                } else {
+                    high = mid;
+                }
+            }
+            out[m] = low;
+        }
+        out
     }
 
     /// With schooling by cohort and level.
@@ -1129,6 +1212,7 @@ impl Demography {
             needs_school: false,
             vital_rest: false,
             custom: false,
+            start_1925: None,
             table: None,
             education: None,
         }
@@ -1277,245 +1361,290 @@ impl System<GameWorld> for Demography {
                 &state.vital,
             )
         });
+        // A region's month; `shift` is what its custom starts above the schooling, in
+        // thousandths, and counts in the first month alone; `spread` is the diffusion of the first
+        // month, with the children per woman it was read from, for the start of 1925.
+        let month_of = |ri: usize,
+                        r: &Region,
+                        shift: i32,
+                        spread: Option<&(Diffusion, Vec<Fixed>)>|
+         -> RegionMonth {
+            let people = r.population();
+            // The mothers' schooling: with schooling by cohort, the literacy of the women of
+            // 15–49 now (no lag: the cohort is the lag); without it, the state's literacy
+            // followed with a generation's delay.
+            let cohort = world.education.regions.get(ri).filter(|_| !first).map(|s| {
+                let lit = s.literacy_of(&state.ages[ri], 3..=9);
+                women_literacy(Fixed::from_ratio(
+                    i64::from(lit),
+                    i64::from(education::WHOLE),
+                ))
+            });
+            let women = women_literacy(r.literacy);
+            let schooling = match (cohort, state.schooling.get(ri)) {
+                (Some(c), _) => c,
+                (None, Some(&s)) if !first => s + (women - s).mul_ratio(1, SCHOOLING_MONTHS),
+                _ => women,
+            };
+            // The custom starts at the schooling the mothers have, so the first month has the
+            // births it would have without it, and climbs towards its language families.
+            let custom =
+                advance
+                    .as_ref()
+                    .map(|adv| match world.family_custom.get(ri).filter(|_| !first) {
+                        Some(&c) => custom_next(c, adv.of(rows_now.as_deref(), ri)),
+                        None if shift != 0 => {
+                            (custom_of(schooling) + shift * 1000).clamp(0, CUSTOM_START_MAX)
+                        }
+                        None => custom_of(schooling),
+                    });
+            let custom_gap = custom.map_or(Fixed::ZERO, |c| {
+                Fixed::from_raw(i64::from(c) / 1000) - schooling
+            });
+            // Family planning reaches mothers by what they learnt and by what is customary, in
+            // the shares that the school and the custom have in the score.
+            let taught = (schooling + custom_gap * (F_CUSTOM / F_SCHOOLING)).min(Fixed::ONE);
+            let care = coverage(&self.cat, r, self.kinds.hospital, CARE_PER_PERSON);
+            let (medicine, contraception) = match world.research.effects.get(usize::from(r.market))
+            {
+                Some(e) => (
+                    e[0],
+                    e[1] * (CONTRACEPTION_REACH
+                        + (Fixed::ONE - CONTRACEPTION_REACH) * taught.max(care)),
+                ),
+                // Without research data, medicine spreads from 1935 to 1970.
+                None => (
+                    Fixed::from_ratio(i64::from((year - 1935).clamp(0, 35)), 35),
+                    Fixed::ZERO,
+                ),
+            };
+            let comfort = average(r, 2);
+            let food = average(r, 0);
+            let off_farm = r.urban_share();
+            // Children per woman of every pop at a share `d` of today's development: the
+            // region's child survival, schooling and contraception, the pop's own comfort,
+            // and whether it works off the farm.
+            let class_tfr_of =
+                |d: Fixed, child_deaths: i64, diffusion: Fixed| -> [Fixed; prof::P] {
+                    std::array::from_fn(|pi| {
+                        let p = &r.pops[pi];
+                        fertility(&FertilityInputs {
+                            child_deaths,
+                            schooling: schooling * d,
+                            off_farm: if is_urban(pi) { d } else { Fixed::ZERO },
+                            comfort: p.satisfaction[2] * d,
+                            contraception: contraception * d,
+                            diffusion,
+                            custom: custom_gap * d,
+                        })
+                    })
+                };
+            let class_tfr =
+                |d: Fixed, child_deaths: i64| class_tfr_of(d, child_deaths, Fixed::ZERO);
+            // Mortality and fertility at a share `d` of today's development; the region's
+            // fertility is the mean of its pops'.
+            let rates_at = |d: Fixed| {
+                let h = health(&HealthInputs {
+                    comfort: comfort * d,
+                    food,
+                    schooling: schooling * d,
+                    care: care * d,
+                    medicine: medicine * d,
+                    needs_school: self.needs_school,
+                });
+                let rates = mortality(h);
+                let by_class = class_tfr(d, rates[0]);
+                (h, rates, mean_by_size(r, &by_class))
+            };
+            let (h, rates, _) = rates_at(Fixed::ONE);
+            let mut by_class = class_tfr(Fixed::ONE, rates[0]);
+            // Land hunger: as the land per farmer falls below the state's own of 1925, sons
+            // wait for land to marry and families stop earlier (the preventive check).
+            let land_total = self.cropland(r);
+            let farmers = r.pops[prof::PEASANT].size + r.pops[prof::FARM_LABORER].size;
+            let land_now = if farmers > 0 {
+                Fixed::from_ratio(land_total * 1000, farmers) * r.land_size()
+            } else {
+                Fixed::ZERO
+            };
+            let land_then = match state.land_1925.get(ri) {
+                Some(&l) if !first => l,
+                _ => land_now,
+            };
+            let lost = if land_then > Fixed::ZERO && land_now < LAND_SCARCE {
+                (Fixed::ONE - land_now / land_then).clamp(Fixed::ZERO, Fixed::ONE)
+            } else {
+                Fixed::ZERO
+            };
+            // The brake falls on every class of the state: braking only those who farm let the
+            // poor of the crowded Asian cities escape it, and India's peasants ended with
+            // fewer children than its labourers (docs, "Natalidade por classe").
+            let brake = |t: Fixed| (t * (Fixed::ONE - lost * LAND_BRAKE)).max(TFR_LOW.min(t));
+            for t in by_class.iter_mut() {
+                *t = brake(*t);
+            }
+            // With communities, every row has its own children: the class's rate moved by
+            // the diffusion of its language family (`communities::Diffusion`).
+            let rows = rows_now
+                .as_ref()
+                .map(|all| {
+                    let mut x = all.get(ri).cloned().unwrap_or_default();
+                    x.reconcile(r);
+                    x
+                })
+                .filter(|x| !x.ids.is_empty());
+            let mut cells: Vec<[Fixed; prof::P]> = Vec::new();
+            let mut diffusion_shown = [Fixed::ZERO; 2];
+            let last = match spread {
+                Some((_, tfr)) => tfr.get(ri).copied(),
+                None => state.vital.get(ri).map(|v| v.tfr),
+            };
+            let diffusion = spread.map(|s| &s.0).or(diffusion.as_ref());
+            if let (Some(rr), Some(table), Some(dif)) = (&rows, &self.table, diffusion) {
+                let own = last.is_some_and(|t| t > Fixed::ZERO && t <= communities::IN_TRANSITION);
+                let values = dif.row_values(table, rr, own);
+                cells = values
+                    .iter()
+                    .map(|&v| class_tfr_of(Fixed::ONE, rates[0], v - dif.mean).map(brake))
+                    .collect();
+                let total = rr.total();
+                if total > 0 {
+                    let mut num = [0i128; prof::P];
+                    let mut den = [0i128; prof::P];
+                    let mut mean = 0i128;
+                    for (k, row) in rr.people.iter().enumerate() {
+                        for p in 0..prof::P {
+                            num[p] += i128::from(cells[k][p].raw()) * i128::from(row[p]);
+                            den[p] += i128::from(row[p]);
+                        }
+                        mean += i128::from(values[k].raw()) * i128::from(rr.row_total(k));
+                    }
+                    for p in 0..prof::P {
+                        if den[p] > 0 {
+                            by_class[p] = Fixed::from_raw((num[p] / den[p]) as i64);
+                        }
+                    }
+                    diffusion_shown =
+                        [Fixed::from_raw((mean / i128::from(total)) as i64), dif.mean];
+                }
+            }
+            let tfr = mean_by_size(r, &by_class);
+            let fertility_terms = fertility_values(&FertilityInputs {
+                child_deaths: rates[0],
+                schooling,
+                off_farm,
+                comfort,
+                contraception,
+                diffusion: Fixed::ZERO,
+                custom: custom_gap,
+            });
+            let mut ages = if first {
+                initial_pyramid(people, |d| {
+                    let (_, m, f) = rates_at(d);
+                    (m, f)
+                })
+            } else {
+                rescale(&state.ages[ri], people)
+            };
+            let mut rest = self
+                .vital_rest
+                .then(|| world.remainders.vital.get(ri).copied().unwrap_or_default());
+            let (births, deaths) = month(&mut ages, &rates, tfr, rest.as_mut());
+            let (births_by_class, births_by_row) = match &rows {
+                Some(rr) if !cells.is_empty() => {
+                    let weights: Vec<i128> = rr
+                        .people
+                        .iter()
+                        .zip(&cells)
+                        .flat_map(|(row, t)| {
+                            (0..prof::P).map(move |p| i128::from(row[p]) * i128::from(t[p].raw()))
+                        })
+                        .collect();
+                    let flat = communities::apportion(births.max(0), &weights);
+                    let by_row: Vec<[i64; prof::P]> = flat
+                        .chunks(prof::P)
+                        .map(|c| std::array::from_fn(|p| c[p]))
+                        .collect();
+                    let by_class = std::array::from_fn(|p| by_row.iter().map(|b| b[p]).sum());
+                    (by_class, by_row)
+                }
+                _ => (split_births(r, births, &by_class), Vec::new()),
+            };
+            let p = &r.pops[prof::PEASANT];
+            let land_total = self.cropland(r);
+            let farmers = r.pops[prof::PEASANT].size + r.pops[prof::FARM_LABORER].size;
+            let urban: i64 = r
+                .pops
+                .iter()
+                .enumerate()
+                .filter(|(pi, _)| crate::econ::migration::is_urban(*pi))
+                .map(|(_, p)| p.size)
+                .sum();
+            RegionMonth {
+                ages,
+                schooling,
+                births,
+                deaths,
+                rest,
+                custom,
+                life: life_expectancy(h),
+                tfr,
+                tfr_by_class: by_class,
+                births_by_class,
+                rows,
+                births_by_row,
+                diffusion: diffusion_shown,
+                fertility_terms,
+                land_then,
+                people,
+                income: r.pops.iter().map(|p| p.income).sum(),
+                literacy_people: r.literacy * people,
+                food_people: food * people,
+                idle_workers: (workers(p.size) - p.employed).max(0),
+                workers: r.pops.iter().map(|p| workers(p.size)).sum(),
+                urban,
+                labourers: workers(r.pops[prof::LABORER].size),
+                labourers_employed: r.pops[prof::LABORER].employed,
+                land_total,
+                farmers,
+            }
+        };
+        let shift_of = |shifts: &[i32], r: &Region| {
+            shifts
+                .get(usize::from(r.market))
+                .filter(|_| !r.colony)
+                .copied()
+                .unwrap_or(0)
+        };
+        let mut shifts = if first {
+            self.start_shifts(world, |ri, r, shift| month_of(ri, r, shift, None).tfr)
+        } else {
+            Vec::new()
+        };
+        // The first month has no month before it to read the diffusion from. Without one, the
+        // start solves the custom with no diffusion, February brings all of it, and the children
+        // of 1925 are gone in a month (Japan 5.2 to 4.4). So the start reads the diffusion of its
+        // own births and solves the custom again with it.
+        let spread = match (&self.table, &rows_now) {
+            (Some(table), Some(rows)) if first && self.custom && self.start_1925.is_some() => {
+                let tfr: Vec<Fixed> = econ
+                    .regions
+                    .par_iter()
+                    .enumerate()
+                    .map(|(ri, r)| month_of(ri, r, shift_of(&shifts, r), None).tfr)
+                    .collect();
+                Some((Diffusion::new(table, rows, &tfr), tfr))
+            }
+            _ => None,
+        };
+        if let Some(s) = &spread {
+            shifts = self.start_shifts(world, |ri, r, shift| month_of(ri, r, shift, Some(s)).tfr);
+        }
         let regions: Vec<RegionMonth> = econ
             .regions
             .par_iter()
             .enumerate()
-            .map(|(ri, r)| {
-                let people = r.population();
-                // The mothers' schooling: with schooling by cohort, the literacy of the women of
-                // 15–49 now (no lag: the cohort is the lag); without it, the state's literacy
-                // followed with a generation's delay.
-                let cohort = world.education.regions.get(ri).filter(|_| !first).map(|s| {
-                    let lit = s.literacy_of(&state.ages[ri], 3..=9);
-                    women_literacy(Fixed::from_ratio(
-                        i64::from(lit),
-                        i64::from(education::WHOLE),
-                    ))
-                });
-                let women = women_literacy(r.literacy);
-                let schooling = match (cohort, state.schooling.get(ri)) {
-                    (Some(c), _) => c,
-                    (None, Some(&s)) if !first => s + (women - s).mul_ratio(1, SCHOOLING_MONTHS),
-                    _ => women,
-                };
-                // The custom starts at the schooling the mothers have, so the first month has the
-                // births it would have without it, and climbs towards its language families.
-                let custom = advance.as_ref().map(|adv| {
-                    match world.family_custom.get(ri).filter(|_| !first) {
-                        Some(&c) => custom_next(c, adv.of(rows_now.as_deref(), ri)),
-                        None => custom_of(schooling),
-                    }
-                });
-                let custom_gap = custom.map_or(Fixed::ZERO, |c| {
-                    Fixed::from_raw(i64::from(c) / 1000) - schooling
-                });
-                // Family planning reaches mothers by what they learnt and by what is customary, in
-                // the shares that the school and the custom have in the score.
-                let taught = schooling + custom_gap * (F_CUSTOM / F_SCHOOLING);
-                let care = coverage(&self.cat, r, self.kinds.hospital, CARE_PER_PERSON);
-                let (medicine, contraception) =
-                    match world.research.effects.get(usize::from(r.market)) {
-                        Some(e) => (
-                            e[0],
-                            e[1] * (CONTRACEPTION_REACH
-                                + (Fixed::ONE - CONTRACEPTION_REACH) * taught.max(care)),
-                        ),
-                        // Without research data, medicine spreads from 1935 to 1970.
-                        None => (
-                            Fixed::from_ratio(i64::from((year - 1935).clamp(0, 35)), 35),
-                            Fixed::ZERO,
-                        ),
-                    };
-                let comfort = average(r, 2);
-                let food = average(r, 0);
-                let off_farm = r.urban_share();
-                // Children per woman of every pop at a share `d` of today's development: the
-                // region's child survival, schooling and contraception, the pop's own comfort,
-                // and whether it works off the farm.
-                let class_tfr_of =
-                    |d: Fixed, child_deaths: i64, diffusion: Fixed| -> [Fixed; prof::P] {
-                        std::array::from_fn(|pi| {
-                            let p = &r.pops[pi];
-                            fertility(&FertilityInputs {
-                                child_deaths,
-                                schooling: schooling * d,
-                                off_farm: if is_urban(pi) { d } else { Fixed::ZERO },
-                                comfort: p.satisfaction[2] * d,
-                                contraception: contraception * d,
-                                diffusion,
-                                custom: custom_gap * d,
-                            })
-                        })
-                    };
-                let class_tfr =
-                    |d: Fixed, child_deaths: i64| class_tfr_of(d, child_deaths, Fixed::ZERO);
-                // Mortality and fertility at a share `d` of today's development; the region's
-                // fertility is the mean of its pops'.
-                let rates_at = |d: Fixed| {
-                    let h = health(&HealthInputs {
-                        comfort: comfort * d,
-                        food,
-                        schooling: schooling * d,
-                        care: care * d,
-                        medicine: medicine * d,
-                        needs_school: self.needs_school,
-                    });
-                    let rates = mortality(h);
-                    let by_class = class_tfr(d, rates[0]);
-                    (h, rates, mean_by_size(r, &by_class))
-                };
-                let (h, rates, _) = rates_at(Fixed::ONE);
-                let mut by_class = class_tfr(Fixed::ONE, rates[0]);
-                // Land hunger: as the land per farmer falls below the state's own of 1925, sons
-                // wait for land to marry and families stop earlier (the preventive check).
-                let land_total = self.cropland(r);
-                let farmers = r.pops[prof::PEASANT].size + r.pops[prof::FARM_LABORER].size;
-                let land_now = if farmers > 0 {
-                    Fixed::from_ratio(land_total * 1000, farmers) * r.land_size()
-                } else {
-                    Fixed::ZERO
-                };
-                let land_then = match state.land_1925.get(ri) {
-                    Some(&l) if !first => l,
-                    _ => land_now,
-                };
-                let lost = if land_then > Fixed::ZERO && land_now < LAND_SCARCE {
-                    (Fixed::ONE - land_now / land_then).clamp(Fixed::ZERO, Fixed::ONE)
-                } else {
-                    Fixed::ZERO
-                };
-                // The brake falls on every class of the state: braking only those who farm let the
-                // poor of the crowded Asian cities escape it, and India's peasants ended with
-                // fewer children than its labourers (docs, "Natalidade por classe").
-                let brake = |t: Fixed| (t * (Fixed::ONE - lost * LAND_BRAKE)).max(TFR_LOW.min(t));
-                for t in by_class.iter_mut() {
-                    *t = brake(*t);
-                }
-                // With communities, every row has its own children: the class's rate moved by
-                // the diffusion of its language family (`communities::Diffusion`).
-                let rows = rows_now
-                    .as_ref()
-                    .map(|all| {
-                        let mut x = all.get(ri).cloned().unwrap_or_default();
-                        x.reconcile(r);
-                        x
-                    })
-                    .filter(|x| !x.ids.is_empty());
-                let mut cells: Vec<[Fixed; prof::P]> = Vec::new();
-                let mut diffusion_shown = [Fixed::ZERO; 2];
-                if let (Some(rr), Some(table), Some(dif)) = (&rows, &self.table, &diffusion) {
-                    let own = state.vital.get(ri).is_some_and(|v| {
-                        v.tfr > Fixed::ZERO && v.tfr <= communities::IN_TRANSITION
-                    });
-                    let values = dif.row_values(table, rr, own);
-                    cells = values
-                        .iter()
-                        .map(|&v| class_tfr_of(Fixed::ONE, rates[0], v - dif.mean).map(brake))
-                        .collect();
-                    let total = rr.total();
-                    if total > 0 {
-                        let mut num = [0i128; prof::P];
-                        let mut den = [0i128; prof::P];
-                        let mut mean = 0i128;
-                        for (k, row) in rr.people.iter().enumerate() {
-                            for p in 0..prof::P {
-                                num[p] += i128::from(cells[k][p].raw()) * i128::from(row[p]);
-                                den[p] += i128::from(row[p]);
-                            }
-                            mean += i128::from(values[k].raw()) * i128::from(rr.row_total(k));
-                        }
-                        for p in 0..prof::P {
-                            if den[p] > 0 {
-                                by_class[p] = Fixed::from_raw((num[p] / den[p]) as i64);
-                            }
-                        }
-                        diffusion_shown =
-                            [Fixed::from_raw((mean / i128::from(total)) as i64), dif.mean];
-                    }
-                }
-                let tfr = mean_by_size(r, &by_class);
-                let fertility_terms = fertility_values(&FertilityInputs {
-                    child_deaths: rates[0],
-                    schooling,
-                    off_farm,
-                    comfort,
-                    contraception,
-                    diffusion: Fixed::ZERO,
-                    custom: custom_gap,
-                });
-                let mut ages = if first {
-                    initial_pyramid(people, |d| {
-                        let (_, m, f) = rates_at(d);
-                        (m, f)
-                    })
-                } else {
-                    rescale(&state.ages[ri], people)
-                };
-                let mut rest = self
-                    .vital_rest
-                    .then(|| world.remainders.vital.get(ri).copied().unwrap_or_default());
-                let (births, deaths) = month(&mut ages, &rates, tfr, rest.as_mut());
-                let (births_by_class, births_by_row) = match &rows {
-                    Some(rr) if !cells.is_empty() => {
-                        let weights: Vec<i128> = rr
-                            .people
-                            .iter()
-                            .zip(&cells)
-                            .flat_map(|(row, t)| {
-                                (0..prof::P)
-                                    .map(move |p| i128::from(row[p]) * i128::from(t[p].raw()))
-                            })
-                            .collect();
-                        let flat = communities::apportion(births.max(0), &weights);
-                        let by_row: Vec<[i64; prof::P]> = flat
-                            .chunks(prof::P)
-                            .map(|c| std::array::from_fn(|p| c[p]))
-                            .collect();
-                        let by_class = std::array::from_fn(|p| by_row.iter().map(|b| b[p]).sum());
-                        (by_class, by_row)
-                    }
-                    _ => (split_births(r, births, &by_class), Vec::new()),
-                };
-                let p = &r.pops[prof::PEASANT];
-                let land_total = self.cropland(r);
-                let farmers = r.pops[prof::PEASANT].size + r.pops[prof::FARM_LABORER].size;
-                let urban: i64 = r
-                    .pops
-                    .iter()
-                    .enumerate()
-                    .filter(|(pi, _)| crate::econ::migration::is_urban(*pi))
-                    .map(|(_, p)| p.size)
-                    .sum();
-                RegionMonth {
-                    ages,
-                    schooling,
-                    births,
-                    deaths,
-                    rest,
-                    custom,
-                    life: life_expectancy(h),
-                    tfr,
-                    tfr_by_class: by_class,
-                    births_by_class,
-                    rows,
-                    births_by_row,
-                    diffusion: diffusion_shown,
-                    fertility_terms,
-                    land_then,
-                    people,
-                    income: r.pops.iter().map(|p| p.income).sum(),
-                    literacy_people: r.literacy * people,
-                    food_people: food * people,
-                    idle_workers: (workers(p.size) - p.employed).max(0),
-                    workers: r.pops.iter().map(|p| workers(p.size)).sum(),
-                    urban,
-                    labourers: workers(r.pops[prof::LABORER].size),
-                    labourers_employed: r.pops[prof::LABORER].employed,
-                    land_total,
-                    farmers,
-                }
-            })
+            .map(|(ri, r)| month_of(ri, r, shift_of(&shifts, r), spread.as_ref()))
             .collect();
         let laws: Vec<(i64, i64)> = (0..econ.markets.len())
             .map(|c| self.migration_laws(world, c))

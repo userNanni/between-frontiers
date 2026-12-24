@@ -4,7 +4,8 @@
 use std::path::PathBuf;
 
 use bf_sim::data::GameData;
-use bf_sim::demography::{CUSTOM_WHOLE, F_CUSTOM};
+use bf_sim::demography::communities::IN_TRANSITION;
+use bf_sim::demography::{CUSTOM_WHOLE, F_CUSTOM, FertilityUnit};
 use bf_sim::game::{GameWorld, Session};
 use bf_sim::save_format::{WORLD_MAGIC, decode_world, encode_world};
 use laplace_schelling::Date;
@@ -94,4 +95,102 @@ fn a_save_keeps_the_custom() {
     let v = WORLD_MAGIC.len();
     b[v..v + 4].copy_from_slice(&96u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
+}
+
+/// Children per woman of every country's metropole and of its colonies (`tag`, `colony`).
+fn children(w: &GameWorld) -> std::collections::BTreeMap<(String, bool), f64> {
+    let tags: Vec<&str> = w.countries.iter().map(|(_, c)| c.tag.as_str()).collect();
+    let mut by = std::collections::BTreeMap::new();
+    for (r, v) in w.econ.regions.iter().zip(&w.demography.vital) {
+        let n = r.population() as f64;
+        let e = by
+            .entry((tags[usize::from(r.market)].to_string(), r.colony))
+            .or_insert((0.0, 0.0));
+        e.0 += v.tfr.to_f64_lossy() * n;
+        e.1 += n;
+    }
+    by.into_iter()
+        .filter(|(_, (_, n))| *n > 0.0)
+        .map(|(k, (s, n))| (k, s / n))
+        .collect()
+}
+
+/// NT1 (`fertility_start_1925`): the 34 countries start at their children per woman of 1925, all
+/// the others and the colonies at their custom without it; then the custom climbs and does not
+/// fall back.
+/// Before the pill the rule goes no lower than 2.25 (`TFR_LOW` + `TFR_WITHOUT_PILL`), so Britain
+/// (2.2) and Germany (2.21) stop there.
+#[test]
+fn the_34_countries_start_at_their_children_of_1925() {
+    let d = data("");
+    let start = d.fertility_1925.as_ref().expect("fertility.ron");
+    assert_eq!(start.units.len(), 34);
+    assert!(start.units.iter().all(|u| u.tfr < IN_TRANSITION));
+
+    let first = Date::new(1925, 1, 20);
+    let base = "schooling,fertility_custom";
+    let with = "schooling,fertility_custom,fertility_start_1925";
+    let (off, on) = (at(base, first), at(with, first));
+    let after = children(&on);
+    let floor = 2.25;
+    let at_floor = |u: &&FertilityUnit| u.tfr.to_f64_lossy() < floor;
+    let low: Vec<&str> = (start.units.iter().filter(at_floor))
+        .map(|u| u.tag.as_str())
+        .collect();
+    assert_eq!(low, ["GBR", "GER"]);
+    let known = |k: &(String, bool)| !k.1 && start.units.iter().any(|u| u.tag == k.0);
+    assert_eq!(after.keys().filter(|k| known(k)).count(), 34);
+    for (k, got) in &after {
+        if let Some(u) = start.units.iter().find(|u| known(k) && u.tag == k.0) {
+            let want = u.tfr.to_f64_lossy().max(floor);
+            assert!((got - want).abs() < 0.02, "{}: {got} for {want}", k.0);
+        }
+    }
+    // The others and the colonies start at the custom they have without it. Their children of
+    // January are not the same: the start counts the diffusion from the first month.
+    let tags: Vec<&str> = (on.countries.iter()).map(|(_, c)| c.tag.as_str()).collect();
+    for (ri, r) in on.econ.regions.iter().enumerate() {
+        if !known(&(tags[usize::from(r.market)].to_string(), r.colony)) {
+            assert_eq!(on.family_custom[ri], off.family_custom[ri], "region {ri}");
+        }
+    }
+
+    let later = at(with, Date::new(1926, 1, 20));
+    let pairs = || on.family_custom.iter().zip(&later.family_custom);
+    assert!(pairs().all(|(a, b)| a <= b && (0..=2 * CUSTOM_WHOLE).contains(b)));
+}
+
+/// With the communities the diffusion of the transition enters the births, and it is read from the
+/// month before. The start counts it from the first month, so the children of 1925 are still there
+/// in February: before, Japan fell from 5.2 to 4.4 in that month.
+#[test]
+fn the_children_of_1925_outlive_january() {
+    let d = data("");
+    let start = d.fertility_1925.as_ref().expect("fertility.ron");
+    let rules = "schooling,fertility_custom,fertility_start_1925";
+    for month in [1, 2] {
+        let got = children(&at(rules, Date::new(1925, month, 20)));
+        let gaps: Vec<(f64, &str)> = (start.units.iter())
+            .map(|u| {
+                let want = u.tfr.to_f64_lossy().max(2.25);
+                let gap = got[&(u.tag.clone(), false)] - want;
+                (gap.abs(), u.tag.as_str())
+            })
+            .collect();
+        let mean = gaps.iter().map(|g| g.0).sum::<f64>() / gaps.len() as f64;
+        println!("month {month}: mean gap {mean:.3}, {gaps:.3?}");
+        // February has its own mortality and comfort, so a small gap is the rule's.
+        let limit = if month == 1 { 0.02 } else { 0.15 };
+        assert!(mean < limit, "month {month}: {mean:.3}, {gaps:.3?}");
+    }
+}
+
+/// Without the custom the start has nothing to set.
+#[test]
+fn the_start_needs_the_custom() {
+    let first = Date::new(1925, 2, 20);
+    assert_eq!(
+        hash_of(&at("fertility_start_1925", first)),
+        hash_of(&at("", first))
+    );
 }

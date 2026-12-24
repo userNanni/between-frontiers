@@ -2172,6 +2172,8 @@ pub struct Rules {
     /// Schooling of 1925 and the literacy campaign; without them literacy follows the yearly rule
     /// of the economy.
     pub education: Option<Arc<crate::demography::education::EducationRules>>,
+    /// Children per woman of 1925 (`Switches::fertility_start_1925`).
+    pub fertility_1925: Option<Arc<crate::demography::FertilityStart>>,
     /// Independence by movement (`data/borders/independence.ron`); without it colonies only
     /// grow their movement.
     pub independence: Option<Arc<crate::borders::independence::IndependenceSetup>>,
@@ -2905,6 +2907,11 @@ pub struct Switches {
     /// climbs over a generation towards how far the state's language families have gone. Off:
     /// schooling alone weighs 0.57.
     pub fertility_custom: bool,
+    /// NT1 (docs/fertility-schooling.pt-BR.md, section 6): in the countries whose fertility was
+    /// already falling, the custom of small families starts where the children per woman of 1925
+    /// (`data/scenario/1925/fertility.ron`) put it. Needs `fertility_custom`. Off: it starts at
+    /// the mothers' schooling everywhere.
+    pub fertility_start_1925: bool,
     /// H8, the starting rule "historical pressure" (`historical_pressure`;
     /// `docs/history-rails.pt-BR.md`, "Regras de partida", HR11): switches H2 to H7 on together
     /// (`casus_belli`, `characters`, `history_agendas`, `history_entries`, `history_pressure`,
@@ -3404,6 +3411,7 @@ impl Switches {
         "basics_by_own_goods",
         "fear_keeps_money",
         "fertility_custom",
+        "fertility_start_1925",
         "fixed_methods",
         "fleet_fuel",
         "fleet_missions",
@@ -3623,6 +3631,7 @@ impl Switches {
             "basics_by_own_goods" => self.basics_by_own_goods = true,
             "fear_keeps_money" => self.fear_keeps_money = true,
             "fertility_custom" => self.fertility_custom = true,
+            "fertility_start_1925" => self.fertility_start_1925 = true,
             "fixed_methods" => self.fixed_methods = true,
             "fleet_fuel" => self.fleet_fuel = true,
             "fleet_missions" => self.fleet_missions = true,
@@ -3822,6 +3831,7 @@ pub fn schedule_with_diag(
         duties,
         switches,
         education,
+        fertility_1925,
         independence,
         crisis,
         treaties,
@@ -4089,7 +4099,8 @@ pub fn schedule_with_diag(
                 .with_vacancy_pull(switches.migration_to_vacancy)
                 .with_hospital_needs_school(switches.hospital_needs_school)
                 .with_vital_rest(switches.carry_vital_rest)
-                .with_custom(switches.fertility_custom),
+                .with_custom(switches.fertility_custom)
+                .with_fertility_start(fertility_1925),
         );
         // The works the governments asked for enter the queue the next day (D8).
         s.add(crate::econ::monthly::WorkRequests {

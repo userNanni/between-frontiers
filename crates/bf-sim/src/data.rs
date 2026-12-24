@@ -44,6 +44,8 @@ pub struct GameData {
     /// campaign (`economy/literacy_campaign.ron`), when they exist.
     pub education_1925: Option<crate::demography::education::EducationFile>,
     pub literacy_campaign: Option<crate::demography::education::CampaignRules>,
+    /// Children per woman of 1925 (`scenario/1925/fertility.ron`), when it exists.
+    pub fertility_1925: Option<Arc<crate::demography::FertilityStart>>,
     /// What the simulation reads of them, built once.
     pub community_table: Option<Arc<crate::demography::communities::CommunityTable>>,
     /// Laws, interest groups and movements, when `data/politics/laws.ron` exists.
@@ -844,6 +846,7 @@ impl GameData {
             .map_err(|e| format!("assets/map/seas.ron: {e}"))?;
         let communities = crate::communities::load(&data, &map)?;
         let education_1925 = optional(&scenario.join("education.ron"))?;
+        let fertility_1925 = optional(&scenario.join("fertility.ron"))?.map(Arc::new);
         let literacy_campaign = optional(&data.join("economy/literacy_campaign.ron"))?;
         let countries: CountriesFile = read(&scenario.join("countries.ron"))?;
         let politics = if data.join("politics/laws.ron").is_file() {
@@ -1087,6 +1090,7 @@ impl GameData {
             communities,
             education_1925,
             literacy_campaign,
+            fertility_1925,
             deposits: optional(&scenario.join("deposits.ron"))?,
             land: optional(&scenario.join("land.ron"))?,
             population: optional(&scenario.join("population.ron"))?,
@@ -1857,6 +1861,10 @@ impl GameData {
                 },
             ),
             switches,
+            fertility_1925: self
+                .fertility_1925
+                .clone()
+                .filter(|_| switches.fertility_start_1925),
             education: match (&self.education_1925, &self.literacy_campaign) {
                 (Some(start), Some(campaign)) => {
                     Some(Arc::new(crate::demography::education::EducationRules {
