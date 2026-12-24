@@ -287,8 +287,10 @@ Chave `temperate_orchards`, desligada (`econ::setup`). Muda o mapa de 1925 e só
 - **A regra.** Clima oceânico e continental também aceita fruta, com aptidão baixa (`data/scenario/1925/orchards.ron`,
   método em `LAND.md`). Vale a maior entre ela e a de hoje: nenhum estado perde terra para fruta, e nenhuma outra
   fazenda muda de teto.
-- **O bem continua um só.** Maçã, laranja e banana são a mesma fruta. Quem planta a própria maçã deixa de comprar
-  também a banana, e o comércio de banana, que existia em 1925, encolhe junto.
+- **O bem continua um só (BN1, decidido pelo dono em 2026-12-24).** Maçã, laranja e banana são a mesma fruta. Quem
+  planta a própria maçã deixa de comprar também a banana, e o comércio de banana, que existia em 1925, encolhe junto:
+  Honduras, Costa Rica e Jamaica vendem pouca fruta. A perda é aceita. Um segundo bem, só de fruta tropical (BN2), não
+  entra; fica anotado em `ui-refinement.pt-BR.md`, "Candidatos a simplificação".
 - **O que esperar (conta, nada medido).** O comércio mundial de fruta cai de 21,7 para cerca de 1,5 milhão de
   toneladas. As tabelas do USDA de 1925 somam 1,4, só com maçã, laranja e limão.
 

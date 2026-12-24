@@ -639,6 +639,10 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   segura a Represa Hoover e a Ponte Golden Gate, cujas janelas passam; o Empire State, só autorizado, já
   não espera (MN9). Ideia: contar
   um por estado, como já vale para o jogador, com um teto de gasto no lugar do teto de obras.
+- **Fruta tropical como bem próprio (BN2, recusada por ora em 2026-12-24).** Hoje toda fruta é um bem só. Separar a
+  banana daria economia de exportação à América Central e às Antilhas, mas pede um bem e uma fazenda novos, lugar na
+  cesta e nas fábricas de comida, migração do save, textos, ícones e telas. Rever na rodada de simplificação: vale
+  só se deixar esses países mais divertidos de jogar.
 
 ## Achados que não são da tela
 
