@@ -285,6 +285,8 @@ pub fn steps(
             if want.is_some() && now.is_none() {
                 let motive = if rival_bomb && m.threat < r.threat_programme {
                     Motive::RivalBomb
+                } else if why.war && !why.threat {
+                    Motive::PowersWar
                 } else {
                     Motive::Threat(m.threat.min(u32::from(u16::MAX)) as u16)
                 };

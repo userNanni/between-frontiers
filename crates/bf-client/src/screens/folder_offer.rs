@@ -56,6 +56,7 @@ pub fn motive(i18n: &I18n, m: Motive, country: Option<&str>) -> String {
         Motive::NoForces => ("folder-motive-no-forces", None),
         Motive::Spare(s) => ("folder-motive-spare", Some(share(s))),
         Motive::RivalBomb => ("folder-motive-rival-bomb", None),
+        Motive::PowersWar => ("folder-motive-powers-war", None),
         Motive::Cover {
             weeks,
             unemployment,

@@ -291,6 +291,8 @@ fn a_nuclear_programme_waits_for_the_player() {
             table: r.table.clone(),
             mil: r.mil.clone(),
             umbrella: r.umbrella,
+            ladder: Default::default(),
+            fission: None,
             folders: true,
         }),
     };
