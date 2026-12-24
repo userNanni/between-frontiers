@@ -71,6 +71,33 @@ fn the_folder_tabs() {
             }
             shot(&mut h, "folder", &format!("{}-{tab}-{name}", 440 + k));
         }
+        // The links at the foot of the budget, and where the second one leads.
+        let laws = if locale == "en" {
+            "Open Laws"
+        } else {
+            "Abrir Leis"
+        };
+        let settle = |h: &mut egui_kittest::Harness<'_, bf_client::App>| {
+            for _ in 0..20 {
+                std::thread::sleep(std::time::Duration::from_millis(25));
+                h.run_steps(1);
+            }
+        };
+        h.key_press(egui::Key::B);
+        h.run_steps(8);
+        h.get_by_label(laws).scroll_to_me();
+        settle(&mut h);
+        shot(&mut h, "folder", &format!("447-links-{name}"));
+        h.get_by_label(laws).click();
+        settle(&mut h);
+        h.get_by_label(if locale == "en" {
+            "Restricted"
+        } else {
+            "Restrita"
+        })
+        .scroll_to_me();
+        settle(&mut h);
+        shot(&mut h, "folder", &format!("448-migration-{name}"));
     }
     let _ = std::fs::remove_dir_all(&user);
 }
