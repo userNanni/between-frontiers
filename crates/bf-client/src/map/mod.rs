@@ -1110,6 +1110,9 @@ impl MapView {
         if table_shown {
             table::paint(ui, rect, &camera, map, &self.desk);
         }
+        if table_shown {
+            table::paint(ui, rect, &camera, map, &self.desk);
+        }
         if self.show_labels {
             self.paint_labels(ui, rect, &camera, map, names, mode);
             if shown > 0.0 {
