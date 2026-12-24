@@ -229,6 +229,13 @@ o valor real da dívida, os juros e o crédito.
   inflação acima de 200 % (plano de estabilização), autônoma depois. O banco autônomo não compra
   título novo do Tesouro (a proibição de financiamento direto). O subordinado nunca retira moeda e
   compra o que sobrar.
+- **Quem decide a política monetária** (chave `folder_delegation`, desligada; `bf_sim::delegation`):
+  com ela, a taxa fixada pelo governo só vale enquanto o banco responde ao Tesouro
+  (`Money::rate_fixed`). O banco autônomo segue a regra dele, e a taxa do governo fica guardada em
+  `rate_command`. Cada alavanca da aba (a quem o banco responde, juros, praça dos títulos, conduta
+  abaixo do piso do ouro, controle de capital) é do governo ou da pasta da Moeda, e
+  `GameCommand::ReturnLever` a devolve à pasta. Nada novo vai ao save: só o comando do jogador grava
+  esses valores, então valor fixado quer dizer alavanca assumida.
 - **Quem compra os títulos**, na ordem: (1) poupança doméstica, 0,5 % por semana da poupança das
   famílias acima de 26 semanas de renda e 0,5 % do fundo de investimento, vezes a profundidade do
   mercado (quadrado da renda per capita contra o dobro da mundial, mínimo 5 %); (2) banco central

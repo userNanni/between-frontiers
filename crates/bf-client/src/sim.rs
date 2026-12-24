@@ -1521,6 +1521,12 @@ fn snapshot_of(
                     let r = rules.as_ref()?;
                     crate::gold_view::read(w, ci, r.gold.as_deref(), r.capital.as_deref())
                 });
+            g.folders = rules.as_ref().is_some_and(|r| r.switches.folder_delegation);
+            let rate_fixed = g.rate_fixed().is_some();
+            if let Some(gold) = &mut g.gold {
+                gold.folders = g.folders;
+                gold.rate_fixed = rate_fixed;
+            }
             g.admin = session
                 .player()
                 .and_then(|t| w.countries.iter().position(|(_, c)| c.tag == t))

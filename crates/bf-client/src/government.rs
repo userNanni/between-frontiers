@@ -35,6 +35,9 @@ pub struct GovernmentView {
     /// Where the treasury issues (D9).
     pub issuance: Option<bf_sim::econ::levers::IssuanceView>,
     pub money: Money,
+    /// `folder_delegation` is on: each lever shows whose it is, and the bank's autonomy keeps the
+    /// rate from the government.
+    pub folders: bool,
     pub laws: Laws,
     /// Cash in the treasury (negative: bills nobody would lend for).
     pub treasury: f64,
@@ -199,6 +202,11 @@ impl GovernmentView {
         f(self.budget.revenue) - self.spending().iter().sum::<f64>()
     }
 
+    /// The rate the government fixes, where it is the one to decide.
+    pub fn rate_fixed(&self) -> Option<Fixed> {
+        self.money.rate_fixed(self.date.year, self.folders)
+    }
+
     /// Cash the treasury keeps before it pays for new public works.
     pub fn reserve(&self) -> f64 {
         f(self.budget.revenue_avg) * bf_sim::econ::public::RESERVE_WEEKS as f64
@@ -249,6 +257,7 @@ pub fn read(
         date,
         budget: m.budget.clone(),
         money: m.money.clone(),
+        folders: false,
         laws: m.laws.clone(),
         treasury: f(m.treasury),
         gdp_last_year: f(m.gdp_last_year),
@@ -309,6 +318,7 @@ mod tests {
             date: Date::new(1940, 1, 1),
             budget,
             money: Money::default(),
+            folders: false,
             laws: Laws::default(),
             treasury: 0.0,
             gdp_last_year: 0.0,

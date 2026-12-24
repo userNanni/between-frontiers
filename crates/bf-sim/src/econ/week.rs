@@ -91,6 +91,8 @@ pub struct Week {
     /// `game::Switches::annual_rate_compound`: prices grow by the weekly rate that compounds to
     /// the annual one.
     pub annual_compound: bool,
+    /// `game::Switches::folder_delegation`: an autonomous central bank sets its own rate.
+    pub rate_by_law: bool,
     pub cat: Arc<Catalogue>,
     pub tree: Option<Arc<crate::research::TechTree>>,
     /// Distances for the freight of trade (`econ::trade::Geography`).
@@ -2739,6 +2741,7 @@ impl System<GameWorld> for Week {
                     seed: *seed,
                 }),
             self.annual_compound,
+            self.rate_by_law,
         );
         payments.record_money(year, &abroad);
         if let Some(rule) = &self.private_debt {
