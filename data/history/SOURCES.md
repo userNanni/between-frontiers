@@ -78,8 +78,8 @@ Two files derive from it: `vital.csv` (column `life_expectancy`) and
 `data/scenario/1925/countries.ron` (field `life_expectancy`, from a download of 2026-11-15).
 
 Do not download this series again without a new decision of the project owner: a new copy would come
-under CC BY-SA 4.0. `tools/history/fetch.py` without options downloads it with all the others; with
-`--only` it does not.
+under CC BY-SA 4.0. `tools/history/fetch.py` skips it and keeps the values already in `vital.csv`; it
+downloads the series only when asked by name (`--with life_expectancy`).
 
 ## Left out
 

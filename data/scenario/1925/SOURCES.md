@@ -1030,7 +1030,8 @@ Licence notes:
   2026-11-15, before the change. They feed `life_expectancy` in `countries.ron`; the same OWID
   series is in `data/history/vital.csv`. Licence checked on 2026-12-24 in the public APIs of
   DataCite and DataverseNL. Do not download this series again without a new decision of the project
-  owner: a new copy would come under CC BY-SA 4.0.
+  owner: a new copy would come under CC BY-SA 4.0. `tools/history/fetch.py` downloads it only when
+  asked by name (`--with life_expectancy`).
 - Buringh and van Zanden (literacy before 1800) feed only points before 1870, which are ignored.
 
 ### Social method
