@@ -500,6 +500,13 @@ valores em `data/military/peace.ron`, `ai_mobilise` (todos VALORES DE PROJETO).
 - **A pesquisa:** com impulso de ao menos `research_up` (300), a ciência nova vai para a técnica
   militar aberta mais barata (o foco da pesquisa); abaixo, o foco militar é solto. É o primeiro
   passo: o foco muda a direção da ciência nova, não o esforço total.
+  - **O defeito:** a mais barata da tabela pode estar décadas adiantada. A ciência adiantada custa
+    1 + (anos/5)² vezes a tabela, e o foco não larga a escolha. O Japão de 1936 mirava o míssil
+    balístico (demonstrado em 1957) e, enquanto isso, não estudava mais nada.
+  - **A regra** (chave `military_focus_in_time`, desligada): o foco só vale para a técnica militar que já
+    não paga por estar adiantada (três anos antes de ser demonstrada, a data do próprio custo). Sem
+    nenhuma, o foco militar é solto e a ciência nova volta para a mais barata de qualquer campo, até
+    outra militar chegar à sua hora. Nada novo no save.
 - **Nada novo no save:** a lei, os meses e o foco são a memória (com `law_by_years`, abaixo, a conta de
   anos entra no save).
 

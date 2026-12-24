@@ -147,6 +147,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `lost_territory` | desligada | O território perdido desde 1925 e o povo do país no vizinho alimentam o movimento revisionista. |
 | `market_orders_trade` | desligada | O que o Estado compra, os bens das obras e a manutenção do capital entram na procura do comércio com as encomendas das fábricas e das famílias: a falta de ferramentas e máquinas das obras passa a ser procurada lá fora. |
 | `market_stock` | desligada | O bem estocável que não acha comprador fica guardado no mercado e volta à venda depois. |
+| `military_focus_in_time` | desligada | O país sem jogador que se arma só dirige a pesquisa a uma técnica militar quando ela já não custa mais por estar adiantada no tempo; sem nenhuma nessa situação, volta a estudar a ciência mais barata, civil ou militar. Precisa da chave `ai_mobilise`. Desligada, ele insiste na técnica militar mais barata da tabela, mesmo décadas antes da hora, e deixa as outras de lado. |
 | `monuments` | desligada | O país que é dono do estado de um monumento da lista pode erguê-lo uma vez, como obra pública com custo e prazo próprios; a IA o faz dentro da janela histórica, em paz e com o dinheiro na mão. Desligada, nenhum monumento começa. |
 | `media` | desligada | Mede o alcance da imprensa, do rádio, da televisão e da internet em cada país. |
 | `media_effects` | desligada | O que a mídia faz: a livre acelera os movimentos, a do Estado os freia e esconde a pressão que sai no colapso, e a internet enfraquece a censura. |

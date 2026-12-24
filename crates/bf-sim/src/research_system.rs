@@ -326,7 +326,7 @@ impl System<GameWorld> for Research {
             Fixed::from_int(i64::from(tech.cost))
                 * (Fixed::ONE
                     - SPILLOVER * known[t] * crate::foreign_capital::science_channel(channel))
-                * ahead(year, tech.demonstrated - 3)
+                * ahead(year, tech.science_from())
         };
 
         let foreign = if self.foreign_technique {
@@ -403,7 +403,7 @@ impl System<GameWorld> for Research {
                 if let Some(t) = next {
                     let tech = &tree.techs[t];
                     let (base, history) = if stages[t] == Stage::Unknown {
-                        (Fixed::ONE, tech.demonstrated - 3)
+                        (Fixed::ONE, tech.science_from())
                     } else {
                         (PROTOTYPE_COST, tech.demonstrated)
                     };

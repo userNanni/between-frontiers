@@ -121,6 +121,8 @@ pub struct MobiliseSetup {
     pub rule: MobiliseRule,
     /// MB1 (`Switches::law_by_years`); `None` with the switch off.
     pub law_years: Option<LawYearsRule>,
+    /// `Switches::military_focus_in_time`.
+    pub focus_in_time: bool,
     pub budget: AiBudgetRule,
     /// FN21 (`Switches::revisionist_drive`): the index of the `revisionism` movement in the
     /// politics; `None` with the switch off.
@@ -279,8 +281,15 @@ fn law_step(
     (crate::polity::backing(p, s, ci, usize::from(next)) >= least).then_some(next)
 }
 
-/// The cheapest military technology `c` can start to understand.
-fn military_focus(tree: &TechTree, world: &GameWorld, c: usize) -> Option<u16> {
+/// The cheapest military technology `c` can start to understand; with `in_time`
+/// (`Switches::military_focus_in_time`), only among those `year` no longer charges for being ahead
+/// of history.
+fn military_focus(
+    tree: &TechTree,
+    world: &GameWorld,
+    c: usize,
+    in_time: Option<i32>,
+) -> Option<u16> {
     let field = crate::research::FIELDS
         .iter()
         .position(|f| *f == "military")? as u8;
@@ -291,6 +300,7 @@ fn military_focus(tree: &TechTree, world: &GameWorld, c: usize) -> Option<u16> {
             tech.field == field
                 && !tech.programme_only
                 && stages[t] == Stage::Unknown
+                && in_time.is_none_or(|year| year >= tech.science_from())
                 && tech
                     .requires
                     .iter()
@@ -348,7 +358,13 @@ impl AiMobilise {
                             .is_some_and(|x| x.field == field)
                     });
                     let want = if d >= rule.research_up {
-                        military_focus(tree, world, ci).or(now.filter(|_| held))
+                        if self.setup.focus_in_time {
+                            // Nothing in time: a military focus is let go, and the new science
+                            // goes back to the cheapest of any field.
+                            military_focus(tree, world, ci, Some(year)).or(now.filter(|_| !held))
+                        } else {
+                            military_focus(tree, world, ci, None).or(now.filter(|_| held))
+                        }
                     } else if held {
                         None
                     } else {

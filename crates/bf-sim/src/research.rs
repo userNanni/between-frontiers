@@ -177,6 +177,14 @@ pub struct Tech {
     pub start: Option<Start>,
 }
 
+impl Tech {
+    /// The first year its science costs no more for being ahead of history: three years before
+    /// it first worked anywhere.
+    pub fn science_from(&self) -> i32 {
+        self.demonstrated - 3
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct TechTree {
     pub techs: Vec<Tech>,
