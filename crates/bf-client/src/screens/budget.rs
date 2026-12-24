@@ -528,7 +528,13 @@ fn controls(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
 }
 
 /// A line about what is set on another tab, and the button that goes there; true when pressed.
-fn elsewhere(ui: &mut Ui, line: &str, open: &str, letter: char, id: &'static str) -> bool {
+pub(super) fn elsewhere(
+    ui: &mut Ui,
+    line: &str,
+    open: &str,
+    letter: char,
+    id: &'static str,
+) -> bool {
     let b = control_row(ui, line, |ui| {
         Button::ghost(open).size(ButtonSize::Small).show(ui)
     });

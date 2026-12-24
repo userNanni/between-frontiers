@@ -25,10 +25,10 @@ const PAY_STEP: i32 = 25;
 const RESERVE_STEP: i32 = 1;
 const DEFICIT_STEP: i32 = 5;
 const PURCHASES_STEP: i32 = 50;
-const MILITARY_STEP: i32 = 25;
+pub(super) const MILITARY_STEP: i32 = 25;
 
 /// The levers as fixed now, from the view: what the commands carry.
-fn levers_of(v: &LeversView, p: Option<&PurchasesView>) -> Levers {
+pub(super) fn levers_of(v: &LeversView, p: Option<&PurchasesView>) -> Levers {
     let u = |x: Option<f64>| x.map(|v| v.round() as u16);
     Levers {
         payroll: match (v.servants.fixed, v.clergy.fixed) {
@@ -50,13 +50,13 @@ fn clamp(line: &LeverLine, v: i32) -> u16 {
 }
 
 /// The rule's value, rounded into the lever's limits: where a newly fixed value starts.
-fn start(line: &LeverLine) -> u16 {
+pub(super) fn start(line: &LeverLine) -> u16 {
     clamp(line, line.rule.round() as i32)
 }
 
 /// One stepper row of a fixed lever; the new value when stepped.
 #[allow(clippy::too_many_arguments)]
-fn step_row(
+pub(super) fn step_row(
     ui: &mut Ui,
     i18n: &I18n,
     label: &str,
@@ -92,7 +92,7 @@ fn per_mille_people(i18n: &I18n, v: f64) -> String {
 }
 
 /// Thousandths as a percentage.
-fn pct_of_milli(i18n: &I18n, v: f64) -> String {
+pub(super) fn pct_of_milli(i18n: &I18n, v: f64) -> String {
     crate::text::pct_text(i18n, i18n.decimal(v / 10.0, 1))
 }
 
@@ -444,56 +444,26 @@ pub fn show(
             week_effect(ui, i18n, &p.goods);
         }
 
-        bf_ui_kit::gap(ui, space::SM);
-        let mut fixed = l.military.is_some();
-        if head(ui, i18n, "lever-military", &mut fixed, "gov.lever.military") {
-            l.military = fixed.then(|| start(&p.military));
-        }
-        bf_ui_kit::lever_rule_line(
-            ui,
-            &i18n.tr_args(
-                "lever-military-rule",
-                &[
-                    ("share", arg(pct_of_milli(i18n, p.military.rule))),
-                    ("room", arg(crate::text::money(i18n, p.military_room))),
-                ],
-            ),
-            l.military
-                .map(|_| i18n.tr("lever-military-note"))
-                .as_deref(),
-        );
-        if let Some(now) = l.military
-            && let Some(v) = step_row(
-                ui,
-                i18n,
-                &i18n.tr("lever-military-fixed"),
-                &p.military,
-                now,
-                pct_of_milli(i18n, f64::from(now)),
-                MILITARY_STEP,
-                StepTips {
-                    family: 'F',
-                    id: "gov.lever.military",
-                    row: 6,
-                },
-            )
-        {
-            l.military = Some(v);
-        }
-        // The share moves money between civilian and military goods: the effect is on the
-        // military ceiling, not on the cash.
-        if l.military.is_some()
-            && let Some(e) = p.military.week_effect.filter(|e| e.abs() >= 0.5)
-        {
-            let amount = if e > 0.0 {
-                format!("+{}", crate::text::money(i18n, e))
-            } else {
-                super::budget::signed_money(i18n, e)
-            };
-            bf_ui_kit::small(
-                ui,
-                &i18n.tr_args("lever-military-effect", &[("amount", arg(amount))]),
+        // With the folders on, the share is a lever of the defence folder, on the forces' tab.
+        let folder = cx.view.is_some_and(|v| v.folders) && cx.snap.forces.is_some();
+        if folder {
+            bf_ui_kit::gap(ui, space::SM);
+            let line = i18n.tr_args(
+                "folder-military-elsewhere",
+                &[(
+                    "share",
+                    arg(pct_of_milli(
+                        i18n,
+                        l.military.map_or(p.military.rule, f64::from),
+                    )),
+                )],
             );
+            let open = i18n.tr("folder-military-open");
+            if super::budget::elsewhere(ui, &line, &open, 'E', "gov.link.forces") {
+                *cx.goto = Some(super::government::Tab::Forces);
+            }
+        } else {
+            military(ui, i18n, p, &mut l);
         }
         if (l.purchases, l.military) != (before.purchases, before.military) {
             out.push(GameCommand::SetStatePurchases {
@@ -508,5 +478,65 @@ pub fn show(
         cx.drafts.touch(cx.snap.tick);
         cx.drafts.levers = Some(l);
         cx.commands.extend(out);
+    }
+}
+
+/// The military share of the purchases, with the choice between the rule and a fixed value.
+fn military(ui: &mut Ui, i18n: &I18n, p: &PurchasesView, l: &mut Levers) {
+    bf_ui_kit::gap(ui, space::SM);
+    let mut fixed = l.military.is_some();
+    if head(ui, i18n, "lever-military", &mut fixed, "gov.lever.military") {
+        l.military = fixed.then(|| start(&p.military));
+    }
+    bf_ui_kit::lever_rule_line(
+        ui,
+        &i18n.tr_args(
+            "lever-military-rule",
+            &[
+                ("share", arg(pct_of_milli(i18n, p.military.rule))),
+                ("room", arg(crate::text::money(i18n, p.military_room))),
+            ],
+        ),
+        l.military
+            .map(|_| i18n.tr("lever-military-note"))
+            .as_deref(),
+    );
+    if let Some(now) = l.military
+        && let Some(v) = step_row(
+            ui,
+            i18n,
+            &i18n.tr("lever-military-fixed"),
+            &p.military,
+            now,
+            pct_of_milli(i18n, f64::from(now)),
+            MILITARY_STEP,
+            StepTips {
+                family: 'F',
+                id: "gov.lever.military",
+                row: 6,
+            },
+        )
+    {
+        l.military = Some(v);
+    }
+    if l.military.is_some() {
+        military_effect(ui, i18n, p);
+    }
+}
+
+/// What the fixed share does to the military ceiling in a week, against the basket's weight.
+pub(super) fn military_effect(ui: &mut Ui, i18n: &I18n, p: &PurchasesView) {
+    // The share moves money between civilian and military goods: the effect is on the
+    // military ceiling, not on the cash.
+    if let Some(e) = p.military.week_effect.filter(|e| e.abs() >= 0.5) {
+        let amount = if e > 0.0 {
+            format!("+{}", crate::text::money(i18n, e))
+        } else {
+            super::budget::signed_money(i18n, e)
+        };
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args("lever-military-effect", &[("amount", arg(amount))]),
+        );
     }
 }

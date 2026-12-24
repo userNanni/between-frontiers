@@ -1,7 +1,7 @@
 # Quem decide cada alavanca: governo, pasta ou lei
 
-Estado: as pastas da Moeda e do Comércio estão no código (`delegation.rs`), com a chave
-`folder_delegation` desligada; as outras quatro são desenho. Segue as decisões AV1 a AV5, DL1, DL2 e DT1 do dono, que valem
+Estado: as pastas da Moeda, do Comércio e da Defesa estão no código (`delegation.rs`), com a chave
+`folder_delegation` desligada; as outras três são desenho. Segue as decisões AV1 a AV5, DL1, DL2 e DT1 do dono, que valem
 desde 2026-12-23, 22h20, todas na opção recomendada. O dono pôs uma condição: depois de jogar, tudo
 isto será revisto pelo prazer de jogar (ver "Revisão de diversão"). As referências de código foram
 lidas no `main` `12090a32`, e as da pasta Moeda conferidas no `0e70646e`; nada foi medido ainda.
@@ -93,7 +93,8 @@ Um campo no fim do `GameWorld` (save 101), `delegation::Delegation`:
 pub struct Delegation {
     /// O país do jogador; vazio até as pastas olharem para ele pela primeira vez.
     pub country: Option<u16>,
-    /// As alavancas assumidas que o próprio valor não denuncia (os pontos por parceiro).
+    /// As alavancas assumidas que o próprio valor não denuncia (os pontos por parceiro, a parte
+    /// militar das compras e as encomendas de janeiro).
     pub taken: Vec<Lever>,
     /// As últimas mudanças feitas pelas pastas, no máximo 48, com o motivo.
     pub log: Vec<FolderMove>,
@@ -105,7 +106,8 @@ pub struct Delegation {
 ```
 
 - **Por que guardar quem assumiu.** Nos pontos por parceiro a pasta grava no mesmo lugar que o
-  comando do jogador, e o valor sozinho não diz de quem é. `ai_budget` fará o mesmo na Fazenda.
+  comando do jogador, e o valor sozinho não diz de quem é. Na Defesa vale o mesmo para a parte
+  militar, que o `ai_budget` grava, e para as encomendas, que entram na mesma fila das do jogador.
 - **Diretriz.** Só existe uma, "manter o rumo", e por isso ela não é gravada ainda.
 - **A pasta não tem estado próprio.** "Sua" é a pasta com todas as alavancas assumidas; "delegada",
   a que não tem nenhuma. Não há como os dois registros discordarem.
@@ -132,7 +134,8 @@ Três, no fim do `GameCommand`:
   outras são assumidas pelo comando delas. A pasta inteira se assume ou devolve com um comando por
   alavanca, sem um `SetFolder`.
 - `RefuseOffer { tag, act }`: recusa um ato proposto. Assinar é o comando do próprio ato: `Embargo`,
-  ou `SetGoldStandard` com `GoldChoice::Devalue`, que move a paridade uma vez e não escolhe regime.
+  `SetGoldStandard` com `GoldChoice::Devalue`, que move a paridade uma vez e não escolhe regime, ou
+  `NuclearProgramme` com a parcela proposta.
 
 Os comandos de hoje continuam e, com a chave ligada, também marcam a alavanca como assumida. `None`
 passa a valer o mesmo que `ReturnLever`. Assim, os saves com histórico de comandos continuam lendo.
@@ -152,10 +155,11 @@ mesmo que o teste de hoje.
 
 | Onde | Hoje | Passa a |
 |---|---|---|
-| `war/budget.rs`, `plans_from` e `plans_at_war` | pula o jogador | planejar para ele; gravar só os campos não assumidos |
+| `war/budget.rs`, `plans` e `plans_at_war` | pula o jogador | feito: planejar para ele só a parte militar; compras e teto de déficit entram como dados até a fatia 4 |
 | `war/budget.rs`, janeiro da sobretaxa | pula o jogador | valer se o imposto está delegado |
 | `war/mobilise.rs`, `steps` | pula o jogador | meses e foco por `ai_moves`; a lei, conforme a DL1 |
-| `war/system.rs`, encomendas de janeiro | jogador só com `SetThreatOrders` | `ai_moves` |
+| `war/system.rs`, encomendas de janeiro | jogador só com `SetThreatOrders` | feito: `ai_moves` |
+| `war/nuclear_ai.rs`, `steps` | pula o jogador | feito: o programa vira proposta em janeiro; teste e fim do programa seguem do jogador |
 | `pressure.rs`, `moves` | pula o jogador | tarifa por `ai_moves`; embargo, conforme a DL1 |
 | `econ/gold.rs`, `step` (`governed`) | pula o jogador | postura por `ai_moves`; saída por escolha, conforme a DL1 |
 
@@ -237,6 +241,22 @@ mantém a tela de hoje.
   nas Agendas, acima das Decisões, e no Acompanhamento.
 - **Limite conhecido:** quem observa o mundo e só depois escolhe um país encontra os pontos que a IA
   pôs nele contados como seus, como na campanha antiga; "Devolver à pasta" resolve.
+
+**A fatia 3 em detalhe:**
+
+- **Parte militar das compras:** com `folder_delegation` e `ai_budget`, o plano da IA
+  (`war::budget::plan`) vale para o país do jogador, com as compras do Estado e o teto de déficit como
+  estão. Se a parte militar chega ao limite, a pasta para ali: ela não aumenta as compras, não sobe o
+  teto e não cobra a sobretaxa, que são da Fazenda. Em paz ela anda a cada trimestre; em guerra, a cada
+  mês. O registro guarda uma linha por ano, do valor do começo ao de agora.
+- **Encomendas de janeiro:** as da IA (`war::ai_orders`), enquanto a alavanca estiver com a pasta. Com
+  as pastas ligadas, elas tomam o lugar do botão "Encomendar pela ameaça" (`SetThreatOrders`). As que o
+  jogador faz à mão não assumem a alavanca.
+- **Programa nuclear:** em janeiro, com `ai_nuclear`, a pasta propõe o programa que a IA começaria.
+- **Tela:** a faixa e a parte militar abrem a aba Forças, com as cinco últimas mudanças; a aba
+  Orçamento só tem o link. O selo das encomendas fica na seção delas.
+- **Falta:** os meses de serviço, e a lei de conscrição como proposta. Esperam o `ai_mobilise` com o
+  foco no prazo.
 
 ## Testes
 

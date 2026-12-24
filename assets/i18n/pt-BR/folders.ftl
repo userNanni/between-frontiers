@@ -100,3 +100,30 @@ folder-offer-refuse-means = Recusada, a pasta só volta a propor depois que o mo
 folder-offer-sign = Assinar
 folder-offer-refuse = Recusar
 outliner-folder-offer = Uma pasta do governo pede a sua assinatura. Clique para ver.
+
+folder-defence = Pasta da Defesa
+folder-military-tip = Quanto do orçamento de bens do Estado compra bens militares. O resto compra bens civis. O teto militar paga a manutenção das forças, as encomendas e o depósito.
+folder-military-room = Teto militar nesta semana: { $room }.
+folder-military-why = A cada trimestre, a pasta dá um passo na direção do que a ameaça dos países hostis pede. Em guerra, dá um passo por mês, conforme o apoio à guerra.
+folder-military-still = A pasta segue o peso dos bens militares na cesta de compras do Estado.
+folder-military-means = A pasta não muda mais esta parte. Devolvida, ela parte do valor de hoje, um passo por vez.
+folder-military-means-basket = A pasta não muda mais esta parte. Devolvida, ela volta ao peso dos bens militares na cesta de compras do Estado.
+folder-military-elsewhere = Parte militar das compras: { $share }, na Pasta da Defesa
+folder-military-open = Abrir Forças
+folder-orders = Encomendas de janeiro
+folder-orders-tip = Navios e aviões encomendados no começo de cada ano com uma parte do que sobra do orçamento militar. As encomendas que você faz à mão entram na mesma fila.
+folder-orders-january = da pasta
+folder-orders-yours = só as suas
+folder-orders-why = Em janeiro, a pasta encomenda navios e aviões com uma parte do que sobra do orçamento militar no ano, se o país não estiver mobilizado.
+folder-orders-means = A pasta não encomenda mais nada em janeiro. O que já está na fila continua.
+folder-move-military = { $when }, parte militar das compras: de { $from } para { $to }. { $why }
+folder-move-orders = { $when }, { $unit }: { $amount }. { $why }
+
+folder-motive-threat = As potências hostis que alcançam o país somam { $value } da força dele.
+folder-motive-support = O país está em guerra, e o apoio a ela é de { $value }.
+folder-motive-no-forces = O país não tem forças nem encomendas.
+folder-motive-spare = A encomenda usa { $value } do que sobra do orçamento militar no ano.
+folder-motive-rival-bomb = Um país hostil testou uma arma nuclear.
+
+folder-offer-programme = Começar um programa nuclear
+folder-offer-programme-means = O programa começa com { $share } do PIB por ano, por fora do teto militar. Na aba Forças você muda essa parcela ou encerra o programa.

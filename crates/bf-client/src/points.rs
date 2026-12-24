@@ -58,6 +58,8 @@ pub enum Reason {
     Resettle,
     /// The citizen's status granted to a colonial community (CM3).
     Status,
+    /// A nuclear programme proposed by the defence folder, signed.
+    Programme,
 }
 
 impl Reason {
@@ -67,6 +69,7 @@ impl Reason {
             Reason::Liberate => "points-reason-liberate",
             Reason::Accept => "points-reason-accept",
             Reason::War => "points-reason-war",
+            Reason::Programme => "points-reason-programme",
             Reason::Treaty => "points-reason-treaty",
             Reason::Load => "points-reason-load",
             Reason::Demand => "points-reason-demand",
