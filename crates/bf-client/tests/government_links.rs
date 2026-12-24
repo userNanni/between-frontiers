@@ -52,9 +52,10 @@ fn says(h: &Harness<'_, bf_client::App>, part: &str) -> bool {
 }
 
 fn click(h: &mut Harness<'_, bf_client::App>, label: &str) {
-    h.get_by_label(label).scroll_to_me();
+    let button = egui::accesskit::Role::Button;
+    h.get_by_role_and_label(button, label).scroll_to_me();
     h.run_steps(8);
-    h.get_by_label(label).click();
+    h.get_by_role_and_label(button, label).click();
     h.run_steps(4);
 }
 
