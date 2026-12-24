@@ -21,7 +21,7 @@ use super::prof::{self, P};
 use super::state::{Economy, Market, Plant, Region, empty_pops};
 use super::{WORKER_SHARE, milli, workers};
 use crate::initial::{IndustryFile, PopulationFile};
-use crate::resources::{DepositsFile, FARMS, LandFile, RESOURCES};
+use crate::resources::{DepositsFile, FARMS, LandFile, OrchardFile, RESOURCES, with_orchard};
 use crate::scenario::{CountryDef, MapFile};
 
 pub struct Inputs<'a> {
@@ -29,6 +29,8 @@ pub struct Inputs<'a> {
     pub map: &'a MapFile,
     pub deposits: Option<&'a DepositsFile>,
     pub land: Option<&'a LandFile>,
+    /// Orchards of temperate climate (`Switches::temperate_orchards`): `None` off.
+    pub orchards: Option<&'a OrchardFile>,
     pub population: Option<&'a PopulationFile>,
     pub industry: Option<&'a IndustryFile>,
     /// The railway lines of 1925 (`Switches::rail_by_line`): `None` off.
@@ -623,6 +625,11 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
         inp.land
             .and_then(|l| l.states.iter().find(|s| s.state == key))
     };
+    let orchard_of = |key: &str| {
+        inp.orchards
+            .and_then(|o| o.states.iter().find(|s| s.0 == key))
+            .map(|s| s.1)
+    };
     let deposits_of = |key: &str| {
         inp.deposits
             .and_then(|d| d.states.iter().find(|s| s.state == key))
@@ -672,7 +679,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
         let mut wild_km2 = [0i64; 2];
         if let Some(l) = land_of(&s.key) {
             wild_km2 = [l.pasture_km2 as i64, l.forest_km2 as i64];
-            for (farm, suit) in &l.farms {
+            for (farm, suit) in &with_orchard(&l.farms, orchard_of(&s.key)) {
                 let Some(fi) = FARMS.iter().position(|f| f == farm) else {
                     continue;
                 };

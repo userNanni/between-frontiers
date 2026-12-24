@@ -123,6 +123,26 @@ pub struct StateLand {
     pub farms: Vec<(String, f32)>,
 }
 
+/// `data/scenario/1925/orchards.ron` (`game::Switches::temperate_orchards`): the fruit suitability
+/// of the states whose temperate climate has orchards, in place of the one of [`LandFile`].
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct OrchardFile {
+    pub states: Vec<(String, f32)>,
+}
+
+/// The farms of a state with its fruit suitability replaced by `orchard`, when it has one.
+pub fn with_orchard(farms: &[(String, f32)], orchard: Option<f32>) -> Vec<(String, f32)> {
+    const FRUIT: &str = "fruit_plantation";
+    let mut out = farms.to_vec();
+    if let Some(suit) = orchard {
+        match out.iter_mut().find(|(k, _)| k == FRUIT) {
+            Some(f) => f.1 = suit,
+            None => out.push((FRUIT.into(), suit)),
+        }
+    }
+    out
+}
+
 /// Land a farm level works, km² of cropland (pasture for ranches, forest for forestry). Set from
 /// 1925 yields: a level of a grain farm harvests 6,000 t at 1.2 t/ha on 50 km²; perennial and
 /// garden crops make far more per hectare.

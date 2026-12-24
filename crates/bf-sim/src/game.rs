@@ -2671,6 +2671,11 @@ pub struct Switches {
     /// country then follows from its hands, its land and its output. Off: most of the poor
     /// countries' peasants are set aside by income, and every level holds the same land.
     pub farm_by_land: bool,
+    /// `econ::setup` (docs/land-people.pt-BR.md, "O pomar de clima temperado"): the oceanic and
+    /// continental climates grow fruit and vegetables too
+    /// (`data/scenario/1925/orchards.ron`). Read when the world is built. Off: only the climates
+    /// of bananas and citrus do, and the north of Europe buys all it eats.
+    pub temperate_orchards: bool,
     /// GT5 (`econ::monthly::put_back`, docs/land-people.pt-BR.md, "A fazenda gasta que volta
     /// (GT5)"): where the farms share the state's land (`farm_by_land`), a farm short of levels on
     /// its open land puts up a twelfth of them a month, within the fund's money and the peasants
@@ -3581,6 +3586,7 @@ impl Switches {
         "lost_living",
         "own_food_is_income",
         "farm_by_land",
+        "temperate_orchards",
         "farm_levels_put_back",
         "hand_farms_last",
         "first_levels_by_remainder",
@@ -3736,6 +3742,7 @@ impl Switches {
             "lost_living" => self.lost_living = true,
             "own_food_is_income" => self.own_food_is_income = true,
             "farm_by_land" => self.farm_by_land = true,
+            "temperate_orchards" => self.temperate_orchards = true,
             "farm_levels_put_back" => self.farm_levels_put_back = true,
             "hand_farms_last" => self.hand_farms_last = true,
             "first_levels_by_remainder" => self.first_levels_by_remainder = true,

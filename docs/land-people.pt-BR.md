@@ -278,6 +278,42 @@ Parte do campo nos empregos, em janeiro de 1925, 1930 e 1934:
   manutenção. Com `fear_keeps_money` ligada nos dois lados a diferença cai para 2,4 %; na Alemanha vai de 16,1 para
   0,3 %, na França de 12,1 para 0,1 % e no Reino Unido de 7,2 para −1,5 %. Uma rodada por caso.
 
+### O pomar de clima temperado
+
+Chave `temperate_orchards`, desligada (`econ::setup`). Muda o mapa de 1925 e só vale para partida nova.
+
+- **O que falta hoje.** A fruta só nasce em clima quente e até 42° de latitude. Alemanha, Polônia, Tchecoslováquia e
+  Suécia não plantam nenhuma e compram fora toda a que comem.
+- **A regra.** Clima oceânico e continental também aceita fruta, com aptidão baixa (`data/scenario/1925/orchards.ron`,
+  método em `LAND.md`). Vale a maior entre ela e a de hoje: nenhum estado perde terra para fruta, e nenhuma outra
+  fazenda muda de teto.
+- **O bem continua um só (BN1, decidido pelo dono em 2026-12-24).** Maçã, laranja e banana são a mesma fruta. Quem
+  planta a própria maçã deixa de comprar também a banana, e o comércio de banana, que existia em 1925, encolhe junto:
+  Honduras, Costa Rica e Jamaica vendem pouca fruta. A perda é aceita. Um segundo bem, só de fruta tropical (BN2), não
+  entra; fica anotado em `ui-refinement.pt-BR.md`, "Candidatos a simplificação".
+- **Medido (`rd1`, 51 semanas de 1925, 4 pares de repetições, que diferem em até 0,01).** Milhões de
+  toneladas de fruta por ano, sem a chave → com ela. O critério foi escrito antes das rodadas.
+
+| | Sem → com | Critério | |
+|---|---|---|---|
+| Comércio mundial | 21,7 → 2,8 | até 5 | passa |
+| Compra líquida: Alemanha | 5,0 → −0,8 | até 1 | passa |
+| França · Reino Unido | 2,6 → 0,1 · 2,8 → 0,1 | até 1 | passa |
+| Polônia · Tchecoslováquia | 1,9 → 0,0 · 1,1 → −0,1 | até 1 | passa |
+| Produção: Índia · Brasil · Cuba | 19,5 → 12,5 · 1,31 → 1,10 · 0,36 → 0,27 | ao menos metade | passa |
+| Produção: Honduras · Costa Rica | 0,21 → 0,05 (24 %) · 0,09 → 0,04 (41 %) | ao menos metade | **reprova** |
+| Preço médio: Alemanha · França · Reino Unido | 1,12 → 1,00 · 1,05 → 1,01 · 1,05 → 1,01 | 0,95 a 1,10 | passa |
+| Erro de grãos · milho · arroz contra a fonte | −1,0 % · −3,1 % · −0,4 % | não sobe mais de 5 % | passa |
+
+- **A chave segue desligada: um item reprovou.** O comércio de fruta chega perto do de 1925 (as tabelas do USDA somam
+  1,4, só com maçã, laranja e limão), mas Honduras fica com 24 % da produção (0,205 → 0,050) e Costa Rica com 41 %
+  (0,094 → 0,039). **Perda aceita pelo dono na BN1 em 2026-12-24:** é o comércio de banana, uma dependência anotada, não
+  uma meta. O critério não mudou. A Jamaica também perde, pela conta; ela está no mercado britânico e a produção dela não
+  foi medida à parte.
+- **Falta medir:** 101 anos com a chave ligada, 4 pares.
+- **O consumo de casa não muda.** A Índia deixa de vender 6,8 milhões de toneladas e produz 7,0 a menos; os Estados
+  Unidos, 4,9 e 4,8.
+
 ### O que impede ligar as três chaves
 
 **`farm_by_land`, `farm_levels_put_back` e `hand_farms_last` não ligam no `rd1` antes de a IS1 estar medida**. A
