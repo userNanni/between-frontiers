@@ -74,10 +74,7 @@ pub fn commands(ctx: &Context, pen: &mut Pen) {
 pub fn paint(ui: &Ui, rect: Rect, camera: &Camera, pen: &mut Pen) {
     let zoom = camera.zoom;
     let painter = ui.painter().with_clip_rect(rect);
-    let seen = Rect::from_min_max(
-        camera.to_texel(rect, rect.min),
-        camera.to_texel(rect, rect.max),
-    );
+    let seen = camera.sight(rect);
     for item in pen.items() {
         if item.bounds(zoom).intersects(seen) {
             paint_item(&painter, rect, camera, item);

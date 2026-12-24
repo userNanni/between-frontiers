@@ -9,6 +9,7 @@ pub mod ground;
 pub mod landmark;
 pub mod lens;
 pub mod sea;
+pub mod table;
 pub mod vector;
 pub mod zones;
 
@@ -462,20 +463,51 @@ fn ids_at(ids: &[u16], width: u32, height: u32, at: Pos2) -> u16 {
 pub struct Camera {
     /// Texel at the centre of the view.
     pub center: Pos2,
-    /// Screen points per texel.
+    /// Screen points per texel, at the centre.
     pub zoom: f32,
+    /// Radians the sheet leans away from the viewer; [`MapView`] sets it by the zoom.
+    pub tilt: f32,
+    /// Whether the camera may go back to the table around the map.
+    pub table: bool,
 }
 
+/// How far the eye is from the sheet, in heights of the view.
+const EYE: f32 = 2.0;
+/// The most the sheet leans away, in radians.
+const MOST_TILT: f32 = 0.42;
+/// The rim of the table that may show before it counts as in sight, in its units.
+const RIM: f32 = 14.0;
+
 impl Camera {
-    pub fn fit(map: &MapData, view: Vec2) -> Self {
+    pub fn at(center: Pos2, zoom: f32) -> Self {
         Self {
-            center: Pos2::new(map.width as f32 / 2.0, map.height as f32 * 0.42),
-            zoom: (view.x / map.width as f32).max(view.y / map.height as f32),
+            center,
+            zoom,
+            tilt: 0.0,
+            table: false,
         }
     }
 
-    fn min_zoom(map: &MapData, view: Vec2) -> f32 {
-        (view.x / map.width as f32).max(view.y / map.height as f32)
+    pub fn fit(map: &MapData, view: Vec2) -> Self {
+        Self::at(
+            Pos2::new(map.width as f32 / 2.0, map.height as f32 * 0.42),
+            (view.x / map.width as f32).max(view.y / map.height as f32),
+        )
+    }
+
+    /// The zoom that shows the whole map: the first stop on the way back.
+    pub fn whole(map: &MapData, view: Vec2) -> f32 {
+        (view.x / map.width as f32).min(view.y / map.height as f32)
+    }
+
+    /// The farthest: the map fills the view, or the table does.
+    fn min_zoom(&self, map: &MapData, view: Vec2) -> f32 {
+        let size = if self.table {
+            table::bounds(map).size()
+        } else {
+            Vec2::new(map.width as f32, map.height as f32)
+        };
+        (view.x / size.x).max(view.y / size.y)
     }
 
     pub fn clamp(&mut self, map: &MapData, view: Vec2) {
@@ -484,24 +516,109 @@ impl Camera {
         } else {
             CLOSEST_STEPS
         };
-        self.zoom = self.zoom.clamp(Self::min_zoom(map, view), closest);
-        let half = view / self.zoom / 2.0;
-        self.center.x = self
-            .center
-            .x
-            .clamp(half.x, (map.width as f32 - half.x).max(half.x));
-        self.center.y = self
-            .center
-            .y
-            .clamp(half.y, (map.height as f32 - half.y).max(half.y));
+        self.zoom = self.zoom.clamp(self.min_zoom(map, view), closest);
+        let on = if self.table {
+            table::bounds(map)
+        } else {
+            sheet(map)
+        };
+        self.center = inside(self.center, on, view / self.zoom);
+    }
+
+    /// Leans the sheet away as the camera comes closer than the whole map.
+    fn lean(&mut self, map: &MapData, view: Vec2, on: bool) {
+        self.tilt = if on {
+            let near = self.zoom / Self::whole(map, view) - 1.0;
+            (near * 0.24).clamp(0.0, MOST_TILT)
+        } else {
+            0.0
+        };
+    }
+
+    /// Whether the table shows around the map.
+    fn table_in_sight(&self, map: &MapData, view: Vec2) -> bool {
+        let rim = RIM * table::unit(map);
+        let seen = Rect::from_center_size(self.center, view / self.zoom);
+        self.zoom < Self::whole(map, view) * 0.985
+            || !sheet(map).expand(rim).x_range().contains(seen.min.x)
+            || !sheet(map).expand(rim).x_range().contains(seen.max.x)
+            || (seen.height() < map.height as f32
+                && !(sheet(map).expand(rim).y_range().contains(seen.min.y)
+                    && sheet(map).expand(rim).y_range().contains(seen.max.y)))
+    }
+
+    /// Where a point of the screen, from the centre of the view, falls on the sheet: in points
+    /// from the same centre, as if it lay flat.
+    fn flat(&self, rect: Rect, at: Vec2) -> Vec2 {
+        if self.tilt == 0.0 {
+            return at;
+        }
+        let eye = EYE * rect.height();
+        let (s, c) = self.tilt.sin_cos();
+        let y = at.y * eye / (eye * c + at.y * s);
+        Vec2::new(at.x * (1.0 - y * s / eye), y)
     }
 
     pub fn to_texel(&self, rect: Rect, screen: Pos2) -> Pos2 {
-        self.center + (screen - rect.center()) / self.zoom
+        self.center + self.flat(rect, screen - rect.center()) / self.zoom
     }
 
     pub fn to_screen(&self, rect: Rect, texel: Pos2) -> Pos2 {
-        rect.center() + (texel - self.center) * self.zoom
+        let p = (texel - self.center) * self.zoom;
+        if self.tilt == 0.0 {
+            return rect.center() + p;
+        }
+        let eye = EYE * rect.height();
+        let (s, c) = self.tilt.sin_cos();
+        // What lies behind the eye goes far below the view, never above it.
+        let away = (1.0 - p.y * s / eye).max(0.05);
+        rect.center() + Vec2::new(p.x, p.y * c) / away
+    }
+
+    /// The part of the map in view, in texels. With the sheet leaning, its far side is wider
+    /// than its near one: this holds both.
+    pub fn sight(&self, rect: Rect) -> Rect {
+        Rect::from_points(
+            &[
+                rect.left_top(),
+                rect.right_top(),
+                rect.left_bottom(),
+                rect.right_bottom(),
+            ]
+            .map(|p| self.to_texel(rect, p)),
+        )
+    }
+
+    /// Paints an image that covers `texels` of the map, leaning with it.
+    pub fn paint_image(
+        &self,
+        painter: &egui::Painter,
+        rect: Rect,
+        texture: egui::TextureId,
+        texels: Rect,
+    ) {
+        if !self.sight(rect).intersects(texels) {
+            return;
+        }
+        // A leaning rectangle is no rectangle: in strips, each nearly one.
+        let n = if self.tilt == 0.0 { 1 } else { 24 };
+        let mut mesh = egui::Mesh::with_texture(texture);
+        for j in 0..=n {
+            for i in 0..=n {
+                let uv = Pos2::new(i as f32 / n as f32, j as f32 / n as f32);
+                mesh.vertices.push(egui::epaint::Vertex {
+                    pos: self.to_screen(rect, texels.min + uv.to_vec2() * texels.size()),
+                    uv,
+                    color: Color32::WHITE,
+                });
+                if i < n && j < n {
+                    let a = j * (n + 1) + i;
+                    mesh.add_triangle(a, a + 1, a + n + 1);
+                    mesh.add_triangle(a + 1, a + n + 1, a + n + 2);
+                }
+            }
+        }
+        painter.add(egui::Shape::mesh(mesh));
     }
 
     /// Moves to show `texel` at the centre at `zoom`.
@@ -509,6 +626,7 @@ impl Camera {
         self.center = texel;
         self.zoom = zoom;
     }
+
     /// Frames `bounds` (texels) in a view of `view` points, with a margin around it.
     pub fn frame(&mut self, map: &MapData, view: Vec2, bounds: Rect) {
         let margin = 1.4;
@@ -517,6 +635,110 @@ impl Camera {
         self.center = bounds.center();
         self.zoom = (view.x / w).min(view.y / h);
         self.clamp(map, view);
+    }
+
+    /// Moves by a drag or the keys, in texels. Past the edge of the map the table pulls back.
+    fn go(&mut self, map: &MapData, view: Vec2, by: Vec2) {
+        if self.table {
+            let half = view / self.zoom / 2.0;
+            let on = sheet(map);
+            self.center.x += pull(self.center.x, by.x, on.x_range(), half.x);
+            self.center.y += pull(self.center.y, by.y, on.y_range(), half.y);
+        } else {
+            self.center += by;
+        }
+        self.clamp(map, view);
+    }
+
+    /// Zooms by `factor` around `at` (a point of the view, or its centre).
+    fn zoom_by(&mut self, map: &MapData, rect: Rect, factor: f32, at: Pos2, tilt: bool) {
+        let view = rect.size();
+        let on_map = !self.table_in_sight(map, view);
+        let mut held = self.to_texel(rect, at);
+        if self.table && factor > 1.0 {
+            // From the table the camera goes for the nearest place of the map.
+            held = sheet(map).clamp(held);
+        }
+        let spot = self.to_screen(rect, held) - rect.center();
+        self.zoom *= factor;
+        self.clamp(map, view);
+        self.lean(map, view, tilt);
+        self.center = held - self.flat(rect, spot) / self.zoom;
+        let whole = Self::whole(map, view);
+        if self.table && self.zoom < whole {
+            // The further back, the more the table comes to the middle.
+            let back = (whole - self.zoom) / (whole - self.min_zoom(map, view)).max(f32::EPSILON);
+            self.center += (table::bounds(map).center() - self.center) * back * 0.25;
+        }
+        if self.table && on_map && self.zoom >= whole {
+            self.center = inside(self.center, sheet(map), view / self.zoom);
+        }
+        self.clamp(map, view);
+    }
+}
+
+/// The map itself, in texels.
+fn sheet(map: &MapData) -> Rect {
+    Rect::from_min_size(Pos2::ZERO, Vec2::new(map.width as f32, map.height as f32))
+}
+
+/// The nearest centre that keeps a view of `size` inside `on`; its middle where it does not fit.
+fn inside(center: Pos2, on: Rect, size: Vec2) -> Pos2 {
+    let axis = |c: f32, r: egui::Rangef, size: f32| {
+        if size >= r.span() {
+            r.center()
+        } else {
+            c.clamp(r.min + size / 2.0, r.max - size / 2.0)
+        }
+    };
+    Pos2::new(
+        axis(center.x, on.x_range(), size.x),
+        axis(center.y, on.y_range(), size.y),
+    )
+}
+
+/// How much of a step the camera takes at `p`: all of it over the map, less and less as it
+/// leaves for the table.
+fn pull(p: f32, step: f32, on: egui::Rangef, half: f32) -> f32 {
+    let past = (on.min + half * 0.75 - p).max(p - on.max + half * 0.75);
+    let leaving = (step < 0.0) == (p < on.center());
+    if past > 0.0 && leaving {
+        step * 0.38 / (1.0 + 2.2 * past / half)
+    } else {
+        step
+    }
+}
+
+/// The stop at the whole map: going back, the camera halts there, and only a second movement
+/// shows the table.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Stop {
+    /// 0: free; 1: halted; 2: halted once, may go on.
+    stage: u8,
+    last: f64,
+    /// The map is going to the middle of the view.
+    settling: bool,
+}
+
+/// A pause this long, in seconds, begins another movement of the wheel or the keys.
+const ANOTHER: f64 = 0.38;
+
+impl Stop {
+    /// Whether going from `from` to `to` halts at `whole`.
+    fn halts(&mut self, from: f32, to: f32, whole: f32, now: f64) -> bool {
+        if now - self.last > ANOTHER && self.stage == 1 {
+            self.stage = 2;
+        }
+        self.last = now;
+        if to > whole * 1.03 {
+            self.stage = 0;
+        }
+        let halts = to < from && from >= whole * 0.999 && to < whole && self.stage < 2;
+        if halts {
+            self.settling |= self.stage == 0;
+            self.stage = 1;
+        }
+        halts
     }
 }
 
@@ -588,6 +810,13 @@ pub struct MapView {
     pub cities: cities::Cities,
     /// Whether the names of the cities are in English.
     pub english: bool,
+    /// Whether the camera may go back to the table the map lies on.
+    pub table: bool,
+    /// Whether the sheet leans away as the camera comes closer.
+    pub tilt: bool,
+    /// What the objects on the table say.
+    pub desk: table::Desk,
+    stop: Stop,
     /// Map mode.
     pub lens: lens::Lens,
     /// Current province colours and a version that changes with them; the GPU side uploads a
@@ -606,6 +835,10 @@ impl MapView {
             relief_strength: 1.0,
             vector: true,
             ground: true,
+            table: true,
+            tilt: true,
+            desk: table::Desk::default(),
+            stop: Stop::default(),
             cities: cities::Cities::default(),
             english: false,
             lens: lens::Lens::Political,
@@ -656,6 +889,21 @@ impl MapView {
             c
         });
         let mut out = MapResponse::default();
+        let live = mode != MapMode::Backdrop;
+        camera.table = self.table && live;
+        let tilt = self.tilt && live;
+        camera.clamp(map, view);
+        camera.lean(map, view, tilt);
+        let whole = Camera::whole(map, view);
+        let now = ui.input(|i| i.time);
+        // One movement of the zoom, which may halt at the whole map.
+        let stop = &mut self.stop;
+        let mut zoom_by = |camera: &mut Camera, factor: f32, at: Pos2| {
+            let halts = camera.table && stop.halts(camera.zoom, camera.zoom * factor, whole, now);
+            let factor = if halts { whole / camera.zoom } else { factor };
+            camera.zoom_by(map, rect, factor, at, tilt);
+        };
+        let mut moved = false;
 
         match mode {
             MapMode::Backdrop => {
@@ -675,23 +923,21 @@ impl MapView {
                     }
                     _ => response.dragged(),
                 };
-                if pan {
-                    camera.center -= response.drag_delta() / camera.zoom;
+                if pan && let Some(p) = response.interact_pointer_pos() {
+                    let from = camera.to_texel(rect, p - response.drag_delta());
+                    camera.go(map, view, from - camera.to_texel(rect, p));
+                    moved = true;
                 }
                 if let Some(pointer) = response.hover_pos() {
                     let scroll = ui.input(|i| i.smooth_scroll_delta.y);
                     if scroll != 0.0 {
-                        let before = camera.to_texel(rect, pointer);
                         // Among the cities the steps are longer, not to take twice as many.
                         let step = if camera.zoom < CLOSEST_STEPS {
                             0.0025
                         } else {
                             0.005
                         };
-                        camera.zoom *= (scroll * step).exp();
-                        camera.clamp(map, view);
-                        let after = camera.to_texel(rect, pointer);
-                        camera.center += before - after;
+                        zoom_by(camera, (scroll * step).exp(), pointer);
                     }
                     let at = camera.to_texel(rect, pointer);
                     let id = map.id_at(at);
@@ -714,12 +960,13 @@ impl MapView {
                 ) * dt
                     * 700.0;
                 if pan != Vec2::ZERO {
-                    camera.center += pan / camera.zoom;
+                    camera.go(map, view, pan / camera.zoom);
+                    moved = true;
                     ui.ctx().request_repaint();
                 }
                 let zoom = axis(id::ZOOM_OUT, id::ZOOM_IN);
                 if zoom != 0.0 {
-                    camera.zoom *= (zoom * dt * 1.6).exp();
+                    zoom_by(camera, (zoom * dt * 1.6).exp(), rect.center());
                     ui.ctx().request_repaint();
                 }
                 if !drawing
@@ -749,7 +996,22 @@ impl MapView {
                 }
             }
         }
+        if moved {
+            self.stop.settling = false;
+        }
+        if self.stop.settling {
+            let to = inside(camera.center, sheet(map), view / camera.zoom) - camera.center;
+            let dt = ui.input(|i| i.stable_dt).min(0.1);
+            if to.length() * camera.zoom < 0.5 {
+                camera.center += to;
+                self.stop.settling = false;
+            } else {
+                camera.center += to * (1.0 - (-dt * 9.0).exp());
+                ui.ctx().request_repaint();
+            }
+        }
         camera.clamp(map, view);
+        camera.lean(map, view, tilt);
         let camera = *camera;
         if matches!(mode, MapMode::Annotate { .. }) {
             let texel = |p: Pos2| camera.to_texel(rect, p);
@@ -803,6 +1065,8 @@ impl MapView {
         let view_size = view / camera.zoom;
         let origin = camera.center - view_size / 2.0;
         let texel_per_px = 1.0 / (camera.zoom * ppp);
+        let sight = camera.sight(rect);
+        let table_shown = camera.table && !sheet(map).contains_rect(sight);
         let uniforms = gpu::Uniforms {
             view_origin: [origin.x, origin.y],
             view_size: [view_size.x, view_size.y],
@@ -821,14 +1085,22 @@ impl MapView {
                 0.08
             },
             ground: self.ground_shown(texel_per_px),
-            _pad: 0.0,
+            tilt: camera.tilt,
+            table_colors: table::materials(self.desk.year),
+            table: f32::from(u8::from(table_shown)),
+            // The folds show from afar only: up close they would pass for borders.
+            fold: if camera.table {
+                (4.0 - 3.0 * camera.zoom / whole).clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
+            _pad: [0.0; 2],
         };
         let shown = if uniforms.vector == 1 && uniforms.ground > 0.0 {
             cities::Cities::shown(1.0 / texel_per_px)
         } else {
             0.0
         };
-        let sight = Rect::from_min_size(origin, view_size);
         let mut scene = cities::Scene {
             shown,
             ..Default::default()
@@ -847,6 +1119,7 @@ impl MapView {
                 palette: Arc::clone(&self.palette),
                 palette_version: self.palette_version,
                 size: [view.x, view.y].map(|v| ((v * ppp).round() as u32).max(1)),
+                sight,
                 cities: scene,
             },
         ));
@@ -861,6 +1134,9 @@ impl MapView {
                 &self.cities,
                 uniforms.ground,
             );
+        }
+        if table_shown {
+            table::paint(ui, rect, &camera, map, &self.desk);
         }
         if self.show_labels {
             self.paint_labels(ui, rect, &camera, map, names, mode);
@@ -962,5 +1238,113 @@ mod tests {
         assert_eq!(rim(coast), 0);
         // One cell away on either side weighs the same: no step along the shore.
         assert_eq!(rim(coast + 1), rim(coast - 1));
+    }
+
+    const VIEW: Rect = Rect {
+        min: Pos2::new(40.0, 20.0),
+        max: Pos2::new(1960.0, 1100.0),
+    };
+
+    fn data() -> MapData {
+        MapData {
+            width: 8192,
+            height: 4103,
+            ids: Vec::new(),
+            province_count: 0,
+            owner_of: Vec::new(),
+            colony_of: Vec::new(),
+            state_of: Vec::new(),
+            palette: Vec::new(),
+            field_width: 0,
+            field_height: 0,
+            fields: Vec::new(),
+            labels: Vec::new(),
+            relief: Relief::flat(),
+            ground: ground::Ground {
+                width: 0,
+                height: 0,
+                colour: Vec::new(),
+                cover: Vec::new(),
+            },
+            forest: None,
+            vector: None,
+        }
+    }
+
+    #[test]
+    fn a_leaning_sheet_goes_to_the_screen_and_back() {
+        let mut camera = Camera::at(Pos2::new(4000.0, 1500.0), 3.0);
+        camera.tilt = MOST_TILT;
+        for p in [
+            VIEW.min,
+            VIEW.max,
+            VIEW.center(),
+            VIEW.right_top(),
+            Pos2::new(700.0, 90.0),
+        ] {
+            let back = camera.to_screen(VIEW, camera.to_texel(VIEW, p));
+            assert!((back - p).length() < 0.05, "{p:?} came back as {back:?}");
+            assert!(
+                camera
+                    .sight(VIEW)
+                    .expand(0.01)
+                    .contains(camera.to_texel(VIEW, p))
+            );
+        }
+        // The far side of the sheet, above, is the wider one.
+        let width = |y: f32| {
+            let at = |x: f32| camera.to_texel(VIEW, Pos2::new(x, y)).x;
+            at(VIEW.max.x) - at(VIEW.min.x)
+        };
+        assert!(width(VIEW.min.y) > width(VIEW.max.y) * 1.2);
+    }
+
+    #[test]
+    fn the_zoom_holds_the_place_under_the_pointer() {
+        let map = data();
+        let mut camera = Camera::at(Pos2::new(4000.0, 1500.0), 1.0);
+        camera.table = true;
+        camera.lean(&map, VIEW.size(), true);
+        let p = Pos2::new(1500.0, 300.0);
+        let held = camera.to_texel(VIEW, p);
+        for factor in [1.2, 1.5, 0.8] {
+            camera.zoom_by(&map, VIEW, factor, p, true);
+            let now = camera.to_texel(VIEW, p);
+            assert!((now - held).length() < 0.05, "{held:?} went to {now:?}");
+        }
+    }
+
+    #[test]
+    fn going_back_halts_at_the_whole_map_and_then_shows_the_table() {
+        let map = data();
+        let view = VIEW.size();
+        let whole = Camera::whole(&map, view);
+        let mut camera = Camera::at(Pos2::new(3000.0, 1500.0), whole * 1.2);
+        camera.table = true;
+        let mut stop = Stop::default();
+        let mut back = |camera: &mut Camera, now: f64| {
+            let halts = stop.halts(camera.zoom, camera.zoom * 0.9, whole, now);
+            let factor = if halts { whole / camera.zoom } else { 0.9 };
+            camera.zoom_by(&map, VIEW, factor, VIEW.center(), true);
+        };
+        for i in 0..20 {
+            back(&mut camera, f64::from(i) * 0.05);
+        }
+        assert!((camera.zoom - whole).abs() < whole * 1e-4);
+        for i in 0..20 {
+            back(&mut camera, 2.0 + f64::from(i) * 0.05);
+        }
+        let seen = Rect::from_center_size(camera.center, view / camera.zoom);
+        let table = table::bounds(&map);
+        assert!(table.expand(1.0).contains_rect(seen));
+        assert!(
+            seen.width() > table.width() * 0.95,
+            "the table fills the view"
+        );
+        // Without the table it stays on the map.
+        camera.table = false;
+        camera.clamp(&map, view);
+        let seen = Rect::from_center_size(camera.center, view / camera.zoom);
+        assert!(sheet(&map).expand(0.5).contains_rect(seen));
     }
 }

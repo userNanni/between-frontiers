@@ -87,6 +87,30 @@ pub fn show(shared: &mut Shared, ui: &mut Ui, rect: Rect) -> bool {
                         bf_ui_kit::body(ui, &shared.tr("settings-map-ground"));
                     });
 
+                    ui.horizontal(|ui| {
+                        let mut table = shared.settings.map_table;
+                        if bf_ui_kit::toggle(ui, &mut table).changed() {
+                            shared.settings.map_table = table;
+                            if let Some(v) = &mut shared.map_view {
+                                v.table = table;
+                            }
+                            shared.persist_settings();
+                        }
+                        bf_ui_kit::body(ui, &shared.tr("settings-map-table"));
+                    });
+
+                    ui.horizontal(|ui| {
+                        let mut tilt = shared.settings.map_tilt;
+                        if bf_ui_kit::toggle(ui, &mut tilt).changed() {
+                            shared.settings.map_tilt = tilt;
+                            if let Some(v) = &mut shared.map_view {
+                                v.tilt = tilt;
+                            }
+                            shared.persist_settings();
+                        }
+                        bf_ui_kit::body(ui, &shared.tr("settings-map-tilt"));
+                    });
+
                     let label = shared.tr("settings-keys");
                     let leader =
                         super::keys_editor::leader_name(shared, shared.keys.config().leader);

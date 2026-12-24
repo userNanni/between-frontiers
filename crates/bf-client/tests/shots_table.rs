@@ -1,0 +1,182 @@
+//! Prints of the table around the map and of the map leaning away. `cargo test -p bf-client --release --test
+//! shots_table -- --ignored`; images in `target/screenshots/table/`. `BF_YEAR` runs the
+//! simulation to that year first.
+
+#[path = "common/shots.rs"]
+mod shots;
+
+use bf_client::app::Transition;
+use bf_client::map::Camera;
+use egui_kittest::kittest::Queryable;
+use laplace_schelling::calendar::Date;
+use shots::*;
+
+const THEME: &str = "table";
+
+type App<'a> = egui_kittest::Harness<'a, bf_client::App>;
+
+fn year() -> i32 {
+    std::env::var("BF_YEAR").map_or(1925, |y| y.parse().expect("a year"))
+}
+
+fn settle(h: &mut App<'_>) {
+    for _ in 0..40 {
+        std::thread::sleep(std::time::Duration::from_millis(25));
+        h.run_steps(1);
+    }
+}
+
+/// The texel of a place on the map's Miller projection.
+fn texel(lon: f64, lat: f64) -> egui::Pos2 {
+    let per_radian = 8192.0 / std::f64::consts::TAU;
+    let y = |lat: f64| {
+        1.25 * (std::f64::consts::FRAC_PI_4 + 0.4 * lat.to_radians())
+            .tan()
+            .ln()
+    };
+    egui::pos2(
+        ((lon + 180.0).to_radians() * per_radian) as f32,
+        ((y(84.0) - y(lat)) * per_radian) as f32,
+    )
+}
+
+fn look(h: &mut App<'_>, at: egui::Pos2, zoom: f32) {
+    let view = h.state_mut().shared.map_view.as_mut().expect("the map");
+    view.camera = Some(Camera::at(at, zoom));
+    view.ground = true;
+}
+
+fn game(user: &std::path::Path, size: egui::Vec2) -> App<'static> {
+    let s = session(
+        "BEL",
+        Date::new(year(), 2, 8),
+        bf_sim::data::GameData::load(&root())
+            .expect("game data")
+            .switches,
+    );
+    let save = write_campaign(user, &s, "Mesa", "BEL");
+    let mut h = harness(user.to_owned(), "pt-BR", size);
+    open(&mut h, save);
+    settle(&mut h);
+    h
+}
+
+fn user(name: &str) -> std::path::PathBuf {
+    let user = std::env::temp_dir().join(format!("bf-table-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&user);
+    user
+}
+
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn table() {
+    let user = user("shots");
+    let year = year();
+    for (size, tag) in [
+        (egui::vec2(1280.0, 720.0), "1280"),
+        (egui::vec2(1920.0, 1080.0), "1920"),
+    ] {
+        let mut h = game(&user, size);
+        let whole = size.x / 8192.0;
+        let middle = egui::pos2(4096.0, 2051.0);
+        for (name, at, zoom) in [
+            ("500-whole", middle, whole),
+            ("501-table", middle, 0.0),
+            ("502-corner", egui::pos2(8300.0, 4200.0), whole * 2.2),
+            ("503-corner", egui::pos2(-100.0, -100.0), whole * 2.2),
+        ] {
+            look(&mut h, at, zoom);
+            settle(&mut h);
+            shot(&mut h, THEME, &format!("{name}-{tag}-{year}"));
+        }
+        if year != 1925 {
+            continue;
+        }
+        for (name, at, zooms) in [
+            ("504-europe", texel(9.0, 48.0), &[0.6, 1.5, 4.0, 16.0][..]),
+            ("505-paris", texel(2.35, 48.8), &[40.0]),
+            ("506-rio", texel(-43.4, -22.8), &[6.0, 24.0]),
+        ] {
+            for &zoom in zooms {
+                for tilt in [false, true] {
+                    look(&mut h, at, zoom);
+                    h.state_mut()
+                        .shared
+                        .map_view
+                        .as_mut()
+                        .expect("the map")
+                        .tilt = tilt;
+                    settle(&mut h);
+                    let way = if tilt { "leaning" } else { "flat" };
+                    shot(&mut h, THEME, &format!("{name}-{zoom}-{way}-{tag}"));
+                }
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// What the table and the leaning cost, in milliseconds of a frame with the camera moving.
+#[test]
+#[ignore = "needs a GPU and the generated map; run with --ignored --nocapture"]
+fn table_cost() {
+    let user = user("cost");
+    for size in [egui::vec2(1280.0, 720.0), egui::vec2(1920.0, 1080.0)] {
+        let mut h = game(&user, size);
+        for zoom in [0.0, 1.0, 6.0, 16.0, 40.0] {
+            let mut times = [Vec::new(), Vec::new()];
+            for round in 0..8 {
+                for with in [1, 0] {
+                    for i in 0..12 {
+                        let shift = f64::from(round * 12 + i) * 0.05 / f64::from(zoom).max(0.2);
+                        look(&mut h, texel(2.35 + shift, 48.8), zoom);
+                        let view = h.state_mut().shared.map_view.as_mut().expect("the map");
+                        (view.table, view.tilt) = (with == 1, with == 1);
+                        let t = std::time::Instant::now();
+                        h.run_steps(1);
+                        h.render().expect("render");
+                        if i >= 2 {
+                            times[with].push(t.elapsed().as_secs_f64() * 1e3);
+                        }
+                    }
+                }
+            }
+            let mut line = format!("{} x {}, zoom {zoom}", size.x, size.y);
+            for (t, way) in times.iter_mut().zip(["flat, no table", "leaning, table"]) {
+                t.sort_by(f64::total_cmp);
+                line += &format!(
+                    ", {way} {:.2} ms (p90 {:.2})",
+                    t[t.len() / 2],
+                    t[t.len() * 9 / 10]
+                );
+            }
+            println!("{line}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// The switches of the table and of the leaning, in the settings, in both languages.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn switches() {
+    let user = user("switches");
+    for (size, tag) in [
+        (egui::vec2(1280.0, 720.0), "1280"),
+        (egui::vec2(1920.0, 1080.0), "1920"),
+    ] {
+        for (locale, label) in [
+            ("pt-BR", "Inclinar o mapa ao aproximar"),
+            ("en", "Lean the map when zooming in"),
+        ] {
+            let mut h = harness(user.clone(), locale, size);
+            let ctx = h.ctx.clone();
+            h.state_mut().apply(Transition::Settings, &ctx);
+            h.run_steps(4);
+            h.get_by_label(label).scroll_to_me();
+            h.run_steps(6);
+            shot(&mut h, THEME, &format!("507-switches-{locale}-{tag}"));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}

@@ -28,7 +28,15 @@ pub struct Uniforms {
     pub vector: u32,
     /// How much of the ground shows through the country colours up close, 0 to 1.
     pub ground: f32,
-    pub _pad: f32,
+    /// Radians the sheet leans away from the viewer.
+    pub tilt: f32,
+    /// The table's wood, grain, felt and thread ([`super::table::materials`]).
+    pub table_colors: [[f32; 4]; 4],
+    /// 1 when the table lies around the map.
+    pub table: f32,
+    /// How much the folds of the sheet show, 0 to 1.
+    pub fold: f32,
+    pub _pad: [f32; 2],
 }
 
 /// Lives in egui-wgpu's callback resources for the whole session.
@@ -384,6 +392,9 @@ pub struct MapCallback {
     pub palette_version: u64,
     /// The map on screen, in pixels.
     pub size: [u32; 2],
+    /// The part of the map in view, in texels: with the sheet leaning, more than
+    /// `uniforms.view_size`.
+    pub sight: egui::Rect,
     pub cities: cities::Scene,
 }
 
@@ -405,6 +416,7 @@ impl CallbackTrait for MapCallback {
                     encoder,
                     &gpu.near_layout,
                     &uniforms,
+                    self.sight,
                     self.size,
                 ),
                 _ => uniforms.vector = 0,
@@ -416,6 +428,7 @@ impl CallbackTrait for MapCallback {
                     encoder,
                     near,
                     &uniforms,
+                    self.sight,
                     self.size,
                     &self.cities,
                 );
