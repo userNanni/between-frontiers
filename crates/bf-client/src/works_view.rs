@@ -26,6 +26,8 @@ pub struct WorkRow {
     /// Public category (`econ::public::INFRASTRUCTURE`…), when the state builds this building.
     pub category: Option<usize>,
     pub progress: f64,
+    /// Construction points delivered, and all it takes.
+    pub points: (f64, f64),
     pub weeks: i64,
     /// Weeks left once the bottleneck clears, at the full weekly share.
     pub weeks_full: i64,
@@ -183,23 +185,28 @@ pub fn read(
         },
         |w| w.pace,
     );
-    let left_of = |key: &WorkKey| {
+    // Points left, and in all.
+    let points_of = |key: &WorkKey| {
         m.queue
             .iter()
             .find(|p| p.public && WorkKey::of(p) == *key)
-            .map_or(Fixed::ZERO, |p| p.left)
+            .map_or((0.0, 0.0), |p| {
+                (p.left.to_f64_lossy(), p.points.to_f64_lossy())
+            })
     };
     let rows = lines
         .into_iter()
-        .map(|w| WorkRow {
+        .map(|w| (w, points_of(&w.key)))
+        .map(|(w, (left, points))| WorkRow {
             key: w.key,
             building: building(w.key.kind),
             state: state_of(w.key.region),
             category: w.category,
             progress: w.progress,
+            points: (points - left, points),
             weeks: w.weeks,
             weeks_full: w.weeks_full,
-            cost_left: left_of(&w.key).to_f64_lossy() * price,
+            cost_left: left * price,
             fixed: w.fixed,
             stopped: stopped(w.key.region),
         })

@@ -175,7 +175,7 @@ o dono pedir.
     1980 (NSF 25-326, tabela 1).
   - **Estado:** a receita × `STATE_RESEARCH_SHARE` (1 %) × (1 + `research_priority`, efeito
     das leis `state_capitalism` e `planned_economy`) × o peso que o jogador dá à categoria
-    "Pesquisa" na aba Orçamento, contra o peso padrão.
+    "Pesquisa" na aba Obras, contra o peso padrão.
 - **Quanto custa um pesquisador** (`public::research_level_cost`): o salário de mercado do país
   naquele mês (`monthly::market_wages`, o mesmo que as plantas pagam) × o peso salarial dos
   empregos do laboratório, mais os instrumentos a preço de mercado. País rico paga caro pelo

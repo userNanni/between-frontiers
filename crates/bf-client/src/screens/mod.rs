@@ -33,6 +33,7 @@ pub mod map_menu;
 pub mod map_pick;
 pub mod menu;
 pub mod methods;
+pub mod migration_law;
 pub mod money;
 pub mod money_folder;
 pub mod monuments;
@@ -63,6 +64,7 @@ pub mod treaty_table;
 pub mod war;
 pub mod war_economy;
 pub mod works;
+pub mod works_weights;
 
 use egui::{Rect, Ui, UiBuilder};
 

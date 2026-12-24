@@ -160,6 +160,8 @@ pub struct TabContext<'a> {
     /// The debts tab asked to renegotiate a debt: the other party and the proposal to put on
     /// the negotiation table.
     pub renegotiate: &'a mut Option<(String, bf_sim::treaty::Proposal)>,
+    /// A link to another tab was pressed.
+    pub goto: &'a mut Option<Tab>,
 }
 
 #[derive(Default)]
@@ -248,6 +250,7 @@ pub fn show(
     keys::tips_over(ui, tab, &options, &tips, row.rects, row.keys);
     dossier::page_begin(ui);
     let page = folder.page();
+    let mut goto = None;
     region(ui, page, |ui| {
         ui.horizontal(|ui| {
             bf_ui_kit::title(ui, &i18n.tr("gov-title"));
@@ -279,6 +282,7 @@ pub fn show(
             tariffs,
             signed,
             renegotiate: &mut out.renegotiate,
+            goto: &mut goto,
         };
         // What stays while the tab scrolls.
         match *tab {
@@ -308,6 +312,9 @@ pub fn show(
             }
         });
     });
+    if let Some(to) = goto {
+        *tab = to;
+    }
     // A page opened in this frame is measured in the next one, under its own name.
     if let Some(bottom) = dossier::page_need(ui).filter(|_| *tab == shown) {
         let now = (bottom - page.top() + rect.height() - page.height()).ceil();

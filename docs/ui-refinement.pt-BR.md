@@ -77,7 +77,8 @@ confiança, capital, capital externo e falta de braços (EW1).
 - **UD1:** a postura se dá só na aba Frentes, por frente, com "aplicar a todas". A aba Guerra mostra
   a postura e leva até lá. Frentes ganha lugar para a frente que ainda vai abrir e para a guerra sem
   frente.
-- **UD2:** a fila de obras e a lei de migração saem do Orçamento; ficam os atalhos.
+- **UD2:** a fila de obras e a lei de migração saem do Orçamento; ficam os atalhos. Feito: os
+  pesos das obras estão na aba Obras e a lei de migração, na aba Leis, em "Circulação interna".
 - **UD3:** a saída de um acordo fica só na linha do acordo.
 - **UD4:** grupo "Guerra" no alto das Agendas, só com guerra.
 - **UD5 (feito):** a zona da força-tarefa se escolhe pelos botões e no mapa, com a zona destacada.
