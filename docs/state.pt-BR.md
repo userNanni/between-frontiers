@@ -263,6 +263,9 @@ o valor real da dívida, os juros e o crédito.
     1930, autônomos são os que estão no ouro; ao menos uma volta ao Tesouro no século; o número de
     autônomos em 2005 é relato, sem meta; a inflação mundial mediana não muda mais de 1 ponto em
     nenhuma década.
+  - **Decisão do dono (2026-12-24):** a chave segue desligada. As três escolhas sem fonte ficam
+    confirmadas, a rever na calibração fina: a guerra fecha todas as portas; as da inflação e da
+    região, uma vez abertas, só a guerra fecha; e a maioria da região é mais da metade dos vizinhos.
 - **Quem compra os títulos**, na ordem: (1) poupança doméstica, 0,5 % por semana da poupança das
   famílias acima de 26 semanas de renda e 0,5 % do fundo de investimento, vezes a profundidade do
   mercado (quadrado da renda per capita contra o dobro da mundial, mínimo 5 %); (2) banco central
