@@ -120,6 +120,18 @@ fn plan_of(b: &AiBudget, w: &GameWorld, ci: usize) -> Option<Plan> {
         .find(|p| usize::from(p.country) == ci)
 }
 
+/// France after a year without a player, and what the AI left in its military share.
+fn unplayed(delegation: bool) -> Session {
+    let mut s = session(delegation, None);
+    s.sim.run_until(DAY);
+    let w = s.world();
+    assert!(
+        w.levers.of(index(w, TAG)).military.is_some(),
+        "the AI set it"
+    );
+    s
+}
+
 /// What the rules of the AI do in April, the next quarter.
 fn quarter(b: &AiBudget, w: &mut GameWorld) {
     let ctx = ctx(Date::new(1926, 4, 3));
@@ -146,6 +158,44 @@ fn without_a_player_or_with_the_switch_off_nothing_is_kept() {
     let ci = index(w, TAG);
     assert!(w.delegation.is_empty());
     assert_eq!(w.levers.of(ci).military, None, "the player's share is left");
+}
+
+#[test]
+fn a_country_taken_after_years_without_a_player_comes_all_delegated() {
+    let mut s = unplayed(true);
+    let share = s.world().levers.of(index(s.world(), TAG)).military;
+    s.submit(GameCommand::SwitchCountry { tag: TAG.into() });
+    let now = s.world().levers.of(index(s.world(), TAG)).military;
+    assert_eq!(now, share, "taking the country moves nothing");
+    // Past the first Tuesday, when the folders would look at the country by themselves.
+    s.sim.run_until(Date::new(1926, 1, 23));
+    let w = s.world();
+    let ci = index(w, TAG);
+    assert_eq!(w.delegation.country.map(usize::from), Some(ci));
+    assert_eq!(w.delegation.taken, Vec::<Lever>::new());
+}
+
+#[test]
+fn folders_open_all_delegated_only_once_and_only_with_the_switch() {
+    // Already open, with a lever the player took: refused by the session and by the world.
+    let mut s = session(true, Some(TAG));
+    s.submit(GameCommand::TakeLever {
+        tag: TAG.into(),
+        lever: Lever::MilitaryShare,
+    });
+    let (before, logged) = (s.state_hash(), s.history().len());
+    s.submit(GameCommand::OpenFoldersDelegated);
+    assert_eq!((s.state_hash(), s.history().len()), (before, logged));
+    let mut w = s.world().clone();
+    order(&mut w, GameCommand::OpenFoldersDelegated);
+    assert_eq!(w.delegation, s.world().delegation);
+    // With the switch off, neither the choice of a country nor the command itself opens them.
+    let mut s = unplayed(false);
+    s.submit(GameCommand::SwitchCountry { tag: TAG.into() });
+    let (before, logged) = (s.state_hash(), s.history().len());
+    s.submit(GameCommand::OpenFoldersDelegated);
+    assert_eq!((s.state_hash(), s.history().len()), (before, logged));
+    assert!(s.world().delegation.is_empty());
 }
 
 #[test]
