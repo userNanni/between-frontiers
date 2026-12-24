@@ -651,6 +651,26 @@ Com `fertility_start_1925`, outros 4 pares contra ela sozinha:
 10. Os itens 2 a 5 do critério de `fertility_start_1925` continuam passando.
 11. O mundo de 1950 sem a Índia não fica mais longe do real do que sem nenhuma das duas chaves, na mediana dos pares.
 
+**Medido em 2026-12-24: dois itens reprovam, o 5 e o 8, e a chave fica desligada.** Os números são do pior par.
+
+| Item | Resultado | |
+|---|---|---|
+| 1 | hashes iguais em 10 e em 101 anos | passa |
+| 2 | erro de 1925: 0,36 ano | passa |
+| 3 | erro de 1935: −23 % | passa |
+| 4 | erro de 1950: −0,33 ano | passa |
+| 5 | os 13 melhoram nos 4 pares; os 7 pioram até 0,03 ano em 1950, em 3 dos 4 pares | **reprova** |
+| 6 | Índia: −0,05 ano | passa |
+| 7 | fora dos 29: 0,00 ano | passa |
+| 8 | com a outra chave, 1935 cai 23 %; os 7 pioram de 0,01 a 0,26 ano em 1950 | **reprova** |
+| 9 | Japão de 1940: 4,7 milhões mais perto (83,3 sem a chave, 78,4 com ela) | passa |
+| 10 | os quatro itens continuam passando | passa |
+| 11 | 2,9 milhões mais perto, na mediana | passa |
+
+A piora do item 8 vem quase toda do Chile, que com as duas chaves vive 1,2 ano a mais em 1950 (59,9 contra 58,6; o real
+é 53,1). A causa não foi lida. Sozinha, a chave muda a população do mundo de 1950 em −7 milhões e o PIB de 2025 em
+menos de 1 %.
+
 ### Fecundidade
 
 Filhos por mulher (TFR), distribuídos pelas idades de 15 a 49 num perfil fixo (8, 23, 25, 20,
