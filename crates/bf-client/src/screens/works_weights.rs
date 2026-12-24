@@ -3,7 +3,8 @@
 //! queue on hover. "Only my list", beside the queue's order, sets every weight to zero.
 
 use bf_i18n::Arg;
-use bf_sim::econ::public::{DEFAULT_PRIORITY, MAX_PRIORITY};
+use bf_sim::econ::Catalogue;
+use bf_sim::econ::public::{DEFAULT_PRIORITY, MAX_PRIORITY, PublicKinds};
 use bf_sim::econ::state::PUBLIC_CATEGORIES;
 use bf_sim::game::GameCommand;
 use bf_ui_kit::tokens::space;
@@ -21,6 +22,23 @@ fn arg(s: String) -> Arg<'static> {
     Arg::String(s)
 }
 
+/// The public works in the queue by category: how many, their points in all and those delivered.
+/// The category is the rule's own (`PublicKinds`): a work the weights do not choose, as a
+/// monument's or a factory's of the state, is in none.
+fn by_category(cat: &Catalogue, works: &[Work]) -> [(usize, f64, f64); PUBLIC_CATEGORIES] {
+    let kinds = PublicKinds::new(cat);
+    let mut out = [(0, 0.0, 0.0); PUBLIC_CATEGORIES];
+    for w in works.iter().filter(|w| w.public) {
+        if let Some(k) = kinds.category_of(usize::from(w.kind)) {
+            let e = &mut out[k];
+            e.0 += 1;
+            e.1 += w.points;
+            e.2 += w.points - w.left;
+        }
+    }
+    out
+}
+
 pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     let i18n = cx.i18n;
     let b = &v.budget;
@@ -28,19 +46,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     bf_ui_kit::small(ui, &i18n.tr("works-weights-note"));
     let weights = cx.drafts.priority.unwrap_or(b.priority);
     let sum: u32 = weights.iter().map(|w| u32::from(*w)).sum();
-    let mut by_cat = [(0usize, 0.0f64, 0.0f64); PUBLIC_CATEGORIES];
-    let public: Vec<&Work> = v.works.iter().filter(|w| w.public).collect();
-    for w in &public {
-        let key = cx
-            .catalogue
-            .buildings
-            .get(usize::from(w.kind))
-            .map_or("", |b| b.key.as_str());
-        let e = &mut by_cat[super::budget::category(key)];
-        e.0 += 1;
-        e.1 += w.points;
-        e.2 += w.points - w.left;
-    }
+    let by_cat = by_category(cx.catalogue, &v.works);
     let n = ((ui.available_width() / COLUMN) as usize).clamp(1, 3);
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing.x = space::XL;
@@ -112,4 +118,41 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
         bf_ui_kit::small(ui, &i18n.tr("gov-works-stopped"));
     }
     super::budget::pending_note(ui, cx);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bf_sim::econ::public::{EDUCATION, INFRASTRUCTURE};
+
+    #[test]
+    fn a_work_counts_in_the_category_of_the_rule() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        // Off, the monument's building is not in the catalogue.
+        let data = bf_sim::data::GameData::load_with(&root, "monuments").expect("game data");
+        let cat = &data.catalogue;
+        let work = |key: &str| Work {
+            kind: cat.building(key).expect("a building") as u16,
+            state: 1,
+            public: true,
+            points: 10.0,
+            left: 4.0,
+        };
+        let private = Work {
+            public: false,
+            ..work("railway")
+        };
+        let works = [
+            work("railway"),
+            work("school"),
+            work("secondary_school"),
+            work("university"),
+            work("monument"),
+            private,
+        ];
+        let by = by_category(cat, &works);
+        assert_eq!(by[INFRASTRUCTURE], (1, 10.0, 6.0), "no monument here");
+        assert_eq!(by[EDUCATION], (3, 30.0, 18.0), "every level of school");
+        assert_eq!(by.iter().map(|c| c.0).sum::<usize>(), 4);
+    }
 }

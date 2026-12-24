@@ -92,17 +92,6 @@ pub fn of_gdp(i18n: &I18n, yearly: f64, gdp: f64) -> String {
     }
 }
 
-/// Public works category of a building, by its key.
-pub fn category(key: &str) -> usize {
-    match key {
-        "school" => 1,
-        "hospital" => 2,
-        "urban_housing" => 3,
-        "laboratory" => 4,
-        _ => 0,
-    }
-}
-
 /// The four figures the tab is about, above what scrolls: revenue, spending, the balance and the
 /// cash, each with the sum behind it on hover.
 pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
