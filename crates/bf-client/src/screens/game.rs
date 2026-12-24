@@ -1404,7 +1404,7 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                 state.restore_point_before(shared, Reason::War);
             }
             // Capital controls freeze every position abroad: a point first.
-            if matches!(c, GameCommand::SetCapitalControls { .. }) {
+            if super::money_folder::moves_controls(&c, snap.government.as_deref()) {
                 state.restore_point_before(shared, Reason::Exchange);
             }
             // Passing a treaty cap by type (AL3): every month above it is a breach.

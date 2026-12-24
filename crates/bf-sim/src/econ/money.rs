@@ -346,6 +346,14 @@ impl Money {
             CentralBank::Historical => self.autonomous_since == 0 && year < AUTONOMY_YEAR,
         }
     }
+
+    /// The rate the government fixes in `year`. With `by_law` (`Switches::folder_delegation`) an
+    /// autonomous bank sets its own: the rate the government chose stays in `rate_command` and
+    /// holds again once the bank answers to the treasury.
+    pub fn rate_fixed(&self, year: i32, by_law: bool) -> Option<Fixed> {
+        self.rate_command
+            .filter(|_| !by_law || self.subordinate(year))
+    }
 }
 
 impl HashState for CentralBank {
@@ -666,7 +674,9 @@ pub struct CapitalWeek<'a> {
 /// The weekly money step: prices, central banks, bonds, interest and defaults, for every
 /// market. Runs after taxes and spending are in the treasuries. `pegs`, by market, is what the
 /// gold standard asks of each bank (`econ::gold::step`); `None` with it off. `capital`: private
-/// capital that follows the returns, `None` with it off. Returns what crossed borders.
+/// capital that follows the returns, `None` with it off. `rate_by_law`
+/// (`Switches::folder_delegation`): an autonomous bank sets its own rate. Returns what crossed
+/// borders.
 pub fn week(
     econ: &mut Economy,
     activity: &[Activity],
@@ -674,6 +684,7 @@ pub fn week(
     pegs: Option<&[Peg]>,
     mut capital: Option<CapitalWeek<'_>>,
     compound: bool,
+    rate_by_law: bool,
 ) -> AbroadFlows {
     let nm = econ.markets.len();
     let mut flows = AbroadFlows {
@@ -739,6 +750,7 @@ pub fn week(
             year,
             treaty_debt[mi].0,
             peg,
+            rate_by_law,
         );
         // `Switches::annual_rate_compound`: the price level and the parity grow by the weekly
         // rate that compounds to the annual one, not by a fifty-second of it. (A week with a
@@ -1001,6 +1013,7 @@ fn home_step(
     year: i32,
     treaty_debt: Fixed,
     peg: Peg,
+    rate_by_law: bool,
 ) -> Plan {
     let gdp = m.gdp_last_year;
     let gdp_week = gdp / 52;
@@ -1049,11 +1062,13 @@ fn home_step(
             drift = percent_of(target_rate - money.exchange_rate, money.exchange_rate) * milli(870);
         }
     }
-    // The central bank: Taylor rule, or the player's rate; floored at zero. On gold, the cover
-    // adds its points to the rule (`gold::Peg::rate_add`).
+    // The central bank: Taylor rule, or the government's rate where it decides; floored at zero.
+    // On gold, the cover adds its points to the rule (`gold::Peg::rate_add`).
     let neutral = NEUTRAL_REAL + money.inflation;
     let taylor = neutral + TAYLOR_INFLATION * (money.inflation - TARGET) + TAYLOR_GAP * gap;
-    let wanted = money.rate_command.unwrap_or(taylor + peg.rate_add);
+    let wanted = money
+        .rate_fixed(year, rate_by_law)
+        .unwrap_or(taylor + peg.rate_add);
     money.policy_rate = wanted.clamp(Fixed::ZERO, MAX_RATE);
     // Money the bank creates this week (negative: withdraws), in points of weekly GDP: what a
     // growing economy holds plus the stance against the neutral rate (below the zero floor the
@@ -1446,6 +1461,7 @@ mod tests {
                 1950,
                 Fixed::ZERO,
                 Peg::default(),
+                false,
             )
         };
         let mut free = market(1_000_000);
@@ -1512,6 +1528,7 @@ mod tests {
             1950,
             Fixed::ZERO,
             Peg::default(),
+            false,
         );
         assert!(m.money.debt_home > debt, "home savers bought bonds");
         assert!(plan.from_households > Fixed::ZERO);
@@ -1540,6 +1557,7 @@ mod tests {
             1950,
             Fixed::ZERO,
             Peg::default(),
+            false,
         );
         settle_week(&mut m, &plan, 1950, (Fixed::ZERO, Fixed::ZERO));
         assert!(m.money.debt_bank > bank + Fixed::from_int(4000));
@@ -1568,6 +1586,7 @@ mod tests {
             1950,
             Fixed::ZERO,
             Peg::default(),
+            false,
         );
         assert!(m.money.debt_home < home);
         assert_eq!(m.money.debt_fx, Fixed::from_int(10_000));
@@ -1624,6 +1643,7 @@ mod tests {
             1995,
             Fixed::ZERO,
             Peg::default(),
+            false,
         );
         assert!(m.money.policy_rate > NEUTRAL_REAL + m.money.inflation);
         // The player's rate wins, and money beyond the rule shows.
@@ -1637,9 +1657,29 @@ mod tests {
             1995,
             Fixed::ZERO,
             Peg::default(),
+            false,
         );
         assert!(m.budget.beyond_rule > Fixed::ZERO);
         assert_eq!(m.money.policy_rate, Fixed::ZERO);
+    }
+
+    #[test]
+    fn an_autonomous_bank_sets_its_own_rate_by_law() {
+        let mut m = market(52_000);
+        m.money.rate_command = Some(pct(300));
+        // Off, the government's rate holds whoever the bank answers to.
+        for bank in [CentralBank::Autonomous, CentralBank::Subordinate] {
+            m.money.bank = bank;
+            assert_eq!(m.money.rate_fixed(1930, false), Some(pct(300)));
+        }
+        // By law, only while the bank answers to the treasury; the choice is kept.
+        assert_eq!(m.money.rate_fixed(1930, true), Some(pct(300)));
+        m.money.bank = CentralBank::Autonomous;
+        assert_eq!(m.money.rate_fixed(1930, true), None);
+        assert_eq!(m.money.rate_command, Some(pct(300)));
+        m.money.bank = CentralBank::Historical;
+        assert_eq!(m.money.rate_fixed(AUTONOMY_YEAR - 1, true), Some(pct(300)));
+        assert_eq!(m.money.rate_fixed(AUTONOMY_YEAR, true), None);
     }
 
     #[test]
@@ -1710,6 +1750,7 @@ mod tests {
             1950,
             Fixed::ZERO,
             Peg::default(),
+            false,
         );
         assert_eq!(m.budget.issued, Fixed::ZERO);
         assert!(m.money.credit > Fixed::ZERO, "its money went to banks");
@@ -1738,6 +1779,7 @@ mod tests {
                 1926,
                 Fixed::ZERO,
                 peg,
+                false,
             );
             settle_week(m, &plan, 1926, (Fixed::ZERO, Fixed::ZERO));
         };
@@ -1810,6 +1852,7 @@ mod tests {
                 1926,
                 Fixed::ZERO,
                 peg,
+                false,
             )
         };
         let mut start = market(52_000);

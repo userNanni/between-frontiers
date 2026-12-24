@@ -357,6 +357,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na guerra, o jogador reparte a marinha em forças-tarefa, cada uma com uma parcela de cada tipo de navio e uma missão: controlar uma zona, bloquear um inimigo, escoltar os comboios, bombardear a costa, atacar o comércio com submarinos ou ficar no porto. Mudar de zona leva semanas; os navios sem força-tarefa e a IA seguem a regra natural.",
     ),
     (
+        "folder_delegation",
+        "Cada alavanca do seu país é sua, da pasta do governo ou de quem a lei manda. Por ora vale para a pasta da Moeda: o banco central autônomo decide os juros, e a taxa que o governo tinha escolhido fica guardada. Desligada, a taxa do governo vale com qualquer banco.",
+    ),
+    (
         "force_aging",
         "Navios servem 20 anos e aviões 8; depois saem de serviço, e a IA os repõe na geração mais nova que consegue equipar.",
     ),
