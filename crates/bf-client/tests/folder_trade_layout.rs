@@ -42,6 +42,7 @@ fn open(locale: &str, user: &std::path::Path) -> Harness<'static, bf_client::App
     let ctx = h.ctx.clone();
     h.state_mut().apply(Transition::Game(save), &ctx);
     h.run_steps(4);
+    settle(&mut h);
     h
 }
 
@@ -76,6 +77,7 @@ fn click(h: &mut Harness<'_, bf_client::App>, label: &str) {
     h.run_steps(8);
     h.get_by_label(label).click();
     h.run_steps(4);
+    settle(h);
 }
 
 fn fits(h: &mut Harness<'_, bf_client::App>, what: &str, failures: &mut Vec<String>) {
@@ -118,7 +120,7 @@ fn the_trade_levers_are_taken_and_handed_back_and_the_moves_say_why() {
             "Take the folder",
             "Hand the folder back",
             ["Tariff by good", "Points by partner"],
-            "214 of 1,000",
+            "214 out of 1,000",
         ),
     ] {
         let dir = user(locale);
@@ -201,7 +203,6 @@ fn an_offer_is_read_signed_or_refused_in_the_agendas() {
             }
             fits(&mut h, &format!("{locale} embargo offer"), &mut failures);
             click(&mut h, refuse);
-            h.run_steps(20);
             if shows(&h, embargo) || !shows(&h, devalue) {
                 failures.push(format!(
                     "{locale}: refusing one offer did not leave the other"
@@ -214,7 +215,6 @@ fn an_offer_is_read_signed_or_refused_in_the_agendas() {
                 &mut failures,
             );
             click(&mut h, sign);
-            h.run_steps(20);
             if shows(&h, devalue) {
                 failures.push(format!("{locale}: the signed devaluation is still offered"));
             }

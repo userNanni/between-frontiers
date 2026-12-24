@@ -71,3 +71,5 @@
 70 BuildMonument
 71 QueueMonument
 72 ReturnLever
+73 TakeLever
+74 RefuseOffer
