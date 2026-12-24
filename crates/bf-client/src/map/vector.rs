@@ -329,7 +329,7 @@ struct Uniforms {
     size: [f32; 2],
     /// 1 when the rivers are drawn.
     rivers: u32,
-    _pad: u32,
+    tilt: f32,
 }
 
 /// The geometry on the GPU. Cheap to clone; it outlives a change of owners.
@@ -644,6 +644,7 @@ impl VectorGpu {
         encoder: &mut wgpu::CommandEncoder,
         layout: &wgpu::BindGroupLayout,
         map: &super::gpu::Uniforms,
+        sight: eframe::egui::Rect,
         size: [u32; 2],
     ) {
         if self.targets.as_ref().is_none_or(|t| t.size != size) {
@@ -656,7 +657,7 @@ impl VectorGpu {
             selected: map.selected,
             size: [size[0] as f32, size[1] as f32],
             rivers: u32::from(map.ground > 0.0),
-            _pad: 0,
+            tilt: map.tilt,
         };
         let Some(t) = &self.targets else { return };
         if self.drawn == Some(u) {
@@ -666,12 +667,9 @@ impl VectorGpu {
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&u));
         // The widest line reaches a few pixels past its border.
         let reach = 4.0 / u.zoom;
-        let seen = |c: &&Chunk| {
-            (0..2).all(|k| {
-                c.max[k] + reach >= map.view_origin[k]
-                    && c.min[k] - reach <= map.view_origin[k] + map.view_size[k]
-            })
-        };
+        let (from, to): ([f32; 2], [f32; 2]) = (sight.min.into(), sight.max.into());
+        let seen =
+            |c: &&Chunk| (0..2).all(|k| c.max[k] + reach >= from[k] && c.min[k] - reach <= to[k]);
         let mut pass = |label, view| {
             encoder
                 .begin_render_pass(&wgpu::RenderPassDescriptor {

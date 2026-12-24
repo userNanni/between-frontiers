@@ -2,8 +2,8 @@
 //! the tokens; the tile only shades them, a little darker here and lighter there.
 
 use egui::{
-    Color32, ColorImage, Context, CornerRadius, Id, Rect, Shape, TextureHandle, TextureOptions, Ui,
-    epaint::RectShape,
+    Color32, ColorImage, Context, CornerRadius, Id, Mesh, Pos2, Rect, Shape, TextureHandle,
+    TextureOptions, Ui, epaint::RectShape,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -67,6 +67,22 @@ pub fn grain_shape(ui: &Ui, rect: Rect, corner: impl Into<CornerRadius>, grain: 
     let uv = Rect::from_min_size(egui::Pos2::ZERO, rect.size() / TILE);
     let texture = grain.texture(ui.ctx());
     Shape::Rect(RectShape::filled(rect, corner, Color32::WHITE).with_texture(texture.id(), uv))
+}
+
+/// The grain over a four-sided sheet that may be turned: its corners on the screen, in order, each
+/// with where it falls on the tile, in tiles.
+pub fn grain_quad(ctx: &Context, corners: [(Pos2, Pos2); 4], grain: Grain) -> Shape {
+    let mut mesh = Mesh::with_texture(grain.texture(ctx).id());
+    for (pos, uv) in corners {
+        mesh.vertices.push(egui::epaint::Vertex {
+            pos,
+            uv,
+            color: Color32::WHITE,
+        });
+    }
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    Shape::mesh(mesh)
 }
 
 #[cfg(test)]
