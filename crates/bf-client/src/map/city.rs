@@ -246,12 +246,17 @@ pub struct Landmark {
 }
 
 impl Plan {
+    /// The landmark as it stands here; alone in open country it keeps its size.
+    fn look(&self, model: &str) -> Look {
+        landmark::fit(model, if self.open { f32::MAX } else { self.radius })
+    }
+
     /// How far south of the centre the ground of the city and of its landmarks reaches, in texels.
     pub fn south(&self) -> f32 {
         let of = |l: &Landmark| {
-            let look = landmark::look(&l.model);
+            let look = self.look(&l.model);
             let ground = if look.bridge == Bridge::None {
-                look.clear
+                look.deep
             } else {
                 0.0
             };
@@ -293,7 +298,42 @@ pub struct Shape {
 struct Stand {
     at: [f32; 2],
     turn: f32,
-    clear: f32,
+    /// Half its width and half its depth.
+    clear: [f32; 2],
+    height: f32,
+}
+
+/// How far north the top of a thing one unit tall shows, seen up close.
+const LEAN: f32 = 0.72;
+
+impl Stand {
+    /// Whether `p` is on its ground.
+    fn holds(&self, p: [f32; 2]) -> bool {
+        let [x, y] = [0, 1].map(|i| (p[i] - self.at[i]) / self.clear[i]);
+        x * x + y * y < 1.0
+    }
+
+    /// How far its ground reaches from its middle towards `way`, a vector of length one.
+    fn reach(&self, way: [f32; 2]) -> f32 {
+        1.0 / (way[0] / self.clear[0]).hypot(way[1] / self.clear[1])
+    }
+
+    /// Whether the top of this one shows over the foot of `other`, north of it.
+    fn covers(&self, other: &Self) -> bool {
+        let north = self.at[1] - other.at[1];
+        // Its top is narrow, the foot of the other as wide as its ground.
+        (self.at[0] - other.at[0]).abs() < other.clear[0] + 0.05
+            && north > 0.0
+            && north - self.height * LEAN < other.clear[1]
+    }
+
+    /// Whether the two stand clear of each other, their grounds and what is seen of them.
+    fn apart(&self, other: &Self) -> bool {
+        let d = [other.at[0] - self.at[0], other.at[1] - self.at[1]];
+        let l = d[0].hypot(d[1]).max(1e-6);
+        let way = d.map(|v| v / l);
+        l >= self.reach(way) + other.reach(way) && !self.covers(other) && !other.covers(self)
+    }
 }
 
 /// The least a bridge turns away from north and south, in radians.
@@ -306,7 +346,8 @@ fn stand(plan: &Plan, l: &Landmark, look: &Look, site: &dyn Site, taken: &[Stand
     let plain = Stand {
         at: from_centre(l.at[0], l.at[1]),
         turn: look.turn,
-        clear: look.clear,
+        clear: [look.clear, look.deep],
+        height: look.height,
     };
     // Outwards ring by ring: the first spot that serves is the nearest.
     let spots = (0..60).flat_map(|r| {
@@ -345,20 +386,30 @@ fn stand(plan: &Plan, l: &Landmark, look: &Look, site: &dyn Site, taken: &[Stand
                 return Stand {
                     at: from_centre(on[0], on[1]),
                     turn,
-                    clear: look.clear,
+                    ..plain
                 };
             }
         }
         return plain;
     }
+    // A river is seen only from near by, so a wide ground looks for it from many points.
     let dry = |x: f32, y: f32| {
-        site.river(x, y).0 > look.clear
-            && taken
-                .iter()
-                .all(|t| dist(from_centre(x, y), t.at) >= look.clear + t.clear)
+        let here = Stand {
+            at: from_centre(x, y),
+            ..plain
+        };
+        site.river(x, y).0 > look.deep.min(0.36)
+            && taken.iter().all(|t| here.apart(t))
             && (0..8).all(|i| {
-                let t = i as f32 / 8.0 * TAU;
-                !site.water(x + t.cos() * look.clear, y + t.sin() * look.clear)
+                // A creek between two of these points does not count, and the Empire State may
+                // stay by Manhattan.
+                let (s, c) = (i as f32 / 8.0 * TAU).sin_cos();
+                !site.water(x + c * look.clear, y + s * look.deep)
+            })
+            && (0..12).all(|i| {
+                let (s, c) = (i as f32 / 12.0 * TAU).sin_cos();
+                let at = |k: f32| site.river(x + c * look.clear * k, y + s * look.deep * k).0;
+                at(0.85) > 0.04 && at(0.6) > (look.deep * 0.4).min(0.36)
             })
     };
     spots
@@ -782,6 +833,72 @@ pub fn build(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     out
 }
 
+/// Half the width a river takes on so far from a bridge that crosses it: a line on the map
+/// elsewhere, it would be lost under so great a bridge.
+fn breadth(from_bridge: f32) -> f32 {
+    let k = (1.0 - from_bridge / 1.1).clamp(0.0, 1.0);
+    0.15 * k * k * (3.0 - 2.0 * k)
+}
+
+/// Where the bridges over rivers of a city stand.
+fn river_bridges(plan: &Plan, site: &dyn Site) -> Vec<[f32; 2]> {
+    let looks = plan.landmarks.iter().map(|l| (l, landmark::look(&l.model)));
+    looks
+        .filter(|(_, look)| look.bridge == Bridge::River)
+        .map(|(l, look)| stand(plan, l, &look, site, &[]).at)
+        .collect()
+}
+
+/// The broad water under a bridge at `at`, both ways along its river, with its banks.
+fn broad_water(plan: &Plan, at: [f32; 2], site: &dyn Site) -> Vec<([[f32; 2]; 4], Rgb)> {
+    const STEP: f32 = 0.05;
+    let river = |p: [f32; 2]| site.river(p[0] + plan.at[0], p[1] + plan.at[1]);
+    // The way of the river here: along which a step stays nearest to it.
+    let start = (0..24)
+        .map(|i| (i as f32 / 24.0 * PI).sin_cos())
+        .map(|(s, c)| [c, s])
+        .min_by(|a, b| {
+            let off = |w: &[f32; 2]| {
+                let to = |k: f32| river([at[0] + w[0] * k, at[1] + w[1] * k]).0;
+                to(STEP * 2.0) + to(-STEP * 2.0)
+            };
+            off(a).total_cmp(&off(b))
+        })
+        .unwrap_or([1.0, 0.0]);
+    let (mut banks, mut water) = (Vec::new(), Vec::new());
+    for side in [1.0, -1.0] {
+        let (mut p, mut way) = (at, start.map(|v| v * side));
+        let edges = |p: [f32; 2], way: [f32; 2], more: f32| {
+            let half = breadth(dist(p, at));
+            let half = if half > 0.0 { half + more } else { 0.0 };
+            [half, -half].map(|h| [p[0] - way[1] * h, p[1] + way[0] * h])
+        };
+        while dist(p, at) < 1.1 && banks.len() < 200 {
+            let ahead = [p[0] + way[0] * STEP, p[1] + way[1] * STEP];
+            let (d, back) = river(ahead);
+            if d > STEP * 2.0 {
+                break;
+            }
+            let next = [ahead[0] + back[0], ahead[1] + back[1]];
+            let l = dist(p, next).max(1e-6);
+            // Turning little by little, so that the banks do not cross at a bend.
+            let turn = [0, 1].map(|i| way[i] + (next[i] - p[i]) / l);
+            let l = turn[0].hypot(turn[1]).max(1e-6);
+            let new = turn.map(|v| v / l);
+            for (more, color, out) in [
+                (0.025, [0.50, 0.46, 0.40], &mut banks),
+                (0.0, [0.150, 0.290, 0.385], &mut water),
+            ] {
+                let ([a, b], [d, c]) = (edges(p, way, more), edges(next, new, more));
+                out.push(([a, d, c, b], color));
+            }
+            (p, way) = (next, new);
+        }
+    }
+    banks.extend(water);
+    banks
+}
+
 fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     let style = style(&plan.state, plan.lon_lat[0], plan.lon_lat[1]);
     let seed = plan
@@ -806,8 +923,11 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
         ]
     };
     let polar = |t: f32, r: f32| bend(t.cos() * r, t.sin() * r);
+    let bridges = river_bridges(plan, site);
     let wet = |p: [f32; 2], bank: f32| {
         let (x, y) = (p[0] + plan.at[0], p[1] + plan.at[1]);
+        let broad = bridges.iter().map(|&b| breadth(dist(b, p)));
+        let bank = bank + broad.fold(0.0, f32::max);
         site.water(x, y) || site.river(x, y).0 < bank
     };
 
@@ -862,23 +982,33 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     let mut taken: Vec<Stand> = Vec::new();
     let mut marks = Vec::new();
     for l in &plan.landmarks {
-        let look = landmark::look(&l.model);
+        let look = plan.look(&l.model);
         let s = stand(plan, l, &look, site, &taken);
         marks.push((l.model.clone(), s.at));
         if look.bridge == Bridge::None {
-            let ring = |i: usize| {
-                let t = i as f32 / 16.0 * TAU;
-                [s.at[0] + t.cos() * s.clear, s.at[1] + t.sin() * s.clear]
+            let color = if l.stage == Stage::Done {
+                look.ground
+            } else {
+                landmark::EARTH
             };
-            for i in 0..8 {
-                lot(
-                    [s.at, ring(2 * i), ring(2 * i + 1), ring(2 * i + 2)],
-                    if l.stage == Stage::Done {
-                        look.ground
-                    } else {
-                        landmark::EARTH
-                    },
-                );
+            // Paved in rings, so that it reads as a square and not as a gap among the houses.
+            let shades = [(1.0, 0.86), (0.93, 1.0), (0.70, 0.93), (0.65, 1.0)];
+            for (k, shade) in shades {
+                let ring = |i: usize| {
+                    let (sin, cos) = (i as f32 / 32.0 * TAU).sin_cos();
+                    let [w, d] = s.clear.map(|c| c * k);
+                    [s.at[0] + cos * w, s.at[1] + sin * d]
+                };
+                for i in 0..16 {
+                    lot(
+                        [s.at, ring(2 * i), ring(2 * i + 1), ring(2 * i + 2)],
+                        color.map(|v| v * shade),
+                    );
+                }
+            }
+        } else if look.bridge == Bridge::River {
+            for (k, c) in broad_water(plan, s.at, site) {
+                lot(k, c);
             }
         }
         landmark::raise(&mut b, &l.model, &look, models, (s.at, s.turn), l.stage);
@@ -888,6 +1018,7 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
                 let l = look.height * k;
                 taken.push(Stand {
                     at: [s.at[0] - s.turn.sin() * l, s.at[1] + s.turn.cos() * l],
+                    height: 0.0,
                     ..s
                 });
             }
@@ -944,7 +1075,7 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
                     && !wet(mid, bank * 1.5)
                     && !taken
                         .iter()
-                        .any(|s| k.iter().chain([&mid]).any(|&p| dist(p, s.at) < s.clear))
+                        .any(|s| k.iter().chain([&mid]).any(|&p| s.holds(p)))
             };
             if !free(&k, 0.13) {
                 // What is left of the block beside the water or a landmark, a house to each part.
@@ -1379,15 +1510,41 @@ mod tests {
             panic!("{:?}", shape.marks)
         };
         let ground = |m: &str| landmark::look(m).clear * UNIT;
-        let apart = ground("eiffel_tower") + ground("arc_de_triomphe");
+        // The arch stands south of the tower, whose top leans the other way.
+        let wide = ground("eiffel_tower") + ground("arc_de_triomphe");
         assert!(
             dist(*a, [1.0, 0.0]) < 1e-3,
             "the first keeps its place: {a:?}"
         );
         assert!(
-            (apart - 1e-3..apart + 0.2).contains(&dist(*a, *b)),
+            (0.75 * wide..wide + 0.2).contains(&dist(*a, *b)),
             "{a:?} {b:?}"
         );
+    }
+
+    #[test]
+    fn the_top_of_a_tower_does_not_cross_what_stands_behind_it() {
+        let at = |y: f32, model: &str| {
+            let look = landmark::look(model);
+            Stand {
+                at: [0.0, y],
+                turn: 0.0,
+                clear: [look.clear, look.deep],
+                height: look.height,
+            }
+        };
+        let arch = at(0.0, "arc_de_triomphe");
+        assert!(!at(1.0, "eiffel_tower").apart(&arch));
+        assert!(at(1.5, "eiffel_tower").apart(&arch));
+        // The other way about the arch is low, and the two may be nearer.
+        assert!(at(-1.0, "eiffel_tower").apart(&arch));
+    }
+
+    #[test]
+    fn a_wide_landmark_is_smaller_in_a_small_city() {
+        let clear = |radius: f32| landmark::fit("colosseum", radius).clear;
+        assert!(clear(1.0) < 0.6 && clear(1.0) < clear(1.3));
+        assert_eq!(clear(2.0), landmark::look("colosseum").clear);
     }
 
     /// Water from x = 101 to so far east.

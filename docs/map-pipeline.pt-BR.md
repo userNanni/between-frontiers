@@ -789,6 +789,12 @@ próximo; ponte vai para cima do rio mais próximo, atravessada. A altura é de 
 Entre dois marcos vizinhos, o que vem antes no arquivo fica no lugar e o outro se afasta: por isso a
 Estátua da Liberdade não some sob o Empire State. O clique acha o marco onde o desenho o pôs.
 
+O chão livre em volta do marco tem a largura e a profundidade dele (`clear` e `deep` em `landmark.rs`),
+não um círculo. O afastamento também conta a altura: o que é alto se inclina para o norte na tela, e a
+ponta da Torre Eiffel não pode cruzar o Arco do Triunfo. Marco largo encolhe em cidade pequena, até 60 %
+do tamanho, para não esconder a cidade: é o caso do Coliseu na Roma de 1925. Sob uma ponte, o rio se
+alarga no desenho; no resto do mapa ele é um fio, e a ponte pareceria estar em terra.
+
 De antes de 1925 há onze: Torre Eiffel, Tower Bridge, Taj Mahal, Estátua da Liberdade, Coliseu, Pirâmides
 de Gizé, Arco do Triunfo, Catedral de São Basílio, Big Ben, Portão de Brandemburgo e Templo do Céu.
 

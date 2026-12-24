@@ -47,8 +47,10 @@ pub use bf_sim::monuments::Origin;
 pub struct Look {
     /// In the units of a city (`city::UNIT`): far taller than life, as the houses are.
     pub height: f32,
-    /// Radius of the ground kept free around it.
+    /// Half the width, east to west, of the ground kept free around it.
     pub clear: f32,
+    /// Half its depth, north to south.
+    pub deep: f32,
     pub ground: Rgb,
     /// A quarter view shows more than the front of a tower.
     pub turn: f32,
@@ -76,7 +78,7 @@ pub fn look(model: &str) -> Look {
         "eiffel_tower" => (1.60, 0.46, LAWN, 0.24, Bridge::None),
         "tokyo_tower" => (1.70, 0.42, LAWN, -0.26, Bridge::None),
         "taj_mahal" => (1.00, 0.78, LAWN, 0.0, Bridge::None),
-        "tower_bridge" => (0.72, 0.42, PLAZA, 0.0, Bridge::River),
+        "tower_bridge" => (0.60, 0.42, PLAZA, 0.0, Bridge::River),
         "statue_of_liberty" => (1.35, 0.52, LAWN, 0.0, Bridge::None),
         "colosseum" => (0.40, 0.84, PLAZA, 0.0, Bridge::None),
         "giza_pyramids" => (0.52, 1.04, SAND, 0.0, Bridge::None),
@@ -106,13 +108,38 @@ pub fn look(model: &str) -> Look {
         "burj_khalifa" => (2.10, 0.42, SAND, 0.0, Bridge::None),
         _ => (0.60, 0.24, PLAZA, 0.0, Bridge::None),
     };
+    // Long and narrow, or drawn flat: a round square would lie empty before them.
+    let deep = match model {
+        "brandenburg_gate" => 0.30,
+        "temple_of_heaven" => 0.70,
+        "colosseum" => 0.62,
+        "giza_pyramids" => 0.72,
+        "arc_de_triomphe" => 0.30,
+        "palace_of_soviets" => 0.62,
+        "moscow_university" | "great_hall" => 0.44,
+        _ => clear,
+    };
     Look {
         height,
         clear,
+        deep,
         ground,
         turn,
         bridge,
     }
+}
+
+/// The landmark as it stands in a city of this radius: a wide one is drawn smaller in a small city,
+/// or it would hide it.
+pub fn fit(model: &str, radius: f32) -> Look {
+    let mut look = look(model);
+    if look.bridge == Bridge::None {
+        let k = (0.55 * radius / look.clear).clamp(0.6, 1.0);
+        look.height *= k;
+        look.clear *= k;
+        look.deep *= k;
+    }
+    look
 }
 
 /// Triangles one unit tall, the base on the origin, each of one colour.
