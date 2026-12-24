@@ -29,6 +29,7 @@ use egui::{RichText, Sense, Ui, vec2};
 
 use crate::fronts_view::{DivisionRow, FrontRow, FrontsView};
 use crate::keys;
+use crate::screens::map_pick::{Purpose, Request};
 use crate::text::{country_name, with_article};
 use crate::war_view::WarView;
 use crate::world::World;
@@ -38,14 +39,14 @@ const ROW: f32 = 26.0;
 /// Most lines of divisions shown before the list scrolls.
 const LIST_HEIGHT: f32 = 320.0;
 
-/// A front being drawn: on the map (clicks on the line's states) or in the list.
+/// A front being drawn: its states come from the map (`super::map_pick`) or from the list's
+/// boxes, and it is saved here, in the list.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Draft {
     /// The front redrawn, or `None` for a new one.
     pub front: Option<u32>,
     pub enemy: String,
     pub states: BTreeSet<u16>,
-    pub on_map: bool,
 }
 
 /// An act that leaves line uncovered, waiting for its second step.
@@ -84,6 +85,10 @@ pub struct FrontsUi {
     anchor: Option<u32>,
     dragging: bool,
     pub draft: Option<Draft>,
+    /// An objective chosen on the map (the front's id and the state), waiting for its order.
+    pub objective: Option<(u32, u16)>,
+    /// A choice on the map asked for this frame.
+    pub pick: Option<Request>,
     confirm: Option<Confirm>,
     pub show: Show,
 }
@@ -149,58 +154,6 @@ fn danger(ui: &mut Ui, text: &str) {
         )
         .wrap(),
     );
-}
-
-/// The compact bar while a front is drawn on the map: the window steps aside for the map.
-pub fn drawing_bar(ui: &mut Ui, i18n: &I18n, v: &FrontsView, state: &mut FrontsUi) -> Out {
-    let mut out = Out::default();
-    let Some(d) = state.draft.clone() else {
-        return out;
-    };
-    let km: f64 = v
-        .line
-        .iter()
-        .filter(|l| d.states.contains(&l.state))
-        .map(|l| l.km)
-        .sum();
-    bf_ui_kit::heading(
-        ui,
-        &i18n.tr_args(
-            "fronts-drawing",
-            &[("enemy", arg(with_article(i18n, &d.enemy)))],
-        ),
-    );
-    bf_ui_kit::small(
-        ui,
-        &i18n.tr_args(
-            "fronts-drawing-help",
-            &[
-                ("states", Arg::Num(d.states.len() as f64)),
-                ("km", arg(i18n.int(km.round() as i64))),
-            ],
-        ),
-    );
-    if state.confirm.as_ref().is_some_and(|c| c.at == At::Draft) {
-        confirm_here(ui, i18n, state, At::Draft, &mut out);
-        return out;
-    }
-    ui.horizontal(|ui| {
-        let save = Button::primary(&i18n.tr("fronts-draw-save"))
-            .size(ButtonSize::Small)
-            .show(ui);
-        let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if save.clicked() || enter || keys::single(ui, "fronts.draw.save", 'S', save.rect) {
-            save_draft(v, state, &mut out);
-        }
-        let cancel = Button::ghost(&i18n.tr("fronts-draw-cancel"))
-            .size(ButtonSize::Small)
-            .show(ui);
-        let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
-        if cancel.clicked() || escape || keys::single(ui, "fronts.draw.cancel", 'X', cancel.rect) {
-            state.draft = None;
-        }
-    });
-    out
 }
 
 /// The second step of an act that leaves line uncovered, where it was asked.
@@ -270,8 +223,7 @@ fn save_draft(v: &FrontsView, state: &mut FrontsUi, out: &mut Out) {
         .map(|l| l.km)
         .sum();
     if km > 0.0 {
-        // The second step shows where the drawing was (the list, or the bar): keep the draft
-        // there until it is answered.
+        // The second step shows under the list: keep the draft there until it is answered.
         state.confirm = Some(Confirm {
             command,
             what: "fronts-confirm-draw",
@@ -360,8 +312,9 @@ pub fn show(
         orders(ui, i18n, w, &mut out);
     }
     fronts(ui, i18n, world, v, state, &mut out);
-    // A front drawn in the list (the keyboard's way, and the small screens').
-    if state.draft.as_ref().is_some_and(|d| !d.on_map) {
+    // The front being drawn, in a list: back from the map to be saved, or drawn there by the
+    // keyboard.
+    if state.draft.is_some() {
         draft_list(ui, i18n, world, v, state, &mut out);
     }
     bf_ui_kit::gap(ui, space::SM);
@@ -515,24 +468,31 @@ fn fronts(
                 .join(", "),
         );
         ui.horizontal_wrapped(|ui| {
-            if let Some(state) = objective(ui, i18n, world, f, &n) {
-                out.commands.push(GameCommand::SetFrontObjective {
-                    tag: v.tag.clone(),
-                    front: f.id,
-                    state,
-                });
+            match objective(ui, i18n, world, f, &n) {
+                Some(Objective::Set(to)) => {
+                    out.commands.push(GameCommand::SetFrontObjective {
+                        tag: v.tag.clone(),
+                        front: f.id,
+                        state: to,
+                    });
+                    state.objective = None;
+                }
+                Some(Objective::OnMap) => {
+                    state.pick = Some(Request::states(Purpose::FrontObjective(f.id), f.objective));
+                }
+                None => {}
             }
-            let draft = |on_map: bool| Draft {
-                front: Some(f.id),
-                enemy: f.enemy.clone(),
-                states: f.states.iter().copied().collect(),
-                on_map,
-            };
             let b = Button::secondary(&i18n.tr("fronts-draw-map"))
                 .size(ButtonSize::Small)
                 .show(ui);
             if b.clicked() || keys::item(ui, 'D', format!("fronts.draw.{}", f.id), &n, b.rect) {
-                state.draft = Some(draft(true));
+                state.pick = Some(Request::states(
+                    Purpose::FrontStates {
+                        front: Some(f.id),
+                        enemy: f.enemy.clone(),
+                    },
+                    f.states.iter().copied(),
+                ));
             }
             let b = Button::secondary(&i18n.tr("fronts-select-front"))
                 .size(ButtonSize::Small)
@@ -547,7 +507,11 @@ fn fronts(
             }
             let (edit, delete) = more(ui, i18n, f.id, &n);
             if edit {
-                state.draft = Some(draft(false));
+                state.draft = Some(Draft {
+                    front: Some(f.id),
+                    enemy: f.enemy.clone(),
+                    states: f.states.iter().copied().collect(),
+                });
             }
             if delete {
                 state.confirm = Some(Confirm {
@@ -561,6 +525,7 @@ fn fronts(
                 });
             }
         });
+        objective_chosen(ui, i18n, world, v, f, state, out);
         confirm_here(ui, i18n, state, At::Front(f.id), out);
         bf_ui_kit::gap(ui, space::SM);
     }
@@ -581,12 +546,10 @@ fn fronts(
                     b.rect,
                 )
             {
-                state.draft = Some(Draft {
+                state.pick = Some(Request::new(Purpose::FrontStates {
                     front: None,
                     enemy: e.clone(),
-                    states: BTreeSet::new(),
-                    on_map: true,
-                });
+                }));
             }
         }
     });
@@ -633,15 +596,73 @@ fn more(ui: &mut Ui, i18n: &I18n, front: u32, n: &str) -> (bool, bool) {
     (edit, delete)
 }
 
-/// The front's objective: the button opens the list of the enemy states next to it, and the key
-/// goes to the next one. `Some` when another was chosen (`Some(None)`: no objective).
+/// What was asked of a front's objective.
+enum Objective {
+    /// Another one from the list, or none.
+    Set(Option<u16>),
+    /// To choose it on the map.
+    OnMap,
+}
+
+/// An objective chosen on the map, under its front, waiting for the order.
+fn objective_chosen(
+    ui: &mut Ui,
+    i18n: &I18n,
+    world: Option<&World>,
+    v: &FrontsView,
+    f: &FrontRow,
+    state: &mut FrontsUi,
+    out: &mut Out,
+) {
+    let Some((_, to)) = state.objective.filter(|(id, _)| *id == f.id) else {
+        return;
+    };
+    // One question at a time: a second step waiting for its answer comes first.
+    if state.confirm.is_some() {
+        return;
+    }
+    // The line moved, or it is the objective already: nothing left to order.
+    if !f.targets.contains(&to) || f.objective == Some(to) {
+        state.objective = None;
+        return;
+    }
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr_args(
+            "fronts-objective-chosen",
+            &[("state", arg(state_name(i18n, world, to)))],
+        ),
+    );
+    ui.horizontal(|ui| {
+        let set = Button::primary(&i18n.tr("fronts-objective-set"))
+            .size(ButtonSize::Small)
+            .show(ui);
+        if set.clicked() || keys::single(ui, "fronts.objective.set", 'Y', set.rect) {
+            out.commands.push(GameCommand::SetFrontObjective {
+                tag: v.tag.clone(),
+                front: f.id,
+                state: Some(to),
+            });
+            state.objective = None;
+        }
+        let drop = Button::ghost(&i18n.tr("fronts-draw-cancel"))
+            .size(ButtonSize::Small)
+            .show(ui);
+        if drop.clicked() || keys::single(ui, "fronts.objective.drop", 'N', drop.rect) {
+            state.objective = None;
+        }
+    });
+}
+
+/// The front's objective: the button opens the list of the enemy states next to it, with the
+/// way to choose it on the map on top, and the key goes to the next one.
 fn objective(
     ui: &mut Ui,
     i18n: &I18n,
     world: Option<&World>,
     f: &FrontRow,
     n: &str,
-) -> Option<Option<u16>> {
+) -> Option<Objective> {
     let name = |s: Option<u16>| {
         s.map_or_else(
             || i18n.tr("fronts-objective-none"),
@@ -660,13 +681,31 @@ fn objective(
         let at = f
             .objective
             .and_then(|o| f.targets.iter().position(|t| *t == o));
-        return Some(f.targets.get(at.map_or(0, |k| k + 1)).copied());
+        return Some(Objective::Set(
+            f.targets.get(at.map_or(0, |k| k + 1)).copied(),
+        ));
+    }
+    let on_map = keys::item_beside(
+        ui,
+        'Q',
+        format!("fronts.objective.map.{}", f.id),
+        n,
+        b.rect,
+        keys::Side::Right,
+    );
+    if on_map {
+        return Some(Objective::OnMap);
     }
     let mut chosen = None;
     egui::Popup::menu(&b).show(|ui| {
         egui::ScrollArea::vertical()
             .max_height(LIST_HEIGHT)
             .show(ui, |ui| {
+                let label = i18n.tr("pick-on-map");
+                let on_map = Button::ghost(&label).size(ButtonSize::Small);
+                if on_map.show(ui).clicked() {
+                    chosen = Some(Objective::OnMap);
+                }
                 for option in std::iter::once(None).chain(f.targets.iter().copied().map(Some)) {
                     let label = name(option);
                     let entry = if option == f.objective {
@@ -675,7 +714,7 @@ fn objective(
                         Button::ghost(&label)
                     };
                     if entry.size(ButtonSize::Small).show(ui).clicked() && option != f.objective {
-                        chosen = Some(option);
+                        chosen = Some(Objective::Set(option));
                     }
                 }
             });
@@ -745,8 +784,15 @@ fn draft_list(
             d.states.remove(&l.state);
         }
     }
+    let (front, enemy, states) = (d.front, d.enemy.clone(), d.states.clone());
     state.draft = Some(d);
     ui.horizontal(|ui| {
+        if super::map_pick::button(ui, i18n, "front.draft", "0") {
+            state.pick = Some(Request::states(
+                Purpose::FrontStates { front, enemy },
+                states,
+            ));
+        }
         let save = Button::primary(&i18n.tr("fronts-draw-save"))
             .size(ButtonSize::Small)
             .show(ui);

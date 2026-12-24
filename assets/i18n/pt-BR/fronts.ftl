@@ -42,6 +42,8 @@ fronts-orders-apart-hold = Ordem geral: segurar. { $n } de { $m } { $count ->
 fronts-exception = exceção
 fronts-objective = Objetivo: { $state }
 fronts-objective-none = nenhum
+fronts-objective-chosen = Objetivo escolhido no mapa: { $state }
+fronts-objective-set = Fixar o objetivo
 fronts-draw-map = Desenhar no mapa
 fronts-draw-list = Editar os estados
 fronts-select-front = Selecionar as divisões
@@ -52,7 +54,7 @@ fronts-drawing = Desenhando a frente contra { ART($enemy) }
 fronts-drawing-help = Clique nos estados da linha, no mapa, para pôr ou tirar. { $states ->
     [1] 1 estado
    *[other] { $states } estados
-}, { $km } km de linha. Enter salva, Escape cancela.
+}, { $km } km de linha. Enter conclui, Escape cancela.
 fronts-draw-save = Salvar a frente
 fronts-draw-cancel = Cancelar
 fronts-line-state = { $state } · { $km } km · contra { ART($enemies) }

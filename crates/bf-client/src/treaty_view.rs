@@ -55,6 +55,17 @@ pub enum Likely {
     Refuse(Option<ValueTerm>),
 }
 
+/// PG1 (`Switches::payment_within_cash`): what a country that pays can pay at sight, for a payment
+/// clause; there is none between countries at war with each other, where the limit does not hold.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AtSightNote {
+    pub payer: String,
+    pub cash: f64,
+    pub credit: f64,
+    /// What this clause asks beyond the limit, once the payments before it are paid.
+    pub over: Fixed,
+}
+
 /// What the table says of one clause of a draft.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ClauseNote {
@@ -64,6 +75,11 @@ pub struct ClauseNote {
     pub limits: Vec<&'static str>,
     /// Recognition forbids it: the giver and the receiver do not recognise each other.
     pub unrecognised: bool,
+    /// Who pays it at sight, and how far each can.
+    pub at_sight: Vec<AtSightNote>,
+    /// What of the payment would have to be a debt for every payer to be within its limit. The
+    /// treaty splits both clauses equally among the payers, so the shortest one sets it.
+    pub to_debt: Fixed,
 }
 
 /// A proposal weighed for the player: the draft on the table, or one the player received.
@@ -101,6 +117,12 @@ pub struct MemberPart {
 }
 
 impl Weighed {
+    /// PG1: a treasury cannot pay at sight what the proposal asks of it, and it is not signed.
+    pub fn unpaid(&self) -> bool {
+        let over = |n: &ClauseNote| n.at_sight.iter().any(|a| a.over > Fixed::ZERO);
+        self.notes.iter().any(over)
+    }
+
     /// Why the draft cannot go: a clause outside its limits or forbidden by recognition, or the
     /// cooldown of an identical refusal (the key in `treaties.ftl`).
     pub fn refusal(&self) -> Option<&'static str> {
@@ -110,6 +132,8 @@ impl Weighed {
             Some("table-refusal-recognition")
         } else if self.notes.iter().any(|n| !n.limits.is_empty()) {
             Some("table-refusal-limits")
+        } else if self.unpaid() {
+            Some("table-refusal-at-sight")
         } else if self.blocked.is_some() {
             Some("table-refusal-cooldown")
         } else {
@@ -158,6 +182,30 @@ pub fn weigh(
     {
         if let Some(note) = notes.get_mut(ci) {
             note.unrecognised = true;
+        }
+    }
+    if cat.within_cash {
+        for t in proposal.side_a.iter().chain(&proposal.side_b) {
+            let limit = treaty_table::at_sight(world, t);
+            let mut left = limit.total();
+            for (ci, asked) in treaty_table::pays_at_sight(world, proposal, t) {
+                let paid = asked.min(left);
+                left -= paid;
+                if paid < asked
+                    && let ClauseKind::Payment { amount } = &proposal.clauses[ci].kind
+                {
+                    // A hair more, so that the split's rounding does not pass the limit again.
+                    let fits = amount.mul_div(paid, asked) - Fixed::from_raw(1);
+                    let rest = *amount - fits.max(Fixed::ZERO);
+                    notes[ci].to_debt = notes[ci].to_debt.max(rest);
+                }
+                notes[ci].at_sight.push(AtSightNote {
+                    payer: t.clone(),
+                    cash: limit.cash.to_f64_lossy(),
+                    credit: limit.credit.to_f64_lossy(),
+                    over: asked - paid,
+                });
+            }
         }
     }
     let likely = (sending && n > 0).then(|| {

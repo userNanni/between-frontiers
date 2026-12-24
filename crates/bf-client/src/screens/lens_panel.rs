@@ -85,7 +85,8 @@ fn ties_lens(i: usize) -> Lens {
 
 fn family(lens: Lens) -> Family {
     match lens {
-        Lens::Political => Family::Political,
+        // Choosing on the map is a moment of the political map, not a mode of its own.
+        Lens::Political | Lens::Pick => Family::Political,
         Lens::Resource(_) => Family::Resources,
         Lens::Climate => Family::Climate,
         Lens::Farm(_) => Family::Farms,
@@ -594,7 +595,7 @@ pub fn show(
         let top = ui.cursor().top();
         legend(&mut ui, i18n, current, world);
         let used = ui.min_rect().bottom() - top;
-        let used = if current == Lens::Political {
+        let used = if matches!(current, Lens::Political | Lens::Pick) {
             0.0
         } else {
             used
@@ -646,7 +647,7 @@ fn ramp(ui: &mut Ui, from: [u8; 4], to: [u8; 4], low: &str, high: &str) {
 }
 
 fn legend(ui: &mut Ui, i18n: &I18n, current: Lens, world: &World) {
-    if current == Lens::Political {
+    if matches!(current, Lens::Political | Lens::Pick) {
         return;
     }
     if current == Lens::Sea {
@@ -742,6 +743,7 @@ fn legend(ui: &mut Ui, i18n: &I18n, current: Lens, world: &World) {
             }
         }
         Lens::Political
+        | Lens::Pick
         | Lens::Local(_)
         | Lens::Sea
         | Lens::Influence { .. }
@@ -836,6 +838,11 @@ pub fn tooltip_line(
 ) -> Option<String> {
     match lens {
         Lens::Political | Lens::Sea => None,
+        Lens::Pick => {
+            let id = world.states.get(state)?.def.id;
+            let valid = world.live_pick.as_ref()?.valid.contains(&id);
+            (!valid).then(|| i18n.tr("pick-tip-invalid"))
+        }
         Lens::Influence { issue, on } => influence_tip(i18n, world, state, issue, on),
         Lens::Blocs(kind) => blocs_tip(i18n, world, state, kind),
         Lens::War => war_tip(i18n, world, state),

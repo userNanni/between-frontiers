@@ -184,23 +184,6 @@ pub fn show(
     place: &mut crate::hud::WindowPlace,
 ) -> Response {
     let mut out = Response::default();
-    // A front drawn on the map: the window steps aside for a bar, and the map takes the clicks.
-    if let Some(fv) = fronts
-        && window.fronts.draft.as_ref().is_some_and(|d| d.on_map)
-    {
-        let top = screen.top() + super::top_bar::LEFT_BOTTOM;
-        egui::Area::new(ui.make_persistent_id("fronts-drawing-bar"))
-            .fixed_pos(egui::pos2(screen.center().x - 260.0, top))
-            .show(ui.ctx(), |ui| {
-                egui::Frame::popup(ui.style()).show(ui, |ui| {
-                    ui.set_width(520.0f32.min(screen.width() - 32.0));
-                    let o = super::fronts::drawing_bar(ui, i18n, fv, &mut window.fronts);
-                    out.commands.extend(o.commands);
-                    out.gap |= o.gap;
-                });
-            });
-        return out;
-    }
     let top = screen.top() + super::top_bar::LEFT_BOTTOM;
     let size = WINDOW.min(vec2(
         screen.width() - 32.0,
