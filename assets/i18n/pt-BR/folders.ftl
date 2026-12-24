@@ -124,6 +124,7 @@ folder-motive-support = O país está em guerra, e o apoio a ela é de { $value 
 folder-motive-no-forces = O país não tem forças nem encomendas.
 folder-motive-spare = A encomenda usa { $value } do que sobra do orçamento militar no ano.
 folder-motive-rival-bomb = Um país hostil testou uma arma nuclear.
+folder-motive-powers-war = O país está em guerra com outra grande potência.
 
 folder-offer-programme = Começar um programa nuclear
 folder-offer-programme-means = O programa começa com { $share } do PIB por ano, por fora do teto militar. Na aba Forças você muda essa parcela ou encerra o programa.

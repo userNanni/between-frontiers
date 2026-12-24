@@ -252,7 +252,8 @@ mantém a tela de hoje.
 - **Encomendas de janeiro:** as da IA (`war::ai_orders`), enquanto a alavanca estiver com a pasta. Com
   as pastas ligadas, elas tomam o lugar do botão "Encomendar pela ameaça" (`SetThreatOrders`). As que o
   jogador faz à mão não assumem a alavanca.
-- **Programa nuclear:** em janeiro, com `ai_nuclear`, a pasta propõe o programa que a IA começaria.
+- **Programa nuclear:** em janeiro, com `ai_nuclear`, a pasta propõe o programa que a IA começaria,
+  pelos mesmos motivos (ameaça, bomba de outro país, guerra entre grandes potências).
 - **Tela:** a faixa e a parte militar abrem a aba Forças, com as cinco últimas mudanças; a aba
   Orçamento só tem o link. O selo das encomendas fica na seção delas.
 - **Falta:** os meses de serviço, e a lei de conscrição como proposta. Esperam o `ai_mobilise` com o

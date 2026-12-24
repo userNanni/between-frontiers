@@ -98,6 +98,8 @@ pub enum Motive {
     Spare(u16),
     /// A hostile country tested a nuclear weapon.
     RivalBomb,
+    /// At war with another great power, being one.
+    PowersWar,
 }
 
 /// A move a folder made by itself.
