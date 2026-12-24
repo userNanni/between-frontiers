@@ -651,6 +651,39 @@ Com `fertility_start_1925`, outros 4 pares contra ela sozinha:
 10. Os itens 2 a 5 do critério de `fertility_start_1925` continuam passando.
 11. O mundo de 1950 sem a Índia não fica mais longe do real do que sem nenhuma das duas chaves, na mediana dos pares.
 
+**Medido em 2026-12-24: dois itens reprovam, o 5 e o 8, e a chave fica desligada.** Os números são do pior par.
+
+| Item | Resultado | |
+|---|---|---|
+| 1 | hashes iguais em 10 e em 101 anos | passa |
+| 2 | erro de 1925: 0,36 ano | passa |
+| 3 | erro de 1935: −23 % | passa |
+| 4 | erro de 1950: −0,33 ano | passa |
+| 5 | os 13 melhoram nos 4 pares; os 7 pioram até 0,03 ano em 1950, em 3 dos 4 pares | **reprova** |
+| 6 | Índia: −0,05 ano | passa |
+| 7 | fora dos 29: 0,00 ano | passa |
+| 8 | com a outra chave, 1935 cai 23 %; os 7 pioram de 0,01 a 0,26 ano em 1950 | **reprova** |
+| 9 | Japão de 1940: 4,7 milhões mais perto (83,3 sem a chave, 78,4 com ela) | passa |
+| 10 | os quatro itens continuam passando | passa |
+| 11 | 2,9 milhões mais perto, na mediana | passa |
+
+**Tamanho das duas reprovações.** Nas 8 rodadas sem chave nenhuma, o erro médio dos 7 em 1950 tem desvio de 0,04 ano, e a
+média de 4 pares só separa diferenças acima de 0,07. A do item 5 é +0,013: não se distingue do acaso. A do item 8 é
++0,177, acima do ruído, e sem o Chile cai para +0,004.
+
+**Por que o Chile.** Com as duas chaves ele vive 1,2 ano a mais em 1950 (59,9 contra 58,6; o real é 53,1). É efeito da
+regra, no país em que ela tira mais vida (15,5 anos em 1925):
+
+1. a vida mais curta de 1925 aumenta as mortes de crianças, e a fecundidade da regra passa da registrada;
+2. `fertility_start_1925` desce até a registrada subindo o costume de família pequena;
+3. o que faltava de vida some com ritmo de cinco anos, mas o costume nunca desce, e a fecundidade cai demais: 3,4 filhos
+   em 1950, contra 5,0 só com a chave da fecundidade (real 4,8);
+4. nascem menos pessoas, o PIB por pessoa de 1950 fica 24 % maior, e o padrão de vida entra na saúde.
+
+O Japão, o segundo em anos tirados (8,9), tem a mesma queda de fecundidade, menor: de 4,0 para 3,6 (real 3,6).
+
+Sozinha, a chave muda a população do mundo de 1950 em −7 milhões e o PIB de 2025 em menos de 1 %.
+
 ### Fecundidade
 
 Filhos por mulher (TFR), distribuídos pelas idades de 15 a 49 num perfil fixo (8, 23, 25, 20,
