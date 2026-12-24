@@ -722,6 +722,5 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 - **Fim da coluna no Orçamento (print 472, 1280).** A última linha da coluna esquerda some no
   esfumado, e a única barra de rolagem fica longe dela, à direita. Candidato: indicar ali que a
   página continua.
-- **Zonas comerciais no mapa (prints 495 a 498).** O brilho dourado não tem legenda nem dica: nada na
-  tela diz o que ele marca. Candidato: ao passar o mouse na cidade de uma zona, a dica mostra a parte
-  do estado no comércio e os bens que ele mais compra e vende.
+- **Zonas comerciais no mapa (print 513).** O brilho dourado não tem legenda: só a dica do mouse diz o que
+  ele marca. Candidato: a dica mostrar também os bens que a zona mais compra e vende.

@@ -90,6 +90,7 @@ fn capital_abroad_moves_money_between_funds_and_keeps_the_stakes_consistent() {
         family_hours: false,
         put_back: false,
         by_level: false,
+        tractor: false,
         cat: rules.catalogue.clone(),
         tree: rules.tree.clone(),
         wage_floor: false,
@@ -165,6 +166,7 @@ fn the_foreign_share_of_profit_leaves_for_the_owners_fund() {
     let rules = data.rules();
     let week = Week {
         by_level: false,
+        tractor: false,
         peace_dividend: false,
         annual_compound: false,
         rate_by_law: false,

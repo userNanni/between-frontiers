@@ -796,6 +796,36 @@ fn sea_legend(ui: &mut Ui, i18n: &I18n) {
     bf_ui_kit::small(ui, &i18n.tr("legend-sea-route"));
 }
 
+/// The trade zone the state is part of, while the map shows them.
+pub fn zone_tip(
+    i18n: &I18n,
+    world: &World,
+    view: &crate::map::MapView,
+    state: usize,
+) -> Option<String> {
+    let zone = view.zones.of_state(state)?;
+    let heart = zone.states[0];
+    let city = view.cities.name_of(heart).map_or_else(
+        || crate::text::state_name(i18n, &world.states[heart].def),
+        |name| {
+            match i18n.locale() {
+                bf_i18n::Locale::PtBr => &name.pt,
+                _ => &name.en,
+            }
+            .clone()
+        },
+    );
+    let share = crate::text::pct_text(i18n, i18n.decimal(zone.share * 100.0, 1));
+    Some(i18n.tr_args(
+        "tip-trade-zone",
+        &[
+            ("city", Arg::String(city)),
+            ("share", Arg::String(share)),
+            ("states", Arg::Num(zone.states.len() as f64)),
+        ],
+    ))
+}
+
 /// Extra tooltip line for the state under the pointer in the current lens.
 pub fn tooltip_line(
     i18n: &I18n,

@@ -155,7 +155,8 @@ dono): 94 chaves, 10 anos `4fb6152e…`, 101 anos `02bc5091…`. Em 2026-12-23 e
 `57746df6…`. No mesmo dia entraram `fertility_custom` com `schools_on_account` (NE1-B e SC1; decisão NE2 do dono) e
 `taxes_climb_back` (ES1; decisão ES2): 98 chaves, 10 anos `c265c272…`, 101 anos `ef0f03ee…`. Ainda em 2026-12-23
 entrou `forces_1925_minor` (decisão FM1a): 99 chaves, 10 anos `84c748c8…`, 101 anos `3beab868…`. No mesmo dia entrou `law_by_years`
-(decisão MB2): 100 chaves, 10 anos `51b5ecac…`, 101 anos `2b9ac647…`. A `last_plant_upkeep` fica fora. O
+(decisão MB2): 100 chaves, 10 anos `51b5ecac…`, 101 anos `2b9ac647…`. Em 2026-12-24 entrou `basics_by_own_goods`
+(decisão FO1): 101 chaves, 10 anos `dd5aff25…`, 101 anos `732bb55f…`. A `last_plant_upkeep` fica fora. O
 `wage_by_scarcity` segue fora: medido na CG1 e à espera do dono (`capital-goods.pt-BR.md`).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
@@ -269,6 +270,32 @@ critério escrito antes, sobre o perfil sem e com `forces_1925_minor`. O perfil 
   (+0,3 %, t +0,9) e 0,23 % menos gente (t −2,8), com 0,25 % menos nascimentos (t −3,1). O critério não olhava esse grupo em 1984,
   e por que os nascimentos caem não foi medido.
 - **Falta avaliar jogando:** o dono pediu que se veja depois se a regra deixa o jogo mais divertido.
+
+### A fome é falta de comida, combustível, roupa e casa (FO1, 2026-12-23)
+
+O dono ligou `basics_by_own_goods`: a falta de banco ou de serviço deixa de contar como fome (`population.pt-BR.md`). Medida em
+101 anos × 4 pares, com o critério escrito antes, no perfil de 98 chaves, **antes** da FM1a e da MB2:
+
+| | Sem | Com |
+|---|---:|---:|
+| Expectativa de vida de 1935, erro médio de oito países (anos) | 4,1 | 2,5 |
+| Expectativa de vida de 1950, erro médio de dez países (anos) | 4,7 | 3,6 |
+| População mundial de 1950 | | +0,3 % a +0,4 % |
+| População mundial de 2025 | | −0,5 % a +0,1 % (ruído) |
+| PIB mundial de 2025 | | +0,9 % a +1,9 % (mediana +1,3 %) |
+
+- **Custos aceitos:** o Japão de 1935, que já vivia demais no jogo, vai de 52,7 para 54,6 anos (real 48,2); as mudanças por
+  direitos do trabalho caem de 9 ou 10 para 2 no mundo; as ondas de emigrantes que seguem parentes levam 49 % menos gente.
+- **População de 2025, por país:** soma +6,7 milhões, mediana +0,007 milhão; quem mais pesa é a Alemanha (+7,8 milhões).
+- **Conferência no perfil final** (com a FM1a e a MB2; 101 anos × 4 pares, regra de decisão escrita antes de ler os pares 2 a
+  4): os cinco itens passam. O erro da expectativa de vida cai de 37 % a 41 % em 1935 e de 24 % a 25 % em 1950. A população
+  de 1950 sobe de 0,30 % a 0,36 %.
+- **População mundial de 2025 na conferência:** +1,0 %, +0,2 %, +0,2 % e −0,0 %. O jogo já tem gente demais nesse ano, e a
+  distância até os 8,2 bilhões reais muda em +89,8, +16,0, +18,8 e −3,6 milhões: mediana de +17,4 milhões, abaixo dos 47,3
+  milhões que separam as rodadas sem a regra. No par de +89,8 a diferença vem de nascimentos, sobretudo na Índia e nas
+  colônias, que trocam de sinal entre os pares; a causa disso não foi medida.
+- **PIB mundial de 2025 na conferência:** +0,4 % a +1,6 % (mediana +0,9 %). População por país: soma +14,5 milhões, mediana
+  +0,002 milhão; a Alemanha é quem mais pesa (+7,8 milhões).
 
 ### O costume da família pequena, a escola por conta e o imposto que volta (NE2 e ES2, 2026-12-23)
 

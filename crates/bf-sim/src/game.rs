@@ -336,6 +336,10 @@ pub struct GameWorld {
     /// off. Written with the economy (`ECON`).
     #[serde(default)]
     pub monuments: crate::monuments::MonumentsState,
+    /// How many farms of each country may still take up the tractor (`econ::tractor`, switch
+    /// `tractor_pace_by_gain`); empty while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub tractors: crate::econ::tractor::Tractors,
 }
 
 impl HashState for GameWorld {
@@ -584,6 +588,11 @@ impl HashState for GameWorld {
             h.section("monuments");
             self.monuments.hash_state(h);
         }
+        // Worlds without a pace for the tractor keep their hash.
+        if !self.tractors.is_empty() {
+            h.section("tractors");
+            self.tractors.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -718,6 +727,7 @@ impl GameWorld {
             family_custom: Default::default(),
             farm_land: Default::default(),
             monuments: Default::default(),
+            tractors: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2541,6 +2551,12 @@ pub struct Switches {
     /// remainder. Changes the map of 1925. Off: each country rounds on its own, and a good that
     /// every country asks a fraction of a factory for starts with none.
     pub first_levels_by_remainder: bool,
+    /// TR1 (`econ::tractor`, docs/trades-1925.pt-BR.md, "O ritmo da troca para o trator"): how
+    /// many levels of a country's grain, maize, rice and beet farms take up the tractor in a
+    /// month, by a switch or as a new level, follows the year and the price of the machine
+    /// against the land's pay, as in the US states from 1920 to 1959. The US start with 7.4 % of
+    /// theirs. Off: every farm that would earn a tenth more takes one as soon as the fund pays.
+    pub tractor_pace_by_gain: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -3373,6 +3389,7 @@ impl Switches {
         "farm_levels_put_back",
         "hand_farms_last",
         "first_levels_by_remainder",
+        "tractor_pace_by_gain",
         "farm_wage_picks_method",
         "lost_territory",
         "market_orders_trade",
@@ -3517,6 +3534,7 @@ impl Switches {
             "farm_levels_put_back" => self.farm_levels_put_back = true,
             "hand_farms_last" => self.hand_farms_last = true,
             "first_levels_by_remainder" => self.first_levels_by_remainder = true,
+            "tractor_pace_by_gain" => self.tractor_pace_by_gain = true,
             "farm_wage_picks_method" => self.farm_wage_picks_method = true,
             "own_plot_is_work" => self.own_plot_is_work = true,
             "seed_state_budget" => self.seed_state_budget = true,
@@ -3926,6 +3944,7 @@ pub fn schedule_with_diag(
         }
         s.add(crate::econ::week::Week {
             by_level: switches.switch_by_level,
+            tractor: switches.tractor_pace_by_gain,
             peace_dividend: switches.peace_dividend,
             annual_compound: switches.annual_rate_compound,
             rate_by_law: switches.folder_delegation,
@@ -4029,6 +4048,7 @@ pub fn schedule_with_diag(
             family_hours: switches.family_hours_unpaid && switches.new_level_family_hours,
             put_back: switches.farm_levels_put_back,
             by_level: switches.switch_by_level,
+            tractor: switches.tractor_pace_by_gain,
             cat: Arc::clone(&cat),
             tree: tree.clone(),
             wage_floor: switches.small_market_wage_floor,
@@ -4082,6 +4102,13 @@ pub fn schedule_with_diag(
                 b
             }
         });
+        if switches.tractor_pace_by_gain {
+            // Before the switches of the month, which spend the quotas it opens.
+            s.add(crate::econ::tractor::TractorPace {
+                cat: Arc::clone(&cat),
+                wage_floor: switches.small_market_wage_floor,
+            });
+        }
         if switches.gradual_switches {
             // Before `Yearly`, which with this on keeps the methods the plants have.
             s.add(crate::econ::yearly::MethodSwitches {
@@ -4096,6 +4123,7 @@ pub fn schedule_with_diag(
                     input_loss: switches.method_by_input_loss,
                     scarcity: switches.wage_by_scarcity,
                     by_level: switches.switch_by_level,
+                    tractor: switches.tractor_pace_by_gain,
                     family_hours: switches.family_hours_unpaid,
                     real_loss: switches.switch_by_real_loss,
                 },
@@ -4118,6 +4146,7 @@ pub fn schedule_with_diag(
             last_plant_upkeep: switches.last_plant_upkeep,
             farm_gap: switches.farm_gap_closes,
             by_level: switches.switch_by_level,
+            tractor: switches.tractor_pace_by_gain,
             family_hours: switches.family_hours_unpaid,
             real_loss: switches.switch_by_real_loss,
             taxes_climb_back: switches.taxes_climb_back,
@@ -4330,6 +4359,7 @@ fn state_rule(switches: &Switches) -> Option<crate::econ::monthly::StateRule> {
         .then_some(crate::econ::monthly::StateRule {
             fixed_methods: switches.fixed_methods,
             wage_floor: switches.small_market_wage_floor,
+            tractor: switches.tractor_pace_by_gain,
         })
 }
 

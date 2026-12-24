@@ -45,6 +45,9 @@ pub struct Inputs<'a> {
     pub farm_by_land: bool,
     /// See [`first_levels`] (`Switches::first_levels_by_remainder`).
     pub first_levels_by_remainder: bool,
+    /// The US farms with a tractor in 1925 (`Switches::tractor_pace_by_gain`,
+    /// `econ::tractor`).
+    pub us_tractors: bool,
     /// The country's jobs without the states' roof (`Switches::jobs_beyond_town_room`).
     pub full_jobs: bool,
     /// The state's goods budget split as week 1 splits it (`Switches::seed_state_split`), by
@@ -1397,6 +1400,11 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 }
             }
         }
+        // The only country whose share of 1925 was read in a source (TR1).
+        let mut tractors = (inp.us_tractors
+            && !regions[b.regions[0]].colony
+            && inp.countries[b.market].tag == "USA")
+            .then(super::tractor::Tractors1925::default);
         for (pos, &ri) in b.regions.iter().enumerate() {
             let r = &mut regions[ri];
             let size = b.sizes[pos];
@@ -1432,6 +1440,19 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                     p.levels = (Fixed::from_int(p.levels) * k).to_int_floor();
                 }
                 r.plants.retain(|p| p.levels > 0);
+                jobs = [0; P];
+                for p in &r.plants {
+                    for (pi, n) in &cat.buildings[p.kind as usize].methods[p.method as usize].jobs {
+                        jobs[*pi as usize] += *n * p.levels;
+                    }
+                }
+                people = jobs
+                    .iter()
+                    .map(|w| (Fixed::from_int(*w) / WORKER_SHARE).to_int_floor())
+                    .collect();
+            }
+            if let Some(tractors) = &mut tractors {
+                tractors.place(cat, r);
                 jobs = [0; P];
                 for p in &r.plants {
                     for (pi, n) in &cat.buildings[p.kind as usize].methods[p.method as usize].jobs {

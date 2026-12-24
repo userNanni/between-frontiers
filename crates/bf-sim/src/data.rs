@@ -2735,6 +2735,7 @@ impl GameData {
                 farm_seed: self.switches.farm_productivity_seed || self.switches.farm_by_land,
                 farm_by_land: self.switches.farm_by_land,
                 first_levels_by_remainder: self.switches.first_levels_by_remainder,
+                us_tractors: self.switches.tractor_pace_by_gain,
                 full_jobs: self.switches.jobs_beyond_town_room,
                 state_split,
             },
