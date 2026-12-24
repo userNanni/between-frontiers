@@ -188,6 +188,13 @@
     // with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     // part vanishes that month.
     claim_fades: false,
+    // The threat (docs/relations.pt-BR.md, "Ameaça"): a rival's power counts by its hostility, whole
+    // from `threat_whole` (relations.ron), so a country nobody calls an enemy weighs little. Off:
+    // every hostility counts in full.
+    threat_by_hostility: false,
+    // The threat (docs/relations.pt-BR.md, "Ameaça"): the power is read per million of the world's,
+    // with no least of one. Off: per mille, and a small country's threat moves by whole steps.
+    threat_fine_power: false,
     // RV3, step 1 (docs/treaties.pt-BR.md, "A terra na mesa"), with negotiation: in peace the AI
     // signs no treaty that gives away its land or renounces its claim, whatever it is paid. Off: the
     // account values both at nothing, and any payment buys them.

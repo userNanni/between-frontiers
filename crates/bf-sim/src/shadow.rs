@@ -392,6 +392,12 @@ fn month(
             .find(|x| x.country == c)
             .map_or(0, |x| x.threat)
     };
+    let threat_power = |c: u16| -> i128 {
+        rel.countries
+            .iter()
+            .find(|x| x.country == c)
+            .map_or(0, |x| x.threat_power)
+    };
     let great = |c: u16| cinc[usize::from(c)] >= s.relations.rules.great_power;
     let reach = |a: u16, b: u16| -> u32 {
         if rel.near.contains(&(a.min(b), a.max(b))) || (great(a) && great(b)) {
@@ -497,9 +503,15 @@ fn month(
                 continue;
             }
             // The threat from the others: the whole threat less what `b` adds.
-            let from_b = u64::from(h.max(0) as u32) * u64::from(reach(a, b)) / 1000
-                * u64::from(cinc[usize::from(b)])
-                / u64::from(cinc[usize::from(a)].max(1));
+            let rules = &s.relations.rules;
+            let from_b = if rules.threat_by_hostility || rules.threat_fine_power {
+                let part = rules.threat_part(h, reach(a, b), threat_power(b));
+                u64::from(rules.threat_over(part, threat_power(a)))
+            } else {
+                u64::from(h.max(0) as u32) * u64::from(reach(a, b)) / 1000
+                    * u64::from(cinc[usize::from(b)])
+                    / u64::from(cinc[usize::from(a)].max(1))
+            };
             if u64::from(threat(a)).saturating_sub(from_b) > u64::from(r.threat_max) {
                 barred(Step::BarredThreat, ratio, 0);
                 continue;

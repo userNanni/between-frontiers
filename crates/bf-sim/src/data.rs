@@ -2548,7 +2548,9 @@ impl GameData {
     /// [`Self::relations_setup`] from the start's world `start` (its owners and countries; the
     /// seed's split of the state's budget does not move them).
     fn relations_setup_with(&self, start: &GameWorld) -> Option<crate::relations::RelationsSetup> {
-        let rules = self.relations.clone()?;
+        let mut rules = self.relations.clone()?;
+        rules.threat_by_hostility = self.switches.threat_by_hostility;
+        rules.threat_fine_power = self.switches.threat_fine_power;
         let cat = &self.catalogue;
         Some(crate::relations::RelationsSetup {
             rules,

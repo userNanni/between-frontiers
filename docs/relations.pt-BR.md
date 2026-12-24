@@ -206,6 +206,21 @@ Por país, por mil do próprio poder: a soma, sobre os outros, de hostilidade ×
 alcança, sobre o CINC próprio. Alcança inteiro o vizinho e quem tem ogivas; de quem não é vizinho,
 300 por mil (`reach_far`, **valor de desenho**: a parte do poder que atravessa o mar ou o ar).
 
+Quem lê a ameaça: o orçamento militar da IA (`ai_budget`), o programa nuclear (`ai_nuclear`), as
+crises (`ai_crisis`) e a tela de relações. Duas chaves, desligadas, mudam a medida para todos eles:
+
+- **`threat_by_hostility`:** a parcela de cada rival se multiplica ainda por
+  `min(1, hostilidade / threat_whole)`. Com `threat_whole` = 400 (**valor de desenho**, o mesmo
+  `enemy_from` a partir do qual um país conta como inimigo), um rival de hostilidade 40 pesa um
+  décimo do que pesa sem a chave; de 400 em diante, o mesmo. Sem ela, muitos vizinhos de
+  hostilidade baixa somam uma ameaça grande.
+- **`threat_fine_power`:** o poder da ameaça passa a por milhão do mundo, sem o mínimo de 1. Sem
+  ela o CINC é inteiro por mil, e a ameaça de um país de CINC 1 anda em degraus do próprio poder.
+  Os cortes por mil também tiram parte da soma dos rivais: em 1925 a ameaça das nove grandes
+  potências sobe entre 12 e 61 % com a unidade fina (medido, `tests/threat_measure.rs`).
+  Um país sem poder nenhum fica com a ameaça inteira se algum rival o alcança, e com zero se não. O
+  CINC por mil continua valendo na tela, no papel e no limiar de grande potência.
+
 ## Papel
 
 O lugar no ranking do CINC, grande potência acima de 25 por mil do poder do mundo (`great_power`,

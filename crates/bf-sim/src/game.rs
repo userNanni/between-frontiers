@@ -2410,6 +2410,15 @@ pub struct Switches {
     /// with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     /// part vanishes that month.
     pub claim_fades: bool,
+    /// The threat (`docs/relations.pt-BR.md`, "Ameaça"): a rival's power counts by its hostility
+    /// up to `threat_whole`, so a country nobody calls an enemy weighs little. Read by whatever
+    /// reads the threat: the military budget, the nuclear programme, the crises, the screen. Off:
+    /// a hostility of 40 already counts as 4 % of the rival's power.
+    pub threat_by_hostility: bool,
+    /// The threat (`docs/relations.pt-BR.md`, "Ameaça"): the power is read per million of the
+    /// world's, with no least of one. Off: per mille, and a small country's threat moves by whole
+    /// steps of its own power.
+    pub threat_fine_power: bool,
     /// RV3, step 1 (`treaty_table::locked`, docs/treaties.pt-BR.md, "A terra na mesa"), with
     /// `negotiation`: in peace the AI signs no treaty that gives away its land or renounces its
     /// claim, whatever it is paid. Off: the account values both at nothing, and any payment buys
@@ -3447,6 +3456,8 @@ impl Switches {
         "switch_by_level",
         "switch_by_real_loss",
         "taxes_climb_back",
+        "threat_by_hostility",
+        "threat_fine_power",
         "threat_orders",
         "tractor_cost_by_source",
         "tractor_hands_by_source",
@@ -3659,6 +3670,8 @@ impl Switches {
             "state_industry" => self.state_industry = true,
             "supply_path" => self.supply_path = true,
             "taxes_climb_back" => self.taxes_climb_back = true,
+            "threat_by_hostility" => self.threat_by_hostility = true,
+            "threat_fine_power" => self.threat_fine_power = true,
             "threat_orders" => self.threat_orders = true,
             "trade_by_pair" => self.trade_by_pair = true,
             "trade_gross" => self.trade_gross = true,

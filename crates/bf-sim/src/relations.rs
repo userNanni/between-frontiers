@@ -98,6 +98,17 @@ pub struct RelationsRules {
     pub enemy_from: i32,
     /// Of the power of a country that is not a neighbour, the part that reaches, per mille.
     pub reach_far: u32,
+    /// The hostility from which a rival's power counts whole in the threat; below it, in proportion
+    /// (`threat_by_hostility`).
+    pub threat_whole: u32,
+    /// `Switches::threat_by_hostility`: a rival's part of the threat is weighed once more by its
+    /// hostility over `threat_whole`, at most whole. Off: every hostility counts in full.
+    #[serde(skip)]
+    pub threat_by_hostility: bool,
+    /// `Switches::threat_fine_power`: the threat reads the power per million of the world's, with
+    /// no least of one. Off: per mille, and a country below one counts as one.
+    #[serde(skip)]
+    pub threat_fine_power: bool,
     /// A great power holds at least this share of the world's power, per mille.
     pub great_power: u32,
     /// Years over which the trend is read, and the change of the share of the world's GDP, per
@@ -279,6 +290,8 @@ pub struct CountryMeasures {
     pub lost_territory: u32,
     /// Threat, per mille of its own power.
     pub threat: u32,
+    /// The power the threat reads: `cinc`, or per million (`threat_fine_power`).
+    pub threat_power: i128,
     /// GV2: how much its largest hostile rival makes it arm, 0 to 1000: the hostility over
     /// `race_full`, the rival's power over its own at most whole, and the reach. The largest,
     /// not the sum: many small enemies do not make one rival. Read by the military budget with
@@ -447,6 +460,46 @@ fn per_mille(num: i128, den: i128) -> u32 {
         0
     } else {
         (num * 1000 / den).clamp(0, 1_000_000) as u32
+    }
+}
+
+impl RelationsRules {
+    /// The power the threat reads, by country, from the components and the world's totals: the
+    /// CINC per mille, or per million (`threat_fine_power`).
+    fn threat_power(&self, comp: &[[i128; 6]], totals: &[i128; 6], cinc: &[u32]) -> Vec<i128> {
+        if !self.threat_fine_power {
+            return cinc.iter().map(|&x| i128::from(x)).collect();
+        }
+        comp.iter()
+            .map(|x| {
+                (0..6)
+                    .filter(|&k| totals[k] > 0)
+                    .map(|k| x[k].max(0) * 1_000_000 / totals[k])
+                    .sum::<i128>()
+                    / 6
+            })
+            .collect()
+    }
+
+    /// A rival's part of the threat, in the unit of `power`: its power by its hostility and its
+    /// reach (both 0 to 1000), and with `threat_by_hostility` by the hostility once more.
+    pub fn threat_part(&self, hostility: i32, reach: u32, power: i128) -> i128 {
+        let part = i128::from(hostility) * i128::from(reach) * power;
+        if !self.threat_by_hostility {
+            return part / 1_000_000;
+        }
+        let whole = i128::from(self.threat_whole.max(1));
+        part * i128::from(hostility).clamp(0, whole) / (1_000_000 * whole)
+    }
+
+    /// The threat, per mille of the country's own power, from the sum of its rivals' parts. With
+    /// `threat_fine_power` a country without any power that a rival reaches is under the whole
+    /// threat.
+    pub fn threat_over(&self, parts: i128, own: i128) -> u32 {
+        if self.threat_fine_power && own <= 0 {
+            return if parts > 0 { 1_000_000 } else { 0 };
+        }
+        (parts * 1000 / own.max(1)).clamp(0, 1_000_000) as u32
     }
 }
 
@@ -862,6 +915,7 @@ pub fn measure(
         .map(|x| std::array::from_fn(|k| per_mille(x[k], totals[k])))
         .collect();
     let cinc: Vec<u32> = shares.iter().map(|x| x.iter().sum::<u32>() / 6).collect();
+    let threat_power = r.threat_power(&comp, &totals, &cinc);
     let mut order: Vec<usize> = (0..n).collect();
     order.sort_by(|&x, &y| cinc[y].cmp(&cinc[x]).then(x.cmp(&y)));
     let mut rank = vec![0u16; n];
@@ -1208,10 +1262,9 @@ pub fn measure(
                     let reach = if is_near(c, o) || warheads[usize::from(o)] {
                         1000
                     } else {
-                        i128::from(r.reach_far)
+                        r.reach_far
                     };
-                    i128::from(rel.hostility(c, o)) * reach * i128::from(cinc[usize::from(o)])
-                        / 1_000_000
+                    r.threat_part(rel.hostility(c, o), reach, threat_power[usize::from(o)])
                 })
                 .sum();
             let race = (0..n as u16)
@@ -1262,7 +1315,8 @@ pub fn measure(
                 trend: tr,
                 role,
                 lost_territory: lost_all,
-                threat: (threat * 1000 / own).clamp(0, 1_000_000) as u32,
+                threat: r.threat_over(threat, threat_power[ci]),
+                threat_power: threat_power[ci],
                 race,
             }
         })

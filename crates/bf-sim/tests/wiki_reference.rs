@@ -769,6 +769,14 @@ const SWITCHES: &[(&str, &str)] = &[
         "O imposto que baixou por sobra de caixa volta. O caixa se compara com a receita que as alíquotas históricas dariam, e quando ele cai ao nível da reserva a correção sobe 0,05 por ano até a carga histórica. Desligada, ele se compara com a receita já cortada, e o imposto fica baixo.",
     ),
     (
+        "threat_by_hostility",
+        "Na ameaça que um país sente, o poder de cada rival conta pela hostilidade: inteiro a partir do ponto em que ele é inimigo (400) e quase nada quando a hostilidade é baixa. O orçamento militar e o programa nuclear da IA leem essa ameaça. Desligada, toda hostilidade conta por inteiro.",
+    ),
+    (
+        "threat_fine_power",
+        "A ameaça lê o poder de cada país em partes por milhão do mundo. Desligada, lê por mil, com mínimo de 1, e a ameaça dos países pequenos anda em degraus.",
+    ),
+    (
         "threat_orders",
         "A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente.",
     ),

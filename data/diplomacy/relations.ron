@@ -74,6 +74,10 @@
     enemy_from: 400,
     // Of the power of a country that is not a neighbour, the part that reaches.
     reach_far: 300,
+    // Hostility from which a rival's power counts whole in the threat (switch
+    // threat_by_hostility, off); below it, in proportion. DESIGN VALUE: the threshold of an enemy,
+    // `enemy_from`.
+    threat_whole: 400,
     // A great power holds at least 25 per mille of the world's power.
     great_power: 25,
     // Rising or declining: the share of the world's GDP changed by 15 % in 10 years.
