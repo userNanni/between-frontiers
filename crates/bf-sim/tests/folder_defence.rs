@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 use bf_sim::data::GameData;
-use bf_sim::delegation::{Lever, Motive, RareAct, taken};
+use bf_sim::delegation::{FolderMove, Lever, Motive, RareAct, taken};
 use bf_sim::game::{GameCommand, GameWorld, Session, Switches};
 use bf_sim::save_format::{decode_world, encode_world};
 use bf_sim::war::budget::{AiBudget, Plan};
@@ -232,7 +232,7 @@ fn a_share_taken_stays_and_handed_back_moves_again() {
 }
 
 #[test]
-fn january_orders_are_the_folders_until_taken() {
+fn january_orders_are_the_folders() {
     let w = year();
     let ci = index(w, TAG);
     let lever = Lever::ArmsOrders;
@@ -254,21 +254,57 @@ fn january_orders_are_the_folders_until_taken() {
         assert!(there, "{key}, {m:?}: {q:?}");
         assert!(matches!(m.motive, Motive::Spare(s) if s > 0), "{m:?}");
     }
-    // Taken on the first day, neither January orders anything; the command of IU2 takes it and gives it.
-    let mut s = session(true, Some(TAG));
-    let threat = |on| GameCommand::SetThreatOrders {
+}
+
+fn threat(on: bool) -> GameCommand {
+    GameCommand::SetThreatOrders {
         tag: TAG.into(),
         on,
-    };
+    }
+}
+
+/// What the folder ordered, by the log.
+fn arms(w: &GameWorld) -> Vec<FolderMove> {
+    let log = w.delegation.log.iter();
+    log.filter(|m| m.lever == Lever::ArmsOrders)
+        .copied()
+        .collect()
+}
+
+/// The world of [`DAY`], past the second January, with the orders taken on `day` by the command of
+/// IU2 (`None`, on the first day, in pause). Between the two the folder orders nothing.
+fn taken_from(day: Option<Date>) -> GameWorld {
+    let mut s = session(true, Some(TAG));
+    if let Some(day) = day {
+        s.sim.run_until(day);
+    }
+    let ci = index(s.world(), TAG);
+    let before = arms(s.world());
+    assert_eq!(before.is_empty(), day.is_none(), "{before:?}");
     s.submit(threat(false));
+    let queue = |w: &GameWorld| w.war.countries[ci].queue.len();
+    let waiting = queue(s.world());
     s.sim.run_until(DAY);
-    let own = s.world();
-    assert!(taken(own, ci, lever));
-    assert!(own.war.countries[ci].queue.is_empty());
-    assert!(!own.delegation.log.iter().any(|m| m.lever == lever));
-    let mut b = own.clone();
-    order(&mut b, threat(true));
-    assert!(!taken(&b, ci, lever));
+    let w = s.world();
+    assert!(taken(w, ci, Lever::ArmsOrders));
+    assert_eq!(arms(w), before);
+    assert!(queue(w) <= waiting);
+    w.clone()
+}
+
+/// The test above shows that the folder orders in the January of [`DAY`] when the lever is its own.
+#[test]
+fn orders_taken_stop_the_folder_and_keep_what_it_ordered() {
+    // On the first day neither January orders anything.
+    let w = taken_from(None);
+    assert!(w.war.countries[index(&w, TAG)].queue.is_empty());
+    // Mid campaign, the orders of the January before stay in the log and no other comes.
+    let w = taken_from(Some(Date::new(1925, 2, 1)));
+    assert!(arms(&w).iter().all(|m| (m.year, m.month) == (1925, 1)));
+    // The command of IU2 hands them back.
+    let mut w = w;
+    order(&mut w, threat(true));
+    assert!(!taken(&w, index(&w, TAG), Lever::ArmsOrders));
 }
 
 #[test]
