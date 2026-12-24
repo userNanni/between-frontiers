@@ -661,7 +661,7 @@ pub fn give_back(world: &mut GameWorld, ci: usize, lever: Lever) {
                 t.goods.clear();
             }
         }
-        // The value stays: the folder walks it from there, a step a quarter.
+        // The value stays: the folder walks it from there, at its own pace.
         Lever::PartnerTariffs | Lever::MilitaryShare | Lever::ArmsOrders | Lever::ServiceMonths => {
             if player(world) == Some(ci) {
                 adopt(world, ci);
