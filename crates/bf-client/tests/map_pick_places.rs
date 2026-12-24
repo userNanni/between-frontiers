@@ -54,6 +54,46 @@ fn journal_at(h: &mut H, picked: &str) {
     h.run_steps(4);
 }
 
+/// The lit zones lean with the map: every point of their images on the screen falls on the map
+/// where the image says, in columns and rows of texels.
+fn light_leans(h: &mut H, texel: egui::Pos2, case: &str) {
+    let camera = h.state_mut().shared.map_view.as_mut().unwrap();
+    camera.camera.as_mut().unwrap().look_at(texel, 1.0);
+    h.run_steps(2);
+    let camera = view(h).1;
+    assert!(camera.tilt > 0.2, "{case}: the map lies flat");
+    let rect = h.ctx.content_rect();
+    let textures = h.ctx.tex_manager();
+    let mut seen = 0;
+    for clipped in &h.output().shapes {
+        let egui::Shape::Mesh(mesh) = &clipped.shape else {
+            continue;
+        };
+        let lit = textures
+            .read()
+            .meta(mesh.texture_id)
+            .is_some_and(|m| m.name.starts_with("pick-zone"));
+        if !lit {
+            continue;
+        }
+        let on_screen: Vec<_> = mesh
+            .vertices
+            .iter()
+            .filter(|v| rect.contains(v.pos))
+            .map(|v| (v.uv, camera.to_texel(rect, v.pos)))
+            .collect();
+        for (i, (uv, at)) in on_screen.iter().enumerate() {
+            for (other, there) in &on_screen[i + 1..] {
+                let column = uv.x != other.x || (at.x - there.x).abs() < 0.5;
+                let row = uv.y != other.y || (at.y - there.y).abs() < 0.5;
+                assert!(column && row, "{case}: the light bends off the map");
+            }
+        }
+        seen += on_screen.len();
+    }
+    assert!(seen >= 6, "{case}: {seen} points of the light in sight");
+}
+
 /// The bar of the choice under way fits at both sizes the owner plays in.
 fn bar_fits(h: &mut H, case: &str, failures: &mut Vec<String>) {
     for (w, hh) in [(1280.0, 720.0), (1920.0, 1080.0)] {
@@ -236,6 +276,8 @@ fn countries_their_states_and_the_sea() {
         let zones: BTreeSet<Place> = fleet.zones.iter().map(|z| Place::Zone(*z)).collect();
         assert_eq!(pick(&h).valid, zones);
         bar_fits(&mut h, &format!("{locale} zone"), &mut failures);
+        let texel = inside_zone(&h, zone);
+        light_leans(&mut h, texel, locale);
         let far = other_zone(&h, &fleet.zones);
         let texel = inside_zone(&h, far);
         click_texel(&mut h, texel, PointerButton::Primary);

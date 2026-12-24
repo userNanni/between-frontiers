@@ -722,18 +722,7 @@ impl ZoneLight {
         let painter = ui.painter().with_clip_rect(map_rect);
         let over = chosen.iter().filter_map(|z| self.chosen.get(z)).flatten();
         for (texture, texels) in self.valid.1.iter().chain(over) {
-            let on_screen = Rect::from_min_max(
-                camera.to_screen(map_rect, texels.min),
-                camera.to_screen(map_rect, texels.max),
-            );
-            if on_screen.intersects(map_rect) {
-                painter.image(
-                    texture.id(),
-                    on_screen,
-                    Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
-                    egui::Color32::WHITE,
-                );
-            }
+            camera.paint_image(&painter, map_rect, texture.id(), *texels);
         }
     }
 }
