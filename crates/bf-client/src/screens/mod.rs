@@ -65,6 +65,7 @@ pub mod war;
 pub mod war_economy;
 pub mod works;
 pub mod works_weights;
+pub mod year_chart;
 
 use egui::{Rect, Ui, UiBuilder};
 
