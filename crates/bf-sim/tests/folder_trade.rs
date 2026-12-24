@@ -335,10 +335,17 @@ fn the_folders_survive_a_save() {
     );
     // A save of version 100, a year into the game, ends before the folders' five empty parts.
     w.delegation = Default::default();
-    let mut old = encode_world(&w, None).unwrap();
+    let new = encode_world(&w, None).unwrap();
+    let mut old = new.clone();
     assert_eq!(old[old.len() - 5..], [0; 5]);
     old.truncate(old.len() - 5);
     let at = WORLD_MAGIC.len();
     old[at..at + 4].copy_from_slice(&100u32.to_le_bytes());
-    assert_eq!(decode_world(&old).unwrap(), w);
+    // Bytes and hash, not `==`: a played world also holds what is only shown and never saved.
+    let back = decode_world(&old).unwrap();
+    assert!(encode_world(&back, None).unwrap() == new);
+    assert_eq!(
+        laplace_schelling::hash_of(&back),
+        laplace_schelling::hash_of(&w)
+    );
 }
