@@ -78,6 +78,10 @@ fn ground() {
             ("454-nile-near", texel(31.0, 27.0), 3.0),
             ("455-southeast-brazil-near", texel(-46.0, -21.0), 3.0),
             ("456-ganges-near", texel(83.0, 26.5), 3.0),
+            ("458-nile-closest", texel(31.4, 26.8), 8.0),
+            ("459-nile-delta", texel(31.0, 30.6), 6.0),
+            ("460-mesopotamia-near", texel(44.5, 32.5), 3.0),
+            ("461-indus-near", texel(69.5, 28.0), 3.0),
         ] {
             for (on, state) in [(false, "before"), (true, "after")] {
                 look(&mut h, at, zoom, on);
@@ -121,6 +125,7 @@ fn frame_cost() {
                     map.height,
                     &map.ids,
                     &map.state_of,
+                    &[],
                 );
                 assert_eq!(g.colour.len(), map.ground.colour.len());
                 t.elapsed().as_secs_f64() * 1e3
@@ -135,7 +140,12 @@ fn frame_cost() {
             map.ground.colour.len() + map.ground.cover.len()
         );
     }
-    let europe = texel(8.0, 50.0);
+    // `BF_AT=nile` measures where the farms follow a river.
+    let at = if std::env::var("BF_AT").is_ok_and(|v| v == "nile") {
+        texel(31.4, 26.8)
+    } else {
+        texel(8.0, 50.0)
+    };
     for (name, zoom) in [
         ("far", 0.3),
         ("just near", 1.05),
@@ -154,7 +164,7 @@ fn frame_cost() {
                         } else {
                             0.0
                         };
-                        look(&mut h, europe + egui::vec2(step, 0.0), zoom, on);
+                        look(&mut h, at + egui::vec2(step, 0.0), zoom, on);
                         let t = std::time::Instant::now();
                         h.run_steps(1);
                         h.render().expect("render");

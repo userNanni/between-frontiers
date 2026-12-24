@@ -1,6 +1,7 @@
 //! The political map: data prepared on the CPU, drawn by one shader, plus camera, picking and
 //! country labels painted by egui on top.
 
+pub mod banks;
 pub mod cities;
 pub mod city;
 pub mod forest;
@@ -160,7 +161,7 @@ impl MapData {
         let palette = political_palette(world);
         let (field_width, field_height, fields) = distance_fields(width, height, &ids, &owner_of);
         let labels = place_labels(world, width, height, &ids, &owner_of);
-        let ground = ground::Ground::build(world, width, height, &ids, &state_of);
+        let ground = ground::Ground::build(world, width, height, &ids, &state_of, &[]);
         Self {
             width,
             height,

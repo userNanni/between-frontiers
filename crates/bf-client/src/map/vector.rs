@@ -14,10 +14,15 @@ use bf_map::{Arcs, Locator, ring_area};
 use bytemuck::{Pod, Zeroable};
 use egui_wgpu::wgpu;
 
+use super::banks::Banks;
+
 /// Side of a chunk in texels: what is out of sight is skipped chunk by chunk.
 const CHUNK: f32 = 256.0;
 /// The steps of the arcs, which the packed vertices and the shader count on.
 pub const SCALE: u32 = 64;
+
+/// Steps per texel of the farms along the rivers, as the shader reads them.
+const BANK_STEPS: f32 = 1024.0;
 
 /// A stretch of a buffer and the texels it covers.
 #[derive(Clone, Debug)]
@@ -42,7 +47,9 @@ pub struct Mesh {
     fill_chunks: Vec<Chunk>,
     line: Vec<LinePoint>,
     line_chunks: Vec<Chunk>,
-    /// Points as in `line`, with the rank of the river (1 the greatest) in place of the provinces.
+    /// Points as in `line`, with the river in place of the provinces: its rank (1 the greatest) in
+    /// 8 bits, then the width of the farms on the left and on the right in 12 bits each
+    /// ([`BANK_STEPS`] per texel).
     rivers: Vec<LinePoint>,
     river_chunks: Vec<Chunk>,
 }
@@ -195,23 +202,26 @@ fn triangulate(
         .collect()
 }
 
-/// The arcs as lines, chunk by chunk.
-fn lines<'a>(arcs: impl Iterator<Item = &'a bf_map::Arc>) -> (Vec<LinePoint>, Vec<Chunk>) {
+/// The arcs as lines, chunk by chunk; `mark` says what goes with the stretch from a point on,
+/// never 0.
+fn lines<'a, T: Copy>(
+    arcs: impl Iterator<Item = (&'a bf_map::Arc, T)>,
+    mark: impl Fn(&bf_map::Arc, T, usize) -> u32,
+) -> (Vec<LinePoint>, Vec<Chunk>) {
     let mut line: Vec<LinePoint> = Vec::new();
     let pieces = arcs
         .map(|a| {
-            let (min, max) = bounds(a.points.iter().copied());
+            let (min, max) = bounds(a.0.points.iter().copied());
             (tile(min, max), min, max, a)
         })
         .collect();
-    let chunks = chunked(pieces, |a: &&bf_map::Arc| {
-        let sides = u32::from(a.left) | u32::from(a.right) << 16;
+    let chunks = chunked(pieces, |&(a, with): &(&bf_map::Arc, T)| {
         let last = a.points.len() - 1;
         line.extend(a.points.iter().enumerate().map(|(i, p)| {
             [
                 p.0.max(0) as u32,
                 p.1.max(0) as u32,
-                if i == last { 0 } else { sides },
+                if i == last { 0 } else { mark(a, with, i) },
             ]
         }));
         line.len() as u32
@@ -262,7 +272,13 @@ impl Mesh {
             triangles.len() as u32
         });
 
-        let (line, line_chunks) = lines(arcs.arcs.iter().filter(|a| !arcs.is_map_edge(a)));
+        let (line, line_chunks) = lines(
+            arcs.arcs
+                .iter()
+                .filter(|a| !arcs.is_map_edge(a))
+                .map(|a| (a, ())),
+            |a, (), _| u32::from(a.left) | u32::from(a.right) << 16,
+        );
         Ok(Self {
             corners,
             triangles,
@@ -275,14 +291,18 @@ impl Mesh {
     }
 
     /// Adds the rivers, from a file made for the same map.
-    pub fn add_rivers(&mut self, rivers: &Arcs) -> Result<(), String> {
+    pub fn add_rivers(&mut self, rivers: &Arcs, banks: &Banks) -> Result<(), String> {
         if rivers.scale != SCALE {
             return Err(format!(
                 "{} steps per texel, expected {SCALE}",
                 rivers.scale
             ));
         }
-        (self.rivers, self.river_chunks) = lines(rivers.arcs.iter());
+        (self.rivers, self.river_chunks) =
+            lines(rivers.arcs.iter().zip(&banks.widths), |a, widths, i| {
+                let [l, r] = widths[i].map(|w| ((w * BANK_STEPS) as u32).min(0xFFF));
+                u32::from(a.left).min(0xFF) | l << 8 | r << 20
+            });
         Ok(())
     }
 
@@ -410,7 +430,7 @@ pub struct VectorGpu {
 
 const PROVINCES: wgpu::TextureFormat = wgpu::TextureFormat::R16Uint;
 const BORDERS: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-const RIVERS: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
+const RIVERS: wgpu::TextureFormat = wgpu::TextureFormat::Rg8Unorm;
 
 /// Group 1 of the map's shader.
 pub fn targets_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
@@ -618,7 +638,7 @@ impl VectorGpu {
         let river = pipeline(
             "map rivers up close",
             "vs_river",
-            "fs_line",
+            "fs_river",
             &stretch,
             RIVERS,
             blend,
@@ -665,8 +685,8 @@ impl VectorGpu {
         }
         self.drawn = Some(u);
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&u));
-        // The widest line reaches a few pixels past its border.
-        let reach = 4.0 / u.zoom;
+        // The widest line reaches a few pixels past its border, the farms by a river further.
+        let reach = 4.0 / u.zoom + super::banks::WIDEST + 0.5;
         let (from, to): ([f32; 2], [f32; 2]) = (sight.min.into(), sight.max.into());
         let seen =
             |c: &&Chunk| (0..2).all(|k| c.max[k] + reach >= from[k] && c.min[k] - reach <= to[k]);

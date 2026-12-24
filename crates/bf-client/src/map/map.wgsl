@@ -225,9 +225,18 @@ fn woods(t: vec2<f32>, inside: f32, c: vec3<f32>, leaf: vec3<f32>) -> vec3<f32> 
     return out;
 }
 
+// How much of the pixel is farms along a river (`banks.rs`); `bank` is how deep it lies in them,
+// 0.5 at their edge, which frays a little.
+fn banks_at(t: vec2<f32>, bank: f32) -> f32 {
+    if (bank < 0.3) { return 0.0; }
+    let deep = (bank - 0.5) * 2.0 + (value_noise(t * 1.3 + 7.0) - 0.5) * 0.5;
+    let soft = max(texel_per_px * 0.6, 0.04);
+    return smoothstep(-soft, soft, deep);
+}
+
 // The land itself, before the light: `hill` is the slope from the relief, -1 to 1, and `inside`
-// what `woods_at` says of the place.
-fn ground_at(t: vec2<f32>, hill: f32, inside: f32) -> vec3<f32> {
+// what `woods_at` says of the place; `farmed` is what `banks_at` says.
+fn ground_at(t: vec2<f32>, hill: f32, inside: f32, farmed: f32) -> vec3<f32> {
     let uv = t / u.map_size;
     let base = textureSampleLevel(ground_tex, field_sampler, uv, 0.0);
     let cover = textureSampleLevel(cover_tex, field_sampler, uv, 0.0);
@@ -242,13 +251,17 @@ fn ground_at(t: vec2<f32>, hill: f32, inside: f32) -> vec3<f32> {
     // The woods take their part of the land: the plots gather on the rest.
     let tilth = select(base.a, min(base.a / max(1.0 - cover.r, 0.2), 1.0), wooded);
     let arable = smoothstep(0.02, 0.10, base.a) * (1.0 - smoothstep(0.10, 0.28, steep));
-    if (arable > 0.0 && !(wooded && inside > 0.03)) {
+    var tilled = farmed;
+    let open = !(wooded && inside > 0.03);
+    if (arable > 0.0 && open) {
         let patchy = value_noise(t * 0.075 + 31.0) * 0.6 + value_noise(t * 0.21 + 5.0) * 0.4;
-        let tilled = arable * smoothstep(-0.05, 0.05, tilth * 0.72 + 0.14 - patchy);
-        if (tilled > 0.0) {
-            let p = plots(t, c);
-            c = mix(c, p.rgb * (1.0 - 0.20 * p.a), tilled * 0.85);
-        }
+        tilled = max(tilled, arable * smoothstep(-0.05, 0.05, tilth * 0.72 + 0.14 - patchy));
+    }
+    if (tilled > 0.0 && open) {
+        let p = plots(t, c);
+        // Watered land is greener than the rest.
+        let crop = mix(p.rgb, vec3<f32>(0.33, 0.50, 0.20), farmed * 0.6);
+        c = mix(c, crop * (1.0 - 0.20 * p.a), tilled * 0.85);
     }
     c = mix(c, vec3<f32>(0.62, 0.56, 0.47), smoothstep(0.30, 0.75, steep) * 0.6);
     if (wooded) {
@@ -378,10 +391,14 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             // inland, never all of it: with no border in sight, the land still says whose it is.
             let inland = field.g * 160.0;
             // Woods keep more of their green: under a red country they would turn to steppe.
+            var river = vec2<f32>(0.0);
+            if (u.vector == 1u) { river = textureLoad(near_rivers, near, 0).rg; }
             let inside = woods_at(t);
             let trees = smoothstep(-0.03, 0.03, inside);
-            let wash = 0.46 - 0.24 * trees + (0.46 + 0.10 * trees) * exp(-inland / 11.0);
-            col = mix(col, mix(ground_at(t, hill, inside), col, wash), u.ground);
+            // So do the farms of a desert.
+            let farmed = banks_at(t, river.g);
+            let wash = 0.46 - 0.24 * max(trees, farmed) + (0.46 + 0.10 * trees) * exp(-inland / 11.0);
+            col = mix(col, mix(ground_at(t, hill, inside, farmed), col, wash), u.ground);
         }
         // Small departures are scanning noise on plains: fade them out, keep slopes and ridges.
         let lit = clamp(hill * 1.5, -1.0, 1.0) * smoothstep(0.04, 0.22, abs(hill));

@@ -109,7 +109,7 @@ fn inside(share: f32, rank: f32) -> u8 {
 }
 
 /// A number from 0 to 1 for a place, always the same.
-fn lot(x: usize, y: usize) -> f32 {
+pub(super) fn lot(x: usize, y: usize) -> f32 {
     let mut h = (x as u32).wrapping_mul(0x9E37_79B1) ^ (y as u32).wrapping_mul(0x85EB_CA77);
     h = (h ^ (h >> 15)).wrapping_mul(0x2C1B_3C6D);
     ((h ^ (h >> 12)) & 0xFFFF) as f32 / 65535.0

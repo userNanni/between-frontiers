@@ -619,8 +619,27 @@ célula, borrada só sobre a terra, para que o chão não mude de repente numa d
 desenho feito no shader: a quantidade segue a parte do estado que é lavoura, mas o lugar de cada um
 não vem de dado nenhum.
 
-**Limites.** Como o dado é por estado, um vale fértil num estado de deserto aparece como deserto: é o
-caso do Nilo. Num país pequeno, tudo está perto da fronteira e quase só se vê a cor dele.
+**Lavoura de deserto, na beira dos rios.** `land.ron` diz quanto de lavoura o estado tem, não onde. No
+deserto ela vive da água do rio, então a parte da lavoura que cabe ao clima de deserto (lavoura ×
+parte do estado em `hot_desert` ou `cold_desert`) vai para faixas verdes dos dois lados dos rios. É o
+que mostra o vale e o delta do Nilo, a Mesopotâmia e o Indo. O código fica em
+`crates/bf-client/src/map/banks.rs`:
+
+- A largura é a mesma no estado inteiro, a que dá a área do dado, até 3 texels de cada lado (uns
+  13 km na latitude do Nilo). O que não cabe continua espalhado pelo estado.
+- Uma faixa com menos de meio texel não se veria. Nesse caso só parte do rio tem lavoura, primeiro os
+  rios maiores.
+- A faixa é contada a partir da beira do rio como ele é desenhado, mais largo que o de verdade: por
+  baixo da água ela se perderia.
+- Estado sem clima de deserto, ou de deserto sem rio no mapa, fica como antes. Só muda o que um
+  vizinho de deserto deixa passar da divisa, descontado da lavoura espalhada.
+
+O teste `the_farms_of_the_real_rivers_have_the_area_they_are_said_to` mede as faixas do mapa real: a
+área fica a menos de 2 % da lavoura do estado, ou a menos de 80 km² (quatro texels) onde ela é pouca.
+
+**Limites.** Oásis longe de rio e canal de irrigação não aparecem. Um estado que só encosta no rio põe
+ali a lavoura toda: os Distritos de Fronteira do Egito têm uma mancha larga ao sul de Luxor. Num
+país pequeno, tudo está perto da fronteira e quase só se vê a cor dele.
 
 **Quanto custa.** A grade tem 1024 × 513 células e ocupa 3,2 MB; montá-la leva uns 65 ms, uma vez,
 na carga. Por quadro, em 1920 × 1080 numa Radeon Vega integrada, com a máquina ocupada e contando a
@@ -680,7 +699,8 @@ mais 1 (1 para os maiores) e `right` é sempre 0. Os canais ficam fora. A linha 
 lago fica: a água a esconde, e onde uma represa atual é terra no mapa o rio continua inteiro.
 
 **Como desenha.** Os rios vão para uma terceira textura do tamanho da tela, pelo mesmo caminho das
-divisas (`vs_river`, em `vector.wgsl`). Os grandes aparecem primeiro e mais largos; os pequenos, só
+divisas (`vs_river` e `fs_river`, em `vector.wgsl`). A mesma textura leva, num segundo canal, as
+faixas de lavoura do deserto (ver "O chão visto de perto"). Os grandes aparecem primeiro e mais largos; os pequenos, só
 mais perto. Ficam por baixo das divisas, porque muitas seguem um rio. Sem o arquivo, o cliente
 registra o motivo no log e segue sem rios.
 

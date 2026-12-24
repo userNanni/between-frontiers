@@ -700,11 +700,12 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
   interruptor ligado por padrão: `MapView::vector` já existe e, desligado, o mapa volta à imagem em
   todas as distâncias.
 
-## Lavoura do mapa de perto
+## Cidades e marcos do mapa de perto
 
-- **O vale do Nilo sai como deserto** (print 454): o clima e a lavoura são por estado, e o vale é uma
-  faixa estreita de estados desérticos. Ideia: dentro do estado, pôr os talhões primeiro perto dos
-  rios e fora do deserto, com a mesma quantidade do dado. Depende dos rios no mapa.
+- **O Tâmisa em Londres parece uma poça.** O rio só se alarga sob a Tower Bridge e volta a ser um fio
+  dos dois lados. Ideia: alargar o rio aos poucos ao longo da cidade, não só sob a ponte.
+- **O Coliseu ainda é quase tão largo quanto Roma.** Ele já encolhe para caber no terreno, mas a
+  cidade desenhada é pequena.
 
 ## Anotados antes
 

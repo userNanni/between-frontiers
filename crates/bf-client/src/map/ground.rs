@@ -45,7 +45,8 @@ const PLAIN: [f32; 3] = [0.60, 0.62, 0.42];
 /// Colour (3), crops, forest and pasture of a state.
 type Look = [f32; 6];
 
-fn look(land: &bf_sim::resources::StateLand, area_km2: f32) -> Look {
+/// `banks` is the share of the land with farms by the rivers, which are drawn apart.
+fn look(land: &bf_sim::resources::StateLand, area_km2: f32, banks: f32) -> Look {
     let mut colour = [0.0; 3];
     let mut sum = 0.0;
     for (climate, share) in &land.climate {
@@ -69,14 +70,22 @@ fn look(land: &bf_sim::resources::StateLand, area_km2: f32) -> Look {
         r,
         g,
         b,
-        part(land.cropland_km2),
+        (part(land.cropland_km2) - banks).max(0.0),
         part(land.forest_km2),
         part(land.pasture_km2),
     ]
 }
 
 impl Ground {
-    pub fn build(world: &World, width: u32, height: u32, ids: &[u16], state_of: &[u16]) -> Self {
+    /// `banks`, by state id: the share of the land with farms already placed by the rivers.
+    pub fn build(
+        world: &World,
+        width: u32,
+        height: u32,
+        ids: &[u16],
+        state_of: &[u16],
+        banks: &[f32],
+    ) -> Self {
         let mut looks = vec![[PLAIN[0], PLAIN[1], PLAIN[2], 0.0, 0.0, 0.0]; 1];
         for (state, land) in world.states.iter().zip(&world.land) {
             let id = state.def.id as usize;
@@ -84,7 +93,11 @@ impl Ground {
                 looks.resize(id + 1, looks[0]);
             }
             if let Some(land) = land {
-                looks[id] = look(land, state.def.area_km2);
+                looks[id] = look(
+                    land,
+                    state.def.area_km2,
+                    banks.get(id).copied().unwrap_or(0.0),
+                );
             }
         }
         lay(width, height, ids, state_of, &looks)
