@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 use bf_sim::data::GameData;
+use bf_sim::delegation::Motive;
 use bf_sim::game::{GameWorld, Session};
 use bf_sim::relations::Relations;
 use bf_sim::research::Stage;
@@ -171,6 +172,30 @@ fn a_war_between_powers_opens_a_programme_with_the_science() {
     assert!(opens(&on, &w, &rel, "USA"));
     assert!(!opens(&on, &w, &rel, "GER"), "Germany lacks the science");
     assert!(steps(&off, &w, &rel).is_empty(), "off, a war opens none");
+}
+
+/// The war between powers reaches the player's defence folder as an offer, only with EN1's switch
+/// and the folders both on.
+#[test]
+fn the_folder_offers_a_programme_for_that_war_only_with_its_switch() {
+    let (mut w, rel) = calm();
+    at_war(&mut w, "USA", "GER");
+    let usa = index(&w, "USA");
+    w.player = w.countries.iter().nth(usize::from(usa)).map(|(id, _)| id);
+    let of_usa = |rules: &str| {
+        let s = setup(rules);
+        steps(&s, &w, &rel)
+            .into_iter()
+            .filter(|x| matches!(x, Step::Programme(c, _) | Step::Test(c) | Step::Offer(c, ..) if *c == usa))
+            .collect::<Vec<_>>()
+    };
+    let share = setup("").rules.share;
+    assert_eq!(
+        of_usa("nuclear_from_war,folder_delegation"),
+        [Step::Offer(usa, share, Motive::PowersWar)]
+    );
+    assert!(of_usa("folder_delegation").is_empty());
+    assert!(of_usa("nuclear_from_war").is_empty());
 }
 
 /// EN2 alone: a threatened country waits for its science of fission.

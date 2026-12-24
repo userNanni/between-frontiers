@@ -1567,7 +1567,16 @@ fn snapshot_of(
                 .filter(|_| g.folders)
                 .and_then(|t| w.countries.iter().position(|(_, c)| c.tag == t))
                 .map(|ci| {
-                    let moves = rules.as_ref().is_some_and(|r| r.pressure.is_some());
+                    let moves = rules.as_ref().map_or_else(Default::default, |r| {
+                        let units = r.war.as_ref().map(|(m, _)| m.as_ref());
+                        let january = r.war.as_ref().is_some_and(|(_, p)| p.ai_orders.is_some());
+                        crate::folder_view::Moves {
+                            points: r.pressure.is_some(),
+                            military: r.ai_budget.is_some(),
+                            orders: january && r.fight.is_some(),
+                            units,
+                        }
+                    });
                     crate::folder_view::read(w, ci, moves)
                 });
             let rate_fixed = g.rate_fixed().is_some();

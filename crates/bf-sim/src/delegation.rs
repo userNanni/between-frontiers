@@ -12,7 +12,13 @@
 //! **Rare acts.** What costs to undo the folder never does by itself: it leaves an [`Offer`] with
 //! its reason, and the player signs it (the command of the act itself) or refuses it. A refused
 //! offer comes back only after its reason has passed. So far the embargo, its end, and a parity
-//! devalued on gold (`econ::gold`, switch `ai_currency`).
+//! devalued on gold (`econ::gold`, switch `ai_currency`), and a nuclear programme
+//! (`war::nuclear_ai`, switch `ai_nuclear`).
+//!
+//! **The defence folder.** The military share of the state's purchases is the plan of the AI
+//! (`war::budget`, switch `ai_budget`) with the purchases and the deficit cap taken as they are:
+//! those belong to the treasury. The orders of ships and aircraft of January are the AI's
+//! (`war::ai_orders`), and with the folder they take the place of the lever of IU2.
 
 use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use laplace_schelling::{Date, Fixed, HashState, StateHasher, Weekday};
@@ -38,6 +44,10 @@ pub enum Lever {
     GoodsTariffs,
     /// The points added to or taken off the tariff of each partner.
     PartnerTariffs,
+    /// The military share of the state's purchases.
+    MilitaryShare,
+    /// The ships and aircraft ordered each January.
+    ArmsOrders,
 }
 
 impl Lever {
@@ -51,6 +61,11 @@ impl Lever {
     ];
     /// The trade folder's levers, in the order its page shows them.
     pub const TRADE: [Self; 2] = [Self::GoodsTariffs, Self::PartnerTariffs];
+    /// The defence folder's levers, in the order its page shows them.
+    pub const DEFENCE: [Self; 2] = [Self::MilitaryShare, Self::ArmsOrders];
+    /// The levers a folder writes in the same place as the player's commands, so that
+    /// [`Delegation::taken`] keeps whose they are.
+    const KEPT: [Self; 3] = [Self::PartnerTariffs, Self::MilitaryShare, Self::ArmsOrders];
 }
 
 /// Why a folder moved a lever or offers an act.
@@ -73,13 +88,26 @@ pub enum Motive {
     /// On gold, the cover has been below the legal one for this many weeks, and unemployment rose
     /// by this much over the year, per mille.
     Cover { weeks: u16, unemployment: u16 },
+    /// The hostile powers that reach the country over its own power, per mille.
+    Threat(u16),
+    /// At war: the support for it, per mille.
+    WarSupport(u16),
+    /// No forces and none ordered.
+    NoForces,
+    /// This share of the year's room over the forces' needs is ordered, per mille.
+    Spare(u16),
+    /// A hostile country tested a nuclear weapon.
+    RivalBomb,
+    /// At war with another great power, being one.
+    PowersWar,
 }
 
 /// A move a folder made by itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FolderMove {
     pub lever: Lever,
-    /// Whom or what it falls on: for a tariff by partner, the partner's index.
+    /// Whom or what it falls on: for a tariff by partner, the partner's index; for an order, the
+    /// type of the unit (`war::catalogue`); 0 for a lever that is one number.
     pub subject: u16,
     pub from: i32,
     pub to: i32,
@@ -99,6 +127,10 @@ pub enum RareAct {
     },
     /// Move the parity and stay on gold.
     Devalue,
+    /// Start a nuclear programme at this share of GDP a year, per mille.
+    NuclearProgramme {
+        share: u16,
+    },
 }
 
 /// An act a folder proposes in the Agendas.
@@ -122,7 +154,7 @@ pub const LOG_MAX: usize = 48;
 pub struct Delegation {
     /// The country the rest is about; `None` until the folders first look at it.
     pub country: Option<u16>,
-    /// The levers taken that their own values do not tell ([`Lever::PartnerTariffs`]).
+    /// The levers taken that their own values do not tell ([`Lever::KEPT`]).
     pub taken: Vec<Lever>,
     pub log: Vec<FolderMove>,
     pub offers: Vec<Offer>,
@@ -152,6 +184,22 @@ impl Delegation {
         self.log.push(m);
         let over = self.log.len().saturating_sub(LOG_MAX);
         self.log.drain(..over);
+    }
+
+    /// Records the move of a lever that walks by small steps: one line a year, from where the
+    /// year began to where it is now.
+    pub fn record_year(&mut self, m: FolderMove) {
+        let same = |l: &FolderMove| l.lever == m.lever && l.subject == m.subject;
+        match self.log.iter().rposition(same) {
+            Some(i) if self.log[i].year == m.year => {
+                let from = self.log.remove(i).from;
+                if from != m.to {
+                    self.record(FolderMove { from, ..m });
+                }
+            }
+            _ if m.from != m.to => self.record(m),
+            _ => {}
+        }
     }
 
     /// Leaves among the offers `mine` chooses exactly the acts of `now`: an offer whose reason
@@ -188,18 +236,38 @@ pub fn player(world: &GameWorld) -> Option<usize> {
     world.countries.iter().position(|(id, _)| id == p)
 }
 
+/// Whether the AI's rule moves `lever` of country `ci`: every country without a player, and with
+/// the folders on (`folders`) the player's, unless its government took the lever.
+pub fn ai_moves(world: &GameWorld, folders: bool, ci: usize, lever: Lever) -> bool {
+    player(world) != Some(ci) || (folders && !taken(world, ci, lever))
+}
+
 /// The folders look at the player's country for the first time. In a campaign from before them,
-/// points already set by partner are the player's own.
+/// what is already set in the levers of [`Lever::KEPT`] is the player's own.
 fn adopt(world: &mut GameWorld, ci: usize) {
     let Ok(c) = u16::try_from(ci) else { return };
     if world.delegation.country == Some(c) {
         return;
     }
     let before = world.delegation.country.is_none();
-    let own = before && taken(world, ci, Lever::PartnerTariffs);
+    let own: Vec<Lever> = Lever::KEPT
+        .into_iter()
+        .filter(|l| before && taken(world, ci, *l))
+        .collect();
     world.delegation = Delegation::of(c);
-    if own {
-        world.delegation.taken.push(Lever::PartnerTariffs);
+    world.delegation.taken = own;
+}
+
+/// Whether somebody plays and the folders have not looked at a country yet.
+pub fn unopened(world: &GameWorld) -> bool {
+    world.player.is_some() && world.delegation.country.is_none()
+}
+
+/// The folders look at the player's country ahead of its first order, which may come before their
+/// first Tuesday ([`FolderWeek`]).
+pub fn open(world: &mut GameWorld) {
+    if let Some(ci) = player(world) {
+        adopt(world, ci);
     }
 }
 
@@ -216,7 +284,7 @@ pub fn moved_to(world: &mut GameWorld, ci: usize) {
 /// Country `ci` takes `lever` at the value it has. The levers whose values tell by themselves are
 /// taken by their own commands.
 pub fn take(world: &mut GameWorld, ci: usize, lever: Lever) {
-    if lever != Lever::PartnerTariffs || player(world) != Some(ci) {
+    if !Lever::KEPT.contains(&lever) || player(world) != Some(ci) {
         return;
     }
     adopt(world, ci);
@@ -225,14 +293,85 @@ pub fn take(world: &mut GameWorld, ci: usize, lever: Lever) {
     }
 }
 
-/// The player set the points of a partner by hand: the lever is theirs from then on.
-pub fn set_by_hand(world: &mut GameWorld, ci: usize) {
-    if world
+/// Whether the folders are at work in country `ci`.
+fn at_work(world: &GameWorld, ci: usize) -> bool {
+    let c = world.delegation.country;
+    c.is_some_and(|c| usize::from(c) == ci)
+}
+
+/// The player set `lever` by hand: it is theirs from then on.
+pub fn set_by_hand(world: &mut GameWorld, ci: usize, lever: Lever) {
+    if at_work(world, ci) {
+        take(world, ci, lever);
+    }
+}
+
+/// The player put `lever` back at its rule by hand: the folder has it again.
+pub fn unset_by_hand(world: &mut GameWorld, ci: usize, lever: Lever) {
+    if at_work(world, ci) {
+        world.delegation.taken.retain(|l| *l != lever);
+    }
+}
+
+/// The defence folder is about to move the military share of the purchases (`war::budget`).
+/// Called before the share changes: a country the folders had not looked at is looked at now.
+pub fn military_moved(
+    world: &mut GameWorld,
+    ci: usize,
+    (from, to): (i32, i32),
+    motive: Motive,
+    date: Date,
+) {
+    adopt(world, ci);
+    world.delegation.record_year(FolderMove {
+        lever: Lever::MilitaryShare,
+        subject: 0,
+        from,
+        to,
+        motive,
+        year: date.year,
+        month: date.month,
+    });
+}
+
+/// The defence folder ordered these elements by type of unit (`war::ai_orders`).
+pub fn arms_ordered(
+    world: &mut GameWorld,
+    ci: usize,
+    units: &[(u16, i32)],
+    motive: Motive,
+    date: Date,
+) {
+    adopt(world, ci);
+    for &(unit, n) in units {
+        world.delegation.record(FolderMove {
+            lever: Lever::ArmsOrders,
+            subject: unit,
+            from: 0,
+            to: n,
+            motive,
+            year: date.year,
+            month: date.month,
+        });
+    }
+}
+
+/// The nuclear programme the defence folder would start this January, if any
+/// (`war::nuclear_ai`).
+pub fn programme_january(world: &mut GameWorld, ci: usize, now: &[(RareAct, Motive)], date: Date) {
+    adopt(world, ci);
+    world
         .delegation
-        .country
-        .is_some_and(|c| usize::from(c) == ci)
-    {
-        take(world, ci, Lever::PartnerTariffs);
+        .renew(|a| matches!(a, RareAct::NuclearProgramme { .. }), now, date);
+}
+
+/// A nuclear programme was started or ended for `ci`: an offer of one is answered.
+pub fn programme_set(world: &mut GameWorld, ci: usize) {
+    if at_work(world, ci) {
+        world
+            .delegation
+            .offers
+            .retain(|o| !matches!(o.act, RareAct::NuclearProgramme { .. }));
     }
 }
 
@@ -313,9 +452,8 @@ pub fn trade_quarter(
             }
         }
     }
-    world
-        .delegation
-        .renew(|a| a != RareAct::Devalue, &offers, date);
+    let mine = |a| matches!(a, RareAct::Embargo { .. } | RareAct::LiftEmbargo { .. });
+    world.delegation.renew(mine, &offers, date);
 }
 
 /// Why the money folder would devalue now, as the AI does on gold (`econ::gold::step`): once in a
@@ -413,6 +551,12 @@ pub fn taken(world: &GameWorld, ci: usize, lever: Lever) -> bool {
                 .get(ci)
                 .is_some_and(|t| !t.partners.is_empty()),
         },
+        Lever::MilitaryShare => match world.delegation.country {
+            Some(c) => usize::from(c) == ci && world.delegation.taken.contains(&lever),
+            None => market.is_some_and(|m| m.levers.military.is_some()),
+        },
+        // Before the folders nothing was fixed here: the lever of IU2 was off or on.
+        Lever::ArmsOrders => at_work(world, ci) && world.delegation.taken.contains(&lever),
     }
 }
 
@@ -452,8 +596,8 @@ pub fn give_back(world: &mut GameWorld, ci: usize, lever: Lever) {
                 t.goods.clear();
             }
         }
-        // The points stay: the folder walks them from there, a step a quarter.
-        Lever::PartnerTariffs => {
+        // The value stays: the folder walks it from there, a step a quarter.
+        Lever::PartnerTariffs | Lever::MilitaryShare | Lever::ArmsOrders => {
             if player(world) == Some(ci) {
                 adopt(world, ci);
                 world.delegation.taken.retain(|l| *l != lever);

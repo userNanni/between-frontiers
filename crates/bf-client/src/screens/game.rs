@@ -1704,6 +1704,14 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                 .sim
                 .send(Command::Issue(GameCommand::SetGoldStandard { tag, choice }));
         }
+        // A nuclear programme signed: a point to go back to first.
+        if let (Some(share), Some(tag)) = (res.programme, snap.player.clone()) {
+            state.restore_point_before(shared, Reason::Programme);
+            let share = Some(share);
+            state
+                .sim
+                .send(Command::Issue(GameCommand::NuclearProgramme { tag, share }));
+        }
         if let (Some(act), Some(tag)) = (res.refuse_offer, snap.player.clone()) {
             state
                 .sim

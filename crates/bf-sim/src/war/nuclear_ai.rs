@@ -19,6 +19,9 @@
 //! and opens from a war between great powers or from another power's tested bomb as well as from
 //! the threat; a great power builds its own under an ally's umbrella; and who holds a warhead
 //! tests it.
+//!
+//! The player's country keeps out of it. With its folders on (`Switches::folder_delegation`),
+//! the programme it would start is an offer of the defence folder, for the player to sign.
 
 use std::sync::Arc;
 
@@ -26,6 +29,7 @@ use laplace_schelling::Fixed;
 use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use serde::{Deserialize, Serialize};
 
+use crate::delegation::{Motive, RareAct};
 use crate::game::GameWorld;
 
 /// `data/military/peace.ron`, `ai_nuclear`. DESIGN VALUES; threats per mille of the own power,
@@ -78,6 +82,8 @@ pub struct NuclearAiSetup {
     pub ladder: Ladder,
     /// The first technology of the programme's chain (fission), in the tree.
     pub fission: Option<usize>,
+    /// The player's country has its defence folder (`Switches::folder_delegation`).
+    pub folders: bool,
 }
 
 /// Whether an agreement in force makes one of the two defend the other or guard its borders.
@@ -187,6 +193,8 @@ pub enum Step {
     /// Start, change or (`None`) stop the programme at this share.
     Programme(u16, Option<u16>),
     Test(u16),
+    /// The player's defence folder offers a programme at this share, and why.
+    Offer(u16, u16, Motive),
 }
 
 /// Whether `c` holds a whole warhead.
@@ -217,7 +225,8 @@ pub fn steps(
     let mut out = Vec::new();
     for m in &rel.countries {
         let c = m.country;
-        if Some(c) == player {
+        let own = Some(c) == player;
+        if own && !setup.folders {
             continue;
         }
         let l = setup.ladder;
@@ -272,6 +281,21 @@ pub fn steps(
         } else {
             want
         };
+        if own {
+            if want.is_some() && now.is_none() {
+                let motive = if rival_bomb && m.threat < r.threat_programme {
+                    Motive::RivalBomb
+                } else if why.war && !why.threat {
+                    Motive::PowersWar
+                } else {
+                    Motive::Threat(m.threat.min(u32::from(u16::MAX)) as u16)
+                };
+                // The programme's share, even where the AI would go to the arsenal's: the player
+                // raises it in the forces.
+                out.push(Step::Offer(c, r.share, motive));
+            }
+            continue;
+        }
         if want != now {
             out.push(Step::Programme(c, want));
         }
@@ -303,14 +327,20 @@ impl System<GameWorld> for AiNuclear {
     }
 
     fn access(&self) -> Access {
-        Access::new()
+        let a = Access::new()
             .read(crate::econ::week::ECON)
             .read(crate::polity::POLITY)
             .read(crate::demography::DEMOGRAPHY)
             .read(crate::research_system::RESEARCH)
             .read(super::state::WAR)
             .write(super::state::WAR)
-            .read(crate::treaty_system::TREATIES)
+            .read(crate::treaty_system::TREATIES);
+        // The folders' state goes with the economy's.
+        if self.setup.folders {
+            a.write(crate::econ::week::ECON)
+        } else {
+            a
+        }
     }
 
     fn compute(&self, ctx: &TickCtx, world: &GameWorld) -> Self::Changes {
@@ -330,6 +360,7 @@ impl System<GameWorld> for AiNuclear {
 
     fn apply(&self, ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
         let d = ctx.date;
+        let mut offers = Vec::new();
         for s in changes {
             match s {
                 Step::Programme(c, share) => {
@@ -341,7 +372,16 @@ impl System<GameWorld> for AiNuclear {
                         r.push(c);
                     }
                 }
+                Step::Offer(_, share, motive) => {
+                    offers.push((RareAct::NuclearProgramme { share }, motive));
+                }
             }
+        }
+        if self.setup.folders
+            && d.month == 1
+            && let Some(ci) = crate::delegation::player(world)
+        {
+            crate::delegation::programme_january(world, ci, &offers, d);
         }
     }
 }

@@ -36,6 +36,7 @@ points-reason-law = Before a law change
 points-reason-liberate = Before freeing territory
 points-reason-accept = Before accepting an agreement
 points-reason-war = Before declaring war
+points-reason-programme = Before starting a nuclear programme
 points-reason-treaty = Before signing a treaty
 points-reason-load = Before going back to another point
 points-reason-disband = Before disbanding forces

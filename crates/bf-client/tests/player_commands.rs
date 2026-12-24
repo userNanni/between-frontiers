@@ -394,6 +394,10 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "the session's form of BuildMonument, checked at the click; the screens issue \
          BuildMonument",
     ),
+    (
+        "OpenFolders",
+        "the session logs it ahead of the player's first order, with the folders on",
+    ),
 ];
 
 fn variants() -> BTreeSet<String> {
