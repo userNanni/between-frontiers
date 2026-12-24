@@ -325,6 +325,17 @@ pub(crate) fn bands(ages: &[i64]) -> Vec<AgeBand> {
         .collect()
 }
 
+/// One country's week in [`Forces`]: its forces, the conversions between types, the reserve, the
+/// step of the demobilization, the fill of the reserve, and what its defence folder ordered.
+type CountryWeek = (
+    CountryWar,
+    Vec<super::composition::Conversion>,
+    Option<super::reserve::CountryReserve>,
+    Option<u64>,
+    Option<Fixed>,
+    Option<FolderOrders>,
+);
+
 impl Forces {
     pub fn new(
         cat: Arc<crate::econ::Catalogue>,
@@ -1015,14 +1026,7 @@ impl Forces {
         cw: &CountryWar,
         shares: Option<&super::founding::Shares>,
         standards: Option<&super::training::Standards>,
-    ) -> (
-        CountryWar,
-        Vec<super::composition::Conversion>,
-        Option<super::reserve::CountryReserve>,
-        Option<u64>,
-        Option<Fixed>,
-        Option<FolderOrders>,
-    ) {
+    ) -> CountryWeek {
         let mil = &self.military;
         let rules = &mil.rules;
         let mut c = cw.clone();
