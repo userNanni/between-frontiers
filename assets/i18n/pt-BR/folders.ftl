@@ -8,7 +8,8 @@ folder-yours-count = { $n ->
    *[other] { $n } das { $total } alavancas são suas
 }; a pasta decide as outras.
 folder-directive = Diretriz: manter o rumo. A alavanca que você assume começa do valor de hoje, e a pasta segue com o resto.
-folder-directive-all-yours = A pasta não decide nada aqui até você devolver uma alavanca.
+folder-directive-all-yours = A pasta não decide nenhuma destas alavancas até você devolver uma.
+folder-count-bank = A taxa básica não entra na conta: o banco central é autônomo e a decide.
 folder-take-all = Assumir a pasta
 folder-give-back-all = Devolver a pasta
 folder-take = Assumir
@@ -44,7 +45,7 @@ folder-posture-tip = O que o país faz quando a cobertura das reservas passa sem
 folder-controls-why = A pasta só fecha a fronteira ao capital quando segura a paridade sob controle cambial.
 folder-controls-means = O governo decide quando o capital pode entrar e sair.
 
-gold-by-folder = pela pasta da Moeda
+gold-by-folder = muda nas Agendas
 gold-below-floor-folder = Abaixo do piso há { $weeks } { $weeks ->
     [one] semana
    *[other] semanas

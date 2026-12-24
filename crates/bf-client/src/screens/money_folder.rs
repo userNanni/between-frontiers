@@ -314,6 +314,10 @@ pub fn strip(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
         "folder-directive"
     };
     bf_ui_kit::small(ui, &i18n.tr(directive));
+    // The rate is on the tab and out of the count above.
+    if holder(cx, v, Lever::PolicyRate) == Some(Holder::Bank) {
+        bf_ui_kit::small(ui, &i18n.tr("folder-count-bank"));
+    }
 }
 
 /// Who the central bank answers to, and its rate.

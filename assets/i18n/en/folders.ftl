@@ -8,7 +8,8 @@ folder-yours-count = { $n ->
    *[other] { $n } of { $total } levers are yours
 }; the folder decides the others.
 folder-directive = Directive: stay the course. A lever you take starts from today's value, and the folder goes on with the rest.
-folder-directive-all-yours = The folder decides nothing here until you hand a lever back.
+folder-directive-all-yours = The folder decides none of these levers until you hand one back.
+folder-count-bank = The policy rate is not in the count: the central bank is autonomous and decides it.
 folder-take-all = Take the folder
 folder-give-back-all = Hand the folder back
 folder-take = Take over
@@ -44,7 +45,7 @@ folder-posture-tip = What the country does when the reserves' cover spends weeks
 folder-controls-why = The folder closes the border to capital only when it holds the parity behind exchange control.
 folder-controls-means = The government decides when capital may come and go.
 
-gold-by-folder = by the money folder
+gold-by-folder = changed in the Agendas
 gold-below-floor-folder = Below the floor for { $weeks } { $weeks ->
     [one] week
    *[other] weeks
