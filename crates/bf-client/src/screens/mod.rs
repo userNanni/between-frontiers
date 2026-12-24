@@ -35,6 +35,7 @@ pub mod menu;
 pub mod methods;
 pub mod money;
 pub mod money_folder;
+pub mod monuments;
 pub mod mood_chart;
 pub mod nuclear;
 pub mod outliner;

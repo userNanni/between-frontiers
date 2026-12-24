@@ -63,15 +63,24 @@ pub fn holders(world: &crate::game::GameWorld) -> Option<Vec<u16>> {
     )
 }
 
+/// The works slower than the others, the monuments (`monuments::MonumentsSetup::pace`): their
+/// building and, by region, the weeks each takes at least.
+pub type Slow<'a> = Option<(u16, &'a [(u32, u16)])>;
+
+/// The weeks `p` takes at least.
+pub fn least_weeks(p: &Project, slow: Slow<'_>) -> i64 {
+    slow.filter(|(kind, _)| *kind == p.kind)
+        .and_then(|(_, of)| of.iter().find(|(r, _)| *r == p.region))
+        .map_or(MIN_WEEKS, |(_, weeks)| i64::from(*weeks))
+}
+
 /// Which works of a queue wait: those on land the owner does not hold (`stopped`), or, with
 /// the occupier's works (`holders`), those on land the queue's market (`.1`) does not hold.
 #[derive(Clone, Copy, Default)]
 pub struct Waiting<'a> {
     pub stopped: Option<&'a [bool]>,
     pub holders: Option<(&'a [u16], u16)>,
-    /// The monuments in works (`monuments::MonumentsSetup::pace`): their building and, by
-    /// region, the weeks each takes at least.
-    pub slow: Option<(u16, &'a [(u32, u16)])>,
+    pub slow: Slow<'a>,
 }
 
 impl<'a> Waiting<'a> {
@@ -84,12 +93,7 @@ impl<'a> Waiting<'a> {
 
     /// Points `p` can take this week.
     fn want(self, p: &Project) -> Fixed {
-        let weeks = self
-            .slow
-            .filter(|(kind, _)| *kind == p.kind)
-            .and_then(|(_, of)| of.iter().find(|(r, _)| *r == p.region))
-            .map_or(MIN_WEEKS, |(_, weeks)| i64::from(*weeks));
-        want_over(p, weeks)
+        want_over(p, least_weeks(p, self.slow))
     }
 }
 

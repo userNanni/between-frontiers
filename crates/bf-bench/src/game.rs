@@ -1031,41 +1031,117 @@ fn law_changes(data: &GameData, w: &bf_sim::game::GameWorld, seen: usize) -> usi
     changes.len()
 }
 
-/// Prints the monuments begun, finished and dropped since `seen` (`bf_sim::monuments`), with the
-/// country that holds the state of each; `seen` becomes the day's list.
-fn monument_changes(w: &bf_sim::game::GameWorld, d: Date, seen: &mut Vec<(String, bool)>) {
-    let started = &w.monuments.started;
-    let same = started.len() == seen.len()
-        && started
+/// The monuments along the run (`bf_sim::monuments`): what was begun, finished and dropped, why the
+/// others wait, and the two limits of the rule as they came out.
+#[derive(Default)]
+struct MonumentLog {
+    setup: Option<std::sync::Arc<bf_sim::monuments::MonumentsSetup>>,
+    seen: Vec<(String, bool)>,
+    waits: Vec<(usize, bf_sim::monuments::Wait)>,
+    /// The monuments whose country already masters the technology they ask for.
+    mastered: std::collections::BTreeSet<usize>,
+    begun_at_war: usize,
+    /// The greatest addition to a legitimacy, per mille, whose and when.
+    most: Option<(i32, String, Date)>,
+}
+
+impl MonumentLog {
+    fn new(data: &GameData) -> Self {
+        MonumentLog {
+            setup: data.rules().monuments,
+            ..Self::default()
+        }
+    }
+
+    /// Prints what is new on the day `d`.
+    fn day(&mut self, data: &GameData, w: &bf_sim::game::GameWorld, d: Date) {
+        use bf_sim::monuments::{Resolved, Wait, legitimacy, waits};
+        let (Some(setup), Some(cg)) = (self.setup.clone(), data.catalogue.construction) else {
+            return;
+        };
+        let country = |i: usize| w.countries.iter().nth(i).map(|(_, c)| c.tag.as_str());
+        let owner = |region: u32| Some(usize::from(w.econ.regions.get(region as usize)?.market));
+        let started = &w.monuments.started;
+        let now: Vec<(String, bool)> = started
             .iter()
-            .zip(seen.iter())
-            .all(|(s, (key, done))| s.key == *key && s.finished.is_some() == *done);
-    if same {
-        return;
-    }
-    let now: Vec<(String, bool)> = started
-        .iter()
-        .map(|s| (s.key.clone(), s.finished.is_some()))
-        .collect();
-    for (s, entry) in started.iter().zip(&now) {
-        if seen.contains(entry) {
-            continue;
+            .map(|s| (s.key.clone(), s.finished.is_some()))
+            .collect();
+        if now != self.seen {
+            for (s, entry) in started.iter().zip(&now) {
+                if self.seen.contains(entry) {
+                    continue;
+                }
+                let ci = owner(s.region);
+                let what = if entry.1 { "finished" } else { "begun" };
+                let war = !entry.1 && ci.is_some_and(|ci| bf_sim::war::budget::at_war(w, ci));
+                self.begun_at_war += usize::from(war);
+                println!(
+                    "monument {d} {}: {} {what}{}",
+                    ci.and_then(country).unwrap_or("?"),
+                    s.key,
+                    if war { " at war" } else { "" }
+                );
+            }
+            for (key, _) in &self.seen {
+                if !now.iter().any(|(k, _)| k == key) {
+                    println!("monument {d}: {key} dropped");
+                }
+            }
+            self.seen = now;
         }
-        let tag = w
-            .econ
-            .regions
-            .get(s.region as usize)
-            .and_then(|r| w.countries.iter().nth(usize::from(r.market)))
-            .map_or("?", |(_, c)| c.tag.as_str());
-        let what = if entry.1 { "finished" } else { "begun" };
-        println!("monument {d} {tag}: {} {what}", s.key);
-    }
-    for (key, _) in seen.iter() {
-        if !now.iter().any(|(k, _)| k == key) {
-            println!("monument {d}: {key} dropped");
+        if d.day != 2 {
+            return;
+        }
+        // The rule ran on the first of the month.
+        let waiting = waits(&setup, w, d.year, usize::from(cg));
+        for (i, why) in &waiting {
+            if self.waits.contains(&(*i, *why)) {
+                continue;
+            }
+            let m = &setup.monuments[*i];
+            let why = match why {
+                Wait::Refused(bf_sim::monuments::Refusal::Condition(c)) => {
+                    format!("condition {c}: {:?}", m.when[*c])
+                }
+                other => format!("{other:?}"),
+            };
+            println!("monument-wait {d}: {} {why}", m.key);
+        }
+        self.waits = waiting;
+        for (i, m) in setup.monuments.iter().enumerate() {
+            let home = bf_sim::monuments::region_of(w, m.state).and_then(owner);
+            let asks = |c: &&Resolved| matches!(c, Resolved::Technology(_));
+            if let (Some(ci), Some(c)) = (home, m.when.iter().find(asks))
+                && setup.holds(*c, w, d.year, ci)
+                && self.mastered.insert(i)
+            {
+                let tag = country(ci).unwrap_or("?");
+                println!("monument-technology {d} {tag}: {}", m.key);
+            }
+        }
+        for ci in 0..w.countries.iter().count() {
+            let l = legitimacy(w, ci, d);
+            if l > self.most.as_ref().map_or(0, |m| m.0) {
+                self.most = Some((l, country(ci).unwrap_or("?").to_owned(), d));
+            }
         }
     }
-    *seen = now;
+
+    fn end(&self) {
+        if self.setup.is_none() {
+            return;
+        }
+        let begun = self.seen.len();
+        let done = self.seen.iter().filter(|(_, done)| *done).count();
+        let most = self.most.as_ref();
+        println!(
+            "monuments: {begun} begun and not dropped, {done} finished, {} begun at war, greatest legitimacy {}",
+            self.begun_at_war,
+            most.map_or("0".to_owned(), |(l, tag, d)| format!(
+                "{l} per mille ({tag}, {d})"
+            ))
+        );
+    }
 }
 
 fn seed_goods(data: &GameData, w: &bf_sim::game::GameWorld, d: Date) -> bool {
@@ -1482,7 +1558,7 @@ fn run(
     // C3 (`confidence`): each market's panic and run as they start and end.
     let mut fear: Vec<(bool, bool)> = Vec::new();
     let mut law_changes_seen = 0usize;
-    let mut monuments_seen = Vec::new();
+    let mut monuments = MonumentLog::new(data);
     let mut seed_dumped = false;
     while session.clock().date < until {
         if crate::borders::on() {
@@ -1517,7 +1593,7 @@ fn run(
         // The laws the governments changed (with a probe): when the AI enacts what.
         if report {
             law_changes_seen = law_changes(data, session.world(), law_changes_seen);
-            monument_changes(session.world(), d, &mut monuments_seen);
+            monuments.day(data, session.world(), d);
             if d.month == 1 && d.day == 2 {
                 movements_probe(data, session.world(), d);
             }
@@ -1744,6 +1820,9 @@ fn run(
                 since = 0.0;
             }
         }
+    }
+    if report {
+        monuments.end();
     }
     crate::borders::close(session.world(), &mut borders);
     Run {

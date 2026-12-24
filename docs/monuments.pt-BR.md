@@ -1,8 +1,8 @@
 # Monumentos por decisão
 
 Estado: os marcos de 1925 já estão no mapa, e a regra está na simulação (`bf_sim::monuments`), atrás
-da chave `monuments`, **desligada e ainda não medida**. Faltam o efeito e a tela. Segue as decisões
-MN1 a MN7 do dono, de 2026-12-23.
+da chave `monuments`, **desligada e ainda não medida**, com o efeito, o canteiro no mapa e a decisão
+em Agendas. Segue as decisões MN1 a MN8 do dono, de 2026-12-23.
 
 ## A regra
 
@@ -16,9 +16,10 @@ o canteiro, depois o marco pronto) e tem efeito. A data histórica nunca o faz a
 3. **Quando o jogador pode.** Em qualquer ano, se as condições do monumento valem, o país controla o
    estado e não há outro monumento em obras ali.
 4. **Quando a IA constrói** (MN3). Uma vez por mês, dentro da janela do monumento, se as condições
-   valem, o país está em paz, não tem outro monumento em obras e o dinheiro do Tesouro acima da
-   reserva e das obras já prometidas cobre o custo inteiro. Entre os que cabem, fica com o primeiro da
-   lista. A janela dá a oportunidade, não a ordem:
+   valem, o país está em paz, não tem outro monumento em obras e o dinheiro cobre o custo inteiro.
+   O dinheiro é o caixa acima da reserva e das obras já prometidas, mais o que o Tesouro pode tomar
+   emprestado no mês, como nas obras públicas (MN8, `monuments::purse`). Entre os que cabem, fica com
+   o primeiro da lista. A janela dá a oportunidade, não a ordem:
    um país em guerra ou sem dinheiro não constrói.
 5. **A obra.** Entra na fila de Obras como um prédio próprio, `monument`, no fim do catálogo de
    prédios. Compra pontos de construção no mercado nacional, paga pelo Tesouro, e disputa cimento,
@@ -250,8 +251,9 @@ na partida, lido da memória da guerra que a simulação já guarda (`GameWorld:
 - **IA:** no dia 1º de cada mês, antes de as obras públicas gastarem a sobra do Tesouro
   (`MonumentsMonth`). No máximo um monumento por país; o país do jogador decide sozinho.
 - **Estado:** `GameWorld::monuments`, último campo do mundo, só com os iniciados: chave, situação (em
-  obras ou pronto), lugar da obra, início, conclusão e quem concluiu. O efeito sai da data de
-  conclusão e não é gravado.
+  obras ou pronto), lugar da obra, início, conclusão e quem concluiu. O efeito
+  (`monuments::legitimacy`) sai da data de conclusão, entra todo mês em `polity::system` e não é
+  gravado.
 - **Fila:** o `Project` não muda. Como só há uma obra de monumento por estado, estado e prédio
   `monument` bastam para saber qual é, como em `industry.take_order`.
 - **Prédio:** `monument` não produz nem emprega, e fica fora da escolha automática de obras e de
@@ -276,6 +278,45 @@ medição.
 | Homenagens a guerra | com as chaves ligadas, nenhuma começada sem a guerra na partida |
 | Legitimidade | nenhum país acima do teto de 20 por mil |
 | PIB mundial e dos países construtores | diferença média de até 0,5 %; reprova se passar disso com \|t\| > 2,8 |
+
+## O que a medição deu (2026-12-23)
+
+Cinco pares de 101 anos no perfil `rd1`, com o binário do commit `0e11cf7d`. A chave continua
+desligada, à espera da decisão do dono.
+
+- **Chave desligada:** a partida de 101 anos termina no mesmo hash da referência.
+- **Quantos:** 14 dos 20 em quatro partidas e 13 em uma. Todo monumento começado foi concluído, e
+  nenhum começou fora da janela.
+- **PIB:** nenhuma das 15 medidas escolhidas antes da rodada passa de |t| 2,8. O PIB mundial muda em
+  média +0,1 % em 1950, +0,2 % em 1975, 0,0 % em 2000 e +0,1 % em 2024. Em três países a média passa
+  de 0,5 % em 1975, sem se distinguir do acaso: Portugal −1,8 % (t = −1,4), Brasil +1,1 % (t = 0,7) e
+  Bélgica +1,1 % (t = 1,0).
+- **Guerra e teto da legitimidade:** o `bf-bench` passou a imprimir os dois depois desses pares. Em três
+  partidas de 101 anos sobre o `main` de 24/12 (`228431e7`), só com a chave ligada, 14 obras começaram e
+  foram concluídas em cada uma, nenhuma começou em guerra, e a maior soma de legitimidade foi de 9 por
+  mil, para um teto de 20.
+- **Chave desligada, sobre esse `main`:** os quatro hashes de referência continuam iguais, inclusive o de
+  101 anos.
+
+| Monumento | Na história | Nas cinco partidas |
+|---|---|---|
+| Cristo Redentor | 1926–1931 | 1926–1931 |
+| Monte Rushmore | 1927–1941 | 1927–1941 |
+| Palácio dos Sovietes | não concluído | 1931–1940 |
+| Anıtkabir | 1944–1953 | 1944–1953 |
+| Universidade de Moscou | 1949–1953 | 1949–1953 |
+| Cristo Rei | 1949–1959 | 1949–1958 |
+| Congresso Nacional | 1956–1960 | 1956–1959 |
+| Atomium | 1956–1958 | começa de 1957 a 1958, termina de 1959 a 1960 |
+| Torre de Tóquio | 1957–1958 | começa em 1957, termina de 1958 a 1959 |
+| Grande Salão do Povo | concluído em 1959 | 1959–1960 |
+| Gateway Arch | 1963–1965 | 1963–1965 |
+| Torre CN | 1973–1976 | 1973–1976 |
+| Petronas | 1993–1999 | 1993–1999, erguidas pelo Reino Unido, que ainda tem a Malásia |
+| Burj Khalifa | 2004–2009 | em quatro das cinco; começa de 2004 a 2009, termina de 2010 a 2015 |
+| Empire State, Represa Hoover, Golden Gate | 1930–1937 | nunca: o Rushmore ocupa os Estados Unidos de 1927 a 1941, e a regra é uma obra por país |
+| Vale dos Caídos, A Mãe Pátria | 1940–1959, 1959–1967 | nunca: pela regra, dependem de uma guerra que o país tenha travado na partida, e é essa condição que a rodada mostra recusada |
+| Ópera de Sydney | 1959–1973 | nunca: a condição pede o computador eletrônico em produção industrial, e a Austrália só chega a ele em 1982 nas três partidas em que a data foi impressa (junho, julho e setembro); não é falta de dinheiro |
 
 ## Fora da primeira versão
 

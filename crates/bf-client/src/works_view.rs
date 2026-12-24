@@ -8,7 +8,7 @@
 //! the queue or its order changes.
 
 use bf_sim::econ::Catalogue;
-use bf_sim::econ::construction::{MIN_WEEKS, want};
+use bf_sim::econ::construction::{MIN_WEEKS, Slow, want};
 use bf_sim::econ::levers::{Bottleneck, WorkKey};
 use bf_sim::game::{GameWorld, Switches};
 use bf_sim::research::TechTree;
@@ -143,6 +143,7 @@ pub fn read(
     tree: Option<&TechTree>,
     date: Date,
     switches: &Switches,
+    slow: Slow<'_>,
 ) -> Option<WorksView> {
     let ci = world.countries.iter().position(|(_, c)| c.tag == tag)?;
     // A work waits on land the country does not hold: its own the enemy holds, or (OC1, the
@@ -172,7 +173,7 @@ pub fn read(
     let price = construction
         .and_then(|g| m.price.get(g))
         .map_or(0.0, |p| p.to_f64_lossy());
-    let lines = bf_sim::econ::levers::works(cat, m, order);
+    let lines = bf_sim::econ::levers::works(cat, m, order, slow);
     let first = lines.first().copied();
     let pace = first.map_or_else(
         || {

@@ -89,6 +89,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/game.rs", "screens/journal.rs"],
     },
     Surface {
+        variant: "BuildMonument",
+        command: id::JOURNAL,
+        files: &["screens/game.rs", "screens/monuments.rs"],
+    },
+    Surface {
         variant: "OrderForces",
         command: id::TAB_FORCES,
         files: &["screens/forces.rs"],
@@ -373,11 +378,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "SendDivisionsTimed",
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",
-    ),
-    (
-        "BuildMonument",
-        "a decision of the Agendas, whose screen comes with the monuments' next step; the switch \
-         monuments is off",
     ),
     (
         "QueueMonument",

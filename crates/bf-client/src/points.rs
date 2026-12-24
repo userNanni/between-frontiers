@@ -42,6 +42,8 @@ pub enum Reason {
     Denounce,
     /// An embargo imposed (CT6).
     Embargo,
+    /// A monument ordered or authorised (MN).
+    Monument,
     /// The exchange regime or capital controls changed (gold standard).
     Exchange,
     /// The length of military service changed.
@@ -71,6 +73,7 @@ impl Reason {
             Reason::Disband => "points-reason-disband",
             Reason::Denounce => "points-reason-denounce",
             Reason::Embargo => "points-reason-embargo",
+            Reason::Monument => "points-reason-monument",
             Reason::Exchange => "points-reason-exchange",
             Reason::Service => "points-reason-service",
             Reason::CloseFactory => "points-reason-close-factory",
