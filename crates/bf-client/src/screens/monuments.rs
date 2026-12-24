@@ -224,7 +224,7 @@ fn card(
         }
     }
     if st.asked.as_deref() == Some(row.key.as_str()) && row.standing == Standing::Open {
-        confirm(ui, i18n, world, row, st, out);
+        confirm(ui, i18n, row, st, out);
         return;
     }
     ui.horizontal_wrapped(|ui| {
@@ -251,16 +251,8 @@ fn card(
 }
 
 /// The second step: what it costs and brings, and the two buttons.
-fn confirm(
-    ui: &mut Ui,
-    i18n: &I18n,
-    world: Option<&World>,
-    row: &MonumentRow,
-    st: &mut MonumentsUi,
-    out: &mut Response,
-) {
+fn confirm(ui: &mut Ui, i18n: &I18n, row: &MonumentRow, st: &mut MonumentsUi, out: &mut Response) {
     let args = [
-        ("name", arg(name(i18n, world, &row.key))),
         ("cost", arg(nbsp(money(i18n, row.cost)))),
         ("time", arg(nbsp(time(i18n, row.weeks)))),
     ];
