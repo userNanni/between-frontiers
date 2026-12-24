@@ -667,9 +667,22 @@ Com `fertility_start_1925`, outros 4 pares contra ela sozinha:
 | 10 | os quatro itens continuam passando | passa |
 | 11 | 2,9 milhões mais perto, na mediana | passa |
 
-A piora do item 8 vem quase toda do Chile, que com as duas chaves vive 1,2 ano a mais em 1950 (59,9 contra 58,6; o real
-é 53,1). A causa não foi lida. Sozinha, a chave muda a população do mundo de 1950 em −7 milhões e o PIB de 2025 em
-menos de 1 %.
+**Tamanho das duas reprovações.** Nas 8 rodadas sem chave nenhuma, o erro médio dos 7 em 1950 tem desvio de 0,04 ano, e a
+média de 4 pares só separa diferenças acima de 0,07. A do item 5 é +0,013: não se distingue do acaso. A do item 8 é
++0,177, acima do ruído, e sem o Chile cai para +0,004.
+
+**Por que o Chile.** Com as duas chaves ele vive 1,2 ano a mais em 1950 (59,9 contra 58,6; o real é 53,1). É efeito da
+regra, no país em que ela tira mais vida (15,5 anos em 1925):
+
+1. a vida mais curta de 1925 aumenta as mortes de crianças, e a fecundidade da regra passa da registrada;
+2. `fertility_start_1925` desce até a registrada subindo o costume de família pequena;
+3. o que faltava de vida some com ritmo de cinco anos, mas o costume nunca desce, e a fecundidade cai demais: 3,4 filhos
+   em 1950, contra 5,0 só com a chave da fecundidade (real 4,8);
+4. nascem menos pessoas, o PIB por pessoa de 1950 fica 24 % maior, e o padrão de vida entra na saúde.
+
+O Japão, o segundo em anos tirados (8,9), tem a mesma queda de fecundidade, menor: de 4,0 para 3,6 (real 3,6).
+
+Sozinha, a chave muda a população do mundo de 1950 em −7 milhões e o PIB de 2025 em menos de 1 %.
 
 ### Fecundidade
 
