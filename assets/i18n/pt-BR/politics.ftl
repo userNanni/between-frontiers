@@ -18,6 +18,7 @@ law-group-foreign_capital = Capital estrangeiro
 law-group-unions = Sindicatos
 law-group-working_conditions = Condições de trabalho
 law-group-social_insurance = Previdência
+law-group-unemployment_insurance = Seguro-desemprego
 law-group-health = Saúde
 law-group-education = Educação
 law-group-franchise = Direito de voto
@@ -112,6 +113,14 @@ law-workers_insurance = Seguro operário
 law-workers_insurance-desc = Seguro contributivo contra acidente, doença e velhice para os assalariados.
 law-social_security = Seguridade social
 law-social_security-desc = Aposentadoria e seguro-desemprego para toda a população.
+law-no_unemployment_pay = Sem auxílio ao desempregado
+law-no_unemployment_pay-desc = A lei não dá nada ao desempregado: ele depende da poupança, da família e da esmola.
+law-unemployment_relief = Assistência ao desempregado
+law-unemployment_relief-desc = O dinheiro público socorre o desempregado que prova necessidade. É ajuda, não direito.
+law-voluntary_funds = Caixas voluntárias subsidiadas
+law-voluntary_funds-desc = Sindicatos e cidades mantêm caixas em que o trabalhador entra por escolha, e o Estado completa o que elas pagam.
+law-compulsory_insurance = Seguro-desemprego obrigatório
+law-compulsory_insurance-desc = Todo assalariado tem de ser segurado, e quem perde o emprego tem direito ao benefício.
 
 ## Bem-estar
 
@@ -360,6 +369,8 @@ movement-labour_rights = Direitos trabalhistas
 movement-labour_rights-desc = Operários mal pagos e sem sindicato se organizam para negociar.
 movement-social_protection = Proteção social
 movement-social_protection-desc = Onde o desempregado fica sem nada, os trabalhadores exigem aposentadoria e seguro-desemprego.
+movement-unemployment_pay = Auxílio ao desempregado
+movement-unemployment_pay-desc = Onde o desempregado fica sem nada, os trabalhadores das cidades exigem o seguro-desemprego obrigatório.
 movement-suffrage = Sufrágio
 movement-suffrage-desc = Onde metade ou mais sabe ler e no máximo metade dos adultos vota, funcionários, profissionais liberais, engenheiros e operários exigem o voto.
 movement-press_freedom = Liberdade de imprensa

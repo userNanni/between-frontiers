@@ -45,6 +45,7 @@ pub enum CatalogError {
     Techs,
     Goods,
     Buildings,
+    Laws,
 }
 
 impl std::fmt::Display for CatalogError {
@@ -53,12 +54,13 @@ impl std::fmt::Display for CatalogError {
             CatalogError::Techs => "the technology tree changed in a way the save cannot follow",
             CatalogError::Goods => "the goods changed in a way the save cannot follow",
             CatalogError::Buildings => "the buildings changed in a way the save cannot follow",
+            CatalogError::Laws => "the laws changed in a way the save cannot follow",
         })
     }
 }
 
 /// Fits a loaded world to the catalogues of `rules`: technologies by key when the save has its
-/// keys; otherwise (and for goods and buildings) only what grew at the end is accepted.
+/// keys; otherwise (and for goods, buildings and laws) only what grew at the end is accepted.
 pub fn fit(
     world: &mut GameWorld,
     saved: Option<&CatalogKeys>,
@@ -87,6 +89,11 @@ pub fn fit(
         .any(|p| usize::from(p.kind) >= buildings)
     {
         return Err(CatalogError::Buildings);
+    }
+    if let Some(p) = &rules.politics
+        && !world.politics.fit(p)
+    {
+        return Err(CatalogError::Laws);
     }
     crate::econ::compat::fit_goods(&mut world.econ, &rules.catalogue);
     Ok(())

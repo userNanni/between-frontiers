@@ -2471,6 +2471,13 @@ pub struct Switches {
     /// group, its laws and the movement leave the catalogue) and with the rules. Off: main's
     /// politics.
     pub banking_law: bool,
+    /// PV1, the unemployment law apart (`data/politics/laws.ron`, group
+    /// `unemployment_insurance`): what the jobless are paid leaves social insurance, which keeps
+    /// the pension, for a group of laws and a movement of its own. Each country starts with its
+    /// law of 1925. Nobody is paid yet, as without it: only the movements read the benefit. Read
+    /// at load (the group, its laws and the movement leave the catalogue). A save of before takes
+    /// the law its social insurance gave (`PoliticsState::fit`). Off: main's politics.
+    pub unemployment_law_apart: bool,
     /// AL10, the breach abroad (`war::arms::AbroadRules`, the owner's AL10): with `arms_secret`,
     /// a country keeps its secret breach on the territory of a partner that gives it a military
     /// cooperation clause (`ArmsAbroad`), out of the sight of the agreement's parties: the
@@ -3672,6 +3679,7 @@ impl Switches {
         "trade_gross",
         "treaties_in_force",
         "umbrella_direction",
+        "unemployment_law_apart",
         "union_services",
         "wage_by_scarcity",
         "war",
@@ -3710,6 +3718,7 @@ impl Switches {
             "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
             "banking_law" => self.banking_law = true,
+            "unemployment_law_apart" => self.unemployment_law_apart = true,
             "arms_by_type" => self.arms_by_type = true,
             "arms_secret" => self.arms_secret = true,
             "army_transport" => self.army_transport = true,

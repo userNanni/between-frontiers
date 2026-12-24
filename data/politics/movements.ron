@@ -332,5 +332,20 @@
             growth: 250,
             persistence: 20,
         ),
+        // Unemployment pay (PV1, switch `unemployment_law_apart`; without it the movement is not in
+        // the catalogue): the recruits, the causes and the pace of `social_protection`, which
+        // asks for both pensions and unemployment pay without the switch.
+        (
+            key: "unemployment_pay",
+            goal: Law("compulsory_insurance"),
+            professions: [("laborer", 1000), ("skilled_worker", 1000), ("clerk", 500)],
+            cause: [
+                ("unemployment", AtLeast(80)),
+                ("unemployment_benefit", AtMost(150)),
+                ("urbanization", AtLeast(300)),
+            ],
+            growth: 60,
+            persistence: 20,
+        ),
     ],
 )
