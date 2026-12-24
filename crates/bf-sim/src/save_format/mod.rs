@@ -248,6 +248,7 @@ pub fn decode(bytes: &[u8]) -> Result<(GameWorld, Option<CatalogKeys>), WorldErr
         // So do the regions of their farms' productivity.
         w.farms.sync(&mut w.econ.regions);
         w.farm_land.sync(&mut w.econ.regions);
+        w.sectors.sync(&mut w.econ.regions);
         (w, keys)
     })
 }
