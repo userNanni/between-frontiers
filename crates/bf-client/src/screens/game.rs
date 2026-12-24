@@ -730,6 +730,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
     if let (Some(map), Some(view), Some(world)) = (&shared.map, &mut shared.map_view, &shared.world)
     {
         view.selected_owner = state.selected;
+        view.desk = crate::text::desk(&shared.i18n, snap.date);
         let names = |c: usize| country_name(i18n, world.countries[c].tag());
         let mode = if pen_active {
             MapMode::Annotate {

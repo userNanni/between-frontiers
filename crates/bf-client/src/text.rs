@@ -19,6 +19,17 @@ pub fn date_long(i18n: &I18n, date: Date) -> String {
     )
 }
 
+/// What the objects on the table say on that day.
+pub fn desk(i18n: &I18n, date: Date) -> crate::map::table::Desk {
+    crate::map::table::Desk {
+        year: date.year,
+        day: u32::from(date.day),
+        month: i18n.tr(&format!("month-{}", date.month)),
+        folders: [1, 2, 3].map(|n| i18n.tr(&format!("desk-folder-{n}"))),
+        telegram: i18n.tr("desk-telegram"),
+    }
+}
+
 /// "2 mar. 1925": the date with the month short, where the long one has no room.
 pub fn date_short(i18n: &I18n, date: Date) -> String {
     i18n.tr_args(

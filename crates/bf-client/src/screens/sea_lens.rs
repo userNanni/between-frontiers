@@ -11,7 +11,7 @@ use bf_ui_kit::palette::sea as sea_colors;
 use bf_ui_kit::theme::{sans, sans_semibold};
 use bf_ui_kit::tokens::{color, radius, size, space};
 use bf_ui_kit::{Button, ButtonSize};
-use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, TextureHandle, Ui, Vec2};
+use egui::{Align2, Pos2, Rect, Sense, Stroke, TextureHandle, Ui, Vec2};
 
 use crate::keys;
 use crate::map::Camera;
@@ -218,15 +218,7 @@ pub fn show(
 
     // Zones: tint, outline and ice, from the overlay.
     for (tex, texels) in src.texture {
-        let on_screen = Rect::from_min_max(to_screen(texels.min), to_screen(texels.max));
-        if on_screen.intersects(map_rect) {
-            painter.image(
-                tex.id(),
-                on_screen,
-                Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-                Color32::WHITE,
-            );
-        }
+        cam.paint_image(&painter, map_rect, tex.id(), *texels);
     }
 
     // Names, where the zone is big enough on screen to carry one.

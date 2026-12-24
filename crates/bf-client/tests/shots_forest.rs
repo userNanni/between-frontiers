@@ -36,7 +36,7 @@ fn texel(lon: f64, lat: f64) -> egui::Pos2 {
 
 fn look(h: &mut App<'_>, at: egui::Pos2, zoom: f32) {
     let view = h.state_mut().shared.map_view.as_mut().expect("the map");
-    view.camera = Some(Camera { center: at, zoom });
+    view.camera = Some(Camera::at(at, zoom));
     view.ground = true;
 }
 
