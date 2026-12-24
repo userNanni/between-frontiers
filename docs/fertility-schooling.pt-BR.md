@@ -285,6 +285,12 @@ ensina contracepção continua limitada a 1.
 **O piso.** Antes da pílula, a fórmula não desce de 2,25 filhos por mulher (1,75 mais 0,5). O Reino Unido (2,2) e a
 Alemanha (2,21) ficam abaixo disso em 1925, e por isso partem de 2,25: um erro de 0,05 e de 0,04. O piso não foi mexido.
 
+**A difusão no primeiro mês.** A difusão entre as famílias de línguas é lida dos nascimentos do mês anterior, e em
+janeiro de 1925 não há mês anterior. Sem cuidado, o costume seria resolvido sem ela e fevereiro a traria inteira: o
+Japão cairia de 5,2 para 4,4 filhos em um mês (medido). Com esta chave, a partida resolve o costume duas vezes: a
+primeira dá os nascimentos de onde se lê a difusão, a segunda já conta com ela. Por isso os outros países também
+têm a difusão em janeiro. Com a chave desligada, janeiro continua sem difusão, como sempre foi.
+
 **Quem fica na regra.** Os outros todos. China, Brasil, Turquia, Etiópia, Iugoslávia, Sião, Pérsia, África do Sul e
 Colômbia só têm estimativa. Danzig, Sarre e Terra Nova teriam o número da Polônia, da Alemanha e do Canadá
 de hoje. A União Soviética ainda não caía, e a queda que falta a ela depois (6,15 filhos em 1950 contra 3,07) não

@@ -1362,8 +1362,13 @@ impl System<GameWorld> for Demography {
             )
         });
         // A region's month; `shift` is what its custom starts above the schooling, in
-        // thousandths, and counts in the first month alone.
-        let month_of = |ri: usize, r: &Region, shift: i32| -> RegionMonth {
+        // thousandths, and counts in the first month alone; `spread` is the diffusion of the first
+        // month, with the children per woman it was read from, for the start of 1925.
+        let month_of = |ri: usize,
+                        r: &Region,
+                        shift: i32,
+                        spread: Option<&(Diffusion, Vec<Fixed>)>|
+         -> RegionMonth {
             let people = r.population();
             // The mothers' schooling: with schooling by cohort, the literacy of the women of
             // 15–49 now (no lag: the cohort is the lag); without it, the state's literacy
@@ -1490,11 +1495,13 @@ impl System<GameWorld> for Demography {
                 .filter(|x| !x.ids.is_empty());
             let mut cells: Vec<[Fixed; prof::P]> = Vec::new();
             let mut diffusion_shown = [Fixed::ZERO; 2];
-            if let (Some(rr), Some(table), Some(dif)) = (&rows, &self.table, &diffusion) {
-                let own = state
-                    .vital
-                    .get(ri)
-                    .is_some_and(|v| v.tfr > Fixed::ZERO && v.tfr <= communities::IN_TRANSITION);
+            let last = match spread {
+                Some((_, tfr)) => tfr.get(ri).copied(),
+                None => state.vital.get(ri).map(|v| v.tfr),
+            };
+            let diffusion = spread.map(|s| &s.0).or(diffusion.as_ref());
+            if let (Some(rr), Some(table), Some(dif)) = (&rows, &self.table, diffusion) {
+                let own = last.is_some_and(|t| t > Fixed::ZERO && t <= communities::IN_TRANSITION);
                 let values = dif.row_values(table, rr, own);
                 cells = values
                     .iter()
@@ -1602,23 +1609,42 @@ impl System<GameWorld> for Demography {
                 farmers,
             }
         };
-        let shifts = if first {
-            self.start_shifts(world, |ri, r, shift| month_of(ri, r, shift).tfr)
+        let shift_of = |shifts: &[i32], r: &Region| {
+            shifts
+                .get(usize::from(r.market))
+                .filter(|_| !r.colony)
+                .copied()
+                .unwrap_or(0)
+        };
+        let mut shifts = if first {
+            self.start_shifts(world, |ri, r, shift| month_of(ri, r, shift, None).tfr)
         } else {
             Vec::new()
         };
+        // The first month has no month before it to read the diffusion from. Without one, the
+        // start solves the custom with no diffusion, February brings all of it, and the children
+        // of 1925 are gone in a month (Japan 5.2 to 4.4). So the start reads the diffusion of its
+        // own births and solves the custom again with it.
+        let spread = match (&self.table, &rows_now) {
+            (Some(table), Some(rows)) if first && self.custom && self.start_1925.is_some() => {
+                let tfr: Vec<Fixed> = econ
+                    .regions
+                    .par_iter()
+                    .enumerate()
+                    .map(|(ri, r)| month_of(ri, r, shift_of(&shifts, r), None).tfr)
+                    .collect();
+                Some((Diffusion::new(table, rows, &tfr), tfr))
+            }
+            _ => None,
+        };
+        if let Some(s) = &spread {
+            shifts = self.start_shifts(world, |ri, r, shift| month_of(ri, r, shift, Some(s)).tfr);
+        }
         let regions: Vec<RegionMonth> = econ
             .regions
             .par_iter()
             .enumerate()
-            .map(|(ri, r)| {
-                let shift = shifts
-                    .get(usize::from(r.market))
-                    .filter(|_| !r.colony)
-                    .copied()
-                    .unwrap_or(0);
-                month_of(ri, r, shift)
-            })
+            .map(|(ri, r)| month_of(ri, r, shift_of(&shifts, r), spread.as_ref()))
             .collect();
         let laws: Vec<(i64, i64)> = (0..econ.markets.len())
             .map(|c| self.migration_laws(world, c))
