@@ -11,7 +11,7 @@ use bf_sim::delegation::{FolderWeek, LOG_MAX, Lever, Motive, RareAct, taken, tra
 use bf_sim::econ::gold::{Change, GoldChoice, Regime};
 use bf_sim::game::{GameCommand, GameWorld, Session, Switches};
 use bf_sim::pressure::{Move, moves, moves_of};
-use bf_sim::save_format::{decode_world, encode_world};
+use bf_sim::save_format::{WORLD_MAGIC, decode_world, encode_world};
 use laplace_schelling::{Command, Date, Fixed, System, TickCtx};
 
 const TAG: &str = "FRA";
@@ -333,4 +333,12 @@ fn the_folders_survive_a_save() {
         laplace_schelling::hash_of(&back),
         laplace_schelling::hash_of(&w)
     );
+    // A save of version 100, a year into the game, ends before the folders' five empty parts.
+    w.delegation = Default::default();
+    let mut old = encode_world(&w, None).unwrap();
+    assert_eq!(old[old.len() - 5..], [0; 5]);
+    old.truncate(old.len() - 5);
+    let at = WORLD_MAGIC.len();
+    old[at..at + 4].copy_from_slice(&100u32.to_le_bytes());
+    assert_eq!(decode_world(&old).unwrap(), w);
 }
