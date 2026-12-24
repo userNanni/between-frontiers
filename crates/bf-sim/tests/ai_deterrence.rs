@@ -154,6 +154,7 @@ fn under_the_umbrella_no_programme() {
         umbrella: true,
         ladder: Default::default(),
         fission: None,
+        folders: false,
     };
     let rel = bf_sim::relations::measure(&low.relations, &low.cat, &w, low.table.as_deref(), 1926);
     let usa = index(&w, "USA");
@@ -211,6 +212,7 @@ fn under_the_umbrella_no_programme() {
         umbrella: false,
         ladder: Default::default(),
         fission: None,
+        folders: false,
         rules: low.rules.clone(),
         max_share: low.max_share,
         relations: low.relations.clone(),

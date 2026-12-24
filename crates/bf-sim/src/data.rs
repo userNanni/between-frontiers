@@ -1988,6 +1988,7 @@ impl GameData {
                         doubt: switches.nuclear_doubt,
                         test_when_ready: switches.nuclear_test_when_ready,
                     },
+                    switches.folder_delegation,
                 )
             } else {
                 None
@@ -2222,6 +2223,7 @@ impl GameData {
         &self,
         umbrella: bool,
         ladder: crate::war::nuclear_ai::Ladder,
+        folders: bool,
     ) -> Option<Arc<crate::war::nuclear_ai::NuclearAiSetup>> {
         let war = self.war.as_ref()?;
         let peace = war.peace.as_ref()?;
@@ -2240,6 +2242,7 @@ impl GameData {
             umbrella,
             ladder,
             fission,
+            folders,
         }))
     }
 
@@ -2688,6 +2691,7 @@ impl GameData {
                 cat: Arc::clone(cat),
                 communities: self.community_table.clone(),
                 combat: false,
+                folders: false,
             }
             .plans(world, 1925),
             _ => Vec::new(),

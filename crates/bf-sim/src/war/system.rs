@@ -30,6 +30,16 @@ pub struct Forces {
     pub fight: Option<Arc<super::fight::FightSetup>>,
     /// The treaty caps by type in force (`Switches::arms_by_type`, `war::arms`); `None` off.
     pub arms: Option<Arc<super::arms::ArmsRules>>,
+    /// The player's country has its defence folder (`Switches::folder_delegation`).
+    pub folders: bool,
+}
+
+/// What the player's defence folder ordered this January: elements by type of unit, and the
+/// share of the year's room they take, per mille.
+#[derive(Debug, Default)]
+struct FolderOrders {
+    units: Vec<(u16, i32)>,
+    share: u16,
 }
 
 /// The nuclear programmes after a week, and the plants they ask for (market, region, kind).
@@ -54,6 +64,8 @@ pub struct ForcesChanges {
     demob: Option<super::demob::DemobState>,
     /// GV3: the training standards of the armies, with `training_by_class` on.
     training: Option<super::training::Standards>,
+    /// The orders of the player's defence folder, with the player's country.
+    folder: Option<(usize, FolderOrders)>,
 }
 
 /// [`join`], for the conversions of the composition.
@@ -339,6 +351,7 @@ impl Forces {
             crisis,
             fight,
             arms: None,
+            folders: false,
         }
     }
 
@@ -1008,6 +1021,7 @@ impl Forces {
         Option<super::reserve::CountryReserve>,
         Option<u64>,
         Option<Fixed>,
+        Option<FolderOrders>,
     ) {
         let mil = &self.military;
         let rules = &mil.rules;
@@ -1016,10 +1030,11 @@ impl Forces {
         let mut demob_step: Option<u64> = None;
         // MU1: the week's ammunition over what the front asked for, with the depot's.
         let mut fill: Option<Fixed> = None;
+        let mut ordered: Option<FolderOrders> = None;
         let mut conversions: Vec<super::composition::Conversion> =
             world.war.composition.of(ci as u16).cloned().collect();
         let Some(m) = world.econ.markets.get(ci) else {
-            return (c, conversions, None, None, None);
+            return (c, conversions, None, None, None, None);
         };
         let newest = |ty: u16| self.newest(world, ci, ty);
         // The player's orders stay within the caps by type it did not confirm passing (AL3).
@@ -1651,19 +1666,18 @@ impl Forces {
             // Each January a country without a player turns a share of the room over its needs
             // (what would go to the depot over the year) into new ships and aircraft
             // (`war::ai_orders`), with the war switched on; the player too when its government
-            // orders by the threat (IU2, `GameCommand::SetThreatOrders`, with FN17 on).
+            // orders by the threat (IU2, `GameCommand::SetThreatOrders`, with FN17 on), or, with
+            // its folders on, while the lever is the defence folder's.
             if new_year
                 && surplus.is_positive()
                 && !c.mobilized
                 && let (Some(fight), Some(rule)) = (self.fight.as_ref(), &self.peace.ai_orders)
             {
-                let player = world
-                    .countries
-                    .iter()
-                    .position(|(id, _)| Some(id) == world.player);
-                let by_threat =
-                    rule.by_threat.is_some() && world.war_levers.orders_by_threat(ci as u16);
-                if player != Some(ci) || by_threat {
+                let by_threat = !self.folders
+                    && rule.by_threat.is_some()
+                    && world.war_levers.orders_by_threat(ci as u16);
+                let lever = crate::delegation::Lever::ArmsOrders;
+                if by_threat || crate::delegation::ai_moves(world, self.folders, ci, lever) {
                     let tag = world
                         .countries
                         .iter()
@@ -1674,8 +1688,8 @@ impl Forces {
                     let w = super::ai_orders::weights(rule, world, ci, coastal);
                     // FN17: with `threat_orders` the share follows the threat ratio.
                     let year = surplus.max(Fixed::ZERO) * 52;
-                    let budget =
-                        year.mul_ratio(i64::from(rule.share_of(year, m.gdp_last_year)), 1000);
+                    let share = rule.share_of(year, m.gdp_last_year);
+                    let budget = year.mul_ratio(i64::from(share), 1000);
                     let caps = super::ai_orders::caps(world, &tag);
                     // By type, the caps are in the treaty's unit (AL2): the orders count elements.
                     let caps = match &self.arms {
@@ -1684,6 +1698,17 @@ impl Forces {
                     };
                     let new =
                         super::ai_orders::orders(mil, &c, budget, w, &caps, &m.price, &newest);
+                    if self.folders && crate::delegation::player(world) == Some(ci) {
+                        ordered = Some(FolderOrders {
+                            units: new
+                                .iter()
+                                .filter_map(|o| {
+                                    Some((mil.unit(&o.unit)?, o.ordered.to_int_floor() as i32))
+                                })
+                                .collect(),
+                            share: share.min(1000) as u16,
+                        });
+                    }
                     c.queue.extend(new);
                 }
             }
@@ -1728,7 +1753,7 @@ impl Forces {
         if let Some(r) = &res {
             c.reserve = r.men();
         }
-        (c, conversions, res, demob_step, fill)
+        (c, conversions, res, demob_step, fill, ordered)
     }
 }
 
@@ -1813,14 +1838,20 @@ impl System<GameWorld> for Forces {
     }
 
     fn access(&self) -> Access {
-        Access::new()
+        let a = Access::new()
             .read(crate::econ::week::ECON)
             .read(crate::demography::DEMOGRAPHY)
             .read(crate::polity::POLITY)
             .read(crate::research_system::RESEARCH)
             .read(crate::borders::op::BORDERS)
             .read(crate::borders::independence::INDEPENDENCE)
-            .write(WAR)
+            .write(WAR);
+        // The folders' state goes with the economy's.
+        if self.folders {
+            a.write(crate::econ::week::ECON)
+        } else {
+            a
+        }
     }
 
     fn compute(&self, ctx: &TickCtx, world: &GameWorld) -> ForcesChanges {
@@ -1837,8 +1868,10 @@ impl System<GameWorld> for Forces {
                 ages: None,
                 demob: None,
                 training: None,
+                folder: None,
             };
         }
+        let mut folder = None;
         // A country born since (a separation, a liberation, a revolt) gets its forces' entry,
         // empty: without it, it had no forces, no military budget and no war support.
         let empty = CountryWar::default();
@@ -1868,13 +1901,14 @@ impl System<GameWorld> for Forces {
             });
         for ci in 0..world.countries.len().max(world.war.countries.len()) {
             let cw = world.war.countries.get(ci).unwrap_or(&empty);
-            let (c, k, r, d, fill) =
+            let (c, k, r, d, fill, orders) =
                 self.country_week(ctx, world, ci, cw, shares.as_ref(), training.as_ref());
             if let Some(x) = fill {
                 ammunition.insert(ci as u16, x);
             }
             countries.push(c);
             conversions.push(k);
+            folder = folder.or(orders.map(|o| (ci, o)));
             reserves.extend(r);
             if let Some(n) = d {
                 demob.countries.push((ci as u16, n));
@@ -1966,6 +2000,7 @@ impl System<GameWorld> for Forces {
             ages,
             demob,
             training,
+            folder,
         }
     }
 
@@ -1979,6 +2014,10 @@ impl System<GameWorld> for Forces {
             return;
         }
         world.war.countries = changes.countries;
+        if let Some((ci, o)) = changes.folder {
+            let why = crate::delegation::Motive::Spare(o.share);
+            crate::delegation::arms_ordered(world, ci, &o.units, why, ctx.date);
+        }
         if let Some(r) = changes.reserve {
             world.war.reserve = r;
         }

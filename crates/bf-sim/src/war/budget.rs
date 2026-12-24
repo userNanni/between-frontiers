@@ -35,6 +35,11 @@
 //! in the red, the ceilings of the levers. The levers are the memory; only the gap saves
 //! something new, what taxes and debt pay (`GameWorld::rearmament`).
 //!
+//! **The player's defence folder** (`Switches::folder_delegation`, `crate::delegation`): the same
+//! plan moves the military share of the player's purchases while the lever is the folder's. The
+//! purchases and the deficit cap stay as they are, the rule's or the player's, and no surtax is
+//! raised: those levers belong to the treasury.
+//!
 //! Every number of `AiBudgetRule` is a DESIGN VALUE. The war cap and the war's pace are checked
 //! against Harrison (1998, table 1-8, p. 34, and p. 9) and Broadberry and Harrison (2005, table
 //! 5, p. 27), quoted in `data/military/peace.ron`.
@@ -44,6 +49,7 @@ use serde::{Deserialize, Serialize};
 
 use super::catalogue::Military;
 use super::state::PeaceRules;
+use crate::delegation::{self, Lever, Motive};
 use crate::econ::Catalogue;
 use crate::econ::levers::{Levers, MILITARY_MILLE, PURCHASES_MILLE};
 use crate::game::GameWorld;
@@ -139,6 +145,19 @@ fn effective_threat(
     c.threat.max(race as u32)
 }
 
+/// Why the defence folder moves the military share, for the player.
+fn motive(p: &Plan) -> Motive {
+    match p.bound {
+        Bound::Threat | Bound::PeaceCeiling => {
+            Motive::Threat(p.threat.min(u32::from(u16::MAX)) as u16)
+        }
+        Bound::NoForces => Motive::NoForces,
+        Bound::Support | Bound::WarCeiling => {
+            Motive::WarSupport(p.support.unwrap_or(0).clamp(0, 1000) as u16)
+        }
+    }
+}
+
 /// Whether `ci` is at war.
 pub fn at_war(world: &GameWorld, ci: usize) -> bool {
     let c = ci as u16;
@@ -205,7 +224,8 @@ fn nearest_mille(want: Fixed, base: Fixed) -> i64 {
 
 /// Country `ci`'s military budget this month, with threat `threat` (per mille of its power).
 /// `combat`: the war on land is on (`Switches::war`), and the forces at war order the
-/// ammunition of combat. `None` for a country without forces or GDP.
+/// ammunition of combat. `share_only`: only the military share moves, within the purchases and the
+/// deficit cap the country has. `None` for a country without forces or GDP.
 #[allow(clippy::too_many_arguments)]
 pub fn plan(
     rule: &AiBudgetRule,
@@ -216,6 +236,7 @@ pub fn plan(
     ci: usize,
     threat: u32,
     combat: bool,
+    share_only: bool,
 ) -> Option<Plan> {
     let m = world.econ.markets.get(ci)?;
     let cw = world.war.countries.get(ci)?;
@@ -268,7 +289,11 @@ pub fn plan(
     let now = share(room_now, gdp_week);
     // `peace_budget_gap`: what taxes and debt pay, and the deficit cap that carries the debt.
     let mut fund = world.rearmament.of(ci as u16);
-    let mut deficit_cap = war.then_some(rule.war_deficit);
+    let mut deficit_cap = if share_only {
+        m.levers.deficit_cap
+    } else {
+        war.then_some(rule.war_deficit)
+    };
     // `peace_budget_pace`: the step in a week's money.
     let exact = (peace.budget_pace && !war).then(|| {
         let target = if bound == Bound::NoForces {
@@ -284,7 +309,7 @@ pub fn plan(
             target
         } else {
             let basic = peace_budget(rule, gdp_week, room_now, target);
-            if peace.budget_gap {
+            if peace.budget_gap && !share_only {
                 // Only up: a budget over its target falls at the pace, and the fund with it.
                 let fast = if target > room_now {
                     gap_budget(rule, room_now, target).max(basic)
@@ -326,7 +351,10 @@ pub fn plan(
     let mut levers = m.levers;
     levers.deficit_cap = deficit_cap;
     let mut probe = levers;
-    probe.purchases = None;
+    if !share_only {
+        probe.purchases = None;
+    }
+    levers.purchases = probe.purchases;
     let base = crate::econ::public::goods_budget_with(m, &probe).max(Fixed::ZERO);
     let want = exact.map_or_else(|| step * gdp_week, |(step, _)| step);
     // The levers go to the nearest thousandth in the exact path: rounding down each plan would
@@ -342,12 +370,12 @@ pub fn plan(
     let max_share = i64::from(hi);
     if base <= Fixed::ZERO {
         levers.military = Some(hi);
-        levers.purchases = None;
     } else {
         let needed = mille(want, base).max(i64::from(lo));
         if needed <= max_share {
             levers.military = Some(needed as u16);
-            levers.purchases = None;
+        } else if share_only {
+            levers.military = Some(hi);
         } else {
             levers.military = Some(hi);
             let p = mille(want, base.mul_ratio(max_share, 1000));
@@ -390,10 +418,46 @@ pub struct AiBudget {
     pub cat: std::sync::Arc<Catalogue>,
     pub communities: Option<std::sync::Arc<crate::demography::communities::CommunityTable>>,
     pub combat: bool,
+    /// The player's country has its defence folder (`Switches::folder_delegation`).
+    pub folders: bool,
 }
 
 impl AiBudget {
-    /// The plans of every country without a player.
+    /// The plan of the player's defence folder, while the military share is the folder's: with
+    /// the quarter's measures `rel`, or without them only at war, whose target does not read the
+    /// threat.
+    fn folder_plan(
+        &self,
+        world: &GameWorld,
+        rel: Option<&crate::relations::Relations>,
+    ) -> Option<Plan> {
+        let ci = delegation::player(world)
+            .filter(|&ci| delegation::ai_moves(world, self.folders, ci, Lever::MilitaryShare))?;
+        let threat = match rel {
+            Some(rel) => {
+                let c = rel
+                    .countries
+                    .iter()
+                    .find(|c| usize::from(c.country) == ci)?;
+                effective_threat(&self.setup.rule, &self.peace, c)
+            }
+            None if at_war(world, ci) => 0,
+            None => return None,
+        };
+        plan(
+            &self.setup.rule,
+            &self.mil,
+            &self.peace,
+            &self.cat,
+            world,
+            ci,
+            threat,
+            self.combat,
+            true,
+        )
+    }
+
+    /// The plans of every country without a player, and of the player's defence folder.
     pub fn plans(&self, world: &GameWorld, year: i32) -> Vec<Plan> {
         let rel = crate::relations::measure(
             &self.setup.relations,
@@ -402,7 +466,7 @@ impl AiBudget {
             self.communities.as_deref(),
             year,
         );
-        plans_from(
+        let mut plans = plans_from(
             &self.setup.rule,
             &self.mil,
             &self.peace,
@@ -411,12 +475,15 @@ impl AiBudget {
             world,
             &rel,
             true,
-        )
+        );
+        plans.extend(self.folder_plan(world, Some(&rel)));
+        plans
     }
 }
 
 impl AiBudget {
-    /// The plans of the countries at war without a player, without the relations' measures.
+    /// The plans of the countries at war without a player, and of the player's defence folder at
+    /// war, without the relations' measures.
     pub fn plans_at_war(&self, world: &GameWorld) -> Vec<Plan> {
         let player = world
             .countries
@@ -434,8 +501,10 @@ impl AiBudget {
                     ci,
                     0,
                     self.combat,
+                    false,
                 )
             })
+            .chain(self.folder_plan(world, None))
             .collect()
     }
 }
@@ -464,13 +533,14 @@ pub fn plans_from(
         .filter_map(|c| {
             let ci = usize::from(c.country);
             let threat = effective_threat(rule, peace, c);
-            plan(rule, mil, peace, cat, world, ci, threat, combat)
+            plan(rule, mil, peace, cat, world, ci, threat, combat, false)
         })
         .collect()
 }
 
 impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
-    type Changes = Vec<(usize, Levers, super::rearm::Fund)>;
+    /// By country; for the player's defence folder, also why.
+    type Changes = Vec<(usize, Levers, super::rearm::Fund, Option<Motive>)>;
 
     fn name(&self) -> &'static str {
         "ai_budget"
@@ -503,13 +573,18 @@ impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
         } else {
             self.plans_at_war(world)
         };
+        let own = delegation::player(world);
         plans
             .into_iter()
             .filter(|p| {
                 p.levers != world.levers.of(usize::from(p.country))
                     || p.fund != world.rearmament.of(p.country)
             })
-            .map(|p| (usize::from(p.country), p.levers, p.fund))
+            .map(|p| {
+                let ci = usize::from(p.country);
+                let why = (Some(ci) == own).then(|| motive(&p));
+                (ci, p.levers, p.fund, why)
+            })
             .collect()
     }
 
@@ -519,7 +594,18 @@ impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
         changes: Self::Changes,
         world: &mut GameWorld,
     ) {
-        for (ci, l, fund) in changes {
+        for (ci, l, fund, why) in changes {
+            if let Some(why) = why {
+                // Unfixed, the share is the basket's.
+                let of = |x: Option<u16>| {
+                    x.map_or(
+                        crate::econ::public::military_weight(&self.cat) as i32,
+                        i32::from,
+                    )
+                };
+                let moved = (of(world.levers.of(ci).military), of(l.military));
+                delegation::military_moved(world, ci, moved, why, ctx.date);
+            }
             world.rearmament.set(ci as u16, fund);
             world.levers.set(&mut world.econ.markets, ci, |x| {
                 x.military = l.military;

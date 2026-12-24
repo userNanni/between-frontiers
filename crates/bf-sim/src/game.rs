@@ -1516,6 +1516,7 @@ impl Command<GameWorld> for GameCommand {
                         share.map(|s| s.min(1000)),
                         (d.year, d.month, d.day),
                     );
+                    crate::delegation::programme_set(world, ci);
                 }
             }
             GameCommand::SetComposition { tag, composition } => {
@@ -1531,6 +1532,13 @@ impl Command<GameWorld> for GameCommand {
             GameCommand::SetThreatOrders { tag, on } => {
                 if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
                     world.war_levers.set_threat_orders(ci as u16, *on);
+                    // With the folders on, the lever is the defence folder's or the player's.
+                    let lever = crate::delegation::Lever::ArmsOrders;
+                    if *on {
+                        crate::delegation::unset_by_hand(world, ci, lever);
+                    } else {
+                        crate::delegation::set_by_hand(world, ci, lever);
+                    }
                 }
             }
             GameCommand::SetOfficerSchool { tag, share } => {
@@ -1833,7 +1841,11 @@ impl Command<GameWorld> for GameCommand {
                     && ci != pi
                     && let Ok(p) = u16::try_from(pi)
                 {
-                    crate::delegation::set_by_hand(world, ci);
+                    crate::delegation::set_by_hand(
+                        world,
+                        ci,
+                        crate::delegation::Lever::PartnerTariffs,
+                    );
                     world.tariffs.table_mut(ci).set_partner(p, *per_mille);
                     if *breach && per_mille.is_some_and(|v| v > 0) {
                         break_tariff_clauses(world, ctx.date, (tag, ci), (partner, pi), *per_mille);
@@ -1861,6 +1873,18 @@ impl Command<GameWorld> for GameCommand {
                 military,
             } => {
                 let (g, mil) = (*goods, *military);
+                // The military share the player changed is theirs (`delegation`); the goods
+                // alone leave it where it is, with whoever has it.
+                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag)
+                    && world.levers.of(ci).military != mil
+                {
+                    let lever = crate::delegation::Lever::MilitaryShare;
+                    if mil.is_some() {
+                        crate::delegation::set_by_hand(world, ci, lever);
+                    } else {
+                        crate::delegation::unset_by_hand(world, ci, lever);
+                    }
+                }
                 set_levers(world, tag, |l| {
                     l.purchases = g;
                     l.military = mil;
@@ -4028,6 +4052,7 @@ pub fn schedule_with_diag(
                 cat: Arc::clone(&cat),
                 communities: communities.clone(),
                 combat: fight.is_some(),
+                folders: switches.folder_delegation,
             });
         }
         // FN9: the table reads the end of the war from the war's support rules.
@@ -4056,6 +4081,7 @@ pub fn schedule_with_diag(
                 fight,
             );
             forces.arms = arms.clone();
+            forces.folders = switches.folder_delegation;
             s.add(forces);
             // The caps by type in force (`Switches::arms_by_type`): denunciations and the test.
             if let Some(rules) = &arms {

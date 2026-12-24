@@ -69,6 +69,7 @@ fn the_ladder_climbs_by_the_threat_above_the_floor() {
         umbrella: false,
         ladder: Default::default(),
         fission: None,
+        folders: false,
     };
     let rel = bf_sim::relations::measure(&low.relations, &low.cat, &w, low.table.as_deref(), 1926);
     let opened: Vec<String> = steps(&low, &w, &rel)
@@ -136,6 +137,7 @@ fn the_ladder_climbs_by_the_threat_above_the_floor() {
         umbrella: false,
         ladder: Default::default(),
         fission: None,
+        folders: false,
     };
     let sov = w
         .countries

@@ -82,6 +82,7 @@ fn budget(d: &GameData) -> AiBudget {
         cat: r.catalogue.clone(),
         communities: r.communities.clone(),
         combat: r.fight.is_some(),
+        folders: false,
     }
 }
 
@@ -358,6 +359,7 @@ fn quarters(
             ci,
             threat,
             b.combat,
+            false,
         )
         .expect("a plan");
         w.econ.markets[ci].levers = p.levers;
