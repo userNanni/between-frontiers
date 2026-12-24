@@ -326,6 +326,10 @@
     // `scenario/1925/fertility.ron`, whose fertility was already falling, the custom starts where
     // their children per woman of 1925 put it. Needs `fertility_custom`. Off: at the schooling.
     fertility_start_1925: false,
+    // VP1 (docs/population.pt-BR.md): 29 countries start at their life expectancy of 1925
+    // (data/scenario/1925/life.ron); what it adds to the rule's health fades over a generation,
+    // what it takes over five years. Off: at the life their comfort, schooling and food give.
+    life_start_1925: false,
     // Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): a demand with a
     // deadline, the AI answering by the force against the share asked for, war on a refusal.
     // Needs `forces`. Off: no crisis opens.

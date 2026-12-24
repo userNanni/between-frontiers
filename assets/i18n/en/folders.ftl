@@ -100,3 +100,31 @@ folder-offer-refuse-means = If refused, the folder asks again only after the rea
 folder-offer-sign = Sign
 folder-offer-refuse = Refuse
 outliner-folder-offer = A government folder asks for your signature. Click to see.
+
+folder-defence = Defence folder
+folder-military-tip = How much of the state's goods budget buys military goods. The rest buys civilian goods. The military ceiling pays for the forces' upkeep, the orders and the depot.
+folder-military-room = Military ceiling this week: { $room }.
+folder-military-why = Each quarter the folder takes a step towards what the threat of hostile countries asks for. At war it takes a step a month, by the support for the war.
+folder-military-still = The folder follows the weight of military goods in the state's basket of purchases.
+folder-military-means = The folder no longer changes this share. Handed back, it starts from today's value, one step at a time.
+folder-military-means-basket = The folder no longer changes this share. Handed back, it returns to the weight of military goods in the state's basket of purchases.
+folder-military-elsewhere = Military share of purchases: { $share }, in the Defence folder
+folder-military-open = Open Forces
+folder-orders = Orders of January
+folder-orders-tip = Ships and aircraft ordered at the start of each year with part of what is left of the military budget. The orders you place by hand join the same queue.
+folder-orders-january = the folder's
+folder-orders-yours = only yours
+folder-orders-why = In January the folder orders ships and aircraft with part of what is left of the year's military budget, unless the country is mobilized.
+folder-orders-means = The folder orders nothing in January any more. What is already in the queue goes on.
+folder-move-military = { $when }, military share of purchases: from { $from } to { $to }. { $why }
+folder-move-orders = { $when }, { $unit }: { $amount }. { $why }
+
+folder-motive-threat = The hostile powers that reach the country add up to { $value } of its strength.
+folder-motive-support = The country is at war, and the support for it is { $value }.
+folder-motive-no-forces = The country has no forces and no orders.
+folder-motive-spare = The order uses { $value } of what is left of the year's military budget.
+folder-motive-rival-bomb = A hostile country tested a nuclear weapon.
+folder-motive-powers-war = The country is at war with another great power.
+
+folder-offer-programme = Start a nuclear programme
+folder-offer-programme-means = The programme starts at { $share } of GDP a year, outside the military ceiling. On the Forces tab you change that share or end the programme.

@@ -614,6 +614,43 @@ critério foi escrito antes). Anos de vida ao nascer:
   1990) deixam de acontecer.
 - Guerras, governos caídos e crises: sem mudança, fora uma guerra colonial a mais em um dos quatro pares.
 
+#### A vida de 1925 na partida: `life_start_1925` (VP1, desligada)
+
+A regra acerta a ordem dos países, mas erra 4,2 anos em média onde há estatística: em 1925 o Japão vive 53 anos no jogo
+e viveu 44, o Chile 50 e 35, a Noruega 54 e 62.
+
+- **O que é dado:** a expectativa de vida de 1925 de 29 metrópoles, a que já está em `countries.ron`. A lista é
+  `data/scenario/1925/life.ron`: quem tem ponto observado a até 2 anos de 1925. Só o primeiro mês lê esse número.
+- **O que é regra:** o primeiro mês acha a diferença de saúde, igual em toda a metrópole, que leva o país à vida de
+  1925. Ela se soma ao "antes" da fórmula acima, dentro do limite de 0 a 1, e por isso o remédio moderno apaga a parte
+  que ele já cobre. Na pirâmide da partida entra inteira nos 60 anos de passado: é do lugar, não do desenvolvimento.
+- **Quem vivia mais** do que a regra diz perde 1/360 da vantagem por mês, o ritmo do costume da família pequena.
+  **Quem vivia menos** recupera 1/60 por mês. Este número saiu dos próprios dados de 1935 (o excesso mediano de sete
+  países cai sozinho de 6,4 para 0,6 anos em dez anos), então 1935 não o confirma.
+- **O que a diferença quer dizer:** água, esgoto, cuidado com bebê e doença do lugar. É um resíduo, não uma causa medida.
+- **Fica com o estado** quando a fronteira muda, em `GameWorld::life_start` (save 103). Colônia e país sem estatística
+  (China, União Soviética, África) ficam na regra.
+- **Piso:** ninguém nasce abaixo de 27,7 anos, o fim da tabela. A Índia parte dele.
+- **Com `fertility_start_1925`:** a vida se resolve antes dos nascimentos, que contam as crianças que sobrevivem.
+
+**Critério, escrito antes da medida** (perfil rd1, 101 anos). Só esta chave, 4 pares:
+
+1. Desligada, nada muda em 10 nem em 101 anos.
+2. 1925: erro médio dos 29 de até 1 ano, nos 4 pares.
+3. 1935: o erro médio dos 29 cai ao menos 15 %, nos 4 pares.
+4. 1950: o erro médio dos 29 não sobe, nos 4 pares.
+5. Nos 13 que viviam mais de 2 anos acima da regra, o erro médio cai em 1935 e em 1950; nos 7 que viviam mais de 2
+   anos abaixo, não sobe em 1950. Nos 4 pares.
+6. Índia: a vida de 1950 não cai mais de 0,3 ano, no pior par.
+7. Fora dos 29, a vida de 1950 não muda mais de 0,3 ano na mediana, no pior par.
+
+Com `fertility_start_1925`, outros 4 pares contra ela sozinha:
+
+8. Os itens 3 e 5 valem também aqui.
+9. Japão de 1940: a distância até 73,6 milhões de pessoas cai, nos 4 pares.
+10. Os itens 2 a 5 do critério de `fertility_start_1925` continuam passando.
+11. O mundo de 1950 sem a Índia não fica mais longe do real do que sem nenhuma das duas chaves, na mediana dos pares.
+
 ### Fecundidade
 
 Filhos por mulher (TFR), distribuídos pelas idades de 15 a 49 num perfil fixo (8, 23, 25, 20,

@@ -1,0 +1,13 @@
+// Between Frontiers: the 29 countries whose life expectancy of 1925 is known from statistics. The
+// switch `life_start_1925` starts them at the `life_expectancy` of `countries.ron`; the number is
+// there and is not repeated here. In: a metropole with an observed point within 2 years of 1925
+// and a value in `countries.ron` within 1 year of the series. Out, on the rule: Newfoundland and
+// Tuva (the value there is not the one of the series), Japan's colonies and every country with an
+// estimate alone, China and the Soviet Union among them. See SOURCES.md.
+(
+    countries: [
+        "ARG", "AUS", "BEL", "BOL", "BUL", "CAN", "CHE", "CHL", "CUB", "DEN",
+        "ESP", "FIN", "FRA", "GBR", "GER", "GRE", "ISL", "ITA", "JAP", "LAT",
+        "LTU", "LUX", "MEX", "NLD", "NOR", "RAJ", "SAA", "SWE", "USA",
+    ],
+)

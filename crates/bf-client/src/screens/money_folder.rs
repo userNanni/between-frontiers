@@ -58,6 +58,8 @@ fn letter(lever: Lever) -> (char, &'static str) {
         Lever::CapitalControls => ('K', "controls"),
         Lever::GoodsTariffs => ('B', "goods"),
         Lever::PartnerTariffs => ('O', "partners"),
+        Lever::MilitaryShare => ('M', "military"),
+        Lever::ArmsOrders => ('H', "arms"),
     }
 }
 
@@ -65,6 +67,7 @@ fn letter(lever: Lever) -> (char, &'static str) {
 fn folder_of(lever: Lever) -> &'static str {
     match lever {
         Lever::GoodsTariffs | Lever::PartnerTariffs => "folder-trade",
+        Lever::MilitaryShare | Lever::ArmsOrders => "folder-defence",
         _ => "folder-money",
     }
 }
@@ -156,7 +159,7 @@ fn holder(cx: &TabContext<'_>, v: &GovernmentView, lever: Lever) -> Option<Holde
             let c = v.gold.as_ref()?.capital.as_ref()?;
             cx.drafts.controls.unwrap_or(c.chosen).is_some()
         }
-        Lever::GoodsTariffs | Lever::PartnerTariffs => return None,
+        _ => return None,
     };
     Some(if own { Holder::Player } else { Holder::Folder })
 }
@@ -217,8 +220,8 @@ pub fn take(cx: &mut TabContext<'_>, v: &GovernmentView, lever: Lever) {
             cx.drafts.controls = Some(Some(on));
             GameCommand::SetCapitalControls { tag, on }
         }
-        // The trade tab's (`trade_folder`).
-        Lever::GoodsTariffs | Lever::PartnerTariffs => return,
+        // The other tabs' (`trade_folder`, `defence_folder`).
+        _ => return,
     };
     cx.commands.push(command);
 }
@@ -235,8 +238,8 @@ pub fn give_back(cx: &mut TabContext<'_>, lever: Lever) {
             cx.drafts.controls = Some(None);
             cx.drafts.controls_confirm = false;
         }
-        // The trade tab's (`trade_folder`).
-        Lever::GoodsTariffs | Lever::PartnerTariffs => return,
+        // The other tabs' (`trade_folder`, `defence_folder`).
+        _ => return,
     }
     cx.commands.push(GameCommand::ReturnLever {
         tag: cx.tag.to_owned(),

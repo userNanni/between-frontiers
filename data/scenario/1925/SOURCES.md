@@ -1033,6 +1033,12 @@ Licence notes:
   owner: a new copy would come under CC BY-SA 4.0. `tools/history/fetch.py` downloads it only when
   asked by name (`--with life_expectancy`).
 - Buringh and van Zanden (literacy before 1800) feed only points before 1870, which are ignored.
+- **`life.ron`** (switch `life_start_1925`) names the 29 countries that start at the
+  `life_expectancy` of `countries.ron`. It holds no number and nothing was downloaded for it: the
+  values are the ones above, all interpolated from the series (none is `b` or `e` below), from the
+  Human Mortality Database (CC BY 4.0) and from Zijdeman and Ribeira da Silva, taken while CC0 1.0.
+  The entry condition: a metropole with an observed point within 2 years of 1925 and a value here
+  within 1 year of the series.
 
 ### Social method
 

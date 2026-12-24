@@ -525,6 +525,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Cada linha do livro de dívidas entre governos guarda o que foi pago e perdoado, e a que acaba fica no registro.",
     ),
     (
+        "life_start_1925",
+        "Em 29 países com estatística da época, a expectativa de vida parte do número de 1925, e não do que o conforto, a escola e a comida dariam. Quem vivia mais do que a regra diz perde a vantagem em uma geração; quem vivia menos alcança a regra em cerca de 5 anos. Desligada, todos partem da vida que a regra dá.",
+    ),
+    (
         "lost_living",
         "Na política, conta como desempregado quem perdeu o sustento: na cidade, o demitido que ainda não achou outra vaga; no campo, a parte da renda que caiu abaixo do costume dos últimos anos. Só os movimentos leem essa conta. Desligada, vale a conta de antes.",
     ),

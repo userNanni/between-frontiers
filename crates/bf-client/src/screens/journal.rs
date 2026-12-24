@@ -149,6 +149,9 @@ pub struct Response {
     pub goto_monument: Option<String>,
     /// The player confirmed a choice of exchange regime (`None` inside: back to the rule).
     pub gold: Option<Option<bf_sim::econ::gold::GoldChoice>>,
+    /// The player signed the nuclear programme its defence folder proposed, at this share of GDP a
+    /// year, per mille.
+    pub programme: Option<u16>,
     /// The player refused an act a folder of the government proposed.
     pub refuse_offer: Option<bf_sim::delegation::RareAct>,
     /// The proposal on the negotiation table, to weigh (`None` off the table).

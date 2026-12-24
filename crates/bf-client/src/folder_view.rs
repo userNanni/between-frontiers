@@ -4,12 +4,13 @@
 
 use bf_sim::delegation::{Delegation, Lever, Motive, RareAct};
 use bf_sim::game::GameWorld;
+use bf_sim::war::{Domain, Military};
 
 /// An act a folder asks the player to sign.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OfferLine {
     pub act: RareAct,
-    /// The country it falls on; `None` for a devaluation.
+    /// The country it falls on; `None` for what falls on none.
     pub target: Option<String>,
     pub motive: Motive,
     pub since: (i32, u8),
@@ -23,6 +24,7 @@ impl OfferLine {
             RareAct::Embargo { .. } => of("embargo"),
             RareAct::LiftEmbargo { .. } => of("lift"),
             RareAct::Devalue => "devalue".to_owned(),
+            RareAct::NuclearProgramme { .. } => "programme".to_owned(),
         }
     }
 }
@@ -37,6 +39,38 @@ pub struct PointsMove {
     pub when: (i32, u8),
 }
 
+/// What the defence folder moved.
+#[derive(Clone, Debug, PartialEq)]
+pub enum DefenceChange {
+    /// The military share of the state's purchases, in thousandths.
+    Share { from: i32, to: i32 },
+    /// Elements of a type of unit ordered in January.
+    Ordered {
+        unit: String,
+        domain: Domain,
+        elements: i32,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct DefenceMove {
+    pub change: DefenceChange,
+    pub motive: Motive,
+    pub when: (i32, u8),
+}
+
+/// Which levers the folders move by themselves, by the campaign's rules.
+#[derive(Clone, Copy, Default)]
+pub struct Moves<'a> {
+    /// The points by partner (`ai_economic_pressure`).
+    pub points: bool,
+    /// The military share of the purchases (`ai_budget`).
+    pub military: bool,
+    /// The orders of January (`war`).
+    pub orders: bool,
+    pub units: Option<&'a Military>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FolderView {
     /// The points by partner are the player's.
@@ -47,9 +81,19 @@ pub struct FolderView {
     pub offers: Vec<OfferLine>,
     /// The newest first.
     pub moves: Vec<PointsMove>,
+    /// The military share of the purchases is the player's.
+    pub military_taken: bool,
+    /// The folder moves it by itself.
+    pub military_moves: bool,
+    /// The orders of January are the player's.
+    pub orders_taken: bool,
+    /// The folder orders by itself in January.
+    pub orders_move: bool,
+    /// What the defence folder did, the newest first.
+    pub defence: Vec<DefenceMove>,
 }
 
-pub fn read(world: &GameWorld, ci: usize, points_move: bool) -> FolderView {
+pub fn read(world: &GameWorld, ci: usize, rules: Moves<'_>) -> FolderView {
     let tag = |i: u16| {
         world
             .countries
@@ -65,7 +109,7 @@ pub fn read(world: &GameWorld, ci: usize, points_move: bool) -> FolderView {
     let d = if mine { &world.delegation } else { &none };
     FolderView {
         points_taken: bf_sim::delegation::taken(world, ci, Lever::PartnerTariffs),
-        points_move,
+        points_move: rules.points,
         offers: d
             .open()
             .filter_map(|o| {
@@ -73,7 +117,7 @@ pub fn read(world: &GameWorld, ci: usize, points_move: bool) -> FolderView {
                     RareAct::Embargo { target } | RareAct::LiftEmbargo { target } => {
                         Some(tag(target)?)
                     }
-                    RareAct::Devalue => None,
+                    RareAct::Devalue | RareAct::NuclearProgramme { .. } => None,
                 };
                 Some(OfferLine {
                     act: o.act,
@@ -93,6 +137,37 @@ pub fn read(world: &GameWorld, ci: usize, points_move: bool) -> FolderView {
                     partner: tag(m.subject)?,
                     from: m.from,
                     to: m.to,
+                    motive: m.motive,
+                    when: (m.year, m.month),
+                })
+            })
+            .collect(),
+        military_taken: bf_sim::delegation::taken(world, ci, Lever::MilitaryShare),
+        military_moves: rules.military,
+        orders_taken: bf_sim::delegation::taken(world, ci, Lever::ArmsOrders),
+        orders_move: rules.orders,
+        defence: d
+            .log
+            .iter()
+            .rev()
+            .filter_map(|m| {
+                let change = match m.lever {
+                    Lever::MilitaryShare => DefenceChange::Share {
+                        from: m.from,
+                        to: m.to,
+                    },
+                    Lever::ArmsOrders => {
+                        let t = rules.units?.types.get(usize::from(m.subject))?;
+                        DefenceChange::Ordered {
+                            unit: t.key.clone(),
+                            domain: t.domain,
+                            elements: m.to,
+                        }
+                    }
+                    _ => return None,
+                };
+                Some(DefenceMove {
+                    change,
                     motive: m.motive,
                     when: (m.year, m.month),
                 })

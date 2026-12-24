@@ -247,6 +247,44 @@ pub struct FertilityUnit {
     pub checked: String,
 }
 
+/// Life expectancy at birth in 1925 of the countries where it is known from statistics
+/// (`Switches::life_start_1925`). Read in the first month alone.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LifeStart {
+    pub units: Vec<LifeUnit>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LifeUnit {
+    pub tag: String,
+    /// Years, the metropole alone.
+    pub life: Fixed,
+}
+
+/// `GameWorld::life_start` is kept in millionths of the health level: a month moves it by less
+/// than a thousandth.
+pub const LIFE_WHOLE: i32 = 1_000_000;
+/// Months in which what 1925 adds to the health of the rule fades: a generation, as the custom.
+const LIFE_MORE_MONTHS: i32 = 360;
+/// Months in which what 1925 takes from it fades. Read from the series: without the rule, the
+/// median excess of the seven countries over their life of 1925 falls from 6.4 to 0.6 years by
+/// 1935, a pace of about four years, rounded to five. So 1935 does not test this number.
+const LIFE_LESS_MONTHS: i32 = 60;
+/// The least life a start aims at: a tenth of a year over the table's end, below which a lower
+/// health changes nothing.
+const LIFE_LEAST: Fixed = milli(LIFE_AT_KNOT[0] * 100 + 100);
+
+/// A month of what 1925 adds to the health of a region. It reaches zero.
+fn life_next(now: i32) -> i32 {
+    let months = if now > 0 {
+        LIFE_MORE_MONTHS
+    } else {
+        LIFE_LESS_MONTHS
+    };
+    let step = now / months;
+    now - if step == 0 { now.signum() } else { step }
+}
+
 /// Age pyramid and migration links of every state, saved and hashed.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DemographyState {
@@ -657,12 +695,18 @@ pub struct HealthInputs {
     pub medicine: Fixed,
     /// `Switches::hospital_needs_school`: hospitals alone free little of the medicine.
     pub needs_school: bool,
+    /// What the place still has of its life of 1925 beyond the rule's
+    /// (`Switches::life_start_1925`): water, sewers, infant care, local diseases. It counts
+    /// before modern medicine, which brings every place towards the same level. Zero without the
+    /// rule.
+    pub start: Fixed,
 }
 
 pub fn health(i: &HealthInputs) -> Fixed {
     let before = (i.comfort * H_COMFORT + i.schooling * H_SCHOOLING
         - H_OFFSET
-        - (Fixed::ONE - i.food.min(Fixed::ONE)) * H_HUNGER)
+        - (Fixed::ONE - i.food.min(Fixed::ONE)) * H_HUNGER
+        + i.start)
         .clamp(Fixed::ZERO, Fixed::ONE);
     let modern = (H_MODERN + i.comfort * H_MODERN_COMFORT + i.care * H_MODERN_CARE).min(Fixed::ONE);
     let freed = if i.needs_school {
@@ -890,6 +934,8 @@ pub struct Demography {
     custom: bool,
     /// Children per woman of 1925 that the custom starts from (`Switches::fertility_start_1925`).
     start_1925: Option<Arc<FertilityStart>>,
+    /// Life expectancy of 1925 that countries start from (`Switches::life_start_1925`).
+    life_1925: Option<Arc<LifeStart>>,
     /// Small gaps move the mothers' schooling too (`Switches::mothers_schooling_step`).
     small_steps: bool,
 }
@@ -974,6 +1020,62 @@ impl Demography {
                 }
             }
             out[m] = low;
+        }
+        out
+    }
+
+    /// With the countries of `start` starting at their life expectancy of 1925.
+    pub fn with_life_start(mut self, start: Option<Arc<LifeStart>>) -> Self {
+        self.life_1925 = start;
+        self
+    }
+
+    /// What 1925 adds to the health of each region, in [`LIFE_WHOLE`]ths: in every country of the
+    /// list the most, the same in all its metropole, that keeps its life expectancy from passing
+    /// the one of 1925. `life` gives a region's life expectancy at a shift.
+    fn life_shifts(
+        &self,
+        world: &GameWorld,
+        start: &LifeStart,
+        life: impl Fn(&Region, Fixed) -> Fixed + Sync,
+    ) -> Vec<i32> {
+        let regions = &world.econ.regions;
+        let mut out = vec![0; regions.len()];
+        for (m, (_, c)) in world.countries.iter().enumerate() {
+            let Some(unit) = start.units.iter().find(|u| u.tag == c.tag) else {
+                continue;
+            };
+            let own: Vec<(usize, &Region)> = regions
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| usize::from(r.market) == m && !r.colony)
+                .collect();
+            let people: i128 = own.iter().map(|(_, r)| i128::from(r.population())).sum();
+            if people == 0 {
+                continue;
+            }
+            let goal = i128::from(unit.life.max(LIFE_LEAST).raw()) * people;
+            let above = |shift: i64| {
+                let sum: i128 = own
+                    .iter()
+                    .map(|(_, r)| {
+                        i128::from(life(r, milli(shift)).raw()) * i128::from(r.population())
+                    })
+                    .sum();
+                sum > goal
+            };
+            let (mut low, mut high) = (-1000, 1000);
+            while low < high {
+                let mid = (low + high + 1i64).div_euclid(2);
+                if above(mid) {
+                    high = mid - 1;
+                } else {
+                    low = mid;
+                }
+            }
+            for (ri, _) in own {
+                out[ri] = low as i32 * (LIFE_WHOLE / 1000);
+            }
         }
         out
     }
@@ -1236,6 +1338,7 @@ impl Demography {
             vital_rest: false,
             custom: false,
             start_1925: None,
+            life_1925: None,
             small_steps: false,
             table: None,
             education: None,
@@ -1314,6 +1417,8 @@ pub struct DemographyChanges {
     plan: migration::Plan,
     /// January: every region's new school year.
     schooling: Option<Vec<education::Schooling>>,
+    /// `GameWorld::life_start` of the month, empty without the rule.
+    life_start: Vec<i32>,
 }
 
 fn average(r: &Region, tier: usize) -> Fixed {
@@ -1385,6 +1490,29 @@ impl System<GameWorld> for Demography {
                 &state.vital,
             )
         });
+        // What 1925 still adds to each region's health; read before the births, which count the
+        // children who survive.
+        let medicine_of = |r: &Region| match world.research.effects.get(usize::from(r.market)) {
+            Some(e) => e[0],
+            // Without research data, medicine spreads from 1935 to 1970.
+            None => Fixed::from_ratio(i64::from((year - 1935).clamp(0, 35)), 35),
+        };
+        let life_start: Vec<i32> = match &self.life_1925 {
+            Some(start) if first => self.life_shifts(world, start, |r, shift| {
+                life_expectancy(health(&HealthInputs {
+                    comfort: average(r, 2),
+                    food: average(r, 0),
+                    schooling: women_literacy(r.literacy),
+                    care: coverage(&self.cat, r, self.kinds.hospital, CARE_PER_PERSON),
+                    medicine: medicine_of(r),
+                    needs_school: self.needs_school,
+                    start: shift,
+                }))
+            }),
+            // A game begun without the rule has nothing to fade.
+            Some(_) => world.life_start.iter().map(|&s| life_next(s)).collect(),
+            None => Vec::new(),
+        };
         // A region's month; `shift` is what its custom starts above the schooling, in
         // thousandths, and counts in the first month alone; `spread` is the diffusion of the first
         // month, with the children per woman it was read from, for the start of 1925.
@@ -1434,19 +1562,17 @@ impl System<GameWorld> for Demography {
             // the shares that the school and the custom have in the score.
             let taught = (schooling + custom_gap * (F_CUSTOM / F_SCHOOLING)).min(Fixed::ONE);
             let care = coverage(&self.cat, r, self.kinds.hospital, CARE_PER_PERSON);
-            let (medicine, contraception) = match world.research.effects.get(usize::from(r.market))
-            {
-                Some(e) => (
-                    e[0],
+            let medicine = medicine_of(r);
+            let contraception = match world.research.effects.get(usize::from(r.market)) {
+                Some(e) => {
                     e[1] * (CONTRACEPTION_REACH
-                        + (Fixed::ONE - CONTRACEPTION_REACH) * taught.max(care)),
-                ),
-                // Without research data, medicine spreads from 1935 to 1970.
-                None => (
-                    Fixed::from_ratio(i64::from((year - 1935).clamp(0, 35)), 35),
-                    Fixed::ZERO,
-                ),
+                        + (Fixed::ONE - CONTRACEPTION_REACH) * taught.max(care))
+                }
+                None => Fixed::ZERO,
             };
+            let start = life_start
+                .get(ri)
+                .map_or(Fixed::ZERO, |&s| Fixed::from_raw(i64::from(s) / 1000));
             let comfort = average(r, 2);
             let food = average(r, 0);
             let off_farm = r.urban_share();
@@ -1480,6 +1606,8 @@ impl System<GameWorld> for Demography {
                     care: care * d,
                     medicine: medicine * d,
                     needs_school: self.needs_school,
+                    // Of the place, not of its development: whole in the past too.
+                    start,
                 });
                 let rates = mortality(h);
                 let by_class = class_tfr(d, rates[0]);
@@ -1696,6 +1824,7 @@ impl System<GameWorld> for Demography {
             regions,
             plan,
             schooling,
+            life_start,
         }
     }
 
@@ -1709,6 +1838,7 @@ impl System<GameWorld> for Demography {
         world.remainders.vital = rests.collect();
         let customs = changes.regions.iter().filter_map(|m| m.custom);
         world.family_custom = customs.collect();
+        world.life_start = std::mem::take(&mut changes.life_start);
         let state = &mut world.demography;
         let n = world.econ.regions.len();
         let linked = changes.regions.iter().any(|m| m.rows.is_some());
@@ -2206,6 +2336,7 @@ mod tests {
                 care: milli(care),
                 medicine: milli(800),
                 needs_school,
+                start: Fixed::ZERO,
             }))
         };
         let gain = |s, rule| life(1000, s, rule) - life(0, s, rule);
@@ -2214,6 +2345,17 @@ mod tests {
         assert!(gain(350, true) > Fixed::ONE);
         assert_eq!(life(0, 350, true), life(0, 350, false));
         assert_eq!(life(1000, 1000, true), life(1000, 1000, false));
+    }
+
+    /// What 1925 adds halves in about 21 years, what it takes in about 3 and a half, and both end.
+    #[test]
+    fn the_life_of_1925_fades() {
+        let after = |from: i32, months: usize| (0..months).fold(from, |s, _| life_next(s));
+        for (from, half) in [(200_000, 249), (-200_000, 41)] {
+            let left = f64::from(after(from, half)) / f64::from(from);
+            assert!((left - 0.5).abs() < 0.01, "{from}: {left}");
+            assert_eq!(after(from, 10_000), 0);
+        }
     }
 
     /// Rounded, a gap under 0.12 never closes; with the small steps it closes at the pace of the
