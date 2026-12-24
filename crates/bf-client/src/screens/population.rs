@@ -386,8 +386,12 @@ fn community_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationV
         if short.elided {
             let at =
                 Rect::from_min_size(egui::pos2(rect.left(), y - line / 2.0), vec2(name_w, line));
-            ui.interact(at, ui.id().with(("community-name", row)), Sense::hover())
-                .on_hover_text(&name);
+            ui.interact(
+                at,
+                ui.scope_id().with(("community-name", row)),
+                Sense::hover(),
+            )
+            .on_hover_text(&name);
         }
         p.galley(
             egui::pos2(rect.left(), y - short.size().y / 2.0),
