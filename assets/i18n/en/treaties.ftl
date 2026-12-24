@@ -191,19 +191,19 @@ table-received = { ART($country, caps: 1) } proposes an agreement ({ $count ->
     [one] { $weeks } week
    *[other] { $weeks } weeks
 })
-table-land-received-buy = { $country } wants to buy land ({ $count ->
+table-land-received-buy = { ART($country, caps: 1) } wants to buy land ({ $count ->
     [one] { $weeks } week
    *[other] { $weeks } weeks
 })
-table-land-received-sell = { $country } wants to sell land ({ $count ->
+table-land-received-sell = { ART($country, caps: 1) } wants to sell land ({ $count ->
     [one] { $weeks } week
    *[other] { $weeks } weeks
 })
-table-land-buys = { $country } wants to buy: { $land }
-table-land-sells = { $country } wants to sell: { $land }
+table-land-buys = { ART($country, caps: 1) } wants to buy: { $land }
+table-land-sells = { ART($country, caps: 1) } wants to sell: { $land }
 table-land-why-history = A case from history: an offer for this land was really made around this time.
-table-land-why-claim = Why: { $country } claims this land.
-table-land-why-arrears = Why: { $country } is in arrears with another government.
+table-land-why-claim = Why: { ART($country) } claims this land.
+table-land-why-arrears = Why: { ART($country) } is in arrears with another government.
 table-land-price = Price of the land
 table-land-price-rule = The price is what the land produces in { $years } years.
 table-land-offer = Payment offered

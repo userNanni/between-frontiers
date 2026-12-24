@@ -191,19 +191,19 @@ table-received = { ART($country, caps: 1) } { V($country, "propõe", "propõem")
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 })
-table-land-received-buy = { $country } quer comprar terra ({ $count ->
+table-land-received-buy = { ART($country, caps: 1) } { V($country, "quer", "querem") } comprar terra ({ $count ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 })
-table-land-received-sell = { $country } quer vender terra ({ $count ->
+table-land-received-sell = { ART($country, caps: 1) } { V($country, "quer", "querem") } vender terra ({ $count ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 })
-table-land-buys = { $country } quer comprar: { $land }
-table-land-sells = { $country } quer vender: { $land }
+table-land-buys = { ART($country, caps: 1) } { V($country, "quer", "querem") } comprar: { $land }
+table-land-sells = { ART($country, caps: 1) } { V($country, "quer", "querem") } vender: { $land }
 table-land-why-history = Um caso da história: uma oferta por esta terra foi feita de verdade nesta época.
-table-land-why-claim = Motivo: { $country } reivindica esta terra.
-table-land-why-arrears = Motivo: { $country } deve a outro governo e está em atraso.
+table-land-why-claim = Motivo: { ART($country) } { V($country, "reivindica", "reivindicam") } esta terra.
+table-land-why-arrears = Motivo: { ART($country) } { V($country, "deve a outro governo e está", "devem a outro governo e estão") } em atraso.
 table-land-price = Preço da terra
 table-land-price-rule = O preço é o que a terra produz em { $years } anos.
 table-land-offer = Pagamento oferecido

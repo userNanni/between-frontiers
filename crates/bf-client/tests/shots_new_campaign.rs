@@ -1,5 +1,5 @@
 //! Prints of the campaigns screen with the starting rule (H8): the new campaign's form with the
-//! rule chosen on and the other switches unfolded, beside a saved campaign's panel.
+//! rule as it opens and chosen on, and a saved campaign's panel.
 //! `cargo test -p bf-client --test shots_new_campaign -- --ignored`; images in
 //! `target/screenshots/new_campaign/`.
 
@@ -21,23 +21,26 @@ fn new_campaign() {
     env.set("");
     let user = std::env::temp_dir().join(format!("bf-shots-new-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
-    for (locale, size, name, option) in [
+    for (locale, size, name, new, option) in [
         (
             "pt-BR",
             egui::vec2(1280.0, 720.0),
             "pt-1280",
+            "Nova campanha",
             "Pressão histórica",
         ),
         (
             "pt-BR",
             egui::vec2(1920.0, 1080.0),
             "pt-1920",
+            "Nova campanha",
             "Pressão histórica",
         ),
         (
             "en",
             egui::vec2(1280.0, 720.0),
             "en-1280",
+            "New campaign",
             "Historical pressure",
         ),
     ] {
@@ -51,6 +54,16 @@ fn new_campaign() {
         h.run_steps(4);
         let ctx = h.ctx.clone();
         h.state_mut().apply(Transition::Saves, &ctx);
+        h.run_steps(4);
+        shot(
+            &mut h,
+            "new_campaign",
+            &format!("488-saved-campaign-{name}"),
+        );
+        h.query_all(egui_kittest::kittest::by().label_contains(new))
+            .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Button)
+            .expect("the button of the form")
+            .click();
         h.run_steps(4);
         shot(&mut h, "new_campaign", &format!("488-new-campaign-{name}"));
         h.query_all(egui_kittest::kittest::by().label_contains(option))
