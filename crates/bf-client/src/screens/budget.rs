@@ -506,6 +506,7 @@ fn controls(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
         bf_ui_kit::gap(ui, space::MD);
     }
 
+    super::folders_overview::show(ui, cx, v);
     // What moves money from other tabs: where it stands, and the way there.
     bf_ui_kit::caption(ui, &i18n.tr("gov-elsewhere"));
     let public = v.works.iter().filter(|w| w.public).count();

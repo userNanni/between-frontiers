@@ -173,9 +173,11 @@ pub struct ResearchView {
     pub firsts: Vec<[i32; 5]>,
     /// The country runs a nuclear programme: the programme-only technologies are open to it.
     pub programme: bool,
+    /// Who holds the focus; `None` with the folders off.
+    pub folder: Option<crate::folder_view::FocusFolder>,
 }
 
-fn research_view(session: &Session) -> Option<ResearchView> {
+fn research_view(session: &Session, rules: &Rules) -> Option<ResearchView> {
     let w = session.world();
     let tag = session.player()?;
     let c = w.countries.iter().position(|(_, c)| c.tag == tag)?;
@@ -192,6 +194,10 @@ fn research_view(session: &Session) -> Option<ResearchView> {
         points: r.points.get(c).map_or(0.0, |p| p.to_f64_lossy() as f32),
         firsts: r.firsts.clone(),
         programme: w.war.nuclear.of(c as u16).is_some(),
+        folder: rules
+            .as_ref()
+            .filter(|r| r.switches.folder_delegation)
+            .map(|r| crate::folder_view::focus(w, c, r.ai_mobilise.is_some())),
     })
 }
 
@@ -1497,7 +1503,7 @@ fn snapshot_of(
         speed,
         hash,
         player: session.player().map(str::to_owned),
-        research: research_view(session),
+        research: research_view(session, rules),
         local: Arc::new(local_view(session)),
         figures: monthly.figures,
         journal: monthly.journal,

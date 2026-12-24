@@ -1,13 +1,13 @@
 //! The months of service and the conscription law of the player's defence folder (`delegation`,
 //! docs/delegation.pt-BR.md, `Switches::folder_delegation`, with `ai_mobilise`): the months move
 //! in January while the lever is the folder's, the law waits for the player, and the research
-//! focus stays out of it.
+//! focus is another folder's (`folder_research`).
 
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 use bf_sim::data::GameData;
-use bf_sim::delegation::{Lever, Motive, RareAct, taken};
+use bf_sim::delegation::{FolderMove, Lever, Motive, RareAct, taken};
 use bf_sim::game::{GameCommand, GameWorld, Session, Switches};
 use bf_sim::save_format::{decode_world, encode_world};
 use bf_sim::treaty::Proposal;
@@ -101,6 +101,12 @@ fn months(w: &GameWorld, ci: usize) -> u16 {
     w.war.reserve.of(ci as u16).unwrap().service_months
 }
 
+/// The last the folders moved `lever`: the same January also moves the research focus.
+fn last(w: &GameWorld, lever: Lever) -> FolderMove {
+    let mut log = w.delegation.log.iter().rev();
+    *log.find(|m| m.lever == lever).unwrap()
+}
+
 /// At war the drive is full, whatever the budget.
 fn at_war(w: &mut GameWorld, a: &str, b: &str) {
     let (a, b) = (index(w, a) as u16, index(w, b) as u16);
@@ -131,20 +137,18 @@ fn the_months_move_until_the_player_takes_them() {
     let rise = january(true, |s| s.rule.months_full = 36);
     at_war(&mut w, tag, "GER");
     let calm = w.clone();
-    let focus = w.research.focus[ci];
     run(&rise, &mut w);
     let after = months(&w, ci);
     assert!(after > before, "{before} to {after}");
-    let m = *w.delegation.log.last().unwrap();
-    assert_eq!((m.lever, m.motive), (lever, Motive::WarTime));
+    let m = last(&w, lever);
+    assert_eq!(m.motive, Motive::WarTime);
     assert_eq!((m.from, m.to), (i32::from(before), i32::from(after)));
-    assert_eq!(w.research.focus[ci], focus, "the focus is the player's");
     // In peace, with nothing over the law's length, back to it a step a year.
     w.war.conflicts.wars.clear();
     let still = january(true, |s| s.budget.peace_cap = 1_000_000);
     run(&still, &mut w);
     assert!(months(&w, ci) < after);
-    assert_eq!(w.delegation.log.last().unwrap().motive, Motive::ServiceLaw);
+    assert_eq!(last(&w, lever).motive, Motive::ServiceLaw);
     let back = decode_world(&encode_world(&w, None).unwrap()).unwrap();
     assert_eq!(back.delegation, w.delegation);
     // Set by hand, they are the player's, and the folder leaves them; handed back, it goes on.

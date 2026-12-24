@@ -1299,10 +1299,17 @@ impl Command<GameWorld> for GameCommand {
                 let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
                     return;
                 };
-                let r = &mut world.research;
+                let r = &world.research;
                 let known = r.stage.get(ci).map_or(0, Vec::len);
                 if ci < r.focus.len() && tech.is_none_or(|t| usize::from(t) < known) {
-                    r.focus[ci] = *tech;
+                    // A technology chosen is the player's (`delegation`); none, the folder's.
+                    let lever = crate::delegation::Lever::ResearchFocus;
+                    if tech.is_some() {
+                        crate::delegation::set_by_hand(world, ci, lever);
+                    } else {
+                        crate::delegation::unset_by_hand(world, ci, lever);
+                    }
+                    world.research.focus[ci] = *tech;
                 }
             }
             GameCommand::SetTaxRates { tag, rates } => {
@@ -2117,6 +2124,7 @@ impl Command<GameWorld> for GameCommand {
                 let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
                     return;
                 };
+                crate::delegation::set_by_hand(world, ci, crate::delegation::Lever::WorksWeights);
                 if let Some(m) = world.econ.markets.get_mut(ci) {
                     for (p, w) in m.budget.priority.iter_mut().zip(weights) {
                         *p = (*w).min(crate::econ::public::MAX_PRIORITY);

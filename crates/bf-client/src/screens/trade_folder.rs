@@ -79,6 +79,17 @@ fn give_back(
     });
 }
 
+/// How many of the folder's levers are the player's, and how many its own; `None` with the folders
+/// off or before the tariffs are read.
+pub fn count(cx: &TabContext<'_>) -> Option<(usize, usize)> {
+    let f = cx.view?.folder.as_ref()?;
+    let v = cx.snap.tariffs.as_ref().filter(|v| v.tag == cx.tag)?;
+    let table = cx.drafts.tariffs.as_ref().unwrap_or(&v.table);
+    let held = |l: &Lever| holder(cx, f, table, *l) == Holder::Player;
+    let own = Lever::TRADE.iter().filter(|l| held(l)).count();
+    Some((own, Lever::TRADE.len() - own))
+}
+
 pub fn strip(
     ui: &mut Ui,
     cx: &mut TabContext<'_>,

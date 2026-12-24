@@ -61,6 +61,9 @@ fn letter(lever: Lever) -> (char, &'static str) {
         Lever::MilitaryShare => ('M', "military"),
         Lever::ArmsOrders => ('H', "arms"),
         Lever::ServiceMonths => ('V', "service"),
+        Lever::ResearchFocus => ('R', "focus"),
+        Lever::WorksWeights => ('R', "weights"),
+        Lever::WorksOrder => ('R', "order"),
     }
 }
 
@@ -69,6 +72,8 @@ fn folder_of(lever: Lever) -> &'static str {
     match lever {
         Lever::GoodsTariffs | Lever::PartnerTariffs => "folder-trade",
         Lever::MilitaryShare | Lever::ArmsOrders | Lever::ServiceMonths => "folder-defence",
+        Lever::ResearchFocus => "folder-research",
+        Lever::WorksWeights | Lever::WorksOrder => "folder-works",
         Lever::CentralBank
         | Lever::PolicyRate
         | Lever::Issuance
@@ -274,6 +279,15 @@ pub fn act(cx: &mut TabContext<'_>, v: &GovernmentView, lever: Lever, asked: Opt
         Some(Act::GiveBack) => give_back(cx, lever),
         None => {}
     }
+}
+
+/// How many of the folder's levers are the player's, and how many its own.
+pub fn count(cx: &TabContext<'_>, v: &GovernmentView) -> (usize, usize) {
+    let of = |who: Holder| {
+        let held = |l: &Lever| holder(cx, v, *l) == Some(who);
+        Lever::MONEY.iter().filter(|l| held(l)).count()
+    };
+    (of(Holder::Player), of(Holder::Folder))
 }
 
 /// The strip that opens the tab: the folder, how many of its levers are the player's, and the
@@ -502,10 +516,12 @@ mod tests {
 
     #[test]
     fn the_seal_names_the_folder_that_holds_the_lever() {
-        let pages: [(&[Lever], &str); 3] = [
+        let pages: [(&[Lever], &str); 5] = [
             (&Lever::MONEY, "folder-money"),
             (&Lever::TRADE, "folder-trade"),
             (&Lever::DEFENCE, "folder-defence"),
+            (&Lever::RESEARCH, "folder-research"),
+            (&Lever::WORKS, "folder-works"),
         ];
         for (levers, folder) in pages {
             for lever in levers {

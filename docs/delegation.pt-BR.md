@@ -1,7 +1,7 @@
 # Quem decide cada alavanca: governo, pasta ou lei
 
-Estado: as pastas da Moeda, do Comércio e da Defesa estão no código (`delegation.rs`), com a chave
-`folder_delegation` desligada; as outras três são desenho. Segue as decisões AV1 a AV5, DL1, DL2 e DT1 do dono, que valem
+Estado: as pastas da Moeda, do Comércio, da Defesa, da Pesquisa e das Obras estão no código
+(`delegation.rs`), com a chave `folder_delegation` desligada; a da Fazenda é desenho. Segue as decisões AV1 a AV5, DL1, DL2 e DT1 do dono, que valem
 desde 2026-12-23, 22h20, todas na opção recomendada. O dono pôs uma condição: depois de jogar, tudo
 isto será revisto pelo prazer de jogar (ver "Revisão de diversão"). As referências de código foram
 lidas no `main` `12090a32`, e as da pasta Moeda conferidas no `0e70646e`; nada foi medido ainda.
@@ -73,6 +73,19 @@ A IA também muda a lei de conscrição, impõe embargo, desvaloriza ou deixa o 
 raros, que custam a desfazer. A pasta delegada **não** os faz sozinha (DL1): ela põe a proposta nas
 Agendas, com o motivo, e o jogador assina ou recusa. As alavancas reversíveis ela move sozinha.
 
+### Pesquisa e Obras
+
+- **Foco da pesquisa.** Em janeiro a pasta escolhe a técnica militar que a IA escolheria
+  (`war::mobilise`). Com `military_focus_in_time` ligada e nenhuma técnica militar do seu tempo, ela
+  solta o foco e diz por quê. Escolher uma técnica assume o foco; devolver o foco o limpa.
+- **Foco concluído.** O foco continua com quem o escolheu, e a pesquisa segue para a ciência mais
+  barata. A tela avisa; nada volta à pasta sem um ato do jogador.
+- **Pesos e ordem das obras.** A pasta usa os pesos da regra e a ordem de chegada. Mudar um peso, ou
+  marcar "só a minha lista", assume os pesos; mover uma obra assume a ordem. Pedir uma obra não
+  assume nada.
+- **Save anterior ao 106 com as pastas abertas.** O foco e os pesos que já estavam mudados são do
+  jogador.
+
 ## O que não é do governo, por lei (primeira versão)
 
 | Alavanca | Quando | O que falta |
@@ -87,7 +100,8 @@ moeda própria ou fora em dólar. Por isso continua com o governo mesmo com o ba
 
 ## Estado e save
 
-Um campo no fim do `GameWorld` (save 101; as variantes da Defesa, saves 104 e 105), `delegation::Delegation`:
+Um campo no fim do `GameWorld` (save 101; as variantes da Defesa, saves 104 e 105; as da
+Pesquisa e das Obras, save 106), `delegation::Delegation`:
 
 ```rust
 pub struct Delegation {
@@ -195,7 +209,8 @@ de armas velhas, a guarnição de ocupação) não são alavancas e ficam como e
   e a última mudança com o motivo. Pesquisa ganha a mesma faixa na janela dela.
 - Cada alavanca mostra um selo ("Sua", "Fazenda", "Banco central", "Os donos") no lugar do seletor de
   dois modos. Mexer no controle de uma alavanca delegada pede "Assumir" antes.
-- Um painel por ação: as pastas se delegam nas abas delas. A Visão geral lista as seis, com link.
+- Um painel por ação: as pastas se delegam nas abas delas. A lista geral fica na aba
+  Orçamento, que já é a da Fazenda: diz quem decide em cada uma das outras e abre a página dela.
 - Os gráficos podem mostrar a série histórica como régua, identificada como tal.
 - A tela nova só aparece com a chave ligada. Até lá a de hoje fica como está.
 
@@ -218,7 +233,7 @@ mantém a tela de hoje.
 | 2. **Comércio** e propostas | A pasta sobe e desce a tarifa contra um rival e diz por quê. Embargo e desvalorização chegam como proposta nas Agendas | sim | sim: o campo `Delegation` |
 | 3. **Defesa** | O orçamento militar, os meses de serviço e as encomendas passam a reagir à ameaça. Lei de conscrição e programa nuclear são propostas | sim, com o thread da guerra | não, se o campo da fatia 2 servir |
 | 4. **Fazenda** | Imposto, teto de déficit e compras do Estado seguem causas, sem data | sim, depois da DT1 e da fatia 3 | não |
-| 5. **Obras e Pesquisa** | A mesma faixa e os mesmos selos; o foco militar da pesquisa vem da Defesa. A Visão geral lista as seis pastas e "Regra histórica" some da última alavanca | pouco | não |
+| 5. **Obras e Pesquisa** | A mesma faixa e os mesmos selos; o foco militar da pesquisa vem da Defesa. A aba Orçamento lista as pastas e "Regra histórica" some da última alavanca | pouco | não |
 
 **A fatia 1 em detalhe:**
 

@@ -1319,6 +1319,12 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
         if res.close {
             state.research_open = false;
         }
+        if let (true, Some(tag)) = (res.take, &state.save.meta.player) {
+            state.sim.send(Command::Issue(GameCommand::TakeLever {
+                tag: tag.clone(),
+                lever: bf_sim::delegation::Lever::ResearchFocus,
+            }));
+        }
         if let (Some(focus), Some(tag)) = (res.focus, &state.save.meta.player) {
             state.sim.send(Command::Issue(GameCommand::SetResearch {
                 tag: tag.clone(),
@@ -1389,6 +1395,10 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             &mut gov_place,
         );
         keep_window_place(shared, "government", gov_place, res.place_done);
+        if res.open_research {
+            state.government = None;
+            state.research_open = true;
+        }
         // "Renegotiate" in the debts tab: the negotiation table, in the Agendas, with the
         // revision on it.
         if let Some(draft) = res.renegotiate.clone() {

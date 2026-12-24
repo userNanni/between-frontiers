@@ -56,8 +56,16 @@ pub struct Node {
 }
 
 pub fn nodes(h: &Harness<'_, App>) -> Vec<Node> {
-    use egui::accesskit::Role;
     let screen = h.ctx.content_rect();
+    let mut all = every_node(h);
+    // Veils and catchers the size of the screen hold nothing to read.
+    all.retain(|n| n.rect.area() < screen.area() * 0.9);
+    all
+}
+
+/// [`nodes`] with those that take the whole screen, as a sheet does on a large one.
+fn every_node(h: &Harness<'_, App>) -> Vec<Node> {
+    use egui::accesskit::Role;
     // A bar is as tall as the part that shows, and comes right after what it scrolls: what lies
     // beside them, such as a head that stays, is in sight.
     let bars: Vec<_> = h
@@ -108,10 +116,7 @@ pub fn nodes(h: &Harness<'_, App>) -> Vec<Node> {
                 rect,
             })
         })
-        // Veils and catchers the size of the screen hold nothing to read.
-        .filter(|n| {
-            n.rect.width() > 0.0 && n.rect.height() > 0.0 && n.rect.area() < screen.area() * 0.9
-        })
+        .filter(|n| n.rect.width() > 0.0 && n.rect.height() > 0.0)
         .collect()
 }
 
@@ -184,7 +189,21 @@ pub fn check(h: &Harness<'_, App>, case: &str) -> Vec<String> {
 ///
 /// See [`overlaps`] for the one pair that does not count.
 pub fn no_overlapping_text(h: &Harness<'_, App>, case: &str) -> Vec<String> {
-    let labels: Vec<Node> = nodes(h)
+    no_overlapping_among(h, nodes(h), case)
+}
+
+/// [`no_overlapping_text`] on the sheet `name` and what is drawn after it: the sheet hides what
+/// it lies over, whose texts are still there for the harness.
+pub fn no_overlapping_text_on(h: &Harness<'_, App>, name: &str, case: &str) -> Vec<String> {
+    let mut all = every_node(h);
+    let Some(sheet) = all.iter().position(|n| n.label == name) else {
+        return vec![format!("{case}: no {name} on the screen")];
+    };
+    no_overlapping_among(h, all.split_off(sheet), case)
+}
+
+fn no_overlapping_among(h: &Harness<'_, App>, among: Vec<Node>, case: &str) -> Vec<String> {
+    let labels: Vec<Node> = among
         .into_iter()
         .filter(|n| n.role == egui::accesskit::Role::Label && !n.label.is_empty())
         .collect();

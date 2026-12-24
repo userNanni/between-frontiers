@@ -332,7 +332,7 @@ pub struct AiMobilise {
 
 impl AiMobilise {
     /// The steps of every country without a player this year, and with the folders on those of
-    /// the player's defence folder.
+    /// the player's defence and research folders.
     pub fn steps(&self, world: &GameWorld, year: i32) -> Vec<Step> {
         let rule = &self.setup.rule;
         let player = world
@@ -351,7 +351,6 @@ impl AiMobilise {
                 let d =
                     self.setup
                         .drive(&self.mil, &self.peace, &self.cat, world, ci, self.combat)?;
-                let own = Some(ci) == player;
                 let war = at_war(world, ci);
                 let law = self.politics.as_deref().and_then(|p| {
                     let years = self.setup.law_years.map(|y| {
@@ -363,7 +362,10 @@ impl AiMobilise {
                 let months = self.months(world, ci, d).filter(|_| {
                     delegation::ai_moves(world, self.setup.folders, ci, Lever::ServiceMonths)
                 });
-                let focus = military.filter(|_| !own).and_then(|(tree, field)| {
+                let focus = military.filter(|_| {
+                    delegation::ai_moves(world, self.setup.folders, ci, Lever::ResearchFocus)
+                });
+                let focus = focus.and_then(|(tree, field)| {
                     let now = world.research.focus.get(ci).copied().flatten();
                     let held = now.is_some_and(|t| {
                         tree.techs
@@ -553,9 +555,17 @@ impl laplace_schelling::schedule::System<GameWorld> for AiMobilise {
                 world.war.reserve.countries[i].service_months = m;
             }
             if let Some(f) = s.focus
-                && let Some(x) = world.research.focus.get_mut(usize::from(s.country))
+                && let Some(now) = world.research.focus.get(usize::from(s.country)).copied()
             {
-                *x = f;
+                if let Some(ci) = own {
+                    let why = if f.is_none() && s.drive >= self.setup.rule.research_up {
+                        Motive::NothingInTime
+                    } else {
+                        motive
+                    };
+                    delegation::focus_moved(world, ci, (now, f), why, ctx.date);
+                }
+                world.research.focus[usize::from(s.country)] = f;
             }
         }
         if let Some(ci) = folder

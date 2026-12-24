@@ -140,3 +140,35 @@ folder-move-service = { $when }, months of service: from { $from } to { $to }. {
 
 folder-offer-law = Change the conscription law: { $law }
 folder-offer-law-means = { $what } The law changes the next day. The Laws tab shows the groups for and against it.
+
+folder-research = Research folder
+folder-works = Works folder
+folder-motive-nothing-in-time = No open military technology is in its time yet.
+
+folder-order = Order of the works
+folder-order-tip = Which works get construction points first when materials or money run short.
+folder-order-rule = order of arrival
+folder-order-yours = yours
+folder-order-why = The folder follows the order of arrival. Moving a work up or down takes the order.
+folder-order-means = The folder no longer changes the order. Handed back, the queue returns to the order of arrival.
+folder-weights = Weights of new works
+folder-weights-tip = How the money for new works is split among the kinds of public works.
+folder-weights-rule = the folder's
+folder-weights-yours = yours
+folder-weights-why = The folder splits the money by the same weights as other countries. Changing one weight takes them all.
+folder-weights-means = The folder follows your weights when it proposes new works. Handed back, they return to the folder's.
+
+folder-focus = Research focus
+folder-focus-why = Each January the folder picks a military technology if the country's military effort calls for it. Otherwise research goes to the cheapest science.
+folder-focus-still = Without a focus, research goes to the cheapest science. Choosing a technology takes the focus.
+folder-focus-moved = The folder changed the focus in { $when }. { $why }
+folder-focus-means = The folder no longer changes the focus.
+folder-focus-done = Focus completed: until January, research goes to the cheapest science.
+folder-focus-done-yours = Focus completed: research goes to the cheapest science. Choose another technology or hand the focus back to the folder.
+
+folder-overview = Government folders
+folder-overview-treasury = The Treasury's levers are on this tab. Those of the other folders are taken and handed back on each one's page.
+folder-overview-delegated = the folder decides everything
+folder-overview-yours = all yours
+folder-overview-some = { $n } of { $total } levers are yours
+folder-overview-open = Open

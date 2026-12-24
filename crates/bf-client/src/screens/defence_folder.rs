@@ -108,6 +108,17 @@ fn act(cx: &mut TabContext<'_>, v: &GovernmentView, f: &FolderView, lever: Lever
     });
 }
 
+/// How many of the folder's levers are the player's, and how many its own; `None` with the folders
+/// off.
+pub fn count(cx: &TabContext<'_>) -> Option<(usize, usize)> {
+    let (v, f) = folder(cx)?;
+    let of = |who: Holder| {
+        let held = |l: &Lever| holder(cx, v, f, *l) == Some(who);
+        Lever::DEFENCE.iter().filter(|l| held(l)).count()
+    };
+    Some((of(Holder::Player), of(Holder::Folder)))
+}
+
 /// The strip that opens the tab, the military share and what the folder did. Nothing with the
 /// folders off.
 pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
