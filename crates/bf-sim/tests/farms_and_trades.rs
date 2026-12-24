@@ -94,11 +94,11 @@ fn the_catalogue_changes_only_under_its_switch() {
 /// waits for the years, nobody is counted as laid off and no share has a price or mood and no rounding, ended claim, tension, rearmament, land's pay, training, rivalry or custom is kept, so the save's last
 /// fields are empty: a save of version 82, 83, 84, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96 or 97, which lacks some of them, opens as the same world.
 #[test]
-fn saves_of_82_to_97_open_in_98() {
+fn saves_of_82_to_99_open_in_100() {
     let w = data("").new_world();
     assert!(w.farms.is_empty() && w.switching.is_empty() && w.livelihood.is_empty());
     assert!(w.farm_pay.is_empty());
-    assert!(w.farm_land.is_empty());
+    assert!(w.farm_land.is_empty() && w.monuments.is_empty() && w.tractors.is_empty());
     assert!(
         w.shares.is_empty()
             && w.mood.is_empty()
@@ -114,7 +114,7 @@ fn saves_of_82_to_97_open_in_98() {
     let at = WORLD_MAGIC.len();
     assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
     for old in [
-        97u32, 96, 95, 94, 93, 92, 91, 90, 89, 88, 87, 86, 84, 83, 82,
+        99u32, 98, 97, 96, 95, 94, 93, 92, 91, 90, 89, 88, 87, 86, 84, 83, 82,
     ] {
         assert_eq!(b.pop(), Some(0), "the empty field after {old}");
         b[at..at + 4].copy_from_slice(&old.to_le_bytes());

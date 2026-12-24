@@ -89,6 +89,10 @@ Exceções:
   fila e abre a encomenda, para que o nível seja do Estado quando ficar pronto.
 - `SendDivisionsTimed` é a forma que a sessão dá ao `SendDivisions` no clique: grava as semanas
   de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
+- `BuildMonument` (erguer um monumento, regra `monuments`, desligada) ainda não tem tela: a decisão
+  entra em Agendas no passo seguinte de `docs/monuments.pt-BR.md`.
+- `QueueMonument` é a forma que a sessão dá ao `BuildMonument` no clique: confere as condições e põe
+  a obra na fila. As telas emitirão `BuildMonument`.
 
 ## Desenhadas, sem comando ainda
 

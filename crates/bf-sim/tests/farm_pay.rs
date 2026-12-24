@@ -121,9 +121,9 @@ fn a_save_keeps_the_reading() {
     // A version 93 save lacks the field; the reading starts again.
     let w = run("", Date::new(1925, 1, 9));
     let mut b = encode_world(&w, None).unwrap();
-    // The empty pace of the tractor (99), land of the farms (98), custom of small families (97), rivalry (96), training (95)
+    // The empty pace of the tractor (100), monuments (99), land of the farms (98), custom of small families (97), rivalry (96), training (95)
     // and reading (94).
-    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 6]);
+    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 7]);
     let at = WORLD_MAGIC.len();
     b[at..at + 4].copy_from_slice(&93u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);

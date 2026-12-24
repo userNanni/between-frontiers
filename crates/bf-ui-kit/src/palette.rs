@@ -42,6 +42,11 @@ pub mod map {
         Color32::from_rgba_unmultiplied_const(238, 227, 200, alpha)
     }
 
+    /// The glow of a trade zone.
+    pub fn trade_glow(alpha: u8) -> Color32 {
+        Color32::from_rgba_unmultiplied(255, 208, 106, alpha)
+    }
+
     /// Shortage, half and plenty.
     pub const SHORT: Rgb = [190, 60, 50];
     pub const HALF: Rgb = [215, 170, 70];

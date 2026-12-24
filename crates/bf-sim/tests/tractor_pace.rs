@@ -156,12 +156,12 @@ fn a_save_keeps_the_quotas() {
     let back = decode_world(&encode_world(&w, None).unwrap()).unwrap();
     assert_eq!(back.tractors, w.tractors);
     assert_eq!(hash_of(&back), hash_of(&w));
-    // A version 98 save lacks the field.
+    // A version 99 save lacks the field.
     let w = run("", Date::new(1925, 1, 9));
     assert!(w.tractors.is_empty());
     let mut b = encode_world(&w, None).unwrap();
     assert_eq!(b.pop(), Some(0));
     let v = WORLD_MAGIC.len();
-    b[v..v + 4].copy_from_slice(&98u32.to_le_bytes());
+    b[v..v + 4].copy_from_slice(&99u32.to_le_bytes());
     assert_eq!(decode_world(&b).unwrap(), w);
 }

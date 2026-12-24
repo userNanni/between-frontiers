@@ -68,3 +68,5 @@
 67 WarheadCap
 68 SetThreatOrders
 69 SetOfficerSchool
+70 BuildMonument
+71 QueueMonument

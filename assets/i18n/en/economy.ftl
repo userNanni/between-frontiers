@@ -186,6 +186,7 @@ building-power_plant = Power plant
 building-railway = Railway
 building-road_transport = Road transport
 building-traditional_transport = Traditional transport
+building-monument = Monument
 building-port = Port
 building-trade_center = Commerce
 building-bank = Bank

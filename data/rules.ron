@@ -555,6 +555,11 @@
     // market's output, offered again with the next week's, its price held at a floor; the uranium
     // of the radium mines piles up. Off: what is not sold is lost.
     market_stock: false,
+    // Monuments built by decision (docs/monuments.pt-BR.md, data/history/monuments.ron): the country
+    // that owns the state of a monument may build it once, as a public work; the AI does so inside
+    // its window, at peace, with the money at hand. Read at load too (the building `monument`).
+    // Off: no monument begins.
+    monuments: false,
     // The reach of the mass media (docs/politics.pt-BR.md, "Mídia", slice 1, owner's decision MD1):
     // newspapers, radio and television sets and internet users per thousand as gradual stocks
     // (`data/politics/media.ron`), and the share they reach (`media_reach`). Off: nothing measured.
