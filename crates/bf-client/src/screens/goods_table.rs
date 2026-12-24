@@ -349,7 +349,7 @@ fn detail(ui: &mut Ui, i18n: &I18n, g: &GoodRow, st: &mut GoodsUi) -> Option<u16
                 )];
                 ui.scope(|ui| {
                     ui.set_max_width(420.0);
-                    super::top_bar::year_chart(ui, points, lines, 0.1);
+                    super::year_chart::Series::new(points, lines, 0.1, |v| pct(i18n, v)).show(ui);
                 });
             } else {
                 bf_ui_kit::small(ui, &i18n.tr("goods-price-years-few"));
