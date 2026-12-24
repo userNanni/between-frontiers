@@ -67,9 +67,12 @@ pub fn give_back(world: &mut GameWorld, ci: usize, lever: Lever) {
                 m.money.rate_command = None;
             }
         }
+        // The levers' own store is what the save keeps; the market has a copy.
         Lever::Issuance => {
-            if let Some(m) = market {
-                m.levers.issuance = None;
+            if market.is_some() {
+                world
+                    .levers
+                    .set(&mut world.econ.markets, ci, |l| l.issuance = None);
             }
         }
         Lever::GoldPosture => {

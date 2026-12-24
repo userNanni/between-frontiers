@@ -80,6 +80,9 @@ fn says(h: &Harness<'_, bf_client::App>, part: &str) -> bool {
 }
 
 fn click(h: &mut Harness<'_, bf_client::App>, label: &str) {
+    // The lever may be below the fold of the tab.
+    h.get_by_label(label).scroll_to_me();
+    h.run_steps(8);
     h.get_by_label(label).click();
     h.run_steps(4);
 }

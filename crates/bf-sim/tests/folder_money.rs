@@ -85,6 +85,12 @@ const LATER: Date = Date::new(1925, 2, 9);
 #[test]
 fn a_lever_taken_and_handed_back_the_same_day_leaves_the_world_as_it_was() {
     let mut untouched = session(true);
+    // The store of levers grows to the first country that writes one, and the hash reads its
+    // length: here the rule is written over the rule.
+    untouched.submit(GameCommand::SetIssuance {
+        tag: TAG.to_owned(),
+        shares: None,
+    });
     untouched.sim.run_until(LATER);
     let mut s = session(true);
     let ci = country(&s);
