@@ -130,6 +130,26 @@ fn the_order_fits_and_answers_its_keys() {
         );
         steps(&mut h);
         walk(&mut h, "in works");
+        let g = h.state();
+        let named = bf_client::screens::monuments::work_name(
+            &g.shared.i18n,
+            g.shared.world.as_ref(),
+            "monument",
+            g.shared
+                .world
+                .as_ref()
+                .and_then(|w| {
+                    let at = w.states.iter().position(|s| s.def.key == "BRA-RJ")?;
+                    u16::try_from(at + 1).ok()
+                })
+                .expect("the state"),
+        );
+        let statue = if locale == "en" {
+            "Christ the Redeemer"
+        } else {
+            "Cristo Redentor"
+        };
+        assert_eq!(named, statue, "the works lists call it by its name");
         assert!(
             act(&mut h, &format!("monuments.map.{STATUE}")),
             "{locale}: the map"

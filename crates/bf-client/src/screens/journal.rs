@@ -223,6 +223,9 @@ pub fn text(i18n: &I18n, world: Option<&World>, l: &Label) -> String {
             let s = match a {
                 Arg::Value(v) => value(i18n, *v),
                 Arg::Key(id) => i18n.tr(id),
+                Arg::Work(building, state) => {
+                    super::monuments::work_name(i18n, world, building, *state)
+                }
                 Arg::State(id) => world
                     .and_then(|w| w.states.get(usize::from(*id).checked_sub(1)?))
                     .map(|s| crate::text::state_name(i18n, &s.def))

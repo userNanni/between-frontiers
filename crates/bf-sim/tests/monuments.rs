@@ -9,7 +9,7 @@ use bf_sim::econ::levers::WorkKey;
 use bf_sim::econ::money::borrowing_room;
 use bf_sim::econ::state::{Market, Project};
 use bf_sim::game::{GameCommand, GameWorld, Rules, Session};
-use bf_sim::monuments::{MonumentsSetup, Refusal, begins};
+use bf_sim::monuments::{MonumentsSetup, Refusal, Wait, begins, waits};
 use bf_sim::treaty::Proposal;
 use bf_sim::war::crisis::War;
 use bf_sim::war::memory::{Memory, MemoryRules, month};
@@ -229,7 +229,13 @@ fn the_ai_begins_when_it_can() {
         // Bonds so dear that nothing more is borrowed.
         m.money.bond_rate = Fixed::from_int(20);
     }
+    let why = |w: &GameWorld, year: i32, key: &str| -> Option<Wait> {
+        let mut all = waits(&s, w, year, cg).into_iter();
+        all.find(|(i, _)| s.monuments[*i].key == key).map(|w| w.1)
+    };
     assert!(keys(&w, 1931).is_empty(), "without money or credit");
+    assert_eq!(why(&w, 1931, "cristo_redentor"), Some(Wait::Money));
+    assert_eq!(why(&w, 1925, "cristo_redentor"), None, "before its years");
     let mut credit = w.clone();
     let m = &mut credit.econ.markets[bra];
     m.money.bond_rate = rates[bra];
@@ -259,13 +265,17 @@ fn the_ai_begins_when_it_can() {
     let mut at_war = w.clone();
     at_war.war.conflicts.wars.push(war(bra, usa));
     assert!(keys(&at_war, 1931).is_empty(), "at war");
+    assert_eq!(why(&at_war, 1931, "cristo_redentor"), Some(Wait::AtWar));
     w.player = w.country_by_tag("BRA");
     assert_eq!(keys(&w, 1931), ["empire_state"]);
+    assert_eq!(why(&w, 1931, "cristo_redentor"), Some(Wait::NotTheAi));
     // With one in works, nothing else begins in the country.
     let m = s.monument("empire_state").unwrap();
     let region = s.check(&w, 1931, usa, m).unwrap();
     bf_sim::monuments::queue(&mut w, &m.key, s.work(m, region), Date::new(1931, 1, 1));
     assert!(keys(&w, 1931).is_empty());
+    assert_eq!(why(&w, 1931, "mount_rushmore"), Some(Wait::Turn));
+    assert_eq!(why(&w, 1931, "empire_state"), None, "begun already");
 }
 
 #[test]

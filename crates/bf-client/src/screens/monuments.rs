@@ -12,7 +12,9 @@ use egui::{RichText, Ui};
 
 use super::journal::{Mark, Response, mark};
 use crate::keys;
+use crate::map::landmark::{MonumentDef, Origin};
 use crate::monuments_view::{MonumentRow, MonumentsView, Need, Standing};
+use crate::state_view::Stage;
 use crate::text::{date_long, money, pct_text, state_name};
 use crate::world::World;
 
@@ -59,6 +61,43 @@ pub fn name(i18n: &I18n, world: Option<&World>, key: &str) -> String {
             }
         },
     )
+}
+
+/// The monument in works in a state (1-based).
+fn in_works_at(world: &World, state: u16) -> Option<&str> {
+    let state = &world
+        .states
+        .get(usize::from(state).checked_sub(1)?)?
+        .def
+        .key;
+    let raised = world.live_states.as_deref().map(|s| &s.monuments);
+    let stage = |m: &MonumentDef| {
+        let mut raised = raised.into_iter().flatten();
+        raised.find(|r| r.key == m.key).map(|r| r.stage)
+    };
+    let here = || {
+        let all = world.monuments.iter();
+        all.filter(|m| m.state == *state && m.origin != Origin::Existing)
+    };
+    // One at a time in a state. Ordered this month, it is not in the figures yet: then only a
+    // state with a single one left tells which.
+    let mut left = here().filter(|m| stage(m).is_none());
+    here()
+        .find(|m| matches!(stage(m), Some(Stage::Works(_))))
+        .or_else(|| left.next().filter(|_| left.next().is_none()))
+        .map(|m| m.key.as_str())
+}
+
+/// What a work in the queue of a state (1-based) raises: a monument by its own name, any other
+/// building by its kind.
+pub fn work_name(i18n: &I18n, world: Option<&World>, building: &str, state: u16) -> String {
+    world
+        .filter(|_| building == "monument")
+        .and_then(|w| in_works_at(w, state))
+        .map_or_else(
+            || i18n.tr(&format!("building-{building}")),
+            |key| name(i18n, world, key),
+        )
 }
 
 /// "1 ano e 4 meses", from weeks.

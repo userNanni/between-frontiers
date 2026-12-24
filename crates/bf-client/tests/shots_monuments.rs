@@ -116,7 +116,11 @@ fn ordered_in_the_game() {
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn the_decision() {
     let user = user("decision");
-    for (locale, tag) in [("pt-BR", "USA"), ("en", "BRA")] {
+    for (locale, tag, lang) in [
+        ("pt-BR", "USA", "pt"),
+        ("pt-BR", "BRA", "pt"),
+        ("en", "BRA", "en"),
+    ] {
         for (w, hh, size) in SIZES {
             let data = bf_sim::data::GameData::load_with(&root(), "monuments").expect("game data");
             let start = Date::new(1925, 1, 1);
@@ -129,7 +133,7 @@ fn the_decision() {
             settle(&mut h);
             h.key_press(egui::Key::J);
             settle(&mut h);
-            shot(&mut h, THEME, &format!("512-{tag}-agendas-{size}"));
+            shot(&mut h, THEME, &format!("512-{tag}-agendas-{lang}-{size}"));
             let (open_it, build, yes) = if locale == "en" {
                 ("Monuments (", "Build…", "Build")
             } else {
@@ -137,13 +141,64 @@ fn the_decision() {
             };
             assert!(click_containing(&mut h, open_it), "the button");
             settle(&mut h);
-            shot(&mut h, THEME, &format!("512-{tag}-list-{size}"));
+            shot(&mut h, THEME, &format!("512-{tag}-list-{lang}-{size}"));
             assert!(click_containing(&mut h, build), "build");
             settle(&mut h);
-            shot(&mut h, THEME, &format!("512-{tag}-confirm-{size}"));
+            shot(&mut h, THEME, &format!("512-{tag}-confirm-{lang}-{size}"));
             assert!(click_containing(&mut h, yes), "yes");
             settle(&mut h);
-            shot(&mut h, THEME, &format!("512-{tag}-works-{size}"));
+            shot(&mut h, THEME, &format!("512-{tag}-works-{lang}-{size}"));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// What the monuments cost a frame: a game with every one of the list done, beside one with none.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn frame_cost() {
+    let user = user("cost");
+    let text = std::fs::read_to_string(root().join("data/history/monuments.ron")).expect("read");
+    let file: MonumentsFile = ron::from_str(&text).expect("the list");
+    for (w, hh, _) in SIZES {
+        let mut games =
+            [0, 1].map(|_| game(&user, egui::vec2(w, hh), false, Date::new(1925, 1, 3)));
+        let shared = &mut games[1].state_mut().shared;
+        let world = shared.world.as_ref().expect("the world");
+        let view = shared.map_view.as_mut().expect("the map");
+        for m in &file.monuments {
+            if m.origin != Origin::Existing {
+                view.cities.add(m, world, Stage::Done);
+            }
+        }
+        for zoom in [1.0, 3.0, 6.0, 16.0, 40.0] {
+            // One game and the other in turns, so that a busy machine weighs on both alike.
+            let mut times = [Vec::new(), Vec::new()];
+            for round in 0..4 {
+                for (h, times) in games.iter_mut().zip(&mut times) {
+                    for i in 0..12 {
+                        // Moving by the same share of the screen at every zoom.
+                        let step = f64::from(round * 12 + i) * 0.05 / f64::from(zoom);
+                        look(h, (RIO.0 + step, RIO.1), zoom);
+                        let t = std::time::Instant::now();
+                        h.run_steps(1);
+                        h.render().expect("render");
+                        if i >= 2 {
+                            times.push(t.elapsed().as_secs_f64() * 1e3);
+                        }
+                    }
+                }
+            }
+            let mut line = format!("{w} x {hh}, zoom {zoom}");
+            for (t, way) in times.iter_mut().zip(["without", "with monuments"]) {
+                t.sort_by(f64::total_cmp);
+                line += &format!(
+                    ", {way} {:.2} ms (p90 {:.2})",
+                    t[t.len() / 2],
+                    t[t.len() * 9 / 10]
+                );
+            }
+            println!("{line}");
         }
     }
     let _ = std::fs::remove_dir_all(&user);

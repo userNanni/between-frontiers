@@ -279,6 +279,41 @@ medição.
 | Legitimidade | nenhum país acima do teto de 20 por mil |
 | PIB mundial e dos países construtores | diferença média de até 0,5 %; reprova se passar disso com \|t\| > 2,8 |
 
+## O que a medição deu (2026-12-23)
+
+Cinco pares de 101 anos no perfil `rd1`, com o binário do commit `0e11cf7d`. A chave continua
+desligada, à espera da decisão do dono.
+
+- **Chave desligada:** a partida de 101 anos termina no mesmo hash da referência.
+- **Quantos:** 14 dos 20 em quatro partidas e 13 em uma. Todo monumento começado foi concluído, e
+  nenhum começou fora da janela.
+- **PIB:** nenhuma das 15 medidas escolhidas antes da rodada passa de |t| 2,8. O PIB mundial muda em
+  média +0,1 % em 1950, +0,2 % em 1975, 0,0 % em 2000 e +0,1 % em 2024. Em três países a média passa
+  de 0,5 % em 1975, sem se distinguir do acaso: Portugal −1,8 % (t = −1,4), Brasil +1,1 % (t = 0,7) e
+  Bélgica +1,1 % (t = 1,0).
+- **Guerra e teto da legitimidade:** as duas regras estão no código (`monuments::begins` e `MOST`) e
+  nos testes; a rodada não imprime nenhuma das duas.
+
+| Monumento | Na história | Nas cinco partidas |
+|---|---|---|
+| Cristo Redentor | 1926–1931 | 1926–1931 |
+| Monte Rushmore | 1927–1941 | 1927–1941 |
+| Palácio dos Sovietes | não concluído | 1931–1940 |
+| Anıtkabir | 1944–1953 | 1944–1953 |
+| Universidade de Moscou | 1949–1953 | 1949–1953 |
+| Cristo Rei | 1949–1959 | 1949–1958 |
+| Congresso Nacional | 1956–1960 | 1956–1959 |
+| Atomium | 1956–1958 | começa de 1957 a 1958, termina de 1959 a 1960 |
+| Torre de Tóquio | 1957–1958 | começa em 1957, termina de 1958 a 1959 |
+| Grande Salão do Povo | concluído em 1959 | 1959–1960 |
+| Gateway Arch | 1963–1965 | 1963–1965 |
+| Torre CN | 1973–1976 | 1973–1976 |
+| Petronas | 1993–1999 | 1993–1999, erguidas pelo Reino Unido, que ainda tem a Malásia |
+| Burj Khalifa | 2004–2009 | em quatro das cinco; começa de 2004 a 2009, termina de 2010 a 2015 |
+| Empire State, Represa Hoover, Golden Gate | 1930–1937 | nunca: o Rushmore ocupa os Estados Unidos de 1927 a 1941, e a regra é uma obra por país |
+| Vale dos Caídos, A Mãe Pátria | 1940–1959, 1959–1967 | nunca: pela regra, dependem de uma guerra que o país tenha travado na partida (a condição foi lida no código; a rodada não diz qual faltou) |
+| Ópera de Sydney | 1959–1973 | nunca: falta conferir se é o computador ou o dinheiro |
+
 ## Fora da primeira versão
 
 Monumento livre, com nome e lugar escolhidos (MN2); destruição na guerra (MN5); investimento privado

@@ -58,6 +58,8 @@ pub enum Arg {
     Key(String),
     /// A map state, by id (1-based), named from the map.
     State(u16),
+    /// A building of the catalogue in works in a map state: a monument goes by its own name.
+    Work(String, u16),
     /// The definite article of a country's name (`.article` in `countries.ftl`), by tag.
     Article(String),
     Date(Date),
@@ -1229,7 +1231,7 @@ fn works_entries(
         Kind::LargeWork,
         Tone::Neutral,
         label("journal-large-title")
-            .key("building", format!("building-{key}"))
+            .arg("building", Arg::Work(key.to_owned(), state))
             .arg("state", Arg::State(state)),
         label("journal-large-cause").value("points", Value::Count(f(p.points).round() as i64)),
         Screen::Budget,
@@ -1269,16 +1271,18 @@ fn works_entries(
         }
     };
     e.progress = Some((done(f(p.points), f(p.left)), line));
-    e.completes = Some(label("journal-large-completes").key("building", format!("building-{key}")));
+    e.completes =
+        Some(label("journal-large-completes").arg("building", Arg::Work(key.to_owned(), state)));
     out.push(e);
 }
 
 /// "School · São Paulo", "Commerce ×3 · Bahia", "Commerce in 5 states".
 pub fn work_label(cat: &Catalogue, w: &WorkLine) -> Label {
-    let building = format!("building-{}", building_key(cat, w.kind));
+    let key = building_key(cat, w.kind);
+    let building = format!("building-{key}");
     if w.count == 1 {
         label("journal-work-line")
-            .key("building", building)
+            .arg("building", Arg::Work(key.to_owned(), w.state))
             .arg("state", Arg::State(w.state))
     } else if w.states == 1 {
         label("journal-work-line-many")

@@ -278,7 +278,12 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
                 &[
                     (
                         "building",
-                        arg(i18n.tr(&format!("building-{}", a.building))),
+                        arg(super::monuments::work_name(
+                            i18n,
+                            world,
+                            &a.building,
+                            a.state,
+                        )),
                     ),
                     ("state", arg(state_name(i18n, world, a.state))),
                 ],
@@ -403,7 +408,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             true,
         );
         x += cols.num;
-        let mut building = i18n.tr(&format!("building-{}", r.building));
+        let mut building = super::monuments::work_name(i18n, world, &r.building, r.state);
         if r.fixed {
             building = i18n.tr_args("works-fixed", &[("building", arg(building))]);
         }
@@ -569,7 +574,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
                     top,
                     x,
                     cols.building - space::SM,
-                    &i18n.tr(&format!("building-{}", p.building)),
+                    &super::monuments::work_name(i18n, world, &p.building, p.state),
                     tint,
                 );
                 x += cols.building;
