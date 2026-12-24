@@ -291,8 +291,26 @@ Chave `temperate_orchards`, desligada (`econ::setup`). Muda o mapa de 1925 e só
   planta a própria maçã deixa de comprar também a banana, e o comércio de banana, que existia em 1925, encolhe junto:
   Honduras, Costa Rica e Jamaica vendem pouca fruta. A perda é aceita. Um segundo bem, só de fruta tropical (BN2), não
   entra; fica anotado em `ui-refinement.pt-BR.md`, "Candidatos a simplificação".
-- **O que esperar (conta, nada medido).** O comércio mundial de fruta cai de 21,7 para cerca de 1,5 milhão de
-  toneladas. As tabelas do USDA de 1925 somam 1,4, só com maçã, laranja e limão.
+- **Medido (`rd1`, 51 semanas de 1925, 4 pares de repetições, que diferem em até 0,01).** Milhões de
+  toneladas de fruta por ano, sem a chave → com ela. O critério foi escrito antes das rodadas.
+
+| | Sem → com | Critério | |
+|---|---|---|---|
+| Comércio mundial | 21,7 → 2,8 | até 5 | passa |
+| Compra líquida: Alemanha | 5,0 → −0,8 | até 1 | passa |
+| França · Reino Unido | 2,6 → 0,1 · 2,8 → 0,1 | até 1 | passa |
+| Polônia · Tchecoslováquia | 1,9 → 0,0 · 1,1 → −0,1 | até 1 | passa |
+| Produção: Índia · Brasil · Cuba | 19,5 → 12,5 · 1,31 → 1,10 · 0,36 → 0,27 | ao menos metade | passa |
+| Produção: Honduras · Costa Rica | 0,21 → 0,05 (24 %) · 0,09 → 0,04 (41 %) | ao menos metade | **reprova** |
+| Preço médio: Alemanha · França · Reino Unido | 1,12 → 1,00 · 1,05 → 1,01 · 1,05 → 1,01 | 0,95 a 1,10 | passa |
+| Erro de grãos · milho · arroz contra a fonte | −1,0 % · −3,1 % · −0,4 % | não sobe mais de 5 % | passa |
+
+- **A chave não liga: um item reprovou.** O comércio de fruta chega perto do de 1925 (as tabelas do USDA somam 1,4, só com
+  maçã, laranja e limão), mas Honduras e Costa Rica perdem mais da metade da produção. É o comércio de banana, a perda
+  aceita na BN1; o critério é anterior a essa decisão e não mudou. A rodada de 101 anos com a chave ligada não foi
+  feita, porque dependia de passar em todos os itens.
+- **O consumo de casa não muda.** A Índia deixa de vender 6,8 milhões de toneladas e produz 7,0 a menos; os Estados
+  Unidos, 4,9 e 4,8.
 
 ### O que impede ligar as três chaves
 
