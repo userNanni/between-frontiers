@@ -228,6 +228,35 @@ por renda: sem voto só o dinheiro fala; com sufrágio universal, cabeça e dinh
 - Movimentos de comunidade (`Targeted`) ficam parados até as comunidades entrarem nos pops;
   `independence` e `revisionism` crescem mas nunca vencem (pedem fronteira e guerra).
 
+### Desemprego em lei própria (PV1, chave `unemployment_law_apart`, desligada)
+
+Hoje a lei de previdência traz dois efeitos juntos, a aposentadoria (`pension`) e o auxílio ao
+desempregado (`unemployment_benefit`), e um país não muda um sem o outro. Com a chave, o grupo
+`social_insurance` fica só com a aposentadoria, e o auxílio passa para um grupo novo,
+`unemployment_insurance`. Os números são os de hoje, repartidos:
+
+| `social_insurance` | `pension` | `unemployment_insurance` | `unemployment_benefit` |
+|---|---|---|---|
+| `family_and_charity` | 0 | `no_unemployment_pay` | 0 |
+| `poor_relief` | 30 | `unemployment_relief` | 30 |
+| `workers_insurance` | 300 | `voluntary_funds` | 100 |
+| `social_security` | 500 | `compulsory_insurance` | 400 |
+
+- **Movimentos:** `unemployment_pay`, novo, pede `compulsory_insurance` com as causas, os recrutas
+  e o ritmo de `social_protection`, que continua pedindo `social_security`. `social_protection`
+  ainda lê o auxílio como causa; por isso, com a chave, a meta dele já não desfaz essa causa (o
+  movimento para porque a meta está em vigor). A regra própria da velhice é outra fatia.
+- **Ninguém recebe o auxílio ainda**, como sem a chave: só a política o lê.
+- **1925:** a lista `added` de `data/scenario/1925/laws.ron` tem os 19 países com lei; os outros 64
+  ficam com `no_unemployment_pay`. Vale a norma nacional que em 1/1/1925 já dava direito a auxílio
+  ou subsídio, sem depender de outro ato (escolha de desenho; `LAWS.md`).
+- **Save de antes da chave:** os grupos de lei são guardados por posição, e o novo entra no fim.
+  Cada país recebe a lei que paga o que a previdência dele pagava, então nenhum efeito muda no dia
+  da carga (`PoliticsState::fit`). O caminho inverso é recusado com uma mensagem.
+- **Antes de ligar:** as frases de `law-social_security-desc` e `movement-social_protection-desc`
+  falam do auxílio e mudam com a chave; as datas do histórico que hoje são de `social_security` por
+  causa do desemprego (Alemanha 1927, Canadá 1940) passam para `compulsory_insurance`.
+
 ### A roça própria é trabalho (chave `own_plot_is_work`, desligada)
 
 **O defeito.** O `unemployment` dos movimentos conta como parado todo camponês que nenhuma fazenda

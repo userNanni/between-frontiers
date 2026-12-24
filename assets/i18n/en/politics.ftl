@@ -18,6 +18,7 @@ law-group-foreign_capital = Foreign capital
 law-group-unions = Unions
 law-group-working_conditions = Working conditions
 law-group-social_insurance = Social insurance
+law-group-unemployment_insurance = Unemployment insurance
 law-group-health = Health
 law-group-education = Education
 law-group-franchise = Franchise
@@ -112,6 +113,14 @@ law-workers_insurance = Workers' insurance
 law-workers_insurance-desc = Contributory insurance against accident, sickness and old age for wage earners.
 law-social_security = Social security
 law-social_security-desc = Pensions and unemployment pay for the whole population.
+law-no_unemployment_pay = No unemployment pay
+law-no_unemployment_pay-desc = The law gives the jobless nothing: they rely on savings, kin and alms.
+law-unemployment_relief = Unemployment relief
+law-unemployment_relief-desc = Public money helps the jobless who prove their need. It is aid, not a right.
+law-voluntary_funds = Subsidized voluntary funds
+law-voluntary_funds-desc = Unions and towns run funds that workers join by choice, and the state adds to what they pay out.
+law-compulsory_insurance = Compulsory unemployment insurance
+law-compulsory_insurance-desc = Wage earners must be insured, and whoever loses a job has a right to the benefit.
 
 ## Welfare
 
@@ -360,6 +369,8 @@ movement-labour_rights = Labour rights
 movement-labour_rights-desc = Poorly paid workers without unions organize to bargain.
 movement-social_protection = Social protection
 movement-social_protection-desc = Where the jobless go unpaid, workers demand pensions and unemployment pay.
+movement-unemployment_pay = Unemployment pay
+movement-unemployment_pay-desc = Where the jobless go unpaid, town workers demand compulsory unemployment insurance.
 movement-suffrage = Suffrage
 movement-suffrage-desc = Where half or more can read and at most half of adults vote, clerks, professionals, engineers and workers demand the vote.
 movement-press_freedom = Press freedom

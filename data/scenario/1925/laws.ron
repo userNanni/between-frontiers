@@ -717,6 +717,31 @@
             source: "Industrial Conciliation and Arbitration Act 1894; Old-age Pensions Act 1898; Electoral Act 1893 (women included; Māori seats since 1867); Hospitals and Charitable Institutions Act 1909; Immigration Restriction Amendment Act 1920; compulsory military training until 1930; Samoa Act 1921 (Western Samoa mandate), indentured Chinese labour on the plantations",
         ),
     ],
+    // The unemployment laws in force on 1 January 1925 (switch `unemployment_law_apart`): the
+    // national rule that already gave a right to relief or a subsidy, with no other act pending.
+    // Every other country holds `no_unemployment_pay`; Switzerland too: its law of 17 October 1924
+    // is in force only from 15 April 1925.
+    added: [
+        (tag: "GBR", law: "compulsory_insurance", source: "National Insurance Act 1911; Unemployment Insurance Act 1920 (in force 8 November 1920)"),
+        (tag: "IRL", law: "compulsory_insurance", source: "Unemployment Insurance Act 1920 (British act kept in force); Unemployment Insurance Act 1923 (No. 17 of 1923)"),
+        (tag: "ITA", law: "compulsory_insurance", source: "Decree-law 2214 of 19 October 1919; Royal Decree 3158 of 30 December 1923"),
+        (tag: "AUT", law: "compulsory_insurance", source: "Law of 24 March 1920 on unemployment insurance"),
+        (tag: "POL", law: "compulsory_insurance", source: "Law of 18 July 1924 on insurance against unemployment (Dz.U. 1924 no. 67 item 650)"),
+        (tag: "SOV", law: "compulsory_insurance", source: "Labour Code of the RSFSR of 9 November 1922 (social insurance, unemployment included)"),
+        (tag: "FRA", law: "voluntary_funds", source: "Decree of 9 September 1905 (state subsidy to the unemployment funds)"),
+        (tag: "BEL", law: "voluntary_funds", source: "Royal decree of late December 1920 (30 or 31, by the source) creating the Fonds national de crise"),
+        (tag: "NLD", law: "voluntary_funds", source: "Royal decree of 2 December 1916 (unemployment decree of 1917)"),
+        (tag: "FIN", law: "voluntary_funds", source: "Decree of 2 November 1917 on unemployment funds (95/1917)"),
+        (tag: "NOR", law: "voluntary_funds", source: "Act no. 3 of 6 August 1915 (state and municipal contributions to unemployment funds)"),
+        (tag: "DEN", law: "voluntary_funds", source: "Act on labour exchanges and unemployment insurance of 22 December 1921 (recognized funds)"),
+        (tag: "ESP", law: "voluntary_funds", source: "Royal Decree of 18 March 1919; Royal Decree of 27 April 1923 (subsidy to the funds)"),
+        (tag: "LUX", law: "unemployment_relief", source: "Law and grand-ducal order of 6 August 1921 (the insurance of the law was never put into effect)"),
+        (tag: "GER", law: "unemployment_relief", source: "Verordnung über Erwerbslosenfürsorge, text of 16 February 1924 (RGBl. I p. 127)"),
+        (tag: "DNZ", law: "unemployment_relief", source: "Law of 28 March 1922 on relief of the unemployed"),
+        (tag: "CZE", law: "unemployment_relief", source: "Law 322 of 12 August 1921 (relief; the subsidized funds begin on 1 April 1925)"),
+        (tag: "SWE", law: "unemployment_relief", source: "Royal notification of 7 July 1922 (SFS 1922:419)"),
+        (tag: "SAA", law: "unemployment_relief", source: "Ordinance on relief of the unemployed, from the decision of 23 September 1924"),
+    ],
     history: [
         // Britain
         (tag: "GBR", date: "1928-07-02", law: "universal_suffrage", source: "Representation of the People (Equal Franchise) Act 1928"),

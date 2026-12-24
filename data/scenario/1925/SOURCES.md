@@ -1512,3 +1512,34 @@ were not opened: each is read as cited in the second work, at the page given.
 Reach, durability and cost from Abadzi (2003), *Adult Literacy: A Review of Implementation
 Experience*, World Bank OED; Castro (1974), *O Mobral e a alfabetização no Brasil*, IPEA/INPES
 doc. 6; Paiva (c. 1981), "Mobral: a falácia dos números", *Síntese*. Details in the file.
+
+## Unemployment laws (`laws.ron`, list `added`)
+
+Name, date and kind of each country's unemployment law on 1 January 1925. Only these facts were taken;
+no text was copied. The source of each country, and who checked its licence, is in `LAWS.md`,
+"Desemprego".
+
+- **US Bureau of Labor Statistics**: *Bulletin* 544 (July 1931),
+  <https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf>, and *Monthly Labor
+  Review*, October 1920 and July 1923. Works of the US government, public domain there
+  ([17 U.S.C. § 105](https://www.law.cornell.edu/uscode/text/17/105)).
+- **Irish Statute Book**, Unemployment Insurance Act 1923,
+  <https://www.irishstatutebook.ie/eli/1923/act/17/enacted/en/print>, CC BY 4.0.
+- **Finlex**, decree 95/1917, <https://www.finlex.fi/fi/lainsaadanto/saadoskokoelma/1917/95-004>,
+  CC BY 4.0.
+- **Legilux**, Mémorial, law and order of 6 August 1921,
+  <https://legilux.public.lu/eli/etat/leg/loi/1921/08/06/n4/jo> and
+  <https://legilux.public.lu/eli/etat/leg/agd/1921/08/06/n2/jo>, CC BY 4.0.
+- **Normattiva**, R.D. 30 December 1923 no. 3158,
+  <https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1923-12-30;3158>: free
+  reproduction naming the source; the text there is free of charge and not the authentic one.
+- **Agencia Estatal Boletín Oficial del Estado**, Gaceta de Madrid of 19 March 1919 and 28 April 1923,
+  <https://www.boe.es/gazeta/>: reuse allowed naming the source.
+- **Sveriges riksdag**, proposition 1926:213, <https://data.riksdagen.se/dokument/DN30213>: free use
+  naming the Riksdag as the source.
+- **Chamber of Deputies of the Czech Republic**, print 4634 of the 1920–1925 term,
+  <https://www.psp.cz/eknih/1920ns/ps/tisky/t4634_00.htm>: use allowed naming the source.
+- Official acts without copyright: Dziennik Ustaw 1924 no. 67 item 650 (Poland), Reichsgesetzblatt
+  1924 I p. 127 (Germany), Gesetzblatt für die Freie Stadt Danzig 1922 no. 19. Public domain: Norsk
+  Lovtidende 1915 (Norway), Amtliches Kreisblatt des Kreises Ottweiler of 14 October 1924 (Saar;
+  Saarländische Universitäts- und Landesbibliothek, Public Domain Mark 1.0).
