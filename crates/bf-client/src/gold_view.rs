@@ -63,6 +63,8 @@ pub struct GoldView {
     pub withdraw: f64,
     /// The government fixed the policy rate: the cover's points do not apply.
     pub rate_fixed: bool,
+    /// `folder_delegation` is on: what the government does not choose is its folder's.
+    pub folders: bool,
     /// Each choice of regime, as `gold::preview` reads it, in the order of [`CHOICES`].
     pub choices: Vec<Result<Preview, Refusal>>,
     pub capital: Option<CapitalView>,
@@ -163,6 +165,7 @@ pub fn read(
         devaluation: f(rules.devaluation),
         withdraw: f(rules.withdraw),
         rate_fixed: m.money.rate_command.is_some(),
+        folders: false,
         choices,
         capital,
     })

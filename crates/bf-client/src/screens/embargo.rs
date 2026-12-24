@@ -12,6 +12,7 @@ use bf_ui_kit::{Button, ButtonSize};
 use egui::{RichText, Ui};
 
 use super::journal::Response;
+use super::map_pick::{self, CountryFor, Purpose, Request};
 use crate::keys;
 use crate::tariff_view::TariffView;
 use crate::text::{country_article, country_name, money};
@@ -30,6 +31,8 @@ pub struct EmbargoUi {
     pub target: Option<String>,
     pub lift: Option<String>,
     pub sent: Option<(String, bool)>,
+    /// The country asked for on the map.
+    pub pick: Option<Request>,
 }
 
 /// The decision's button in the Agendas: "Embargo comercial (n em vigor)".
@@ -115,6 +118,9 @@ pub fn show(
             {
                 st.target = Some(tag);
                 st.lift = None;
+            }
+            if st.target.is_none() && map_pick::button(ui, i18n, "embargo", "1") {
+                st.pick = Some(Request::new(Purpose::Country(CountryFor::Embargo)));
             }
         }
         Some(target) => confirm(ui, i18n, view, &target, st, out),

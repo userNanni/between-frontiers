@@ -91,6 +91,8 @@ pub struct Liberate {
     pub option: Option<usize>,
     pub subject: bool,
     pub confirming: bool,
+    /// The land asked for on the map.
+    pub pick: Option<super::map_pick::Request>,
 }
 
 #[derive(Default)]

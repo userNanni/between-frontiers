@@ -274,6 +274,16 @@ impl FigureTable {
     }
 }
 
+/// The states a choice on the map lights (`screens::map_pick`), by map state id.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LivePick {
+    /// What may be chosen.
+    pub valid: std::collections::BTreeSet<u16>,
+    pub chosen: std::collections::BTreeSet<u16>,
+    /// The states a front already holds: the front's colour (`palette::map::FRONTS`).
+    pub held: std::collections::BTreeMap<u16, usize>,
+}
+
 pub struct World {
     pub start: Date,
     /// Deposits per state (index into [`World::states`]); empty when the data is missing.
@@ -303,6 +313,8 @@ pub struct World {
     pub live_fronts: Option<std::sync::Arc<crate::fronts_view::FrontsView>>,
     /// The front being drawn on the map (its id, or `None` for a new one) and its states.
     pub live_front_draft: Option<(Option<u32>, Vec<u16>)>,
+    /// What is being chosen on the map, for the "Pick" lens.
+    pub live_pick: Option<LivePick>,
     /// Every country's exchange regime (the gold standard's lens).
     pub live_gold: Option<std::sync::Arc<Vec<crate::gold_view::MapCountry>>>,
     /// Every state's figures of the month (the states' lenses and table).
@@ -369,6 +381,19 @@ fn parse_date(s: &str) -> Option<Date> {
 }
 
 impl World {
+    /// The states a country has on the map, its own first and then the colonies: what the
+    /// clauses and the demands may name of it.
+    pub fn states_of(&self, tag: &str) -> Vec<&State> {
+        let Some(c) = self.countries.iter().find(|c| c.tag() == tag) else {
+            return Vec::new();
+        };
+        c.states
+            .iter()
+            .chain(&c.colonial_states)
+            .filter_map(|s| self.states.get(*s))
+            .collect()
+    }
+
     /// Each state's area in km², from its provinces.
     pub fn state_areas(&self) -> Vec<f64> {
         let mut out = vec![0.0; self.states.len()];
@@ -451,6 +476,7 @@ impl World {
             live_control: None,
             live_fronts: None,
             live_front_draft: None,
+            live_pick: None,
             live_gold: None,
             live_states: None,
             live_traded: std::sync::Arc::default(),
@@ -667,6 +693,7 @@ impl World {
         self.live_influence = None;
         self.live_blocs = None;
         self.live_control = None;
+        self.live_pick = None;
         self.live_gold = None;
         self.live_states = None;
         self.live_traded = std::sync::Arc::default();

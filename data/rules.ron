@@ -290,6 +290,10 @@
     // (`econ::week`, docs/population.pt-BR.md, "Fome é falta da camada 1"). Off: by what was found
     // of the whole basket, so that a shortage of banking or of services kills as hunger does.
     basics_by_own_goods: false,
+    // Each lever of the player's country is the player's, its folder's or the law's
+    // (`delegation`, docs/delegation.pt-BR.md). So far the money folder: an autonomous central
+    // bank sets its own rate. Off: the government's rate holds with any bank.
+    folder_delegation: false,
     // NE1-B (docs/fertility-schooling.pt-BR.md): the schooling gained since the start weighs 0.20
     // on births, not 0.57; the other 0.37 follows the custom of small families, which climbs over
     // a generation towards how far the state's language families have gone. Off: schooling alone.

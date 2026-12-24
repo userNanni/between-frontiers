@@ -30,7 +30,7 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 | 2. Janela Guerra | Apoio em tabela, movimento em linhas, ocupação e guarnição em tabela, prontidão em barra, suprimento em linha curta; UD1 | Feito |
 | 2b. Textos de Forças | Frases do julgamento externo, munição entregue e disponível, total mobilizável, tipos sem fabricante juntos | Feito |
 | Modo caneta | Desenhar por cima do mapa: mover, caneta, marca-texto, seta, texto, borracha e laser | Feito |
-| Escolher no mapa (P2) | Inventário das ações que pedem estado, país, zona ou frente; um modo de escolha único; botão direito no estado; UD5 | Aberto, depois do 2 |
+| Escolher no mapa (P2) | Inventário das ações que pedem estado, país, zona ou frente; um modo de escolha único; botão direito no estado; UD5 | Feito |
 | 3a. Agendas com guerra | Grupo "Guerra" no alto (UD4), saída na linha do acordo (UD3), crise e guerra no Acompanhamento, textos do movimento por voto e de "Mobilizar" | Feito |
 | 3b. Decisões de guerra | Terra arrasada, reassentamento, objetivo da frente, cláusula recíproca, artigos e datas | Feito |
 | 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados; UD2 | Aberto |
@@ -81,7 +81,7 @@ confiança, capital, capital externo e falta de braços (EW1).
   pesos das obras estão na aba Obras e a lei de migração, na aba Leis, em "Circulação interna".
 - **UD3:** a saída de um acordo fica só na linha do acordo.
 - **UD4:** grupo "Guerra" no alto das Agendas, só com guerra.
-- **UD5:** a zona da força-tarefa se escolhe pelos botões e no mapa, com a zona destacada.
+- **UD5 (feito):** a zona da força-tarefa se escolhe pelos botões e no mapa, com a zona destacada.
 
 ### O que pede a simulação
 
@@ -124,9 +124,11 @@ As listas abaixo, até "Agendas, lista de decisões", ficam como registro do que
 
 **Visto na mesma partida, para os próximos lotes:**
 
-- "Nova frente contra" só oferece inimigo com fronteira de terra (escolher no mapa).
-- "Selecione no mapa o país de quem exigir" aparece com a janela das Agendas cobrindo o mapa (escolher
-  no mapa).
+- "Nova frente contra" só oferece inimigo com fronteira de terra. Continua assim: a frente nova se
+  desenha no mapa, na linha contra esse inimigo.
+- **Feito.** "Selecione no mapa o país de quem exigir" aparecia com a janela das Agendas cobrindo o
+  mapa. "Escolher no mapa" tira a janela da frente, e "Exigir este estado…", no botão direito, abre a
+  exigência já preenchida.
 - "Fora do emprego assalariado" (nome do indicador nos movimentos) descreve a conta com a chave
   `own_plot_is_work` desligada. Se ela for ligada, o camponês com roça sai da conta e a rua entra: o
   nome do indicador nos movimentos tem de mudar junto; o da Confiança continua certo.

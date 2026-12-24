@@ -44,6 +44,11 @@ pub struct WorksUi {
     pub cancel: Option<WorkKey>,
     /// The building picked for a new work.
     pub kind: Option<u16>,
+    /// The state of a new work, chosen on the map (map state id): the buildings that fit in it
+    /// are the ones listed, and it comes first among the states.
+    pub state: Option<u16>,
+    /// A choice on the map asked for this frame.
+    pub pick: Option<super::map_pick::Request>,
     /// The search over the buildings of "Mandar construir".
     pub search: String,
     /// Sectors folded in "Mandar construir" (`economy::BUILDING_GROUPS` indices).
@@ -641,6 +646,25 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             ],
         ),
     );
+    // The state chosen on the map: only what fits there is listed, until every state is asked
+    // for again.
+    if let Some(s) = cx.works.state {
+        ui.horizontal(|ui| {
+            bf_ui_kit::body(
+                ui,
+                &i18n.tr_args(
+                    "works-new-here",
+                    &[("state", arg(state_name(i18n, world, s)))],
+                ),
+            );
+            let all = Button::ghost(&i18n.tr("works-new-everywhere"))
+                .size(ButtonSize::Small)
+                .show(ui);
+            if all.clicked() || keys::single(ui, "works.everywhere", 'Z', all.rect) {
+                cx.works.state = None;
+            }
+        });
+    }
     // Public works or the state's own factories (E0 to E4), when the rule is on.
     if !view.factories.is_empty() {
         let options = [
@@ -689,6 +713,15 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             )],
         ),
     );
+    if super::map_pick::button(ui, i18n, "work", "1") {
+        cx.works.pick = Some(super::map_pick::Request::states(
+            super::map_pick::Purpose::Work {
+                kind: b.kind,
+                factories: cx.works.factories,
+            },
+            cx.works.state,
+        ));
+    }
     let state_w = (width - 3.0 * 130.0 - 170.0).max(180.0);
     let (head, _) = ui.allocate_exact_size(vec2(width, ROW), Sense::hover());
     let muted = ink(ui).text_muted;
@@ -731,11 +764,18 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         muted,
         false,
     );
-    for (k, o) in b.regions.iter().enumerate() {
+    // The state chosen on the map first, then the rest, cheapest first.
+    let here = cx.works.state;
+    let (first, rest): (Vec<_>, Vec<_>) = b.regions.iter().partition(|o| Some(o.state) == here);
+    for (k, o) in first.into_iter().chain(rest).enumerate() {
         let (line, _) = ui.allocate_exact_size(vec2(width, ROW), Sense::hover());
         if k % 2 == 0 {
             ui.painter()
                 .rect_filled(line, 0.0, ink(ui).hover.gamma_multiply(0.5));
+        }
+        if Some(o.state) == here {
+            ui.painter()
+                .rect_filled(line, radius::ROW, ink(ui).accent.gamma_multiply(0.22));
         }
         let top = line.top();
         let mut x = line.left();
@@ -826,6 +866,10 @@ fn kinds_by_sector(
     let needle = crate::text::folded(cx.works.search.trim());
     let name = |b: &crate::works_view::BuildKind| i18n.tr(&format!("building-{}", b.building));
     let groups = bf_sim::economy::BUILDING_GROUPS;
+    let here = cx.works.state;
+    let fits_here = |b: &crate::works_view::BuildKind| {
+        here.is_none_or(|s| b.regions.iter().any(|o| o.state == s))
+    };
     let mut shown = 0usize;
     // Columns: the building, the states it fits in, the cost of a level.
     let (fits_w, cost_w) = (130.0, 190.0);
@@ -834,7 +878,7 @@ fn kinds_by_sector(
     for (gi, key) in groups.iter().enumerate() {
         let mut kinds: Vec<(&crate::works_view::BuildKind, String)> = list
             .iter()
-            .filter(|b| usize::from(b.group) == gi)
+            .filter(|b| usize::from(b.group) == gi && fits_here(b))
             .map(|b| (b, name(b)))
             .filter(|(_, n)| needle.is_empty() || crate::text::folded(n).contains(&needle))
             .collect();
@@ -940,5 +984,7 @@ fn kinds_by_sector(
     }
     if shown == 0 && !needle.is_empty() {
         bf_ui_kit::muted(ui, &i18n.tr("works-search-none"));
+    } else if here.is_some() && !list.iter().any(fits_here) {
+        bf_ui_kit::muted(ui, &i18n.tr("works-new-here-none"));
     }
 }
