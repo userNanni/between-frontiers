@@ -79,8 +79,14 @@ fn army_budget_and_kit() {
     for (locale, size, name, title) in [
         (
             "pt-BR",
-            egui::vec2(1600.0, 900.0),
+            egui::vec2(1920.0, 1080.0),
             "pt",
+            "TETO DO ORÇAMENTO",
+        ),
+        (
+            "pt-BR",
+            egui::vec2(1280.0, 720.0),
+            "pt-1280",
             "TETO DO ORÇAMENTO",
         ),
         ("en", egui::vec2(1280.0, 720.0), "en-1280", "BUDGET CEILING"),

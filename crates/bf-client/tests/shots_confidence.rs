@@ -31,6 +31,14 @@ fn confidence_section() {
             "Reservas",
         ),
         (
+            "pt-BR",
+            egui::vec2(1280.0, 720.0),
+            "pt-1280",
+            "Moeda e dívida",
+            "Confiança",
+            "Reservas",
+        ),
+        (
             "en",
             egui::vec2(1280.0, 720.0),
             "en-1280",

@@ -29,7 +29,8 @@ fn the_confidence_and_the_army_in_peace_read_in_columns() {
         Some(data.rules()),
     );
     s.submit(GameCommand::ChoosePlayer { tag: "ITA".into() });
-    while s.clock().date < Date::new(1925, 3, 3) {
+    // The size in peace, which the budget line needs, is first measured in the first week of a January.
+    while s.clock().date < Date::new(1926, 1, 20) {
         s.sim.step();
     }
     let world = s.save("test", "columns").unwrap();
