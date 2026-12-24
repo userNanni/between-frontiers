@@ -69,6 +69,23 @@ fn the_methods_tab_fits() {
             if !nodes(&h).iter().any(|n| n.label == fixed) {
                 failures.push(format!("{case}: no place for the government's choice"));
             }
+            // One table: the methods' names on a line, their profits on another, a line a good.
+            let all = nodes(&h);
+            let profit = if locale == "en" {
+                "Owners' profit"
+            } else {
+                "Lucro dos donos"
+            };
+            let names = all.iter().find(|n| n.label == profit);
+            let figures = names.map_or(0, |p| {
+                all.iter()
+                    .filter(|n| n.rect.left() > p.rect.right())
+                    .filter(|n| (n.rect.top() - p.rect.top()).abs() < 2.0)
+                    .count()
+            });
+            if figures < 2 {
+                failures.push(format!("{case}: {figures} methods side by side"));
+            }
             failures.extend(check(&h, &case));
             failures.extend(no_overlapping_text(&h, &case));
         }
