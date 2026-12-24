@@ -185,6 +185,7 @@ fn the_foreign_share_of_profit_leaves_for_the_owners_fund() {
         fear_keeps_money: false,
         basics_by_own_goods: false,
         orders_trade: false,
+        forces_trade: false,
         foreign_flow: true,
         keep_profit: false,
         remit_cap: false,

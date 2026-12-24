@@ -48,32 +48,40 @@ fn upkeep_orders(cat: &Catalogue, m: &Market) -> Vec<(GoodIx, Fixed)> {
 
 /// What the state buys this week with its goods budget. With forces (`military`), their orders
 /// come first and the rest buys the civilian part of the basket, its weights renormalized
-/// (`docs/war.pt-BR.md`, "Forças em paz").
+/// (`docs/war.pt-BR.md`, "Forças em paz"). With the list, the position its forces' orders start at.
 fn state_orders(
     cat: &Catalogue,
     m: &Market,
     exists: &[bool],
     military: Option<&[(GoodIx, Fixed)]>,
     dividend: Option<Fixed>,
-) -> Vec<(GoodIx, Fixed)> {
+) -> (Vec<(GoodIx, Fixed)>, usize) {
     // With the military share fixed (D3), the basket's weights move between its civilian and
     // military goods; on the rule they are the basket's own.
     if let Some(fixed) = public::fixed_basket_with(cat, m, dividend) {
         let budget = public::goods_budget(m);
         let goods = fixed.into_iter().filter(|(g, _)| exists[*g as usize]);
         let Some(military) = military else {
-            return goods
-                .map(|(g, w)| (g, budget.mul_ratio(w, 1_000_000) / m.price[g as usize]))
-                .collect();
+            return no_forces(
+                goods
+                    .map(|(g, w)| (g, budget.mul_ratio(w, 1_000_000) / m.price[g as usize]))
+                    .collect(),
+            );
         };
         let room = public::military_room(m, cat);
         return crate::war::state_purchases_fixed(cat, goods, military, budget, room, &m.price);
     }
     let goods = cat.state_basket.iter().filter(|(g, _)| exists[*g as usize]);
     let Some(military) = military else {
-        return basket_orders(goods, public::goods_budget(m), &m.price);
+        return no_forces(basket_orders(goods, public::goods_budget(m), &m.price));
     };
     crate::war::state_purchases(cat, goods, military, public::goods_budget(m), &m.price)
+}
+
+/// A list of the state's orders without forces: none of them starts in it.
+fn no_forces(orders: Vec<(GoodIx, Fixed)>) -> (Vec<(GoodIx, Fixed)>, usize) {
+    let end = orders.len();
+    (orders, end)
 }
 
 /// Construction goods are bought over about two months: an eighth of what is left each week,
@@ -102,6 +110,9 @@ pub struct Week {
     /// CG1 (a) (`game::Switches::market_orders_trade`): the state's purchases, the construction
     /// goods and the upkeep are sought abroad with the plants' and households' orders.
     pub orders_trade: bool,
+    /// `game::Switches::forces_orders_trade`: of the state's purchases, only the forces' orders
+    /// are sought abroad.
+    pub forces_trade: bool,
     /// Trade by pair (`game::Switches::trade_by_pair`); off, the world pool shares trade pro
     /// rata and the trade state stays empty.
     pub by_pair: bool,
@@ -874,7 +885,18 @@ fn region_orders<const SKIP_IDLE: bool>(
 struct MarketExtra {
     demand: Vec<Fixed>,
     orders: Vec<(GoodIx, Fixed)>,
+    /// Where the forces' orders are in `orders`, as the budget cut them.
+    forces: std::ops::Range<usize>,
     propaganda: Fixed,
+}
+
+/// Adds to `sought`, what a market seeks abroad, the tradable goods its forces order.
+fn seek_forces(cat: &Catalogue, sought: &mut [Fixed], extra: &MarketExtra) {
+    for (g, q) in &extra.orders[extra.forces.clone()] {
+        if cat.goods[*g as usize].tradable {
+            sought[*g as usize] += *q;
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -894,7 +916,9 @@ fn market_extra(
 ) -> MarketExtra {
     // The state's own purchases and construction join the demand.
     let mut demand = vec![Fixed::ZERO; cat.goods.len()];
-    let mut orders = state_orders(cat, m, exists, military, dividend);
+    let (mut orders, forces_from) = state_orders(cat, m, exists, military, dividend);
+    // What follows only appends to the list, so the positions hold.
+    let forces = forces_from..orders.len();
     // Paid propaganda (`media`, MD4): part of the civilian goods' money buys it instead.
     let propaganda = propaganda.map_or(Fixed::ZERO, |(basket, want)| {
         crate::media::buy_propaganda(&mut orders, &cat.military, basket, want, &m.price, exists)
@@ -938,6 +962,7 @@ fn market_extra(
     MarketExtra {
         demand,
         orders,
+        forces,
         propaganda,
     }
 }
@@ -2161,9 +2186,15 @@ impl System<GameWorld> for Week {
             .collect();
         // CG1 (a) (`Switches::market_orders_trade`): what the state, the works and the upkeep
         // ask is sought abroad with the plants' and households' orders.
-        let sought = self.orders_trade.then(|| {
+        // `Switches::forces_orders_trade`: of it all, only what the forces order. The first rule
+        // already seeks that part, so the second adds nothing to it.
+        let sought = (self.orders_trade || self.forces_trade).then(|| {
             let mut d = demand.clone();
             for (dm, e) in d.iter_mut().zip(&extras) {
+                if !self.orders_trade {
+                    seek_forces(cat, dm, e);
+                    continue;
+                }
                 for (gi, (x, y)) in dm.iter_mut().zip(&e.demand).enumerate() {
                     if cat.goods[gi].tradable {
                         *x += *y;
