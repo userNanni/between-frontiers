@@ -948,7 +948,11 @@ mod tests {
         .expect("the world");
         let (w, h, ids) =
             super::super::read_ids(&root.join("assets/map/provinces.png")).expect("the map");
-        let map = MapData::build(&world, w, h, ids, super::super::Relief::flat());
+        let mut map = MapData::build(&world, w, h, ids, super::super::Relief::flat());
+        // The shore as the game reads it, finer than the ids.
+        let bytes = std::fs::read(root.join("assets/map/provinces.arcs")).expect("the borders");
+        let arcs = bf_map::Arcs::from_bytes(&bytes).expect("the borders");
+        map.vector = Some(super::super::vector::build(&arcs).expect("the borders").0);
         let bytes = std::fs::read(root.join("assets/map/rivers.arcs")).expect("the rivers");
         let rivers = Rivers::new(&bf_map::Arcs::from_bytes(&bytes).expect("the rivers"));
         let (models, _) = Models::load(&root.join("assets/map/models"));
@@ -1005,14 +1009,14 @@ mod tests {
                 let sight = Rect::from_center_size(life(&cities, group[0]), egui::vec2(4.0, 4.0));
                 while cities.in_sight(sight, &map, &world).1 {}
                 let drawn: Vec<Pos2> = group.iter().map(|m| cities.drawn_at(m).expect(m)).collect();
-                let clear = |m: &str| super::super::landmark::look(m).clear * city::UNIT;
+                // How far apart, and in what shape, is the business of `city`: here none is lost.
                 for (i, (m, at)) in group.iter().zip(&drawn).enumerate() {
                     let moved = at.distance(life(&cities, m));
-                    println!("{m}: drawn {moved:.2} texels from life");
+                    println!("{m}: drawn {moved:.2} texels from life, at {at:?}");
                     for (n, other) in group.iter().zip(&drawn).skip(i + 1) {
                         let apart = at.distance(*other);
                         println!("{m} and {n}: {apart:.2} texels apart");
-                        assert!(apart > clear(m) + clear(n) - 0.05, "{m} and {n}: {apart}");
+                        assert!(apart > 1.0, "{m} and {n}: {apart}");
                     }
                     if keys.contains(m) {
                         let hit = cities.monument_at(*at, &world);

@@ -79,7 +79,9 @@ fn fs_ground(in: Ground) -> @location(0) vec4<f32> {
     dry = dry && textureLoad(near_ids, clamp(px + vec2<i32>(0, 2), vec2<i32>(0), last), 0).r != 0u;
     dry = dry && textureLoad(near_ids, clamp(px - vec2<i32>(0, 2), vec2<i32>(0), last), 0).r != 0u;
     if (!dry) { discard; }
-    let a = in.color.a * (1.0 - smoothstep(0.0, 0.5, textureLoad(near_rivers, px, 0).r));
+    // The broad water under a bridge, the only blue here, goes over the line of its river.
+    let river = select(textureLoad(near_rivers, px, 0).r, 0.0, in.color.b > in.color.r + 0.15);
+    let a = in.color.a * (1.0 - smoothstep(0.0, 0.5, river));
     return vec4<f32>(in.color.rgb * (0.97 + 0.06 * noise(in.at * 12.0)) * a, a);
 }
 
