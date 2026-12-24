@@ -31,6 +31,7 @@ pub mod levers;
 pub mod liberate;
 pub mod menu;
 pub mod methods;
+pub mod migration_law;
 pub mod money;
 pub mod mood_chart;
 pub mod nuclear;
@@ -59,6 +60,7 @@ pub mod treaty_table;
 pub mod war;
 pub mod war_economy;
 pub mod works;
+pub mod works_weights;
 
 use egui::{Rect, Ui, UiBuilder};
 

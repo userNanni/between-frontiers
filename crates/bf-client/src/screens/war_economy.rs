@@ -8,9 +8,9 @@
 
 use bf_i18n::{Arg, I18n};
 use bf_sim::game::GameCommand;
-use bf_ui_kit::ink;
 use bf_ui_kit::theme::sans;
 use bf_ui_kit::tokens::{size, space};
+use bf_ui_kit::{figure, ink};
 use egui::{RichText, Ui};
 
 use super::gov_ui::{StepTips, control_row, step_to, stepper_typed, typed_pct};
@@ -46,17 +46,6 @@ fn months(i18n: &I18n, m: Option<(u16, u16)>) -> String {
             ],
         ),
     }
-}
-
-/// "12" or "12 (faltam 4 meses)".
-fn levels_left(i18n: &I18n, n: i64, m: Option<(u16, u16)>) -> String {
-    if n == 0 {
-        return "—".into();
-    }
-    i18n.tr_args(
-        "war-economy-levels-left",
-        &[("n", arg(i18n.int(n))), ("months", arg(months(i18n, m)))],
-    )
 }
 
 pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &WarEconomyView) {
@@ -172,54 +161,61 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &WarEconomyView) {
     }
 }
 
-/// The pairs, a pair per two lines (the column is narrow and the names run long): the source
-/// and the military plant, then the levels at the source, on the way there and back, and
-/// converted.
+/// The pairs, a table: over each line of levels (at the source, on the way there and back with
+/// the time left, converted) the source and the military plant, whose names run too long for a
+/// column.
 fn pairs(ui: &mut Ui, i18n: &I18n, rows: &[PairRow]) {
+    let text = |ui: &mut Ui, text: String, tint| {
+        ui.add(egui::Label::new(RichText::new(text).font(sans(size::SMALL)).color(tint)).wrap());
+    };
     bf_ui_kit::caption(ui, &i18n.tr("war-economy-pairs"));
-    for p in rows {
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 0.0;
-            ui.label(
-                RichText::new(i18n.tr_args(
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(space::SM, 0.0);
+        bf_ui_kit::columns(ui, 4, |cols| {
+            for (ui, key) in cols.iter_mut().zip([
+                "war-economy-sources",
+                "war-economy-going",
+                "war-economy-back",
+                "war-economy-converted",
+            ]) {
+                let muted = ink(ui).text_muted;
+                text(ui, i18n.tr(key), muted);
+            }
+        });
+        for p in rows {
+            bf_ui_kit::divider(ui);
+            let muted = ink(ui).text_muted;
+            text(
+                ui,
+                i18n.tr_args(
                     "war-economy-pair",
                     &[
                         ("from", arg(i18n.tr(&format!("building-{}", p.from)))),
                         ("to", arg(i18n.tr(&format!("building-{}", p.to)))),
                     ],
-                ))
-                .font(sans(size::SMALL))
-                .color(ink(ui).text),
+                ),
+                muted,
             );
-            let mut parts =
-                vec![i18n.tr_args("war-economy-sources", &[("n", arg(i18n.int(p.sources)))])];
-            if p.going > 0 {
-                parts.push(i18n.tr_args(
-                    "war-economy-going",
-                    &[("levels", arg(levels_left(i18n, p.going, p.going_months)))],
-                ));
-            }
-            if p.back > 0 {
-                parts.push(i18n.tr_args(
-                    "war-economy-back",
-                    &[("levels", arg(levels_left(i18n, p.back, p.back_months)))],
-                ));
-            }
-            if p.converted > 0 {
-                parts.push(i18n.tr_args(
-                    "war-economy-converted",
-                    &[("n", arg(i18n.int(p.converted)))],
-                ));
-            }
-            ui.add(
-                egui::Label::new(
-                    RichText::new(parts.join(" · "))
-                        .font(sans(size::SMALL))
-                        .color(ink(ui).text_muted),
-                )
-                .wrap(),
-            );
-        });
-    }
+            bf_ui_kit::columns(ui, 4, |cols| {
+                for (ui, (n, left)) in cols.iter_mut().zip([
+                    (p.sources, None),
+                    (p.going, p.going_months),
+                    (p.back, p.back_months),
+                    (p.converted, None),
+                ]) {
+                    let value = if n > 0 { i18n.int(n) } else { "—".into() };
+                    ui.label(
+                        RichText::new(value)
+                            .font(figure(ui, sans(size::SMALL)))
+                            .color(ink(ui).text),
+                    );
+                    if n > 0 && left.is_some() {
+                        let muted = ink(ui).text_muted;
+                        text(ui, months(i18n, left), muted);
+                    }
+                }
+            });
+        }
+    });
     bf_ui_kit::small(ui, &i18n.tr("war-economy-pairs-note"));
 }

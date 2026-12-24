@@ -40,8 +40,8 @@ const PLAYER: &[Surface] = &[
     },
     Surface {
         variant: "SetPublicPriority",
-        command: id::TAB_BUDGET,
-        files: &["screens/budget.rs"],
+        command: id::TAB_WORKS,
+        files: &["screens/works.rs", "screens/works_weights.rs"],
     },
     Surface {
         variant: "LiteracyCampaign",
@@ -50,8 +50,8 @@ const PLAYER: &[Surface] = &[
     },
     Surface {
         variant: "SetMigrationLaw",
-        command: id::TAB_BUDGET,
-        files: &["screens/budget.rs"],
+        command: id::TAB_LAWS,
+        files: &["screens/migration_law.rs"],
     },
     Surface {
         variant: "SetGoodsTariff",

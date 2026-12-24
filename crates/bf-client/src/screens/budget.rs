@@ -1,24 +1,22 @@
 //! Government tab: the budget. Revenue by tax class, spending by item, the balance and the
-//! treasury on the left; tax rates, public works and the migration law on the right. Every
-//! figure carries the sum behind it in its tooltip.
+//! treasury on the left; tax rates and the budget levers on the right, with the way to the public
+//! works (Works tab) and the migration law (Laws tab). Every figure carries the sum behind it in
+//! its tooltip.
 
 use bf_i18n::{Arg, I18n};
-use bf_sim::econ::migration::MigrationLaw;
-use bf_sim::econ::public::{
-    DEFAULT_PRIORITY, MAX_PRIORITY, MAX_TAX, PUBLIC_PAY, RESERVE_WEEKS, historical_rates,
-};
-use bf_sim::econ::state::{PUBLIC_CATEGORIES, TAX_CLASSES};
+use bf_sim::econ::public::{MAX_TAX, PUBLIC_PAY, RESERVE_WEEKS, historical_rates};
+use bf_sim::econ::state::TAX_CLASSES;
 use bf_sim::game::GameCommand;
 use bf_ui_kit::theme::sans_medium;
 use bf_ui_kit::tokens::{size, space};
-use bf_ui_kit::{dossier, figure, ink, on_paper};
+use bf_ui_kit::{Button, ButtonSize, dossier, figure, ink, on_paper};
 use egui::Ui;
 
 use super::gov_ui::{
-    Account, STEP_VALUE_W, StepTips, control_row, step_to, stepper_typed, typed_int, typed_pct,
+    Account, STEP_VALUE_W, StepTips, control_row, step_to, stepper_typed, typed_pct,
 };
 use super::government::TabContext;
-use crate::government::{GovernmentView, Work};
+use crate::government::GovernmentView;
 use crate::keys::{self, Tip};
 use crate::text::money;
 
@@ -26,8 +24,6 @@ use crate::text::money;
 pub const WEEKS: f64 = 52.0;
 /// Step of a tax rate, in thousandths (one point).
 const TAX_STEP: i32 = 10;
-/// Public works listed one by one.
-const WORKS_LISTED: usize = 8;
 
 pub fn pct(i18n: &I18n, percent: f64, digits: usize) -> String {
     i18n.tr_args(
@@ -521,173 +517,33 @@ fn controls(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
         bf_ui_kit::gap(ui, space::MD);
     }
 
-    // Public works: weights and the queue.
-    bf_ui_kit::heading(ui, &i18n.tr("gov-works"));
-    let weights = cx.drafts.priority.unwrap_or(b.priority);
-    let sum: u32 = weights.iter().map(|w| u32::from(*w)).sum();
-    let mut by_cat = [(0usize, 0.0f64, 0.0f64); PUBLIC_CATEGORIES];
-    let public: Vec<&Work> = v.works.iter().filter(|w| w.public).collect();
-    for w in &public {
-        let key = cx
-            .catalogue
-            .buildings
-            .get(usize::from(w.kind))
-            .map_or("", |b| b.key.as_str());
-        let e = &mut by_cat[category(key)];
-        e.0 += 1;
-        e.1 += w.points;
-        e.2 += w.points - w.left;
+    // What moves money from other tabs: where it stands, and the way there.
+    bf_ui_kit::caption(ui, &i18n.tr("gov-elsewhere"));
+    let public = v.works.iter().filter(|w| w.public).count();
+    let queue = i18n.tr_args("gov-elsewhere-works", &[("n", Arg::Num(public as f64))]);
+    let open = i18n.tr("gov-elsewhere-works-open");
+    if elsewhere(ui, &queue, &open, 'I', "gov.link.works") {
+        *cx.goto = Some(super::government::Tab::Works);
     }
-    for k in 0..PUBLIC_CATEGORIES {
-        let share = if sum > 0 {
-            f64::from(weights[k]) / f64::from(sum) * 100.0
-        } else {
-            0.0
-        };
-        let (n, points, done) = by_cat[k];
-        let tip = i18n.tr_args(
-            "gov-tip-priority",
-            &[
-                ("weight", arg(weights[k].to_string())),
-                ("sum", arg(sum.to_string())),
-                ("share", arg(pct(i18n, share, 0))),
-                ("default", arg(DEFAULT_PRIORITY[k].to_string())),
-                ("works", arg(i18n.int(n as i64))),
-                (
-                    "done",
-                    arg(pct(
-                        i18n,
-                        if points > 0.0 {
-                            done / points * 100.0
-                        } else {
-                            0.0
-                        },
-                        0,
-                    )),
-                ),
-            ],
-        );
-        let label = i18n.tr_args(
-            &format!("gov-cat-{k}"),
-            &[("share", arg(pct(i18n, share, 0)))],
-        );
-        let step = control_row(ui, &label, |ui| {
-            stepper_typed(
-                ui,
-                &weights[k].to_string(),
-                STEP_VALUE_W,
-                &tip,
-                weights[k] > 0,
-                weights[k] < MAX_PRIORITY,
-                StepTips {
-                    family: 'I',
-                    id: &format!("gov.priority.{k}"),
-                    row: k,
-                },
-                typed_int(i18n, weights[k].into(), 0, MAX_PRIORITY.into()),
-            )
-        });
-        if let Some(to) = step_to(step, weights[k].into(), 1, 1.0, 0, MAX_PRIORITY.into()) {
-            let mut new = weights;
-            new[k] = to as u8;
-            cx.commands.push(GameCommand::SetPublicPriority {
-                tag: cx.tag.to_owned(),
-                weights: new,
-            });
-            cx.drafts.touch(cx.snap.tick);
-            cx.drafts.priority = Some(new);
-        }
-    }
-    if sum == 0 {
-        bf_ui_kit::small(ui, &i18n.tr("gov-works-stopped"));
-    }
-    bf_ui_kit::gap(ui, space::SM);
-    bf_ui_kit::caption(
-        ui,
-        &i18n.tr_args(
-            "gov-queue",
-            &[
-                ("public", arg(i18n.int(public.len() as i64))),
-                (
-                    "private",
-                    arg(i18n.int((v.works.len() - public.len()) as i64)),
-                ),
-            ],
-        ),
+    let law = cx.drafts.migration.unwrap_or(v.laws.migration);
+    let line = i18n.tr_args(
+        "gov-elsewhere-migration",
+        &[("law", arg(i18n.tr(super::migration_law::key(law))))],
     );
-    for w in public.iter().take(WORKS_LISTED) {
-        let key = cx
-            .catalogue
-            .buildings
-            .get(usize::from(w.kind))
-            .map_or("", |b| b.key.as_str());
-        let building = i18n.tr(&format!("building-{key}"));
-        let place = cx
-            .world
-            .and_then(|world| world.states.get(usize::from(w.state).checked_sub(1)?))
-            .map(|s| crate::text::state_name(i18n, &s.def))
-            .unwrap_or_default();
-        let label = if place.is_empty() {
-            building
-        } else {
-            format!("{building} · {place}")
-        };
-        let done = if w.points > 0.0 {
-            (w.points - w.left) / w.points
-        } else {
-            1.0
-        };
-        let value = pct(i18n, done * 100.0, 0);
-        let tip = i18n.tr_args(
-            "gov-tip-work",
-            &[
-                ("done", arg(i18n.int((w.points - w.left).round() as i64))),
-                ("points", arg(i18n.int(w.points.round() as i64))),
-            ],
-        );
-        Account::new(&label, &value, &tip).share(done).show(ui);
+    let open = i18n.tr("gov-elsewhere-migration-open");
+    if elsewhere(ui, &line, &open, 'Y', "gov.link.migration") {
+        super::laws::open_group(ui.ctx(), cx, super::migration_law::GROUP);
+        *cx.goto = Some(super::government::Tab::Laws);
     }
-    if public.len() > WORKS_LISTED {
-        bf_ui_kit::small(
-            ui,
-            &i18n.tr_args(
-                "gov-queue-more",
-                &[("count", arg(i18n.int((public.len() - WORKS_LISTED) as i64)))],
-            ),
-        );
-    }
-    bf_ui_kit::gap(ui, space::MD);
-
-    // Migration law: who may move to the cities.
-    bf_ui_kit::heading(ui, &i18n.tr("gov-migration"));
-    let mut law = cx.drafts.migration.unwrap_or(v.laws.migration);
-    let options = [
-        (MigrationLaw::Open, i18n.tr("gov-migration-open")),
-        (
-            MigrationLaw::Restricted,
-            i18n.tr("gov-migration-restricted"),
-        ),
-    ];
-    let tips = [
-        Tip::Item('Y', "gov.migration.open".into(), "open"),
-        Tip::Item('Y', "gov.migration.restricted".into(), "restricted"),
-    ];
-    if keys::segmented(ui, &mut law, &options, &tips) {
-        cx.commands.push(GameCommand::SetMigrationLaw {
-            tag: cx.tag.to_owned(),
-            law,
-        });
-        cx.drafts.touch(cx.snap.tick);
-        cx.drafts.migration = Some(law);
-    }
-    bf_ui_kit::small(
-        ui,
-        &i18n.tr(match law {
-            MigrationLaw::Open => "gov-migration-open-tip",
-            MigrationLaw::Restricted => "gov-migration-restricted-tip",
-        }),
-    );
     campaign(ui, cx, v);
+}
+
+/// A line about what is set on another tab, and the button that goes there; true when pressed.
+fn elsewhere(ui: &mut Ui, line: &str, open: &str, letter: char, id: &'static str) -> bool {
+    let b = control_row(ui, line, |ui| {
+        Button::ghost(open).size(ButtonSize::Small).show(ui)
+    });
+    b.clicked() || keys::single(ui, id, letter, b.rect)
 }
 
 /// The adult literacy campaign, a budget programme: what it would cost and teach, or how it

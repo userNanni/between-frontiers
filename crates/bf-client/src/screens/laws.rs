@@ -35,6 +35,26 @@ struct Picked {
     sent: Option<(usize, u64)>,
 }
 
+/// Where what the player picked for `tag` is kept.
+fn picked_id(tag: &str) -> egui::Id {
+    egui::Id::new(("laws-tab", tag))
+}
+
+/// Picks the law group `key` for the next time the tab shows.
+pub fn open_group(ctx: &egui::Context, cx: &TabContext<'_>, key: &str) {
+    let Some(view) = Catalogue::shared().and_then(|c| c.country(cx.tag, cx.snap.laws.as_deref()))
+    else {
+        return;
+    };
+    if let Some(group) = (0..view.group_count()).find(|g| view.group_key(*g) == key) {
+        ctx.data_mut(|d| {
+            let picked = d.get_temp_mut_or_default::<Picked>(picked_id(cx.tag));
+            picked.group = group;
+            picked.law = None;
+        });
+    }
+}
+
 pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     let i18n = cx.i18n;
     let Some(view) = Catalogue::shared().and_then(|c| c.country(cx.tag, cx.snap.laws.as_deref()))
@@ -42,7 +62,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         bf_ui_kit::muted(ui, &i18n.tr("laws-missing"));
         return;
     };
-    let id = ui.make_persistent_id(("laws-tab", cx.tag));
+    let id = picked_id(cx.tag);
     let mut picked: Picked = ui.data(|d| d.get_temp(id)).unwrap_or_default();
     if picked.group >= view.group_count() {
         picked = Picked::default();
@@ -73,7 +93,11 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         });
         divider_v(ui, height);
         column(ui, "laws-laws", laws_w, height, |ui| {
-            laws(ui, i18n, &view, picked.group, law, &mut picked);
+            laws(ui, i18n, &view, picked.group, law, &mut picked, |ui| {
+                if let Some(v) = cx.view {
+                    super::migration_law::show(ui, cx, v);
+                }
+            });
         });
         divider_v(ui, height);
         column(ui, "laws-stances", stances_w, height, |ui| {
@@ -226,7 +250,16 @@ fn one_line(
 // ---------------------------------------------------------------------------------------------
 // Column 2: the laws of the group
 
-fn laws(ui: &mut Ui, i18n: &I18n, view: &LawsView, group: usize, law: usize, picked: &mut Picked) {
+/// `migration` draws the migration law, under the laws of the group it adds to.
+fn laws(
+    ui: &mut Ui,
+    i18n: &I18n,
+    view: &LawsView,
+    group: usize,
+    law: usize,
+    picked: &mut Picked,
+    migration: impl FnOnce(&mut Ui),
+) {
     bf_ui_kit::heading(
         ui,
         &i18n.tr(&format!("law-group-{}", view.group_key(group))),
@@ -242,6 +275,10 @@ fn laws(ui: &mut Ui, i18n: &I18n, view: &LawsView, group: usize, law: usize, pic
             picked.group = group;
             picked.law = Some(l);
         }
+    }
+    if view.group_key(group) == super::migration_law::GROUP {
+        bf_ui_kit::gap(ui, space::SM);
+        migration(ui);
     }
     let changes = view.changes_in(group);
     if !changes.is_empty() {
@@ -500,9 +537,6 @@ fn stances(ui: &mut Ui, i18n: &I18n, view: &LawsView, law: usize) -> Option<Game
 
     if !in_force {
         bf_ui_kit::small(ui, &i18n.tr("laws-effects-inert"));
-        if view.group_key(view.law_group(law)) == "internal_movement" {
-            bf_ui_kit::small(ui, &i18n.tr("laws-migration-in-budget"));
-        }
     }
 
     let changes = view.changes(law);
