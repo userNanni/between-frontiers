@@ -2931,6 +2931,10 @@ pub struct Switches {
     /// combat power (IA14) asks at once, which ended the wars of the full profile in 7 to 21
     /// days (docs/calibration-war.pt-BR.md).
     pub peace_ask_wait: bool,
+    /// Only an agreement of the war itself ends it (`war::fight::peace_signed`), with `war`: one
+    /// signed after the war began, or that same day if it gives the war's demand. Off: any
+    /// agreement the two leaders signed in the seven days, a pact signed before the war included.
+    pub peace_of_the_war: bool,
     /// 3b, the refill by the class (`war::ByClassRule::refill`, with `peace_army_by_class`): the
     /// men a January brings in, the class that leaves and the growth together, are at most the
     /// share of the class the law takes. Off: 1a's step bounds only the net change, and an army
@@ -3608,6 +3612,7 @@ impl Switches {
         "peace_army_budget",
         "peace_ask_wait",
         "peace_dividend",
+        "peace_of_the_war",
         "peace_refill_by_class",
         "private_debt",
         "radium",
@@ -3840,6 +3845,7 @@ impl Switches {
             "occupier_works" => self.occupier_works = true,
             "payments_settle" => self.payments_settle = true,
             "peace_dividend" => self.peace_dividend = true,
+            "peace_of_the_war" => self.peace_of_the_war = true,
             "peace_refill_by_class" => self.peace_refill_by_class = true,
             "peace_army_by_class" => self.peace_army_by_class = true,
             "peace_army_budget" => self.peace_army_budget = true,

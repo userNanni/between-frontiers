@@ -444,6 +444,20 @@ pub fn coalition(
     q
 }
 
+/// Whether `p` is the demand of war `w` or a part of it ([`part_of`]), between the leaders or as
+/// the peace of the whole sides ([`coalition`], FN9).
+pub fn gives_demand(
+    p: &Proposal,
+    w: &super::crisis::War,
+    tag: &impl Fn(u16) -> Option<String>,
+) -> bool {
+    let part = part_of(&w.demand);
+    *p == w.demand
+        || *p == part
+        || *p == coalition(&w.demand, w, tag)
+        || *p == coalition(&part, w, tag)
+}
+
 pub fn part_of(demand: &Proposal) -> Proposal {
     let mut p = demand.clone();
     let keep = p.clauses.len().div_ceil(2).max(1);

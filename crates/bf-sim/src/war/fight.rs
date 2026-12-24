@@ -71,6 +71,9 @@ pub struct FightSetup {
     pub supply_path: Option<Arc<super::supply_path::SupplyPathSetup>>,
     /// FN13, the AI's fronts (`Switches::ai_fronts`); `None` off.
     pub ai_fronts: Option<Arc<super::fronts::AiFronts>>,
+    /// `Switches::peace_of_the_war`: only an agreement of the war itself ends it
+    /// ([`peace_signed`]).
+    pub peace_of_the_war: bool,
 }
 
 /// The war on land, saved and hashed only when not empty.
@@ -403,7 +406,15 @@ pub fn posts(mil: &Military, c: &CountryWar, unit: Option<u16>) -> (u64, Fixed) 
 /// The wars a peace signed at the treaties' table this week ends: an agreement signed in the
 /// seven days to `date` between the leaders of the two sides (the one that declared and the one
 /// declared on). An ally's separate peace is for a later slice.
-pub fn peace_signed(world: &GameWorld, date: laplace_schelling::Date) -> Vec<u32> {
+///
+/// `of_the_war` (`Switches::peace_of_the_war`): the agreement has to be signed after the day the
+/// war began, or on that day if it gives the war's demand or a part of it. Off: any agreement of
+/// the seven days, a pact signed hours before the war included.
+pub fn peace_signed(
+    world: &GameWorld,
+    date: laplace_schelling::Date,
+    of_the_war: bool,
+) -> Vec<u32> {
     let tag = |m: u16| {
         world
             .countries
@@ -418,9 +429,20 @@ pub fn peace_signed(world: &GameWorld, date: laplace_schelling::Date) -> Vec<u32
         .wars
         .iter()
         .filter(|w| {
+            let (y, m, d) = w.since;
+            let began = laplace_schelling::Date::new(y, m, d).to_days();
+            let its_own = |c: &crate::treaty_table::Closed| {
+                let day = c.date.to_days();
+                day > began
+                    || (day == began
+                        && super::support::gives_demand(&c.proposal, w, &|m| {
+                            tag(m).map(str::to_owned)
+                        }))
+            };
             world.treaties.table.closed.iter().any(|c| {
                 matches!(c.outcome, crate::treaty_table::Outcome::Signed(_))
                     && c.date.to_days() >= since
+                    && (!of_the_war || its_own(c))
                     && {
                         // The leaders of the two sides: a separate peace of an ally comes later.
                         let on = |side: &[u16], t: &str| {
@@ -658,7 +680,7 @@ pub fn fight_week(
     if world.war.conflicts.wars.is_empty() {
         return out;
     }
-    out.ended = peace_signed(world, date);
+    out.ended = peace_signed(world, date, setup.peace_of_the_war);
     for w in world
         .war
         .conflicts

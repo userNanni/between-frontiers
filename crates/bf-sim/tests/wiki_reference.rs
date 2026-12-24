@@ -701,6 +701,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Quando o gasto militar cai, o dinheiro que sobra não vai à compra de bens do Estado: parte vira obras públicas e parte vira imposto menor, pela lei de propriedade do país, enquanto a queda é recente.",
     ),
     (
+        "peace_of_the_war",
+        "Só um tratado da própria guerra a encerra: assinado depois que ela começou, ou no mesmo dia se entrega o que a guerra exige. Desligada, qualquer tratado assinado pelos dois líderes nos últimos sete dias encerra a guerra, até um pacto anterior a ela.",
+    ),
+    (
         "peace_refill_by_class",
         "Com o exército de paz pela turma ligado, a entrada de recrutas de cada janeiro (a turma que sai e o que o exército cresce) fica limitada à parte da turma que a lei chama: um exército desfalcado pela guerra volta ao longo de anos, não num janeiro.",
     ),
