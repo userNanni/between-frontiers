@@ -626,7 +626,7 @@ que mostra o vale e o delta do Nilo, a Mesopotâmia e o Indo. O código fica em
 `crates/bf-client/src/map/banks.rs`:
 
 - A largura sai da área do dado, estado por estado, até 3 texels de cada lado (uns 13 km na latitude
-  do Nilo). O que não cabe continua espalhado pelo estado: no Sind e no Punjab, perto da metade.
+  do Nilo). O que não cabe continua espalhado pelo estado: 58 % no Sind e 60 % no Punjab.
 - Dentro do estado, o rio pequeno tem faixa mais estreita que o grande, e a largura ondula ao longo do
   curso (`part`). Isso é desenho: o dado só diz a soma, que não muda.
 - Uma faixa com menos de meio texel não se veria. Nesse caso só parte do rio tem lavoura, primeiro os
@@ -816,8 +816,14 @@ Estátua da Liberdade não some sob o Empire State. O clique acha o marco onde o
 O chão livre em volta do marco tem a largura e a profundidade dele (`clear` e `deep` em `landmark.rs`),
 não um círculo. O afastamento também conta a altura: o que é alto se inclina para o norte na tela, e a
 ponta da Torre Eiffel não pode cruzar o Arco do Triunfo. Marco largo encolhe em cidade pequena, até 60 %
-do tamanho, para não esconder a cidade: é o caso do Coliseu na Roma de 1925. Sob uma ponte, o rio se
-alarga no desenho; no resto do mapa ele é um fio, e a ponte pareceria estar em terra.
+do tamanho, para não esconder a cidade: é o caso do Coliseu na Roma de 1925.
+
+**O rio na cidade.** No mapa um rio é um fio, e entre as casas ele se perderia. Por isso ele se
+alarga aos poucos dentro da cidade e volta à largura do fio pouco depois da última casa. Rio maior
+fica mais largo, e cidade pequena tem rio mais estreito. Sob uma ponte a largura é sempre a mesma,
+para a ponte não parecer estar em terra. Casas, marcos e cais guardam distância da água como
+desenhada (`River`, em `crates/bf-client/src/map/city.rs`). Valem só os rios de `rivers.arcs`: cidade
+sem rio ali não muda.
 
 De antes de 1925 há onze: Torre Eiffel, Tower Bridge, Taj Mahal, Estátua da Liberdade, Coliseu, Pirâmides
 de Gizé, Arco do Triunfo, Catedral de São Basílio, Big Ben, Portão de Brandemburgo e Templo do Céu.

@@ -149,6 +149,47 @@ fn cities() {
     let _ = std::fs::remove_dir_all(&user);
 }
 
+/// The river through its cities, and two cities that have none on the map.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn river_cities() {
+    let user = user("rivers");
+    for (size, tag) in [
+        (egui::vec2(1920.0, 1080.0), "1920"),
+        (egui::vec2(1280.0, 720.0), "1280"),
+    ] {
+        let mut h = game(&user, size);
+        for (name, at) in [
+            ("490-paris", PARIS),
+            ("491-london", LONDON),
+            ("492-cairo", (31.25, 30.05)),
+            ("493-shanghai", (121.43, 31.22)),
+            ("494-wuhan", (114.27, 30.58)),
+            ("499-rome", (12.49, 41.89)),
+            ("495-berlin-no-river", (13.38, 52.52)),
+            ("496-madrid-no-river", (-3.70, 40.42)),
+        ] {
+            for (how, zoom) in [("near", 40.0), ("middle", 16.0)] {
+                look(&mut h, at, zoom);
+                settle(&mut h);
+                shot(&mut h, THEME, &format!("{name}-{how}-{tag}"));
+            }
+        }
+        // The farms along the rivers, whose edge must not look like a string of beads.
+        for (name, at) in [
+            ("497-punjab", (72.0, 31.0)),
+            ("498-upper-nile", (31.4, 26.8)),
+        ] {
+            for zoom in [3.0, 8.0] {
+                look(&mut h, at, zoom);
+                settle(&mut h);
+                shot(&mut h, THEME, &format!("{name}-{zoom}-{tag}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
 /// Each frame is drawn and read back, so the figures count the reading too: what matters is the
 /// difference between the zooms, and between the map with its cities and without.
 #[test]
@@ -158,7 +199,9 @@ fn frame_cost() {
     for size in [egui::vec2(1280.0, 720.0), egui::vec2(1920.0, 1080.0)] {
         let mut h = game(&user, size);
         let mut other = bf_client::map::cities::Cities::default();
-        for zoom in [1.0, 3.0, 6.0, 16.0, 40.0] {
+        let views = [1.0, 3.0, 6.0, 16.0, 40.0].map(|zoom| ("Paris", PARIS, zoom));
+        let london = [16.0, 40.0].map(|zoom| ("London", LONDON, zoom));
+        for (city, at, zoom) in views.into_iter().chain(london) {
             // One way and the other in turns, so that a busy machine weighs on both alike.
             let mut times = [Vec::new(), Vec::new()];
             for round in 0..4 {
@@ -166,7 +209,7 @@ fn frame_cost() {
                     for i in 0..12 {
                         // Moving by the same share of the screen at every zoom.
                         let step = f64::from(round * 12 + i) * 0.05 / f64::from(zoom);
-                        look(&mut h, (PARIS.0 + step, PARIS.1), zoom);
+                        look(&mut h, (at.0 + step, at.1), zoom);
                         let t = std::time::Instant::now();
                         h.run_steps(1);
                         h.render().expect("render");
@@ -178,7 +221,7 @@ fn frame_cost() {
                     std::mem::swap(&mut view.cities, &mut other);
                 }
             }
-            let mut line = format!("{} x {}, zoom {zoom}", size.x, size.y);
+            let mut line = format!("{city}, {} x {}, zoom {zoom}", size.x, size.y);
             for (t, way) in times.iter_mut().zip(["without", "with cities"]) {
                 t.sort_by(f64::total_cmp);
                 line += &format!(
