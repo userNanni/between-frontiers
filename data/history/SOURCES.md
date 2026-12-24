@@ -28,7 +28,7 @@ stay out of the repository (see "Left out").
 | `urban.csv` | Share of the population in urban areas | OWID, "Share of population living in urbanized areas" (`long-term-urban-population-region`, formerly `urbanization-last-500-years`), from HYDE 3.5, doi:10.24416/UU01-F45D44 | OWID processing CC BY 4.0. HYDE 3.5: the DataCite record of the DOI gives CC BY 4.0, OWID's metadata CC BY-NC 4.0; the project treats HYDE-derived files as non-commercial, CC BY-NC-SA 4.0 (owner's decision of 2026-11-17, `data/scenario/1925/LAND.md`) | 1900–1950 every 10 years, then yearly |
 | `literacy.csv` | Adult literacy rate | OWID, "Literacy rate" (`cross-country-literacy-rates`) | OWID processing CC BY 4.0. Origins: UNESCO (1953, 1957) CC BY 3.0 IGO; van Zanden et al. (2014), *How Was Life?*, OECD, CC BY 4.0; UNESCO Institute for Statistics, CC BY-SA 4.0; World Bank WDI, CC BY 4.0 | sparse before 1950 |
 | `education.csv` | Enrolment ratios (primary, secondary, tertiary) and attainment of those 15–64 (no schooling, primary, secondary, tertiary; mean years), by country, five-yearly | Lee and Lee (2016), *Human capital in the long run*, Journal of Development Economics 122: 147–169, dataset LeeLee_v1 (`tools/education/build.py`) | MIT licence (github.com/barrolee/BarroLeeDataSet, © 2020 barrolee); cite Lee and Lee (2016) | 1870–2010, 111 countries |
-| `vital.csv` | Births and deaths per 1,000 people a year; life expectancy at birth (years) | OWID `crude-birth-rate` and `crude-death-rate` (UN World Population Prospects 2024, estimates); OWID `life-expectancy` (long run: Riley 2005, Zijdeman et al. 2015 / Clio Infra, Human Mortality Database, UN WPP 2024) | OWID processing CC BY 4.0. UN WPP: CC BY 3.0 IGO. HMD: CC BY 4.0. Clio Infra (Zijdeman et al.): its own dataset terms, not checked; Riley (2005): published estimates used as fact | births and deaths 1950–2023; life expectancy sparse before 1950, yearly after |
+| `vital.csv` | Births and deaths per 1,000 people a year; life expectancy at birth (years) | OWID `crude-birth-rate` and `crude-death-rate` (UN World Population Prospects 2024, estimates); OWID `life-expectancy` (long run: Riley 2005, Zijdeman et al. 2015 / Clio Infra, Human Mortality Database, UN WPP 2024) | OWID processing CC BY 4.0. UN WPP: CC BY 3.0 IGO. HMD: CC BY 4.0. Clio Infra (Zijdeman et al.): CC0 1.0 in the versions published before this download, CC BY-SA 4.0 since 2026-12-13 (see "Life expectancy: do not download again"); Riley (2005): published estimates used as fact | births and deaths 1950–2023; life expectancy sparse before 1950, yearly after |
 | `fertility.csv` | Total fertility rate, children per woman | OWID `children-per-woman-un` (UN World Population Prospects 2024, estimates) | OWID processing CC BY 4.0. UN WPP: CC BY 3.0 IGO | 1950–2023 |
 | `immigration.csv` | Immigrants arriving a year: Brazil by nationality (Germans, Spaniards, Italians, Japanese, Portuguese, Russians, others); USA, all | Brazil: IBGE and Ministério do Trabalho, Indústria e Comércio, *Movimento da População: Estatística Migratória de 1952* (Rio de Janeiro, 1955), table 8 "Imigrantes entrados no país, segundo a nacionalidade", 1884–1952, read from the scan in the IBGE library (`liv84438.pdf`) with `pdftotext`; a year enters only when its seven nationalities add up to its printed total (15 of the 28 years 1925–1952 pass; the others have OCR damage). USA: Department of Homeland Security, *Yearbook of Immigration Statistics 2023*, table 1 (persons obtaining lawful permanent resident status) | Brazil: official Brazilian statistics of 1955 (public information; no licence attached). USA: work of the US federal government, public domain | Brazil 1925–1951 with gaps; USA 1925–2023 |
 | `production.csv` | Production of coal, crude oil and natural gas (TWh of primary energy), electricity (TWh) and cereals (tonnes) | OWID `fossil-fuels` (fuel = coal, oil, gas; production), `electricity-mix` (total generation), `cereal-production` | OWID processing CC BY 4.0. Fossil fuels: Energy Institute, *Statistical Review of World Energy* (© Energy Institute, its own terms of use, not a Creative Commons licence; not read, the site blocks automated access); The Shift Data Portal, after Etemad and Luciani (CC BY-SA 3.0); US EIA (public domain). Electricity: Ember (CC BY 4.0), Energy Institute (as above), Pinto et al. (2023) (CC BY 4.0). Cereals: FAOSTAT (CC BY 4.0) | fossil fuels from 1900; electricity from 1900 for a few countries, 1985 for most; cereals from 1961 |
@@ -65,6 +65,21 @@ Downloaded 2026-11-16.
 - World Bank (2026), World Development Indicators, CC BY 4.0, with data from the International
   Labour Organization (ILOSTAT modelled estimates), the International Monetary Fund (Balance of
   Payments, Government Finance Statistics, International Financial Statistics) and UNCTAD.
+
+## Life expectancy: do not download again
+
+The series of Zijdeman and Ribeira da Silva (Clio Infra, doi:10.34894/RFRR6D) changed licence. On
+DataverseNL, versions 1.0 to 1.2 (2026-01-08 to 2026-10-04) are CC0 1.0; version 1.3, of 2026-12-13,
+is CC BY-SA 4.0. The copy here came through Our World in Data (indicator updated 2025-10-22),
+downloaded on 2026-11-16, before the change. Licence checked on 2026-12-24 in the public APIs of
+DataCite and DataverseNL.
+
+Two files derive from it: `vital.csv` (column `life_expectancy`) and
+`data/scenario/1925/countries.ron` (field `life_expectancy`, from a download of 2026-11-15).
+
+Do not download this series again without a new decision of the project owner: a new copy would come
+under CC BY-SA 4.0. `tools/history/fetch.py` without options downloads it with all the others; with
+`--only` it does not.
 
 ## Left out
 
