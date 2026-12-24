@@ -1428,6 +1428,10 @@ fn figure_series(
         .iter()
         .filter_map(|h| Some((h.year, value(h, colonies)?)))
         .collect();
+    let in_points = |d: f64| {
+        let value = format!("{}{}", change_sign(d), i18n.decimal(d.abs(), 1));
+        i18n.tr_args("hud-series-points", &[("value", Arg::String(value))])
+    };
     let mut lines = Vec::new();
     if points.len() >= 2 {
         let lo = points.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
@@ -1437,11 +1441,11 @@ fn figure_series(
             // A share moves in points; a count or a sum in percent.
             SeriesKind::Share => {
                 let d = (last - before) * 100.0;
-                format!("{}{} p.p.", change_sign(d), i18n.decimal(d.abs(), 1))
+                in_points(d)
             }
             SeriesKind::Percent => {
                 let d = last - before;
-                format!("{}{} p.p.", change_sign(d), i18n.decimal(d.abs(), 1))
+                in_points(d)
             }
             SeriesKind::Years => {
                 let d = last - before;

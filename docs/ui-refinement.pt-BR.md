@@ -35,7 +35,7 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 | 3b. Decisões de guerra | Terra arrasada, reassentamento, objetivo da frente, cláusula recíproca, artigos e datas | Feito |
 | 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados; UD2 | Aberto |
 | 5. Gráficos e dicas | Eixo e anos (#779), confiança como série e medidores | Feito |
-| 6. Texto nos dois idiomas | "1 years", "p.p.", "the Soviet Union", casas decimais, separador de milhar; conferir se "não os números do país" (`laws-effects-inert`) ainda é verdade | Aberto |
+| 6. Texto nos dois idiomas | Plurais que faltavam ("1 ogivas", "1 private works"), "pp" no inglês dos gráficos; `laws-effects-inert` conferido na tabela de efeitos: segue verdade. O resto entrou no #757 | Feito |
 
 **Do julgamento externo, para os próximos lotes:**
 

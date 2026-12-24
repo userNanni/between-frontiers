@@ -440,14 +440,14 @@ composition-wheels = On wheels
 composition-tracks = On tracks
 
 nuclear-balance = Balance of deterrence
-nuclear-warheads = { $n } warheads
-nuclear-warheads-opaque = { $n } warheads, as you read an arsenal never tested
+nuclear-warheads = { N($n, "warhead", "warheads") }
+nuclear-warheads-opaque = { N($n, "warhead", "warheads") }, as you read an arsenal never tested
 nuclear-umbrella = Under the umbrella of { ART($who) }: if { ART($foe) } attacks, the defence by agreement calls them in, and their arsenals count on this side.
 nuclear-unarmed-allies = Allies without the bomb that the same defence calls in: { $who }.
 nuclear-joining = Joining this country in the war it declares on { ART($foe) }: { $who }; their arsenals count on this side. The umbrella of those who only defend it does not count in an attack.
 nuclear-unarmed-joining = Allies without the bomb that join the attack: { $who }.
 nuclear-joining-none = No ally joins this country in the war it declares on { ART($foe) }: the umbrella of those who only defend it does not count in an attack.
-nuclear-second-strike = After suffering the first strike, it still delivers { $delivered } warheads; the other holds { $needed } as unacceptable.
+nuclear-second-strike = After suffering the first strike, it still delivers { N($delivered, "warhead", "warheads") }; the other holds { $needed } as unacceptable.
 nuclear-secure = A secure second strike: the other cannot escape the answer.
 nuclear-not-secure = No secure second strike: a first strike by the other leaves it without an answer that counts.
 nuclear-first-strike = It gains by striking first: only it holds a secure second strike.
