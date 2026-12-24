@@ -143,22 +143,25 @@ fn a_save_of_before_takes_the_law_its_insurance_gave() {
     assert!(back.is_err());
 }
 
-/// With the switch off the check at load changes nothing for the catalogue a save was made with,
-/// with and without the switches that add laws or movements.
+/// The check at load changes nothing for the catalogue a save was made with: the switches as
+/// `data/rules.ron` ships them, those that add laws or movements, and the measured profile.
 #[test]
 fn a_save_of_the_same_catalogue_loads_as_it_was() {
-    for rules in ["", BANKING, "anti_war", "banking_law,anti_war"] {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let rd1 = GameData::profile(&folder, "rd1").unwrap();
+    for rules in ["", BANKING, "anti_war", "banking_law,anti_war", &rd1] {
         let d = data(rules);
+        assert!(!d.rules().switches.unemployment_law_apart);
         let mut s = Session::new(
             d.new_world(),
             1925,
             Date::new(1925, 1, 1),
             2,
-            Some(d.rules_with(switches(rules))),
+            Some(d.rules()),
         );
-        s.sim.run_until(Date::new(1925, 1, 3));
+        s.sim.run_until(Date::new(1925, 2, 3));
         let bytes = s.save("test", "pv1").unwrap();
-        let t = Session::load(&bytes, 2, Some(d.rules_with(switches(rules)))).unwrap();
+        let t = Session::load(&bytes, 2, Some(d.rules())).unwrap();
         assert_eq!(s.world().politics, t.world().politics, "{rules}");
         assert_eq!(s.state_hash(), t.state_hash(), "{rules}");
     }
