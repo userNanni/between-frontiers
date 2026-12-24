@@ -144,7 +144,7 @@ struct Sums {
 impl Sums {
     fn part(&self, gdp: f64) -> Part {
         let pop = self.population as f64;
-        let share = |v: f64| (self.population > 0).then(|| v / pop);
+        let share = |v: f64| (self.population > 0).then_some(v / pop);
         Part {
             population: pop,
             gdp,

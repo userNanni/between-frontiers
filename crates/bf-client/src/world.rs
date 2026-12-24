@@ -581,7 +581,7 @@ impl World {
             }
         }
         for (c, (lp, p)) in self.countries.iter_mut().zip(sums).skip(first_new) {
-            c.def.life_expectancy = (p > 0.0).then(|| (lp / p) as f32);
+            c.def.life_expectancy = (p > 0.0).then_some((lp / p) as f32);
         }
     }
 

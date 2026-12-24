@@ -1700,7 +1700,7 @@ fn fiscal_entries(m: &Market, works: Option<WorksBudget>, date: Date, out: &mut 
         });
         e.forces.push(Force {
             label: label("journal-force-debt-gdp"),
-            value: (gdp > 0.0).then(|| Value::Share(debt / gdp)),
+            value: (gdp > 0.0).then_some(Value::Share(debt / gdp)),
             helps: false,
         });
         e.forces.push(Force {

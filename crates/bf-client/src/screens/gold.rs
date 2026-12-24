@@ -127,7 +127,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, g: &GoldView) {
         &i18n.tr("gold-reserves-tip"),
     )
     .show(ui);
-    let share = |x: f64| (total > 0.0).then(|| (x / total) as f32);
+    let share = |x: f64| (total > 0.0).then_some((x / total) as f32);
     let gold_label = i18n.tr("gold-reserves-gold");
     let gold_value = money(i18n, g.gold);
     let mut a = Account::new(&gold_label, &gold_value, &gold_label);

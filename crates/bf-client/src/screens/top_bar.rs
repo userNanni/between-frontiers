@@ -1391,7 +1391,7 @@ fn figure_series(
             } else {
                 (h.gdp, h.population)
             };
-            (pop > 0.0).then(|| gdp / pop)
+            (pop > 0.0).then_some(gdp / pop)
         }),
         Figure::Literacy => (SeriesKind::Share, |h, c| {
             if c {
