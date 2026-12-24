@@ -1,6 +1,10 @@
 // Between Frontiers: the monuments of the map. Format: bf_client::map::landmark::MonumentsFile;
 // the rule and every field are in docs/monuments.pt-BR.md. `position` is the monument's own
-// longitude and latitude. `Existing`: it stood already in 1925 and always shows.
+// longitude and latitude. `Existing`: it stood already in 1925 and always shows. `Built`: a
+// country builds it by decision (bf_sim::monuments, switch `monuments`): the historical dates, for
+// reference; the years the AI may start it in; the cost in construction points; the least weeks it
+// takes; whether it was a private work the state authorises; the conditions, all of which must
+// hold. Dates, costs and their sources, and which values are design, are in the doc's tables.
 (
     monuments: [
         (
@@ -24,6 +28,226 @@
             origin: Existing,
             town: Some((pt: "Agra", en: "Agra")),
             source: "Wikidata Q9141 (CC0)",
+        ),
+        (
+            key: "cristo_redentor",
+            name: (pt: "Cristo Redentor", en: "Christ the Redeemer"),
+            state: "BRA-RJ", position: (-43.21046, -22.95192), model: "cristo_redentor",
+            origin: Built(
+                started: Some("1926"), finished: Some("1931-10-12"),
+                window: (1926, 1931), points: 288, weeks: 276, authorised: false,
+                when: [],
+            ),
+            source: "Wikidata Q79961 (CC0)",
+        ),
+        (
+            key: "empire_state",
+            name: (pt: "Empire State", en: "Empire State Building"),
+            state: "USA-NY", position: (-73.98556, 40.74833), model: "empire_state",
+            origin: Built(
+                started: Some("1930-03-17"), finished: Some("1931-04-11"),
+                window: (1930, 1931), points: 47145, weeks: 56, authorised: true,
+                when: [],
+            ),
+            source: "Wikidata Q9188 (CC0)",
+        ),
+        (
+            key: "hoover_dam",
+            name: (pt: "Represa Hoover", en: "Hoover Dam"),
+            state: "USA-AZ", position: (-114.73778, 36.01583), model: "hoover_dam",
+            origin: Built(
+                started: Some("1931-04-20"), finished: Some("1936-03-01"),
+                window: (1931, 1936), points: 56414, weeks: 254, authorised: false,
+                when: [Technology("hydroelectricity")],
+            ),
+            source: "Wikidata Q172822 (CC0)",
+        ),
+        (
+            key: "golden_gate",
+            name: (pt: "Ponte Golden Gate", en: "Golden Gate Bridge"),
+            state: "USA-CA", position: (-122.47861, 37.81972), model: "golden_gate",
+            origin: Built(
+                started: Some("1933-01-05"), finished: Some("1937-04-19"),
+                window: (1933, 1937), points: 35970, weeks: 224, authorised: false,
+                when: [],
+            ),
+            source: "Wikidata Q44440 (CC0)",
+        ),
+        (
+            key: "mount_rushmore",
+            name: (pt: "Monte Rushmore", en: "Mount Rushmore"),
+            state: "USA-SD", position: (-103.45917, 43.87889), model: "mount_rushmore",
+            origin: Built(
+                started: Some("1927-10-04"), finished: Some("1941-10-31"),
+                window: (1927, 1941), points: 1179, weeks: 734, authorised: false,
+                when: [],
+            ),
+            source: "Wikidata Q83497 (CC0)",
+        ),
+        (
+            key: "palace_of_soviets",
+            name: (pt: "Palácio dos Sovietes", en: "Palace of the Soviets"),
+            state: "RUS-MOSKVA", position: (37.60583, 55.74472), model: "palace_of_soviets",
+            origin: Built(
+                started: None, finished: None,
+                window: (1931, 1941), points: 120000, weeks: 500, authorised: false,
+                when: [Law("one_party_state"), Law("state_atheism")],
+            ),
+            source: "Wikidata Q585060 (CC0)",
+        ),
+        (
+            key: "moscow_university",
+            name: (pt: "Universidade de Moscou", en: "Moscow State University"),
+            state: "RUS-MOSKVA", position: (37.53056, 55.70306), model: "moscow_university",
+            origin: Built(
+                started: Some("1949"), finished: Some("1953-09-01"),
+                window: (1949, 1953), points: 50000, weeks: 218, authorised: false,
+                when: [Law("one_party_state")],
+            ),
+            source: "Wikidata Q2387534 (CC0)",
+        ),
+        (
+            key: "anitkabir",
+            name: (pt: "Anıtkabir", en: "Anıtkabir"),
+            state: "TUR-BATI-ANADOLU", position: (32.83694, 39.92500), model: "anitkabir",
+            origin: Built(
+                started: Some("1944-10-09"), finished: Some("1953-10"),
+                window: (1944, 1953), points: 7000, weeks: 473, authorised: false,
+                when: [NotBefore(1938)],
+            ),
+            source: "Wikidata Q615404 (CC0)",
+        ),
+        (
+            key: "atomium",
+            name: (pt: "Atomium", en: "Atomium"),
+            state: "BEL-BRABANT", position: (4.34139, 50.89500), model: "atomium",
+            origin: Built(
+                started: Some("1956-03"), finished: Some("1958-03-25"),
+                window: (1956, 1958), points: 7000, weeks: 108, authorised: false,
+                when: [Technology("nuclear_fission")],
+            ),
+            source: "Wikidata Q180901 (CC0)",
+        ),
+        (
+            key: "tokyo_tower",
+            name: (pt: "Torre de Tóquio", en: "Tokyo Tower"),
+            state: "JPN-TOKYO", position: (139.74556, 35.65861), model: "tokyo_tower",
+            origin: Built(
+                started: Some("1957-06-07"), finished: Some("1958-12-18"),
+                window: (1957, 1958), points: 4710, weeks: 80, authorised: true,
+                when: [Technology("television")],
+            ),
+            source: "Wikidata Q183536 (CC0)",
+        ),
+        (
+            key: "great_hall",
+            name: (pt: "Grande Salão do Povo", en: "Great Hall of the People"),
+            state: "CHN-ZHILI", position: (116.38750, 39.90333), model: "great_hall",
+            origin: Built(
+                started: None, finished: Some("1959-09"),
+                window: (1958, 1959), points: 50000, weeks: 52, authorised: false,
+                when: [Law("one_party_state")],
+            ),
+            source: "Wikidata Q72891 (CC0)",
+        ),
+        (
+            key: "valley_of_the_fallen",
+            name: (pt: "Vale dos Caídos", en: "Valley of the Fallen"),
+            state: "ESP-CASTILLA-LA-NUEVA", position: (-4.15694, 40.64142), model: "valley_of_the_fallen",
+            origin: Built(
+                started: Some("1940"), finished: Some("1959-04-01"),
+                window: (1940, 1959), points: 50000, weeks: 978, authorised: false,
+                when: [AfterWar(Civil, 1939), Law("no_free_elections")],
+            ),
+            source: "Wikidata Q940833 (CC0)",
+        ),
+        (
+            key: "cristo_rei",
+            name: (pt: "Cristo Rei", en: "Christ the King"),
+            state: "PRT-LISBOA", position: (-9.17139, 38.67861), model: "cristo_rei",
+            origin: Built(
+                started: Some("1949-12-18"), finished: Some("1959-05-17"),
+                window: (1949, 1959), points: 300, weeks: 491, authorised: false,
+                when: [],
+            ),
+            source: "Wikidata Q805446 (CC0)",
+        ),
+        (
+            key: "national_congress",
+            name: (pt: "Congresso Nacional", en: "National Congress"),
+            state: "BRA-GO", position: (-47.86417, -15.79972), model: "national_congress",
+            origin: Built(
+                started: Some("1956"), finished: Some("1960-04-21"),
+                window: (1956, 1960), points: 50000, weeks: 199, authorised: false,
+                when: [],
+            ),
+            source: "Wikidata Q4155889 (CC0)",
+        ),
+        (
+            key: "gateway_arch",
+            name: (pt: "Gateway Arch", en: "Gateway Arch"),
+            state: "USA-MO", position: (-90.18497, 38.62461), model: "gateway_arch",
+            origin: Built(
+                started: Some("1963-02-12"), finished: Some("1965-10-28"),
+                window: (1963, 1965), points: 7222, weeks: 141, authorised: false,
+                when: [],
+            ),
+            source: "Wikidata Q2027162 (CC0)",
+        ),
+        (
+            key: "motherland_calls",
+            name: (pt: "A Mãe Pátria", en: "The Motherland Calls"),
+            state: "RUS-VGG", position: (44.53708, 48.74228), model: "motherland_calls",
+            origin: Built(
+                started: Some("1959-05"), finished: Some("1967-10-15"),
+                window: (1959, 1967), points: 7000, weeks: 441, authorised: false,
+                when: [AfterWar(Great, 1943)],
+            ),
+            source: "Wikidata Q1601986 (CC0)",
+        ),
+        (
+            key: "sydney_opera",
+            name: (pt: "Ópera de Sydney", en: "Sydney Opera House"),
+            state: "AUS-NSW", position: (151.21490, -33.85706), model: "sydney_opera",
+            origin: Built(
+                started: Some("1959"), finished: Some("1973-10-20"),
+                window: (1959, 1973), points: 57097, weeks: 746, authorised: false,
+                when: [Technology("electronic_computer")],
+            ),
+            source: "Wikidata Q45178 (CC0)",
+        ),
+        (
+            key: "cn_tower",
+            name: (pt: "Torre CN", en: "CN Tower"),
+            state: "CAN-ON", position: (-79.38715, 43.64275), model: "cn_tower",
+            origin: Built(
+                started: Some("1973-02-06"), finished: Some("1976-06-26"),
+                window: (1973, 1976), points: 7000, weeks: 177, authorised: false,
+                when: [Technology("television")],
+            ),
+            source: "Wikidata Q134883 (CC0)",
+        ),
+        (
+            key: "petronas_towers",
+            name: (pt: "Torres Petronas", en: "Petronas Towers"),
+            state: "MYS-FMS", position: (101.71167, 3.15778), model: "petronas_towers",
+            origin: Built(
+                started: Some("1993-03-01"), finished: Some("1999-08-31"),
+                window: (1993, 1999), points: 168067, weeks: 339, authorised: true,
+                when: [Technology("electronic_computer")],
+            ),
+            source: "Wikidata Q83063 (CC0)",
+        ),
+        (
+            key: "burj_khalifa",
+            name: (pt: "Burj Khalifa", en: "Burj Khalifa"),
+            state: "ARE", position: (55.27417, 25.19722), model: "burj_khalifa",
+            origin: Built(
+                started: Some("2004-01-06"), finished: Some("2009-12-02"),
+                window: (2004, 2009), points: 120358, weeks: 308, authorised: true,
+                when: [Technology("electronic_computer")],
+            ),
+            source: "Wikidata Q12495 (CC0)",
         ),
     ],
 )

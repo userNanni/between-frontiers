@@ -116,6 +116,9 @@ pub struct GameData {
     /// The historical entries (`data/history/entries.ron`), resolved at load; read only with
     /// `Switches::history_entries`.
     pub history_entries: Option<Arc<crate::history_entries::EntriesSetup>>,
+    /// The monuments to build (`data/history/monuments.ron`), resolved at load; read only with
+    /// `Switches::monuments`.
+    pub monuments: Option<Arc<Vec<crate::monuments::Monument>>>,
     /// The historical pressure (`data/history/pressure.ron`) over the entries; read only with
     /// `Switches::history_pressure`.
     pub history_pressure: Option<Arc<crate::history_pressure::PressureSetup>>,
@@ -771,6 +774,12 @@ impl GameData {
                 }
             }
         }
+        if !switches.monuments {
+            // Without the monuments the catalogue is main's: their building (the last one) leaves.
+            buildings
+                .buildings
+                .retain(|b| b.key != crate::monuments::BUILDING);
+        }
         let mut technologies =
             optional::<TechnologiesFile>(&data.join("research/technologies.ron"))?;
         switched_methods(&mut buildings, technologies.as_mut(), &switches)?;
@@ -863,6 +872,17 @@ impl GameData {
         let tags: Vec<&str> = countries.countries.iter().map(|c| c.tag.as_str()).collect();
         let history_entries = match (&entries_file, politics.as_deref()) {
             (Some(f), Some(p)) => Some(Arc::new(f.resolve(p, &tags)?)),
+            _ => None,
+        };
+        // The monuments name laws, technologies and states: resolved here, at load.
+        let monuments = match (
+            optional::<crate::monuments::MonumentsFile>(&data.join("history/monuments.ron"))?,
+            politics.as_deref(),
+            tree.as_deref(),
+        ) {
+            (Some(f), Some(p), Some(t)) => Some(Arc::new(f.resolve(p, t, &|k| {
+                map.states.iter().find(|s| s.key == k).map(|s| s.id)
+            })?)),
             _ => None,
         };
         // The characters name movements, entries and countries: resolved here, at load.
@@ -1006,6 +1026,7 @@ impl GameData {
             shares,
             mood,
             history_entries,
+            monuments,
             history_pressure,
             agendas,
             characters,
@@ -2001,6 +2022,7 @@ impl GameData {
                 .history_entries
                 .clone()
                 .filter(|_| switches.history_entries),
+            monuments: self.monuments_setup(&switches),
             history_pressure: self
                 .history_pressure
                 .clone()
@@ -2076,6 +2098,28 @@ impl GameData {
             regime,
             group: p.group(crate::politics::GOVERNMENT_GROUP)?,
             capitals: self.capital_states(),
+        }))
+    }
+
+    /// What the monuments need (`Switches::monuments`, read at load too: the catalogue has their
+    /// building only with it).
+    fn monuments_setup(
+        &self,
+        switches: &crate::game::Switches,
+    ) -> Option<Arc<crate::monuments::MonumentsSetup>> {
+        if !switches.monuments {
+            return None;
+        }
+        Some(Arc::new(crate::monuments::MonumentsSetup {
+            kind: self.catalogue.building(crate::monuments::BUILDING)? as u16,
+            monuments: self.monuments.clone()?,
+            war_memory: switches.war_memory && switches.war,
+            rebels: self
+                .war
+                .as_ref()
+                .filter(|_| switches.civil_war && switches.war)
+                .and_then(|w| w.conduct.as_ref()?.colonial.as_ref()?.civil.as_ref())
+                .map(|c| c.pairs.clone()),
         }))
     }
 

@@ -77,7 +77,15 @@ fn references_resolve() {
                 );
                 assert!(*qty > 0.0, "{}/{}: {good}", b.key, m.key);
             }
-            assert!(!m.outputs.is_empty(), "{}/{} makes nothing", b.key, m.key);
+            // Only the work of a monument makes nothing: it names the construction in the queue.
+            let monument = b.key == bf_sim::monuments::BUILDING;
+            assert_eq!(
+                m.outputs.is_empty(),
+                monument,
+                "{}/{}: only a monument makes nothing",
+                b.key,
+                m.key
+            );
             for (p, n) in &m.jobs {
                 assert!(
                     PROFESSIONS.contains(&p.as_str()),

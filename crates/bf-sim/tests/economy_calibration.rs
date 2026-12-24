@@ -55,6 +55,15 @@ fn value_added_per_worker_is_plausible() {
             if b.key == "weapon_core_plant" {
                 continue;
             }
+            // The work of a monument is no production: it only names the construction in the queue,
+            // no level of it opens, so nobody works there and there is no value to weigh.
+            if b.key == bf_sim::monuments::BUILDING {
+                assert!(
+                    m.inputs.is_empty() && m.outputs.is_empty() && m.jobs.is_empty(),
+                    "a monument makes nothing"
+                );
+                continue;
+            }
             if !(1_000.0..=ceiling).contains(&va) {
                 bad.push(format!("{}/{}: {va:.0}", b.key, m.key));
             }

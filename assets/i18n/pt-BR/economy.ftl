@@ -186,6 +186,7 @@ building-power_plant = Usina elétrica
 building-railway = Ferrovia
 building-road_transport = Transporte rodoviário
 building-traditional_transport = Transporte tradicional
+building-monument = Monumento
 building-port = Porto
 building-trade_center = Comércio
 building-bank = Banco

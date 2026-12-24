@@ -13,8 +13,13 @@ pub const MIN_WEEKS: i64 = 26;
 
 /// Points a work can take this week.
 pub fn want(p: &Project) -> Fixed {
+    want_over(p, MIN_WEEKS)
+}
+
+/// Points a work that takes at least `weeks` can take this week.
+pub fn want_over(p: &Project, weeks: i64) -> Fixed {
     p.left
-        .min(p.points.mul_ratio(1, MIN_WEEKS).max(Fixed::EPSILON))
+        .min(p.points.mul_ratio(1, weeks).max(Fixed::EPSILON))
         .max(Fixed::ZERO)
 }
 
@@ -64,14 +69,27 @@ pub fn holders(world: &crate::game::GameWorld) -> Option<Vec<u16>> {
 pub struct Waiting<'a> {
     pub stopped: Option<&'a [bool]>,
     pub holders: Option<(&'a [u16], u16)>,
+    /// The monuments in works (`monuments::MonumentsSetup::pace`): their building and, by
+    /// region, the weeks each takes at least.
+    pub slow: Option<(u16, &'a [(u32, u16)])>,
 }
 
 impl<'a> Waiting<'a> {
     pub fn new(stopped: Option<&'a [bool]>) -> Self {
         Self {
             stopped,
-            holders: None,
+            ..Self::default()
         }
+    }
+
+    /// Points `p` can take this week.
+    fn want(self, p: &Project) -> Fixed {
+        let weeks = self
+            .slow
+            .filter(|(kind, _)| *kind == p.kind)
+            .and_then(|(_, of)| of.iter().find(|(r, _)| *r == p.region))
+            .map_or(MIN_WEEKS, |(_, weeks)| i64::from(*weeks));
+        want_over(p, weeks)
     }
 }
 
@@ -85,7 +103,11 @@ fn waits(p: &Project, w: Waiting<'_>) -> bool {
 
 /// Points the whole queue asks for this week; the stopped works ask for none.
 pub fn queue_want(m: &Market, w: Waiting<'_>) -> Fixed {
-    m.queue.iter().filter(|p| !waits(p, w)).map(want).sum()
+    m.queue
+        .iter()
+        .filter(|p| !waits(p, w))
+        .map(|p| w.want(p))
+        .sum()
 }
 
 /// What a week of deliveries did to the queue.
@@ -114,7 +136,7 @@ pub fn deliver(m: &mut Market, share: Fixed, price: Fixed, w: Waiting<'_>) -> De
         if waits(p, w) {
             continue;
         }
-        let got = want(p).min(points);
+        let got = w.want(p).min(points);
         points -= got;
         p.left -= got;
         if p.public {
@@ -208,6 +230,7 @@ mod tests {
         let w = Waiting {
             stopped: None,
             holders: Some((&holders, 0)),
+            slow: None,
         };
         assert_eq!(queue_want(&m, w), Fixed::from_int(100));
         // Market 0 now holds region 1: its work there takes points.
@@ -215,6 +238,7 @@ mod tests {
         let w = Waiting {
             stopped: None,
             holders: Some((&holders, 0)),
+            slow: None,
         };
         let d = deliver(&mut m, Fixed::ONE, Fixed::ONE, w);
         assert_eq!(m.queue[1].left, Fixed::from_int(2500));

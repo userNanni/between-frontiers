@@ -23,6 +23,7 @@ pub mod influence;
 pub mod initial;
 pub mod land_offers;
 pub mod media;
+pub mod monuments;
 pub mod politics;
 pub mod polity;
 pub mod pressure;
