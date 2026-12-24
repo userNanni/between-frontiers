@@ -207,5 +207,38 @@ Com a chave ligada, quem está acima de 1,00 desce 0,05 por ano e para em 1,00 q
 As duas primeiras condições já valiam. Abaixo de 1,00 nada muda. Não há campo novo no save. O passo e a reserva são
 os que o jogo já usa, sem fonte histórica; usar a reserva como gatilho da descida, com uma semana de folga, é escolha nossa.
 
-**Ainda não foi medida.** O critério foi escrito antes da primeira rodada: quatro pares de 101 anos no `rd1` e quatro
-no `rd1` com as três chaves das colônias (`colony_port_held`, `colony_fights_on`, `colonial_war_any_day`).
+### Medida
+
+O critério foi escrito antes da primeira rodada. Foram quatro pares de 101 anos no `rd1` e quatro no `rd1` com as três
+chaves das colônias (`colony_port_held`, `colony_fights_on`, `colonial_war_any_day`), em 2026-12-24. Médias dos quatro
+pares; onde há seta, sem a chave → com ela.
+
+| Item | Limite | `rd1` | `rd1` com as três chaves | |
+|---|---|---|---|---|
+| 1. chave desligada | mesmo hash nas quatro referências | igual | não se aplica | passa |
+| 2. países mais de 20 anos seguidos acima de 1,00, até 1995 | ≤ 30 no `rd1`, ≤ 32 com as três chaves | 62,3 → 18,5 | 63,8 → 18,5 | passa |
+| 3. países em vaivém | ≤ 5 | 1,75 | 1,25 | passa |
+| 4. anos com caixa negativo | ≤ +1 ponto | +0,003 | −0,006 | passa |
+| 5. PIB mundial de 1950 | ±1 % | −0,24 % | −0,26 % | passa |
+| 5. PIB mundial de 1995 | ±1 %, com no máximo um par fora | −0,75 %; pares −0,08, −0,22, **−1,27, −1,42** | −0,97 %; pares −0,79, **−1,20, −1,31**, −0,57 | **reprova** |
+| 5. dívida mediana | ≤ +5 pontos do PIB | +0,8 | +0,7 | passa |
+| 6. fator do Congo em 1975 | ≤ 1,05 | não se aplica | 1,29 → 1,00 | passa |
+
+**Reprovada no item 5**, nos dois perfis: dois pares de quatro ficam fora de ±1 % em 1995. A chave fica desligada, e o
+critério não muda depois da medida.
+
+- **O tamanho da perda.** Só em 1995 a diferença não se separa do ruído. Mas ela é negativa nos oito pares em 1972, 1975,
+  1978, 1981 e 1996, com o pior ponto em 1975 (−1,1 %), e some depois de 2010. Por isso foi lida como efeito real e
+  passageiro.
+- **De onde ela vem (medido).** Do Reino Unido, com −5 a −7 % do PIB dele em 1995 em sete dos oito pares, e da China,
+  com −3 a −5 %. Os dois passam o século a 1,15 sem a chave e a 1,00 com ela. Em 1995 o Estado compra a menos 1,4 ponto
+  do PIB no Reino Unido e 0,4 na China.
+- **A causa do PIB menor é deduzida**, não lida no código nem medida: o Estado compra menos, e o corte do imposto não
+  repõe essa demanda.
+
+Ficam abertos:
+
+- **O defeito de origem.** Sem a chave, 62 a 64 países seguem presos acima de 1,00, e o Congo fica em 1,29 com as três
+  chaves das colônias.
+- **Reino Unido e China.** Falta ler para onde vai o dinheiro que o Estado deixa de arrecadar: com imposto mais baixo
+  o PIB devia ao menos se manter, e cai.
