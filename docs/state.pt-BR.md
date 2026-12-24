@@ -1185,6 +1185,12 @@ estar medida contra a faixa.
    (depois de 1 e 2), a produção agrícola (3), o preço sem comprador (5), `payments_settle`,
    `gold_standard` e `capital_follows_rate` (depois de 4, com o sinal do comércio certo nos países
    do placar).
+   **Ao ligar o ouro, olhar a Suíça e a Áustria:** em 1925 o déficit de comércio delas era real e
+   tinha contrapartida que o jogo não tem. São três peças: a renda de capital fora (o estoque de 1925
+   está em zero, `docs/foreign-capital.pt-BR.md`, C2), o serviço vendido a estrangeiro (turismo,
+   trânsito, banco; `docs/trade.pt-BR.md`, opção 1 dos microestados) e o crédito externo
+   (`capital_follows_rate`). Não achamos dado aberto de 1925 por país para nenhuma. Medir de novo com
+   `capital_follows_rate` ligada; só se as duas ainda saírem do ouro em 1925 vale fazer o serviço.
 
 ### Fatias seguintes (aprovadas, por fazer)
 
