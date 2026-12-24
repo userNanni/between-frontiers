@@ -137,8 +137,7 @@ fn an_open_good_leaves_room_for_the_table() {
     h.get_by_label("Steel").click();
     steps(&mut h);
     assert!(
-        h.query_by_label_contains("Price over base")
-            .is_some(),
+        h.query_by_label_contains("Price over base").is_some(),
         "the chart's line"
     );
     let mut failures = Vec::new();
