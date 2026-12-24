@@ -305,10 +305,12 @@ Chave `temperate_orchards`, desligada (`econ::setup`). Muda o mapa de 1925 e só
 | Preço médio: Alemanha · França · Reino Unido | 1,12 → 1,00 · 1,05 → 1,01 · 1,05 → 1,01 | 0,95 a 1,10 | passa |
 | Erro de grãos · milho · arroz contra a fonte | −1,0 % · −3,1 % · −0,4 % | não sobe mais de 5 % | passa |
 
-- **A chave não liga: um item reprovou.** O comércio de fruta chega perto do de 1925 (as tabelas do USDA somam 1,4, só com
-  maçã, laranja e limão), mas Honduras e Costa Rica perdem mais da metade da produção. É o comércio de banana, a perda
-  aceita na BN1; o critério é anterior a essa decisão e não mudou. A rodada de 101 anos com a chave ligada não foi
-  feita, porque dependia de passar em todos os itens.
+- **A chave segue desligada: um item reprovou.** O comércio de fruta chega perto do de 1925 (as tabelas do USDA somam
+  1,4, só com maçã, laranja e limão), mas Honduras fica com 24 % da produção (0,205 → 0,050) e Costa Rica com 41 %
+  (0,094 → 0,039). **Perda aceita pelo dono na BN1 em 2026-12-24:** é o comércio de banana, uma dependência anotada, não
+  uma meta. O critério não mudou. A Jamaica também perde, pela conta; ela está no mercado britânico e a produção dela não
+  foi medida à parte.
+- **Falta medir:** 101 anos com a chave ligada, 4 pares.
 - **O consumo de casa não muda.** A Índia deixa de vender 6,8 milhões de toneladas e produz 7,0 a menos; os Estados
   Unidos, 4,9 e 4,8.
 
