@@ -118,12 +118,15 @@ fn no_country_outruns_its_quota() {
     let (cat, start) = (&d.catalogue, count(&d.catalogue, &d.new_world()));
     let (free, now) = (count(cat, &free), count(cat, &held));
     let us = at(&held, "USA");
-    // The logit of the share moves 0.28 a year at most, in the whole market: that is what the
-    // quota counts, colonies included.
-    let logit = |(levels, with): (i64, i64)| (with as f64 / (levels - with) as f64).ln();
-    let gained = logit(now[us]) - logit(start[us]);
-    let seen = format!("{:?} to {:?}: {gained}", start[us], now[us]);
-    assert!((0.0..=4.0 * 0.28).contains(&gained), "{seen}");
+    // The quota counts the whole market, colonies included, so the US start below the 7.4 % of
+    // their own states. They may reach it in the first year; from there the logit moves 0.28 a
+    // year at most.
+    let logit = |s: f64| (s / (1.0 - s)).ln();
+    let share = |(levels, with): (i64, i64)| with as f64 / levels as f64;
+    let top = logit(US_1925) + 4.0 * 0.28;
+    let seen = format!("{:?} to {:?}", start[us], now[us]);
+    assert!(share(now[us]) > share(start[us]), "{seen}");
+    assert!(logit(share(now[us])) <= top, "{seen}");
     for (mi, &(levels, with)) in now.iter().enumerate() {
         let left = held.tractors.countries[mi].quota;
         assert!(left >= Quota::default(), "market {mi}: {left:?}");
