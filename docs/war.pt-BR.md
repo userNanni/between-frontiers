@@ -4077,6 +4077,18 @@ O que as séries mostram:
     cerca de 8, Indochina 8): é a mesma dependência anotada da duração. A GC8 não a corrige e
     não foi feita para isso.
 
+**A colônia que não se rende pela razão de forças (atrás de `colony_fights_on`, desligada).** Com
+`ai_peace`, o país sem jogador pede a paz quando a sua força fica abaixo de um terço da do inimigo.
+Numa guerra colonial a conta põe a guerrilha contra o exército inteiro da metrópole, e a colônia se
+rende na oitava semana qualquer que seja o apoio à guerra dos dois lados. Com a chave, a colônia não
+tem esse teste; ela sai quando fica sem ninguém armado, com o apoio abaixo do piso ou com o governo
+caído. A metrópole sai como antes. Os rebeldes de uma guerra civil seguem com o teste.
+
+**A revolta de segunda-feira (atrás de `colonial_war_any_day`, desligada).** As forças rodam às
+segundas, antes da independência, e abrem a guerra das revoltas com menos de sete dias. A revolta que
+cai numa segunda só seria vista sete dias depois e ficava de fora: nenhuma guerra, e a colônia livre
+sem lutar. Com a chave, ela também abre a guerra.
+
 **Reassentamento (GC7, atrás de `resettlement`, desligada).** É decisão rara do jogador, com os
 custos humanos à vista. Código em `war::resettle`; dado em `data/military/war.ron`,
 `colonial.resettle`.

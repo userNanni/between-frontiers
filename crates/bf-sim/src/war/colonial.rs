@@ -126,12 +126,27 @@ pub struct ColonialSetup {
     /// capital and settlers besides the tribute, with the communities for the settlers; `None`
     /// off (the tribute alone).
     pub value: Option<Option<std::sync::Arc<crate::demography::communities::CommunityTable>>>,
+    /// `Switches::colony_fights_on`: the colony has no test of the balance of forces.
+    pub fights_on: bool,
+    /// `Switches::colonial_war_any_day`: a revolt on a Monday opens its war too.
+    pub any_day: bool,
 }
 
 impl ColonialSetup {
     /// The civil war's setup, if `c` is a civil war (FN2).
     pub fn civil_of(&self, c: &Colonial) -> Option<&super::civil::CivilSetup> {
         self.civil.as_deref().filter(|s| s.is_rebel(&c.unit))
+    }
+
+    /// Whether `m` is a colony at war `war` that fights on whatever the metropole's army
+    /// (`Switches::colony_fights_on`); not the rebels of a civil war.
+    pub fn fights_on(&self, world: &GameWorld, war: u32, m: u16) -> bool {
+        self.fights_on
+            && world
+                .war
+                .colonial
+                .iter()
+                .any(|c| c.war == war && c.colony == m && self.civil_of(c).is_none())
     }
 }
 
@@ -460,7 +475,9 @@ pub fn union_demand(owner: &str, colony: &str) -> Proposal {
 /// demands the union, the proclaimed country gets its irregulars (and, by GC1, the colonial
 /// formations that go over to it).
 pub fn open(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: Date) {
-    let since = date.to_days() - 7;
+    // The forces run on Mondays, before the independence: a revolt on a Monday is seen a full week
+    // later, which the seven days leave out (`Switches::colonial_war_any_day`).
+    let since = date.to_days() - if setup.any_day { 8 } else { 7 };
     let revolts: Vec<(String, u16)> = world
         .independence
         .history

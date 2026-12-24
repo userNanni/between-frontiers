@@ -3129,6 +3129,15 @@ pub struct Switches {
     /// lives where the metropole's men fall short of the O3 cover. Read with the rules. Off: the
     /// recruitment of before.
     pub guerrilla_garrison: bool,
+    /// The colony fights on (`war::colonial`), with `war` and `ai_peace`: a colony in revolt does
+    /// not ask for peace because the metropole's whole army is stronger; it loses with no one
+    /// under arms, by its own war support, or when its government falls. Off: it surrenders in
+    /// its eighth week, before the war weighs on the metropole.
+    pub colony_fights_on: bool,
+    /// A revolt opens its war whatever the day (`war::colonial::open`), with `war`. Off: one that
+    /// falls on a Monday, the day the forces run, opens none, and the colony goes free without a
+    /// fight.
+    pub colonial_war_any_day: bool,
     /// GC6, the loyal local forces (`war::colonial::local_forces`): with `community_support`, the
     /// loyal communities of a unit at colonial war raise local forces that count in the
     /// metropole's garrison at half a soldier. Off: only the metropole's men count.
@@ -3523,6 +3532,8 @@ impl Switches {
         "gold_standard",
         "gradual_switches",
         "guerrilla_garrison",
+        "colony_fights_on",
+        "colonial_war_any_day",
         "loyal_local_forces",
         "helicopter",
         "historical_pressure",
@@ -3752,6 +3763,8 @@ impl Switches {
             "fronts" => self.fronts = true,
             "gold_standard" => self.gold_standard = true,
             "guerrilla_garrison" => self.guerrilla_garrison = true,
+            "colony_fights_on" => self.colony_fights_on = true,
+            "colonial_war_any_day" => self.colonial_war_any_day = true,
             "loyal_local_forces" => self.loyal_local_forces = true,
             "helicopter" => self.helicopter = true,
             "historical_pressure" => {

@@ -1767,6 +1767,8 @@ impl GameData {
                         cost: switches.colonial_cost.then(|| self.catalogue.clone()),
                         value: (switches.colonial_cost && switches.colonial_value)
                             .then(|| self.community_table.clone()),
+                        fights_on: switches.colony_fights_on,
+                        any_day: switches.colonial_war_any_day,
                     })
                 }),
                 programme: self

@@ -1052,3 +1052,49 @@ fn the_loyal_local_forces_count_in_the_garrison() {
     assert!(on.0 > 0, "{on:?}");
     assert!(on.1 <= off.1, "{on:?} against {off:?}");
 }
+
+/// `colony_fights_on`: with `ai_peace` the colony surrenders in weeks to the size of the
+/// metropole's army; with the switch it is still at war half a year later.
+#[test]
+fn the_colony_does_not_surrender_to_the_size_of_an_army() {
+    let at_war = |on: bool| {
+        let d = load(|d| {
+            d.switches.ai_peace = true;
+            d.switches.colony_fights_on = on;
+        });
+        let (mut s, _, _) = revolt(&d);
+        week(&mut s);
+        assert!(s.world().war.colonial.iter().any(|c| !c.peace), "it opened");
+        for _ in 0..26 {
+            week(&mut s);
+        }
+        s.world().war.colonial.iter().any(|c| !c.peace)
+    };
+    assert!(!at_war(false), "off, the colony surrendered");
+    assert!(at_war(true), "on, it fights on");
+}
+
+/// `colonial_war_any_day`: of the seven days of a week, one opens no war without the switch.
+#[test]
+fn a_revolt_opens_its_war_whatever_the_day() {
+    let opened = |on: bool| -> Vec<i64> {
+        let d = load(|d| d.switches.colonial_war_any_day = on);
+        (0..7)
+            .filter(|day| {
+                let date = Date::from_days(Date::new(1925, 2, 3).to_days() + day);
+                let (mut s, _, _) = revolt_at(&d, "DZA", "FRA", date);
+                // As in the game: the independence records the revolt on the day that ran, after
+                // the forces.
+                let ran = Date::from_days(s.sim.clock().date.to_days() - 1);
+                let history = &mut s.sim.world_mut().independence.history;
+                history.last_mut().unwrap().date = ran;
+                week(&mut s);
+                week(&mut s);
+                !s.world().war.colonial.is_empty()
+            })
+            .collect()
+    };
+    let (off, on) = (opened(false), opened(true));
+    println!("days that open a war: off {off:?}, on {on:?}");
+    assert_eq!((off.len(), on.len()), (6, 7));
+}
