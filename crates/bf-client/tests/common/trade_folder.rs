@@ -9,7 +9,7 @@ pub const RULES: &str = "payments_settle,gold_standard,trade_by_pair,ai_currency
 pub fn set_folder(s: &mut Session, tag: &str) {
     let w = s.sim.world_mut();
     let at = |t: &str| w.countries.iter().position(|(_, c)| c.tag == t).unwrap() as u16;
-    let (me, ita, sov, deu) = (at(tag), at("ITA"), at("SOV"), at("DEU"));
+    let (me, ita, sov, deu) = (at(tag), at("ITA"), at("SOV"), at("GER"));
     let step = |subject, from, to, motive, month| FolderMove {
         lever: Lever::PartnerTariffs,
         subject,

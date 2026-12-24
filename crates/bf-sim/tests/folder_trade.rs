@@ -20,7 +20,11 @@ const RULES: &str = "payments_settle,gold_standard,ai_currency,trade_by_pair,ai_
 fn data() -> &'static GameData {
     static DATA: OnceLock<GameData> = OnceLock::new();
     DATA.get_or_init(|| {
-        GameData::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap()
+        GameData::load_with(
+            &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+            RULES,
+        )
+        .unwrap()
     })
 }
 
@@ -109,6 +113,15 @@ fn the_folder_moves_the_points_as_the_ai_would() {
     let w = year();
     let ci = index(w, TAG);
     assert_eq!(w.delegation.country, Some(ci as u16));
+    // The schedule ran it: a year of quarters left its moves, and the points where they ended.
+    assert!(!w.delegation.log.is_empty());
+    let mut ends = std::collections::BTreeMap::new();
+    for m in &w.delegation.log {
+        ends.insert(m.subject, m.to);
+    }
+    for (partner, to) in ends {
+        assert_eq!(i32::from(w.tariffs.countries[ci].points(partner)), to);
+    }
     let rules = data().rules_with(switches(true)).pressure.unwrap();
     let rel = relations(w);
     let mine = moves_of(&rules.rules, w, &rel, ci);
@@ -184,8 +197,8 @@ fn the_folder_moves_the_points_as_the_ai_would() {
 fn an_embargo_waits_for_the_player() {
     let mut w = year().clone();
     let ci = index(&w, TAG);
-    let target = index(&w, "DEU") as u16;
-    let name = "DEU".to_owned();
+    let target = index(&w, "GER") as u16;
+    let name = "GER".to_owned();
     let me = ci as u16;
     let ask = [(Move::Embargo(me, target, true), Motive::Crisis)];
     let act = RareAct::Embargo { target };
@@ -280,7 +293,7 @@ fn a_devaluation_is_offered_once_and_moves_the_parity_when_signed() {
 #[test]
 fn another_country_starts_delegated_and_an_old_campaign_keeps_its_points() {
     let mut w = year().clone();
-    let deu = index(&w, "DEU");
+    let deu = index(&w, "GER");
     order(
         &mut w,
         GameCommand::TakeLever {
@@ -290,12 +303,12 @@ fn another_country_starts_delegated_and_an_old_campaign_keeps_its_points() {
     );
     w.tariffs.table_mut(deu).set_partner(0, Some(100));
     let mut old = w.clone();
-    order(&mut w, GameCommand::SwitchCountry { tag: "DEU".into() });
+    order(&mut w, GameCommand::SwitchCountry { tag: "GER".into() });
     assert_eq!(w.delegation.country, Some(deu as u16));
     assert!(!taken(&w, deu, Lever::PartnerTariffs), "the AI's points");
     // A campaign from before the folders: whose the points are is not known, so they are kept.
     old.delegation = Default::default();
-    old.player = old.country_by_tag("DEU");
+    old.player = old.country_by_tag("GER");
     trade_quarter(&mut old, deu, &[], DAY);
     assert!(taken(&old, deu, Lever::PartnerTariffs));
 }
