@@ -29,6 +29,10 @@ pub struct SaveMeta {
     /// state: the simulation never reads it.
     #[serde(default)]
     pub pinned: Vec<String>,
+    /// H8: the starting rule "historical pressure" as chosen when the campaign was created, for
+    /// good; `None` in the campaigns of before the choice, which take it from the game's files.
+    #[serde(default)]
+    pub historical_pressure: Option<bool>,
 }
 
 #[derive(Clone, Debug)]
@@ -117,7 +121,19 @@ pub fn write(save: &Save) -> std::io::Result<()> {
     std::fs::rename(tmp, save.dir.join(META))
 }
 
+/// A new campaign with the starting rule of the game's files ([`create_with`]).
 pub fn create(saves_dir: &Path, name: &str, seed: u64, start: Date) -> std::io::Result<Save> {
+    create_with(saves_dir, name, seed, start, None)
+}
+
+/// A new campaign with the starting rule chosen (`SaveMeta::historical_pressure`).
+pub fn create_with(
+    saves_dir: &Path,
+    name: &str,
+    seed: u64,
+    start: Date,
+    historical_pressure: Option<bool>,
+) -> std::io::Result<Save> {
     let now = now();
     let save = Save {
         dir: saves_dir.join(slug(name)),
@@ -131,10 +147,17 @@ pub fn create(saves_dir: &Path, name: &str, seed: u64, start: Date) -> std::io::
             created: now,
             last_played: now,
             pinned: Vec::new(),
+            historical_pressure,
         },
     };
     write(&save)?;
     Ok(save)
+}
+
+/// The game's data with the campaign's starting rule: what every way of opening a campaign
+/// loads. `root` holds `assets/` and `data/`.
+pub fn game_data(root: &Path, meta: &SaveMeta) -> Result<bf_sim::data::GameData, String> {
+    bf_sim::data::GameData::load_starting(root, meta.historical_pressure)
 }
 
 /// Whether this build can open a campaign's current state.
@@ -280,6 +303,35 @@ mod tests {
         assert!((day(d) - day(Date::new(2025, 11, 15))).abs() <= 32);
         // Time zones move whole quarter hours at most.
         assert_eq!(m % 15, 7);
+    }
+
+    #[test]
+    fn the_starting_rule_round_trips_and_may_be_missing() {
+        let dir = std::env::temp_dir().join(format!("bf-saves-rule-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let start = Date::new(1925, 1, 1);
+        for rule in [None, Some(false), Some(true)] {
+            let mut s = create_with(&dir, "Regra", 7, start, rule).unwrap();
+            assert_eq!(list(&dir)[0].meta.historical_pressure, rule);
+            // Another name, another country: the rule stays.
+            s.meta.player = Some("GER".into());
+            rename(&mut s, "Outra").unwrap();
+            assert_eq!(list(&dir)[0].meta.historical_pressure, rule);
+            // The file of before the field.
+            let path = s.dir.join(META);
+            let text = std::fs::read_to_string(&path).unwrap();
+            let old: Vec<&str> = text
+                .lines()
+                .filter(|l| !l.contains("historical_pressure"))
+                .collect();
+            assert_eq!(old.len() + 1, text.lines().count());
+            std::fs::write(&path, old.join("\n")).unwrap();
+            let read = &list(&dir)[0].meta;
+            assert_eq!(read.historical_pressure, None);
+            assert_eq!(read.name, "Outra");
+            delete(&s).unwrap();
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

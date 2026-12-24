@@ -210,6 +210,13 @@ pub fn pct_text(i18n: &bf_i18n::I18n, value: String) -> String {
     i18n.tr_args("gov-pct", &[("value", bf_i18n::Arg::String(value))])
 }
 
+/// A percentage read in a sentence or beside others: one decimal, left out when it is zero
+/// ("100 %", "34,2 %", "3 %").
+pub fn pct_read(i18n: &bf_i18n::I18n, percent: f64) -> String {
+    let digits = usize::from((percent * 10.0).round() % 10.0 != 0.0);
+    pct_text(i18n, i18n.decimal(percent, digits))
+}
+
 /// A share of 1 as a percentage with `digits` decimals. A positive share never reads as zero: a
 /// small one gets a decimal, and one too small for it reads "menos de 0,1 %".
 pub fn share_text(i18n: &bf_i18n::I18n, share: f64, digits: usize) -> String {
@@ -269,6 +276,24 @@ mod tests {
             assert_eq!(list(&["a"]), "a");
             assert_eq!(list(&["a", "b"]), two);
             assert_eq!(list(&["a", "b", "c"]), three);
+        }
+    }
+
+    #[test]
+    fn a_percentage_drops_a_decimal_that_says_nothing() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/i18n");
+        let i18n = I18n::load(&dir, bf_i18n::Locale::PtBr).unwrap();
+        for (percent, digits) in [
+            (100.0, "100"),
+            (99.96, "100"),
+            (34.2, "34,2"),
+            (3.0, "3"),
+            (0.4, "0,4"),
+            (0.0, "0"),
+            (-2.5, "−2,5"),
+        ] {
+            let expected = pct_text(&i18n, digits.to_owned());
+            assert_eq!(pct_read(&i18n, percent), expected, "{percent}");
         }
     }
 }

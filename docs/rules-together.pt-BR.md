@@ -154,7 +154,8 @@ dono): 94 chaves, 10 anos `4fb6152e…`, 101 anos `02bc5091…`. Em 2026-12-23 e
 (MU1, a frente usa a munição do próprio depósito; decisão DA1 do dono): 95 chaves, 10 anos `f75f67e5…`, 101 anos
 `57746df6…`. No mesmo dia entraram `fertility_custom` com `schools_on_account` (NE1-B e SC1; decisão NE2 do dono) e
 `taxes_climb_back` (ES1; decisão ES2): 98 chaves, 10 anos `c265c272…`, 101 anos `ef0f03ee…`. Ainda em 2026-12-23
-entrou `forces_1925_minor` (decisão FM1a): 99 chaves, 10 anos `84c748c8…`, 101 anos `3beab868…`. A `last_plant_upkeep` fica fora. O
+entrou `forces_1925_minor` (decisão FM1a): 99 chaves, 10 anos `84c748c8…`, 101 anos `3beab868…`. No mesmo dia entrou `law_by_years`
+(decisão MB2): 100 chaves, 10 anos `51b5ecac…`, 101 anos `2b9ac647…`. A `last_plant_upkeep` fica fora. O
 `wage_by_scarcity` segue fora: medido na CG1 e à espera do dono (`capital-goods.pt-BR.md`).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
@@ -247,6 +248,27 @@ sua força permanente. Medida em 60 anos × 10 pares contra o perfil de 98 chave
 - **O custo fica nos dezoito e dura.** Juntos, em 1984, eles têm PIB 2,1 % menor (t −5,5), 0,25 % menos gente (t −3,4) e
   mortalidade 1,8 % maior (t +12), com 15 % mais bens militares por PIB. O critério não olhava esse grupo em 1984.
 - **Soldados no mundo:** 17,8 milhões em 1984, contra 16,3 milhões sem a chave.
+
+### A lei de conscrição por anos de ameaça (MB2, 2026-12-23)
+
+O dono ligou `law_by_years` sozinha, sem a qualidade de 1925 nem o treino por classe: a lei só endurece depois de cinco
+janeiros de ameaça alta e volta atrás depois de cinco de ameaça baixa (`ai.pt-BR.md`). Medida em 60 anos × 10 pares, com o
+critério escrito antes, sobre o perfil sem e com `forces_1925_minor`. O perfil de hoje é o segundo caso:
+
+| Mundo em 1984, diferença com a chave | Sobre 98 chaves | t | Sobre 99 (com FM1a) | t (reprova acima de 2,8) |
+|---|---:|---:|---:|---:|
+| População | −0,01 % | −0,3 | −0,01 % | −0,5 |
+| PIB | −0,07 % | −0,3 | −0,09 % | −0,4 |
+| Alfabetizados | 0,00 % | 0,0 | +0,02 % | +0,5 |
+| Expectativa de vida | +0,03 % | +1,1 | +0,06 % | +2,1 |
+| Mortes por mil | −0,05 % | −0,6 | −0,14 % | −1,6 |
+| Pior dos 18 países da FM1a, PIB de 1930 | −0,4 % | | −0,4 % | |
+
+- **Soldados no mundo em 1984:** 15,9 milhões, contra 17,8 milhões com 99 chaves.
+- **Nos dezoito países da FM1a,** juntos, em 1984: 5,1 % menos bens militares por PIB (t −6,0), PIB igual dentro do ruído
+  (+0,3 %, t +0,9) e 0,23 % menos gente (t −2,8), com 0,25 % menos nascimentos (t −3,1). O critério não olhava esse grupo em 1984,
+  e por que os nascimentos caem não foi medido.
+- **Falta avaliar jogando:** o dono pediu que se veja depois se a regra deixa o jogo mais divertido.
 
 ### O costume da família pequena, a escola por conta e o imposto que volta (NE2 e ES2, 2026-12-23)
 

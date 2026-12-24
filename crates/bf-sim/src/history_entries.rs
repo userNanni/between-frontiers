@@ -265,6 +265,43 @@ pub(crate) fn holds(c: Resolved, world: &GameWorld, country: usize, unemployment
     }
 }
 
+/// One condition measured now, for a screen: whether it holds, and the value set against its
+/// threshold, per mille (`None` for a law, which is in force or not).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Reading {
+    pub holds: bool,
+    pub now: Option<i64>,
+}
+
+pub(crate) fn read_resolved(c: Resolved, world: &GameWorld, country: usize) -> Reading {
+    let idle = match c {
+        Resolved::Unemployment(_) => crate::agendas::unemployment_of(world, country),
+        _ => Fixed::ZERO,
+    };
+    let s = &world.politics;
+    Reading {
+        holds: holds(c, world, country, idle),
+        now: match c {
+            Resolved::Law(_) | Resolved::NotLaw(_) => None,
+            Resolved::Movement(k, _) => Some(
+                s.movements
+                    .get(country)
+                    .and_then(|m| m.get(usize::from(k)))
+                    .map_or(0, |m| i64::from(m.support)),
+            ),
+            Resolved::Unemployment(_) => Some(idle.raw()),
+            Resolved::LegitimacyAtMost(_) => Some(i64::from(s.legitimacy(country))),
+        },
+    }
+}
+
+/// Condition `c` of an entry measured now in `country`, as [`month`] measures it; `None` when
+/// the catalogue lacks its key.
+pub fn reading(p: &Politics, c: &Condition, world: &GameWorld, country: usize) -> Option<Reading> {
+    let c = resolve_condition(p, c).ok()?;
+    Some(read_resolved(c, world, country))
+}
+
 /// One month of every entry: what opened, which milestones came, what closed.
 pub fn month(setup: &EntriesSetup, world: &GameWorld, date: Date) -> EntriesState {
     let mut next = world.history_entries.clone();

@@ -6,7 +6,7 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::economy::BUILDING_GROUPS;
 use bf_ui_kit::tokens::{color, size, space};
-use bf_ui_kit::{Button, ButtonSize};
+use bf_ui_kit::{Button, ButtonSize, figure};
 use egui::{Align, Layout, Rect, RichText, Sense, Ui, vec2};
 
 use super::region;
@@ -140,12 +140,12 @@ fn levels_text(i18n: &I18n, levels: i64, building: i64) -> String {
         i18n.tr_args(
             "economy-levels-building",
             &[
-                ("levels", Arg::String(levels.to_string())),
-                ("building", Arg::String(building.to_string())),
+                ("levels", Arg::String(i18n.int(levels))),
+                ("building", Arg::String(i18n.int(building))),
             ],
         )
     } else {
-        levels.to_string()
+        i18n.int(levels)
     }
 }
 
@@ -621,12 +621,9 @@ fn cell(ui: &mut Ui, r: Rect, s: &str, c: egui::Color32, right: bool) -> egui::R
         Layout::left_to_right(Align::Center)
     };
     ui.scope_builder(egui::UiBuilder::new().max_rect(r).layout(layout), |ui| {
-        let label = egui::Label::new(
-            RichText::new(s)
-                .font(bf_ui_kit::theme::sans(size::SMALL))
-                .color(c),
-        )
-        .selectable(false);
+        let font = bf_ui_kit::theme::sans(size::SMALL);
+        let font = if right { figure(ui, font) } else { font };
+        let label = egui::Label::new(RichText::new(s).font(font).color(c)).selectable(false);
         // Figures never shorten; a name too long for its column ends in an ellipsis and shows
         // whole on hover.
         if right {

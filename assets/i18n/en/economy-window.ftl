@@ -27,7 +27,7 @@ methods-none = The country has no building with more than one method.
 methods-kind = { $building } · { $levels }
 methods-best = Owners would pick today, where the state has transport and power: { $method }
 methods-best-none = No method runs today: an input is missing from the market.
-methods-in-use = in { $levels } levels, { $states ->
+methods-in-use = in { N($levels, "level", "levels") }, { $states ->
         [one] 1 state
        *[other] { $states } states
     }
@@ -39,7 +39,7 @@ methods-inputs = Uses: { $v }
 methods-outputs = Makes: { $v }
 methods-jobs = Employs: { $v }
 methods-profit = Owners' profit per level: { $v } a year
-economy-state-firms = State firms: { $levels } levels (their profit and loss go to the treasury)
+economy-state-firms = State firms: { N($levels, "level", "levels") } (their profit and loss go to the treasury)
 economy-state-firm-name = { $building } · state
 methods-who = Who picks the method:
 methods-rule = Historical rule (the owners)

@@ -19,7 +19,7 @@ use serde::Deserialize;
 
 use crate::econ::catalogue::Catalogue;
 use crate::game::GameWorld;
-use crate::history_entries::{Condition, Resolved};
+use crate::history_entries::{Condition, Reading, Resolved};
 use crate::politics::Politics;
 
 /// A text in the two languages of the game.
@@ -83,6 +83,8 @@ pub struct Agenda {
     pub name: Text,
     pub summary: Text,
     when: Vec<Cond>,
+    /// The conditions as the file writes them, one for each of `when`, for a screen.
+    pub conditions: Vec<AgendaCondition>,
     pub weight: i32,
     pub against: Vec<u16>,
     pub rearm: bool,
@@ -140,6 +142,7 @@ impl AgendasFile {
                 name: a.name.clone(),
                 summary: a.summary.clone(),
                 when,
+                conditions: a.when.clone(),
                 weight: a.weight,
                 against: a.against.iter().map(|t| tag(t)).collect::<Result<_, _>>()?,
                 rearm: a.rearm,
@@ -167,7 +170,7 @@ pub fn dependence(world: &GameWorld, c: usize, g: u16) -> u32 {
 }
 
 /// The unemployment of `c` alone, as `econ::gold::unemployment` measures it.
-fn unemployment_of(world: &GameWorld, c: usize) -> Fixed {
+pub(crate) fn unemployment_of(world: &GameWorld, c: usize) -> Fixed {
     let (mut idle, mut force) = (0i128, 0i128);
     for r in world
         .econ
@@ -193,6 +196,25 @@ impl Agenda {
     /// rearms against them.
     pub fn makes_tension(&self) -> bool {
         self.rearm && self.weight > 0
+    }
+
+    /// Each condition measured now, in the order of `conditions`, for a screen; as
+    /// [`AgendasSetup::active`] measures them.
+    pub fn readings(&self, world: &GameWorld) -> Vec<Reading> {
+        let c = usize::from(self.country);
+        self.when
+            .iter()
+            .map(|w| match *w {
+                Cond::Entry(r) => crate::history_entries::read_resolved(r, world, c),
+                Cond::Dependence(g, at) => {
+                    let now = dependence(world, c, g);
+                    Reading {
+                        holds: now >= u32::from(at),
+                        now: Some(i64::from(now)),
+                    }
+                }
+            })
+            .collect()
     }
 }
 

@@ -20,7 +20,7 @@ crisis-deadline = { $count ->
     [one] Falta { $left } semana; sem resposta, conta como recusa
    *[other] Faltam { $left } semanas; sem resposta, conta como recusa
 }
-crisis-takes-union = O país inteiro: { $country } deixa de existir
+crisis-takes-union = O país inteiro: { ART($country) } { V($country, "deixa", "deixam") } de existir
 crisis-takes-states = Estados: { $list }
 crisis-takes-money = Dinheiro: { $money }
 crisis-takes-nothing = Nenhuma cláusula ainda
@@ -28,6 +28,12 @@ crisis-no-cause = Sem motivo reconhecido: a exigência fica registrada como sem 
 crisis-cause-breach = Casus belli: o alvo rompeu um acordo com você.
 crisis-cause-claim = Casus belli: você reivindica território que o alvo detém.
 crisis-cause-entry = Casus belli: um marco de guerra da entrada histórica do seu país, ainda não alcançado.
+cause-breach = Rompeu um acordo com você
+cause-claim = Reivindicação de território
+cause-claim-states = Reivindicação: { $states }
+cause-milestone = Marco de guerra: { $milestone } ({ $entry })
+cause-until-year = até o fim de { $year }
+cause-until-month = até { $month }, se nada mudar
 crisis-no-cause-cost = Sem casus belli, a exigência custa reputação geral de { $reputation } do seu PIB, como uma quebra de acordo, e soma { $grudge } ao rancor dos outros contra você.
 crisis-grudge-now = Rancor dos outros países contra você agora: { $grudge }. Ele entra nas relações e cai um pouco a cada mês.
 crisis-weighing = Como o alvo pesa
@@ -49,7 +55,7 @@ crisis-declare-confirm = A guerra não se desfaz. Antes, fica salvo um ponto de 
 crisis-back-down-confirm = Recuar fecha a crise sem nada. Antes, fica salvo um ponto de restauração.
 crisis-confirm = Confirmar
 crisis-cancel = Voltar
-crisis-war-line = Em guerra: { $a } contra { $b }, desde { $year }
+crisis-war-line = Em guerra: { ART($a) } contra { ART($b) }, desde { $year }
 crisis-war-side-a = { $more ->
     [0] { $country }
    *[other] { $country } e mais { $more }
@@ -71,7 +77,7 @@ crisis-demand-states = Estados a ceder
 crisis-demand-payment = Pagamento único, % do PIB do alvo
 crisis-demand-tribute = Tributo por ano, % do PIB do alvo
 crisis-demand-of-gdp = Em porcentagem do PIB do ano passado do país que recebe a exigência
-crisis-demand-deadline = Prazo para responder: { $weeks } semanas
+crisis-demand-deadline = Prazo para responder: { N($weeks, "semana", "semanas") }
 crisis-demand-review = Revisar a exigência
 crisis-demand-confirm = Enviar a exigência { A($country) }?
 crisis-demand-final = Recusada, cabe a nós declarar guerra ou recuar. Antes de enviar, fica salvo um ponto de restauração.
@@ -86,7 +92,7 @@ crisis-duty-neutral = { $party } — neutralidade ({ $agreement }): não entra c
 crisis-duty-not-attack = Declarar quebra a não agressão com { ART($partner) } ({ $agreement })
 crisis-duty-suspended = suspensa: o parceiro quebrou o acordo antes
 crisis-duty-barred = barrada: uma neutralidade impede
-call-title = { $ally } chama: { $enemy } o atacou
+call-title = { ART($ally, caps: 1) } { V($ally, "chama", "chamam") }: ataque { DE($enemy) }
 call-by = Pelo acordo: { $agreement }
 call-deadline = { $count ->
     [one] Falta { $left } semana; sem resposta, conta como honrar

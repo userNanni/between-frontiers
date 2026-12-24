@@ -600,6 +600,9 @@ pub struct WarView {
     /// The player's wars that ended while the game ran, as the window last read them, the
     /// latest last; the screen says they ended in place of an empty war.
     pub ended: Vec<EndedWar>,
+    /// MU1 (switch `depot_ammunition`): the front's ammunition in the coming week, as the forces
+    /// tab reads it; filled by the caller.
+    pub ammunition: Option<crate::forces_view::AmmunitionLine>,
 }
 
 /// A war of the player's that ended: what the window last read of it and the peace signed at
@@ -1638,6 +1641,7 @@ pub fn read(
         army_transport,
         requisition,
         ended: Vec::new(),
+        ammunition: None,
         me: tag.to_owned(),
         wars,
         losses: lost_of(me),
