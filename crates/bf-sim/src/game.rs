@@ -2360,6 +2360,12 @@ pub struct Switches {
     /// the way down has a threshold and a backing of its own. Needs `ai_mobilise`. Off: one
     /// January over the threshold is enough, and in a century no law ever goes back.
     pub law_by_years: bool,
+    /// The military focus waits for its time (`war::mobilise`), with `ai_mobilise`: a country with
+    /// a high drive points its new science at a military technology only once the technology is no
+    /// longer charged for being ahead of history; with none in time it lets the focus go, and
+    /// studies the cheapest science of any field. Off: it takes the cheapest military technology
+    /// open, even decades early, and may study nothing else meanwhile.
+    pub military_focus_in_time: bool,
     /// IA17, the AI's nuclear ladder (`war::nuclear_ai`, the owner's IA17): with `war`, each
     /// January a country without a player above a share of the world's GDP opens a nuclear
     /// programme, tests and builds its arsenal as its threat climbs three rungs (a hostile
@@ -3500,6 +3506,7 @@ impl Switches {
         "lost_territory",
         "market_orders_trade",
         "market_stock",
+        "military_focus_in_time",
         "monuments",
         "media",
         "media_effects",
@@ -3718,6 +3725,7 @@ impl Switches {
             "ledger_record" => self.ledger_record = true,
             "lost_territory" => self.lost_territory = true,
             "market_stock" => self.market_stock = true,
+            "military_focus_in_time" => self.military_focus_in_time = true,
             "monuments" => self.monuments = true,
             "media" => self.media = true,
             "media_effects" => self.media_effects = true,

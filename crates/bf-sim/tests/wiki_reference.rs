@@ -513,6 +513,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A lei de conscrição do país sem jogador só endurece depois de alguns anos seguidos de ameaça alta; com a ameaça baixa por alguns anos, o país desfaz um passo por vez, até a lei com que começou. Precisa da chave `ai_mobilise`. Desligada, um só janeiro de ameaça já muda a lei, e ela nunca volta atrás.",
     ),
     (
+        "military_focus_in_time",
+        "O país sem jogador que se arma só dirige a pesquisa a uma técnica militar quando ela já não custa mais por estar adiantada no tempo; sem nenhuma nessa situação, volta a estudar a ciência mais barata, civil ou militar. Precisa da chave `ai_mobilise`. Desligada, ele insiste na técnica militar mais barata da tabela, mesmo décadas antes da hora, e deixa as outras de lado.",
+    ),
+    (
         "launcher_range",
         "Cada lançador nuclear alcança tantos km a partir do país, das bases no exterior ou, o submarino, do mar; o equilíbrio conta só os que chegam à capital do outro lado.",
     ),

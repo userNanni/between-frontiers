@@ -172,3 +172,61 @@ fn a_century_of_mobilisation() {
         );
     }
 }
+
+/// `military_focus_in_time`: no focus on a technology still ahead of history; one that is held is
+/// let go when none is in time. Off, the cheapest open one is taken however early.
+#[test]
+fn the_military_focus_waits_for_its_time() {
+    let focus = |rules: &str, year: i32| {
+        let d = data(rules);
+        let mut s = session(&d);
+        s.sim.run_until(Date::new(1926, 2, 1));
+        let sys = system(&d);
+        let mut setup = (*sys.setup).clone();
+        setup.rule.research_up = 0;
+        let sys = AiMobilise {
+            setup: std::sync::Arc::new(setup),
+            ..sys
+        };
+        let tree = d.rules().tree.unwrap();
+        // Every country starts from a held military focus decades early.
+        let late = tree.tech("ballistic_missile").unwrap() as u16;
+        let mut w = s.world().clone();
+        w.research.focus.fill(Some(late));
+        let steps = sys.steps(&w, year);
+        let early = |t: u16| year < tree.techs[usize::from(t)].science_from();
+        let ahead = w
+            .research
+            .focus
+            .iter()
+            .enumerate()
+            .filter(|&(c, f)| {
+                let now = steps
+                    .iter()
+                    .find(|s| usize::from(s.country) == c)
+                    .and_then(|s| s.focus)
+                    .unwrap_or(*f);
+                sys.setup
+                    .drive(&sys.mil, &sys.peace, &sys.cat, &w, c, sys.combat)
+                    .is_some()
+                    && now.is_some_and(early)
+            })
+            .count();
+        let let_go = steps.iter().filter(|s| s.focus == Some(None)).count();
+        let taken = steps
+            .iter()
+            .filter(|s| matches!(s.focus, Some(Some(_))))
+            .count();
+        println!("{rules} {year}: {ahead} ahead, {let_go} let go, {taken} taken");
+        (ahead, let_go, taken)
+    };
+    let base = "ai_budget,ai_mobilise";
+    let on = "ai_budget,ai_mobilise,military_focus_in_time";
+    // 1900: no military science of the tree is in time.
+    assert!(focus(base, 1900).0 > 0);
+    let (ahead, let_go, taken) = focus(on, 1900);
+    assert_eq!((ahead, taken), (0, 0));
+    assert!(let_go > 0);
+    // 2000: every one is, and the switch changes nothing.
+    assert_eq!(focus(on, 2000), focus(base, 2000));
+}

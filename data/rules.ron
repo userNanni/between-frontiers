@@ -86,6 +86,10 @@
     // time (data/military/peace.ron, law_by_years). Needs ai_mobilise. Off: one January is
     // enough, and no law ever goes back.
     law_by_years: false,
+    // The military focus of ai_mobilise waits for its time (docs/ai.pt-BR.md): only a military
+    // technology no longer charged for being ahead of history takes the new science; with none,
+    // the focus is let go. Needs ai_mobilise. Off: the cheapest one open, even decades early.
+    military_focus_in_time: false,
     // IA17 (docs/ai.pt-BR.md): with war, each January a country without a player above a share
     // of the world's GDP opens a nuclear programme, tests and builds its arsenal as its threat
     // climbs (data/military/peace.ron, ai_nuclear). The first use stays N7's.

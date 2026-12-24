@@ -1768,6 +1768,7 @@ impl GameData {
                     rule: peace.ai_mobilise.clone()?,
                     // MB1 (`Switches::law_by_years`).
                     law_years: peace.law_by_years.filter(|_| switches.law_by_years),
+                    focus_in_time: switches.military_focus_in_time,
                     budget: b.rule.clone(),
                     // FN21 (`Switches::revisionist_drive`).
                     revisionism: self
