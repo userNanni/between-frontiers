@@ -42,7 +42,7 @@ pub fn value(f: &StateFigures, area_km2: f64, metric: usize) -> Option<f64> {
     }
     match metric {
         0 => (f.population > 0).then_some(f.population as f64),
-        1 => (area_km2 > 0.0 && f.population > 0).then(|| f.population as f64 / area_km2),
+        1 => (area_km2 > 0.0 && f.population > 0).then_some(f.population as f64 / area_km2),
         2 => f.income_per_head(),
         3 => (f.population > 0).then_some(f.literacy),
         4 => (f.population > 0).then_some(f.urban),

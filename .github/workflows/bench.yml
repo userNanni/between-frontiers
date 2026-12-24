@@ -11,6 +11,8 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # The Rust the merge trains use, as in ci.yml; raise it on purpose.
+  RUSTUP_TOOLCHAIN: "1.100.0"
 
 jobs:
   bench:
@@ -24,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.100.0
 
       - uses: Swatinem/rust-cache@v2
 

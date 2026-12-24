@@ -42,7 +42,7 @@ pub struct FrontRow {
 
 impl FrontRow {
     pub fn men_per_km(&self) -> Option<f64> {
-        (self.km > 0.0).then(|| self.men as f64 / self.km)
+        (self.km > 0.0).then_some(self.men as f64 / self.km)
     }
 }
 

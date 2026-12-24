@@ -197,12 +197,12 @@ pub struct StateResistance {
 impl StateFigures {
     /// Share of the labour force at work in a plant or for the state.
     pub fn employed_share(&self) -> Option<f64> {
-        (self.workforce > 0).then(|| self.employed as f64 / self.workforce as f64)
+        (self.workforce > 0).then_some(self.employed as f64 / self.workforce as f64)
     }
 
     /// Jobless share of the labour force outside the peasantry.
     pub fn unemployment(&self) -> Option<f64> {
-        (self.others > 0).then(|| self.jobless as f64 / self.others as f64)
+        (self.others > 0).then_some(self.jobless as f64 / self.others as f64)
     }
 
     /// The money and, where it counts, the food the families grow for themselves.
@@ -398,7 +398,7 @@ pub fn read(
                         .fold((0.0, 0), |(w, n), (_, p)| {
                             (w + p.income.to_f64_lossy(), n + p.employed)
                         });
-                    (hands > 0).then(|| income / hands as f64)
+                    (hands > 0).then_some(income / hands as f64)
                 })
             }),
             literacy: r.literacy.to_f64_lossy(),
@@ -451,7 +451,7 @@ pub fn read(
             .markets
             .get(usize::from(f.market))
             .map_or(0.0, |m| m.gdp_last_year.to_f64_lossy());
-        f.gdp = (year_done && total > 0.0).then(|| gdp * f.income / total);
+        f.gdp = (year_done && total > 0.0).then_some(gdp * f.income / total);
     }
     Some(StatesView {
         month: (date.year, date.month),
