@@ -683,6 +683,8 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "tractor_pace_by_gain",
         "As fazendas de trigo, milho, arroz e beterraba de um país passam ao trator aos poucos: a parte delas com trator sobe com os anos, e mais depressa onde o salário do campo é alto diante do preço da máquina, como nos estados americanos entre 1920 e 1959; onde o salário é baixo, quase não sobe. Os Estados Unidos começam com 7,4 % delas no trator; os outros países, com nenhuma, por falta de fonte. A que o governo manda trocar não espera. Vale para partida nova. Desligada, toda fazenda que ganharia um décimo a mais troca assim que há dinheiro.",
+        "trades_by_census",
+        "Em 1925, a indústria e os serviços empregam cada um a parte dos trabalhadores que o censo do país dá a eles: os mesmos bens saem de mais ou de menos gente. Muda o mapa de 1925 e só vale para partida nova. Desligada, os dois têm a mesma produtividade, e o que o país compra decide quantos trabalham em cada um.",
     ),
     (
         "own_plot_is_work",
