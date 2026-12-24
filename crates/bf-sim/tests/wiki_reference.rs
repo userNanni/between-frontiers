@@ -541,6 +541,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Os migrantes vão também para onde sobram vagas braçais: a parte das vagas de lavrador e de operário que ficou vazia multiplica (1 + 10 × vaga, valor de desenho) a vontade de sair do campo, a escolha da cidade de destino e a atração do país sobre quem vem de fora.",
     ),
     (
+        "mothers_schooling_step",
+        "A escola das mães segue a alfabetização qualquer que seja a distância entre as duas. Desligada, uma distância menor que 0,12 é arredondada para passo nenhum, e a escola das mães não sai do lugar no começo da subida nem chega ao fim dela.",
+    ),
+    (
         "founding_army",
         "O país que nasce durante a partida ganha exército aos poucos. A colônia que sai por acordo leva a parte dela, pela população, da tropa colonial da metrópole, com o equipamento. Depois, a cada janeiro entra uma turma, até a parcela mediana dos países com a mesma lei militar e dentro do que o orçamento paga; os recrutas chegam sem treino e sem equipamento. Desligada, só quem nasce de revolta tem tropa.",
     ),

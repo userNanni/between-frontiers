@@ -792,6 +792,9 @@
     // EW1 (B) (`econ::scarcity`): the empty manual places pull migrants from the country's other
     // states and from abroad, twice the pull at 10 % empty. Off: pay and labourers in jobs.
     migration_to_vacancy: false,
+    // The mothers' schooling follows literacy at any gap (docs/rounding.pt-BR.md). Off: a gap
+    // under 0.12 is rounded to no step: the mothers' schooling starts late and never arrives.
+    mothers_schooling_step: false,
     // CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
     // the upkeep are sought abroad with the plants' and households' orders. Off: after trade.
     market_orders_trade: false,

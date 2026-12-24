@@ -2664,6 +2664,9 @@ pub struct Switches {
     /// many) and from abroad (the jobs term of the pull between countries): at 10 % of the places
     /// empty, twice the pull. Off: migrants follow the pay and the share of labourers in jobs.
     pub migration_to_vacancy: bool,
+    /// The mothers' schooling follows literacy at any gap (`demography::schooling_step`,
+    /// docs/rounding.pt-BR.md). Off: a gap under 0.12 is rounded to no step, and it stays there.
+    pub mothers_schooling_step: bool,
     /// CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
     /// the upkeep are sought abroad with the plants' and households' orders. Off: they join the
     /// demand after trade, and a shortage of tools for the works is never imported.
@@ -3466,6 +3469,7 @@ impl Switches {
         "merchant_grievance",
         "method_by_input_loss",
         "migration_to_vacancy",
+        "mothers_schooling_step",
         "negotiation",
         "new_level_family_hours",
         "occupation_resistance",
@@ -3676,6 +3680,7 @@ impl Switches {
             "media_effects" => self.media_effects = true,
             "merchant_grievance" => self.merchant_grievance = true,
             "migration_to_vacancy" => self.migration_to_vacancy = true,
+            "mothers_schooling_step" => self.mothers_schooling_step = true,
             "market_orders_trade" => self.market_orders_trade = true,
             "method_by_input_loss" => self.method_by_input_loss = true,
             "schools_on_account" => self.schools_on_account = true,
@@ -4099,6 +4104,7 @@ pub fn schedule_with_diag(
                 .with_vacancy_pull(switches.migration_to_vacancy)
                 .with_hospital_needs_school(switches.hospital_needs_school)
                 .with_vital_rest(switches.carry_vital_rest)
+                .with_small_schooling_steps(switches.mothers_schooling_step)
                 .with_custom(switches.fertility_custom)
                 .with_fertility_start(fertility_1925),
         );
