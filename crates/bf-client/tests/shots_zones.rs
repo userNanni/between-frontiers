@@ -79,12 +79,24 @@ fn zones() {
             continue;
         }
         let mut h = game(&user, size);
-        let world = h.state().shared.world.as_ref().expect("the world");
-        assert!(!world.live_zones.is_empty(), "no zone at all");
-        for z in world.live_zones.iter() {
-            let key = &world.states[z.state].def.key;
-            println!("{year} {key} {:.2} %", z.share * 100.0);
+        look(&mut h, texel(6.0, 51.0), 3.0);
+        settle(&mut h);
+        let shared = &h.state().shared;
+        let world = shared.world.as_ref().expect("the world");
+        let zones = shared.map_view.as_ref().expect("the map").zones.list();
+        assert!(!zones.is_empty(), "no zone at all");
+        for z in zones {
+            let key = &world.states[z.states[0]].def.key;
+            let states = z.states.len();
+            println!("{year} {key} {:.2} %, {states} states", z.share * 100.0);
         }
+        // The tip of a state in the zone of London that is not its heart.
+        look(&mut h, texel(-1.0, 51.8), 6.0);
+        settle(&mut h);
+        h.hover_at(egui::pos2(size.x * 0.5, size.y * 0.5));
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("513-tip-{tag}-{year}"));
+        h.event(egui::Event::PointerGone);
         for (name, at, zooms) in [
             ("495-europe", texel(6.0, 51.0), &[3.0, 6.0, 16.0][..]),
             ("496-united-states", texel(-78.0, 40.5), &[3.0, 6.0]),
@@ -127,8 +139,8 @@ fn frame_cost() {
                         }
                     }
                     let world = h.state_mut().shared.world.as_mut().expect("the world");
-                    assert_eq!(world.live_zones.is_empty(), with == 0);
-                    std::mem::swap(&mut world.live_zones, &mut other);
+                    assert_eq!(world.live_traded.is_empty(), with == 0);
+                    std::mem::swap(&mut world.live_traded, &mut other);
                 }
             }
             let mut line = format!("{} x {}, zoom {zoom}", size.x, size.y);
@@ -147,10 +159,10 @@ fn frame_cost() {
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = session("BEL", Date::new(year(), 2, 8), data.switches);
     let t = std::time::Instant::now();
-    let zones = bf_client::map::zones::read(s.world(), &data.catalogue);
+    let traded = bf_client::map::zones::traded(s.world(), &data.catalogue);
     println!(
-        "read in {:.2} ms, {} zones",
+        "read in {:.2} ms, {} states",
         t.elapsed().as_secs_f64() * 1e3,
-        zones.len()
+        traded.len()
     );
 }

@@ -564,7 +564,7 @@ adulto e alta exponencial com a idade), construída para isso, não copiada de t
   pisos de 7 e 6 por mil, remédio por calendário de 1935 a 1970 e mortalidade × hospitais). Sem
   dados de pesquisa (ferramentas e testes) o remédio ainda segue esse calendário.
 
-#### Fome é falta da camada 1 (chave `basics_by_own_goods`, desligada)
+#### Fome é falta da camada 1 (chave `basics_by_own_goods`, ligada no `rd1`)
 
 `comida`, na fórmula acima, é a satisfação da camada 1: comida, combustível, roupa e moradia. Sem a chave,
 a semana (`econ::week::settle_region`) multiplica **todas** as camadas pela mesma fração, o que a família
@@ -591,28 +591,28 @@ O que mais falta na cesta dos países ricos é finanças (cerca de metade do ped
   e 2), o apoio à guerra e o registro anual. Todos passam a ler a falta real.
 - **Sem dado novo no save:** a satisfação de cada grupo já é gravada.
 
-**Efeito medido** (perfil `rd1`, 101 anos, 3 pares com e sem a chave, média das três rodadas; o critério foi escrito
-antes). Anos de vida ao nascer:
+**Efeito medido** (perfil `rd1` antes da FM1a e da MB2, 101 anos, 4 pares com e sem a chave, média das quatro rodadas; o
+critério foi escrito antes). Anos de vida ao nascer:
 
 | País | 1935 sem | 1935 com | História | 1950 sem | 1950 com | História |
 |---|---|---|---|---|---|---|
-| Holanda | 59,0 | 62,9 | 66,5 | 62,7 | 66,3 | 71,4 |
-| Reino Unido | 57,4 | 59,5 | 62,0 | 64,4 | 67,0 | 68,6 |
-| Alemanha | 56,6 | 58,3 | 61,5 | 64,6 | 67,0 | 66,8 |
-| Estados Unidos | 55,9 | 57,8 | 60,9 | 67,4 | 69,1 | 68,1 |
-| Bélgica | 57,1 | 60,1 | 59,9 | 64,1 | 66,9 | 66,3 |
-| França | 55,8 | 58,1 | 58,3 | 61,5 | 64,5 | 66,4 |
-| União Soviética | 38,1 | 38,2 | 39,6 | 47,8 | 48,0 | 55,5 |
+| Holanda | 59,1 | 62,9 | 66,5 | 62,7 | 66,3 | 71,4 |
+| Reino Unido | 57,4 | 59,6 | 62,0 | 64,3 | 67,0 | 68,6 |
+| Alemanha | 56,6 | 58,3 | 61,5 | 64,6 | 67,1 | 66,8 |
+| Estados Unidos | 56,0 | 57,8 | 60,9 | 67,4 | 69,1 | 68,1 |
+| Bélgica | 57,2 | 60,1 | 59,9 | 64,0 | 66,9 | 66,3 |
+| França | 55,9 | 58,2 | 58,3 | 61,4 | 64,4 | 66,4 |
+| União Soviética | 38,1 | 38,2 | 39,6 | 47,7 | 47,9 | 55,5 |
 | Japão | 52,7 | 54,6 | 48,2 | 60,4 | 62,7 | 59,3 |
 
-- O erro médio dos oito em 1935 cai 38 %, e o dos dez países do critério em 1950 cai 25 %. O Japão, que já vivia demais
+- O erro médio dos oito em 1935 cai de 37 a 39 % por par, e o dos dez países do critério em 1950, de 24 a 25 %. O Japão, que já vivia demais
   no jogo, se afasta mais da história: é o custo.
 - População do mundo: +0,3 % em 1950; em 2025 a diferença (−0,5 % a +0,1 %) não se distingue do ruído. PIB do mundo em
-  2025: +1,1 % a +1,9 %.
+  2025: +0,9 % a +1,9 %.
 - Emigração: as ondas que puxam parentes (`Chain`) levam 49 % menos gente em cem anos, e nenhuma onda sai mais dos oito.
-- Leis: as mudanças por direitos do trabalho caem de 9 para 2 no mundo. As dos Estados Unidos (1955 ou 1956) e do Japão (1986 a
+- Leis: as mudanças por direitos do trabalho caem de 9 ou 10 para 2 no mundo. As dos Estados Unidos (1955 ou 1956) e do Japão (1986 a
   1990) deixam de acontecer.
-- Guerras, governos caídos e crises: sem mudança, fora uma guerra colonial a mais em um dos três pares.
+- Guerras, governos caídos e crises: sem mudança, fora uma guerra colonial a mais em um dos quatro pares.
 
 ### Fecundidade
 
@@ -968,4 +968,5 @@ passa para (b). A difusão e a religião não precisam de pirâmide por comunida
 - **Cultura e religião na natalidade.** Desenho acima ("Cultura e religião na natalidade"): entra
   depois das decisões 1 a 3, com as comunidades nos pops.
 - **Pirâmide por comunidade**; idade de trabalho fixa em 40 % de cada pop.
-- **Baby boom.** Nada no modelo faz a fecundidade dos ricos subir de 1946 a 1964.
+- **Baby boom (dependência, sem regra; decisão NT2).** Nada no modelo faz a fecundidade dos ricos subir de 1946 a 1964. O
+  desvio deles nesses anos é esperado e não se corrige mexendo em outras constantes.
