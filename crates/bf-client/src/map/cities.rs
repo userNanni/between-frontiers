@@ -17,6 +17,7 @@ use egui_wgpu::wgpu;
 use super::MapData;
 use super::city::{self, GroundVertex, Landmark, Plan, Shape, Vertex};
 use super::landmark::{Models, MonumentDef, Name, Origin};
+use crate::state_view::{Raised, Stage};
 use crate::world::World;
 
 /// Pixels per texel at which the cities start to show, and at which they are all there.
@@ -61,6 +62,8 @@ struct City {
     /// A town that stands here only for its landmark, of this radius; else the city of the
     /// state.
     town: Option<f32>,
+    /// Not a town at all: a monument in open country.
+    open: bool,
     /// Its people over those in the towns of its state.
     share: f64,
     landmarks: Vec<Landmark>,
@@ -146,6 +149,8 @@ pub struct Label<'a> {
     pub name: &'a Name,
     pub at: Pos2,
     pub radius: f32,
+    /// How far south its ground and its landmarks reach.
+    pub south: f32,
 }
 
 #[derive(Default)]
@@ -155,12 +160,17 @@ pub struct Cities {
     models: Models,
     /// By place in `list`.
     built: HashMap<usize, (Plan, Built)>,
+    /// The monuments the game may raise, those that show now, and how many of `list` stand
+    /// without them.
+    to_build: Vec<MonumentDef>,
+    raised: Vec<Raised>,
+    standing: usize,
     count: u64,
 }
 
 impl Cities {
     pub fn new(defs: Vec<CityDef>, rivers: Rivers, models: Models, world: &World) -> Self {
-        let list = defs
+        let list: Vec<_> = defs
             .into_iter()
             .filter_map(|def| {
                 let (x, y) = crate::world::project(&world.map.meta, def.at.0, def.at.1)?;
@@ -176,12 +186,14 @@ impl Cities {
                     lon_lat: [def.at.0 as f32, def.at.1 as f32],
                     at: [x, y],
                     town: None,
+                    open: false,
                     share: def.share,
                     landmarks: Vec::new(),
                 })
             })
             .collect();
         let mut out = Self {
+            standing: list.len(),
             list,
             rivers,
             models,
@@ -208,8 +220,34 @@ impl Cities {
         }
     }
 
-    /// Puts up a monument that stands: in the city beside it, or in a town of its own.
-    pub fn add(&mut self, m: &MonumentDef, world: &World) {
+    /// Puts up a monument, whatever the game says of it: in the city beside it, or in a town of its own.
+    pub fn add(&mut self, m: &MonumentDef, world: &World, stage: Stage) {
+        self.put(m, world, stage, false);
+        self.standing = self.list.len();
+    }
+
+    /// Shows the monuments of the game as they are now.
+    pub fn raise(&mut self, raised: &[Raised], world: &World) {
+        if self.raised == raised {
+            return;
+        }
+        self.raised = raised.to_vec();
+        let standing = self.standing;
+        self.list.truncate(standing);
+        self.built.retain(|i, _| *i < standing);
+        for city in &mut self.list {
+            city.landmarks.retain(|l| !l.played);
+        }
+        let defs = std::mem::take(&mut self.to_build);
+        for r in raised {
+            if let Some(m) = defs.iter().find(|m| m.key == r.key) {
+                self.put(m, world, r.stage, true);
+            }
+        }
+        self.to_build = defs;
+    }
+
+    fn put(&mut self, m: &MonumentDef, world: &World, stage: Stage, played: bool) {
         let (lon, lat) = m.position;
         let Some((x, y)) = crate::world::project(&world.map.meta, lon, lat) else {
             return;
@@ -217,6 +255,8 @@ impl Cities {
         let landmark = Landmark {
             at: [x, y],
             model: m.model.clone(),
+            stage,
+            played,
         };
         let far = |c: &City| (c.at[0] - x).hypot(c.at[1] - y);
         let near = self
@@ -228,6 +268,7 @@ impl Cities {
             city.landmarks.push(landmark);
             return;
         }
+        let open = m.town.is_none();
         self.list.push(City {
             key: m.state.clone(),
             state: world.states.iter().position(|s| s.def.key == m.state),
@@ -236,17 +277,22 @@ impl Cities {
             name: m.town.clone().unwrap_or_else(|| m.name.clone()),
             lon_lat: [lon as f32, lat as f32],
             at: [x, y],
-            town: Some(super::landmark::look(&m.model).clear + 0.9),
+            town: Some(super::landmark::look(&m.model).clear + if open { 0.0 } else { 0.9 }),
+            open,
             share: 0.0,
             landmarks: vec![landmark],
         });
     }
 
-    /// The monuments that stood already in 1925.
-    pub fn add_existing(&mut self, monuments: &[MonumentDef], world: &World) {
-        for m in monuments.iter().filter(|m| m.origin == Origin::Existing) {
-            self.add(m, world);
+    /// Puts up the monuments that stood already in 1925 and keeps the others for [`Self::raise`].
+    pub fn add_all(&mut self, monuments: Vec<MonumentDef>, world: &World) {
+        let (existing, to_build) = monuments
+            .into_iter()
+            .partition::<Vec<_>, _>(|m| m.origin == Origin::Existing);
+        for m in &existing {
+            self.add(m, world, Stage::Done);
         }
+        self.to_build = to_build;
     }
 
     /// Where the city of a state stands (index in `World::states`), in texels.
@@ -298,6 +344,7 @@ impl Cities {
             },
             port: town.is_none() && f.plants.iter().any(|p| p.key == "port"),
             landmarks: c.landmarks.clone(),
+            open: c.open,
             era: match year {
                 ..1950 => 0,
                 1950..1985 => 1,
@@ -313,6 +360,9 @@ impl Cities {
             .live_states
             .as_deref()
             .map_or(world.start.year, |s| s.month.0);
+        if let Some(view) = world.live_states.as_deref() {
+            self.raise(&view.monuments, world);
+        }
         let (mut out, mut room, mut more) = (Vec::new(), A_FRAME, false);
         for i in 0..self.list.len() {
             let c = &self.list[i];
@@ -364,6 +414,7 @@ impl Cities {
                 name: &self.list[*i].name,
                 at: Pos2::new(plan.at[0], plan.at[1]),
                 radius: plan.radius * city::UNIT,
+                south: plan.south(),
             })
             .filter(|n| sight.contains(n.at))
             .collect();

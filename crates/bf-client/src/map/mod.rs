@@ -1125,7 +1125,7 @@ impl MapView {
                 &city.name.pt
             };
             let font = bf_ui_kit::theme::serif(size);
-            let at = camera.to_screen(rect, city.at + Vec2::new(0.0, city.radius * 1.05));
+            let at = camera.to_screen(rect, city.at + Vec2::new(0.0, city.south * 1.05));
             let ink = bf_ui_kit::palette::map::label_ink((shown * 235.0) as u8);
             let galley = painter.layout_no_wrap(text.clone(), font, ink);
             let r = Align2::CENTER_TOP.anchor_size(at, galley.size());

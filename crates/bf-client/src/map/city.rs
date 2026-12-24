@@ -7,7 +7,8 @@
 
 use std::f32::consts::{PI, TAU};
 
-use super::landmark::{self, Look, Models};
+use super::landmark::{self, Bridge, Look, Models};
+use crate::state_view::Stage;
 
 /// How a wall or a roof is painted by the shader.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -228,6 +229,8 @@ pub struct Plan {
     pub era: u8,
     /// The landmarks that stand in it.
     pub landmarks: Vec<Landmark>,
+    /// Its landmarks stand in open country: no streets and no houses.
+    pub open: bool,
 }
 
 /// A landmark as the city sees it.
@@ -237,6 +240,26 @@ pub struct Landmark {
     /// the river when it is a bridge.
     pub at: [f32; 2],
     pub model: String,
+    pub stage: Stage,
+    /// Begun in the game; else it stood already in 1925.
+    pub played: bool,
+}
+
+impl Plan {
+    /// How far south of the centre the ground of the city and of its landmarks reaches, in texels.
+    pub fn south(&self) -> f32 {
+        let of = |l: &Landmark| {
+            let look = landmark::look(&l.model);
+            let ground = if look.bridge == Bridge::None {
+                look.clear
+            } else {
+                0.0
+            };
+            l.at[1] - self.at[1] + ground * UNIT
+        };
+        let marks = self.landmarks.iter().map(of);
+        marks.fold(self.radius * UNIT, f32::max)
+    }
 }
 
 /// With fewer people than this there is no town to speak of.
@@ -290,7 +313,10 @@ fn stand(plan: &Plan, l: &Landmark, look: &Look, site: &dyn Site) -> Stand {
             [l.at[0] + t.cos() * r, l.at[1] + t.sin() * r]
         })
     });
-    if look.bridge {
+    if look.bridge == Bridge::Strait {
+        return plain;
+    }
+    if look.bridge == Bridge::River {
         for [x, y] in spots {
             let (d, way) = site.river(x, y);
             if (0.005..0.08).contains(&d) {
@@ -796,7 +822,7 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
         };
         [p[0] * dry, p[1] * dry]
     };
-    for i in 0..48 {
+    for i in 0..if plan.open { 0 } else { 48 } {
         let (a, b, c, d) = (
             rim(i, 0.98),
             rim(i + 1, 0.98),
@@ -828,7 +854,7 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     for l in &plan.landmarks {
         let look = landmark::look(&l.model);
         let s = stand(plan, l, &look, site);
-        if !look.bridge {
+        if look.bridge == Bridge::None {
             let ring = |i: usize| {
                 let t = i as f32 / 16.0 * TAU;
                 [s.at[0] + t.cos() * s.clear, s.at[1] + t.sin() * s.clear]
@@ -836,12 +862,16 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
             for i in 0..8 {
                 lot(
                     [s.at, ring(2 * i), ring(2 * i + 1), ring(2 * i + 2)],
-                    look.ground,
+                    if l.stage == Stage::Done {
+                        look.ground
+                    } else {
+                        landmark::EARTH
+                    },
                 );
             }
         }
-        landmark::raise(&mut b, &l.model, &look, models, s.at, s.turn);
-        if look.bridge {
+        landmark::raise(&mut b, &l.model, &look, models, (s.at, s.turn), l.stage);
+        if look.bridge != Bridge::None {
             // Its ends come down among the houses too.
             for k in [-0.8, 0.8] {
                 let l = look.height * k;
@@ -855,7 +885,11 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     }
     const RING: f32 = 0.47;
     let modern = plan.era;
-    let rings = (radius * 1.35 / RING).ceil() as usize;
+    let rings = if plan.open {
+        0
+    } else {
+        (radius * 1.35 / RING).ceil() as usize
+    };
     for ring in 0..rings {
         let inner = if ring == 0 {
             0.10
@@ -1268,9 +1302,12 @@ mod tests {
             industry: 0.3,
             port: true,
             era: 0,
+            open: false,
             landmarks: vec![Landmark {
                 at: [101.0, 100.0],
                 model: "eiffel_tower".into(),
+                stage: Stage::Done,
+                played: false,
             }],
         }
     }
@@ -1309,6 +1346,8 @@ mod tests {
         let l = Landmark {
             at: [100.3, 99.8],
             model: "tower_bridge".into(),
+            stage: Stage::Done,
+            played: false,
         };
         let s = stand(&plan(2.0), &l, &landmark::look(&l.model), &Thames);
         assert!(s.at[1].abs() < 1e-3, "{s:?}");
