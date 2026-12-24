@@ -19,6 +19,9 @@ use egui::Key;
 use egui_kittest::kittest::Queryable;
 use laplace_schelling::calendar::Date;
 
+/// The technology tree covers the figures of the top bar.
+const TREE: Option<&str> = Some("research-panel");
+
 type H = egui_kittest::Harness<'static, bf_client::App>;
 
 fn open(s: &bf_sim::game::Session, locale: &str, user: &std::path::Path) -> H {
@@ -83,7 +86,8 @@ fn top(h: &mut H) {
     }
 }
 
-fn fits(h: &mut H, what: &str, failures: &mut Vec<String>) {
+/// Fits at every size; the texts are checked on `sheet` when the window lies over the HUD.
+fn fits(h: &mut H, what: &str, sheet: Option<&str>, failures: &mut Vec<String>) {
     for (w, hh) in [
         (960.0, 540.0),
         (1280.0, 720.0),
@@ -95,7 +99,10 @@ fn fits(h: &mut H, what: &str, failures: &mut Vec<String>) {
         h.run_steps(4);
         let case = format!("{w}×{hh} {what}");
         failures.extend(check(h, &case));
-        failures.extend(no_overlapping_text(h, &case));
+        failures.extend(match sheet {
+            Some(name) => no_overlapping_text_on(h, name, &case),
+            None => no_overlapping_text(h, &case),
+        });
     }
     h.set_size(egui::vec2(1600.0, 900.0));
     h.run_steps(4);
@@ -146,7 +153,12 @@ fn the_works_levers_are_taken_and_handed_back() {
             }
         }
         top(&mut h);
-        fits(&mut h, &format!("{locale} works taken"), &mut failures);
+        fits(
+            &mut h,
+            &format!("{locale} works taken"),
+            None,
+            &mut failures,
+        );
         click(&mut h, back_all);
         for l in [order, weights] {
             if !shows(&h, &format!("{take}: {l}")) {
@@ -154,7 +166,12 @@ fn the_works_levers_are_taken_and_handed_back() {
             }
         }
         top(&mut h);
-        fits(&mut h, &format!("{locale} works delegated"), &mut failures);
+        fits(
+            &mut h,
+            &format!("{locale} works delegated"),
+            None,
+            &mut failures,
+        );
         drop(h);
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -203,12 +220,22 @@ fn the_focus_is_taken_and_handed_back_and_says_when_it_is_found_out() {
         if !shows(&h, back) || !says(&h, done) {
             failures.push(format!("{locale}: a focus found out is not said to be"));
         }
-        fits(&mut h, &format!("{locale} focus taken"), &mut failures);
+        fits(
+            &mut h,
+            &format!("{locale} focus taken"),
+            TREE,
+            &mut failures,
+        );
         click(&mut h, back);
         if !shows(&h, take) || says(&h, done) {
             failures.push(format!("{locale}: the focus did not go back"));
         }
-        fits(&mut h, &format!("{locale} focus delegated"), &mut failures);
+        fits(
+            &mut h,
+            &format!("{locale} focus delegated"),
+            TREE,
+            &mut failures,
+        );
         click(&mut h, take);
         if !shows(&h, back) {
             failures.push(format!("{locale}: the focus was not taken"));

@@ -184,7 +184,21 @@ pub fn check(h: &Harness<'_, App>, case: &str) -> Vec<String> {
 ///
 /// See [`overlaps`] for the one pair that does not count.
 pub fn no_overlapping_text(h: &Harness<'_, App>, case: &str) -> Vec<String> {
-    let labels: Vec<Node> = nodes(h)
+    no_overlapping_among(h, nodes(h), case)
+}
+
+/// [`no_overlapping_text`] on the sheet `name` and what is drawn after it: the sheet hides what
+/// it lies over, whose texts are still there for the harness.
+pub fn no_overlapping_text_on(h: &Harness<'_, App>, name: &str, case: &str) -> Vec<String> {
+    let mut all = nodes(h);
+    let Some(sheet) = all.iter().position(|n| n.label == name) else {
+        return vec![format!("{case}: no {name} on the screen")];
+    };
+    no_overlapping_among(h, all.split_off(sheet), case)
+}
+
+fn no_overlapping_among(h: &Harness<'_, App>, among: Vec<Node>, case: &str) -> Vec<String> {
+    let labels: Vec<Node> = among
         .into_iter()
         .filter(|n| n.role == egui::accesskit::Role::Label && !n.label.is_empty())
         .collect();
