@@ -10,7 +10,7 @@
 use bf_sim::econ::Catalogue;
 use bf_sim::econ::construction::{MIN_WEEKS, Slow, want};
 use bf_sim::econ::levers::{Bottleneck, WorkKey};
-use bf_sim::game::GameWorld;
+use bf_sim::game::{GameWorld, Switches};
 use bf_sim::research::TechTree;
 use laplace_schelling::Fixed;
 use laplace_schelling::calendar::Date;
@@ -142,7 +142,7 @@ pub fn read(
     cat: &Catalogue,
     tree: Option<&TechTree>,
     date: Date,
-    (occupied_works, state_industry): (bool, bool),
+    switches: &Switches,
     slow: Slow<'_>,
 ) -> Option<WorksView> {
     let ci = world.countries.iter().position(|(_, c)| c.tag == tag)?;
@@ -150,7 +150,7 @@ pub fn read(
     // occupier's works) foreign land it no longer holds.
     let stopped =
         |region: u32| {
-            occupied_works
+            switches.occupied_works
                 && world.econ.regions.get(region as usize).is_some_and(|r| {
                     usize::from(world.war.fighting.controller(region, r.market)) != ci
                 })
@@ -285,10 +285,15 @@ pub fn read(
         }
         buildable
     };
-    let mut buildable = gather(bf_sim::econ::levers::buildable(
-        cat, world, tree, date.year, ci,
-    ));
-    let mut factories = if state_industry {
+    let mut source = bf_sim::econ::levers::buildable(cat, world, tree, date.year, ci);
+    // What an order also accepts on the foreign land the country holds (OC1).
+    if switches.occupier_works {
+        source.extend(bf_sim::econ::occupier::buildable(
+            cat, world, tree, date.year, ci,
+        ));
+    }
+    let mut buildable = gather(source);
+    let mut factories = if switches.state_industry {
         gather(bf_sim::econ::levers::state_buildable(
             cat, world, tree, date.year, ci,
         ))

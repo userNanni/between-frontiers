@@ -124,14 +124,7 @@ pub fn show(
             "gold-decision-now",
             &[
                 ("regime", arg(i18n.tr(regime_key(g.regime)))),
-                (
-                    "by",
-                    arg(i18n.tr(if g.chosen {
-                        "gold-by-government"
-                    } else {
-                        "gold-by-rule"
-                    })),
-                ),
+                ("by", arg(i18n.tr(super::gold::by_key(g.chosen, g.folders)))),
             ],
         ),
     );
@@ -185,19 +178,31 @@ pub fn show(
         });
     }
     if g.chosen {
-        let back = Button::ghost(&i18n.tr("gold-choice-rule-title"))
-            .size(ButtonSize::Small)
-            .show(ui);
+        let back = Button::ghost(&i18n.tr(if g.folders {
+            "gold-choice-folder-title"
+        } else {
+            "gold-choice-rule-title"
+        }))
+        .size(ButtonSize::Small)
+        .show(ui);
         if back.clicked() || keys::single(ui, "journal.gold.rule", 'R', back.rect) {
             state.confirm = Some(None);
         }
-        bf_ui_kit::small(ui, &i18n.tr("gold-choice-rule-means"));
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr(if g.folders {
+                "gold-choice-folder-means"
+            } else {
+                "gold-choice-rule-means"
+            }),
+        );
     }
     // The second step: what changes, then confirm or keep.
     if let Some(choice) = state.confirm {
         bf_ui_kit::gap(ui, space::SM);
         let key = match choice {
             Some(c) => format!("{}-confirm", choice_key(c)),
+            None if g.folders => "gold-choice-folder-confirm".to_owned(),
             None => "gold-choice-rule-confirm".to_owned(),
         };
         ui.add(

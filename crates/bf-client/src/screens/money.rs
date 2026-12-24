@@ -19,7 +19,7 @@ use crate::private_debt_view::PrivateDebtView;
 use crate::text::money;
 
 /// Step of the policy rate, in thousandths a year (half a point).
-const RATE_STEP: i32 = 5;
+pub const RATE_STEP: i32 = 5;
 
 fn arg(s: String) -> Arg<'static> {
     Arg::String(s)
@@ -35,12 +35,26 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         return;
     };
     ui.spacing_mut().item_spacing.y = space::XS;
+    if v.folders {
+        super::money_folder::strip(ui, cx, v);
+        bf_ui_kit::gap(ui, space::SM);
+    }
     bf_ui_kit::small(ui, &cx.i18n.tr("gov-money-basis"));
     bf_ui_kit::gap(ui, space::SM);
     ui.spacing_mut().item_spacing.x = space::XXL;
     bf_ui_kit::columns(ui, 2, |cols| {
         for c in cols.iter_mut() {
             c.spacing_mut().item_spacing = egui::vec2(space::SM, space::XS);
+        }
+        // With the folders on the levers open both columns: what each stands at, whose it is, why
+        // and its control come before the readings.
+        if v.folders {
+            levers(&mut cols[0], cx, v);
+            bf_ui_kit::gap(&mut cols[0], space::MD);
+            if let Some(g) = &v.gold {
+                super::gold::show(&mut cols[1], cx, g);
+                bf_ui_kit::gap(&mut cols[1], space::MD);
+            }
         }
         bank(&mut cols[0], cx, v);
         if let Some(c) = &v.confidence {
@@ -49,7 +63,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         }
         debt(&mut cols[1], cx.i18n, v);
         // Exchange and reserves, with the gold standard on.
-        if let Some(g) = &v.gold {
+        if let Some(g) = v.gold.as_ref().filter(|_| !v.folders) {
             bf_ui_kit::gap(&mut cols[1], space::MD);
             super::gold::show(&mut cols[1], cx, g);
         }
@@ -58,6 +72,70 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     if let Some(m) = &v.mood {
         bf_ui_kit::gap(ui, space::MD);
         super::mood_chart::show(ui, cx.i18n, m);
+    }
+}
+
+/// How the central bank's rate came out: the government's, or the terms of the bank's rule.
+pub fn rate_tip(i18n: &I18n, v: &GovernmentView) -> String {
+    let m = &v.money;
+    let p = |x: f64, d: usize| pct(i18n, x, d);
+    match v.rate_fixed() {
+        Some(r) => i18n.tr_args("gov-tip-rate-fixed", &[("rate", arg(p(fx(r), 2)))]),
+        None => {
+            let (rate, inflation) = (fx(m.policy_rate), fx(m.inflation));
+            let neutral = fx(NEUTRAL_REAL) + inflation;
+            let gap_term = 0.5 * (inflation - fx(TARGET));
+            // The rule's third term (half the utilization gap) is what is left.
+            let rest = rate - neutral - gap_term;
+            i18n.tr_args(
+                "gov-tip-rate-taylor",
+                &[
+                    ("real", arg(p(fx(NEUTRAL_REAL), 0))),
+                    ("inflation", arg(p(inflation, 2))),
+                    ("neutral", arg(p(neutral, 2))),
+                    ("target", arg(p(fx(TARGET), 0))),
+                    ("infl_term", arg(p(gap_term, 2))),
+                    ("gap_term", arg(p(rest, 2))),
+                    ("rate", arg(p(rate, 2))),
+                ],
+            )
+        }
+    }
+}
+
+/// The rate and who the bank answers to, read only: the levers are elsewhere on the tab.
+fn rate_and_regime(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
+    let m = &v.money;
+    let value = pct(i18n, fx(m.policy_rate), 2);
+    Account::new(&i18n.tr("gov-policy-rate"), &value, &rate_tip(i18n, v))
+        .strong()
+        .show(ui);
+    let regime = if v.subordinate {
+        "gov-regime-subordinate"
+    } else {
+        "gov-regime-autonomous"
+    };
+    let tip = match m.bank {
+        CentralBank::Historical if m.autonomous_since > 0 => i18n.tr_args(
+            "gov-tip-regime-historical-since",
+            &[("year", arg(m.autonomous_since.to_string()))],
+        ),
+        CentralBank::Historical => i18n.tr("gov-tip-regime-historical"),
+        CentralBank::Autonomous => i18n.tr("gov-tip-regime-autonomous"),
+        CentralBank::Subordinate => i18n.tr("gov-tip-regime-subordinate"),
+    };
+    let value = i18n.tr(regime);
+    Account::new(&i18n.tr("gov-regime"), &value, &tip).show(ui);
+}
+
+/// The levers of the left column, with the folders on: who the bank answers to, its rate, and
+/// where the new bonds are sold.
+fn levers(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
+    super::money_folder::bank(ui, cx, v);
+    pending_note(ui, cx);
+    if let Some(issue) = v.issuance {
+        bf_ui_kit::gap(ui, space::MD);
+        super::issuance::show(ui, cx, &issue);
     }
 }
 
@@ -117,47 +195,10 @@ fn bank(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
 
     bf_ui_kit::heading(ui, &i18n.tr("gov-central-bank"));
     let rate = fx(m.policy_rate);
-    let tip = match m.rate_command {
-        Some(r) => i18n.tr_args("gov-tip-rate-fixed", &[("rate", arg(p(fx(r), 2)))]),
-        None => {
-            let neutral = fx(NEUTRAL_REAL) + inflation;
-            let gap_term = 0.5 * (inflation - fx(TARGET));
-            // The rule's third term (half the utilization gap) is what is left.
-            let rest = rate - neutral - gap_term;
-            i18n.tr_args(
-                "gov-tip-rate-taylor",
-                &[
-                    ("real", arg(p(fx(NEUTRAL_REAL), 0))),
-                    ("inflation", arg(p(inflation, 2))),
-                    ("neutral", arg(p(neutral, 2))),
-                    ("target", arg(p(fx(TARGET), 0))),
-                    ("infl_term", arg(p(gap_term, 2))),
-                    ("gap_term", arg(p(rest, 2))),
-                    ("rate", arg(p(rate, 2))),
-                ],
-            )
-        }
-    };
-    let value = p(rate, 2);
-    Account::new(&i18n.tr("gov-policy-rate"), &value, &tip)
-        .strong()
-        .show(ui);
-    let regime = if v.subordinate {
-        "gov-regime-subordinate"
-    } else {
-        "gov-regime-autonomous"
-    };
-    let tip = match m.bank {
-        CentralBank::Historical if m.autonomous_since > 0 => i18n.tr_args(
-            "gov-tip-regime-historical-since",
-            &[("year", arg(m.autonomous_since.to_string()))],
-        ),
-        CentralBank::Historical => i18n.tr("gov-tip-regime-historical"),
-        CentralBank::Autonomous => i18n.tr("gov-tip-regime-autonomous"),
-        CentralBank::Subordinate => i18n.tr("gov-tip-regime-subordinate"),
-    };
-    let value = i18n.tr(regime);
-    Account::new(&i18n.tr("gov-regime"), &value, &tip).show(ui);
+    // The heads of the levers already say the rate and who the bank answers to.
+    if !v.folders {
+        rate_and_regime(ui, i18n, v);
+    }
     let gdp = v.gdp_last_year;
     let value = money(i18n, fx(m.credit));
     let tip = i18n.tr_args(
@@ -179,7 +220,10 @@ fn bank(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
         .show(ui);
     bf_ui_kit::gap(ui, space::MD);
 
-    // Controls: who the bank answers to, and its rate.
+    // Controls: who the bank answers to, and its rate ([`levers`] with the folders on).
+    if v.folders {
+        return;
+    }
     bf_ui_kit::heading(ui, &i18n.tr("gov-bank-controls"));
     let mut bank = cx.drafts.bank.unwrap_or(m.bank);
     let options = [

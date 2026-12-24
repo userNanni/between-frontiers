@@ -96,7 +96,8 @@ pub struct Drafts {
     pub tariffs: Option<bf_sim::econ::customs::TariffTable>,
     /// The posture on gold and the capital controls as set this tick.
     pub posture: Option<bf_sim::econ::gold::Posture>,
-    pub controls: Option<bool>,
+    /// (`Some(None)`: back to the folder).
+    pub controls: Option<Option<bool>>,
     /// The player is at the second step of turning capital controls on or off; survives the
     /// ticks, as the campaign's.
     pub controls_confirm: bool,
