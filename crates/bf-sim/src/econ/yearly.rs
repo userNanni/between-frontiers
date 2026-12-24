@@ -88,6 +88,9 @@ pub struct Yearly {
     pub tractor: bool,
     /// ES1 (`Switches::taxes_climb_back`): see `public::yearly_taxes`.
     pub taxes_climb_back: bool,
+    /// DT1 (`Switches::central_bank_by_cause`, `econ::bank`): the pairs of neighbouring states,
+    /// which the region's door reads; `None` while it is off.
+    pub bank_borders: Option<Arc<Vec<(u16, u16)>>>,
     /// GT5 (`Switches::hand_farms_last`): see [`kept_by_family`].
     pub hand_farms: bool,
 }
@@ -404,6 +407,12 @@ impl System<GameWorld> for Yearly {
         if self.foreign_contract {
             crate::foreign_stakes::january(world, &self.cat, ctx.date.year);
         }
+        let before: Vec<Fixed> = match self.bank_borders {
+            Some(_) => (world.econ.markets.iter())
+                .map(|m| m.money.inflation_last_year)
+                .collect(),
+            None => Vec::new(),
+        };
         let econ = &mut world.econ;
         if ctx.tick > 0 {
             world.switching.orders.extend(changes.started);
@@ -417,13 +426,17 @@ impl System<GameWorld> for Yearly {
         }
         // Last year's inflation and the central banks; taxes for the year ahead.
         for (mi, m) in econ.markets.iter_mut().enumerate() {
-            super::money::yearly(m, ctx.date.year);
+            super::money::yearly(m, ctx.date.year, self.bank_borders.is_some());
             super::public::yearly_taxes(m, ctx.date.year, self.taxes_climb_back);
             if let Some(rule) = &self.dividend {
                 let reference = world.dividend.get(mi).copied().unwrap_or(Fixed::ZERO);
                 super::public::dividend_taxes(m, &self.cat, rule, reference);
             }
         }
+        if let Some(borders) = &self.bank_borders {
+            super::bank::january(world, borders, &before, ctx.date.year);
+        }
+        let econ = &mut world.econ;
         // The first January of the run has no full year behind it: keep the 1925 figures.
         if ctx.tick > 0 {
             econ.history.extend(changes.records);

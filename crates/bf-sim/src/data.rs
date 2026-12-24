@@ -2109,6 +2109,10 @@ impl GameData {
             // GF1: the rivalry of the great powers, read by the relations' measures.
             rivalry: self.rivalry_setup(&switches).map(Arc::new),
             characters: self.characters.clone().filter(|_| switches.characters),
+            // DT1: who neighbours whom, for the central banks.
+            bank_borders: switches
+                .central_bank_by_cause
+                .then(|| Arc::new(self.state_borders())),
             // FN18: the lost territory feeds politics.
             lost_territory: if switches.lost_territory {
                 self.relations_setup().map(|relations| {
@@ -2561,6 +2565,15 @@ impl GameData {
         self.relations_setup_with(&self.new_world_with(None))
     }
 
+    /// The pairs of neighbouring states; empty without the war's border file.
+    fn state_borders(&self) -> Vec<(u16, u16)> {
+        self.war
+            .as_ref()
+            .and_then(|w| w.borders.as_ref())
+            .map(|b| b.borders.iter().map(|x| (x.a, x.b)).collect())
+            .unwrap_or_default()
+    }
+
     /// [`Self::relations_setup`] from the start's world `start` (its owners and countries; the
     /// seed's split of the state's budget does not move them).
     fn relations_setup_with(&self, start: &GameWorld) -> Option<crate::relations::RelationsSetup> {
@@ -2569,12 +2582,7 @@ impl GameData {
         Some(crate::relations::RelationsSetup {
             rules,
             owner_1925: start.econ.regions.iter().map(|r| r.market).collect(),
-            state_borders: self
-                .war
-                .as_ref()
-                .and_then(|w| w.borders.as_ref())
-                .map(|b| b.borders.iter().map(|x| (x.a, x.b)).collect())
-                .unwrap_or_default(),
+            state_borders: self.state_borders(),
             goods: [
                 cat.good("coal"),
                 cat.good("crude_oil"),

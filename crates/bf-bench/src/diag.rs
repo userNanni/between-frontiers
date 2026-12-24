@@ -119,6 +119,7 @@ pub fn main() -> Result<(), String> {
             ai_denounce: None,
             ai_join: None,
             rival_aid: None,
+            bank_borders: None,
             lost_territory: None,
             private_debt: None,
             confidence: None,

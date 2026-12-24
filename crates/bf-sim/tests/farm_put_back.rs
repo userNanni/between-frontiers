@@ -40,6 +40,7 @@ fn left_after_ten_years(kind: &str, method: u8, on: bool) -> i64 {
     let y = Yearly {
         by_level: false,
         tractor: false,
+        bank_borders: None,
         family_hours: false,
         real_loss: false,
         cat: Arc::clone(&d.catalogue),

@@ -496,6 +496,11 @@
     // cover rule, exits, contagion, returns and the loss of who holds a falling currency. Needs
     // `payments_settle`. Off: every currency floats.
     gold_standard: false,
+    // DT1 (docs/state.pt-BR.md, "O banco central por causa"): a central bank is autonomous while
+    // on gold, after an inflation above 20 % a year that fell, or after twelve years with most
+    // neighbours autonomous; off gold with no other door open, or at war, it answers to the
+    // treasury again. Off: autonomous from 1990 on, or after a year above 200 %.
+    central_bank_by_cause: false,
     // GC8: the guerrilla of a colonial war recruits faster where the metropole's garrison falls
     // short of the O3 cover. Needs `war`.
     guerrilla_garrison: false,

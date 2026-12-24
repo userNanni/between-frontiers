@@ -2,7 +2,8 @@
 //! belongs to, or the law (`docs/delegation.pt-BR.md`, `Switches::folder_delegation`).
 //!
 //! **The money folder.** No rule of the AI writes the values of its levers, only the player's
-//! commands do, so a value set there already says the player took the lever.
+//! commands do, so a value set there already says the player took the lever. A bank under the rule
+//! by cause ([`crate::econ::bank`]) is still the folder's.
 //!
 //! **The trade folder.** The rate by good works the same way. The points by partner are written by
 //! the folder too, with the rule of the AI (`pressure`, switch `ai_economic_pressure`), so
@@ -18,7 +19,6 @@ use laplace_schelling::{Date, Fixed, HashState, StateHasher, Weekday};
 use serde::{Deserialize, Serialize};
 
 use crate::econ::gold::{AiCurrency, Change, Posture, Regime};
-use crate::econ::money::CentralBank;
 use crate::game::GameWorld;
 
 /// A lever a folder can hold. The save writes it by its index: new ones go at the end.
@@ -391,7 +391,7 @@ impl System<GameWorld> for FolderWeek {
 pub fn taken(world: &GameWorld, ci: usize, lever: Lever) -> bool {
     let market = world.econ.markets.get(ci);
     match lever {
-        Lever::CentralBank => market.is_some_and(|m| m.money.bank != CentralBank::Historical),
+        Lever::CentralBank => market.is_some_and(|m| m.money.bank.fixed()),
         Lever::PolicyRate => market.is_some_and(|m| m.money.rate_command.is_some()),
         Lever::Issuance => market.is_some_and(|m| m.levers.issuance.is_some()),
         Lever::GoldPosture => world
@@ -418,13 +418,12 @@ pub fn taken(world: &GameWorld, ci: usize, lever: Lever) -> bool {
 
 /// Country `ci` hands `lever` back to its folder.
 pub fn give_back(world: &mut GameWorld, ci: usize, lever: Lever) {
+    if lever == Lever::CentralBank {
+        return crate::econ::bank::leave_to_rule(world, ci);
+    }
     let market = world.econ.markets.get_mut(ci);
     match lever {
-        Lever::CentralBank => {
-            if let Some(m) = market {
-                m.money.bank = CentralBank::Historical;
-            }
-        }
+        Lever::CentralBank => {}
         Lever::PolicyRate => {
             if let Some(m) = market {
                 m.money.rate_command = None;
