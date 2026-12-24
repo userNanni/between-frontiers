@@ -127,7 +127,7 @@ pub struct AmmunitionLine {
 }
 
 impl AmmunitionLine {
-    fn of(r: &bf_sim::war::AmmunitionReading) -> Self {
+    pub(crate) fn of(r: &bf_sim::war::AmmunitionReading) -> Self {
         AmmunitionLine {
             delivered: f(r.delivered / r.asked).clamp(0.0, 1.0),
             share: f(r.share()),

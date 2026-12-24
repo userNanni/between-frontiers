@@ -16,7 +16,6 @@ use crate::points::{self, Kind, Point, Reason};
 use crate::saves::{self, Save};
 use crate::sim::{Command, SimHandle};
 use crate::text::country_name;
-use bf_sim::data::GameData;
 use bf_sim::game::{GameCommand, Session};
 
 pub struct State {
@@ -121,7 +120,7 @@ impl State {
             .data
             .parent()
             .ok_or("data folder has no parent")?;
-        let data = GameData::load(root)?;
+        let data = saves::game_data(root, &save.meta)?;
         let rules = Some(data.rules());
         let session = if path.is_file() {
             let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
@@ -564,10 +563,10 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 .figures
                 .as_deref()
                 .map(|f| crate::world::FigureTable::live(&world.countries, f));
-            world.live_zones = snap
+            world.live_traded = snap
                 .figures
                 .as_ref()
-                .map(|f| std::sync::Arc::clone(&f.zones))
+                .map(|f| std::sync::Arc::clone(&f.traded))
                 .unwrap_or_default();
             state.live_figures = snap.figures.clone();
         }
@@ -848,6 +847,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             let owner = owner.map(names).unwrap_or_else(|| i18n.tr("map-unowned"));
             let extra = world.provinces[id as usize - 1].state.and_then(|s| {
                 super::lens_panel::tooltip_line(i18n, world, s, view.lens, snap.date.year)
+                    .or_else(|| super::lens_panel::zone_tip(i18n, world, view, s))
             });
             paint_tip(ui, pos, &state_name, &owner, extra.as_deref());
         }

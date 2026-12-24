@@ -27,7 +27,7 @@ methods-none = O país não tem prédio com mais de um método.
 methods-kind = { $building } · { $levels }
 methods-best = Os donos escolheriam hoje, onde o estado tiver transporte e energia: { $method }
 methods-best-none = Nenhum método roda hoje: falta insumo no mercado.
-methods-in-use = em { $levels } níveis, { $states ->
+methods-in-use = em { N($levels, "nível", "níveis") }, { $states ->
         [1] 1 estado
        *[other] { $states } estados
     }
@@ -39,7 +39,7 @@ methods-inputs = Usa: { $v }
 methods-outputs = Produz: { $v }
 methods-jobs = Emprega: { $v }
 methods-profit = Lucro dos donos por nível: { $v } por ano
-economy-state-firms = Empresas do Estado: { $levels } níveis (o lucro e o prejuízo delas vão ao Tesouro)
+economy-state-firms = Empresas do Estado: { N($levels, "nível", "níveis") } (o lucro e o prejuízo delas vão ao Tesouro)
 economy-state-firm-name = { $building } · do Estado
 methods-who = Quem escolhe o método:
 methods-rule = Regra histórica (os donos)

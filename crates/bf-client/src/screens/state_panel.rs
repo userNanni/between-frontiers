@@ -251,7 +251,7 @@ pub fn show(
                 RichText::new(i18n.tr_args(
                     "state-panel-plant",
                     &[
-                        ("levels", Arg::String(p.levels.to_string())),
+                        ("levels", Arg::String(i18n.int(p.levels))),
                         ("workers", Arg::String(i18n.compact_short(p.workers))),
                     ],
                 ))

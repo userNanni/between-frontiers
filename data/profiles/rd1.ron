@@ -3,7 +3,7 @@
 // so the default hash does not move). `BF_PROFILE=rd1` when the data load, `bf-bench --profile
 // rd1` for a run; `BF_RULES` and `--rule` go on top.
 //
-// Measured: 10 years 84c748c8, 101 years 3beab868 (docs/rules-together.pt-BR.md, "O perfil da
+// Measured: 10 years 51b5ecac, 101 years 2b9ac647 (docs/rules-together.pt-BR.md, "O perfil da
 // RD1"). `account_by_people` is out by the owner's decision AB1, the capital switches of CP1 by
 // CP2, and `wage_by_scarcity` by EW2 until CG1 is measured.
 // `shadow_ai` is out because it only records what the AI would do: the same hash without it, for
@@ -64,5 +64,8 @@
         // The eighteen countries of 1925 that had an army and none in the data start with it (FM1a,
         // docs/war.pt-BR.md, "Os exércitos que o `forces.ron` deixa de fora").
         "forces_1925_minor",
+        // A conscription law takes years of threat, and goes back after years without it (MB2,
+        // docs/ai.pt-BR.md, "A lei por anos de ameaça").
+        "law_by_years",
     ],
 )

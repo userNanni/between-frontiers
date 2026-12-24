@@ -7,6 +7,10 @@
 //! `ART($country)`. `caps: 1` starts a sentence. The names are found by their text, so the caller
 //! passes the name alone; one already written with its article ("a Itália") and a list ("França e
 //! Itália") work too, and any other text only gets the bare preposition.
+//!
+//! In English only `ART` exists ("against the Soviet Union"). Two more rules serve the numbers and
+//! the verbs: `N($weeks, "week", "weeks")` writes the number with its noun, in both languages, and
+//! `V($country, "recusa", "recusam")` is the verb of a country, plural for "os Estados Unidos".
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -30,8 +34,26 @@ const FUNCTIONS: [Joined; 5] = [
 
 const ARTICLES: [&str; 4] = ["o", "a", "os", "as"];
 
-pub(crate) fn add_functions(bundle: &mut FluentBundle<FluentResource>, names: Articles) {
+pub(crate) fn add_portuguese(bundle: &mut FluentBundle<FluentResource>, names: Articles) {
     let names = Arc::new(names);
+    let verbs = Arc::clone(&names);
+    bundle
+        .add_function("V", move |args, _| {
+            let [
+                FluentValue::String(name),
+                FluentValue::String(one),
+                FluentValue::String(many),
+            ] = args
+            else {
+                return FluentValue::Error;
+            };
+            let plural = verbs.get(name.as_ref()).is_some_and(|a| a.ends_with('s'))
+                || name.starts_with("os ")
+                || name.starts_with("as ")
+                || (!verbs.contains_key(name.as_ref()) && name.contains(" e "));
+            FluentValue::from(if plural { many } else { one }.to_string())
+        })
+        .expect("each function is added once");
     for (id, bare, joined) in FUNCTIONS {
         let names = Arc::clone(&names);
         bundle
@@ -48,6 +70,53 @@ pub(crate) fn add_functions(bundle: &mut FluentBundle<FluentResource>, names: Ar
             })
             .expect("each function is added once");
     }
+}
+
+/// "the Soviet Union", "France and the Soviet Union": the definite article of the names in English.
+pub(crate) fn add_english(bundle: &mut FluentBundle<FluentResource>, names: Articles) {
+    bundle
+        .add_function("ART", move |args, named| {
+            let Some(FluentValue::String(text)) = args.first() else {
+                return FluentValue::Error;
+            };
+            let one = |name: &str| match names.get(name) {
+                Some(article) => before(article, name),
+                None => name.to_owned(),
+            };
+            let text = if names.contains_key(text.as_ref()) {
+                one(text)
+            } else {
+                let lists = text
+                    .split(" and ")
+                    .map(|part| part.split(", ").map(one).collect::<Vec<_>>().join(", "));
+                lists.collect::<Vec<_>>().join(" and ")
+            };
+            FluentValue::from(if named.get("caps").is_some() {
+                capitalised(&text)
+            } else {
+                text
+            })
+        })
+        .expect("each function is added once");
+}
+
+/// `N($weeks, "week", "weeks")`: the number and its noun, "1 week" or "3 weeks". The number may come
+/// already written ("1.250"), which a Fluent selector cannot count.
+pub(crate) fn add_count(bundle: &mut FluentBundle<FluentResource>) {
+    bundle
+        .add_function("N", |args, _| {
+            let [n, FluentValue::String(one), FluentValue::String(many)] = args else {
+                return FluentValue::Error;
+            };
+            let n = match n {
+                FluentValue::String(s) => s.to_string(),
+                FluentValue::Number(n) => n.as_string().into_owned(),
+                _ => return FluentValue::Error,
+            };
+            let noun = if n == "1" { one } else { many };
+            FluentValue::from(format!("{n} {noun}"))
+        })
+        .expect("each function is added once");
 }
 
 fn join(names: &Articles, bare: &str, joined: [&str; 4], text: &str) -> String {

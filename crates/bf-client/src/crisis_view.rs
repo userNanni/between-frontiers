@@ -396,6 +396,59 @@ pub struct DraftWeighing {
     /// H4: what a demand without one costs, the reputation per mille of the player's GDP and
     /// the others' grudge (0 to 1000), and the grudge they hold now; `None` with the switch off.
     pub cost: Option<(u32, u16, u16)>,
+    /// Every casus belli behind `source`, by name; filled by the caller ([`causes`]).
+    pub causes: Vec<CauseLine>,
+}
+
+/// One casus belli by name (`bf_sim::war::casus_belli::Detail`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CauseLine {
+    /// The target broke an agreement.
+    Breach,
+    /// A claim: its last year, and the claimed states the target holds, by id.
+    Claim {
+        until: Option<i32>,
+        states: Vec<u16>,
+    },
+    /// A war milestone (`history-entry-<key>`, `history-milestone-<key>`) and the month its
+    /// entry closes if nothing changes.
+    Milestone {
+        entry: String,
+        milestone: String,
+        closes: (i32, u8),
+    },
+}
+
+/// Every casus belli of `tag` on `date`, with the target's index.
+pub fn causes(
+    world: &GameWorld,
+    setup: Option<&bf_sim::war::casus_belli::CasusBelliSetup>,
+    date: laplace_schelling::calendar::Date,
+    tag: &str,
+) -> Vec<(u16, CauseLine)> {
+    use bf_sim::war::casus_belli::Detail;
+    let Some(by) = world.countries.iter().position(|(_, c)| c.tag == tag) else {
+        return Vec::new();
+    };
+    bf_sim::war::casus_belli::details(setup, world, date, by as u16)
+        .into_iter()
+        .filter_map(|(to, d)| {
+            let line = match d {
+                Detail::Cause => CauseLine::Breach,
+                Detail::Claim { until, states } => CauseLine::Claim { until, states },
+                Detail::Entry { entry, milestone } => {
+                    let (entry, milestone, closes) =
+                        crate::history_view::milestone_of(world, entry, milestone)?;
+                    CauseLine::Milestone {
+                        entry,
+                        milestone,
+                        closes,
+                    }
+                }
+            };
+            Some((to, line))
+        })
+        .collect()
 }
 
 /// Weighs the player's draft `demand` on `target` without touching the world.
@@ -451,5 +504,6 @@ pub fn weigh_draft(
                 world.casus_belli.grudge(by),
             )
         }),
+        causes: Vec::new(),
     })
 }

@@ -4,6 +4,7 @@
 
 use bf_i18n::{Arg, I18n};
 use bf_sim::demography::AGE_GROUPS;
+use bf_ui_kit::figure;
 use bf_ui_kit::theme::{sans, sans_medium};
 use bf_ui_kit::tokens::{color, radius, size, space};
 use egui::{Align2, Rect, RichText, Sense, Ui, vec2};
@@ -337,10 +338,10 @@ fn community_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationV
     let (rect, _) =
         ui.allocate_exact_size(vec2(width, line * (lines.len() + 1) as f32), Sense::hover());
     let p = ui.painter_at(rect);
-    // Fixed columns, right-aligned: the bar, people ("53,0 milhões" fits in 92) and share.
+    // Fixed columns, right-aligned: the bar, people ("53,0 milhões" typed fits in 100) and share.
     let bar_w = 56.0;
     let people_x = rect.right() - bar_w - space::SM;
-    let share_x = people_x - 92.0 - space::SM;
+    let share_x = people_x - 100.0 - space::SM;
     let mid = |row: usize| rect.top() + line * row as f32 + line / 2.0;
     for (x, align, key) in [
         (rect.left(), Align2::LEFT_CENTER, "population-community"),
@@ -394,14 +395,14 @@ fn community_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationV
             egui::pos2(share_x, y),
             Align2::RIGHT_CENTER,
             crate::text::pct_text(i18n, i18n.decimal(l.share * 100.0, 1)),
-            sans_medium(size::SMALL),
+            figure(ui, sans_medium(size::SMALL)),
             color::TEXT,
         );
         p.text(
             egui::pos2(people_x, y),
             Align2::RIGHT_CENTER,
             i18n.compact(l.people as f64),
-            sans(size::SMALL),
+            figure(ui, sans(size::SMALL)),
             color::TEXT_MUTED,
         );
         let len = (bar_w * (l.share / max) as f32).max(1.0);
@@ -480,14 +481,14 @@ fn class_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationView,
             egui::pos2(share_x, y),
             Align2::RIGHT_CENTER,
             crate::text::pct_text(i18n, i18n.decimal(l.share * 100.0, 1)),
-            sans(size::SMALL),
+            figure(ui, sans(size::SMALL)),
             color::TEXT_MUTED,
         );
         p.text(
             egui::pos2(tfr_x, y),
             Align2::RIGHT_CENTER,
             i18n.decimal(l.tfr, 2),
-            sans_medium(size::SMALL),
+            figure(ui, sans_medium(size::SMALL)),
             color::TEXT,
         );
         let len = (bar_w * (l.tfr / max) as f32).max(1.0);
@@ -528,7 +529,7 @@ fn pyramid(
             egui::pos2(rect.left() + LABEL, y + ROW / 2.0),
             Align2::RIGHT_CENTER,
             label,
-            sans(size::CAPTION),
+            figure(ui, sans(size::CAPTION)),
             color::TEXT_MUTED,
         );
         let x0 = rect.left() + LABEL + space::SM;
@@ -562,7 +563,7 @@ fn pyramid(
             egui::pos2(rect.right(), y + ROW / 2.0),
             Align2::RIGHT_CENTER,
             crate::text::pct_text(i18n, i18n.decimal(n as f64 * 100.0 / total as f64, 1)),
-            sans(size::CAPTION),
+            figure(ui, sans(size::CAPTION)),
             color::TEXT_MUTED,
         );
     }
@@ -622,7 +623,8 @@ fn fertility_section(ui: &mut Ui, i18n: &I18n, part: &Part) {
         ),
     );
     let w = ui.available_width();
-    let num = 58.0;
+    // "Contribuição", the widest head, fits.
+    let num = 70.0;
     egui::Grid::new(("population-terms", part.colony))
         .num_columns(4)
         .min_col_width(num)
@@ -635,15 +637,28 @@ fn fertility_section(ui: &mut Ui, i18n: &I18n, part: &Part) {
                         .color(color::TEXT_FAINT),
                 );
             };
-            ui.allocate_ui(vec2(w - num * 3.0 - space::SM * 3.0, 0.0), |ui| {
-                head(ui, "population-term");
-            });
+            // A cell of a grid grows with its text: the terms wrap, and the numbers stay in sight.
+            let name_w = w - num * 3.0 - space::SM * 3.0;
+            let name = |ui: &mut Ui, text: RichText| {
+                let down = egui::Layout::top_down(egui::Align::LEFT);
+                ui.allocate_ui_with_layout(vec2(name_w, 0.0), down, |ui| {
+                    ui.set_width(name_w);
+                    ui.add(egui::Label::new(text).wrap());
+                });
+            };
+            name(
+                ui,
+                RichText::new(i18n.tr("population-term"))
+                    .font(sans(size::CAPTION))
+                    .color(color::TEXT_FAINT),
+            );
             head(ui, "population-value");
             head(ui, "population-weight");
             head(ui, "population-contribution");
             ui.end_row();
             for t in &part.terms {
-                ui.label(
+                name(
+                    ui,
                     RichText::new(i18n.tr(&format!("population-term-{}", t.key.replace('_', "-"))))
                         .font(sans_medium(size::SMALL))
                         .color(color::TEXT),
@@ -663,17 +678,15 @@ fn fertility_section(ui: &mut Ui, i18n: &I18n, part: &Part) {
                 ("population-term-class", "population-by-class-above"),
                 ("population-term-religion", "population-no-net-measure"),
             ] {
-                let faint = |ui: &mut Ui, s: String| {
-                    ui.label(
-                        RichText::new(s)
-                            .font(sans(size::SMALL))
-                            .color(color::TEXT_FAINT),
-                    );
+                let faint = |s: String| {
+                    RichText::new(s)
+                        .font(sans(size::SMALL))
+                        .color(color::TEXT_FAINT)
                 };
-                faint(ui, i18n.tr(key));
-                faint(ui, "—".into());
-                faint(ui, "—".into());
-                faint(ui, i18n.tr(why));
+                name(ui, faint(format!("{} ({})", i18n.tr(key), i18n.tr(why))));
+                for _ in 0..3 {
+                    ui.label(faint("—".into()));
+                }
                 ui.end_row();
             }
         });

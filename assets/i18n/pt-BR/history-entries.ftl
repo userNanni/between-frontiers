@@ -1,8 +1,8 @@
 # As entradas históricas do país (H2, regra history_entries), nas Agendas.
 
 journal-history = Trilho histórico
-journal-history-hint = O que a história fez neste país e quando. A partida só mede: nada aqui empurra o país.
-journal-history-pressure-hint = O que a história fez neste país e quando. Com a pressão histórica ligada, a entrada aberta reforça os movimentos que pedem as leis que ainda faltam: a força deles cresce em proporção à margem que já têm, e sem margem nada muda.
+journal-history-hint = As entradas dizem o que a história fez neste país e quando. A partida só mede: nada aqui empurra o país.
+journal-history-pressure-hint = A entrada aberta reforça os movimentos que pedem as leis que ainda faltam. A força deles cresce em proporção à margem que já têm.
 history-rule-on = Regra de partida: pressão histórica. As entradas, a pressão da história, o casus belli, a pressão popular por guerra, as agendas e os personagens estão ligados juntos. Só assim o século tende a seguir a história, e mesmo assim ele desvia com o que muda na partida.
 history-rule-off = Sem a regra de partida pressão histórica; ligados só: { $parts }. A história segue as causas simuladas, sem promessa de resultado histórico.
 history-rule-part-casus_belli = casus belli
@@ -12,18 +12,16 @@ history-rule-part-history_entries = entradas
 history-rule-part-history_pressure = pressão da história
 history-rule-part-history_war_push = pressão popular por guerra
 history-pressure = Pressão da história
-history-pressure-line = { $movement }: + { $share } da margem
 history-war-push = Pressão popular por guerra
 history-war-push-hint = Enquanto uma entrada aberta tem um marco de guerra que ainda não veio, o povo do país cobra essa guerra: a IA soma a pressão ao valor de uma exigência ao alvo e ao ganho de entrar numa guerra contra ele. Cresce perto da janela do marco e some quando ele vem ou a entrada fecha.
-history-war-push-line = { $by } contra { ART($against) }: + { $share } no valor da IA
-history-war-push-against-you = { $by } contra você: + { $share } no valor da IA de exigir ou de entrar em guerra
-history-war-push-own = Seu povo cobra guerra contra { ART($against) } ({ $share }); a decisão é sua
+history-war-push-line = { ART($by, caps: 1) } contra { ART($against) }
+history-war-push-against-you = { ART($by, caps: 1) } contra você
+history-war-push-own = Seu povo cobra guerra contra { ART($against) }; a decisão é sua
 history-agendas = Agendas das potências
 history-agendas-hint = Enquanto a condição de uma agenda vale, a IA do país soma o peso dela, por nome, ao valor de exigir dos alvos, ao ganho de entrar em guerra contra eles e à hostilidade com que escolhe o inimigo principal. A agenda nunca escolhe a ação: sem motivo não há exigência. Quando a condição deixa de valer, a agenda some.
 history-agenda-title = { $country }: { $name }
-history-agenda-on = Vale agora: { $weight } no valor da IA contra { ART($targets) }
-history-agenda-on-alone = Vale agora: { $weight }
-history-agenda-off = Não vale agora: a condição não se cumpre.
+history-agenda-on = vale agora
+history-agenda-off = não vale agora
 history-agenda-rearm = Também soma ao impulso de rearmar.
 history-agenda-own = É a agenda do seu país: pesa só na IA; a decisão é sua.
 history-characters = Personagens
@@ -45,13 +43,78 @@ history-character-effect-head = soma { $share } à legitimidade enquanto ocupa o
 history-character-effect-on = Efeito agora: { $effect }.
 history-character-effect-off = Efeito quando estiver no posto: { $effect }.
 history-character-effect-dead = Sem efeito: morreu. Vivo, { $effect }.
-history-entry-waiting = Janela de { $from } a { $to }; ainda não abriu.
-history-entry-open = Aberta desde { $date }; { $done } de { $total } marcos.
-history-entry-failing = A condição falha desde { $date }; com { $years } anos seguidos assim, fecha sem completar.
-history-entry-done = Concluída em { $date }: todos os marcos vieram.
-history-entry-failed = Fechou em { $date } sem completar ({ $done } de { $total } marcos).
-history-milestone-reached = { $name }: veio em { $date } (na história, { $reference })
-history-milestone-pending = { $name }: ainda não (na história, { $reference })
+
+# O trilho em linhas: situação, linha do tempo, condições e origem dos empurrões.
+history-month = { $month } { $year }
+history-how = Como funciona
+history-rule = Regra de partida
+history-rule-value-on = pressão histórica
+history-rule-value-off = sem pressão histórica
+history-state = Situação
+history-state-open = aberta
+history-state-waiting = ainda não abriu
+history-state-missed = não abriu
+history-state-done = concluída
+history-state-failed = fechou incompleta
+history-opened = Aberta em
+history-closed = Fechada em
+history-window = Janela
+history-window-value = { $from } a { $to }
+history-milestones = Marcos
+history-count = { $done } de { $total }
+history-timeline-tip = Acima da linha, os marcos na história. Abaixo, os da partida. O traço vertical é hoje; a parte grossa é a janela da entrada.
+history-dates = História: { $reference } · Partida: { $date }
+history-dates-pending = História: { $reference } · Partida: ainda não
+history-late-same = no mesmo mês
+history-late-before = { $months ->
+    [1] 1 mês antes
+   *[other] { $months } meses antes
+}
+history-late-after = { $months ->
+    [1] 1 mês depois
+   *[other] { $months } meses depois
+}
+history-late-overdue = { $months ->
+    [1] 1 mês de atraso
+   *[other] { $months } meses de atraso
+}
+history-late-came = veio
+history-late-never = não veio
+history-late-pending = ainda não
+history-conditions = Condições
+history-enter = Para abrir
+history-enter-none = Nenhuma: abre com a janela.
+history-exit = Para fechar incompleta
+history-exit-failing = Condição sem valer por
+history-exit-since = Sem valer desde
+history-exit-holding = vale hoje
+history-exit-closes = Se nada mudar, fecha em
+history-years = { $years ->
+    [1] 1 ano seguido
+   *[other] { $years } anos seguidos
+}
+history-condition-law = Lei: { $law }
+history-condition-not-law = Sem a lei: { $law }
+history-condition-movement = Apoio: { $movement }
+history-condition-unemployment = Desemprego
+history-condition-legitimacy = Legitimidade
+history-condition-dependence = Importado: { $good }
+history-condition-least = { $now } (mínimo { $at })
+history-condition-most = { $now } (máximo { $at })
+history-condition-met = cumprida
+history-condition-unmet = falta
+history-plus = + { $share }
+history-minus = − { $share }
+history-pressure-value = + { $share } da margem
+history-pressure-margin = Movimento sem margem não ganha nada.
+history-from = Vem de: { $entries }
+history-source = { $entry }: condições a { $proximity }, janela a { $window }
+history-from-milestone = Vem de { $entry }: { $milestone }
+history-war-push-weight = No valor da guerra para a IA
+history-agenda-weight = Peso na IA
+history-agenda-targets = Alvos
+history-agendas-others = Outras potências ({ $n })
+history-characters-others = De outros países ({ $n })
 
 history-entry-revisionist_rise = Ascensão revisionista
 history-entry-fascist_regime = Regime fascista

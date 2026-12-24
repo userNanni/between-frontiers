@@ -46,7 +46,7 @@ forces-by-class-here = Efetivo atual
 forces-by-class-target = Meta da lei
 forces-by-class-age = Homens por ano de idade
 forces-by-class-months = Serviço
-forces-by-class-months-value = { $months } meses
+forces-by-class-months-value = { N($months, "mês", "meses") }
 forces-by-class-there = Já está no tamanho da lei.
 forces-by-class-next = No próximo janeiro: { $next } ({ $change }); nesse passo, { $years ->
     [1] 1 janeiro
@@ -75,13 +75,13 @@ forces-ammo-available = Disponível para a frente, antes do transporte
 forces-ammo-market = O mercado entrega
 forces-ammo-left = O depósito cobre o que falta por
 forces-ammo-alone = Só com o depósito, a frente luta por
-forces-ammo-weeks = { $weeks } semanas
+forces-ammo-weeks = { N($weeks, "semana", "semanas") }
 forces-ammo-rationed = Munição racionada. Mercado e depósito cobrem { $share } do pedido, antes do transporte. Resta menos de uma semana de combate no depósito.
 forces-ammo-empty = Depósito sem munição: a frente recebe só o que o mercado entrega, { $share } do que pediu.
 forces-ammo-note = Conta no ritmo da última semana, com os convocados. Na frente, a rota ainda pode levar menos.
 forces-depot-cap = Depósito contra o teto
 forces-depot-cap-value = { $held } de { $top }
-forces-depot-cap-weeks = { $held } de { $top } semanas de combate
+forces-depot-cap-weeks = { $held } de { N($top, "semana", "semanas") } de combate
 forces-depot-cap-unused = { $held }, sem uso nas formações
 forces-depot-cap-note = No teto, o Estado para de comprar o bem para o depósito e o dinheiro fica no Tesouro. O teto acompanha as formações em pé, sem os convocados; o da munição conta também os convocados e os reservistas que uma mobilização chamaria hoje.
 forces-depot-cap-over = O que passa do teto não some: sai com o desgaste e com o uso das formações.
@@ -109,7 +109,7 @@ forces-domain-strategic = Estratégico
 journal-group-forces = Forças armadas
 journal-forces-title = Forças armadas em paz
 journal-forces-mobilizing-title = Mobilização em curso
-journal-forces-cause = O exército de paz acompanha os homens em idade de serviço e a lei de conscrição. Mobilizar chama a reserva, que se apresenta ao longo de { $weeks } semanas e sai do trabalho.
+journal-forces-cause = O exército de paz acompanha os homens em idade de serviço e a lei de conscrição. Mobilizar chama a reserva, que se apresenta ao longo de { N($weeks, "semana", "semanas") } e sai do trabalho.
 journal-force-in-service = Homens em serviço
 journal-force-reserve = Reserva ainda em casa
 journal-force-reported = Reservistas apresentados
@@ -177,7 +177,7 @@ orders-colonial-unit = { $unit } (colonial)
 orders-delivered = { $done } de { $ordered } entregues
 orders-raising = { $share } dos homens já se apresentaram; o treino vem depois
 orders-building = { $share } do equipamento construído; entram inteiros, no fim
-orders-weeks = entregue { $weeks } semanas depois da encomenda, prevista para { $month } de { $year }
+orders-weeks = entregue { N($weeks, "semana", "semanas") } depois da encomenda, prevista para { $month } de { $year }
 orders-waiting = { $count ->
     [one] Parada há { $weeks } semana
    *[other] Parada há { $weeks } semanas
@@ -221,8 +221,8 @@ orders-cost-build = Para construir, aos preços desta semana
 orders-cost-yearly = Todo ano, depois de pronta
 orders-cost-yearly-share = { $money } ({ $share } do orçamento militar)
 orders-lead = Até entrar em serviço
-orders-lead-land = { $weeks } semanas para os homens se apresentarem, depois { $training } de treino
-orders-lead-build = { $weeks } semanas no estaleiro ou na linha
+orders-lead-land = { N($weeks, "semana", "semanas") } para os homens se apresentarem, depois { $training } de treino
+orders-lead-build = { N($weeks, "semana", "semanas") } no estaleiro ou na linha
 orders-confirm = Encomenda grande: { $unit }, { $amount }. Custa { $build } para construir e { $yearly } todo ano depois.
 orders-confirm-yes = Fazer a encomenda
 orders-confirm-no = Voltar
@@ -247,6 +247,9 @@ war-since-declared-on = Declarada contra nós em { $date }, há { $count ->
    *[other] { $weeks } semanas
 }.
 war-at-stake = Em jogo
+war-ammo-rationed = Munição racionada: a frente recebe { $share } do que pede, antes do transporte.
+war-ammo-place = O depósito e as compras estão em Governo, aba Forças.
+war-ammo-place-keys = O depósito e as compras estão em Governo, aba Forças ({ $window }, depois { $tab }).
 war-support = Apoio à guerra
 war-support-soon = O apoio de cada lado, que decide a paz e a rendição, aparece depois da primeira semana de guerra.
 war-occupation = Ocupação
@@ -315,7 +318,7 @@ war-segment-density-tip = Quanto mais denso o defensor, mais devagar o atacante 
 war-segment-dug = Entrincheirado { $share }: parado há { $weeks ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
-}; cheio em { $full } semanas, quando o terreno do defensor conta em dobro.
+}; cheio em { N($full, "semana", "semanas") }, quando o terreno do defensor conta em dobro.
 war-peace = Propor paz { A($country) }…
 war-peace-note = A paz é um acordo na mesa de negociação, nas Agendas; assinado entre os líderes, a guerra acaba e a ocupação entre eles termina.
 war-support-thresholds = Na barra, o traço claro é a paz e o vermelho, o colapso. Um governo da IA abaixo de { $peace } pede a paz; abaixo de { $collapse }, entra em contagem para cair.
@@ -436,7 +439,7 @@ composition-tracks = Em lagarta
 nuclear-balance = Balanço de dissuasão
 nuclear-warheads = { $n } ogivas
 nuclear-warheads-opaque = { $n } ogivas, como você lê um arsenal que não foi testado
-nuclear-umbrella = Sob o guarda-chuva { $who }: se { $foe } atacar, a defesa por acordo os chama, e os arsenais deles contam deste lado.
+nuclear-umbrella = Sob o guarda-chuva { $who }: se { ART($foe) } { V($foe, "atacar", "atacarem") }, a defesa por acordo os chama, e os arsenais deles contam deste lado.
 nuclear-unarmed-allies = Aliados sem bomba que a mesma defesa chama: { $who }.
 nuclear-joining = Entram ao lado deste país na guerra que ele declarar contra { ART($foe) }: { $who }; os arsenais deles contam deste lado. O guarda-chuva de quem só o defende não conta no ataque.
 nuclear-unarmed-joining = Aliados sem bomba que entram no ataque: { $who }.
@@ -453,7 +456,7 @@ nuclear-reach-submarine = submarinos: { $reaching } de { $armed } armados chegam
 nuclear-reach-mobile = lançadores móveis: { $reaching } de { $armed } armados chegam
 nuclear-reach-from-home = Os bombardeiros e os mísseis saem do próprio território; o submarino, do mar.
 nuclear-reach-from-bases = Os bombardeiros e os mísseis saem do próprio território e de bases no exterior ({ $hosts }); o submarino, do mar.
-nuclear-escalation = Em { $weeks } semanas de guerra direta, { $chance } % de chance de escalar ao uso da arma. Acima de { $max } %, a IA não declara nem entra na guerra.
+nuclear-escalation = Em { N($weeks, "semana", "semanas") } de guerra direta, { $chance } % de chance de escalar ao uso da arma. Acima de { $max } %, a IA não declara nem entra na guerra.
 nuclear-mutual = Dissuasão mútua: a guerra direta fica aberta, mas carrega { $risk } % por semana de risco de escalada; a coerção não tem crédito.
 nuclear-not-mutual = A dissuasão não é mútua: o teto de cada lado está acima.
 nuclear-opacity-note = Um arsenal não testado conta { $share } % para os outros; o seu conta inteiro para você. As ogivas cabem nos lançadores (submarinos, mísseis, bombardeiros); sem lançador, não contam.
@@ -528,7 +531,7 @@ war-fleet-blockade-head = Sob nosso bloqueio: { $countries } · { $count ->
     [one] { $pairs } par cortado
    *[other] { $pairs } pares cortados
 }
-war-fleet-pair = { $a } e { $b }
+war-fleet-pair = { ART($a, caps: 1) } e { ART($b) }
 war-fleet-pair-value = { $value } por ano
 war-fleet-col-partner = Comércio com
 war-fleet-col-trade = Valor
@@ -539,11 +542,11 @@ war-fleet-pairs-more = e mais { $count ->
 war-fleet-blockade-note = O valor é o que o par trocou no último ano, nos dois sentidos, antes do corte. Pares por terra e rotas que não passam pelas zonas que você controla seguem abertos.
 # FN14: the enemy navies against the player.
 war-against-us = Frotas inimigas contra nós
-war-against-us-blockade = { $country } bloqueia a nossa porta na zona { $zone }, com { $ships } { $count ->
+war-against-us-blockade = { ART($country, caps: 1) } { V($country, "bloqueia", "bloqueiam") } a nossa porta na zona { $zone }, com { $ships } { $count ->
     [one] navio.
    *[other] navios.
 }
-war-against-us-raid = { $country } ataca o nosso comércio com submarinos na zona { $zone }, com { $ships } { $count ->
+war-against-us-raid = { ART($country, caps: 1) } { V($country, "ataca", "atacam") } o nosso comércio com submarinos na zona { $zone }, com { $ships } { $count ->
     [one] navio
    *[other] navios
 }: corta as rotas que só passam por lá. Uma escolta na zona os enfrenta.
@@ -565,7 +568,7 @@ programme-stage-science = entendida; protótipo em { $progress }
 programme-stage-prototype = protótipo; indústria em { $progress }
 programme-stage-industrial = em produção
 programme-stage-diffused = difundida
-programme-months = No ritmo do último mês, o passo em curso termina em cerca de { $months } meses.
+programme-months = No ritmo do último mês, o passo em curso termina em cerca de { N($months, "mês", "meses") }.
 programme-months-none = Sem crédito no último mês ainda, ou a cadeia já está toda em produção.
 programme-warheads = Ogivas
 programme-warheads-value = { $n } prontas, { $ordered } encomendadas
@@ -605,8 +608,8 @@ strike-confirm-line = { $n ->
 # A precipitação (N8)
 war-fallout = Precipitação nuclear
 war-fallout-basis = A produtividade que cada estado perdeu para a precipitação. A perda cai com o césio-137: metade em 30 anos.
-war-fallout-ours = { $state }: perdemos { $share } da produtividade; cai à metade em { $half } anos, abaixo de 1 % em { $year }
-war-fallout-theirs = { $state }: eles perderam { $share } da produtividade; cai à metade em { $half } anos, abaixo de 1 % em { $year }
+war-fallout-ours = { $state }: perdemos { $share } da produtividade; cai à metade em { N($half, "ano", "anos") }, abaixo de 1 % em { $year }
+war-fallout-theirs = { $state }: eles perderam { $share } da produtividade; cai à metade em { N($half, "ano", "anos") }, abaixo de 1 % em { $year }
 war-support-asked = Propôs a paz há { $weeks ->
     [1] 1 semana
    *[other] { $weeks } semanas

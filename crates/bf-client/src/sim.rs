@@ -249,7 +249,7 @@ fn figures_of(
                     r.and_then(|r| r.politics.as_deref()),
                 );
                 if let Some(r) = r {
-                    l.zones = Arc::new(crate::map::zones::read(session.world(), &r.catalogue));
+                    l.traded = Arc::new(crate::map::zones::traded(session.world(), &r.catalogue));
                 }
                 l
             })
@@ -516,6 +516,9 @@ fn history_of(
             // H8: the starting rule, from the rules in force.
             if let Some(r) = rules.as_ref() {
                 v.rule = crate::history_view::StartingRule::of(&r.switches);
+                if let (Some(p), Some(politics)) = (&r.history_pressure, &r.politics) {
+                    v.sources = crate::history_view::sources(p, politics, session.world(), date);
+                }
             }
             Arc::new(v)
         }),
@@ -807,6 +810,13 @@ fn war_of(
                         crate::nuclear_view::add_escalation(p, w, mil, e);
                     }
                 }
+                // MU1: the front's ammunition, for the warning of its rationing.
+                if let Some((mil, peace)) = &rules.war
+                    && let Some(ci) = w.countries.iter().position(|(_, c)| c.tag == v.me)
+                {
+                    v.ammunition = bf_sim::war::ammunition_reading(w, mil, peace, ci)
+                        .map(|r| crate::forces_view::AmmunitionLine::of(&r));
+                }
                 // The wars that ended since the last reading, kept to say so.
                 if let Some(l) = last.as_deref().filter(|l| l.me == v.me) {
                     let d = session.clock().date;
@@ -888,6 +898,15 @@ fn tariffs_of(
     }
 }
 
+/// 3: the months a treaty signed at the table still holds the pair after it ends; `None` with
+/// `crisis_after_peace` off or without the AI's crises.
+fn peace_cooldown(r: &bf_sim::game::Rules) -> Option<u32> {
+    r.ai_crisis
+        .as_ref()
+        .filter(|s| r.switches.crisis_after_peace && s.rules.after_peace)
+        .map(|s| s.rules.cooldown_months)
+}
+
 /// The player's agreements, read again when they changed or the year turned.
 fn agreements_of(
     session: &Session,
@@ -909,12 +928,7 @@ fn agreements_of(
             let mut v =
                 crate::agreements_view::read(w, session.player()?, year, negotiation, ai_denounce)?;
             // 3: how long a treaty signed at the table holds the pair after it ends.
-            v.peace_holds = rules
-                .as_ref()
-                .filter(|r| r.switches.crisis_after_peace)
-                .and_then(|r| r.ai_crisis.as_ref())
-                .filter(|s| s.rules.after_peace)
-                .map(|s| s.rules.cooldown_months);
+            v.peace_holds = rules.as_ref().and_then(peace_cooldown);
             // AL6: what denouncing a clause of caps by type is worth, a year of breaches.
             v.arms_value = rules
                 .as_ref()
@@ -985,6 +999,15 @@ pub struct RelationsView {
     pub orders_rule: Option<(u32, u32)>,
     /// FN8 (switch `war_memory`): what each country remembers of its wars against another.
     pub memories: Vec<bf_sim::war::memory::Memory>,
+    /// The player's country when read.
+    pub me: Option<String>,
+    /// H4: every casus belli the player holds, by target; without the switch, the breaches.
+    pub causes: Vec<(u16, crate::crisis_view::CauseLine)>,
+    /// H4: the others' grudge against each country, 0 to 1000; empty while none is kept.
+    pub grudge: Vec<u16>,
+    /// 3 (switch `crisis_after_peace`): the countries whose AI opens no crisis against the
+    /// player, with the last month it holds; `None` while the treaty is in force.
+    pub peace: Vec<(u16, Option<(i32, u8)>)>,
 }
 
 /// IA15 and FN21: one country's drive to rearm, per mille, as the AI reads it in January.
@@ -1052,6 +1075,10 @@ impl PartialEq for RelationsView {
         self.month == other.month
             && self.measures.countries == other.measures.countries
             && self.measures.pairs == other.measures.pairs
+            && self.me == other.me
+            && self.causes == other.causes
+            && self.grudge == other.grudge
+            && self.peace == other.peace
     }
 }
 
@@ -1064,7 +1091,9 @@ fn relations_of(
 ) -> Option<Arc<RelationsView>> {
     let date = session.clock().date;
     match last {
-        Some(v) if v.month == (date.year, date.month) => Some(Arc::clone(v)),
+        Some(v) if v.month == (date.year, date.month) && v.me.as_deref() == session.player() => {
+            Some(Arc::clone(v))
+        }
         _ => {
             let r = rules.as_ref()?;
             let input = extras.relations.as_deref()?;
@@ -1140,6 +1169,17 @@ fn relations_of(
                 weights: setup.rules.weights,
                 grievances: session.world().grievance.pairs.clone(),
                 memories: session.world().war_memory.pairs.clone(),
+                me: session.player().map(str::to_owned),
+                causes: session.player().map_or_else(Vec::new, |me| {
+                    crate::crisis_view::causes(session.world(), r.casus_belli.as_deref(), date, me)
+                }),
+                grudge: session.world().casus_belli.grudge.clone(),
+                peace: match (session.player(), peace_cooldown(r)) {
+                    (Some(me), Some(months)) => {
+                        crate::agreements_view::held_pairs(session.world(), me, date, months)
+                    }
+                    _ => Vec::new(),
+                },
                 grievance_decay: r.grievance.as_ref().map(|g| g.decay),
                 sunk: match (
                     r.grievance.as_ref().and_then(|g| g.sunk.as_ref()),
@@ -1311,7 +1351,20 @@ fn draft_of(
         target,
         demand,
     )
-    .map(Arc::new)
+    .map(|mut w| {
+        if w.source.is_some() {
+            let world = session.world();
+            let me = session.player().unwrap_or_default();
+            let date = session.clock().date;
+            let to = world.countries.iter().position(|(_, c)| c.tag == *target);
+            w.causes = crate::crisis_view::causes(world, r.casus_belli.as_deref(), date, me)
+                .into_iter()
+                .filter(|(t, _)| Some(usize::from(*t)) == to)
+                .map(|(_, c)| c)
+                .collect();
+        }
+        Arc::new(w)
+    })
 }
 
 /// The influence around the lens's country: the player's own view when it is the player.

@@ -9,7 +9,7 @@ muda: cada ponto é o mesmo snapshot do `world.lss`, gravado como arquivo a mais
 
 ```
 saves/<campanha>/
-  campaign.ron        nome, país, data do jogo, quando foi jogada
+  campaign.ron        nome, país, data do jogo, quando foi jogada, regra de partida escolhida
   world.lss           estado atual (o que "Carregar" abre)
   points/
     <id>.lss          snapshot do ponto, igual ao world.lss
