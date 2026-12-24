@@ -349,6 +349,10 @@ pub struct GameWorld {
     /// `demography::LIFE_WHOLE`ths (switch `life_start_1925`); empty while it is off.
     #[serde(default)]
     pub life_start: Vec<i32>,
+    /// The productivity of industry and of services in each state (`econ::sectors`, switch
+    /// `trades_by_census`); empty while it is off. Written with the economy (`ECON`).
+    #[serde(default)]
+    pub sectors: crate::econ::sectors::Sectors,
 }
 
 impl HashState for GameWorld {
@@ -612,6 +616,11 @@ impl HashState for GameWorld {
             h.section("life_start");
             self.life_start.hash_state(h);
         }
+        // Worlds whose industry and services share one productivity keep their hash.
+        if !self.sectors.is_empty() {
+            h.section("sectors");
+            self.sectors.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -749,6 +758,7 @@ impl GameWorld {
             tractors: Default::default(),
             delegation: Default::default(),
             life_start: Default::default(),
+            sectors: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -2743,6 +2753,11 @@ pub struct Switches {
     /// against the land's pay, as in the US states from 1920 to 1959. The US start with 7.4 % of
     /// theirs. Off: every farm that would earn a tenth more takes one as soon as the fund pays.
     pub tractor_pace_by_gain: bool,
+    /// IS1 (`econ::setup`, `econ::sectors`, docs/land-people.pt-BR.md, "A fábrica e o serviço de
+    /// 1925 pelo censo (IS1)"): in 1925 industry and services have each a productivity of their
+    /// own, the one that employs the share of the workers the census gives them. The same goods
+    /// come from more or fewer hands. New games only. Off: one productivity for both.
+    pub trades_by_census: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -3653,6 +3668,7 @@ impl Switches {
         "hand_farms_last",
         "first_levels_by_remainder",
         "tractor_pace_by_gain",
+        "trades_by_census",
         "farm_wage_picks_method",
         "lost_territory",
         "market_orders_trade",
@@ -3812,6 +3828,7 @@ impl Switches {
             "hand_farms_last" => self.hand_farms_last = true,
             "first_levels_by_remainder" => self.first_levels_by_remainder = true,
             "tractor_pace_by_gain" => self.tractor_pace_by_gain = true,
+            "trades_by_census" => self.trades_by_census = true,
             "farm_wage_picks_method" => self.farm_wage_picks_method = true,
             "own_plot_is_work" => self.own_plot_is_work = true,
             "seed_state_budget" => self.seed_state_budget = true,

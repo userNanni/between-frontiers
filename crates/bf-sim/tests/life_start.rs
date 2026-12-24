@@ -109,7 +109,8 @@ fn a_save_keeps_the_life_of_1925() {
     let w = s.world().clone();
     let now = encode_world(&w, None).unwrap();
     let mut b = now.clone();
-    assert_eq!(b.pop(), Some(0));
+    // The empty productivity of industry and of services (107) and life of 1925 (103).
+    assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 2]);
     let v = WORLD_MAGIC.len();
     b[v..v + 4].copy_from_slice(&102u32.to_le_bytes());
     // The caches of a world in play are not saved, so the bytes are compared.

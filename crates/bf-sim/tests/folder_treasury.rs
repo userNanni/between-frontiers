@@ -397,17 +397,17 @@ fn a_cap_and_purchases_fixed_before_this_folder_are_the_players() {
     let ci = index(&w, TAG);
     assert!(w.delegation.country.is_some(), "the folders are open");
     let both = [Lever::DeficitCap, Lever::Purchases];
-    for version in [105, 106] {
+    for version in [105, 106, 107] {
         let back = from_save_of(&w, version);
         assert!(both.iter().all(|l| !taken(&back, ci, *l)), "nothing fixed");
     }
-    // As version 106 left them: fixed, and nobody marked.
+    // As version 107 left them: fixed, and nobody marked.
     w.levers.set(&mut w.econ.markets, ci, |l| {
         l.deficit_cap = Some(30);
         l.purchases = Some(800);
     });
     assert!(both.iter().all(|l| !taken(&w, ci, *l)));
-    for version in [105, 106] {
+    for version in [105, 106, 107] {
         let mut back = from_save_of(&w, version);
         assert!(both.iter().all(|l| taken(&back, ci, *l)), "save {version}");
         // The folder leaves them there, in war too.

@@ -413,6 +413,10 @@
     // farms of the four tractor crops cross to it by the year and by the price of the machine
     // against the land's pay; the US start with 7.4 %. Off: as soon as it pays.
     tractor_pace_by_gain: false,
+    // IS1 (`econ::setup`, `econ::sectors`, docs/land-people.pt-BR.md): in 1925 industry and
+    // services have each the productivity that employs the census's share of the workers
+    // (population.ron). Changes the map of 1925. Off: one productivity for both.
+    trades_by_census: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
