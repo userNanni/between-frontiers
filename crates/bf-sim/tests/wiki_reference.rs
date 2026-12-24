@@ -881,6 +881,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na guerra que o país declara, ou na crise em que exige, a bomba do aliado que só o defende não conta no equilíbrio; contam os aliados que entram no ataque. O guarda-chuva vale para quem é atacado.",
     ),
     (
+        "unemployment_law_apart",
+        "O seguro-desemprego vira um grupo de leis próprio, separado da previdência, que fica só com a aposentadoria. Cada país começa com a lei que tinha em 1925, e um movimento próprio pede o seguro obrigatório. O auxílio ainda não é pago a ninguém: por enquanto só a política muda.",
+    ),
+    (
         "union_services",
         "Em uma união aduaneira, serviços e finanças também se negociam entre os países.",
     ),

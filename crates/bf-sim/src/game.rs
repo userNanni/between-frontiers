@@ -1226,6 +1226,11 @@ pub enum GameCommand {
     /// The folders look at the player's country before its first order (`delegation::open`). The
     /// session logs it ahead of that order, with `Switches::folder_delegation` on; no screen does.
     OpenFolders,
+    /// The folders look at a country nobody played until now, with every lever delegated
+    /// (`delegation::open_delegated`). The session logs it right after the `ChoosePlayer` or
+    /// `SwitchCountry` that gave the campaign its first player, with `Switches::folder_delegation`
+    /// on, and refuses it otherwise; no screen does.
+    OpenFoldersDelegated,
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1414,6 +1419,7 @@ impl Command<GameWorld> for GameCommand {
                 crate::delegation::refuse(world, ci, *act);
             }
             GameCommand::OpenFolders => crate::delegation::open(world),
+            GameCommand::OpenFoldersDelegated => crate::delegation::open_delegated(world),
             GameCommand::SetScorchedEarth { tag, enemy, on } => {
                 let find = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
                 if let (Some(c), Some(e)) = (find(tag), find(enemy))
@@ -2471,6 +2477,13 @@ pub struct Switches {
     /// group, its laws and the movement leave the catalogue) and with the rules. Off: main's
     /// politics.
     pub banking_law: bool,
+    /// PV1, the unemployment law apart (`data/politics/laws.ron`, group
+    /// `unemployment_insurance`): what the jobless are paid leaves social insurance, which keeps
+    /// the pension, for a group of laws and a movement of its own. Each country starts with its
+    /// law of 1925. Nobody is paid yet, as without it: only the movements read the benefit. Read
+    /// at load (the group, its laws and the movement leave the catalogue). A save of before takes
+    /// the law its social insurance gave (`PoliticsState::fit`). Off: main's politics.
+    pub unemployment_law_apart: bool,
     /// AL10, the breach abroad (`war::arms::AbroadRules`, the owner's AL10): with `arms_secret`,
     /// a country keeps its secret breach on the territory of a partner that gives it a military
     /// cooperation clause (`ArmsAbroad`), out of the sight of the agreement's parties: the
@@ -3678,6 +3691,7 @@ impl Switches {
         "trade_gross",
         "treaties_in_force",
         "umbrella_direction",
+        "unemployment_law_apart",
         "union_services",
         "wage_by_scarcity",
         "war",
@@ -3716,6 +3730,7 @@ impl Switches {
             "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
             "banking_law" => self.banking_law = true,
+            "unemployment_law_apart" => self.unemployment_law_apart = true,
             "arms_by_type" => self.arms_by_type = true,
             "arms_secret" => self.arms_secret = true,
             "army_transport" => self.army_transport = true,
@@ -4794,12 +4809,30 @@ impl Session {
                 }
                 self.players.insert(issuer, tag.clone());
             }
+            // The world does not know the switch: this is where it is refused.
+            GameCommand::OpenFoldersDelegated
+                if !self.folders || !crate::delegation::unopened(self.sim.world()) =>
+            {
+                return;
+            }
             _ => {}
         }
-        if self.folders && crate::delegation::unopened(self.sim.world()) {
+        // Until its first player, the AI set every lever of the country taken.
+        let first_player = self.world().player.is_none()
+            && matches!(
+                command,
+                GameCommand::ChoosePlayer { .. } | GameCommand::SwitchCountry { .. }
+            );
+        if self.folders
+            && crate::delegation::unopened(self.sim.world())
+            && !matches!(command, GameCommand::OpenFoldersDelegated)
+        {
             self.sim.submit(issuer, GameCommand::OpenFolders);
         }
         self.sim.submit(issuer, command);
+        if self.folders && first_player {
+            self.sim.submit(issuer, GameCommand::OpenFoldersDelegated);
+        }
         // A decision holds at once, even paused (`Simulation::apply_due`): the world after the
         // next tick is the same, and the screens show it now. With more than one issuer the
         // commands wait for their tick, so that each tick applies them in key order.

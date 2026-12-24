@@ -327,27 +327,50 @@ pub const EFFECTS: [EffectKind; 43] = [
 /// The law group of the banking laws (C3a, `Switches::banking_law`).
 pub const BANKING_GROUP: &str = "banking";
 
+/// The law group of social insurance: old age, and the jobless too without
+/// `Switches::unemployment_law_apart`.
+pub const SOCIAL_GROUP: &str = "social_insurance";
+
+/// The law group of the unemployment laws (PV1, `Switches::unemployment_law_apart`).
+pub const UNEMPLOYMENT_GROUP: &str = "unemployment_insurance";
+
+/// What the jobless are paid, the effect the unemployment laws take from social insurance (PV1).
+const UNEMPLOYMENT_BENEFIT: &str = "unemployment_benefit";
+
 /// The catalogue as the switches leave it, before [`Politics::build`]: without `banking_law` the
-/// banking group, its laws and the movements for them leave (C3a); without `anti_war` the
-/// movement against the war. Off, the catalogue is main's.
+/// banking group, its laws and the movements for them leave (C3a); without
+/// `unemployment_law_apart` those of unemployment leave, and with it social insurance no longer
+/// pays the jobless (PV1); without `anti_war` the movement against the war leaves. Off, the
+/// catalogue is main's.
 pub fn switched_catalogue(
     laws: &mut LawsFile,
     movements: &mut MovementsFile,
     banking_law: bool,
+    unemployment_law_apart: bool,
     anti_war: bool,
 ) {
-    if !banking_law {
+    let mut drop_group = |group: &str| {
         let gone: Vec<String> = laws
             .laws
             .iter()
-            .filter(|l| l.group == BANKING_GROUP)
+            .filter(|l| l.group == group)
             .map(|l| l.key.clone())
             .collect();
-        laws.groups.retain(|g| g.key != BANKING_GROUP);
-        laws.laws.retain(|l| l.group != BANKING_GROUP);
+        laws.groups.retain(|g| g.key != group);
+        laws.laws.retain(|l| l.group != group);
         movements
             .movements
             .retain(|m| !matches!(&m.goal, Goal::Law(l) if gone.contains(l)));
+    };
+    if !banking_law {
+        drop_group(BANKING_GROUP);
+    }
+    if unemployment_law_apart {
+        for l in laws.laws.iter_mut().filter(|l| l.group == SOCIAL_GROUP) {
+            l.effects.retain(|(e, _)| e != UNEMPLOYMENT_BENEFIT);
+        }
+    } else {
+        drop_group(UNEMPLOYMENT_GROUP);
     }
     if !anti_war {
         movements.movements.retain(|d| d.goal != Goal::Peace);
@@ -626,6 +649,10 @@ pub struct ScenarioLawsFile {
     /// Law sets shared by several countries; a country overrides group by group.
     pub templates: Vec<LawTemplate>,
     pub countries: Vec<CountryLaws>,
+    /// Laws of a group that a switch adds to the catalogue (PV1): read only while the group is
+    /// in it, over the group's first law, which the countries not named here hold.
+    #[serde(default)]
+    pub added: Vec<AddedLaw>,
     /// Dated law changes after the start, as reference for calibration and for the AI. Nothing
     /// fires them.
     #[serde(default)]
@@ -650,6 +677,14 @@ pub struct CountryLaws {
     #[serde(default)]
     pub targets: Vec<(String, Vec<String>)>,
     /// The acts and constitutions behind the choice.
+    pub source: String,
+}
+
+/// The law of one country in a group a switch adds: see [`ScenarioLawsFile::added`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AddedLaw {
+    pub tag: String,
+    pub law: String,
     pub source: String,
 }
 
@@ -1329,6 +1364,14 @@ impl Politics {
                 return Err(PoliticsError::UnknownTag(c.tag.clone()));
             }
         }
+        for a in &file.added {
+            if !countries.iter().any(|d| d.tag == a.tag) {
+                return Err(PoliticsError::UnknownTag(a.tag.clone()));
+            }
+            if a.source.trim().is_empty() {
+                return Err(PoliticsError::NoSource(format!("{} {}", a.tag, a.law)));
+            }
+        }
         let mut laws = Vec::with_capacity(countries.len());
         let mut targets = Vec::with_capacity(countries.len());
         for d in countries {
@@ -1368,6 +1411,18 @@ impl Politics {
                 && set[g].is_none()
             {
                 set[g] = Some(lookup(&c.tag, &d.government)? as u16);
+            }
+            // The laws of the groups a switch added, while it is on.
+            for a in file.added.iter().filter(|a| a.tag == c.tag) {
+                if let Some(l) = self.law(&a.law) {
+                    let g = usize::from(self.laws[l].group);
+                    if set[g].replace(l as u16).is_some() {
+                        return Err(PoliticsError::LawTwice {
+                            owner: c.tag.clone(),
+                            group: self.groups[g].key.clone(),
+                        });
+                    }
+                }
             }
             // A group added after the scenario: its first law where the scenario names none.
             for (g, group) in self.groups.iter().enumerate() {

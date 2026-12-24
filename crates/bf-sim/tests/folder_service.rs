@@ -255,8 +255,9 @@ fn months_set_before_the_folders_first_week_stay() {
     s.submit(GameCommand::ChoosePlayer { tag: tag.into() });
     let ci = index(s.world(), tag);
     assert_eq!(months(s.world(), ci), 18);
-    // In pause, before the first Tuesday the folders look at the country.
-    assert_eq!(s.world().delegation.country, None);
+    // In pause, before the first Tuesday: the choice of the country opened the folders.
+    assert_eq!(s.world().delegation.country.map(usize::from), Some(ci));
+    assert!(!taken(s.world(), ci, lever));
     s.submit(GameCommand::SetServiceMonths {
         tag: tag.into(),
         months: 12,
@@ -281,6 +282,36 @@ fn months_set_before_the_folders_first_week_stay() {
     assert!(months(&free, ci) > 12);
     run(&rise, &mut w);
     assert_eq!(months(&w, ci), 12);
+}
+
+/// A save with a player from before the folders: what is fixed in it is the player's, and the first
+/// order opens the folders that way (`OpenFolders`), not all delegated.
+#[test]
+fn a_save_played_without_the_folders_keeps_what_the_player_fixed() {
+    let tag = "FRA";
+    let d = data();
+    let start = Date::new(1925, 1, 1);
+    let rules = d.rules_with(switches(false));
+    let mut s = Session::new(d.new_world(), 1925, start, 2, Some(rules));
+    s.submit(GameCommand::ChoosePlayer { tag: tag.into() });
+    s.submit(GameCommand::SetStatePurchases {
+        tag: tag.into(),
+        goods: None,
+        military: Some(300),
+    });
+    s.sim.run_until(Date::new(1925, 2, 1));
+    let bytes = s.save("test", "before the folders").unwrap();
+    let rules = d.rules_with(switches(true));
+    let mut s = Session::load(&bytes, 2, Some(rules)).unwrap();
+    let ci = index(s.world(), tag);
+    assert_eq!(s.world().delegation.country, None);
+    s.submit(GameCommand::SetServiceMonths {
+        tag: tag.into(),
+        months: 12,
+    });
+    let own = &s.world().delegation.taken;
+    assert_eq!(*own, vec![Lever::MilitaryShare, Lever::ServiceMonths]);
+    assert_eq!(s.world().levers.of(ci).military, Some(300));
 }
 
 /// The reserve by cohort is made on the first Monday. Before it there are no months to set and the

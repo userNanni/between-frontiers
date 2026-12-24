@@ -50,6 +50,11 @@
         // catalogue). Last, so the other groups keep their places; every country of 1925 holds
         // its first law (no country insured deposits before the US FDIC of 1933). ----
         (key: "banking", category: "economy", first_by_default: true),
+        // ---- Unemployment (PV1, switch `unemployment_law_apart`; without it the group, its laws
+        // and its movement leave the catalogue and `social_insurance` pays the jobless). After
+        // the others for the same reason; the laws of 1925 are in `added` of the scenario's
+        // laws.ron. ----
+        (key: "unemployment_insurance", category: "labour", first_by_default: true),
     ],
     laws: [
         // ---- taxation: who can be taxed how much. The caps bound the budget's class rates
@@ -381,5 +386,22 @@
         // ends. ----
         (key: "uninsured_deposits", group: "banking", effects: []),
         (key: "deposit_insurance", group: "banking", effects: [("deposit_insurance", 1000)]),
+
+        // ---- unemployment_insurance (PV1, switch `unemployment_law_apart`): what the jobless
+        // are paid. The values are those of the social_insurance laws, which lose the effect
+        // with the switch. ----
+        (key: "no_unemployment_pay", group: "unemployment_insurance", effects: []),
+        (key: "unemployment_relief", group: "unemployment_insurance", effects: [
+            // Relief from public money, with a test of need and no right from contributions.
+            ("unemployment_benefit", 30),
+        ]),
+        (key: "voluntary_funds", group: "unemployment_insurance", effects: [
+            // Funds of the unions or the towns, joined by choice and subsidized by the state.
+            ("unemployment_benefit", 100),
+        ]),
+        (key: "compulsory_insurance", group: "unemployment_insurance", effects: [
+            // Contributory insurance the law makes wage earners join.
+            ("unemployment_benefit", 400),
+        ]),
     ],
 )

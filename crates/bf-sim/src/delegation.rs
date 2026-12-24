@@ -317,6 +317,18 @@ pub fn open(world: &mut GameWorld) {
     }
 }
 
+/// The player took a country nobody played ([`GameCommand::OpenFoldersDelegated`]): whatever its
+/// levers hold the AI set, so all are delegated. Nothing once the folders are open.
+///
+/// [`GameCommand::OpenFoldersDelegated`]: crate::game::GameCommand::OpenFoldersDelegated
+pub fn open_delegated(world: &mut GameWorld) {
+    if unopened(world)
+        && let Some(Ok(c)) = player(world).map(u16::try_from)
+    {
+        world.delegation = Delegation::of(c);
+    }
+}
+
 /// The player moved to country `ci`, whose levers the AI had until now: all delegated.
 pub fn moved_to(world: &mut GameWorld, ci: usize) {
     if world.delegation.country.is_some()
