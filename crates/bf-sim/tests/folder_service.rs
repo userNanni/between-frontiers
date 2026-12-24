@@ -48,6 +48,9 @@ fn year(tag: &str) -> GameWorld {
         })
         .clone();
     order(&mut w, GameCommand::ChoosePlayer { tag: tag.into() });
+    // What `Session::submit` sends before a player's first order; here the orders go straight to
+    // the world.
+    order(&mut w, GameCommand::OpenFolders);
     w
 }
 
@@ -232,22 +235,32 @@ fn without_the_folders_the_player_is_left_alone() {
     }
 }
 
-#[test]
-fn months_set_on_the_first_day_stay() {
-    let tag = "FRA";
+/// A session with the folders on, before any player.
+fn session() -> Session {
     let d = data();
-    let start = Date::new(1925, 1, 1);
     let rules = d.rules_with(switches(true));
-    let mut s = Session::new(d.new_world(), 1925, start, 2, Some(rules));
+    Session::new(d.new_world(), 1925, Date::new(1925, 1, 1), 2, Some(rules))
+}
+
+#[test]
+fn months_set_before_the_folders_first_week_stay() {
+    let tag = "FRA";
+    let lever = Lever::ServiceMonths;
+    let mut s = session();
+    s.sim.run_until(Date::new(1925, 2, 1));
     s.submit(GameCommand::ChoosePlayer { tag: tag.into() });
-    // In pause, before the folders' first Tuesday.
+    let ci = index(s.world(), tag);
+    assert_eq!(months(s.world(), ci), 18);
+    // In pause, before the first Tuesday the folders look at the country.
+    assert_eq!(s.world().delegation.country, None);
     s.submit(GameCommand::SetServiceMonths {
         tag: tag.into(),
         months: 12,
     });
-    let ci = index(s.world(), tag);
-    assert!(taken(s.world(), ci, Lever::ServiceMonths));
-    s.sim.run_until(Date::new(1925, 1, 20));
+    assert_eq!(months(s.world(), ci), 12);
+    assert!(taken(s.world(), ci, lever));
+    s.sim.run_until(Date::new(1925, 2, 20));
+    assert!(taken(s.world(), ci, lever));
     let mut w = s.world().clone();
     at_war(&mut w, tag, "GER");
     // A January that would raise them.
@@ -264,4 +277,23 @@ fn months_set_on_the_first_day_stay() {
     assert!(months(&free, ci) > 12);
     run(&rise, &mut w);
     assert_eq!(months(&w, ci), 12);
+}
+
+/// The reserve by cohort is made on the first Monday. Before it there are no months to set and the
+/// screens do not offer them: an order then changes nothing, and does not take the lever either.
+#[test]
+fn months_ordered_before_there_is_a_reserve_take_nothing() {
+    let tag = "FRA";
+    let mut s = session();
+    s.submit(GameCommand::ChoosePlayer { tag: tag.into() });
+    let ci = index(s.world(), tag);
+    assert!(s.world().war.reserve.is_empty());
+    s.submit(GameCommand::SetServiceMonths {
+        tag: tag.into(),
+        months: 12,
+    });
+    assert!(!taken(s.world(), ci, Lever::ServiceMonths));
+    s.sim.run_until(Date::new(1925, 1, 20));
+    assert_eq!(months(s.world(), ci), 18);
+    assert!(!taken(s.world(), ci, Lever::ServiceMonths));
 }

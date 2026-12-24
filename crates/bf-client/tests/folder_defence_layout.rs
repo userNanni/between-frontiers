@@ -201,7 +201,7 @@ fn a_nuclear_programme_and_a_law_are_signed_or_refused_in_the_agendas() {
         (
             "pt-BR",
             "Mudar a lei de serviço militar: Serviço seletivo",
-            ["43 % do máximo", "por sorteio", "Pasta da Defesa"],
+            ["43\u{a0}% do máximo", "por sorteio", "Pasta da Defesa"],
             "Recusar",
         ),
         (

@@ -139,7 +139,9 @@ Três, no fim do `GameCommand`:
 
 Há ainda um da sessão, `OpenFolders`: com a chave ligada, ela o grava antes da primeira ordem da
 campanha. As pastas olham para o país às terças; sem ele, a alavanca mexida em pausa no primeiro dia
-não ficava marcada como do jogador, e a pasta a mudava em janeiro.
+não ficava marcada como do jogador, e a pasta a mudava em janeiro. Os meses de serviço são a exceção:
+a reserva por classe nasce na primeira segunda-feira da campanha, e antes dela não há meses a fixar
+nem tela que os ofereça.
 
 Os comandos de hoje continuam e, com a chave ligada, também marcam a alavanca como assumida. `None`
 passa a valer o mesmo que `ReturnLever`. Assim, os saves com histórico de comandos continuam lendo.
