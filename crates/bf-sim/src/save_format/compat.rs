@@ -9683,8 +9683,8 @@ pub struct V100 {
     tractors: crate::econ::tractor::Tractors,
 }
 
-/// 100 → 102: before the folders of the government (`GameWorld::delegation`).
-pub fn v100_to_v102(w: V100) -> GameWorld {
+/// 100 → 101: before the folders of the government (`GameWorld::delegation`).
+pub fn v100_to_v101(w: V100) -> GameWorld {
     GameWorld {
         scenario: w.scenario,
         player: w.player,

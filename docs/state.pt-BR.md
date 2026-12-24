@@ -238,7 +238,7 @@ o valor real da dívida, os juros e o crédito.
   valor fixado quer dizer alavanca assumida.
 - **A pasta do Comércio** (mesma chave): a tarifa por bem segue a mesma ideia. Os pontos por parceiro
   são movidos pela regra da IA (`ai_economic_pressure`) no país do jogador, e quem os assumiu fica em
-  `GameWorld::delegation` (save 102), com as últimas mudanças, seus motivos e os atos propostos
+  `GameWorld::delegation` (save 101), com as últimas mudanças, seus motivos e os atos propostos
   (embargo, fim do embargo, desvalorização). `TakeLever` assume, `RefuseOffer` recusa.
 - **Quem compra os títulos**, na ordem: (1) poupança doméstica, 0,5 % por semana da poupança das
   famílias acima de 26 semanas de renda e 0,5 % do fundo de investimento, vezes a profundidade do

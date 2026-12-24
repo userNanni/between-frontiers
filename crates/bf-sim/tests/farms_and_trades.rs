@@ -94,7 +94,7 @@ fn the_catalogue_changes_only_under_its_switch() {
 /// waits for the years, nobody is counted as laid off and no share has a price or mood and no rounding, ended claim, tension, rearmament, land's pay, training, rivalry or custom is kept, so the save's last
 /// fields are empty: a save of version 82, 83, 84, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99 or 100, which lacks some of them, opens as the same world.
 #[test]
-fn saves_of_82_to_100_open_in_102() {
+fn saves_of_82_to_100_open_in_101() {
     let w = data("").new_world();
     assert!(w.farms.is_empty() && w.switching.is_empty() && w.livelihood.is_empty());
     assert!(w.farm_pay.is_empty());

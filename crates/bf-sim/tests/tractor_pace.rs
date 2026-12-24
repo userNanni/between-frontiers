@@ -167,7 +167,7 @@ fn a_save_keeps_the_quotas() {
     let w = run("", Date::new(1925, 1, 9));
     assert!(w.tractors.is_empty());
     let mut b = encode_world(&w, None).unwrap();
-    // The field, and the folders of the government after it (102, five bytes).
+    // The field, and the folders of the government after it (101, five bytes).
     for _ in 0..6 {
         assert_eq!(b.pop(), Some(0));
     }
