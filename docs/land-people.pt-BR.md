@@ -308,9 +308,27 @@ Chave `temperate_orchards`, desligada (`econ::setup`). Muda o mapa de 1925 e só
 - **A chave segue desligada: um item reprovou.** O comércio de fruta chega perto do de 1925 (as tabelas do USDA somam
   1,4, só com maçã, laranja e limão), mas Honduras fica com 24 % da produção (0,205 → 0,050) e Costa Rica com 41 %
   (0,094 → 0,039). **Perda aceita pelo dono na BN1 em 2026-12-24:** é o comércio de banana, uma dependência anotada, não
-  uma meta. O critério não mudou. A Jamaica também perde, pela conta; ela está no mercado britânico e a produção dela não
-  foi medida à parte.
-- **Falta medir:** 101 anos com a chave ligada, 4 pares.
+  uma meta. O critério não mudou. A Jamaica está no mercado britânico, e a produção dela não foi medida à parte.
+- **Medido em 101 anos (`rd1`, 4 pares com o mesmo empurrão): passa.** A diferença de 2025 cabe no ruído. O limite sai do
+  desvio entre 8 rodadas sem a chave.
+
+| Mundo em 2025, com a chave menos sem | Os quatro pares | Limite de um par | Média | Limite da média |
+|---|---|---|---|---|
+| População, % | −0,3 · −0,2 · +0,3 · +0,5 | 1,1 | +0,1 | 0,6 |
+| PIB, % | −0,8 · −0,7 · −0,8 · +0,4 | 1,8 | −0,5 | 0,9 |
+
+- **Quem ganha e quem perde (fora do critério, olhado depois).** PIB, média dos 4 pares, em %; entre parênteses, o limite
+  do ruído. Honduras e Costa Rica começam mais pobres e, em 2025, a diferença se perde no ruído. A Índia fica cerca de
+  2 % abaixo até o fim. A Alemanha e a França ficam acima em 1960.
+
+| | 1930 | 1960 | 2025 |
+|---|---|---|---|
+| Honduras | −4,5 (0,7) | +10,9 (6,3) | +19,2 (33,4) |
+| Costa Rica | −4,4 (0,9) | −4,3 (10,1) | −12,2 (65,4) |
+| Índia | −0,6 (0,1) | −2,0 (0,8) | −2,1 (1,1) |
+| Alemanha | +0,6 (0,3) | +4,4 (1,4) | +2,1 (2,2) |
+| França | +0,4 (0,5) | +2,7 (1,4) | +0,7 (4,6) |
+
 - **O consumo de casa não muda.** A Índia deixa de vender 6,8 milhões de toneladas e produz 7,0 a menos; os Estados
   Unidos, 4,9 e 4,8.
 
