@@ -622,9 +622,9 @@ do país passam ao trator por mês.
 - A cota (`econ/quota.rs`) guarda o que não foi usado por até doze meses, ou até completar o primeiro nível, porque cada
   estado olha o método uma vez por ano. Outro tipo de prédio pode usar a mesma cota.
 
-**Reprovou no critério escrito antes, e entra assim mesmo, desligada.** Falham a Europa de 1960 (pouco trator), os EUA de 1930
-e 1940 (trator demais, porque o salário do campo sobe) e o Japão; o PIB do mundo de 1950 cai 5 a 5,8 %. As tabelas estão
-abaixo. A medida é sobre o pacote do campo, que não está ligado; **sobre o `rd1` puro ela ainda não foi medida**.
+**Reprovou no critério escrito antes, e entra assim mesmo, desligada.** Foi medida duas vezes, sobre o pacote do campo e sobre
+o `rd1` puro, e nas duas sobra trator nos EUA de 1940 e no Japão e falta na França de 1960. No `rd1` puro o PIB do mundo não
+muda; sobre o pacote, cai 5 a 5,8 % em 1950. As tabelas estão abaixo.
 
 O método que o governo fixa não gasta cota, e a obra que ele pede sem fixar método começa à mão. Voltar ao animal é livre.
 
@@ -682,8 +682,30 @@ preço/salário medida na versão com o erro. Mesma base, 3 pares de 36 anos; pr
 O PIB do mundo de 1950 fica 5,0 a 5,8 % menor que sem regra. A previsão listou que os EUA (1930 e 1940), o Japão e a Índia
 reprovariam. **Deixou de listar a Europa de 1960**, que a própria tabela dela já mostrava abaixo do piso.
 
-O excesso dos EUA em 1940 vem da razão preço/salário, que cai à metade porque o salário do campo sobe. O atraso da Europa é da
+No pacote, o excesso dos EUA em 1940 vem da razão preço/salário, que cai à metade porque o salário do campo sobe. O atraso da Europa é da
 própria equação, que é americana.
+
+**A regra de hoje sobre o `rd1` puro** (2026-12-23): `rd1` contra `rd1` + `tractor_pace_by_gain`, 3 pares de 36 anos, mesmo
+critério. **Também reprova.** Menor e maior das três rodadas, % com trator:
+
+| | critério | `rd1` | com a regra | |
+|---|---|---|---|---|
+| EUA, estados próprios, 1930 | 13,5 ± 8 | 27–33 | 16,6–16,9 | passa |
+| 1940 | 23,1 ± 8 | 100 | 37,2–38,3 | **não** |
+| 1950 | 46,9 ± 8 | 100 | 46,7–46,8 | passa |
+| 1959 | 72,3 ± 8 | 100 | 76,2–76,7 | passa |
+| Índia, 1940 e 1950 | até 2 e 5 | 100 e 100 | 2,5–2,6 e 4,0 | **não** em 1940 |
+| China, 1940 e 1950 | até 2 e 5 | 100 e 100 | 2,7–2,8 e 4,8–4,9 | **não** em 1940 |
+| Japão, 1940 e 1950 | até 2 e 5 | 100 e 100 | 8,7–8,8 e 12,1–12,3 | **não** |
+| França, 1950 e 1960 | 5–20 e 35–80 | 100 e 100 | 8,3–8,6 e 21–23 | **não** em 1960 |
+| Alemanha, 1950 e 1960 | 5–20 e 35–80 | 100 e 100 | 23,5–23,8 e 53–54 | **não** em 1950 |
+| Camponeses empregados, 1926 a 1931, França | −10 a −3 % | +7 a +9 % | +18 a +20 % | **não** |
+| Alemanha | −8 a −1 % | −58 a −47 % | +7 a +10 % | **não** |
+| Comida das quatro lavouras, 1940 e 1950 | não cai mais de 5 % | – | +10 a +11 e +9 % | passa |
+
+A população do mundo sobe 0,4 % em 1940 e 0,6 % em 1950. O PIB do mundo fica igual: 0,0 a +0,3 % em 1940 e −0,4 a 0,0 % em
+1950. Por país, mediana em 1950: Reino Unido −4,2 %, Japão −2,0 %, Estados Unidos −1,1 %, China +1,8 %, Brasil +3,2 %. A
+previsão, escrita antes, era de queda de 2 a 8 % no PIB do mundo: **errou**, e a causa não foi medida.
 
 ## Fontes e direitos
 
