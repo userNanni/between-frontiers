@@ -68,8 +68,12 @@ fn letter(lever: Lever) -> (char, &'static str) {
 fn folder_of(lever: Lever) -> &'static str {
     match lever {
         Lever::GoodsTariffs | Lever::PartnerTariffs => "folder-trade",
-        Lever::MilitaryShare | Lever::ArmsOrders => "folder-defence",
-        _ => "folder-money",
+        Lever::MilitaryShare | Lever::ArmsOrders | Lever::ServiceMonths => "folder-defence",
+        Lever::CentralBank
+        | Lever::PolicyRate
+        | Lever::Issuance
+        | Lever::GoldPosture
+        | Lever::CapitalControls => "folder-money",
     }
 }
 
@@ -490,4 +494,23 @@ pub fn bank(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
         }
     }
     act(cx, v, Lever::PolicyRate, asked);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_seal_names_the_folder_that_holds_the_lever() {
+        let pages: [(&[Lever], &str); 3] = [
+            (&Lever::MONEY, "folder-money"),
+            (&Lever::TRADE, "folder-trade"),
+            (&Lever::DEFENCE, "folder-defence"),
+        ];
+        for (levers, folder) in pages {
+            for lever in levers {
+                assert_eq!(folder_of(*lever), folder, "{lever:?}");
+            }
+        }
+    }
 }
