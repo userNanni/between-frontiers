@@ -88,6 +88,19 @@ pub fn show(shared: &mut Shared, ui: &mut Ui, rect: Rect) -> bool {
                     });
 
                     ui.horizontal(|ui| {
+                        let mut smooth = shared.settings.map_vector;
+                        if bf_ui_kit::toggle(ui, &mut smooth).changed() {
+                            shared.settings.map_vector = smooth;
+                            if let Some(v) = &mut shared.map_view {
+                                v.vector = smooth;
+                            }
+                            shared.persist_settings();
+                        }
+                        bf_ui_kit::body(ui, &shared.tr("settings-map-vector"));
+                    });
+                    bf_ui_kit::small(ui, &shared.tr("settings-map-vector-hint"));
+
+                    ui.horizontal(|ui| {
                         let mut table = shared.settings.map_table;
                         if bf_ui_kit::toggle(ui, &mut table).changed() {
                             shared.settings.map_table = table;

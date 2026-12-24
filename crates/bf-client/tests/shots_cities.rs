@@ -111,6 +111,57 @@ fn tips() {
     let _ = std::fs::remove_dir_all(&user);
 }
 
+/// The switch of the smooth borders in the settings, and the map at the closest with it on and
+/// off: turned off, the camera comes back to the limit at once.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn smooth_borders() {
+    use egui_kittest::kittest::Queryable;
+    let user = user("smooth");
+    for (size, tag) in [
+        (egui::vec2(960.0, 540.0), "960"),
+        (egui::vec2(1280.0, 720.0), "1280"),
+    ] {
+        for (locale, open, label) in [
+            (
+                "pt-BR",
+                "Configurações",
+                "Divisas lisas no mapa visto de perto",
+            ),
+            ("en", "Settings", "Smooth borders on the map up close"),
+        ] {
+            let mut h = harness(user.join(format!("{tag}-{locale}")), locale, size);
+            h.run_steps(4);
+            h.get_by_label(open).click();
+            h.run_steps(4);
+            h.get_by_label(label).scroll_to_me();
+            h.run_steps(20);
+            shot(&mut h, THEME, &format!("510-switch-{locale}-{tag}"));
+        }
+    }
+    let mut h = game(&user, egui::vec2(1280.0, 720.0));
+    for (name, at) in [("511-paris", PARIS), ("512-nile", (31.19, 30.01))] {
+        for (on, tag) in [(true, "on"), (false, "off")] {
+            let view = h.state_mut().shared.map_view.as_mut().expect("the map");
+            view.vector = on;
+            // As close as each allows.
+            look(&mut h, at, 40.0);
+            settle(&mut h);
+            let view = h.state().shared.map_view.as_ref().expect("the map");
+            let zoom = view.camera.expect("a camera").zoom;
+            assert_eq!(zoom, if on { 40.0 } else { 6.0 });
+            shot(&mut h, THEME, &format!("{name}-{tag}"));
+        }
+        // The same distance with them on, to compare.
+        let view = h.state_mut().shared.map_view.as_mut().expect("the map");
+        view.vector = true;
+        look(&mut h, at, 6.0);
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("{name}-on-at-6"));
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
 const PARIS: (f64, f64) = (2.32, 48.87);
 const LONDON: (f64, f64) = (-0.10, 51.50);
 const TOKYO: (f64, f64) = (139.75, 35.68);
