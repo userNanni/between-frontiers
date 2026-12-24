@@ -1,10 +1,10 @@
 # Quem decide cada alavanca: governo, pasta ou lei
 
-Estado: desenho, **sem código**. Segue as decisões AV1 a AV5, DL1, DL2 e DT1 do dono, que valem
+Estado: a pasta da Moeda está no código (`delegation.rs`), com a chave `folder_delegation` desligada; as
+outras cinco são desenho. Segue as decisões AV1 a AV5, DL1, DL2 e DT1 do dono, que valem
 desde 2026-12-23, 22h20, todas na opção recomendada. O dono pôs uma condição: depois de jogar, tudo
 isto será revisto pelo prazer de jogar (ver "Revisão de diversão"). As referências de código foram
 lidas no `main` `12090a32`, e as da pasta Moeda conferidas no `0e70646e`; nada foi medido ainda.
-Chave proposta: `folder_delegation`, desligada.
 
 ## O problema
 

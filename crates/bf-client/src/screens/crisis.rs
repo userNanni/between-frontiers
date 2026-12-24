@@ -17,6 +17,7 @@ use egui::{RichText, Sense, Ui, vec2};
 use laplace_schelling::Fixed;
 
 use super::journal::Response;
+use super::map_pick::{self, CountryFor, Purpose, Request};
 use crate::crisis_view::{CauseLine, CrisisLine, DraftWeighing, Role};
 use crate::keys;
 use crate::text::country_name;
@@ -42,6 +43,8 @@ pub struct DemandUi {
     /// The target found by name (keyboard), over the one selected on the map.
     pub chosen: Option<String>,
     pub find: super::country_find::FindUi,
+    /// The target, or its states, asked for on the map.
+    pub pick: Option<Request>,
 }
 
 /// The choice waiting for its second click in a crisis: accept/declare (`true`) or refuse/back
@@ -456,8 +459,13 @@ pub fn show_demand(
     {
         d.chosen = Some(tag);
     }
+    // Written on `d` below, after a new target starts the draft again.
+    let on_map = !d.confirming && map_pick::button(ui, i18n, "crisis.demand.country", "1");
     let chosen = d.chosen.clone();
     let Some(target) = chosen.as_deref().or(target) else {
+        if on_map {
+            d.pick = Some(Request::new(Purpose::Country(CountryFor::Demand)));
+        }
         bf_ui_kit::muted(ui, &i18n.tr("crisis-demand-pick-target"));
         return None;
     };
@@ -467,6 +475,9 @@ pub fn show_demand(
             chosen: d.chosen.take(),
             ..DemandUi::default()
         };
+    }
+    if on_map {
+        d.pick = Some(Request::new(Purpose::Country(CountryFor::Demand)));
     }
     bf_ui_kit::heading(
         ui,
@@ -492,20 +503,21 @@ pub fn show_demand(
             d.states.clear();
         }
         if !d.union {
-            let ci = world.countries.iter().position(|c| c.tag() == target);
-            let states: Vec<(String, String)> = ci
-                .map(|c| {
-                    let country = &world.countries[c];
-                    country
-                        .states
-                        .iter()
-                        .chain(&country.colonial_states)
-                        .filter_map(|s| world.states.get(*s))
-                        .map(|s| (s.def.key.clone(), crate::text::state_name(i18n, &s.def)))
-                        .collect()
-                })
-                .unwrap_or_default();
+            let of_target = world.states_of(target);
+            let states: Vec<(String, String)> = of_target
+                .iter()
+                .map(|s| (s.def.key.clone(), crate::text::state_name(i18n, &s.def)))
+                .collect();
             bf_ui_kit::small(ui, &i18n.tr("crisis-demand-states"));
+            if map_pick::button(ui, i18n, "crisis.demand.states", "2") {
+                d.pick = Some(Request::states(
+                    Purpose::DemandStates(target.to_owned()),
+                    of_target
+                        .iter()
+                        .filter(|s| d.states.contains(&s.def.key))
+                        .map(|s| s.def.id),
+                ));
+            }
             egui::ScrollArea::vertical()
                 .id_salt("crisis-demand-states")
                 .max_height(140.0)

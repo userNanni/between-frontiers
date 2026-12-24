@@ -67,6 +67,37 @@ pub fn work(
     })
 }
 
+/// The works occupier `mi` may ask for on the land it holds and does not own, by region: each kind
+/// [`work`] accepts there, with the cost of one level at `mi`'s price of construction points. A
+/// request (`AddWork`) is checked by the same function (`monthly::accept_one`).
+pub fn buildable(
+    cat: &Catalogue,
+    world: &GameWorld,
+    tree: Option<&crate::research::TechTree>,
+    year: i32,
+    mi: usize,
+) -> Vec<(u32, Vec<(u16, Fixed)>)> {
+    let (Some(cg), Some(m)) = (cat.construction, world.econ.markets.get(mi)) else {
+        return Vec::new();
+    };
+    let price = m.price[cg as usize];
+    let unlocks = Unlocks::new(cat, year, tree, &world.research);
+    let control = &world.war.fighting.control;
+    control
+        .iter()
+        .filter(|(_, by)| usize::from(*by) == mi)
+        .map(|&(region, _)| {
+            let kinds = KINDS
+                .iter()
+                .filter_map(|k| cat.building(k))
+                .filter_map(|k| work(cat, world, &unlocks, mi, region, k))
+                .map(|p| (p.kind, p.points * price))
+                .collect();
+            (region, kinds)
+        })
+        .collect()
+}
+
 /// The works each occupier starts this month on the land it holds, as (occupier, work): where
 /// transport is short (the region's own when it clears state by state, else the owner's market
 /// above `SCARCE_PRICE` of its base), where people are and the building is scarce, as the

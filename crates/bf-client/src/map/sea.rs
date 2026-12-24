@@ -6,6 +6,7 @@
 //! Nothing here is part of the game: the graph is not in the tick yet, and a route drawn on the
 //! lens closes nothing.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -28,6 +29,9 @@ pub struct SeaLayer {
     pub overlay: ColorImage,
     /// Where each strait or canal sits, in map texels, by strait id.
     pub straits: Vec<Pos2>,
+    /// Each zone's box on the overlay, by zone id less one: the least corner and the one past
+    /// the greatest.
+    boxes: Vec<Option<[usize; 4]>>,
 }
 
 /// Why the layer could not load.
@@ -76,6 +80,7 @@ impl SeaLayer {
         state_center: impl Fn(u16) -> Option<Pos2>,
     ) -> Self {
         let overlay = overlay(&graph, width, height, &ids);
+        let boxes = boxes(graph.file.zones.len(), width, height, &ids);
         let mut layer = Self {
             graph: Arc::new(graph),
             ids,
@@ -83,6 +88,7 @@ impl SeaLayer {
             height,
             overlay,
             straits: Vec::new(),
+            boxes,
         };
         layer.place_straits(state_center);
         layer
@@ -158,31 +164,52 @@ impl SeaLayer {
     /// The overlay as textures of `ctx`, made once: tiles no larger than the GPU takes, each
     /// with the part of the map it covers, in texels.
     pub fn textures(&self, ctx: &egui::Context) -> Vec<(TextureHandle, egui::Rect)> {
-        let side = ctx.input(|i| i.max_texture_side).clamp(256, 4096);
-        let [w, h] = self.overlay.size;
-        let mut out = Vec::new();
-        for y0 in (0..h).step_by(side) {
-            for x0 in (0..w).step_by(side) {
-                let (tw, th) = ((w - x0).min(side), (h - y0).min(side));
-                let mut pixels = Vec::with_capacity(tw * th);
-                for y in y0..y0 + th {
-                    pixels.extend_from_slice(&self.overlay.pixels[y * w + x0..y * w + x0 + tw]);
-                }
-                let tile = ColorImage::new([tw, th], pixels);
-                let tex = ctx.load_texture(
-                    format!("sea-overlay-{x0}-{y0}"),
-                    tile,
-                    TextureOptions::LINEAR,
-                );
-                let s = SHRINK as f32;
-                let rect = egui::Rect::from_min_size(
-                    Pos2::new(x0 as f32 * s, y0 as f32 * s),
-                    egui::vec2(tw as f32 * s, th as f32 * s),
-                );
-                out.push((tex, rect));
+        tiles(ctx, "sea-overlay", &self.overlay, [0, 0])
+    }
+
+    /// One image of these zones alone, in `color`, over the box that holds them all: laid over
+    /// the map to light them. To be built again only when the zones change.
+    pub fn lit(
+        &self,
+        ctx: &egui::Context,
+        name: &str,
+        zones: &BTreeSet<u16>,
+        color: Color32,
+    ) -> Vec<(TextureHandle, egui::Rect)> {
+        let all = zones
+            .iter()
+            .filter_map(|z| *self.boxes.get(usize::from(*z).checked_sub(1)?)?)
+            .reduce(|a, b| {
+                [
+                    a[0].min(b[0]),
+                    a[1].min(b[1]),
+                    a[2].max(b[2]),
+                    a[3].max(b[3]),
+                ]
+            });
+        let Some([x0, y0, x1, y1]) = all else {
+            return Vec::new();
+        };
+        // Asked once a pixel: a table by zone id, not the set.
+        let mut on = [false; 256];
+        for z in zones {
+            if let Some(slot) = on.get_mut(usize::from(*z)) {
+                *slot = true;
             }
         }
-        out
+        let mut pixels = Vec::with_capacity((x1 - x0) * (y1 - y0));
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let z = shrunk(&self.ids, self.width, self.height, x, y);
+                pixels.push(if on[usize::from(z)] {
+                    color
+                } else {
+                    Color32::TRANSPARENT
+                });
+            }
+        }
+        let image = ColorImage::new([x1 - x0, y1 - y0], pixels);
+        tiles(ctx, name, &image, [x0, y0])
     }
 }
 
@@ -190,13 +217,7 @@ impl SeaLayer {
 /// denser hatching for permanent ice.
 fn overlay(graph: &SeaGraph, width: u32, height: u32, ids: &[u8]) -> ColorImage {
     let (w, h) = ((width / SHRINK) as usize, (height / SHRINK) as usize);
-    let at = |x: usize, y: usize| -> u8 {
-        let (fx, fy) = (
-            (x * SHRINK as usize + SHRINK as usize / 2).min(width as usize - 1),
-            (y * SHRINK as usize + SHRINK as usize / 2).min(height as usize - 1),
-        );
-        ids[fy * width as usize + fx]
-    };
+    let at = |x: usize, y: usize| shrunk(ids, width, height, x, y);
     let ice = |z: u8| {
         graph
             .file
@@ -247,9 +268,94 @@ fn overlay(graph: &SeaGraph, width: u32, height: u32, ids: &[u8]) -> ColorImage 
     ColorImage::new([w, h], pixels)
 }
 
+/// The zone under a pixel of the overlay.
+fn shrunk(ids: &[u8], width: u32, height: u32, x: usize, y: usize) -> u8 {
+    let s = SHRINK as usize;
+    let fx = (x * s + s / 2).min(width as usize - 1);
+    let fy = (y * s + s / 2).min(height as usize - 1);
+    ids[fy * width as usize + fx]
+}
+
+fn boxes(zones: usize, width: u32, height: u32, ids: &[u8]) -> Vec<Option<[usize; 4]>> {
+    let (w, h) = ((width / SHRINK) as usize, (height / SHRINK) as usize);
+    let mut out: Vec<Option<[usize; 4]>> = vec![None; zones];
+    for y in 0..h {
+        for x in 0..w {
+            let z = usize::from(shrunk(ids, width, height, x, y));
+            let Some(slot) = z.checked_sub(1).and_then(|z| out.get_mut(z)) else {
+                continue;
+            };
+            let b = slot.get_or_insert([x, y, x + 1, y + 1]);
+            *b = [b[0].min(x), b[1], b[2].max(x + 1), y + 1];
+        }
+    }
+    out
+}
+
+/// An image at the overlay's scale, cut in tiles the graphics card takes, each with its place on
+/// the map in texels. `at` is the image's corner on the overlay.
+fn tiles(
+    ctx: &egui::Context,
+    name: &str,
+    image: &ColorImage,
+    at: [usize; 2],
+) -> Vec<(TextureHandle, egui::Rect)> {
+    let side = ctx.input(|i| i.max_texture_side).clamp(256, 4096);
+    let [w, h] = image.size;
+    let mut out = Vec::new();
+    for y0 in (0..h).step_by(side) {
+        for x0 in (0..w).step_by(side) {
+            let (tw, th) = ((w - x0).min(side), (h - y0).min(side));
+            let mut pixels = Vec::with_capacity(tw * th);
+            for y in y0..y0 + th {
+                pixels.extend_from_slice(&image.pixels[y * w + x0..y * w + x0 + tw]);
+            }
+            let tile = ColorImage::new([tw, th], pixels);
+            let tex = ctx.load_texture(format!("{name}-{x0}-{y0}"), tile, TextureOptions::LINEAR);
+            let s = SHRINK as f32;
+            let rect = egui::Rect::from_min_size(
+                Pos2::new((at[0] + x0) as f32 * s, (at[1] + y0) as f32 * s),
+                egui::vec2(tw as f32 * s, th as f32 * s),
+            );
+            out.push((tex, rect));
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_lit_zone_is_cut_to_its_box() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+        let layer = load(&root).expect("sea layer");
+        let ctx = egui::Context::default();
+        let least = layer
+            .graph
+            .file
+            .zones
+            .iter()
+            .min_by_key(|z| z.pixels)
+            .unwrap()
+            .id;
+        let lit = layer.lit(&ctx, "lit", &BTreeSet::from([least]), colors::LIT);
+        assert!(!lit.is_empty());
+        let b = layer.boxes[usize::from(least) - 1].unwrap();
+        let area: f32 = lit.iter().map(|(_, r)| r.area()).sum();
+        let s = SHRINK as f32;
+        assert_eq!(
+            area,
+            (b[2] - b[0]) as f32 * s * (b[3] - b[1]) as f32 * s,
+            "the tiles cover the zone's box and no more"
+        );
+        assert!(
+            layer
+                .lit(&ctx, "none", &BTreeSet::new(), colors::LIT)
+                .is_empty()
+        );
+    }
 
     #[test]
     fn the_layer_loads_and_every_strait_sits_on_its_water() {

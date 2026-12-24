@@ -201,9 +201,9 @@ termo a termo.
   peso do objetivo são valores de desenho.
 - **Estado:** decidido (2026-11-28). No jogo, regra `fronts` desligada: a regra no PR #394, a
   tela no PR #405. Na janela Guerra, a aba "Frentes" abre nas frentes postas no começo da guerra,
-  com postura, objetivo, homens por km e divisões. "Desenhar no mapa" recolhe a janela numa barra
-  e o clique nos estados da linha (lente "Frentes") põe ou tira o estado; "Editar os estados" faz
-  o mesmo numa lista, pelo teclado. As divisões se escolhem por clique, intervalo, arrasto, tipo
+  com postura, objetivo, homens por km e divisões. "Desenhar no mapa" recolhe a janela numa faixa,
+  o mapa acende só a linha e o clique põe ou tira o estado; "Concluir" volta à aba, onde a frente
+  se salva; "Editar os estados" faz o mesmo numa lista, pelo teclado. As divisões se escolhem por clique, intervalo, arrasto, tipo
   ou frente, e "Mandar para" diz as semanas de trem antes do clique. Todo ato que deixa linha sem
   frente pede o segundo passo, com os km em vermelho. Vale no clique, mesmo pausado.
 - **Onde está o detalhe:** [`war.pt-BR.md`, "Frentes desenhadas"](../../war.pt-BR.md#frentes-desenhadas-e-divisões-uma-a-uma-atrás-de-fronts-desligada).

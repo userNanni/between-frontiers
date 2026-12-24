@@ -1184,6 +1184,12 @@ pub enum GameCommand {
         monument: String,
         work: crate::econ::state::Project,
     },
+    /// The country `tag` hands a lever it took back to its folder (`delegation::Lever`): the value
+    /// it had chosen is dropped and the folder's rule decides again from the next week.
+    ReturnLever {
+        tag: String,
+        lever: crate::delegation::Lever,
+    },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1336,6 +1342,12 @@ impl Command<GameWorld> for GameCommand {
                 if let Some(st) = world.gold.countries.get_mut(ci) {
                     st.posture = *posture;
                 }
+            }
+            GameCommand::ReturnLever { tag, lever } => {
+                let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
+                    return;
+                };
+                crate::delegation::give_back(world, ci, *lever);
             }
             GameCommand::SetScorchedEarth { tag, enemy, on } => {
                 let find = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
@@ -2831,6 +2843,11 @@ pub struct Switches {
     /// (docs/population.pt-BR.md, "Fome é falta da camada 1"). Off: by what was found of the
     /// whole basket, so that a shortage of banking or of services kills as hunger does.
     pub basics_by_own_goods: bool,
+    /// Each lever of the player's country is the player's, its folder's or the law's
+    /// (`delegation`, `docs/delegation.pt-BR.md`). So far the money folder: an autonomous central
+    /// bank sets its own rate, and the government's stays aside until the bank answers to the
+    /// treasury again. Off: the government's rate holds with any bank.
+    pub folder_delegation: bool,
     /// NE1-B (docs/fertility-schooling.pt-BR.md): of the weight schooling has on births, the gain
     /// since the start keeps 0.20 and the other 0.37 follows the custom of small families, which
     /// climbs over a generation towards how far the state's language families have gone. Off:
@@ -3338,6 +3355,7 @@ impl Switches {
         "fixed_methods",
         "fleet_fuel",
         "fleet_missions",
+        "folder_delegation",
         "force_aging",
         "forces",
         "forces_1925_minor",
@@ -3556,6 +3574,7 @@ impl Switches {
             "fixed_methods" => self.fixed_methods = true,
             "fleet_fuel" => self.fleet_fuel = true,
             "fleet_missions" => self.fleet_missions = true,
+            "folder_delegation" => self.folder_delegation = true,
             "force_aging" => self.force_aging = true,
             "forces" => self.forces = true,
             "forces_1925_minor" => self.forces_1925_minor = true,
@@ -3935,6 +3954,7 @@ pub fn schedule_with_diag(
             tractor: switches.tractor_pace_by_gain,
             peace_dividend: switches.peace_dividend,
             annual_compound: switches.annual_rate_compound,
+            rate_by_law: switches.folder_delegation,
             cat: Arc::clone(&cat),
             tree: tree.clone(),
             geo: trade.filter(|_| switches.trade_by_pair),

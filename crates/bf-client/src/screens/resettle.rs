@@ -13,6 +13,7 @@ use bf_ui_kit::{Button, ButtonSize};
 use egui::{RichText, Ui, vec2};
 
 use super::journal::Response;
+use super::map_pick::{self, Purpose, Request};
 use crate::keys;
 use crate::text::{country_article, money, with_article};
 use crate::war_view::{Resettle, ResettleCandidate, WarView};
@@ -26,6 +27,8 @@ fn arg(s: String) -> Arg<'static> {
 #[derive(Clone, Debug, Default)]
 pub struct ResettleUi {
     pub confirming: Option<u32>,
+    /// The state asked for on the map.
+    pub pick: Option<Request>,
 }
 
 /// The player's colonial wars with the rule on: (war id, resettlement).
@@ -114,6 +117,9 @@ pub fn show(
     if r.candidates.is_empty() {
         bf_ui_kit::small(ui, &i18n.tr("resettle-candidates-none"));
     } else {
+        if map_pick::button(ui, i18n, "resettle", "1") {
+            st.pick = Some(Request::new(Purpose::Resettle(r.colony.clone())));
+        }
         let width = ui.available_width();
         egui::Grid::new("resettle-candidates")
             .num_columns(6)
