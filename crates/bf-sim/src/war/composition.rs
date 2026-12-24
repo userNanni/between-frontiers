@@ -341,6 +341,7 @@ pub fn convert_week(
     prices: &[Fixed],
     raise_weeks: u32,
     replace_weeks: u32,
+    keeps_men: bool,
     newest: &dyn Fn(u16) -> Option<u8>,
 ) -> Fixed {
     let weeks = i64::from(replace_weeks.max(1));
@@ -382,7 +383,7 @@ pub fn convert_week(
         moves.push((src, ty, generation, n));
     }
     for (src, ty, generation, n) in moves {
-        convert(mil, c, src, (ty, generation), n);
+        convert(mil, c, src, (ty, generation), n, keeps_men);
     }
     // Done when less than a hundredth of an element (ten men) is left: the rest is rounding.
     conversions.retain(|x| x.ordered - x.delivered >= Fixed::from_ratio(1, 100));
@@ -391,9 +392,17 @@ pub fn convert_week(
 
 /// Moves `n` elements of type `src` (at home, not called up) to type `ty` of `generation`: the
 /// men keep their training; the equipment the new type uses goes with them, the rest to the
-/// depot. What arrives is what left: each formation's share is rounded on its own, so their sum
-/// may be a few thousandths off `n`.
-fn convert(mil: &Military, c: &mut CountryWar, src: u16, (ty, generation): (u16, u8), n: Fixed) {
+/// depot. Each formation's share is rounded on its own, so their sum may be a few thousandths off
+/// `n`: with `keeps_men` (`Switches::conversion_keeps_men`) what arrives is what left, otherwise
+/// it is `n`.
+fn convert(
+    mil: &Military,
+    c: &mut CountryWar,
+    src: u16,
+    (ty, generation): (u16, u8),
+    n: Fixed,
+    keeps_men: bool,
+) {
     let home = |f: &super::state::Formation| f.unit == src && !f.called_up && !f.colonial;
     let total: Fixed = c
         .formations
@@ -428,10 +437,11 @@ fn convert(mil: &Military, c: &mut CountryWar, src: u16, (ty, generation): (u16,
         }
         f.elements -= share;
     }
-    if !moved.is_positive() {
+    let arrived = if keeps_men { moved } else { n };
+    if !arrived.is_positive() {
         return;
     }
-    let training = training / moved;
+    let training = training / arrived;
     let mut keep = Vec::new();
     for (g, q) in carried {
         if uses.contains(&g) {
@@ -442,7 +452,7 @@ fn convert(mil: &Military, c: &mut CountryWar, src: u16, (ty, generation): (u16,
     }
     c.formations
         .retain(|f| f.elements.is_positive() || f.called_up);
-    super::system::join_formation(c, (ty, generation, false, false), moved, training, keep);
+    super::system::join_formation(c, (ty, generation, false, false), arrived, training, keep);
 }
 
 impl HashState for CompositionState {
@@ -513,6 +523,7 @@ mod tests {
                 src,
                 (ty, 0),
                 Fixed::from_ratio(thousandths, 1000),
+                true,
             );
             let men: Fixed = c.formations.iter().map(|f| f.elements).sum();
             assert_eq!(men, Fixed::from_int(20), "{thousandths}");

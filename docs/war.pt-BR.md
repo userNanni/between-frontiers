@@ -3338,7 +3338,9 @@ O alvo é o da geração mais nova do equipamento da infantaria que o país faz.
 - **Ritmo.** No máximo 20 por mil dos homens de terra por ano, uma turma de equipamento, e só para
   os tipos que o país sabe equipar.
 - **O exército não cresce.** Os homens saem da infantaria com o treino que tinham. O equipamento
-  que o tipo novo usa vai junto, e o resto vai para o depósito.
+  que o tipo novo usa vai junto, e o resto vai para o depósito. A parte de cada formação é arredondada
+  sozinha: com a chave `conversion_keeps_men` (desligada) chega ao tipo novo o que saiu do antigo; sem
+  ela chega o que foi pedido, com até alguns milésimos de elemento a mais ou a menos por conversão.
 - **Pagamento.** A conversão é paga com a sobra do teto militar, depois das necessidades e das
   encomendas, na mesma ordem da A2. Em guerra ela continua, se o teto paga, como a Alemanha e os
   EUA fizeram.

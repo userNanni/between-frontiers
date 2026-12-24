@@ -123,6 +123,10 @@ pub struct PeaceRules {
     /// market did not deliver; set by the switch.
     #[serde(skip)]
     pub depot_ammunition: bool,
+    /// `Switches::conversion_keeps_men`: a conversion gives the new type the men who left the old
+    /// one, and averages the training over them.
+    #[serde(skip)]
+    pub conversion_keeps_men: bool,
     /// AE1 A (`Switches::no_army_no_orders`): in peace a country without forces buys nothing for
     /// the depot; set by the switch.
     #[serde(skip)]

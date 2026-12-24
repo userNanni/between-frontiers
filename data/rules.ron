@@ -376,6 +376,12 @@
     // ammunition the market did not deliver, rationed under a week of combat in stock. Off: the
     // front has only the market's.
     depot_ammunition: false,
+    // Correction (`war::composition::convert`, docs/war.pt-BR.md, "O exército
+    // não cresce"), with the forces: the
+    // new type of a conversion receives the men who left the old one, and its training is averaged
+    // over them. Off, each formation's share is rounded on its own and the new type receives what was
+    // asked: a few thousandths of an element appear or vanish at each conversion.
+    conversion_keeps_men: false,
     // AE1 A (`war::CountryWar::without_forces`): in peace a country with no formation and none
     // ordered buys nothing for the depot, and the AI's military target goes to zero. Off: its
     // whole military ceiling fills a depot nobody uses.
