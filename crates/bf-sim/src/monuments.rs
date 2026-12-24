@@ -378,6 +378,30 @@ impl MonumentsState {
     }
 }
 
+/// What a finished monument adds to the legitimacy of the country that finished it, per mille;
+/// it fades in equal parts over [`FADES`] months. DESIGN VALUES.
+pub const LEGITIMACY: i32 = 10;
+pub const FADES: i32 = 60;
+/// The most the monuments of a country add together, per mille. DESIGN VALUE.
+pub const MOST: i32 = 20;
+
+/// What the monuments add to the legitimacy of the country `ci` in the month of `date`, per
+/// mille: those it finished itself, while their states are still its own.
+pub fn legitimacy(world: &GameWorld, ci: usize, date: Date) -> i32 {
+    let months: i32 = world
+        .monuments
+        .started
+        .iter()
+        .filter_map(|s| {
+            let ((y, m, _), by) = s.finished?;
+            let owner = world.econ.regions.get(s.region as usize)?.market;
+            let since = (date.year - y) * 12 + i32::from(date.month) - i32::from(m);
+            (usize::from(by) == ci && owner == by).then(|| (FADES - since).clamp(0, FADES))
+        })
+        .sum();
+    (months * LEGITIMACY / FADES).min(MOST)
+}
+
 impl HashState for MonumentsState {
     fn hash_state(&self, h: &mut StateHasher) {
         let day = |h: &mut StateHasher, (y, m, d): Day| {
@@ -455,7 +479,7 @@ pub fn begins(
         let Ok(region) = setup.check(world, year, ci, m) else {
             continue;
         };
-        if spare(&world.econ.markets[ci], cg) >= m.points * world.econ.markets[ci].price[cg] {
+        if purse(&world.econ.markets[ci], cg) >= m.points * world.econ.markets[ci].price[cg] {
             busy.push(owner);
             out.push((i, region));
         }
@@ -463,10 +487,12 @@ pub fn begins(
     out
 }
 
-/// The treasury above the reserve and the public works already promised.
-fn spare(m: &crate::econ::state::Market, cg: usize) -> Fixed {
+/// The money the AI counts for a monument (MN8): the treasury above the reserve and the public
+/// works already promised, and what it may borrow this month, as for the other public works.
+fn purse(m: &crate::econ::state::Market, cg: usize) -> Fixed {
     let promised: Fixed = m.queue.iter().filter(|p| p.public).map(|p| p.left).sum();
     m.treasury - m.budget.revenue_avg * m.levers.reserve_weeks() - promised * m.price[cg]
+        + crate::econ::money::borrowing_room(m)
 }
 
 /// The AI's rule, before the public works spend the month's money (`econ::monthly::Investment`).

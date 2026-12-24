@@ -43,6 +43,8 @@ pub struct Window {
     pub agreements: super::agreements::AgreementsUi,
     /// The embargo decision: the country picked, a lift asked.
     pub embargo: super::embargo::EmbargoUi,
+    /// The monuments decision: the order waiting for its confirmation.
+    pub monuments: super::monuments::MonumentsUi,
     /// The gold standard decision: the choice waiting for its confirmation.
     pub gold: super::gold_decision::GoldUi,
     /// Scorched earth: the confirmation waiting.
@@ -77,6 +79,8 @@ pub const SCORCH: &str = "decision:scorch:";
 pub const RESETTLE: &str = "decision:resettle:";
 /// The id the grant of the citizen's status takes in `Window::picked`.
 pub const STATUS: &str = "decision:status";
+/// The id the monuments decision takes in `Window::picked`.
+pub const MONUMENTS: &str = "decision:monuments";
 /// The id the embargo decision takes in `Window::picked`.
 pub const EMBARGO: &str = "decision:embargo";
 /// The id the negotiation table takes in `Window::picked`.
@@ -139,6 +143,10 @@ pub struct Response {
     pub grant_status: Option<(String, u16)>,
     /// The player confirmed imposing (`true`) or lifting an embargo on this country.
     pub embargo: Option<(String, bool)>,
+    /// The player confirmed building (or authorising) this monument.
+    pub monument: Option<String>,
+    /// Show the place of this monument on the map: the window closes.
+    pub goto_monument: Option<String>,
     /// The player confirmed a choice of exchange regime (`None` inside: back to the rule).
     pub gold: Option<Option<bf_sim::econ::gold::GoldChoice>>,
     /// The proposal on the negotiation table, to weigh (`None` off the table).
@@ -159,6 +167,8 @@ pub struct TableInput<'a> {
     pub agreements: Option<&'a crate::agreements_view::AgreementsView>,
     /// The player's trade by partner and embargoes (the embargo decision).
     pub trade: Option<&'a crate::tariff_view::TariffView>,
+    /// The monuments of the player's states; `None` with `monuments` off.
+    pub monuments: Option<&'a crate::monuments_view::MonumentsView>,
     /// The exchange regime and its choices; `None` with the gold standard off.
     pub gold: Option<&'a crate::gold_view::GoldView>,
     /// The player's wars (scorched earth, with its rule on).
@@ -633,6 +643,29 @@ pub fn show(
                 });
             return;
         }
+        // The monuments take the whole window too.
+        if let Some(view) = table
+            .monuments
+            .filter(|_| window.picked.as_deref() == Some(MONUMENTS))
+        {
+            let back = Button::ghost(&format!("←  {}", i18n.tr("journal-agendas")))
+                .size(ButtonSize::Small)
+                .show(ui);
+            if back.clicked() || keys::single(ui, "journal.decision.back", 'B', back.rect) {
+                window.picked = None;
+                window.monuments = Default::default();
+                return;
+            }
+            egui::ScrollArea::vertical()
+                .id_salt("monuments")
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    ui.set_max_width(ui.available_width() - space::LG);
+                    super::scroll_keys(ui);
+                    super::monuments::show(ui, i18n, world, view, &mut window.monuments, &mut out);
+                });
+            return;
+        }
         // The negotiation table and a proposal received take the whole window too.
         let picked_received = window
             .picked
@@ -904,6 +937,16 @@ pub fn show(
                     window.picked = Some(EMBARGO.to_owned());
                     window.embargo.target = None;
                     window.embargo.lift = None;
+                }
+            }
+            // The monuments of the country's states, with their rule on.
+            if let Some(v) = table.monuments.filter(|v| !v.rows.is_empty()) {
+                let b = Button::secondary(&super::monuments::open_label(i18n, v))
+                    .size(ButtonSize::Small)
+                    .show(ui);
+                if b.clicked() || keys::single(ui, "journal.decision.monuments", 'N', b.rect) {
+                    window.picked = Some(MONUMENTS.to_owned());
+                    window.monuments.asked = None;
                 }
             }
             // With the negotiation rule on: propose an agreement to the country picked on the map,

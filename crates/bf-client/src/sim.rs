@@ -86,6 +86,8 @@ pub struct Snapshot {
     pub goods: Option<Arc<crate::goods_view::GoodsView>>,
     /// Every state's figures, read once a month (the state panel).
     pub states: Option<Arc<crate::state_view::StatesView>>,
+    /// The monuments of the player's states; `None` with `monuments` off.
+    pub monuments: Option<Arc<crate::monuments_view::MonumentsView>>,
     /// The production methods of the player's buildings, read once a month (the economy
     /// window).
     pub methods: Option<Arc<crate::methods_view::MethodsView>>,
@@ -255,6 +257,12 @@ fn figures_of(
     }
 }
 
+/// The building of the monuments and the weeks each one in works takes at least, by region.
+fn monuments_pace(session: &Session, r: &bf_sim::game::Rules) -> Option<(u16, Vec<(u32, u16)>)> {
+    let setup = r.monuments.as_ref()?;
+    Some((setup.kind, setup.pace(&session.world().monuments)))
+}
+
 /// The month's journal, read again only when the month changed since `last`.
 fn journal_of(
     session: &Session,
@@ -266,6 +274,7 @@ fn journal_of(
         Some(j) if j.month == (date.year, date.month) => Some(Arc::clone(j)),
         _ => {
             let r = rules.as_ref()?;
+            let pace = monuments_pace(session, r);
             let rules = crate::journal::Rules {
                 catalogue: &r.catalogue,
                 tree: r.tree.as_deref(),
@@ -281,6 +290,7 @@ fn journal_of(
                     .and_then(|f| f.colonial.as_deref())
                     .and_then(|c| c.civil.as_deref()),
                 conduct: r.fight.as_ref().and_then(|f| f.conduct.as_deref()),
+                slow: pace.as_ref().map(|(kind, of)| (*kind, of.as_slice())),
             };
             crate::journal::read(session.world(), session.player(), date, rules).map(Arc::new)
         }
@@ -584,6 +594,7 @@ struct Monthly {
     buildings: Option<Arc<crate::buildings_view::BuildingsView>>,
     goods: Option<Arc<crate::goods_view::GoodsView>>,
     states: Option<Arc<crate::state_view::StatesView>>,
+    monuments: Option<Arc<crate::monuments_view::MonumentsView>>,
     methods: Option<Arc<crate::methods_view::MethodsView>>,
     agreements: Option<Arc<crate::agreements_view::AgreementsView>>,
     trade: Option<Arc<crate::trade_view::TradeView>>,
@@ -616,14 +627,15 @@ fn works_of(
         }
         _ => {
             let r = rules.as_ref()?;
+            let pace = monuments_pace(session, r);
             crate::works_view::read(
                 w,
                 tag,
                 &r.catalogue,
                 r.tree.as_deref(),
                 date,
-                r.switches.occupied_works,
-                r.switches.state_industry,
+                (r.switches.occupied_works, r.switches.state_industry),
+                pace.as_ref().map(|(kind, of)| (*kind, of.as_slice())),
             )
             .map(Arc::new)
         }
@@ -664,6 +676,32 @@ fn goods_of(
             let tag = session.player()?;
             crate::goods_view::read(session.world(), tag, &r.catalogue, date).map(Arc::new)
         }
+    }
+}
+
+/// The monuments of the player's states, read again on a new month or when one begins or ends.
+fn monuments_of(
+    session: &Session,
+    rules: &Rules,
+    last: &Option<Arc<crate::monuments_view::MonumentsView>>,
+) -> Option<Arc<crate::monuments_view::MonumentsView>> {
+    let r = rules.as_ref()?;
+    let (setup, politics, tree) = (
+        r.monuments.as_ref()?,
+        r.politics.as_ref()?,
+        r.tree.as_ref()?,
+    );
+    let (tag, date, w) = (session.player()?, session.clock().date, session.world());
+    match last {
+        Some(v)
+            if v.month == (date.year, date.month)
+                && v.tag == tag
+                && v.signature == crate::monuments_view::signature(w) =>
+        {
+            Some(Arc::clone(v))
+        }
+        _ => crate::monuments_view::read(w, tag, setup, &r.catalogue, politics, tree, date)
+            .map(Arc::new),
     }
 }
 
@@ -1366,6 +1404,7 @@ impl Monthly {
             buildings: buildings_of(session, rules, &last.buildings),
             goods: goods_of(session, rules, &last.goods),
             states: states_of(session, rules, &last.states),
+            monuments: monuments_of(session, rules, &last.monuments),
             methods: methods_of(session, rules, &last.methods),
             agreements: agreements_of(session, rules, &last.agreements),
             trade: trade_of(session, rules, &last.trade),
@@ -1426,6 +1465,7 @@ fn snapshot_of(
         buildings: monthly.buildings,
         goods: monthly.goods,
         states: monthly.states,
+        monuments: monthly.monuments,
         methods: monthly.methods,
         agreements: monthly.agreements,
         trade: monthly.trade,

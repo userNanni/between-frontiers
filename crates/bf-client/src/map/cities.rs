@@ -295,6 +295,22 @@ impl Cities {
         self.to_build = to_build;
     }
 
+    /// The monument of the game at this place in the map, in works or done.
+    pub fn monument_at(&self, at: Pos2, world: &World) -> Option<String> {
+        let far = |m: &MonumentDef| {
+            let (x, y) = crate::world::project(&world.map.meta, m.position.0, m.position.1)?;
+            let d = at.distance(Pos2::new(x, y));
+            (d < super::landmark::look(&m.model).clear * city::UNIT + 0.2).then_some(d)
+        };
+        let raised = self.raised.iter();
+        let mut near: Vec<(f32, &str)> = raised
+            .filter_map(|r| self.to_build.iter().find(|m| m.key == r.key))
+            .filter_map(|m| Some((far(m)?, m.key.as_str())))
+            .collect();
+        near.sort_by(|a, b| a.0.total_cmp(&b.0));
+        near.first().map(|(_, key)| (*key).to_owned())
+    }
+
     /// Where the city of a state stands (index in `World::states`), in texels.
     pub fn of_state(&self, state: usize) -> Option<Pos2> {
         self.list

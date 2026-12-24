@@ -81,6 +81,8 @@ pub struct State {
     camera_before_draw: Option<Option<crate::map::Camera>>,
     /// States to frame on the map at the next frame (a front from the war window).
     frame_states: Option<Vec<u16>>,
+    /// The monument whose place the map is to show.
+    goto_monument: Option<String>,
     fronts_seen: FrontsSeen,
     /// The country the influence lens was last asked to look at.
     lens_focus: Option<String>,
@@ -195,6 +197,7 @@ impl State {
             lens_before_draw: None,
             camera_before_draw: None,
             frame_states: None,
+            goto_monument: None,
             fronts_seen: (None, None),
             lens_focus: None,
             crisis_draft: None,
@@ -710,6 +713,15 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             cam.frame(map, map_rect.size(), bounds);
         }
     }
+    if let (Some(key), Some(view), Some(world)) = (
+        state.goto_monument.take(),
+        &mut shared.map_view,
+        &shared.world,
+    ) && let Some(m) = world.monuments.iter().find(|m| m.key == key)
+        && let Some((x, y)) = crate::world::project(&world.map.meta, m.position.0, m.position.1)
+    {
+        view.camera = Some(crate::map::Camera::at(egui::pos2(x, y), SITE_ZOOM));
+    }
     // Drawing over the map waits while something else has it: a window, a front being drawn, the
     // menu, the arranging of the HUD. The drawings stay in sight.
     let can_draw = !drawing
@@ -775,6 +787,15 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                     draft.states.insert(sid);
                 }
             }
+        } else if let Some(key) = response.clicked_monument
+            && let Some(v) = snap.monuments.as_deref()
+            && v.rows.iter().any(|r| r.key == key)
+        {
+            // A monument of the player's: the same decision the Agendas open.
+            state.journal = Some(super::journal::Window {
+                picked: Some(super::journal::MONUMENTS.to_owned()),
+                ..Default::default()
+            });
         } else if let Some(id) = response.clicked_province {
             // A click picks the state; its panel leads up to the country.
             let p = &world.provinces[id as usize - 1];
@@ -1385,6 +1406,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             today: Some(snap.date),
             agreements: snap.agreements.as_deref(),
             trade: snap.tariffs.as_deref(),
+            monuments: snap.monuments.as_deref(),
             gold: snap.government.as_deref().and_then(|g| g.gold.as_ref()),
             war: snap.war.as_deref(),
             status: snap.status.as_deref(),
@@ -1473,6 +1495,16 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 state.restore_point_before(shared, Reason::Embargo);
             }
             state.sim.send(Command::Issue(c));
+        }
+        // A monument takes years of the treasury's money: a point to go back to first.
+        if let (Some(monument), Some(tag)) = (res.monument, snap.player.clone()) {
+            state.restore_point_before(shared, Reason::Monument);
+            let c = GameCommand::BuildMonument { tag, monument };
+            state.sim.send(Command::Issue(c));
+        }
+        if let Some(key) = res.goto_monument {
+            state.goto_monument = Some(key);
+            state.journal = None;
         }
         // A change of exchange regime: a point to go back to first.
         if let (Some(choice), Some(tag)) = (res.gold, snap.player.clone()) {
@@ -2114,6 +2146,8 @@ fn toggle_population(state: &mut State, shared: &mut Shared, screen: Rect) {
 
 /// Room the country panel leaves on the right for its scroll bar.
 const SIDE_GUTTER: f32 = 12.0;
+/// How near the map comes to show the place of a monument.
+const SITE_ZOOM: f32 = 40.0;
 
 /// The size each panel of the HUD asks for now; a panel not on screen asks for none.
 fn hud_sizes(

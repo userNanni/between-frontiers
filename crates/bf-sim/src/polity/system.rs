@@ -432,7 +432,9 @@ impl PoliticsSystem {
         } else {
             0
         };
-        let legitimacy = (1000 - mobilized_total * LEGITIMACY_LOSS + head).clamp(0, 1000);
+        let monuments = crate::monuments::legitimacy(world, c, date);
+        let legitimacy =
+            (1000 - mobilized_total * LEGITIMACY_LOSS + head + monuments).clamp(0, 1000);
         out.movements.push((c, movements, legitimacy as u16));
         if !decide {
             return;

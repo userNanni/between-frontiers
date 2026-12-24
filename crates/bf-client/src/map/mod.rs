@@ -747,6 +747,8 @@ impl Stop {
 pub struct MapResponse {
     pub hovered_province: Option<u16>,
     pub clicked_province: Option<u16>,
+    /// The monument built in the game that was clicked, when the cities show.
+    pub clicked_monument: Option<String>,
     pub clicked_sea: bool,
     /// The pointer over the map while it is drawn on ([`MapMode::Annotate`]).
     pub pen: PenPointer,
@@ -953,7 +955,11 @@ impl MapView {
                     && response.clicked()
                     && let Some(p) = response.interact_pointer_pos()
                 {
-                    let id = map.id_at(camera.to_texel(rect, p));
+                    let at = camera.to_texel(rect, p);
+                    if cities::Cities::shown(camera.zoom * ui.ctx().pixels_per_point()) > 0.5 {
+                        out.clicked_monument = self.cities.monument_at(at, world);
+                    }
+                    let id = map.id_at(at);
                     if id == 0 {
                         out.clicked_sea = true;
                     } else {

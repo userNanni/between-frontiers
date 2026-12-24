@@ -110,3 +110,41 @@ fn ordered_in_the_game() {
     }
     let _ = std::fs::remove_dir_all(&user);
 }
+
+/// The decision in the Agendas: the list, the confirmation, and a work under way.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn the_decision() {
+    let user = user("decision");
+    for (locale, tag) in [("pt-BR", "USA"), ("en", "BRA")] {
+        for (w, hh, size) in SIZES {
+            let data = bf_sim::data::GameData::load_with(&root(), "monuments").expect("game data");
+            let start = Date::new(1925, 1, 1);
+            let mut s = Session::new(data.new_world(), 1925, start, 2, Some(data.rules()));
+            s.submit(GameCommand::ChoosePlayer { tag: tag.into() });
+            s.sim.run_until(Date::new(1925, 1, 5));
+            let save = write_campaign(&user, &s, "Monumentos", tag);
+            let mut h = harness(user.clone(), locale, egui::vec2(w, hh));
+            open(&mut h, save);
+            settle(&mut h);
+            h.key_press(egui::Key::J);
+            settle(&mut h);
+            shot(&mut h, THEME, &format!("512-{tag}-agendas-{size}"));
+            let (open_it, build, yes) = if locale == "en" {
+                ("Monuments (", "Build…", "Build")
+            } else {
+                ("Monumentos (", "Construir…", "Construir")
+            };
+            assert!(click_containing(&mut h, open_it), "the button");
+            settle(&mut h);
+            shot(&mut h, THEME, &format!("512-{tag}-list-{size}"));
+            assert!(click_containing(&mut h, build), "build");
+            settle(&mut h);
+            shot(&mut h, THEME, &format!("512-{tag}-confirm-{size}"));
+            assert!(click_containing(&mut h, yes), "yes");
+            settle(&mut h);
+            shot(&mut h, THEME, &format!("512-{tag}-works-{size}"));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}

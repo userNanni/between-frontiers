@@ -31,6 +31,7 @@ pub mod liberate;
 pub mod menu;
 pub mod methods;
 pub mod money;
+pub mod monuments;
 pub mod mood_chart;
 pub mod nuclear;
 pub mod outliner;

@@ -1,8 +1,8 @@
 # Monumentos por decisão
 
 Estado: os marcos de 1925 já estão no mapa, e a regra está na simulação (`bf_sim::monuments`), atrás
-da chave `monuments`, **desligada e ainda não medida**. Faltam o efeito e a tela. Segue as decisões
-MN1 a MN7 do dono, de 2026-12-23.
+da chave `monuments`, **desligada e ainda não medida**, com o efeito, o canteiro no mapa e a decisão
+em Agendas. Segue as decisões MN1 a MN8 do dono, de 2026-12-23.
 
 ## A regra
 
@@ -16,9 +16,10 @@ o canteiro, depois o marco pronto) e tem efeito. A data histórica nunca o faz a
 3. **Quando o jogador pode.** Em qualquer ano, se as condições do monumento valem, o país controla o
    estado e não há outro monumento em obras ali.
 4. **Quando a IA constrói** (MN3). Uma vez por mês, dentro da janela do monumento, se as condições
-   valem, o país está em paz, não tem outro monumento em obras e o dinheiro do Tesouro acima da
-   reserva e das obras já prometidas cobre o custo inteiro. Entre os que cabem, fica com o primeiro da
-   lista. A janela dá a oportunidade, não a ordem:
+   valem, o país está em paz, não tem outro monumento em obras e o dinheiro cobre o custo inteiro.
+   O dinheiro é o caixa acima da reserva e das obras já prometidas, mais o que o Tesouro pode tomar
+   emprestado no mês, como nas obras públicas (MN8, `monuments::purse`). Entre os que cabem, fica com
+   o primeiro da lista. A janela dá a oportunidade, não a ordem:
    um país em guerra ou sem dinheiro não constrói.
 5. **A obra.** Entra na fila de Obras como um prédio próprio, `monument`, no fim do catálogo de
    prédios. Compra pontos de construção no mercado nacional, paga pelo Tesouro, e disputa cimento,
@@ -250,8 +251,9 @@ na partida, lido da memória da guerra que a simulação já guarda (`GameWorld:
 - **IA:** no dia 1º de cada mês, antes de as obras públicas gastarem a sobra do Tesouro
   (`MonumentsMonth`). No máximo um monumento por país; o país do jogador decide sozinho.
 - **Estado:** `GameWorld::monuments`, último campo do mundo, só com os iniciados: chave, situação (em
-  obras ou pronto), lugar da obra, início, conclusão e quem concluiu. O efeito sai da data de
-  conclusão e não é gravado.
+  obras ou pronto), lugar da obra, início, conclusão e quem concluiu. O efeito
+  (`monuments::legitimacy`) sai da data de conclusão, entra todo mês em `polity::system` e não é
+  gravado.
 - **Fila:** o `Project` não muda. Como só há uma obra de monumento por estado, estado e prédio
   `monument` bastam para saber qual é, como em `industry.take_order`.
 - **Prédio:** `monument` não produz nem emprega, e fica fora da escolha automática de obras e de

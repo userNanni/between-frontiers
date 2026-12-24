@@ -420,7 +420,7 @@ fn read_optional<T: serde::de::DeserializeOwned>(path: &std::path::Path) -> Opti
 }
 
 /// The cities and the landmarks; without their files the map goes without them.
-fn load_cities(paths: &Paths, rivers: Rivers, world: &World) -> Cities {
+fn load_cities(paths: &Paths, rivers: Rivers, world: &mut World) -> Cities {
     let (models, wrong) = Models::load(&paths.assets.join("map/models"));
     for e in wrong {
         log(&e);
@@ -428,6 +428,7 @@ fn load_cities(paths: &Paths, rivers: Rivers, world: &World) -> Cities {
     let defs: Vec<CityDef> = read_optional(&paths.data.join("map/cities.ron")).unwrap_or_default();
     let mut cities = Cities::new(defs, rivers, models, world);
     if let Some(file) = read_optional::<MonumentsFile>(&paths.data.join("history/monuments.ron")) {
+        world.monuments.clone_from(&file.monuments);
         cities.add_all(file.monuments, world);
     }
     cities
@@ -490,7 +491,7 @@ fn load_world(paths: &Paths) -> Result<Loaded, String> {
             None
         }
     };
-    let cities = load_cities(paths, rivers, &world);
+    let cities = load_cities(paths, rivers, &mut world);
     Ok((world, map, mesh, cities))
 }
 

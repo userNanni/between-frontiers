@@ -12,7 +12,7 @@
 //! constants or rules, never typed again here.
 
 use bf_sim::econ::Catalogue;
-use bf_sim::econ::construction::{MIN_WEEKS, want};
+use bf_sim::econ::construction::{Slow, least_weeks, want_over};
 use bf_sim::econ::money::{TARGET, deficit_room};
 use bf_sim::econ::public::{RESERVE_WEEKS, austerity};
 use bf_sim::econ::state::Market;
@@ -374,6 +374,8 @@ pub struct Rules<'a> {
     /// endings.
     pub civil: Option<&'a bf_sim::war::civil::CivilSetup>,
     pub conduct: Option<&'a bf_sim::war::support::Conduct>,
+    /// The weeks of the monuments in works.
+    pub slow: Slow<'a>,
 }
 
 fn f(x: Fixed) -> f64 {
@@ -391,8 +393,14 @@ pub fn read(world: &GameWorld, tag: Option<&str>, date: Date, rules: Rules<'_>) 
 pub fn read_country(world: &GameWorld, c: usize, date: Date, rules: Rules<'_>) -> Option<Journal> {
     let m = world.econ.markets.get(c)?;
     let mut entries = Vec::new();
-    let works = works(world, m, rules.catalogue);
-    works_entries(world, m, rules.catalogue, &works, &mut entries);
+    let works = works(world, m, rules.catalogue, rules.slow);
+    works_entries(
+        world,
+        m,
+        (rules.catalogue, rules.slow),
+        &works,
+        &mut entries,
+    );
     let research = research(world, c, rules.tree);
     research_entry(&research, rules.tree, &mut entries);
     fiscal_entries(m, WorksBudget::read(m, rules.catalogue), date, &mut entries);
@@ -943,24 +951,32 @@ fn gold_entry(
 
 /// Points the builders delivered last week, as the queue's ask times the share of the
 /// construction demand the market met.
-fn weekly_points(m: &Market, cat: &Catalogue) -> f64 {
+fn weekly_points(m: &Market, cat: &Catalogue, slow: Slow<'_>) -> f64 {
     let met = cat
         .construction
         .and_then(|g| m.buy_ratio.get(usize::from(g)))
         .map_or(1.0, |r| f(*r));
-    let ask: f64 = m.queue.iter().map(|p| f(want(p))).sum();
+    let ask: f64 = m
+        .queue
+        .iter()
+        .map(|p| f(want_over(p, least_weeks(p, slow))))
+        .sum();
     ask * met
 }
 
 /// Weeks each of the first `n` works needs at a steady weekly delivery, handed out in queue
 /// order as `construction::deliver` does.
-fn estimate(m: &Market, n: usize, weekly: f64) -> Vec<(Option<u32>, bool)> {
+fn estimate(m: &Market, n: usize, weekly: f64, slow: Slow<'_>) -> Vec<(Option<u32>, bool)> {
     let n = n.min(m.queue.len());
     let mut left: Vec<f64> = m.queue.iter().map(|p| f(p.left)).collect();
     let caps: Vec<f64> = m
         .queue
         .iter()
-        .map(|p| f(p.points.mul_ratio(1, MIN_WEEKS).max(Fixed::EPSILON)))
+        .map(|p| {
+            f(p.points
+                .mul_ratio(1, least_weeks(p, slow))
+                .max(Fixed::EPSILON))
+        })
         .collect();
     let mut out = vec![(None, false); n];
     // The first week tells which works wait for points.
@@ -995,10 +1011,10 @@ fn estimate(m: &Market, n: usize, weekly: f64) -> Vec<(Option<u32>, bool)> {
     out
 }
 
-fn works(world: &GameWorld, m: &Market, cat: &Catalogue) -> Works {
+fn works(world: &GameWorld, m: &Market, cat: &Catalogue, slow: Slow<'_>) -> Works {
     let public = m.queue.iter().filter(|p| p.public).count();
-    let weekly = weekly_points(m, cat);
-    let estimates = estimate(m, m.queue.len(), weekly);
+    let weekly = weekly_points(m, cat, slow);
+    let estimates = estimate(m, m.queue.len(), weekly, slow);
     // One line per (building, public), in order of first appearance.
     let mut lines: Vec<(WorkLine, f64, Vec<u16>)> = Vec::new();
     for (p, (weeks, waiting)) in m.queue.iter().zip(estimates) {
@@ -1132,7 +1148,7 @@ fn bottlenecks(m: &Market, cat: &Catalogue) -> Vec<Label> {
 fn works_entries(
     world: &GameWorld,
     m: &Market,
-    cat: &Catalogue,
+    (cat, slow): (&Catalogue, Slow<'_>),
     works: &Works,
     out: &mut Vec<Entry>,
 ) {
@@ -1142,7 +1158,7 @@ fn works_entries(
     let total = m.queue.len();
     let points: f64 = m.queue.iter().map(|p| f(p.points)).sum();
     let left: f64 = m.queue.iter().map(|p| f(p.left)).sum();
-    let weekly = weekly_points(m, cat);
+    let weekly = weekly_points(m, cat, slow);
     let mut e = entry(
         Kind::Works,
         if works.bottlenecks.is_empty() {
@@ -1205,7 +1221,7 @@ fn works_entries(
     else {
         return;
     };
-    let estimate = estimate(m, i + 1, weekly);
+    let estimate = estimate(m, i + 1, weekly, slow);
     let (weeks, waiting) = estimate.get(i).copied().unwrap_or((None, true));
     let key = building_key(cat, p.kind);
     let state = state_of(world, p.region);
@@ -1242,7 +1258,7 @@ fn works_entries(
     });
     e.forces.push(Force {
         label: label("journal-force-min-weeks"),
-        value: Some(Value::Weeks(MIN_WEEKS as f64)),
+        value: Some(Value::Weeks(least_weeks(p, slow) as f64)),
         helps: false,
     });
     let line = match (weeks, waiting) {
@@ -2002,14 +2018,14 @@ mod tests {
         // 2,600 points: at most 100 a week each.
         m.queue = vec![project(2600, 2600, true), project(2600, 2600, false)];
         // 150 a week: the first takes 100, the second 50 until the first is done.
-        let out = estimate(&m, 2, 150.0);
+        let out = estimate(&m, 2, 150.0, None);
         assert_eq!(out[0], (Some(26), false));
         // 26 weeks at 50 (1,300), then 100 a week for 13 more.
         assert_eq!(out[1], (Some(39), false));
         // Nothing delivered: both wait, no estimate.
-        assert_eq!(estimate(&m, 2, 0.0), vec![(None, true), (None, true)]);
+        assert_eq!(estimate(&m, 2, 0.0, None), vec![(None, true), (None, true)]);
         // 100 a week: the second gets nothing in the first week.
-        assert!(estimate(&m, 2, 100.0)[1].1);
+        assert!(estimate(&m, 2, 100.0, None)[1].1);
     }
 
     #[test]

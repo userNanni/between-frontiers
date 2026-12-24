@@ -307,6 +307,8 @@ pub struct World {
     pub live_gold: Option<std::sync::Arc<Vec<crate::gold_view::MapCountry>>>,
     /// Every state's figures of the month (the states' lenses and table).
     pub live_states: Option<std::sync::Arc<crate::state_view::StatesView>>,
+    /// The monuments of the map, those of 1925 and those to be built; empty without the file.
+    pub monuments: Vec<crate::map::landmark::MonumentDef>,
     /// Live: the trade zones, the greatest first.
     pub live_zones: std::sync::Arc<Vec<crate::map::zones::Zone>>,
     /// Border changes of the simulation already applied to the owners (`apply_owners`).
@@ -453,6 +455,7 @@ impl World {
             live_front_draft: None,
             live_gold: None,
             live_states: None,
+            monuments: Vec::new(),
             live_zones: std::sync::Arc::default(),
             owners_seen: 0,
             candidates: Vec::new(),
