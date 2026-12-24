@@ -10,13 +10,21 @@ use egui::Ui;
 
 use crate::keys;
 use crate::text::{country_name, folded};
-use crate::world::World;
+use crate::world::{Country, World};
 
 /// The picker's state.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FindUi {
     pub open: bool,
     pub query: String,
+}
+
+/// The countries an action on another country may name: every one with land on the map but
+/// `except` (the player's). The search lists these, and the choice on the map lights them.
+pub fn listed<'a>(world: &'a World, except: &'a str) -> impl Iterator<Item = &'a Country> {
+    world.countries.iter().filter(move |c| {
+        c.tag() != except && !(c.states.is_empty() && c.colonial_states.is_empty())
+    })
 }
 
 /// A button that opens the search ("Choose a country…", key `open_key`), and the search while
@@ -40,13 +48,9 @@ pub fn show(
         }
         return None;
     }
-    // Countries with land on the map, by name in the interface language.
+    // By name in the interface language.
     let found = matching(
-        world
-            .countries
-            .iter()
-            .filter(|c| c.tag() != except && !(c.states.is_empty() && c.colonial_states.is_empty()))
-            .map(|c| (c.tag().to_owned(), country_name(i18n, c.tag()))),
+        listed(world, except).map(|c| (c.tag().to_owned(), country_name(i18n, c.tag()))),
         &st.query,
     );
     let mut picked = None;

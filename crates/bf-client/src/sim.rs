@@ -619,16 +619,8 @@ fn works_of(
         }
         _ => {
             let r = rules.as_ref()?;
-            crate::works_view::read(
-                w,
-                tag,
-                &r.catalogue,
-                r.tree.as_deref(),
-                date,
-                r.switches.occupied_works,
-                r.switches.state_industry,
-            )
-            .map(Arc::new)
+            crate::works_view::read(w, tag, &r.catalogue, r.tree.as_deref(), date, &r.switches)
+                .map(Arc::new)
         }
     }
 }

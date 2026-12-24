@@ -526,8 +526,24 @@ pub struct MapResponse {
     pub hovered_province: Option<u16>,
     pub clicked_province: Option<u16>,
     pub clicked_sea: bool,
+    /// Where the pointer is over the map, in texels, on land or at sea.
+    pub hovered_at: Option<Pos2>,
+    /// Where the click fell, in texels, on land or at sea.
+    pub clicked_at: Option<Pos2>,
+    /// The secondary button pressed and released on the spot; a drag with it moves the map.
+    pub still_click: Option<StillClick>,
     /// The pointer over the map while it is drawn on ([`MapMode::Annotate`]).
     pub pen: PenPointer,
+}
+
+/// A click with the secondary button on the spot.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StillClick {
+    pub texel: Pos2,
+    /// The same point on the screen.
+    pub pos: Pos2,
+    /// Province id; `None` is water.
+    pub province: Option<u16>,
 }
 
 /// The primary button over the map this frame, in texels, for the drawing tools.
@@ -677,7 +693,11 @@ impl MapView {
                         let after = camera.to_texel(rect, pointer);
                         camera.center += before - after;
                     }
-                    let id = map.id_at(camera.to_texel(rect, pointer));
+                    let at = camera.to_texel(rect, pointer);
+                    let id = map.id_at(at);
+                    if !drawing {
+                        out.hovered_at = Some(at);
+                    }
                     if id != 0 && !drawing {
                         out.hovered_province = Some(id);
                     }
@@ -706,12 +726,26 @@ impl MapView {
                     && response.clicked()
                     && let Some(p) = response.interact_pointer_pos()
                 {
-                    let id = map.id_at(camera.to_texel(rect, p));
+                    let texel = camera.to_texel(rect, p);
+                    out.clicked_at = Some(texel);
+                    let id = map.id_at(texel);
                     if id == 0 {
                         out.clicked_sea = true;
                     } else {
                         out.clicked_province = Some(id);
                     }
+                }
+                if !drawing
+                    && response.secondary_clicked()
+                    && let Some(pos) = response.interact_pointer_pos()
+                {
+                    let texel = camera.to_texel(rect, pos);
+                    let id = map.id_at(texel);
+                    out.still_click = Some(StillClick {
+                        texel,
+                        pos,
+                        province: (id != 0).then_some(id),
+                    });
                 }
             }
         }

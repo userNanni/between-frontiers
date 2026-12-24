@@ -157,6 +157,10 @@ pub mod sea {
 
     pub const ZONE_EDGE: Color32 = Color32::from_rgba_unmultiplied_const(20, 35, 55, 200);
 
+    /// A zone that may be chosen on the map, and the one under the pointer or already chosen.
+    pub const LIT: Color32 = Color32::from_rgba_unmultiplied_const(150, 200, 225, 110);
+    pub const LIT_CHOSEN: Color32 = Color32::from_rgba_unmultiplied_const(240, 246, 250, 130);
+
     /// Ice on the map: the lines of the seasonal, and the two tones of the permanent.
     pub const ICE_SEASONAL: Color32 = Color32::from_rgba_unmultiplied_const(225, 235, 245, 130);
     pub const ICE_LINE: Color32 = Color32::from_rgba_unmultiplied_const(235, 242, 250, 170);

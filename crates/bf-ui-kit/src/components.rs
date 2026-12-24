@@ -134,11 +134,21 @@ pub fn overlay_frame() -> Frame {
 
 /// [`overlay_frame`] around `add`, with the grain of the paper.
 pub fn overlay<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> egui::InnerResponse<R> {
+    grained(ui, space::XL, add)
+}
+
+/// A slip of the same paper with a narrow margin, for what opens beside a place on the map.
+pub fn slip<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> egui::InnerResponse<R> {
+    grained(ui, space::MD, add)
+}
+
+fn grained<R>(ui: &mut Ui, margin: f32, add: impl FnOnce(&mut Ui) -> R) -> egui::InnerResponse<R> {
     // The size is known only after the content, and the grain goes under it.
-    overlay_frame().show(ui, |ui| {
+    let frame = overlay_frame().inner_margin(Margin::same(margin as i8));
+    frame.show(ui, |ui| {
         let under = ui.painter().add(egui::Shape::Noop);
         let out = add(ui);
-        let rect = ui.min_rect().expand(space::XL);
+        let rect = ui.min_rect().expand(margin);
         let grain = grain_shape(ui, rect, dossier::RADIUS_HUD, Grain::Paper);
         ui.painter().set(under, grain);
         out

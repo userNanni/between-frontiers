@@ -73,13 +73,19 @@ pub struct State {
     ),
     /// The control of the wars the map was last coloured with.
     control_seen: Option<std::sync::Arc<crate::war_view::ControlView>>,
-    /// The fronts and the front being drawn the "Fronts" lens was last painted with.
-    /// The lens and the camera before a front was drawn on the map, given back when the drawing
-    /// ends.
-    lens_before_draw: Option<crate::map::lens::Lens>,
-    camera_before_draw: Option<Option<crate::map::Camera>>,
+    /// What is being chosen on the map for a window, which waits for it (`map_pick`), and the
+    /// windows that were open when it began: opening or closing one drops the choice.
+    pick: Option<(super::map_pick::Pick, WindowsOpen)>,
+    /// The lens and the camera before a choice on the map, given back when it ends.
+    lens_before_pick: Option<crate::map::lens::Lens>,
+    camera_before_pick: Option<Option<crate::map::Camera>>,
+    /// The sea zones lit by a choice on the map.
+    zone_light: super::map_pick::ZoneLight,
+    /// The menu of a right click on the map, while it is open.
+    place_menu: Option<super::map_menu::Menu>,
     /// States to frame on the map at the next frame (a front from the war window).
     frame_states: Option<Vec<u16>>,
+    /// The fronts and the front being drawn the "Fronts" lens was last painted with.
     fronts_seen: FrontsSeen,
     /// The country the influence lens was last asked to look at.
     lens_focus: Option<String>,
@@ -191,8 +197,11 @@ impl State {
             live_figures: None,
             lens_seen: (None, None),
             control_seen: None,
-            lens_before_draw: None,
-            camera_before_draw: None,
+            pick: None,
+            place_menu: None,
+            lens_before_pick: None,
+            camera_before_pick: None,
+            zone_light: Default::default(),
             frame_states: None,
             fronts_seen: (None, None),
             lens_focus: None,
@@ -265,17 +274,91 @@ impl State {
         }
     }
 
-    /// A window or the research screen covers the map. The war window steps aside while a front
-    /// is drawn on it.
+    /// A window or the research screen covers the map. The window that asked for a choice on the
+    /// map steps aside while it is made.
     fn map_covered(&self) -> bool {
-        self.war
-            .as_ref()
-            .is_some_and(|w| !w.fronts.draft.as_ref().is_some_and(|d| d.on_map))
-            || self.government.is_some()
-            || self.journal.is_some()
-            || self.influence.is_some()
-            || self.economy.is_some()
-            || self.research_open
+        self.pick.is_none() && self.windows_open().contains(&true)
+    }
+
+    fn windows_open(&self) -> WindowsOpen {
+        [
+            self.war.is_some(),
+            self.government.is_some(),
+            self.journal.is_some(),
+            self.influence.is_some(),
+            self.economy.is_some(),
+            self.research_open,
+        ]
+    }
+
+    /// The windows a choice on the map is asked from and goes back to.
+    fn pick_windows(&mut self) -> super::map_pick::Windows<'_> {
+        super::map_pick::Windows {
+            war: self.war.as_mut(),
+            government: self.government.as_mut(),
+            journal: self.journal.as_mut(),
+        }
+    }
+
+    /// What is being chosen on the map, if anything (tests).
+    pub fn map_pick(&self) -> Option<&super::map_pick::Pick> {
+        self.pick.as_ref().map(|(p, _)| p)
+    }
+
+    /// The menu of a right click on the map, while it is open (tests).
+    pub fn place_menu(&self) -> Option<&super::map_menu::Menu> {
+        self.place_menu.as_ref()
+    }
+
+    /// Opens what a line of that menu leads to.
+    fn open_from_menu(&mut self, opened: super::map_menu::Opened) {
+        use super::map_menu::Opened;
+        match opened {
+            Opened::War(w) => self.war = Some(w),
+            Opened::Government(w) => self.government = Some(w),
+            Opened::Journal(w) => self.journal = Some(w),
+            Opened::Select { country, state } => {
+                self.selected = Some(country);
+                self.selected_state = state;
+            }
+        }
+    }
+
+    /// Starts a choice on the map, as the button of a window does (tests start one here too). It
+    /// needs that window open, to go back to.
+    pub fn start_pick(&mut self, r: super::map_pick::Request, world: &crate::world::World) {
+        let pick = super::map_pick::Pick::start(r, &self.sim.snapshot(), world);
+        self.pick = Some((pick, self.windows_open()));
+    }
+
+    /// The war window, while it is open (tests).
+    pub fn war_window(&self) -> Option<&super::war::Window> {
+        self.war.as_ref()
+    }
+
+    /// The war window, opened when it is not (tests).
+    pub fn war_window_mut(&mut self) -> &mut super::war::Window {
+        self.war.get_or_insert_with(Default::default)
+    }
+
+    /// The government window, while it is open (tests).
+    pub fn government_window(&self) -> Option<&super::government::Window> {
+        self.government.as_ref()
+    }
+
+    /// The government window, opened when it is not (tests).
+    pub fn government_window_mut(&mut self) -> &mut super::government::Window {
+        self.government.get_or_insert_with(Default::default)
+    }
+
+    /// The journal window, while it is open (tests).
+    pub fn journal_window(&self) -> Option<&super::journal::Window> {
+        self.journal.as_ref()
+    }
+
+    /// The journal window, opened when it is not (tests).
+    pub fn journal_window_mut(&mut self) -> &mut super::journal::Window {
+        self.journal.get_or_insert_with(Default::default)
     }
 
     /// Tab of the government window, while it is open.
@@ -502,6 +585,33 @@ impl State {
 }
 
 pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Option<Transition> {
+    let out = frame(state, shared, ui, rect);
+    // Another screen takes the map: a choice under way ends, with the lens and the camera back.
+    if out.is_some() {
+        state.pick = None;
+        let year = state.sim.snapshot().date.year;
+        end_pick(state, shared, year);
+    }
+    out
+}
+
+/// Gives the lens and the camera of before a choice on the map back.
+fn end_pick(state: &mut State, shared: &mut Shared, year: i32) {
+    use crate::map::lens::Lens;
+    state.zone_light = Default::default();
+    let (Some(view), Some(world)) = (&mut shared.map_view, &shared.world) else {
+        return;
+    };
+    let old = state.lens_before_pick.take();
+    if old.is_some() || view.lens == Lens::Pick {
+        super::lens_panel::choose(view, world, old.unwrap_or_default(), year);
+    }
+    if let Some(camera) = state.camera_before_pick.take() {
+        view.camera = camera;
+    }
+}
+
+fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Option<Transition> {
     let mut out = None;
     let now = ui.input(|i| i.time);
     let snap = state.sim.snapshot();
@@ -545,6 +655,18 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
     }
     state.hint_was = hint;
 
+    // A choice on the map lives with the window that asked for it: another one opened, or that
+    // one closed, drops it. What may be chosen follows the simulation.
+    let windows_now = state.windows_open();
+    if let Some((pick, windows)) = &mut state.pick {
+        let kept = *windows == windows_now;
+        match &shared.world {
+            Some(world) if kept => pick.refresh(&snap, world),
+            _ => state.pick = None,
+        }
+    }
+    let picking = state.pick.is_some();
+
     // Live map lenses: the world takes the simulation's figures; the map recolours once a
     // month, or at once when the lens opens. The HUD's country figures change with the month too.
     if let Some(world) = &mut shared.world {
@@ -576,6 +698,9 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             .as_ref()
             .and_then(|w| w.fronts.draft.as_ref())
             .map(|d| (d.front, d.states.iter().copied().collect()));
+        let live_pick = state.pick.as_ref().map(|(p, _)| p.live(&snap, world));
+        let pick_new = live_pick != world.live_pick;
+        world.live_pick = live_pick;
         world.live_gold = snap.gold_map.clone();
         world.live_states = snap.states.clone();
         let month = (snap.date.year, snap.date.month);
@@ -592,6 +717,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 Lens::Local(_) | Lens::Gold | Lens::State(_) => state.live_month != Some(month),
                 Lens::Influence { .. } | Lens::Blocs(_) | Lens::War => lens_data_new,
                 Lens::Fronts => fronts_new,
+                Lens::Pick => pick_new,
                 _ => false,
             };
             if live {
@@ -622,6 +748,8 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             .as_deref()
             .map(|f| crate::world::FigureTable::live(&world.countries, f))
             .or(world.live.take());
+        // The map was painted political again: a choice on it is painted at the next frame.
+        world.live_pick = None;
         shared.rebuild_map(ui.ctx());
         // Annexed, or beaten by a revolt: the choice of another country is needed now, not
         // offered (decision 4 of `docs/borders.pt-BR.md`).
@@ -652,55 +780,32 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         .map_view
         .as_ref()
         .is_some_and(|v| v.lens == crate::map::lens::Lens::Sea);
-    if sea_lens && shared.sea.is_none() {
+    let pick_at_sea = state.pick.as_ref().is_some_and(|(p, _)| p.at_sea());
+    let menu_at_sea = state.place_menu.as_ref().is_some_and(|m| m.at_sea());
+    if (sea_lens || pick_at_sea || menu_at_sea) && shared.sea.is_none() {
         shared.sea = Some(load_sea(shared, ui.ctx()));
     }
-    let sea_layer = shared
-        .sea
-        .as_ref()
-        .and_then(|r| r.as_ref().ok())
-        .cloned()
-        .filter(|_| sea_lens);
+    let zones = shared.sea.as_ref().and_then(|r| r.as_ref().ok()).cloned();
+    let sea_layer = zones.clone().filter(|_| sea_lens);
     let sea_texture = shared.sea_texture.clone();
-    let i18n = &shared.i18n;
-    // Drawing a front on the map shows the "Fronts" lens, and gives the old one back after.
-    let drawing = state
-        .war
-        .as_ref()
-        .and_then(|w| w.fronts.draft.as_ref())
-        .is_some_and(|d| d.on_map);
-    if let (Some(view), Some(world)) = (&mut shared.map_view, &shared.world) {
+    // A choice on the map shows its own lens and frames what may be chosen; the lens and the
+    // camera of before come back after it.
+    if let Some((pick, _)) = &state.pick
+        && let (Some(view), Some(world)) = (&mut shared.map_view, &shared.world)
+    {
         use crate::map::lens::Lens;
-        if drawing && view.lens != Lens::Fronts {
-            state.lens_before_draw = Some(view.lens);
-            super::lens_panel::choose(view, world, Lens::Fronts, snap.date.year);
-        } else if !drawing && let Some(old) = state.lens_before_draw.take() {
-            super::lens_panel::choose(view, world, old, snap.date.year);
+        if view.lens != Lens::Pick {
+            state.lens_before_pick = Some(view.lens);
+            super::lens_panel::choose(view, world, Lens::Pick, snap.date.year);
         }
-        // The camera frames the front's line while it is drawn, and comes back after.
-        if drawing && state.camera_before_draw.is_none() {
-            state.camera_before_draw = Some(view.camera);
-            if let (Some(d), Some(fv)) = (
-                state.war.as_ref().and_then(|w| w.fronts.draft.as_ref()),
-                snap.fronts.as_deref(),
-            ) {
-                let mut states: Vec<u16> = d.states.iter().copied().collect();
-                match d.front.and_then(|id| fv.front(id)) {
-                    Some(f) => states.extend(&f.targets),
-                    // A new front: the line against that enemy.
-                    None => states.extend(
-                        fv.line
-                            .iter()
-                            .filter(|l| l.enemies.contains(&d.enemy))
-                            .map(|l| l.state),
-                    ),
-                }
-                state.frame_states = Some(states);
-            }
-        } else if !drawing && let Some(cam) = state.camera_before_draw.take() {
-            view.camera = cam;
+        if state.camera_before_pick.is_none() {
+            state.camera_before_pick = Some(view.camera);
+            state.frame_states = pick.frame(&snap);
         }
+    } else if !picking {
+        end_pick(state, shared, snap.date.year);
     }
+    let i18n = &shared.i18n;
     if let (Some(map), Some(view), Some(states)) =
         (&shared.map, &mut shared.map_view, state.frame_states.take())
     {
@@ -709,15 +814,19 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             cam.frame(map, map_rect.size(), bounds);
         }
     }
-    // Drawing over the map waits while something else has it: a window, a front being drawn, the
-    // menu, the arranging of the HUD. The drawings stay in sight.
-    let can_draw = !drawing
+    // Drawing over the map waits while something else has it: a window, a choice on it, the menu,
+    // the arranging of the HUD. The drawings stay in sight.
+    let can_draw = !picking
         && !state.map_covered()
         && !state.menu_open
         && !state.edit.on
         && state.keys_sheet.is_none()
         && state.naming.is_none();
     let pen_active = state.pen.on && can_draw;
+    // So does the menu of the right click, which closes with anything else open.
+    if !can_draw || pen_active || state.lens_open {
+        state.place_menu = None;
+    }
     // Escape takes the keyboard from the text before the keys are read: it ends the text only.
     let writing = pen_active && state.pen.writing.is_some();
     if pen_active {
@@ -726,6 +835,8 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
     } else {
         state.pen.commit_text();
     }
+    // The choice on the map ended at this frame: by the click on its one place, or by the bar.
+    let mut picked = false;
     if let (Some(map), Some(view), Some(world)) = (&shared.map, &mut shared.map_view, &shared.world)
     {
         view.selected_owner = state.selected;
@@ -752,26 +863,52 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 super::pen::cursor(ui, map_rect, &camera, &state.pen, response.pen.hover);
             }
         }
-        if let (Some(id), Some(layer)) = (response.clicked_province, &sea_layer) {
+        if picking {
+            // Choosing on the map: a click puts a lit place in or takes it out, and with one
+            // place to choose it goes back to the window. It selects nothing else.
+            if let (Some((pick, _)), Some(id)) = (&mut state.pick, response.clicked_province)
+                && let Some(s) = world.provinces[id as usize - 1].state
+                && let Some(place) = pick.place_at(world, s)
+            {
+                picked = pick.click(place);
+            }
+            if let (Some((pick, _)), Some(layer), Some(camera)) =
+                (&mut state.pick, &zones, view.camera)
+                && pick.at_sea()
+            {
+                let zone = |at: Option<egui::Pos2>| at.map_or(0, |t| u16::from(layer.zone_at(t)));
+                if let place @ 1.. = zone(response.clicked_at) {
+                    picked = pick.click(super::map_pick::Place::Zone(place));
+                }
+                let hovered = zone(response.hovered_at);
+                state
+                    .zone_light
+                    .show(ui, map_rect, &camera, layer, pick, hovered);
+                // The zone's name under the pointer, as a state's on land.
+                if let Some(key) = usize::from(hovered)
+                    .checked_sub(1)
+                    .and_then(|z| layer.graph.file.zones.get(z))
+                    .map(|z| &z.key)
+                    && let Some(pos) = ui.input(|i| i.pointer.hover_pos())
+                {
+                    let invalid = !pick.valid.contains(&super::map_pick::Place::Zone(hovered));
+                    paint_tip(
+                        ui,
+                        pos,
+                        &i18n.tr(&format!("sea-zone-{key}")),
+                        &i18n.tr(if invalid {
+                            "pick-tip-invalid"
+                        } else {
+                            "pick-tip-zone"
+                        }),
+                        None,
+                    );
+                }
+            }
+        } else if let (Some(id), Some(layer)) = (response.clicked_province, &sea_layer) {
             // On the sea lens a click picks the ends of a route, not a country.
             if let Some(s) = world.provinces[id as usize - 1].state {
                 state.sea.pick(layer, world.states[s].def.id);
-            }
-        } else if let (Some(id), Some(draft), Some(fv)) = (
-            response.clicked_province,
-            state
-                .war
-                .as_mut()
-                .and_then(|w| w.fronts.draft.as_mut())
-                .filter(|d| d.on_map),
-            snap.fronts.as_deref(),
-        ) {
-            // Drawing a front: a click on a state of the line puts it in or takes it out.
-            if let Some(s) = world.provinces[id as usize - 1].state {
-                let sid = world.states[s].def.id;
-                if fv.line.iter().any(|l| l.state == sid) && !draft.states.remove(&sid) {
-                    draft.states.insert(sid);
-                }
             }
         } else if let Some(id) = response.clicked_province {
             // A click picks the state; its panel leads up to the country.
@@ -810,12 +947,21 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 state.sea.clear();
             }
         }
-        if response.clicked_sea {
+        // A still right click opens the menu of the place, over the map alone.
+        if can_draw
+            && !state.lens_open
+            && let Some(click) = &response.still_click
+        {
+            state.place_menu = super::map_menu::Menu::at(click, world);
+            ui.ctx().request_repaint();
+        }
+        if response.clicked_sea && !picking {
             state.selected = None;
             state.selected_state = None;
         }
-        // Nothing of the map shows through the research screen.
+        // Nothing of the map shows through the research screen, and the menu of a place names it.
         if !state.research_open
+            && state.place_menu.is_none()
             && let (Some(id), Some(pos)) = (
                 response.hovered_province,
                 ui.input(|i| i.pointer.hover_pos()),
@@ -1158,9 +1304,51 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         }
     }
 
+    // Choosing on the map: the bar in the window's place. The window comes back at the next frame,
+    // so the key that ended the choice is not read by it too.
+    let over_all =
+        state.menu_open || state.edit.on || state.keys_sheet.is_some() || state.naming.is_some();
+    if let Some((pick, _)) = &state.pick
+        && !over_all
+    {
+        let bar = super::map_pick::bar(ui, rect, &shared.i18n, &snap, pick, !state.lens_open);
+        if bar.cancel {
+            state.pick = None;
+        } else {
+            picked |= bar.done;
+        }
+    }
+    if picked
+        && let Some((pick, _)) = state.pick.take()
+        && let Some(world) = &shared.world
+    {
+        super::map_pick::conclude(pick, &snap, world, state.pick_windows());
+    }
+
+    // The menu of the right click. At sea it waits a frame for the zones to be read.
+    if let Some(menu) = &mut state.place_menu
+        && let Some(world) = &shared.world
+        && !(menu.at_sea() && shared.sea.is_none())
+    {
+        use super::map_menu::{self, Shown};
+        let zones = zones.as_deref();
+        let place = menu.place(zones);
+        match map_menu::show(ui, rect, &shared.i18n, &snap, world, zones, menu) {
+            Shown::Open => {}
+            Shown::Closed => state.place_menu = None,
+            Shown::Chosen(line) => {
+                state.place_menu = None;
+                if let Some(opened) = place.and_then(|p| map_menu::open(line, p, &snap, world)) {
+                    state.open_from_menu(opened);
+                }
+            }
+        }
+    }
+
     // Government window.
     let mut gov_place = shared.hud.layout.window("government");
     if let Some(window) = &mut state.government
+        && !picking
         && !state.research_open
     {
         let res = super::government::show(
@@ -1237,6 +1425,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
 
     // Economy window.
     if state.economy.is_some()
+        && !picking
         && !state.research_open
         && state.government.is_none()
         && state.journal.is_none()
@@ -1274,6 +1463,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
 
     // Influence window.
     if state.influence.is_some()
+        && !picking
         && !state.research_open
         && state.government.is_none()
         && state.journal.is_none()
@@ -1297,6 +1487,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
 
     // War window.
     if state.war.is_some()
+        && !picking
         && !state.research_open
         && state.government.is_none()
         && state.journal.is_none()
@@ -1335,21 +1526,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             state.war = None;
             state.journal = Some(super::journal::Window {
                 picked: Some(super::journal::TABLE.to_owned()),
-                table: super::treaty_table::TableUi {
-                    draft: Some((
-                        enemy.clone(),
-                        bf_sim::treaty::Proposal {
-                            side_a: vec![me],
-                            side_b: vec![enemy],
-                            clauses: Vec::new(),
-                            term_years: None,
-                            notice_years: 0,
-                        },
-                    )),
-                    fixed: true,
-                    title: Some("table-peace-title"),
-                    ..Default::default()
-                },
+                table: super::treaty_table::TableUi::peace(&me, &enemy),
                 ..Default::default()
             });
         } else if res.close {
@@ -1358,7 +1535,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
     }
 
     // Journal window.
-    if state.journal.is_some() && !state.research_open && state.government.is_none() {
+    if state.journal.is_some() && !picking && !state.research_open && state.government.is_none() {
         let pinned = state.save.meta.pinned.clone();
         let mut journal_place = shared.hud.layout.window("journal");
         // A demand goes to the country selected on the map, when it is not the player's.
@@ -1626,6 +1803,13 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         }
     }
 
+    // A window asked for a choice on the map: it steps aside from the next frame on.
+    if let Some(r) = super::map_pick::asked(state.pick_windows())
+        && let Some(world) = &shared.world
+    {
+        state.start_pick(r, world);
+    }
+
     // HUD panels and presets, in and out of the edit mode; the map lenses, folded or not.
     if !state.menu_open {
         let ctx = ui.ctx().clone();
@@ -1782,6 +1966,10 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
         } else if fired(id::BACK) {
             if state.lens_open {
                 state.lens_open = false;
+            } else if state.place_menu.is_some() {
+                state.place_menu = None;
+            } else if picking {
+                // The bar over the map reads Escape itself.
             } else if pen_active {
                 if !writing {
                     state.pen.leave();
@@ -1798,8 +1986,6 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 state.influence = None;
                 state.economy = None;
                 state.war = None;
-            } else if drawing {
-                // The bar over the map reads Escape itself: it drops the front being drawn.
             } else if state.war.is_some() {
                 state.war = None;
             } else if state.selected_state.is_some() {
@@ -2166,7 +2352,9 @@ fn hud_sizes(
     }
     // A window covers the country panel too: it would show through the window's edge. The
     // selection stays (a demand goes to the country picked), only the panel waits.
-    if (state.selected.is_some() && !window) || (editing && player.is_some()) {
+    // So it does while a choice is made on the map, which then has the room.
+    let waits = window || state.pick.is_some();
+    if (state.selected.is_some() && !waits) || (editing && player.is_some()) {
         out.insert(
             PanelId::CountryPanel,
             egui::vec2(
@@ -2195,6 +2383,8 @@ fn keep_window_place(shared: &mut Shared, key: &str, place: crate::hud::WindowPl
 fn open_from_tile(state: &mut State, open: super::tiles::Open) {
     use super::government::{Tab, Window};
     use super::tiles::Open;
+    // The window opens afresh: a choice on the map asked from the old one is over.
+    state.pick = None;
     let tab = match open {
         Open::Budget => Tab::Budget,
         Open::Money => Tab::Money,
@@ -2378,6 +2568,10 @@ fn overview(
         },
         &mut state.fold,
     );
+    // The window opens afresh: a choice on the map asked from the old one is over.
+    if res.open_budget || res.open_journal.is_some() || res.ask_mobilize {
+        state.pick = None;
+    }
     if res.open_budget {
         // The side panel's works open the works tab; the full queue is there.
         state.government = Some(super::government::Window {
@@ -2426,13 +2620,16 @@ fn load_sea(
     Ok(std::sync::Arc::new(layer))
 }
 
-/// The same shared value, or both absent.
 /// The fronts and the front being drawn the "Fronts" lens was last painted with.
 type FrontsSeen = (
     Option<std::sync::Arc<crate::fronts_view::FrontsView>>,
     Option<(Option<u32>, Vec<u16>)>,
 );
 
+/// Which windows are open: war, government, journal, influence, economy, research.
+type WindowsOpen = [bool; 6];
+
+/// The same shared value, or both absent.
 fn same<T>(a: &Option<std::sync::Arc<T>>, b: &Option<std::sync::Arc<T>>) -> bool {
     match (a, b) {
         (Some(a), Some(b)) => std::sync::Arc::ptr_eq(a, b),

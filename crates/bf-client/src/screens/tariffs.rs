@@ -18,6 +18,7 @@ use super::budget::{WEEKS, pct, with_gdp};
 use super::country_find::{self, FindUi};
 use super::gov_ui::{StepOut, StepTips, Typed, step_width, stepper_typed, typed_range};
 use super::government::TabContext;
+use super::map_pick::{self, CountryFor, Purpose, Request};
 use crate::keys::{self, Tip};
 use crate::tariff_view::{Category, PartnerLine, TOP_PARTNERS, TariffView, good_rate};
 use crate::text::{country_name, money, money_short};
@@ -35,6 +36,8 @@ pub struct TariffUi {
     /// Points asked for a partner past what the agreement allows, waiting for the player to
     /// confirm the breach of the clause: `(partner, per_mille)`.
     pub confirm: Option<(String, i16)>,
+    /// A partner asked for on the map.
+    pub pick: Option<Request>,
 }
 
 /// A good's rate: steps of one percentage point, from zero to 200 %.
@@ -889,6 +892,9 @@ fn partners(
         && !cx.tariffs.picked.contains(&tag)
     {
         cx.tariffs.picked.push(tag);
+    }
+    if map_pick::button(ui, i18n, "gov.tariff", "1") {
+        cx.tariffs.pick = Some(Request::new(Purpose::Country(CountryFor::Tariff)));
     }
     out
 }
