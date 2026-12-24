@@ -67,8 +67,14 @@ fn peace_by_class() {
     for (locale, size, name, title) in [
         (
             "pt-BR",
-            egui::vec2(1600.0, 900.0),
+            egui::vec2(1920.0, 1080.0),
             "pt",
+            "TERRA, NA METRÓPOLE",
+        ),
+        (
+            "pt-BR",
+            egui::vec2(1280.0, 720.0),
+            "pt-1280",
             "TERRA, NA METRÓPOLE",
         ),
         (

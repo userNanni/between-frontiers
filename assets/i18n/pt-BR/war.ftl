@@ -48,17 +48,20 @@ forces-by-class-age = Homens por ano de idade
 forces-by-class-months = Serviço
 forces-by-class-months-value = { N($months, "mês", "meses") }
 forces-by-class-there = Já está no tamanho da lei.
-forces-by-class-next = No próximo janeiro: { $next } ({ $change }); nesse passo, { $years ->
-    [1] 1 janeiro
-   *[other] { $years } janeiros
-} até o tamanho da lei.
+forces-by-class-next = Próximo janeiro
+forces-by-class-next-value = { $next } ({ $change })
+forces-by-class-years = Janeiros até a meta, nesse passo
+forces-by-class-room = Vagas para crescer por janeiro
 forces-by-class-stuck = O próximo janeiro não muda o tamanho: a turma que sai ocupa toda a entrada.
-forces-by-class-refill = A entrada de janeiro é só a parte da turma que a lei chama: depois de repor a turma que sai, sobram { $room } homens para crescer.
-forces-by-class-budget = No próximo janeiro: { $next } ({ $change }); o orçamento não paga mais que isso.
-forces-budget = Teto do orçamento: { $share } do PIB paga { $afford } homens em terra (soldo e manutenção de um homem: { $cost } por ano).
-forces-budget-room = Hoje { $here }: cabe.
-forces-budget-over-class = Hoje { $here }: acima do teto, cada janeiro corta no máximo { $step } (parte dos homens cujo tempo acaba; os outros têm substituto).
-forces-budget-over = Hoje { $here }: acima do teto. No próximo janeiro, { $next }; cada janeiro corta no máximo { $step } (parte dos homens cujo tempo acaba; os outros têm substituto).
+forces-by-class-refill = A entrada de janeiro é só a parte da turma que a lei chama. As vagas para crescer são as que sobram depois de repor a turma que sai.
+forces-by-class-budget = O orçamento não paga mais que isso.
+forces-budget = Teto do orçamento, em terra
+forces-budget-pays = Homens que o orçamento paga
+forces-budget-pays-value = { $afford } ({ $share } do PIB)
+forces-budget-cost = Soldo e manutenção de um homem, por ano
+forces-budget-step = Corte máximo por janeiro
+forces-budget-over = Acima do teto: o próximo janeiro corta o exército para { $next } homens.
+forces-budget-note = O corte é parte dos homens cujo tempo acaba; os outros têm substituto.
 forces-pay = Soldo de quem foi chamado
 forces-pay-conscript = Conscritos
 forces-pay-called = Reservistas convocados

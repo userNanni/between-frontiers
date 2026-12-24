@@ -573,8 +573,8 @@ rolagem fica onde estava.
 
 ### Exército em paz e teto do orçamento: linhas no lugar de parágrafos (print 262)
 
-- Os dois parágrafos da aba Forças (o exército em paz e o teto do orçamento, #635) são densos. No
-  refinamento final, virar linhas com rótulo e valor, e um aviso quando o próximo janeiro cortar.
+- **Feito no lote 4.** O exército em paz e o teto do orçamento são linhas de rótulo e valor, com um
+  aviso em vermelho quando o próximo janeiro corta.
 
 ### Artigo depois da preposição e números do painel do país (print 265)
 
@@ -592,8 +592,8 @@ rolagem fica onde estava.
 
 ### Orçamento na pasta (print 440)
 
-- O nome "Escolas, hospitais e pesquisa" passa da coluna dos nomes e empurra a barra da linha
-  alguns pixels para a direita das outras.
+- **Feito no lote 4.** "Escolas, saúde e pesquisa" cabe na coluna dos nomes; antes a barra da linha
+  saía do alinhamento das outras.
 
 ## Candidatos a simplificação
 
@@ -707,10 +707,8 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
 
 Itens ainda abertos da lista mantida desde 2026-11-19:
 
-- **Aba Moeda e dívida com as colunas desequilibradas (C2 e C3).** Com a confiança ligada, a
-  coluna da esquerda (banco central, política, onde emitir, confiança) fica bem mais longa que a
-  da direita, que termina em Calotes, ou em Dívida privada com a C2. Repartir as seções ou dar
-  à confiança um quadro próprio.
+- **Feito no lote 4. Aba Moeda e dívida com as colunas desequilibradas (C2 e C3).** A confiança saiu
+  da coluna do banco central e ocupa a largura inteira, em duas colunas, abaixo das contas.
 - **Séries da confiança em gráfico (C1).** A tela mostra só a última leitura mensal. Os 24 meses
   guardados por mercado (lucro, desemprego, uso da capacidade, crédito, juros, preços) caberiam
   num gráfico junto dos três medidores.

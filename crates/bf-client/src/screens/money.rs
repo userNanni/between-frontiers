@@ -57,10 +57,6 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             }
         }
         bank(&mut cols[0], cx, v);
-        if let Some(c) = &v.confidence {
-            bf_ui_kit::gap(&mut cols[0], space::MD);
-            confidence(&mut cols[0], cx.i18n, c);
-        }
         debt(&mut cols[1], cx.i18n, v);
         // Exchange and reserves, with the gold standard on.
         if let Some(g) = v.gold.as_ref().filter(|_| !v.folders) {
@@ -68,6 +64,11 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             super::gold::show(&mut cols[1], cx, g);
         }
     });
+    // The confidence, at the full width: under the bank it made one column twice the other.
+    if let Some(c) = &v.confidence {
+        bf_ui_kit::gap(ui, space::MD);
+        confidence(ui, cx.i18n, c);
+    }
     // The mood of the share market, at the full width: its charts need it.
     if let Some(m) = &v.mood {
         bf_ui_kit::gap(ui, space::MD);
@@ -579,8 +580,23 @@ pub(super) fn mood(level: i32) -> &'static str {
 
 /// C3: the three confidences, the month's terms and the effects in force; C1: the month's
 /// reading they come from. Read only: the deposit insurance is a state here (C3a is open).
+/// Two columns of account rows, each filled by its own function.
+fn pair(ui: &mut Ui, left: impl FnOnce(&mut Ui), right: impl FnOnce(&mut Ui)) {
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing.x = space::XXL;
+        bf_ui_kit::columns(ui, 2, |cols| {
+            for c in cols.iter_mut() {
+                c.spacing_mut().item_spacing = egui::vec2(space::SM, space::XS);
+            }
+            left(&mut cols[0]);
+            right(&mut cols[1]);
+        });
+    });
+}
+
+/// The confidence of the country's market: what each group feels and what shields it beside the
+/// effects in force, then the month's reading behind them.
 fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
-    let p = |x: f64, d: usize| pct(i18n, x, d);
     let signed = |x: i32| {
         if x > 0 {
             format!("+{}", i18n.int(i64::from(x)))
@@ -590,19 +606,27 @@ fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
     };
     bf_ui_kit::heading(ui, &i18n.tr("conf-heading"));
     if c.run {
+        let loss = pct(i18n, c.deposit_loss * 100.0, 2);
         let (label, value, tip) = (
             i18n.tr("conf-run"),
             i18n.tr("conf-run-on"),
-            i18n.tr_args(
-                "conf-tip-run",
-                &[("loss", arg(p(c.deposit_loss * 100.0, 2)))],
-            ),
+            i18n.tr_args("conf-tip-run", &[("loss", arg(loss))]),
         );
         Account::new(&label, &value, &tip)
             .tone(ink(ui).danger)
             .strong()
             .show(ui);
     }
+    pair(
+        ui,
+        |ui| confidence_levels(ui, i18n, c, &signed),
+        |ui| confidence_effects(ui, i18n, c),
+    );
+    confidence_reading(ui, i18n, c);
+}
+
+fn confidence_levels(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView, signed: &dyn Fn(i32) -> String) {
+    let p = |x: f64, d: usize| pct(i18n, x, d);
     let rows = [
         (
             "conf-investors",
@@ -675,8 +699,10 @@ fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
     let value = yes_no(c.lender);
     let (label, tip) = (i18n.tr("conf-lender"), i18n.tr("conf-tip-lender"));
     Account::new(&label, &value, &tip).show(ui);
+}
 
-    bf_ui_kit::gap(ui, space::SM);
+fn confidence_effects(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
+    let p = |x: f64, d: usize| pct(i18n, x, d);
     bf_ui_kit::small(ui, &i18n.tr("conf-effects"));
     let times = |x: f64| i18n.tr_args("conf-times", &[("x", arg(i18n.decimal(x, 2)))]);
     let effects = [
@@ -702,10 +728,13 @@ fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
         let (label, tip) = (i18n.tr(label), i18n.tr(tip));
         Account::new(&label, &value, &tip).show(ui);
     }
+}
 
+fn confidence_reading(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
     let Some(r) = &c.reading else {
         return;
     };
+    let p = |x: f64, d: usize| pct(i18n, x, d);
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::small(
         ui,
@@ -722,51 +751,54 @@ fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
         Some(t) => p(t * 100.0, 1),
         None => "—".into(),
     };
-    let tip = i18n.tr_args(
+    let profit = i18n.tr_args(
         "conf-tip-profit",
         &[
             ("trend", arg(trend(c.trend_profit, true))),
             ("losing", arg(i18n.int(r.losing_levels))),
         ],
     );
-    let value = money(i18n, r.profit);
-    let label = i18n.tr("conf-profit");
-    Account::new(&label, &value, &tip).show(ui);
-    let tip = i18n.tr_args(
+    let idle = i18n.tr_args(
         "conf-tip-unemployment",
         &[("trend", arg(trend(c.trend_idle, false)))],
     );
-    let value = p(r.unemployment * 100.0, 1);
-    let label = i18n.tr("conf-unemployment");
-    Account::new(&label, &value, &tip).show(ui);
     let rows = [
+        ("conf-profit", profit, money(i18n, r.profit)),
+        ("conf-unemployment", idle, p(r.unemployment * 100.0, 1)),
         (
             "conf-utilization",
-            "conf-tip-utilization",
+            i18n.tr("conf-tip-utilization"),
             p(r.utilization * 100.0, 0),
         ),
-        ("conf-credit", "conf-tip-credit", money(i18n, r.credit)),
-        ("conf-pool", "conf-tip-pool", money(i18n, r.pool)),
+        (
+            "conf-credit",
+            i18n.tr("conf-tip-credit"),
+            money(i18n, r.credit),
+        ),
+        ("conf-pool", i18n.tr("conf-tip-pool"), money(i18n, r.pool)),
         (
             "conf-rates",
-            "conf-tip-rates",
+            i18n.tr("conf-tip-rates"),
             format!("{} · {}", p(r.bond_rate, 2), p(r.policy_rate, 2)),
         ),
         (
             "conf-price-level",
-            "conf-tip-price-level",
+            i18n.tr("conf-tip-price-level"),
             i18n.decimal(r.price_level, 1),
         ),
         (
             "conf-reserves",
-            "conf-tip-reserves",
+            i18n.tr("conf-tip-reserves"),
             money(i18n, r.reserves),
         ),
     ];
-    for (label, tip, value) in rows {
-        let (label, tip) = (i18n.tr(label), i18n.tr(tip));
-        Account::new(&label, &value, &tip).show(ui);
-    }
+    let show = |ui: &mut Ui, rows: &[(&str, String, String)]| {
+        for (label, tip, value) in rows {
+            Account::new(&i18n.tr(label), value, tip).show(ui);
+        }
+    };
+    let (left, right) = rows.split_at(rows.len() / 2);
+    pair(ui, |ui| show(ui, left), |ui| show(ui, right));
 }
 
 /// Capital across borders (`foreign_flow`) and its brake (`capital_brake`), under the external
