@@ -312,6 +312,21 @@ se conserta com o ponto de partida.
 5. Fora dos 34, os filhos por mulher de 1950 não mudam mais de 0,1 na mediana.
 6. A população do mundo de 1950 não fica mais longe da real. A de 2025 e o PIB só se relatam.
 
+**Medido** (2026-12-24, os quatro pares, sobre a simulação do main `2e62f1dd`):
+
+| | Sem a regra | Com os 34 | Critério |
+|---|---|---|---|
+| 1. Desligada, 10 e 101 anos | | nada muda | passa |
+| 2. Erro médio dos 34 em 1925 | | 0,03 | passa |
+| 3. Erro médio dos 44 em 1950 | 0,96 | 0,60 | passa (−37 %) |
+| 4. Erro médio dos 44 em 1965 | 0,85 | 0,75 | passa (−12 %) |
+| 5. Mudança fora dos 34 em 1950 | | 0,005 | passa |
+| 6. População do mundo em 1950, milhões (real 2.492) | 2.862 | 2.872 | **não passa** (0,3 % mais longe) |
+
+O mundo do jogo já passa do real em 370 milhões sem a regra. Com ela o Japão sozinho ganha 35 milhões em 1950 e fica
+em 102 milhões (real 86), porque a queda dele depois de 1925 é mais lenta do que foi. Em 2025 a população do mundo
+cai 1,4 % e o PIB por pessoa sobe 2,1 %; o PIB, +0,7 %, não passa do acaso. A chave fica desligada.
+
 **Na tela.** Nada novo: a linha "Costume da família pequena" mostra o costume com que o país começou.
 
 ## Fontes
