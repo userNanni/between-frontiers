@@ -225,7 +225,7 @@ fn the_folder_plans_the_share_as_the_ai_would() {
         (mine.target, mine.step, mine.levers.military),
         (ai.target, ai.step, ai.levers.military)
     );
-    // The purchases and the deficit cap are the treasury's: the plan works within them.
+    // The player's purchases and deficit cap stay: the plan works within them.
     let mut b = w.clone();
     purchases(&mut b, Some(500), w.levers.of(ci).military);
     assert!(!taken(&b, ci, Lever::MilitaryShare), "the goods alone");
@@ -237,6 +237,7 @@ fn the_folder_plans_the_share_as_the_ai_would() {
             per_mille_gdp: Some(10),
         },
     );
+    assert!(taken(&b, ci, Lever::Purchases) && taken(&b, ci, Lever::DeficitCap));
     let half = plan_of(&on, &b, ci).unwrap();
     assert_eq!(half.levers.purchases, Some(500));
     assert_eq!(half.levers.deficit_cap, Some(10));
@@ -252,7 +253,9 @@ fn a_share_taken_stays_and_handed_back_moves_again() {
     let mut b = w.clone();
     take(&mut b, lever);
     assert!(taken(&b, ci, lever));
-    assert!(plan_of(&on, &b, ci).is_none());
+    // The plan goes on for the treasury's levers, around the share.
+    let around = plan_of(&on, &b, ci).unwrap();
+    assert_eq!(around.levers, b.levers.of(ci));
     give_back(&mut b, lever);
     assert_eq!(b, *w, "taken and handed back, the world is as it was");
     // Set by hand, it is the player's, and the folder leaves it there.

@@ -1579,6 +1579,7 @@ fn snapshot_of(
                         crate::folder_view::Moves {
                             points: r.pressure.is_some(),
                             military: r.ai_budget.is_some(),
+                            war_cap: r.ai_budget.as_ref().map(|b| b.rule.war_deficit),
                             orders: january && r.fight.is_some(),
                             units,
                             service: r.ai_mobilise.is_some()

@@ -17,10 +17,16 @@
 //! `ai_mobilise`).
 //!
 //! **The defence folder.** The military share of the state's purchases is the plan of the AI
-//! (`war::budget`, switch `ai_budget`) with the purchases and the deficit cap taken as they are:
-//! those belong to the treasury. The orders of ships and aircraft of January are the AI's
+//! (`war::budget`, switch `ai_budget`), within the deficit cap and the purchases of the treasury.
+//! The orders of ships and aircraft of January are the AI's
 //! (`war::ai_orders`), and with the folder they take the place of the lever of IU2. The months of
 //! service move each January by the drive of `war::mobilise`.
+//!
+//! **The treasury folder.** The same plan moves the deficit cap and the purchases, in the same step:
+//! the cap opens in any war and pays with debt, and the purchases go over the rule's only when the
+//! largest military share is not enough. A lever the player took stays, and the plan fits in it.
+//! The payroll, the public pay, the reserve and the propaganda have no rule of the AI: a value set
+//! there says the player took them, as in the money folder.
 //!
 //! **The research folder.** The focus is the military one of `war::mobilise`; without it the points
 //! go to the cheapest science of any field, as in every country. A focus already found out stays
@@ -67,6 +73,18 @@ pub enum Lever {
     WorksWeights,
     /// The order of the public works.
     WorksOrder,
+    /// The year's deficit for purchases.
+    DeficitCap,
+    /// The goods the state buys, over the rule's.
+    Purchases,
+    /// Servants and clergy per thousand people.
+    Payroll,
+    /// Public pay over the profession's private wage.
+    PublicPay,
+    /// The weeks of revenue kept in reserve, and what the surplus is for.
+    Treasury,
+    /// The paid propaganda.
+    Propaganda,
 }
 
 impl Lever {
@@ -86,15 +104,26 @@ impl Lever {
     pub const RESEARCH: [Self; 1] = [Self::ResearchFocus];
     /// The works folder's levers, in the order its page shows them.
     pub const WORKS: [Self; 2] = [Self::WorksWeights, Self::WorksOrder];
+    /// The treasury folder's levers, in the order the budget's page shows them.
+    pub const TREASURY: [Self; 6] = [
+        Self::Payroll,
+        Self::PublicPay,
+        Self::Treasury,
+        Self::DeficitCap,
+        Self::Purchases,
+        Self::Propaganda,
+    ];
     /// The levers whose value does not tell whose they are, as those a folder writes in the same
     /// place as the player's commands: [`Delegation::taken`] keeps it.
-    const KEPT: [Self; 6] = [
+    const KEPT: [Self; 8] = [
         Self::PartnerTariffs,
         Self::MilitaryShare,
         Self::ArmsOrders,
         Self::ServiceMonths,
         Self::ResearchFocus,
         Self::WorksWeights,
+        Self::DeficitCap,
+        Self::Purchases,
     ];
 }
 
@@ -373,6 +402,7 @@ pub fn unset_by_hand(world: &mut GameWorld, ci: usize, lever: Lever) {
 
 /// The defence folder is about to move the military share of the purchases (`war::budget`).
 /// Called before the share changes: a country the folders had not looked at is looked at now.
+/// Nothing is recorded of a share the player took: the plan of the other levers carries it along.
 pub fn military_moved(
     world: &mut GameWorld,
     ci: usize,
@@ -381,6 +411,9 @@ pub fn military_moved(
     date: Date,
 ) {
     adopt(world, ci);
+    if taken(world, ci, Lever::MilitaryShare) {
+        return;
+    }
     world.delegation.record_year(FolderMove {
         lever: Lever::MilitaryShare,
         subject: 0,
@@ -390,6 +423,37 @@ pub fn military_moved(
         year: date.year,
         month: date.month,
     });
+}
+
+/// The treasury folder is about to move the deficit cap (per mille of GDP a year) or the purchases
+/// (per mille of the rule's), by `war::budget`. The cap keeps a line for each move, as each one
+/// changes what the country owes; the purchases, one a year.
+pub fn treasury_moved(
+    world: &mut GameWorld,
+    ci: usize,
+    lever: Lever,
+    (from, to): (i32, i32),
+    motive: Motive,
+    date: Date,
+) {
+    adopt(world, ci);
+    if taken(world, ci, lever) {
+        return;
+    }
+    let m = FolderMove {
+        lever,
+        subject: 0,
+        from,
+        to,
+        motive,
+        year: date.year,
+        month: date.month,
+    };
+    if lever != Lever::DeficitCap {
+        world.delegation.record_year(m);
+    } else if from != to {
+        world.delegation.record(m);
+    }
 }
 
 /// The defence folder ordered these elements by type of unit (`war::ai_orders`).
@@ -692,6 +756,20 @@ pub fn taken(world: &GameWorld, ci: usize, lever: Lever) -> bool {
             }
         },
         Lever::WorksOrder => world.levers.order(ci).is_some(),
+        Lever::DeficitCap => match world.delegation.country {
+            Some(c) => usize::from(c) == ci && world.delegation.taken.contains(&lever),
+            None => market.is_some_and(|m| m.levers.deficit_cap.is_some()),
+        },
+        Lever::Purchases => match world.delegation.country {
+            Some(c) => usize::from(c) == ci && world.delegation.taken.contains(&lever),
+            None => market.is_some_and(|m| m.levers.purchases.is_some()),
+        },
+        Lever::Payroll => market.is_some_and(|m| m.levers.payroll.is_some()),
+        Lever::PublicPay => market.is_some_and(|m| m.levers.public_pay.is_some()),
+        Lever::Treasury => {
+            market.is_some_and(|m| m.levers.reserve_weeks.is_some() || m.levers.surplus.is_some())
+        }
+        Lever::Propaganda => world.media.fixed(ci).is_some(),
     }
 }
 
@@ -753,6 +831,30 @@ pub fn give_back(world: &mut GameWorld, ci: usize, lever: Lever) {
                 world.levers.set_order(ci, None);
             }
         }
+        // The levers go back to the rule at once: the plan of the AI starts from there, and
+        // without it nothing else would move them.
+        Lever::DeficitCap
+        | Lever::Purchases
+        | Lever::Payroll
+        | Lever::PublicPay
+        | Lever::Treasury => {
+            if market.is_some() {
+                world
+                    .levers
+                    .set(&mut world.econ.markets, ci, |l| match lever {
+                        Lever::DeficitCap => l.deficit_cap = None,
+                        Lever::Purchases => l.purchases = None,
+                        Lever::Payroll => l.payroll = None,
+                        Lever::PublicPay => l.public_pay = None,
+                        _ => {
+                            l.reserve_weeks = None;
+                            l.surplus = None;
+                        }
+                    });
+            }
+            unset_by_hand(world, ci, lever);
+        }
+        Lever::Propaganda => world.media.set_propaganda(ci, None),
         // The value stays: the folder walks it from there, at its own pace.
         Lever::PartnerTariffs | Lever::MilitaryShare | Lever::ArmsOrders | Lever::ServiceMonths => {
             if player(world) == Some(ci) {

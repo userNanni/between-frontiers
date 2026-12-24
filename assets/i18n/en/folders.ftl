@@ -1,8 +1,8 @@
 # The government's folders: who decides each lever (switch folder_delegation)
 
 folder-money = Money folder
-folder-all-delegated = The folder decides every lever the government has on this tab.
-folder-all-yours = Every lever the government has on this tab is yours.
+folder-all-delegated = The folder decides every lever it has.
+folder-all-yours = Every lever of the folder is yours.
 folder-yours-count = { $n ->
     [1] 1 of { $total } levers is yours
    *[other] { $n } of { $total } levers are yours
@@ -167,8 +167,41 @@ folder-focus-done = Focus completed: until January, research goes to the cheapes
 folder-focus-done-yours = Focus completed: research goes to the cheapest science. Choose another technology or hand the focus back to the folder.
 
 folder-overview = Government folders
-folder-overview-treasury = The Treasury's levers are on this tab. Those of the other folders are taken and handed back on each one's page.
+folder-overview-here = On this tab
 folder-overview-delegated = the folder decides everything
 folder-overview-yours = all yours
 folder-overview-some = { $n } of { $total } levers are yours
 folder-overview-open = Open
+
+folder-treasury = Treasury folder
+folder-treasury-tax = Income tax is not in the count: without rates of yours, it still follows the calendar.
+folder-treasury-war-economy = The war economy is not in the count either.
+folder-treasury-basis = A decree holds from the next month and the effect moves at the real pace: hiring and firing take months.
+
+folder-payroll-tip = Servants and clergy paid by the treasury, per thousand people.
+folder-payroll-why = Servants: { $servants }. Clergy: { $clergy }. Each month the folder hires a tenth of what is missing, and it never fires.
+folder-pay-tip = The servants' pay against the private wage of the same profession.
+folder-pay-why = The folder follows the custom of the time: each profession gets this share of the private wage.
+folder-reserve-tip = Weeks of revenue the treasury keeps in cash before starting works.
+folder-reserve-value = { $weeks } { $weeks ->
+    [one] week
+   *[other] weeks
+}
+folder-reserve-why = Above twice this reserve, the folder spends a tenth of the excess each week, and repays debt when it is above 60% of GDP.
+
+folder-cap-tip = The largest deficit the state's purchases may open in a year, as a share of GDP. Debt and interest still hold it back.
+folder-cap-why = In peace, { $rule } of GDP a year. Any war, even a colonial revolt, opens the cap to { $war }, and the excess becomes debt. The new money also pays for civilian purchases.
+folder-cap-still = The folder keeps this target in peace and at war. Debt and interest still hold it back.
+folder-cap-means = The folder no longer changes this cap, not even at war. Handed back, it returns to { $rule } of GDP a year.
+
+folder-purchases-tip = The goods and services the state buys, against the budget that revenue and the deficit cap allow.
+folder-purchases-why = The folder spends the whole budget: { $budget } a week. At war it goes over it when the largest military share is not enough.
+folder-purchases-still = The folder spends the whole budget: { $budget } a week.
+
+folder-propaganda-tip = What the government pays for propaganda, as a share of GDP a year, beyond the media the state already has.
+folder-propaganda-why = The folder pays for no propaganda: it counts only on the state media the laws give.
+
+folder-move-cap-up = { $when }, deficit cap: from { $from } to { $to } of GDP a year, paid with debt. { $why }
+folder-move-cap-down = { $when }, deficit cap: from { $from } to { $to } of GDP a year. { $why }
+folder-move-purchases = { $when }, state purchases: from { $from } to { $to } of the budget. { $why }
+folder-motive-war-over = The country is no longer at war.

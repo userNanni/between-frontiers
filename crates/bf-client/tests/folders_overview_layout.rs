@@ -86,13 +86,14 @@ fn the_budget_lists_the_folders_and_opens_each_page() {
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = campaign(&data);
     let mut failures = Vec::new();
-    for (locale, open_word, take_all, all_theirs, all_yours, folders, focus) in [
+    for (locale, open_word, take_all, all_theirs, all_yours, treasury, folders, focus) in [
         (
             "pt-BR",
             "Abrir",
             "Assumir a pasta",
             "a pasta decide tudo",
             "tudo com você",
+            "Pasta da Fazenda",
             [
                 "Pasta da Moeda",
                 "Pasta do Comércio",
@@ -108,6 +109,7 @@ fn the_budget_lists_the_folders_and_opens_each_page() {
             "Take the folder",
             "the folder decides everything",
             "all yours",
+            "Treasury folder",
             [
                 "Money folder",
                 "Trade folder",
@@ -123,6 +125,14 @@ fn the_budget_lists_the_folders_and_opens_each_page() {
         key(&mut h, Key::G);
         settle(&mut h);
         let [_, _, _, works, research] = folders;
+        // The treasury's levers are on this tab: listed, with nothing to open.
+        if !shows(&h, &format!("{treasury}: {all_theirs}"))
+            || shows(&h, &format!("{open_word}: {treasury}"))
+        {
+            failures.push(format!(
+                "{locale}: the treasury is not listed as on this tab"
+            ));
+        }
         for f in folders {
             if !shows(&h, &format!("{f}: {all_theirs}")) {
                 failures.push(format!("{locale}: {f} is not listed as deciding"));

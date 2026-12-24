@@ -115,7 +115,7 @@ fn every_lever_is_taken_and_handed_back_and_the_tab_fits() {
             "Devolver à pasta",
             "Assumir a pasta",
             "Devolver a pasta",
-            "Todas as alavancas do governo nesta aba são suas.",
+            "Todas as alavancas da pasta são suas.",
             [
                 "Banco central",
                 "Taxa básica",
@@ -131,7 +131,7 @@ fn every_lever_is_taken_and_handed_back_and_the_tab_fits() {
             "Hand back",
             "Take the folder",
             "Hand the folder back",
-            "Every lever the government has on this tab is yours.",
+            "Every lever of the folder is yours.",
             [
                 "Central bank",
                 "Policy rate",

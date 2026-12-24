@@ -94,9 +94,9 @@ fn the_catalogue_changes_only_under_its_switch() {
 
 /// Without the seed no farm has a productivity of its own, no plant is changing method, no law
 /// waits for the years, nobody is counted as laid off and no share has a price or mood and no rounding, ended claim, tension, rearmament, land's pay, training, rivalry or custom is kept, so the save's last
-/// fields are empty: a save of version 82, 83, 84, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104 or 105, which lacks some of them, opens as the same world.
+/// fields are empty: a save of version 82, 83, 84, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105 or 106, which lacks some of them, opens as the same world.
 #[test]
-fn saves_of_82_to_105_open_in_106() {
+fn saves_of_82_to_106_open_in_108() {
     let w = data("").new_world();
     assert!(w.farms.is_empty() && w.switching.is_empty() && w.livelihood.is_empty());
     assert!(w.farm_pay.is_empty());
@@ -115,9 +115,9 @@ fn saves_of_82_to_105_open_in_106() {
     let mut b = encode_world(&w, None).unwrap();
     let at = WORLD_MAGIC.len();
     assert_eq!(b[at..at + 4], WORLD_VERSION.to_le_bytes());
-    // Before the defence, research and works folders, whose levers, motives and act are variants
-    // at the end.
-    for old in [105u32, 104, 103] {
+    // Before the defence, research, works and treasury folders, whose levers, motives and act are
+    // variants at the end.
+    for old in [106u32, 105, 104, 103] {
         b[at..at + 4].copy_from_slice(&old.to_le_bytes());
         assert_eq!(decode_world(&b).unwrap(), w);
     }
