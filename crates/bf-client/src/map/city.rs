@@ -284,6 +284,8 @@ pub struct Shape {
     pub ground: Vec<GroundVertex>,
     /// Triangles in the texels of the map around the centre.
     pub solid: Vec<Vertex>,
+    /// Where each landmark came to stand, by model, in the same texels.
+    pub marks: Vec<(String, [f32; 2])>,
 }
 
 /// Where a landmark came to stand: around the centre, turned by, and the ground it takes.
@@ -297,8 +299,9 @@ struct Stand {
 /// The least a bridge turns away from north and south, in radians.
 const SLANT: f32 = 0.65;
 
-/// Finds the ground of a landmark as near as may be to where it stands in life.
-fn stand(plan: &Plan, l: &Landmark, look: &Look, site: &dyn Site) -> Stand {
+/// Finds the ground of a landmark as near as may be to where it stands in life, clear of what is
+/// `taken` by those before it. A bridge goes where its water is.
+fn stand(plan: &Plan, l: &Landmark, look: &Look, site: &dyn Site, taken: &[Stand]) -> Stand {
     let from_centre = |x: f32, y: f32| [x - plan.at[0], y - plan.at[1]];
     let plain = Stand {
         at: from_centre(l.at[0], l.at[1]),
@@ -350,6 +353,9 @@ fn stand(plan: &Plan, l: &Landmark, look: &Look, site: &dyn Site) -> Stand {
     }
     let dry = |x: f32, y: f32| {
         site.river(x, y).0 > look.clear
+            && taken
+                .iter()
+                .all(|t| dist(from_centre(x, y), t.at) >= look.clear + t.clear)
             && (0..8).all(|i| {
                 let t = i as f32 / 8.0 * TAU;
                 !site.water(x + t.cos() * look.clear, y + t.sin() * look.clear)
@@ -770,6 +776,9 @@ pub fn build(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     for v in &mut out.solid {
         v.at = v.at.map(|c| c * UNIT);
     }
+    for (_, at) in &mut out.marks {
+        *at = at.map(|c| c * UNIT);
+    }
     out
 }
 
@@ -851,9 +860,11 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
 
     let mut b = Builder::default();
     let mut taken: Vec<Stand> = Vec::new();
+    let mut marks = Vec::new();
     for l in &plan.landmarks {
         let look = landmark::look(&l.model);
-        let s = stand(plan, l, &look, site);
+        let s = stand(plan, l, &look, site, &taken);
+        marks.push((l.model.clone(), s.at));
         if look.bridge == Bridge::None {
             let ring = |i: usize| {
                 let t = i as f32 / 16.0 * TAU;
@@ -1043,6 +1054,7 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     Shape {
         ground,
         solid: b.out,
+        marks,
     }
 }
 
@@ -1349,9 +1361,33 @@ mod tests {
             stage: Stage::Done,
             played: false,
         };
-        let s = stand(&plan(2.0), &l, &landmark::look(&l.model), &Thames);
+        let s = stand(&plan(2.0), &l, &landmark::look(&l.model), &Thames, &[]);
         assert!(s.at[1].abs() < 1e-3, "{s:?}");
         assert!((SLANT..1.0).contains(&s.turn.abs()), "{s:?}");
+    }
+
+    #[test]
+    fn landmarks_side_by_side_in_life_do_not_stand_in_each_other() {
+        let mut plan = plan(2.0);
+        plan.landmarks.push(Landmark {
+            at: [101.1, 100.2],
+            model: "arc_de_triomphe".into(),
+            ..plan.landmarks[0].clone()
+        });
+        let shape = build(&plan, &Coast { shore: f32::MAX }, &Models::default());
+        let [(_, a), (_, b)] = &shape.marks[..] else {
+            panic!("{:?}", shape.marks)
+        };
+        let ground = |m: &str| landmark::look(m).clear * UNIT;
+        let apart = ground("eiffel_tower") + ground("arc_de_triomphe");
+        assert!(
+            dist(*a, [1.0, 0.0]) < 1e-3,
+            "the first keeps its place: {a:?}"
+        );
+        assert!(
+            (apart - 1e-3..apart + 0.2).contains(&dist(*a, *b)),
+            "{a:?} {b:?}"
+        );
     }
 
     /// Water from x = 101 to so far east.

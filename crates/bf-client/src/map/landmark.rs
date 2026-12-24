@@ -1,5 +1,5 @@
 //! The landmarks that stand in the cities up close: `data/history/monuments.ron` says which, the
-//! drawing of each is a mesh of `assets/map/models/`, made by `tools/models/landmarks.py`.
+//! drawing of each is a mesh of `assets/map/models/`, made by the scripts of `tools/models/`.
 //!
 //! What already stood in 1925 always shows. What came later shows only once begun in the game:
 //! the part of it that is up, inside its scaffolding, and then the whole.
@@ -77,6 +77,14 @@ pub fn look(model: &str) -> Look {
         "tokyo_tower" => (1.70, 0.42, LAWN, -0.26, Bridge::None),
         "taj_mahal" => (1.00, 0.78, LAWN, 0.0, Bridge::None),
         "tower_bridge" => (0.72, 0.42, PLAZA, 0.0, Bridge::River),
+        "statue_of_liberty" => (1.35, 0.52, LAWN, 0.0, Bridge::None),
+        "colosseum" => (0.40, 0.84, PLAZA, 0.0, Bridge::None),
+        "giza_pyramids" => (0.52, 1.04, SAND, 0.0, Bridge::None),
+        "arc_de_triomphe" => (0.62, 0.42, PLAZA, 0.0, Bridge::None),
+        "st_basil" => (1.05, 0.50, PLAZA, 0.0, Bridge::None),
+        "big_ben" => (1.45, 0.28, PLAZA, 0.20, Bridge::None),
+        "brandenburg_gate" => (0.50, 0.70, PLAZA, 0.0, Bridge::None),
+        "temple_of_heaven" => (0.80, 0.88, PLAZA, 0.0, Bridge::None),
         "cristo_redentor" => (1.30, 0.62, LAWN, 0.0, Bridge::None),
         "empire_state" => (1.80, 0.46, PLAZA, 0.22, Bridge::None),
         "hoover_dam" => (0.50, 0.86, ROCK, 0.0, Bridge::None),
