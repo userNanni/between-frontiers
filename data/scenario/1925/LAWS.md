@@ -47,7 +47,7 @@ oficial posterior, não a publicação original.
 | AUT | Lei de 24/3/1920, StGBl. 153 | [Parlamento, 987 der Beilagen](https://www.parlament.gv.at/dokument/KN/I-KN/987/imfname_719992.pdf), que a cita | sem licença expressa para o PDF |
 | POL | Lei de 18/7/1924, Dz.U. 67 poz. 650 | [Dziennik Ustaw](https://api.sejm.gov.pl/eli/acts/DU/1924/650) | ato normativo fora do direito autoral ([lei polonesa, art. 4](https://api.sejm.gov.pl/eli/acts/DU/2025/24/text.pdf)) |
 | SOV | Código do Trabalho da RSFSR, 9/11/1922, SU 1922 n.º 70, art. 903 | [Biblioteca de Documentos Históricos](https://docs.historyrussia.org/ru/nodes/496422-kodeks-zakonov-o-trude-rsfsr-v-redaktsii-1922-g-9-noyabrya-1922-g) | não achada |
-| FRA | Decreto de 9/9/1905 | sem página oficial aberta; data pelo BLS, *Bulletin* 544 (1931) | BLS: domínio público |
+| FRA | Decreto de 9/9/1905 | sem página oficial aberta; data pelo [BLS, *Bulletin* 544 (1931)](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf) | publicação do governo dos EUA; termos não achados na página |
 | BEL | Decreto real que cria o Fonds national de crise, 30 ou 31/12/1920 | Câmara: [30/12](https://www.dekamer.be/FLWB/pdf/digidoc/DPS/K3202/K32020927/K32020927.pdf) e [31/12](https://www.lachambre.be/doc/flwb/pdf/digidoc/DPS/K3100/K31001748/K31001748.pdf) | atos oficiais fora do direito autoral na lei belga; termos da Câmara não achados |
 | NLD | Decreto real de 2/12/1916, Staatsblad 522 | [Nationaal Archief, inventário 2.15.01](https://www.nationaalarchief.nl/onderzoeken/archief/2.15.01/download/pdf) | CC0 para os inventários, com exceções não conferidas |
 | FIN | Decreto de 2/11/1917, 95/1917 | [Finlex](https://www.finlex.fi/fi/lainsaadanto/saadoskokoelma/1917/95-004) | CC BY 4.0 |
