@@ -103,3 +103,58 @@ fn confidence_section() {
     }
     let _ = std::fs::remove_dir_all(&user);
 }
+
+/// A fear just above the rule's panic (−600): the investors' level is set to −550 in the world, as
+/// no date gives it. Portuguese at 1280 × 720 and 1920 × 1080, English at 1280 × 720.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn a_fear_short_of_panic() {
+    let env = rules_env::rules_env();
+    env.set("private_debt,confidence");
+    let user = std::env::temp_dir().join(format!("bf-shots-fear-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&user);
+    let switches = bf_sim::game::Switches::parse("private_debt,confidence").expect("switches");
+    let mut s = session("USA", Date::new(1926, 7, 10), switches);
+    let w = s.sim.world_mut();
+    let usa = w
+        .countries
+        .iter()
+        .position(|(_, c)| c.tag == "USA")
+        .expect("the United States");
+    w.confidence.markets[usa].investor = -550;
+    for (locale, size, name, tab, investors) in [
+        (
+            "pt-BR",
+            egui::vec2(1920.0, 1080.0),
+            "pt",
+            "Moeda e dívida",
+            "Investidores",
+        ),
+        (
+            "pt-BR",
+            egui::vec2(1280.0, 720.0),
+            "pt-1280",
+            "Moeda e dívida",
+            "Investidores",
+        ),
+        (
+            "en",
+            egui::vec2(1280.0, 720.0),
+            "en-1280",
+            "Money and debt",
+            "Investors",
+        ),
+    ] {
+        let home = user.join(name);
+        let save = write_campaign(&home, &s, "Medo", "USA");
+        let mut h = harness(home.clone(), locale, size);
+        open(&mut h, save);
+        h.key_press(egui::Key::G);
+        h.run_steps(4);
+        assert!(click_containing(&mut h, tab), "no tab {tab}");
+        h.get_by_label(investors).scroll_to_me();
+        h.run_steps(8);
+        shot(&mut h, "confidence", &format!("243-confidence-fear-{name}"));
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
