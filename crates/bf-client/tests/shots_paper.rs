@@ -69,6 +69,18 @@ fn hud_and_windows() {
             h.run_steps(4);
             settle(&mut h);
             shot(&mut h, "paper", &format!("{n}-{window}-{name}"));
+            // The other two tables of the economy, by the place of their tabs at this size.
+            if n == 473 && name == "pt-1280" {
+                for (tab, x) in [("states", 510.0), ("goods", 588.0)] {
+                    let at = egui::pos2(x, 185.0);
+                    h.hover_at(at);
+                    h.drag_at(at);
+                    h.drop_at(at);
+                    h.run_steps(4);
+                    settle(&mut h);
+                    shot(&mut h, "paper", &format!("{n}-{tab}-{name}"));
+                }
+            }
             h.key_press(Key::Escape);
             h.run_steps(4);
         }

@@ -794,6 +794,8 @@ pub struct MapView {
     pub ground: bool,
     /// The cities, seen with the ground at the closest.
     pub cities: cities::Cities,
+    /// The trade zones, seen with the ground.
+    pub zones: zones::Zones,
     /// Whether the names of the cities are in English.
     pub english: bool,
     /// Whether the camera may go back to the table the map lies on.
@@ -826,6 +828,7 @@ impl MapView {
             desk: table::Desk::default(),
             stop: Stop::default(),
             cities: cities::Cities::default(),
+            zones: zones::Zones::default(),
             english: false,
             lens: lens::Lens::Political,
             palette: Arc::new(map.palette.clone()),
@@ -1096,17 +1099,14 @@ impl MapView {
             },
         ));
 
-        if uniforms.ground > 0.0 {
-            let painter = ui.painter().with_clip_rect(rect);
-            zones::paint(
-                &painter,
-                rect,
-                &camera,
-                world,
-                &self.cities,
-                uniforms.ground,
-            );
-        }
+        zones::paint(
+            &ui.painter().with_clip_rect(rect),
+            rect,
+            &camera,
+            (world, &self.cities),
+            &mut self.zones,
+            uniforms.ground,
+        );
         if table_shown {
             table::paint(ui, rect, &camera, map, &self.desk);
         }

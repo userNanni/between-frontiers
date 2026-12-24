@@ -33,7 +33,9 @@ fn terms(t: &Terms, w: &Weights) -> Vec<(&'static str, i32)> {
         ("war", t.war * w.war / 1000),
         ("grievance", t.grievance * w.grievance / 1000),
         ("memory", t.memory * w.memory / 1000),
+        ("pretext", t.pretext * w.pretext / 1000),
         ("agenda", t.agenda * w.agenda / 1000),
+        ("rivalry", t.rivalry * w.rivalry / 1000),
         ("trade", -(t.trade * w.trade / 1000)),
         ("agreement", -(t.agreement * w.agreement / 1000)),
         ("common_enemy", -(t.common_enemy * w.common_enemy / 1000)),
@@ -71,7 +73,7 @@ fn pair_line(i18n: &I18n, a: &str, b: &str, p: &Pair, w: &Weights) -> String {
 pub fn show(
     ui: &mut Ui,
     i18n: &I18n,
-    _world: &World,
+    world: &World,
     v: &RelationsView,
     tag: &str,
     player: Option<&str>,
@@ -184,6 +186,7 @@ pub fn show(
             }
         }
     }
+    casus_belli(ui, i18n, world, v, c, player.and_then(index));
     grievances(ui, i18n, v, c, player.and_then(index));
     memories(ui, i18n, v, c);
     // The six shares of the world, as bars.
@@ -217,6 +220,71 @@ pub fn show(
                 color::TEXT,
             );
         });
+    }
+}
+
+/// H4: the others' grudge against the country shown, the player's casus belli against it (on
+/// the player's own panel, against everyone) and the peace that keeps the AI's crises away.
+fn casus_belli(
+    ui: &mut Ui,
+    i18n: &I18n,
+    world: &World,
+    v: &RelationsView,
+    c: u16,
+    me: Option<u16>,
+) {
+    let grudge = v.grudge.get(usize::from(c)).copied().unwrap_or(0);
+    if grudge > 0 {
+        bf_ui_kit::stat_row(
+            ui,
+            &i18n.tr("relations-grudge"),
+            &pm(i18n, f64::from(grudge), 0),
+        );
+    }
+    let Some(me) = me else {
+        return;
+    };
+    let own = me == c;
+    let name = |i: u16| country_name(i18n, v.tags.get(usize::from(i)).map_or("", String::as_str));
+    let mut causes = v.causes.iter().filter(|(to, _)| own || *to == c).peekable();
+    if causes.peek().is_some() {
+        bf_ui_kit::caption(
+            ui,
+            &i18n.tr(if own {
+                "relations-casus-belli-own"
+            } else {
+                "relations-casus-belli"
+            }),
+        );
+    }
+    for (to, cause) in causes {
+        let text = super::crisis::cause_text(i18n, world, cause);
+        bf_ui_kit::small(
+            ui,
+            &if own {
+                i18n.tr_args(
+                    "relations-casus-belli-line",
+                    &[("country", arg(name(*to))), ("cause", arg(text))],
+                )
+            } else {
+                text
+            },
+        );
+    }
+    let mut peace = v.peace.iter().filter(|(to, _)| own || *to == c).peekable();
+    if peace.peek().is_some() {
+        bf_ui_kit::caption(ui, &i18n.tr("relations-peace"));
+    }
+    for (to, until) in peace {
+        let country = ("country", arg(name(*to)));
+        let line = match until {
+            Some(m) => i18n.tr_args(
+                "relations-peace-until",
+                &[country, ("month", arg(super::history::month(i18n, *m)))],
+            ),
+            None => i18n.tr_args("relations-peace-in-force", &[country]),
+        };
+        bf_ui_kit::small(ui, &line);
     }
 }
 

@@ -97,7 +97,7 @@ fn show_in(
                                         "building",
                                         Arg::String(i18n.tr(&format!("building-{}", k.key))),
                                     ),
-                                    ("levels", Arg::String(k.levels.to_string())),
+                                    ("levels", Arg::String(i18n.int(k.levels))),
                                 ],
                             );
                             let b = if on {
@@ -265,7 +265,7 @@ fn method(ui: &mut Ui, i18n: &I18n, m: &MethodRow, best: bool, fixed: bool) {
                 &i18n.tr_args(
                     "methods-in-use",
                     &[
-                        ("levels", Arg::String(m.levels.to_string())),
+                        ("levels", Arg::String(i18n.int(m.levels))),
                         ("states", Arg::Num(m.states as f64)),
                     ],
                 ),

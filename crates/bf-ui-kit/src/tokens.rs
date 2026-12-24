@@ -228,6 +228,8 @@ pub mod shadow {
     pub const PANEL: Shadow = below(8, 28, color::SHADOW);
     /// Under the country's flag in the top bar.
     pub const BANNER: Shadow = below(4, 14, color::SHADOW);
+    /// Under a slip lying on a sheet.
+    pub const SLIP: Shadow = below(1, 3, Color32::from_black_alpha(0x55));
     /// Under a folder or a HUD panel of the dossier style.
     pub const DOSSIER: Shadow = below(10, 14, Color32::from_black_alpha(0x99));
 }

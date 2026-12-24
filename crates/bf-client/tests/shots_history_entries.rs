@@ -33,6 +33,12 @@ fn history_entries() {
     for (locale, size, name, title) in [
         ("pt-BR", egui::vec2(1600.0, 900.0), "pt", "Trilho histórico"),
         (
+            "pt-BR",
+            egui::vec2(1920.0, 1080.0),
+            "pt-1920",
+            "Trilho histórico",
+        ),
+        (
             "en",
             egui::vec2(1280.0, 720.0),
             "en-1280",

@@ -178,6 +178,86 @@ pub fn gather(setup: &CasusBelliSetup, world: &GameWorld, date: Date) -> Vec<(u1
     out
 }
 
+/// One casus belli in detail, for a screen.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Detail {
+    Cause,
+    /// The claim: its last year (`None`: without an end) and the claimed states the target
+    /// holds, by id; empty when `claims.ron` names none.
+    Claim {
+        until: Option<i32>,
+        states: Vec<u16>,
+    },
+    /// The war milestone: indices of the entry and of its milestone in
+    /// `data/history/entries.ron`.
+    Entry {
+        entry: usize,
+        milestone: usize,
+    },
+}
+
+/// Every casus belli `by` holds on `date`, with its target, by target and in the order of
+/// [`Source`]: what [`gather`] keeps only the first of. Without `setup` (the switch off) the
+/// causes alone. A pure reading: no system uses it.
+pub fn details(
+    setup: Option<&CasusBelliSetup>,
+    world: &GameWorld,
+    date: Date,
+    by: u16,
+) -> Vec<(u16, Detail)> {
+    let me = tag(world, by);
+    let mut out: Vec<(u16, Detail)> = Vec::new();
+    for c in &world.treaties.causes {
+        if c.holder == me
+            && c.value.is_positive()
+            && let Some(to) = world.countries.iter().position(|(_, x)| x.tag == c.against)
+            && !out.contains(&(to as u16, Detail::Cause))
+        {
+            out.push((to as u16, Detail::Cause));
+        }
+    }
+    let year = date.year;
+    if let Some(setup) = setup {
+        let land = &setup.claim_land;
+        for &(a, b, from, until) in &setup.claims {
+            let open = from <= year && until.is_none_or(|u| year <= u);
+            if a != by || !open || !land.weighs(world, a, b) {
+                continue;
+            }
+            let mut states = land.states.get(&(a, b)).cloned().unwrap_or_default();
+            states.retain(|s| {
+                let mut regions = world.econ.regions.iter();
+                regions.any(|r| r.market == b && r.state == *s)
+            });
+            out.push((b, Detail::Claim { until, states }));
+        }
+    }
+    if let Some(e) = setup.and_then(|s| s.entries.as_ref()) {
+        for (entry, (def, st)) in e
+            .entries
+            .iter()
+            .zip(&world.history_entries.entries)
+            .enumerate()
+        {
+            if def.country != usize::from(by) || st.opened.is_none() || st.closed.is_some() {
+                continue;
+            }
+            for (milestone, (target, reached)) in
+                def.casus_belli.iter().zip(&st.milestones).enumerate()
+            {
+                if let Some(t) = target
+                    && reached.is_none()
+                {
+                    out.push((*t, Detail::Entry { entry, milestone }));
+                }
+            }
+        }
+    }
+    // Stable: the order of the sources stays within each target.
+    out.sort_by_key(|x| x.0);
+    out
+}
+
 /// What a month changes: the pairs, the grudges (old ones decayed, then the new demands'), the
 /// reputation each new demand costs, and how many demands it charged.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

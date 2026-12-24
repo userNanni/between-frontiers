@@ -756,8 +756,8 @@ texel; sem as divisas vetoriais continua em 6.
 
 ## Zonas comerciais
 
-De perto, na lente política, um brilho dourado marca os estados que mais compram e vendem agora. O jogo
-lê isso da simulação uma vez por mês, então as zonas mudam ao longo do século. É só desenho: nada volta
+De perto, na lente política, um brilho dourado marca as partes do mundo que mais compram e vendem
+agora. O jogo lê isso da simulação uma vez por mês, então as zonas mudam ao longo do século. É só desenho: nada volta
 para a simulação, e a mesma opção do chão em Ajustes desliga.
 
 **Quanto um estado comercia** (`zones::traded`): o que as fábricas e fazendas dele venderam e o que
@@ -765,9 +765,15 @@ usaram na última semana, mais a parte dele, pela renda, no resto que o mercado 
 preços do mercado nacional. Só contam bens que viajam: ficam de fora serviços e o que se consome dentro
 do próprio estado.
 
-**Quais aparecem.** Os que fazem pelo menos 0,15 % do comércio de todos os estados, no máximo 60. O brilho
-fica em volta da cidade do estado. O alcance cresce com a raiz da parte dele, até 45 texels e nunca mais
-de 150 pontos da tela; a força, com a raiz da parte dele sobre a do maior.
+**O que é uma zona** (`zones::join`): estados vizinhos do mesmo dono, com os centros a até 250 km do estado
+do meio, sem cruzar fronteira. O jogo pega o estado cuja vizinhança mais comercia, junta os vizinhos que
+ainda não têm zona e repete. Sem a soma, um país dividido em muitos estados pequenos, como o Japão, ficava
+sem nenhuma.
+
+**Quais aparecem.** As que fazem pelo menos 0,15 % do comércio de todos os estados, no máximo 60. O brilho
+fica em volta da maior cidade da zona, e a dica do mouse em qualquer estado dela diz a cidade, a parte no
+comércio do mundo e quantos estados ela soma. O alcance cresce com a raiz dessa parte, até 45 texels e
+nunca mais de 150 pontos da tela; a força, com a raiz da parte dela sobre a da maior.
 
 **Limite.** A simulação não guarda por onde a mercadoria passa. Um porto de passagem, como Roterdã ou
 Singapura, só aparece pelo que o próprio estado produz e consome.

@@ -309,8 +309,8 @@ pub struct World {
     pub live_states: Option<std::sync::Arc<crate::state_view::StatesView>>,
     /// The monuments of the map, those of 1925 and those to be built; empty without the file.
     pub monuments: Vec<crate::map::landmark::MonumentDef>,
-    /// Live: the trade zones, the greatest first.
-    pub live_zones: std::sync::Arc<Vec<crate::map::zones::Zone>>,
+    /// Live: what each state bought and sold (`map::zones::traded`); empty outside a game.
+    pub live_traded: std::sync::Arc<Vec<f64>>,
     /// Border changes of the simulation already applied to the owners (`apply_owners`).
     pub owners_seen: usize,
     /// Countries that may be born (`data/borders/candidates.ron`); empty when the file is missing.
@@ -456,7 +456,7 @@ impl World {
             live_gold: None,
             live_states: None,
             monuments: Vec::new(),
-            live_zones: std::sync::Arc::default(),
+            live_traded: std::sync::Arc::default(),
             owners_seen: 0,
             candidates: Vec::new(),
             scenario_countries: 0,
@@ -672,7 +672,7 @@ impl World {
         self.live_control = None;
         self.live_gold = None;
         self.live_states = None;
-        self.live_zones = std::sync::Arc::default();
+        self.live_traded = std::sync::Arc::default();
     }
 
     /// Tooltip text for a province: the state name (the province name on maps without states)
@@ -724,6 +724,29 @@ pub fn project(meta: &bf_sim::scenario::MapMeta, lon: f64, lat: f64) -> Option<(
         return None;
     }
     Some((x as f32, y as f32))
+}
+
+/// The place (longitude, latitude) of a point of the map: the way back from [`project`].
+pub fn unproject(meta: &bf_sim::scenario::MapMeta, x: f32, y: f32) -> (f64, f64) {
+    use std::f64::consts::FRAC_PI_4;
+    let miller = meta.projection == "miller";
+    let y_of = |lat: f64| {
+        let phi = lat.to_radians();
+        if miller {
+            1.25 * (FRAC_PI_4 + 0.4 * phi).tan().ln()
+        } else {
+            phi
+        }
+    };
+    let (top, bottom) = (y_of(meta.lat_top), y_of(meta.lat_bottom));
+    let lon = f64::from(x) / f64::from(meta.width) * 360.0 - 180.0;
+    let y = top - f64::from(y) / f64::from(meta.height) * (top - bottom);
+    let phi = if miller {
+        ((y / 1.25).exp().atan() - FRAC_PI_4) / 0.4
+    } else {
+        y
+    };
+    (lon, phi.to_degrees())
 }
 
 impl World {

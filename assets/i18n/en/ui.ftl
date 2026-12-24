@@ -70,6 +70,17 @@ saves-new-seed-hint = To replay a history, use the same seed and make the same d
 saves-new-create = Create and choose a country
 saves-new-name-taken = A campaign with this name already exists.
 saves-new-name-empty = Give the campaign a name.
+saves-new-rule-on = The historical entries, the pressure of history, the casus belli, the agendas and the characters come in together. The century tends to follow history and deviates with what changes in the run.
+saves-new-rule-off = History follows the simulated causes, with no promise of a historical result.
+saves-new-rule-choice-on = Historical pressure
+saves-new-rule-choice-off = No historical pressure
+saves-new-rule-fixed = It holds for the whole campaign and cannot change later.
+saves-rule-files = the game files' rule
+saves-new-rules-shared = The other rules come from the game's files and apply to every campaign.
+saves-new-rules-advanced = { $n ->
+    [one] Advanced: 1 rule on
+   *[other] Advanced: { $n } rules on
+}
 saves-error-io = Could not write the campaign: { $error }
 
 ## Country choice
@@ -87,10 +98,7 @@ game-country-gone = Your country no longer exists. Choose another to go on with 
 ## Country panel
 
 country-status-sovereign = Sovereign country
-country-status-subject = { $kind } of { $article ->
-    [the] the { $overlord }
-   *[other] { $overlord }
-}
+country-status-subject = { $kind } of { ART($overlord) }
 subject-kind-Dominion = Dominion
 subject-kind-Mandate = Mandate
 subject-kind-Protectorate = Protectorate
@@ -230,7 +238,7 @@ hud-colonies = Colonies
 hud-total = Total
 hud-includes-colonies = Colonies included.
 country-colonies = Colonies
-country-colonies-value = { $population } · { $states } states
+country-colonies-value = { $population } · { N($states, "state", "states") }
 settings-map-relief = Terrain relief on the map
 settings-map-ground = Terrain and farmland on the map up close
 settings-map-table = Table around the map when zooming out
@@ -272,6 +280,10 @@ legend-local = Demand met in the state
 legend-unmet = Short
 legend-met = Met
 tip-local = { $good }: { $share } of demand met
+tip-trade-zone = Trade zone: { $city } · { $share } of world trade · { $states ->
+    [one] { $states } state
+   *[other] { $states } states
+}
 
 ## Research
 bar-research = Research
@@ -353,8 +365,8 @@ laws-by-led = by the { $movement } movement, led by { $name }
 laws-balance-none = No group with clout backs this change. Even so, a proposal is enacted on the next day.
 laws-balance-minority = The groups against have more political clout. Even so, the law is enacted on the day after the proposal.
 laws-balance-majority = Most of the clout backs this change.
-laws-effects-inert = The effects of laws do not act on the economy yet: the change moves the law in force and the groups' stances, not the country's figures.
-laws-migration-in-budget = The internal migration the simulation uses today is set by the migration law, in the Budget tab.
+laws-effects-inert = A new law acts on the economy as soon as it is in force. Some effects, such as pensions, the minimum wage and working hours, only count for the groups' stances for now.
+laws-migration-in-budget = Internal migration is also set in the Budget tab; both rules apply.
 
 cmd-system-pick-find = Find a country by name
     .short = Find country
@@ -377,10 +389,7 @@ cmd-window-scroll-down = Scroll the window down
 cmd-window-scroll-up = Scroll the window up
     .short = Scroll ↑
 
-country-of = { $article ->
-    [the] the { $name }
-   *[other] { $name }
-}
+country-of = { ART($name) }
 
 # The objects on the table around the map.
 desk-telegram = Telegram

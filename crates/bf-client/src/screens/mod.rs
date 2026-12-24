@@ -17,6 +17,7 @@ pub mod gold_decision;
 pub mod goods_table;
 pub mod gov_ui;
 pub mod government;
+pub mod history;
 pub mod hud_edit;
 pub mod influence;
 pub mod issuance;

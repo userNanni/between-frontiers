@@ -9,10 +9,10 @@
 use bf_i18n::{Arg, I18n};
 use bf_sim::politics::Scope;
 use bf_ui_kit::theme::{sans, sans_medium, sans_semibold};
-use bf_ui_kit::tokens::{radius, size, space};
+use bf_ui_kit::tokens::{size, space};
 use bf_ui_kit::{Button, ButtonSize, figure, ink};
 use egui::text::LayoutJob;
-use egui::{Align2, Color32, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{Align2, Color32, Rect, Sense, Ui, Vec2};
 
 use super::government::TabContext;
 use crate::keys::{self, id};
@@ -182,11 +182,11 @@ fn group_row(
         Color32::TRANSPARENT
     };
     let painter = ui.painter();
-    painter.rect_filled(rect, radius::MD, fill);
+    painter.rect_filled(rect, 0, fill);
     if selected {
         painter.rect_filled(
             Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())),
-            radius::SM,
+            0,
             ink(ui).accent,
         );
     }
@@ -320,17 +320,13 @@ fn law_card(
 ) -> egui::Response {
     let key = view.law_key(law);
     let name = i18n.tr(&format!("law-{key}"));
-    let (fill, stroke) = if selected {
-        (
-            ink(ui).accent_soft,
-            Stroke::new(1.0, ink(ui).accent.gamma_multiply(0.7)),
-        )
+    let fill = if selected {
+        ink(ui).accent_soft
     } else {
-        (ink(ui).raised, Stroke::new(1.0, ink(ui).border))
+        ink(ui).raised
     };
     let frame = bf_ui_kit::card_frame()
         .fill(fill)
-        .stroke(stroke)
         .inner_margin(egui::Margin::same(space::MD as i8));
     let inner = frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -381,8 +377,14 @@ fn law_card(
                 .color(ink(ui).text_faint),
         );
     });
+    let rect = inner.response.rect;
+    if selected {
+        // The same mark as the group's, in the list at the left.
+        let mark = Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height()));
+        ui.painter().rect_filled(mark, 0, ink(ui).accent);
+    }
     let response = ui.interact(
-        inner.response.rect,
+        rect,
         ui.make_persistent_id(("law-card", law)),
         Sense::click(),
     );
@@ -541,6 +543,7 @@ fn stances(ui: &mut Ui, i18n: &I18n, view: &LawsView, law: usize) -> Option<Game
         }),
     );
     for s in &stances {
+        bf_ui_kit::divider(ui);
         stance(ui, i18n, view, s);
     }
     out
@@ -555,12 +558,7 @@ fn stance(ui: &mut Ui, i18n: &I18n, view: &LawsView, s: &Stance) {
         -1 => ("laws-stance-against", ink(ui).danger),
         _ => ("laws-stance-indifferent", ink(ui).text_faint),
     };
-    let frame = egui::Frame::new()
-        .fill(ink(ui).sunken)
-        .stroke(Stroke::new(1.0, ink(ui).border))
-        .corner_radius(radius::MD)
-        .inner_margin(egui::Margin::symmetric(space::MD as i8, space::SM as i8));
-    let inner = frame.show(ui, |ui| {
+    let inner = ui.vertical(|ui| {
         ui.set_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = space::XXS;
         // Header: name, then the total and what it means.

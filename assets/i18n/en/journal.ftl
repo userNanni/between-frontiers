@@ -108,7 +108,7 @@ journal-force-expected = Expected inflation
 journal-movement-title = Movement: { $movement }
 journal-movement-cause = { $desc }
 journal-movement-progress = { $support } support
-journal-movement-exit = Cause gone: support halves every { $years } years
+journal-movement-exit = Cause gone: support halves every { N($years, "year", "years") }
 journal-goal-law = Enact { $law }
 journal-goal-independence = Independence
 journal-goal-revision = Win back lost territory and standing
@@ -141,7 +141,7 @@ outliner-answer-line = { $weeks ->
     [1] Answer within 1 week. Click to see it.
    *[other] Answer within { $weeks } weeks. Click to see it.
 }
-outliner-war = At war with { $enemy }
+outliner-war = At war with { ART($enemy) }
 outliner-war-line = Click to open the War window.
 outliner-war-allies = { $allies ->
     [1] With 1 ally. Click to open the War window.
@@ -150,7 +150,7 @@ outliner-war-allies = { $allies ->
 outliner-rival-mobilized = { $rival } mobilized in the crisis
 outliner-rival-mobilized-line = We have not. Click to mobilize.
 outliner-rival-mobilized-none = We have not, and have no reserve.
-outliner-proposal = { $country } proposes: { $kinds }
+outliner-proposal = { ART($country, caps: 1) } proposes: { $kinds }
 outliner-proposal-line = { $count ->
     [one] Answer within { $weeks } week. Click to see it.
    *[other] Answer within { $weeks } weeks. Click to see it.
@@ -178,7 +178,7 @@ journal-agendas-none = No fiscal alert, movement or law under way now.
 journal-followed = Followed
 journal-followed-hint = Works and research: progress to follow, without a condition that closes them.
 journal-work-line-many = { $building } ×{ $count } · { $state }
-journal-work-line-states = { $building } in { $states } states
+journal-work-line-states = { $building } in { N($states, "state", "states") }
 journal-noworks-title = No money for new public works
 journal-noworks-cause = Each month the state starts public works with the cash above its reserve of { $weeks } weeks of revenue, less what the works in the queue still cost, plus what the debt rule lets it borrow for works. That sum is at or below zero: the queue gets no new public works.
 journal-cond-works-budget = Money for new public works
@@ -191,48 +191,21 @@ outliner-research-focus-tip = The government chose this technology in the Resear
 outliner-research-auto-tip = No focus: the country spreads its research effort by itself. Choose a focus in the Research screen (R).
 
 journal-revolt-title = A country born in revolt: { $country }
-journal-revolt-cause = { $owner } refused independence and { $country } proclaimed itself without an agreement. A colonial war has begun: the metropole wants the union back and fights with its garrison and the men it lands; the new country fights with irregulars, armed little by little.
+journal-revolt-cause = { ART($owner, caps: 1) } refused independence and { ART($country) } proclaimed itself without an agreement. A colonial war has begun: the metropole wants the union back and fights with its garrison and the men it lands; the new country fights with irregulars, armed little by little.
 journal-revolt-irregulars = Irregular combatants
 journal-revolt-armed = Of them, armed
 journal-revolt-landed = Men landed by the metropole
 journal-revolt-switch = To play the new country or the metropole, switch countries in the campaign's “…” menu, on the Campaigns screen.
-journal-civil-title = Civil war in { $country_article ->
-    [the] the { $country }
-   *[other] { $country }
-}: { $rebels_article ->
-    [the] the { $rebels }
-   *[other] { $rebels }
-} proclaimed itself
-journal-civil-cause = The movement { $movement } passed its mark with the government out of legitimacy, and the states with the fewest soldiers per person proclaimed themselves { $rebels }, with part of the army. Sides: the government of { $country_article ->
-    [the] the { $country }
-   *[other] { $country }
-} ({ $form }) wants the union back; the rebels want { $goal }.
+journal-civil-title = Civil war in { ART($country) }: { ART($rebels) } proclaimed itself
+journal-civil-cause = The movement { $movement } passed its mark with the government out of legitimacy, and the states with the fewest soldiers per person proclaimed themselves { $rebels }, with part of the army. Sides: the government of { ART($country) } ({ $form }) wants the union back; the rebels want { $goal }.
 journal-civil-cond-movement = Support for { $movement } at the proclamation
 journal-civil-cond-legitimacy = Legitimacy of the government
-journal-civil-rebel-states = States of { $rebels_article ->
-    [the] the { $rebels }
-   *[other] { $rebels }
-}
-journal-civil-rebel-army = Army soldiers who went over to { $rebels_article ->
-    [the] the { $rebels }
-   *[other] { $rebels }
-}
-journal-civil-government-army = Soldiers of { $country_article ->
-    [the] the { $country }
-   *[other] { $country }
-}
-journal-civil-government-states = States { $country_article ->
-    [the] the { $country }
-   *[other] { $country }
-} still holds
-journal-civil-exit-gives-up = The government gives up (war support in { $country_article ->
-    [the] the { $country }
-   *[other] { $country }
-}): the country becomes { $goal } and the rebels' states go back to it
-journal-civil-exit-rebels-lose = { $rebels_article ->
-    [the] The { $rebels }
-   *[other] { $rebels }
-} loses (armed irregulars; the union signed at the table): { $movement } starts again from { $after } support
+journal-civil-rebel-states = States of { ART($rebels) }
+journal-civil-rebel-army = Army soldiers who went over to { ART($rebels) }
+journal-civil-government-army = Soldiers of { ART($country) }
+journal-civil-government-states = States { ART($country) } still holds
+journal-civil-exit-gives-up = The government gives up (war support in { ART($country) }): the country becomes { $goal } and the rebels' states go back to it
+journal-civil-exit-rebels-lose = { ART($rebels, caps: 1) } loses (armed irregulars; the union signed at the table): { $movement } starts again from { $after } support
 journal-civil-switch = To play the government or the rebels, switch countries in the campaign's “…” menu, on the Campaigns screen.
 
 journal-programme-title = Nuclear programme
@@ -254,4 +227,4 @@ journal-aging-type = { $unit }
 journal-aging-cost = Replacing them in the newest generation, at today's prices
 
 outliner-partner-left = Pact broken: { $treaty }
-outliner-partner-left-line = { $country } left without notice. Click to see.
+outliner-partner-left-line = { ART($country, caps: 1) } left without notice. Click to see.

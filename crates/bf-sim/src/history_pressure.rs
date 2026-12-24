@@ -257,6 +257,72 @@ pub fn war_push(
     out
 }
 
+/// What one open entry pushes now, for a screen: the parts of the sums of [`month`] and
+/// [`war_push`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Source {
+    /// Index of the entry in `data/history/entries.ron`.
+    pub entry: usize,
+    pub country: u16,
+    /// How close its conditions are, and the window's factor, per mille.
+    pub proximity: i64,
+    pub window: i64,
+    /// What it adds to the factor of each of `movements` and to each pair of `wars`, per mille.
+    pub add: i64,
+    pub movements: Vec<u16>,
+    /// The war milestones not reached yet: index in the entry and target.
+    pub wars: Vec<(usize, u16)>,
+}
+
+/// Every open entry with what it pushes, those that add nothing now included. A pure reading:
+/// no system uses it.
+pub fn sources(setup: &PressureSetup, world: &GameWorld, date: Date) -> Vec<Source> {
+    let n = world.econ.markets.len();
+    let idle = crate::econ::gold::unemployment(&world.econ.regions, n);
+    setup
+        .entries
+        .entries
+        .iter()
+        .zip(&world.history_entries.entries)
+        .enumerate()
+        .filter(|(_, (e, st))| st.opened.is_some() && st.closed.is_none() && e.country < n)
+        .map(|(i, (e, st))| {
+            let u = idle.get(e.country).copied().unwrap_or(Fixed::ZERO);
+            let proximity = e
+                .enter
+                .iter()
+                .map(|c| closeness(*c, world, e.country, u))
+                .min()
+                .unwrap_or(1000);
+            let window = window(e.window, date);
+            let mut movements = e.movements.clone();
+            for (m, reached) in setup.pushed[i].iter().zip(&st.milestones) {
+                if reached.is_none() {
+                    movements.extend(m);
+                }
+            }
+            movements.sort_unstable();
+            movements.dedup();
+            Source {
+                entry: i,
+                country: e.country as u16,
+                proximity,
+                window,
+                add: (setup.rule.weight * proximity / 1000 * window / 1000).max(0),
+                movements,
+                wars: e
+                    .casus_belli
+                    .iter()
+                    .zip(&st.milestones)
+                    .enumerate()
+                    .filter(|(_, (_, reached))| reached.is_none())
+                    .filter_map(|(m, (t, _))| Some((m, (*t)?)))
+                    .collect(),
+            }
+        })
+        .collect()
+}
+
 /// The monthly system, after the entries.
 pub struct PressureMonth {
     pub setup: Arc<PressureSetup>,
