@@ -211,7 +211,7 @@ fn group_row(
 }
 
 /// One line of text cut with an ellipsis at `width`.
-fn one_line(
+pub(super) fn one_line(
     ui: &Ui,
     text: &str,
     font: egui::FontId,

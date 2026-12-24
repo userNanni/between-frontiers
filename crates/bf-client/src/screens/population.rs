@@ -375,21 +375,24 @@ fn community_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationV
             ),
             None => i18n.tr("population-communities-rest"),
         };
-        // The name gives way to the numbers.
-        let name_rect = Rect::from_min_max(
-            egui::pos2(rect.left(), y - line / 2.0),
-            egui::pos2(share_x - 48.0 - space::SM, y + line / 2.0),
-        );
-        ui.painter_at(name_rect).text(
-            egui::pos2(rect.left(), y),
-            Align2::LEFT_CENTER,
-            name,
-            sans(size::SMALL),
-            if l.keys.is_some() {
-                color::TEXT
-            } else {
-                color::TEXT_MUTED
-            },
+        // The name gives way to the numbers: cut with an ellipsis, whole under the pointer.
+        let ink = if l.keys.is_some() {
+            color::TEXT
+        } else {
+            color::TEXT_MUTED
+        };
+        let name_w = share_x - 48.0 - space::SM - rect.left();
+        let short = super::laws::one_line(ui, &name, sans(size::SMALL), ink, name_w);
+        if short.elided {
+            let at =
+                Rect::from_min_size(egui::pos2(rect.left(), y - line / 2.0), vec2(name_w, line));
+            ui.interact(at, ui.id().with(("community-name", row)), Sense::hover())
+                .on_hover_text(&name);
+        }
+        p.galley(
+            egui::pos2(rect.left(), y - short.size().y / 2.0),
+            short,
+            ink,
         );
         p.text(
             egui::pos2(share_x, y),

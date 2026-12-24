@@ -1,6 +1,6 @@
 //! The population panel with a month of figures: its scroll bar stays inside the panel, which a
 //! table wider than the sheet would push out over the map. The table of the terms of fertility
-//! says in its first column why a term has no number.
+//! says in its first column why a term has no number. A name too long for its column ends in "…".
 
 mod common;
 use common::layout::*;
@@ -9,6 +9,32 @@ mod shots;
 
 use egui_kittest::kittest::Queryable;
 use laplace_schelling::calendar::Date;
+
+/// The texts painted inside `panel` that run past the right edge they are clipped at.
+fn cut_texts(h: &egui_kittest::Harness<'_, bf_client::App>, panel: egui::Rect) -> Vec<String> {
+    fn walk(shape: &egui::Shape, clip: egui::Rect, out: &mut Vec<String>) {
+        match shape {
+            egui::Shape::Vec(all) => all.iter().for_each(|s| walk(s, clip, out)),
+            egui::Shape::Text(t) => {
+                let r = t.visual_bounding_rect();
+                if clip.y_range().intersects(r.y_range())
+                    && r.left() < clip.right()
+                    && r.right() > clip.right() + 1.0
+                {
+                    out.push(t.galley.text().to_owned());
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    for s in &h.output().shapes {
+        if panel.contains_rect(s.clip_rect) {
+            walk(&s.shape, s.clip_rect, &mut out);
+        }
+    }
+    out
+}
 
 #[test]
 fn the_scroll_bar_stays_in_the_panel() {
@@ -48,6 +74,11 @@ fn the_scroll_bar_stays_in_the_panel() {
                 })
                 .collect();
             assert!(!bars.is_empty(), "{locale} {w}: no bar");
+            for text in cut_texts(&h, panel.rect) {
+                failures.push(format!(
+                    "{locale} {w}×{hh}: \"{text}\" is cut without \"…\""
+                ));
+            }
             for b in bars {
                 if b.rect.right() > panel.rect.right() {
                     failures.push(format!(
