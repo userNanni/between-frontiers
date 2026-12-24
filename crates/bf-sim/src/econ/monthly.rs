@@ -703,6 +703,9 @@ pub struct Investment {
     pub occupier_works: bool,
     /// `Switches::switch_by_level` (TM1): a new level runs the method it was built for.
     pub by_level: bool,
+    /// TR1 (`Switches::tractor_pace_by_gain`): a new farm takes a tractor
+    /// only out of the country's quota, else it is worked by hand (`econ::tractor`).
+    pub tractor: bool,
     /// `Switches::fixed_methods`: new plants of a kind whose method is fixed run it.
     pub fixed_methods: bool,
     /// `Switches::state_industry`: the state's plants start on the country's method.
@@ -759,6 +762,7 @@ impl Investment {
         self.state_industry.then_some(StateRule {
             fixed_methods: self.fixed_methods,
             wage_floor: self.wage_floor,
+            tractor: self.tractor,
         })
     }
 }
@@ -771,12 +775,32 @@ pub struct StateRule {
     pub fixed_methods: bool,
     /// `Switches::small_market_wage_floor`.
     pub wage_floor: bool,
+    /// TR1 (`Investment::tractor`): the state's farm starts by hand unless the government fixed
+    /// the tractor, and takes one up with the others.
+    pub tractor: bool,
+}
+
+/// [`market_method`], by hand where the tractor has a quota (TR1) and no order fixed it.
+pub fn state_method(
+    cat: &Catalogue,
+    world: &GameWorld,
+    unlocks: &Unlocks<'_>,
+    q: &super::levers::WorkRequest,
+    b: &super::catalogue::Building,
+    rule: &StateRule,
+) -> Option<u8> {
+    let method = market_method(cat, world, unlocks, q, b, rule)?;
+    let quota = rule.tractor
+        && super::tractor::Methods::new(cat, true).uses(q.kind, method)
+        && !(rule.fixed_methods
+            && world.industry.fixed(usize::from(q.market), q.kind) == Some(method));
+    Some(if quota { 0 } else { method })
 }
 
 /// The method a state level asked for in `q` runs (`econ::industry`, E1): its plant's, or for a
 /// new plant the method fixed for the kind, else the one most of the country's plants of the
 /// kind run, else the market's best.
-pub fn state_method(
+fn market_method(
     cat: &Catalogue,
     world: &GameWorld,
     unlocks: &Unlocks<'_>,
@@ -833,6 +857,9 @@ pub struct Build {
     region: usize,
     kind: u16,
     method: u8,
+    /// The method worked by hand, for a farm that waits for the country's quota of tractors
+    /// (`econ::tractor`); `None` where `method` needs none. It costs the same to build.
+    by_hand: Option<u8>,
     /// Equipment bought directly, and construction points for the queue.
     goods: Vec<(u16, Fixed)>,
     points: Fixed,
@@ -847,6 +874,8 @@ pub struct Build {
 
 pub struct InvestmentChanges {
     builds: Vec<Build>,
+    /// Levels of `builds` that take a tractor out of the quota, by market (`econ::tractor`).
+    crossed: Vec<i64>,
     /// Money each market's pool has left this month after the works it started at home: the
     /// reading point for capital that crosses borders (not applied; the hash does not see it).
     pub leftover: Vec<Fixed>,
@@ -1130,10 +1159,38 @@ pub fn best_method_with_family(
     wage: Fixed,
     family: i64,
 ) -> Option<(u8, Fixed)> {
+    best_method_among(
+        cat,
+        kind,
+        unlocks,
+        country,
+        price,
+        buy,
+        tfp,
+        wage,
+        family,
+        |_| true,
+    )
+}
+
+/// [`best_method_with_family`] among the methods `allowed`.
+#[allow(clippy::too_many_arguments)]
+fn best_method_among(
+    cat: &Catalogue,
+    kind: usize,
+    unlocks: &Unlocks<'_>,
+    country: usize,
+    price: &[Fixed],
+    buy: &[Fixed],
+    tfp: Fixed,
+    wage: Fixed,
+    family: i64,
+    allowed: impl Fn(u8) -> bool,
+) -> Option<(u8, Fixed)> {
     let b = &cat.buildings[kind];
     let mut best: Option<(u8, Fixed, Fixed)> = None;
     for (mi, m) in b.methods.iter().enumerate() {
-        if !method_usable(cat, kind, mi, unlocks, country, buy) {
+        if !allowed(mi as u8) || !method_usable(cat, kind, mi, unlocks, country, buy) {
             continue;
         }
         let profit = m.profit_with_family(price, tfp, wage, family);
@@ -1228,6 +1285,42 @@ pub fn short_maker(cat: &Catalogue, m: &super::Market, kind: u16) -> bool {
                 && m.construction.get(o).is_some_and(|q| q.is_positive())
         })
     })
+}
+
+/// TR1: gives the works that need it a tractor out of what `open` has left by market, in their
+/// order, and the hand to the others. A level whose method the government fixed waits for no
+/// quota. Returns the levels that took one, by market.
+fn take_quota(
+    cat: &Catalogue,
+    world: &GameWorld,
+    fixed_methods: bool,
+    tractors: &super::tractor::Methods,
+    open: &mut [i64],
+    builds: &mut [Build],
+) -> Vec<i64> {
+    let mut crossed = vec![0; open.len()];
+    for b in builds {
+        let mi = usize::from(world.econ.regions[b.region].market);
+        let ordered = fixed_methods
+            && b.owner.is_none()
+            && world.industry.fixed(mi, b.kind) == Some(b.method)
+            && super::industry::may_fix(&world.econ.markets[mi].laws.effects[0]);
+        if ordered || !tractors.uses(b.kind, b.method) {
+            continue;
+        }
+        if open[mi] > 0 {
+            open[mi] -= 1;
+            crossed[mi] += 1;
+        } else {
+            debug_assert!(
+                !tractors.uses(b.kind, 0),
+                "{}",
+                cat.buildings[b.kind as usize].key
+            );
+            b.method = b.by_hand.unwrap_or(0);
+        }
+    }
+    crossed
 }
 
 impl System<GameWorld> for Investment {
@@ -1360,6 +1453,13 @@ impl System<GameWorld> for Investment {
                 }
             }
         }
+        // TR1: the methods with a tractor and the levels each market may still put on one.
+        let tractors = super::tractor::Methods::new(cat, self.tractor);
+        let mut open_tractors = if self.tractor {
+            world.tractors.open(econ.markets.len())
+        } else {
+            Vec::new()
+        };
         let construction = cat.construction;
         let busy: Vec<Vec<bool>> = used
             .iter()
@@ -1498,6 +1598,7 @@ impl System<GameWorld> for Investment {
                     } else {
                         0
                     };
+                    let ordered = fixed.is_some();
                     let Some((method, profit)) = fixed.or_else(|| {
                         best_method_with_family(
                             cat,
@@ -1513,6 +1614,32 @@ impl System<GameWorld> for Investment {
                     }) else {
                         continue;
                     };
+                    // TR1: with no quota left the farm goes up by hand; with some, it may still
+                    // have to when its turn comes.
+                    let waits = !ordered && tractors.uses(kind as u16, method);
+                    let hand = waits
+                        .then(|| {
+                            best_method_among(
+                                cat,
+                                kind,
+                                unlocks,
+                                r.market as usize,
+                                &view.price,
+                                &view.buy,
+                                tfp,
+                                wage,
+                                family,
+                                |me| !tractors.uses(kind as u16, me),
+                            )
+                        })
+                        .flatten();
+                    let (method, profit, by_hand) =
+                        if waits && open_tractors[r.market as usize] <= 0 {
+                            let Some((me, profit)) = hand else { continue };
+                            (me, profit, None)
+                        } else {
+                            (method, profit, hand)
+                        };
                     // EW1 (A): short of idle hands, a plant may still hire away from the old ones
                     // while every profession it needs has few places empty in the state, at the
                     // state's dearer wage.
@@ -1547,6 +1674,12 @@ impl System<GameWorld> for Investment {
                     if ret < hurdle(m) {
                         continue;
                     }
+                    let by_hand = by_hand
+                        .filter(|&(me, profit)| {
+                            b.methods[usize::from(me)].workers <= idle
+                                && profit * 52 / cost >= hurdle(m)
+                        })
+                        .map(|(me, _)| me);
                     // The building itself becomes points at the base price of construction;
                     // without a building trade in the catalogue it is bought as goods.
                     let mut points = Fixed::ZERO;
@@ -1573,6 +1706,7 @@ impl System<GameWorld> for Investment {
                             region: ri,
                             kind: kind as u16,
                             method,
+                            by_hand,
                             goods,
                             points,
                             cost,
@@ -1650,7 +1784,10 @@ impl System<GameWorld> for Investment {
                         .find(|(k, _)| *k == build.kind)
                         .map_or(0, |e| e.1);
                     let mut n = 1;
-                    let hands = b.methods[usize::from(build.method)].workers;
+                    // Those of the method by hand, if the quota may run out on the way.
+                    let hands = b.methods[usize::from(build.by_hand.unwrap_or(build.method))]
+                        .workers
+                        .max(b.methods[usize::from(build.method)].workers);
                     let shared = r.farm_land > Fixed::ZERO
                         && build.clears.is_none()
                         && b.farm.is_some_and(|f| {
@@ -1705,6 +1842,20 @@ impl System<GameWorld> for Investment {
                 .filter(|b| !is_stopped(b.region)),
             );
         }
+        // TR1: the farms take the tractors left, the first to be built first; those that come
+        // after go up by hand.
+        let crossed = if self.tractor {
+            take_quota(
+                cat,
+                world,
+                self.fixed_methods,
+                &tractors,
+                &mut open_tractors,
+                &mut builds,
+            )
+        } else {
+            Vec::new()
+        };
         let schools: Option<Vec<[i64; 3]>> = (world.education.regions.len() == econ.regions.len())
             .then(|| {
                 (0..econ.regions.len())
@@ -1755,6 +1906,7 @@ impl System<GameWorld> for Investment {
         }
         InvestmentChanges {
             builds,
+            crossed,
             leftover,
             closes,
             public,
@@ -1763,6 +1915,8 @@ impl System<GameWorld> for Investment {
         }
     }
     fn apply(&self, ctx: &TickCtx, changes: InvestmentChanges, world: &mut GameWorld) {
+        world.tractors.spend(&changes.crossed);
+        let by_hand = super::tractor::Methods::new(&self.cat, self.tractor);
         let econ = &mut world.econ;
         let foreign = &mut world.foreign;
         // C3: levels closed by market, for the private default.
@@ -1855,7 +2009,11 @@ impl System<GameWorld> for Investment {
                     left: b.points,
                 });
             } else {
-                econ.regions[b.region].open_level(b.kind, b.method, self.by_level);
+                econ.regions[b.region].open_level(
+                    b.kind,
+                    b.method,
+                    self.by_level || by_hand.covers(b.kind),
+                );
                 foreign.finished(b.region as u32, b.kind, ctx.date.year);
             }
         }
@@ -2423,6 +2581,8 @@ fn abroad(
                     region: ri,
                     kind,
                     method,
+                    // A farm from abroad waits for the host's quota as those at home do.
+                    by_hand: None,
                     goods,
                     points,
                     cost,
