@@ -78,6 +78,7 @@ const TOWN: f32 = 1.1;
 pub struct Rivers {
     /// Stretches by cell of [`CELL`] texels, each in every cell it comes near.
     cells: HashMap<(i32, i32), Vec<[f32; 4]>>,
+    courses: Vec<(Rect, city::Course)>,
 }
 
 const CELL: f32 = 4.0;
@@ -99,7 +100,60 @@ impl Rivers {
                 }
             }
         }
-        Self { cells }
+        let courses = arcs.arcs.iter().map(|arc| {
+            let texel = |&p: &_| {
+                let (x, y) = arcs.texel(p);
+                [x as f32, y as f32]
+            };
+            let points: Vec<[f32; 2]> = arc.points.iter().map(texel).collect();
+            let small = (f32::from(arc.left.saturating_sub(1)) / 9.0).min(1.0);
+            let around = points.iter().fold(Rect::NOTHING, |mut r, p| {
+                r.extend_with(Pos2::new(p[0], p[1]));
+                r
+            });
+            (around, city::Course { small, points })
+        });
+        Self {
+            cells,
+            courses: courses.collect(),
+        }
+    }
+
+    /// The courses within `reach` of a point, cut where they leave it.
+    fn courses(&self, x: f32, y: f32, reach: f32) -> Vec<city::Course> {
+        let mut out = Vec::new();
+        let near = |w: &[[f32; 2]]| {
+            let (dx, dy) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
+            let l = (dx * dx + dy * dy).max(1e-9);
+            let t = (((x - w[0][0]) * dx + (y - w[0][1]) * dy) / l).clamp(0.0, 1.0);
+            (w[0][0] + dx * t - x).hypot(w[0][1] + dy * t - y) <= reach
+        };
+        for (around, course) in &self.courses {
+            if !around.expand(reach).contains(Pos2::new(x, y)) {
+                continue;
+            }
+            let mut points: Vec<[f32; 2]> = Vec::new();
+            for w in course.points.windows(2) {
+                if near(w) {
+                    if points.is_empty() {
+                        points.push(w[0]);
+                    }
+                    points.push(w[1]);
+                } else if !points.is_empty() {
+                    out.push(city::Course {
+                        small: course.small,
+                        points: std::mem::take(&mut points),
+                    });
+                }
+            }
+            if !points.is_empty() {
+                out.push(city::Course {
+                    small: course.small,
+                    points,
+                });
+            }
+        }
+        out
     }
 
     /// Distance to the nearest river and the way to it; `f32::MAX` past [`REACH`].
@@ -132,6 +186,10 @@ impl city::Site for Around<'_> {
 
     fn river(&self, x: f32, y: f32) -> (f32, [f32; 2]) {
         self.rivers.nearest(x, y)
+    }
+
+    fn courses(&self, x: f32, y: f32, reach: f32) -> Vec<city::Course> {
+        self.rivers.courses(x, y, reach)
     }
 }
 
@@ -929,6 +987,8 @@ mod tests {
         assert!((d - 0.25).abs() < 1e-4 && way[1] < 0.0, "{d} {way:?}");
         assert!((r.nearest(20.0, 9.5).0 - 0.5).abs() < 1e-4);
         assert_eq!(r.nearest(20.0, 12.0).0, f32::MAX);
+        assert_eq!(r.courses(20.0, 12.0, 3.0).len(), 1);
+        assert!(r.courses(20.0, 14.0, 3.0).is_empty());
     }
 
     #[test]
@@ -968,6 +1028,34 @@ mod tests {
         world.live_states = figures.map(Arc::new);
         assert!(world.live_states.is_some());
         (cities, map, world)
+    }
+
+    #[test]
+    fn no_city_of_the_map_stands_in_its_river() {
+        let (cities, map, world) = of_1925();
+        let site = Around {
+            map: &map,
+            rivers: &cities.rivers,
+        };
+        let (mut by_a_river, mut wet) = (0, Vec::new());
+        for c in &cities.list {
+            let Some(mut plan) = cities.plan(c, &world, 1925) else {
+                continue;
+            };
+            // A bridge does stand in it.
+            plan.landmarks.retain(|l| {
+                super::super::landmark::look(&l.model).bridge
+                    == super::super::landmark::Bridge::None
+            });
+            let shape = city::build(&plan, &site, &cities.models);
+            let least = city::least_to_water(&plan, &site, &shape);
+            by_a_river += usize::from(least < 1.0);
+            if least < 0.0 {
+                wet.push((c.name.en.clone(), least));
+            }
+        }
+        assert!(by_a_river > 100);
+        assert!(wet.is_empty(), "{wet:?}");
     }
 
     /// In New York, Paris and Moscow the landmarks are nearer in life than they are wide here.

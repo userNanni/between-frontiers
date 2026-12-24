@@ -282,6 +282,16 @@ pub trait Site {
     fn water(&self, x: f32, y: f32) -> bool;
     /// Distance to the nearest great river, and which way it lies; far away when none is near.
     fn river(&self, x: f32, y: f32) -> (f32, [f32; 2]);
+    /// The courses of the great rivers within `reach` of a point, each unbroken.
+    fn courses(&self, x: f32, y: f32, reach: f32) -> Vec<Course>;
+}
+
+/// A stretch of a great river.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Course {
+    /// 0 for the greatest rivers, 1 for the least.
+    pub small: f32,
+    pub points: Vec<[f32; 2]>,
 }
 
 #[derive(Default)]
@@ -341,7 +351,14 @@ const SLANT: f32 = 0.65;
 
 /// Finds the ground of a landmark as near as may be to where it stands in life, clear of what is
 /// `taken` by those before it. A bridge goes where its water is.
-fn stand(plan: &Plan, l: &Landmark, look: &Look, site: &dyn Site, taken: &[Stand]) -> Stand {
+fn stand(
+    plan: &Plan,
+    l: &Landmark,
+    look: &Look,
+    river: &River,
+    site: &dyn Site,
+    taken: &[Stand],
+) -> Stand {
     let from_centre = |x: f32, y: f32| [x - plan.at[0], y - plan.at[1]];
     let plain = Stand {
         at: from_centre(l.at[0], l.at[1]),
@@ -392,14 +409,20 @@ fn stand(plan: &Plan, l: &Landmark, look: &Look, site: &dyn Site, taken: &[Stand
         }
         return plain;
     }
-    // A river is seen only from near by, so a wide ground looks for it from many points.
-    let dry = |x: f32, y: f32| {
+    // How far the water of a river is, as broad as it is in the city.
+    let off = |x: f32, y: f32| {
+        let water = river.to_water(from_centre(x, y));
+        site.river(x, y).0.min(water)
+    };
+    // A river is seen only from near by, so a wide ground looks for it from many points. `gap` is
+    // how much of the room it would have from the river it asks for.
+    let dry = |x: f32, y: f32, gap: f32| {
         let here = Stand {
             at: from_centre(x, y),
             ..plain
         };
-        site.river(x, y).0 > look.deep.min(0.36)
-            && taken.iter().all(|t| here.apart(t))
+        taken.iter().all(|t| here.apart(t))
+            && off(x, y) > look.deep.min(0.36) * gap
             && (0..8).all(|i| {
                 // A creek between two of these points does not count, and the Empire State may
                 // stay by Manhattan.
@@ -408,14 +431,16 @@ fn stand(plan: &Plan, l: &Landmark, look: &Look, site: &dyn Site, taken: &[Stand
             })
             && (0..12).all(|i| {
                 let (s, c) = (i as f32 / 12.0 * TAU).sin_cos();
-                let at = |k: f32| site.river(x + c * look.clear * k, y + s * look.deep * k).0;
-                at(0.85) > 0.04 && at(0.6) > (look.deep * 0.4).min(0.36)
+                let at = |k: f32| off(x + c * look.clear * k, y + s * look.deep * k);
+                at(1.0) > 0.06 && at(0.6) > (look.deep * 0.4).min(0.36) * gap
             })
     };
-    spots
+    // Between the bends of a river there may be no such room: then its ground may reach the bank.
+    [1.0, 0.3]
         .into_iter()
-        .find(|&[x, y]| dry(x, y))
-        .map_or(plain, |[x, y]| Stand {
+        .flat_map(|gap| spots.clone().map(move |s| (s, gap)))
+        .find(|&([x, y], gap)| dry(x, y, gap))
+        .map_or(plain, |([x, y], _)| Stand {
             at: from_centre(x, y),
             ..plain
         })
@@ -790,6 +815,15 @@ impl Site for Laid<'_> {
         let (d, way) = self.site.river(x, y);
         (d / UNIT, way.map(|v| v / UNIT))
     }
+
+    fn courses(&self, x: f32, y: f32, reach: f32) -> Vec<Course> {
+        let (x, y) = self.out(x, y);
+        let mut out = self.site.courses(x, y, reach * UNIT);
+        for p in out.iter_mut().flat_map(|c| &mut c.points) {
+            *p = [0, 1].map(|i| self.at[i] + (p[i] - self.at[i]) / UNIT);
+        }
+        out
+    }
 }
 
 /// How much of the way out to `p` from the centre of a city at `at` can be built on, 0 to 1: up to
@@ -833,11 +867,25 @@ pub fn build(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     out
 }
 
-/// Half the width a river takes on so far from a bridge that crosses it: a line on the map
-/// elsewhere, it would be lost under so great a bridge.
-fn breadth(from_bridge: f32) -> f32 {
-    let k = (1.0 - from_bridge / 1.1).clamp(0.0, 1.0);
-    0.15 * k * k * (3.0 - 2.0 * k)
+/// How near its rivers a built city comes with what stands on the ground, less than 0 in the
+/// water.
+#[cfg(test)]
+pub fn least_to_water(plan: &Plan, site: &dyn Site, shape: &Shape) -> f32 {
+    let river = River::new(plan, &Laid { site, at: plan.at });
+    let low = shape.solid.iter().filter(|v| v.at[2] == 0.0);
+    low.map(|v| river.to_water([v.at[0] / UNIT, v.at[1] / UNIT]))
+        .fold(f32::MAX, f32::min)
+}
+
+/// Half the width of a river under a bridge that crosses it: a line there would be lost.
+const UNDER: f32 = 0.15;
+/// Half the greatest width of a river in a city.
+const MOST: f32 = 0.16;
+
+/// How much of [`UNDER`] a river takes on so far from a bridge.
+fn near_bridge(d: f32) -> f32 {
+    let k = (1.0 - d / 1.1).clamp(0.0, 1.0);
+    k * k * (3.0 - 2.0 * k)
 }
 
 /// Where the bridges over rivers of a city stand.
@@ -845,58 +893,183 @@ fn river_bridges(plan: &Plan, site: &dyn Site) -> Vec<[f32; 2]> {
     let looks = plan.landmarks.iter().map(|l| (l, landmark::look(&l.model)));
     looks
         .filter(|(_, look)| look.bridge == Bridge::River)
-        .map(|(l, look)| stand(plan, l, &look, site, &[]).at)
+        .map(|(l, look)| stand(plan, l, &look, &River::default(), site, &[]).at)
         .collect()
 }
 
-/// The broad water under a bridge at `at`, both ways along its river, with its banks.
-fn broad_water(plan: &Plan, at: [f32; 2], site: &dyn Site) -> Vec<([[f32; 2]; 4], Rgb)> {
-    const STEP: f32 = 0.05;
-    let river = |p: [f32; 2]| site.river(p[0] + plan.at[0], p[1] + plan.at[1]);
-    // The way of the river here: along which a step stays nearest to it.
-    let start = (0..24)
-        .map(|i| (i as f32 / 24.0 * PI).sin_cos())
-        .map(|(s, c)| [c, s])
-        .min_by(|a, b| {
-            let off = |w: &[f32; 2]| {
-                let to = |k: f32| river([at[0] + w[0] * k, at[1] + w[1] * k]).0;
-                to(STEP * 2.0) + to(-STEP * 2.0)
-            };
-            off(a).total_cmp(&off(b))
-        })
-        .unwrap_or([1.0, 0.0]);
-    let (mut banks, mut water) = (Vec::new(), Vec::new());
-    for side in [1.0, -1.0] {
-        let (mut p, mut way) = (at, start.map(|v| v * side));
-        let edges = |p: [f32; 2], way: [f32; 2], more: f32| {
-            let half = breadth(dist(p, at));
-            let half = if half > 0.0 { half + more } else { 0.0 };
-            [half, -half].map(|h| [p[0] - way[1] * h, p[1] + way[0] * h])
+/// A step of a river in a city.
+#[derive(Clone, Copy, Debug)]
+struct Reach {
+    at: [f32; 2],
+    /// Half its width.
+    half: f32,
+    /// How much it covers: at the end the line on the map takes over, in its own colour.
+    shown: f32,
+}
+
+/// The rivers of a city, around its centre: each course in short steps.
+/// Among the houses a river is broad; it thins out, by the edge of the city, to its line on the
+/// map.
+#[derive(Default)]
+struct River {
+    courses: Vec<Vec<Reach>>,
+}
+
+impl River {
+    fn new(plan: &Plan, site: &dyn Site) -> Self {
+        const STEP: f32 = 0.05;
+        let bridges = river_bridges(plan, site);
+        if plan.open && bridges.is_empty() {
+            return Self::default();
+        }
+        let step = |at: [f32; 2], small: f32| {
+            // The width of the line as `vs_river` draws it at the closest.
+            let line = (0.11 - 0.094 * small) / UNIT;
+            let broad = (MOST - 0.08 * small).min(plan.radius * 0.14).max(line);
+            let k = ((1.2 - at[0].hypot(at[1]) / plan.radius) / 0.85).clamp(0.0, 1.0);
+            let k = if plan.open { 0.0 } else { k };
+            let half = line + (broad - line) * k * k * (3.0 - 2.0 * k);
+            let bridge = bridges.iter().map(|&b| near_bridge(dist(b, at)));
+            let bridge = bridge.fold(0.0, f32::max);
+            Reach {
+                at,
+                half: half + (UNDER - half).max(0.0) * bridge,
+                shown: (k.max(bridge) / 0.2).min(1.0),
+            }
         };
-        while dist(p, at) < 1.1 && banks.len() < 200 {
-            let ahead = [p[0] + way[0] * STEP, p[1] + way[1] * STEP];
-            let (d, back) = river(ahead);
-            if d > STEP * 2.0 {
-                break;
+        let far = bridges.iter().map(|b| b[0].hypot(b[1]) + 1.1);
+        let reach = far.fold(plan.radius * 1.2, f32::max);
+        let near = site.courses(plan.at[0], plan.at[1], reach);
+        // Where a river goes on as another, or runs into it, they meet as wide as the greater.
+        let ends = near.iter().flat_map(|c| {
+            let ends = [c.points.first(), c.points.last()];
+            ends.into_iter().flatten().map(|&p| (p, c.small))
+        });
+        let ends: Vec<([f32; 2], f32)> = ends.collect();
+        let meeting = |p: Option<&[f32; 2]>, own: f32| {
+            let same = |q: [f32; 2]| p.is_some_and(|&p| dist(p, q) < 0.02);
+            let met = ends
+                .iter()
+                .filter(|(q, _)| same(*q))
+                .map(|(_, small)| *small);
+            met.fold(own, f32::min)
+        };
+        let mut courses = Vec::new();
+        for c in &near {
+            let whole: f32 = c.points.windows(2).map(|w| dist(w[0], w[1])).sum();
+            let (from, to) = (
+                meeting(c.points.first(), c.small),
+                meeting(c.points.last(), c.small),
+            );
+            // By how far along the course it is.
+            let small = |along: f32| {
+                let ease = |met: f32, d: f32| {
+                    let k = (d / 0.9).clamp(0.0, 1.0);
+                    met + (c.small - met) * k * k * (3.0 - 2.0 * k)
+                };
+                ease(from, along).min(ease(to, whole - along))
+            };
+            let mut along = 0.0;
+            let mut out: Vec<Reach> = Vec::new();
+            let mut add = |x: f32, y: f32, along: f32| {
+                let p = [x - plan.at[0], y - plan.at[1]];
+                // The sea has a colour and a shore of its own.
+                if p[0].hypot(p[1]) > reach || site.water(x, y) {
+                    if out.len() > 1 {
+                        courses.push(std::mem::take(&mut out));
+                    }
+                    out.clear();
+                } else {
+                    out.push(step(p, small(along)));
+                }
+            };
+            for w in c.points.windows(2) {
+                let steps = (dist(w[0], w[1]) / STEP).ceil().max(1.0);
+                for i in 0..steps as usize {
+                    let [x, y] = lerp2(w[0], w[1], i as f32 / steps);
+                    add(x, y, along + dist(w[0], w[1]) * i as f32 / steps);
+                }
+                along += dist(w[0], w[1]);
             }
-            let next = [ahead[0] + back[0], ahead[1] + back[1]];
-            let l = dist(p, next).max(1e-6);
-            // Turning little by little, so that the banks do not cross at a bend.
-            let turn = [0, 1].map(|i| way[i] + (next[i] - p[i]) / l);
-            let l = turn[0].hypot(turn[1]).max(1e-6);
-            let new = turn.map(|v| v / l);
-            for (more, color, out) in [
-                (0.025, [0.50, 0.46, 0.40], &mut banks),
-                (0.0, [0.150, 0.290, 0.385], &mut water),
-            ] {
-                let ([a, b], [d, c]) = (edges(p, way, more), edges(next, new, more));
-                out.push(([a, d, c, b], color));
+            if let Some(&[x, y]) = c.points.last() {
+                add(x, y, whole);
             }
-            (p, way) = (next, new);
+            if out.len() > 1 {
+                courses.push(out);
+            }
+        }
+        Self { courses }
+    }
+
+    /// The way from `p` to the middle of the river whose water comes nearest, and half its width
+    /// there.
+    fn nearest(&self, p: [f32; 2]) -> Option<([f32; 2], f32)> {
+        let mut best: Option<([f32; 2], f32)> = None;
+        let mut least = f32::MAX;
+        // The steps are short enough to look at their ends alone.
+        for r in self.courses.iter().flatten() {
+            let way = [r.at[0] - p[0], r.at[1] - p[1]];
+            let d = (way[0] * way[0] + way[1] * way[1]).sqrt() - r.half;
+            if d < least {
+                (least, best) = (d, Some((way, r.half)));
+            }
+        }
+        best
+    }
+
+    /// How far `p` is from the water, less than 0 in it.
+    fn to_water(&self, p: [f32; 2]) -> f32 {
+        self.nearest(p)
+            .map_or(f32::MAX, |(way, half)| way[0].hypot(way[1]) - half)
+    }
+
+    /// The water with its banks, to be laid over the ground of the city.
+    fn drawn(&self, mut push: impl FnMut([f32; 2], Rgb, f32)) {
+        // All the banks first, for the waters to run into each other where they meet.
+        for (color, bank) in [([0.50, 0.46, 0.40], 0.025), ([0.150, 0.290, 0.385], 0.0)] {
+            for c in &self.courses {
+                // The banks go as the river thins to its line.
+                let wide = |r: &Reach| r.half + bank * ((r.half - 0.05) / 0.04).clamp(0.0, 1.0);
+                // Turning little by little, so that the sides do not cross at a bend.
+                let way = |i: usize| {
+                    let (a, b) = (c[i.saturating_sub(2)].at, c[(i + 2).min(c.len() - 1)].at);
+                    let l = dist(a, b).max(1e-6);
+                    [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+                };
+                let side = |i: usize, s: f32| {
+                    let (r, way, h) = (&c[i], way(i), wide(&c[i]) * s);
+                    ([r.at[0] - way[1] * h, r.at[1] + way[0] * h], r.shown)
+                };
+                for i in 0..c.len() - 1 {
+                    let k = [
+                        side(i, 1.0),
+                        side(i + 1, 1.0),
+                        side(i + 1, -1.0),
+                        side(i, -1.0),
+                    ];
+                    for n in [0, 1, 2, 0, 2, 3] {
+                        push(k[n].0, color, k[n].1);
+                    }
+                    // Where it bends sharply its outer side would be cut short, and where it
+                    // meets another its end is round.
+                    let (a, b) = (way(i), way(i + 1));
+                    let end = i == 0 || i + 2 == c.len();
+                    let r = &c[if i == 0 { 0 } else { i + 1 }];
+                    if r.shown == 1.0 && (end || a[0] * b[0] + a[1] * b[1] < 0.97) {
+                        let at = |k: usize| {
+                            let (sin, cos) = (k as f32 / 12.0 * TAU).sin_cos();
+                            [r.at[0] + cos * wide(r), r.at[1] + sin * wide(r)]
+                        };
+                        for k in 0..12 {
+                            for p in [r.at, at(k), at(k + 1)] {
+                                push(p, color, 1.0);
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
-    banks.extend(water);
-    banks
 }
 
 fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
@@ -923,12 +1096,17 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
         ]
     };
     let polar = |t: f32, r: f32| bend(t.cos() * r, t.sin() * r);
-    let bridges = river_bridges(plan, site);
+    let river = River::new(plan, site);
     let wet = |p: [f32; 2], bank: f32| {
         let (x, y) = (p[0] + plan.at[0], p[1] + plan.at[1]);
-        let broad = bridges.iter().map(|&b| breadth(dist(b, p)));
-        let bank = bank + broad.fold(0.0, f32::max);
-        site.water(x, y) || site.river(x, y).0 < bank
+        let d = site.river(x, y).0;
+        // A broad river needs less of a gap to be seen between the houses than a line does.
+        let broad = || {
+            river
+                .nearest(p)
+                .is_some_and(|(way, half)| way[0].hypot(way[1]) < bank + half * 0.6)
+        };
+        site.water(x, y) || d < bank || d < bank + MOST && broad()
     };
 
     let mut ground: Vec<GroundVertex> = Vec::new();
@@ -972,6 +1150,7 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
             push(p, PAVED, alpha);
         }
     }
+    river.drawn(&mut push);
     let mut lot = |k: [[f32; 2]; 4], c: Rgb| {
         for i in [0, 1, 2, 0, 2, 3] {
             push(k[i], c, 1.0);
@@ -983,7 +1162,7 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     let mut marks = Vec::new();
     for l in &plan.landmarks {
         let look = plan.look(&l.model);
-        let s = stand(plan, l, &look, site, &taken);
+        let s = stand(plan, l, &look, &river, site, &taken);
         marks.push((l.model.clone(), s.at));
         if look.bridge == Bridge::None {
             let color = if l.stage == Stage::Done {
@@ -1005,10 +1184,6 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
                         color.map(|v| v * shade),
                     );
                 }
-            }
-        } else if look.bridge == Bridge::River {
-            for (k, c) in broad_water(plan, s.at, site) {
-                lot(k, c);
             }
         }
         landmark::raise(&mut b, &l.model, &look, models, (s.at, s.turn), l.stage);
@@ -1180,7 +1355,7 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
         }
     }
     if plan.port {
-        quays(&mut b, &mut rng, plan, site);
+        quays(&mut b, &mut rng, plan, &river, site);
     }
     Shape {
         ground,
@@ -1334,7 +1509,7 @@ fn houses(
 }
 
 /// Cranes and sheds where the city meets the water.
-fn quays(b: &mut Builder, rng: &mut Rng, plan: &Plan, site: &dyn Site) {
+fn quays(b: &mut Builder, rng: &mut Rng, plan: &Plan, river: &River, site: &dyn Site) {
     let most = 4 + (plan.radius * 2.0) as usize;
     let mut built = 0;
     for _ in 0..160 {
@@ -1348,7 +1523,21 @@ fn quays(b: &mut Builder, rng: &mut Rng, plan: &Plan, site: &dyn Site) {
             continue;
         }
         let (d, way) = site.river(x, y);
-        let to_water = if (0.12..0.34).contains(&d) {
+        // The crane stands on the bank and the shed behind it, clear of the next bend.
+        let by_river = river.nearest(at).filter(|(way, half)| {
+            let d = way[0].hypot(way[1]);
+            let (c, s) = (way[0] / d.max(1e-6), way[1] / d.max(1e-6));
+            let shed =
+                [0.0, 0.12, 0.24].map(|o| [at[0] - c * 0.14 - s * o, at[1] - s * 0.14 + c * o]);
+            d > 0.12
+                && (0.05..0.22).contains(&(d - half))
+                && shed.iter().all(|&p| river.to_water(p) > 0.07)
+        });
+        let to_water = if let Some((way, _)) = by_river {
+            Some(way[1].atan2(way[0]))
+        } else if river.to_water(at) < 0.34 {
+            None
+        } else if (0.12..0.34).contains(&d) {
             Some(way[1].atan2(way[0]))
         } else {
             (0..8)
@@ -1433,6 +1622,10 @@ mod tests {
         fn river(&self, _x: f32, _y: f32) -> (f32, [f32; 2]) {
             (f32::MAX, [0.0, 0.0])
         }
+
+        fn courses(&self, _x: f32, _y: f32, _reach: f32) -> Vec<Course> {
+            Vec::new()
+        }
     }
 
     fn plan(radius: f32) -> Plan {
@@ -1482,6 +1675,13 @@ mod tests {
         fn river(&self, _x: f32, y: f32) -> (f32, [f32; 2]) {
             ((y - 100.0).abs(), [0.0, 100.0 - y])
         }
+
+        fn courses(&self, x: f32, _y: f32, reach: f32) -> Vec<Course> {
+            vec![Course {
+                small: 0.5,
+                points: vec![[x - reach, 100.0], [x + reach, 100.0]],
+            }]
+        }
     }
 
     #[test]
@@ -1492,9 +1692,86 @@ mod tests {
             stage: Stage::Done,
             played: false,
         };
-        let s = stand(&plan(2.0), &l, &landmark::look(&l.model), &Thames, &[]);
+        let s = stand(
+            &plan(2.0),
+            &l,
+            &landmark::look(&l.model),
+            &River::default(),
+            &Thames,
+            &[],
+        );
         assert!(s.at[1].abs() < 1e-3, "{s:?}");
         assert!((SLANT..1.0).contains(&s.turn.abs()), "{s:?}");
+    }
+
+    #[test]
+    fn a_river_is_broad_among_the_houses_and_thins_little_by_little() {
+        let mut plan = plan(2.0);
+        plan.landmarks.clear();
+        let bridge = Landmark {
+            at: [101.0, 100.0],
+            model: "tower_bridge".into(),
+            stage: Stage::Done,
+            played: false,
+        };
+        for landmarks in [vec![], vec![bridge]] {
+            plan.landmarks = landmarks;
+            let river = River::new(&plan, &Thames);
+            let [course] = &river.courses[..] else {
+                panic!("one course")
+            };
+            let halves: Vec<f32> = course.iter().map(|r| r.half).collect();
+            assert!(halves[halves.len() / 2] > 0.10);
+            assert!(halves[0] < 0.05 && *halves.last().unwrap() < 0.05);
+            // Less than a pixel a step at the closest look.
+            assert!(halves.windows(2).all(|w| (w[0] - w[1]).abs() < 0.012));
+            assert!(river.to_water([0.0, 0.0]) < 0.0 && river.to_water([0.0, 0.5]) > 0.3);
+        }
+    }
+
+    /// Along y = 100 a great river goes on as a small one at x = 100.
+    struct Upstream;
+
+    impl Site for Upstream {
+        fn water(&self, _x: f32, _y: f32) -> bool {
+            false
+        }
+
+        fn river(&self, x: f32, y: f32) -> (f32, [f32; 2]) {
+            Thames.river(x, y)
+        }
+
+        fn courses(&self, x: f32, _y: f32, reach: f32) -> Vec<Course> {
+            [(0.0, x - reach, 100.0), (1.0, 100.0, x + reach)]
+                .map(|(small, from, to)| Course {
+                    small,
+                    points: vec![[from, 100.0], [to, 100.0]],
+                })
+                .to_vec()
+        }
+    }
+
+    #[test]
+    fn a_river_that_goes_on_as_a_smaller_one_does_not_jump_in_width() {
+        let mut plan = plan(2.0);
+        plan.landmarks.clear();
+        let river = River::new(&plan, &Upstream);
+        let halves: Vec<f32> = river.courses.iter().flatten().map(|r| r.half).collect();
+        assert!(halves.windows(2).all(|w| (w[0] - w[1]).abs() < 0.012));
+        let (great, small) = (river.nearest([-1.0, 0.0]), river.nearest([1.0, 0.0]));
+        assert!(great.expect("near").1 > small.expect("near").1 + 0.03);
+    }
+
+    #[test]
+    fn no_house_stands_in_the_river() {
+        let mut plan = plan(2.0);
+        plan.landmarks.clear();
+        let river = River::new(&plan, &Thames);
+        let shape = build(&plan, &Thames, &Models::default());
+        let low = shape.solid.iter().filter(|v| v.at[2] == 0.0);
+        let near = low.map(|v| river.to_water([v.at[0] / UNIT, v.at[1] / UNIT]));
+        let near = near.fold(f32::MAX, f32::min);
+        assert!((0.0..0.3).contains(&near), "{near}");
     }
 
     #[test]
@@ -1557,6 +1834,10 @@ mod tests {
 
         fn river(&self, _x: f32, _y: f32) -> (f32, [f32; 2]) {
             (f32::MAX, [0.0, 0.0])
+        }
+
+        fn courses(&self, _x: f32, _y: f32, _reach: f32) -> Vec<Course> {
+            Vec::new()
         }
     }
 

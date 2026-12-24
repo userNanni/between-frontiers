@@ -229,10 +229,12 @@ fn woods(t: vec2<f32>, inside: f32, c: vec3<f32>, leaf: vec3<f32>) -> vec3<f32> 
 // 0.5 at their edge, which frays a little.
 fn banks_at(t: vec2<f32>, bank: f32) -> f32 {
     if (bank < 0.3) { return 0.0; }
-    // Long waves: short ones make a string of beads of the edge.
-    let fray = (value_noise(t * 0.45 + 7.0) - 0.5) * 0.44 + (value_noise(t * 1.7) - 0.5) * 0.14;
+    // Long waves: from afar short ones make a string of beads of the edge, so they come only close.
+    let close = 1.0 - smoothstep(0.08, 0.25, texel_per_px);
+    let fray = (value_noise(t * 0.15 + 7.0) - 0.5) * 0.40
+        + (value_noise(t * 1.1) - 0.5) * 0.18 * close;
     let deep = (bank - 0.5) * 2.0 + fray;
-    let soft = max(texel_per_px * 0.6, 0.04);
+    let soft = max(texel_per_px * 0.9, 0.04);
     return smoothstep(-soft, soft, deep);
 }
 
