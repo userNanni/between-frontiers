@@ -122,7 +122,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         share(ui, cx, (v, f), p, who);
         bf_ui_kit::gap(ui, space::SM);
     }
-    moves(ui, i18n, f, cx.snap.forces.as_deref());
+    moves(ui, i18n, f);
     bf_ui_kit::gap(ui, space::MD);
 }
 
@@ -180,12 +180,7 @@ fn share(
 }
 
 /// The folder's last moves, with why.
-fn moves(
-    ui: &mut Ui,
-    i18n: &I18n,
-    f: &FolderView,
-    forces: Option<&crate::forces_view::ForcesView>,
-) {
+fn moves(ui: &mut Ui, i18n: &I18n, f: &FolderView) {
     if f.defence.is_empty() {
         return;
     }
@@ -206,13 +201,8 @@ fn moves(
                 domain,
                 elements,
             } => {
-                let men = forces.and_then(|v| v.formations.iter().find(|x| x.unit == *unit));
-                let n = super::forces::amount(
-                    i18n,
-                    *domain,
-                    f64::from(*elements),
-                    men.map_or(0, |x| x.men_each),
-                );
+                // Ships and aircraft only: no men to count.
+                let n = super::forces::amount(i18n, *domain, f64::from(*elements), 0);
                 i18n.tr_args(
                     "folder-move-orders",
                     &[
