@@ -784,12 +784,17 @@ Os monumentos ficam em `data/history/monuments.ron`, no formato de `docs/monumen
 já existiam em 1925 (`origin: Existing`) aparecem sempre; os de depois, só quando construídos no jogo.
 
 O marco vai para a cidade a menos de 3 texels dele ou, sem nenhuma perto, para uma vila própria, com o
-nome de `town`. Fica no seu lugar real ou, se ali houver água ou rio, no ponto livre mais próximo;
-ponte vai para cima do rio mais próximo, atravessada. A altura é de desenho, maior que a real.
+nome de `town`. Fica no seu lugar real ou, se ali houver água, rio ou outro marco, no ponto livre mais
+próximo; ponte vai para cima do rio mais próximo, atravessada. A altura é de desenho, maior que a real.
+Entre dois marcos vizinhos, o que vem antes no arquivo fica no lugar e o outro se afasta: por isso a
+Estátua da Liberdade não some sob o Empire State. O clique acha o marco onde o desenho o pôs.
 
-O desenho é geometria própria, sem modelo de terceiros: `python3 tools/models/landmarks.py` gera um
-arquivo pequeno (`.mesh`) por marco em `assets/map/models/`, com uma cor por triângulo. Marco sem
-malha aparece como um obelisco.
+De antes de 1925 há onze: Torre Eiffel, Tower Bridge, Taj Mahal, Estátua da Liberdade, Coliseu, Pirâmides
+de Gizé, Arco do Triunfo, Catedral de São Basílio, Big Ben, Portão de Brandemburgo e Templo do Céu.
+
+O desenho é geometria própria, sem modelo de terceiros: os programas de `tools/models/`
+(`landmarks.py`, `monuments.py` e `ancient.py`) geram um arquivo pequeno (`.mesh`) por marco em
+`assets/map/models/`, com uma cor por triângulo. Marco sem malha aparece como um obelisco.
 
 Vista de topo, uma ponte vira uma tira. Por isso ela cruza o rio em diagonal quando o rio corre de
 leste a oeste, como o Tâmisa.

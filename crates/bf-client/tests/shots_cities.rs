@@ -6,7 +6,7 @@
 mod shots;
 
 use bf_client::map::Camera;
-use bf_client::map::landmark::{MonumentDef, Name, Origin};
+use bf_client::map::landmark::{MonumentDef, MonumentsFile, Name, Origin};
 use laplace_schelling::calendar::Date;
 use shots::*;
 
@@ -96,6 +96,41 @@ fn cities() {
                 settle(&mut h);
                 shot(&mut h, THEME, &format!("{name}-{how}-{tag}"));
             }
+        }
+        for (name, at) in [
+            ("480-new-york", (-74.02, 40.71)),
+            ("481-rome", (12.49, 41.89)),
+            ("482-giza", (31.19, 30.01)),
+            ("483-moscow", (37.62, 55.75)),
+            ("484-berlin", (13.38, 52.52)),
+            ("485-peking", (116.40, 39.90)),
+        ] {
+            for (how, zoom) in [("near", 40.0), ("middle", 16.0)] {
+                look(&mut h, at, zoom);
+                settle(&mut h);
+                shot(&mut h, THEME, &format!("{name}-{how}-{tag}"));
+            }
+        }
+        // New York once the game has built the Empire State beside the statue of 1886.
+        {
+            let text = std::fs::read_to_string(root().join("data/history/monuments.ron"))
+                .expect("the monuments");
+            let file: MonumentsFile = ron::from_str(&text).expect("the monuments");
+            let empire = file.monuments.iter().find(|m| m.key == "empire_state");
+            let shared = &mut h.state_mut().shared;
+            let world = shared.world.as_ref().expect("the world");
+            let view = shared.map_view.as_mut().expect("the map");
+            let done = bf_client::state_view::Stage::Done;
+            view.cities.add(empire.expect("in the list"), world, done);
+        }
+        for (how, zoom) in [("near", 40.0), ("middle", 16.0)] {
+            look(&mut h, (-74.02, 40.71), zoom);
+            settle(&mut h);
+            shot(
+                &mut h,
+                THEME,
+                &format!("486-new-york-empire-state-{how}-{tag}"),
+            );
         }
         // Away from any city: whether the ground, the borders and the coast hold that close.
         for (name, at) in [

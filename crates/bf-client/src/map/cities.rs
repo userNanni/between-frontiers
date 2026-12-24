@@ -295,11 +295,24 @@ impl Cities {
         self.to_build = to_build;
     }
 
+    /// Where the landmark of this model is drawn, in texels, once its city is built.
+    fn drawn_at(&self, model: &str) -> Option<Pos2> {
+        self.built.values().find_map(|(_, b)| {
+            let (_, to) = b.shape.marks.iter().find(|(m, _)| m == model)?;
+            Some(Pos2::new(b.at[0] + to[0], b.at[1] + to[1]))
+        })
+    }
+
     /// The monument of the game at this place in the map, in works or done.
     pub fn monument_at(&self, at: Pos2, world: &World) -> Option<String> {
         let far = |m: &MonumentDef| {
-            let (x, y) = crate::world::project(&world.map.meta, m.position.0, m.position.1)?;
-            let d = at.distance(Pos2::new(x, y));
+            // Where the city put it; before it is built, where it stands in life.
+            let life = || {
+                let (lon, lat) = m.position;
+                let (x, y) = crate::world::project(&world.map.meta, lon, lat)?;
+                Some(Pos2::new(x, y))
+            };
+            let d = at.distance(self.drawn_at(&m.model).or_else(life)?);
             (d < super::landmark::look(&m.model).clear * city::UNIT + 0.2).then_some(d)
         };
         let raised = self.raised.iter();
@@ -922,5 +935,91 @@ mod tests {
     fn cities_show_only_up_close() {
         assert_eq!(Cities::shown(3.0), 0.0);
         assert_eq!(Cities::shown(8.0), 1.0);
+    }
+
+    /// The map of the repo with its cities and landmarks, and the figures of January 1925.
+    fn of_1925() -> (Cities, MapData, World) {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let text = |path: &str| std::fs::read_to_string(root.join(path)).expect(path);
+        let mut world = World::load(
+            &root.join("assets/map/provinces.ron"),
+            &root.join("data/scenario/1925/countries.ron"),
+        )
+        .expect("the world");
+        let (w, h, ids) =
+            super::super::read_ids(&root.join("assets/map/provinces.png")).expect("the map");
+        let map = MapData::build(&world, w, h, ids, super::super::Relief::flat());
+        let bytes = std::fs::read(root.join("assets/map/rivers.arcs")).expect("the rivers");
+        let rivers = Rivers::new(&bf_map::Arcs::from_bytes(&bytes).expect("the rivers"));
+        let (models, _) = Models::load(&root.join("assets/map/models"));
+        let defs = ron::from_str(&text("data/map/cities.ron")).expect("the cities");
+        let mut cities = Cities::new(defs, rivers, models, &world);
+        let list: crate::map::landmark::MonumentsFile =
+            ron::from_str(&text("data/history/monuments.ron")).expect("the monuments");
+        cities.add_all(list.monuments, &world);
+        let data = bf_sim::data::GameData::load(&root).expect("game data");
+        let date = laplace_schelling::calendar::Date::new(1925, 1, 1);
+        let figures =
+            crate::state_view::read(&data.new_world(), &data.catalogue, date, &data.switches);
+        world.live_states = figures.map(Arc::new);
+        assert!(world.live_states.is_some());
+        (cities, map, world)
+    }
+
+    /// In New York, Paris and Moscow the landmarks are nearer in life than they are wide here.
+    #[test]
+    fn crowded_landmarks_stand_apart_and_answer_the_click_where_drawn() {
+        let (mut cities, map, mut world) = of_1925();
+        let life = |cities: &Cities, model: &str| {
+            let mut all = cities.list.iter().flat_map(|c| &c.landmarks);
+            let l = all.find(|l| l.model == model).expect(model);
+            Pos2::new(l.at[0], l.at[1])
+        };
+        let games: [&[&str]; 2] = [
+            &["empire_state"],
+            &["empire_state", "palace_of_soviets", "moscow_university"],
+        ];
+        for keys in games {
+            let figures = Arc::make_mut(world.live_states.as_mut().expect("figures"));
+            let raised: Vec<Raised> = keys
+                .iter()
+                .map(|k| Raised {
+                    key: (*k).into(),
+                    stage: Stage::Done,
+                })
+                .collect();
+            figures.monuments.clone_from(&raised);
+            cities.raise(&raised, &world);
+            for group in [
+                &["statue_of_liberty", "empire_state"][..],
+                &["eiffel_tower", "arc_de_triomphe"],
+                &["st_basil", "palace_of_soviets", "moscow_university"],
+            ] {
+                let group: Vec<&str> = group
+                    .iter()
+                    .copied()
+                    .filter(|m| {
+                        !m.starts_with("palace") && !m.starts_with("moscow") || keys.contains(m)
+                    })
+                    .collect();
+                let sight = Rect::from_center_size(life(&cities, group[0]), egui::vec2(4.0, 4.0));
+                while cities.in_sight(sight, &map, &world).1 {}
+                let drawn: Vec<Pos2> = group.iter().map(|m| cities.drawn_at(m).expect(m)).collect();
+                let clear = |m: &str| super::super::landmark::look(m).clear * city::UNIT;
+                for (i, (m, at)) in group.iter().zip(&drawn).enumerate() {
+                    let moved = at.distance(life(&cities, m));
+                    println!("{m}: drawn {moved:.2} texels from life");
+                    for (n, other) in group.iter().zip(&drawn).skip(i + 1) {
+                        let apart = at.distance(*other);
+                        println!("{m} and {n}: {apart:.2} texels apart");
+                        assert!(apart > clear(m) + clear(n) - 0.05, "{m} and {n}: {apart}");
+                    }
+                    if keys.contains(m) {
+                        let hit = cities.monument_at(*at, &world);
+                        assert_eq!(hit.as_deref(), Some(*m), "a click on {m}");
+                    }
+                }
+            }
+        }
     }
 }
