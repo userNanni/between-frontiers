@@ -318,6 +318,10 @@
     // (`delegation`, docs/delegation.pt-BR.md). So far the money folder: an autonomous central
     // bank sets its own rate. Off: the government's rate holds with any bank.
     folder_delegation: false,
+    // Children per woman before the fall (docs/fertility-schooling.pt-BR.md, section 7): the states
+    // China and the Raj held in 1925 start from 5.5 and 5.8 (`scenario/1925/fertility_before_fall.ron`),
+    // the others from 6.5. Off: 6.5 everywhere.
+    fertility_before_fall: false,
     // NE1-B (docs/fertility-schooling.pt-BR.md): the schooling gained since the start weighs 0.20
     // on births, not 0.57; the other 0.37 follows the custom of small families, which climbs over
     // a generation towards how far the state's language families have gone. Off: schooling alone.

@@ -150,7 +150,7 @@ const MEDICINE_FULL: Fixed = milli(800);
 
 /// Children per woman before and after the transition; without modern contraception the
 /// transition stops this much higher (withdrawal, late marriage).
-const TFR_HIGH: Fixed = milli(6500);
+pub const TFR_HIGH: Fixed = milli(6500);
 const TFR_LOW: Fixed = milli(1750);
 const TFR_WITHOUT_PILL: Fixed = milli(500);
 /// Land hunger, the preventive check: where the cropland a farmer has (open and still to clear,
@@ -283,6 +283,21 @@ fn life_next(now: i32) -> i32 {
     };
     let step = now / months;
     now - if step == 0 { now.signum() } else { step }
+}
+
+/// `data/scenario/1925/fertility_before_fall.ron` (`Switches::fertility_before_fall`): children per
+/// woman before the fall in the countries of 1925 where a study of the period gives them. The
+/// others have [`TFR_HIGH`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FertilityBeforeFall {
+    pub units: Vec<BeforeFallUnit>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BeforeFallUnit {
+    pub tag: String,
+    /// Children per woman while no family limits its births, the metropole alone.
+    pub tfr: Fixed,
 }
 
 /// Age pyramid and migration links of every state, saved and hashed.
@@ -753,6 +768,9 @@ pub struct FertilityInputs {
     /// The custom of small families less the mothers' schooling
     /// (`Switches::fertility_custom`). Zero without the rule.
     pub custom: Fixed,
+    /// Children per woman before the fall: [`TFR_HIGH`], or the country's own
+    /// (`Switches::fertility_before_fall`).
+    pub before_fall: Fixed,
 }
 
 /// What moves fertility, in the order of [`FERTILITY_TERMS`]: each value is 0–1, and the
@@ -792,7 +810,7 @@ pub fn fertility(i: &FertilityInputs) -> Fixed {
     let t = ((score - F_START) / (F_END - F_START)).clamp(Fixed::ZERO, Fixed::ONE);
     let smooth = t * t * (Fixed::from_int(3) - t * 2);
     let floor = TFR_LOW + TFR_WITHOUT_PILL * (Fixed::ONE - i.contraception.min(Fixed::ONE));
-    floor + (TFR_HIGH - floor) * (Fixed::ONE - smooth)
+    floor + (i.before_fall - floor) * (Fixed::ONE - smooth)
 }
 
 /// A share as the custom keeps it.
@@ -938,9 +956,27 @@ pub struct Demography {
     life_1925: Option<Arc<LifeStart>>,
     /// Small gaps move the mothers' schooling too (`Switches::mothers_schooling_step`).
     small_steps: bool,
+    /// Children per woman before the fall, by state id less one, where a country has its own
+    /// (`Switches::fertility_before_fall`).
+    before_fall: Option<Arc<Vec<Fixed>>>,
 }
 
 impl Demography {
+    /// With the children per woman before the fall of the countries that have their own.
+    pub fn with_before_fall(mut self, by_state: Option<Arc<Vec<Fixed>>>) -> Self {
+        self.before_fall = by_state;
+        self
+    }
+
+    /// Children per woman before the fall in a region. It goes with the state, not with its owner.
+    fn before_fall(&self, r: &Region) -> Fixed {
+        self.before_fall
+            .as_ref()
+            .and_then(|v| v.get(usize::from(r.state).wrapping_sub(1)))
+            .copied()
+            .unwrap_or(TFR_HIGH)
+    }
+
     /// With the pull of the empty manual places on migrants from abroad.
     pub fn with_vacancy_pull(mut self, on: bool) -> Self {
         self.to_vacancy = on;
@@ -1340,6 +1376,7 @@ impl Demography {
             start_1925: None,
             life_1925: None,
             small_steps: false,
+            before_fall: None,
             table: None,
             education: None,
         }
@@ -1470,10 +1507,11 @@ impl System<GameWorld> for Demography {
                 }))
             }
         });
+        let level = |ri: usize| self.before_fall(&econ.regions[ri]);
         let diffusion = match (&self.table, &rows_now) {
             (Some(t), Some(rows)) if state.vital.len() == rows.len() => {
                 let tfr: Vec<Fixed> = state.vital.iter().map(|v| v.tfr).collect();
-                Some(Diffusion::new(t, rows, &tfr))
+                Some(Diffusion::new(t, rows, &tfr, level))
             }
             (Some(_), Some(rows)) => (!rows.is_empty()).then(|| Diffusion {
                 people: Vec::new(),
@@ -1488,6 +1526,7 @@ impl System<GameWorld> for Demography {
                 rows_now.as_deref(),
                 econ,
                 &state.vital,
+                level,
             )
         });
         // What 1925 still adds to each region's health; read before the births, which count the
@@ -1522,6 +1561,7 @@ impl System<GameWorld> for Demography {
                         spread: Option<&(Diffusion, Vec<Fixed>)>|
          -> RegionMonth {
             let people = r.population();
+            let before_fall = self.before_fall(r);
             // The mothers' schooling: with schooling by cohort, the literacy of the women of
             // 15–49 now (no lag: the cohort is the lag); without it, the state's literacy
             // followed with a generation's delay.
@@ -1591,6 +1631,7 @@ impl System<GameWorld> for Demography {
                             contraception: contraception * d,
                             diffusion,
                             custom: custom_gap * d,
+                            before_fall,
                         })
                     })
                 };
@@ -1658,7 +1699,7 @@ impl System<GameWorld> for Demography {
             };
             let diffusion = spread.map(|s| &s.0).or(diffusion.as_ref());
             if let (Some(rr), Some(table), Some(dif)) = (&rows, &self.table, diffusion) {
-                let own = last.is_some_and(|t| t > Fixed::ZERO && t <= communities::IN_TRANSITION);
+                let own = last.is_some_and(|t| communities::in_transition(t, before_fall));
                 let values = dif.row_values(table, rr, own);
                 cells = values
                     .iter()
@@ -1694,6 +1735,7 @@ impl System<GameWorld> for Demography {
                 contraception,
                 diffusion: Fixed::ZERO,
                 custom: custom_gap,
+                before_fall,
             });
             let mut ages = if first {
                 initial_pyramid(people, |d| {
@@ -1790,7 +1832,7 @@ impl System<GameWorld> for Demography {
                     .enumerate()
                     .map(|(ri, r)| month_of(ri, r, shift_of(&shifts, r), None).tfr)
                     .collect();
-                Some((Diffusion::new(table, rows, &tfr), tfr))
+                Some((Diffusion::new(table, rows, &tfr, level), tfr))
             }
             _ => None,
         };
@@ -2274,6 +2316,7 @@ mod tests {
                 contraception: milli(200),
                 diffusion,
                 custom: Fixed::ZERO,
+                before_fall: TFR_HIGH,
             })
         };
         // Ahead of the world: fewer children; behind it: more; at the mean, as without it.
@@ -2291,6 +2334,7 @@ mod tests {
             contraception: Fixed::ZERO,
             diffusion: Fixed::ZERO,
             custom: Fixed::ZERO,
+            before_fall: TFR_HIGH,
         });
         let low = fertility(&FertilityInputs {
             child_deaths: mortality(milli(950))[0],
@@ -2300,6 +2344,7 @@ mod tests {
             contraception: milli(900),
             diffusion: Fixed::ZERO,
             custom: Fixed::ZERO,
+            before_fall: TFR_HIGH,
         });
         assert_eq!(high, TFR_HIGH);
         // Past the transition, fertility sits on the floor that contraception allows.
