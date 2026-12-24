@@ -115,7 +115,7 @@ pub struct Delegation {
   se enche: ligar a chave não muda uma rodada do bench.
 - **Moeda e tarifa por bem não precisam de `taken`.** Nenhuma regra da IA grava esses valores;
   só o comando do jogador grava. Ali, valor fixado quer dizer alavanca assumida.
-- **Campanha antiga.** Na primeira semana com a chave ligada, o que o jogador tinha fixado entra em
+- **Campanha antiga.** Na primeira ordem ou na primeira semana com a chave ligada, o que o jogador tinha fixado entra em
   `taken`, e o resto fica delegado. Com a chave desligada, a campanha continua igual.
 - **Campanha antiga em que o jogador já trocou de país.** O país de agora pode trazer valores que a
   IA fixou antes da troca, e o save não diz quem os pôs. Eles também entram em `taken`: é mais seguro
@@ -136,6 +136,10 @@ Três, no fim do `GameCommand`:
 - `RefuseOffer { tag, act }`: recusa um ato proposto. Assinar é o comando do próprio ato: `Embargo`,
   `SetGoldStandard` com `GoldChoice::Devalue`, que move a paridade uma vez e não escolhe regime, ou
   `NuclearProgramme` com a parcela proposta.
+
+Há ainda um da sessão, `OpenFolders`: com a chave ligada, ela o grava antes da primeira ordem da
+campanha. As pastas olham para o país às terças; sem ele, a alavanca mexida em pausa no primeiro dia
+não ficava marcada como do jogador, e a pasta a mudava em janeiro.
 
 Os comandos de hoje continuam e, com a chave ligada, também marcam a alavanca como assumida. `None`
 passa a valer o mesmo que `ReturnLever`. Assim, os saves com histórico de comandos continuam lendo.
