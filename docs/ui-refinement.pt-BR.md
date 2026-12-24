@@ -34,7 +34,7 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 | 3a. Agendas com guerra | Grupo "Guerra" no alto (UD4), saída na linha do acordo (UD3), crise e guerra no Acompanhamento, textos do movimento por voto e de "Mobilizar" | Feito |
 | 3b. Decisões de guerra | Terra arrasada, reassentamento, objetivo da frente, cláusula recíproca, artigos e datas | Feito |
 | 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados; UD2 | Aberto |
-| 5. Gráficos e dicas | Eixo e anos, confiança como série, medidores | Aberto |
+| 5. Gráficos e dicas | Eixo e anos (#779), confiança como série e medidores | Feito |
 | 6. Texto nos dois idiomas | "1 years", "p.p.", "the Soviet Union", casas decimais, separador de milhar; conferir se "não os números do país" (`laws-effects-inert`) ainda é verdade | Aberto |
 
 **Do julgamento externo, para os próximos lotes:**
@@ -708,18 +708,20 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 
 - **Feito no lote 4. Aba Moeda e dívida com as colunas desequilibradas (C2 e C3).** A confiança saiu
   da coluna do banco central e ocupa a largura inteira, em duas colunas, abaixo das contas.
-- **Séries da confiança em gráfico (C1).** A tela mostra só a última leitura mensal. Os 24 meses
-  guardados por mercado (lucro, desemprego, uso da capacidade, crédito, juros, preços) caberiam
-  num gráfico junto dos três medidores.
+- **Feito no lote 5. Séries da confiança em gráfico (C1).** Cada linha da leitura mensal tem a curva
+  dos meses guardados (até 24); a dica diz o mínimo, o máximo e, com dois anos fechados, o gráfico
+  por ano. **Falta:** os três níveis (investidores, bancos, famílias) não têm curva, porque a
+  simulação não guarda a série deles; guardá-la muda o save.
 - **Seguro de depósitos como escolha (C3a).** Com `banking_law`, a lei entra na tela de leis,
   grupo Bancos, na categoria Economia, e o jogador a muda como as outras. A tela do dinheiro
   continua mostrando só o estado (sim/não). Falta, para a rodada final:
   - um botão ao lado desse estado que leve à lei;
   - o movimento pela garantia e a pressão dele perto da confiança das famílias;
   - o custo da garantia, quando a regra tiver um (hoje não tem).
-- **Os medidores da confiança.** Hoje são uma barra de −1000 a +1000 e uma palavra (pânico, medo,
-  calma, confiança, euforia, nas faixas da tela). As faixas são escolha da interface, não da
-  regra; conferir com o desenho da C3.
+- **Feito no lote 5. Os medidores da confiança.** A barra sai do zero e tem marcas onde a palavra
+  muda. O pânico é o limite da regra (`run_at`, −600, onde os bancos quebram e a corrida abre), e não
+  mais −500; o medo é qualquer nível abaixo de zero. As marcas de +200 e +600 seguem sendo escolha da
+  tela: a regra não tem limite acima de zero.
 
 - **Feito no lote 5. Gráficos das dicas:** valores redondos à esquerda e anos embaixo, na barra do
   topo, no painel do país e no preço dos bens (`screens/year_chart.rs`).
