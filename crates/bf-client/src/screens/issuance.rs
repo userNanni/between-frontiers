@@ -7,6 +7,7 @@
 //! follows. Read from `bf_sim::econ::levers::issuance_view`.
 
 use bf_i18n::{Arg, I18n};
+use bf_sim::delegation::Lever;
 use bf_sim::econ::levers::IssuanceView;
 use bf_sim::game::GameCommand;
 use bf_ui_kit::ink;
@@ -15,6 +16,7 @@ use egui::{RichText, Ui};
 
 use super::gov_ui::{StepTips, control_row, stepper};
 use super::government::TabContext;
+use super::money_folder::{self, Holder};
 use crate::keys;
 use crate::text::money;
 
@@ -40,30 +42,62 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, view: &IssuanceView) {
     let mut next = now;
 
     bf_ui_kit::heading(ui, &i18n.tr("issue-heading"));
-    let mut fixed = now.is_some();
-    let (changed, rects) = bf_ui_kit::lever_header(
-        ui,
-        &i18n.tr("issue-lever"),
-        &mut fixed,
-        &i18n.tr("lever-rule"),
-        &i18n.tr("lever-fixed"),
-    );
-    let mut typed = false;
-    for (r, (key, on)) in rects.into_iter().zip([("rule", false), ("fixed", true)]) {
-        if keys::item(ui, 'I', format!("gov.issue.{key}"), key, r) && fixed != on {
-            fixed = on;
-            typed = true;
+    let mut asked = None;
+    let folder_view = cx.view.filter(|v| v.folders);
+    if folder_view.is_some() {
+        let (holder, value, why) = match now {
+            Some([home, _, _]) => (
+                Holder::Player,
+                i18n.tr_args(
+                    "folder-issue-home",
+                    &[("share", arg(pct(i18n, f64::from(home) / 1000.0)))],
+                ),
+                "issue-note",
+            ),
+            None => (
+                Holder::Folder,
+                i18n.tr("folder-issue-order"),
+                "folder-issue-why",
+            ),
+        };
+        asked = money_folder::head(
+            ui,
+            i18n,
+            Lever::Issuance,
+            (
+                &i18n.tr("issue-lever"),
+                &value,
+                &i18n.tr("folder-issue-tip"),
+            ),
+            holder,
+            &i18n.tr(why),
+        );
+    } else {
+        let mut fixed = now.is_some();
+        let (changed, rects) = bf_ui_kit::lever_header(
+            ui,
+            &i18n.tr("issue-lever"),
+            &mut fixed,
+            &i18n.tr("lever-rule"),
+            &i18n.tr("lever-fixed"),
+        );
+        let mut typed = false;
+        for (r, (key, on)) in rects.into_iter().zip([("rule", false), ("fixed", true)]) {
+            if keys::item(ui, 'I', format!("gov.issue.{key}"), key, r) && fixed != on {
+                fixed = on;
+                typed = true;
+            }
         }
+        if changed || typed {
+            // Fixed starts from the rule's own order: everything at home.
+            next = fixed.then_some([1000, 0, 0]);
+        }
+        bf_ui_kit::lever_rule_line(
+            ui,
+            &i18n.tr("issue-rule"),
+            next.map(|_| i18n.tr("issue-note")).as_deref(),
+        );
     }
-    if changed || typed {
-        // Fixed starts from the rule's own order: everything at home.
-        next = fixed.then_some([1000, 0, 0]);
-    }
-    bf_ui_kit::lever_rule_line(
-        ui,
-        &i18n.tr("issue-rule"),
-        next.map(|_| i18n.tr("issue-note")).as_deref(),
-    );
     if let Some([home, local, _]) = next {
         // Two steppers; the dollar share is what is left.
         let mut split = [home, local];
@@ -112,6 +146,11 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, view: &IssuanceView) {
                 );
             }
         }
+    }
+    // Taken or handed back: the folder's own command, not a new split.
+    if let (Some(v), Some(_)) = (folder_view, asked) {
+        money_folder::act(cx, v, Lever::Issuance, asked);
+        return;
     }
     // Last week, with the split fixed: sold and unsold at each market.
     if view.fixed.is_some() {

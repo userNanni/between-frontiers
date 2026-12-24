@@ -45,7 +45,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # Every target goes on one command line, past the length Windows takes; the format is the same.
       - name: Format
+        if: runner.os != 'Windows'
         run: cargo fmt --all --check
 
       - name: Clippy

@@ -11,6 +11,7 @@ use bf_ui_kit::tokens::{color, size, space};
 use bf_ui_kit::{Button, ButtonSize};
 use egui::{RichText, Ui};
 
+use super::map_pick::{self, Place, Purpose, Request};
 use crate::fleet_view::{FleetScreen, ForceLine};
 use crate::keys;
 use crate::world::World;
@@ -94,6 +95,20 @@ pub struct Draft {
 }
 
 impl Draft {
+    /// A task force yet to be formed: the next number, no ship in it.
+    pub fn new(v: &FleetScreen) -> Self {
+        Self {
+            force: v
+                .forces
+                .iter()
+                .map(|f| f.force.id)
+                .max()
+                .map_or(1, |m| m + 1),
+            share: v.ships.iter().map(|(k, _)| (k.clone(), 0)).collect(),
+            ..Self::default()
+        }
+    }
+
     /// The order the draft makes, when everything it names is chosen.
     fn order(&self) -> Option<FleetOrder> {
         Some(match self.kind {
@@ -116,13 +131,22 @@ impl Draft {
     }
 }
 
+/// The enemy's coastal states with a port in `zone`: what a bombardment there may name.
+pub fn coast_of(v: &FleetScreen, zone: u16) -> impl Iterator<Item = &(u16, String, Vec<u16>)> {
+    v.coast
+        .iter()
+        .filter(move |(_, _, ports)| ports.contains(&zone))
+}
+
 /// What the tab keeps between frames.
 #[derive(Clone, Debug, Default)]
 pub struct FleetUi {
     pub draft: Option<Draft>,
+    /// The zone or the coastal state asked for on the map.
+    pub pick: Option<Request>,
 }
 
-fn zone_name(i18n: &I18n, v: &FleetScreen, zone: u16) -> String {
+pub fn zone_name(i18n: &I18n, v: &FleetScreen, zone: u16) -> String {
     v.zone_key(zone)
         .map_or_else(|| zone.to_string(), |k| i18n.tr(&format!("sea-zone-{k}")))
 }
@@ -254,21 +278,11 @@ pub fn show(
         force(ui, i18n, world, v, f, k, st, commands);
     }
     if st.draft.is_none() {
-        let next = v
-            .forces
-            .iter()
-            .map(|f| f.force.id)
-            .max()
-            .map_or(1, |m| m + 1);
         let b = Button::secondary(&i18n.tr("fleet-new"))
             .size(ButtonSize::Small)
             .show(ui);
         if b.clicked() || keys::single(ui, "fleet.new", 'N', b.rect) {
-            st.draft = Some(Draft {
-                force: next,
-                share: v.ships.iter().map(|(k, _)| (k.clone(), 0)).collect(),
-                ..Draft::default()
-            });
+            st.draft = Some(Draft::new(v));
         }
     }
     // The draft, below the list.
@@ -385,7 +399,8 @@ fn draft(
     st: &mut FleetUi,
     commands: &mut Vec<GameCommand>,
 ) {
-    let Some(d) = st.draft.as_mut() else {
+    let FleetUi { draft, pick } = st;
+    let Some(d) = draft.as_mut() else {
         return;
     };
     bf_ui_kit::caption(
@@ -472,6 +487,12 @@ fn draft(
     }
     if d.kind.needs_zone() {
         bf_ui_kit::caption(ui, &i18n.tr("fleet-zone"));
+        if map_pick::button(ui, i18n, "fleet.zone", "1") {
+            *pick = Some(Request {
+                purpose: Purpose::Zone,
+                chosen: d.zone.map(Place::Zone).into_iter().collect(),
+            });
+        }
         ui.horizontal_wrapped(|ui| {
             for (i, &z) in v.zones.iter().enumerate() {
                 let on = d.zone == Some(z);
@@ -508,15 +529,17 @@ fn draft(
     }
     if d.kind == Kind::Bombard {
         // The enemy's coastal states with a port in the zone.
-        let states: Vec<&(u16, String, Vec<u16>)> = v
-            .coast
-            .iter()
-            .filter(|(_, _, ports)| d.zone.is_some_and(|z| ports.contains(&z)))
-            .collect();
+        let states: Vec<&(u16, String, Vec<u16>)> =
+            d.zone.map(|z| coast_of(v, z).collect()).unwrap_or_default();
         if d.zone.is_some() && states.is_empty() {
             line(ui, &i18n.tr("fleet-no-coast"), color::TEXT_MUTED);
         } else if !states.is_empty() {
             bf_ui_kit::caption(ui, &i18n.tr("fleet-coast"));
+            if let Some(zone) = d.zone
+                && map_pick::button(ui, i18n, "fleet.coast", "2")
+            {
+                *pick = Some(Request::states(Purpose::Coast(zone), d.state));
+            }
             ui.horizontal_wrapped(|ui| {
                 for (i, (sid, _, _)) in states.iter().enumerate() {
                     let on = d.state == Some(*sid);

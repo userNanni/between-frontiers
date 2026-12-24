@@ -291,8 +291,12 @@ desligada, à espera da decisão do dono.
   média +0,1 % em 1950, +0,2 % em 1975, 0,0 % em 2000 e +0,1 % em 2024. Em três países a média passa
   de 0,5 % em 1975, sem se distinguir do acaso: Portugal −1,8 % (t = −1,4), Brasil +1,1 % (t = 0,7) e
   Bélgica +1,1 % (t = 1,0).
-- **Guerra e teto da legitimidade:** as duas regras estão no código (`monuments::begins` e `MOST`) e
-  nos testes; a rodada não imprime nenhuma das duas.
+- **Guerra e teto da legitimidade:** o `bf-bench` passou a imprimir os dois depois desses pares. Em três
+  partidas de 101 anos sobre o `main` de 24/12 (`228431e7`), só com a chave ligada, 14 obras começaram e
+  foram concluídas em cada uma, nenhuma começou em guerra, e a maior soma de legitimidade foi de 9 por
+  mil, para um teto de 20.
+- **Chave desligada, sobre esse `main`:** os quatro hashes de referência continuam iguais, inclusive o de
+  101 anos.
 
 | Monumento | Na história | Nas cinco partidas |
 |---|---|---|
@@ -311,8 +315,8 @@ desligada, à espera da decisão do dono.
 | Petronas | 1993–1999 | 1993–1999, erguidas pelo Reino Unido, que ainda tem a Malásia |
 | Burj Khalifa | 2004–2009 | em quatro das cinco; começa de 2004 a 2009, termina de 2010 a 2015 |
 | Empire State, Represa Hoover, Golden Gate | 1930–1937 | nunca: o Rushmore ocupa os Estados Unidos de 1927 a 1941, e a regra é uma obra por país |
-| Vale dos Caídos, A Mãe Pátria | 1940–1959, 1959–1967 | nunca: pela regra, dependem de uma guerra que o país tenha travado na partida (a condição foi lida no código; a rodada não diz qual faltou) |
-| Ópera de Sydney | 1959–1973 | nunca: falta conferir se é o computador ou o dinheiro |
+| Vale dos Caídos, A Mãe Pátria | 1940–1959, 1959–1967 | nunca: pela regra, dependem de uma guerra que o país tenha travado na partida, e é essa condição que a rodada mostra recusada |
+| Ópera de Sydney | 1959–1973 | nunca: a condição pede o computador eletrônico em produção industrial, e a Austrália só chega a ele em 1982 nas três partidas em que a data foi impressa (junho, julho e setembro); não é falta de dinheiro |
 
 ## Fora da primeira versão
 

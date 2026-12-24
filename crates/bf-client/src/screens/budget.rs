@@ -799,6 +799,9 @@ pub fn pending_note(ui: &mut Ui, cx: &TabContext<'_>) {
         || d.migration.is_some()
         || d.rate.is_some()
         || d.bank.is_some()
+        || d.issuance.is_some()
+        || d.posture.is_some()
+        || d.controls.is_some()
         || d.levers.is_some();
     if pending && cx.snap.paused {
         bf_ui_kit::small(ui, &cx.i18n.tr("gov-pending"));

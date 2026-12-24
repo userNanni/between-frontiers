@@ -274,6 +274,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/forces.rs"],
     },
     Surface {
+        variant: "ReturnLever",
+        command: id::TAB_MONEY,
+        files: &["screens/money_folder.rs"],
+    },
+    Surface {
         variant: "NuclearUse",
         command: id::WAR,
         files: &["screens/war.rs", "screens/game.rs"],

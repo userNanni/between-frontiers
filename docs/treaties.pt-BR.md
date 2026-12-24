@@ -791,7 +791,9 @@ Decisão do dono em 2026-12-23: PG1 = B e PG1a.
   regra do orçamento também lê. A decisão só fala da dívida.
 - **A exigência aceita numa crise** não passa pela mesa e tem regra própria, logo abaixo (PG1b).
 - **Para a tela:** `at_sight` dá caixa e crédito separados; `unpaid` dá quem não consegue pagar e quanto
-  falta. Falta o segundo passo: o aviso na cláusula, o envio parado e "Passar o que falta para dívida".
+  falta. A mesa (`treaty_view::weigh`) mostra em cada cláusula de pagamento até onde cada pagador vai,
+  avisa quando passa, segura o envio e oferece "Passar o que falta para dívida" (a dívida nasce com os
+  termos iniciais do editor). A proposta recebida que não dá para pagar à vista não se aceita como está.
 
 ### Exigência de crise: à vista até o limite, o resto em dívida (PG1b, chave `demand_rest_as_debt`, desligada)
 

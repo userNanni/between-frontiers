@@ -10,6 +10,7 @@ use bf_ui_kit::{Button, ButtonSize};
 use egui::Ui;
 
 use super::journal::{Liberate, Response};
+use super::map_pick;
 use crate::keys;
 use crate::sim::LiberationView;
 use crate::text::{country_name, money};
@@ -65,11 +66,19 @@ pub fn show(
             left.spacing_mut().item_spacing.y = space::SM;
             bf_ui_kit::caption(left, &i18n.tr("liberate-choose"));
             bf_ui_kit::small(left, &i18n.tr("liberate-choose-hint"));
+            if map_pick::button(left, i18n, "liberate", "1") {
+                state.pick = Some(map_pick::Request::new(map_pick::Purpose::Liberate));
+            }
             egui::ScrollArea::vertical()
                 .id_salt("liberate-options")
                 .auto_shrink([false, false])
                 .show(left, |ui| {
-                    for (i, o) in view.options.iter().enumerate().take(LISTED) {
+                    // The one chosen on the map shows even past the largest.
+                    let listed = |i: usize| i < LISTED || state.option == Some(i);
+                    let shown: Vec<usize> =
+                        (0..view.options.len()).filter(|i| listed(*i)).collect();
+                    for i in shown {
+                        let o = &view.options[i];
                         let name = option_name(i18n, world, o);
                         let detail = i18n.tr_args(
                             "liberate-option-detail",

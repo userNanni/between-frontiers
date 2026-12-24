@@ -38,7 +38,7 @@ fn isqrt(n: u128) -> u128 {
 }
 
 /// `e^(−x)`, `x` and the result in parts per billion.
-fn exp_neg(x: u128) -> u128 {
+pub(crate) fn exp_neg(x: u128) -> u128 {
     let k = x / LN2;
     if k >= 64 {
         return 0;

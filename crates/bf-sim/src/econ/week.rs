@@ -85,12 +85,16 @@ fn construction_this_week(left: Fixed) -> Fixed {
 pub struct Week {
     /// `game::Switches::switch_by_level` (TM1): a new level runs the method it was built for.
     pub by_level: bool,
+    /// TR1 (`econ::tractor`): so does a new farm of the crops the tractor's pace is about.
+    pub tractor: bool,
     /// The peace dividend (`game::Switches::peace_dividend`, DP1): the military cut is not
     /// spent on the civilian goods.
     pub peace_dividend: bool,
     /// `game::Switches::annual_rate_compound`: prices grow by the weekly rate that compounds to
     /// the annual one.
     pub annual_compound: bool,
+    /// `game::Switches::folder_delegation`: an autonomous central bank sets its own rate.
+    pub rate_by_law: bool,
     pub cat: Arc<Catalogue>,
     pub tree: Option<Arc<crate::research::TechTree>>,
     /// Distances for the freight of trade (`econ::trade::Geography`).
@@ -2739,6 +2743,7 @@ impl System<GameWorld> for Week {
                     seed: *seed,
                 }),
             self.annual_compound,
+            self.rate_by_law,
         );
         payments.record_money(year, &abroad);
         if let Some(rule) = &self.private_debt {
@@ -2753,6 +2758,7 @@ impl System<GameWorld> for Week {
             super::switching::week(cat, econ, &mut world.switching, &delivered);
         }
         // Finished works start running; one paid from abroad becomes its owner's stake.
+        let tractors = super::tractor::Methods::new(cat, self.tractor);
         for p in done {
             let r = &mut econ.regions[p.region as usize];
             // A finished monument stands; it is no level.
@@ -2760,7 +2766,7 @@ impl System<GameWorld> for Week {
                 world.monuments.finish(p.region, p.kind, ctx.date, r.market);
                 continue;
             }
-            r.open_level(p.kind, p.method, self.by_level);
+            r.open_level(p.kind, p.method, self.by_level || tractors.covers(p.kind));
             // A productive level the state paid for is the state's (`econ::industry`, E0).
             // Only the works the government ordered: the rule's railways, roads and housing
             // stay private levels.

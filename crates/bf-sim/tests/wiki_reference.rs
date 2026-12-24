@@ -357,6 +357,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Na guerra, o jogador reparte a marinha em forças-tarefa, cada uma com uma parcela de cada tipo de navio e uma missão: controlar uma zona, bloquear um inimigo, escoltar os comboios, bombardear a costa, atacar o comércio com submarinos ou ficar no porto. Mudar de zona leva semanas; os navios sem força-tarefa e a IA seguem a regra natural.",
     ),
     (
+        "folder_delegation",
+        "Cada alavanca do seu país é sua, da pasta do governo ou de quem a lei manda. Por ora vale para a pasta da Moeda: o banco central autônomo decide os juros, e a taxa que o governo tinha escolhido fica guardada. Desligada, a taxa do governo vale com qualquer banco.",
+    ),
+    (
         "force_aging",
         "Navios servem 20 anos e aviões 8; depois saem de serviço, e a IA os repõe na geração mais nova que consegue equipar.",
     ),
@@ -603,6 +607,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "first_levels_by_remainder",
         "Em 1925, quando arredondar país por país deixa menos de metade das fábricas que o mundo pede de um bem comerciável, a soma do mundo é arredondada e repartida pelos países com a maior fração. É o caso do adubo. Muda o mapa de 1925 e só vale para partida nova. Desligada, cada país arredonda sozinho, e um bem de que todos pedem só uma fração de fábrica começa quase sem nenhuma.",
+    ),
+    (
+        "tractor_pace_by_gain",
+        "As fazendas de trigo, milho, arroz e beterraba de um país passam ao trator aos poucos: a parte delas com trator sobe com os anos, e mais depressa onde o salário do campo é alto diante do preço da máquina, como nos estados americanos entre 1920 e 1959; onde o salário é baixo, quase não sobe. Os Estados Unidos começam com 7,4 % delas no trator; os outros países, com nenhuma, por falta de fonte. A que o governo manda trocar não espera. Vale para partida nova. Desligada, toda fazenda que ganharia um décimo a mais troca assim que há dinheiro.",
     ),
     (
         "own_plot_is_work",

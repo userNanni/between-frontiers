@@ -750,8 +750,24 @@ pub struct MapResponse {
     /// The monument built in the game that was clicked, when the cities show.
     pub clicked_monument: Option<String>,
     pub clicked_sea: bool,
+    /// Where the pointer is over the map, in texels, on land or at sea.
+    pub hovered_at: Option<Pos2>,
+    /// Where the click fell, in texels, on land or at sea.
+    pub clicked_at: Option<Pos2>,
+    /// The secondary button pressed and released on the spot; a drag with it moves the map.
+    pub still_click: Option<StillClick>,
     /// The pointer over the map while it is drawn on ([`MapMode::Annotate`]).
     pub pen: PenPointer,
+}
+
+/// A click with the secondary button on the spot.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StillClick {
+    pub texel: Pos2,
+    /// The same point on the screen.
+    pub pos: Pos2,
+    /// Province id; `None` is water.
+    pub province: Option<u16>,
 }
 
 /// The primary button over the map this frame, in texels, for the drawing tools.
@@ -928,7 +944,11 @@ impl MapView {
                         };
                         zoom_by(camera, (scroll * step).exp(), pointer);
                     }
-                    let id = map.id_at(camera.to_texel(rect, pointer));
+                    let at = camera.to_texel(rect, pointer);
+                    let id = map.id_at(at);
+                    if !drawing {
+                        out.hovered_at = Some(at);
+                    }
                     if id != 0 && !drawing {
                         out.hovered_province = Some(id);
                     }
@@ -958,16 +978,29 @@ impl MapView {
                     && response.clicked()
                     && let Some(p) = response.interact_pointer_pos()
                 {
-                    let at = camera.to_texel(rect, p);
+                    let texel = camera.to_texel(rect, p);
+                    out.clicked_at = Some(texel);
                     if cities::Cities::shown(camera.zoom * ui.ctx().pixels_per_point()) > 0.5 {
-                        out.clicked_monument = self.cities.monument_at(at, world);
+                        out.clicked_monument = self.cities.monument_at(texel, world);
                     }
-                    let id = map.id_at(at);
+                    let id = map.id_at(texel);
                     if id == 0 {
                         out.clicked_sea = true;
                     } else {
                         out.clicked_province = Some(id);
                     }
+                }
+                if !drawing
+                    && response.secondary_clicked()
+                    && let Some(pos) = response.interact_pointer_pos()
+                {
+                    let texel = camera.to_texel(rect, pos);
+                    let id = map.id_at(texel);
+                    out.still_click = Some(StillClick {
+                        texel,
+                        pos,
+                        province: (id != 0).then_some(id),
+                    });
                 }
             }
         }
@@ -1318,5 +1351,58 @@ mod tests {
         camera.clamp(&map, view);
         let seen = Rect::from_center_size(camera.center, view / camera.zoom);
         assert!(sheet(&map).expand(0.5).contains_rect(seen));
+    }
+
+    /// The texts among `shape`, each with its place.
+    fn texts(shape: &egui::Shape, out: &mut Vec<(String, Pos2)>) {
+        match shape {
+            egui::Shape::Vec(all) => all.iter().for_each(|s| texts(s, out)),
+            egui::Shape::Text(t) => out.push((t.galley.text().to_owned(), t.pos)),
+            _ => {}
+        }
+    }
+
+    /// A merge once kept the call that paints the table twice, one after the other: the picture
+    /// barely changes and every frame pays for two.
+    #[test]
+    fn a_frame_paints_the_table_once() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let world = World::load(
+            &root.join("assets/map/provinces.ron"),
+            &root.join("data/scenario/1925/countries.ron"),
+        )
+        .expect("the world");
+        let map = data();
+        let mut view = MapView::new(&map);
+        view.camera = Some(Camera::at(sheet(&map).center(), 0.01));
+        view.desk = table::Desk {
+            year: 1925,
+            day: 17,
+            month: "March".into(),
+            ..Default::default()
+        };
+        let ctx = egui::Context::default();
+        bf_ui_kit::theme::install(&ctx);
+        // The fonts are there from the second frame on.
+        ctx.run_ui(egui::RawInput::default(), |_| {})
+            .textures_delta
+            .clear();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(
+                ui,
+                VIEW,
+                &map,
+                &world,
+                &|_| String::new(),
+                MapMode::Interactive,
+            );
+        });
+        frame.textures_delta.clear();
+        let mut found = Vec::new();
+        for s in &frame.shapes {
+            texts(&s.shape, &mut found);
+        }
+        let days = found.iter().filter(|(t, _)| t == "17").count();
+        assert_eq!(days, 1, "the calendar's day, among {found:?}");
     }
 }

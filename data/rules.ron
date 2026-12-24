@@ -290,6 +290,10 @@
     // (`econ::week`, docs/population.pt-BR.md, "Fome é falta da camada 1"). Off: by what was found
     // of the whole basket, so that a shortage of banking or of services kills as hunger does.
     basics_by_own_goods: false,
+    // Each lever of the player's country is the player's, its folder's or the law's
+    // (`delegation`, docs/delegation.pt-BR.md). So far the money folder: an autonomous central
+    // bank sets its own rate. Off: the government's rate holds with any bank.
+    folder_delegation: false,
     // NE1-B (docs/fertility-schooling.pt-BR.md): the schooling gained since the start weighs 0.20
     // on births, not 0.57; the other 0.37 follows the custom of small families, which climbs over
     // a generation towards how far the state's language families have gone. Off: schooling alone.
@@ -363,6 +367,10 @@
     // sum is rounded and shared by largest remainder. Changes the map of 1925. Off: such a good,
     // as fertilizer, starts with next to no factory.
     first_levels_by_remainder: false,
+    // TR1 (`econ::tractor`, docs/trades-1925.pt-BR.md, "O ritmo da troca para o trator"): the
+    // farms of the four tractor crops cross to it by the year and by the price of the machine
+    // against the land's pay; the US start with 7.4 %. Off: as soon as it pays.
+    tractor_pace_by_gain: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
