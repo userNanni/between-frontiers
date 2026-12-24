@@ -6,7 +6,8 @@
 //! 2. **The public works**, one line each in the order the points go to them: the building, the
 //!    state, progress, when it is ready at this pace, and move up, move down or cancel (two
 //!    steps). The order is the rule's (arrival) or the government's; "only my list" stops the
-//!    rule from proposing works of its own (every category's priority at zero).
+//!    rule from proposing works of its own (every category's priority at zero); below, the weight
+//!    of each category in what it proposes (`works_weights`).
 //! 3. **The private works** of the same queue, read only: the government has no hand on them
 //!    (owner's decision O2), but they take points from the same builders.
 //! 4. **Ordering a work**: a building first (with how many states take it and from what cost),
@@ -283,7 +284,12 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
                 &[
                     (
                         "building",
-                        arg(i18n.tr(&format!("building-{}", a.building))),
+                        arg(super::monuments::work_name(
+                            i18n,
+                            world,
+                            &a.building,
+                            a.state,
+                        )),
                     ),
                     ("state", arg(state_name(i18n, world, a.state))),
                 ],
@@ -340,6 +346,11 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
                 .color(ink(ui).text),
         );
     });
+    if let Some(v) = cx.view {
+        bf_ui_kit::gap(ui, space::SM);
+        super::works_weights::show(ui, cx, v);
+        bf_ui_kit::gap(ui, space::SM);
+    }
     bf_ui_kit::gap(ui, space::XS);
 
     let cols = Columns::new(width);
@@ -408,7 +419,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             true,
         );
         x += cols.num;
-        let mut building = i18n.tr(&format!("building-{}", r.building));
+        let mut building = super::monuments::work_name(i18n, world, &r.building, r.state);
         if r.fixed {
             building = i18n.tr_args("works-fixed", &[("building", arg(building))]);
         }
@@ -444,6 +455,18 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             tint,
             false,
         );
+        ui.interact(
+            Rect::from_min_size(egui::pos2(x, top), vec2(cols.progress, ROW)),
+            ui.make_persistent_id(("works-progress", i)),
+            Sense::hover(),
+        )
+        .on_hover_text(i18n.tr_args(
+            "works-progress-tip",
+            &[
+                ("done", arg(i18n.int(r.points.0.round() as i64))),
+                ("points", arg(i18n.int(r.points.1.round() as i64))),
+            ],
+        ));
         x += cols.progress;
         let when = if r.stopped {
             i18n.tr("works-stopped-occupied")
@@ -574,7 +597,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
                     top,
                     x,
                     cols.building - space::SM,
-                    &i18n.tr(&format!("building-{}", p.building)),
+                    &super::monuments::work_name(i18n, world, &p.building, p.state),
                     tint,
                 );
                 x += cols.building;

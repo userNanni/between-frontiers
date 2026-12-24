@@ -2619,6 +2619,11 @@ pub struct Switches {
     /// deliver of the week's ammunition, less and less under a week of combat in stock. Off: the
     /// front has only what the market delivered, however full the depot.
     pub depot_ammunition: bool,
+    /// Correction (`war::composition::convert`), with the forces: each formation's share of a
+    /// conversion is rounded on its own, so what leaves the old type is up to a few thousandths of
+    /// an element off what was asked. On, the new type receives what left, and its training is
+    /// averaged over that. Off, it receives what was asked, and men appear or vanish.
+    pub conversion_keeps_men: bool,
     /// AE1 A, no army, no orders (`war::CountryWar::without_forces`, docs/war.pt-BR.md, "Sem
     /// exército, sem encomenda (AE1 A)"): in peace a country with no formation and none ordered
     /// buys nothing for the depot, and the AI's military target goes to zero. Off: its whole
@@ -3369,6 +3374,7 @@ impl Switches {
         "confidence_deadband",
         "construction_loop_fix",
         "contagion_pull",
+        "conversion_keeps_men",
         "crisis",
         "crisis_after_peace",
         "crisis_mobilise",
@@ -3579,6 +3585,7 @@ impl Switches {
             "market_mood" => self.market_mood = true,
             "construction_loop_fix" => self.construction_loop_fix = true,
             "contagion_pull" => self.contagion_pull = true,
+            "conversion_keeps_men" => self.conversion_keeps_men = true,
             "own_input_fix" => self.own_input_fix = true,
             "lost_living" => self.lost_living = true,
             "own_food_is_income" => self.own_food_is_income = true,

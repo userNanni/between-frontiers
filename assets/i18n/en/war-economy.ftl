@@ -14,11 +14,10 @@ war-economy-months = { $n ->
    *[other] { $n } months left
 }
 war-economy-months-span = { $lo } to { N($hi, "month", "months") } left
-war-economy-levels-left = { $n } ({ $months })
 war-economy-pair = { $from } → { $to }
 war-economy-pairs-note = Levels in conversion stand idle, and their workers go to the labour market. Converted levels go back to their source plant at peace.
 war-economy-pairs = By pair of plants, civilian → military
-war-economy-sources = at source { $n }
-war-economy-going = in conversion { $levels }
-war-economy-back = going back { $levels }
-war-economy-converted = converted { $n }, going back at peace
+war-economy-sources = At source
+war-economy-going = Converting
+war-economy-back = Going back
+war-economy-converted = Converted

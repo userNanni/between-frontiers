@@ -366,7 +366,6 @@ laws-balance-none = No group with clout backs this change. Even so, a proposal i
 laws-balance-minority = The groups against have more political clout. Even so, the law is enacted on the day after the proposal.
 laws-balance-majority = Most of the clout backs this change.
 laws-effects-inert = A new law acts on the economy as soon as it is in force. Some effects, such as pensions, the minimum wage and working hours, only count for the groups' stances for now.
-laws-migration-in-budget = Internal migration is also set in the Budget tab; both rules apply.
 
 cmd-system-pick-find = Find a country by name
     .short = Find country

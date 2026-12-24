@@ -375,7 +375,6 @@ laws-balance-none = Nenhum grupo com força apoia esta troca. Mesmo assim, a pro
 laws-balance-minority = Os grupos contrários têm mais força política. Mesmo assim, a lei é promulgada no dia seguinte à proposta.
 laws-balance-majority = A maior parte da força apoia esta troca.
 laws-effects-inert = A lei nova age na economia assim que entra em vigor. Alguns efeitos, como aposentadoria, salário mínimo e jornada de trabalho, por enquanto só contam para a posição dos grupos.
-laws-migration-in-budget = A migração interna também se ajusta na aba Orçamento; as duas regras valem juntas.
 
 cmd-system-pick-find = Procurar país pelo nome
     .short = Procurar país

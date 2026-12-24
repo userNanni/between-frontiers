@@ -29,6 +29,7 @@ pub mod ledger_view;
 pub mod live;
 pub mod map;
 pub mod methods_view;
+pub mod monuments_view;
 pub mod mood_view;
 pub mod nuclear_view;
 pub mod orders_view;

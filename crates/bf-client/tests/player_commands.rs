@@ -40,8 +40,8 @@ const PLAYER: &[Surface] = &[
     },
     Surface {
         variant: "SetPublicPriority",
-        command: id::TAB_BUDGET,
-        files: &["screens/budget.rs"],
+        command: id::TAB_WORKS,
+        files: &["screens/works.rs", "screens/works_weights.rs"],
     },
     Surface {
         variant: "LiteracyCampaign",
@@ -50,8 +50,8 @@ const PLAYER: &[Surface] = &[
     },
     Surface {
         variant: "SetMigrationLaw",
-        command: id::TAB_BUDGET,
-        files: &["screens/budget.rs"],
+        command: id::TAB_LAWS,
+        files: &["screens/migration_law.rs"],
     },
     Surface {
         variant: "SetGoodsTariff",
@@ -87,6 +87,11 @@ const PLAYER: &[Surface] = &[
         variant: "Liberate",
         command: id::JOURNAL,
         files: &["screens/game.rs", "screens/journal.rs"],
+    },
+    Surface {
+        variant: "BuildMonument",
+        command: id::JOURNAL,
+        files: &["screens/game.rs", "screens/monuments.rs"],
     },
     Surface {
         variant: "OrderForces",
@@ -383,11 +388,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "SendDivisionsTimed",
         "the session's form of SendDivisions, with the weeks of transit worked out at the click; \
          the screens issue SendDivisions",
-    ),
-    (
-        "BuildMonument",
-        "a decision of the Agendas, whose screen comes with the monuments' next step; the switch \
-         monuments is off",
     ),
     (
         "QueueMonument",

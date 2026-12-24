@@ -576,6 +576,7 @@ pub fn works(
     cat: &super::catalogue::Catalogue,
     m: &Market,
     order: Option<&[WorkKey]>,
+    slow: super::construction::Slow<'_>,
 ) -> Vec<WorkLine> {
     let kinds = super::public::PublicKinds::new(cat);
     let share = |key: &str| {
@@ -630,7 +631,7 @@ pub fn works(
         .filter(|p| p.public)
         .map(|p| {
             let key = WorkKey::of(p);
-            let full = super::construction::want(p);
+            let full = super::construction::want_over(p, super::construction::least_weeks(p, slow));
             let per_week = full * pace;
             let weeks = if per_week > Fixed::ZERO {
                 ceil(p.left / per_week)

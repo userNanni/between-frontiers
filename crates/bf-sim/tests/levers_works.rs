@@ -106,7 +106,7 @@ fn a_fixed_order_moves_the_public_works_and_leaves_the_private_ones() {
         "private works untouched"
     );
     // The screen reads the order.
-    let lines = levers::works(&d.catalogue, &w.econ.markets[ci], w.levers.order(ci));
+    let lines = levers::works(&d.catalogue, &w.econ.markets[ci], w.levers.order(ci), None);
     // The works of the fixed order read as fixed; a work queued after the order was set (the
     // queue lives on) comes after them, on the rule.
     assert!(
@@ -151,7 +151,8 @@ fn a_gap_that_reads_as_all_of_it_is_no_bottleneck() {
         *p = g.base_price;
     }
     m.buy_ratio[cement] = Fixed::ONE;
-    let held = |m: &bf_sim::econ::state::Market| levers::works(&d.catalogue, m, None)[0].bottleneck;
+    let held =
+        |m: &bf_sim::econ::state::Market| levers::works(&d.catalogue, m, None, None)[0].bottleneck;
     m.buy_ratio[steel] = Fixed::from_ratio(998, 1000);
     assert_eq!(held(&m), Bottleneck::None, "99.8 % of the steel");
     m.buy_ratio[steel] = Fixed::from_ratio(99, 100);

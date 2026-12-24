@@ -236,6 +236,46 @@ pub struct StatesView {
     pub month: (i32, u8),
     /// By map state (`World::states` index, the state id less one).
     pub states: Vec<StateFigures>,
+    /// The monuments begun in the game, for the map.
+    pub monuments: Vec<Raised>,
+}
+
+/// How far a monument of the game has come.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    /// In works, with so many quarters of them done, 0 to 3.
+    Works(u8),
+    Done,
+}
+
+/// A monument begun in the game.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Raised {
+    /// Its key in `data/history/monuments.ron`.
+    pub key: String,
+    pub stage: Stage,
+}
+
+fn raised(world: &GameWorld) -> Vec<Raised> {
+    let stage = |s: &bf_sim::monuments::Started| {
+        if s.finished.is_some() {
+            return Stage::Done;
+        }
+        let work = world.econ.markets.iter().find_map(|m| {
+            let mut queue = m.queue.iter();
+            queue.find(|w| (w.region, w.kind) == (s.region, s.kind))
+        });
+        let done = work.map_or(0.0, |w| {
+            1.0 - w.left.to_f64_lossy() / w.points.to_f64_lossy().max(1e-9)
+        });
+        Stage::Works((done * 4.0).clamp(0.0, 3.0) as u8)
+    };
+    let all = world.monuments.started.iter();
+    all.map(|s| Raised {
+        key: s.key.clone(),
+        stage: stage(s),
+    })
+    .collect()
 }
 
 pub fn read(
@@ -416,5 +456,6 @@ pub fn read(
     Some(StatesView {
         month: (date.year, date.month),
         states,
+        monuments: raised(world),
     })
 }

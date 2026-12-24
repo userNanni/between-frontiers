@@ -731,6 +731,10 @@ com a base. O começo do script traz o formato do arquivo.
 - **Onde fica:** `~/Projects/bf-study-data/runs/<chave>` (`BF_RUNS` muda). A chave é o hash do
   binário, o hash dos dados que o bf-bench imprime, o perfil, as chaves, os anos e o empurrão. Uma
   rodada usada dez vezes é refeita, e o hash final tem de bater.
+- **De que commit é:** o `meta.json` guarda o commit do checkout onde o binário está. Se o binário é uma
+  cópia fora de um checkout, escreva `commit` no arquivo de casos.
+- **O `run.txt` fica comprimido** (`run.txt.zst`) depois que a rodada fecha. `tools/bench/runtxt.py
+  CAMINHO/run.txt` lê os dois formatos.
 - **Não mexa no `data/` da raiz com a leva rodando.** Se a worktree vai mudar, aponte `root` para uma
   cópia de `data/` e `assets/`.
 - **Um thread por processo.** Seis rodadas de 10 anos do rd1 com três processos ao mesmo tempo, em

@@ -87,7 +87,16 @@ gov-tip-tax-rule =
     The rule rises in a straight line from 1925 to 1975. Ceiling of { $max } per class.
 gov-tax-adjust = Fiscal correction of the rule: × { $adjust } (rises when debt costs too much, falls when cash piles up).
 
-gov-works = Public works
+gov-elsewhere = On other tabs
+gov-elsewhere-works = Public works: { $n ->
+    [0] nothing in the queue
+    [1] 1 in the queue
+   *[other] { $n } in the queue
+}
+gov-elsewhere-works-open = Open Works
+gov-elsewhere-migration = Migration law: { $law }
+gov-elsewhere-migration-open = Open Laws
+
 gov-cat-0 = Infrastructure ({ $share })
 gov-cat-1 = Education ({ $share })
 gov-cat-2 = Health ({ $share })
@@ -97,13 +106,11 @@ gov-tip-priority =
     Weight { $weight } of { $sum } = { $share } of the money for new works (default: { $default }).
     In the queue: { $works } works of this kind, { $done } of their points delivered.
 gov-works-stopped = Every weight at zero: no new public works.
-gov-queue = Queue: { $public } public works, { $private } private
-gov-tip-work = { $done } of { $points } construction points delivered.
-gov-queue-more = and { $count } more public works.
 
 gov-migration = Migration law
+gov-migration-both = It holds together with this group's law in force.
 gov-migration-open = Open
-gov-migration-restricted = Internal passports
+gov-migration-restricted = Restricted
 gov-migration-open-tip = Anyone may move to the city that pays best.
 gov-migration-restricted-tip = Only 1/4 of the flow within a state and 1/10 between states get through.
 

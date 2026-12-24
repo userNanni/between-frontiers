@@ -2391,6 +2391,7 @@ impl GameData {
             }
             // MU1: the depot covers the ammunition the market lacks; off, it only holds it.
             peace.depot_ammunition = self.switches.depot_ammunition;
+            peace.conversion_keeps_men = self.switches.conversion_keeps_men;
             // AE1 A: a country without forces buys nothing for the depot.
             peace.no_army_no_orders = self.switches.no_army_no_orders;
             peace.no_army_no_purchases = self.switches.no_army_no_purchases;

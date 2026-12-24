@@ -8,7 +8,7 @@
 //! the queue or its order changes.
 
 use bf_sim::econ::Catalogue;
-use bf_sim::econ::construction::{MIN_WEEKS, want};
+use bf_sim::econ::construction::{MIN_WEEKS, Slow, want};
 use bf_sim::econ::levers::{Bottleneck, WorkKey};
 use bf_sim::game::{GameWorld, Switches};
 use bf_sim::research::TechTree;
@@ -26,6 +26,8 @@ pub struct WorkRow {
     /// Public category (`econ::public::INFRASTRUCTURE`…), when the state builds this building.
     pub category: Option<usize>,
     pub progress: f64,
+    /// Construction points delivered, and all it takes.
+    pub points: (f64, f64),
     pub weeks: i64,
     /// Weeks left once the bottleneck clears, at the full weekly share.
     pub weeks_full: i64,
@@ -143,6 +145,7 @@ pub fn read(
     tree: Option<&TechTree>,
     date: Date,
     switches: &Switches,
+    slow: Slow<'_>,
 ) -> Option<WorksView> {
     let ci = world.countries.iter().position(|(_, c)| c.tag == tag)?;
     // A work waits on land the country does not hold: its own the enemy holds, or (OC1, the
@@ -172,7 +175,7 @@ pub fn read(
     let price = construction
         .and_then(|g| m.price.get(g))
         .map_or(0.0, |p| p.to_f64_lossy());
-    let lines = bf_sim::econ::levers::works(cat, m, order);
+    let lines = bf_sim::econ::levers::works(cat, m, order, slow);
     let first = lines.first().copied();
     let pace = first.map_or_else(
         || {
@@ -182,23 +185,28 @@ pub fn read(
         },
         |w| w.pace,
     );
-    let left_of = |key: &WorkKey| {
+    // Points left, and in all.
+    let points_of = |key: &WorkKey| {
         m.queue
             .iter()
             .find(|p| p.public && WorkKey::of(p) == *key)
-            .map_or(Fixed::ZERO, |p| p.left)
+            .map_or((0.0, 0.0), |p| {
+                (p.left.to_f64_lossy(), p.points.to_f64_lossy())
+            })
     };
     let rows = lines
         .into_iter()
-        .map(|w| WorkRow {
+        .map(|w| (w, points_of(&w.key)))
+        .map(|(w, (left, points))| WorkRow {
             key: w.key,
             building: building(w.key.kind),
             state: state_of(w.key.region),
             category: w.category,
             progress: w.progress,
+            points: (points - left, points),
             weeks: w.weeks,
             weeks_full: w.weeks_full,
-            cost_left: left_of(&w.key).to_f64_lossy() * price,
+            cost_left: left * price,
             fixed: w.fixed,
             stopped: stopped(w.key.region),
         })

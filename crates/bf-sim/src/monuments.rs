@@ -304,7 +304,8 @@ impl MonumentsSetup {
     }
 }
 
-fn region_of(world: &GameWorld, state: u16) -> Option<u32> {
+/// The region of a map state.
+pub fn region_of(world: &GameWorld, state: u16) -> Option<u32> {
     world
         .econ
         .regions
@@ -378,6 +379,30 @@ impl MonumentsState {
     }
 }
 
+/// What a finished monument adds to the legitimacy of the country that finished it, per mille;
+/// it fades in equal parts over [`FADES`] months. DESIGN VALUES.
+pub const LEGITIMACY: i32 = 10;
+pub const FADES: i32 = 60;
+/// The most the monuments of a country add together, per mille. DESIGN VALUE.
+pub const MOST: i32 = 20;
+
+/// What the monuments add to the legitimacy of the country `ci` in the month of `date`, per
+/// mille: those it finished itself, while their states are still its own.
+pub fn legitimacy(world: &GameWorld, ci: usize, date: Date) -> i32 {
+    let months: i32 = world
+        .monuments
+        .started
+        .iter()
+        .filter_map(|s| {
+            let ((y, m, _), by) = s.finished?;
+            let owner = world.econ.regions.get(s.region as usize)?.market;
+            let since = (date.year - y) * 12 + i32::from(date.month) - i32::from(m);
+            (usize::from(by) == ci && owner == by).then(|| (FADES - since).clamp(0, FADES))
+        })
+        .sum();
+    (months * LEGITIMACY / FADES).min(MOST)
+}
+
 impl HashState for MonumentsState {
     fn hash_state(&self, h: &mut StateHasher) {
         let day = |h: &mut StateHasher, (y, m, d): Day| {
@@ -424,6 +449,58 @@ fn lost(world: &GameWorld) -> Vec<(u32, u16)> {
         .collect()
 }
 
+/// Why the AI begins no work on a monument in its years.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Wait {
+    /// No country has the state, or the player has it.
+    NotTheAi,
+    /// Another monument is in works in the country.
+    Turn,
+    AtWar,
+    Refused(Refusal),
+    /// The money of [`purse`] does not pay for it.
+    Money,
+}
+
+/// The countries with a monument in works.
+fn busy(world: &GameWorld) -> Vec<u16> {
+    let region = |r: u32| world.econ.regions.get(r as usize);
+    let works = world.monuments.in_works();
+    works
+        .filter_map(|s| Some(region(s.region)?.market))
+        .collect()
+}
+
+/// Whether the AI begins `m` now, a monument in its years: the country and the region, or why not.
+fn ready(
+    setup: &MonumentsSetup,
+    world: &GameWorld,
+    year: i32,
+    cg: usize,
+    busy: &[u16],
+    m: &Monument,
+) -> Result<(u16, u32), Wait> {
+    let region = region_of(world, m.state).ok_or(Wait::NotTheAi)?;
+    let owner = world.econ.regions[region as usize].market;
+    let ci = usize::from(owner);
+    let id = world.countries.iter().nth(ci).map(|(id, _)| id);
+    if world.player.is_some() && world.player == id {
+        return Err(Wait::NotTheAi);
+    }
+    if busy.contains(&owner) {
+        return Err(Wait::Turn);
+    }
+    if crate::war::budget::at_war(world, ci) {
+        return Err(Wait::AtWar);
+    }
+    let region = setup.check(world, year, ci, m).map_err(Wait::Refused)?;
+    let market = &world.econ.markets[ci];
+    if purse(market, cg) < m.points * market.price[cg] {
+        return Err(Wait::Money);
+    }
+    Ok((owner, region))
+}
+
 /// The monuments the AI begins this month, one a country at most: (place in the setup, region).
 pub fn begins(
     setup: &MonumentsSetup,
@@ -431,31 +508,13 @@ pub fn begins(
     year: i32,
     cg: usize,
 ) -> Vec<(usize, u32)> {
-    let player = world
-        .player
-        .and_then(|p| world.countries.iter().position(|(id, _)| id == p));
-    let mut busy: Vec<u16> = world
-        .monuments
-        .in_works()
-        .filter_map(|s| Some(world.econ.regions.get(s.region as usize)?.market))
-        .collect();
+    let mut busy = busy(world);
     let mut out = Vec::new();
     for (i, m) in setup.monuments.iter().enumerate() {
         if !(m.window.0..=m.window.1).contains(&year) {
             continue;
         }
-        let Some(owner) = region_of(world, m.state).map(|r| world.econ.regions[r as usize].market)
-        else {
-            continue;
-        };
-        let ci = usize::from(owner);
-        if player == Some(ci) || busy.contains(&owner) || crate::war::budget::at_war(world, ci) {
-            continue;
-        }
-        let Ok(region) = setup.check(world, year, ci, m) else {
-            continue;
-        };
-        if spare(&world.econ.markets[ci], cg) >= m.points * world.econ.markets[ci].price[cg] {
+        if let Ok((owner, region)) = ready(setup, world, year, cg, &busy, m) {
             busy.push(owner);
             out.push((i, region));
         }
@@ -463,10 +522,27 @@ pub fn begins(
     out
 }
 
-/// The treasury above the reserve and the public works already promised.
-fn spare(m: &crate::econ::state::Market, cg: usize) -> Fixed {
+/// Why each monument in its years that was not begun waits, for the measurements.
+pub fn waits(
+    setup: &MonumentsSetup,
+    world: &GameWorld,
+    year: i32,
+    cg: usize,
+) -> Vec<(usize, Wait)> {
+    let busy = busy(world);
+    let in_years = |m: &Monument| (m.window.0..=m.window.1).contains(&year);
+    let list = setup.monuments.iter().enumerate();
+    list.filter(|(_, m)| in_years(m) && world.monuments.of(&m.key).is_none())
+        .filter_map(|(i, m)| Some((i, ready(setup, world, year, cg, &busy, m).err()?)))
+        .collect()
+}
+
+/// The money the AI counts for a monument (MN8): the treasury above the reserve and the public
+/// works already promised, and what it may borrow this month, as for the other public works.
+fn purse(m: &crate::econ::state::Market, cg: usize) -> Fixed {
     let promised: Fixed = m.queue.iter().filter(|p| p.public).map(|p| p.left).sum();
     m.treasury - m.budget.revenue_avg * m.levers.reserve_weeks() - promised * m.price[cg]
+        + crate::econ::money::borrowing_room(m)
 }
 
 /// The AI's rule, before the public works spend the month's money (`econ::monthly::Investment`).

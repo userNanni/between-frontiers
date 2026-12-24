@@ -747,6 +747,8 @@ impl Stop {
 pub struct MapResponse {
     pub hovered_province: Option<u16>,
     pub clicked_province: Option<u16>,
+    /// The monument built in the game that was clicked, when the cities show.
+    pub clicked_monument: Option<String>,
     pub clicked_sea: bool,
     /// Where the pointer is over the map, in texels, on land or at sea.
     pub hovered_at: Option<Pos2>,
@@ -978,6 +980,9 @@ impl MapView {
                 {
                     let texel = camera.to_texel(rect, p);
                     out.clicked_at = Some(texel);
+                    if cities::Cities::shown(camera.zoom * ui.ctx().pixels_per_point()) > 0.5 {
+                        out.clicked_monument = self.cities.monument_at(texel, world);
+                    }
                     let id = map.id_at(texel);
                     if id == 0 {
                         out.clicked_sea = true;
@@ -1159,7 +1164,7 @@ impl MapView {
                 &city.name.pt
             };
             let font = bf_ui_kit::theme::serif(size);
-            let at = camera.to_screen(rect, city.at + Vec2::new(0.0, city.radius * 1.05));
+            let at = camera.to_screen(rect, city.at + Vec2::new(0.0, city.south * 1.05));
             let ink = bf_ui_kit::palette::map::label_ink((shown * 235.0) as u8);
             let galley = painter.layout_no_wrap(text.clone(), font, ink);
             let r = Align2::CENTER_TOP.anchor_size(at, galley.size());

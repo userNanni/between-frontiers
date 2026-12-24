@@ -82,7 +82,8 @@ fn cities() {
                 source: String::new(),
             };
             let view = shared.map_view.as_mut().expect("the map");
-            view.cities.add(&tower, world);
+            view.cities
+                .add(&tower, world, bf_client::state_view::Stage::Done);
         }
         for (name, at) in [
             ("470-paris", PARIS),
