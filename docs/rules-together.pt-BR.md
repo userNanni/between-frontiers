@@ -153,7 +153,8 @@ CPU. No mesmo dia entraram `savings_follow_people` (PS1, a poupança vai com a p
 dono): 94 chaves, 10 anos `4fb6152e…`, 101 anos `02bc5091…`. Em 2026-12-23 entrou `depot_ammunition`
 (MU1, a frente usa a munição do próprio depósito; decisão DA1 do dono): 95 chaves, 10 anos `f75f67e5…`, 101 anos
 `57746df6…`. No mesmo dia entraram `fertility_custom` com `schools_on_account` (NE1-B e SC1; decisão NE2 do dono) e
-`taxes_climb_back` (ES1; decisão ES2): 98 chaves, 10 anos `c265c272…`, 101 anos `ef0f03ee…`. A `last_plant_upkeep` fica fora. O
+`taxes_climb_back` (ES1; decisão ES2): 98 chaves, 10 anos `c265c272…`, 101 anos `ef0f03ee…`. Ainda em 2026-12-23
+entrou `forces_1925_minor` (decisão FM1a): 99 chaves, 10 anos `84c748c8…`, 101 anos `3beab868…`. A `last_plant_upkeep` fica fora. O
 `wage_by_scarcity` segue fora: medido na CG1 e à espera do dono (`capital-goods.pt-BR.md`).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
@@ -227,6 +228,25 @@ do perfil de 90 chaves. Entraram só as duas da CV1:
   em 60 anos, cinco pares, no rd1 de 94 chaves com `schools_on_account`: a população mundial de 1984 não
   muda, o PIB mundial varia +0,2 % (de 0,0 a +0,3 % por par) e nenhum dos 280 números do placar passa do
   ruído. A queda da tabela acima vem do teto, não da munição.
+
+### Os exércitos dos países pequenos (FM1a, 2026-12-23)
+
+O dono ligou `forces_1925_minor` sozinha: dezoito países que tinham exército em 1925 e apareciam sem nenhum começam com a
+sua força permanente. Medida em 60 anos × 10 pares contra o perfil de 98 chaves, com o critério escrito antes:
+
+| Mundo em 1984 | 98 chaves | Diferença com 99 | t (reprova acima de 2,8) |
+|---|---:|---:|---:|
+| População | 5,298 bi | −0,02 % | −0,8 |
+| PIB | 47,1 tri | −0,21 % | −0,9 |
+| Alfabetizados | 66,1 % | −0,09 % | −2,3 |
+| Expectativa de vida | 62,7 anos | −0,05 % | −1,4 |
+| Mortes por mil | 11,6 | +0,10 % | +1,2 |
+
+- **O segundo item também passa:** nenhum dos dezoito perde mais de 10 % do PIB em 1930. O pior é o Afeganistão, com
+  −2,7 % na mediana dos pares.
+- **O custo fica nos dezoito e dura.** Juntos, em 1984, eles têm PIB 2,1 % menor (t −5,5), 0,25 % menos gente (t −3,4) e
+  mortalidade 1,8 % maior (t +12), com 15 % mais bens militares por PIB. O critério não olhava esse grupo em 1984.
+- **Soldados no mundo:** 17,8 milhões em 1984, contra 16,3 milhões sem a chave.
 
 ### O costume da família pequena, a escola por conta e o imposto que volta (NE2 e ES2, 2026-12-23)
 

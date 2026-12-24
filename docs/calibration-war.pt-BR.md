@@ -195,7 +195,10 @@ que é rápido demais; a queda aos poucos é uma regra à parte.
 
 **`forces_1925_minor` não passa,** pela população: 0,12 % a menos, com 6,7 milhões de nascimentos a menos desde 1926 e
 as mortes iguais. O resto do critério passa, e o país que mais perde PIB em 1930 é a África do Sul (3,3 %). Por que os
-nascimentos caem não foi medido. A regra será medida de novo junto com o treino por turma.
+nascimentos caem não foi medido.
+
+**Medida de novo em 2026-12-23, passa,** sobre o perfil de 98 chaves e com dez pares: população −0,02 % (t −0,8). O dono a
+ligou no rd1 (FM1a); a tabela está em `rules-together.pt-BR.md`.
 
 ### Exércitos menores com a qualidade de 1925
 
