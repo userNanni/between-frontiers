@@ -284,6 +284,11 @@ tip-trade-zone = Trade zone: { $city } · { $share } of world trade · { $states
     [one] { $states } state
    *[other] { $states } states
 }
+tip-trade-zone-sells = Ships out: { $goods }
+tip-trade-zone-buys = Brings in: { $goods }
+tip-landmark-year = Completed in { $year }
+tip-landmark-ad = Completed in AD { $year }
+tip-landmark-bc = Completed around { $year } BC
 
 ## Research
 bar-research = Research

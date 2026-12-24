@@ -632,9 +632,6 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   estudo de uma partida, 10 dos 14 monumentos que a IA ergueu começaram no primeiro mês da janela.
   O mapa repete a história em vez de surpreender. Ideia: a janela começar alguns anos depois ou
   antes conforme o país vai bem, ou a obra pedir uma razão própria (um governo novo, um aniversário).
-- **Marco de antes de 1925 não responde ao clique.** No mapa de perto, o clique só acha o monumento
-  construído no jogo e abre a obra dele. Torre Eiffel, Coliseu e os outros de 1925 não têm o que abrir.
-  Candidato para a rodada final: uma dica com o nome e o ano.
 - **Um monumento por país de cada vez (MN8).** Nos Estados Unidos, o Monte Rushmore leva quatorze anos e
   segura a Represa Hoover e a Ponte Golden Gate, cujas janelas passam; o Empire State, só autorizado, já
   não espera (MN9). Ideia: contar
@@ -739,7 +736,7 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 - **Feito no #757.** As leis são fichas de papel; o Acompanhamento tem números e títulos
   datilografados; uma seta no fim da folha indica que a página continua.
 - **Zonas comerciais no mapa (print 513).** O brilho dourado não tem legenda: só a dica do mouse diz o que
-  ele marca. Candidato: a dica mostrar também os bens que a zona mais compra e vende.
+  ele marca. A dica já cita os bens que a zona vende para fora e compra de fora.
 - **Feito: P1 no programa nuclear e na Guerra.** O teste da arma e o fim do programa ficam só na aba
   Forças; a entrada das Agendas diz onde e o botão dela abre a aba já no programa. Na Guerra, o nome
   do estado ocupado abre o painel dele, e a geração do exército leva à aba Forças.

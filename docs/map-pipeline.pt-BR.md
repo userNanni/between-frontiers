@@ -799,6 +799,12 @@ fica em volta da maior cidade da zona, e a dica do mouse em qualquer estado dela
 comércio do mundo e quantos estados ela soma. O alcance cresce com a raiz dessa parte, até 45 texels e
 nunca mais de 150 pontos da tela; a força, com a raiz da parte dela sobre a da maior.
 
+**Dica do mouse.** Além da cidade e da parte no comércio do mundo, a dica cita até três bens que a zona
+vende para fora e três que compra de fora. Saem da mesma tabela, estado por bem, cuja soma dá o
+tamanho da zona, mas pelo saldo: o que a zona vende de um bem menos o que ela compra dele. Pelo valor
+bruto, em 1925 as 60 zonas tinham algum bem dos dois lados, e quase todas citavam máquinas. Saldo
+abaixo de 0,5 % do que a zona vende, ou compra, não é citado; se nenhum passa disso, a linha some.
+
 **Limite.** A simulação não guarda por onde a mercadoria passa. Um porto de passagem, como Roterdã ou
 Singapura, só aparece pelo que o próprio estado produz e consome.
 
@@ -812,6 +818,10 @@ nome de `town`. Fica no seu lugar real ou, se ali houver água, rio ou outro mar
 próximo; ponte vai para cima do rio mais próximo, atravessada. A altura é de desenho, maior que a real.
 Entre dois marcos vizinhos, o que vem antes no arquivo fica no lugar e o outro se afasta: por isso a
 Estátua da Liberdade não some sob o Empire State. O clique acha o marco onde o desenho o pôs.
+
+**Dica do mouse.** Sobre um marco de 1925, a dica diz o nome e o ano (`finished`, em
+`docs/monuments.pt-BR.md`). O contorno sai dos triângulos do desenho, em 24 faixas de norte a sul, com
+o vão de um arco incluído. Onde dois se cobrem, responde o da frente.
 
 O chão livre em volta do marco tem a largura e a profundidade dele (`clear` e `deep` em `landmark.rs`),
 não um círculo. O afastamento também conta a altura: o que é alto se inclina para o norte na tela, e a

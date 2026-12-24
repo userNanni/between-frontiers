@@ -26,6 +26,82 @@ pub struct Zone {
     pub states: Vec<usize>,
     /// Its part of what all the states buy and sell, 0 to 1.
     pub share: f64,
+    /// The goods it sells more of than it buys, and those it buys more of than it sells, the
+    /// greatest balance first: indices in [`Traded::goods`], [`NAMED`] at most and no trifle.
+    pub sells: Vec<usize>,
+    pub buys: Vec<usize>,
+}
+
+/// How many goods the tip of a zone names on each side, and the least balance that makes one worth
+/// a name, as a part of all that the zone sells, or buys.
+const NAMED: usize = 3;
+const TRIFLE: f64 = 0.005;
+
+/// What each state (index in `World::states`) sold and bought in a week, by good, at its market's
+/// prices.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Traded {
+    /// The keys of the goods that travel.
+    pub goods: Vec<String>,
+    /// A row of `goods` for each state.
+    sold: Vec<f64>,
+    bought: Vec<f64>,
+}
+
+impl Traded {
+    fn new(goods: Vec<String>, states: usize) -> Self {
+        let cells = vec![0.0; goods.len() * states];
+        Self {
+            goods,
+            sold: cells.clone(),
+            bought: cells,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.sold.is_empty()
+    }
+
+    /// What each state sold and bought in all.
+    pub fn of_states(&self) -> Vec<f64> {
+        let rows = |v: &[f64]| -> Vec<f64> {
+            let rows = v.chunks_exact(self.goods.len().max(1));
+            rows.map(|r| r.iter().sum()).collect()
+        };
+        let mut all = rows(&self.sold);
+        for (all, bought) in all.iter_mut().zip(rows(&self.bought)) {
+            *all += bought;
+        }
+        all
+    }
+
+    /// What these states sold in all and what they bought, by good.
+    pub fn by_good(&self, states: &[usize]) -> [Vec<f64>; 2] {
+        let n = self.goods.len();
+        [&self.sold, &self.bought].map(|side| {
+            let of = |g: usize| states.iter().map(|s| side[s * n + g]).sum();
+            (0..n).map(of).collect()
+        })
+    }
+
+    /// The goods these states sold more of than they bought, and those they bought more of than
+    /// they sold, by how much more: what is left over goes out of the zone, or comes in.
+    fn balance(&self, states: &[usize]) -> [Vec<usize>; 2] {
+        let [sold, bought] = self.by_good(states);
+        let over = |side: &[f64], other: &[f64]| {
+            let least = side.iter().sum::<f64>() * TRIFLE;
+            let mut goods: Vec<(f64, usize)> = side
+                .iter()
+                .zip(other)
+                .map(|(a, b)| a - b)
+                .zip(0..)
+                .filter(|(v, _)| *v > least)
+                .collect();
+            goods.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+            goods.into_iter().take(NAMED).map(|(_, g)| g).collect()
+        };
+        [over(&sold, &bought), over(&bought, &sold)]
+    }
 }
 
 /// The zones of the world as it stands, kept until the figures or the borders change.
@@ -34,7 +110,7 @@ pub struct Zones {
     /// By state, those within [`NEAR`], itself among them.
     near: Vec<Vec<usize>>,
     /// What `list` was made from: the trade of the states, the borders, and the people.
-    seen: Option<(Arc<Vec<f64>>, usize, bool)>,
+    seen: Option<(Arc<Traded>, usize, bool)>,
     /// The greatest first.
     list: Vec<Zone>,
     /// Whether they were on the map in the last frame.
@@ -60,8 +136,9 @@ impl Zones {
             self.near = near(world);
         }
         let owners: Vec<_> = world.states.iter().map(|s| s.owner).collect();
-        self.list = join(&world.live_traded, &owners, &self.near);
+        self.list = join(&world.live_traded.of_states(), &owners, &self.near);
         for zone in &mut self.list {
+            [zone.sells, zone.buys] = world.live_traded.balance(&zone.states);
             // By people; the states come in order of trade, which settles a tie.
             let mut people: Vec<_> = zone
                 .states
@@ -142,38 +219,40 @@ fn join(traded: &[f64], owners: &[Option<usize>], near: &[Vec<usize>]) -> Vec<Zo
         out.push(Zone {
             states: taken,
             share,
+            sells: Vec::new(),
+            buys: Vec::new(),
         });
     }
     out
 }
 
-/// What each state (index in `World::states`) sold and bought last week, at its market's prices:
-/// only goods that travel, not services nor what clears inside the state. What its plants made and
-/// sold, what they used, and its part, by income, of what the market bought besides.
-pub fn traded(world: &GameWorld, cat: &Catalogue) -> Vec<f64> {
+/// What each state sold and bought last week, at its market's prices: only goods that travel, not
+/// services nor what clears inside the state. What its plants made and sold, what they used, and
+/// its part, by income, of what the market bought besides.
+pub fn traded(world: &GameWorld, cat: &Catalogue) -> Traded {
     let econ = &world.econ;
     let f = |x: Fixed| x.to_f64_lossy();
-    let travels: Vec<bool> = cat.goods.iter().map(|g| g.tradable && !g.local).collect();
-    let mut out = Vec::new();
+    // The goods that travel, and the column of each.
+    let travel: Vec<usize> = (0..cat.goods.len())
+        .filter(|&g| cat.goods[g].tradable && !cat.goods[g].local)
+        .collect();
+    let mut column = vec![None; cat.goods.len()];
+    for (c, &g) in travel.iter().enumerate() {
+        column[g] = Some(c);
+    }
+    let n = travel.len();
+    let states = econ.regions.iter().map(|r| usize::from(r.state)).max();
+    let keys = travel.iter().map(|&g| cat.goods[g].key.clone()).collect();
+    let mut out = Traded::new(keys, states.unwrap_or(0));
     let mut income = vec![0.0; econ.markets.len()];
-    let mut used = vec![0.0; econ.markets.len()];
+    let mut used = vec![0.0; econ.markets.len() * n];
     let place = |r: &bf_sim::econ::Region| usize::from(r.state).checked_sub(1);
     let earned = |r: &bf_sim::econ::Region| r.pops.iter().map(|p| f(p.income)).sum::<f64>();
     for r in &econ.regions {
         let (Some(at), Some(m)) = (place(r), econ.markets.get(usize::from(r.market))) else {
             continue;
         };
-        if out.len() <= at {
-            out.resize(at + 1, 0.0);
-        }
-        let value = |goods: &[(u16, Fixed)], ratio: Option<&[Fixed]>| -> f64 {
-            goods
-                .iter()
-                .map(|&(g, q)| (usize::from(g), q))
-                .filter(|&(g, _)| travels[g])
-                .map(|(g, q)| f(q) * f(m.price[g]) * ratio.map_or(1.0, |r| f(r[g])))
-                .sum()
-        };
+        let used = &mut used[usize::from(r.market) * n..][..n];
         for p in &r.plants {
             let b = &cat.buildings[usize::from(p.kind)];
             let method = &b.methods[usize::from(p.method)];
@@ -181,34 +260,49 @@ pub fn traded(world: &GameWorld, cat: &Catalogue) -> Vec<f64> {
                 * f(p.staffing * bf_sim::econ::plant_tfp(r, m, b))
                 * f(p.utilization)
                 * f(p.input_ratio);
-            let inputs = run * value(&method.inputs, None);
-            out[at] += run * value(&method.outputs, Some(&m.sell_ratio)) + inputs;
-            used[usize::from(r.market)] += inputs;
+            for &(g, q) in &method.outputs {
+                let g = usize::from(g);
+                if let Some(c) = column[g] {
+                    out.sold[at * n + c] += run * f(q) * f(m.price[g]) * f(m.sell_ratio[g]);
+                }
+            }
+            for &(g, q) in &method.inputs {
+                let g = usize::from(g);
+                if let Some(c) = column[g] {
+                    let value = run * f(q) * f(m.price[g]);
+                    out.bought[at * n + c] += value;
+                    used[c] += value;
+                }
+            }
         }
         income[usize::from(r.market)] += earned(r);
     }
-    // The households' part, and the state's: the market's purchases that no plant made.
-    let rest: Vec<f64> = econ
-        .markets
-        .iter()
-        .zip(&used)
-        .map(|(m, used)| {
-            let bought: f64 = (0..cat.goods.len())
-                .filter(|&g| travels[g])
-                .map(|g| {
-                    let exports = (-f(m.net_import[g])).max(0.0);
-                    (f(m.demand[g]) - exports).max(0.0) * f(m.buy_ratio[g]) * f(m.price[g])
-                })
-                .sum();
-            (bought - used).max(0.0)
-        })
-        .collect();
+    // The households' part, and the state's: the market's purchases that no plant made. A good
+    // the plants used more of than the market counts takes its excess from the others.
+    let mut rest = vec![0.0; econ.markets.len() * n];
+    for (i, m) in econ.markets.iter().enumerate() {
+        let rest = &mut rest[i * n..][..n];
+        let mut all = 0.0;
+        for (c, &g) in travel.iter().enumerate() {
+            let exports = (-f(m.net_import[g])).max(0.0);
+            let bought = (f(m.demand[g]) - exports).max(0.0) * f(m.buy_ratio[g]) * f(m.price[g]);
+            let left = bought - used[i * n + c];
+            all += left;
+            rest[c] = left.max(0.0);
+        }
+        let over: f64 = rest.iter().sum();
+        let part = if over > 0.0 { all.max(0.0) / over } else { 0.0 };
+        rest.iter_mut().for_each(|v| *v *= part);
+    }
     for r in &econ.regions {
         let mi = usize::from(r.market);
         if let Some(at) = place(r)
             && income.get(mi).is_some_and(|all| *all > 0.0)
         {
-            out[at] += rest[mi] * earned(r) / income[mi];
+            let part = earned(r) / income[mi];
+            for (c, rest) in rest[mi * n..][..n].iter().enumerate() {
+                out.bought[at * n + c] += rest * part;
+            }
         }
     }
     out
@@ -322,6 +416,28 @@ mod tests {
         once.sort_unstable();
         once.dedup();
         assert_eq!(once.len(), states, "no state in two zones");
+    }
+
+    #[test]
+    fn a_zone_names_the_goods_that_go_out_of_it_and_come_in() {
+        let goods = ["coal", "steel", "wine", "tea", "silk"].map(String::from);
+        let mut t = Traded::new(goods.to_vec(), 3);
+        t.sold[..10].copy_from_slice(&[5.0, 0.0, 1.0, 0.1, 0.0, 1.0, 9.0, 1.5, 0.0, 2.0]);
+        t.sold[13] = 99.0;
+        t.bought[..10].copy_from_slice(&[1.0, 6.0, 0.0, 4.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.99]);
+        for (is, should) in t.of_states().iter().zip([17.1, 16.49, 99.0]) {
+            assert!((is - should).abs() < 1e-9, "{is} {should}");
+        }
+        // The steel of one goes to the other in part, and only what is left counts. The balance of
+        // silk is a trifle, and the third state is not of the zone.
+        assert_eq!(t.balance(&[0, 1]), [vec![0, 1, 2], vec![3]]);
+        assert_eq!(t.balance(&[0]), [vec![0, 2], vec![1, 3]]);
+        assert_eq!(t.balance(&[1]), [vec![1, 2], vec![]]);
+        // No good is on both sides, and what the zone sells and buys still makes its trade.
+        let [sold, bought] = t.by_good(&[0, 1]);
+        let all: f64 = sold.iter().chain(&bought).sum();
+        assert!((all - 33.59).abs() < 1e-9, "{all}");
+        assert!(Traded::default().of_states().is_empty());
     }
 
     #[test]

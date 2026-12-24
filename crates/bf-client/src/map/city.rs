@@ -299,8 +299,78 @@ pub struct Shape {
     pub ground: Vec<GroundVertex>,
     /// Triangles in the texels of the map around the centre.
     pub solid: Vec<Vertex>,
-    /// Where each landmark came to stand, by model, in the same texels.
-    pub marks: Vec<(String, [f32; 2])>,
+    pub marks: Vec<Mark>,
+}
+
+/// A landmark as it came to stand, in the same texels.
+#[derive(Clone, Debug)]
+pub struct Mark {
+    pub model: String,
+    pub at: [f32; 2],
+    /// Its triangles in [`Shape::solid`].
+    part: std::ops::Range<usize>,
+    outline: Outline,
+}
+
+impl Mark {
+    /// Whether its drawing covers this place, `slack` around it included.
+    pub fn covers(&self, p: [f32; 2], slack: f32) -> bool {
+        self.outline.holds(p, slack)
+    }
+}
+
+/// How far a drawing goes west and east, in [`Outline::ROWS`] rows from its north to its south, as
+/// it shows from above: its top leans north. What it surrounds, like the inside of an arch, is
+/// part of it.
+#[derive(Clone, Debug, Default)]
+struct Outline {
+    north: f32,
+    south: f32,
+    rows: Vec<[f32; 2]>,
+}
+
+impl Outline {
+    const ROWS: usize = 24;
+
+    fn new(solid: &[Vertex]) -> Self {
+        let seen = |v: &Vertex| [v.at[0], v.at[1] - v.at[2] * LEAN];
+        let ys = || solid.iter().map(|v| seen(v)[1]);
+        let (north, south) = (ys().fold(f32::MAX, f32::min), ys().fold(f32::MIN, f32::max));
+        if north >= south {
+            return Self::default();
+        }
+        let mut out = Self {
+            north,
+            south,
+            rows: vec![[f32::MAX, f32::MIN]; Self::ROWS],
+        };
+        for t in solid.chunks_exact(3) {
+            for (a, b) in [(0, 1), (1, 2), (2, 0)] {
+                let (a, b) = (seen(&t[a]), seen(&t[b]));
+                let steps = 1 + (2.0 * out.row(b[1]).abs_diff(out.row(a[1])) as f32) as usize;
+                for i in 0..=steps {
+                    let k = i as f32 / steps as f32;
+                    let (x, y) = (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k);
+                    let row = out.row(y);
+                    let [west, east] = &mut out.rows[row];
+                    (*west, *east) = (west.min(x), east.max(x));
+                }
+            }
+        }
+        out
+    }
+
+    fn row(&self, y: f32) -> usize {
+        let part = (y - self.north) / (self.south - self.north);
+        ((part * Self::ROWS as f32) as usize).min(Self::ROWS - 1)
+    }
+
+    fn holds(&self, p: [f32; 2], slack: f32) -> bool {
+        !self.rows.is_empty() && (self.north - slack..=self.south + slack).contains(&p[1]) && {
+            let [west, east] = self.rows[self.row(p[1])];
+            (west - slack..=east + slack).contains(&p[0])
+        }
+    }
 }
 
 /// Where a landmark came to stand: around the centre, turned by, and the ground it takes.
@@ -861,8 +931,9 @@ pub fn build(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     for v in &mut out.solid {
         v.at = v.at.map(|c| c * UNIT);
     }
-    for (_, at) in &mut out.marks {
-        *at = at.map(|c| c * UNIT);
+    for m in &mut out.marks {
+        m.at = m.at.map(|c| c * UNIT);
+        m.outline = Outline::new(&out.solid[m.part.clone()]);
     }
     out
 }
@@ -1163,7 +1234,6 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     for l in &plan.landmarks {
         let look = plan.look(&l.model);
         let s = stand(plan, l, &look, &river, site, &taken);
-        marks.push((l.model.clone(), s.at));
         if look.bridge == Bridge::None {
             let color = if l.stage == Stage::Done {
                 look.ground
@@ -1186,7 +1256,14 @@ fn lay_out(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
                 }
             }
         }
+        let from = b.out.len();
         landmark::raise(&mut b, &l.model, &look, models, (s.at, s.turn), l.stage);
+        marks.push(Mark {
+            model: l.model.clone(),
+            at: s.at,
+            part: from..b.out.len(),
+            outline: Outline::default(),
+        });
         if look.bridge != Bridge::None {
             // Its ends come down among the houses too.
             for k in [-0.8, 0.8] {
@@ -1775,6 +1852,28 @@ mod tests {
     }
 
     #[test]
+    fn a_landmark_covers_its_drawing_and_not_the_ground_beside_it() {
+        // A gate one wide and one tall: two posts and what they carry.
+        let post = |x: f32| {
+            let v = |x: f32, z: f32| Vertex {
+                at: [x, 0.0, z],
+                ..bytemuck::Zeroable::zeroed()
+            };
+            [v(x, 0.0), v(x + 0.1, 0.0), v(x, 1.0)]
+        };
+        let mut solid = [post(0.0), post(0.9)].concat();
+        let (mut a, mut b) = (solid[2], solid[5]);
+        (a.at[2], b.at[2]) = (0.9, 0.9);
+        solid.extend([solid[2], solid[5], a, b, a, solid[5]]);
+        let gate = Outline::new(&solid);
+        assert!(gate.holds([0.5, -0.3], 0.0), "under the arch");
+        assert!(gate.holds([0.05, -0.02], 0.0) && gate.holds([0.5, -0.7], 0.0));
+        assert!(!gate.holds([0.5, 0.1], 0.0) && gate.holds([0.5, 0.1], 0.2));
+        assert!(!gate.holds([1.2, -0.3], 0.0) && !gate.holds([0.5, -0.8], 0.0));
+        assert!(!Outline::new(&[]).holds([0.0, 0.0], 9.0));
+    }
+
+    #[test]
     fn landmarks_side_by_side_in_life_do_not_stand_in_each_other() {
         let mut plan = plan(2.0);
         plan.landmarks.push(Landmark {
@@ -1783,7 +1882,7 @@ mod tests {
             ..plan.landmarks[0].clone()
         });
         let shape = build(&plan, &Coast { shore: f32::MAX }, &Models::default());
-        let [(_, a), (_, b)] = &shape.marks[..] else {
+        let [Mark { at: a, .. }, Mark { at: b, .. }] = &shape.marks[..] else {
             panic!("{:?}", shape.marks)
         };
         let ground = |m: &str| landmark::look(m).clear * UNIT;

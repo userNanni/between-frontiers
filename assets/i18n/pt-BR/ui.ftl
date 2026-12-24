@@ -293,6 +293,11 @@ tip-trade-zone = Zona comercial: { $city } · { $share } do comércio do mundo �
     [one] { $states } estado
    *[other] { $states } estados
 }
+tip-trade-zone-sells = Vende para fora: { $goods }
+tip-trade-zone-buys = Compra de fora: { $goods }
+tip-landmark-year = Obra concluída em { $year }
+tip-landmark-ad = Obra concluída em { $year } d.C.
+tip-landmark-bc = Obra concluída por volta de { $year } a.C.
 
 ## Pesquisa
 bar-research = Pesquisa
