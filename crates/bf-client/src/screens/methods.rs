@@ -395,7 +395,14 @@ fn band(
                 of(m)
                     .into_iter()
                     .find(|(k, q)| *k == key && *q != 0.0)
-                    .map(|(_, q)| i18n.compact_short(q))
+                    // In full: "9.000" and "15,0 mil" on one line do not compare.
+                    .map(|(_, q)| {
+                        if q.abs() >= 1000.0 {
+                            i18n.int(q.round() as i64)
+                        } else {
+                            i18n.compact_short(q)
+                        }
+                    })
             });
         }
     }
