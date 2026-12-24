@@ -225,10 +225,12 @@ journal-civil-exit-rebels-lose = { ART($rebels, caps: 1) } perde (irregulares ar
 journal-civil-switch = Para jogar pelo governo ou pelos rebeldes, troque de país no menu “…” da campanha, na tela de Campanhas.
 
 journal-programme-title = Programa nuclear
-journal-programme-cause = { $share } do PIB por ano para o Projeto: o dinheiro adianta a fissão, o enriquecimento e a bomba, e depois mantém a encomenda de ogivas, que depende do material físsil do mercado. Os controles ficam na aba Forças.
+journal-programme-cause = { $share } do PIB por ano para o Projeto: o dinheiro adianta a fissão, o enriquecimento e a bomba, e depois mantém a encomenda de ogivas, que depende do material físsil do mercado.
 journal-programme-progress = { $done } de { $total } passos em produção
 journal-programme-warheads = Ogivas prontas
 journal-programme-months = Meses do passo em curso, no ritmo do último mês
+journal-programme-where = Encerrar o programa se decide na aba Forças do Governo, em Programa nuclear.
+journal-programme-where-test = Há ogiva para testar. O teste e o fim do programa se decidem na aba Forças do Governo, em Programa nuclear.
 journal-programme-end = Encerrar o programa…
 journal-programme-end-confirm = Confirmar o fim do programa
 journal-programme-end-explain = O dinheiro para na hora; a pesquisa feita fica, as ogivas prontas ficam, e as usinas seguem rodando para o mercado. Um ponto de restauração é gravado antes.

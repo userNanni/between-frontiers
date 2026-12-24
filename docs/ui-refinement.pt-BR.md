@@ -34,8 +34,8 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 | 3a. Agendas com guerra | Grupo "Guerra" no alto (UD4), saída na linha do acordo (UD3), crise e guerra no Acompanhamento, textos do movimento por voto e de "Mobilizar" | Feito |
 | 3b. Decisões de guerra | Terra arrasada, reassentamento, objetivo da frente, cláusula recíproca, artigos e datas | Feito |
 | 4. Orçamento, Moeda, Forças, Economia | Colunas desiguais, economia de guerra por par em tabela, parágrafos em rótulo e valor, aviso do dia 1º, busca por nome em Estados; UD2 | Aberto |
-| 5. Gráficos e dicas | Eixo e anos, confiança como série, medidores | Aberto |
-| 6. Texto nos dois idiomas | "1 years", "p.p.", "the Soviet Union", casas decimais, separador de milhar; conferir se "não os números do país" (`laws-effects-inert`) ainda é verdade | Aberto |
+| 5. Gráficos e dicas | Eixo e anos (#779), confiança como série e medidores | Feito |
+| 6. Texto nos dois idiomas | Plurais que faltavam ("1 ogivas", "1 private works"), "pp" no inglês dos gráficos; `laws-effects-inert` conferido na tabela de efeitos: segue verdade. O resto entrou no #757 | Feito |
 
 **Do julgamento externo, para os próximos lotes:**
 
@@ -632,6 +632,9 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   estudo de uma partida, 10 dos 14 monumentos que a IA ergueu começaram no primeiro mês da janela.
   O mapa repete a história em vez de surpreender. Ideia: a janela começar alguns anos depois ou
   antes conforme o país vai bem, ou a obra pedir uma razão própria (um governo novo, um aniversário).
+- **Marco de antes de 1925 não responde ao clique.** No mapa de perto, o clique só acha o monumento
+  construído no jogo e abre a obra dele. Torre Eiffel, Coliseu e os outros de 1925 não têm o que abrir.
+  Candidato para a rodada final: uma dica com o nome e o ano.
 - **Um monumento por país de cada vez (MN8).** Nos Estados Unidos, o Monte Rushmore leva quatorze anos e
   segura a Represa Hoover e a Ponte Golden Gate, cujas janelas passam; o Empire State, só autorizado, já
   não espera (MN9). Ideia: contar
@@ -709,27 +712,27 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 
 - **Feito no lote 4. Aba Moeda e dívida com as colunas desequilibradas (C2 e C3).** A confiança saiu
   da coluna do banco central e ocupa a largura inteira, em duas colunas, abaixo das contas.
-- **Séries da confiança em gráfico (C1).** A tela mostra só a última leitura mensal. Os 24 meses
-  guardados por mercado (lucro, desemprego, uso da capacidade, crédito, juros, preços) caberiam
-  num gráfico junto dos três medidores.
+- **Feito no lote 5. Séries da confiança em gráfico (C1).** Cada linha da leitura mensal tem a curva
+  dos meses guardados (até 24); a dica diz o mínimo, o máximo e, com dois anos fechados, o gráfico
+  por ano. **Falta:** os três níveis (investidores, bancos, famílias) não têm curva, porque a
+  simulação não guarda a série deles; guardá-la muda o save.
 - **Seguro de depósitos como escolha (C3a).** Com `banking_law`, a lei entra na tela de leis,
   grupo Bancos, na categoria Economia, e o jogador a muda como as outras. A tela do dinheiro
   continua mostrando só o estado (sim/não). Falta, para a rodada final:
   - um botão ao lado desse estado que leve à lei;
   - o movimento pela garantia e a pressão dele perto da confiança das famílias;
   - o custo da garantia, quando a regra tiver um (hoje não tem).
-- **Os medidores da confiança.** Hoje são uma barra de −1000 a +1000 e uma palavra (pânico, medo,
-  calma, confiança, euforia, nas faixas da tela). As faixas são escolha da interface, não da
-  regra; conferir com o desenho da C3.
+- **Feito no lote 5. Os medidores da confiança.** A barra sai do zero e tem marcas onde a palavra
+  muda. O pânico é o limite da regra (`run_at`, −600, onde os bancos quebram e a corrida abre), e não
+  mais −500; o medo é qualquer nível abaixo de zero. As marcas de +200 e +600 seguem sendo escolha da
+  tela: a regra não tem limite acima de zero.
 
-- **Gráficos das dicas** sem eixo nem anos marcados.
-- **Cartões das Leis (print 445).** Os cartões brancos de borda arredondada e os dos grupos de
-  interesse ainda parecem de aplicativo, não de pasta. Candidato: fichas presas à folha, sem borda
-  arredondada.
-- **Acompanhamento (print 471).** O painel usa a letra sem serifa em tudo, ao lado da barra do topo
-  em máquina de escrever; a diferença salta em 1920. Candidato: números e títulos datilografados.
-- **Fim da coluna no Orçamento (print 472, 1280).** A última linha da coluna esquerda some no
-  esfumado, e a única barra de rolagem fica longe dela, à direita. Candidato: indicar ali que a
-  página continua.
+- **Feito no lote 5. Gráficos das dicas:** valores redondos à esquerda e anos embaixo, na barra do
+  topo, no painel do país e no preço dos bens (`screens/year_chart.rs`).
+- **Feito no #757.** As leis são fichas de papel; o Acompanhamento tem números e títulos
+  datilografados; uma seta no fim da folha indica que a página continua.
 - **Zonas comerciais no mapa (print 513).** O brilho dourado não tem legenda: só a dica do mouse diz o que
   ele marca. Candidato: a dica mostrar também os bens que a zona mais compra e vende.
+- **Feito: P1 no programa nuclear e na Guerra.** O teste da arma e o fim do programa ficam só na aba
+  Forças; a entrada das Agendas diz onde e o botão dela abre a aba já no programa. Na Guerra, o nome
+  do estado ocupado abre o painel dele, e a geração do exército leva à aba Forças.

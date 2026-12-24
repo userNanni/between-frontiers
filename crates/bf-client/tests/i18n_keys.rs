@@ -304,3 +304,50 @@ fn a_treaty_signed_in_play_never_shows_its_key() {
         assert!(!name.contains("agreement-"), "{locale}: {name}");
     }
 }
+
+/// A count of one takes the noun in the singular, in both languages.
+#[test]
+fn one_takes_the_singular() {
+    use bf_i18n::Arg;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/i18n");
+    let one = |arg: &'static str| (arg, Arg::String("1".into()));
+    let mut wrong = Vec::new();
+    for (locale, plurals) in [
+        (
+            Locale::PtBr,
+            ["1 países", "1 estados", "1 obras", "1 ogivas", "1 níveis"],
+        ),
+        (
+            Locale::En,
+            [
+                "1 countries",
+                "1 states",
+                "1 private works",
+                "1 warheads",
+                "1 levels",
+            ],
+        ),
+    ] {
+        let i18n = I18n::load(&root, locale).unwrap();
+        for (id, args) in [
+            ("legend-war-count", vec![one("wars"), one("states")]),
+            ("works-private-show", vec![one("n")]),
+            ("works-private-hide", vec![one("n")]),
+            ("nuclear-warheads", vec![one("n")]),
+            ("nuclear-warheads-opaque", vec![one("n")]),
+            (
+                "nuclear-second-strike",
+                vec![one("delivered"), one("needed")],
+            ),
+            ("methods-fixed-now", vec![one("on"), one("states")]),
+            ("states-basis", vec![one("n")]),
+            ("gov-tip-foreign-here", vec![one("owners"), one("building")]),
+        ] {
+            let text = i18n.tr_args(id, &args);
+            if plurals.iter().any(|p| text.contains(p)) {
+                wrong.push(format!("{locale:?} {id}: {text}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

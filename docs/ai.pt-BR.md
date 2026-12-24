@@ -931,6 +931,34 @@ Saídas: `target/ia17/plain.txt` (`war,crisis,forces,ai_nuclear`) e `target/ia17
 - **Programas que não acabam:** com a bomba de um rival, o programa não para; dez países ficam
   com um programa a 0,4 % do PIB sem testar até 2025.
 
+## De onde nasce a bomba (EN1 a EN4, cinco chaves, desligadas)
+
+Decisão do dono em 2026-12-24 ("recomendadas"). A escada da IA17 só dá a bomba a quem se sente
+ameaçado; a ameaça é o poder hostil dividido pelo próprio, e por isso as grandes potências quase
+não a sentem. Cada parte abaixo é uma chave sobre `ai_nuclear` (`war::nuclear_ai::Ladder`):
+
+| Chave | Regra |
+|---|---|
+| `nuclear_needs_fission` (EN2) | o programa só abre depois de o país entender `nuclear_fission` pela própria pesquisa (etapa `Science`); um programa já aberto segue |
+| `nuclear_from_war` (EN1) | uma grande potência em guerra com outra abre programa; na paz valem a parada e a permanência da IA17 |
+| `nuclear_from_powers` (EN1) | a bomba testada de uma grande potência conta como a de um rival para outra desde a hostilidade 100 (`power_hostility`), ou com rivalidade aberta no par, se não há promessa de defesa ou garantia de fronteira entre as duas |
+| `nuclear_doubt` (EN4) | o guarda-chuva de um aliado não segura uma grande potência: ela abre e testa se tem motivo; os menores seguem protegidos |
+| `nuclear_test_when_ready` (EN3) | quem tem uma ogiva inteira testa, sem esperar o degrau do teste |
+
+- **Grande potência** é a medida das relações (`great_power`, 25 por mil do poder do mundo). O piso
+  de 1 % do PIB do mundo continua valendo para abrir.
+- **A hostilidade 100** saiu da contagem dos pares de potências no perfil rd1, antes de medir a
+  regra: com 150, só China e Japão contam; com 50, quase todos os pares.
+- **O guarda-chuva na guerra não muda:** `nuclear_doubt` só diz se ter um aliado com a bomba impede
+  de fazer a própria, não quando a bomba do aliado conta na dissuasão (NU1).
+- **EN5:** um mundo sem guerra entre potências pode chegar tarde à bomba, ou não chegar. Não há ano
+  marcado.
+- **O jogador** não passa por estas regras: abre programa quando quer. Nada novo no save.
+- **Testes** (`tests/nuclear_ladder.rs`): a guerra entre potências abre com a ciência e não abre sem
+  ela, nem contra um país pequeno; a ameaça espera a ciência; a bomba de outra potência conta a 100 e
+  não a 99, nem entre aliados, nem para um país menor; quem tem ogiva testa; a grande potência duvida
+  do protetor e a Polônia não.
+
 ## O guarda-chuva e o risco de escalada (N-IA, chave `ai_deterrence`, desligada)
 
 Decisão do dono em 2026-12-03 ("recomendadas"): primeiro o guarda-chuva do aliado e o risco de

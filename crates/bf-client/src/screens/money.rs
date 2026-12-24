@@ -10,9 +10,9 @@ use bf_ui_kit::tokens::space;
 use egui::Ui;
 
 use super::budget::{WEEKS, of_gdp, pct, pending_note};
-use super::gov_ui::{Account, StepTips, control_row};
+use super::gov_ui::{Account, Drawing, StepTips, control_row};
 use super::government::TabContext;
-use crate::confidence_view::ConfidenceView;
+use crate::confidence_view::{ConfidenceView, ReadingView};
 use crate::foreign_capital_view::ForeignCapitalView;
 use crate::government::GovernmentView;
 use crate::keys::{self, Tip};
@@ -594,14 +594,24 @@ fn external(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     .show(ui);
 }
 
-/// A confidence's word: panic, fear, calm, confidence or euphoria.
-pub(super) fn mood(level: i32) -> &'static str {
-    match level {
-        ..=-500 => "conf-mood-panic",
-        -499..=-1 => "conf-mood-fear",
-        0..=199 => "conf-mood-calm",
-        200..=599 => "conf-mood-confident",
-        _ => "conf-mood-euphoria",
+/// Levels where the word turns to confidence and to euphoria. The rule has no threshold there: its
+/// effects grow in a straight line from zero.
+const CONFIDENT: i32 = 200;
+const EUPHORIA: i32 = 600;
+
+/// A confidence's word: panic, fear, calm, confidence or euphoria. The panic is the rule's
+/// (`ConfidenceView::panic_at`) and the fear is any level below zero, where the effects turn.
+pub(super) fn mood(level: i32, panic_at: i32) -> &'static str {
+    if level <= panic_at {
+        "conf-mood-panic"
+    } else if level < 0 {
+        "conf-mood-fear"
+    } else if level < CONFIDENT {
+        "conf-mood-calm"
+    } else if level < EUPHORIA {
+        "conf-mood-confident"
+    } else {
+        "conf-mood-euphoria"
     }
 }
 
@@ -669,18 +679,38 @@ fn confidence_levels(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView, signed: &dyn 
             c.loss[2],
         ),
     ];
+    let marks = [c.panic_at, CONFIDENT, EUPHORIA].map(|m| m as f32 / 1000.0);
     for (label, tip, level, loss) in rows {
         let value = i18n.tr_args(
             "conf-level-value",
             &[
                 ("level", arg(signed(level))),
-                ("mood", arg(i18n.tr(mood(level)))),
+                ("mood", arg(i18n.tr(mood(level, c.panic_at)))),
             ],
         );
-        let tip = i18n.tr_args(tip, &[("loss", arg(signed(loss)))]);
+        let tip = format!(
+            "{}\n{}",
+            i18n.tr_args(tip, &[("loss", arg(signed(loss)))]),
+            i18n.tr_args(
+                "conf-tip-bands",
+                &[
+                    ("panic", arg(signed(c.panic_at))),
+                    ("confident", arg(signed(CONFIDENT))),
+                    ("euphoria", arg(signed(EUPHORIA))),
+                ],
+            )
+        );
         let label = i18n.tr(label);
         Account::new(&label, &value, &tip)
-            .share((f64::from(level) + 1000.0) / 2000.0)
+            .drawing(Drawing::Meter {
+                level: level as f32 / 1000.0,
+                marks: &marks,
+            })
+            .bar(if level < 0 {
+                ink(ui).danger
+            } else {
+                ink(ui).accent
+            })
             .tone(if level < 0 {
                 ink(ui).danger
             } else {
@@ -761,71 +791,120 @@ fn confidence_reading(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
     let Some(r) = &c.reading else {
         return;
     };
-    let p = |x: f64, d: usize| pct(i18n, x, d);
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::small(
         ui,
-        &i18n.tr_args(
-            "conf-reading",
-            &[
-                ("month", arg(format!("{:02}", r.month))),
-                ("year", arg(r.year.to_string())),
-            ],
-        ),
+        &i18n.tr_args("conf-reading", &[("date", arg(month_of(r)))]),
     );
-    let trend = |t: Option<f64>, money_: bool| match t {
-        Some(t) if money_ => money(i18n, t),
-        Some(t) => p(t * 100.0, 1),
-        None => "—".into(),
-    };
+    if c.months.len() >= 2 {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "conf-reading-curves",
+                &[
+                    ("from", arg(month_of(&c.months[0]))),
+                    ("to", arg(month_of(r))),
+                ],
+            ),
+        );
+    }
+    let share = |i18n: &I18n, x: f64| pct(i18n, x * 100.0, 1);
+    let trend = |t: Option<f64>, write: Write| t.map_or_else(|| "—".into(), |t| write(i18n, t));
     let profit = i18n.tr_args(
         "conf-tip-profit",
         &[
-            ("trend", arg(trend(c.trend_profit, true))),
+            ("trend", arg(trend(c.trend_profit, money))),
             ("losing", arg(i18n.int(r.losing_levels))),
         ],
     );
     let idle = i18n.tr_args(
         "conf-tip-unemployment",
-        &[("trend", arg(trend(c.trend_idle, false)))],
+        &[("trend", arg(trend(c.trend_idle, share)))],
     );
-    let rows = [
-        ("conf-profit", profit, money(i18n, r.profit)),
-        ("conf-unemployment", idle, p(r.unemployment * 100.0, 1)),
+    let rate = |i18n: &I18n, x: f64| pct(i18n, x, 2);
+    let rows: [(&str, String, Write, Read); 9] = [
+        ("conf-profit", profit, money, |r| r.profit),
+        ("conf-unemployment", idle, share, |r| r.unemployment),
         (
             "conf-utilization",
             i18n.tr("conf-tip-utilization"),
-            p(r.utilization * 100.0, 0),
+            share,
+            |r| r.utilization,
         ),
+        ("conf-credit", i18n.tr("conf-tip-credit"), money, |r| {
+            r.credit
+        }),
+        ("conf-pool", i18n.tr("conf-tip-pool"), money, |r| r.pool),
+        ("conf-bond-rate", i18n.tr("conf-tip-bond-rate"), rate, |r| {
+            r.bond_rate
+        }),
         (
-            "conf-credit",
-            i18n.tr("conf-tip-credit"),
-            money(i18n, r.credit),
-        ),
-        ("conf-pool", i18n.tr("conf-tip-pool"), money(i18n, r.pool)),
-        (
-            "conf-rates",
-            i18n.tr("conf-tip-rates"),
-            format!("{} · {}", p(r.bond_rate, 2), p(r.policy_rate, 2)),
+            "conf-policy-rate",
+            i18n.tr("conf-tip-policy-rate"),
+            rate,
+            |r| r.policy_rate,
         ),
         (
             "conf-price-level",
             i18n.tr("conf-tip-price-level"),
-            i18n.decimal(r.price_level, 1),
+            |i18n, x| i18n.decimal(x, 1),
+            |r| r.price_level,
         ),
-        (
-            "conf-reserves",
-            i18n.tr("conf-tip-reserves"),
-            money(i18n, r.reserves),
-        ),
+        ("conf-reserves", i18n.tr("conf-tip-reserves"), money, |r| {
+            r.reserves
+        }),
     ];
-    let show = |ui: &mut Ui, rows: &[(&str, String, String)]| {
-        for (label, tip, value) in rows {
-            Account::new(&i18n.tr(label), value, tip).show(ui);
+    let show = |ui: &mut Ui, rows: &[(&str, String, Write, Read)]| {
+        for (label, tip, write, read) in rows {
+            let months: Vec<f64> = c.months.iter().map(read).collect();
+            let mut tip = tip.clone();
+            if let Some(range) = months_range(i18n, &c.months, *write, *read) {
+                tip = format!("{tip}\n{range}");
+            }
+            let years: Vec<(i32, f64)> = c.years.iter().map(|y| (y.year, read(y))).collect();
+            // At least a twentieth of the figure: a small change does not fill the height.
+            let floor = years.iter().map(|y| y.1.abs()).fold(0.0, f64::max) * 0.05;
+            let lines = if years.len() >= 2 {
+                vec![i18n.tr("conf-years")]
+            } else {
+                Vec::new()
+            };
+            let series = super::year_chart::Series::new(years, lines, floor, |v| write(i18n, v));
+            Account::new(&i18n.tr(label), &write(i18n, read(r)), &tip)
+                .drawing(Drawing::Curve(&months))
+                .series(&series)
+                .show(ui);
         }
     };
-    let (left, right) = rows.split_at(rows.len() / 2);
+    let (left, right) = rows.split_at(rows.len().div_ceil(2));
     pair(ui, |ui| show(ui, left), |ui| show(ui, right));
+}
+
+type Write = fn(&I18n, f64) -> String;
+type Read = fn(&ReadingView) -> f64;
+
+/// "03/1927", as the game writes a month in figures.
+fn month_of(r: &ReadingView) -> String {
+    format!("{:02}/{}", r.month, r.year)
+}
+
+/// The lowest and the highest of the months kept, each with its month: the curve has no axis.
+/// `None` with a single month.
+fn months_range(i18n: &I18n, months: &[ReadingView], write: Write, read: Read) -> Option<String> {
+    if months.len() < 2 {
+        return None;
+    }
+    let by = |a: &&ReadingView, b: &&ReadingView| read(a).total_cmp(&read(b));
+    let (lo, hi) = (months.iter().min_by(by)?, months.iter().max_by(by)?);
+    Some(i18n.tr_args(
+        "conf-months-range",
+        &[
+            ("low", arg(write(i18n, read(lo)))),
+            ("low_month", arg(month_of(lo))),
+            ("high", arg(write(i18n, read(hi)))),
+            ("high_month", arg(month_of(hi))),
+        ],
+    ))
 }
 
 /// Capital across borders (`foreign_flow`) and its brake (`capital_brake`), under the external
@@ -959,4 +1038,26 @@ fn foreign_capital(ui: &mut Ui, i18n: &I18n, f: &ForeignCapitalView) {
         i18n.tr("gov-tip-foreign-local-payout"),
     );
     Account::new(&label, &value, &tip).show(ui);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The panic is the rule's threshold; the fear, any other level below zero.
+    #[test]
+    fn the_words_follow_the_rule() {
+        for (level, word) in [
+            (-1000, "panic"),
+            (-600, "panic"),
+            (-599, "fear"),
+            (-1, "fear"),
+            (0, "calm"),
+            (199, "calm"),
+            (200, "confident"),
+            (600, "euphoria"),
+        ] {
+            assert_eq!(mood(level, -600), format!("conf-mood-{word}"), "{level}");
+        }
+    }
 }

@@ -2366,6 +2366,26 @@ pub struct Switches {
     /// country's tested bomb counts as the test's rung), and stops a programme without a warhead
     /// when the threat falls. The first use stays N7's.
     pub ai_nuclear: bool,
+    /// EN4, a great power doubts its protector (`war::nuclear_ai::Ladder`), with `ai_nuclear` and
+    /// `ai_deterrence`: an ally's tested bomb does not keep it from its own programme and test. Off:
+    /// the umbrella holds back every country it covers.
+    pub nuclear_doubt: bool,
+    /// EN1, the bomb of another power (`war::nuclear_ai::Ladder`), with `ai_nuclear`: between two
+    /// great powers without a promise of defence, a tested bomb counts as a rival's from a lower
+    /// hostility, or with a rivalry open between them. Off: only from the rival's hostility.
+    pub nuclear_from_powers: bool,
+    /// EN1, the bomb of a war (`war::nuclear_ai::Ladder`), with `ai_nuclear`: a great power at war
+    /// with another opens a programme, whatever its threat; in peace the usual rule keeps or stops
+    /// it. Off: a war opens none.
+    pub nuclear_from_war: bool,
+    /// EN2, no programme before fission (`war::nuclear_ai::Ladder`), with `ai_nuclear`: a country
+    /// without a player opens one only once it understands `nuclear_fission` itself. Off: it may
+    /// open one before the science exists, and the programme pays for it.
+    pub nuclear_needs_fission: bool,
+    /// EN3, who holds a warhead tests it (`war::nuclear_ai::Ladder`), with `ai_nuclear`: the test no
+    /// longer waits for its own rung of threat. Off: it does, and an arsenal may stay secret for
+    /// years.
+    pub nuclear_test_when_ready: bool,
     /// The annual inflation as a rate a year (`econ::money::weekly_compound`): prices grow by the
     /// weekly rate that compounds to it. Off, a fifty-second of the annual rate a week, which
     /// compounds to more (at the ceiling of 20,000 %, about 10^35 a year: Andorra and
@@ -2669,6 +2689,9 @@ pub struct Switches {
     /// many) and from abroad (the jobs term of the pull between countries): at 10 % of the places
     /// empty, twice the pull. Off: migrants follow the pay and the share of labourers in jobs.
     pub migration_to_vacancy: bool,
+    /// The mothers' schooling follows literacy at any gap (`demography::schooling_step`,
+    /// docs/rounding.pt-BR.md). Off: a gap under 0.12 is rounded to no step, and it stays there.
+    pub mothers_schooling_step: bool,
     /// CG1 (a) (docs/capital-goods.pt-BR.md): the state's purchases, the construction goods and
     /// the upkeep are sought abroad with the plants' and households' orders. Off: they join the
     /// demand after trade, and a shortage of tools for the works is never imported.
@@ -3356,6 +3379,11 @@ impl Switches {
         "ai_land_demands",
         "ai_mobilise",
         "ai_nuclear",
+        "nuclear_doubt",
+        "nuclear_from_powers",
+        "nuclear_from_war",
+        "nuclear_needs_fission",
+        "nuclear_test_when_ready",
         "ai_peace",
         "annual_rate_compound",
         "anti_war",
@@ -3478,6 +3506,7 @@ impl Switches {
         "merchant_grievance",
         "method_by_input_loss",
         "migration_to_vacancy",
+        "mothers_schooling_step",
         "negotiation",
         "new_level_family_hours",
         "occupation_resistance",
@@ -3562,6 +3591,11 @@ impl Switches {
             "ai_join_war" => self.ai_join_war = true,
             "ai_mobilise" => self.ai_mobilise = true,
             "ai_nuclear" => self.ai_nuclear = true,
+            "nuclear_doubt" => self.nuclear_doubt = true,
+            "nuclear_from_powers" => self.nuclear_from_powers = true,
+            "nuclear_from_war" => self.nuclear_from_war = true,
+            "nuclear_needs_fission" => self.nuclear_needs_fission = true,
+            "nuclear_test_when_ready" => self.nuclear_test_when_ready = true,
             "ai_peace" => self.ai_peace = true,
             "annual_rate_compound" => self.annual_rate_compound = true,
             "anti_war" => self.anti_war = true,
@@ -3689,6 +3723,7 @@ impl Switches {
             "media_effects" => self.media_effects = true,
             "merchant_grievance" => self.merchant_grievance = true,
             "migration_to_vacancy" => self.migration_to_vacancy = true,
+            "mothers_schooling_step" => self.mothers_schooling_step = true,
             "market_orders_trade" => self.market_orders_trade = true,
             "method_by_input_loss" => self.method_by_input_loss = true,
             "schools_on_account" => self.schools_on_account = true,
@@ -4113,6 +4148,7 @@ pub fn schedule_with_diag(
                 .with_vacancy_pull(switches.migration_to_vacancy)
                 .with_hospital_needs_school(switches.hospital_needs_school)
                 .with_vital_rest(switches.carry_vital_rest)
+                .with_small_schooling_steps(switches.mothers_schooling_step)
                 .with_custom(switches.fertility_custom)
                 .with_fertility_start(fertility_1925),
         );

@@ -379,7 +379,7 @@ war-support-countdown = Abaixo do colapso: o governo cai em { $count ->
 }; até lá, ainda dá para fechar a paz nos próprios termos.
 war-support-fallen-regime = O governo caiu e veio outra forma de governo ({ $form }); o novo governo pede a paz. A reputação de segurança caiu à metade.
 war-support-fallen-cabinet = O gabinete caiu; o novo governo pede a paz.
-war-occupied-tip = A resistência sobe com o que o ocupante leva e com a guarnição curta; a guarnição é a parte mantida da tropa que o território pede. O ocupante leva uma parte da produção que cresce com as semanas até o teto, cortada quando a guarnição fica curta.
+war-occupied-tip = A resistência sobe com o que o ocupante leva e com a guarnição curta; a guarnição é a parte mantida da tropa que o território pede. O ocupante leva uma parte da produção que cresce com as semanas até o teto, cortada quando a guarnição fica curta. Clique no nome para abrir o painel do estado.
 war-occupied-col-state = Estado
 war-occupied-col-by = Ocupante
 war-occupied-col-weeks = Semanas
@@ -440,14 +440,14 @@ composition-wheels = Sobre rodas
 composition-tracks = Em lagarta
 
 nuclear-balance = Balanço de dissuasão
-nuclear-warheads = { $n } ogivas
-nuclear-warheads-opaque = { $n } ogivas, como você lê um arsenal que não foi testado
+nuclear-warheads = { N($n, "ogiva", "ogivas") }
+nuclear-warheads-opaque = { N($n, "ogiva", "ogivas") }, como você lê um arsenal que não foi testado
 nuclear-umbrella = Sob o guarda-chuva { $who }: se { ART($foe) } { V($foe, "atacar", "atacarem") }, a defesa por acordo os chama, e os arsenais deles contam deste lado.
 nuclear-unarmed-allies = Aliados sem bomba que a mesma defesa chama: { $who }.
 nuclear-joining = Entram ao lado deste país na guerra que ele declarar contra { ART($foe) }: { $who }; os arsenais deles contam deste lado. O guarda-chuva de quem só o defende não conta no ataque.
 nuclear-unarmed-joining = Aliados sem bomba que entram no ataque: { $who }.
 nuclear-joining-none = Nenhum aliado entra ao lado deste país na guerra que ele declarar contra { ART($foe) }: o guarda-chuva de quem só o defende não conta no ataque.
-nuclear-second-strike = Depois de sofrer o primeiro golpe, ainda entrega { $delivered } ogivas; o outro tem por inaceitável { $needed }.
+nuclear-second-strike = Depois de sofrer o primeiro golpe, ainda entrega { N($delivered, "ogiva", "ogivas") }; o outro tem por inaceitável { $needed }.
 nuclear-secure = Segundo golpe garantido: o outro não escapa da resposta.
 nuclear-not-secure = Sem segundo golpe garantido: um primeiro golpe do outro o deixa sem resposta que pese.
 nuclear-first-strike = Ganha golpeando primeiro: só ele tem segundo golpe garantido.

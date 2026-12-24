@@ -5,6 +5,8 @@
 // reference; the years the AI may start it in; the cost in construction points; the least weeks it
 // takes; whether it was a private work the state authorises; the conditions, all of which must
 // hold. Dates, costs and their sources, and which values are design, are in the doc's tables.
+// The order shows on the map: of two monuments too near each other the earlier here keeps its place
+// and the later moves aside, those of 1925 before those built in the game.
 (
     monuments: [
         (
@@ -28,6 +30,62 @@
             origin: Existing,
             town: Some((pt: "Agra", en: "Agra")),
             source: "Wikidata Q9141 (CC0)",
+        ),
+        (
+            key: "statue_of_liberty",
+            name: (pt: "Estátua da Liberdade", en: "Statue of Liberty"),
+            state: "USA-NY", position: (-74.04443, 40.68921), model: "statue_of_liberty",
+            origin: Existing,
+            source: "Wikidata Q9202 (CC0)",
+        ),
+        (
+            key: "colosseum",
+            name: (pt: "Coliseu", en: "Colosseum"),
+            state: "ITA-LAZIO", position: (12.49222, 41.89028), model: "colosseum",
+            origin: Existing,
+            source: "Wikidata Q10285 (CC0)",
+        ),
+        (
+            key: "giza_pyramids",
+            name: (pt: "Pirâmides de Gizé", en: "Pyramids of Giza"),
+            state: "EGY-CAIRO", position: (31.13278, 29.97611), model: "giza_pyramids",
+            origin: Existing,
+            source: "Wikidata Q12508 (CC0)",
+        ),
+        (
+            key: "arc_de_triomphe",
+            name: (pt: "Arco do Triunfo", en: "Arc de Triomphe"),
+            state: "FRA-ILE-DE-FRANCE", position: (2.29504, 48.87378), model: "arc_de_triomphe",
+            origin: Existing,
+            source: "Wikidata Q64436 (CC0)",
+        ),
+        (
+            key: "st_basil",
+            name: (pt: "Catedral de São Basílio", en: "Saint Basil's Cathedral"),
+            state: "RUS-MOSKVA", position: (37.62306, 55.7525), model: "st_basil",
+            origin: Existing,
+            source: "Wikidata Q129846 (CC0)",
+        ),
+        (
+            key: "big_ben",
+            name: (pt: "Big Ben", en: "Big Ben"),
+            state: "GBR-LONDON", position: (-0.12457, 51.50067), model: "big_ben",
+            origin: Existing,
+            source: "Wikidata Q41225 (CC0)",
+        ),
+        (
+            key: "brandenburg_gate",
+            name: (pt: "Portão de Brandemburgo", en: "Brandenburg Gate"),
+            state: "DEU-BE", position: (13.37772, 52.51627), model: "brandenburg_gate",
+            origin: Existing,
+            source: "Wikidata Q82425 (CC0)",
+        ),
+        (
+            key: "temple_of_heaven",
+            name: (pt: "Templo do Céu", en: "Temple of Heaven"),
+            state: "CHN-ZHILI", position: (116.4066, 39.8822), model: "temple_of_heaven",
+            origin: Existing,
+            source: "Wikidata Q125445 (CC0)",
         ),
         (
             key: "cristo_redentor",

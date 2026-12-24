@@ -35,21 +35,28 @@ fn save_shot(h: &mut Harness<'_, App>, name: &str) {
     shot(h, THEME, name);
 }
 
-/// The figures' charts: Sweden (no colonies) in February 1928, three years closed. The HUD's
+/// The figures' charts: Sweden (no colonies) in February 1936, eleven years closed. The HUD's
 /// GDP and literacy with the chart of their closed years, the lowest, the highest and the
 /// change of the last year; then the country panel's population, with the same chart.
-/// Portuguese at 1600 × 900, English at 1280 × 720.
+/// Portuguese at 1920 × 1080 and 1280 × 720, English at 1280 × 720.
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn figure_history() {
     let user = std::env::temp_dir().join(format!("bf-shots-history-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
-    let save = campaign(&user.join("save"), "SWE", Date::new(1928, 2, 1));
+    let save = campaign(&user.join("save"), "SWE", Date::new(1936, 2, 1));
     for (locale, size, tag, blocks, population) in [
         (
             "pt-BR",
-            egui::vec2(1600.0, 900.0),
+            egui::vec2(1920.0, 1080.0),
             "pt",
+            ["PIB: ", "Alfabetização: "],
+            "POPULAÇÃO",
+        ),
+        (
+            "pt-BR",
+            egui::vec2(1280.0, 720.0),
+            "pt-1280",
             ["PIB: ", "Alfabetização: "],
             "POPULAÇÃO",
         ),
@@ -91,7 +98,7 @@ fn figure_history() {
 
 /// The yearly series of the simulation (save 45): Sweden in February 1928 with the charts of its
 /// public debt and life expectancy; Britain, with colonies, with the chart of its metropole's
-/// GDP alone. Portuguese at 1600 × 900, English at 1280 × 720.
+/// GDP alone. Portuguese at 1920 × 1080 and 1280 × 720, English at 1280 × 720.
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn series_history() {
@@ -102,8 +109,15 @@ fn series_history() {
     for (locale, size, tag, blocks, gdp) in [
         (
             "pt-BR",
-            egui::vec2(1600.0, 900.0),
+            egui::vec2(1920.0, 1080.0),
             "pt",
+            ["Dívida pública: ", "Expectativa de vida: "],
+            "PIB: ",
+        ),
+        (
+            "pt-BR",
+            egui::vec2(1280.0, 720.0),
+            "pt-1280",
             ["Dívida pública: ", "Expectativa de vida: "],
             "PIB: ",
         ),
