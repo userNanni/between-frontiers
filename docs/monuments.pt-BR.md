@@ -1,8 +1,8 @@
 # Monumentos por decisão
 
 Estado: os marcos de 1925 já estão no mapa, e a regra está na simulação (`bf_sim::monuments`), atrás
-da chave `monuments`, **desligada e ainda não medida**, com o efeito, o canteiro no mapa e a decisão
-em Agendas. Segue as decisões MN1 a MN8 do dono, de 2026-12-23.
+da chave `monuments`, **desligada**, com o efeito, o canteiro no mapa e a decisão em Agendas. Segue as decisões do dono
+MN1 a MN8, de 2026-12-23, e MN9, de 2026-12-24.
 
 ## A regra
 
@@ -16,7 +16,8 @@ o canteiro, depois o marco pronto) e tem efeito. A data histórica nunca o faz a
 3. **Quando o jogador pode.** Em qualquer ano, se as condições do monumento valem, o país controla o
    estado e não há outro monumento em obras ali.
 4. **Quando a IA constrói** (MN3). Uma vez por mês, dentro da janela do monumento, se as condições
-   valem, o país está em paz, não tem outro monumento em obras e o dinheiro cobre o custo inteiro.
+   valem, o país está em paz, não tem outro monumento do Estado em obras e o dinheiro cobre o custo
+   inteiro. A obra privada que o governo só autoriza não ocupa a vez do país nem espera por ela (MN9).
    O dinheiro é o caixa acima da reserva e das obras já prometidas, mais o que o Tesouro pode tomar
    emprestado no mês, como nas obras públicas (MN8, `monuments::purse`). Entre os que cabem, fica com
    o primeiro da lista. A janela dá a oportunidade, não a ordem:
@@ -249,7 +250,8 @@ na partida, lido da memória da guerra que a simulação já guarda (`GameWorld:
   condições no clique e grava `QueueMonument`, que já leva a obra, como faz com `AddWork` e
   `QueueWork`.
 - **IA:** no dia 1º de cada mês, antes de as obras públicas gastarem a sobra do Tesouro
-  (`MonumentsMonth`). No máximo um monumento por país; o país do jogador decide sozinho.
+  (`MonumentsMonth`). No máximo um monumento do Estado em obras por país, e no máximo um começo por
+  mês; o país do jogador decide sozinho.
 - **Estado:** `GameWorld::monuments`, último campo do mundo, só com os iniciados: chave, situação (em
   obras ou pronto), lugar da obra, início, conclusão e quem concluiu. O efeito
   (`monuments::legitimacy`) sai da data de conclusão, entra todo mês em `polity::system` e não é
@@ -260,6 +262,29 @@ na partida, lido da memória da guerra que a simulação já guarda (`GameWorld:
   fábricas. Só entra no catálogo com a chave ligada na carga dos dados.
 - **Cancelar e trocar de dono:** `CancelWork` tira o monumento do estado `monuments`; a troca de dono
   usa a transferência da fila que já existe em `borders/op.rs`.
+
+## A vez do país (MN9)
+
+O dono escolheu a opção A em 2026-12-24: a obra que o governo só autoriza (`authorised`, como o Empire
+State) não ocupa a vez do país. Sem isso, os quatorze anos do Monte Rushmore seguravam também uma obra
+privada. Os critérios são os de "O que vai ser medido", em cinco pares de 101 anos no perfil `rd1`,
+binário do commit de estudo `d467a372`.
+
+| Opção | Monumentos por partida | O que muda nos Estados Unidos | Critério |
+|---|---|---|---|
+| Uma obra por país, sem exceção | 14 | só Rushmore e Gateway Arch | passa |
+| **A: a autorizada não ocupa a vez** | 15 nas cinco | Empire State de janeiro de 1930 a janeiro de 1931 | passa |
+| B: até duas obras do Estado ao mesmo tempo | 17 nas cinco | também a Hoover (1931–1935) e a Golden Gate (1936–1940) | reprova: o teto era 16 |
+
+- **Na A:** toda obra começada foi concluída, nenhuma começou em guerra, e a maior soma de legitimidade
+  foi de 9 por mil. Nenhuma das 15 medidas de PIB passa de |t| 2,8; o PIB mundial muda em média +0,1 %
+  em 1950, +0,2 % em 1975, +0,3 % em 2000 e −0,2 % em 2024.
+- **Na B, o PIB da Espanha em 1975 caiu 1,5 % em média (|t| 3,9),** embora ela não erga monumento
+  nenhum. Três pares a mais decidiriam se era acaso; a rodada parou em dois quando a A foi escolhida, com
+  +1,4 % e −3,0 %. A regra escrita antes só mantinha a queda com os três negativos, então o que há aponta
+  acaso, sem o terceiro par.
+- **Continuam fora na A:** Hoover e Golden Gate, à espera da vez; Vale dos Caídos e A Mãe Pátria, que
+  dependem de uma guerra na partida; Ópera de Sydney, pela condição do computador.
 
 ## O que vai ser medido
 
