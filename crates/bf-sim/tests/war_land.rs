@@ -242,6 +242,44 @@ fn a_peace_signed_at_the_table_ends_the_war() {
     assert!(!w.war.countries[cze as usize].mobilized);
 }
 
+/// `peace_of_the_war`: a pact signed the day the war began, before it, does not end it; the war's
+/// demand given that same day does, and so does any agreement signed later. Off, all of them do.
+#[test]
+fn only_an_agreement_of_the_war_ends_it() {
+    use bf_sim::treaty_table::{Closed, Outcome};
+    use bf_sim::war::fight::peace_signed;
+    let s = at_war();
+    let base = s.world();
+    let (hun, cze) = (index(base, "HUN"), index(base, "CZE"));
+    let war = base
+        .war
+        .conflicts
+        .wars
+        .iter()
+        .find(|w| w.side_a[0] == hun && w.side_b[0] == cze)
+        .unwrap()
+        .clone();
+    let began = Date::new(war.since.0, war.since.1, war.since.2).to_days();
+    let mut pact = war.demand.clone();
+    pact.clauses[0].kind = ClauseKind::NonAggression;
+    let ends = |proposal: &Proposal, day: i64, on: bool| {
+        let mut w = base.clone();
+        w.treaties.table.closed = vec![Closed {
+            id: 1,
+            from: "CZE".into(),
+            to: "HUN".into(),
+            proposal: proposal.clone(),
+            date: Date::from_days(began + day),
+            outcome: Outcome::Signed(1),
+        }];
+        peace_signed(&w, Date::from_days(began + 7), on).contains(&war.id)
+    };
+    assert!(ends(&pact, 0, false), "off, a pact of the day ends the war");
+    assert!(!ends(&pact, 0, true), "a pact of the day is not its peace");
+    assert!(ends(&war.demand, 0, true), "its demand, given that day");
+    assert!(ends(&pact, 1, true), "any agreement signed later");
+}
+
 /// The killed leave the soldiers' pops and the pyramid's groups of 20 to 39, where the country's
 /// soldiers are; the population falls by them.
 #[test]

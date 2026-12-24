@@ -4096,6 +4096,13 @@ Congo: sem porto ninguém desembarca, ninguém combate, e a guerra só acaba qua
 se esgota. Com a chave, o primeiro porto fica com a metrópole também nesse caso. A colônia de um
 estado só segue saindo inteira.
 
+**A paz da própria guerra (atrás de `peace_of_the_war`, desligada).** Um tratado assinado entre os
+dois líderes nos últimos sete dias encerra a guerra, seja qual for. Um pacto de não agressão assinado
+horas antes de uma revolta encerrava a guerra que ela abria. Com a chave, só vale o tratado assinado
+depois do dia em que a guerra começou, ou nesse mesmo dia se ele entrega a exigência da guerra ou
+parte dela. Limite: a mesa não guarda o dia em que a proposta foi enviada, então um pacto proposto
+antes da guerra e assinado depois do começo ainda a encerra. Código em `war::fight::peace_signed`.
+
 **Reassentamento (GC7, atrás de `resettlement`, desligada).** É decisão rara do jogador, com os
 custos humanos à vista. Código em `war::resettle`; dado em `data/military/war.ron`,
 `colonial.resettle`.

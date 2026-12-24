@@ -1721,6 +1721,7 @@ impl GameData {
                             transport: crate::econ::local::local_index(&self.catalogue, g as _)?,
                         }))
                     }),
+                peace_of_the_war: switches.peace_of_the_war,
                 // FN13: the AI's fronts, with the claimed states by country.
                 ai_fronts: self
                     .war

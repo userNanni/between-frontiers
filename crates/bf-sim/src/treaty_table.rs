@@ -791,14 +791,9 @@ pub fn own_victory(world: &GameWorld, p: &Pending) -> bool {
             .map(|(_, c)| c.tag.clone())
     };
     world.war.conflicts.wars.iter().any(|w| {
-        let part = crate::war::support::part_of(&w.demand);
         w.side_a.contains(&to)
             && w.side_b.contains(&from)
-            && (p.proposal == w.demand
-                || p.proposal == part
-                // FN9: the same, as the peace of the whole sides.
-                || p.proposal == crate::war::support::coalition(&w.demand, w, &tag)
-                || p.proposal == crate::war::support::coalition(&part, w, &tag))
+            && crate::war::support::gives_demand(&p.proposal, w, &tag)
     })
 }
 
