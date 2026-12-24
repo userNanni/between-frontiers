@@ -3369,6 +3369,10 @@ pub struct Switches {
     /// revenue at the historical rates and taken back a step a year once the cash is at the
     /// reserve. Off: the cash is weighed against the revenue the cut left, and it stays cut.
     pub taxes_climb_back: bool,
+    /// docs/tax-floor.pt-BR.md, section 6: a tax rise comes down a step a year to the historical
+    /// rates once interest is cheap, the debt small and the cash at the reserve. Off: it comes
+    /// down only with the cash half again above the reserve, which public works seldom leave.
+    pub taxes_come_down: bool,
     /// FN17 (`war::ai_orders`, docs/war.pt-BR.md, "A IA encomenda navios e aviões"): each January
     /// a country without a player orders new ships and aircraft with `threat_share` of the room
     /// over its needs times its threat ratio (that room over the IA5 peace ceiling), instead of
@@ -3646,6 +3650,7 @@ impl Switches {
         "switch_by_level",
         "switch_by_real_loss",
         "taxes_climb_back",
+        "taxes_come_down",
         "threat_orders",
         "tractor_cost_by_source",
         "tractor_hands_by_source",
@@ -3874,6 +3879,7 @@ impl Switches {
             "state_industry" => self.state_industry = true,
             "supply_path" => self.supply_path = true,
             "taxes_climb_back" => self.taxes_climb_back = true,
+            "taxes_come_down" => self.taxes_come_down = true,
             "threat_orders" => self.threat_orders = true,
             "trade_by_pair" => self.trade_by_pair = true,
             "trade_gross" => self.trade_gross = true,
@@ -4380,6 +4386,7 @@ pub fn schedule_with_diag(
             family_hours: switches.family_hours_unpaid,
             real_loss: switches.switch_by_real_loss,
             taxes_climb_back: switches.taxes_climb_back,
+            taxes_come_down: switches.taxes_come_down,
             hand_farms: switches.hand_farms_last,
             bank_borders,
         });

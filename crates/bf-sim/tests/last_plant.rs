@@ -46,6 +46,7 @@ fn yearly(d: &GameData, on: bool) -> Yearly {
         last_plant_upkeep: on,
         farm_gap: false,
         taxes_climb_back: false,
+        taxes_come_down: false,
         hand_farms: false,
     }
 }

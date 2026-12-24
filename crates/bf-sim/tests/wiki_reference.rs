@@ -833,6 +833,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O imposto que baixou por sobra de caixa volta. O caixa se compara com a receita que as alíquotas históricas dariam, e quando ele cai ao nível da reserva a correção sobe 0,05 por ano até a carga histórica. Desligada, ele se compara com a receita já cortada, e o imposto fica baixo.",
     ),
     (
+        "taxes_come_down",
+        "O imposto que subiu acima da carga histórica desce 0,05 por ano até ela quando o juro está barato, a dívida é pequena e o caixa chegou à reserva. Desligada, ele só desce com o caixa bem acima da reserva, e a obra pública quase nunca deixa sobrar tanto.",
+    ),
+    (
         "threat_orders",
         "A IA encomenda navios e aviões com uma parte da sobra do orçamento militar que cresce com a ameaça que ela sente.",
     ),
