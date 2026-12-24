@@ -110,7 +110,7 @@ gov-works-stopped = Every weight at zero: no new public works.
 gov-migration = Migration law
 gov-migration-both = It holds together with this group's law in force.
 gov-migration-open = Open
-gov-migration-restricted = Internal passports
+gov-migration-restricted = Restricted
 gov-migration-open-tip = Anyone may move to the city that pays best.
 gov-migration-restricted-tip = Only 1/4 of the flow within a state and 1/10 between states get through.
 

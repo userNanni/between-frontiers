@@ -51,6 +51,12 @@ fn says(h: &Harness<'_, bf_client::App>, part: &str) -> bool {
     nodes(h).iter().any(|n| n.label.contains(part))
 }
 
+/// Whether one of the options to choose between is `label`.
+fn option(h: &Harness<'_, bf_client::App>, label: &str) -> bool {
+    h.query_by_role_and_label(egui::accesskit::Role::RadioButton, label)
+        .is_some()
+}
+
 fn click(h: &mut Harness<'_, bf_client::App>, label: &str) {
     let button = egui::accesskit::Role::Button;
     h.get_by_role_and_label(button, label).scroll_to_me();
@@ -79,18 +85,20 @@ fn fits(h: &mut Harness<'_, bf_client::App>, case: &str, failures: &mut Vec<Stri
 #[test]
 fn the_budget_leads_to_the_works_weights_and_the_migration_law() {
     let mut failures = Vec::new();
-    for (locale, weight, passport, works, laws) in [
+    for (locale, weight, line, restricted, works, laws) in [
         (
             "pt-BR",
             "Moradia urbana (",
-            "Passaporte interno",
+            "Lei de migração",
+            "Restrita",
             "Abrir Obras",
             "Abrir Leis",
         ),
         (
             "en",
             "Urban housing (",
-            "Internal passports",
+            "Migration law",
+            "Restricted",
             "Open Works",
             "Open Laws",
         ),
@@ -99,10 +107,10 @@ fn the_budget_leads_to_the_works_weights_and_the_migration_law() {
             std::env::temp_dir().join(format!("bf-gov-links-{locale}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&user);
         let mut h = open_budget(locale, &user);
-        for part in [weight, passport] {
-            if says(&h, part) {
-                failures.push(format!("{locale}: the budget still sets \"{part}\""));
-            }
+        if says(&h, weight) || option(&h, restricted) {
+            failures.push(format!(
+                "{locale}: the budget still sets what other tabs do"
+            ));
         }
         fits(&mut h, &format!("{locale} budget"), &mut failures);
         click(&mut h, works);
@@ -113,16 +121,20 @@ fn the_budget_leads_to_the_works_weights_and_the_migration_law() {
         h.key_press(egui::Key::B);
         h.run_steps(4);
         click(&mut h, laws);
-        if !says(&h, passport) {
+        if !option(&h, restricted) {
             failures.push(format!(
                 "{locale}: the link does not open the migration law"
             ));
         }
         fits(&mut h, &format!("{locale} laws"), &mut failures);
-        click(&mut h, passport);
+        let radio = egui::accesskit::Role::RadioButton;
+        h.get_by_role_and_label(radio, restricted).scroll_to_me();
+        h.run_steps(8);
+        h.get_by_role_and_label(radio, restricted).click();
+        h.run_steps(4);
         h.key_press(egui::Key::B);
         h.run_steps(4);
-        if !says(&h, passport) {
+        if !says(&h, &format!("{line}: {restricted}")) {
             failures.push(format!(
                 "{locale}: the budget does not say the law just chosen"
             ));
