@@ -251,10 +251,23 @@ impl Cities {
 
     /// Where the city of a state stands (index in `World::states`), in texels.
     pub fn of_state(&self, state: usize) -> Option<Pos2> {
+        self.city_of(state).map(|c| Pos2::new(c.at[0], c.at[1]))
+    }
+
+    pub fn name_of(&self, state: usize) -> Option<&Name> {
+        self.city_of(state).map(|c| &c.name)
+    }
+
+    fn city_of(&self, state: usize) -> Option<&City> {
         self.list
             .iter()
             .find(|c| c.state == Some(state) && !c.guest && c.town.is_none())
-            .map(|c| Pos2::new(c.at[0], c.at[1]))
+    }
+
+    /// The people of the city of a state now.
+    pub fn people(&self, state: usize, world: &World) -> Option<f64> {
+        let f = world.live_states.as_deref()?.states.get(state)?;
+        Some(f.population as f64 * f.urban * self.city_of(state)?.share)
     }
 
     pub fn is_empty(&self) -> bool {

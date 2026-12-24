@@ -247,7 +247,7 @@ fn figures_of(
                     r.and_then(|r| r.politics.as_deref()),
                 );
                 if let Some(r) = r {
-                    l.zones = Arc::new(crate::map::zones::read(session.world(), &r.catalogue));
+                    l.traded = Arc::new(crate::map::zones::traded(session.world(), &r.catalogue));
                 }
                 l
             })
