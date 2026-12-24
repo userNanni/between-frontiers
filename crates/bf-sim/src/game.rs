@@ -1223,6 +1223,9 @@ pub enum GameCommand {
         tag: String,
         act: crate::delegation::RareAct,
     },
+    /// The folders look at the player's country before its first order (`delegation::open`). The
+    /// session logs it ahead of that order, with `Switches::folder_delegation` on; no screen does.
+    OpenFolders,
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1403,6 +1406,7 @@ impl Command<GameWorld> for GameCommand {
                 };
                 crate::delegation::refuse(world, ci, *act);
             }
+            GameCommand::OpenFolders => crate::delegation::open(world),
             GameCommand::SetScorchedEarth { tag, enemy, on } => {
                 let find = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
                 if let (Some(c), Some(e)) = (find(tag), find(enemy))
@@ -4385,6 +4389,9 @@ pub struct Session {
     /// What works out the weeks of a division sent (`SendDivisions` → `SendDivisionsTimed`);
     /// without it the weekly step works them out.
     fronts: Option<FrontsTransit>,
+    /// `Switches::folder_delegation`: the first order of a campaign opens the folders before it
+    /// (`OpenFolders`), or the lever it sets would not be marked as the player's.
+    folders: bool,
 }
 
 /// The rules and map the weeks of transit of a division sent read (`war::fronts::transit_weeks`).
@@ -4609,6 +4616,7 @@ impl Session {
         let works = rules.as_ref().map(WorkRules::of);
         let monuments = rules.as_ref().and_then(|r| r.monuments.clone());
         let fronts = rules.as_ref().and_then(FrontsTransit::of);
+        let folders = rules.as_ref().is_some_and(|r| r.switches.folder_delegation);
         if let Some(r) = &rules {
             world.borders.defence = r.overlord_defends.clone();
         }
@@ -4620,6 +4628,7 @@ impl Session {
             works,
             monuments,
             fronts,
+            folders,
         }
     }
 
@@ -4707,6 +4716,9 @@ impl Session {
                 self.players.insert(issuer, tag.clone());
             }
             _ => {}
+        }
+        if self.folders && crate::delegation::unopened(self.sim.world()) {
+            self.sim.submit(issuer, GameCommand::OpenFolders);
         }
         self.sim.submit(issuer, command);
         // A decision holds at once, even paused (`Simulation::apply_due`): the world after the
@@ -4805,6 +4817,7 @@ impl Session {
         let works = rules.as_ref().map(WorkRules::of);
         let monuments = rules.as_ref().and_then(|r| r.monuments.clone());
         let fronts = rules.as_ref().and_then(FrontsTransit::of);
+        let folders = rules.as_ref().is_some_and(|r| r.switches.folder_delegation);
         // A rule, not state: a save of before the switch takes it up on the bonds it holds.
         if let Some(r) = &rules {
             world.borders.defence = r.overlord_defends.clone();
@@ -4841,6 +4854,7 @@ impl Session {
             works,
             monuments,
             fronts,
+            folders,
         })
     }
 }

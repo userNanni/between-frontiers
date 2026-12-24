@@ -290,6 +290,8 @@ pub fn steps(
                 } else {
                     Motive::Threat(m.threat.min(u32::from(u16::MAX)) as u16)
                 };
+                // The programme's share, even where the AI would go to the arsenal's: the player
+                // raises it in the forces.
                 out.push(Step::Offer(c, r.share, motive));
             }
             continue;

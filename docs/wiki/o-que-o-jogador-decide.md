@@ -97,6 +97,9 @@ Exceções:
   de trânsito de cada divisão na hora. As telas emitem `SendDivisions`.
 - `QueueMonument` é a forma que a sessão dá ao `BuildMonument` no clique: confere as condições e põe
   a obra na fila. As telas emitem `BuildMonument`.
+- `OpenFolders` é da sessão: com a delegação por pastas ligada (`folder_delegation`), vai antes da
+  primeira ordem da campanha, para que a alavanca mexida ainda no primeiro dia já conte como do
+  jogador.
 
 ## Desenhadas, sem comando ainda
 

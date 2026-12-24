@@ -258,6 +258,19 @@ fn adopt(world: &mut GameWorld, ci: usize) {
     world.delegation.taken = own;
 }
 
+/// Whether somebody plays and the folders have not looked at a country yet.
+pub fn unopened(world: &GameWorld) -> bool {
+    world.player.is_some() && world.delegation.country.is_none()
+}
+
+/// The folders look at the player's country ahead of its first order, which may come before their
+/// first Tuesday ([`FolderWeek`]).
+pub fn open(world: &mut GameWorld) {
+    if let Some(ci) = player(world) {
+        adopt(world, ci);
+    }
+}
+
 /// The player moved to country `ci`, whose levers the AI had until now: all delegated.
 pub fn moved_to(world: &mut GameWorld, ci: usize) {
     if world.delegation.country.is_some()
