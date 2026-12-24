@@ -340,6 +340,11 @@ pub struct GameWorld {
     /// `tractor_pace_by_gain`); empty while it is off. Written with the economy (`ECON`).
     #[serde(default)]
     pub tractors: crate::econ::tractor::Tractors,
+    /// What the folders of the player's government remember (`crate::delegation`, switch
+    /// `folder_delegation`); empty while it is off or nobody plays. Written with the economy
+    /// (`ECON`).
+    #[serde(default)]
+    pub delegation: crate::delegation::Delegation,
 }
 
 impl HashState for GameWorld {
@@ -593,6 +598,11 @@ impl HashState for GameWorld {
             h.section("tractors");
             self.tractors.hash_state(h);
         }
+        // Worlds without a folder delegated keep their hash.
+        if !self.delegation.is_empty() {
+            h.section("delegation");
+            self.delegation.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -728,6 +738,7 @@ impl GameWorld {
             farm_land: Default::default(),
             monuments: Default::default(),
             tractors: Default::default(),
+            delegation: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1190,6 +1201,18 @@ pub enum GameCommand {
         tag: String,
         lever: crate::delegation::Lever,
     },
+    /// The country `tag` takes a lever from its folder at the value it has; for the levers whose
+    /// values do not tell whose they are (`delegation::Delegation::taken`).
+    TakeLever {
+        tag: String,
+        lever: crate::delegation::Lever,
+    },
+    /// The country `tag` refuses a rare act its folder proposed (`delegation::Offer`). It signs
+    /// one with the command of the act itself.
+    RefuseOffer {
+        tag: String,
+        act: crate::delegation::RareAct,
+    },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1254,6 +1277,9 @@ impl Command<GameWorld> for GameCommand {
             GameCommand::ChoosePlayer { tag } => {
                 if let Some(id) = world.country_by_tag(tag) {
                     world.player = Some(id);
+                    if let Some(ci) = crate::delegation::player(world) {
+                        crate::delegation::moved_to(world, ci);
+                    }
                 }
             }
             GameCommand::SetResearch { tag, tech } => {
@@ -1323,9 +1349,13 @@ impl Command<GameWorld> for GameCommand {
                     return;
                 };
                 if let Some(st) = world.gold.countries.get_mut(ci) {
-                    st.chosen = choice.is_some();
+                    // A devaluation chooses no regime.
+                    if *choice != Some(crate::econ::gold::GoldChoice::Devalue) {
+                        st.chosen = choice.is_some();
+                    }
                     st.pending = *choice;
                 }
+                crate::delegation::regime_chosen(world, ci);
             }
             GameCommand::SetCapitalControls { tag, on } => {
                 let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
@@ -1348,6 +1378,18 @@ impl Command<GameWorld> for GameCommand {
                     return;
                 };
                 crate::delegation::give_back(world, ci, *lever);
+            }
+            GameCommand::TakeLever { tag, lever } => {
+                let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
+                    return;
+                };
+                crate::delegation::take(world, ci, *lever);
+            }
+            GameCommand::RefuseOffer { tag, act } => {
+                let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
+                    return;
+                };
+                crate::delegation::refuse(world, ci, *act);
             }
             GameCommand::SetScorchedEarth { tag, enemy, on } => {
                 let find = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);
@@ -1738,6 +1780,9 @@ impl Command<GameWorld> for GameCommand {
                 };
                 let left = world.player.filter(|old| *old != id).and_then(index);
                 world.player = Some(id);
+                if let Some(ci) = crate::delegation::player(world) {
+                    crate::delegation::moved_to(world, ci);
+                }
                 if let Some(old) = left {
                     world.war.fighting.postures.retain(|(c, _, _)| *c != old);
                     for c in world.war.colonial.iter_mut().filter(|c| c.owner == old) {
@@ -1772,6 +1817,7 @@ impl Command<GameWorld> for GameCommand {
                     && let (Ok(a), Ok(b)) = (u16::try_from(a), u16::try_from(b))
                 {
                     world.tariffs.set_embargo(a, b, *on);
+                    crate::delegation::embargo_set(world, usize::from(a), b, *on);
                 }
             }
             GameCommand::SetPartnerTariff {
@@ -1785,6 +1831,7 @@ impl Command<GameWorld> for GameCommand {
                     && ci != pi
                     && let Ok(p) = u16::try_from(pi)
                 {
+                    crate::delegation::set_by_hand(world, ci);
                     world.tariffs.table_mut(ci).set_partner(p, *per_mille);
                     if *breach && per_mille.is_some_and(|v| v > 0) {
                         break_tariff_clauses(world, ctx.date, (tag, ci), (partner, pi), *per_mille);
@@ -2125,6 +2172,8 @@ pub struct Rules {
     /// Schooling of 1925 and the literacy campaign; without them literacy follows the yearly rule
     /// of the economy.
     pub education: Option<Arc<crate::demography::education::EducationRules>>,
+    /// Children per woman of 1925 (`Switches::fertility_start_1925`).
+    pub fertility_1925: Option<Arc<crate::demography::FertilityStart>>,
     /// Independence by movement (`data/borders/independence.ron`); without it colonies only
     /// grow their movement.
     pub independence: Option<Arc<crate::borders::independence::IndependenceSetup>>,
@@ -2162,6 +2211,9 @@ pub struct Rules {
     pub ai_nuclear: Option<Arc<crate::war::nuclear_ai::NuclearAiSetup>>,
     /// EP1: the AI's tariffs and embargoes as a weapon (`Switches::ai_economic_pressure`).
     pub pressure: Option<Arc<crate::pressure::PressureSetup>>,
+    /// The folders of the player's government (`Switches::folder_delegation`): how they offer a
+    /// devaluation, as the AI does (`ai_currency`).
+    pub folders: Option<Option<crate::econ::gold::AiCurrency>>,
     /// NB1: the grievance of the neutrals harmed by a blockade (`Switches::blockade_grievance`).
     pub grievance: Option<crate::war::grievance::GrievanceRules>,
     /// FN8: the memory of war (`Switches::war_memory`).
@@ -2864,15 +2916,22 @@ pub struct Switches {
     /// whole basket, so that a shortage of banking or of services kills as hunger does.
     pub basics_by_own_goods: bool,
     /// Each lever of the player's country is the player's, its folder's or the law's
-    /// (`delegation`, `docs/delegation.pt-BR.md`). So far the money folder: an autonomous central
+    /// (`delegation`, `docs/delegation.pt-BR.md`). So far money and trade: an autonomous central
     /// bank sets its own rate, and the government's stays aside until the bank answers to the
-    /// treasury again. Off: the government's rate holds with any bank.
+    /// treasury again. The trade folder moves the points by partner by the AI's rule
+    /// (`ai_economic_pressure`), and embargoes and devaluations (`ai_currency`) come as offers to
+    /// sign. Off: the government's rate holds with any bank, and nothing moves or is offered.
     pub folder_delegation: bool,
     /// NE1-B (docs/fertility-schooling.pt-BR.md): of the weight schooling has on births, the gain
     /// since the start keeps 0.20 and the other 0.37 follows the custom of small families, which
     /// climbs over a generation towards how far the state's language families have gone. Off:
     /// schooling alone weighs 0.57.
     pub fertility_custom: bool,
+    /// NT1 (docs/fertility-schooling.pt-BR.md, section 6): in the countries whose fertility was
+    /// already falling, the custom of small families starts where the children per woman of 1925
+    /// (`data/scenario/1925/fertility.ron`) put it. Needs `fertility_custom`. Off: it starts at
+    /// the mothers' schooling everywhere.
+    pub fertility_start_1925: bool,
     /// H8, the starting rule "historical pressure" (`historical_pressure`;
     /// `docs/history-rails.pt-BR.md`, "Regras de partida", HR11): switches H2 to H7 on together
     /// (`casus_belli`, `characters`, `history_agendas`, `history_entries`, `history_pressure`,
@@ -3377,6 +3436,7 @@ impl Switches {
         "basics_by_own_goods",
         "fear_keeps_money",
         "fertility_custom",
+        "fertility_start_1925",
         "fixed_methods",
         "fleet_fuel",
         "fleet_missions",
@@ -3601,6 +3661,7 @@ impl Switches {
             "basics_by_own_goods" => self.basics_by_own_goods = true,
             "fear_keeps_money" => self.fear_keeps_money = true,
             "fertility_custom" => self.fertility_custom = true,
+            "fertility_start_1925" => self.fertility_start_1925 = true,
             "fixed_methods" => self.fixed_methods = true,
             "fleet_fuel" => self.fleet_fuel = true,
             "fleet_missions" => self.fleet_missions = true,
@@ -3800,6 +3861,7 @@ pub fn schedule_with_diag(
         duties,
         switches,
         education,
+        fertility_1925,
         independence,
         crisis,
         treaties,
@@ -3817,6 +3879,7 @@ pub fn schedule_with_diag(
         ai_crisis,
         ai_nuclear,
         pressure,
+        folders,
         grievance,
         war_memory,
         ai_alliance,
@@ -3877,6 +3940,10 @@ pub fn schedule_with_diag(
         // EP1: the AI's tariffs and embargoes as a weapon.
         if let Some(setup) = pressure {
             s.add(crate::pressure::AiPressure { setup });
+        }
+        // The folders of the player's government.
+        if let Some(ai) = folders {
+            s.add(crate::delegation::FolderWeek { ai });
         }
         // NB1: the grievance of the neutrals harmed by a blockade.
         if let Some(rules) = grievance {
@@ -4062,7 +4129,8 @@ pub fn schedule_with_diag(
                 .with_vacancy_pull(switches.migration_to_vacancy)
                 .with_hospital_needs_school(switches.hospital_needs_school)
                 .with_vital_rest(switches.carry_vital_rest)
-                .with_custom(switches.fertility_custom),
+                .with_custom(switches.fertility_custom)
+                .with_fertility_start(fertility_1925),
         );
         // The works the governments asked for enter the queue the next day (D8).
         s.add(crate::econ::monthly::WorkRequests {

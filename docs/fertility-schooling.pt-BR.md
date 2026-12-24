@@ -265,6 +265,74 @@ também sustenta população. A suspeita é `MEDICINE_REACH`, os 55 % do remédi
 sobre um nível (`H_MODERN`, 0,70) que não depende da renda. Num país pobre de 1984 com 35 % das mães na escola, isso dá
 perto de 20 anos de vida. *Conta, não medida.*
 
+## 6. O começo: `fertility_start_1925` (NT1, desligada)
+
+A regra lê a escola das mães e erra o ponto de partida nos dois sentidos. Numa rodada do rd1, em 1925, o
+Japão tem 2,55 filhos por mulher (real 5,22), a Holanda 2,28 (3,26), os Estados Unidos 2,37 (3,01), Portugal
+6,49 (4,24), a Grécia 6,40 (3,52) e a Espanha 5,92 (3,82).
+
+**O que é dado.** Os filhos por mulher de 1925 de 34 países (`data/scenario/1925/fertility.ron`): os que já
+estavam na queda, abaixo de 5,85, e têm o número de estatística, não de estimativa do autor. O primeiro mês
+lê esse número, e mais nada depois dele.
+
+**O que é regra.** No primeiro mês, cada um desses países recebe o costume da família pequena que dá os
+filhos de 1925. O que se soma ao costume é igual em toda a metrópole, e por isso os estados guardam as
+suas diferenças; as colônias não mudam. Daí em diante o costume sobe como na seção 5, e o resto da queda
+vem da sobrevivência das crianças, da escola, do conforto, da contracepção e da terra. Alguns países partem
+de um costume acima de 1 (Portugal, Romênia, Grécia): famílias menores do que a escola explica. A parte que
+ensina contracepção continua limitada a 1.
+
+**O piso.** Antes da pílula, a fórmula não desce de 2,25 filhos por mulher (1,75 mais 0,5). O Reino Unido (2,2) e a
+Alemanha (2,21) ficam abaixo disso em 1925, e por isso partem de 2,25: um erro de 0,05 e de 0,04. O piso não foi mexido.
+
+**A difusão no primeiro mês.** A difusão entre as famílias de línguas é lida dos nascimentos do mês anterior, e em
+janeiro de 1925 não há mês anterior. Sem cuidado, o costume seria resolvido sem ela e fevereiro a traria inteira: o
+Japão cairia de 5,2 para 4,4 filhos em um mês (medido). Com esta chave, a partida resolve o costume duas vezes: a
+primeira dá os nascimentos de onde se lê a difusão, a segunda já conta com ela. Por isso os outros países também
+têm a difusão em janeiro. Com a chave desligada, janeiro continua sem difusão, como sempre foi.
+
+**Quem fica na regra.** Os outros todos. China, Brasil, Turquia, Etiópia, Iugoslávia, Sião, Pérsia, África do Sul e
+Colômbia só têm estimativa. Danzig, Sarre e Terra Nova teriam o número da Polônia, da Alemanha e do Canadá
+de hoje. A União Soviética ainda não caía, e a queda que falta a ela depois (6,15 filhos em 1950 contra 3,07) não
+se conserta com o ponto de partida.
+
+**Conta de papel, não medida** (44 países com estatística; erro absoluto em filhos por mulher, média e mediana):
+
+| | 1925 | 1935 | 1950 | 1965 |
+|---|---|---|---|---|
+| Sem a regra | 0,77 / 0,54 | 0,94 / 0,52 | 0,97 / 0,65 | 0,83 / 0,52 |
+| Com os 34 | 0,13 / 0,00 | 0,61 / 0,50 | 0,59 / 0,30 | 0,74 / 0,49 |
+
+**Critério, escrito antes da medida** (perfil rd1, 101 anos, 4 pares):
+
+1. Desligada, nada muda em 10 nem em 101 anos.
+2. 1925: erro médio dos 34 até 0,05.
+3. 1950: o erro médio dos 44 cai ao menos 25 % e a mediana não sobe, nos 4 pares.
+4. 1965: o erro médio dos 44 não sobe mais de 5 %.
+5. Fora dos 34, os filhos por mulher de 1950 não mudam mais de 0,1 na mediana.
+6. A população do mundo de 1950 não fica mais longe da real. A de 2025 e o PIB só se relatam.
+
+**Medido** (2026-12-24, os quatro pares, sobre a simulação do main `2e62f1dd`):
+
+| | Sem a regra | Com os 34 | Critério |
+|---|---|---|---|
+| 1. Desligada, 10 e 101 anos | | nada muda | passa |
+| 2. Erro médio dos 34 em 1925 | | 0,03 | passa |
+| 3. Erro médio dos 44 em 1950 | 0,96 | 0,60 | passa (−37 %) |
+| 4. Erro médio dos 44 em 1965 | 0,85 | 0,75 | passa (−12 %) |
+| 5. Mudança fora dos 34 em 1950 | | 0,005 | passa |
+| 6. População do mundo em 1950, milhões (real 2.492) | 2.862 | 2.872 | **não passa** (0,3 % mais longe) |
+
+O mundo do jogo já passa do real em 370 milhões sem a regra. Com ela o Japão sozinho ganha 35 milhões em 1950 e fica
+em 102 milhões (real 86). A distância abre cedo: 75 milhões em 1935, contra 69. Os filhos por mulher pouco explicam
+(4,8 em 1935, real 4,6; 4,0 em 1950, real 3,6). No jogo o japonês vive mais: 53 anos em 1925 e em 1935, contra 42 em
+1920 e 48 em 1935 na história, e nada no jogo repete os 31 anos de 1945. Quanto cabe a cada causa não foi medido.
+
+Em 2025 a população do mundo cai 1,4 % e o PIB por pessoa sobe 2,1 %; o PIB, +0,7 %, não passa do acaso. A chave
+fica desligada.
+
+**Na tela.** Nada novo: a linha "Costume da família pequena" mostra o costume com que o país começou.
+
 ## Fontes
 
 - Drèze, J.; Murthi, M. *Fertility, Education and Development: Further Evidence from India*. LSE.
@@ -279,4 +347,7 @@ perto de 20 anos de vida. *Conta, não medida.*
   Economics and Statistics* 95(2): 617–631 (só o resumo).
   <https://ideas.repec.org/a/tpr/restat/v95y2013i2p617-631.html>
 
-Os números destas fontes são só citados; nenhum entrou em `data/`.
+- Gapminder, *Total fertility rate*, versão 15 (2024), CC BY 4.0. <https://gapm.io/dtfr>. É o dado da seção 6; o crédito e quem
+  confere cada número estão em `data/scenario/1925/SOURCES.md`.
+
+Fora os da Gapminder, os números destas fontes são só citados; nenhum entrou em `data/`.

@@ -1,8 +1,8 @@
 # Monumentos por decisão
 
 Estado: os marcos de 1925 já estão no mapa, e a regra está na simulação (`bf_sim::monuments`), atrás
-da chave `monuments`, **desligada e ainda não medida**, com o efeito, o canteiro no mapa e a decisão
-em Agendas. Segue as decisões MN1 a MN8 do dono, de 2026-12-23.
+da chave `monuments`, **desligada**, com o efeito, o canteiro no mapa e a decisão em Agendas. Segue as decisões do dono
+MN1 a MN8, de 2026-12-23, e MN9, de 2026-12-24.
 
 ## A regra
 
@@ -16,7 +16,8 @@ o canteiro, depois o marco pronto) e tem efeito. A data histórica nunca o faz a
 3. **Quando o jogador pode.** Em qualquer ano, se as condições do monumento valem, o país controla o
    estado e não há outro monumento em obras ali.
 4. **Quando a IA constrói** (MN3). Uma vez por mês, dentro da janela do monumento, se as condições
-   valem, o país está em paz, não tem outro monumento em obras e o dinheiro cobre o custo inteiro.
+   valem, o país está em paz, não tem outro monumento do Estado em obras e o dinheiro cobre o custo
+   inteiro. A obra privada que o governo só autoriza não ocupa a vez do país nem espera por ela (MN9).
    O dinheiro é o caixa acima da reserva e das obras já prometidas, mais o que o Tesouro pode tomar
    emprestado no mês, como nas obras públicas (MN8, `monuments::purse`). Entre os que cabem, fica com
    o primeiro da lista. A janela dá a oportunidade, não a ordem:
@@ -249,7 +250,8 @@ na partida, lido da memória da guerra que a simulação já guarda (`GameWorld:
   condições no clique e grava `QueueMonument`, que já leva a obra, como faz com `AddWork` e
   `QueueWork`.
 - **IA:** no dia 1º de cada mês, antes de as obras públicas gastarem a sobra do Tesouro
-  (`MonumentsMonth`). No máximo um monumento por país; o país do jogador decide sozinho.
+  (`MonumentsMonth`). No máximo um monumento do Estado em obras por país, e no máximo um começo por
+  mês; o país do jogador decide sozinho.
 - **Estado:** `GameWorld::monuments`, último campo do mundo, só com os iniciados: chave, situação (em
   obras ou pronto), lugar da obra, início, conclusão e quem concluiu. O efeito
   (`monuments::legitimacy`) sai da data de conclusão, entra todo mês em `polity::system` e não é
@@ -260,6 +262,29 @@ na partida, lido da memória da guerra que a simulação já guarda (`GameWorld:
   fábricas. Só entra no catálogo com a chave ligada na carga dos dados.
 - **Cancelar e trocar de dono:** `CancelWork` tira o monumento do estado `monuments`; a troca de dono
   usa a transferência da fila que já existe em `borders/op.rs`.
+
+## A vez do país (MN9)
+
+O dono escolheu a opção A em 2026-12-24: a obra que o governo só autoriza (`authorised`, como o Empire
+State) não ocupa a vez do país. Sem isso, os quatorze anos do Monte Rushmore seguravam também uma obra
+privada. Os critérios são os de "O que vai ser medido", em cinco pares de 101 anos no perfil `rd1`,
+binário do commit de estudo `d467a372`.
+
+| Opção | Monumentos por partida | O que muda nos Estados Unidos | Critério |
+|---|---|---|---|
+| Uma obra por país, sem exceção | 14 | só Rushmore e Gateway Arch | passa |
+| **A: a autorizada não ocupa a vez** | 15 nas cinco | Empire State de janeiro de 1930 a janeiro de 1931 | passa |
+| B: até duas obras do Estado ao mesmo tempo | 17 nas cinco | também a Hoover (1931–1935) e a Golden Gate (1936–1940) | reprova: o teto era 16 |
+
+- **Na A:** toda obra começada foi concluída, nenhuma começou em guerra, e a maior soma de legitimidade
+  foi de 9 por mil. Nenhuma das 15 medidas de PIB passa de |t| 2,8; o PIB mundial muda em média +0,1 %
+  em 1950, +0,2 % em 1975, +0,3 % em 2000 e −0,2 % em 2024.
+- **Na B, o PIB da Espanha em 1975 caiu 1,5 % em média (|t| 3,9),** embora ela não erga monumento
+  nenhum. Três pares a mais decidiriam se era acaso; a rodada parou em dois quando a A foi escolhida, com
+  +1,4 % e −3,0 %. A regra escrita antes só mantinha a queda com os três negativos, então o que há aponta
+  acaso, sem o terceiro par.
+- **Continuam fora na A:** Hoover e Golden Gate, à espera da vez; Vale dos Caídos e A Mãe Pátria, que
+  dependem de uma guerra na partida; Ópera de Sydney, pela condição do computador.
 
 ## O que vai ser medido
 
@@ -291,8 +316,8 @@ desligada, à espera da decisão do dono.
   média +0,1 % em 1950, +0,2 % em 1975, 0,0 % em 2000 e +0,1 % em 2024. Em três países a média passa
   de 0,5 % em 1975, sem se distinguir do acaso: Portugal −1,8 % (t = −1,4), Brasil +1,1 % (t = 0,7) e
   Bélgica +1,1 % (t = 1,0).
-- **Guerra e teto da legitimidade:** o `bf-bench` passou a imprimir os dois depois desses pares. Em três
-  partidas de 101 anos sobre o `main` de 24/12 (`228431e7`), só com a chave ligada, 14 obras começaram e
+- **Guerra e teto da legitimidade:** o `bf-bench` passou a imprimir os dois depois desses pares. Em cinco
+  partidas de 101 anos sobre o `main` de 24/12 (três no `228431e7`, duas no `2e62f1dd`), só com a chave ligada, 14 obras começaram e
   foram concluídas em cada uma, nenhuma começou em guerra, e a maior soma de legitimidade foi de 9 por
   mil, para um teto de 20.
 - **Chave desligada, sobre esse `main`:** os quatro hashes de referência continuam iguais, inclusive o de
@@ -316,7 +341,17 @@ desligada, à espera da decisão do dono.
 | Burj Khalifa | 2004–2009 | em quatro das cinco; começa de 2004 a 2009, termina de 2010 a 2015 |
 | Empire State, Represa Hoover, Golden Gate | 1930–1937 | nunca: o Rushmore ocupa os Estados Unidos de 1927 a 1941, e a regra é uma obra por país |
 | Vale dos Caídos, A Mãe Pátria | 1940–1959, 1959–1967 | nunca: pela regra, dependem de uma guerra que o país tenha travado na partida, e é essa condição que a rodada mostra recusada |
-| Ópera de Sydney | 1959–1973 | nunca: a condição pede o computador eletrônico em produção industrial, e a Austrália só chega a ele em 1982 nas três partidas em que a data foi impressa (junho, julho e setembro); não é falta de dinheiro |
+| Ópera de Sydney | 1959–1973 | nunca: a condição pede o computador eletrônico em produção industrial, e a Austrália só chega a ele em 1982 nas cinco partidas em que a data foi impressa (de junho a outubro); não é falta de dinheiro |
+
+Dois achados dessa medição, sem mudança de regra:
+
+- **O Rushmore segura os Estados Unidos por 14 anos, e tudo isso é duração da obra.** O prazo mínimo dele na
+  lista é de 734 semanas (14,1 anos), o tempo entre as datas históricas de começo e fim (4/10/1927 a
+  31/10/1941). A IA começa em 2/1/1927, no primeiro mês da janela, sem espera, e termina em 28/1/1941,
+  dias depois do prazo mínimo. O custo não pesa: são 1.179 pontos de construção, contra 56.414 da Represa Hoover.
+- **As Petronas saem pelo Reino Unido porque a Malásia ainda é colônia.** Em 1993, o estado das torres
+  (`MYS-FMS`) é britânico nas cinco partidas, e a Malásia chega ao fim da partida (2025) como colônia, com o pedido de
+  independência recusado. Quem decide isso é a regra da independência, não a dos monumentos.
 
 ## Fora da primeira versão
 

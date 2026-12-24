@@ -132,10 +132,12 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 /// 99. the monuments begun (`GameWorld::monuments`), the last field of the world.
 /// 100. the pace of the tractor in each country (`GameWorld::tractors`), the last field of the
 ///      world.
+/// 101. the folders of the player's government (`GameWorld::delegation`), the last field of the
+///      world.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written. 85 was held too, never written.
-pub const WORLD_VERSION: u32 = 100;
+pub const WORLD_VERSION: u32 = 101;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -355,7 +357,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         97 => return Ok(v97_to_v98(decode_snapshot(body)?)),
         98 => return Ok(v98_to_v99(decode_snapshot(body)?)),
         99 => return Ok(v99_to_v100(decode_snapshot(body)?)),
-        100 => return decode_snapshot(body),
+        100 => return Ok(v100_to_v101(decode_snapshot(body)?)),
+        WORLD_VERSION => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))

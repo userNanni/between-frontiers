@@ -13,6 +13,8 @@ const ROW_H: f32 = 24.0;
 /// without a track must share one scale to be compared.
 const VALUE_W: f32 = 110.0;
 const VALUE_W_PAPER: f32 = 160.0;
+/// Width of the curve of an account row.
+const CURVE_W: f32 = 72.0;
 
 /// One line of an account: the label on the left, the value on the right, an optional bar for
 /// its share of the total in between, and the sum behind it on hover.
@@ -31,6 +33,20 @@ pub struct Account<'a> {
     pub total: bool,
     /// A part of the row above: its label starts further in, its bar on the same scale.
     pub part: bool,
+    /// Drawn in the bar's place: a level on a scale with a zero in the middle, or a small curve.
+    pub drawing: Option<Drawing<'a>>,
+    /// The figure year by year, under the tip's text.
+    pub series: Option<&'a super::year_chart::Series>,
+}
+
+/// What an account row draws in the place of its bar.
+#[derive(Clone, Copy)]
+pub enum Drawing<'a> {
+    /// A level from −1 to 1, filled from the zero in the middle, and the levels where its word
+    /// changes, as marks.
+    Meter { level: f32, marks: &'a [f32] },
+    /// A figure over time, evenly spaced, from its lowest value to its highest.
+    Curve(&'a [f64]),
 }
 
 impl<'a> Account<'a> {
@@ -45,7 +61,19 @@ impl<'a> Account<'a> {
             tone: None,
             bar: None,
             part: false,
+            drawing: None,
+            series: None,
         }
+    }
+
+    pub fn drawing(mut self, drawing: Drawing<'a>) -> Self {
+        self.drawing = Some(drawing);
+        self
+    }
+
+    pub fn series(mut self, series: &'a super::year_chart::Series) -> Self {
+        self.series = Some(series);
+        self
     }
 
     pub fn share(mut self, share: f64) -> Self {
@@ -114,23 +142,104 @@ impl<'a> Account<'a> {
         if self.total && on_paper(ui) {
             dossier::total_lines(ui, rect);
         }
-        if let Some(share) = self.share {
+        if self.share.is_some() || self.drawing.is_some() {
             // The bar sits in a fixed column so the rows line up.
             let left = (rect.left() + width * 0.42).max(label.right() + space::SM);
             let reserved = if on_paper(ui) { VALUE_W_PAPER } else { VALUE_W };
             let right = (rect.right() - reserved).min(value_at.left() - space::SM);
             if right > left + 8.0 {
-                let track = Rect::from_min_max(
-                    egui::pos2(left, rect.center().y - 3.0),
-                    egui::pos2(right, rect.center().y + 3.0),
-                );
-                share_bar(ui, track, share, self.bar.unwrap_or(ink(ui).accent), false);
+                let band = |half: f32| {
+                    Rect::from_min_max(
+                        egui::pos2(left, rect.center().y - half),
+                        egui::pos2(right, rect.center().y + half),
+                    )
+                };
+                let fill = self.bar.unwrap_or(ink(ui).accent);
+                if let Some(share) = self.share {
+                    share_bar(ui, band(3.0), share, fill, false);
+                }
+                match self.drawing {
+                    Some(Drawing::Meter { level, marks }) => {
+                        meter(ui, band(3.0), level, marks, fill);
+                    }
+                    Some(Drawing::Curve(points)) => {
+                        // One width in every row, so that the months line up.
+                        let mut area = band(rect.height() / 2.0 - 3.0);
+                        area.min.x = area.min.x.max(area.max.x - CURVE_W);
+                        curve(ui, area, points, fill);
+                    }
+                    None => {}
+                }
             }
         }
         let label = self.label.to_owned();
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &label));
-        response.on_hover_text(bf_ui_kit::tooltip_text(self.tip))
+        let Some(series) = self.series else {
+            return response.on_hover_text(bf_ui_kit::tooltip_text(self.tip));
+        };
+        response.on_hover_ui(|ui| {
+            ui.label(bf_ui_kit::tooltip_text(self.tip));
+            series.show(ui);
+        })
     }
+}
+
+/// A level from −1 to 1 on `track`: the bar from the zero in the middle, the marks above and
+/// below it.
+fn meter(ui: &Ui, track: Rect, level: f32, marks: &[f32], fill: Color32) {
+    let x = |v: f32| egui::lerp(track.x_range(), (v.clamp(-1.0, 1.0) + 1.0) / 2.0);
+    let painter = ui.painter();
+    painter.rect_filled(track, 0, ink(ui).sunken);
+    let (zero, at) = (x(0.0), x(level));
+    let done = Rect::from_x_y_ranges(zero.min(at)..=zero.max(at), track.y_range());
+    if on_paper(ui) {
+        dossier::hatched_bar(ui, done, fill);
+    } else {
+        painter.rect_filled(done, 0, fill);
+    }
+    for m in marks {
+        painter.vline(
+            x(*m),
+            track.expand(1.0).y_range(),
+            egui::Stroke::new(1.0, ink(ui).text_muted),
+        );
+    }
+    painter.vline(
+        zero,
+        track.expand(4.0).y_range(),
+        egui::Stroke::new(1.0, ink(ui).text),
+    );
+}
+
+/// A small curve of `points`, from their lowest to their highest, with a dot on the last.
+fn curve(ui: &Ui, area: Rect, points: &[f64], line: Color32) {
+    if points.len() < 2 {
+        return;
+    }
+    let lo = points.iter().copied().fold(f64::INFINITY, f64::min);
+    let hi = points.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let area = area.shrink2(Vec2::new(2.0, 0.0));
+    let last = (points.len() - 1) as f32;
+    let dots: Vec<egui::Pos2> = points
+        .iter()
+        .enumerate()
+        .map(|(k, v)| {
+            // A figure that did not move draws flat, in the middle.
+            let up = if hi - lo > hi.abs().max(lo.abs()) * 1e-6 {
+                ((v - lo) / (hi - lo)) as f32
+            } else {
+                0.5
+            };
+            egui::pos2(
+                egui::lerp(area.x_range(), k as f32 / last),
+                egui::lerp(area.bottom()..=area.top(), up),
+            )
+        })
+        .collect();
+    let end = dots[dots.len() - 1];
+    let painter = ui.painter();
+    painter.add(egui::Shape::line(dots, egui::Stroke::new(1.5, line)));
+    painter.circle_filled(end, 2.0, line);
 }
 
 /// The value of an account row in `room`: typed on paper, a size smaller when it does not fit, and

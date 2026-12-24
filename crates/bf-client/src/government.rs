@@ -38,6 +38,8 @@ pub struct GovernmentView {
     /// `folder_delegation` is on: each lever shows whose it is, and the bank's autonomy keeps the
     /// rate from the government.
     pub folders: bool,
+    /// What the folders propose and did; filled with the rules, `None` with the switch off.
+    pub folder: Option<crate::folder_view::FolderView>,
     pub laws: Laws,
     /// Cash in the treasury (negative: bills nobody would lend for).
     pub treasury: f64,
@@ -258,6 +260,7 @@ pub fn read(
         budget: m.budget.clone(),
         money: m.money.clone(),
         folders: false,
+        folder: None,
         laws: m.laws.clone(),
         treasury: f(m.treasury),
         gdp_last_year: f(m.gdp_last_year),
@@ -319,6 +322,7 @@ mod tests {
             budget,
             money: Money::default(),
             folders: false,
+            folder: None,
             laws: Laws::default(),
             treasury: 0.0,
             gdp_last_year: 0.0,

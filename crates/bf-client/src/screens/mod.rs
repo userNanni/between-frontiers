@@ -9,6 +9,7 @@ pub mod demand;
 pub mod economy;
 pub mod embargo;
 pub mod fleet;
+pub mod folder_offer;
 pub mod forces;
 pub mod fronts;
 pub mod game;
@@ -60,11 +61,13 @@ pub mod tech_unlocks;
 pub mod tiles;
 pub mod top_bar;
 pub mod trade;
+pub mod trade_folder;
 pub mod treaty_table;
 pub mod war;
 pub mod war_economy;
 pub mod works;
 pub mod works_weights;
+pub mod year_chart;
 
 use egui::{Rect, Ui, UiBuilder};
 

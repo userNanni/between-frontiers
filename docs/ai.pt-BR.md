@@ -653,6 +653,8 @@ em `crates/bf-sim/src/pressure.rs`; valores em `data/diplomacy/relations.ron`, `
   único vendedor acima da metade do favorito na preferência do país (`TradeState::pref`). Sem as
   preferências (`trade_by_pair` desligada), vale só a dependência.
 - **Nada novo no save:** as tabelas e os embargos são a memória.
+- **O país do jogador** fica de fora, salvo com `folder_delegation`: aí a mesma conta move os pontos
+  dele enquanto a alavanca for da pasta do Comércio, e o embargo vira proposta (`delegation`).
 
 ### Medida de 101 anos
 

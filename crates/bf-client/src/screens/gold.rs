@@ -56,6 +56,7 @@ pub fn choice_key(c: GoldChoice) -> &'static str {
         GoldChoice::Market => "gold-choice-market",
         GoldChoice::Float => "gold-choice-float",
         GoldChoice::Control => "gold-choice-control",
+        GoldChoice::Devalue => "gold-choice-devalue",
     }
 }
 

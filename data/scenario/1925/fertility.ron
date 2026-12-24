@@ -1,0 +1,44 @@
+// Between Frontiers: children per woman in 1925 of the 34 countries whose fertility was already
+// falling (below 5.85) and is known from statistics. Based on free material from GAPMINDER.ORG,
+// CC BY 4.0: "Total fertility rate", version 15 (https://gapm.io/dtfr). Units of 1925 take the
+// mean of the modern countries they held, weighted by population. `checked`: who else gives the
+// number (HFD, the Human Fertility Database, CC BY 4.0; other, a second source not reproduced
+// here; none). Countries missing here start from the rule. See SOURCES.md.
+(
+    units: [
+        (tag: "ARG", tfr: "4.5", checked: "none"),
+        (tag: "AUS", tfr: "2.95", checked: "other"),
+        (tag: "AUT", tfr: "2.85", checked: "none"),
+        (tag: "BEL", tfr: "2.51", checked: "none"),
+        (tag: "BUL", tfr: "4.94", checked: "none"),
+        (tag: "CAN", tfr: "3.13", checked: "HFD"),
+        (tag: "CHE", tfr: "2.3", checked: "none"),
+        (tag: "CHL", tfr: "5.64", checked: "none"),
+        (tag: "CZE", tfr: "2.84", checked: "other"),
+        (tag: "DEN", tfr: "2.66", checked: "HFD"),
+        (tag: "ESP", tfr: "3.82", checked: "HFD"),
+        (tag: "EST", tfr: "2.52", checked: "none"),
+        (tag: "FIN", tfr: "3.17", checked: "other"),
+        (tag: "FRA", tfr: "2.39", checked: "other"),
+        (tag: "GBR", tfr: "2.2", checked: "other"),
+        (tag: "GER", tfr: "2.21", checked: "none"),
+        (tag: "GRE", tfr: "3.52", checked: "none"),
+        (tag: "HUN", tfr: "3.36", checked: "none"),
+        (tag: "ISL", tfr: "3.54", checked: "other"),
+        (tag: "ITA", tfr: "3.72", checked: "none"),
+        (tag: "JAP", tfr: "5.22", checked: "other"),
+        (tag: "LAT", tfr: "2.97", checked: "none"),
+        (tag: "LTU", tfr: "3.68", checked: "none"),
+        (tag: "LUX", tfr: "2.57", checked: "none"),
+        (tag: "NLD", tfr: "3.26", checked: "none"),
+        (tag: "NOR", tfr: "2.61", checked: "other"),
+        (tag: "NZL", tfr: "2.84", checked: "none"),
+        (tag: "POL", tfr: "4.74", checked: "none"),
+        (tag: "POR", tfr: "4.24", checked: "none"),
+        (tag: "ROM", tfr: "4.83", checked: "none"),
+        (tag: "SWE", tfr: "2.3", checked: "HFD"),
+        (tag: "URY", tfr: "3.4", checked: "none"),
+        (tag: "USA", tfr: "3.01", checked: "other"),
+        (tag: "VEN", tfr: "5.67", checked: "none"),
+    ],
+)

@@ -318,6 +318,10 @@
     // on births, not 0.57; the other 0.37 follows the custom of small families, which climbs over
     // a generation towards how far the state's language families have gone. Off: schooling alone.
     fertility_custom: false,
+    // NT1 (docs/fertility-schooling.pt-BR.md, section 6): in the 34 countries of
+    // `scenario/1925/fertility.ron`, whose fertility was already falling, the custom starts where
+    // their children per woman of 1925 put it. Needs `fertility_custom`. Off: at the schooling.
+    fertility_start_1925: false,
     // Crises and declaration (`docs/war.pt-BR.md`, "Crise e declaração"): a demand with a
     // deadline, the AI answering by the force against the share asked for, war on a refusal.
     // Needs `forces`. Off: no crisis opens.

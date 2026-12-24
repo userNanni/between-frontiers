@@ -19,6 +19,7 @@ use super::country_find::{self, FindUi};
 use super::gov_ui::{StepOut, StepTips, Typed, step_width, stepper_typed, typed_range};
 use super::government::TabContext;
 use super::map_pick::{self, CountryFor, Purpose, Request};
+use super::trade_folder;
 use crate::keys::{self, Tip};
 use crate::tariff_view::{Category, PartnerLine, TOP_PARTNERS, TariffView, good_rate};
 use crate::text::{country_name, money, money_short};
@@ -55,7 +56,7 @@ fn arg(s: String) -> Arg<'static> {
 }
 
 /// A rate, a fraction, as "26,0 %".
-fn rate(i18n: &I18n, r: Fixed) -> String {
+pub(super) fn rate(i18n: &I18n, r: Fixed) -> String {
     pct(i18n, r.to_f64_lossy() * 100.0, 1)
 }
 
@@ -82,7 +83,7 @@ fn rate_typed(i18n: &I18n, per_mille: i32) -> Typed {
     }
 }
 
-fn points(i18n: &I18n, per_mille: i32) -> String {
+pub(super) fn points(i18n: &I18n, per_mille: i32) -> String {
     if per_mille == 0 {
         return i18n.tr("tariff-points-none");
     }
@@ -170,7 +171,16 @@ fn money_col(ui: &Ui, i18n: &I18n, head: &str) -> f32 {
         + space::MD
 }
 
-fn good_cols(ui: &Ui, i18n: &I18n) -> GoodCols {
+/// Whose a good's rate is while the government fixes none: its folder's, or the rule's.
+fn rule_key(folders: bool) -> &'static str {
+    if folders {
+        "folder-goods-rule"
+    } else {
+        "lever-rule"
+    }
+}
+
+fn good_cols(ui: &Ui, i18n: &I18n, folders: bool) -> GoodCols {
     let small = |t: &str| text_w(ui, t, figure(ui, sans(size::BODY)));
     let imports = money_col(ui, i18n, "tariff-col-net-imports");
     let revenue = money_col(ui, i18n, "tariff-col-revenue");
@@ -186,7 +196,7 @@ fn good_cols(ui: &Ui, i18n: &I18n) -> GoodCols {
     // − and + are small buttons beside the value.
     let stepper = step_value + 2.0 * (control::HEIGHT_SM + space::XS) + 4.0;
     let seg = |t: String| text_w(ui, &t, sans_medium(size::LABEL)) + space::LG * 2.0;
-    let choice = seg(i18n.tr("lever-rule")) + seg(i18n.tr("lever-fixed")) + 12.0;
+    let choice = seg(i18n.tr(rule_key(folders))) + seg(i18n.tr("lever-fixed")) + 12.0;
     let used = revenue + imports + rate + stepper + choice + 5.0 * GAP;
     GoodCols {
         revenue,
@@ -214,7 +224,17 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     let mut out: Vec<GameCommand> = Vec::new();
     ui.spacing_mut().item_spacing = vec2(GAP, space::XS);
 
-    summary(ui, i18n, &v, &table);
+    // Who holds each lever here (`folder_delegation`).
+    let folder = cx.view.and_then(|g| g.folder.as_ref());
+    let folders = folder.is_some();
+    if let Some(f) = folder {
+        trade_folder::strip(ui, cx, &v, f, &mut table, &mut out);
+        bf_ui_kit::gap(ui, space::SM);
+    }
+    summary(ui, i18n, &v, &table, folders);
+    if folder.is_some() {
+        trade_folder::goods(ui, cx, &v, &mut table, &mut out);
+    }
     bf_ui_kit::gap(ui, space::SM);
     let tag = cx.tag.to_owned();
     let mut set = |table: &mut TariffTable, goods: Vec<u16>, per_mille: Option<u16>| {
@@ -230,10 +250,10 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             per_mille,
         });
     };
-    let cols = good_cols(ui, i18n);
+    let cols = good_cols(ui, i18n, folders);
     goods_header(ui, i18n, &cols);
     for c in &v.categories {
-        category(ui, cx, &v, c, &cols, &mut table, &mut set);
+        category(ui, cx, &v, c, &cols, folders, &mut table, &mut set);
     }
 
     bf_ui_kit::gap(ui, space::MD);
@@ -241,17 +261,24 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     out.append(&mut partner_out);
 
     if !out.is_empty() {
+        // A draft of an older tick is dropped before this one is kept.
+        let points = cx.drafts.points_taken;
         cx.drafts.touch(cx.snap.tick);
+        cx.drafts.points_taken = points;
         cx.drafts.tariffs = Some(table);
         cx.commands.extend(out);
     }
 }
 
 /// The head: the mean rate, the customs revenue and the trade law.
-fn summary(ui: &mut Ui, i18n: &I18n, v: &TariffView, table: &TariffTable) {
+fn summary(ui: &mut Ui, i18n: &I18n, v: &TariffView, table: &TariffTable, folders: bool) {
     let rule = format!(
         "{}\n\n{}",
-        i18n.tr("tariff-basis"),
+        i18n.tr(if folders {
+            "folder-goods-basis"
+        } else {
+            "tariff-basis"
+        }),
         i18n.tr("tariff-imports-only")
     );
     bf_ui_kit::small(ui, &i18n.tr("tariff-line")).on_hover_text(bf_ui_kit::tooltip_text(&rule));
@@ -389,6 +416,7 @@ fn category(
     v: &TariffView,
     c: &Category,
     cols: &GoodCols,
+    folders: bool,
     table: &mut TariffTable,
     set: &mut impl FnMut(&mut TariffTable, Vec<u16>, Option<u16>),
 ) {
@@ -521,10 +549,14 @@ fn category(
             set(table, goods.clone(), Some(group));
         }
         let any_fixed = goods.iter().any(|&g| table.good(usize::from(g)).is_some());
-        let back = Button::ghost(&i18n.tr("tariff-back-to-rule"))
-            .size(ButtonSize::Small)
-            .enabled(any_fixed)
-            .show(ui);
+        let back = Button::ghost(&i18n.tr(if folders {
+            "folder-give-back"
+        } else {
+            "tariff-back-to-rule"
+        }))
+        .size(ButtonSize::Small)
+        .enabled(any_fixed)
+        .show(ui);
         let typed =
             any_fixed && keys::item(ui, 'G', "gov.tariff.group.rule".into(), "r", back.rect);
         if back.clicked() || typed {
@@ -548,7 +580,7 @@ fn category(
             let mut fixed = now.is_some();
             cell(ui, cols.choice, false, |ui| {
                 let options = [
-                    (false, i18n.tr("lever-rule")),
+                    (false, i18n.tr(rule_key(folders))),
                     (true, i18n.tr("lever-fixed")),
                 ];
                 let tips = [
@@ -656,6 +688,9 @@ fn partners(
     let i18n = cx.i18n;
     let mut out = Vec::new();
     bf_ui_kit::heading(ui, &i18n.tr("tariff-partners"));
+    if let Some(f) = cx.view.and_then(|g| g.folder.as_ref()) {
+        trade_folder::partners(ui, cx, f, table, &mut out);
+    }
     bf_ui_kit::small(
         ui,
         &i18n.tr_args(
@@ -785,6 +820,7 @@ fn partners(
                         if !cx.tariffs.picked.contains(&p.tag) {
                             cx.tariffs.picked.push(p.tag.clone());
                         }
+                        cx.drafts.points_taken = Some(true);
                         out.push(GameCommand::SetPartnerTariff {
                             tag: cx.tag.to_owned(),
                             partner: p.tag.clone(),
@@ -843,6 +879,7 @@ fn partners(
                     if let Ok(pi) = u16::try_from(p.country) {
                         table.set_partner(pi, Some(to));
                     }
+                    cx.drafts.points_taken = Some(true);
                     out.push(GameCommand::SetPartnerTariff {
                         tag: cx.tag.to_owned(),
                         partner: p.tag.clone(),

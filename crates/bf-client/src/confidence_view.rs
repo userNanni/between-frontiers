@@ -2,6 +2,7 @@
 //! of its series (C1, `econ::confidence_series`), read for the money tab.
 
 use bf_sim::econ::confidence::ConfidenceRule;
+use bf_sim::econ::confidence_series::{ConfidenceSeries, Reading};
 use bf_sim::game::GameWorld;
 use laplace_schelling::Fixed;
 
@@ -55,7 +56,15 @@ pub struct ConfidenceView {
     pub foreign_absorb: f64,
     pub precaution: f64,
     pub deposit_loss: f64,
+    /// The last monthly reading.
     pub reading: Option<ReadingView>,
+    /// The readings kept, up to two years of months, the last one included.
+    pub months: Vec<ReadingView>,
+    /// The closed years, each with the reading of the January that closed it.
+    pub years: Vec<ReadingView>,
+    /// The level (`ConfidenceRule::run_at`) at and below which the banks fail and, for the
+    /// households, a run opens: the panic.
+    pub panic_at: i32,
     /// `Switches::confidence_deadband`: the band, per mille; a loss up to it is the cycle's
     /// noise and only the excess counts. `None` off.
     pub deadband: Option<i32>,
@@ -75,32 +84,10 @@ impl ConfidenceView {
 
 /// The view of country `ci`; `None` with the switch off (no rule or an empty state).
 pub fn read(world: &GameWorld, ci: usize, rule: Option<&ConfidenceRule>) -> Option<ConfidenceView> {
-    rule?;
+    let rule = rule?;
     let c = world.confidence.markets.get(ci)?;
     let e = &c.effects;
-    let reading = world
-        .confidence_series
-        .months
-        .iter()
-        .filter(|m| usize::from(m.market) == ci)
-        .max_by_key(|m| (m.year, m.month))
-        .map(|m| {
-            let r = &m.reading;
-            ReadingView {
-                year: m.year,
-                month: m.month,
-                profit: f(r.profit),
-                losing_levels: r.losing_levels,
-                credit: f(r.credit),
-                pool: f(r.pool),
-                bond_rate: f(r.bond_rate),
-                policy_rate: f(r.policy_rate),
-                utilization: f(r.utilization),
-                price_level: f(r.price_level),
-                unemployment: f(r.unemployment),
-                reserves: f(r.reserves),
-            }
-        });
+    let (months, years) = kept(&world.confidence_series, ci);
     Some(ConfidenceView {
         levels: [c.investor, c.bank, c.household],
         fragility: c.fragility,
@@ -118,10 +105,49 @@ pub fn read(world: &GameWorld, ci: usize, rule: Option<&ConfidenceRule>) -> Opti
         foreign_absorb: f(e.foreign_absorb),
         precaution: f(e.precaution),
         deposit_loss: f(e.deposit_loss),
-        reading,
+        reading: months.last().cloned(),
+        months,
+        years,
+        panic_at: rule.run_at,
         deadband: None,
         pull: false,
     })
+}
+
+/// The months and the closed years the series keeps of market `ci`, each in order.
+fn kept(series: &ConfidenceSeries, ci: usize) -> (Vec<ReadingView>, Vec<ReadingView>) {
+    let mut months: Vec<ReadingView> = series
+        .months
+        .iter()
+        .filter(|m| usize::from(m.market) == ci)
+        .map(|m| reading_view(m.year, m.month, &m.reading))
+        .collect();
+    months.sort_by_key(|m| (m.year, m.month));
+    let mut years: Vec<ReadingView> = series
+        .years
+        .iter()
+        .filter(|y| usize::from(y.market) == ci)
+        .map(|y| reading_view(y.year, 12, &y.reading))
+        .collect();
+    years.sort_by_key(|y| y.year);
+    (months, years)
+}
+
+fn reading_view(year: i32, month: u8, r: &Reading) -> ReadingView {
+    ReadingView {
+        year,
+        month,
+        profit: f(r.profit),
+        losing_levels: r.losing_levels,
+        credit: f(r.credit),
+        pool: f(r.pool),
+        bond_rate: f(r.bond_rate),
+        policy_rate: f(r.policy_rate),
+        utilization: f(r.utilization),
+        price_level: f(r.price_level),
+        unemployment: f(r.unemployment),
+        reserves: f(r.reserves),
+    }
 }
 
 #[cfg(test)]
@@ -147,6 +173,9 @@ mod tests {
             precaution: 0.0,
             deposit_loss: 0.0,
             reading: None,
+            months: Vec::new(),
+            years: Vec::new(),
+            panic_at: -600,
             deadband,
             pull: false,
         }
@@ -158,5 +187,33 @@ mod tests {
         assert_eq!(view([80, 30, -20], Some(50)).counted(), Some([30, 0, -20]));
         assert_eq!(view([50, 51, 0], Some(50)).counted(), Some([0, 1, 0]));
         assert_eq!(view([80, 30, -20], None).counted(), None);
+    }
+
+    /// The months and the years of one market only, in order, whatever the series' order.
+    #[test]
+    fn the_readings_kept_are_the_markets_own_in_order() {
+        use bf_sim::econ::confidence_series::{ConfidenceMonth, ConfidenceYear};
+        let mut series = ConfidenceSeries::default();
+        for (year, month, market) in [(1926, 1, 0), (1925, 12, 1), (1925, 12, 0), (1925, 11, 0)] {
+            series.months.push(ConfidenceMonth {
+                year,
+                month,
+                market,
+                ..Default::default()
+            });
+        }
+        for (year, market) in [(1926, 0), (1925, 0), (1925, 1)] {
+            series.years.push(ConfidenceYear {
+                year,
+                market,
+                ..Default::default()
+            });
+        }
+        let (months, years) = kept(&series, 0);
+        let at: Vec<_> = months.iter().map(|m| (m.year, m.month)).collect();
+        assert_eq!(at, [(1925, 11), (1925, 12), (1926, 1)]);
+        let at: Vec<_> = years.iter().map(|y| y.year).collect();
+        assert_eq!(at, [1925, 1926]);
+        assert!(kept(&series, 2).0.is_empty());
     }
 }

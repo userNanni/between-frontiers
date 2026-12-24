@@ -318,6 +318,17 @@ fn buildings(
             &[("levels", Arg::String(levels_text(i18n, state, building)))],
         ),
     );
+    // What the "+85" beside a number of levels is.
+    let works: i64 = v.kinds.iter().map(|k| k.building).sum();
+    if works > 0 {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "economy-building-note",
+                &[("n", Arg::String(i18n.int(works)))],
+            ),
+        );
+    }
     bf_ui_kit::gap(ui, space::SM);
 
     // Search by name and the place: the kinds over the states they keep.

@@ -56,6 +56,16 @@ fn letter(lever: Lever) -> (char, &'static str) {
         Lever::Issuance => ('I', "issue"),
         Lever::GoldPosture => ('O', "posture"),
         Lever::CapitalControls => ('K', "controls"),
+        Lever::GoodsTariffs => ('B', "goods"),
+        Lever::PartnerTariffs => ('O', "partners"),
+    }
+}
+
+/// The name of the folder that holds `lever`.
+fn folder_of(lever: Lever) -> &'static str {
+    match lever {
+        Lever::GoodsTariffs | Lever::PartnerTariffs => "folder-trade",
+        _ => "folder-money",
     }
 }
 
@@ -73,7 +83,7 @@ pub fn head(
     ui.horizontal(|ui| {
         let (seal, tone) = match holder {
             Holder::Player => ("folder-seal-yours", Tone::Accent),
-            Holder::Folder => ("folder-seal-money", Tone::Neutral),
+            Holder::Folder => (folder_of(lever), Tone::Neutral),
             Holder::Bank => ("folder-seal-bank", Tone::Neutral),
         };
         bf_ui_kit::badge(ui, &i18n.tr(seal), tone);
@@ -146,6 +156,7 @@ fn holder(cx: &TabContext<'_>, v: &GovernmentView, lever: Lever) -> Option<Holde
             let c = v.gold.as_ref()?.capital.as_ref()?;
             cx.drafts.controls.unwrap_or(c.chosen).is_some()
         }
+        Lever::GoodsTariffs | Lever::PartnerTariffs => return None,
     };
     Some(if own { Holder::Player } else { Holder::Folder })
 }
@@ -206,6 +217,8 @@ pub fn take(cx: &mut TabContext<'_>, v: &GovernmentView, lever: Lever) {
             cx.drafts.controls = Some(Some(on));
             GameCommand::SetCapitalControls { tag, on }
         }
+        // The trade tab's (`trade_folder`).
+        Lever::GoodsTariffs | Lever::PartnerTariffs => return,
     };
     cx.commands.push(command);
 }
@@ -222,6 +235,8 @@ pub fn give_back(cx: &mut TabContext<'_>, lever: Lever) {
             cx.drafts.controls = Some(None);
             cx.drafts.controls_confirm = false;
         }
+        // The trade tab's (`trade_folder`).
+        Lever::GoodsTariffs | Lever::PartnerTariffs => return,
     }
     cx.commands.push(GameCommand::ReturnLever {
         tag: cx.tag.to_owned(),
@@ -264,18 +279,33 @@ pub fn strip(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
             .collect()
     };
     let (own, delegated) = (of(cx, Holder::Player), of(cx, Holder::Folder));
-    bf_ui_kit::heading(ui, &i18n.tr("folder-money"));
+    match strip_of(ui, i18n, "folder-money", own.len(), delegated.len()) {
+        Some(Act::GiveBack) => own.iter().for_each(|l| give_back(cx, *l)),
+        Some(Act::Take) => delegated.iter().for_each(|l| take(cx, v, *l)),
+        None => {}
+    }
+    // The rate is on the tab and out of the count above.
+    if holder(cx, v, Lever::PolicyRate) == Some(Holder::Bank) {
+        bf_ui_kit::small(ui, &i18n.tr("folder-count-bank"));
+    }
+}
+
+/// The strip of the folder named `name`, with `own` levers the player's and `delegated` its own;
+/// what was asked of all of them.
+pub fn strip_of(ui: &mut Ui, i18n: &I18n, name: &str, own: usize, delegated: usize) -> Option<Act> {
+    let mut asked = None;
+    bf_ui_kit::heading(ui, &i18n.tr(name));
     ui.horizontal(|ui| {
-        let line = if own.is_empty() {
+        let line = if own == 0 {
             i18n.tr("folder-all-delegated")
-        } else if delegated.is_empty() {
+        } else if delegated == 0 {
             i18n.tr("folder-all-yours")
         } else {
             i18n.tr_args(
                 "folder-yours-count",
                 &[
-                    ("n", Arg::Num(own.len() as f64)),
-                    ("total", Arg::Num((own.len() + delegated.len()) as f64)),
+                    ("n", Arg::Num(own as f64)),
+                    ("total", Arg::Num((own + delegated) as f64)),
                 ],
             )
         };
@@ -285,35 +315,32 @@ pub fn strip(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
                 .color(bf_ui_kit::ink(ui).text),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if !own.is_empty() {
+            if own > 0 {
                 let b = Button::secondary(&i18n.tr("folder-give-back-all"))
                     .size(ButtonSize::Small)
                     .show(ui);
                 if b.clicked() || keys::item(ui, 'Z', "gov.folder.back".into(), "back", b.rect) {
-                    for l in &own {
-                        give_back(cx, *l);
-                    }
+                    asked = Some(Act::GiveBack);
                 }
             }
-            if !delegated.is_empty() {
+            if delegated > 0 {
                 let b = Button::secondary(&i18n.tr("folder-take-all"))
                     .size(ButtonSize::Small)
                     .show(ui);
                 if b.clicked() || keys::item(ui, 'Z', "gov.folder.take".into(), "take", b.rect) {
-                    for l in &delegated {
-                        take(cx, v, *l);
-                    }
+                    asked = Some(Act::Take);
                 }
             }
         });
     });
     // Nothing is left with the folder once every lever is the player's.
-    let directive = if delegated.is_empty() {
+    let directive = if delegated == 0 {
         "folder-directive-all-yours"
     } else {
         "folder-directive"
     };
     bf_ui_kit::small(ui, &i18n.tr(directive));
+    asked
 }
 
 /// Who the central bank answers to, and its rate.

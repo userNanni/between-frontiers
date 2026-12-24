@@ -94,6 +94,8 @@ pub struct Drafts {
     pub works_order: Option<Option<Vec<bf_sim::econ::levers::WorkKey>>>,
     /// The player's tariff table as set this tick.
     pub tariffs: Option<bf_sim::econ::customs::TariffTable>,
+    /// Whether the points by partner are the player's, as set this tick.
+    pub points_taken: Option<bool>,
     /// The posture on gold and the capital controls as set this tick.
     pub posture: Option<bf_sim::econ::gold::Posture>,
     /// (`Some(None)`: back to the folder).

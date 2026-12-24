@@ -341,6 +341,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A escola que as mães ganham desde o início pesa 0,20 nos nascimentos, e não 0,57; os outros 0,37 seguem o costume da família pequena, que parte da escola do início e sobe, em uma geração, até o quanto os povos das mesmas famílias de línguas já andaram na transição. Desligada, só a escola pesa.",
     ),
     (
+        "fertility_start_1925",
+        "Em 34 países onde a natalidade já caía, o costume da família pequena parte dos filhos por mulher de 1925, tirados de estatística, e não da escola das mães; depois do primeiro mês nada mais lê esse número. Precisa da chave `fertility_custom`. Desligada, o costume parte da escola em todos.",
+    ),
+    (
         "fiscal_capacity",
         "Um Estado com menos servidores do que precisa arrecada menos imposto.",
     ),
@@ -382,7 +386,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "folder_delegation",
-        "Cada alavanca do seu país é sua, da pasta do governo ou de quem a lei manda. Por ora vale para a pasta da Moeda: o banco central autônomo decide os juros, e a taxa que o governo tinha escolhido fica guardada. Desligada, a taxa do governo vale com qualquer banco.",
+        "Cada alavanca do seu país é sua, da pasta do governo ou de quem a lei manda. Por ora vale para as pastas da Moeda e do Comércio: o banco central autônomo decide os juros, e a taxa que o governo tinha escolhido fica guardada; a pasta do Comércio muda os pontos por parceiro como a IA faria, e embargo e desvalorização chegam como proposta para você assinar. Desligada, a taxa do governo vale com qualquer banco.",
     ),
     (
         "force_aging",
