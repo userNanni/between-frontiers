@@ -70,6 +70,9 @@ pub struct GameData {
     pub shadow: Option<crate::shadow::ShadowRules>,
     /// The territorial claims (`data/diplomacy/claims.ron`), read with `Switches::relations`.
     pub claims: Option<crate::relations::ClaimsFile>,
+    /// The land for sale and its price (`data/diplomacy/land_sales.ron`), read with
+    /// `Switches::land_price`.
+    pub land_sales: Option<crate::treaty::LandSalesFile>,
     /// What the border operations read (map, communities, catalogue, the 1925 subjects).
     pub border_rules: Arc<crate::borders::BorderRules>,
     /// Who did not recognise whom on the start date, when `recognition.ron` exists.
@@ -1083,8 +1086,14 @@ impl GameData {
                 || switches.ai_fronts
                 || switches.casus_belli
                 || switches.claim_fades
+                || switches.land_not_for_sale
             {
                 optional(&data.join("diplomacy/claims.ron"))?
+            } else {
+                None
+            },
+            land_sales: if switches.land_price {
+                optional(&data.join("diplomacy/land_sales.ron"))?
             } else {
                 None
             },
@@ -1443,6 +1452,7 @@ impl GameData {
                         && switches.war
                         && switches.negotiation
                         && switches.ai_peace,
+                    rest_as_debt: switches.demand_rest_as_debt,
                 })
             });
         let fight = war.as_ref().filter(|_| switches.war).map(|_| {
@@ -1763,6 +1773,29 @@ impl GameData {
                         // The clauses that need the war count with it (`ClauseCatalogue::war_live`).
                         clauses: self.clauses.clone().map(|mut c| {
                             c.war_live = switches.war;
+                            c.within_cash = switches.payment_within_cash;
+                            // RV3: the claims the AI does not renounce at the table in peace.
+                            c.land_lock =
+                                switches.land_not_for_sale.then(|| crate::treaty::LandLock {
+                                    claims: self
+                                        .claims
+                                        .iter()
+                                        .flat_map(|f| &f.claims)
+                                        .map(|c| (c.claimant.clone(), c.holder.clone(), c.until))
+                                        .collect(),
+                                    sale: self.land_sales.clone().map(|rule| {
+                                        crate::treaty::LandSale {
+                                            rule,
+                                            ids: Arc::new(self.border_rules.state_ids.clone()),
+                                            goods: Arc::clone(&self.catalogue),
+                                            claims: self
+                                                .claims
+                                                .as_ref()
+                                                .map(|f| f.claims.clone())
+                                                .unwrap_or_default(),
+                                        }
+                                    }),
+                                });
                             Arc::new(c)
                         }),
                     })
@@ -2192,6 +2225,7 @@ impl GameData {
                 state_ids: self.border_rules.state_ids.clone(),
                 neighbours: Arc::new(self.border_rules.neighbours.clone()),
                 ai_declares: false,
+                rest_as_debt: false,
             },
             military: Arc::new(war.military.clone()),
             cat: Arc::clone(&self.catalogue),
@@ -2622,6 +2656,7 @@ impl GameData {
                 state_deficit: self.switches.seed_state_budget,
                 farm_seed: self.switches.farm_productivity_seed || self.switches.farm_by_land,
                 farm_by_land: self.switches.farm_by_land,
+                first_levels_by_remainder: self.switches.first_levels_by_remainder,
                 us_tractors: self.switches.tractor_pace_by_gain,
                 full_jobs: self.switches.jobs_beyond_town_room,
                 state_split,

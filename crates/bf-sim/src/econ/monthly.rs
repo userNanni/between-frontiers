@@ -110,6 +110,9 @@ pub struct Labour {
     /// NLD4 (`game::Switches::colony_migration_distance`): a move between the metropole and a
     /// colony weighs the distance between them (`econ::migration::plan`).
     pub colony_distance: bool,
+    /// MC1 (`game::Switches::colony_one_road`): nobody crosses between the metropole and a
+    /// colony by the internal migration (`econ::migration::plan`).
+    pub colony_one_road: bool,
     /// D1 (`game::Switches::demob_follows_war`): with forces, the soldier pop takes the whole
     /// gap to the forces' men in the month (the reservists leave their trades in the month of
     /// the call-up and go back to them as each installment comes home), not a tenth of it.
@@ -524,7 +527,13 @@ impl System<GameWorld> for Labour {
                 .map(|r| super::scarcity::vacancy(&self.cat, r))
                 .collect()
         });
-        let moves = super::migration::plan(&self.cat, &world.econ, territories, vacancy.as_deref());
+        let moves = super::migration::plan(
+            &self.cat,
+            &world.econ,
+            territories,
+            vacancy.as_deref(),
+            self.colony_one_road,
+        );
         let savings = self
             .savings_follow
             .then(|| super::migration::carry_savings(&world.econ, &moves));

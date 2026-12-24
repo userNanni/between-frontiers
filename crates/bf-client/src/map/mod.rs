@@ -3,6 +3,7 @@
 
 pub mod cities;
 pub mod city;
+pub mod forest;
 pub mod gpu;
 pub mod ground;
 pub mod landmark;
@@ -56,6 +57,8 @@ pub struct MapData {
     pub relief: Relief,
     /// The look of the land up close.
     pub ground: ground::Ground,
+    /// Where the woods stand; without them the ground only turns greener.
+    pub forest: Option<forest::Forest>,
     /// The borders as vectors, for the click; without them it reads `ids`.
     pub vector: Option<vector::VectorMap>,
 }
@@ -171,6 +174,7 @@ impl MapData {
             labels,
             relief,
             ground,
+            forest: None,
             vector: None,
         }
     }

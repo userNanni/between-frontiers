@@ -397,6 +397,47 @@ pub struct ClauseCatalogue {
     /// on the table. Set with the rules, not read from the file.
     #[serde(skip)]
     pub war_live: bool,
+    /// RV3, `Switches::land_not_for_sale`: what the AI does not give in peace
+    /// ([`crate::treaty_table::locked`]). `None` off. Set with the rules, not read from the file.
+    #[serde(skip)]
+    pub land_lock: Option<LandLock>,
+    /// PG1, `Switches::payment_within_cash`: what a payment at sight may reach
+    /// ([`crate::treaty_table::unpaid`]). Set with the rules, not read from the file.
+    #[serde(skip)]
+    pub within_cash: bool,
+}
+
+/// The claims the lock on land reads: (claimant, holder, last year; `None`: no end).
+#[derive(Clone, Debug, Default)]
+pub struct LandLock {
+    pub claims: Vec<(Tag, Tag, Option<i32>)>,
+    /// RV3, step 2 (`Switches::land_price`): the land that has a price. `None` off.
+    pub sale: Option<LandSale>,
+}
+
+/// `data/diplomacy/land_sales.ron`: the land the AI sells and buys in peace, and its price.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LandSalesFile {
+    /// The price, in years of the land's value added.
+    pub years: u16,
+    /// State keys for sale besides the colonies.
+    pub also: Vec<String>,
+    /// State keys never for sale.
+    pub never: Vec<String>,
+    /// RV3c: the historical offers the AI repeats.
+    #[serde(default)]
+    pub cases: Vec<crate::land_offers::LandCase>,
+}
+
+/// [`LandSalesFile`] with what the price is read with.
+#[derive(Clone, Debug, Default)]
+pub struct LandSale {
+    pub rule: LandSalesFile,
+    /// The map's state ids by key.
+    pub ids: std::sync::Arc<BTreeMap<String, u16>>,
+    pub goods: std::sync::Arc<crate::econ::catalogue::Catalogue>,
+    /// RV3c: the claims (`claims.ron`), with their states and dates.
+    pub claims: Vec<crate::relations::Claim>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -851,7 +892,7 @@ pub fn present_value(annuity: Fixed, rate: Fixed, years: u16) -> Fixed {
     total
 }
 
-fn side_members<'a>(side: &'a Side, p: &'a Proposal) -> Vec<&'a str> {
+pub(crate) fn side_members<'a>(side: &'a Side, p: &'a Proposal) -> Vec<&'a str> {
     match side {
         Side::Senior => p.side_a.iter().map(String::as_str).collect(),
         Side::Junior => p.side_b.iter().map(String::as_str).collect(),

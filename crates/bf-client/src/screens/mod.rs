@@ -172,7 +172,7 @@ pub fn window_frame(
 ) -> (Rect, bool) {
     let rect = place.rect(default, screen, min);
     crate::keys::cover(ui, rect);
-    frame(ui, rect, key);
+    sheet(ui, rect, key);
     let moved = window_hold(ui, key, rect, rect.min, place);
     (rect, moved)
 }
@@ -279,6 +279,12 @@ pub fn window_grip_in(
 /// screen readers) know which elements it holds. `name` is stable, not shown.
 pub fn frame(ui: &mut Ui, rect: Rect, name: &str) {
     bf_ui_kit::paint_overlay(ui, rect);
+    mark_frame(ui, rect, name);
+}
+
+/// [`frame`] of a window: a sheet on its card.
+pub fn sheet(ui: &mut Ui, rect: Rect, name: &str) {
+    bf_ui_kit::paint_sheet(ui, rect);
     mark_frame(ui, rect, name);
 }
 

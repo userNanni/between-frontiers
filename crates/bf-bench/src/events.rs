@@ -18,8 +18,9 @@
 //!     office's start, with the Wikidata item as source; the day each character appeared and died
 //!     goes to `unreferenced`.
 //! - **`unreferenced`**: what happened in the run with no reference line: the crises, the wars
-//!   (by agreement and colonial) and the law changes the reference does not list. A crisis or a
-//!   war has no reference date with a page source yet (HR12): nothing there is scored.
+//!   (by agreement and colonial), the governments a war brought down and the law changes the
+//!   reference does not list. A crisis or a war has no reference date with a page source yet
+//!   (HR12): nothing there is scored.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -90,6 +91,8 @@ pub struct EventsFile {
 pub struct Events {
     crises: BTreeSet<u32>,
     wars: BTreeSet<u32>,
+    /// The countries whose government fell in the war they are in.
+    fallen: BTreeSet<u16>,
     colonial: BTreeSet<u32>,
     /// The heirs of the reference's secessions, their first reference line.
     heirs: BTreeMap<String, (String, String)>,
@@ -166,6 +169,7 @@ impl Events {
         Self {
             crises: BTreeSet::new(),
             wars: BTreeSet::new(),
+            fallen: BTreeSet::new(),
             colonial: BTreeSet::new(),
             heirs,
             held,
@@ -212,6 +216,24 @@ impl Events {
                 });
             }
         }
+        let fallen: BTreeSet<u16> = w
+            .war
+            .fighting
+            .support
+            .iter()
+            .filter(|s| s.fallen.is_some())
+            .map(|s| s.country)
+            .collect();
+        for &m in fallen.difference(&self.fallen) {
+            let country = tag(w, m);
+            self.unreferenced.push(Unreferenced {
+                id: format!("{country}-war-fall-{}", date.year),
+                country: country.clone(),
+                question: format!("Governo cai na guerra: {country}"),
+                simulated_date: iso(date),
+            });
+        }
+        self.fallen = fallen;
         for k in &w.war.colonial {
             if self.colonial.insert(k.war) {
                 let (owner, colony) = (tag(w, k.owner), tag(w, k.colony));

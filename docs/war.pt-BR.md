@@ -1694,7 +1694,7 @@ nas semanas de treino do seu tipo. Com a chave (e a qualidade), `war::training`:
 Valores de desenho, sem fonte: o orçamento de referência e o ritmo linear até ele. A guerra não
 ensina: a experiência de combate segue na doutrina (`war::doctrine`).
 
-**Os exércitos que o `forces.ron` deixa de fora (atrás de `forces_1925_minor`, desligada).**
+**Os exércitos que o `forces.ron` deixa de fora (atrás de `forces_1925_minor`, desligada; ligada no perfil rd1).**
 - O `forces.ron` cobre 44 dos 83 países. O *Armaments Year-Book* de 1924 não traz nenhum dos de fora
   (Bolívia, Colômbia, Costa Rica, Cuba, República Dominicana, Equador, Abissínia, Guatemala,
   Honduras, Libéria, Nepal, Nicarágua, Peru, Paraguai, El Salvador, Venezuela, Afeganistão,
@@ -2854,6 +2854,33 @@ foi escrito antes de rodar. Fora do acaso é |t| > 2,8 com 5 pares e |t| > 4,3 c
   1,9 a 6,1 % do PIB. Acontece também sem a chave, e mais forte.
 - **Bolívia e Libéria, sem explicação:** em 2025, com a chave, a Bolívia termina com 2,8 milhões de pessoas a mais
   (+12 %) e a Libéria com 2,3 milhões a mais (+39 %), na média de 3 pares.
+
+### O passo da paz com a distância e a tensão (PB1)
+
+**Medidas com o defeito do fundo, corrigido no PR #737.** Acima da meta, a GV4 (`peace_budget_gap`) não deixava o
+orçamento cair e contava a queda como gasto novo do fundo, pago por sobretaxa. A medida será refeita com a correção.
+
+**A medida** (2026-12-23): perfil rd1, 5 pares de 60 anos, critério escrito antes. A `junta` liga `peace_budget_pace`,
+`peace_budget_gap`, `history_agendas`, `agenda_tension` e `ai_land_demands`. **Reprovou pela população**, e
+`peace_budget_pace` segue desligada.
+
+| mundo em 1984, contra o rd1 | só a tensão | `junta` | tensão com peso 2000 |
+|---|---:|---:|---:|
+| população | −0,04 % (t −0,7) | **−1,22 % (t −21,8)** | **−1,28 % (t −29,8)** |
+| PIB | −0,14 % (t −1,2) | +7,3 % (t +36,7) | +7,0 % (t +26,9) |
+| alfabetizados | +0,03 % (t +0,5) | +3,3 % (t +41,2) | +3,3 % (t +57,8) |
+| expectativa de vida | +0,07 % (t +0,9) | +3,0 % (t +37,9) | +2,9 % (t +30,8) |
+| dívida (pontos do PIB) | +0,4 (t +4,9) | −8,2 (t −35,8) | −7,9 (t −33,9) |
+
+- **De onde vinham o PIB e a dívida** (duas sementes, 1984): os impostos subiam 3,7 a 3,9 pontos do PIB e os bens
+  militares só 0,5 a 0,6. O resto comprava bens civis e reduzia a dívida. Na França, o fundo cobrava 13 % do PIB
+  para um orçamento militar de 1,7 a 1,9 %. Em 1,6 mil dos 2,2 mil planos com fundo, ele era maior que o orçamento
+  militar inteiro.
+- **A queda da população é de nascimentos** (duas sementes, acumulado até 1984): 163 a 174 milhões de nascimentos a
+  menos e 101 a 113 milhões de mortes a menos. Que a causa seja a renda e a alfabetização maiores é hipótese.
+- **O que se esperava e não veio:** a população devia cair cerca de 0,16 %, como com o passo da paz sozinho, e a Alemanha
+  devia se armar mais nos anos 1930. Em 1938 ela gasta 0,88 % do PIB com a `junta` e 1,13 % no rd1. Só o
+  Japão se arma: 8,8 % contra 1,9 %.
 
 ### O teto do depósito (D2, chave `depot_cap`, desligada)
 

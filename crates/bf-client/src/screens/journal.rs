@@ -143,6 +143,8 @@ pub struct Response {
     pub gold: Option<Option<bf_sim::econ::gold::GoldChoice>>,
     /// The proposal on the negotiation table, to weigh (`None` off the table).
     pub treaty_draft: Option<(String, bf_sim::treaty::Proposal)>,
+    /// Show this state (index into the map's states) on the map: the window closes.
+    pub goto_state: Option<usize>,
 }
 
 /// What the journal shows of the negotiation table.
@@ -1961,9 +1963,8 @@ fn entry_detail(
 ) {
     ui.spacing_mut().item_spacing.y = space::XS;
     let is_pinned = pinned.contains(&e.id);
-    ui.horizontal(|ui| {
-        bf_ui_kit::heading(ui, &text(i18n, world, &e.title));
-    });
+    // A long title wraps: in a row of its own it would push the page past its edge.
+    bf_ui_kit::heading(ui, &text(i18n, world, &e.title));
     ui.horizontal(|ui| {
         let unpin = i18n.tr("journal-unpin");
         let pin_label = i18n.tr("journal-pin");

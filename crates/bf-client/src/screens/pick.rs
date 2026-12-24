@@ -95,6 +95,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
     }) else {
         let msg = shared.load_error.clone().unwrap_or_default();
         region(ui, rect.shrink(48.0), |ui| {
+            bf_ui_kit::surface::set_night(ui);
             bf_ui_kit::title(ui, &shared.tr("pick-title"));
             bf_ui_kit::error_text(ui, &msg);
             if Button::secondary(&shared.tr("pick-back"))

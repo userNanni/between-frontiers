@@ -400,7 +400,7 @@ impl App {
         painter.galley(
             r.center() - galley.size() / 2.0,
             galley,
-            egui::Color32::WHITE,
+            bf_ui_kit::tokens::color::TEXT,
         );
     }
 }
@@ -462,6 +462,17 @@ fn load_world(paths: &Paths) -> Result<Loaded, String> {
     let relief = crate::map::Relief::load(&map_dir.join("relief.png"))
         .unwrap_or_else(crate::map::Relief::flat);
     let mut map = MapData::build(&world, w, h, ids, relief);
+    match crate::map::forest::Forest::load(
+        &map_dir.join("forest.png"),
+        &world,
+        w,
+        h,
+        &map.ids,
+        &map.state_of,
+    ) {
+        Ok(f) => map.forest = Some(f),
+        Err(e) => log(&format!("forest.png: {e}; the map goes without woods")),
+    }
     let mesh = match load_vector(&map_dir.join("provinces.arcs"), &map) {
         Ok((v, mut mesh)) => {
             map.vector = Some(v);

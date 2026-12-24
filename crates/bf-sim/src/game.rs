@@ -2357,6 +2357,26 @@ pub struct Switches {
     /// with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     /// part vanishes that month.
     pub claim_fades: bool,
+    /// RV3, step 1 (`treaty_table::locked`, docs/treaties.pt-BR.md, "A terra na mesa"), with
+    /// `negotiation`: in peace the AI signs no treaty that gives away its land or renounces its
+    /// claim, whatever it is paid. Off: the account values both at nothing, and any payment buys
+    /// them.
+    pub land_not_for_sale: bool,
+    /// PG1, a payment at sight within the cash (`treaty_table::unpaid`, docs/treaties.pt-BR.md, "À
+    /// vista até onde o caixa vai"), with `negotiation`: a treaty signed at the table moves at most the
+    /// payer's cash plus a year of the deficit the budget rule allows it (5 % of GDP, falling to
+    /// nothing at a debt of 150 % of GDP); between countries at war with each other there is no limit
+    /// (PG1a). Off: the whole amount leaves the treasury, whatever is in it.
+    pub payment_within_cash: bool,
+    /// PG1b (docs/treaties.pt-BR.md, "Exigência de crise"), with `crisis`: a payment demanded in a
+    /// crisis and accepted goes at sight up to the target's cash plus the year's deficit of PG1, and
+    /// the rest becomes a debt to the demander of twenty years at 5 %. Off: the whole amount leaves
+    /// the treasury, whatever is in it.
+    pub demand_rest_as_debt: bool,
+    /// RV3, step 2 (`treaty_table::land_worth`, `data/diplomacy/land_sales.ron`), with
+    /// `land_not_for_sale`: in peace the AI sells and buys colonies at 20 years of what they
+    /// produce, and asks for what is missing. Off: no land is for sale.
+    pub land_price: bool,
     /// GV1 (`agenda_tension`, docs/relations.pt-BR.md, "A tensão das agendas"), with
     /// `history_agendas`: an agenda that rearms against a country raises the hostility between
     /// the two, over years while its condition holds, and the tension fades after. Off: the
@@ -2472,6 +2492,12 @@ pub struct Switches {
     /// wear out, for the family keeps it up; one with machines does. It still closes when it
     /// loses money. Off: every private level loses 1.5 % a year.
     pub hand_farms_last: bool,
+    /// FR1 (`econ::setup::first_levels`, docs/rounding.pt-BR.md, "Os níveis que o arredondamento
+    /// perdia (FR1)"): in 1925, where rounding country by country leaves less than half of the
+    /// factories the world asks for of a traded good, their sum is rounded and shared by largest
+    /// remainder. Changes the map of 1925. Off: each country rounds on its own, and a good that
+    /// every country asks a fraction of a factory for starts with none.
+    pub first_levels_by_remainder: bool,
     /// TR1 (`econ::tractor`, docs/trades-1925.pt-BR.md, "O ritmo da troca para o trator"): how
     /// many levels of a country's grain, maize, rice and beet farms take up the tractor in a
     /// month, by a switch or as a new level, follows the year and the price of the machine
@@ -2624,6 +2650,12 @@ pub struct Switches {
     /// the migration between countries does (`demography::migration::distance_weight`). Off: the
     /// colony is next door.
     pub colony_migration_distance: bool,
+    /// MC1, one road between the metropole and its colonies (docs/borders.pt-BR.md, "Uma estrada
+    /// só"): the internal migration no longer crosses between them, to a city or to a frontier,
+    /// and the metropole and the colonies rank their best-paying cities apart. Who crosses does
+    /// it by the migration between territories (`demography::migration::plan`), with a passage,
+    /// a cap and a diaspora. Off: both roads carry people.
+    pub colony_one_road: bool,
     /// The computer as a gain in efficiency (`MethodDef::switch`, docs/research.pt-BR.md): the
     /// laboratory and the university get methods that use computers and make more research and
     /// teaching per worker (with the electronic computer, the personal computer and deep
@@ -2749,6 +2781,10 @@ pub struct Switches {
     /// same week, and the investors' fear holds back the fund's money for new works and methods.
     /// Needs `confidence`. Off: a panic builds more.
     pub fear_keeps_money: bool,
+    /// Tier 1 (food, fuel, clothes, a roof) is met as far as its own goods were found
+    /// (docs/population.pt-BR.md, "Fome é falta da camada 1"). Off: by what was found of the
+    /// whole basket, so that a shortage of banking or of services kills as hunger does.
+    pub basics_by_own_goods: bool,
     /// NE1-B (docs/fertility-schooling.pt-BR.md): of the weight schooling has on births, the gain
     /// since the start keeps 0.20 and the other 0.37 follows the custom of small families, which
     /// climbs over a generation towards how far the state's language families have gone. Off:
@@ -3209,6 +3245,7 @@ impl Switches {
         "colonial_cost",
         "colonial_value",
         "colony_migration_distance",
+        "colony_one_road",
         "commission_territory",
         "community_support",
         "computer_efficiency",
@@ -3224,6 +3261,7 @@ impl Switches {
         "conscript_payroll",
         "career_cadre",
         "customs_duties",
+        "demand_rest_as_debt",
         "demob_follows_war",
         "depot_ammunition",
         "market_mood",
@@ -3241,6 +3279,7 @@ impl Switches {
         "family_hours_unpaid",
         "farm_gap_closes",
         "farm_productivity_seed",
+        "basics_by_own_goods",
         "fear_keeps_money",
         "fertility_custom",
         "fixed_methods",
@@ -3273,6 +3312,8 @@ impl Switches {
         "influence_ties",
         "jobs_beyond_town_room",
         "jobs_follow_use",
+        "land_not_for_sale",
+        "land_price",
         "last_plant_upkeep",
         "launcher_range",
         "law_by_years",
@@ -3282,6 +3323,7 @@ impl Switches {
         "farm_by_land",
         "farm_levels_put_back",
         "hand_farms_last",
+        "first_levels_by_remainder",
         "tractor_pace_by_gain",
         "farm_wage_picks_method",
         "lost_territory",
@@ -3301,6 +3343,7 @@ impl Switches {
         "overlord_defends",
         "own_input_fix",
         "own_plot_is_work",
+        "payment_within_cash",
         "payments_settle",
         "peace_army_by_class",
         "peace_army_budget",
@@ -3396,6 +3439,10 @@ impl Switches {
             "claim_land" => self.claim_land = true,
             "claim_treaty" => self.claim_treaty = true,
             "claim_fades" => self.claim_fades = true,
+            "land_not_for_sale" => self.land_not_for_sale = true,
+            "payment_within_cash" => self.payment_within_cash = true,
+            "demand_rest_as_debt" => self.demand_rest_as_debt = true,
+            "land_price" => self.land_price = true,
             "agenda_tension" => self.agenda_tension = true,
             "power_rivalry" => self.power_rivalry = true,
             "rival_race" => self.rival_race = true,
@@ -3404,6 +3451,7 @@ impl Switches {
             "colonial_cost" => self.colonial_cost = true,
             "colonial_value" => self.colonial_value = true,
             "colony_migration_distance" => self.colony_migration_distance = true,
+            "colony_one_road" => self.colony_one_road = true,
             "commission_territory" => self.commission_territory = true,
             "community_support" => self.community_support = true,
             "computer_efficiency" => self.computer_efficiency = true,
@@ -3419,6 +3467,7 @@ impl Switches {
             "farm_by_land" => self.farm_by_land = true,
             "farm_levels_put_back" => self.farm_levels_put_back = true,
             "hand_farms_last" => self.hand_farms_last = true,
+            "first_levels_by_remainder" => self.first_levels_by_remainder = true,
             "tractor_pace_by_gain" => self.tractor_pace_by_gain = true,
             "farm_wage_picks_method" => self.farm_wage_picks_method = true,
             "own_plot_is_work" => self.own_plot_is_work = true,
@@ -3446,6 +3495,7 @@ impl Switches {
             "fiscal_capacity" => self.fiscal_capacity = true,
             "fallout_by_burst" => self.fallout_by_burst = true,
             "fallout_deaths" => self.fallout_deaths = true,
+            "basics_by_own_goods" => self.basics_by_own_goods = true,
             "fear_keeps_money" => self.fear_keeps_money = true,
             "fertility_custom" => self.fertility_custom = true,
             "fixed_methods" => self.fixed_methods = true,
@@ -3839,6 +3889,7 @@ pub fn schedule_with_diag(
             fiscal_capacity: switches.fiscal_capacity,
             wage_by_scarcity: switches.wage_by_scarcity,
             fear_keeps_money: switches.fear_keeps_money,
+            basics_by_own_goods: switches.basics_by_own_goods,
             orders_trade: switches.market_orders_trade,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),
@@ -3868,6 +3919,7 @@ pub fn schedule_with_diag(
             cat: Arc::clone(&cat),
             jobs_follow_use: switches.jobs_follow_use,
             colony_distance: switches.colony_migration_distance,
+            colony_one_road: switches.colony_one_road,
             soldiers_follow: switches.demob_follows_war,
             to_vacancy: switches.migration_to_vacancy,
             savings_follow: switches.savings_follow_people,
@@ -4012,6 +4064,12 @@ pub fn schedule_with_diag(
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {
             if let (true, Some(cat)) = (switches.negotiation, setup.clauses.clone()) {
+                // RV3c: the AI proposes to buy and sell land (`Switches::land_price`).
+                if switches.land_price && switches.land_not_for_sale {
+                    s.add(crate::land_offers::LandOffers {
+                        clauses: Arc::clone(&cat),
+                    });
+                }
                 s.add(crate::treaty_table::TableWeek {
                     cat,
                     own_victory: switches.ai_peace,

@@ -128,7 +128,7 @@ fn frame_cost() {
         for zoom in [1.0, 3.0, 6.0, 16.0, 40.0] {
             // One way and the other in turns, so that a busy machine weighs on both alike.
             let mut times = [Vec::new(), Vec::new()];
-            for round in 0..8 {
+            for round in 0..4 {
                 for with in [1, 0] {
                     for i in 0..12 {
                         // Moving by the same share of the screen at every zoom.

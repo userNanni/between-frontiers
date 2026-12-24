@@ -322,6 +322,11 @@ impl State {
         self.sim.snapshot()
     }
 
+    /// Whether the snapshot shows every order given so far ([`SimHandle::settled`]).
+    pub fn settled(&self) -> bool {
+        self.sim.settled()
+    }
+
     /// Writes an automatic restore point before a risky or irreversible decision, when the
     /// player's settings ask for it: the one door for every system that takes such a decision
     /// (a law, freeing territory, accepting an agreement; later war and treaties). Call it
@@ -1469,6 +1474,13 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
             state
                 .sim
                 .send(Command::Issue(GameCommand::SetGoldStandard { tag, choice }));
+        }
+        // The land of an offer: its panel, the window closed so the map shows.
+        if let Some(s) = res.goto_state
+            && let Some(world) = &shared.world
+        {
+            state.select_state(world, s);
+            state.journal = None;
         }
         // The proposal on the negotiation table, too.
         if res.treaty_draft != state.treaty_draft {

@@ -188,6 +188,25 @@
     // with the land handed over, in 17 with the claim closed by a treaty or its date. Off: the
     // part vanishes that month.
     claim_fades: false,
+    // RV3, step 1 (docs/treaties.pt-BR.md, "A terra na mesa"), with negotiation: in peace the AI
+    // signs no treaty that gives away its land or renounces its claim, whatever it is paid. Off: the
+    // account values both at nothing, and any payment buys them.
+    land_not_for_sale: false,
+    // PG1, a payment at sight within the cash (`treaty_table::unpaid`, docs/treaties.pt-BR.md, "À
+    // vista até onde o caixa vai"), with `negotiation`: a treaty signed at the table moves at most the
+    // payer's cash plus a year of the deficit the budget rule allows it (5 % of GDP, falling to
+    // nothing at a debt of 150 % of GDP); between countries at war with each other there is no limit
+    // (PG1a). Off: the whole amount leaves the treasury, whatever is in it.
+    payment_within_cash: false,
+    // PG1b (`treaty_table::rest_as_debt`, docs/treaties.pt-BR.md, "Exigência de crise"), with
+    // `crisis`: a payment demanded in a crisis and accepted goes at sight up to the target's cash plus
+    // the year's deficit of PG1, and the rest becomes a debt to the demander of twenty years at 5 %.
+    // Off: the whole amount leaves the treasury, whatever is in it.
+    demand_rest_as_debt: false,
+    // RV3, step 2 (docs/treaties.pt-BR.md, "O preço da terra"), with land_not_for_sale: in peace the
+    // AI sells and buys colonies at 20 years of what they produce (land_sales.ron), and asks for
+    // what is missing. Off: no land is for sale.
+    land_price: false,
     // GV1 (docs/relations.pt-BR.md, "A tensão das agendas"), with history_agendas: an agenda that
     // rearms against a country raises the hostility between the two, over years while its
     // condition holds, and the tension fades after (relations.ron, `agenda_tension`). Off: the
@@ -218,6 +237,11 @@
     // docs/borders.pt-BR.md "A Holanda de 1995"), as the migration between countries. Off: the
     // colony is next door.
     colony_migration_distance: false,
+    // One road between the metropole and its colonies (decision MC1, docs/borders.pt-BR.md "Uma
+    // estrada só"): the internal migration no longer crosses between them; who crosses does it by
+    // the migration between territories, with a passage, a cap and a diaspora. Off: both roads
+    // carry people.
+    colony_one_road: false,
     // AL11 (`docs/war.pt-BR.md`, AL11): the control commission inspects only the country's own
     // territory, so a secret breach kept abroad is found without its factor. Needs
     // `arms_abroad`. Off: the commission multiplies the chance wherever the breach is.
@@ -262,6 +286,10 @@
     // and the investors' fear holds back the fund's money for new works and methods. Needs
     // `confidence`. Off: a panic builds more.
     fear_keeps_money: false,
+    // Tier 1 (food, fuel, clothes, a roof) is met as far as its own goods were found
+    // (`econ::week`, docs/population.pt-BR.md, "Fome é falta da camada 1"). Off: by what was found
+    // of the whole basket, so that a shortage of banking or of services kills as hunger does.
+    basics_by_own_goods: false,
     // NE1-B (docs/fertility-schooling.pt-BR.md): the schooling gained since the start weighs 0.20
     // on births, not 0.57; the other 0.37 follows the custom of small families, which climbs over
     // a generation towards how far the state's language families have gone. Off: schooling alone.
@@ -330,6 +358,11 @@
     // GT5 (`econ::yearly::kept_by_family`): a farm level worked by hand does not wear out; one
     // with machines does. Off: every private level loses 1.5 % a year.
     hand_farms_last: false,
+    // FR1 (`econ::setup::first_levels`, docs/rounding.pt-BR.md): where rounding country by country
+    // leaves less than half of the factories the world asks for of a traded good in 1925, their
+    // sum is rounded and shared by largest remainder. Changes the map of 1925. Off: such a good,
+    // as fertilizer, starts with next to no factory.
+    first_levels_by_remainder: false,
     // TR1 (`econ::tractor`, docs/trades-1925.pt-BR.md, "O ritmo da troca para o trator"): the
     // farms of the four tractor crops cross to it by the year and by the price of the machine
     // against the land's pay; the US start with 7.4 %. Off: as soon as it pays.

@@ -264,7 +264,7 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
   subiu 1,6 a 1,7 ponto no Japão (1932), 2,1 no Reino Unido e 5,7 nos Estados Unidos (1952). Com a chave:
   - **o ritmo:** o orçamento fecha um terço da distância até a meta por ano (`gap_share`, 33 ‰ por mês), no
     mínimo o meio ponto de antes. A ameaça já fixa a meta, então quem está longe dela corre e quem está perto
-    anda como hoje. A descida não muda;
+    anda como hoje. Acima da meta não há distância a fechar: a descida é a do passo da paz;
   - **quem paga** (`war::rearm`): meio ponto por ano sai das outras compras do Estado, como antes. O que passa
     disso é dinheiro novo: imposto primeiro, dívida no que faltar;
   - **o imposto** é revisto em janeiro, junto com as alíquotas do ano, e para no teto da correção fiscal da
@@ -274,7 +274,8 @@ A chave carrega as medidas de relações que lê (não precisa ligar `relations`
     ameaça, de 5 % do PIB (a regra) até 10 % (o de guerra) com a ameaça cheia, sob os mesmos freios de dívida e
     de juros;
   - **sem margem de imposto nem crédito**, o ritmo volta a meio ponto;
-  - **na descida**, o que o gasto cai abate primeiro o que imposto e dívida pagam. Em guerra a parte paga por
+  - **na descida**, o que o gasto cai abate primeiro o que imposto e dívida pagam, e os dois nunca pagam mais
+    do que o orçamento militar inteiro. Em guerra a parte paga por
     imposto e dívida fica parada, e vale a regra da guerra.
 
   O save guarda, por país, a parte do PIB que imposto e dívida pagam e a parte da receita que vem da sobretaxa
@@ -577,6 +578,33 @@ Year-Book* de [1928](https://archive.org/details/in.ernet.dli.2015.101693) e [19
 - a Nova Zelândia, que suspendeu o treino obrigatório (1935, p. 428), já não endurece a lei;
 - a Pérsia, com lei de 1925 ([Cronin, 1998](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/75F219B341B0E40C7F6E2591E2F28FAF/S002085909800025Xa.pdf/div-class-title-conscription-and-popular-resistance-in-iran-1925-1941-div.pdf)), sobe mais tarde do que na história;
 - a Irlanda, de voluntários, continua subindo. É a calibração da ameaça da IA5, e nenhum país é forçado.
+
+**Contra o rd1, em dez pares** (2026-12-23, 60 anos, perfil rd1 de 95 chaves, critério escrito antes de rodar). Reprova se
+o mundo de 1984 piorar com |t| > 2,8 em população, PIB, alfabetizados, expectativa de vida ou mortes por mil, ou se algum
+dos 18 países de `forces_minor.ron` perder mais de 10 % do PIB em 1930:
+
+| Mundo em 1984, diferença contra o rd1 | `law_by_years` | t | com `forces_1925_quality` e `training_by_class` | t |
+|---|---:|---:|---:|---:|
+| População | −0,06 % | −2,1 | −0,42 % | −7,2 |
+| PIB | +0,27 % | +1,3 | +0,30 % | +1,2 |
+| Alfabetizados | +0,05 % | +1,4 | +0,34 % | +2,0 |
+| Expectativa de vida | +0,01 % | +0,1 | −0,15 % | −1,9 |
+| Mortes por mil | +0,04 % | +0,4 | +0,38 % | +1,8 |
+| Soldados, milhões (rd1: 15,86) | 14,67 | | 15,06 | |
+| Pior dos 18 países, PIB de 1930 | −0,3 % | | −1,1 % | |
+
+- **Sozinha, passa. Com o treino por classe, reprova pela população.** Dos países que perdem gente na combinação, a China vem
+  muito à frente: 18,2 milhões a menos em 1984; o segundo é o Raj, com 3,3 milhões.
+- **A China muda a lei em paz** em zero de dez pares com a chave sozinha e em dez de dez com o treino: nove em 1951 e uma em
+  1971. Em todas ela volta ao exército voluntário depois, em 1957 ou 1980; numa das nove, a lei sobe de novo em 1974 e desce
+  em 1981. Só com o treino, sem esta chave, são também dez de dez, em 1942 ou 1947, sem volta.
+  *A previsão escrita antes de rodar estava errada:* era zero de dez nos dois casos, supondo que o impulso de uma guerra curta
+  durava um janeiro só.
+- **Por que cinco janeiros não bastam aí** (medido numa das rodadas): depois da guerra, o orçamento militar desce devagar.
+  Fica em 13,2 % do PIB em janeiro de 1949, 9,0 % em 1950, 6,6 % em 1951 e 5,2 % em 1952, com alvo de 1,3 a 1,5 %. A conta lê
+  esses anos de paz como ameaça que dura. *Candidata, sem código nem medida:* deixar de contar
+  os janeiros em que o orçamento só desce de uma guerra.
+- **Pergunta aberta:** por que os nascimentos chineses ficam abaixo do rd1 daí em diante (39,6 contra 40,0 por mil em 1960).
 
 ## O revisionismo no impulso (FN21, chave `revisionist_drive`, desligada)
 

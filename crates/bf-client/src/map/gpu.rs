@@ -138,6 +138,20 @@ impl MapGpu {
             &data.ground.cover,
             2,
         );
+        let (forest_size, forest): ((u32, u32), &[u8]) = match &data.forest {
+            Some(f) => ((data.width, data.height), &f.0),
+            None => ((1, 1), &[0]),
+        };
+        let forest = upload(
+            device,
+            queue,
+            "map forest",
+            forest_size.0,
+            forest_size.1,
+            wgpu::TextureFormat::R8Unorm,
+            forest,
+            1,
+        );
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("map fields"),
             mag_filter: wgpu::FilterMode::Linear,
@@ -187,6 +201,7 @@ impl MapGpu {
                 tex(6, wgpu::TextureSampleType::Float { filterable: true }),
                 tex(7, wgpu::TextureSampleType::Float { filterable: true }),
                 tex(8, wgpu::TextureSampleType::Float { filterable: true }),
+                tex(9, wgpu::TextureSampleType::Float { filterable: true }),
             ],
         });
         let view = |t: &wgpu::Texture| t.create_view(&wgpu::TextureViewDescriptor::default());
@@ -229,6 +244,10 @@ impl MapGpu {
                 wgpu::BindGroupEntry {
                     binding: 8,
                     resource: wgpu::BindingResource::TextureView(&view(&cover)),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 9,
+                    resource: wgpu::BindingResource::TextureView(&view(&forest)),
                 },
             ],
         });

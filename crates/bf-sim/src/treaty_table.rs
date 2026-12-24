@@ -20,7 +20,8 @@ use serde::{Deserialize, Serialize};
 use crate::game::GameWorld;
 use crate::scenario::Tag;
 use crate::treaty::{
-    ClauseCatalogue, ClauseKind, EvalInputs, Front, Proposal, Valuation, ValueTerm, evaluate,
+    ClauseCatalogue, ClauseKind, Currency, DebtTerms, EvalInputs, Front, Proposal, Side, Valuation,
+    ValueLine, ValueTerm, evaluate,
 };
 
 /// Weeks the other side has to answer (design choice, as the demands of independence).
@@ -176,7 +177,7 @@ impl Inputs {
 /// The account of `party` for `p` in `world`.
 pub fn account(world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal, party: &str) -> Valuation {
     let i = Inputs::with(world, cat);
-    evaluate(
+    let mut v = evaluate(
         cat,
         &EvalInputs {
             discount: discount(),
@@ -187,7 +188,149 @@ pub fn account(world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal, party: &s
         },
         p,
         party,
-    )
+    );
+    // RV3, step 2: the land that has a price counts for both.
+    for (clause, value) in land_lines(world, cat, p, party) {
+        v.lines.push(ValueLine {
+            clause,
+            term: ValueTerm::Territory,
+            value,
+            dormant: None,
+        });
+        v.total += value;
+    }
+    v
+}
+
+/// RV3, step 2 (`Switches::land_price`): what state `key`, held by country `owner`, is worth at the
+/// table in peace: `years` of its value added at base prices. `None` for land not for sale: a
+/// state that is no colony nor in `also`, one in `never`, one `owner` does not hold, or one that
+/// produces nothing.
+pub fn land_worth(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    owner: u16,
+    key: &str,
+) -> Option<Fixed> {
+    let sale = cat.land_lock.as_ref()?.sale.as_ref()?;
+    let has = |v: &[String]| v.iter().any(|k| k == key);
+    let id = *sale.ids.get(key)?;
+    let (ri, r) = world
+        .econ
+        .regions
+        .iter()
+        .enumerate()
+        .find(|(_, r)| r.state == id)?;
+    if r.market != owner || has(&sale.rule.never) || !(r.colony || has(&sale.rule.also)) {
+        return None;
+    }
+    // Land where nothing is produced has no price: not for sale, instead of free. Without people
+    // nothing is, although the map's plants count as staffed until the first week.
+    if r.pops.iter().all(|p| p.size == 0) {
+        return None;
+    }
+    let year = crate::borders::independence::value_added_year(&sale.goods, world, &[ri as u32]);
+    (year > Fixed::ZERO).then(|| year * Fixed::from_int(i64::from(sale.rule.years)))
+}
+
+/// The states clause `i` of `p` cedes, with what they are worth together; `None` for another
+/// clause, a cession with several givers or receivers, land not for sale, or two countries at war.
+pub(crate) fn land_sold(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    p: &Proposal,
+    i: usize,
+) -> Option<Fixed> {
+    let c = &p.clauses[i];
+    let ClauseKind::CedeStates { states } = &c.kind else {
+        return None;
+    };
+    let one = |s| match crate::treaty::side_members(s, p)[..] {
+        [t] => index_of(world, t),
+        _ => None,
+    };
+    let (giver, receiver) = (one(&c.giver)?, one(&c.receiver)?);
+    if giver == receiver || states.is_empty() || world.war.conflicts.at_war(giver, receiver) {
+        return None;
+    }
+    states
+        .iter()
+        .map(|k| land_worth(world, cat, giver, k))
+        .sum()
+}
+
+/// What each cession of land for sale is worth to `party`: less to who gives, more to who takes.
+fn land_lines(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    p: &Proposal,
+    party: &str,
+) -> Vec<(usize, Fixed)> {
+    if cat.land_lock.as_ref().is_none_or(|l| l.sale.is_none()) {
+        return Vec::new();
+    }
+    let on = |s| crate::treaty::side_members(s, p).contains(&party);
+    p.clauses
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| {
+            let (gives, takes) = (on(&c.giver), on(&c.receiver));
+            if gives == takes {
+                return None;
+            }
+            let worth = land_sold(world, cat, p, i)?;
+            Some((i, if gives { -worth } else { worth }))
+        })
+        .collect()
+}
+
+/// RV3, step 2: `p` with the payment `party`, who sells land by it, asks to sign: the other
+/// side's payment raised by what the account is short of, or a payment added. `None` when `party`
+/// sells no land, or the sum passes the catalogue's limits.
+fn asks_price(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    p: &Proposal,
+    party: &str,
+    bonus: Fixed,
+) -> Option<Proposal> {
+    let (giver, receiver) = p.clauses.iter().enumerate().find_map(|(i, c)| {
+        let mine = crate::treaty::side_members(&c.giver, p) == [party];
+        (mine && land_sold(world, cat, p, i).is_some())
+            .then(|| (c.giver.clone(), c.receiver.clone()))
+    })?;
+    let mut q = p.clone();
+    let paid = |c: &crate::treaty::Clause| {
+        matches!(c.kind, ClauseKind::Payment { .. })
+            && crate::treaty::side_members(&c.giver, p) == crate::treaty::side_members(&receiver, p)
+            && crate::treaty::side_members(&c.receiver, p) == [party]
+    };
+    let at = q.clauses.iter().position(paid).unwrap_or_else(|| {
+        q.clauses.push(crate::treaty::Clause {
+            kind: ClauseKind::Payment {
+                amount: Fixed::ZERO,
+            },
+            giver: receiver.clone(),
+            receiver: giver.clone(),
+            until: None,
+            note: None,
+        });
+        p.clauses.len()
+    });
+    // The buyer's broken word discounts what it promises, its payment too: a few rounds close it.
+    for _ in 0..8 {
+        let total = account(world, cat, &q, party).total + bonus;
+        if total > Fixed::ZERO {
+            break;
+        }
+        if let ClauseKind::Payment { amount } = &mut q.clauses[at].kind {
+            *amount += Fixed::from_raw(1) - total;
+        }
+    }
+    let gdp = Inputs::of(world).gdp;
+    (account(world, cat, &q, party).total + bonus > Fixed::ZERO
+        && crate::treaty::limit_violations(cat, &q, &gdp).is_empty())
+    .then_some(q)
 }
 
 /// Value of each clause for `party`, by clause index.
@@ -220,6 +363,263 @@ fn amount(kind: &mut ClauseKind) -> Option<&mut Fixed> {
     }
 }
 
+/// RV3 (`Switches::land_not_for_sale`): the first clause of `p` that `party` does not sign in
+/// peace, whatever it is paid: the account has no price for land yet, so any payment would buy it.
+/// - Land it gives: its states ceded, a country released from them, its union with another.
+/// - Its recognition of the border of a country it has a claim on (`claims.ron`), unless the
+///   claim's dates are over; a claim still to open counts.
+///
+/// With `Switches::land_price`, the states for sale ([`land_worth`]) are out of the lock.
+///
+/// Between two countries at war the clause is the war's own business, and the lock is out.
+pub fn locked(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    p: &Proposal,
+    party: &str,
+) -> Option<usize> {
+    let lock = cat.land_lock.as_ref()?;
+    // The yearly record closes with the year: the year in course is the one after the last.
+    let year = world.econ.history.last().map_or(i32::MIN, |h| h.year + 1);
+    let me = index_of(world, party);
+    p.clauses.iter().enumerate().position(|(i, c)| {
+        if !crate::treaty::side_members(&c.giver, p).contains(&party)
+            || land_sold(world, cat, p, i).is_some()
+        {
+            return false;
+        }
+        crate::treaty::side_members(&c.receiver, p)
+            .into_iter()
+            .filter(|r| *r != party)
+            .any(|r| {
+                let given = match &c.kind {
+                    ClauseKind::CedeStates { .. }
+                    | ClauseKind::ReleaseCountry { .. }
+                    | ClauseKind::Union => true,
+                    ClauseKind::Recognition { border: true } => {
+                        lock.claims.iter().any(|(a, b, until)| {
+                            a == party && b == r && until.is_none_or(|u| u >= year)
+                        })
+                    }
+                    _ => false,
+                };
+                given
+                    && !matches!((me, index_of(world, r)), (Some(a), Some(b))
+                        if world.war.conflicts.at_war(a, b))
+            })
+    })
+}
+
+/// What a country can pay at sight (PG1): the treasury's cash, nothing if it is in the red, and a
+/// year of the deficit the budget rule allows it, which the debt brakes to nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AtSight {
+    pub cash: Fixed,
+    pub credit: Fixed,
+}
+
+impl AtSight {
+    pub fn total(&self) -> Fixed {
+        self.cash + self.credit
+    }
+}
+
+/// PG1: what `tag` can pay at sight today: its cash, and `DEFICIT_TARGET` of its GDP times the
+/// room left to `DEBT_LIMIT`. The rule's target, not the cap a government fixed: a treaty is not
+/// paid with a promise to spend more.
+pub fn at_sight(world: &GameWorld, tag: &str) -> AtSight {
+    use crate::econ::money::{DEBT_LIMIT, DEFICIT_TARGET};
+    let Some(m) = index_of(world, tag).and_then(|i| world.econ.markets.get(usize::from(i))) else {
+        return AtSight::default();
+    };
+    let gdp = m.gdp_last_year;
+    let credit = if gdp > Fixed::ZERO {
+        let room = Fixed::ONE - m.money.total_debt() / (gdp * DEBT_LIMIT);
+        gdp * DEFICIT_TARGET * room.clamp(Fixed::ZERO, Fixed::ONE)
+    } else {
+        Fixed::ZERO
+    };
+    AtSight {
+        cash: m.treasury.max(Fixed::ZERO),
+        credit,
+    }
+}
+
+/// PG1: what `payer` gives at sight by each payment clause of `p`, in clause order, split among
+/// givers and receivers as the bridge splits it (`treaty_exec::settle`). A payment to a country
+/// at war with the payer is left out: the limit does not hold there (PG1a).
+pub fn pays_at_sight(world: &GameWorld, p: &Proposal, payer: &str) -> Vec<(usize, Fixed)> {
+    let me = index_of(world, payer);
+    let enemy = |r: &str| {
+        matches!((me, index_of(world, r)), (Some(a), Some(b))
+            if world.war.conflicts.at_war(a, b))
+    };
+    let mut out = Vec::new();
+    for (i, c) in p.clauses.iter().enumerate() {
+        let ClauseKind::Payment { amount } = &c.kind else {
+            continue;
+        };
+        let givers = crate::treaty::side_members(&c.giver, p);
+        if !givers.contains(&payer) {
+            continue;
+        }
+        let receivers = crate::treaty::side_members(&c.receiver, p);
+        let pairs = givers
+            .iter()
+            .flat_map(|g| receivers.iter().filter(move |r| *r != g))
+            .count()
+            .max(1);
+        let mine = receivers
+            .iter()
+            .filter(|r| **r != payer && !enemy(r))
+            .count();
+        if mine > 0 {
+            out.push((i, amount.mul_ratio(mine as i64, pairs as i64)));
+        }
+    }
+    out
+}
+
+/// PG1b, the terms of what a demand leaves owed (the owner, 2026-12-23): twenty years, level
+/// payments, 5 % a year.
+pub const DEMAND_DEBT_YEARS: u16 = 20;
+pub const DEMAND_DEBT_RATE: Fixed = Fixed::from_raw(50);
+
+/// PG1b (`Switches::demand_rest_as_debt`): `p` with each payment cut to what its payer can pay at
+/// sight ([`at_sight`]), clause by clause, and a debt to the same creditor for the rest. A payment
+/// to an enemy stays whole (PG1a). `spent`: what each payer already gives at sight elsewhere this
+/// week.
+pub fn rest_as_debt(world: &GameWorld, p: &Proposal, mut spent: BTreeMap<Tag, Fixed>) -> Proposal {
+    let mut out = Proposal {
+        clauses: Vec::with_capacity(p.clauses.len()),
+        ..p.clone()
+    };
+    for c in &p.clauses {
+        let ClauseKind::Payment { amount } = &c.kind else {
+            out.clauses.push(c.clone());
+            continue;
+        };
+        let givers = crate::treaty::side_members(&c.giver, p);
+        let receivers = crate::treaty::side_members(&c.receiver, p);
+        let pairs: Vec<(&str, &str)> = givers
+            .iter()
+            .flat_map(|g| receivers.iter().map(move |r| (*g, *r)))
+            .filter(|(g, r)| g != r)
+            .collect();
+        let share = amount.mul_ratio(1, pairs.len().max(1) as i64);
+        let mut split = Vec::new();
+        let mut short = false;
+        for (g, r) in pairs {
+            let enemies = matches!((index_of(world, g), index_of(world, r)), (Some(a), Some(b))
+                if world.war.conflicts.at_war(a, b));
+            let paid = if enemies {
+                share
+            } else {
+                let before = spent.entry(g.to_owned()).or_default();
+                let left = (at_sight(world, g).total() - *before).max(Fixed::ZERO);
+                let paid = share.min(left);
+                *before += paid;
+                paid
+            };
+            let owed = share - paid;
+            short |= owed > Fixed::ZERO;
+            let clause = |kind| crate::treaty::Clause {
+                kind,
+                giver: Side::Parties(vec![g.to_owned()]),
+                receiver: Side::Parties(vec![r.to_owned()]),
+                until: c.until.clone(),
+                note: c.note.clone(),
+            };
+            if paid > Fixed::ZERO {
+                split.push(clause(ClauseKind::Payment { amount: paid }));
+            }
+            if owed > Fixed::ZERO {
+                let annuity = crate::treaty::level_annuity(
+                    owed.to_f64_lossy(),
+                    DEMAND_DEBT_RATE.to_f64_lossy(),
+                    DEMAND_DEBT_YEARS,
+                );
+                split.push(clause(ClauseKind::Debt {
+                    terms: Some(DebtTerms {
+                        principal: owed,
+                        rate: DEMAND_DEBT_RATE,
+                        annuity: Fixed::from_f64_lossy(annuity),
+                        years: DEMAND_DEBT_YEARS,
+                        currency: Currency::Reference,
+                        deferrable: Fixed::ZERO,
+                        transfer_cap: None,
+                        pledge: None,
+                        contingent: Fixed::ZERO,
+                        grace_years: 0,
+                    }),
+                }));
+            }
+        }
+        if short {
+            out.clauses.extend(split);
+        } else {
+            out.clauses.push(c.clone());
+        }
+    }
+    out
+}
+
+/// PG1 (`Switches::payment_within_cash`): the first country that `p` makes pay at sight more than
+/// it can, and how much is missing; `None` with the switch off.
+pub fn unpaid(world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal) -> Option<(Tag, Fixed)> {
+    if !cat.within_cash {
+        return None;
+    }
+    let mut seen: Vec<&str> = Vec::new();
+    for t in p.side_a.iter().chain(&p.side_b).map(String::as_str) {
+        if seen.contains(&t) {
+            continue;
+        }
+        seen.push(t);
+        let asked: Fixed = pays_at_sight(world, p, t).iter().map(|(_, x)| *x).sum();
+        if asked > Fixed::ZERO {
+            let missing = asked - at_sight(world, t).total();
+            if missing > Fixed::ZERO {
+                return Some((t.to_owned(), missing));
+            }
+        }
+    }
+    None
+}
+
+/// PG1: `p` with what `payer` gives at sight brought down to what it can pay, the first clauses
+/// first; a payment with nothing left goes. `None` when it can pay all of it, or the switch is
+/// off.
+fn within_cash(
+    world: &GameWorld,
+    cat: &ClauseCatalogue,
+    p: &Proposal,
+    payer: &str,
+) -> Option<Proposal> {
+    if !cat.within_cash {
+        return None;
+    }
+    let pays = pays_at_sight(world, p, payer);
+    let mut left = at_sight(world, payer).total();
+    if pays.iter().map(|(_, x)| *x).sum::<Fixed>() <= left {
+        return None;
+    }
+    let mut q = p.clone();
+    for (i, mine) in pays {
+        let paid = mine.min(left);
+        left -= paid;
+        if paid < mine
+            && let ClauseKind::Payment { amount } = &mut q.clauses[i].kind
+        {
+            // A hair less, so that the split's rounding does not pass the limit again.
+            *amount = (amount.mul_div(paid, mine) - Fixed::from_raw(1)).max(Fixed::ZERO);
+        }
+    }
+    q.clauses
+        .retain(|c| !matches!(&c.kind, ClauseKind::Payment { amount } if *amount <= Fixed::ZERO));
+    Some(q)
+}
+
 /// How `party` answers `p`: accept when its balance is positive; else the smallest change
 /// that closes it (lower the amount of its worst clause, or drop the clause; at most
 /// [`MAX_CHANGES`], in the order of the worst value first, ties by clause order); else refuse.
@@ -243,6 +643,26 @@ pub fn respond_with(
     may_counter: bool,
     bonus: Fixed,
 ) -> (ProposalAnswer, Option<ValueTerm>) {
+    if locked(world, cat, p, party).is_some() {
+        return (ProposalAnswer::Refuse, Some(ValueTerm::Territory));
+    }
+    // PG1: more at sight than the treasury can pay is not signed. It offers what it can pay, if
+    // the rest of the treaty still suits it.
+    if let Some(q) = within_cash(world, cat, p, party) {
+        let refuse = (ProposalAnswer::Refuse, Some(ValueTerm::Money));
+        if !may_counter || q.clauses.is_empty() {
+            return refuse;
+        }
+        return match respond_with(world, cat, &q, party, true, bonus) {
+            (ProposalAnswer::Accept, _) => (ProposalAnswer::Counter(q), None),
+            (ProposalAnswer::Refuse, _)
+                if account(world, cat, p, party).total + bonus > Fixed::ZERO =>
+            {
+                refuse
+            }
+            other => other,
+        };
+    }
     let account = |world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal, party: &str| {
         let mut v = account(world, cat, p, party);
         v.total += bonus;
@@ -255,6 +675,16 @@ pub fn respond_with(
     let refuse = (ProposalAnswer::Refuse, worst_term(&v));
     if !may_counter {
         return refuse;
+    }
+    // RV3, step 2: who sells land asks for its price; it does not drop the land from the treaty.
+    if land_lines(world, cat, p, party)
+        .iter()
+        .any(|(_, x)| *x < Fixed::ZERO)
+    {
+        return match asks_price(world, cat, p, party, bonus) {
+            Some(q) => (ProposalAnswer::Counter(q), None),
+            None => refuse,
+        };
     }
     let mut q = p.clone();
     for _ in 0..MAX_CHANGES {
@@ -498,6 +928,17 @@ pub fn week_full(
                 let bonus = war_end(world, &p.proposal, &p.to, end_years);
                 respond_with(world, cat, &p.proposal, &p.to, p.round < MAX_ROUNDS, bonus)
             };
+            // RV3d: between two AIs, the full price is not enough to sell land.
+            let (answer, why) = if answer != ProposalAnswer::Refuse
+                && !is_player(world, &p.from)
+                && crate::land_offers::sellers(world, cat, &p.proposal)
+                    .into_iter()
+                    .any(|s| !crate::land_offers::ai_sells_to_ai(world, s))
+            {
+                (ProposalAnswer::Refuse, Some(ValueTerm::Territory))
+            } else {
+                (answer, why)
+            };
             let (answer, why) = coalition_answer(world, cat, &p, answer, why, end_years);
             settle_answer(world, cat, p, answer, why, date);
         } else if date >= p.deadline {
@@ -565,6 +1006,14 @@ fn settle_answer(
     why: Option<ValueTerm>,
     date: Date,
 ) {
+    // PG1: the cash may have gone since the proposal was sent.
+    if answer == ProposalAnswer::Accept
+        && let Some((tag, _)) = unpaid(world, cat, &p.proposal)
+    {
+        let why = format!("{tag} cannot pay it at sight");
+        close(world, &p, Outcome::Failed(why), date);
+        return;
+    }
     match answer {
         ProposalAnswer::Accept => {
             let key = format!("agreement-{}", p.id);

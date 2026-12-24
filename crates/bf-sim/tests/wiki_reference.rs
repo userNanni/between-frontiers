@@ -225,6 +225,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Independência (decisão NLD4): a migração interna entre a metrópole e uma colônia do mesmo mercado pesa a distância entre os dois centros de população, como a migração entre países; desligada, a colônia fica na porta ao lado.",
     ),
     (
+        "colony_one_road",
+        "Independência (decisão MC1): entre a metrópole e as colônias só passa quem vai pela migração entre territórios, com passagem, teto e diáspora; a migração interna fica dentro de cada lado. Desligada, a mesma viagem tem os dois caminhos.",
+    ),
+    (
         "commission_territory",
         "A comissão de controle só inspeciona o território do próprio país: a quebra secreta guardada no território de um parceiro não é achada mais depressa por ela.",
     ),
@@ -281,6 +285,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O imposto de importação vai para o Tesouro e encarece o que vem de fora.",
     ),
     (
+        "demand_rest_as_debt",
+        "O dinheiro exigido numa crise e aceito sai à vista até o caixa mais um ano do déficit que a regra do orçamento admite; o que falta vira dívida com quem exigiu, em 20 anos, parcela igual, a 5 % ao ano. Desligada, o valor inteiro sai do Tesouro de uma vez, com ou sem caixa.",
+    ),
+    (
         "demob_follows_war",
         "Com a guerra ligada, os reservistas convocados voltam para casa em parcelas mensais (3 meses, valor de desenho) e não todos na semana em que a mobilização acaba; os soldados da economia seguem o exército na semana da chamada e da volta, e a população de soldados segue o exército no mês, não 10 % ao mês.",
     ),
@@ -327,6 +335,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "farm_productivity_seed",
         "Em 1925 a fazenda de cada país produz por trabalhador o que ocupa a gente que o censo contava na agricultura; o resto da economia completa o PIB. Desligada, a fazenda rende tanto quanto a fábrica e emprega gente de menos.",
+    ),
+    (
+        "basics_by_own_goods",
+        "Comida, combustível, roupa e moradia contam como atendidos pelo que a família achou desses bens. Desligada, a falta de qualquer outra coisa, como banco ou serviço, conta como fome e encurta a vida.",
     ),
     (
         "fear_keeps_money",
@@ -447,6 +459,14 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "jobs_follow_use",
         "A fábrica que vende menos do que pode fazer demite parte da equipe a cada mês.",
+    ),
+    (
+        "land_not_for_sale",
+        "Em paz, a IA não assina tratado que entregue terra sua (estado, país libertado ou união) nem que renuncie a uma reivindicação sua, seja qual for o pagamento. Entre países em guerra nada muda. Desligada, a conta do tratado dá valor zero aos dois, e qualquer pagamento os compra.",
+    ),
+    (
+        "land_price",
+        "Com `land_not_for_sale`: em paz, a IA vende e compra colônia por 20 anos do que ela produz, e contrapropõe pedindo o que falta. Mandato da Liga, terra arrendada e o norte da Argélia não se vendem. Desligada, nenhuma terra está à venda.",
     ),
     (
         "last_plant_upkeep",
@@ -577,12 +597,20 @@ const SWITCHES: &[(&str, &str)] = &[
         "A fazenda tocada à mão não se gasta com o tempo: a família a mantém com o próprio trabalho. A que usa máquinas continua se gastando, e a que dá prejuízo continua fechando. Desligada, toda fazenda perde 1,5 % dos níveis por ano, como a fábrica.",
     ),
     (
+        "first_levels_by_remainder",
+        "Em 1925, quando arredondar país por país deixa menos de metade das fábricas que o mundo pede de um bem comerciável, a soma do mundo é arredondada e repartida pelos países com a maior fração. É o caso do adubo. Muda o mapa de 1925 e só vale para partida nova. Desligada, cada país arredonda sozinho, e um bem de que todos pedem só uma fração de fábrica começa quase sem nenhuma.",
+    ),
+    (
         "tractor_pace_by_gain",
         "As fazendas de trigo, milho, arroz e beterraba de um país passam ao trator aos poucos: a parte delas com trator sobe com os anos, e mais depressa onde o salário do campo é alto diante do preço da máquina, como nos estados americanos entre 1920 e 1959; onde o salário é baixo, quase não sobe. Os Estados Unidos começam com 7,4 % delas no trator; os outros países, com nenhuma, por falta de fonte. A que o governo manda trocar não espera. Vale para partida nova. Desligada, toda fazenda que ganharia um décimo a mais troca assim que há dinheiro.",
     ),
     (
         "own_plot_is_work",
         "Na política, o camponês que vive da própria roça deixa de contar como desempregado, e o operário que nenhuma fábrica emprega e vive de bicos na rua passa a contar; o camponês sem terra continua na conta. Só os movimentos leem essa conta. Desligada, todo camponês fora das fazendas conta como desempregado, e quem vive de bicos, não.",
+    ),
+    (
+        "payment_within_cash",
+        "Na mesa de negociação, um país só paga à vista o que tem em caixa mais um ano do déficit que a regra do orçamento admite (5 % do PIB, caindo a zero quando a dívida chega a 150 % do PIB); a IA que paga oferece até esse limite. Entre países em guerra não há limite. Desligada, o valor inteiro sai do Tesouro na assinatura, com ou sem caixa.",
     ),
     (
         "payments_settle",
