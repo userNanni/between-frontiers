@@ -86,7 +86,9 @@ Com a chave, a parte da distância que não dá um milésimo inteiro diz em quan
 e esses meses ficam espalhados (`schooling_step`). A conta fica a menos de 0,005 da exata, nos dois sentidos, sem campo
 novo no save. Com o ensino por coorte ligado (`schooling`), a escola das mães vem das coortes e a chave não faz nada.
 
-O efeito em 101 anos ainda não foi medido.
+Medido no `rd1`, quatro pares de 101 anos: a escola fica a até 0,011 da conta exata nos seis países conferidos, e a
+população do mundo sobe 0,24 % em 1950 e 1,47 % em 2025, mais longe da história (em 2023, de 6,4 para 8,1 % acima). O
+limite escrito antes era uma queda de 0 a 3 % em 2025, e reprovou: a previsão errava os filhos por mulher.
 
 ## O que continua arredondado
 
