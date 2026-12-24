@@ -566,5 +566,11 @@
         (key: "traditional_transport", group: "infrastructure", resource: None, farm: None, traditional: true, methods: [
             (key: "animal_haulage", available_from: 1925, inputs: [("grain", 1400), ("tools", 30)], outputs: [("transportation", 10000)], jobs: [("laborer", 950), ("clerk", 20), ("manager", 5)]),
         ]),
+        // The work of a monument (`Switches::monuments`, bf_sim::monuments): it makes nothing and
+        // employs nobody, and no level of it ever opens; its cost and time are the monument's.
+        // Last of the catalogue, and out of it with the switch off.
+        (key: "monument", group: "infrastructure", resource: None, farm: None, traditional: true, methods: [
+            (key: "monument", available_from: 1925, inputs: [], outputs: [], jobs: []),
+        ]),
 ],
 )

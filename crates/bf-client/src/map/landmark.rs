@@ -37,11 +37,8 @@ pub struct Name {
     pub en: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
-pub enum Origin {
-    /// Stood already in 1925.
-    Existing,
-}
+/// The simulation reads the same file.
+pub use bf_sim::monuments::Origin;
 
 /// How a model stands on the ground.
 #[derive(Clone, Copy, Debug)]

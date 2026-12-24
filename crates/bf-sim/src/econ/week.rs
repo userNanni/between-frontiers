@@ -187,6 +187,9 @@ pub struct Week {
     /// OB1b (`game::Switches::conscript_payroll`, `war::conscript`): the conscripts' pay and
     /// keep; `None` off.
     pub conscripts: Option<Arc<crate::war::conscript::ConscriptPay>>,
+    /// `game::Switches::monuments`: the works of the monuments keep to their own time and open
+    /// no level; `None` off.
+    pub monuments: Option<Arc<crate::monuments::MonumentsSetup>>,
 }
 
 /// What a pop wants to buy this week.
@@ -1926,6 +1929,11 @@ impl System<GameWorld> for Week {
         let holders = (self.occupied_works && self.occupier_works)
             .then(|| super::construction::holders(world))
             .flatten();
+        // The monuments in works, each with its own least time.
+        let pace = self
+            .monuments
+            .as_ref()
+            .map(|s| (s.kind, s.pace(&world.monuments)));
         // The rural households' fuel gathered by market (`econ::biomass`); empty off.
         let biomass = self
             .biomass
@@ -2136,6 +2144,7 @@ impl System<GameWorld> for Week {
                     super::construction::Waiting {
                         stopped: stopped.as_deref(),
                         holders: holders.as_deref().map(|h| (h, mi as u16)),
+                        slow: pace.as_ref().map(|(kind, of)| (*kind, of.as_slice())),
                     },
                     propaganda.and_then(|p| {
                         crate::media::propaganda_want(p, &world.media, mi, m.gdp_last_year)
@@ -2356,6 +2365,11 @@ impl System<GameWorld> for Week {
         let holders = (self.occupied_works && self.occupier_works)
             .then(|| super::construction::holders(world))
             .flatten();
+        // The monuments in works, each with its own least time.
+        let pace = self
+            .monuments
+            .as_ref()
+            .map(|s| (s.kind, s.pace(&world.monuments)));
         let cat = &*self.cat;
         let econ = &mut world.econ;
         let levers = &world.levers;
@@ -2488,6 +2502,7 @@ impl System<GameWorld> for Week {
                     super::construction::Waiting {
                         stopped: stopped.as_deref(),
                         holders: holders.as_deref().map(|h| (h, mi as u16)),
+                        slow: pace.as_ref().map(|(kind, of)| (*kind, of.as_slice())),
                     },
                 );
                 m.pool -= d.private_cost;
@@ -2740,6 +2755,11 @@ impl System<GameWorld> for Week {
         // Finished works start running; one paid from abroad becomes its owner's stake.
         for p in done {
             let r = &mut econ.regions[p.region as usize];
+            // A finished monument stands; it is no level.
+            if self.monuments.as_ref().is_some_and(|s| s.kind == p.kind) {
+                world.monuments.finish(p.region, p.kind, ctx.date, r.market);
+                continue;
+            }
             r.open_level(p.kind, p.method, self.by_level);
             // A productive level the state paid for is the state's (`econ::industry`, E0).
             // Only the works the government ordered: the rule's railways, roads and housing
