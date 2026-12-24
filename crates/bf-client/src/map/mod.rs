@@ -1104,9 +1104,6 @@ impl MapView {
         if table_shown {
             table::paint(ui, rect, &camera, map, &self.desk);
         }
-        if table_shown {
-            table::paint(ui, rect, &camera, map, &self.desk);
-        }
         if self.show_labels {
             self.paint_labels(ui, rect, &camera, map, names, mode);
             if shown > 0.0 {
@@ -1315,5 +1312,58 @@ mod tests {
         camera.clamp(&map, view);
         let seen = Rect::from_center_size(camera.center, view / camera.zoom);
         assert!(sheet(&map).expand(0.5).contains_rect(seen));
+    }
+
+    /// The texts among `shape`, each with its place.
+    fn texts(shape: &egui::Shape, out: &mut Vec<(String, Pos2)>) {
+        match shape {
+            egui::Shape::Vec(all) => all.iter().for_each(|s| texts(s, out)),
+            egui::Shape::Text(t) => out.push((t.galley.text().to_owned(), t.pos)),
+            _ => {}
+        }
+    }
+
+    /// A merge once kept the call that paints the table twice, one after the other: the picture
+    /// barely changes and every frame pays for two.
+    #[test]
+    fn a_frame_paints_the_table_once() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let world = World::load(
+            &root.join("assets/map/provinces.ron"),
+            &root.join("data/scenario/1925/countries.ron"),
+        )
+        .expect("the world");
+        let map = data();
+        let mut view = MapView::new(&map);
+        view.camera = Some(Camera::at(sheet(&map).center(), 0.01));
+        view.desk = table::Desk {
+            year: 1925,
+            day: 17,
+            month: "March".into(),
+            ..Default::default()
+        };
+        let ctx = egui::Context::default();
+        bf_ui_kit::theme::install(&ctx);
+        // The fonts are there from the second frame on.
+        ctx.run_ui(egui::RawInput::default(), |_| {})
+            .textures_delta
+            .clear();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(
+                ui,
+                VIEW,
+                &map,
+                &world,
+                &|_| String::new(),
+                MapMode::Interactive,
+            );
+        });
+        frame.textures_delta.clear();
+        let mut found = Vec::new();
+        for s in &frame.shapes {
+            texts(&s.shape, &mut found);
+        }
+        let days = found.iter().filter(|(t, _)| t == "17").count();
+        assert_eq!(days, 1, "the calendar's day, among {found:?}");
     }
 }
