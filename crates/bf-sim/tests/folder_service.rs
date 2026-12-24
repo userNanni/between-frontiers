@@ -1,7 +1,7 @@
 //! The months of service and the conscription law of the player's defence folder (`delegation`,
 //! docs/delegation.pt-BR.md, `Switches::folder_delegation`, with `ai_mobilise`): the months move
 //! in January while the lever is the folder's, the law waits for the player, and the research
-//! focus stays out of it.
+//! focus is another folder's (`folder_research`).
 
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
@@ -131,14 +131,12 @@ fn the_months_move_until_the_player_takes_them() {
     let rise = january(true, |s| s.rule.months_full = 36);
     at_war(&mut w, tag, "GER");
     let calm = w.clone();
-    let focus = w.research.focus[ci];
     run(&rise, &mut w);
     let after = months(&w, ci);
     assert!(after > before, "{before} to {after}");
     let m = *w.delegation.log.last().unwrap();
     assert_eq!((m.lever, m.motive), (lever, Motive::WarTime));
     assert_eq!((m.from, m.to), (i32::from(before), i32::from(after)));
-    assert_eq!(w.research.focus[ci], focus, "the focus is the player's");
     // In peace, with nothing over the law's length, back to it a step a year.
     w.war.conflicts.wars.clear();
     let still = january(true, |s| s.budget.peace_cap = 1_000_000);
