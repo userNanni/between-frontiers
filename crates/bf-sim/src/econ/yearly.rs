@@ -10,6 +10,7 @@ use super::catalogue::Catalogue;
 use super::monthly::best_method_with_family;
 use super::state::YearRecord;
 use super::switching::{Switching, SwitchingState};
+use super::tractor::{self, Moved};
 use super::week::ECON;
 use super::{Unlocks, fill, milli, plant_tfp};
 use crate::game::GameWorld;
@@ -83,6 +84,8 @@ pub struct Yearly {
     pub family_hours: bool,
     /// `Switches::switch_by_real_loss`: see [`SwitchRule::real_loss`].
     pub real_loss: bool,
+    /// TR1 (`Switches::tractor_pace_by_gain`): see [`SwitchRule::tractor`].
+    pub tractor: bool,
     /// ES1 (`Switches::taxes_climb_back`): see `public::yearly_taxes`.
     pub taxes_climb_back: bool,
     /// GT5 (`Switches::hand_farms_last`): see [`kept_by_family`].
@@ -95,6 +98,10 @@ pub struct YearlyChanges {
     switches: Vec<Orders>,
     /// The levels that wait for it (`econ::switching`).
     started: Vec<Switching>,
+    /// The levels that change on their own, and those of them that take up the tractor, by
+    /// market (`econ::tractor`).
+    moved: Vec<Moved>,
+    crossed: Vec<i64>,
     literacy: Vec<Fixed>,
     tfp: Vec<Fixed>,
     records: Vec<YearRecord>,
@@ -123,16 +130,16 @@ impl System<GameWorld> for Yearly {
         let cat = &*self.cat;
         let econ = &world.econ;
         let year = ctx.date.year;
-        let (methods, switches, started) = if self.gradual {
+        let switched = if self.gradual {
             // `MethodSwitches` does it month by month: the plants keep their methods here.
-            (
-                econ.regions
+            Switched {
+                methods: econ
+                    .regions
                     .iter()
                     .map(|r| r.plants.iter().map(|p| p.method).collect())
                     .collect(),
-                Vec::new(),
-                Vec::new(),
-            )
+                ..Switched::default()
+            }
         } else {
             method_switches(
                 &SwitchRule {
@@ -148,6 +155,7 @@ impl System<GameWorld> for Yearly {
                     by_level: self.by_level,
                     family_hours: self.family_hours,
                     real_loss: self.real_loss,
+                    tractor: self.tractor,
                 },
                 world,
                 year,
@@ -278,9 +286,11 @@ impl System<GameWorld> for Yearly {
         let series = (ctx.tick > 0)
             .then(|| super::series::close_year(year - 1, &world.series, econ, &world.demography));
         YearlyChanges {
-            methods,
-            switches,
-            started,
+            methods: switched.methods,
+            switches: switched.orders,
+            started: switched.started,
+            moved: switched.moved,
+            crossed: switched.crossed,
             literacy,
             tfp,
             records,
@@ -329,7 +339,7 @@ impl System<GameWorld> for Yearly {
                 // Owners hold levels of a kind, whatever the method: the wear is shared over all
                 // of the kind's plants here (one, unless it is changing method level by level).
                 let mut of_kind: Vec<(u16, i64)> = Vec::new();
-                if self.by_level {
+                if self.by_level || self.tractor {
                     for p in &r.plants {
                         match of_kind.last_mut() {
                             Some(e) if e.0 == p.kind => e.1 += p.levels,
@@ -397,6 +407,8 @@ impl System<GameWorld> for Yearly {
         let econ = &mut world.econ;
         if ctx.tick > 0 {
             world.switching.orders.extend(changes.started);
+            tractor::change(&mut econ.regions, &changes.moved);
+            world.tractors.spend(&changes.crossed);
             for (m, goods) in econ.markets.iter_mut().zip(changes.switches) {
                 for (g, q) in goods {
                     m.construction[g as usize] += q;
@@ -491,11 +503,23 @@ pub struct SwitchRule {
     /// `Switches::switch_by_real_loss`: a plant that loses money weighs a new method against what
     /// it loses, not against zero ([`worth_switching`]).
     pub real_loss: bool,
+    /// TR1 (`Switches::tractor_pace_by_gain`): the farms that take up the
+    /// tractor change level by level, as far as the country's quota goes (`econ::tractor`).
+    pub tractor: bool,
 }
 
 /// What the switches decide: the methods the plants run next, the equipment ordered by market,
 /// and the levels that wait for it (`Switches::switch_by_level`).
-type Switched = (Vec<Vec<u8>>, Vec<Orders>, Vec<Switching>);
+#[derive(Default)]
+struct Switched {
+    methods: Vec<Vec<u8>>,
+    orders: Vec<Orders>,
+    started: Vec<Switching>,
+    /// Levels of the tractor's crops that change apart from the rest of their plant, and how many
+    /// take up the tractor out of each market's quota (`econ::tractor`).
+    moved: Vec<Moved>,
+    crossed: Vec<i64>,
+}
 
 /// Whether a method that scores `new` (`monthly::method_score`) beats the one in use, `current`,
 /// by [`SWITCH_MARGIN`]. A plant that loses money compares with zero, so it stays on its method
@@ -621,7 +645,21 @@ fn method_switches(
         })
         .collect();
     let waiting = rule.by_level.then_some(&world.switching);
-    paid_switches(cat, econ, methods, rule.loop_fix, rule.fear_keeps, waiting)
+    let tractor = rule.tractor.then(|| {
+        (
+            tractor::Methods::new(cat, true),
+            world.tractors.open(econ.markets.len()),
+        )
+    });
+    paid_switches(
+        cat,
+        econ,
+        methods,
+        rule.loop_fix,
+        rule.fear_keeps,
+        waiting,
+        tractor,
+    )
 }
 
 /// `Switches::gradual_switches`: the month (1 to 12) on whose first day region `ri` looks at its
@@ -639,11 +677,7 @@ pub struct MethodSwitches {
     pub rule: SwitchRule,
 }
 
-pub struct SwitchChanges {
-    methods: Vec<Vec<u8>>,
-    orders: Vec<Orders>,
-    started: Vec<Switching>,
-}
+pub struct SwitchChanges(Switched);
 
 impl System<GameWorld> for MethodSwitches {
     type Changes = Option<SwitchChanges>;
@@ -662,23 +696,26 @@ impl System<GameWorld> for MethodSwitches {
             return None;
         }
         let cohort = usize::from(ctx.date.month).saturating_sub(1) % 12;
-        let (methods, orders, started) =
-            method_switches(&self.rule, world, ctx.date.year, Some(cohort));
-        Some(SwitchChanges {
-            methods,
-            orders,
-            started,
-        })
+        Some(SwitchChanges(method_switches(
+            &self.rule,
+            world,
+            ctx.date.year,
+            Some(cohort),
+        )))
     }
     fn apply(&self, _ctx: &TickCtx, changes: Option<SwitchChanges>, world: &mut GameWorld) {
-        let Some(changes) = changes else { return };
+        let Some(SwitchChanges(changes)) = changes else {
+            return;
+        };
         world.switching.orders.extend(changes.started);
+        world.tractors.spend(&changes.crossed);
         let econ = &mut world.econ;
         for (r, methods) in econ.regions.iter_mut().zip(changes.methods) {
             for (p, m) in r.plants.iter_mut().zip(methods) {
                 p.method = m;
             }
         }
+        tractor::change(&mut econ.regions, &changes.moved);
         for (m, goods) in econ.markets.iter_mut().zip(changes.orders) {
             for (g, q) in goods {
                 m.construction[g as usize] += q;
@@ -700,7 +737,17 @@ fn paid_switches(
     fear_keeps: bool,
     // The switches under way when they go level by level.
     by_level: Option<&SwitchingState>,
+    // The methods with a tractor and the levels each market may still put on one.
+    tractor: Option<(tractor::Methods, Vec<i64>)>,
 ) -> Switched {
+    let (tractors, mut open) = match tractor {
+        Some((methods, open)) => (Some(methods), open),
+        None => (None, Vec::new()),
+    };
+    // Whether the levels of a kind change one by one: all with TM1, the tractor's crops with TR1.
+    let covered = |kind: u16| tractors.as_ref().is_some_and(|t| t.covers(kind));
+    let mut crossed = vec![0; open.len()];
+    let mut moved: Vec<Moved> = Vec::new();
     let mut budget: Vec<Fixed> = econ
         .markets
         .iter()
@@ -763,11 +810,20 @@ fn paid_switches(
             let new = wanted[ri].0[i];
             let tfp = plant_tfp(r, m, &cat.buildings[p.kind as usize]);
             let mut n = p.levels;
-            if let Some(s) = by_level {
+            let mandated = ratio == Fixed::MAX && wanted[ri].1[i] == MANDATED;
+            let apart = covered(p.kind);
+            // The government's order is not a farmer who copies another: no quota holds it.
+            let crosses = !mandated
+                && tractors
+                    .as_ref()
+                    .is_some_and(|t| t.crosses(p.kind, p.method, new));
+            if by_level.is_some() || apart {
                 // As many levels as the money pays.
-                n -= s.waiting(ri, p.kind, p.method);
+                n -= by_level.map_or(0, |s| s.waiting(ri, p.kind, p.method));
+                if crosses {
+                    n = n.min(open[mi]);
+                }
                 let level = switch_cost(cat, p.kind as usize, new, tfp);
-                let mandated = ratio == Fixed::MAX && wanted[ri].1[i] == MANDATED;
                 let purse = if mandated { ordered[mi] } else { budget[mi] };
                 if level > Fixed::ZERO {
                     n = n.min((purse / level).to_int_floor());
@@ -777,7 +833,7 @@ fn paid_switches(
                 }
                 cost = level * n;
             }
-            if ratio == Fixed::MAX && wanted[ri].1[i] == MANDATED {
+            if mandated {
                 if cost > ordered[mi] {
                     continue;
                 }
@@ -789,6 +845,10 @@ fn paid_switches(
                 }
                 budget[mi] -= cost;
             }
+            if crosses {
+                open[mi] -= n;
+                crossed[mi] += n;
+            }
             if by_level.is_some() {
                 started.push(Switching {
                     region: ri as u32,
@@ -798,6 +858,14 @@ fn paid_switches(
                     levels: n,
                     done: 0,
                     left: Fixed::ONE,
+                });
+            } else if apart {
+                moved.push(Moved {
+                    region: ri as u32,
+                    kind: p.kind,
+                    from: p.method,
+                    to: new,
+                    levels: n,
                 });
             } else {
                 methods[ri][i] = new;
@@ -814,7 +882,13 @@ fn paid_switches(
             }
         }
     }
-    (methods, orders, started)
+    Switched {
+        methods,
+        orders,
+        started,
+        moved,
+        crossed,
+    }
 }
 
 /// What switching a level to `method` costs: the equipment share of its capital

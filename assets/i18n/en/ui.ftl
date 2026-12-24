@@ -280,6 +280,10 @@ legend-local = Demand met in the state
 legend-unmet = Short
 legend-met = Met
 tip-local = { $good }: { $share } of demand met
+tip-trade-zone = Trade zone: { $city } · { $share } of world trade · { $states ->
+    [one] { $states } state
+   *[other] { $states } states
+}
 
 ## Research
 bar-research = Research

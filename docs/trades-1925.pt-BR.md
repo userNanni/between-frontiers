@@ -606,6 +606,107 @@ pode abrir terra à mão onde hoje, com o salário cheio, o nível daria prejuí
 **Limite.** Sem a `switch_by_level`, o nível novo entra no método que o estado já usa, qualquer que seja o escolhido.
 O efeito no jogo ainda não foi medido.
 
+### O ritmo da troca para o trator
+**O problema.** Custo, colheita, braços e hora da família pela fonte não freiam a troca: basta ganhar 10 % para o estado
+inteiro querer o trator, e o único limite é o dinheiro. Nos Estados Unidos, as fazendas com trator foram de
+3,6 % em 1920 a 72,3 % em 1959.
+
+**A regra** (escolha do dono em 2026-12-23, TR1a). Chave `tractor_pace_by_gain`, **desligada** e neutra; save 100. Vale para
+trigo, milho, arroz e beterraba, na troca e no nível novo. O ganho de 10 % continua exigido; a regra só limita quantos níveis
+do país passam ao trator por mês.
+- A parte `s` dos níveis com trator procura `logit(7,4 %) + T(ano) − 1,77 · ln(c / c dos EUA em 1925)`, com `c` = preço da
+  máquina sobre o salário do campo, seguido com atraso de doze meses.
+- `T(ano)` são os efeitos de ano da tabela 5 da fonte, contados de 1925: 1,03 em 1930, 1,17 em 1940, −0,04 em 1945, 1,42 em
+  1950, 1,71 em 1954 e 2,48 em 1959. Reta entre esses anos; depois de 1959, fica no último, porque a tabela acaba.
+- O logit não anda mais de 0,28 por ano. A regra nunca desfaz troca: quando o alvo cai, ela só para.
+- A cota (`econ/quota.rs`) guarda o que não foi usado por até doze meses, ou até completar o primeiro nível, porque cada
+  estado olha o método uma vez por ano. Outro tipo de prédio pode usar a mesma cota.
+
+**Reprovou no critério escrito antes, e entra assim mesmo, desligada.** Foi medida duas vezes, sobre o pacote do campo e sobre
+o `rd1` puro, e nas duas sobra trator nos EUA de 1940 e no Japão e falta na França de 1960. No `rd1` puro o PIB do mundo não
+muda; sobre o pacote, cai 5 a 5,8 % em 1950. As tabelas estão abaixo.
+
+O método que o governo fixa não gasta cota, e a obra que ele pede sem fixar método começa à mão. Voltar ao animal é livre.
+
+**1925.** Os Estados Unidos partem com 7,4 % dos níveis no trator e a mesma colheita. Os outros países partem de zero **por
+falta de fonte lida, não por história**.
+
+**Fraquezas conhecidas.** A fonte conta fazendas; o jogo conta níveis. A equação é de estados americanos, e usá-la entre
+países é extrapolar. A fonte usa o aluguel da máquina, cujo desgaste caiu de 13,3 % para 5,6 % entre 1925 e 1960; o jogo só
+tem o preço. O teto de 0,28 é o intervalo mais rápido entre 63 do censo americano. A troca dessas lavouras passa a ser nível a
+nível.
+
+Fonte: Olmstead e Rhode, "Reshaping the Landscape: The Impact and Diffusion of the Tractor in American Agriculture,
+1910–1960", *Journal of Economic History* 61(3), 2001, tabelas 1 e 5.
+
+**Primeira medida, de duas regras que não ficaram** (2026-12-23): perfil `rd1` com `farm_wage_picks_method`, `farm_by_land`,
+`farm_levels_put_back` e `hand_farms_last`, 3 pares de 36 anos (mediana) e uma rodada de 101 anos por caso. **As duas
+reprovam**: a simples fica lenta demais, a do ganho rápida demais. O que vem depois de 1960 é rodada única.
+- **Simples**, por imitação: `L · 0,11/12 · s · (1 − s)` níveis por mês, com `L` = níveis das quatro lavouras. 0,11 por ano é o
+  crescimento do logit nos Estados Unidos de 1920 a 1959. Quem não tem nenhum conta como 0,1 %, estimativa sem fonte.
+- **Do ganho, com erro**: a de hoje com `0,094 · anos` no lugar de `T(ano)`.
+
+| % com trator | fonte ou teto | sem regra | simples | do ganho, com erro |
+|---|---|---|---|---|
+| EUA, estados próprios, 1930 | 13,5 | 38 | 9 | 19 |
+| 1940 | 23,1 | 100 | 13 | 46 |
+| 1950 | 46,9 | 100 | 23 | 62 |
+| 1959 | 72,3 | 100 | 39 | 85 |
+| Índia, 1950 | até 5 | 100 | 0,4 | 10 |
+| China, 1950 | até 5 | 100 | 0,4 | 7 |
+| Japão, 1950 | até 5 | 100 | 0,2 | 18 |
+| França, 1950 e 1960 (rodada única) | 5–20 e 35–80 | 100 e 100 | 0,1 e 0,1 | 12 e 48 |
+| Alemanha, 1950 e 1960 (rodada única) | 5–20 e 35–80 | 100 e 100 | 0,4 e 1,1 | 24 e 49 |
+
+Contra o caso sem regra, o PIB do mundo de 1950 fica 5,5 % menor na simples e 5,1 % na do ganho, e a comida das quatro
+lavouras 31 a 41 % maior.
+
+**O erro, achado depois da medida.** O 0,094 por ano é a média de 1920 a 1959, e a regra parte de 1925: o salto de 1920 a 1925
+já está nos 7,4 % da partida e entra de novo. Até 1940 somava 1,41 em vez de 1,17; até 1950, 2,35 em vez de 1,42.
+
+**A regra de hoje, medida.** A correção foi só essa. A previsão foi escrita antes de rodar: a regra aplicada à razão
+preço/salário medida na versão com o erro. Mesma base, 3 pares de 36 anos; previsão em % do mercado inteiro.
+
+| | critério | medido | mercado, previsto | mercado, medido |
+|---|---|---|---|---|
+| EUA, estados próprios, 1930 | 13,5 ± 8 | 22,6–23,6, **não** | 22 | 18 |
+| 1940 | 23,1 ± 8 | 48,0–50,4, **não** | 46 | 45 |
+| 1950 | 46,9 ± 8 | 45,0–47,4 | 47 | 43 |
+| 1959 | 72,3 ± 8 | 66,1–69,0 | 77 | 74 |
+| Índia, 1940 e 1950 | até 2 e 5 | 2,1–2,2 **não** e 3,5 | 2,1 e 3,7 | 2,1–2,2 e 3,5 |
+| China, 1940 e 1950 | até 2 e 5 | 1,7 e 2,5 | 1,7 e 2,7 | 1,7 e 2,5 |
+| Japão, 1940 e 1950 | até 2 e 5 | 3,0–3,4 e 5,7–5,9, **não** | 3,2 e 7,0 | 3,0–3,4 e 5,7–5,9 |
+| França, 1950 e 1960 | 5–20 e 35–80 | 6,8–7,4 e 20–22 **não** | 9 e 32 (1959) | 6,8–7,4 e 20–22 |
+| Alemanha, 1950 e 1960 | 5–20 e 35–80 | 9,7–9,9 e 25–28 **não** | 10 e 28 (1959) | 9,7–9,9 e 25–28 |
+
+O PIB do mundo de 1950 fica 5,0 a 5,8 % menor que sem regra. A previsão listou que os EUA (1930 e 1940), o Japão e a Índia
+reprovariam. **Deixou de listar a Europa de 1960**, que a própria tabela dela já mostrava abaixo do piso.
+
+No pacote, o excesso dos EUA em 1940 vem da razão preço/salário, que cai à metade porque o salário do campo sobe. O atraso da Europa é da
+própria equação, que é americana.
+
+**A regra de hoje sobre o `rd1` puro** (2026-12-23): `rd1` contra `rd1` + `tractor_pace_by_gain`, 3 pares de 36 anos, mesmo
+critério. **Também reprova.** Menor e maior das três rodadas, % com trator:
+
+| | critério | `rd1` | com a regra | |
+|---|---|---|---|---|
+| EUA, estados próprios, 1930 | 13,5 ± 8 | 27–33 | 16,6–16,9 | passa |
+| 1940 | 23,1 ± 8 | 100 | 37,2–38,3 | **não** |
+| 1950 | 46,9 ± 8 | 100 | 46,7–46,8 | passa |
+| 1959 | 72,3 ± 8 | 100 | 76,2–76,7 | passa |
+| Índia, 1940 e 1950 | até 2 e 5 | 100 e 100 | 2,5–2,6 e 4,0 | **não** em 1940 |
+| China, 1940 e 1950 | até 2 e 5 | 100 e 100 | 2,7–2,8 e 4,8–4,9 | **não** em 1940 |
+| Japão, 1940 e 1950 | até 2 e 5 | 100 e 100 | 8,7–8,8 e 12,1–12,3 | **não** |
+| França, 1950 e 1960 | 5–20 e 35–80 | 100 e 100 | 8,3–8,6 e 21–23 | **não** em 1960 |
+| Alemanha, 1950 e 1960 | 5–20 e 35–80 | 100 e 100 | 23,5–23,8 e 53–54 | **não** em 1950 |
+| Camponeses empregados, 1926 a 1931, França | −10 a −3 % | +7 a +9 % | +18 a +20 % | **não** |
+| Alemanha | −8 a −1 % | −58 a −47 % | +7 a +10 % | **não** |
+| Comida das quatro lavouras, 1940 e 1950 | não cai mais de 5 % | – | +10 a +11 e +9 % | passa |
+
+A população do mundo sobe 0,4 % em 1940 e 0,6 % em 1950. O PIB do mundo fica igual: 0,0 a +0,3 % em 1940 e −0,4 a 0,0 % em
+1950. Por país, mediana em 1950: Reino Unido −4,2 %, Japão −2,0 %, Estados Unidos −1,1 %, China +1,8 %, Brasil +3,2 %. A
+previsão, escrita antes, era de queda de 2 a 8 % no PIB do mundo: **errou**, e a causa não foi medida.
+
 ## Fontes e direitos
 
 Só números isolados, com citação; nenhuma tabela entrou no repositório. Nada de JST nem de COW.

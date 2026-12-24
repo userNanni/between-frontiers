@@ -363,6 +363,10 @@
     // sum is rounded and shared by largest remainder. Changes the map of 1925. Off: such a good,
     // as fertilizer, starts with next to no factory.
     first_levels_by_remainder: false,
+    // TR1 (`econ::tractor`, docs/trades-1925.pt-BR.md, "O ritmo da troca para o trator"): the
+    // farms of the four tractor crops cross to it by the year and by the price of the machine
+    // against the land's pay; the US start with 7.4 %. Off: as soon as it pays.
+    tractor_pace_by_gain: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot

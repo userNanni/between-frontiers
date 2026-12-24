@@ -289,6 +289,10 @@ legend-local = Demanda atendida no estado
 legend-unmet = Falta
 legend-met = Atendida
 tip-local = { $good }: { $share } da demanda atendida
+tip-trade-zone = Zona comercial: { $city } · { $share } do comércio do mundo · { $states ->
+    [one] { $states } estado
+   *[other] { $states } estados
+}
 
 ## Pesquisa
 bar-research = Pesquisa

@@ -1,5 +1,8 @@
-//! Trade zones: the states that buy and sell most now, as a glow on the map up close. What they
-//! trade is worked out from the simulation's last week, so the zones move as the century goes.
+//! Trade zones: the parts of the world that buy and sell most now, each made of neighbouring states
+//! of one country, as a glow on the map up close. What they trade is worked out from the
+//! simulation's last week, so the zones move as the century goes.
+
+use std::sync::Arc;
 
 use bf_sim::econ::Catalogue;
 use bf_sim::game::GameWorld;
@@ -9,37 +12,138 @@ use laplace_schelling::Fixed;
 use super::{Camera, cities::Cities};
 use crate::world::World;
 
-/// The least part of what the world trades that makes a zone of a state, and the most zones.
+/// The least part of what the world trades that makes a zone, and the most zones.
 const LEAST: f64 = 0.0015;
 const MOST: usize = 60;
+/// How far from the state in its middle a zone reaches, in km between their centres.
+const NEAR: f64 = 250.0;
+const EARTH: f64 = 6371.0;
 
-/// A state among those that trade most.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// Neighbouring states of one country that trade much together.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Zone {
-    /// Index in `World::states`.
-    pub state: usize,
+    /// Indices in `World::states`; the first has the greatest city, where the glow lies.
+    pub states: Vec<usize>,
     /// Its part of what all the states buy and sell, 0 to 1.
     pub share: f64,
 }
 
-/// The zones of the world as it stands, the greatest first.
-pub fn read(world: &GameWorld, cat: &Catalogue) -> Vec<Zone> {
-    greatest(&traded(world, cat))
+/// The zones of the world as it stands, kept until the figures or the borders change.
+#[derive(Default)]
+pub struct Zones {
+    /// By state, those within [`NEAR`], itself among them.
+    near: Vec<Vec<usize>>,
+    /// What `list` was made from: the trade of the states, the borders, and the people.
+    seen: Option<(Arc<Vec<f64>>, usize, bool)>,
+    /// The greatest first.
+    list: Vec<Zone>,
+    /// Whether they were on the map in the last frame.
+    on_map: bool,
 }
 
-fn greatest(traded: &[f64]) -> Vec<Zone> {
-    let all: f64 = traded.iter().sum();
-    let mut out: Vec<Zone> = traded
+impl Zones {
+    pub fn list(&self) -> &[Zone] {
+        &self.list
+    }
+
+    /// Makes the zones anew when what they come from has changed.
+    pub fn follow(&mut self, world: &World, cities: &Cities) {
+        let people = world.live_states.is_some();
+        if let Some((traded, borders, had_people)) = &self.seen
+            && Arc::ptr_eq(traded, &world.live_traded)
+            && (*borders, *had_people) == (world.owners_seen, people)
+        {
+            return;
+        }
+        self.seen = Some((Arc::clone(&world.live_traded), world.owners_seen, people));
+        if self.near.len() != world.states.len() {
+            self.near = near(world);
+        }
+        let owners: Vec<_> = world.states.iter().map(|s| s.owner).collect();
+        self.list = join(&world.live_traded, &owners, &self.near);
+        for zone in &mut self.list {
+            // By people; the states come in order of trade, which settles a tie.
+            let mut people: Vec<_> = zone
+                .states
+                .iter()
+                .map(|&s| (cities.people(s, world).unwrap_or(0.0), s))
+                .collect();
+            people.sort_by(|a, b| b.0.total_cmp(&a.0));
+            zone.states = people.into_iter().map(|(_, s)| s).collect();
+        }
+    }
+
+    /// The zone a state is part of, while the map shows them.
+    pub fn of_state(&self, state: usize) -> Option<&Zone> {
+        let mut zones = self.list.iter();
+        self.on_map
+            .then(|| zones.find(|z| z.states.contains(&state)))?
+    }
+}
+
+fn near(world: &World) -> Vec<Vec<usize>> {
+    let at: Vec<[f64; 3]> = world
+        .states
         .iter()
-        .enumerate()
-        .map(|(state, v)| Zone {
-            state,
-            share: v / all.max(1.0),
+        .map(|s| {
+            let (x, y) = s.def.center;
+            let (lon, lat) = crate::world::unproject(&world.map.meta, x, y);
+            let (lon, lat) = (lon.to_radians(), lat.to_radians());
+            [lat.cos() * lon.cos(), lat.cos() * lon.sin(), lat.sin()]
         })
-        .filter(|z| z.share >= LEAST)
         .collect();
-    out.sort_by(|a, b| b.share.total_cmp(&a.share).then(a.state.cmp(&b.state)));
-    out.truncate(MOST);
+    let least = (NEAR / EARTH).cos();
+    at.iter()
+        .map(|a| {
+            at.iter()
+                .enumerate()
+                .filter(|(_, b)| a[0] * b[0] + a[1] * b[1] + a[2] * b[2] >= least)
+                .map(|(i, _)| i)
+                .collect()
+        })
+        .collect()
+}
+
+/// The zones, the greatest first: again and again the state whose surroundings trade most takes
+/// its neighbours of the same owner that no zone has yet. States in order of what they trade.
+fn join(traded: &[f64], owners: &[Option<usize>], near: &[Vec<usize>]) -> Vec<Zone> {
+    let states = traded.len().min(owners.len()).min(near.len());
+    let all: f64 = traded[..states].iter().sum();
+    let mut free: Vec<bool> = owners[..states].iter().map(Option::is_some).collect();
+    let around = |s: usize| {
+        near[s]
+            .iter()
+            .copied()
+            .filter(move |&n| n < states && owners[n] == owners[s])
+    };
+    let mut sums: Vec<f64> = (0..states)
+        .map(|s| around(s).map(|n| traded[n]).sum())
+        .collect();
+    let mut out = Vec::new();
+    while out.len() < MOST {
+        let Some(middle) = (0..states)
+            .filter(|&s| free[s])
+            .max_by(|&a, &b| sums[a].total_cmp(&sums[b]).then(b.cmp(&a)))
+        else {
+            break;
+        };
+        let mut taken: Vec<usize> = around(middle).filter(|&n| free[n]).collect();
+        let share = taken.iter().map(|&s| traded[s]).sum::<f64>() / all.max(1.0);
+        if share < LEAST {
+            break;
+        }
+        for &s in &taken {
+            free[s] = false;
+            for n in around(s) {
+                sums[n] -= traded[s];
+            }
+        }
+        taken.sort_by(|&a, &b| traded[b].total_cmp(&traded[a]).then(a.cmp(&b)));
+        out.push(Zone {
+            states: taken,
+            share,
+        });
+    }
     out
 }
 
@@ -122,22 +226,26 @@ fn strength(share: f64, greatest: f64) -> f32 {
     0.4 + 0.6 * (share / greatest.max(f64::EPSILON)).sqrt() as f32
 }
 
-/// Lays the zones in `sight` on the map, `shown` from 0 to 1, each around the city of its state.
+/// Lays the zones on the map, `shown` from 0 to 1, each around its greatest city.
 pub fn paint(
     painter: &egui::Painter,
     rect: Rect,
     camera: &Camera,
-    world: &World,
-    cities: &Cities,
+    (world, cities): (&World, &Cities),
+    zones: &mut Zones,
     shown: f32,
 ) {
-    let greatest = world.live_zones.first().map_or(1.0, |z| z.share);
-    for z in world.live_zones.iter() {
-        let Some(state) = world.states.get(z.state) else {
-            continue;
-        };
+    zones.on_map = shown > 0.0;
+    if !zones.on_map {
+        return;
+    }
+    zones.follow(world, cities);
+    let greatest = zones.list.first().map_or(1.0, |z| z.share);
+    for z in &zones.list {
+        let heart = z.states[0];
+        let state = &world.states[heart];
         let at = cities
-            .of_state(z.state)
+            .of_state(heart)
             .unwrap_or(Pos2::new(state.def.center.0, state.def.center.1));
         let at = camera.to_screen(rect, at);
         let r = Vec2::new(1.0, 0.8) * (reach(z.share) * camera.zoom).min(WIDEST);
@@ -180,22 +288,69 @@ fn glow(at: Pos2, r: Vec2, shown: f32) -> Shape {
 mod tests {
     use super::*;
 
+    /// States in a row, each near the next two on both sides.
+    fn row(states: usize) -> Vec<Vec<usize>> {
+        (0..states)
+            .map(|s| (s.saturating_sub(2)..(s + 3).min(states)).collect())
+            .collect()
+    }
+
     #[test]
-    fn the_zones_are_the_states_that_trade_most() {
+    fn a_zone_joins_the_neighbours_of_one_country() {
         let mut traded = vec![1.0; 900];
         traded[7] = 60.0;
+        traded[8] = 50.0;
+        traded[9] = 2.0;
+        traded[10] = 40.0;
         traded[200] = 90.0;
-        let zones = greatest(&traded);
-        assert_eq!(
-            zones.iter().map(|z| z.state).collect::<Vec<_>>(),
-            [200, 7],
-            "one part in 1048 makes no zone"
-        );
-        assert!(greatest(&vec![1.0; 100]).len() == MOST);
-        assert!(greatest(&[]).is_empty() && greatest(&[0.0; 4]).is_empty());
-        assert!(reach(zones[0].share) >= reach(zones[1].share));
+        let mut owners = vec![Some(0); 900];
+        owners[10] = Some(1);
+        let zones = join(&traded, &owners, &row(900));
+        // State 10 lies within reach of 8, across the border.
+        assert_eq!(zones[0].states, [7, 8, 9, 5, 6]);
+        assert_eq!(zones[1].states, [200, 196, 197, 198, 199]);
+        assert_eq!(zones[2].states, [10]);
+        let all: f64 = traded.iter().sum();
+        assert!((zones[0].share - 114.0 / all).abs() < 1e-12);
         assert!(
             strength(zones[0].share, zones[0].share) > strength(zones[1].share, zones[0].share)
         );
+        assert!(reach(zones[0].share) >= reach(zones[1].share));
+        assert!(zones.len() <= MOST);
+        let mut once: Vec<_> = zones.iter().flat_map(|z| &z.states).collect();
+        let states = once.len();
+        once.sort_unstable();
+        once.dedup();
+        assert_eq!(once.len(), states, "no state in two zones");
+    }
+
+    #[test]
+    fn the_map_gives_back_the_place_of_a_point() {
+        let meta = bf_sim::scenario::MapMeta {
+            width: 8192,
+            height: 4103,
+            projection: "miller".into(),
+            lat_top: 84.0,
+            lat_bottom: -58.0,
+            sources: Vec::new(),
+        };
+        for (lon, lat) in [(-0.1, 51.5), (139.7, 35.7), (-43.2, -22.9)] {
+            let (x, y) = crate::world::project(&meta, lon, lat).expect("on the map");
+            let back = crate::world::unproject(&meta, x, y);
+            assert!((back.0 - lon).abs() < 1e-3 && (back.1 - lat).abs() < 1e-3);
+        }
+    }
+
+    #[test]
+    fn little_trade_makes_no_zone() {
+        assert!(join(&[], &[], &[]).is_empty());
+        assert!(join(&[0.0; 4], &[Some(0); 4], &row(4)).is_empty());
+        assert!(
+            join(&[9.0; 4], &[None; 4], &row(4)).is_empty(),
+            "no one's land"
+        );
+        // Each state alone: one part in 1000 is too little.
+        let alone: Vec<_> = (0..1000).map(|s| vec![s]).collect();
+        assert!(join(&vec![1.0; 1000], &vec![Some(0); 1000], &alone).is_empty());
     }
 }
