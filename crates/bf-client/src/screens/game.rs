@@ -1416,8 +1416,7 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             if matches!(c, GameCommand::SetLaw { .. }) {
                 state.restore_point_before(shared, Reason::Law);
             }
-            // The nuclear test and the end of the programme from the forces tab: a point first,
-            // as from the Agendas.
+            // The nuclear test and the end of the programme: a point first.
             if matches!(
                 c,
                 GameCommand::NuclearTest { .. } | GameCommand::NuclearProgramme { share: None, .. }
@@ -1543,6 +1542,20 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             // A use cannot be undone: a point to come back to first.
             state.restore_point_before(shared, Reason::War);
             state.sim.send(Command::Issue(c));
+        }
+        // A state held: its panel, the window closed so the map shows.
+        if let Some(id) = res.goto_state
+            && let Some(world) = &shared.world
+        {
+            state.select_state(world, usize::from(id).saturating_sub(1));
+            state.war = None;
+        }
+        if res.open_forces {
+            state.war = None;
+            state.government = Some(super::government::Window {
+                tab: super::government::Tab::Forces,
+                ..Default::default()
+            });
         }
         // Peace goes through the negotiation table, in the Agendas, with the enemy fixed.
         if let (Some(enemy), Some(me)) = (res.peace, snap.player.clone()) {
@@ -1782,16 +1795,6 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                 .sim
                 .send(Command::Issue(GameCommand::Mobilize { tag, on }));
         }
-        if let (true, Some(tag)) = (res.programme_end, state.save.meta.player.clone()) {
-            // Ending the programme stops the money and the warhead order at once: a point first.
-            state.restore_point_before(shared, Reason::War);
-            state
-                .sim
-                .send(Command::Issue(GameCommand::NuclearProgramme {
-                    tag,
-                    share: None,
-                }));
-        }
         if let (Some(months), Some(tag)) = (res.service_months, state.save.meta.player.clone()) {
             // A longer service keeps men out of work for years: a point to come back to first.
             state.restore_point_before(shared, Reason::Service);
@@ -1801,13 +1804,6 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                     tag,
                     months,
                 }));
-        }
-        if let (true, Some(tag)) = (res.nuclear_test, state.save.meta.player.clone()) {
-            // The test cannot be undone: the arsenal is known to all from then on.
-            state.restore_point_before(shared, Reason::War);
-            state
-                .sim
-                .send(Command::Issue(GameCommand::NuclearTest { tag }));
         }
         if res.open_war {
             toggle_war(state);

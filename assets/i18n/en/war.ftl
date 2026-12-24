@@ -379,7 +379,7 @@ war-support-countdown = Below the collapse: the government falls in { $count ->
 }; until then, peace may still be made on its own terms.
 war-support-fallen-regime = The government fell and another form of government came ({ $form }); the new government asks for peace. The security reputation was halved.
 war-support-fallen-cabinet = The cabinet fell; the new government asks for peace.
-war-occupied-tip = Resistance rises with what the occupier takes and with a short garrison; the garrison is the share kept of the troops the territory asks for. The occupier takes a share of the output that grows with the weeks up to the cap, cut when the garrison runs short.
+war-occupied-tip = Resistance rises with what the occupier takes and with a short garrison; the garrison is the share kept of the troops the territory asks for. The occupier takes a share of the output that grows with the weeks up to the cap, cut when the garrison runs short. Click a name to open the state's panel.
 war-occupied-col-state = State
 war-occupied-col-by = Occupier
 war-occupied-col-weeks = Weeks

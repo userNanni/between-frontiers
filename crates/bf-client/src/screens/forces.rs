@@ -199,6 +199,15 @@ fn warhead_cap(ui: &mut Ui, cx: &mut TabContext<'_>, p: &crate::forces_view::Pro
     });
 }
 
+fn show_programme_id() -> egui::Id {
+    egui::Id::unique("forces.programme.show")
+}
+
+/// The next time the tab shows, it opens on the nuclear programme: where the Agendas' entry leads.
+pub fn show_programme(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.insert_temp(show_programme_id(), ()));
+}
+
 /// The nuclear programme (N1): its share of GDP a year (a stepper of one per mille, or start and
 /// end), what it costs and spent, the chain step by step with the months left at the month's
 /// credit, and the stock: warheads, plants and the fissile material (`GameCommand::
@@ -209,7 +218,17 @@ fn programme(ui: &mut Ui, cx: &mut TabContext<'_>) {
     let Some(p) = cx.snap.forces.as_deref().and_then(|f| f.programme.as_ref()) else {
         return;
     };
-    bf_ui_kit::heading(ui, &i18n.tr("programme-title"));
+    let title = bf_ui_kit::heading(ui, &i18n.tr("programme-title"));
+    if ui
+        .data_mut(|d| d.remove_temp::<()>(show_programme_id()))
+        .is_some()
+    {
+        // Below the edge where the page fades.
+        let mut top = title.rect;
+        top.min.y -= space::XXL;
+        let still = egui::style::ScrollAnimation::none();
+        ui.scroll_to_rect_animation(top, Some(egui::Align::Min), still);
+    }
     bf_ui_kit::small(ui, &i18n.tr("programme-basis"));
     let tag = cx.tag.to_owned();
     let pm = |x: u16| crate::text::pct_read(i18n, f64::from(x) / 10.0);
@@ -426,7 +445,7 @@ fn programme(ui: &mut Ui, cx: &mut TabContext<'_>) {
     }
     // N3: the test makes the arsenal known to all; it needs a warhead. The test and the end
     // are rare decisions: a second click that says what changes, and a restore point before
-    // (written where the commands are sent, `screens/game.rs`), as in the Agendas.
+    // (written where the commands are sent, `screens/game.rs`). The Agendas lead here.
     let st = &mut *cx.orders;
     if p.tested {
         bf_ui_kit::small(ui, &i18n.tr("programme-tested"));

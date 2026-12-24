@@ -733,3 +733,6 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   datilografados; uma seta no fim da folha indica que a página continua.
 - **Zonas comerciais no mapa (print 513).** O brilho dourado não tem legenda: só a dica do mouse diz o que
   ele marca. Candidato: a dica mostrar também os bens que a zona mais compra e vende.
+- **Feito: P1 no programa nuclear e na Guerra.** O teste da arma e o fim do programa ficam só na aba
+  Forças; a entrada das Agendas diz onde e o botão dela abre a aba já no programa. Na Guerra, o nome
+  do estado ocupado abre o painel dele, e a geração do exército leva à aba Forças.
