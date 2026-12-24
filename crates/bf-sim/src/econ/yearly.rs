@@ -84,7 +84,7 @@ pub struct Yearly {
     pub family_hours: bool,
     /// `Switches::switch_by_real_loss`: see [`SwitchRule::real_loss`].
     pub real_loss: bool,
-    /// TR1 (`Switches::tractor_by_imitation`, `tractor_pace_by_gain`): see [`SwitchRule::tractor`].
+    /// TR1 (`Switches::tractor_pace_by_gain`): see [`SwitchRule::tractor`].
     pub tractor: bool,
     /// ES1 (`Switches::taxes_climb_back`): see `public::yearly_taxes`.
     pub taxes_climb_back: bool,
@@ -503,7 +503,7 @@ pub struct SwitchRule {
     /// `Switches::switch_by_real_loss`: a plant that loses money weighs a new method against what
     /// it loses, not against zero ([`worth_switching`]).
     pub real_loss: bool,
-    /// TR1 (`Switches::tractor_by_imitation`, `tractor_pace_by_gain`): the farms that take up the
+    /// TR1 (`Switches::tractor_pace_by_gain`): the farms that take up the
     /// tractor change level by level, as far as the country's quota goes (`econ::tractor`).
     pub tractor: bool,
 }

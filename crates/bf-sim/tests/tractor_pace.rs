@@ -1,10 +1,11 @@
-//! TR1, how fast the farms take up the tractor (switches `tractor_by_imitation` and
-//! `tractor_pace_by_gain`, off; docs/trades-1925.pt-BR.md, "O ritmo da troca para o trator").
+//! TR1, how fast the farms take up the tractor (switch `tractor_pace_by_gain`, off;
+//! docs/trades-1925.pt-BR.md, "O ritmo da troca para o trator").
 
 use std::path::PathBuf;
 
 use bf_sim::data::GameData;
 use bf_sim::econ::catalogue::Catalogue;
+use bf_sim::econ::quota::Quota;
 use bf_sim::econ::tractor::{Methods, US_1925, count};
 use bf_sim::game::{GameWorld, Session};
 use bf_sim::save_format::{WORLD_MAGIC, decode_world, encode_world};
@@ -81,7 +82,7 @@ fn the_rule_is_about_four_crops() {
 /// The US start with the share of the source and the harvest they had; nobody else has one.
 #[test]
 fn the_us_start_with_their_tractors() {
-    let (d, d_on) = (data(""), data("tractor_by_imitation"));
+    let (d, d_on) = (data(""), data("tractor_pace_by_gain"));
     let (off, on) = (d.new_world(), d_on.new_world());
     let us = at(&on, "USA");
     let (before, after) = (count(&d.catalogue, &off), count(&d.catalogue, &on));
@@ -111,25 +112,27 @@ fn no_country_outruns_its_quota() {
     const RULES: &str = "gradual_switches,farm_wage_picks_method,farm_by_land,farm_levels_put_back";
     let until = Date::new(1929, 1, 2);
     let free = run(RULES, until);
-    let held = run(&format!("{RULES},tractor_by_imitation"), until);
+    let held = run(&format!("{RULES},tractor_pace_by_gain"), until);
     let cat = data("").catalogue;
     let (free, now) = (count(&cat, &free), count(&cat, &held));
     let us = at(&held, "USA");
-    // Four years at 0.11 of logit, and the levels that closed on the other side.
+    // The logit of the US moves 0.28 a year at most.
     let (levels, with) = at_home(&cat, &held, us);
     let share = with as f64 / levels as f64;
-    assert!((0.07..0.125).contains(&share), "{with} of {levels}");
+    assert!((0.07..0.20).contains(&share), "{with} of {levels}");
     for (mi, &(levels, with)) in now.iter().enumerate() {
-        assert!(held.tractors.countries[mi].quota >= 0, "market {mi}");
+        let left = held.tractors.countries[mi].quota;
+        assert!(left >= Quota::default(), "market {mi}: {left:?}");
+        // Nobody else starts with one, and none reaches the US.
         if mi != us {
-            assert!(with <= 1 + levels / 500, "market {mi}: {with} of {levels}");
+            assert!(with <= 1 + levels / 5, "market {mi}: {with} of {levels}");
         }
     }
     let sum = |c: &[(i64, i64)]| c.iter().map(|x| x.1).sum::<i64>();
     assert!(sum(&now) < sum(&free), "{} of {}", sum(&now), sum(&free));
 }
 
-/// By the gain, a country of cheap hands looks for fewer tractors than the US.
+/// A country of cheap hands looks for fewer tractors than the US.
 #[test]
 fn cheap_hands_wait_longer() {
     let w = run(
@@ -148,7 +151,7 @@ fn cheap_hands_wait_longer() {
 
 #[test]
 fn a_save_keeps_the_quotas() {
-    let w = run("tractor_by_imitation", Date::new(1925, 3, 2));
+    let w = run("tractor_pace_by_gain", Date::new(1925, 3, 2));
     assert!(!w.tractors.is_empty());
     let back = decode_world(&encode_world(&w, None).unwrap()).unwrap();
     assert_eq!(back.tractors, w.tractors);

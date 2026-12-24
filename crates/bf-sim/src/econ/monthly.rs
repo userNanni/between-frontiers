@@ -694,7 +694,7 @@ pub struct Investment {
     pub occupier_works: bool,
     /// `Switches::switch_by_level` (TM1): a new level runs the method it was built for.
     pub by_level: bool,
-    /// TR1 (`Switches::tractor_by_imitation`, `tractor_pace_by_gain`): a new farm takes a tractor
+    /// TR1 (`Switches::tractor_pace_by_gain`): a new farm takes a tractor
     /// only out of the country's quota, else it is worked by hand (`econ::tractor`).
     pub tractor: bool,
     /// `Switches::fixed_methods`: new plants of a kind whose method is fixed run it.

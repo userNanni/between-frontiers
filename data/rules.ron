@@ -331,10 +331,8 @@
     // with machines does. Off: every private level loses 1.5 % a year.
     hand_farms_last: false,
     // TR1 (`econ::tractor`, docs/trades-1925.pt-BR.md, "O ritmo da troca para o trator"): the
-    // farms of the four tractor crops cross to it at the pace of the US farms from 1920 to 1959,
-    // the more of them have one the faster; the US start with 7.4 %. Off: as soon as it pays.
-    tractor_by_imitation: false,
-    // The same bound, by the price of the machine against the land's pay.
+    // farms of the four tractor crops cross to it by the year and by the price of the machine
+    // against the land's pay; the US start with 7.4 %. Off: as soon as it pays.
     tractor_pace_by_gain: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks

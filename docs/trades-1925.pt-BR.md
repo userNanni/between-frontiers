@@ -611,34 +611,42 @@ O efeito no jogo ainda não foi medido.
 inteiro querer o trator, e o único limite é o dinheiro. Nos Estados Unidos, as fazendas com trator foram de
 3,6 % em 1920 a 72,3 % em 1959.
 
-**A regra.** Duas chaves, desligadas e neutras; save 99. Valem para trigo, milho, arroz e beterraba, na troca e no nível
-novo. O ganho de 10 % continua exigido; a regra só limita quantos níveis do país passam ao trator por mês. A cota não
-usada acumula até doze meses, ou até completar o primeiro nível, porque cada estado olha o método uma vez por ano.
-- `tractor_by_imitation`: `L · 0,11/12 · s · (1 − s)` níveis por mês, com `L` = níveis das quatro lavouras e `s` = parte
-  já com trator. 0,11 por ano é o crescimento do logit nos Estados Unidos de 1920 a 1959 (0,095 a 0,136 por região).
-  Quem não tem nenhum conta como 0,1 %, **estimativa sem fonte**.
-- `tractor_pace_by_gain`: `s` procura `logit(7,4 %) + 0,094 · anos − 1,77 · ln(c / c dos EUA em 1925)`, com `c` = preço da
-  máquina sobre o salário do campo, seguido com atraso de doze meses. O logit não anda mais de 0,28 por ano. Com as duas
-  ligadas, vale esta.
+**A regra** (escolha do dono em 2026-12-23, TR1a). Chave `tractor_pace_by_gain`, **desligada** e neutra; save 100. Vale para
+trigo, milho, arroz e beterraba, na troca e no nível novo. O ganho de 10 % continua exigido; a regra só limita quantos níveis
+do país passam ao trator por mês.
+- A parte `s` dos níveis com trator procura `logit(7,4 %) + T(ano) − 1,77 · ln(c / c dos EUA em 1925)`, com `c` = preço da
+  máquina sobre o salário do campo, seguido com atraso de doze meses.
+- `T(ano)` são os efeitos de ano da tabela 5 da fonte, contados de 1925: 1,03 em 1930, 1,17 em 1940, −0,04 em 1945, 1,42 em
+  1950, 1,71 em 1954 e 2,48 em 1959. Reta entre esses anos; depois de 1959, fica no último, porque a tabela acaba.
+- O logit não anda mais de 0,28 por ano. A regra nunca desfaz troca: quando o alvo cai, ela só para.
+- A cota (`econ/quota.rs`) guarda o que não foi usado por até doze meses, ou até completar o primeiro nível, porque cada
+  estado olha o método uma vez por ano. Outro tipo de prédio pode usar a mesma cota.
+
+**Reprovou no critério escrito antes, e entra assim mesmo, desligada.** Falham a Europa de 1960 (pouco trator), os EUA de 1930
+e 1940 (trator demais, porque o salário do campo sobe) e o Japão; o PIB do mundo de 1950 cai 5 a 5,8 %. As tabelas estão
+abaixo. A medida é sobre o pacote do campo, que não está ligado; **sobre o `rd1` puro ela ainda não foi medida**.
 
 O método que o governo fixa não gasta cota, e a obra que ele pede sem fixar método começa à mão. Voltar ao animal é livre.
 
 **1925.** Os Estados Unidos partem com 7,4 % dos níveis no trator e a mesma colheita. Os outros países partem de zero **por
 falta de fonte lida, não por história**.
 
-**Fraquezas conhecidas.** A fonte conta fazendas; o jogo conta níveis. O 0,11 sai da mesma série que confere os Estados
-Unidos: lá o teste só diz se a regra é obedecida, e a prova fora da amostra é a Ásia. A equação da segunda chave é de estados
-americanos, e usá-la entre países é extrapolar. A fonte usa o aluguel da máquina, cujo desgaste caiu de 13,3 % para
-5,6 % entre 1925 e 1960; o jogo só tem o preço. A troca dessas lavouras passa a ser nível a nível.
+**Fraquezas conhecidas.** A fonte conta fazendas; o jogo conta níveis. A equação é de estados americanos, e usá-la entre
+países é extrapolar. A fonte usa o aluguel da máquina, cujo desgaste caiu de 13,3 % para 5,6 % entre 1925 e 1960; o jogo só
+tem o preço. O teto de 0,28 é o intervalo mais rápido entre 63 do censo americano. A troca dessas lavouras passa a ser nível a
+nível.
 
 Fonte: Olmstead e Rhode, "Reshaping the Landscape: The Impact and Diffusion of the Tractor in American Agriculture,
 1910–1960", *Journal of Economic History* 61(3), 2001, tabelas 1 e 5.
 
-**Medida** (2026-12-23): perfil `rd1` com `farm_wage_picks_method`, `farm_by_land`, `farm_levels_put_back` e
-`hand_farms_last`, 3 pares de 36 anos (mediana) e uma rodada de 101 anos por caso. **As duas regras reprovam** no critério
-escrito antes: a simples fica lenta demais, a do ganho rápida demais. O que vem depois de 1960 é rodada única.
+**Primeira medida, de duas regras que não ficaram** (2026-12-23): perfil `rd1` com `farm_wage_picks_method`, `farm_by_land`,
+`farm_levels_put_back` e `hand_farms_last`, 3 pares de 36 anos (mediana) e uma rodada de 101 anos por caso. **As duas
+reprovam**: a simples fica lenta demais, a do ganho rápida demais. O que vem depois de 1960 é rodada única.
+- **Simples**, por imitação: `L · 0,11/12 · s · (1 − s)` níveis por mês, com `L` = níveis das quatro lavouras. 0,11 por ano é o
+  crescimento do logit nos Estados Unidos de 1920 a 1959. Quem não tem nenhum conta como 0,1 %, estimativa sem fonte.
+- **Do ganho, com erro**: a de hoje com `0,094 · anos` no lugar de `T(ano)`.
 
-| % com trator | fonte ou teto | sem regra | `tractor_by_imitation` | `tractor_pace_by_gain` |
+| % com trator | fonte ou teto | sem regra | simples | do ganho, com erro |
 |---|---|---|---|---|
 | EUA, estados próprios, 1930 | 13,5 | 38 | 9 | 19 |
 | 1940 | 23,1 | 100 | 13 | 46 |
@@ -653,13 +661,11 @@ escrito antes: a simples fica lenta demais, a do ganho rápida demais. O que vem
 Contra o caso sem regra, o PIB do mundo de 1950 fica 5,5 % menor na simples e 5,1 % na do ganho, e a comida das quatro
 lavouras 31 a 41 % maior.
 
-**Erro na regra do ganho, achado depois da medida.** O 0,094 por ano é a média de 1920 a 1959, e a regra parte de 1925: o
-salto de 1920 a 1925 já está nos 7,4 % da partida e entra de novo. Contados de 1925, os efeitos de ano da tabela 5 somam 1,17
-até 1940 e 1,42 até 1950; a regra soma 1,41 e 2,35. A tabela acima é a da regra como está escrita, com o erro.
+**O erro, achado depois da medida.** O 0,094 por ano é a média de 1920 a 1959, e a regra parte de 1925: o salto de 1920 a 1925
+já está nos 7,4 % da partida e entra de novo. Até 1940 somava 1,41 em vez de 1,17; até 1950, 2,35 em vez de 1,42.
 
-**A regra do ganho corrigida (c2), medida e reprovada.** Uma mudança só: os efeitos de ano da tabela 5 contados de 1925, em
-reta entre os anos da tabela. Está só no binário de estudo, não no código deste ramo. A previsão foi escrita antes de rodar:
-a regra aplicada à razão preço/salário medida na versão com o erro. 3 pares de 36 anos; previsão em % do mercado inteiro.
+**A regra de hoje, medida.** A correção foi só essa. A previsão foi escrita antes de rodar: a regra aplicada à razão
+preço/salário medida na versão com o erro. Mesma base, 3 pares de 36 anos; previsão em % do mercado inteiro.
 
 | | critério | medido | mercado, previsto | mercado, medido |
 |---|---|---|---|---|

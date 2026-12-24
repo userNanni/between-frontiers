@@ -43,8 +43,8 @@ pub struct Inputs<'a> {
     /// The farms of 1925 hold the hands and the land of their state (`Switches::farm_by_land`):
     /// no peasants set aside by income, and `farm_seed`'s productivity.
     pub farm_by_land: bool,
-    /// The US farms with a tractor in 1925 (`Switches::tractor_by_imitation`,
-    /// `tractor_pace_by_gain`, `econ::tractor`).
+    /// The US farms with a tractor in 1925 (`Switches::tractor_pace_by_gain`,
+    /// `econ::tractor`).
     pub us_tractors: bool,
     /// The country's jobs without the states' roof (`Switches::jobs_beyond_town_room`).
     pub full_jobs: bool,

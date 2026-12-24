@@ -1,17 +1,10 @@
-//! How fast the farms take up the tractor (`game::Switches::tractor_by_imitation` and
-//! `tractor_pace_by_gain`, off; TR1, docs/trades-1925.pt-BR.md, "O ritmo da troca para o trator").
+//! How fast the farms take up the tractor (`game::Switches::tractor_pace_by_gain`, off; TR1,
+//! docs/trades-1925.pt-BR.md, "O ritmo da troca para o trator").
 //! A farm still changes only where the tractor earns more; what the rule bounds is how many
-//! levels of a country cross in a month, by a switch or as a new level alike. What is not used
-//! waits up to a year, for a state looks at its methods once a year.
+//! levels of a country cross in a month (`econ::quota`), by a switch or as a new level alike.
 //!
-//! - By imitation: a farmer copies a neighbour who has one, so the pace is that of the logistic
-//!   curve, `L · s · (1 − s) · 0.11` a year (`L` levels of the four crops, `s` their share with a
-//!   tractor).
-//! - By the gain: the share looks for the logit that the price of the machine against the land's
-//!   pay gives it, in the equation of Olmstead and Rhode (2001).
-//!
-//! The quotas are in millionths of a level: `Fixed` has three decimals, and a small country's
-//! month would round to nothing.
+//! The share of a country's levels with a tractor looks for the logit that the year and the price
+//! of the machine against the land's pay give it, in the equation of Olmstead and Rhode (2001).
 
 use std::sync::Arc;
 
@@ -20,57 +13,53 @@ use laplace_schelling::hash::{HashState, StateHasher};
 use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use serde::{Deserialize, Serialize};
 
+use super::quota::{LEVEL, PPB, Quota, logistic_month};
 use super::state::Region;
 use super::week::ECON;
 use super::{Catalogue, Economy};
 use crate::game::GameWorld;
 
-const PPB: i128 = 1_000_000_000;
 /// ln 2, parts per billion.
 const LN2: i128 = 693_147_181;
-/// A level, in the unit of the quotas.
-const LEVEL: i64 = 1_000_000;
 
-/// Growth of the logit of the share of farms with a tractor, a year, in thousandths: 0.109 in the
-/// US from 1920 to 1959, 0.095 to 0.136 by region (Olmstead and Rhode, "Reshaping the
-/// Landscape", 2001, table 1).
-const IMITATION: i128 = 110;
-/// The share a country without tractors counts as having, or it would have nobody to copy:
-/// 0.1 %. No source: an estimate.
-const FIRST_SHARE: i128 = PPB / 1000;
-/// Share of the US farms with a tractor in 1925 (the same table).
+/// Share of the US farms with a tractor in 1925 (Olmstead and Rhode, "Reshaping the Landscape",
+/// 2001, table 1).
 pub const US_1925: f64 = 0.074;
 /// Its logit, parts per billion.
 const US_1925_LOGIT: i128 = -2_526_809_000;
-/// By the gain (table 5 of the same paper): the logit falls by 1.77 for a unit of the log of the
-/// tractor's cost over the farm wage, and rises by 0.094 a year by time alone. In thousandths.
+/// The logit falls by 1.77 for a unit of the log of the tractor's cost over the farm wage, in
+/// thousandths (table 5 of the same paper, reduced form).
 const COST: i128 = 1770;
-const TIME: i128 = 94;
+/// What time alone adds to the logit since 1925, by months after January 1925, in parts per
+/// billion: the year effects of the same equation less that of 1925, which the share of 1925
+/// already holds. Straight between the years of the table, and still after its last one, 1959.
+const YEARS: [(i128, i128); 7] = [
+    (0, 0),
+    (60, 1_034_300_000),
+    (180, 1_165_500_000),
+    (240, -37_900_000),
+    (300, 1_415_700_000),
+    (348, 1_709_600_000),
+    (408, 2_477_700_000),
+];
 /// The fastest the logit moves, a year, in thousandths: the Middle Atlantic from 1920 to 1925,
 /// the fastest of 63 regions and intervals of the census.
 const FASTEST: i128 = 280;
 /// Months over which the reading of the cost follows the prices, as the land's pay does.
 const COST_MONTHS: i64 = 12;
 
-/// Which of the two paces is on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Pace {
-    Imitation,
-    Gain,
-}
-
 /// A country's pace.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Country {
-    /// Levels that may still cross, in millionths.
-    pub quota: i64,
+    /// Levels that may still cross.
+    pub quota: Quota,
     /// Price of a lot of machinery over the land's weekly pay, in millionths, followed over a
-    /// year, and that of 1925. Zero by imitation.
+    /// year, and that of 1925.
     pub cost: i64,
     pub cost_1925: i64,
 }
 
-/// The pace of each market. Empty with both switches off.
+/// The pace of each market. Empty with the switch off.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Tractors {
     pub countries: Vec<Country>,
@@ -84,14 +73,14 @@ impl Tractors {
     /// Whole levels that may cross now, by market.
     pub fn open(&self, markets: usize) -> Vec<i64> {
         (0..markets)
-            .map(|mi| self.countries.get(mi).map_or(0, |c| c.quota / LEVEL))
+            .map(|mi| self.countries.get(mi).map_or(0, |c| c.quota.open()))
             .collect()
     }
 
     /// Takes the levels that crossed, by market.
     pub fn spend(&mut self, crossed: &[i64]) {
         for (c, n) in self.countries.iter_mut().zip(crossed) {
-            c.quota -= n * LEVEL;
+            c.quota.spend(*n);
         }
     }
 }
@@ -100,7 +89,7 @@ impl HashState for Tractors {
     fn hash_state(&self, h: &mut StateHasher) {
         h.write_len(self.countries.len());
         for c in &self.countries {
-            h.write_i64(c.quota);
+            h.write_i64(c.quota.0);
             h.write_i64(c.cost);
             h.write_i64(c.cost_1925);
         }
@@ -232,47 +221,41 @@ fn logistic(z: i128) -> i128 {
     if z < 0 { low } else { PPB - low }
 }
 
+/// What time alone adds to the logit `months` after January 1925 ([`YEARS`]).
+fn time_term(months: i128) -> i128 {
+    for w in YEARS.windows(2) {
+        let ((a, x), (b, y)) = (w[0], w[1]);
+        if months <= b {
+            return x + (y - x) * (months - a) / (b - a);
+        }
+    }
+    YEARS[YEARS.len() - 1].1
+}
+
 /// The logit a country looks for `months` after January 1925, with the machine at `cost` against
 /// the land's pay: the US share of 1925 at the US cost of then, `us`.
 fn sought(cost: i64, us: i64, months: i128) -> i128 {
     let ratio = i128::from(cost.max(1)) * PPB / i128::from(us.max(1));
-    US_1925_LOGIT + TIME * months * PPB / 12_000 - COST * ln(ratio.max(1)) / 1000
+    US_1925_LOGIT + time_term(months) - COST * ln(ratio.max(1)) / 1000
 }
 
-/// A month's share of `levels` at `rate` thousandths of logit a year, from the share `s`.
-fn month_of(levels: i64, rate: i128, s: i128) -> i64 {
-    (i128::from(levels) * i128::from(LEVEL) * rate / 12_000 * s / PPB * (PPB - s) / PPB) as i64
-}
-
-/// The quota after a month that opens `add`: a year of it at most, or the first whole level.
-fn saved(quota: i64, add: i64) -> i64 {
-    (quota + add).min((12 * add).max(LEVEL))
-}
-
-/// A month by imitation, in a country with `with` of its `levels` on a tractor.
-fn imitation(quota: i64, levels: i64, with: i64) -> i64 {
-    let s = (i128::from(with) * PPB / i128::from(levels.max(1))).max(FIRST_SHARE);
-    saved(quota, month_of(levels, IMITATION, s))
-}
-
-/// A month by the gain. `z` is the logit it looks for ([`sought`]) and `first` that of 1925,
+/// A month's quota. `z` is the logit it looks for ([`sought`]) and `first` that of 1925,
 /// which a country without tractors reaches in a year at the soonest.
-fn by_gain(quota: i64, levels: i64, with: i64, z: i128, first: i128) -> i64 {
+fn month(quota: Quota, levels: i64, with: i64, z: i128, first: i128) -> Quota {
     let all = i128::from(levels) * i128::from(LEVEL);
     let s = i128::from(with) * PPB / i128::from(levels.max(1));
     let first = logistic(first);
-    let mut add = month_of(levels, FASTEST, s.max(first));
+    let mut add = logistic_month(levels, FASTEST, s.max(first));
     if s < first {
         add = add.max((all * first / PPB / 12) as i64);
     }
     let missing = all * logistic(z) / PPB - i128::from(with) * i128::from(LEVEL);
-    saved(quota, add).min(missing.max(0) as i64)
+    quota.grow(add).at_most(missing.max(0) as i64)
 }
 
 /// The first of each month: the quotas grow. Before the switches and the new works of the month.
 pub struct TractorPace {
     pub cat: Arc<Catalogue>,
-    pub pace: Pace,
     /// `Switches::small_market_wage_floor`.
     pub wage_floor: bool,
 }
@@ -296,12 +279,6 @@ impl System<GameWorld> for TractorPace {
         let counts = count(&self.cat, world);
         let mut out = world.tractors.countries.clone();
         out.resize(counts.len(), Country::default());
-        if self.pace == Pace::Imitation {
-            for (c, &(levels, with)) in out.iter_mut().zip(&counts) {
-                c.quota = imitation(c.quota, levels, with);
-            }
-            return Some(out);
-        }
         let first_year = ctx.date.year <= 1925;
         let now = costs(&self.cat, world, self.wage_floor);
         for (c, now) in out.iter_mut().zip(now) {
@@ -324,7 +301,7 @@ impl System<GameWorld> for TractorPace {
         for (c, &(levels, with)) in out.iter_mut().zip(&counts) {
             let us = us.unwrap_or(c.cost_1925);
             let (z, first) = (sought(c.cost, us, months), sought(c.cost_1925, us, 0));
-            c.quota = by_gain(c.quota, levels, with, z, first);
+            c.quota = month(c.quota, levels, with, z, first);
         }
         Some(out)
     }
@@ -422,74 +399,53 @@ mod tests {
         assert!((us - US_1925).abs() < 1e-6, "{us}");
     }
 
-    /// Whoever crosses as soon as the quota lets it, a month at a time.
-    fn follow(
-        levels: i64,
-        mut with: i64,
-        years: i64,
-        mut month: impl FnMut(i64, i64, i64) -> i64,
-    ) -> f64 {
-        let mut quota = 0;
+    /// The logit of the share of a country of 6,000 levels where whoever may cross does, a month
+    /// at a time, less that of 1925.
+    fn gained(cost: i64, us: i64, years: i64) -> f64 {
+        let (mut quota, mut with) = (Quota::default(), 444);
         for t in 0..years * 12 {
-            quota = month(t, quota, with);
-            let n = (quota / LEVEL).min(levels - with);
-            with += n;
-            quota -= n * LEVEL;
+            let (z, first) = (sought(cost, us, t.into()), sought(us, us, 0));
+            quota = month(quota, 6000, with, z, first);
+            with += quota.open();
+            quota.spend(quota.open());
         }
-        with as f64 / levels as f64
+        let logit = |s: f64| (s / (1.0 - s)).ln();
+        logit(with as f64 / 6000.0) - logit(0.074)
     }
 
-    /// The logistic curve from 7.4 % in 1925 at 0.11 a year: 29 % in 1940, 56 % in 1950 and 77 %
-    /// in 1959.
+    /// The year effects of the table (1.1831 in 1925, 2.2174 in 1930, 2.3486 in 1940, 1.1452 in
+    /// 1945, 2.5988 in 1950, 2.8927 in 1954, 3.6608 in 1959), counted from 1925.
     #[test]
-    fn imitation_follows_the_logistic_curve() {
-        let by = |years| follow(6000, 444, years, |_, q, w| imitation(q, 6000, w));
-        for (years, share) in [(15, 0.294), (25, 0.556), (34, 0.771)] {
-            let got = by(years);
-            assert!((got - share).abs() < 0.01, "{years}: {got}");
+    fn time_adds_what_the_table_says() {
+        let of = |year: i128| time_term((year - 1925) * 12) as f64 / B;
+        for (year, effect) in [
+            (1925, 1.1831),
+            (1930, 2.2174),
+            (1940, 2.3486),
+            (1945, 1.1452),
+            (1950, 2.5988),
+            (1954, 2.8927),
+            (1959, 3.6608),
+            (2025, 3.6608),
+        ] {
+            assert!((of(year) - (effect - 1.1831)).abs() < 1e-9, "{year}");
         }
-        // From nothing: nobody has one soon, and a small country's first level still comes.
-        let from_zero = follow(2000, 0, 25, |_, q, w| imitation(q, 2000, w));
-        assert!((0.001..0.03).contains(&from_zero), "{from_zero}");
-        assert!(follow(300, 0, 60, |_, q, w| imitation(q, 300, w)) > 0.0);
+        assert!((of(1935) - (of(1930) + of(1940)) / 2.0).abs() < 1e-9);
     }
 
-    /// At a steady cost the share gains 0.094 of logit a year; dear hands speed it up to the
-    /// fastest pace and no more, and hands that get cheap stop it without undoing it.
+    /// At a steady cost the share gains what time adds, and what 1945 takes back is not undone;
+    /// dear hands speed it up to the fastest pace and no more; cheap ones stop it.
     #[test]
     fn the_gain_sets_the_pace() {
         let us = 200_000_000;
-        let run = |cost: i64, with: i64, years: i64| {
-            follow(6000, with, years, move |t, q, w| {
-                let (z, first) = (sought(cost, us, t.into()), sought(us, us, 0));
-                by_gain(q, 6000, w, z, first)
-            })
-        };
-        let logit = |s: f64| (s / (1.0 - s)).ln();
-        let steady = run(us, 444, 20);
-        assert!(
-            (logit(steady) - logit(0.074) - 0.094 * 20.0).abs() < 0.05,
-            "{steady}"
-        );
-        let fast = run(us / 20, 444, 10);
-        assert!((logit(fast) - logit(0.074)) < 2.9, "{fast}");
-        assert!((logit(fast) - logit(0.074)) > 2.6, "{fast}");
-        assert_eq!(run(us * 5, 444, 10), 0.074);
+        for (years, logit) in [(5, 1.034), (15, 1.166), (20, 1.166), (34, 2.478)] {
+            let got = gained(us, us, years);
+            assert!((got - logit).abs() < 0.06, "{years}: {got}");
+        }
+        let fast = gained(us / 20, us, 10);
+        assert!((2.6..2.9).contains(&fast), "{fast}");
+        assert_eq!(gained(us * 20, us, 10), 0.0);
         // The poor country looks for far less than the US.
         assert!(logistic(sought(us * 15, us, 0)) < PPB / 1000);
-    }
-
-    #[test]
-    fn a_quota_waits_a_year_at_most() {
-        let mut q = 0;
-        for _ in 0..60 {
-            q = saved(q, LEVEL / 2);
-        }
-        assert_eq!(q, 6 * LEVEL);
-        // A country whose year is less than a level still saves up for one.
-        for _ in 0..600 {
-            q = saved(q, LEVEL / 100);
-        }
-        assert_eq!(q, LEVEL);
     }
 }
