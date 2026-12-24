@@ -359,7 +359,6 @@ fn quarters(
             ci,
             threat,
             b.combat,
-            false,
         )
         .expect("a plan");
         w.econ.markets[ci].levers = p.levers;
