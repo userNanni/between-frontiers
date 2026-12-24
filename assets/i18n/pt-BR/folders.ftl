@@ -125,6 +125,18 @@ folder-motive-no-forces = O país não tem forças nem encomendas.
 folder-motive-spare = A encomenda usa { $value } do que sobra do orçamento militar no ano.
 folder-motive-rival-bomb = Um país hostil testou uma arma nuclear.
 folder-motive-powers-war = O país está em guerra com outra grande potência.
+folder-motive-drive = O esforço militar do país está em { $value } do máximo de um tempo de paz.
+folder-motive-war-time = O país está em guerra.
+folder-motive-service-law = O serviço vai ao prazo da lei de serviço militar em vigor.
 
 folder-offer-programme = Começar um programa nuclear
 folder-offer-programme-means = O programa começa com { $share } do PIB por ano, por fora do teto militar. Na aba Forças você muda essa parcela ou encerra o programa.
+
+folder-service = Meses de serviço
+folder-service-tip = Quanto tempo o recruta serve. Um serviço mais longo aumenta o exército de paz e tira mais homens do trabalho.
+folder-service-why = Em janeiro, a pasta ajusta o prazo ao esforço militar do país, alguns meses por ano. Sem ameaça, volta ao prazo da lei.
+folder-service-means = A pasta não muda mais o prazo. Você o altera nas Agendas, no item "Forças armadas em paz".
+folder-move-service = { $when }, meses de serviço: de { $from } para { $to }. { $why }
+
+folder-offer-law = Mudar a lei de serviço militar: { $law }
+folder-offer-law-means = { $what } A lei muda no dia seguinte. A aba Leis mostra os grupos a favor e contra.

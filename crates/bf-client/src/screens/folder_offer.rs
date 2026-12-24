@@ -28,6 +28,13 @@ fn with_country(i18n: &I18n, key: &str, tag: Option<&str>) -> String {
     i18n.tr_args(key, &[("country", arg(name))])
 }
 
+/// The name of the law `o` asks for, or with "-desc" what it says.
+fn law(i18n: &I18n, o: &OfferLine, part: &str) -> String {
+    o.law
+        .as_deref()
+        .map_or_else(String::new, |l| i18n.tr(&format!("law-{l}{part}")))
+}
+
 /// The act in a few words: "Embargo à Alemanha".
 pub fn title(i18n: &I18n, o: &OfferLine) -> String {
     let key = match o.act {
@@ -35,6 +42,9 @@ pub fn title(i18n: &I18n, o: &OfferLine) -> String {
         RareAct::LiftEmbargo { .. } => "folder-offer-lift",
         RareAct::Devalue => "folder-offer-devalue",
         RareAct::NuclearProgramme { .. } => "folder-offer-programme",
+        RareAct::ConscriptionLaw { .. } => {
+            return i18n.tr_args("folder-offer-law", &[("law", arg(law(i18n, o, "")))]);
+        }
     };
     with_country(i18n, key, o.target.as_deref())
 }
@@ -57,6 +67,9 @@ pub fn motive(i18n: &I18n, m: Motive, country: Option<&str>) -> String {
         Motive::Spare(s) => ("folder-motive-spare", Some(share(s))),
         Motive::RivalBomb => ("folder-motive-rival-bomb", None),
         Motive::PowersWar => ("folder-motive-powers-war", None),
+        Motive::Drive(d) => ("folder-motive-drive", Some(share(d))),
+        Motive::WarTime => ("folder-motive-war-time", None),
+        Motive::ServiceLaw => ("folder-motive-service-law", None),
         Motive::Cover {
             weeks,
             unemployment,
@@ -105,6 +118,10 @@ fn means(
             "folder-offer-programme-means",
             &[("share", arg(pct(i18n, f64::from(share) / 10.0, 1)))],
         ),
+        RareAct::ConscriptionLaw { .. } => i18n.tr_args(
+            "folder-offer-law-means",
+            &[("what", arg(law(i18n, o, "-desc")))],
+        ),
         RareAct::Devalue => {
             let (cut, from, to) = gold.map_or((0.0, 0.0, 0.0), |g| {
                 (g.devaluation, g.parity, g.parity * (1.0 + g.devaluation))
@@ -133,7 +150,7 @@ pub fn show(
     bf_ui_kit::heading(ui, &title(i18n, o));
     let folder = match o.act {
         RareAct::Devalue => "folder-money",
-        RareAct::NuclearProgramme { .. } => "folder-defence",
+        RareAct::NuclearProgramme { .. } | RareAct::ConscriptionLaw { .. } => "folder-defence",
         RareAct::Embargo { .. } | RareAct::LiftEmbargo { .. } => "folder-trade",
     };
     bf_ui_kit::small(
@@ -169,6 +186,7 @@ pub fn show(
                 (RareAct::Embargo { .. }, Some(t)) => out.embargo = Some((t.clone(), true)),
                 (RareAct::LiftEmbargo { .. }, Some(t)) => out.embargo = Some((t.clone(), false)),
                 (RareAct::NuclearProgramme { share }, _) => out.programme = Some(share),
+                (RareAct::ConscriptionLaw { law }, _) => out.law = Some(law),
                 (RareAct::Devalue, _) => out.gold = Some(Some(GoldChoice::Devalue)),
                 _ => {}
             }

@@ -87,7 +87,7 @@ moeda própria ou fora em dólar. Por isso continua com o governo mesmo com o ba
 
 ## Estado e save
 
-Um campo no fim do `GameWorld` (save 101; as variantes da Defesa, save 104), `delegation::Delegation`:
+Um campo no fim do `GameWorld` (save 101; as variantes da Defesa, saves 104 e 105), `delegation::Delegation`:
 
 ```rust
 pub struct Delegation {
@@ -139,7 +139,9 @@ Três, no fim do `GameCommand`:
 
 Há ainda um da sessão, `OpenFolders`: com a chave ligada, ela o grava antes da primeira ordem da
 campanha. As pastas olham para o país às terças; sem ele, a alavanca mexida em pausa no primeiro dia
-não ficava marcada como do jogador, e a pasta a mudava em janeiro.
+não ficava marcada como do jogador, e a pasta a mudava em janeiro. Os meses de serviço são a exceção:
+a reserva por classe nasce na primeira segunda-feira da campanha, e antes dela não há meses a fixar
+nem tela que os ofereça.
 
 Os comandos de hoje continuam e, com a chave ligada, também marcam a alavanca como assumida. `None`
 passa a valer o mesmo que `ReturnLever`. Assim, os saves com histórico de comandos continuam lendo.
@@ -161,7 +163,7 @@ mesmo que o teste de hoje.
 |---|---|---|
 | `war/budget.rs`, `plans` e `plans_at_war` | pula o jogador | feito: planejar para ele só a parte militar; compras e teto de déficit entram como dados até a fatia 4 |
 | `war/budget.rs`, janeiro da sobretaxa | pula o jogador | valer se o imposto está delegado |
-| `war/mobilise.rs`, `steps` | pula o jogador | meses e foco por `ai_moves`; a lei, conforme a DL1 |
+| `war/mobilise.rs`, `steps` | pula o jogador | feito: meses por `ai_moves`, e a lei vira proposta em janeiro; o foco segue do jogador até a pasta da Pesquisa |
 | `war/system.rs`, encomendas de janeiro | jogador só com `SetThreatOrders` | feito: `ai_moves` |
 | `war/nuclear_ai.rs`, `steps` | pula o jogador | feito: o programa vira proposta em janeiro; teste e fim do programa seguem do jogador |
 | `pressure.rs`, `moves` | pula o jogador | tarifa por `ai_moves`; embargo, conforme a DL1 |
@@ -260,8 +262,13 @@ mantém a tela de hoje.
   pelos mesmos motivos (ameaça, bomba de outro país, guerra entre grandes potências).
 - **Tela:** a faixa e a parte militar abrem a aba Forças, com as cinco últimas mudanças; a aba
   Orçamento só tem o link. O selo das encomendas fica na seção delas.
-- **Falta:** os meses de serviço, e a lei de conscrição como proposta. Esperam o `ai_mobilise` com o
-  foco no prazo.
+- **Meses de serviço:** em janeiro, com `ai_mobilise` e `reserve_cohorts`, a pasta leva o prazo ao
+  esforço militar do país (`war::mobilise`, o *drive*), no passo da IA, e sem ameaça volta ao prazo da
+  lei. O jogador muda o prazo nas Agendas, que mostram o custo antes; mudar ali assume a alavanca. País
+  com exército voluntário não tem essa alavanca.
+- **Lei de conscrição:** a lei que a IA pediria vira proposta em janeiro. Assinar é o comando de
+  sempre (`SetLaw`), com ponto de restauração antes.
+- **Foco militar da pesquisa:** segue do jogador. Entra com a pasta da Pesquisa, na fatia 5.
 
 ## Testes
 

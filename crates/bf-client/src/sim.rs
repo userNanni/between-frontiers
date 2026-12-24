@@ -1575,6 +1575,11 @@ fn snapshot_of(
                             military: r.ai_budget.is_some(),
                             orders: january && r.fight.is_some(),
                             units,
+                            service: r.ai_mobilise.is_some()
+                                && r.war
+                                    .as_ref()
+                                    .is_some_and(|(_, p)| p.reserve_cohorts.is_some()),
+                            laws: r.politics.as_deref(),
                         }
                     });
                     crate::folder_view::read(w, ci, moves)

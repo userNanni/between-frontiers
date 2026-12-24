@@ -139,10 +139,12 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 /// 103. the life of 1925 (`GameWorld::life_start`, VP1), the last field of the world.
 /// 104. the defence folder (`delegation::Lever`, `Motive` and `RareAct`): variants added at the
 ///      end of their enums, so a version 103 world reads as a 104.
+/// 105. the months of service and the conscription law in the defence folder: variants of the same
+///      enums, at the end, so a version 104 world reads as a 105.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written. 85 was held too, never written.
-pub const WORLD_VERSION: u32 = 104;
+pub const WORLD_VERSION: u32 = 105;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -364,7 +366,7 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         99 => return Ok(v99_to_v100(decode_snapshot(body)?)),
         100 => return Ok(v100_to_v101(decode_snapshot(body)?)),
         101 | 102 => return Ok(v102_to_v103(decode_snapshot(body)?)),
-        103 | WORLD_VERSION => return decode_snapshot(body),
+        103 | 104 | WORLD_VERSION => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
     Ok(v15_to_v16(v14_to_v15(v11_to_v14(v11))))

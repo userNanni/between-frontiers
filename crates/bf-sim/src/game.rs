@@ -1428,6 +1428,11 @@ impl Command<GameWorld> for GameCommand {
                 {
                     // The forces system keeps it within the rule's bounds; 0 is not a length.
                     world.war.reserve.countries[i].service_months = (*months).max(1);
+                    crate::delegation::set_by_hand(
+                        world,
+                        usize::from(ci),
+                        crate::delegation::Lever::ServiceMonths,
+                    );
                 }
             }
             GameCommand::Mobilize { tag, on } => {
@@ -1787,6 +1792,7 @@ impl Command<GameWorld> for GameCommand {
                 };
                 if ci < world.politics.laws.len() {
                     world.politics.request(ci as u16, *law);
+                    crate::delegation::law_asked(world, ci, *law);
                 }
             }
             // The switch moves the control: the new country is the player's (crises, the

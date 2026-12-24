@@ -12,13 +12,15 @@
 //! **Rare acts.** What costs to undo the folder never does by itself: it leaves an [`Offer`] with
 //! its reason, and the player signs it (the command of the act itself) or refuses it. A refused
 //! offer comes back only after its reason has passed. So far the embargo, its end, and a parity
-//! devalued on gold (`econ::gold`, switch `ai_currency`), and a nuclear programme
-//! (`war::nuclear_ai`, switch `ai_nuclear`).
+//! devalued on gold (`econ::gold`, switch `ai_currency`), a nuclear programme
+//! (`war::nuclear_ai`, switch `ai_nuclear`) and a conscription law (`war::mobilise`, switch
+//! `ai_mobilise`).
 //!
 //! **The defence folder.** The military share of the state's purchases is the plan of the AI
 //! (`war::budget`, switch `ai_budget`) with the purchases and the deficit cap taken as they are:
 //! those belong to the treasury. The orders of ships and aircraft of January are the AI's
-//! (`war::ai_orders`), and with the folder they take the place of the lever of IU2.
+//! (`war::ai_orders`), and with the folder they take the place of the lever of IU2. The months of
+//! service move each January by the drive of `war::mobilise`.
 
 use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use laplace_schelling::{Date, Fixed, HashState, StateHasher, Weekday};
@@ -48,6 +50,8 @@ pub enum Lever {
     MilitaryShare,
     /// The ships and aircraft ordered each January.
     ArmsOrders,
+    /// The months of military service.
+    ServiceMonths,
 }
 
 impl Lever {
@@ -62,10 +66,15 @@ impl Lever {
     /// The trade folder's levers, in the order its page shows them.
     pub const TRADE: [Self; 2] = [Self::GoodsTariffs, Self::PartnerTariffs];
     /// The defence folder's levers, in the order its page shows them.
-    pub const DEFENCE: [Self; 2] = [Self::MilitaryShare, Self::ArmsOrders];
+    pub const DEFENCE: [Self; 3] = [Self::MilitaryShare, Self::ServiceMonths, Self::ArmsOrders];
     /// The levers a folder writes in the same place as the player's commands, so that
     /// [`Delegation::taken`] keeps whose they are.
-    const KEPT: [Self; 3] = [Self::PartnerTariffs, Self::MilitaryShare, Self::ArmsOrders];
+    const KEPT: [Self; 4] = [
+        Self::PartnerTariffs,
+        Self::MilitaryShare,
+        Self::ArmsOrders,
+        Self::ServiceMonths,
+    ];
 }
 
 /// Why a folder moved a lever or offers an act.
@@ -100,6 +109,13 @@ pub enum Motive {
     RivalBomb,
     /// At war with another great power, being one.
     PowersWar,
+    /// The drive of `war::mobilise`, per mille: the military budget over the floor of the forces,
+    /// with what the agendas and the movements add.
+    Drive(u16),
+    /// The country is at war.
+    WarTime,
+    /// The months of service that the conscription law in force sets.
+    ServiceLaw,
 }
 
 /// A move a folder made by itself.
@@ -130,6 +146,10 @@ pub enum RareAct {
     /// Start a nuclear programme at this share of GDP a year, per mille.
     NuclearProgramme {
         share: u16,
+    },
+    /// Ask for this law of the `conscription` group.
+    ConscriptionLaw {
+        law: u16,
     },
 }
 
@@ -375,6 +395,48 @@ pub fn programme_set(world: &mut GameWorld, ci: usize) {
     }
 }
 
+/// The defence folder moved the months of service (`war::mobilise`). Called before they change.
+pub fn service_moved(
+    world: &mut GameWorld,
+    ci: usize,
+    (from, to): (u16, u16),
+    motive: Motive,
+    date: Date,
+) {
+    adopt(world, ci);
+    world.delegation.record(FolderMove {
+        lever: Lever::ServiceMonths,
+        subject: 0,
+        from: i32::from(from),
+        to: i32::from(to),
+        motive,
+        year: date.year,
+        month: date.month,
+    });
+}
+
+/// The conscription law the defence folder would ask for this January, if any
+/// (`war::mobilise`).
+pub fn conscription_january(
+    world: &mut GameWorld,
+    ci: usize,
+    now: &[(RareAct, Motive)],
+    date: Date,
+) {
+    adopt(world, ci);
+    world
+        .delegation
+        .renew(|a| matches!(a, RareAct::ConscriptionLaw { .. }), now, date);
+}
+
+/// `ci` asked for `law`: an offer of it is answered.
+pub fn law_asked(world: &mut GameWorld, ci: usize, law: u16) {
+    if at_work(world, ci) {
+        let act = RareAct::ConscriptionLaw { law };
+        world.delegation.offers.retain(|o| o.act != act);
+    }
+}
+
 /// The player refuses the offer of `act`.
 pub fn refuse(world: &mut GameWorld, ci: usize, act: RareAct) {
     if world
@@ -555,8 +617,11 @@ pub fn taken(world: &GameWorld, ci: usize, lever: Lever) -> bool {
             Some(c) => usize::from(c) == ci && world.delegation.taken.contains(&lever),
             None => market.is_some_and(|m| m.levers.military.is_some()),
         },
-        // Before the folders nothing was fixed here: the lever of IU2 was off or on.
-        Lever::ArmsOrders => at_work(world, ci) && world.delegation.taken.contains(&lever),
+        // Before the folders nothing was fixed here: the lever of IU2 was off or on, and the
+        // months of service do not tell who set them.
+        Lever::ArmsOrders | Lever::ServiceMonths => {
+            at_work(world, ci) && world.delegation.taken.contains(&lever)
+        }
     }
 }
 
@@ -596,8 +661,8 @@ pub fn give_back(world: &mut GameWorld, ci: usize, lever: Lever) {
                 t.goods.clear();
             }
         }
-        // The value stays: the folder walks it from there, a step a quarter.
-        Lever::PartnerTariffs | Lever::MilitaryShare | Lever::ArmsOrders => {
+        // The value stays: the folder walks it from there, at its own pace.
+        Lever::PartnerTariffs | Lever::MilitaryShare | Lever::ArmsOrders | Lever::ServiceMonths => {
             if player(world) == Some(ci) {
                 adopt(world, ci);
                 world.delegation.taken.retain(|l| *l != lever);

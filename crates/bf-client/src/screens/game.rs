@@ -1712,6 +1712,12 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                 .sim
                 .send(Command::Issue(GameCommand::NuclearProgramme { tag, share }));
         }
+        if let (Some(law), Some(tag)) = (res.law, snap.player.clone()) {
+            state.restore_point_before(shared, Reason::Law);
+            state
+                .sim
+                .send(Command::Issue(GameCommand::SetLaw { tag, law }));
+        }
         if let (Some(act), Some(tag)) = (res.refuse_offer, snap.player.clone()) {
             state
                 .sim
