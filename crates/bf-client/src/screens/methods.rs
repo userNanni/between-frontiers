@@ -371,7 +371,7 @@ fn band(
     });
     // What a level uses, makes and employs: the lines of all the methods of the building, so
     // that the tables below keep them in the same place.
-    let sections: [(&str, &str, fn(&MethodRow) -> Vec<(&str, f64)>); 3] = [
+    let sections: [(&str, &str, Quantities); 3] = [
         ("methods-inputs", "good", |m| pairs(&m.inputs)),
         ("methods-outputs", "good", |m| pairs(&m.outputs)),
         ("methods-jobs", "profession", |m| {
@@ -401,6 +401,9 @@ fn band(
     }
     fix
 }
+
+/// What a method takes, makes or employs: the key of the text and the amount per level.
+type Quantities = fn(&MethodRow) -> Vec<(&str, f64)>;
 
 fn pairs(items: &[(String, f64)]) -> Vec<(&str, f64)> {
     items.iter().map(|(k, q)| (&**k, *q)).collect()
