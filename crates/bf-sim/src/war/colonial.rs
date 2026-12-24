@@ -112,6 +112,8 @@ pub struct ColonialSetup {
     pub revolt: u16,
     /// The irregulars' unit type.
     pub irregular: Option<u16>,
+    /// `Switches::exact_front_fire`: the ambushed leave the formations man for man.
+    pub exact_losses: bool,
     /// The key of each state, by id.
     pub names: BTreeMap<u16, String>,
     /// The sea zones (slice C2): the men land only by an open sea route.
@@ -1054,7 +1056,11 @@ fn guerrilla(
     let irregular_men = (theirs_men * exchange / 1000).min(men_now);
     if theirs_men > 0 && land > 0 {
         if let Some(cw) = world.war.countries.get_mut(c.owner as usize) {
-            super::fight::take_losses(mil, cw, Fixed::from_ratio(theirs_men as i64, land));
+            if setup.exact_losses {
+                super::fight::take_men(mil, cw, theirs_men);
+            } else {
+                super::fight::take_losses(mil, cw, Fixed::from_ratio(theirs_men as i64, land));
+            }
         }
         lose(world, c.owner, theirs_men);
     }

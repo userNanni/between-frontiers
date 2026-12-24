@@ -2940,6 +2940,11 @@ pub struct Switches {
     /// signed after the war began, or that same day if it gives the war's demand. Off: any
     /// agreement the two leaders signed in the seven days, a pact signed before the war included.
     pub peace_of_the_war: bool,
+    /// The fire of a segment and the week's losses in one rounding (`war::fight::fire_part`,
+    /// `take_men`), with `war`. Off: the share of the army is rounded to a thousandth first, so a
+    /// segment with under one man in 2,000 of the army has no fire, and losses that small never
+    /// leave the formations.
+    pub exact_front_fire: bool,
     /// 3b, the refill by the class (`war::ByClassRule::refill`, with `peace_army_by_class`): the
     /// men a January brings in, the class that leaves and the growth together, are at most the
     /// share of the class the law takes. Off: 1a's step bounds only the net change, and an army
@@ -3535,6 +3540,7 @@ impl Switches {
         "depot_cap",
         "equip_abroad",
         "essential_men",
+        "exact_front_fire",
         "fiscal_capacity",
         "fallout_by_burst",
         "fallout_deaths",
@@ -3858,6 +3864,7 @@ impl Switches {
             "payments_settle" => self.payments_settle = true,
             "peace_dividend" => self.peace_dividend = true,
             "peace_of_the_war" => self.peace_of_the_war = true,
+            "exact_front_fire" => self.exact_front_fire = true,
             "peace_refill_by_class" => self.peace_refill_by_class = true,
             "peace_army_by_class" => self.peace_army_by_class = true,
             "peace_army_budget" => self.peace_army_budget = true,

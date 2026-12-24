@@ -280,6 +280,67 @@ fn only_an_agreement_of_the_war_ends_it() {
     assert!(ends(&pact, 1, true), "any agreement signed later");
 }
 
+/// `exact_front_fire`: 713 men landed from an army of 3.04 million fire. Off, their share rounds
+/// to nothing.
+#[test]
+fn a_small_landing_of_a_large_army_fires() {
+    use bf_sim::war::fight::fire_part;
+    let (fire, men, army) = (Fixed::from_int(100_000), 713, 3_040_938);
+    assert_eq!(fire_part(false, fire, men, army), Fixed::ZERO);
+    let exact = fire_part(true, fire, men, army);
+    assert!(exact > Fixed::from_int(23) && exact < Fixed::from_int(24));
+    // The segments of one army add up to its fire, and an empty force has none.
+    assert_eq!(fire_part(true, fire, army, army), fire);
+    assert_eq!(fire_part(true, fire, 0, 0), Fixed::ZERO);
+}
+
+/// `exact_front_fire`: a week's losses under half a thousandth of the army leave the formations,
+/// men and equipment. Off, they never do.
+#[test]
+fn small_losses_leave_the_formations() {
+    use bf_sim::war::catalogue::Domain;
+    use bf_sim::war::fight::{take_losses, take_men};
+    let d = data();
+    let mil = &d.war.as_ref().unwrap().military;
+    let s = at_war();
+    let army = &s.world().war.countries[index(s.world(), "FRA") as usize];
+    let land = |c: &bf_sim::war::state::CountryWar| -> (i64, i64, i64) {
+        let of = c
+            .formations
+            .iter()
+            .filter(|f| mil.types[f.unit as usize].domain == Domain::Land);
+        of.fold((0, 0, 0), |(m, e, g), f| {
+            let goods: i64 = f.equipment.iter().map(|(_, n)| n.raw()).sum();
+            let men = bf_sim::war::state::men(mil, f);
+            (m + men, e + f.elements.raw(), g + goods)
+        })
+    };
+    let (men, elements, goods) = land(army);
+    let lost = men / 5_000;
+    assert!(lost > 50, "France has a large army: {men}");
+
+    let mut off = army.clone();
+    take_losses(mil, &mut off, Fixed::from_ratio(lost, men));
+    assert_eq!(land(&off), (men, elements, goods), "off, nobody falls");
+
+    let mut on = army.clone();
+    take_men(mil, &mut on, lost as u64);
+    let (_, e, g) = land(&on);
+    let near = |taken: i64, all: i64| (taken - all * lost / men).abs() <= 1 + all / 1_000_000;
+    assert!(near(elements - e, elements), "{} elements", elements - e);
+    // One remainder for each good.
+    assert!(
+        (goods - g - goods * lost / men).abs() <= 40,
+        "{}",
+        goods - g
+    );
+    assert!(goods > g);
+
+    // Everybody lost: no formation on land is left.
+    take_men(mil, &mut on, u64::MAX);
+    assert_eq!(land(&on), (0, 0, 0));
+}
+
 /// The killed leave the soldiers' pops and the pyramid's groups of 20 to 39, where the country's
 /// soldiers are; the population falls by them.
 #[test]

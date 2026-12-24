@@ -2101,24 +2101,31 @@ impl System<GameWorld> for Forces {
             // The player's fronts (switch `fronts`): its losses come off the divisions on each
             // front; everyone else loses a share of its whole land army, as before.
             let with_fronts = week.fronts.as_ref().map(|cf| cf.country);
+            let exact = self.fight.as_ref().is_some_and(|f| f.exact_front_fire);
+            let men_of = |c: u16| {
+                let of = week.lost_men.iter().find(|(k, _)| *k == c);
+                of.map_or(0, |(_, m)| *m)
+            };
             for (c, share) in &week.lost_share {
                 let mut share = *share;
+                let mut lost = men_of(*c);
                 if Some(*c) == with_fronts {
                     // What it lost off its fronts (a colonial theatre) comes off the whole army.
-                    let all = week
-                        .lost_men
-                        .iter()
-                        .find(|(k, _)| k == c)
-                        .map_or(0, |(_, m)| *m);
+                    let all = lost;
                     let on_fronts: u64 = week.front_losses.values().map(|(l, _)| *l).sum();
                     let off = all.saturating_sub(on_fronts);
                     if off == 0 || all == 0 {
                         continue;
                     }
                     share *= Fixed::from_ratio(off as i64, all as i64);
+                    lost = off;
                 }
                 if let Some(cw) = world.war.countries.get_mut(*c as usize) {
-                    super::fight::take_losses(&self.military, cw, share);
+                    if exact {
+                        super::fight::take_men(&self.military, cw, lost);
+                    } else {
+                        super::fight::take_losses(&self.military, cw, share);
+                    }
                 }
             }
             if let Some(mut cf) = week.fronts.clone() {
@@ -2128,6 +2135,7 @@ impl System<GameWorld> for Forces {
                         cw,
                         &mut cf,
                         &week.front_losses,
+                        exact,
                     );
                 }
                 world.war.fronts.countries = vec![cf];
@@ -2154,7 +2162,11 @@ impl System<GameWorld> for Forces {
             if let Some(rw) = week.resistance.take() {
                 for (c, men, share) in &rw.ambushed {
                     if let Some(cw) = world.war.countries.get_mut(*c as usize) {
-                        super::fight::take_losses(&self.military, cw, *share);
+                        if exact {
+                            super::fight::take_men(&self.military, cw, *men);
+                        } else {
+                            super::fight::take_losses(&self.military, cw, *share);
+                        }
                     }
                     let killed =
                         (*men as i64 * super::fight::KILLED_PER_MILLE / 1000).max(0) as u64;
