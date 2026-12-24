@@ -461,11 +461,13 @@ pub enum Wait {
     Money,
 }
 
-/// The countries with a monument in works.
-fn busy(world: &GameWorld) -> Vec<u16> {
+/// The countries with a monument of the state in works: one it only authorises takes no turn
+/// (MN9 = A).
+fn busy(setup: &MonumentsSetup, world: &GameWorld) -> Vec<u16> {
     let region = |r: u32| world.econ.regions.get(r as usize);
     let works = world.monuments.in_works();
     works
+        .filter(|s| setup.monument(&s.key).is_none_or(|m| !m.authorised))
         .filter_map(|s| Some(region(s.region)?.market))
         .collect()
 }
@@ -486,7 +488,7 @@ fn ready(
     if world.player.is_some() && world.player == id {
         return Err(Wait::NotTheAi);
     }
-    if busy.contains(&owner) {
+    if !m.authorised && busy.contains(&owner) {
         return Err(Wait::Turn);
     }
     if crate::war::budget::at_war(world, ci) {
@@ -507,14 +509,18 @@ pub fn begins(
     year: i32,
     cg: usize,
 ) -> Vec<(usize, u32)> {
-    let mut busy = busy(world);
+    let busy = busy(setup, world);
+    // One a month in a country, as the money is counted once.
+    let mut begun: Vec<u16> = Vec::new();
     let mut out = Vec::new();
     for (i, m) in setup.monuments.iter().enumerate() {
         if !(m.window.0..=m.window.1).contains(&year) {
             continue;
         }
-        if let Ok((owner, region)) = ready(setup, world, year, cg, &busy, m) {
-            busy.push(owner);
+        if let Ok((owner, region)) = ready(setup, world, year, cg, &busy, m)
+            && !begun.contains(&owner)
+        {
+            begun.push(owner);
             out.push((i, region));
         }
     }
@@ -528,7 +534,7 @@ pub fn waits(
     year: i32,
     cg: usize,
 ) -> Vec<(usize, Wait)> {
-    let busy = busy(world);
+    let busy = busy(setup, world);
     let in_years = |m: &Monument| (m.window.0..=m.window.1).contains(&year);
     let list = setup.monuments.iter().enumerate();
     list.filter(|(_, m)| in_years(m) && world.monuments.of(&m.key).is_none())
