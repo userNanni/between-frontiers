@@ -275,14 +275,18 @@ fn the_ai_begins_when_it_can() {
         let region = s.check(w, 1931, usa, m).unwrap();
         bf_sim::monuments::queue(w, &m.key, s.work(m, region), Date::new(1931, 1, 1));
     };
+    w.econ.markets[usa].treasury *= Fixed::from_int(3);
     let mut state_work = w.clone();
     order(&mut state_work, "mount_rushmore");
     assert_eq!(keys(&state_work, 1931), ["empire_state"]);
     order(&mut state_work, "empire_state");
     assert!(keys(&state_work, 1931).is_empty());
     order(&mut w, "empire_state");
-    w.econ.markets[usa].treasury *= Fixed::from_int(3);
-    assert_eq!(keys(&w, 1931), ["mount_rushmore"]);
+    assert_eq!(
+        keys(&w, 1931),
+        ["hoover_dam"],
+        "the turn of the state is free"
+    );
     assert_eq!(why(&w, 1931, "empire_state"), None, "begun already");
 }
 
