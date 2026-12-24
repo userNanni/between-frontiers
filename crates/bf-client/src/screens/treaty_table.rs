@@ -21,6 +21,7 @@ use laplace_schelling::Fixed;
 
 use super::budget::pct;
 use super::journal::Response;
+use super::map_pick::{self, CountryFor, Purpose, Request};
 use crate::keys;
 use crate::text::{country_name, date_long, money};
 use crate::treaty_view::{Account, LandSold, Likely, OpenLine, TableView, Weighed};
@@ -103,6 +104,38 @@ pub struct TableUi {
     pub title: Option<&'static str>,
     /// The search for the other party by name (keyboard).
     pub find: super::country_find::FindUi,
+    /// The other party, or a clause's states, asked for on the map.
+    pub pick: Option<Request>,
+}
+
+impl TableUi {
+    /// A new draft with `other`, fixed against the country selected on the map.
+    pub fn with(me: &str, other: &str) -> Self {
+        Self {
+            draft: Some((other.to_owned(), empty(me, other))),
+            fixed: true,
+            ..Self::default()
+        }
+    }
+
+    /// A new draft of the peace with `enemy`, the leader of the other side.
+    pub fn peace(me: &str, enemy: &str) -> Self {
+        Self {
+            title: Some("table-peace-title"),
+            ..Self::with(me, enemy)
+        }
+    }
+
+    /// Puts the states chosen on the map in clause `ci`, and its list open. `offered` are the
+    /// ones the map could light: a state of the clause out of them stays.
+    pub fn set_states(&mut self, ci: usize, offered: &[&str], chosen: Vec<String>) {
+        let clause = self.draft.as_mut().and_then(|(_, p)| p.clauses.get_mut(ci));
+        if let Some(states) = clause.and_then(|c| states_mut(&mut c.kind)) {
+            states.retain(|k| !offered.contains(&k.as_str()));
+            states.extend(chosen);
+            self.states_of = Some(ci);
+        }
+    }
 }
 
 /// The proposal with the sides swapped: the orientation the other party sent it in, or the
@@ -324,17 +357,17 @@ pub fn show_table(
         return None;
     };
     // The other party found by name (keyboard): a new draft with it, fixed against the map.
+    let mut on_map = false;
     if !countering
         && st.title.is_none()
         && let Some(world) = world
-        && let Some(tag) =
-            super::country_find::show(ui, i18n, world, me, &mut st.find, "treaty.table", 'C')
     {
-        *st = TableUi {
-            draft: Some((tag.clone(), empty(me, &tag))),
-            fixed: true,
-            ..TableUi::default()
-        };
+        if let Some(tag) =
+            super::country_find::show(ui, i18n, world, me, &mut st.find, "treaty.table", 'C')
+        {
+            *st = TableUi::with(me, &tag);
+        }
+        on_map = map_pick::button(ui, i18n, "treaty.table", "0");
     }
     // A new other party starts a new draft; a counter keeps its own.
     if !countering && !st.fixed {
@@ -348,10 +381,16 @@ pub fn show_table(
                 }
             }
             _ => {
+                if on_map {
+                    st.pick = Some(Request::new(Purpose::Country(CountryFor::Treaty)));
+                }
                 bf_ui_kit::muted(ui, &i18n.tr("table-pick-country"));
                 return None;
             }
         }
+    }
+    if on_map {
+        st.pick = Some(Request::new(Purpose::Country(CountryFor::Treaty)));
     }
     let (other, mut p) = st.draft.clone()?;
     bf_ui_kit::heading(
@@ -898,22 +937,35 @@ fn states(
     let Some(world) = world else {
         return;
     };
-    let Some(country) = world.countries.iter().find(|x| x.tag() == giver) else {
+    let of_giver = world.states_of(giver);
+    if of_giver.is_empty() {
         return;
-    };
+    }
+    if map_pick::button(
+        ui,
+        i18n,
+        &format!("treaty.states.{ci}"),
+        &(ci + 1).to_string(),
+    ) {
+        st.pick = Some(Request::states(
+            Purpose::ClauseStates {
+                clause: ci,
+                kind: c.kind.key().to_owned(),
+                giver: giver.to_owned(),
+            },
+            of_giver
+                .iter()
+                .filter(|s| picked.contains(s.def.key.as_str()))
+                .map(|s| s.def.id),
+        ));
+    }
     egui::ScrollArea::vertical()
         .id_salt(("treaty-states", ci))
         .max_height(140.0)
         .auto_shrink([false, true])
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                for (k, s) in country
-                    .states
-                    .iter()
-                    .chain(&country.colonial_states)
-                    .filter_map(|s| world.states.get(*s))
-                    .enumerate()
-                {
+                for (k, s) in of_giver.iter().enumerate() {
                     let mut on = picked.contains(s.def.key.as_str());
                     let b = ui.checkbox(&mut on, crate::text::state_name(i18n, &s.def));
                     let typed = keys::item(

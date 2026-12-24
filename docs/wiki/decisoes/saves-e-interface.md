@@ -108,6 +108,20 @@ em [`saves.pt-BR.md`](../../saves.pt-BR.md) e nos PRs do cliente.
 - **Onde está o detalhe:** [`architecture.pt-BR.md`, "Cliente em Linux e Windows"](../../architecture.pt-BR.md#cliente-em-linux-e-windows)
   e os PRs citados.
 
+### Escolher no mapa e o botão direito
+
+- **Decisão:** toda ação sobre um lugar pode ser feita também no mapa, por um modo só. O botão direito
+  no estado ou na zona de mar abre um menu com o que dá para fazer ali.
+- **O que o autor pensou:** um painel por ação, e o outro caminho vira link para ele; o mapa é onde a
+  pessoa procura o lugar.
+- **Como o jogo funciona por causa disso:** "Escolher no mapa" recolhe a janela numa faixa, acende só o
+  que a ordem aceita e volta com a escolha feita. Cada linha do menu abre a janela já preenchida, e a
+  que não vale fica apagada, com o motivo na dica. Nada é enviado do mapa: o custo e a confirmação
+  continuam na janela. Exigir de aliado ou de súdito é a última linha, com aviso. Arrastar com o
+  botão direito continua movendo o mapa.
+- **Estado:** no jogo.
+- **Onde está o detalhe:** `crates/bf-client/src/screens/map_pick.rs` e `screens/map_menu.rs`.
+
 ### Um X fecha a janela
 
 - **Decisão:** as janelas fecham por um botão X no canto, não por um botão com o texto "Fechar". É

@@ -33,6 +33,9 @@ pub enum Lens {
     /// The player's drawn fronts (switch `fronts`): each front in its colour, its objective
     /// hatched in it, the line no front covers hatched in red; the front being drawn brighter.
     Fronts,
+    /// Choosing on the map (`screens::map_pick`): what may be chosen in its country's colour,
+    /// what is chosen brighter, everything else dark. Never offered in the picker of map modes.
+    Pick,
     /// The gold standard: on gold in gold, behind exchange control hatched, floating faded.
     Gold,
     /// A metric of each state (index into `state_metric::METRICS`), from the monthly figures.
@@ -95,6 +98,7 @@ pub fn state_color(world: &World, state: usize, lens: Lens, year: i32) -> Option
         | Lens::Blocs(_)
         | Lens::War
         | Lens::Fronts
+        | Lens::Pick
         | Lens::Gold
         | Lens::State(_) => None,
         Lens::Resource(i) => {
@@ -155,6 +159,9 @@ pub fn palette(world: &World, lens: Lens, year: i32) -> Vec<[u8; 4]> {
     }
     if lens == Lens::Fronts {
         return fronts_palette(world, out);
+    }
+    if lens == Lens::Pick {
+        return pick_palette(world, out);
     }
     if lens == Lens::Gold {
         return gold_palette(world, out);
@@ -280,6 +287,39 @@ pub fn blocs_of_kind(view: &crate::blocs_view::BlocsView, kind: usize) -> Vec<us
 /// Faded: a country outside the wars, most of the way to the paper of "nothing here".
 pub fn faded(c: (u8, u8, u8)) -> [u8; 4] {
     mix([c.0, c.1, c.2], colors::EMPTY, 0.8)
+}
+
+/// Choosing on the map: the places that may be chosen keep their country's colour (a front that
+/// already holds them gives its own), the chosen ones go halfway to white, the rest is dark.
+fn pick_palette(world: &World, mut out: Vec<[u8; 4]>) -> Vec<[u8; 4]> {
+    let political = out.clone();
+    for c in &mut out {
+        let [r, g, b, _] = faded((c[0], c[1], c[2]));
+        *c = [r / 2, g / 2, b / 2, 255];
+    }
+    let Some(pick) = &world.live_pick else {
+        return out;
+    };
+    for p in &world.provinces {
+        let Some(id) = p.state.and_then(|s| world.states.get(s)).map(|s| s.def.id) else {
+            continue;
+        };
+        if !pick.valid.contains(&id) {
+            continue;
+        }
+        let slot = p.def.id as usize;
+        let c = political[slot];
+        let own = pick
+            .held
+            .get(&id)
+            .map_or([c[0], c[1], c[2]], |f| colors::FRONTS[*f]);
+        out[slot] = if pick.chosen.contains(&id) {
+            mix(own, [255; 3], 0.55)
+        } else {
+            opaque(own)
+        };
+    }
+    out
 }
 
 fn fronts_palette(world: &World, mut out: Vec<[u8; 4]>) -> Vec<[u8; 4]> {

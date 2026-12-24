@@ -149,6 +149,18 @@ fn the_occupier_builds_a_railway_it_pays_for_and_the_land_keeps_it() {
     let (region, tag) = occupied(s.world()).expect("no Polish land is occupied");
     let rail = d.catalogue.building("railway").unwrap();
     let school = d.catalogue.building("school").unwrap();
+    // What the screen lists there is what the order accepts: no school, a railway.
+    let rules = d.rules();
+    let listed = bf_sim::econ::occupier::buildable(
+        &d.catalogue,
+        s.world(),
+        rules.tree.as_deref(),
+        s.sim.clock().date.year,
+        index(s.world(), &tag),
+    );
+    let (_, kinds) = listed.iter().find(|(r, _)| *r == region).unwrap();
+    assert!(kinds.iter().any(|(k, _)| usize::from(*k) == rail));
+    assert!(kinds.iter().all(|(k, _)| usize::from(*k) != school));
     // A school is not one the occupier builds; a railway is.
     for kind in [school, rail] {
         s.submit(GameCommand::AddWork {

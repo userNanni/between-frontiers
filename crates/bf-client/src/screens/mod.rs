@@ -29,6 +29,8 @@ pub mod ledger;
 pub mod lens_panel;
 pub mod levers;
 pub mod liberate;
+pub mod map_menu;
+pub mod map_pick;
 pub mod menu;
 pub mod methods;
 pub mod money;
