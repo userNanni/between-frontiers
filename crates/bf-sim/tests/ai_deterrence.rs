@@ -152,6 +152,8 @@ fn under_the_umbrella_no_programme() {
         table: setup.table.clone(),
         mil: setup.mil.clone(),
         umbrella: true,
+        ladder: Default::default(),
+        fission: None,
     };
     let rel = bf_sim::relations::measure(&low.relations, &low.cat, &w, low.table.as_deref(), 1926);
     let usa = index(&w, "USA");
@@ -207,6 +209,8 @@ fn under_the_umbrella_no_programme() {
     );
     let bare = NuclearAiSetup {
         umbrella: false,
+        ladder: Default::default(),
+        fission: None,
         rules: low.rules.clone(),
         max_share: low.max_share,
         relations: low.relations.clone(),

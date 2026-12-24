@@ -109,6 +109,26 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a guerra ligada, o país sem jogador com ao menos 1 % do PIB do mundo abre um programa nuclear, testa e monta o arsenal conforme a ameaça que mede sobe; a bomba testada de um rival conta como ameaça bastante para o teste.",
     ),
     (
+        "nuclear_doubt",
+        "Com a escada nuclear da IA e o guarda-chuva ligados, uma grande potência sem jogador faz a própria bomba mesmo quando um aliado que já testou promete defendê-la; os países menores seguem protegidos e não começam programa. Desligada, o guarda-chuva segura todos.",
+    ),
+    (
+        "nuclear_from_powers",
+        "Com a escada nuclear da IA ligada, a bomba testada por uma grande potência conta como a de um rival para as outras grandes potências que não têm acordo de defesa com ela, mesmo com hostilidade menor. Desligada, só conta a bomba de um país bem hostil.",
+    ),
+    (
+        "nuclear_from_war",
+        "Com a escada nuclear da IA ligada, uma grande potência em guerra com outra abre um programa nuclear, mesmo sem se sentir ameaçada; na paz, o programa continua ou para pela regra de sempre. Desligada, a guerra não abre programa.",
+    ),
+    (
+        "nuclear_needs_fission",
+        "Com a escada nuclear da IA ligada, o país sem jogador só abre um programa nuclear depois de entender a fissão pela própria pesquisa. Desligada, ele pode abrir antes de a ciência existir, e o programa paga a pesquisa.",
+    ),
+    (
+        "nuclear_test_when_ready",
+        "Com a escada nuclear da IA ligada, o país sem jogador testa a bomba assim que tem uma ogiva pronta. Desligada, ele só testa sob ameaça alta, e o arsenal pode ficar em segredo por anos.",
+    ),
+    (
         "ai_peace",
         "O país sem jogador aceita a paz que é a própria exigência da guerra (ou parte dela) e pede a paz quando o seu lado tem menos de um terço da força de combate do inimigo.",
     ),

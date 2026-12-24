@@ -1979,7 +1979,16 @@ impl GameData {
             },
             // IA17: the AI's nuclear ladder, with the war on land (the programme runs in it).
             ai_nuclear: if switches.ai_nuclear && switches.war {
-                self.nuclear_ai_setup(switches.ai_deterrence)
+                self.nuclear_ai_setup(
+                    switches.ai_deterrence,
+                    crate::war::nuclear_ai::Ladder {
+                        needs_fission: switches.nuclear_needs_fission,
+                        from_war: switches.nuclear_from_war,
+                        from_powers: switches.nuclear_from_powers,
+                        doubt: switches.nuclear_doubt,
+                        test_when_ready: switches.nuclear_test_when_ready,
+                    },
+                )
             } else {
                 None
             },
@@ -2208,17 +2217,25 @@ impl GameData {
     fn nuclear_ai_setup(
         &self,
         umbrella: bool,
+        ladder: crate::war::nuclear_ai::Ladder,
     ) -> Option<Arc<crate::war::nuclear_ai::NuclearAiSetup>> {
         let war = self.war.as_ref()?;
         let peace = war.peace.as_ref()?;
+        let programme = peace.nuclear_programme.as_ref()?;
+        let fission = programme.chain.first().and_then(|key| {
+            let tree = self.tree.as_ref()?;
+            tree.techs.iter().position(|t| t.key == *key)
+        });
         Some(Arc::new(crate::war::nuclear_ai::NuclearAiSetup {
             rules: peace.ai_nuclear.clone()?,
-            max_share: peace.nuclear_programme.as_ref()?.max_share.min(1000) as u16,
+            max_share: programme.max_share.min(1000) as u16,
             relations: self.relations_setup()?,
             cat: Arc::clone(&self.catalogue),
             table: self.community_table.clone(),
             mil: Arc::new(war.military.clone()),
             umbrella,
+            ladder,
+            fission,
         }))
     }
 

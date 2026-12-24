@@ -258,7 +258,10 @@
     // set (3000, held down to the test's rung); under 750, with no rival's bomb and no warhead,
     // it stops. No programme starts under 1 % of the world's GDP (`gdp_floor`, per mille); the
     // programme runs at 0.4 % of GDP a year (`share`, per mille, the Manhattan Project's pace).
-    // A country that tested counts as a rival from hostility 150 (`rival_hostility`).
+    // A country that tested counts as a rival from hostility 150 (`rival_hostility`); between two
+    // great powers without a promise of defence, from 100 (`power_hostility`, switch
+    // `nuclear_from_powers`, off). The 100 comes from a count of the powers' pairs in the rd1
+    // profile: at 150 only China and Japan count, at 50 nearly every pair of powers.
     ai_nuclear: Some((
         threat_programme: 1500,
         threat_test: 2000,
@@ -267,6 +270,7 @@
         gdp_floor: 10,
         share: 4,
         rival_hostility: 150,
+        power_hostility: 100,
     )),
     // The reserve by cohort (`war::reserve`, item 9; switch `reserve_cohorts`, off).
     // - training_loss: training a cohort loses a year out of service, per mille. DESIGN VALUE,

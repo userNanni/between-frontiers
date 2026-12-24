@@ -13,6 +13,12 @@
 //! world's GDP no programme starts; under `threat_stop`, with no rival's bomb and no warhead
 //! yet, the programme stops. The first use stays the rule of N7 (`nuclear_use::first_uses`).
 //! Nothing new is saved: the programmes and the tests are the memory.
+//!
+//! The owner's EN1 to EN4 (2026-12-24, `docs/ai.pt-BR.md`, "De onde nasce a bomba") widen it, each
+//! behind its switch ([`Ladder`]): the programme waits for the country's own science of fission,
+//! and opens from a war between great powers or from another power's tested bomb as well as from
+//! the threat; a great power builds its own under an ally's umbrella; and who holds a warhead
+//! tests it.
 
 use std::sync::Arc;
 
@@ -36,6 +42,26 @@ pub struct NuclearAiRules {
     pub share: u16,
     /// The hostility (relations' scale) from which a country's tested bomb counts as a rival's.
     pub rival_hostility: i32,
+    /// EN1 (`Switches::nuclear_from_powers`): the same between two great powers without a promise
+    /// of defence, lower than `rival_hostility`.
+    pub power_hostility: i32,
+}
+
+/// The widened ladder (EN1 to EN4), each part its own switch; all off is IA17's.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Ladder {
+    /// `Switches::nuclear_needs_fission`: no programme opens before the country understands
+    /// fission (`Stage::Science`).
+    pub needs_fission: bool,
+    /// `Switches::nuclear_from_war`: a great power at war with another opens a programme.
+    pub from_war: bool,
+    /// `Switches::nuclear_from_powers`: another great power's tested bomb counts as a rival's from
+    /// `power_hostility`, or with a rivalry open between the two, unless one defends the other.
+    pub from_powers: bool,
+    /// `Switches::nuclear_doubt`: an ally's umbrella does not hold a great power back.
+    pub doubt: bool,
+    /// `Switches::nuclear_test_when_ready`: who holds a warhead tests it, whatever its threat.
+    pub test_when_ready: bool,
 }
 
 /// What the system reads.
@@ -49,6 +75,80 @@ pub struct NuclearAiSetup {
     /// N-IA (`Switches::ai_deterrence`): a country under an ally's tested bomb starts no
     /// programme and does not test ([`protector`]).
     pub umbrella: bool,
+    pub ladder: Ladder,
+    /// The first technology of the programme's chain (fission), in the tree.
+    pub fission: Option<usize>,
+}
+
+/// Whether an agreement in force makes one of the two defend the other or guard its borders.
+fn defended(world: &GameWorld, a: u16, b: u16) -> bool {
+    let tag = |c: u16| {
+        world
+            .countries
+            .iter()
+            .nth(usize::from(c))
+            .map_or("", |(_, x)| x.tag.as_str())
+    };
+    let (a, b) = (tag(a), tag(b));
+    world.treaties.agreements.iter().any(|g| {
+        g.kept.iter().any(|k| {
+            let (from, to) = (g.side(&k.giver), g.side(&k.receiver));
+            matches!(
+                k.kind,
+                crate::treaty::ClauseKind::Defence | crate::treaty::ClauseKind::BorderGuarantee
+            ) && ((from.contains(&a) && to.contains(&b)) || (from.contains(&b) && to.contains(&a)))
+        })
+    })
+}
+
+/// Why a country wants the bomb this year.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Motives {
+    /// Its threat is at the programme's rung.
+    pub threat: bool,
+    /// A hostile country tested.
+    pub rival_bomb: bool,
+    /// EN1: it is a great power at war with another.
+    pub war: bool,
+    /// EN1: another great power tested.
+    pub power_bomb: bool,
+}
+
+/// The motives of `m`'s country, with the parts of the ladder that are on.
+pub fn motives(
+    setup: &NuclearAiSetup,
+    world: &GameWorld,
+    rel: &crate::relations::Relations,
+    m: &crate::relations::CountryMeasures,
+) -> Motives {
+    let (r, l, c) = (&setup.rules, setup.ladder, m.country);
+    let great = |o: u16| {
+        rel.countries
+            .iter()
+            .any(|x| x.country == o && x.great_power)
+    };
+    let tested = |hostile: &dyn Fn(&crate::relations::Pair) -> bool, powers: bool| {
+        world.war.nuclear.tested.iter().any(|&t| {
+            t != c
+                && rel.pair(c, t).is_some_and(hostile)
+                && (!powers || (great(t) && !defended(world, c, t)))
+        })
+    };
+    Motives {
+        threat: m.threat >= r.threat_programme,
+        rival_bomb: tested(&|p| p.hostility >= r.rival_hostility, false),
+        war: l.from_war
+            && m.great_power
+            && rel.countries.iter().any(|x| {
+                x.great_power && x.country != c && world.war.conflicts.at_war(c, x.country)
+            }),
+        power_bomb: l.from_powers
+            && m.great_power
+            && tested(
+                &|p| p.hostility >= r.power_hostility || p.terms.rivalry > 0,
+                true,
+            ),
+    }
 }
 
 /// N-IA: an ally that shelters `c`: a country that promises it defence or guards its borders in
@@ -120,13 +220,10 @@ pub fn steps(
         if Some(c) == player {
             continue;
         }
-        // A hostile country's tested bomb.
-        let rival_bomb = world.war.nuclear.tested.iter().any(|&t| {
-            t != c
-                && rel
-                    .pair(c, t)
-                    .is_some_and(|p| p.hostility >= r.rival_hostility)
-        });
+        let l = setup.ladder;
+        let why = motives(setup, world, rel, m);
+        // A hostile country's tested bomb, or another great power's.
+        let rival_bomb = why.rival_bomb || why.power_bomb;
         let threat = if rival_bomb {
             m.threat.max(r.threat_test)
         } else {
@@ -142,13 +239,26 @@ pub fn steps(
         let held = holds_warhead(&setup.mil, world, c);
         // N-IA: under an ally's tested bomb, no programme starts and none tests; one under way
         // keeps the rules below.
-        let sheltered = setup.umbrella && protector(&setup.mil, world, c).is_some();
+        // EN4: a great power doubts its protector, and builds its own.
+        let sheltered = setup.umbrella
+            && !(l.doubt && m.great_power)
+            && protector(&setup.mil, world, c).is_some();
+        // EN2: without its own science of fission no programme opens.
+        let knows = !l.needs_fission
+            || setup.fission.is_some_and(|t| {
+                world
+                    .research
+                    .stage
+                    .get(usize::from(c))
+                    .and_then(|s| s.get(t))
+                    .is_some_and(|&s| s >= crate::research::Stage::Science)
+            });
         // The arsenal's rung holds down to the test's: a budget does not swing year by year.
         let arsenal =
             threat >= r.threat_arsenal || (now == Some(setup.max_share) && threat >= r.threat_test);
         let want = if arsenal && (now.is_some() || big) {
             Some(setup.max_share)
-        } else if threat >= r.threat_programme && (now.is_some() || big) {
+        } else if (threat >= r.threat_programme || why.war) && (now.is_some() || big) {
             Some(r.share)
         } else if now.is_some() && (threat >= r.threat_stop || rival_bomb || held) {
             // Between the stop and the programme's rung, a programme under way keeps its share
@@ -157,7 +267,7 @@ pub fn steps(
         } else {
             None
         };
-        let want = if sheltered && now.is_none() {
+        let want = if (sheltered || !knows) && now.is_none() {
             None
         } else {
             want
@@ -165,7 +275,11 @@ pub fn steps(
         if want != now {
             out.push(Step::Programme(c, want));
         }
-        if threat >= r.threat_test && held && !sheltered && !world.war.nuclear.tested(c) {
+        if (threat >= r.threat_test || l.test_when_ready)
+            && held
+            && !sheltered
+            && !world.war.nuclear.tested(c)
+        {
             out.push(Step::Test(c));
         }
     }
@@ -193,6 +307,7 @@ impl System<GameWorld> for AiNuclear {
             .read(crate::econ::week::ECON)
             .read(crate::polity::POLITY)
             .read(crate::demography::DEMOGRAPHY)
+            .read(crate::research_system::RESEARCH)
             .read(super::state::WAR)
             .write(super::state::WAR)
             .read(crate::treaty_system::TREATIES)
