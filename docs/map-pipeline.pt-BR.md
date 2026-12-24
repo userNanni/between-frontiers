@@ -788,6 +788,25 @@ malha aparece como um obelisco.
 Vista de topo, uma ponte vira uma tira. Por isso ela cruza o rio em diagonal quando o rio corre de
 leste a oeste, como o Tâmisa.
 
+## A mesa e a câmera
+
+O mapa é uma folha presa a uma mesa de trabalho (`map/table.rs`; a madeira, o feltro e a margem da folha
+ficam em `desk`, no `map.wgsl`). É só desenho: nada volta para a simulação.
+
+**Ao afastar.** A câmera para no mapa inteiro. Um segundo gesto, depois de uma pausa de 0,38 s, mostra a
+mesa. Arrastar para fora da folha também leva a ela, cada vez mais devagar.
+
+**Ao aproximar.** A folha se inclina aos poucos, até 0,42 rad. O ponto do mapa que está debaixo do ponteiro
+continua debaixo dele. Os nomes, os marcadores, a caneta e a lente do mar pedem à câmera onde cada ponto cai
+(`Camera::to_screen` e `to_texel`); uma imagem sobre o mapa usa `Camera::paint_image`.
+
+**O que há na mesa.** Pastas, calendário com a data do jogo, telegrama, carimbo, xícara, régua e caneta. Não
+são botões. Mudam com o ano, em 1950, 1970 e 1992: tinteiro, rádio, calculadora, telefone celular. O papel
+usa o mesmo grão das janelas (`bf_ui_kit::texture`).
+
+**Opções.** Em Ajustes, a mesa e a inclinação se desligam em separado. Sem a mesa, a câmera volta a parar na
+beira do mapa; sem a inclinação, o mapa fica plano.
+
 ## Fronteiras entre estados
 
 `bf-mapgen borders` grava em `assets/map/borders.ron` o comprimento em km da fronteira entre

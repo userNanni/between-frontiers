@@ -5,7 +5,9 @@
 #[path = "common/shots.rs"]
 mod shots;
 
+use bf_client::app::Transition;
 use bf_client::map::Camera;
+use egui_kittest::kittest::Queryable;
 use laplace_schelling::calendar::Date;
 use shots::*;
 
@@ -149,6 +151,31 @@ fn table_cost() {
                 );
             }
             println!("{line}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// The switches of the table and of the leaning, in the settings, in both languages.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn switches() {
+    let user = user("switches");
+    for (size, tag) in [
+        (egui::vec2(1280.0, 720.0), "1280"),
+        (egui::vec2(1920.0, 1080.0), "1920"),
+    ] {
+        for (locale, label) in [
+            ("pt-BR", "Inclinar o mapa ao aproximar"),
+            ("en", "Lean the map when zooming in"),
+        ] {
+            let mut h = harness(user.clone(), locale, size);
+            let ctx = h.ctx.clone();
+            h.state_mut().apply(Transition::Settings, &ctx);
+            h.run_steps(4);
+            h.get_by_label(label).scroll_to_me();
+            h.run_steps(6);
+            shot(&mut h, THEME, &format!("507-switches-{locale}-{tag}"));
         }
     }
     let _ = std::fs::remove_dir_all(&user);
