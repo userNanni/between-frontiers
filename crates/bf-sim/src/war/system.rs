@@ -2407,14 +2407,9 @@ fn nuclear_week(
     world.war.nuclear.blocked = blocked;
 }
 
-/// What the state buys in a week when it has forces. The civilian part of the state's basket
-/// (goods not of the `military` category) keeps the money it had before the forces, its weights
-/// over 1,000 of the goods budget; the forces' orders take at most the rest, scaled down together
-/// when they cost more. What they leave stays in the treasury, where the budget rules turn it
-/// into public works and less debt.
 /// [`state_purchases`] with the military share the government fixed (D3): the civilian goods buy
 /// with their weights per million (`econ::public::fixed_basket`), and the forces' orders fit in
-/// `room` (`econ::public::military_room`).
+/// `room` (`econ::public::military_room`). With the list, the position its forces' orders start at.
 pub fn state_purchases_fixed(
     cat: &crate::econ::Catalogue,
     basket: impl Iterator<Item = (u16, i64)>,
@@ -2422,7 +2417,7 @@ pub fn state_purchases_fixed(
     budget: Fixed,
     room: Fixed,
     price: &[Fixed],
-) -> Vec<(u16, Fixed)> {
+) -> (Vec<(u16, Fixed)>, usize) {
     let budget = budget.max(Fixed::ZERO);
     let mut out: Vec<(u16, Fixed)> = basket
         .filter(|(g, _)| !cat.military.get(*g as usize).copied().unwrap_or(false))
@@ -2434,22 +2429,31 @@ pub fn state_purchases_fixed(
     } else {
         Fixed::ONE
     };
+    let forces = out.len();
     out.extend(
         military
             .iter()
             .filter(|(g, q)| q.is_positive() && price[*g as usize].is_positive())
             .map(|(g, q)| (*g, *q * scale)),
     );
-    out
+    (out, forces)
 }
 
+/// What the state buys in a week when it has forces. The civilian part of the state's basket
+/// (goods not of the `military` category) keeps the money it had before the forces, its weights
+/// over 1,000 of the goods budget; the forces' orders take at most the rest, scaled down together
+/// when they cost more. What they leave stays in the treasury, where the budget rules turn it
+/// into public works and less debt.
+///
+/// The forces' orders are the tail of the list; its start comes with it, as in
+/// [`state_purchases_fixed`].
 pub fn state_purchases<'a>(
     cat: &crate::econ::Catalogue,
     basket: impl Iterator<Item = &'a (u16, i64)>,
     military: &[(u16, Fixed)],
     budget: Fixed,
     price: &[Fixed],
-) -> Vec<(u16, Fixed)> {
+) -> (Vec<(u16, Fixed)>, usize) {
     let budget = budget.max(Fixed::ZERO);
     let mut out: Vec<(u16, Fixed)> = Vec::new();
     let mut civil_money = Fixed::ZERO;
@@ -2468,13 +2472,14 @@ pub fn state_purchases<'a>(
     } else {
         Fixed::ONE
     };
+    let forces = out.len();
     out.extend(
         military
             .iter()
             .filter(|(g, q)| q.is_positive() && price[*g as usize].is_positive())
             .map(|(g, q)| (*g, *q * scale)),
     );
-    out
+    (out, forces)
 }
 
 /// Whether `ci` is a side of a war under way.

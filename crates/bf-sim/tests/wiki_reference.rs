@@ -417,6 +417,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a qualidade de 1925, o exército mal armado continua mal armado: o orçamento só repõe o equipamento até a fração de 1925, até o país passar a uma geração nova de armas ou chegar à doutrina.",
     ),
     (
+        "forces_orders_trade",
+        "O que as forças encomendam, já cortado pela verba, também se procura fora, com as encomendas das famílias e das fábricas: o país importa a arma e o combustível que não faz, e quem fabrica atende primeiro o próprio exército. Só age com `trade_by_pair`, então embargo, guerra e bloqueio fecham a compra; núcleo e montagem de ogiva ficam em casa. Com `payments_settle` desligada, a compra não move dinheiro entre países.",
+    ),
+    (
         "foreign_contract",
         "As fábricas de uma colônia continuam da antiga metrópole na independência, e o país que fecha o capital estrangeiro estatiza as de fora.",
     ),

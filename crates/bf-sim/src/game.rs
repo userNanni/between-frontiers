@@ -3433,6 +3433,11 @@ pub struct Switches {
     /// programme stops its warhead order at the cap the player set. Off: a cap set is kept but
     /// not read.
     pub warhead_cap: bool,
+    /// The forces' orders, as the budget cuts them, are sought abroad with the plants' and
+    /// households' orders (docs/war.pt-BR.md, "A encomenda das forças lá fora"). Only with
+    /// `trade_by_pair`, which knows embargoes, wars and blockades. Off: they join the demand after
+    /// trade, and arms the country does not make are never imported.
+    pub forces_orders_trade: bool,
 }
 
 impl Switches {
@@ -3564,6 +3569,7 @@ impl Switches {
         "forces_1925_quality",
         "training_by_class",
         "forces_1925_standard",
+        "forces_orders_trade",
         "foreign_contract",
         "foreign_flow",
         "foreign_technique",
@@ -3905,6 +3911,7 @@ impl Switches {
             "war_memory" => self.war_memory = true,
             "wage_by_scarcity" => self.wage_by_scarcity = true,
             "warhead_cap" => self.warhead_cap = true,
+            "forces_orders_trade" => self.forces_orders_trade = true,
             other => {
                 return Err(format!(
                     "unknown rule switch {other} (known: {})",
@@ -4220,6 +4227,7 @@ pub fn schedule_with_diag(
             fear_keeps_money: switches.fear_keeps_money,
             basics_by_own_goods: switches.basics_by_own_goods,
             orders_trade: switches.market_orders_trade,
+            forces_trade: switches.forces_orders_trade && switches.trade_by_pair,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),
             settle: settle.filter(|_| switches.payments_settle),

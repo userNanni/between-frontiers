@@ -913,4 +913,7 @@
     // FN5: the nuclear programme stops its warhead order at the cap the player set
     // (GameCommand::WarheadCap). Off: the cap is not read.
     warhead_cap: false,
+    // What the forces order, as the budget cuts it, is sought abroad too, with trade_by_pair
+    // (docs/war.pt-BR.md, "A encomenda das forças lá fora"). Off: only at home.
+    forces_orders_trade: false,
 )
