@@ -240,15 +240,18 @@ fn january_orders_are_the_folders_until_taken() {
         .delegation
         .log
         .iter()
-        .filter(|m| m.lever == lever)
+        // Orders of the January before may be delivered and gone.
+        .filter(|m| m.lever == lever && m.year == DAY.year)
         .collect();
     assert!(!ordered.is_empty(), "the folder ordered in January");
     let mil = &data().war.as_ref().unwrap().military;
     for m in &ordered {
         let key = &mil.types[usize::from(m.subject)].key;
         let q = &w.war.countries[ci].queue;
-        let o = q.iter().find(|o| &o.unit == key).expect("in the queue");
-        assert_eq!(o.ordered.to_int_floor(), i64::from(m.to));
+        let there = q
+            .iter()
+            .any(|o| &o.unit == key && o.ordered.to_int_floor() == i64::from(m.to));
+        assert!(there, "{key}, {m:?}: {q:?}");
         assert!(matches!(m.motive, Motive::Spare(s) if s > 0), "{m:?}");
     }
     // Taken since the start, January orders nothing; the command of IU2 takes it and gives it.
