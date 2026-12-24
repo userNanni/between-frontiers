@@ -36,6 +36,8 @@ pub struct ResearchResponse {
     pub close: bool,
     /// The player picked a focus (`Some(None)` hands the choice back to the country).
     pub focus: Option<Option<u16>>,
+    /// The player takes the focus from its folder as it is.
+    pub take: bool,
 }
 
 pub fn stage_color(stage: Stage) -> Color32 {
@@ -320,7 +322,8 @@ pub fn show(
             if close.clicked() || keys::single(ui, "research.close", 'X', close.rect) {
                 out.close = true;
             }
-            if view.focus.is_some() {
+            // With the folders on, their row below hands it back.
+            if view.focus.is_some() && view.folder.is_none() {
                 let clear = Button::secondary(&i18n.tr("research-focus-clear"))
                     .size(ButtonSize::Small)
                     .show(ui);
@@ -337,6 +340,7 @@ pub fn show(
             }
         });
     });
+    super::research_folder::show(ui, i18n, view, &mut out);
     let eras: Vec<(u8, String)> = (0..ERAS.len() as u8)
         .map(|e| (e, i18n.tr(&format!("tech-era-{e}"))))
         .collect();
@@ -1204,6 +1208,7 @@ mod tests {
             points: 0.0,
             firsts: vec![[0; 5]; tree.techs.len()],
             programme: false,
+            folder: None,
         };
         view.stages[t] = Stage::Unknown;
         assert!(closed_by_programme(tree, &view, t));

@@ -80,6 +80,31 @@ pub struct Moves<'a> {
     pub laws: Option<&'a Politics>,
 }
 
+/// The research folder of the player's country, for the technology tree.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FocusFolder {
+    /// The focus is the player's.
+    pub taken: bool,
+    /// The folder moves it by itself in January (`ai_mobilise`).
+    pub moves: bool,
+    /// Its last move: why and when.
+    pub last: Option<(Motive, (i32, u8))>,
+}
+
+pub fn focus(world: &GameWorld, ci: usize, moves: bool) -> FocusFolder {
+    let mine = world.delegation.country.map(usize::from) == Some(ci);
+    FocusFolder {
+        taken: bf_sim::delegation::taken(world, ci, Lever::ResearchFocus),
+        moves,
+        last: world
+            .delegation
+            .log
+            .iter()
+            .rfind(|m| mine && m.lever == Lever::ResearchFocus)
+            .map(|m| (m.motive, (m.year, m.month))),
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FolderView {
     /// The points by partner are the player's.
@@ -102,6 +127,8 @@ pub struct FolderView {
     pub service_taken: bool,
     /// The folder moves them by itself in January.
     pub service_moves: bool,
+    /// The weights of the public works are the player's.
+    pub weights_taken: bool,
     /// What the defence folder did, the newest first.
     pub defence: Vec<DefenceMove>,
 }
@@ -170,6 +197,7 @@ pub fn read(world: &GameWorld, ci: usize, rules: Moves<'_>) -> FolderView {
         orders_move: rules.orders,
         service_taken: bf_sim::delegation::taken(world, ci, Lever::ServiceMonths),
         service_moves: rules.service,
+        weights_taken: bf_sim::delegation::taken(world, ci, Lever::WorksWeights),
         defence: d
             .log
             .iter()

@@ -102,6 +102,8 @@ pub struct Drafts {
     pub orders_taken: Option<bool>,
     /// Whether the months of service are the player's, as set this tick.
     pub service_taken: Option<bool>,
+    /// Whether the weights of the public works are the player's, as set this tick.
+    pub weights_taken: Option<bool>,
     /// The posture on gold and the capital controls as set this tick.
     pub posture: Option<bf_sim::econ::gold::Posture>,
     /// (`Some(None)`: back to the folder).

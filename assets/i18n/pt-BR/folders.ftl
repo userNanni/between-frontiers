@@ -140,3 +140,28 @@ folder-move-service = { $when }, meses de serviço: de { $from } para { $to }. {
 
 folder-offer-law = Mudar a lei de serviço militar: { $law }
 folder-offer-law-means = { $what } A lei muda no dia seguinte. A aba Leis mostra os grupos a favor e contra.
+
+folder-research = Pasta da Pesquisa
+folder-works = Pasta das Obras
+folder-motive-nothing-in-time = Nenhuma técnica militar aberta já é do seu tempo.
+
+folder-order = Ordem das obras
+folder-order-tip = Quem recebe primeiro os pontos de construção quando falta material ou dinheiro.
+folder-order-rule = ordem de chegada
+folder-order-yours = a sua
+folder-order-why = A pasta segue a ordem de chegada. Subir ou descer uma obra assume a ordem.
+folder-order-means = A pasta não muda mais a ordem. Devolvida, a fila volta à ordem de chegada.
+folder-weights = Pesos das obras novas
+folder-weights-tip = Como o dinheiro de obra nova se divide entre os tipos de obra pública.
+folder-weights-rule = os da pasta
+folder-weights-yours = os seus
+folder-weights-why = A pasta divide o dinheiro pelos mesmos pesos dos outros países. Mudar um peso assume todos.
+folder-weights-means = A pasta segue os seus pesos ao propor obra nova. Devolvidos, eles voltam aos da pasta.
+
+folder-focus = Foco da pesquisa
+folder-focus-why = Em janeiro, a pasta escolhe uma técnica militar se o esforço militar do país pedir. Sem isso, a pesquisa segue para a ciência mais barata.
+folder-focus-still = Sem foco, a pesquisa segue para a ciência mais barata. Escolher uma técnica assume o foco.
+folder-focus-moved = A pasta mudou o foco em { $when }. { $why }
+folder-focus-means = A pasta não muda mais o foco.
+folder-focus-done = Foco concluído: até janeiro, a pesquisa segue para a ciência mais barata.
+folder-focus-done-yours = Foco concluído: a pesquisa segue para a ciência mais barata. Escolha outra técnica ou devolva o foco à pasta.

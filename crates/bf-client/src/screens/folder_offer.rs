@@ -70,6 +70,7 @@ pub fn motive(i18n: &I18n, m: Motive, country: Option<&str>) -> String {
         Motive::Drive(d) => ("folder-motive-drive", Some(share(d))),
         Motive::WarTime => ("folder-motive-war-time", None),
         Motive::ServiceLaw => ("folder-motive-service-law", None),
+        Motive::NothingInTime => ("folder-motive-nothing-in-time", None),
         Motive::Cover {
             weeks,
             unemployment,
