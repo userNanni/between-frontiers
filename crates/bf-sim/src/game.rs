@@ -1380,14 +1380,16 @@ impl Command<GameWorld> for GameCommand {
                 crate::delegation::give_back(world, ci, *lever);
             }
             GameCommand::TakeLever { tag, lever } => {
-                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
-                    crate::delegation::take(world, ci, *lever);
-                }
+                let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
+                    return;
+                };
+                crate::delegation::take(world, ci, *lever);
             }
             GameCommand::RefuseOffer { tag, act } => {
-                if let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) {
-                    crate::delegation::refuse(world, ci, *act);
-                }
+                let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
+                    return;
+                };
+                crate::delegation::refuse(world, ci, *act);
             }
             GameCommand::SetScorchedEarth { tag, enemy, on } => {
                 let find = |t: &str| world.countries.iter().position(|(_, c)| c.tag == t);

@@ -17,7 +17,7 @@ use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use laplace_schelling::{Date, Fixed, HashState, StateHasher, Weekday};
 use serde::{Deserialize, Serialize};
 
-use crate::econ::gold::{AiCurrency, Change, GoldChoice, Posture, Regime};
+use crate::econ::gold::{AiCurrency, Change, Posture, Regime};
 use crate::econ::money::CentralBank;
 use crate::game::GameWorld;
 

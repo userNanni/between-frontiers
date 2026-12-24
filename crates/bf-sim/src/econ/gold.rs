@@ -934,6 +934,7 @@ pub fn preview(
         GoldChoice::Prewar => standing.prewar,
         GoldChoice::Market | GoldChoice::Control => today,
         GoldChoice::Float => today,
+        GoldChoice::Devalue => standing.parity + standing.parity * rules.devaluation,
     };
     let legal = rules
         .legal_cover
@@ -941,7 +942,10 @@ pub fn preview(
         .copied()
         .unwrap_or(Fixed::from_ratio(35, 100));
     let cover = standing.cover.mul_div(parity, today);
-    let on_gold = matches!(choice, GoldChoice::Prewar | GoldChoice::Market);
+    let on_gold = matches!(
+        choice,
+        GoldChoice::Prewar | GoldChoice::Market | GoldChoice::Devalue
+    );
     Ok(Preview {
         parity,
         cover,
