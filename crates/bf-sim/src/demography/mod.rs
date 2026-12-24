@@ -202,6 +202,21 @@ const CONTRACEPTION_REACH: Fixed = milli(50);
 /// Months for the mothers' schooling to close the gap with today's literacy: girls at school
 /// now are mothers in 15 to 20 years.
 const SCHOOLING_MONTHS: i64 = 240;
+/// Spreads the months of [`schooling_step`] over the [`SCHOOLING_MONTHS`]: no common factor with
+/// 240, and any run of months falls evenly among them.
+const STEP_SPREAD: u64 = 89;
+
+/// A month of the mothers' schooling towards `women`, a 240th of the gap
+/// (`Switches::mothers_schooling_step`). [`Fixed`] keeps thousandths, so the gap's 240th is
+/// rarely a whole one: the part left over is the share of the months that move one thousandth
+/// more. `turn` says which months, and nothing has to be kept from one to the next.
+fn schooling_step(now: Fixed, women: Fixed, turn: u64) -> Fixed {
+    let gap = (women - now).raw();
+    let phase = ((turn % SCHOOLING_MONTHS as u64) * STEP_SPREAD % SCHOOLING_MONTHS as u64) as i64;
+    let more = i64::from(gap.abs() % SCHOOLING_MONTHS > phase);
+    now + Fixed::from_raw((gap.abs() / SCHOOLING_MONTHS + more) * gap.signum())
+}
+
 /// Girls go to school after boys where schooling is scarce: women's literacy is
 /// `literacy × (1 − GIRLS_GAP × (1 − literacy))`. Census literacy, total and women (World Bank
 /// WDI, SE.ADT.LITR.ZS and .FE.ZS): India 1991 48 and 34 %, Egypt 1986 44 and 31 %, Algeria 1987
@@ -875,6 +890,8 @@ pub struct Demography {
     custom: bool,
     /// Children per woman of 1925 that the custom starts from (`Switches::fertility_start_1925`).
     start_1925: Option<Arc<FertilityStart>>,
+    /// Small gaps move the mothers' schooling too (`Switches::mothers_schooling_step`).
+    small_steps: bool,
 }
 
 impl Demography {
@@ -959,6 +976,12 @@ impl Demography {
             out[m] = low;
         }
         out
+    }
+
+    /// With the mothers' schooling moving at any gap.
+    pub fn with_small_schooling_steps(mut self, on: bool) -> Self {
+        self.small_steps = on;
+        self
     }
 
     /// With schooling by cohort and level.
@@ -1213,6 +1236,7 @@ impl Demography {
             vital_rest: false,
             custom: false,
             start_1925: None,
+            small_steps: false,
             table: None,
             education: None,
         }
@@ -1383,6 +1407,11 @@ impl System<GameWorld> for Demography {
             let women = women_literacy(r.literacy);
             let schooling = match (cohort, state.schooling.get(ri)) {
                 (Some(c), _) => c,
+                (None, Some(&s)) if !first && self.small_steps => {
+                    // The region is in the turn so that they do not all step together.
+                    let month = i64::from(year) * 12 + i64::from(ctx.date.month);
+                    schooling_step(s, women, month.unsigned_abs() + ri as u64)
+                }
                 (None, Some(&s)) if !first => s + (women - s).mul_ratio(1, SCHOOLING_MONTHS),
                 _ => women,
             };
@@ -2185,6 +2214,28 @@ mod tests {
         assert!(gain(350, true) > Fixed::ONE);
         assert_eq!(life(0, 350, true), life(0, 350, false));
         assert_eq!(life(1000, 1000, true), life(1000, 1000, false));
+    }
+
+    /// Rounded, a gap under 0.12 never closes; with the small steps it closes at the pace of the
+    /// exact sum, both ways, wherever the months start.
+    #[test]
+    fn small_gaps_of_the_mothers_schooling_close() {
+        let rounded = |s: Fixed, w: Fixed| s + (w - s).mul_ratio(1, SCHOOLING_MONTHS);
+        assert_eq!(rounded(milli(131), milli(250)), milli(131));
+        assert_eq!(rounded(milli(131), milli(251)), milli(132));
+
+        for (from, to) in [(131, 250), (250, 131), (60, 900), (926, 975), (500, 501)] {
+            for start in [0, 7, 100, 23_100, 23_239] {
+                let (mut now, mut exact) = (milli(from), from as f64);
+                for t in 0..1200 {
+                    now = schooling_step(now, milli(to), start + t);
+                    exact += (to as f64 - exact) / SCHOOLING_MONTHS as f64;
+                    let off = (now.raw() as f64 - exact).abs();
+                    assert!(off < 5.0, "{from} to {to} from {start}, month {t}: {off}");
+                }
+            }
+        }
+        assert_eq!(schooling_step(milli(400), milli(400), 0), milli(400));
     }
 
     #[test]

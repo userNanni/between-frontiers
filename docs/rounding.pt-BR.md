@@ -72,6 +72,22 @@ A falta de adubo de 1925 acaba. A fila de obras cai a um quarto, mas não some: 
 fábrica na abertura se confirma em parte, e o resto não foi estudado. O preço é a média dos países que compram adubo.
 Desligada, a chave não muda nada: os hashes de 10 anos e o de 101 anos do `rd1` são iguais aos do `main`.
 
+## A escola das mães: `mothers_schooling_step` (desligada)
+
+A escola das mães segue a alfabetização das mulheres do estado com 240 meses de atraso: a cada mês, 1/240 da
+distância. As contas têm três casas, e 1/240 de menos de 0,12 arredonda para zero: a escola só anda quando está 0,12
+atrás, e nunca chega mais perto. Ela entra nos filhos por mulher e na mortalidade.
+
+Enquanto a alfabetização sobe depressa, isso quase não aparece, porque o atraso exato de 240 meses também deixa a escola
+perto de 0,12 atrás. Aparece no começo e no fim da subida. No `rd1`, medido: a escola da China fica em 0,131 de 1925 a
+1945, com a alfabetização de 0,21 a 0,33; a dos Estados Unidos fica em 0,926 por cem anos, com o alvo em 0,98.
+
+Com a chave, a parte da distância que não dá um milésimo inteiro diz em quantos dos 240 meses se anda um milésimo a mais,
+e esses meses ficam espalhados (`schooling_step`). A conta fica a menos de 0,005 da exata, nos dois sentidos, sem campo
+novo no save. Com o ensino por coorte ligado (`schooling`), a escola das mães vem das coortes e a chave não faz nada.
+
+O efeito em 101 anos ainda não foi medido.
+
 ## O que continua arredondado
 
 Conhecido e não corrigido. **Medido** é de rodada; **conta** é cálculo à parte.

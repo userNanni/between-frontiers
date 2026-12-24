@@ -67,3 +67,20 @@ fn a_save_of_89_opens() {
     assert_eq!(old, w);
     assert!(old.remainders.is_empty());
 }
+
+/// `mothers_schooling_step` has no part in the first month, which starts the mothers' schooling at
+/// their literacy; a year later the schooling has moved.
+#[test]
+fn small_schooling_steps_leave_the_start_alone() {
+    let run = |rules: &str, end: Date| {
+        let d = data(rules);
+        let mut s = session(&d);
+        s.sim.run_until(end);
+        s.world().demography.clone()
+    };
+    let start = Date::new(1925, 2, 1);
+    let later = Date::new(1926, 2, 1);
+    let on = "mothers_schooling_step";
+    assert!(run("", start) == run(on, start));
+    assert!(run("", later).schooling != run(on, later).schooling);
+}
