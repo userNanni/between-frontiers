@@ -21,7 +21,7 @@ fn confidence_section() {
     let _ = std::fs::remove_dir_all(&user);
     let switches = bf_sim::game::Switches::parse("private_debt,confidence").expect("switches");
     let s = session("USA", Date::new(1930, 7, 1), switches);
-    for (locale, size, name, tab, heading, last) in [
+    for (locale, size, name, tab, heading, last, profit, investors) in [
         (
             "pt-BR",
             egui::vec2(1920.0, 1080.0),
@@ -29,6 +29,8 @@ fn confidence_section() {
             "Moeda e dívida",
             "Confiança",
             "Reservas",
+            "Lucro das fábricas na semana",
+            "Investidores",
         ),
         (
             "pt-BR",
@@ -37,6 +39,8 @@ fn confidence_section() {
             "Moeda e dívida",
             "Confiança",
             "Reservas",
+            "Lucro das fábricas na semana",
+            "Investidores",
         ),
         (
             "en",
@@ -45,6 +49,8 @@ fn confidence_section() {
             "Money and debt",
             "Confidence",
             "Reserves",
+            "Plants' profit in the week",
+            "Investors",
         ),
     ] {
         let home = user.join(name);
@@ -78,6 +84,22 @@ fn confidence_section() {
             "confidence",
             &format!("242-confidence-reading-{name}"),
         );
+        // The first line of the reading and the investors' meter, on hover.
+        for (k, label) in [profit, investors].into_iter().enumerate() {
+            let line = h.get_by_label(label);
+            line.scroll_to_me();
+            h.run_steps(4);
+            h.get_by_label(label).hover();
+            for _ in 0..40 {
+                std::thread::sleep(std::time::Duration::from_millis(25));
+                h.run_steps(1);
+            }
+            shot(
+                &mut h,
+                "confidence",
+                &format!("242-confidence-tip-{k}-{name}"),
+            );
+        }
     }
     let _ = std::fs::remove_dir_all(&user);
 }

@@ -19,7 +19,8 @@ fn settle(h: &mut egui_kittest::Harness<'_, bf_client::App>) {
 }
 
 /// Britain in February 1928: the market good by good sorted by what it makes; then steel
-/// opened on its price year by year, who makes and who uses it. Portuguese at 1600 × 900, English at 1280 × 720.
+/// opened on its price year by year, who makes and who uses it. Portuguese
+/// at 1920 × 1080 and 1280 × 720, English at 1280 × 720.
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn goods_tab() {
@@ -35,8 +36,16 @@ fn goods_tab() {
     for (locale, size, tag, tab, made, steel) in [
         (
             "pt-BR",
-            egui::vec2(1600.0, 900.0),
+            egui::vec2(1920.0, 1080.0),
             "pt",
+            "Bens",
+            "Produção/ano",
+            "Aço",
+        ),
+        (
+            "pt-BR",
+            egui::vec2(1280.0, 720.0),
+            "pt-1280",
             "Bens",
             "Produção/ano",
             "Aço",

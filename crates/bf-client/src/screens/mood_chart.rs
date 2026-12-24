@@ -52,13 +52,17 @@ fn signed(i18n: &I18n, v: i32) -> String {
     if v > 0 { format!("+{n}") } else { n }
 }
 
+/// Where the market's mood, on the scale of the confidence, is called a panic: the screen's
+/// choice, as the market's rule has no threshold.
+const PANIC: i32 = -500;
+
 /// "−62 · pânico".
 fn mood_text(i18n: &I18n, v: i32) -> String {
     i18n.tr_args(
         "conf-level-value",
         &[
             ("level", arg(signed(i18n, v))),
-            ("mood", arg(i18n.tr(word(v * 10)))),
+            ("mood", arg(i18n.tr(word(v * 10, PANIC)))),
         ],
     )
 }
