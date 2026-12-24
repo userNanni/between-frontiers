@@ -324,8 +324,12 @@ se conserta com o ponto de partida.
 | 6. População do mundo em 1950, milhões (real 2.492) | 2.862 | 2.872 | **não passa** (0,3 % mais longe) |
 
 O mundo do jogo já passa do real em 370 milhões sem a regra. Com ela o Japão sozinho ganha 35 milhões em 1950 e fica
-em 102 milhões (real 86), porque a queda dele depois de 1925 é mais lenta do que foi. Em 2025 a população do mundo
-cai 1,4 % e o PIB por pessoa sobe 2,1 %; o PIB, +0,7 %, não passa do acaso. A chave fica desligada.
+em 102 milhões (real 86). A distância abre cedo: 75 milhões em 1935, contra 69. Os filhos por mulher pouco explicam
+(4,8 em 1935, real 4,6; 4,0 em 1950, real 3,6). No jogo o japonês vive mais: 53 anos em 1925 e em 1935, contra 42 em
+1920 e 48 em 1935 na história, e nada no jogo repete os 31 anos de 1945. Quanto cabe a cada causa não foi medido.
+
+Em 2025 a população do mundo cai 1,4 % e o PIB por pessoa sobe 2,1 %; o PIB, +0,7 %, não passa do acaso. A chave
+fica desligada.
 
 **Na tela.** Nada novo: a linha "Costume da família pequena" mostra o costume com que o país começou.
 
