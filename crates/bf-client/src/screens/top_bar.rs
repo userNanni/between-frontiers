@@ -12,6 +12,7 @@ use bf_ui_kit::tokens::{color, dossier as d, radius, shadow, size, space};
 use bf_ui_kit::{Icon, dossier, paint_icon, tool_button};
 use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 
+use super::year_chart::Series;
 use crate::flags::{Flags, paint_flag};
 use crate::keys::{self, id};
 use crate::sim::Snapshot;
@@ -148,16 +149,6 @@ struct Tip {
     footer: Vec<String>,
     /// The figure's closed years, for a chart under the summary.
     series: Option<Series>,
-}
-
-/// A figure year by year (`live::YearPoint`), and the lines under its chart, written.
-struct Series {
-    points: Vec<(i32, f64)>,
-    /// "Lowest … · highest … · in the year …", and what the record counts.
-    lines: Vec<String>,
-    /// The least span the chart's height shows: a change of a tenth of a point does not fill
-    /// it (five points for a share, a tenth of the highest value otherwise).
-    floor: f64,
 }
 
 #[derive(Clone, Copy)]
@@ -1049,7 +1040,7 @@ fn tooltip(ui: &mut Ui, icon: Icon, tip: &Tip) {
         });
     }
     if let Some(series) = &tip.series {
-        chart(ui, series);
+        series.show(ui);
     }
     let footer: Vec<&String> = tip.footer.iter().filter(|l| !l.is_empty()).collect();
     if !footer.is_empty() {
@@ -1333,68 +1324,6 @@ fn time_panel(
     }
 }
 
-/// The chart of a figure's closed years: a line over a faint band, the first and last years under
-/// it, and the lines written for it.
-/// A line of points year by year with its lines under it, as the HUD's tips draw it, for
-/// another screen (the goods tab's price); `floor` is the least span the height shows.
-pub fn year_chart(ui: &mut Ui, points: Vec<(i32, f64)>, lines: Vec<String>, floor: f64) {
-    chart(
-        ui,
-        &Series {
-            points,
-            lines,
-            floor,
-        },
-    );
-}
-
-fn chart(ui: &mut Ui, series: &Series) {
-    ui.add_space(space::XS);
-    if series.points.len() >= 2 {
-        let (rect, _) =
-            ui.allocate_exact_size(egui::vec2(ui.available_width(), 56.0), egui::Sense::hover());
-        let p = ui.painter();
-        p.rect_filled(rect, radius::SM, color::SURFACE_SUNKEN);
-        let lo = series
-            .points
-            .iter()
-            .map(|x| x.1)
-            .fold(f64::INFINITY, f64::min);
-        let hi = series
-            .points
-            .iter()
-            .map(|x| x.1)
-            .fold(f64::NEG_INFINITY, f64::max);
-        // At least the floor's span, centred on the values: a flat figure draws flat.
-        let span = (hi - lo).max(series.floor).max(f64::EPSILON);
-        let lo = (lo + hi) / 2.0 - span / 2.0;
-        let (first, last) = (series.points[0].0, series.points[series.points.len() - 1].0);
-        let years = f64::from((last - first).max(1));
-        let inner = rect.shrink2(egui::vec2(6.0, 6.0));
-        let at = |(y, v): (i32, f64)| {
-            egui::pos2(
-                inner.left() + inner.width() * (f64::from(y - first) / years) as f32,
-                inner.bottom() - inner.height() * ((v - lo) / span) as f32,
-            )
-        };
-        let line: Vec<egui::Pos2> = series.points.iter().map(|x| at(*x)).collect();
-        p.add(egui::Shape::line(
-            line.clone(),
-            egui::Stroke::new(1.5, color::ACCENT),
-        ));
-        if let Some(end) = line.last() {
-            p.circle_filled(*end, 2.5, color::ACCENT);
-        }
-    }
-    for l in &series.lines {
-        ui.label(
-            egui::RichText::new(l)
-                .font(sans(size::CAPTION))
-                .color(color::TEXT_MUTED),
-        );
-    }
-}
-
 /// A figure the simulation records each year (`live::YearPoint`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Figure {
@@ -1408,6 +1337,15 @@ pub enum Figure {
     Treasury,
     Inflation,
     Rate,
+}
+
+/// The sign before a change written with one decimal; none where it rounds to zero.
+fn change_sign(d: f64) -> &'static str {
+    match (d * 10.0).round() {
+        x if x > 0.0 => "+",
+        x if x < 0.0 => "−",
+        _ => "",
+    }
 }
 
 /// The chart of a figure of country `p`, built from its closed years; `None` outside a
@@ -1495,26 +1433,25 @@ fn figure_series(
         let lo = points.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
         let hi = points.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
         let (last, before) = (points[points.len() - 1].1, points[points.len() - 2].1);
-        let sign = |d: f64| if d >= 0.0 { "+" } else { "−" };
         let change = match kind {
             // A share moves in points; a count or a sum in percent.
             SeriesKind::Share => {
                 let d = (last - before) * 100.0;
-                format!("{}{} p.p.", sign(d), i18n.decimal(d.abs(), 1))
+                format!("{}{} p.p.", change_sign(d), i18n.decimal(d.abs(), 1))
             }
             SeriesKind::Percent => {
                 let d = last - before;
-                format!("{}{} p.p.", sign(d), i18n.decimal(d.abs(), 1))
+                format!("{}{} p.p.", change_sign(d), i18n.decimal(d.abs(), 1))
             }
             SeriesKind::Years => {
                 let d = last - before;
-                format!("{}{}", sign(d), i18n.decimal(d.abs(), 1))
+                format!("{}{}", change_sign(d), i18n.decimal(d.abs(), 1))
             }
             _ if before > 0.0 => {
                 let d = (last / before - 1.0) * 100.0;
                 format!(
                     "{}{}",
-                    sign(d),
+                    change_sign(d),
                     crate::text::pct_text(i18n, i18n.decimal(d.abs(), 1))
                 )
             }
@@ -1553,17 +1490,21 @@ fn figure_series(
         lines.push(i18n.tr("hud-series-metro"));
     }
     let top = points.iter().map(|p| p.1.abs()).fold(0.0, f64::max);
+    // Five points for a share, a tenth of the highest value for a count or a sum.
     let floor = match kind {
         SeriesKind::Share => 0.05,
         SeriesKind::Percent => 5.0,
         SeriesKind::Years => 5.0,
         _ => top * 0.1,
     };
-    Some(Series {
-        points,
-        lines,
-        floor,
-    })
+    // The scale has no room for the units in words.
+    let mark = |v: f64| match kind {
+        SeriesKind::Count => i18n.compact_short(v),
+        SeriesKind::Percent => crate::text::pct_text(i18n, i18n.decimal(v, 0)),
+        SeriesKind::Years => i18n.decimal(v, 0),
+        _ => write(v),
+    };
+    Some(Series::new(points, lines, floor, mark))
 }
 
 /// The chart of a figure, as the HUD's tips draw it, for another panel's hover (the country
@@ -1571,6 +1512,17 @@ fn figure_series(
 pub fn figure_chart(ui: &mut Ui, i18n: &I18n, world: &World, p: usize, which: Figure) {
     if let Some(s) = figure_series(i18n, world.figures(), p, which) {
         ui.set_max_width(340.0);
-        chart(ui, &s);
+        s.show(ui);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_change_that_rounds_to_zero_has_no_sign() {
+        assert_eq!([0.04, -0.04, 0.0].map(change_sign), ["", "", ""]);
+        assert_eq!([0.06, -0.06].map(change_sign), ["+", "−"]);
     }
 }
