@@ -113,7 +113,13 @@ fn revolt_at(
     let w = s.world();
     let owner = index(w, owner_tag);
     let regions = unit_regions(d, w, unit, owner);
-    let (kept, released) = colonial::partition(w, &regions, &k.coastal, k.rules.garrison);
+    let (kept, released) = colonial::partition(
+        w,
+        &regions,
+        &k.coastal,
+        k.rules.garrison,
+        d.switches.colony_port_held,
+    );
     let states: Vec<String> = released.iter().map(|&r| state_key(d, w, r)).collect();
     s.submit(GameCommand::Borders {
         op: Operation::Secede {
@@ -1051,4 +1057,74 @@ fn the_loyal_local_forces_count_in_the_garrison() {
     assert_eq!(off.0, 0);
     assert!(on.0 > 0, "{on:?}");
     assert!(on.1 <= off.1, "{on:?} against {off:?}");
+}
+
+/// `colony_fights_on`: with `ai_peace` the colony surrenders in weeks to the size of the
+/// metropole's army; with the switch it is still at war half a year later.
+#[test]
+fn the_colony_does_not_surrender_to_the_size_of_an_army() {
+    let at_war = |on: bool| {
+        let d = load(|d| {
+            d.switches.ai_peace = true;
+            d.switches.colony_fights_on = on;
+        });
+        let (mut s, _, _) = revolt(&d);
+        week(&mut s);
+        assert!(s.world().war.colonial.iter().any(|c| !c.peace), "it opened");
+        for _ in 0..26 {
+            week(&mut s);
+        }
+        s.world().war.colonial.iter().any(|c| !c.peace)
+    };
+    assert!(!at_war(false), "off, the colony surrendered");
+    assert!(at_war(true), "on, it fights on");
+}
+
+/// `colonial_war_any_day`: of the seven days of a week, one opens no war without the switch.
+#[test]
+fn a_revolt_opens_its_war_whatever_the_day() {
+    let opened = |on: bool| -> Vec<i64> {
+        let d = load(|d| d.switches.colonial_war_any_day = on);
+        (0..7)
+            .filter(|day| {
+                let date = Date::from_days(Date::new(1925, 2, 3).to_days() + day);
+                let (mut s, _, _) = revolt_at(&d, "DZA", "FRA", date);
+                // As in the game: the independence records the revolt on the day that ran, after
+                // the forces.
+                let ran = Date::from_days(s.sim.clock().date.to_days() - 1);
+                let history = &mut s.sim.world_mut().independence.history;
+                history.last_mut().unwrap().date = ran;
+                week(&mut s);
+                week(&mut s);
+                !s.world().war.colonial.is_empty()
+            })
+            .collect()
+    };
+    let (off, on) = (opened(false), opened(true));
+    println!("days that open a war: off {off:?}, on {on:?}");
+    assert_eq!((off.len(), on.len()), (6, 7));
+}
+
+/// `colony_port_held`: Belgium has no colonial troops in the data of 1925, so the whole Congo goes
+/// with its port and nobody ever lands; with the switch the port stays and the men land.
+#[test]
+fn the_metropole_without_a_garrison_keeps_the_port_and_lands() {
+    let landed = |on: bool| {
+        let d = load(|d| d.switches.colony_port_held = on);
+        let (mut s, kept, released) = revolt_at(&d, "COD", "BEL", Date::new(1925, 2, 3));
+        let kept: Vec<String> = kept.iter().map(|&r| state_key(&d, s.world(), r)).collect();
+        for _ in 0..4 {
+            week(&mut s);
+        }
+        let landed = s.world().war.colonial.iter().map(|c| c.landed).max();
+        (kept, released.len(), landed)
+    };
+    assert_eq!(landed(false), (vec![], 4, Some(0)), "off");
+    let (kept, released, men) = landed(true);
+    assert_eq!(
+        (kept, released),
+        (vec!["COD-CONGO-KASAI".to_owned()], 3),
+        "on"
+    );
+    assert!(men.unwrap() > 0, "on, the men land");
 }

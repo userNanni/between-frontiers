@@ -233,8 +233,9 @@ pub struct IndependenceSetup {
     /// The buildings `school` and `hospital`, resolved at load.
     pub services: (Option<usize>, Option<usize>),
     /// The colonial war (G6), with `Switches::war`: men per thousand people that hold a state at
-    /// the revolt, and the states with a port. The metropole keeps what its garrison holds.
-    pub partition: Option<(u32, Arc<BTreeSet<u16>>)>,
+    /// the revolt, the states with a port, and `Switches::colony_port_held`. The metropole keeps
+    /// what its garrison holds.
+    pub partition: Option<(u32, Arc<BTreeSet<u16>>, bool)>,
     /// The support by community (`Switches::community_support`); `None` while it is off.
     pub community: Option<Arc<CommunitySetup>>,
     /// I1 (`Switches::self_rule_literacy`): the effect `colonial_self_rule` and the lift of its
@@ -918,9 +919,10 @@ impl IndependenceSystem {
         // not hold (`war::colonial::partition`).
         let split;
         let u = match (&self.setup.partition, how) {
-            (Some((garrison, coastal)), How::Revolt) => {
-                let (_, released) =
-                    crate::war::colonial::partition(world, &u.regions, coastal, *garrison);
+            (Some((garrison, coastal, port_held)), How::Revolt) => {
+                let (_, released) = crate::war::colonial::partition(
+                    world, &u.regions, coastal, *garrison, *port_held,
+                );
                 split = Unit {
                     regions: released,
                     ..u.clone()
@@ -1428,20 +1430,24 @@ pub fn demands_of(setup: &IndependenceSetup, world: &GameWorld, owner: u16) -> V
                 answer: d.answer,
                 account: d.account.clone(),
                 weakest: kind.and_then(|k| weakest_key(k, u.movement.weakest)),
-                held: setup.partition.as_ref().map(|(garrison, coastal)| {
-                    let (kept, released) =
-                        crate::war::colonial::partition(world, &u.regions, coastal, *garrison);
-                    let names = |rs: Vec<u32>| -> Vec<String> {
-                        rs.iter()
-                            .filter_map(|&ri| {
-                                ids.get(&world.econ.regions[ri as usize].state)
-                                    .map(|s| (*s).clone())
-                            })
-                            .collect()
-                    };
-                    (names(kept), names(released))
-                }),
-                port: setup.partition.as_ref().and_then(|(_, coastal)| {
+                held: setup
+                    .partition
+                    .as_ref()
+                    .map(|(garrison, coastal, port_held)| {
+                        let (kept, released) = crate::war::colonial::partition(
+                            world, &u.regions, coastal, *garrison, *port_held,
+                        );
+                        let names = |rs: Vec<u32>| -> Vec<String> {
+                            rs.iter()
+                                .filter_map(|&ri| {
+                                    ids.get(&world.econ.regions[ri as usize].state)
+                                        .map(|s| (*s).clone())
+                                })
+                                .collect()
+                        };
+                        (names(kept), names(released))
+                    }),
+                port: setup.partition.as_ref().and_then(|(_, coastal, _)| {
                     crate::war::colonial::first_port(world, &u.regions, coastal).and_then(|ri| {
                         ids.get(&world.econ.regions[ri as usize].state)
                             .map(|s| (*s).clone())

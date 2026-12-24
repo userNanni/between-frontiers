@@ -1527,7 +1527,7 @@ impl GameData {
                     ),
                     partition: colonial_rules
                         .as_ref()
-                        .map(|k| (k.garrison, Arc::clone(&coastal))),
+                        .map(|k| (k.garrison, Arc::clone(&coastal), switches.colony_port_held)),
                     community: match (&self.community_table, switches.community_support) {
                         (Some(table), true) => {
                             Some(Arc::new(crate::borders::independence::CommunitySetup::new(
@@ -1785,6 +1785,8 @@ impl GameData {
                         cost: switches.colonial_cost.then(|| self.catalogue.clone()),
                         value: (switches.colonial_cost && switches.colonial_value)
                             .then(|| self.community_table.clone()),
+                        fights_on: switches.colony_fights_on,
+                        any_day: switches.colonial_war_any_day,
                     })
                 }),
                 programme: self

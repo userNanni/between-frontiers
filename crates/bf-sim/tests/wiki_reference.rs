@@ -441,6 +441,18 @@ const SWITCHES: &[(&str, &str)] = &[
         "A troca de método das fábricas se espalha pelo ano: a cada mês um doze avos das regiões revê seus métodos e paga a troca com o que o fundo tem livre naquele mês, em vez de todas em 1º de janeiro com o fundo livre inteiro de uma vez.",
     ),
     (
+        "colony_fights_on",
+        "Na guerra colonial, a colônia revoltada não se rende só porque o exército inteiro da metrópole é mais forte: ela perde quando fica sem gente armada, sem apoio ou sem governo. Precisa da chave `ai_peace`. Desligada, ela se rende na oitava semana.",
+    ),
+    (
+        "colonial_war_any_day",
+        "Toda revolta de colônia recusada pela metrópole abre uma guerra. Desligada, a revolta que cai numa segunda-feira não abre nenhuma, e a colônia fica livre sem lutar.",
+    ),
+    (
+        "colony_port_held",
+        "A metrópole fica com o primeiro porto da colônia revoltada mesmo sem soldado lá, e tem por onde desembarcar. Desligada, sem guarnição a colônia inteira se separa, com o porto junto. A colônia de um estado só sai sempre inteira.",
+    ),
+    (
         "guerrilla_garrison",
         "Na guerra colonial, a guerrilha recruta mais depressa onde a guarnição da metrópole não chega à cobertura: a parte da população da colônia que vive sem tropa bastante alimenta o movimento armado.",
     ),

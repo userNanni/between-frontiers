@@ -829,7 +829,13 @@ pub fn support_week(
             s.fallen.is_some()
                 || (player != Some(m) && s.value < r.peace)
                 || (m == b && disarmed)
-                || (player != Some(m) && r.peace_ratio > 0 && side_ratio(m) < r.peace_ratio)
+                || (player != Some(m)
+                    && r.peace_ratio > 0
+                    && side_ratio(m) < r.peace_ratio
+                    && !map
+                        .colonial
+                        .as_ref()
+                        .is_some_and(|k| k.fights_on(world, w.id, m)))
                 // FN20: the metropole gives up a colonial war that costs more than the colony.
                 || (player != Some(m)
                     && map

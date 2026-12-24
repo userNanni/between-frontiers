@@ -5218,7 +5218,8 @@ fn colonial_war() {
         .filter(|(_, r)| states.contains(&r.state) && r.market == fra)
         .map(|(i, _)| i as u32)
         .collect();
-    let (_, released) = bf_sim::war::colonial::partition(w, &regions, &k.coastal, k.rules.garrison);
+    let (_, released) =
+        bf_sim::war::colonial::partition(w, &regions, &k.coastal, k.rules.garrison, false);
     let key = |r: u32| {
         let id = w.econ.regions[r as usize].state;
         data.border_rules

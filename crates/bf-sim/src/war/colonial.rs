@@ -126,12 +126,27 @@ pub struct ColonialSetup {
     /// capital and settlers besides the tribute, with the communities for the settlers; `None`
     /// off (the tribute alone).
     pub value: Option<Option<std::sync::Arc<crate::demography::communities::CommunityTable>>>,
+    /// `Switches::colony_fights_on`: the colony has no test of the balance of forces.
+    pub fights_on: bool,
+    /// `Switches::colonial_war_any_day`: a revolt on a Monday opens its war too.
+    pub any_day: bool,
 }
 
 impl ColonialSetup {
     /// The civil war's setup, if `c` is a civil war (FN2).
     pub fn civil_of(&self, c: &Colonial) -> Option<&super::civil::CivilSetup> {
         self.civil.as_deref().filter(|s| s.is_rebel(&c.unit))
+    }
+
+    /// Whether `m` is a colony at war `war` that fights on whatever the metropole's army
+    /// (`Switches::colony_fights_on`); not the rebels of a civil war.
+    pub fn fights_on(&self, world: &GameWorld, war: u32, m: u16) -> bool {
+        self.fights_on
+            && world
+                .war
+                .colonial
+                .iter()
+                .any(|c| c.war == war && c.colony == m && self.civil_of(c).is_none())
     }
 }
 
@@ -220,18 +235,22 @@ impl HashState for Colonial {
 /// first, then by people (most first). The first port (the most populous) is always kept: the
 /// administration and the fleet are there ([`first_port`]). The movement always takes one state
 /// at least: the last in that order.
+///
+/// `port_held` (`Switches::colony_port_held`): without a single soldier in the unit the first port
+/// still stays with the metropole. Off: the whole unit goes.
 pub fn partition(
     world: &GameWorld,
     regions: &[u32],
     coastal: &BTreeSet<u16>,
     garrison: u32,
+    port_held: bool,
 ) -> (Vec<u32>, Vec<u32>) {
     let rs = &world.econ.regions;
     let men: i64 = regions
         .iter()
         .map(|&r| world.war.soldiers.get(r as usize).copied().unwrap_or(0))
         .sum();
-    if men <= 0 || regions.len() < 2 {
+    if (men <= 0 && !port_held) || regions.len() < 2 {
         return (Vec::new(), regions.to_vec());
     }
     let port = first_port(world, regions, coastal);
@@ -460,7 +479,9 @@ pub fn union_demand(owner: &str, colony: &str) -> Proposal {
 /// demands the union, the proclaimed country gets its irregulars (and, by GC1, the colonial
 /// formations that go over to it).
 pub fn open(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: Date) {
-    let since = date.to_days() - 7;
+    // The forces run on Mondays, before the independence: a revolt on a Monday is seen a full week
+    // later, which the seven days leave out (`Switches::colonial_war_any_day`).
+    let since = date.to_days() - if setup.any_day { 8 } else { 7 };
     let revolts: Vec<(String, u16)> = world
         .independence
         .history
