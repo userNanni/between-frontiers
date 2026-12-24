@@ -35,11 +35,11 @@ fn trade_folder_and_offers() {
         .switches;
     rules.set(RULES);
     let mut s = session(
-        "FRA",
+        "USA",
         Date::new(1925, 5, 1),
         shipped.with(RULES).expect("switches"),
     );
-    set_folder(&mut s, "FRA");
+    set_folder(&mut s, "USA");
     for (locale, size, tag, take_all, embargo, devalue) in [
         (
             "pt-BR",
@@ -67,7 +67,7 @@ fn trade_folder_and_offers() {
         ),
     ] {
         let home = user.join(tag);
-        let save = write_campaign(&home, &s, "Comércio", "FRA");
+        let save = write_campaign(&home, &s, "Comércio", "USA");
         let mut h = harness(home, locale, size);
         open(&mut h, save);
         settle(&mut h);
@@ -78,14 +78,14 @@ fn trade_folder_and_offers() {
             assert!(click_containing(&mut h, label), "open {name}");
             settle(&mut h);
             shot(&mut h, THEME, &format!("{n}-offer-{name}-{tag}"));
-            h.key_press(Key::B);
+            assert!(click_containing(&mut h, "←"), "back to the agendas");
             settle(&mut h);
         }
         h.key_press(Key::Escape);
         settle(&mut h);
         h.key_press(Key::G);
         settle(&mut h);
-        h.key_press(Key::C);
+        h.key_press_modifiers(egui::Modifiers::SHIFT, Key::T);
         settle(&mut h);
         shot(&mut h, THEME, &format!("487-trade-delegated-{tag}"));
         assert!(click_containing(&mut h, take_all), "take the folder");

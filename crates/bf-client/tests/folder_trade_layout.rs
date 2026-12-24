@@ -20,7 +20,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use laplace_schelling::calendar::Date;
 
-const TAG: &str = "FRA";
+const TAG: &str = "USA";
 
 fn open(locale: &str, user: &std::path::Path) -> Harness<'static, bf_client::App> {
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
@@ -45,11 +45,16 @@ fn open(locale: &str, user: &std::path::Path) -> Harness<'static, bf_client::App
     h
 }
 
-fn keys(h: &mut Harness<'_, bf_client::App>, keys: &[Key]) {
-    for k in keys {
-        h.key_press(*k);
-        h.run_steps(4);
-    }
+fn key(h: &mut Harness<'_, bf_client::App>, key: Key) {
+    h.key_press(key);
+    h.run_steps(4);
+}
+
+/// The government's trade tab.
+fn trade(h: &mut Harness<'_, bf_client::App>) {
+    key(h, Key::G);
+    h.key_press_modifiers(egui::Modifiers::SHIFT, Key::T);
+    h.run_steps(4);
 }
 
 fn user(name: &str) -> std::path::PathBuf {
@@ -118,7 +123,7 @@ fn the_trade_levers_are_taken_and_handed_back_and_the_moves_say_why() {
     ] {
         let dir = user(locale);
         let mut h = open(locale, &dir);
-        keys(&mut h, &[Key::G, Key::C]);
+        trade(&mut h);
         if !says(&h, moved) {
             failures.push(format!(
                 "{locale}: the folder's moves do not say \"{moved}\""
@@ -180,7 +185,7 @@ fn an_offer_is_read_signed_or_refused_in_the_agendas() {
     ] {
         let dir = user(&format!("offer-{locale}"));
         let mut h = open(locale, &dir);
-        keys(&mut h, &[Key::J]);
+        key(&mut h, Key::J);
         for t in [embargo, devalue] {
             if !shows(&h, t) {
                 failures.push(format!("{locale}: \"{t}\" is not among the offers"));
@@ -195,7 +200,7 @@ fn an_offer_is_read_signed_or_refused_in_the_agendas() {
                 }
             }
             fits(&mut h, &format!("{locale} embargo offer"), &mut failures);
-            keys(&mut h, &[Key::N]);
+            click(&mut h, refuse);
             h.run_steps(20);
             if shows(&h, embargo) || !shows(&h, devalue) {
                 failures.push(format!(
@@ -208,7 +213,7 @@ fn an_offer_is_read_signed_or_refused_in_the_agendas() {
                 &format!("{locale} devaluation offer"),
                 &mut failures,
             );
-            keys(&mut h, &[Key::Y]);
+            click(&mut h, sign);
             h.run_steps(20);
             if shows(&h, devalue) {
                 failures.push(format!("{locale}: the signed devaluation is still offered"));
@@ -226,9 +231,11 @@ fn with_the_switch_off_the_tab_and_the_agendas_are_as_they_were() {
     env.set("payments_settle,gold_standard,trade_by_pair,ai_currency,ai_economic_pressure");
     let dir = user("off");
     let mut h = open("pt-BR", &dir);
-    keys(&mut h, &[Key::J]);
+    key(&mut h, Key::J);
     assert!(!says(&h, "Propostas das pastas"));
-    keys(&mut h, &[Key::Escape, Key::G, Key::C]);
+    key(&mut h, Key::Escape);
+    trade(&mut h);
+    assert!(says(&h, "Pontos"), "the trade tab is open");
     assert!(!shows(&h, "Assumir a pasta") && !says(&h, "O que a pasta mudou"));
     drop(h);
     let _ = std::fs::remove_dir_all(&dir);
