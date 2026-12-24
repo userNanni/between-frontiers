@@ -2,7 +2,8 @@
 //! its controls; the public debt by holder, the interest it costs and the defaults on the right.
 
 use bf_i18n::{Arg, I18n};
-use bf_sim::econ::money::{CentralBank, MAX_RATE, NEUTRAL_REAL, TARGET};
+use bf_sim::econ::bank::Door;
+use bf_sim::econ::money::{CentralBank, MAX_RATE, Money, NEUTRAL_REAL, TARGET};
 use bf_sim::game::GameCommand;
 use bf_ui_kit::ink;
 use bf_ui_kit::tokens::space;
@@ -104,6 +105,28 @@ pub fn rate_tip(i18n: &I18n, v: &GovernmentView) -> String {
     }
 }
 
+/// Why the bank answers to whom it does: the government's choice or the rule in force.
+pub fn regime_tip(i18n: &I18n, m: &Money) -> String {
+    match m.bank {
+        CentralBank::Historical if m.autonomous_since > 0 => i18n.tr_args(
+            "gov-tip-regime-historical-since",
+            &[("year", arg(m.autonomous_since.to_string()))],
+        ),
+        CentralBank::Historical => i18n.tr("gov-tip-regime-historical"),
+        CentralBank::Autonomous => i18n.tr("gov-tip-regime-autonomous"),
+        CentralBank::Subordinate => i18n.tr("gov-tip-regime-subordinate"),
+        CentralBank::ByCause(cause) => {
+            let since = &[("year", arg(m.autonomous_since.to_string()))];
+            match cause.door {
+                Door::Closed => i18n.tr("gov-tip-regime-cause-closed"),
+                Door::Gold => i18n.tr_args("gov-tip-regime-cause-gold", since),
+                Door::Inflation => i18n.tr_args("gov-tip-regime-cause-inflation", since),
+                Door::Region => i18n.tr_args("gov-tip-regime-cause-region", since),
+            }
+        }
+    }
+}
+
 /// The rate and who the bank answers to, read only: the levers are elsewhere on the tab.
 fn rate_and_regime(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     let m = &v.money;
@@ -116,15 +139,7 @@ fn rate_and_regime(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     } else {
         "gov-regime-autonomous"
     };
-    let tip = match m.bank {
-        CentralBank::Historical if m.autonomous_since > 0 => i18n.tr_args(
-            "gov-tip-regime-historical-since",
-            &[("year", arg(m.autonomous_since.to_string()))],
-        ),
-        CentralBank::Historical => i18n.tr("gov-tip-regime-historical"),
-        CentralBank::Autonomous => i18n.tr("gov-tip-regime-autonomous"),
-        CentralBank::Subordinate => i18n.tr("gov-tip-regime-subordinate"),
-    };
+    let tip = regime_tip(i18n, m);
     let value = i18n.tr(regime);
     Account::new(&i18n.tr("gov-regime"), &value, &tip).show(ui);
 }
@@ -226,9 +241,21 @@ fn bank(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
         return;
     }
     bf_ui_kit::heading(ui, &i18n.tr("gov-bank-controls"));
-    let mut bank = cx.drafts.bank.unwrap_or(m.bank);
+    // "By cause" takes the place of the historical rule: the same button, with its own name.
+    let by_cause = matches!(m.bank, CentralBank::ByCause(_));
+    let ruled = if by_cause {
+        CentralBank::Historical
+    } else {
+        m.bank
+    };
+    let mut bank = cx.drafts.bank.unwrap_or(ruled);
+    let rule = if by_cause {
+        "gov-bank-by-cause"
+    } else {
+        "gov-bank-historical"
+    };
     let options = [
-        (CentralBank::Historical, i18n.tr("gov-bank-historical")),
+        (CentralBank::Historical, i18n.tr(rule)),
         (CentralBank::Autonomous, i18n.tr("gov-bank-autonomous")),
         (CentralBank::Subordinate, i18n.tr("gov-bank-subordinate")),
     ];

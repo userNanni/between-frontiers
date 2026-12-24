@@ -240,6 +240,29 @@ o valor real da dívida, os juros e o crédito.
   são movidos pela regra da IA (`ai_economic_pressure`) no país do jogador, e quem os assumiu fica em
   `GameWorld::delegation` (save 101), com as últimas mudanças, seus motivos e os atos propostos
   (embargo, fim do embargo, desvalorização). `TakeLever` assume, `RefuseOffer` recusa.
+- **O banco central por causa** (DT1, chave `central_bank_by_cause`, desligada; `econ/bank.rs`):
+  no lugar do ano de 1990, todo 1º de janeiro cada banco que ninguém fixou confere três portas.
+  - **Ouro:** autônomo enquanto o país está no padrão-ouro. Os bancos centrais do entreguerras
+    nasceram com esse mandato (trecho de busca, livro não lido).
+  - **Inflação:** um ano acima de 20 % seguido de um ano menor. Romelli (2022, *Economic Policy*;
+    154 países, 1972 a 2017): 20 % nos dois anos anteriores aumentam a independência, só em
+    países em desenvolvimento.
+  - **Região:** doze janeiros seguidos com mais da metade dos vizinhos autônoma. Os doze anos são
+    conta nossa: 1 ÷ 0,080, a força por ano com que a média da região puxa os países em
+    desenvolvimento (Romelli). "Mais da metade" é escolha nossa. Vizinho é quem tem estado de
+    fronteira com o país, colônias incluídas.
+  - **Volta ao Tesouro:** quem sai do ouro sem outra porta aberta, e quem está em guerra (a guerra
+    é escolha de desenho, sem fonte lida). As portas da inflação e da região, uma vez abertas, só a
+    guerra fecha; isso também é escolha nossa. Há reformas nos dois sentidos: 345 aumentam e 74
+    reduzem a independência, de 1970 a 2023 (Garriga, 2025).
+  - A causa fica em `Money::bank` (`CentralBank::ByCause`), a tela diz qual porta abriu e desde
+    quando. Save 102.
+  - **Limite conhecido:** sem ela, nenhum país do perfil rd1 passou de 18 % de inflação em 101 anos
+    (uma rodada), então a porta da inflação quase nunca abre. O limite de 20 % não baixa para caber.
+  - **Critério, escrito antes da medida** (rd1, 101 anos, 4 pares): desligada, nada muda; de 1926 a
+    1930, autônomos são os que estão no ouro; ao menos uma volta ao Tesouro no século; o número de
+    autônomos em 2005 é relato, sem meta; a inflação mundial mediana não muda mais de 1 ponto em
+    nenhuma década.
 - **Quem compra os títulos**, na ordem: (1) poupança doméstica, 0,5 % por semana da poupança das
   famílias acima de 26 semanas de renda e 0,5 % do fundo de investimento, vezes a profundidade do
   mercado (quadrado da renda per capita contra o dobro da mundial, mínimo 5 %); (2) banco central

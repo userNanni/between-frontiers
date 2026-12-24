@@ -201,6 +201,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a guerra ligada, uma exigência tem motivo de guerra quando quem exige tem uma causa, uma reivindicação aberta ou um marco de guerra de uma entrada histórica aberta contra o alvo; a exigência sem motivo custa reputação geral e deixa os outros países mais hostis a quem exigiu, por um tempo.",
     ),
     (
+        "central_bank_by_cause",
+        "O banco central fica autônomo por três motivos, conferidos todo janeiro: o país está no padrão-ouro; a inflação passou de 20 % ao ano e caiu; ou a maioria dos vizinhos tem banco autônomo há doze anos. Quem sai do ouro sem outro motivo, ou entra em guerra, volta a responder ao Tesouro. Desligada, todo banco fica autônomo em 1990, ou depois de um ano acima de 200 %.",
+    ),
+    (
         "characters",
         "Os personagens históricos (Wikidata) surgem por sorteio de 1/24 ao mês na janela, quando a condição vale, e morrem pela mortalidade do país; o agitador vivo soma até 30 % à margem do seu movimento, o líder de grupo puxa o apoio do grupo às leis da sua agenda e o chefe de governo no cargo soma à legitimidade.",
     ),

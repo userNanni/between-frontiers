@@ -212,6 +212,9 @@ pub enum CentralBank {
     Autonomous,
     /// Buys whatever bonds nobody else does.
     Subordinate,
+    /// Autonomous while a door is open (`econ::bank`, `Switches::central_bank_by_cause`), in the
+    /// place of the historical rule. Saves since world version 101.
+    ByCause(super::bank::Cause),
 }
 
 /// A country's currency, central bank and public debt. Amounts are real (reference units);
@@ -344,6 +347,7 @@ impl Money {
             CentralBank::Subordinate => true,
             CentralBank::Autonomous => false,
             CentralBank::Historical => self.autonomous_since == 0 && year < AUTONOMY_YEAR,
+            CentralBank::ByCause(c) => c.door == super::bank::Door::Closed,
         }
     }
 
@@ -356,9 +360,24 @@ impl Money {
     }
 }
 
+impl CentralBank {
+    /// Whether a government fixed it. The other two are the rule in force.
+    pub fn fixed(self) -> bool {
+        matches!(self, Self::Autonomous | Self::Subordinate)
+    }
+}
+
 impl HashState for CentralBank {
     fn hash_state(&self, h: &mut StateHasher) {
-        h.write_u8(*self as u8);
+        match self {
+            Self::Historical => h.write_u8(0),
+            Self::Autonomous => h.write_u8(1),
+            Self::Subordinate => h.write_u8(2),
+            Self::ByCause(c) => {
+                h.write_u8(3);
+                c.hash_state(h);
+            }
+        }
     }
 }
 
@@ -1354,8 +1373,8 @@ fn settle_week(
 }
 
 /// On January 1st: last year's inflation, the decay of the default history, and the historical
-/// rule's switch to an autonomous bank.
-pub fn yearly(m: &mut Market, year: i32) {
+/// rule's switch to an autonomous bank (`by_cause`: `bank::january` decides instead).
+pub fn yearly(m: &mut Market, year: i32, by_cause: bool) {
     let money = &mut m.money;
     if money.price_level_jan > Fixed::ZERO {
         money.inflation_last_year =
@@ -1363,7 +1382,8 @@ pub fn yearly(m: &mut Market, year: i32) {
     }
     money.price_level_jan = money.price_level;
     money.default_history *= HISTORY_DECAY;
-    if money.bank == CentralBank::Historical
+    if !by_cause
+        && money.bank == CentralBank::Historical
         && money.autonomous_since == 0
         && (year >= AUTONOMY_YEAR || money.inflation_last_year > STABILIZATION)
     {
@@ -1881,13 +1901,13 @@ mod tests {
     fn the_historical_bank_becomes_autonomous() {
         let mut m = market(52_000);
         assert!(m.money.subordinate(1950));
-        yearly(&mut m, 1950);
+        yearly(&mut m, 1950, false);
         assert!(m.money.subordinate(1951));
-        yearly(&mut m, 1990);
+        yearly(&mut m, 1990, false);
         assert!(!m.money.subordinate(1990));
         let mut hyper = market(52_000);
         hyper.money.price_level = Fixed::from_int(10_000);
-        yearly(&mut hyper, 1960);
+        yearly(&mut hyper, 1960, false);
         assert_eq!(hyper.money.autonomous_since, 1960);
     }
 }

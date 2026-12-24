@@ -4,6 +4,7 @@
 //! See `docs/economy.pt-BR.md` ("Modelo") for the rules and their calibration.
 
 pub mod admin;
+pub mod bank;
 pub mod biomass;
 pub mod called;
 pub mod capital;

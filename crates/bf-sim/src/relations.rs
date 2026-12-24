@@ -556,13 +556,13 @@ fn components(s: &RelationsSetup, cat: &Catalogue, world: &GameWorld) -> Vec<[i1
 }
 
 /// Neighbouring countries, by their regions' states.
-fn neighbours(s: &RelationsSetup, world: &GameWorld) -> BTreeSet<(u16, u16)> {
+pub(crate) fn neighbours(borders: &[(u16, u16)], world: &GameWorld) -> BTreeSet<(u16, u16)> {
     let mut owner: BTreeMap<u16, BTreeSet<u16>> = BTreeMap::new();
     for r in &world.econ.regions {
         owner.entry(r.state).or_default().insert(r.market);
     }
     let mut out = BTreeSet::new();
-    for &(x, y) in &s.state_borders {
+    for &(x, y) in borders {
         let (Some(a), Some(b)) = (owner.get(&x), owner.get(&y)) else {
             continue;
         };
@@ -603,7 +603,7 @@ impl Lands {
         table: Option<&crate::demography::communities::CommunityTable>,
     ) -> Self {
         let n = world.countries.len();
-        let near = neighbours(s, world);
+        let near = neighbours(&s.state_borders, world);
         // Asked once per community of every region below: a table, not the set.
         let mut near_grid = Grid::new(n);
         for &(a, b) in &near {

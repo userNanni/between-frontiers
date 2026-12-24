@@ -26,6 +26,7 @@ fn yearly(d: &GameData, on: bool) -> Yearly {
     Yearly {
         by_level: false,
         tractor: false,
+        bank_borders: None,
         family_hours: false,
         real_loss: false,
         cat: Arc::clone(&d.catalogue),

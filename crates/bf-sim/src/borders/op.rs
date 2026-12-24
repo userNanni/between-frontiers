@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 
 use super::CandidatesFile;
 use crate::econ::Market;
+use crate::econ::money::CentralBank;
 use crate::game::{CountryState, GameWorld};
 use crate::research::Stage;
 use crate::scenario::{CountriesFile, MapFile, Status, SubjectKind, Tag};
@@ -730,7 +731,13 @@ fn new_market(parent: &Market) -> Market {
     y.excluded_until = 0;
     y.redenominations = 0;
     y.rate_command = None;
-    y.bank = crate::econ::money::CentralBank::Historical;
+    y.bank = match y.bank {
+        CentralBank::ByCause(_) => {
+            y.autonomous_since = 0;
+            CentralBank::ByCause(Default::default())
+        }
+        _ => CentralBank::Historical,
+    };
     m
 }
 

@@ -1340,7 +1340,9 @@ impl Command<GameWorld> for GameCommand {
                 let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
                     return;
                 };
-                if let Some(m) = world.econ.markets.get_mut(ci) {
+                if !bank.fixed() {
+                    crate::econ::bank::leave_to_rule(world, ci);
+                } else if let Some(m) = world.econ.markets.get_mut(ci) {
                     m.money.bank = *bank;
                 }
             }
@@ -2227,6 +2229,9 @@ pub struct Rules {
     /// TG1: the metropole's rival helps the new country of a colonial war
     /// (`Switches::rival_aid`).
     pub rival_aid: Option<Arc<crate::war::rival_aid::RivalAidSetup>>,
+    /// DT1: the pairs of neighbouring states the central banks' rule reads
+    /// (`Switches::central_bank_by_cause`).
+    pub bank_borders: Option<Arc<Vec<(u16, u16)>>>,
     /// FN18: the lost territory feeds politics (`Switches::lost_territory`).
     pub lost_territory: Option<Arc<crate::relations::LostSetup>>,
     /// C2: private debt as a stock (`Switches::private_debt`).
@@ -3059,6 +3064,12 @@ pub struct Switches {
     /// returns by the AI's rule, and the loss of who holds a falling currency. Needs
     /// `payments_settle`; off (or without it) every currency floats as before.
     pub gold_standard: bool,
+    /// DT1, the central bank by cause (`econ::bank`, docs/state.pt-BR.md): a bank is autonomous
+    /// while its country is on gold, after an inflation above 20 % a year that fell, or after
+    /// twelve years with most neighbours autonomous; leaving gold with no other door open, or a
+    /// war, gives it back to the treasury. Off: every bank turns autonomous in 1990 or after a
+    /// year above 200 %, and stays so.
+    pub central_bank_by_cause: bool,
     /// GC8, the guerrilla grows where the garrison is short (`war::colonial`, docs/war.pt-BR.md):
     /// the irregulars of a colonial war recruit faster by the share of the unit's people that
     /// lives where the metropole's men fall short of the O3 cover. Read with the rules. Off: the
@@ -3390,6 +3401,7 @@ impl Switches {
         "capital_local_payout",
         "carry_vital_rest",
         "casus_belli",
+        "central_bank_by_cause",
         "characters",
         "civil_war",
         "claim_fades",
@@ -3599,6 +3611,7 @@ impl Switches {
             "capital_local_payout" => self.capital_local_payout = true,
             "carry_vital_rest" => self.carry_vital_rest = true,
             "casus_belli" => self.casus_belli = true,
+            "central_bank_by_cause" => self.central_bank_by_cause = true,
             "characters" => self.characters = true,
             "civil_war" => self.civil_war = true,
             "claim_held" => self.claim_held = true,
@@ -3891,6 +3904,7 @@ pub fn schedule_with_diag(
         ai_denounce,
         ai_join,
         rival_aid,
+        bank_borders,
         lost_territory,
         private_debt,
         confidence,
@@ -4262,6 +4276,7 @@ pub fn schedule_with_diag(
             real_loss: switches.switch_by_real_loss,
             taxes_climb_back: switches.taxes_climb_back,
             hand_farms: switches.hand_farms_last,
+            bank_borders,
         });
         // The agreements in force: tribute paid and tested, terms run out (off by default).
         if let Some(setup) = treaties {

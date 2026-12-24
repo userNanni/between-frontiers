@@ -24,6 +24,7 @@ fn schema() -> String {
         GameWorld,
         bf_sim::war::doctrine::Generation,
         bf_sim::econ::money::CentralBank,
+        bf_sim::econ::bank::Door,
         bf_sim::treaty::Currency,
         bf_sim::borders::op::DebtTerm,
         bf_sim::polity::Enactor,

@@ -141,7 +141,7 @@ fn now(cx: &TabContext<'_>, v: &GovernmentView) -> Now {
 fn holder(cx: &TabContext<'_>, v: &GovernmentView, lever: Lever) -> Option<Holder> {
     let n = now(cx, v);
     let own = match lever {
-        Lever::CentralBank => n.bank != CentralBank::Historical,
+        Lever::CentralBank => n.bank.fixed(),
         Lever::PolicyRate if !n.subordinate => return Some(Holder::Bank),
         Lever::PolicyRate => n.rate.is_some(),
         Lever::Issuance => {
@@ -353,6 +353,10 @@ pub fn bank(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     let n = now(cx, v);
     let who = holder(cx, v, Lever::CentralBank).unwrap_or(Holder::Folder);
     let why = match (who, m.autonomous_since) {
+        // The rule by cause says which door holds the bank.
+        (Holder::Folder, _) if matches!(m.bank, CentralBank::ByCause(_)) => {
+            super::money::regime_tip(i18n, m)
+        }
         (Holder::Folder, 0) if n.subordinate => i18n.tr("folder-bank-why-subordinate"),
         (Holder::Folder, since) if since > 0 => {
             i18n.tr_args("folder-bank-why-since", &[("year", arg(since.to_string()))])
