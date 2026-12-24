@@ -32,6 +32,10 @@ pub struct Forces {
     pub arms: Option<Arc<super::arms::ArmsRules>>,
     /// The player's country has its defence folder (`Switches::folder_delegation`).
     pub folders: bool,
+    /// The great powers, by the relations' measures, and the communities they read (for
+    /// `Switches::mobilization_levels`); `None`: no country is one.
+    pub relations: Option<Arc<super::budget::BudgetSetup>>,
+    pub communities: Option<Arc<crate::demography::communities::CommunityTable>>,
 }
 
 /// What the player's defence folder ordered this January: elements by type of unit, and the
@@ -62,6 +66,8 @@ pub struct ForcesChanges {
     ages: Option<super::aging::ForceAges>,
     /// D1: the installments of the countries demobilizing, with `demob_follows_war` on.
     demob: Option<super::demob::DemobState>,
+    /// The levels of mobilization, with `mobilization_levels` on (or to clear them, off).
+    levels: Option<super::levels::LevelState>,
     /// GV3: the training standards of the armies, with `training_by_class` on.
     training: Option<super::training::Standards>,
     /// The orders of the player's defence folder, with the player's country.
@@ -363,6 +369,8 @@ impl Forces {
             fight,
             arms: None,
             folders: false,
+            relations: None,
+            communities: None,
         }
     }
 
@@ -690,7 +698,7 @@ impl Forces {
 
     /// Men a mobilization can still take (`Switches::call_up_from_all`), [`call_up_room`].
     fn men_to_call(&self, world: &GameWorld, ci: usize, formations: &[Formation]) -> u64 {
-        call_up_room(&self.military, &self.peace, world, ci, formations).left()
+        men_left(&self.military, &self.peace, world, ci, formations)
     }
 
     /// AE1a: the share under arms in peace of each country with an army and not born during the
@@ -1026,10 +1034,18 @@ impl Forces {
         cw: &CountryWar,
         shares: Option<&super::founding::Shares>,
         standards: Option<&super::training::Standards>,
+        level: Option<u8>,
     ) -> CountryWeek {
         let mil = &self.military;
         let rules = &mil.rules;
         let mut c = cw.clone();
+        // The level of mobilization, with the switch on; `mobilized` is then a level above 0.
+        let levels = self.peace.mobilization.as_ref().zip(level);
+        if let Some((_, l)) = levels {
+            c.mobilized = l > 0;
+        }
+        // The ministry of peace stops for a mobilization; with the levels, from one of them up.
+        let suspended = levels.map_or(c.mobilized, |(r, l)| l >= r.suspends_from);
         // D1: the installment of a country still bringing its reservists home.
         let mut demob_step: Option<u64> = None;
         // MU1: the week's ammunition over what the front asked for, with the depot's.
@@ -1092,7 +1108,7 @@ impl Forces {
         let mut kept = 0u16;
         if ctx.date.month == 1
             && ctx.date.day <= 7
-            && !c.mobilized
+            && !suspended
             && !fresh
             && let Some(r) = res.as_mut()
         {
@@ -1206,10 +1222,22 @@ impl Forces {
             e.1 -= e.1 * rules.maintenance;
         }
         // 3. The reserve reports when mobilized, a share each week; goes back when demobilized.
-        if c.mobilized && c.reserve > 0 {
-            if let Some(inf) = self.infantry {
+        // With the levels, up to the level's share; past it by a tenth, the excess goes home.
+        let called_now = super::levels::called_men(mil, &c);
+        let goal = levels
+            .filter(|(r, l)| (1..r.top()).contains(l))
+            .map(|(r, l)| r.target(l, called_now, c.reserve));
+        let excess = goal.is_some_and(|g| called_now > g + g / 10);
+        if c.mobilized && !excess && c.reserve > 0 {
+            if let Some(inf) = self
+                .infantry
+                .filter(|_| goal.is_none_or(|g| g > called_now))
+            {
                 let weeks = u64::from(rules.reserve.call_up_weeks.max(1));
                 let mut n = (c.reserve / weeks).max(1000).min(c.reserve);
+                if let Some(g) = goal {
+                    n = n.min(g - called_now);
+                }
                 // OB1 B: no more men than the depot equips; their kit goes with them.
                 let spec = mil.spec(inf, 0);
                 if self.peace.call_up_by_kit {
@@ -1262,13 +1290,15 @@ impl Forces {
                     }),
                 }
             }
-        } else if !c.mobilized {
+        } else if !c.mobilized || excess {
             let called: i64 = c
                 .formations
                 .iter()
                 .filter(|f| f.called_up)
                 .map(|f| men(mil, f))
                 .sum();
+            // What goes home: all of them, or down to the level.
+            let leaving = called - goal.filter(|_| excess).unwrap_or(0) as i64;
             // D1: in equal installments a month, the first in the first week of the month after
             // the war; off, all in this week.
             let back = match self.peace.demob.as_ref().filter(|_| called > 0) {
@@ -1276,15 +1306,15 @@ impl Forces {
                     let step = world
                         .war_demob
                         .of(ci as u16)
-                        .unwrap_or_else(|| super::demob::installment(called as u64, rule.months));
+                        .unwrap_or_else(|| super::demob::installment(leaving as u64, rule.months));
                     demob_step = Some(step);
                     if ctx.date.day <= 7 && world.war_demob.of(ci as u16).is_some() {
-                        called.min(step as i64)
+                        leaving.min(step as i64)
                     } else {
                         0
                     }
                 }
-                None => called,
+                None => leaving,
             };
             c.reserve += back.max(0) as u64;
             if let Some(r) = res.as_mut() {
@@ -1330,7 +1360,7 @@ impl Forces {
                 &mut conversions,
             );
         }
-        if new_year && self.peace.peace_size == PeaceSize::ShareOfServiceAge && !c.mobilized {
+        if new_year && self.peace.peace_size == PeaceSize::ShareOfServiceAge && !suspended {
             let of_age = self.men_of_service_age(world, ci);
             // AE1a: a country born during the campaign raises its army.
             let founding = (self.peace.founding.as_ref())
@@ -1504,7 +1534,7 @@ impl Forces {
         // The class that ends its service joins the reserve each January with the training it
         // had: the men under arms in peace over the months of service, a year's worth.
         if new_year
-            && !c.mobilized
+            && !suspended
             && !fresh
             && let (Some(rule), Some(r)) = (self.peace.reserve_cohorts.as_ref(), res.as_mut())
         {
@@ -1620,7 +1650,7 @@ impl Forces {
                 o.stalled + 1
             };
         }
-        if spare.is_positive() && !c.mobilized {
+        if spare.is_positive() && !suspended {
             // The room left in each class of the composition's target, while it runs.
             let class_room = self
                 .fight
@@ -1674,7 +1704,7 @@ impl Forces {
             // its folders on, while the lever is the defence folder's.
             if new_year
                 && surplus.is_positive()
-                && !c.mobilized
+                && !suspended
                 && let (Some(fight), Some(rule)) = (self.fight.as_ref(), &self.peace.ai_orders)
             {
                 let by_threat = !self.folders
@@ -1871,6 +1901,7 @@ impl System<GameWorld> for Forces {
                 reserve: None,
                 ages: None,
                 demob: None,
+                levels: None,
                 training: None,
                 folder: None,
             };
@@ -1903,10 +1934,38 @@ impl System<GameWorld> for Forces {
                 let new_year = ctx.date.month == 1 && ctx.date.day <= 7;
                 super::training::week(&setup, world, new_year)
             });
+        let levels = match &self.peace.mobilization {
+            Some(rule) => {
+                let setup = super::levels::LevelSetup {
+                    rule,
+                    mil: &self.military,
+                    peace: &self.peace,
+                    cat: &self.cat,
+                    infantry: self.infantry,
+                    colonial: self.fight.as_ref().and_then(|f| f.colonial.as_deref()),
+                    relations: self.relations.as_deref(),
+                    communities: self.communities.as_deref(),
+                };
+                let month = ctx.date.day <= 7;
+                Some(super::levels::week(&setup, world, ctx.date.year, month))
+            }
+            // Left by a command, or by a save played with the switch on.
+            None => (!world.mobilization.is_empty()).then(Default::default),
+        };
         for ci in 0..world.countries.len().max(world.war.countries.len()) {
+            let level = levels.as_ref().and_then(|l| l.of(ci as u16));
+            // With the levels, a country without one stands at peace.
+            let level = level.or(self.peace.mobilization.as_ref().map(|_| 0));
             let cw = world.war.countries.get(ci).unwrap_or(&empty);
-            let (c, k, r, d, fill, orders) =
-                self.country_week(ctx, world, ci, cw, shares.as_ref(), training.as_ref());
+            let (c, k, r, d, fill, orders) = self.country_week(
+                ctx,
+                world,
+                ci,
+                cw,
+                shares.as_ref(),
+                training.as_ref(),
+                level,
+            );
             if let Some(x) = fill {
                 ammunition.insert(ci as u16, x);
             }
@@ -2003,6 +2062,7 @@ impl System<GameWorld> for Forces {
             reserve,
             ages,
             demob,
+            levels,
             training,
             folder,
         }
@@ -2030,6 +2090,9 @@ impl System<GameWorld> for Forces {
         }
         if let Some(d) = changes.demob {
             world.war_demob = d;
+        }
+        if let Some(l) = changes.levels {
+            world.mobilization = l;
         }
         if let Some(t) = changes.training {
             world.training = t;
@@ -3100,6 +3163,17 @@ fn call_up_room(
         of_age,
         top: (workers.max(0) as u64).min(may),
     }
+}
+
+/// The men a mobilization of `ci` can still take ([`call_up_room`]).
+pub(crate) fn men_left(
+    mil: &Military,
+    peace: &PeaceRules,
+    world: &GameWorld,
+    ci: usize,
+    formations: &[Formation],
+) -> u64 {
+    call_up_room(mil, peace, world, ci, formations).left()
 }
 
 /// CV1 (`Switches::essential_men`) for country `ci`: the men in uniform against the ceiling of

@@ -700,6 +700,10 @@
     // it gives the war's demand. Needs `war`. Off: any agreement the two leaders signed in the
     // last seven days does, a pact signed before the war included.
     peace_of_the_war: false,
+    // The levels of mobilization (docs/war.pt-BR.md, "Níveis de mobilização";
+    // data/military/peace.ron, mobilization): a war calls up a share of the reserve and may take a
+    // share of GDP by its size. Needs forces. Off: every war calls up the whole reserve.
+    mobilization_levels: false,
     // 3b, the refill by the class (`data/military/peace.ron`, by_class): with
     // peace_army_by_class, the men a January brings in are at most the share of the class the
     // law takes, the class that leaves first. Off: 1a's step bounds the net change only.

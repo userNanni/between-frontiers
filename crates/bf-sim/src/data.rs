@@ -2465,6 +2465,10 @@ impl GameData {
             if !self.switches.demob_follows_war {
                 peace.demob = None;
             }
+            // The levels of mobilization; off, a mobilization calls up the whole reserve.
+            if !self.switches.mobilization_levels {
+                peace.mobilization = None;
+            }
             // OB1: the peace army within the budget, the call-up by the kit; off, as before.
             if !self.switches.peace_army_budget {
                 peace.budget = None;

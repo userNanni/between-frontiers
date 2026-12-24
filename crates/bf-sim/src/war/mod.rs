@@ -41,6 +41,7 @@ pub mod grievance;
 pub mod join;
 pub mod late;
 pub mod ledger;
+pub mod levels;
 pub mod levers;
 pub mod memory;
 pub mod mobilise;

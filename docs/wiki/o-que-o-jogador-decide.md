@@ -103,6 +103,10 @@ Exceções:
 - `OpenFoldersDelegated` é da sessão: com a mesma regra, vai logo depois da escolha do país numa
   campanha que corria sem jogador, para que o que a IA deixou nas alavancas continue com as pastas.
 
+- `SetMobilization` (nível de mobilização, de 0 a 3) tem comando, mas ainda não tem tela: a regra
+  `mobilization_levels` está desligada, e a escolha do nível entra na aba Forças com o PR da tela.
+  Até lá, o jogador mobiliza por `Mobilize`: com a regra ligada, "mobilizar" é o nível 3.
+
 ## Desenhadas, sem comando ainda
 
 | Decisão | Onde deve ficar | Depende de |

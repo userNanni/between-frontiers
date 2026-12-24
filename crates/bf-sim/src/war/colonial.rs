@@ -685,6 +685,35 @@ pub(crate) fn birth_irregulars(
     }
 }
 
+/// The men the unit asks the metropole to land, before the cap: the player's order, or the AI's
+/// rule, the cover of O3 over the people held less the garrison there. Without `cover_target`
+/// there is no such rule, and it asks for all that may sail.
+pub(crate) fn expedition_wanted(r: &ColonialRules, world: &GameWorld, c: &Colonial) -> u64 {
+    if let Some(w) = c.wanted {
+        return w;
+    }
+    if r.cover_target == 0 {
+        return u64::MAX;
+    }
+    let held: i64 = c
+        .regions
+        .iter()
+        .filter(|&&ri| {
+            let reg = &world.econ.regions[ri as usize];
+            world.war.fighting.controller(ri, reg.market) == c.owner
+        })
+        .map(|&ri| world.econ.regions[ri as usize].population())
+        .sum();
+    // GC6: the loyal local forces count in the garrison.
+    let garrison = theatre_men(world, c)
+        .unwrap_or(0)
+        .saturating_sub(c.landed)
+        .saturating_add(local_forces(r, world, c));
+    let want =
+        (held.max(0) as u64) * u64::from(r.hostile) / 1000 * u64::from(r.cover_target) / 1000;
+    want.saturating_sub(garrison)
+}
+
 /// A week of every colonial war: the metropole lands men by its ports, the proclaimed country
 /// recruits irregulars toward its combatants, drawn by its support and held back by its arms.
 pub fn week(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: &str) {
@@ -718,31 +747,7 @@ pub fn week(setup: &ColonialSetup, mil: &Military, world: &mut GameWorld, date: 
             let cap = (land_men.max(0) as u64) * u64::from(r.expedition_cap) / 1000;
             // The goal: the player's order, or the AI's rule (the cover of O3); never past the
             // cap.
-            let mut goal = cap;
-            if r.cover_target > 0 {
-                let held: i64 = c
-                    .regions
-                    .iter()
-                    .filter(|&&ri| {
-                        let reg = &world.econ.regions[ri as usize];
-                        world.war.fighting.controller(ri, reg.market) == c.owner
-                    })
-                    .map(|&ri| world.econ.regions[ri as usize].population())
-                    .sum();
-                // GC6: the loyal local forces count in the garrison.
-                let garrison = theatre_men(world, &c)
-                    .unwrap_or(0)
-                    .saturating_sub(c.landed)
-                    .saturating_add(local_forces(r, world, &c));
-                let want = (held.max(0) as u64) * u64::from(r.hostile) / 1000
-                    * u64::from(r.cover_target)
-                    / 1000;
-                goal = want.saturating_sub(garrison);
-            }
-            if let Some(w) = c.wanted {
-                goal = w;
-            }
-            goal = goal.min(cap);
+            let goal = expedition_wanted(r, world, &c).min(cap);
             c.cap = cap;
             c.goal = goal;
             // Men land (or sail home) by the ports, a week's capacity at a time, and only by
