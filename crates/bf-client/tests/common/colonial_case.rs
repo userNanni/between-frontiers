@@ -43,7 +43,7 @@ pub fn malaya(d: &bf_sim::data::GameData) -> (Session, Vec<u32>) {
         .map(|(i, _)| i as u32)
         .collect();
     let (kept, released) =
-        bf_sim::war::colonial::partition(w, &regions, &k.coastal, k.rules.garrison);
+        bf_sim::war::colonial::partition(w, &regions, &k.coastal, k.rules.garrison, false);
     let key = |r: u32| {
         let id = w.econ.regions[r as usize].state;
         d.border_rules
