@@ -90,6 +90,26 @@
     // of the world's GDP opens a nuclear programme, tests and builds its arsenal as its threat
     // climbs (data/military/peace.ron, ai_nuclear). The first use stays N7's.
     ai_nuclear: false,
+    // EN4, a great power doubts its protector (`war::nuclear_ai::Ladder`), with `ai_nuclear` and
+    // `ai_deterrence`: an ally's tested bomb does not keep it from its own programme and test. Off:
+    // the umbrella holds back every country it covers.
+    nuclear_doubt: false,
+    // EN1, the bomb of another power (`war::nuclear_ai::Ladder`), with `ai_nuclear`: between two
+    // great powers without a promise of defence, a tested bomb counts as a rival's from a lower
+    // hostility, or with a rivalry open between them. Off: only from the rival's hostility.
+    nuclear_from_powers: false,
+    // EN1, the bomb of a war (`war::nuclear_ai::Ladder`), with `ai_nuclear`: a great power at war
+    // with another opens a programme, whatever its threat; in peace the usual rule keeps or stops
+    // it. Off: a war opens none.
+    nuclear_from_war: false,
+    // EN2, no programme before fission (`war::nuclear_ai::Ladder`), with `ai_nuclear`: a country
+    // without a player opens one only once it understands `nuclear_fission` itself. Off: it may
+    // open one before the science exists, and the programme pays for it.
+    nuclear_needs_fission: false,
+    // EN3, who holds a warhead tests it (`war::nuclear_ai::Ladder`), with `ai_nuclear`: the test no
+    // longer waits for its own rung of threat. Off: it does, and an arsenal may stay secret for
+    // years.
+    nuclear_test_when_ready: false,
     // IA14, the AI's peace (docs/ai.pt-BR.md): the AI also asks for peace (or the declarer
     // withdraws) when its side's combat power falls below peace_ratio of the enemy's, and the
     // AI that declared accepts the peace that gives it its war's demand or part of it (it no
