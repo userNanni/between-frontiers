@@ -14,13 +14,18 @@
 //!   group, the only seller the country leans toward above `substitute_min` of its favourite
 //!   (`TradeState::pref`). Without the preferences (trade by pair off), only the dependence holds.
 //!
-//! Nothing new is saved: the tables and the embargoes are the memory.
+//! The player's country keeps out of it, unless its folders are delegated
+//! (`Switches::folder_delegation`): then the trade folder moves the surcharges by the same rule,
+//! with its reasons kept, and offers the embargoes for the player to sign (`crate::delegation`).
+//!
+//! Nothing new is saved for the AI: the tables and the embargoes are the memory.
 
 use std::sync::Arc;
 
 use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use serde::{Deserialize, Serialize};
 
+use crate::delegation::Motive;
 use crate::game::GameWorld;
 
 /// `data/diplomacy/relations.ron`, `pressure`. DESIGN VALUES.
@@ -41,6 +46,15 @@ pub struct PressureSetup {
     pub relations: crate::relations::RelationsSetup,
     pub cat: Arc<crate::econ::Catalogue>,
     pub table: Option<Arc<crate::demography::communities::CommunityTable>>,
+    /// The player's country has its trade folder (`Switches::folder_delegation`).
+    pub folders: bool,
+}
+
+/// A quarter's changes: the AI's, and the player's folder's with their reasons.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Quarter {
+    pub ai: Vec<Move>,
+    pub folder: Option<(usize, Vec<(Move, Motive)>)>,
 }
 
 /// One change: (country, partner, new surcharge or `None`, embargo on or off).
@@ -81,87 +95,107 @@ pub fn without_substitute(world: &GameWorld, a: usize, b: usize, min: u16) -> bo
     })
 }
 
-fn at_war_or_crisis(world: &GameWorld, a: u16, b: u16) -> bool {
+/// The clash between the two, the war first.
+fn war_or_crisis(world: &GameWorld, a: u16, b: u16) -> Option<Motive> {
     let c = &world.war.conflicts;
-    c.wars.iter().any(|w| {
+    let war = c.wars.iter().any(|w| {
         (w.side_a.contains(&a) && w.side_b.contains(&b))
             || (w.side_a.contains(&b) && w.side_b.contains(&a))
-    }) || c
-        .crises
-        .iter()
-        .any(|k| (k.by == a && k.target == b) || (k.by == b && k.target == a))
+    });
+    let crisis = || {
+        c.crises
+            .iter()
+            .any(|k| (k.by == a && k.target == b) || (k.by == b && k.target == a))
+    };
+    if war {
+        Some(Motive::War)
+    } else {
+        crisis().then_some(Motive::Crisis)
+    }
 }
 
-/// This quarter's moves, from the relations' measures.
+/// This quarter's moves of the countries without a player, from the relations' measures.
 pub fn moves(
     rules: &PressureRules,
     world: &GameWorld,
     rel: &crate::relations::Relations,
 ) -> Vec<Move> {
-    let n = world.countries.len();
-    let player = world
-        .countries
-        .iter()
-        .position(|(id, _)| Some(id) == world.player);
+    let player = crate::delegation::player(world);
+    (0..world.countries.len())
+        .filter(|&a| Some(a) != player)
+        .flat_map(|a| moves_of(rules, world, rel, a))
+        .map(|(m, _)| m)
+        .collect()
+}
+
+/// This quarter's moves of country `a`, each with its reason.
+pub fn moves_of(
+    rules: &PressureRules,
+    world: &GameWorld,
+    rel: &crate::relations::Relations,
+    a: usize,
+) -> Vec<(Move, Motive)> {
     let mut out = Vec::new();
-    for a in (0..n).filter(|&a| Some(a) != player) {
-        for b in (0..n).filter(|&b| b != a) {
-            let (ai, bi) = (a as u16, b as u16);
-            let hostility = rel.pair(ai, bi).map_or(0, |p| p.hostility);
-            let free = dependence(world, a, b) <= rules.dependence_max
-                && !without_substitute(world, a, b, rules.substitute_min);
-            // The tariff: one step a quarter toward the step the hostility reaches.
-            let now = world
-                .tariffs
-                .countries
-                .get(a)
-                .and_then(|t| {
-                    t.partners
-                        .binary_search_by_key(&bi, |&(k, _)| k)
-                        .ok()
-                        .map(|i| t.partners[i].1)
-                })
-                .unwrap_or(0);
-            if now >= 0 {
-                let want = if free {
-                    rules
-                        .steps
-                        .iter()
-                        .filter(|(h, _)| hostility >= *h)
-                        .map(|(_, p)| *p as i16)
-                        .max()
-                        .unwrap_or(0)
-                } else {
-                    0
-                };
-                let levels: Vec<i16> = std::iter::once(0)
-                    .chain(rules.steps.iter().map(|(_, p)| *p as i16))
-                    .collect();
-                let below = levels
+    for b in (0..world.countries.len()).filter(|&b| b != a) {
+        let (ai, bi) = (a as u16, b as u16);
+        let hostility = rel.pair(ai, bi).map_or(0, |p| p.hostility);
+        let sold = dependence(world, a, b);
+        // What keeps the country from pressing this partner, if anything.
+        let held = if sold > rules.dependence_max {
+            Some(Motive::Dependence(sold as u16))
+        } else {
+            without_substitute(world, a, b, rules.substitute_min).then_some(Motive::NoSubstitute)
+        };
+        let free = held.is_none();
+        // The tariff: one step a quarter toward the step the hostility reaches.
+        let now = world.tariffs.countries.get(a).map_or(0, |t| t.points(bi));
+        if now >= 0 {
+            let want = if free {
+                rules
+                    .steps
                     .iter()
-                    .copied()
-                    .filter(|&l| l < now)
+                    .filter(|(h, _)| hostility >= *h)
+                    .map(|(_, p)| *p as i16)
                     .max()
-                    .unwrap_or(0);
-                let above = levels.iter().copied().filter(|&l| l > now).min();
-                let next = if want > now {
-                    above.unwrap_or(want).min(want)
-                } else if want < now {
-                    below.max(want)
+                    .unwrap_or(0)
+            } else {
+                0
+            };
+            let levels: Vec<i16> = std::iter::once(0)
+                .chain(rules.steps.iter().map(|(_, p)| *p as i16))
+                .collect();
+            let below = levels
+                .iter()
+                .copied()
+                .filter(|&l| l < now)
+                .max()
+                .unwrap_or(0);
+            let above = levels.iter().copied().filter(|&l| l > now).min();
+            let next = if want > now {
+                above.unwrap_or(want).min(want)
+            } else if want < now {
+                below.max(want)
+            } else {
+                now
+            };
+            if next != now {
+                let h = hostility.clamp(0, 1000) as u16;
+                let motive = if next > now {
+                    Motive::Hostility(h)
                 } else {
-                    now
+                    held.unwrap_or(Motive::Calmer(h))
                 };
-                if next != now {
-                    out.push(Move::Tariff(ai, bi, (next != 0).then_some(next)));
-                }
+                out.push((Move::Tariff(ai, bi, (next != 0).then_some(next)), motive));
             }
-            // The embargo: only at war or in a crisis, and never against a supplier without a
-            // substitute.
-            let on = world.tariffs.embargoes.binary_search(&(ai, bi)).is_ok();
-            let want = free && at_war_or_crisis(world, ai, bi);
-            if on != want {
-                out.push(Move::Embargo(ai, bi, want));
-            }
+        }
+        // The embargo: only at war or in a crisis, and never against a supplier without a
+        // substitute.
+        let on = world.tariffs.embargoes.binary_search(&(ai, bi)).is_ok();
+        let clash = war_or_crisis(world, ai, bi);
+        let want = free && clash.is_some();
+        if on != want {
+            let motive = if want { clash } else { held };
+            out.push((Move::Embargo(ai, bi, want), motive.unwrap_or(Motive::Peace)));
         }
     }
     out
@@ -173,7 +207,7 @@ pub struct AiPressure {
 }
 
 impl System<GameWorld> for AiPressure {
-    type Changes = Vec<Move>;
+    type Changes = Quarter;
 
     fn name(&self) -> &'static str {
         "ai_economic_pressure"
@@ -195,7 +229,7 @@ impl System<GameWorld> for AiPressure {
 
     fn compute(&self, ctx: &TickCtx, world: &GameWorld) -> Self::Changes {
         if ctx.date.month % 3 != 1 {
-            return Vec::new();
+            return Quarter::default();
         }
         let s = &*self.setup;
         let rel = crate::relations::measure(
@@ -205,15 +239,23 @@ impl System<GameWorld> for AiPressure {
             s.table.as_deref(),
             ctx.date.year,
         );
-        moves(&s.rules, world, &rel)
+        Quarter {
+            ai: moves(&s.rules, world, &rel),
+            folder: crate::delegation::player(world)
+                .filter(|_| s.folders)
+                .map(|ci| (ci, moves_of(&s.rules, world, &rel, ci))),
+        }
     }
 
-    fn apply(&self, _ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
-        for m in changes {
+    fn apply(&self, ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
+        for m in changes.ai {
             match m {
                 Move::Tariff(a, b, v) => world.tariffs.table_mut(usize::from(a)).set_partner(b, v),
                 Move::Embargo(a, b, on) => world.tariffs.set_embargo(a, b, on),
             }
+        }
+        if let Some((ci, moves)) = changes.folder {
+            crate::delegation::trade_quarter(world, ci, &moves, ctx.date);
         }
     }
 }

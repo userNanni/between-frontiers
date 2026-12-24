@@ -271,7 +271,17 @@ const PLAYER: &[Surface] = &[
     Surface {
         variant: "ReturnLever",
         command: id::TAB_MONEY,
-        files: &["screens/money_folder.rs"],
+        files: &["screens/money_folder.rs", "screens/trade_folder.rs"],
+    },
+    Surface {
+        variant: "TakeLever",
+        command: id::TAB_TRADE,
+        files: &["screens/trade_folder.rs"],
+    },
+    Surface {
+        variant: "RefuseOffer",
+        command: id::JOURNAL,
+        files: &["screens/game.rs", "screens/folder_offer.rs"],
     },
     Surface {
         variant: "NuclearUse",

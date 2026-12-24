@@ -76,6 +76,7 @@ gold-choice-prewar = adhere to gold at the prewar parity
 gold-choice-market = adhere to gold at today's rate
 gold-choice-float = leave gold and float
 gold-choice-control = hold the parity behind exchange control
+gold-choice-devalue = devalue and stay on gold
 gold-reserves-rest = In { $n } other currencies
 gold-capital-abroad-long = Our savers abroad, long term
 gold-capital-abroad-short = Our savers abroad, short term

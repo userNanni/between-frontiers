@@ -234,8 +234,12 @@ o valor real da dívida, os juros e o crédito.
   (`Money::rate_fixed`). O banco autônomo segue a regra dele, e a taxa do governo fica guardada em
   `rate_command`. Cada alavanca da aba (a quem o banco responde, juros, praça dos títulos, conduta
   abaixo do piso do ouro, controle de capital) é do governo ou da pasta da Moeda, e
-  `GameCommand::ReturnLever` a devolve à pasta. Nada novo vai ao save: só o comando do jogador grava
-  esses valores, então valor fixado quer dizer alavanca assumida.
+  `GameCommand::ReturnLever` a devolve à pasta. Só o comando do jogador grava esses valores, então
+  valor fixado quer dizer alavanca assumida.
+- **A pasta do Comércio** (mesma chave): a tarifa por bem segue a mesma ideia. Os pontos por parceiro
+  são movidos pela regra da IA (`ai_economic_pressure`) no país do jogador, e quem os assumiu fica em
+  `GameWorld::delegation` (save 102), com as últimas mudanças, seus motivos e os atos propostos
+  (embargo, fim do embargo, desvalorização). `TakeLever` assume, `RefuseOffer` recusa.
 - **Quem compra os títulos**, na ordem: (1) poupança doméstica, 0,5 % por semana da poupança das
   famílias acima de 26 semanas de renda e 0,5 % do fundo de investimento, vezes a profundidade do
   mercado (quadrado da renda per capita contra o dobro da mundial, mínimo 5 %); (2) banco central

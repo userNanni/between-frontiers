@@ -80,6 +80,9 @@ pub enum GoldChoice {
     Float,
     /// Hold the exchange rate of the day behind exchange control.
     Control,
+    /// Move the parity once by the rule's step and stay on gold; nothing off it. An act, not a
+    /// regime: the country stays on the rule or on the player's choice, as it was.
+    Devalue,
 }
 
 /// One country's standing.
@@ -692,7 +695,20 @@ pub fn step(
                         left.push(mi);
                     }
                 }
-                GoldChoice::Float => {}
+                GoldChoice::Devalue if s.regime == Regime::Gold => {
+                    s.parity += s.parity * rules.devaluation;
+                    s.weeks_short = 0;
+                    s.weeks_floor = 0;
+                    events.push(GoldEvent {
+                        year: date.year,
+                        month: date.month,
+                        market: mi as u16,
+                        change: Change::Devalue,
+                        regime: Regime::Gold,
+                        parity: s.parity,
+                    });
+                }
+                GoldChoice::Float | GoldChoice::Devalue => {}
             }
             continue;
         }

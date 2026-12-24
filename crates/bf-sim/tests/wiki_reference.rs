@@ -358,7 +358,7 @@ const SWITCHES: &[(&str, &str)] = &[
     ),
     (
         "folder_delegation",
-        "Cada alavanca do seu país é sua, da pasta do governo ou de quem a lei manda. Por ora vale para a pasta da Moeda: o banco central autônomo decide os juros, e a taxa que o governo tinha escolhido fica guardada. Desligada, a taxa do governo vale com qualquer banco.",
+        "Cada alavanca do seu país é sua, da pasta do governo ou de quem a lei manda. Por ora vale para as pastas da Moeda e do Comércio: o banco central autônomo decide os juros, e a taxa que o governo tinha escolhido fica guardada; a pasta do Comércio muda os pontos por parceiro como a IA faria, e embargo e desvalorização chegam como proposta para você assinar. Desligada, a taxa do governo vale com qualquer banco.",
     ),
     (
         "force_aging",

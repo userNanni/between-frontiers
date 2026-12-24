@@ -12,6 +12,7 @@ pub mod demands_view;
 pub mod display;
 pub mod flags;
 pub mod fleet_view;
+pub mod folder_view;
 pub mod forces_view;
 pub mod foreign_capital_view;
 pub mod fronts_view;

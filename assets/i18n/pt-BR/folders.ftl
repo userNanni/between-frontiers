@@ -15,7 +15,6 @@ folder-give-back-all = Devolver a pasta
 folder-take = Assumir
 folder-give-back = Devolver à pasta
 folder-seal-yours = Sua
-folder-seal-money = Pasta da Moeda
 folder-seal-bank = Banco central
 
 folder-bank = Banco central
@@ -56,3 +55,48 @@ gold-below-floor-folder = Abaixo do piso há { $weeks } { $weeks ->
 gold-choice-folder-title = Devolver o câmbio à pasta da Moeda
 gold-choice-folder-means = A pasta volta a decidir: sai do ouro abaixo do piso e volta a ele com inflação baixa e cobertura bastante.
 gold-choice-folder-confirm = Devolver o câmbio à pasta da Moeda vale na semana que vem. Um ponto de restauração é gravado antes.
+
+folder-trade = Pasta do Comércio
+folder-goods = Tarifa por bem
+folder-goods-tip = A tarifa que cada bem importado paga. Os pontos por parceiro somam-se a ela, e os acordos em vigor limitam o resultado.
+folder-goods-why = A pasta cobra de todos os bens a mesma tarifa, a da lei de comércio em vigor.
+folder-goods-means = Os bens que o governo não fixou seguem com a tarifa da lei de comércio.
+folder-goods-rule = Da pasta
+folder-goods-basis = Cada bem paga a tarifa da lei de comércio em vigor, que a pasta segue, ou a que o governo fixou. Os pontos de um parceiro somam-se à tarifa de cada bem, e os acordos em vigor limitam o resultado.
+folder-partners = Pontos por parceiro
+folder-partners-count = { $n ->
+    [0] nenhum país
+    [1] 1 país
+   *[other] { $n } países
+}
+folder-partners-why = A cada trimestre, a pasta sobe um degrau a tarifa de um país hostil de quem a economia depende pouco, e desce quando a hostilidade cai. Mudar os pontos de um país assume a alavanca.
+folder-partners-still = A pasta mantém os pontos como estão. Mudar os pontos de um país assume a alavanca.
+folder-partners-means = A pasta não muda mais estes pontos. Devolvida, ela parte dos pontos de hoje, um degrau por trimestre.
+folder-moves = O que a pasta mudou
+folder-move-points = { $when }, { $country }: de { $from } para { $to }. { $why }
+
+folder-motive-hostility = A hostilidade com { ART($country) } chegou a { $value } de 1.000.
+folder-motive-calmer = A hostilidade com { ART($country) } caiu para { $value } de 1.000.
+folder-motive-dependence = { ART($country, caps: 1) } { V($country, "vende", "vendem") } { $value } do que o país importa: pressionar sairia caro.
+folder-motive-no-substitute = { ART($country, caps: 1) } { V($country, "é", "são") } o único grande vendedor de um tipo de bem que o país compra.
+folder-motive-war = O país está em guerra com { ART($country) }.
+folder-motive-crisis = Há uma crise aberta com { ART($country) }.
+folder-motive-peace = Não há mais guerra nem crise com { ART($country) }.
+folder-motive-cover = As reservas estão abaixo da cobertura legal há { $weeks } { $weeks ->
+    [one] semana
+   *[other] semanas
+}, e o desemprego subiu { $points } em um ano.
+
+folder-offers = Propostas das pastas
+folder-offers-hint = Atos raros que uma pasta do governo só faz com a sua assinatura.
+folder-offer-embargo = Embargo { A($country) }
+folder-offer-lift = Levantar o embargo { A($country) }
+folder-offer-devalue = Desvalorizar a moeda e ficar no ouro
+folder-offer-devalue-means = A paridade passa de { $from } para { $to } (1925 = 100), { $share } de uma vez, na semana que vem: a cobertura das reservas melhora e as exportações ficam mais baratas lá fora. O país continua no padrão-ouro.
+folder-offer-by = Proposta da { $folder }, desde { $when }.
+folder-offer-why = Por quê
+folder-offer-changes = O que muda
+folder-offer-refuse-means = Recusada, a pasta só volta a propor depois que o motivo passar e aparecer de novo.
+folder-offer-sign = Assinar
+folder-offer-refuse = Recusar
+outliner-folder-offer = Uma pasta do governo pede a sua assinatura. Clique para ver.

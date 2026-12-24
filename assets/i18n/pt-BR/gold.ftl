@@ -76,6 +76,7 @@ gold-choice-prewar = aderir ao ouro na paridade de antes da guerra
 gold-choice-market = aderir ao ouro no câmbio do dia
 gold-choice-float = sair do ouro e flutuar
 gold-choice-control = segurar a paridade sob controle cambial
+gold-choice-devalue = desvalorizar e ficar no ouro
 gold-reserves-rest = Em { $n } outras moedas
 gold-capital-abroad-long = Nossos poupadores lá fora, longo prazo
 gold-capital-abroad-short = Nossos poupadores lá fora, curto prazo

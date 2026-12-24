@@ -15,7 +15,6 @@ folder-give-back-all = Hand the folder back
 folder-take = Take over
 folder-give-back = Hand back
 folder-seal-yours = Yours
-folder-seal-money = Money folder
 folder-seal-bank = Central bank
 
 folder-bank = Central bank
@@ -56,3 +55,48 @@ gold-below-floor-folder = Below the floor for { $weeks } { $weeks ->
 gold-choice-folder-title = Hand the exchange back to the money folder
 gold-choice-folder-means = The folder decides again: it leaves gold below the floor and returns with low inflation and enough cover.
 gold-choice-folder-confirm = Handing the exchange back to the money folder takes effect next week. A restore point is saved first.
+
+folder-trade = Trade folder
+folder-goods = Tariff by good
+folder-goods-tip = The tariff each imported good pays. The points by partner add to it, and the agreements in force cap the result.
+folder-goods-why = The folder charges every good the same tariff, the one of the trade law in force.
+folder-goods-means = The goods the government has not fixed keep the tariff of the trade law.
+folder-goods-rule = The folder's
+folder-goods-basis = Each good pays the tariff of the trade law in force, which the folder follows, or the rate the government fixed. A partner's points add to every good's tariff, and the agreements in force hold the result.
+folder-partners = Points by partner
+folder-partners-count = { $n ->
+    [0] no country
+    [1] 1 country
+   *[other] { $n } countries
+}
+folder-partners-why = Each quarter the folder raises by one step the tariff on a hostile country the economy depends little on, and lowers it when the hostility falls. Changing a country's points takes the lever.
+folder-partners-still = The folder leaves the points as they are. Changing a country's points takes the lever.
+folder-partners-means = The folder no longer changes these points. Handed back, it starts from today's points, one step a quarter.
+folder-moves = What the folder changed
+folder-move-points = { $when }, { $country }: from { $from } to { $to }. { $why }
+
+folder-motive-hostility = Hostility with { ART($country) } reached { $value } out of 1,000.
+folder-motive-calmer = Hostility with { ART($country) } fell to { $value } out of 1,000.
+folder-motive-dependence = { ART($country, caps: 1) } { V($country, "sells", "sell") } { $value } of what the country imports: pressing it would cost too much.
+folder-motive-no-substitute = { ART($country, caps: 1) } { V($country, "is", "are") } the only large seller of a kind of good the country buys.
+folder-motive-war = The country is at war with { ART($country) }.
+folder-motive-crisis = A crisis is open with { ART($country) }.
+folder-motive-peace = There is no longer a war or a crisis with { ART($country) }.
+folder-motive-cover = Reserves have been below the legal cover for { $weeks } { $weeks ->
+    [one] week
+   *[other] weeks
+}, and unemployment rose { $points } in a year.
+
+folder-offers = Proposals from the folders
+folder-offers-hint = Rare acts a government folder carries out only with your signature.
+folder-offer-embargo = Embargo on { ART($country) }
+folder-offer-lift = Lift the embargo on { ART($country) }
+folder-offer-devalue = Devalue and stay on gold
+folder-offer-devalue-means = The parity goes from { $from } to { $to } (1925 = 100), { $share } at once, next week: the reserves cover more of the money and exports get cheaper abroad. The country stays on the gold standard.
+folder-offer-by = Proposed by the { $folder }, since { $when }.
+folder-offer-why = Why
+folder-offer-changes = What changes
+folder-offer-refuse-means = If refused, the folder asks again only after the reason has passed and come back.
+folder-offer-sign = Sign
+folder-offer-refuse = Refuse
+outliner-folder-offer = A government folder asks for your signature. Click to see.

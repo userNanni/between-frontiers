@@ -142,6 +142,7 @@ pub fn show(ui: &mut Ui, rect: Rect, src: Sources<'_>, fold: &mut Fold) -> Respo
             if src.proposals {
                 proposals(ui, &src, &mut out);
             }
+            folder_offers(ui, &src, &mut out);
 
             partner_left(ui, &src, &mut out);
             // The sections the player keeps, in their order.
@@ -649,6 +650,26 @@ fn proposals(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
         );
         if resp.clicked() || typed {
             out.open_journal = Some(Some(format!("{}{}", super::journal::RECEIVED, l.id)));
+        }
+    }
+}
+
+/// Each act a folder of the government asks the player to sign, and why; the click opens it in the
+/// journal.
+fn folder_offers(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
+    let folder = src
+        .snap
+        .government
+        .as_deref()
+        .and_then(|g| g.folder.as_ref());
+    for o in folder.iter().flat_map(|f| &f.offers) {
+        let title = super::folder_offer::title(src.i18n, o);
+        let line = src.i18n.tr("outliner-folder-offer");
+        let resp = notice(ui, &title, &line, color::ACCENT);
+        let id = o.id();
+        let typed = keys::item(ui, 'Z', format!("outliner.offer.{id}"), "F", resp.rect);
+        if resp.clicked() || typed {
+            out.open_journal = Some(Some(format!("{}{id}", super::journal::OFFER)));
         }
     }
 }

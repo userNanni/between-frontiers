@@ -1,7 +1,7 @@
 # Quem decide cada alavanca: governo, pasta ou lei
 
-Estado: a pasta da Moeda está no código (`delegation.rs`), com a chave `folder_delegation` desligada; as
-outras cinco são desenho. Segue as decisões AV1 a AV5, DL1, DL2 e DT1 do dono, que valem
+Estado: as pastas da Moeda e do Comércio estão no código (`delegation.rs`), com a chave
+`folder_delegation` desligada; as outras quatro são desenho. Segue as decisões AV1 a AV5, DL1, DL2 e DT1 do dono, que valem
 desde 2026-12-23, 22h20, todas na opção recomendada. O dono pôs uma condição: depois de jogar, tudo
 isto será revisto pelo prazer de jogar (ver "Revisão de diversão"). As referências de código foram
 lidas no `main` `12090a32`, e as da pasta Moeda conferidas no `0e70646e`; nada foi medido ainda.
@@ -87,28 +87,31 @@ moeda própria ou fora em dólar. Por isso continua com o governo mesmo com o ba
 
 ## Estado e save
 
-Um campo novo no fim do `GameWorld`:
+Um campo no fim do `GameWorld` (save 102), `delegation::Delegation`:
 
 ```rust
 pub struct Delegation {
-    /// O país do jogador; vazio até a primeira semana com a chave ligada.
+    /// O país do jogador; vazio até as pastas olharem para ele pela primeira vez.
     pub country: Option<u16>,
-    /// Uma diretriz por pasta.
-    pub directives: [Directive; 6],
-    /// As alavancas que o jogador assumiu, em ordem.
-    pub taken: Vec<LeverId>,
-    /// As últimas mudanças feitas pelas pastas, no máximo 48.
+    /// As alavancas assumidas que o próprio valor não denuncia (os pontos por parceiro).
+    pub taken: Vec<Lever>,
+    /// As últimas mudanças feitas pelas pastas, no máximo 48, com o motivo.
     pub log: Vec<FolderMove>,
+    /// Os atos raros propostos, com o motivo; o recusado fica até o motivo passar.
+    pub offers: Vec<Offer>,
+    /// Os alvos dos embargos assinados a partir de uma proposta.
+    pub signed: Vec<u16>,
 }
 ```
 
-- **Por que guardar quem assumiu.** O valor sozinho não diz: `ai_budget` grava `Some` nos mesmos
-  campos de `Levers` que o comando do jogador.
+- **Por que guardar quem assumiu.** Nos pontos por parceiro a pasta grava no mesmo lugar que o
+  comando do jogador, e o valor sozinho não diz de quem é. `ai_budget` fará o mesmo na Fazenda.
+- **Diretriz.** Só existe uma, "manter o rumo", e por isso ela não é gravada ainda.
 - **A pasta não tem estado próprio.** "Sua" é a pasta com todas as alavancas assumidas; "delegada",
   a que não tem nenhuma. Não há como os dois registros discordarem.
-- **Versão:** número de save pedido ao orquestrador na fatia que precisar (a 2). A migração deixa o
-  campo vazio, e vazio ele fica fora do hash.
-- **A pasta Moeda não precisa do campo.** Nenhuma regra da IA grava os valores das alavancas dela;
+- **Versão.** A migração deixa o campo vazio, e vazio ele fica fora do hash. Sem jogador ele nunca
+  se enche: ligar a chave não muda uma rodada do bench.
+- **Moeda e tarifa por bem não precisam de `taken`.** Nenhuma regra da IA grava esses valores;
   só o comando do jogador grava. Ali, valor fixado quer dizer alavanca assumida.
 - **Campanha antiga.** Na primeira semana com a chave ligada, o que o jogador tinha fixado entra em
   `taken`, e o resto fica delegado. Com a chave desligada, a campanha continua igual.
@@ -121,12 +124,15 @@ pub struct Delegation {
 
 ## Comandos
 
-Dois, no fim do `GameCommand`:
+Três, no fim do `GameCommand`:
 
-- `SetFolder { tag, folder, rule }`: `rule` é `Delegated(Directive)` ou `Own`. `Own` fixa todas as
-  alavancas da pasta no valor de agora, num comando só.
 - `ReturnLever { tag, lever }`: devolve uma alavanca à pasta. Serve também às que hoje não têm como
   voltar: controle de capital, prioridades das obras e meses de serviço.
+- `TakeLever { tag, lever }`: assume no valor de agora uma alavanca que o valor não denuncia. As
+  outras são assumidas pelo comando delas. A pasta inteira se assume ou devolve com um comando por
+  alavanca, sem um `SetFolder`.
+- `RefuseOffer { tag, act }`: recusa um ato proposto. Assinar é o comando do próprio ato: `Embargo`,
+  ou `SetGoldStandard` com `GoldChoice::Devalue`, que move a paridade uma vez e não escolhe regime.
 
 Os comandos de hoje continuam e, com a chave ligada, também marcam a alavanca como assumida. `None`
 passa a valer o mesmo que `ReturnLever`. Assim, os saves com histórico de comandos continuam lendo.
@@ -216,6 +222,21 @@ mantém a tela de hoje.
 - **O que fica como está:** até a DT1 entrar, a pasta que decide sobre o banco ainda segue a regra
   com data (`AUTONOMY_YEAR`), e a tela diz isso. Até a fatia 2, a pasta segura a paridade como hoje e
   não propõe desvalorizar.
+
+**A fatia 2 em detalhe:**
+
+- **Regra:** com `folder_delegation` e `ai_economic_pressure`, a conta trimestral da IA
+  (`pressure::moves_of`) vale também para o país do jogador. Os pontos por parceiro andam um degrau
+  por trimestre, enquanto a alavanca estiver com a pasta, e cada mudança fica gravada com o motivo.
+- **Embargo:** o que a IA faria vira proposta. A pasta só propõe levantar um embargo que nasceu de
+  proposta dela; o que o jogador impôs sozinho é ele que levanta.
+- **Desvalorizar:** com `ai_currency`, a pasta da Moeda propõe quando a IA desvalorizaria: no ouro,
+  com a cobertura curta há semanas, o desemprego em alta no ano e nenhuma desvalorização desde a
+  última adesão.
+- **Tela:** faixa, selos e motivos na aba Comércio, com as cinco últimas mudanças. As propostas ficam
+  nas Agendas, acima das Decisões, e no Acompanhamento.
+- **Limite conhecido:** quem observa o mundo e só depois escolhe um país encontra os pontos que a IA
+  pôs nele contados como seus, como na campanha antiga; "Devolver à pasta" resolve.
 
 ## Testes
 

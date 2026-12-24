@@ -57,7 +57,7 @@ fn trade_with(view: &TariffView, tag: &str) -> (f64, f64) {
 
 /// The trade an embargo on `tag` cuts, in words: "No ano passado o país vendeu X à Argentina e
 /// comprou Y dela."
-fn cut_line(i18n: &I18n, view: &TariffView, tag: &str) -> String {
+pub(super) fn cut_line(i18n: &I18n, view: &TariffView, tag: &str) -> String {
     let (sold, bought) = trade_with(view, tag);
     i18n.tr_args(
         if view.so_far {
