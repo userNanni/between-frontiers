@@ -628,6 +628,13 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   1,10" e "Caças 14,62". As idades de 1925 foram espalhadas por igual, e as coortes guardam
   frações de elemento. Ideia: arredondar para inteiros na tela ("1 encouraçado") e deixar a
   fração na dica, ou juntar os aviões numa linha só, já que o jogador não encomenda caça a caça.
+- **A IA ergue os monumentos na data da história (MN8).** Com a regra do dinheiro escolhida, num
+  estudo de uma partida, 10 dos 14 monumentos que a IA ergueu começaram no primeiro mês da janela.
+  O mapa repete a história em vez de surpreender. Ideia: a janela começar alguns anos depois ou
+  antes conforme o país vai bem, ou a obra pedir uma razão própria (um governo novo, um aniversário).
+- **Um monumento por país de cada vez (MN8).** Nos Estados Unidos, o Monte Rushmore leva quatorze anos e
+  segura o Empire State, a Represa Hoover e a Ponte Golden Gate, cujas janelas passam. Ideia: contar
+  um por estado, como já vale para o jogador, com um teto de gasto no lugar do teto de obras.
 
 ## Achados que não são da tela
 

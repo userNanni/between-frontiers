@@ -1585,6 +1585,7 @@ impl Forces {
                 &m.price,
                 self.peace.raise_weeks,
                 self.peace.replace_weeks,
+                self.peace.conversion_keeps_men,
                 &newest,
             );
         }

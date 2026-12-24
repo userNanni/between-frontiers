@@ -9,6 +9,7 @@ O arquivo de casos:
 
     bin = "target/release/bf-bench"    # relativo à raiz dos dados
     root = "."                         # raiz dos dados (padrão: o checkout deste script)
+    commit = "2e62f1dd"                # de onde saiu o binário; só precisa quando ele é uma cópia
     years = 60
     reps = 4                           # triagem; 8 para confirmar, com years = 101
     profile = "rd1"
@@ -25,7 +26,7 @@ O arquivo de casos:
     name = "escola por conta"
     rules = ["schools_on_account"]
     acts_from = 1925                   # ano a partir do qual a regra age
-    # bin, root e profile também podem mudar por caso; env = { NOME = "valor" } liga uma sonda
+    # bin, root, commit e profile também podem mudar por caso; env = { NOME = "valor" } liga uma sonda
 
 `numbers` são os números escolhidos ANTES da rodada: a decisão sai deles. O resto do placar
 (tools/history/scorecard.py) entra só como pista, com a conta de quantos passariam por acaso.
@@ -42,6 +43,12 @@ O resultado fica em BF_RUNS (padrão ~/Projects/bf-study-data/runs), numa pasta 
 do binário, o hash dos dados que o próprio bf-bench imprime, perfil, chaves, anos, empurrão e `env`. A
 mesma base não roda duas vezes. A cada dez usos, uma amostra guardada é refeita e o hash final tem
 de bater. O número de threads não entra na chave: não muda o resultado.
+
+O meta.json guarda também o commit do binário, que não entra na chave: o `commit` do arquivo de casos
+ou, sem ele, o do checkout onde o binário está na hora da rodada (com `-dirty` se havia mudança sem
+commit). Binário copiado para fora de um checkout e sem `commit` fica com o campo vazio, e o script
+avisa. Rodada antiga não tem o campo e continua valendo. Ao fechar, o run.txt vira run.txt.zst;
+`runtxt.py` lê os dois.
 
 Cada rodada é um processo e passa pelo `bf-bench-slot`; nenhuma começa com menos de BF_MIN_FREE_MB
 (3500) livres. Chame de dentro de uma unidade `systemd-run --user --slice=bf-builds.slice`.
@@ -70,6 +77,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 SCORECARD = os.path.join(REPO, "tools", "history", "scorecard.py")
 sys.path.insert(0, os.path.join(REPO, "tools", "history"))
 import noise  # noqa: E402
+import runtxt  # noqa: E402
 
 RUNS = os.path.expanduser(os.environ.get("BF_RUNS", "~/Projects/bf-study-data/runs"))
 MIN_FREE_MB = int(os.environ.get("BF_MIN_FREE_MB", "3500"))
@@ -110,6 +118,7 @@ def read_cases(path):
         binary = os.path.expanduser(c.get("bin", spec.get("bin", "target/release/bf-bench")))
         c["bin"] = os.path.join(c["root"], binary)
         c["profile"] = c.get("profile", spec.get("profile", ""))
+        c["commit"] = str(c.get("commit", spec.get("commit", "")))
         c["rules"] = sorted(c.get("rules", []))
         c["env"] = {k: str(v) for k, v in c.get("env", {}).items()}
         if c["name"] != base and "acts_from" not in c:
@@ -122,6 +131,18 @@ def read_cases(path):
 def file_hash(path):
     with open(path, "rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+@functools.cache
+def checkout_of(binary):
+    """The commit of the checkout the binary sits in, or nothing if it sits in none."""
+    r = subprocess.run(["git", "-C", os.path.dirname(binary), "describe", "--always", "--dirty", "--abbrev=40",
+                        "--exclude=*"], capture_output=True, text=True, check=False)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def commit_of(case):
+    return case["commit"] or checkout_of(case["bin"])
 
 
 @functools.cache
@@ -184,7 +205,8 @@ def bench(case, years, nudge, threads, out):
     for r in case["rules"]:
         args += ["--rule", r]
     name, value = nudge.split("=")
-    env = {**os.environ, **case["env"], name: value, "BF_DATA_ROOT": case["root"], "BRANCH": f"cases:{case['name']}"}
+    env = {**os.environ, **case["env"], name: value, "BF_DATA_ROOT": case["root"], "BRANCH": f"cases:{case['name']}",
+           "COMMIT": commit_of(case) or "unknown"}
     slot = os.path.expanduser("~/.local/bin/bf-bench-slot")
     cmd = [slot] if os.access(slot, os.X_OK) else []
     # One launch at a time: two that read the free memory together would both think it is theirs.
@@ -194,7 +216,7 @@ def bench(case, years, nudge, threads, out):
                              cwd=case["root"], env=env, stdout=subprocess.DEVNULL)
         time.sleep(5)
     code = p.wait()
-    with open(os.path.join(out, "run.txt"), encoding="utf-8") as f:
+    with runtxt.open_run(os.path.join(out, "run.txt")) as f:
         m = re.findall(r"^final hash ([0-9a-f]+)", f.read(), re.M)
     return m[-1] if code == 0 and m else None
 
@@ -227,7 +249,8 @@ def ensure(case, years, nudge, threads):
                 gzip.open(os.path.join(folder, "history.json.gz"), "wb", 6) as dst:
             shutil.copyfileobj(src, dst)
         os.remove(os.path.join(out, "history.json"))
-        write_meta(folder, {**what, "final": final, "reused": 0, "case": case["name"],
+        runtxt.pack(os.path.join(out, "run.txt"))
+        write_meta(folder, {**what, "commit": commit_of(case), "final": final, "reused": 0, "case": case["name"],
                             "seconds": round(time.time() - t0), "when": time.strftime("%Y-%m-%d %H:%M")})
         return folder, "rodada"
 
@@ -237,6 +260,9 @@ def run_all(spec, jobs, threads):
     todo = [(c, NUDGES[r]) for r in range(spec["reps"]) for c in spec["case"]]
     for c in spec["case"]:  # the hashes first, in one thread: they are cached
         sample(c, spec["years"], NUDGES[0])
+        if not commit_of(c):
+            print(f"cases: {c['name']}: não sei de que commit é {c['bin']}; escreva `commit` no arquivo de casos",
+                  file=sys.stderr, flush=True)
     bad = good = 0
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         futures = {pool.submit(ensure, c, spec["years"], n, threads): (c, n) for c, n in todo}
@@ -498,7 +524,7 @@ def main():
             for n in NUDGES[: spec["reps"]]:
                 _, folder = sample(c, spec["years"], n)
                 meta = read_meta(folder)
-                print(c["name"], n, f"{meta['final'][:8]} {folder}" if meta else "falta")
+                print(c["name"], n, f"{meta['final'][:8]} {meta.get('commit') or 'sem commit'} {folder}" if meta else "falta")
         return
     bad = run_all(spec, args.jobs, args.threads) if args.what == "run" else 0
     text = report(spec)

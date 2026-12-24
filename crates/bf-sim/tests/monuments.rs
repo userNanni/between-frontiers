@@ -6,9 +6,10 @@ use std::sync::Arc;
 use bf_sim::data::GameData;
 use bf_sim::econ::construction::{MIN_WEEKS, Waiting, deliver, queue_want};
 use bf_sim::econ::levers::WorkKey;
+use bf_sim::econ::money::borrowing_room;
 use bf_sim::econ::state::{Market, Project};
 use bf_sim::game::{GameCommand, GameWorld, Rules, Session};
-use bf_sim::monuments::{MonumentsSetup, Refusal, begins};
+use bf_sim::monuments::{MonumentsSetup, Refusal, Wait, begins, waits};
 use bf_sim::treaty::Proposal;
 use bf_sim::war::crisis::War;
 use bf_sim::war::memory::{Memory, MemoryRules, month};
@@ -222,10 +223,34 @@ fn the_ai_begins_when_it_can() {
             .map(|(i, _)| s.monuments[*i].key.as_str())
             .collect()
     };
+    let rates: Vec<Fixed> = w.econ.markets.iter().map(|m| m.money.bond_rate).collect();
     for m in &mut w.econ.markets {
         m.treasury = Fixed::ZERO;
+        // Bonds so dear that nothing more is borrowed.
+        m.money.bond_rate = Fixed::from_int(20);
     }
-    assert!(keys(&w, 1931).is_empty(), "without money");
+    let why = |w: &GameWorld, year: i32, key: &str| -> Option<Wait> {
+        let mut all = waits(&s, w, year, cg).into_iter();
+        all.find(|(i, _)| s.monuments[*i].key == key).map(|w| w.1)
+    };
+    assert!(keys(&w, 1931).is_empty(), "without money or credit");
+    assert_eq!(why(&w, 1931, "cristo_redentor"), Some(Wait::Money));
+    assert_eq!(why(&w, 1925, "cristo_redentor"), None, "before its years");
+    let mut credit = w.clone();
+    let m = &mut credit.econ.markets[bra];
+    m.money.bond_rate = rates[bra];
+    let cost = s.monument("cristo_redentor").unwrap().points * m.price[cg];
+    let reserve = m.budget.revenue_avg * m.levers.reserve_weeks();
+    let room = borrowing_room(m);
+    assert!(room > Fixed::ZERO);
+    m.treasury = reserve + cost - room;
+    assert_eq!(
+        keys(&credit, 1931),
+        ["cristo_redentor"],
+        "MN8: with what it may borrow"
+    );
+    credit.econ.markets[bra].treasury -= Fixed::ONE;
+    assert!(keys(&credit, 1931).is_empty());
     w.econ.markets[bra].treasury = Fixed::from_int(1_000_000_000);
     assert!(keys(&w, 1925).is_empty(), "before the window");
     assert_eq!(keys(&w, 1931), ["cristo_redentor"]);
@@ -240,13 +265,17 @@ fn the_ai_begins_when_it_can() {
     let mut at_war = w.clone();
     at_war.war.conflicts.wars.push(war(bra, usa));
     assert!(keys(&at_war, 1931).is_empty(), "at war");
+    assert_eq!(why(&at_war, 1931, "cristo_redentor"), Some(Wait::AtWar));
     w.player = w.country_by_tag("BRA");
     assert_eq!(keys(&w, 1931), ["empire_state"]);
+    assert_eq!(why(&w, 1931, "cristo_redentor"), Some(Wait::NotTheAi));
     // With one in works, nothing else begins in the country.
     let m = s.monument("empire_state").unwrap();
     let region = s.check(&w, 1931, usa, m).unwrap();
     bf_sim::monuments::queue(&mut w, &m.key, s.work(m, region), Date::new(1931, 1, 1));
     assert!(keys(&w, 1931).is_empty());
+    assert_eq!(why(&w, 1931, "mount_rushmore"), Some(Wait::Turn));
+    assert_eq!(why(&w, 1931, "empire_state"), None, "begun already");
 }
 
 #[test]
@@ -370,4 +399,40 @@ fn a_civil_war_opened_during_another_leaves_no_record() {
     assert!(!after(vec![war(fra, esp)]), "another country's war");
     assert!(after(vec![war(nsp, esp), war(fra, esp)]));
     assert!(!after(vec![war(fra, esp), war(nsp, esp)]));
+}
+
+/// A finished monument lifts the legitimacy, less each month until it is gone; several stay under
+/// the ceiling, and one whose state was lost counts for nobody.
+#[test]
+fn a_finished_monument_gives_a_legitimacy_that_fades() {
+    use bf_sim::monuments::{FADES, LEGITIMACY, MOST, legitimacy};
+    let d = data("monuments");
+    let s = setup(&d);
+    let mut w = d.new_world();
+    let (usa, bra) = (index(&w, "USA"), index(&w, "BRA"));
+    let at = |w: &GameWorld, ci: usize, year: i32| legitimacy(w, ci, Date::new(year, 6, 1));
+    for (n, key) in ["empire_state", "golden_gate", "hoover_dam"]
+        .iter()
+        .enumerate()
+    {
+        let m = s.monument(key).unwrap();
+        let region = s.check(&w, 1931, usa, m).unwrap();
+        let day = Date::new(1931, 6, 1);
+        w.monuments.begin(key, &s.work(m, region), day);
+        assert_eq!(
+            at(&w, usa, 1931),
+            (n as i32 * LEGITIMACY).min(MOST),
+            "in works"
+        );
+        assert!(w.monuments.finish(region, s.kind, day, usa as u16));
+        let all = (n as i32 + 1) * LEGITIMACY;
+        assert_eq!(at(&w, usa, 1931), all.min(MOST));
+        assert_eq!(at(&w, usa, 1932), (all * (FADES - 12) / FADES).min(MOST));
+    }
+    assert_eq!(at(&w, bra, 1931), 0);
+    assert_eq!(at(&w, usa, 1931 + FADES / 12), 0);
+    for r in &mut w.econ.regions {
+        r.market = bra as u16;
+    }
+    assert_eq!((at(&w, usa, 1931), at(&w, bra, 1931)), (0, 0));
 }

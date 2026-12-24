@@ -257,6 +257,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O pânico dos outros países puxa a confiança dos investidores para o nível deles, em vez de somar o nível deles todo mês: um mundo inteiro em pânico volta na calmaria, em vez de ficar preso no fundo.",
     ),
     (
+        "conversion_keeps_men",
+        "Numa conversão de tropas, o tipo novo recebe exatamente os homens que saíram do antigo, e o treino é a média deles. Desligada, o arredondamento de cada formação cria ou perde alguns homens em cada conversão.",
+    ),
+    (
         "crisis",
         "Crises com prazo: um país exige, o outro aceita ou recusa pela força de cada lado, e a recusa pode virar guerra.",
     ),

@@ -2,7 +2,7 @@
 //! drawing.
 
 use bf_client::map::cities::CityDef;
-use bf_client::map::landmark::{Models, MonumentsFile, Origin};
+use bf_client::map::landmark::{Models, MonumentsFile};
 use bf_client::world::World;
 
 fn root() -> std::path::PathBuf {
@@ -69,10 +69,6 @@ fn each_place_is_in_its_state() {
             m.key,
             m.state
         );
-        // The map shows only what stood in 1925 (`landmark.rs`). The monuments built in the game get
-        // their drawings with the step that shows them (step 3 of `docs/monuments.pt-BR.md`).
-        if matches!(m.origin, Origin::Existing) {
-            assert!(models.has(&m.model), "{} has no drawing", m.key);
-        }
+        assert!(models.has(&m.model), "{} has no drawing", m.key);
     }
 }
