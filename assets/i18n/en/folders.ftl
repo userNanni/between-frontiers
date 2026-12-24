@@ -165,3 +165,10 @@ folder-focus-moved = The folder changed the focus in { $when }. { $why }
 folder-focus-means = The folder no longer changes the focus.
 folder-focus-done = Focus completed: until January, research goes to the cheapest science.
 folder-focus-done-yours = Focus completed: research goes to the cheapest science. Choose another technology or hand the focus back to the folder.
+
+folder-overview = Government folders
+folder-overview-treasury = The Treasury's levers are on this tab. Those of the other folders are taken and handed back on each one's page.
+folder-overview-delegated = the folder decides everything
+folder-overview-yours = all yours
+folder-overview-some = { $n } of { $total } levers are yours
+folder-overview-open = Open

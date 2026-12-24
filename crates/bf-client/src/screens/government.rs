@@ -172,6 +172,8 @@ pub struct TabContext<'a> {
     pub renegotiate: &'a mut Option<(String, bf_sim::treaty::Proposal)>,
     /// A link to another tab was pressed.
     pub goto: &'a mut Option<Tab>,
+    /// The link to the technology tree was pressed.
+    pub open_research: &'a mut bool,
 }
 
 #[derive(Default)]
@@ -182,6 +184,8 @@ pub struct GovernmentResponse {
     pub commands: Vec<GameCommand>,
     /// Open the negotiation table with this proposal (the debts tab's "Renegotiate").
     pub renegotiate: Option<(String, bf_sim::treaty::Proposal)>,
+    /// Open the technology tree in place of this window.
+    pub open_research: bool,
 }
 
 /// Space kept clear of the scroll bar on the right of the window's body.
@@ -293,6 +297,7 @@ pub fn show(
             signed,
             renegotiate: &mut out.renegotiate,
             goto: &mut goto,
+            open_research: &mut out.open_research,
         };
         // What stays while the tab scrolls.
         match *tab {

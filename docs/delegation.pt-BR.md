@@ -209,7 +209,8 @@ de armas velhas, a guarnição de ocupação) não são alavancas e ficam como e
   e a última mudança com o motivo. Pesquisa ganha a mesma faixa na janela dela.
 - Cada alavanca mostra um selo ("Sua", "Fazenda", "Banco central", "Os donos") no lugar do seletor de
   dois modos. Mexer no controle de uma alavanca delegada pede "Assumir" antes.
-- Um painel por ação: as pastas se delegam nas abas delas. A Visão geral lista as seis, com link.
+- Um painel por ação: as pastas se delegam nas abas delas. A lista geral fica na aba
+  Orçamento, que já é a da Fazenda: diz quem decide em cada uma das outras e abre a página dela.
 - Os gráficos podem mostrar a série histórica como régua, identificada como tal.
 - A tela nova só aparece com a chave ligada. Até lá a de hoje fica como está.
 
@@ -232,7 +233,7 @@ mantém a tela de hoje.
 | 2. **Comércio** e propostas | A pasta sobe e desce a tarifa contra um rival e diz por quê. Embargo e desvalorização chegam como proposta nas Agendas | sim | sim: o campo `Delegation` |
 | 3. **Defesa** | O orçamento militar, os meses de serviço e as encomendas passam a reagir à ameaça. Lei de conscrição e programa nuclear são propostas | sim, com o thread da guerra | não, se o campo da fatia 2 servir |
 | 4. **Fazenda** | Imposto, teto de déficit e compras do Estado seguem causas, sem data | sim, depois da DT1 e da fatia 3 | não |
-| 5. **Obras e Pesquisa** | A mesma faixa e os mesmos selos; o foco militar da pesquisa vem da Defesa. A Visão geral lista as seis pastas e "Regra histórica" some da última alavanca | pouco | não |
+| 5. **Obras e Pesquisa** | A mesma faixa e os mesmos selos; o foco militar da pesquisa vem da Defesa. A aba Orçamento lista as pastas e "Regra histórica" some da última alavanca | pouco | não |
 
 **A fatia 1 em detalhe:**
 

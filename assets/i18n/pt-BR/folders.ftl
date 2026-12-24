@@ -165,3 +165,10 @@ folder-focus-moved = A pasta mudou o foco em { $when }. { $why }
 folder-focus-means = A pasta não muda mais o foco.
 folder-focus-done = Foco concluído: até janeiro, a pesquisa segue para a ciência mais barata.
 folder-focus-done-yours = Foco concluído: a pesquisa segue para a ciência mais barata. Escolha outra técnica ou devolva o foco à pasta.
+
+folder-overview = Pastas do governo
+folder-overview-treasury = As alavancas da Fazenda ficam nesta aba. As das outras pastas se assumem e se devolvem na página de cada uma.
+folder-overview-delegated = a pasta decide tudo
+folder-overview-yours = tudo com você
+folder-overview-some = { $n } de { $total } alavancas com você
+folder-overview-open = Abrir

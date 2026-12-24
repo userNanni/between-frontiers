@@ -1395,6 +1395,10 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             &mut gov_place,
         );
         keep_window_place(shared, "government", gov_place, res.place_done);
+        if res.open_research {
+            state.government = None;
+            state.research_open = true;
+        }
         // "Renegotiate" in the debts tab: the negotiation table, in the Agendas, with the
         // revision on it.
         if let Some(draft) = res.renegotiate.clone() {
