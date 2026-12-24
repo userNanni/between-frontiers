@@ -311,8 +311,8 @@ desligada, à espera da decisão do dono.
 | Petronas | 1993–1999 | 1993–1999, erguidas pelo Reino Unido, que ainda tem a Malásia |
 | Burj Khalifa | 2004–2009 | em quatro das cinco; começa de 2004 a 2009, termina de 2010 a 2015 |
 | Empire State, Represa Hoover, Golden Gate | 1930–1937 | nunca: o Rushmore ocupa os Estados Unidos de 1927 a 1941, e a regra é uma obra por país |
-| Vale dos Caídos, A Mãe Pátria | 1940–1959, 1959–1967 | nunca: pela regra, dependem de uma guerra que o país tenha travado na partida (a condição foi lida no código; a rodada não diz qual faltou) |
-| Ópera de Sydney | 1959–1973 | nunca: falta conferir se é o computador ou o dinheiro |
+| Vale dos Caídos, A Mãe Pátria | 1940–1959, 1959–1967 | nunca: pela regra, dependem de uma guerra que o país tenha travado na partida, e é essa condição que a rodada mostra recusada |
+| Ópera de Sydney | 1959–1973 | nunca: de 1959 a 1973 a Austrália não chega ao computador eletrônico em produção industrial, que a condição pede; não é falta de dinheiro |
 
 ## Fora da primeira versão
 
