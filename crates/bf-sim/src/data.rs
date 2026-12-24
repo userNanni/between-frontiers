@@ -1723,6 +1723,7 @@ impl GameData {
                         }))
                     }),
                 peace_of_the_war: switches.peace_of_the_war,
+                exact_front_fire: switches.exact_front_fire,
                 // FN13: the AI's fronts, with the claimed states by country.
                 ai_fronts: self
                     .war
@@ -1784,6 +1785,7 @@ impl GameData {
                         neighbours: Arc::new(b.neighbours.clone()),
                         revolt: self.independence.as_ref().map_or(0, |r| r.revolt),
                         irregular: self.war.as_ref().and_then(|w| w.military.unit("irregular")),
+                        exact_losses: switches.exact_front_fire,
                         names: b.state_ids.iter().map(|(k, v)| (*v, k.clone())).collect(),
                         seas: self.seas.clone().map(Arc::new),
                         civil,

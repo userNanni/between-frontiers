@@ -700,6 +700,10 @@
     // it gives the war's demand. Needs `war`. Off: any agreement the two leaders signed in the
     // last seven days does, a pact signed before the war included.
     peace_of_the_war: false,
+    // The fire of a segment and the week's losses worked out in one rounding. Needs `war`. A
+    // defect's fix. Off: the share of the army is rounded to a thousandth first, so a segment with
+    // under one man in 2,000 of the army has no fire, and losses that small are never taken.
+    exact_front_fire: false,
     // 3b, the refill by the class (`data/military/peace.ron`, by_class): with
     // peace_army_by_class, the men a January brings in are at most the share of the class the
     // law takes, the class that leaves first. Off: 1a's step bounds the net change only.

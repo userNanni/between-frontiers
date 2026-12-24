@@ -4103,6 +4103,16 @@ depois do dia em que a guerra começou, ou nesse mesmo dia se ele entrega a exig
 parte dela. Limite: a mesa não guarda o dia em que a proposta foi enviada, então um pacto proposto
 antes da guerra e assinado depois do começo ainda a encerra. Código em `war::fight::peace_signed`.
 
+**O fogo exato do trecho (atrás de `exact_front_fire`, desligada).** O fogo de um trecho é o do
+exército vezes a parte dos homens que está ali. Essa parte era arredondada ao milésimo antes da
+conta: abaixo de 1 homem em 2.000 ela virava zero, e um desembarque pequeno de um exército grande
+ficava na frente sem atirar. A baixa da semana tinha o mesmo defeito e não saía das formações. Com a
+chave, o fogo tem um só arredondamento, no fim, e saem das formações os homens contados como baixa: o
+que sobra do arredondamento de uma passa para a seguinte. Vale também para as frentes do jogador e
+para as emboscadas da resistência e da colônia. A baixa sai do exército de terra inteiro, com a
+guarnição; antes, a parte era medida sem ela e aplicada a todos, o que tirava homens a mais de quem
+ocupa. Código em `war::fight::fire_part` e `take_men`.
+
 **Reassentamento (GC7, atrás de `resettlement`, desligada).** É decisão rara do jogador, com os
 custos humanos à vista. Código em `war::resettle`; dado em `data/military/war.ron`,
 `colonial.resettle`.

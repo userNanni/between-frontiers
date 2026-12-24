@@ -770,14 +770,18 @@ pub fn forces(mil: &Military, cw: &CountryWar, cf: &CountryFronts) -> BTreeMap<u
 
 /// A week's losses on the fronts: each division ready on a front loses the front's share, and
 /// the formations of its kind lose those elements, with their equipment in proportion. The
-/// divisions elsewhere (the reserve, in transit, sent nowhere) lose nothing.
+/// divisions elsewhere (the reserve, in transit, sent nowhere) lose nothing. `exact`
+/// (`Switches::exact_front_fire`): a loss too small for a thousandth of a front is still taken.
 pub fn take_front_losses(
     mil: &Military,
     cw: &mut CountryWar,
     cf: &mut CountryFronts,
     losses: &BTreeMap<u32, (u64, u64)>,
+    exact: bool,
 ) {
     let mut cut_by_kind: BTreeMap<Kind, Fixed> = BTreeMap::new();
+    // What the rounding of a front's divisions leaves for the next of them.
+    let mut left: BTreeMap<u32, i128> = BTreeMap::new();
     for d in &mut cf.divisions {
         let Place::Front(f) = d.place else { continue };
         if d.transit > 0 {
@@ -789,7 +793,15 @@ pub fn take_front_losses(
         if men == 0 || lost == 0 {
             continue;
         }
-        let cut = d.elements * Fixed::from_ratio(lost.min(men) as i64, men as i64);
+        let cut = if exact {
+            let left = left.entry(f).or_default();
+            *left += i128::from(d.elements.raw()) * i128::from(lost.min(men));
+            let take = (*left / i128::from(men)).clamp(0, i128::from(d.elements.raw().max(0)));
+            *left -= take * i128::from(men);
+            Fixed::from_raw(take as i64)
+        } else {
+            d.elements * Fixed::from_ratio(lost.min(men) as i64, men as i64)
+        };
         d.elements -= cut;
         *cut_by_kind.entry(d.kind).or_default() += cut;
     }
@@ -807,10 +819,15 @@ pub fn take_front_losses(
         if !total.is_positive() {
             continue;
         }
-        let keep = ((total - cut) / total).clamp(Fixed::ZERO, Fixed::ONE);
-        for f in cw.formations.iter_mut().filter(|f| {
+        let of_kind = cw.formations.iter_mut().filter(|f| {
             mil.types[f.unit as usize].domain == Domain::Land && !f.colonial && Kind::of(f) == kind
-        }) {
+        });
+        if exact {
+            super::fight::take_part(of_kind, cut.raw(), total.raw());
+            continue;
+        }
+        let keep = ((total - cut) / total).clamp(Fixed::ZERO, Fixed::ONE);
+        for f in of_kind {
             f.elements *= keep;
             for e in &mut f.equipment {
                 e.1 *= keep;
