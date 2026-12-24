@@ -854,7 +854,7 @@ impl GameData {
         switched_methods(&mut buildings, technologies.as_mut(), &switches)?;
         let needs: NeedsFile = read(&data.join("economy/needs.ron"))?;
         let purchases: PurchasesFile = read(&data.join("economy/purchases.ron"))?;
-        let catalogue =
+        let mut catalogue =
             Catalogue::build(&goods, &buildings, &needs, &purchases).map_err(|e| e.to_string())?;
         let tree = technologies
             .map(|mut file| {
@@ -873,6 +873,23 @@ impl GameData {
             .transpose()
             .map_err(|e| format!("research/technologies.ron: {e}"))?;
         let map: MapFile = read(&root.join("assets/map/provinces.ron"))?;
+        let land: Option<LandFile> = optional(&scenario.join("land.ron"))?;
+        if let Some(land) = land.as_ref().filter(|_| switches.port_needs_coast) {
+            // The coast of the opening (`econ::setup`); ids grow with the order of the states.
+            let coast: std::collections::BTreeSet<&str> = land
+                .states
+                .iter()
+                .filter(|s| s.coast)
+                .map(|s| s.state.as_str())
+                .collect();
+            catalogue.inland = map
+                .states
+                .iter()
+                .filter(|s| !coast.contains(s.key.as_str()))
+                .map(|s| s.id)
+                .collect();
+            catalogue.inland.sort_unstable();
+        }
         let seas = optional::<crate::sea::SeasFile>(&root.join("assets/map/seas.ron"))?
             .map(crate::sea::SeaGraph::new)
             .transpose()
@@ -1133,7 +1150,7 @@ impl GameData {
             life_1925,
             fertility_before_fall,
             deposits: optional(&scenario.join("deposits.ron"))?,
-            land: optional(&scenario.join("land.ron"))?,
+            land,
             orchards: optional(&scenario.join("orchards.ron"))?,
             population: optional(&scenario.join("population.ron"))?,
             industry,
