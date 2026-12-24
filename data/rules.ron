@@ -129,6 +129,8 @@
     // its deposits, and then its households do not run on the banks. Off in every country in
     // 1925; the player and the AI can enact it. Off: the group is not in the catalogue.
     banking_law: false,
+    // PV1: the law that pays the jobless apart from social insurance.
+    unemployment_law_apart: false,
     // AL10 (docs/war.pt-BR.md, "Limites de armas por tipo nos tratados"): with arms_secret, a
     // secret breach kept on the territory of a partner that gives a military cooperation clause
     // grows a third of the evidence (data/military/arms.ron, secret.abroad). Off: as at home.

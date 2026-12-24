@@ -157,6 +157,13 @@ não ficava marcada como do jogador, e a pasta a mudava em janeiro. Os meses de 
 a reserva por classe nasce na primeira segunda-feira da campanha, e antes dela não há meses a fixar
 nem tela que os ofereça.
 
+E outro da sessão, `OpenFoldersDelegated`: quando alguém assume um país numa campanha que corria sem
+jogador, a sessão o grava logo depois de `ChoosePlayer` ou `SwitchCountry`, e as pastas abrem com tudo
+delegado. Sem ele, o que a IA tinha deixado nas alavancas que o valor não denuncia (parcela militar,
+tarifa por parceiro, foco da pesquisa, pesos das obras) contava como escolha do jogador. Com as pastas
+já abertas ou a chave desligada, a sessão o recusa. Um save antigo que já tinha jogador continua a
+abrir por `OpenFolders`: ali o que está fixado é do jogador.
+
 Os comandos de hoje continuam e, com a chave ligada, também marcam a alavanca como assumida. `None`
 passa a valer o mesmo que `ReturnLever`. Assim, os saves com histórico de comandos continuam lendo.
 

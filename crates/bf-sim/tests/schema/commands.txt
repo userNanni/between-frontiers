@@ -74,3 +74,4 @@
 73 TakeLever
 74 RefuseOffer
 75 OpenFolders
+76 OpenFoldersDelegated

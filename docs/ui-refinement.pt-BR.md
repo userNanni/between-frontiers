@@ -747,3 +747,9 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   pasta e abre a página dela. Rever na rodada final se o lugar é esse.
 - **A folha da árvore de pesquisa cobre os números da barra do topo.** Ela começa em y = 72 e os números do país
   ficam por baixo dela. Decidir na rodada final: a barra some enquanto a folha está aberta, ou a folha desce.
+- **Dois caminhos para Obras na aba Orçamento.** Com as pastas ligadas, a lista das pastas ("Abrir") e "Em outras
+  abas" ("Abrir Obras") levam as duas à mesma aba. Decidir na rodada final se a linha de "Em outras abas" sai.
+- **"Só a minha lista" sem selo da pasta.** Na aba Obras, a chave que impede a regra de propor obra nova não diz se
+  é da Pasta das Obras ou do jogador, ao contrário das alavancas ao lado dela.
+- **Meia folha em branco no Orçamento.** Ao rolar a coluna da direita até a lista das pastas, a da esquerda já
+  acabou e fica vazia. Decidir na rodada final se as colunas rolam juntas ou se a lista sobe.

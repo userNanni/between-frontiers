@@ -398,6 +398,10 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "OpenFolders",
         "the session logs it ahead of the player's first order, with the folders on",
     ),
+    (
+        "OpenFoldersDelegated",
+        "the session logs it after the campaign's first choice of country, with the folders on",
+    ),
 ];
 
 fn variants() -> BTreeSet<String> {

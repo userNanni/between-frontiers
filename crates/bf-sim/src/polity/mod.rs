@@ -12,7 +12,9 @@ use laplace_schelling::hash::{HashState, StateHasher};
 use laplace_schelling::schedule::ResourceId;
 use serde::{Deserialize, Serialize};
 
-use crate::politics::{EFFECTS, LawsInForce, Politics, Scope};
+use crate::politics::{
+    EFFECTS, GoalRef, LawsInForce, Politics, SOCIAL_GROUP, Scope, UNEMPLOYMENT_GROUP,
+};
 
 /// The politics state of every country.
 pub const POLITY: ResourceId = ResourceId(12);
@@ -99,6 +101,19 @@ impl HashState for LawChangeRecord {
         h.write_u16(self.to);
         self.by.hash_state(h);
     }
+}
+
+/// The unemployment law that pays what the social insurance in `laws` paid the jobless before the
+/// two were apart (PV1): 0, 30, 100 or 400 per mille.
+fn unemployment_law(p: &Politics, laws: &[Option<u16>]) -> Option<u16> {
+    let held = laws.get(p.group(SOCIAL_GROUP)?).copied().flatten()?;
+    let key = match p.laws[usize::from(held)].key.as_str() {
+        "poor_relief" => "unemployment_relief",
+        "workers_insurance" => "voluntary_funds",
+        "social_security" => "compulsory_insurance",
+        _ => "no_unemployment_pay",
+    };
+    p.law(key).map(|l| l as u16)
 }
 
 /// The politics of every country, saved and hashed.
@@ -202,6 +217,65 @@ impl PoliticsState {
 
     pub fn is_empty(&self) -> bool {
         self.laws.is_empty()
+    }
+
+    /// Fits a loaded state to the catalogue of `p`, which a switch may have given law groups
+    /// after the save was made: they are the last ones, so what the save holds keeps its place.
+    /// Each country takes the first law of a new group, but for unemployment (PV1), where it
+    /// takes the law its social insurance gave; the movements for the new laws start with no
+    /// support. False when the catalogue differs in any other way: laws and movements are held
+    /// by position, and would be read as others.
+    #[must_use]
+    pub fn fit(&mut self, p: &Politics) -> bool {
+        let Some(had) = self.laws.first().map(Vec::len) else {
+            return true;
+        };
+        let groups = p.groups.len();
+        let in_place = |laws: &Vec<Option<u16>>| {
+            laws.len() == had
+                && laws.iter().enumerate().all(|(g, l)| {
+                    l.is_none_or(|l| {
+                        p.laws
+                            .get(usize::from(l))
+                            .is_some_and(|x| usize::from(x.group) == g)
+                    })
+                })
+        };
+        if had > groups || !self.laws.iter().all(in_place) {
+            return false;
+        }
+        if had == groups {
+            return true;
+        }
+        let new_movements = p
+            .movements
+            .iter()
+            .filter(|m| {
+                matches!(m.goal, GoalRef::Law(l)
+                    if usize::from(p.laws[usize::from(l)].group) >= had)
+            })
+            .count();
+        if self
+            .movements
+            .iter()
+            .any(|m| m.len() + new_movements != p.movements.len())
+        {
+            return false;
+        }
+        for laws in &mut self.laws {
+            for group in &p.groups[had..] {
+                let law = if group.key == UNEMPLOYMENT_GROUP {
+                    unemployment_law(p, laws)
+                } else {
+                    None
+                };
+                laws.push(law.or_else(|| group.laws.first().copied().filter(|_| !group.colonial)));
+            }
+        }
+        for m in &mut self.movements {
+            m.resize(p.movements.len(), MovementState::default());
+        }
+        true
     }
 
     // ---- Read API for the interface -----------------------------------------------------

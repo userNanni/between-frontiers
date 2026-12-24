@@ -896,6 +896,7 @@ impl GameData {
                 &mut laws,
                 &mut movements,
                 switches.banking_law,
+                switches.unemployment_law_apart,
                 switches.anti_war,
             );
             Some(
