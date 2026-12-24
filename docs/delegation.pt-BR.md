@@ -1,8 +1,10 @@
 # Quem decide cada alavanca: governo, pasta ou lei
 
-Estado: desenho, **sem código**. Segue as decisões AV1 a AV5 do dono, de 2026-12-23. As referências
-de código foram lidas no `main` `12090a32`; nada foi medido ainda. Chave proposta:
-`folder_delegation`, desligada.
+Estado: desenho, **sem código**. Segue as decisões AV1 a AV5, DL1, DL2 e DT1 do dono, que valem
+desde 2026-12-23, 22h20, todas na opção recomendada. O dono pôs uma condição: depois de jogar, tudo
+isto será revisto pelo prazer de jogar (ver "Revisão de diversão"). As referências de código foram
+lidas no `main` `12090a32`, e as da pasta Moeda conferidas no `0e70646e`; nada foi medido ainda.
+Chave proposta: `folder_delegation`, desligada.
 
 ## O problema
 
@@ -68,9 +70,8 @@ troca de país e libertação de território.
 ### Atos raros: a pasta propõe, o jogador assina
 
 A IA também muda a lei de conscrição, impõe embargo, desvaloriza ou deixa o ouro por escolha e abre programa nuclear. São atos
-raros, que custam a desfazer. A proposta é que a pasta delegada **não** os faça: ela põe a proposta
-nas Agendas, com o motivo, e o jogador assina ou recusa. As alavancas reversíveis ela move sozinha.
-Isto depende da decisão DL1, abaixo.
+raros, que custam a desfazer. A pasta delegada **não** os faz sozinha (DL1): ela põe a proposta nas
+Agendas, com o motivo, e o jogador assina ou recusa. As alavancas reversíveis ela move sozinha.
 
 ## O que não é do governo, por lei (primeira versão)
 
@@ -105,9 +106,10 @@ pub struct Delegation {
   campos de `Levers` que o comando do jogador.
 - **A pasta não tem estado próprio.** "Sua" é a pasta com todas as alavancas assumidas; "delegada",
   a que não tem nenhuma. Não há como os dois registros discordarem.
-- **Versão:** 100, reservada para a fatia 1, com a TR1 na 99. Se a fatia 1 ficar pronta antes da TR1,
-  o orquestrador decide quem leva qual; o número não se grava antes disso. A migração deixa o
+- **Versão:** número de save pedido ao orquestrador na fatia que precisar (a 2). A migração deixa o
   campo vazio, e vazio ele fica fora do hash.
+- **A pasta Moeda não precisa do campo.** Nenhuma regra da IA grava os valores das alavancas dela;
+  só o comando do jogador grava. Ali, valor fixado quer dizer alavanca assumida.
 - **Campanha antiga.** Na primeira semana com a chave ligada, o que o jogador tinha fixado entra em
   `taken`, e o resto fica delegado. Com a chave desligada, a campanha continua igual.
 - **Campanha antiga em que o jogador já trocou de país.** O país de agora pode trazer valores que a
@@ -191,25 +193,40 @@ de armas velhas, a guarnição de ocupação) não são alavancas e ficam como e
 
 ## Fatias
 
-1. **Estado e comandos**, sem ninguém ler: save, migração, `player_commands`.
-2. **Moeda e "por lei"**: juros com banco autônomo.
-3. **Defesa e Fazenda**, com a parte da guerra.
-4. **Comércio, Obras e Pesquisa**.
-5. **Telas**: a faixa da pasta, o selo e o motivo. Só depois delas a chave liga no `rd1`.
+Cada fatia entrega uma pasta que se joga de ponta a ponta, com a tela. Pasta que ainda não chegou
+mantém a tela de hoje.
 
-As fatias 1 e 2 não esperam a calibração. A 3 espera o desenho dela para a base do imposto (DT1): a
-sobretaxa de janeiro do `war/rearm.rs` lê `historical_rates`. O que depende da DL1 só entra em código
-depois da resposta do dono; a fatia 1 não depende.
+| Fatia | O que muda para o jogador | `bf-sim` | Save |
+|---|---|---|---|
+| 1. **Moeda** | A aba abre com a faixa da pasta. Cada alavanca mostra quem decide, o valor, o motivo e "Assumir" ou "Devolver à pasta". Com o banco central autônomo, os juros saem da mão do governo | sim | não |
+| 2. **Comércio** e propostas | A pasta sobe e desce a tarifa contra um rival e diz por quê. Embargo e desvalorização chegam como proposta nas Agendas | sim | sim: o campo `Delegation` |
+| 3. **Defesa** | O orçamento militar, os meses de serviço e as encomendas passam a reagir à ameaça. Lei de conscrição e programa nuclear são propostas | sim, com o thread da guerra | não, se o campo da fatia 2 servir |
+| 4. **Fazenda** | Imposto, teto de déficit e compras do Estado seguem causas, sem data | sim, depois da DT1 e da fatia 3 | não |
+| 5. **Obras e Pesquisa** | A mesma faixa e os mesmos selos; o foco militar da pesquisa vem da Defesa. A Visão geral lista as seis pastas e "Regra histórica" some da última alavanca | pouco | não |
+
+**A fatia 1 em detalhe:**
+
+- **Regra:** com a chave ligada e o banco autônomo, `econ/money.rs` ignora `rate_command`. O valor
+  fica guardado e volta a valer se o banco voltar a responder ao Tesouro.
+- **Comando:** `ReturnLever`, no fim do `GameCommand`. O controle de capital hoje não tem como voltar
+  à regra. "Assumir" usa os comandos que já existem, com o valor de agora.
+- **Tela:** juros, a quem o banco responde, colocação dos títulos, defesa do câmbio e controle de
+  capital. A escolha do banco passa de três opções para duas (responde ao Tesouro, autônomo), mais
+  "Devolver à pasta". A colocação dos títulos continua do governo com o banco autônomo (DL2).
+- **O que fica como está:** até a DT1 entrar, a pasta que decide sobre o banco ainda segue a regra
+  com data (`AUTONOMY_YEAR`), e a tela diz isso. Até a fatia 2, a pasta segura a paridade como hoje e
+  não propõe desvalorizar.
 
 ## Testes
 
-O bench roda sem jogador. Por isso, ligar a chave no `rd1` não mexe em nenhuma referência, e hash
+Toda fatia que mexe em `bf-sim` entra com três hashes iguais aos do `main`: `bf-bench --game` de 10
+anos, `rd1` de 10 anos e `rd1` de 101 anos. O bench roda sem jogador. Por isso, ligar a chave no `rd1` não mexe em nenhuma referência, e hash
 igual ali não prova que a delegação funciona. As medidas que contam são o teste "jogador com tudo
 delegado anda como o mesmo país sem jogador" e o dono jogando.
 
-- Chave desligada: hashes de 10 e de 101 anos do padrão e do `rd1` iguais aos do `main`.
+- Chave desligada: os três hashes iguais aos do `main`.
 - Chave ligada e sem jogador: hash igual ao da chave desligada, porque nada muda para a IA. A fatia
-  2 é a exceção só se algum país sem jogador tiver taxa fixada, o que nenhuma regra faz hoje.
+  1 é a exceção só se algum país sem jogador tiver taxa fixada, o que nenhuma regra faz hoje.
 - Chave ligada, jogador com tudo delegado: as alavancas do país andam como as do mesmo país sem
   jogador, no mesmo mundo.
 - Assumir e devolver uma alavanca no mesmo dia não muda o mundo na semana seguinte.
@@ -219,9 +236,25 @@ delegado anda como o mesmo país sem jogador" e o dono jogando.
   ficam como assumidos, o aviso aparece uma vez e "Devolver à pasta" os solta.
 - Sair de um país e entrar em outro não deixa alavanca assumida em nenhum dos dois.
 
-## Decisões em aberto
+## Decisões tomadas
 
-| Código | Pergunta | Recomendada | Alternativa |
-|---|---|---|---|
-| DL1 | A pasta delegada faz sozinha os atos raros (lei de conscrição, embargo, deixar o ouro por escolha, programa nuclear)? | Não: propõe nas Agendas e o jogador assina | Sim, como os governos da IA |
-| DL2 | A colocação dos títulos (`SetIssuance`) sai do governo quando o banco central é autônomo? | Não: a dívida é do Tesouro; o banco autônomo só deixa de emitir para ele | Sim: a alavanca trava junto com os juros |
+| Código | Pergunta | Decisão do dono, 2026-12-23, 22h20 |
+|---|---|---|
+| DL1 | A pasta delegada faz sozinha os atos raros (lei de conscrição, embargo, desvalorizar ou deixar o ouro por escolha, programa nuclear)? | Não: propõe nas Agendas e o jogador assina |
+| DL2 | A colocação dos títulos (`SetIssuance`) sai do governo quando o banco central é autônomo? | Não: a dívida é do Tesouro; o banco autônomo só deixa de emitir para ele |
+| DT1 | O imposto de renda e a autonomia do banco central seguem data ou causa? | Causa. A regra é da calibração; a tela é da interface |
+
+## Revisão de diversão
+
+O dono aprovou com a condição de avaliar depois se o jogo fica legal. Cada fatia fechada acrescenta
+aqui o que ele precisa experimentar jogando. Nada abaixo está decidido:
+
+- Começar com tudo delegado deixa o começo da partida fácil de ler ou sem nada a fazer?
+- Perder os juros com o banco autônomo é uma troca que o jogador entende e às vezes quer, ou só um
+  controle a menos?
+- As propostas nas Agendas chegam na hora certa e em número que dá vontade de ler?
+- Uma pasta que gasta por conta própria, como a Defesa, ajuda ou tira do jogador o que ele queria
+  decidir?
+- "Manter o rumo" basta, ou cada pasta pede diretrizes com efeito visível (cortar gasto, armar, abrir
+  o comércio)?
+- Seis pastas são muitas?
