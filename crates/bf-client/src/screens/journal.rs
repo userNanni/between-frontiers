@@ -152,6 +152,8 @@ pub struct Response {
     /// The player signed the nuclear programme its defence folder proposed, at this share of GDP a
     /// year, per mille.
     pub programme: Option<u16>,
+    /// The player signed the conscription law its defence folder proposed.
+    pub law: Option<u16>,
     /// The player refused an act a folder of the government proposed.
     pub refuse_offer: Option<bf_sim::delegation::RareAct>,
     /// The proposal on the negotiation table, to weigh (`None` off the table).

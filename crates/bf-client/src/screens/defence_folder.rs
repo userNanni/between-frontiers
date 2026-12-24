@@ -52,9 +52,19 @@ fn holder(cx: &TabContext<'_>, v: &GovernmentView, f: &FolderView, lever: Lever)
             cx.drafts.military_taken.unwrap_or(f.military_taken)
         }
         Lever::ArmsOrders if f.orders_move => cx.drafts.orders_taken.unwrap_or(f.orders_taken),
+        // A volunteer army has no months to set.
+        Lever::ServiceMonths if f.service_moves && months(cx).is_some() => {
+            cx.drafts.service_taken.unwrap_or(f.service_taken)
+        }
         _ => return None,
     };
     Some(if own { Holder::Player } else { Holder::Folder })
+}
+
+/// The months of service in force; `None` without conscription or without the reserve by cohort.
+fn months(cx: &TabContext<'_>) -> Option<u16> {
+    let s = cx.snap.forces.as_deref()?.service.as_ref()?;
+    (s.law_months > 0).then_some(s.law_months)
 }
 
 /// Sets the military share, or (`None`) puts it back at the basket's.
@@ -87,6 +97,7 @@ fn act(cx: &mut TabContext<'_>, v: &GovernmentView, f: &FolderView, lever: Lever
     cx.drafts.touch(cx.snap.tick);
     match lever {
         Lever::MilitaryShare => cx.drafts.military_taken = Some(taken),
+        Lever::ServiceMonths => cx.drafts.service_taken = Some(taken),
         _ => cx.drafts.orders_taken = Some(taken),
     }
     let tag = cx.tag.to_owned();
@@ -122,6 +133,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         share(ui, cx, (v, f), p, who);
         bf_ui_kit::gap(ui, space::SM);
     }
+    service(ui, cx, (v, f));
     moves(ui, i18n, f);
     bf_ui_kit::gap(ui, space::MD);
 }
@@ -179,6 +191,30 @@ fn share(
     }
 }
 
+/// The months of service. The player sets them in the Agendas, in the forces' entry, which shows
+/// what a new length costs before it is confirmed.
+fn service(ui: &mut Ui, cx: &mut TabContext<'_>, (v, f): (&GovernmentView, &FolderView)) {
+    let lever = Lever::ServiceMonths;
+    let (Some(who), Some(now)) = (holder(cx, v, f, lever), months(cx)) else {
+        return;
+    };
+    let i18n = cx.i18n;
+    let why = i18n.tr(match who {
+        Holder::Player => "folder-service-means",
+        _ => "folder-service-why",
+    });
+    let value = months_text(i18n, i32::from(now));
+    let (name, tip) = (i18n.tr("folder-service"), i18n.tr("folder-service-tip"));
+    if let Some(a) = head(ui, i18n, lever, (&name, &value, &tip), who, &why) {
+        act(cx, v, f, lever, a);
+    }
+    bf_ui_kit::gap(ui, space::SM);
+}
+
+fn months_text(i18n: &I18n, m: i32) -> String {
+    i18n.tr_args("service-months", &[("months", Arg::Num(f64::from(m)))])
+}
+
 /// The folder's last moves, with why.
 fn moves(ui: &mut Ui, i18n: &I18n, f: &FolderView) {
     if f.defence.is_empty() {
@@ -196,6 +232,15 @@ fn moves(ui: &mut Ui, i18n: &I18n, f: &FolderView) {
                     &[when, ("from", of(from)), ("to", of(to)), why],
                 )
             }
+            DefenceChange::Service { from, to } => i18n.tr_args(
+                "folder-move-service",
+                &[
+                    when,
+                    ("from", arg(months_text(i18n, *from))),
+                    ("to", arg(months_text(i18n, *to))),
+                    why,
+                ],
+            ),
             DefenceChange::Ordered {
                 unit,
                 domain,

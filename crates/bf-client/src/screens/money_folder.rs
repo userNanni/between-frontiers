@@ -60,6 +60,7 @@ fn letter(lever: Lever) -> (char, &'static str) {
         Lever::PartnerTariffs => ('O', "partners"),
         Lever::MilitaryShare => ('M', "military"),
         Lever::ArmsOrders => ('H', "arms"),
+        Lever::ServiceMonths => ('V', "service"),
     }
 }
 

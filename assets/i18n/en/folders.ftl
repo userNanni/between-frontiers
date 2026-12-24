@@ -125,6 +125,18 @@ folder-motive-no-forces = The country has no forces and no orders.
 folder-motive-spare = The order uses { $value } of what is left of the year's military budget.
 folder-motive-rival-bomb = A hostile country tested a nuclear weapon.
 folder-motive-powers-war = The country is at war with another great power.
+folder-motive-drive = The country's military effort is at { $value } of the most a time of peace allows.
+folder-motive-war-time = The country is at war.
+folder-motive-service-law = Service goes to the length set by the conscription law in force.
 
 folder-offer-programme = Start a nuclear programme
 folder-offer-programme-means = The programme starts at { $share } of GDP a year, outside the military ceiling. On the Forces tab you change that share or end the programme.
+
+folder-service = Months of service
+folder-service-tip = How long a conscript serves. A longer service makes the army in peace larger and keeps more men out of work.
+folder-service-why = In January the folder fits the length to the country's military effort, a few months a year. With no threat it goes back to the law's.
+folder-service-means = The folder no longer changes the length. You change it in the Agendas, under "".
+folder-move-service = { $when }, months of service: from { $from } to { $to }. { $why }
+
+folder-offer-law = Change the conscription law: { $law }
+folder-offer-law-means = { $what } The law changes the next day. The Laws tab shows the groups for and against it.

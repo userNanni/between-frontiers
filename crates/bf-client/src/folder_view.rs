@@ -4,6 +4,7 @@
 
 use bf_sim::delegation::{Delegation, Lever, Motive, RareAct};
 use bf_sim::game::GameWorld;
+use bf_sim::politics::Politics;
 use bf_sim::war::{Domain, Military};
 
 /// An act a folder asks the player to sign.
@@ -12,6 +13,8 @@ pub struct OfferLine {
     pub act: RareAct,
     /// The country it falls on; `None` for what falls on none.
     pub target: Option<String>,
+    /// The law it asks for, by key.
+    pub law: Option<String>,
     pub motive: Motive,
     pub since: (i32, u8),
 }
@@ -25,6 +28,7 @@ impl OfferLine {
             RareAct::LiftEmbargo { .. } => of("lift"),
             RareAct::Devalue => "devalue".to_owned(),
             RareAct::NuclearProgramme { .. } => "programme".to_owned(),
+            RareAct::ConscriptionLaw { law } => format!("law.{law}"),
         }
     }
 }
@@ -50,6 +54,8 @@ pub enum DefenceChange {
         domain: Domain,
         elements: i32,
     },
+    /// The months of service.
+    Service { from: i32, to: i32 },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -69,6 +75,9 @@ pub struct Moves<'a> {
     /// The orders of January (`war`).
     pub orders: bool,
     pub units: Option<&'a Military>,
+    /// The months of service (`ai_mobilise`, with the reserve by cohort).
+    pub service: bool,
+    pub laws: Option<&'a Politics>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -89,6 +98,10 @@ pub struct FolderView {
     pub orders_taken: bool,
     /// The folder orders by itself in January.
     pub orders_move: bool,
+    /// The months of service are the player's.
+    pub service_taken: bool,
+    /// The folder moves them by itself in January.
+    pub service_moves: bool,
     /// What the defence folder did, the newest first.
     pub defence: Vec<DefenceMove>,
 }
@@ -117,11 +130,20 @@ pub fn read(world: &GameWorld, ci: usize, rules: Moves<'_>) -> FolderView {
                     RareAct::Embargo { target } | RareAct::LiftEmbargo { target } => {
                         Some(tag(target)?)
                     }
-                    RareAct::Devalue | RareAct::NuclearProgramme { .. } => None,
+                    RareAct::Devalue
+                    | RareAct::NuclearProgramme { .. }
+                    | RareAct::ConscriptionLaw { .. } => None,
+                };
+                let law = match o.act {
+                    RareAct::ConscriptionLaw { law } => {
+                        Some(rules.laws?.laws.get(usize::from(law))?.key.clone())
+                    }
+                    _ => None,
                 };
                 Some(OfferLine {
                     act: o.act,
                     target,
+                    law,
                     motive: o.motive,
                     since: (o.year, o.month),
                 })
@@ -146,6 +168,8 @@ pub fn read(world: &GameWorld, ci: usize, rules: Moves<'_>) -> FolderView {
         military_moves: rules.military,
         orders_taken: bf_sim::delegation::taken(world, ci, Lever::ArmsOrders),
         orders_move: rules.orders,
+        service_taken: bf_sim::delegation::taken(world, ci, Lever::ServiceMonths),
+        service_moves: rules.service,
         defence: d
             .log
             .iter()
@@ -153,6 +177,10 @@ pub fn read(world: &GameWorld, ci: usize, rules: Moves<'_>) -> FolderView {
             .filter_map(|m| {
                 let change = match m.lever {
                     Lever::MilitaryShare => DefenceChange::Share {
+                        from: m.from,
+                        to: m.to,
+                    },
+                    Lever::ServiceMonths => DefenceChange::Service {
                         from: m.from,
                         to: m.to,
                     },

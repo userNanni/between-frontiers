@@ -15,6 +15,10 @@
 //! - **The research:** at or above `research_up`, the new science goes to the cheapest open
 //!   military technology (the research focus); below it, a military focus is let go.
 //!
+//! The player's country keeps out of it. With its folders on (`Switches::folder_delegation`), its
+//! defence folder moves the months of service while the lever is the folder's, and offers the law
+//! for the player to sign; the research focus stays the player's.
+//!
 //! It reads only the levers the budget fixed: without `ai_budget` the drive is not measured and
 //! nothing moves. Nothing new is saved: the law, the months and the focus are the memory.
 //!
@@ -29,6 +33,7 @@ use serde::{Deserialize, Serialize};
 use super::budget::{AiBudgetRule, at_war, plan};
 use super::catalogue::Military;
 use super::state::PeaceRules;
+use crate::delegation::{self, Lever, Motive, RareAct};
 use crate::econ::Catalogue;
 use crate::game::GameWorld;
 use crate::politics::Politics;
@@ -123,6 +128,8 @@ pub struct MobiliseSetup {
     pub law_years: Option<LawYearsRule>,
     /// `Switches::military_focus_in_time`.
     pub focus_in_time: bool,
+    /// The player's country has its defence folder (`Switches::folder_delegation`).
+    pub folders: bool,
     pub budget: AiBudgetRule,
     /// FN21 (`Switches::revisionist_drive`): the index of the `revisionism` movement in the
     /// politics; `None` with the switch off.
@@ -182,6 +189,8 @@ pub struct Step {
     pub law: Option<u16>,
     /// The new months of service.
     pub months: Option<u16>,
+    /// The months go to those of the law, with nothing over them.
+    pub by_law: bool,
     /// The new research focus (`Some(None)`: let it go).
     pub focus: Option<Option<u16>>,
 }
@@ -322,7 +331,8 @@ pub struct AiMobilise {
 }
 
 impl AiMobilise {
-    /// The steps of every country without a player this year.
+    /// The steps of every country without a player this year, and with the folders on those of
+    /// the player's defence folder.
     pub fn steps(&self, world: &GameWorld, year: i32) -> Vec<Step> {
         let rule = &self.setup.rule;
         let player = world
@@ -336,11 +346,12 @@ impl AiMobilise {
             Some((tree, f))
         });
         (0..world.countries.len())
-            .filter(|&ci| Some(ci) != player)
+            .filter(|&ci| Some(ci) != player || self.setup.folders)
             .filter_map(|ci| {
                 let d =
                     self.setup
                         .drive(&self.mil, &self.peace, &self.cat, world, ci, self.combat)?;
+                let own = Some(ci) == player;
                 let war = at_war(world, ci);
                 let law = self.politics.as_deref().and_then(|p| {
                     let years = self.setup.law_years.map(|y| {
@@ -349,8 +360,10 @@ impl AiMobilise {
                     });
                     law_step(rule, p, world, ci, d, war, year, years)
                 });
-                let months = self.months(world, ci, d);
-                let focus = military.and_then(|(tree, field)| {
+                let months = self.months(world, ci, d).filter(|_| {
+                    delegation::ai_moves(world, self.setup.folders, ci, Lever::ServiceMonths)
+                });
+                let focus = military.filter(|_| !own).and_then(|(tree, field)| {
                     let now = world.research.focus.get(ci).copied().flatten();
                     let held = now.is_some_and(|t| {
                         tree.techs
@@ -376,7 +389,8 @@ impl AiMobilise {
                     country: ci as u16,
                     drive: d,
                     law,
-                    months,
+                    months: months.map(|(m, _)| m),
+                    by_law: months.is_some_and(|(_, by_law)| by_law),
                     focus,
                 };
                 (s.law.is_some() || s.months.is_some() || s.focus.is_some()).then_some(s)
@@ -403,8 +417,9 @@ impl AiMobilise {
         DriveYears { run }
     }
 
-    /// The new months of service of `ci` with drive `d`, with the reserve by cohort.
-    fn months(&self, world: &GameWorld, ci: usize, d: u32) -> Option<u16> {
+    /// The new months of service of `ci` with drive `d`, with the reserve by cohort, and whether
+    /// they go to the law's own.
+    fn months(&self, world: &GameWorld, ci: usize, d: u32) -> Option<(u16, bool)> {
         let rule = &self.setup.rule;
         let rr = self.peace.reserve_cohorts.as_ref()?;
         let r = world.war.reserve.of(ci as u16)?;
@@ -425,7 +440,7 @@ impl AiMobilise {
             by_law
         };
         if base == 0 {
-            return (r.service_months != 0).then_some(0);
+            return (r.service_months != 0).then_some((0, true));
         }
         let full = rule.months_full.max(base);
         let target = base + ((u32::from(full - base) * d.min(1000)) / 1000) as u16;
@@ -440,7 +455,7 @@ impl AiMobilise {
             now - (now - target).min(rule.months_step)
         };
         let next = next.clamp(rr.min_months, rr.max_months);
-        (next != r.service_months).then_some(next)
+        (next != r.service_months).then_some((next, target == base))
     }
 
     fn conscription(&self, world: &GameWorld, ci: usize) -> i32 {
@@ -471,14 +486,20 @@ impl laplace_schelling::schedule::System<GameWorld> for AiMobilise {
     }
 
     fn access(&self) -> laplace_schelling::schedule::Access {
-        laplace_schelling::schedule::Access::new()
+        let a = laplace_schelling::schedule::Access::new()
             .read(crate::econ::week::ECON)
             .read(super::state::WAR)
             .write(super::state::WAR)
             .read(crate::polity::POLITY)
             .write(crate::polity::POLITY)
             .read(crate::research_system::RESEARCH)
-            .write(crate::research_system::RESEARCH)
+            .write(crate::research_system::RESEARCH);
+        // The folders' state goes with the economy's.
+        if self.setup.folders {
+            a.write(crate::econ::week::ECON)
+        } else {
+            a
+        }
     }
 
     fn compute(
@@ -494,7 +515,7 @@ impl laplace_schelling::schedule::System<GameWorld> for AiMobilise {
 
     fn apply(
         &self,
-        _ctx: &laplace_schelling::schedule::TickCtx,
+        ctx: &laplace_schelling::schedule::TickCtx,
         changes: Self::Changes,
         world: &mut GameWorld,
     ) {
@@ -502,9 +523,20 @@ impl laplace_schelling::schedule::System<GameWorld> for AiMobilise {
         if !runs.is_empty() {
             world.drive_years = runs;
         }
+        let folder = delegation::player(world).filter(|_| self.setup.folders);
+        let mut offers = Vec::new();
         for s in steps {
-            if let Some(l) = s.law {
-                world.politics.request(s.country, l);
+            let own = folder.filter(|&ci| ci == usize::from(s.country));
+            let motive = match own {
+                Some(ci) if at_war(world, ci) => Motive::WarTime,
+                _ => Motive::Drive(s.drive.min(1000) as u16),
+            };
+            if let Some(law) = s.law {
+                if own.is_some() {
+                    offers.push((RareAct::ConscriptionLaw { law }, motive));
+                } else {
+                    world.politics.request(s.country, law);
+                }
             }
             if let Some(m) = s.months
                 && let Ok(i) = world
@@ -513,6 +545,11 @@ impl laplace_schelling::schedule::System<GameWorld> for AiMobilise {
                     .countries
                     .binary_search_by_key(&s.country, |c| c.country)
             {
+                if let Some(ci) = own {
+                    let why = if s.by_law { Motive::ServiceLaw } else { motive };
+                    let from = world.war.reserve.countries[i].service_months;
+                    delegation::service_moved(world, ci, (from, m), why, ctx.date);
+                }
                 world.war.reserve.countries[i].service_months = m;
             }
             if let Some(f) = s.focus
@@ -520,6 +557,12 @@ impl laplace_schelling::schedule::System<GameWorld> for AiMobilise {
             {
                 *x = f;
             }
+        }
+        if let Some(ci) = folder
+            && ctx.date.month == 1
+            && ctx.date.year >= self.setup.rule.first_year
+        {
+            delegation::conscription_january(world, ci, &offers, ctx.date);
         }
     }
 }

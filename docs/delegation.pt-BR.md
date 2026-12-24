@@ -161,7 +161,7 @@ mesmo que o teste de hoje.
 |---|---|---|
 | `war/budget.rs`, `plans` e `plans_at_war` | pula o jogador | feito: planejar para ele só a parte militar; compras e teto de déficit entram como dados até a fatia 4 |
 | `war/budget.rs`, janeiro da sobretaxa | pula o jogador | valer se o imposto está delegado |
-| `war/mobilise.rs`, `steps` | pula o jogador | meses e foco por `ai_moves`; a lei, conforme a DL1 |
+| `war/mobilise.rs`, `steps` | pula o jogador | feito: meses por `ai_moves`, e a lei vira proposta em janeiro; o foco segue do jogador até a pasta da Pesquisa |
 | `war/system.rs`, encomendas de janeiro | jogador só com `SetThreatOrders` | feito: `ai_moves` |
 | `war/nuclear_ai.rs`, `steps` | pula o jogador | feito: o programa vira proposta em janeiro; teste e fim do programa seguem do jogador |
 | `pressure.rs`, `moves` | pula o jogador | tarifa por `ai_moves`; embargo, conforme a DL1 |
@@ -260,8 +260,13 @@ mantém a tela de hoje.
   pelos mesmos motivos (ameaça, bomba de outro país, guerra entre grandes potências).
 - **Tela:** a faixa e a parte militar abrem a aba Forças, com as cinco últimas mudanças; a aba
   Orçamento só tem o link. O selo das encomendas fica na seção delas.
-- **Falta:** os meses de serviço, e a lei de conscrição como proposta. Esperam o `ai_mobilise` com o
-  foco no prazo.
+- **Meses de serviço:** em janeiro, com `ai_mobilise` e `reserve_cohorts`, a pasta leva o prazo ao
+  esforço militar do país (`war::mobilise`, o *drive*), no passo da IA, e sem ameaça volta ao prazo da
+  lei. O jogador muda o prazo nas Agendas, que mostram o custo antes; mudar ali assume a alavanca. País
+  com exército voluntário não tem essa alavanca.
+- **Lei de conscrição:** a lei que a IA pediria vira proposta em janeiro. Assinar é o comando de
+  sempre (`SetLaw`), com ponto de restauração antes.
+- **Foco militar da pesquisa:** segue do jogador. Entra com a pasta da Pesquisa, na fatia 5.
 
 ## Testes
 

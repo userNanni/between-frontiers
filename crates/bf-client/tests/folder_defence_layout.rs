@@ -106,7 +106,11 @@ fn the_defence_levers_are_taken_and_handed_back_and_the_moves_say_why() {
             "Devolver à pasta",
             "Assumir a pasta",
             "Devolver a pasta",
-            ["Parte militar das compras", "Encomendas de janeiro"],
+            [
+                "Parte militar das compras",
+                "Encomendas de janeiro",
+                "Meses de serviço",
+            ],
             ["parte militar das compras: de", "As potências hostis"],
             "Abrir Forças",
             "a encomenda pela ameaça",
@@ -117,7 +121,11 @@ fn the_defence_levers_are_taken_and_handed_back_and_the_moves_say_why() {
             "Hand back",
             "Take the folder",
             "Hand the folder back",
-            ["Military share of purchases", "Orders of January"],
+            [
+                "Military share of purchases",
+                "Orders of January",
+                "Months of service",
+            ],
             ["military share of purchases: from", "The hostile powers"],
             "Open Forces",
             "the orders by the threat",
@@ -147,7 +155,7 @@ fn the_defence_levers_are_taken_and_handed_back_and_the_moves_say_why() {
             }
         }
         if failures.is_empty() {
-            let [share, orders] = levers;
+            let [share, orders, _] = levers;
             click(&mut h, &format!("{take}: {orders}"));
             if !shows(&h, &format!("{back}: {orders}")) || shows(&h, &format!("{back}: {share}")) {
                 failures.push(format!("{locale}: taking the orders took something else"));
@@ -177,7 +185,7 @@ fn the_defence_levers_are_taken_and_handed_back_and_the_moves_say_why() {
 }
 
 #[test]
-fn a_nuclear_programme_is_signed_or_refused_in_the_agendas() {
+fn a_nuclear_programme_and_a_law_are_signed_or_refused_in_the_agendas() {
     let env = rules_env();
     env.set(RULES);
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
@@ -191,13 +199,25 @@ fn a_nuclear_programme_is_signed_or_refused_in_the_agendas() {
             "Assinar",
         ),
         (
+            "pt-BR",
+            "Mudar a lei de serviço militar: Serviço seletivo",
+            ["43 % do máximo", "por sorteio", "Pasta da Defesa"],
+            "Recusar",
+        ),
+        (
             "en",
             "Start a nuclear programme",
             ["A hostile country tested", "0.2", "Defence folder"],
             "Refuse",
         ),
+        (
+            "en",
+            "Change the conscription law: Selective service",
+            ["43% of the most", "by lot", "Defence folder"],
+            "Sign",
+        ),
     ] {
-        let dir = user(&format!("offer-{locale}"));
+        let dir = user(&format!("offer-{locale}-{answer}"));
         let mut h = open(&s, locale, &dir);
         key(&mut h, Key::J);
         if !shows(&h, title) {
@@ -210,12 +230,10 @@ fn a_nuclear_programme_is_signed_or_refused_in_the_agendas() {
                 failures.push(format!("{locale}: the page does not say \"{t}\""));
             }
         }
-        fits(&mut h, &format!("{locale} programme offer"), &mut failures);
+        fits(&mut h, &format!("{locale} offer {answer}"), &mut failures);
         click(&mut h, answer);
         if shows(&h, title) {
-            failures.push(format!(
-                "{locale}: answered, the programme is still offered"
-            ));
+            failures.push(format!("{locale}: answered, \"{title}\" is still offered"));
         }
         drop(h);
         let _ = std::fs::remove_dir_all(&dir);
@@ -226,7 +244,7 @@ fn a_nuclear_programme_is_signed_or_refused_in_the_agendas() {
 #[test]
 fn with_the_switch_off_the_budget_and_the_forces_are_as_they_were() {
     let env = rules_env();
-    env.set("war,crisis,forces,ai_budget,threat_orders,ai_nuclear");
+    env.set("war,crisis,forces,ai_budget,threat_orders,ai_nuclear,ai_mobilise,reserve_cohorts");
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = campaign(&data);
     let dir = user("off");
