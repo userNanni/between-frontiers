@@ -190,3 +190,22 @@ Estados Unidos estão em 0,95 nos três pares. A previsão desse item errou.
 
 Em 2010 a renda por pessoa do mundo sobe 1,56 % (t 8,2; mediana +0,33 %; Estados Unidos +6,8 %) e a dívida cai 2,8 pontos do PIB
 (t −14,7). A população muda −0,07 % (t −2,7, dentro do ruído).
+
+## 6. O imposto que subiu também desce: `taxes_come_down` (desligada)
+
+O fator sobe quando o juro aperta, e depois fica preso. A descida pede o caixa acima de 37,5 % da receita do ano, mas
+a obra pública gasta o que passa da reserva de 13 semanas (25 %), então o caixa para perto dela. Numa rodada do
+`rd1` (1925 a 1995, medido em 2026-12-24), 63 países ficam mais de 20 anos seguidos acima de 1,00, e em 62 % desses
+anos o juro, a dívida e o caixa na reserva já não pedem imposto alto.
+
+Com a chave ligada, quem está acima de 1,00 desce 0,05 por ano e para em 1,00 quando:
+
+- o juro leva menos de 4 % da receita;
+- a dívida é menor que 40 % do PIB;
+- o caixa está na reserva, com uma semana de folga (12 das 13 semanas), porque ele oscila em volta dela.
+
+As duas primeiras condições já valiam. Abaixo de 1,00 nada muda. Não há campo novo no save. O passo e a reserva são
+os que o jogo já usa, sem fonte histórica; usar a reserva como gatilho da descida, com uma semana de folga, é escolha nossa.
+
+**Ainda não foi medida.** O critério foi escrito antes da primeira rodada: quatro pares de 101 anos no `rd1` e quatro
+no `rd1` com as três chaves das colônias (`colony_port_held`, `colony_fights_on`, `colonial_war_any_day`).

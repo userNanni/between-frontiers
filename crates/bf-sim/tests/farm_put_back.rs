@@ -60,6 +60,7 @@ fn left_after_ten_years(kind: &str, method: u8, on: bool) -> i64 {
         last_plant_upkeep: false,
         farm_gap: false,
         taxes_climb_back: false,
+        taxes_come_down: false,
         hand_farms: on,
     };
     let p = w.econ.regions[0].plant_mut(kind);
