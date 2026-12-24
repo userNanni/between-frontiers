@@ -6,6 +6,8 @@
 //! the 1925 calibration stands (it is the scenario's GDP), then by the income the pops earned
 //! last week.
 
+use std::sync::Arc;
+
 use bf_sim::game::GameWorld;
 use laplace_schelling::calendar::Date;
 
@@ -41,6 +43,8 @@ pub struct LiveFigures {
     pub history: Vec<Vec<YearPoint>>,
     /// Each country's mass media (switch `media`), in the same order; empty with it off.
     pub media: Vec<Option<MediaLine>>,
+    /// The states that buy and sell most now; empty without the rules.
+    pub zones: Arc<Vec<crate::map::zones::Zone>>,
 }
 
 /// A country's mass media (`bf_sim::media`): each medium per thousand people (newspapers,
@@ -249,6 +253,7 @@ pub fn read(world: &GameWorld, date: Date) -> Option<LiveFigures> {
         countries,
         history,
         media: Vec::new(),
+        zones: Arc::default(),
     })
 }
 

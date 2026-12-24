@@ -561,6 +561,11 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 .figures
                 .as_deref()
                 .map(|f| crate::world::FigureTable::live(&world.countries, f));
+            world.live_zones = snap
+                .figures
+                .as_ref()
+                .map(|f| std::sync::Arc::clone(&f.zones))
+                .unwrap_or_default();
             state.live_figures = snap.figures.clone();
         }
         world.live_influence = snap.lens_influence.clone();

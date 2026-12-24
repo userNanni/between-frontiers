@@ -1,0 +1,156 @@
+//! Prints of the trade zones, and which states they are. `cargo test -p bf-client --release --test
+//! shots_zones -- --ignored --nocapture`; images in `target/screenshots/zones/`. `BF_YEAR` runs the
+//! simulation to that year first.
+
+#[path = "common/shots.rs"]
+mod shots;
+
+use bf_client::map::Camera;
+use laplace_schelling::calendar::Date;
+use shots::*;
+
+const THEME: &str = "zones";
+
+type App<'a> = egui_kittest::Harness<'a, bf_client::App>;
+
+fn year() -> i32 {
+    std::env::var("BF_YEAR").map_or(1925, |y| y.parse().expect("a year"))
+}
+
+fn settle(h: &mut App<'_>) {
+    for _ in 0..40 {
+        std::thread::sleep(std::time::Duration::from_millis(25));
+        h.run_steps(1);
+    }
+}
+
+/// The texel of a place on the map's Miller projection.
+fn texel(lon: f64, lat: f64) -> egui::Pos2 {
+    let per_radian = 8192.0 / std::f64::consts::TAU;
+    let y = |lat: f64| {
+        1.25 * (std::f64::consts::FRAC_PI_4 + 0.4 * lat.to_radians())
+            .tan()
+            .ln()
+    };
+    egui::pos2(
+        ((lon + 180.0).to_radians() * per_radian) as f32,
+        ((y(84.0) - y(lat)) * per_radian) as f32,
+    )
+}
+
+fn look(h: &mut App<'_>, at: egui::Pos2, zoom: f32) {
+    let view = h.state_mut().shared.map_view.as_mut().expect("the map");
+    view.camera = Some(Camera { center: at, zoom });
+    view.ground = true;
+}
+
+fn game(user: &std::path::Path, size: egui::Vec2) -> App<'static> {
+    let s = session(
+        "BEL",
+        Date::new(year(), 2, 8),
+        bf_sim::data::GameData::load(&root())
+            .expect("game data")
+            .switches,
+    );
+    let save = write_campaign(user, &s, "Zonas", "BEL");
+    let mut h = harness(user.to_owned(), "pt-BR", size);
+    open(&mut h, save);
+    settle(&mut h);
+    h
+}
+
+fn user(name: &str) -> std::path::PathBuf {
+    let user = std::env::temp_dir().join(format!("bf-zones-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&user);
+    user
+}
+
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn zones() {
+    let user = user("shots");
+    let year = year();
+    for (size, tag) in [
+        (egui::vec2(1280.0, 720.0), "1280"),
+        (egui::vec2(1920.0, 1080.0), "1920"),
+    ] {
+        // `BF_SIZE` takes one of the two, so that both can run at the same time.
+        if std::env::var("BF_SIZE").is_ok_and(|only| only != tag) {
+            continue;
+        }
+        let mut h = game(&user, size);
+        let world = h.state().shared.world.as_ref().expect("the world");
+        assert!(!world.live_zones.is_empty(), "no zone at all");
+        for z in world.live_zones.iter() {
+            let key = &world.states[z.state].def.key;
+            println!("{year} {key} {:.2} %", z.share * 100.0);
+        }
+        for (name, at, zooms) in [
+            ("495-europe", texel(6.0, 51.0), &[3.0, 6.0, 16.0][..]),
+            ("496-united-states", texel(-78.0, 40.5), &[3.0, 6.0]),
+            ("497-east-asia", texel(128.0, 34.0), &[3.0, 6.0]),
+            ("498-south-america", texel(-52.0, -26.0), &[3.0, 6.0]),
+        ] {
+            for &zoom in zooms {
+                look(&mut h, at, zoom);
+                settle(&mut h);
+                shot(&mut h, THEME, &format!("{name}-{zoom}-{tag}-{year}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// What a frame costs with the zones and without, read back as in `shots_cities`, and how long
+/// the month's reading takes: `--ignored --nocapture --exact frame_cost`.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn frame_cost() {
+    let user = user("cost");
+    let europe = texel(6.0, 51.0);
+    for size in [egui::vec2(1280.0, 720.0), egui::vec2(1920.0, 1080.0)] {
+        let mut h = game(&user, size);
+        let mut other = Default::default();
+        for zoom in [1.0, 3.0, 6.0, 16.0, 40.0] {
+            // One way and the other in turns, so that a busy machine weighs on both alike.
+            let mut times = [Vec::new(), Vec::new()];
+            for round in 0..4 {
+                for with in [1, 0] {
+                    for i in 0..12 {
+                        let step = (round * 12 + i) as f32 * 0.6 / zoom;
+                        look(&mut h, europe + egui::vec2(step, 0.0), zoom);
+                        let t = std::time::Instant::now();
+                        h.run_steps(1);
+                        h.render().expect("render");
+                        if i >= 2 {
+                            times[with].push(t.elapsed().as_secs_f64() * 1e3);
+                        }
+                    }
+                    let world = h.state_mut().shared.world.as_mut().expect("the world");
+                    assert_eq!(world.live_zones.is_empty(), with == 0);
+                    std::mem::swap(&mut world.live_zones, &mut other);
+                }
+            }
+            let mut line = format!("{} x {}, zoom {zoom}", size.x, size.y);
+            for (t, way) in times.iter_mut().zip(["without", "with zones"]) {
+                t.sort_by(f64::total_cmp);
+                line += &format!(
+                    ", {way} {:.2} ms (p90 {:.2})",
+                    t[t.len() / 2],
+                    t[t.len() * 9 / 10]
+                );
+            }
+            println!("{line}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let s = session("BEL", Date::new(year(), 2, 8), data.switches);
+    let t = std::time::Instant::now();
+    let zones = bf_client::map::zones::read(s.world(), &data.catalogue);
+    println!(
+        "read in {:.2} ms, {} zones",
+        t.elapsed().as_secs_f64() * 1e3,
+        zones.len()
+    );
+}
