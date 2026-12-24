@@ -1,8 +1,8 @@
 # Reserve by class and length of service (Forces tab and Agendas)
 reserve-title = Reserve
 reserve-trained = Trained reserve at home
-reserve-service = Service of { $months } months; a class stays { $years } years in the reserve.
-reserve-service-moving = Service of { $law } months by law, { $now } in effect now (rising 12 a year); a class stays { $years } years in the reserve.
+reserve-service = Service of { N($months, "month", "months") }; a class stays { N($years, "year", "years") } in the reserve.
+reserve-service-moving = Service of { N($law, "month", "months") } by law, { $now } in effect now (rising 12 a year); a class stays { N($years, "year", "years") } in the reserve.
 reserve-no-conscription = No conscription: the army in peace is of volunteers and the reserve takes no classes.
 reserve-mobilizable = Can be mobilized on land, in the metropole
 reserve-in-service = In service
@@ -12,13 +12,13 @@ reserve-col-year = Left in
 reserve-col-men = Men
 reserve-col-training = Training
 reserve-youngest-first = Mobilization calls the youngest classes first; each class loses training every year out of service.
-reserve-service-shortening = Service of { $law } months by law, { $now } in effect until January; a class stays { $years } years in the reserve.
+reserve-service-shortening = Service of { N($law, "month", "months") } by law, { $now } in effect until January; a class stays { N($years, "year", "years") } in the reserve.
 points-reason-service = Before changing the length of service
 service-title = Length of military service
-service-now = Service is { $months } months today.
+service-now = Service is { N($months, "month", "months") } today.
 service-ask = Change the length of service…
-service-today = Today: { $months } months
-service-months = { $months } months
+service-today = Today: { N($months, "month", "months") }
+service-months = { N($months, "month", "months") }
 service-bounds = Between { $min } and { $max } months, in steps of 6.
 service-effect-longer = The army in peace grows by about { $men } men, over { $years } { $years ->
     [one] year

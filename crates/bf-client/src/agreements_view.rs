@@ -127,6 +127,45 @@ impl AgreementLine {
     }
 }
 
+/// 3 (`shadow::peace_holds`): the countries whose AI opens no crisis against `me` for a treaty
+/// signed at the table, by index, each with the last month it holds; `None` while one is in
+/// force.
+pub fn held_pairs(
+    world: &GameWorld,
+    me: &str,
+    date: laplace_schelling::calendar::Date,
+    cooldown: u32,
+) -> Vec<(u16, Option<(i32, u8)>)> {
+    let binds = |a: &AgreementLine, tag: &str| a.held_by_peace(me).iter().any(|t| t == tag);
+    let lines = |v: &[Agreement]| -> Vec<AgreementLine> {
+        v.iter().map(|a| AgreementLine::of(a, me)).collect()
+    };
+    let (in_force, ended) = (
+        lines(&world.treaties.agreements),
+        lines(&world.treaties.ended),
+    );
+    world
+        .countries
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, c))| {
+            c.tag != me && bf_sim::shadow::peace_holds(world, date, cooldown, me, &c.tag)
+        })
+        .map(|(i, (_, c))| {
+            let until = if in_force.iter().any(|a| binds(a, &c.tag)) {
+                None
+            } else {
+                ended
+                    .iter()
+                    .filter(|a| binds(a, &c.tag))
+                    .filter_map(|a| a.peace_until(cooldown))
+                    .max()
+            };
+            (i as u16, until)
+        })
+        .collect()
+}
+
 /// One breach that touches the player's country.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BreachLine {

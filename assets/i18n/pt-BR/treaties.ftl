@@ -105,8 +105,8 @@ table-propose-to = Propor acordo { A($country) }…
 table-counter-title = Contraproposta
 table-off = A mesa de negociação está desligada nesta partida.
 table-pick-country = Selecione no mapa o país a quem propor, ou escolha pelo nome.
-table-parties = { $me } e { $other }
-table-gives = { $country } dá
+table-parties = { ART($me, caps: 1) } e { ART($other) }
+table-gives = { ART($country, caps: 1) } { V($country, "dá", "dão") }
 table-gives-side = O lado { DE($country) } dá
 table-gives-nothing = Nada por enquanto.
 table-add = Acrescentar cláusula…
@@ -149,12 +149,12 @@ table-account-empty = Nada a pesar ainda.
 table-account-unpriced = Conta para { ART($country) }: a mesa ainda não põe preço nestas cláusulas.
 table-mutual = Recíproca: os dois lados dão e recebem.
 table-mutual-line = { $clause }: recíproca, os dois lados dão e recebem.
-table-likely-accept = Resposta provável: { $country } aceita.
-table-likely-counter = Resposta provável: { $country } faz uma contraproposta, com { $count ->
+table-likely-accept = Resposta provável: { ART($country) } { V($country, "aceita", "aceitam") }.
+table-likely-counter = Resposta provável: { ART($country) } { V($country, "faz", "fazem") } uma contraproposta, com { $count ->
     [one] { $n } cláusula
    *[other] { $n } cláusulas
 }.
-table-likely-refuse = Resposta provável: { $country } recusa; pesou { $term }.
+table-likely-refuse = Resposta provável: { ART($country) } { V($country, "recusa", "recusam") }; pesou { $term }.
 table-coalition = A paz das duas coalizões
 table-coalition-hint = Cada membro aceita a sua parte pela própria conta, que soma o fim da guerra. A paz só é assinada se todo membro do seu lado sem jogador aceitar.
 table-coalition-mine = Do seu lado
@@ -162,11 +162,11 @@ table-coalition-theirs = Do outro lado
 table-coalition-member = { $country }: { $part }
 table-coalition-war-end-only = só o fim da guerra
 table-coalition-war-end = Inclui o fim da guerra: { $value }
-table-coalition-accepts = { $country } aceita a sua parte.
-table-coalition-refuses = { $country } recusa a sua parte; pesou { $term }. A paz não é assinada.
+table-coalition-accepts = { ART($country, caps: 1) } { V($country, "aceita", "aceitam") } a sua parte.
+table-coalition-refuses = { ART($country, caps: 1) } { V($country, "recusa", "recusam") } a sua parte; pesou { $term }. A paz não é assinada.
 table-term-unknown = o conjunto
 table-blocked = Uma proposta igual foi recusada em { $refused }; ela só volta à mesa em { $back }.
-table-deadline = { $country } tem { $weeks } semanas para responder; o governo responde na segunda-feira seguinte.
+table-deadline = { ART($country, caps: 1) } { V($country, "tem", "têm") } { N($weeks, "semana", "semanas") } para responder; o governo responde na segunda-feira seguinte.
 table-refusal-empty = Acrescente uma cláusula para propor.
 table-refusal-recognition = Tire as cláusulas marcadas: sem reconhecimento mútuo, só cabem reconhecimento e trocas de uma vez.
 table-refusal-limits = Ajuste os parâmetros marcados: estão fora dos limites do catálogo.
@@ -187,23 +187,23 @@ table-accept-yes = Assinar o acordo
 table-refuse-yes = Recusar a proposta
 table-answer-back = Voltar
 table-last-round = Terceira rodada: não cabe mais contraproposta.
-table-received = { $country } propõe um acordo ({ $count ->
+table-received = { ART($country, caps: 1) } { V($country, "propõe", "propõem") } um acordo ({ $count ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 })
-table-land-received-buy = { $country } quer comprar terra ({ $count ->
+table-land-received-buy = { ART($country, caps: 1) } { V($country, "quer", "querem") } comprar terra ({ $count ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 })
-table-land-received-sell = { $country } quer vender terra ({ $count ->
+table-land-received-sell = { ART($country, caps: 1) } { V($country, "quer", "querem") } vender terra ({ $count ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 })
-table-land-buys = { $country } quer comprar: { $land }
-table-land-sells = { $country } quer vender: { $land }
+table-land-buys = { ART($country, caps: 1) } { V($country, "quer", "querem") } comprar: { $land }
+table-land-sells = { ART($country, caps: 1) } { V($country, "quer", "querem") } vender: { $land }
 table-land-why-history = Um caso da história: uma oferta por esta terra foi feita de verdade nesta época.
-table-land-why-claim = Motivo: { $country } reivindica esta terra.
-table-land-why-arrears = Motivo: { $country } deve a outro governo e está em atraso.
+table-land-why-claim = Motivo: { ART($country) } { V($country, "reivindica", "reivindicam") } esta terra.
+table-land-why-arrears = Motivo: { ART($country) } { V($country, "deve a outro governo e está", "devem a outro governo e estão") } em atraso.
 table-land-price = Preço da terra
 table-land-price-rule = O preço é o que a terra produz em { $years } anos.
 table-land-offer = Pagamento oferecido
@@ -213,7 +213,7 @@ table-land-map = Ver no mapa
 table-section = Mesa de negociação
 table-outgoing = Proposta { A($country) } em { $date }: aguardando resposta.
 table-closed-signed = Acordo com { ART($country) } assinado em { $date }.
-table-closed-refused-them = { $country } recusou em { $date }; pesou { $term }.
+table-closed-refused-them = { ART($country, caps: 1) } { V($country, "recusou", "recusaram") } em { $date }; pesou { $term }.
 table-closed-refused-me = Você recusou a proposta recebida ({ $country }) em { $date }.
 table-closed-countered = Contraproposta na rodada com { ART($country) } em { $date }.
 table-closed-lapsed = A proposta com { ART($country) } venceu em { $date }.
@@ -233,17 +233,17 @@ agreements-none = Nenhum acordo em vigor.
 agreements-in-play = Acordo de { $year }
 treaty-in-play = Acordo assinado em jogo
 treaty-overlord_defence = Defesa devida ao súdito
-agreements-parties = { $a } com { ART($b) }, assinado em { $year }
-agreements-term = prazo de { $years } anos, até { $end }
+agreements-parties = { ART($a, caps: 1) } com { ART($b) }, assinado em { $year }
+agreements-term = prazo de { N($years, "ano", "anos") }, até { $end }
 agreements-term-none = sem prazo
-agreements-notice = aviso de { $years } anos para denunciar
+agreements-notice = aviso de { N($years, "ano", "anos") } para denunciar
 agreements-notice-none = sem aviso: denunciar é quebra
 agreements-clause = { $clause }: { $givers } dá { A($receivers) }
 agreements-clause-until = { $line } (até { $until })
 agreements-denounce = Denunciar…
 agreements-denounce-off = Com a mesa de negociação desligada, a denúncia não é processada nesta partida.
 agreements-denounce-sent = Denúncia enviada; a mesa a processa na segunda-feira.
-agreements-denounce-notice = Com o aviso de { $years } anos, o acordo acaba em { $year }, sem quebra: até lá, as cláusulas valem.
+agreements-denounce-notice = Com o aviso de { N($years, "ano", "anos") }, o acordo acaba em { $year }, sem quebra: até lá, as cláusulas valem.
 agreements-denounce-breach = Este acordo não tem aviso: denunciar agora é quebra de cada cláusula que o país dá ({ $clauses }). Cada parte prejudicada ganha uma causa contra o país, e a reputação sofre.
 agreements-denounce-nothing-given = o país não dá nenhuma cláusula
 agreements-denounce-breach-last = Último passo: o acordo acaba agora, como quebra. Um ponto de restauração é gravado antes.
@@ -254,9 +254,9 @@ agreements-keep = Manter o acordo
 agreements-breaches = Quebras
 agreements-breaches-none = Nenhuma quebra que toque o país.
 agreements-breaches-only-exits = Nenhuma além das saídas ditas em Encerrados.
-agreements-breach = { $date }: { $by } quebrou { $clause } ({ $treaty }), contra { ART($harmed) }; { $cause }; valor: { $value }.
+agreements-breach = { $date }: { ART($by) } { V($by, "quebrou", "quebraram") } { $clause } ({ $treaty }), contra { ART($harmed) }; { $cause }; valor: { $value }.
 agreements-cause-held = O país tem uma causa contra { ART($country) } (valor: { $value }).
-agreements-cause-faced = { $country } tem uma causa contra o país (valor: { $value }).
+agreements-cause-faced = { ART($country, caps: 1) } { V($country, "tem", "têm") } uma causa contra o país (valor: { $value }).
 agreements-reputation = Reputação
 agreements-reputation-off = A reputação está desligada nesta partida: as quebras ficam no registro, mas não pesam nas promessas.
 agreements-reputation-basis = O que as promessas quebradas de cada país pesam, em dinheiro e em parte do PIB dele: a geral, e a de segurança (defesa, aliança, neutralidade, não agressão). Uma promessa vale menos na proporção dela; perde um décimo por ano.
@@ -267,7 +267,7 @@ agreements-reputation-value = { $money } ({ $share } do PIB)
 agreements-us = { $country } (nós)
 agreements-ended = Encerrados
 agreements-ended-line = { $name }: { $parties }, de { $signed } a { $ended }.
-agreements-left = Rompido em { $date }: { $by } saiu sem aviso, contra { ART($harmed) }; quebra de { $value }.
+agreements-left = Rompido em { $date }: { ART($by) } { V($by, "saiu", "saíram") } sem aviso, contra { ART($harmed) }; quebra de { $value }.
 agreements-left-clauses = Cláusulas quebradas: { $clauses }.
 agreements-peace-holds = A paz segura o par contra as crises da IA ({ $countries }): nenhuma contra nós enquanto este acordo vale, nem por { $months ->
     [1] 1 mês
@@ -292,4 +292,4 @@ agreements-value-unmeasured = ainda não medido
 agreements-exits = Pactos rompidos entre outros países
 agreements-exits-basis = A IA deixa o pacto de segurança cuja defesa não honraria. Sem aviso no tratado, ela o quebra, e a quebra pesa na sua reputação de segurança.
 agreements-exits-none = Nenhum entre outros países.
-agreements-exit = { $date }: { $by } deixou { $treaty }, com { ART($partners) }; quebra de { $value }.
+agreements-exit = { $date }: { ART($by) } { V($by, "deixou", "deixaram") } { $treaty }, com { ART($partners) }; quebra de { $value }.

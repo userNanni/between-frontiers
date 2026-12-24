@@ -79,6 +79,17 @@ saves-new-seed-hint = Para repetir a história, use a mesma semente e tome as me
 saves-new-create = Criar e escolher país
 saves-new-name-taken = Já existe uma campanha com esse nome.
 saves-new-name-empty = Dê um nome à campanha.
+saves-new-rule-on = As entradas históricas, a pressão da história, o casus belli, as agendas e os personagens entram juntos. O século tende a seguir a história e desvia com o que muda na partida.
+saves-new-rule-off = A história segue as causas simuladas, sem promessa de resultado histórico.
+saves-new-rule-choice-on = Pressão histórica
+saves-new-rule-choice-off = Sem pressão histórica
+saves-new-rule-fixed = Vale para a campanha inteira e não muda depois.
+saves-rule-files = regra dos arquivos do jogo
+saves-new-rules-shared = As demais regras vêm dos arquivos do jogo e valem para todas as campanhas.
+saves-new-rules-advanced = { $n ->
+    [1] Avançado: 1 regra ligada
+   *[other] Avançado: { $n } regras ligadas
+}
 saves-error-io = Não foi possível gravar a campanha: { $error }
 
 ## Escolha do país
@@ -236,7 +247,7 @@ hud-colonies = Colônias
 hud-total = Total
 hud-includes-colonies = Inclui as colônias.
 country-colonies = Colônias
-country-colonies-value = { $population } · { $states } estados
+country-colonies-value = { $population } · { N($states, "estado", "estados") }
 settings-map-relief = Relevo do terreno no mapa
 settings-map-ground = Terreno e lavouras no mapa visto de perto
 saves-error-load = Não foi possível abrir a campanha: { $error }
@@ -357,8 +368,8 @@ laws-by-led = pelo movimento { $movement }, liderado por { $name }
 laws-balance-none = Nenhum grupo com força apoia esta troca. Mesmo assim, a proposta é promulgada no dia seguinte.
 laws-balance-minority = Os grupos contrários têm mais força política. Mesmo assim, a lei é promulgada no dia seguinte à proposta.
 laws-balance-majority = A maior parte da força apoia esta troca.
-laws-effects-inert = Os efeitos das leis ainda não agem na economia: a troca muda a lei em vigor e a posição dos grupos, não os números do país.
-laws-migration-in-budget = A migração interna que a simulação usa hoje se ajusta na lei de migração, na aba Orçamento.
+laws-effects-inert = A lei nova age na economia assim que entra em vigor. Alguns efeitos, como aposentadoria, salário mínimo e jornada de trabalho, por enquanto só contam para a posição dos grupos.
+laws-migration-in-budget = A migração interna também se ajusta na aba Orçamento; as duas regras valem juntas.
 
 cmd-system-pick-find = Procurar país pelo nome
     .short = Procurar país

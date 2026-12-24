@@ -6,7 +6,7 @@
 use bf_i18n::{Arg, I18n};
 use bf_ui_kit::theme::{sans, sans_semibold};
 use bf_ui_kit::tokens::{color, radius, size, space};
-use bf_ui_kit::{Button, ButtonSize};
+use bf_ui_kit::{Button, ButtonSize, figure};
 use egui::{Align2, Rect, Sense, Ui, vec2};
 
 use crate::goods_view::{GoodRow, GoodsView};
@@ -142,7 +142,7 @@ pub fn show(ui: &mut Ui, i18n: &I18n, v: &GoodsView, st: &mut GoodsUi) -> Option
     }
 
     let width = ui.available_width() - SCROLL_GUTTER;
-    let col = ((width - NAME_MIN) / COLUMNS.len() as f32).clamp(70.0, COL);
+    let col = ((width - NAME_MIN) / COLUMNS.len() as f32).clamp(92.0, COL);
     let name_w = width - col * COLUMNS.len() as f32;
     let x_of = |rect: Rect, c: usize| rect.left() + name_w + col * (c as f32 + 1.0);
 
@@ -268,7 +268,7 @@ pub fn show(ui: &mut Ui, i18n: &I18n, v: &GoodsView, st: &mut GoodsUi) -> Option
                         egui::pos2(x_of(r, c), r.center().y),
                         Align2::RIGHT_CENTER,
                         text,
-                        sans(size::SMALL),
+                        figure(ui, sans(size::SMALL)),
                         tone,
                     );
                 }

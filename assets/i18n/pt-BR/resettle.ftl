@@ -7,7 +7,7 @@ resettle-open-ordered = Reassentar a população: guerra com { ART($country) } (
 })…
 resettle-title = Reassentamento da população: guerra com { ART($country) }
 resettle-basis = A metrópole leva a população rural de um estado que controla para aldeias vigiadas, como o plano Briggs na Malásia e o reagrupamento na Argélia. O preço são mortes por fome e doença nos campos, dinheiro do tesouro e mais mobilização do movimento no resto da unidade.
-resettle-rule = Move { $share } dos camponeses e assalariados rurais em { $weeks } semanas · Recruta entre os movidos: -{ $cut } · Mortes entre os movidos: { $deaths } por ano
+resettle-rule = Move { $share } dos camponeses e assalariados rurais em { N($weeks, "semana", "semanas") } · Recruta entre os movidos: -{ $cut } · Mortes entre os movidos: { $deaths } por ano
 resettle-moved-now = Movidos hoje
 resettle-moved-now-value = { $share } da população da unidade ({ $people } pessoas)
 resettle-candidates = Estados que podem ser reassentados
@@ -21,7 +21,7 @@ resettle-col-rise = Alta da mobilização
 resettle-col-order = Ordem
 resettle-rise = +{ $value } p.p.
 resettle-order = Reassentar…
-resettle-confirm-explain = Reassentar { $state }: { $people } pessoas levadas em { $weeks } semanas; { $deaths } delas morrem por ano nos campos; { $cost } do tesouro; a mobilização do movimento sobe { $rise } p.p. no resto da unidade. A ordem não se desfaz.
+resettle-confirm-explain = Reassentar { $state }: { $people } pessoas levadas em { N($weeks, "semana", "semanas") }; { $deaths } delas morrem por ano nos campos; { $cost } do tesouro; a mobilização do movimento sobe { $rise } p.p. no resto da unidade. A ordem não se desfaz.
 resettle-confirm = Confirmar o reassentamento
 resettle-orders = Ordens em curso
 resettle-col-target = Meta
