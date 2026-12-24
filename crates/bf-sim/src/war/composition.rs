@@ -391,7 +391,8 @@ pub fn convert_week(
 
 /// Moves `n` elements of type `src` (at home, not called up) to type `ty` of `generation`: the
 /// men keep their training; the equipment the new type uses goes with them, the rest to the
-/// depot.
+/// depot. What arrives is what left: each formation's share is rounded on its own, so their sum
+/// may be a few thousandths off `n`.
 fn convert(mil: &Military, c: &mut CountryWar, src: u16, (ty, generation): (u16, u8), n: Fixed) {
     let home = |f: &super::state::Formation| f.unit == src && !f.called_up && !f.colonial;
     let total: Fixed = c
@@ -410,7 +411,7 @@ fn convert(mil: &Military, c: &mut CountryWar, src: u16, (ty, generation): (u16,
         .iter()
         .map(|(g, _)| *g)
         .collect();
-    let (mut training, mut carried) = (Fixed::ZERO, Vec::new());
+    let (mut moved, mut training, mut carried) = (Fixed::ZERO, Fixed::ZERO, Vec::new());
     for f in c.formations.iter_mut().filter(|f| home(f)) {
         let share = n.mul_div(f.elements, total);
         let part = if f.elements.is_positive() {
@@ -418,6 +419,7 @@ fn convert(mil: &Military, c: &mut CountryWar, src: u16, (ty, generation): (u16,
         } else {
             Fixed::ZERO
         };
+        moved += share;
         training += f.training * share;
         for e in &mut f.equipment {
             let q = e.1 * part;
@@ -426,7 +428,10 @@ fn convert(mil: &Military, c: &mut CountryWar, src: u16, (ty, generation): (u16,
         }
         f.elements -= share;
     }
-    let training = training / n;
+    if !moved.is_positive() {
+        return;
+    }
+    let training = training / moved;
     let mut keep = Vec::new();
     for (g, q) in carried {
         if uses.contains(&g) {
@@ -437,7 +442,7 @@ fn convert(mil: &Military, c: &mut CountryWar, src: u16, (ty, generation): (u16,
     }
     c.formations
         .retain(|f| f.elements.is_positive() || f.called_up);
-    super::system::join_formation(c, (ty, generation, false, false), n, training, keep);
+    super::system::join_formation(c, (ty, generation, false, false), moved, training, keep);
 }
 
 impl HashState for CompositionState {
@@ -476,11 +481,10 @@ mod tests {
     use super::super::state::Formation;
     use super::*;
 
-    /// A conversion from two formations rounds each one's share, and the average of two full
-    /// trainings comes out a thousandth above one. The week's training takes it back to one, with
-    /// the standard of GV3 (`training_by_class`) below one and without it.
+    /// Each formation's share is rounded on its own. The men who arrive are the men who left, and
+    /// two full trainings average to a full one.
     #[test]
-    fn a_conversion_never_leaves_training_above_complete() {
+    fn a_conversion_keeps_the_men_and_their_training() {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         let d = crate::data::GameData::load(&root).unwrap_or_else(|e| panic!("{e}"));
         let mil = &d.war.as_ref().unwrap().military;
@@ -498,19 +502,53 @@ mod tests {
             training: Fixed::ONE,
             raised,
         };
-        for standard in [Fixed::ONE, Fixed::from_ratio(1, 2)] {
+        for thousandths in [1, 2, 1001, 1003] {
             let mut c = CountryWar {
                 formations: vec![full(false), full(true)],
                 ..Default::default()
             };
-            convert(mil, &mut c, src, (ty, 0), Fixed::from_ratio(1001, 1000));
-            let converted = |c: &CountryWar| {
-                let mut of = c.formations.iter().filter(|f| f.unit == ty);
-                of.next().unwrap().training
+            convert(
+                mil,
+                &mut c,
+                src,
+                (ty, 0),
+                Fixed::from_ratio(thousandths, 1000),
+            );
+            let men: Fixed = c.formations.iter().map(|f| f.elements).sum();
+            assert_eq!(men, Fixed::from_int(20), "{thousandths}");
+            for f in c.formations.iter().filter(|f| f.unit == ty) {
+                assert_eq!(f.training, Fixed::ONE, "{thousandths}");
+            }
+        }
+    }
+
+    /// A save from before the rounding was fixed may hold a training a thousandth above complete:
+    /// the week's training takes it back to one, whatever the standard (GV3, `training_by_class`).
+    #[test]
+    fn training_above_complete_comes_back_to_one() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let d = crate::data::GameData::load(&root).unwrap_or_else(|e| panic!("{e}"));
+        let mil = &d.war.as_ref().unwrap().military;
+        for standard in [Fixed::ONE, Fixed::from_ratio(1, 2)] {
+            let mut c = CountryWar {
+                formations: vec![Formation {
+                    unit: 0,
+                    generation: 0,
+                    elements: Fixed::from_int(10),
+                    colonial: false,
+                    called_up: false,
+                    equipment: Vec::new(),
+                    training: Fixed::from_ratio(1001, 1000),
+                    raised: false,
+                }],
+                ..Default::default()
             };
-            assert_eq!(converted(&c), Fixed::from_ratio(1001, 1000), "the rounding");
             super::super::system::train(mil, &mut c, standard);
-            assert_eq!(converted(&c), Fixed::ONE, "standard {standard:?}");
+            assert_eq!(
+                c.formations[0].training,
+                Fixed::ONE,
+                "standard {standard:?}"
+            );
         }
     }
 }
