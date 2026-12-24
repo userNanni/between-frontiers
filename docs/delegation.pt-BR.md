@@ -87,7 +87,7 @@ moeda própria ou fora em dólar. Por isso continua com o governo mesmo com o ba
 
 ## Estado e save
 
-Um campo no fim do `GameWorld` (save 101; as variantes da Defesa, save 104), `delegation::Delegation`:
+Um campo no fim do `GameWorld` (save 101; as variantes da Defesa, saves 104 e 105), `delegation::Delegation`:
 
 ```rust
 pub struct Delegation {
