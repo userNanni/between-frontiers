@@ -26,7 +26,8 @@ O resultado fica em `target/history/`:
 A rodada é de 101 anos para fechar o ano de 2025 inteiro. O placar sozinho roda em segundos; os
 gráficos pedem o matplotlib, e o `run.sh` cria um ambiente virtual em `target/history/.venv` se ele
 não estiver instalado. Os dados de referência já estão no repositório; para baixá-los de novo,
-`python3 tools/history/fetch.py`.
+`python3 tools/history/fetch.py`. A série de expectativa de vida fica de fora e mantém os valores do
+repositório, porque a licença mudou (`data/history/SOURCES.md`).
 
 ### O que o bench grava
 

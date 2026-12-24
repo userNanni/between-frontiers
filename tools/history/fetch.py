@@ -1,9 +1,10 @@
 """Downloads the historical reference series and writes them, trimmed to 1900-2025 and to
 modern-border countries, to data/history/. The raw files stay in data/raw/history/ (gitignored).
 
-Run from the repository root: python3 tools/history/fetch.py [--offline] [--only NAME]
+Run from the repository root: python3 tools/history/fetch.py [--offline] [--only NAME] [--with NAME]
 `--offline` rebuilds data/history/ from the raw files already downloaded; `--only fdi` (or `rd`)
 downloads and rebuilds only that file (the names are the build_* steps in `main`).
+`--with life_expectancy` also downloads that series, which is otherwise left alone (`ON_REQUEST`).
 
 Every source, its licence and its attribution are listed in data/history/SOURCES.md; this script
 is the only way numbers enter data/history/.
@@ -45,6 +46,12 @@ OWID_CHARTS = {
     "deaths": "crude-death-rate",
     "life_expectancy": "life-expectancy",
     "fertility": "children-per-woman-un",
+}
+# Charts downloaded only when `--with` names them, and why. `build_vital` keeps the values already in
+# data/history/ for a series that was not asked for.
+ON_REQUEST = {
+    "life_expectancy": "part of it (Clio Infra) is CC BY-SA 4.0 since 2026-12-13, and a new copy needs"
+    ' a decision of the project owner; see "Life expectancy: do not download again" in data/history/SOURCES.md',
 }
 # Physical production: output file -> (chart, query, column, unit). Chart views of OWID.
 PRODUCTION = {
@@ -104,12 +111,15 @@ def download_wdi(indicators):
         fetch(WDI_URL.format(ind), os.path.join(RAW, f"wdi_{ind}.json"))
 
 
-def download():
+def download(requested=()):
     os.makedirs(RAW, exist_ok=True)
     for name, (url, file) in DOWNLOADS.items():
         print("download", name)
         fetch(url, os.path.join(RAW, file))
     for name, slug in OWID_CHARTS.items():
+        if name in ON_REQUEST and name not in requested:
+            print(f"skip {slug}: {ON_REQUEST[name]}. To download it: --with {name}")
+            continue
         print("download", slug)
         fetch(OWID.format(slug), os.path.join(RAW, slug + ".csv"))
         fetch(OWID_META.format(slug), os.path.join(RAW, slug + ".metadata.json"))
@@ -198,14 +208,22 @@ def build_maddison():
     )
 
 
-def build_vital():
-    """Births and deaths per thousand (UN WPP, 1950-) and life expectancy at birth (long run)."""
+def build_vital(requested=()):
+    """Births and deaths per thousand (UN WPP, 1950-) and life expectancy at birth (long run). The
+    life expectancy comes from the raw file only when it was asked for; if not, the values already in
+    vital.csv stay."""
     columns = {
         "births": ("crude-birth-rate", "birth_rate__sex_all__age_all__variant_estimates"),
         "deaths": ("crude-death-rate", "death_rate__sex_all__age_all__variant_estimates"),
         "life_expectancy": ("life-expectancy", "life_expectancy_0"),
     }
     rows = {}
+    if "life_expectancy" not in requested:
+        del columns["life_expectancy"]
+        with open(os.path.join(OUT, "vital.csv"), newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(line for line in f if not line.startswith("#")):
+                if r["life_expectancy"]:
+                    rows.setdefault((r["iso3"], int(r["year"])), {})["life_expectancy"] = float(r["life_expectancy"])
     for k, (slug, column) in columns.items():
         for code, year, r in owid_rows(slug):
             if r.get(column):
@@ -435,6 +453,9 @@ def build_military():
 
 
 def main():
+    requested = [sys.argv[i + 1] for i, a in enumerate(sys.argv[:-1]) if a == "--with"]
+    if sys.argv[-1] == "--with" or any(name not in ON_REQUEST for name in requested):
+        sys.exit(f"--with: expected one of: {', '.join(ON_REQUEST)}")
     if "--only" in sys.argv:
         only = sys.argv[sys.argv.index("--only") + 1]
         if only not in ONLY:
@@ -446,7 +467,7 @@ def main():
         {"fdi": build_fdi, "rd": build_rd, "military": build_military}[only]()
         return
     if "--offline" not in sys.argv:
-        download()
+        download(requested)
     os.makedirs(OUT, exist_ok=True)
     build_population()
     build_maddison()
@@ -462,7 +483,7 @@ def main():
         "literacy.csv",
         "Adult literacy rate, Our World in Data (UNESCO, van Zanden et al., World Bank). See SOURCES.md.",
     )
-    build_vital()
+    build_vital(requested)
     build_fertility()
     build_immigration()
     build_production()
