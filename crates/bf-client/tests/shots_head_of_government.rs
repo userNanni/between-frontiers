@@ -44,6 +44,17 @@ fn head_of_government() {
                 wait(&mut h);
                 h.query_all(row()).next().expect("the row").hover();
                 wait(&mut h);
+            } else {
+                // The rows around where the head would be, in the small panel too.
+                let below = if locale == "en" {
+                    "Colonies"
+                } else {
+                    "Colônias"
+                };
+                let row = egui_kittest::kittest::by().label_contains(below);
+                let n = h.query_all(row).last().expect("the row below");
+                n.scroll_to_me();
+                wait(&mut h);
             }
             shot(&mut h, "head", &format!("{number}-head-{tag}-{name}"));
         }
