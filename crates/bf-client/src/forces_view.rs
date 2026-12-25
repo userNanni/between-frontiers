@@ -198,7 +198,7 @@ fn reservist_year(
     orders: Option<&crate::orders_view::OrdersView>,
     pay: Option<&ConscriptReading>,
 ) -> Option<f64> {
-    let types = &orders?.types;
+    let types = &orders?.orderable;
     let o = types
         .iter()
         .find(|o| o.unit == "infantry" && !o.no_maker && o.men > 0)?;

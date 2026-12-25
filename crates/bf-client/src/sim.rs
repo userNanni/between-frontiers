@@ -408,7 +408,7 @@ fn forces_of(
             // Only a war weighed by the commitment (G8) tires more with more men called up.
             if let Some(l) = v.levels.as_mut() {
                 let conduct = r.fight.as_ref().and_then(|x| x.conduct.as_deref());
-                l.colonial &= conduct.is_some_and(|c| c.support.duration_by_commitment);
+                l.colonial &= conduct.is_some_and(|c| c.rules.support.duration_by_commitment);
             }
             // AL1–AL3: the treaty caps by type on what may be ordered.
             if let (Some(o), Some(ci)) = (
