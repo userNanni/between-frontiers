@@ -771,6 +771,27 @@ quarteirões de fora que vira fábrica segue a mão de obra da indústria sobre 
 cidades do estado. O cais aparece quando o estado tem porto e a cidade encosta na água. Prédios de
 apartamentos entram em 1950 e torres em 1985.
 
+**Navios.** Cargueiros e transatlânticos ficam ancorados diante das cidades à beira-mar. A geometria é
+própria, feita em `ship.rs`. Têm navio as cidades com `sea: true` em `cities.ron`: as que ficam a até 3,5 texels do mar de
+`assets/map/seas.png`, que não tem lagos (`SHORE`, em `tools/cities/cities.py`). São 295. Três passam na
+distância, mas ficam rio acima, entre lagunas ou em canais, e saem à mão: Chester, Matsue e Leeuwarden.
+Porto de rio longe da costa, como o de Londres, ainda não tem navio.
+
+A quantidade vem da simulação, uma vez por mês: os estados com cidade à beira-mar entram em ordem do que
+comerciam (`zones::traded`, em "Zonas comerciais").
+
+| Posição do estado | Navios |
+| --- | --- |
+| 1 a 20 | 2 cargueiros e 1 transatlântico |
+| 21 a 70 | 2 cargueiros |
+| 71 a 170 | 1 cargueiro |
+| daí em diante | nenhum |
+
+Os cortes (`FLEETS`, em `cities.rs`) são de posição, não de valor, e ainda são provisórios: falta
+conferi-los com os números de janeiro de 1925. Quem já tem o navio só o perde 10 % de posições depois do corte, para ele não sumir e
+voltar a cada mês. O navio ocupa a água livre mais próxima do centro, nunca terra, e não muda de lugar
+quando chega outro. Sem espaço livre por perto, a cidade fica sem ele.
+
 **Como desenha.** `city.rs` monta a forma por regra, sempre igual para a mesma cidade; `cities.rs`
 monta no máximo duas por quadro, quando entram na tela, e desenha todas numa textura própria, com
 profundidade e sombra, só quando a câmera ou uma cidade muda. As casas são muito maiores que na vida

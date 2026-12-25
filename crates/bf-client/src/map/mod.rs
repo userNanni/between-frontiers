@@ -10,6 +10,7 @@ pub mod ground;
 pub mod landmark;
 pub mod lens;
 pub mod sea;
+pub mod ship;
 pub mod table;
 pub mod vector;
 pub mod zones;

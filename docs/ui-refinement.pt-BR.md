@@ -710,6 +710,11 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
 - **A lavoura à beira do rio talvez custe de 1 a 3 ms por quadro no Nilo,** com a câmera parada e bem
   perto. A diferença apareceu nas medidas do #800, mas a máquina estava ocupada. Medir de novo com a
   máquina livre antes de mexer.
+- **Nenhuma cidade mostra guindastes em 1925.** O cais e os guindastes aparecem quando o estado tem um
+  porto em funcionamento, e na abertura os portos estão no nível zero. É um achado de dado visto na tela,
+  não um erro do desenho; a causa está sendo estudada na simulação.
+- **Porto de rio sem navio.** Londres, Hamburgo, Roterdã, Antuérpia, Amsterdã e Xangai ficam longe do mar
+  no mapa. Falta um cargueiro pequeno atracado no rio.
 
 ## Anotados antes
 
