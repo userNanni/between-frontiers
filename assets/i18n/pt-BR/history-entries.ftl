@@ -148,3 +148,17 @@ history-milestone-military_training = Treinamento militar obrigatório
 history-milestone-health_insurance = Seguro-saúde
 history-milestone-tariff_autonomy = Autonomia tarifária
 history-milestone-factory_law = Lei das fábricas
+
+# A agenda e a pressão popular no painel do país e no rascunho de exigência. $weight: "+20 %".
+history-on-title = Agenda histórica
+history-on-off = Não vale agora.
+history-on-you = Contra você: { $weight }
+history-on-targets = Alvos: { $targets } ({ $weight })
+history-on-push = O povo cobra guerra contra { ART($against) }: { $weight }
+history-on-push-you = O povo deste país cobra guerra contra você: { $weight }
+history-on-against = Contra este país
+history-on-against-you = O que corre contra você
+history-on-agenda = { $country }, { $name }: { $weight }
+history-on-pushed = { $country }, pressão popular por guerra: { $weight }
+history-on-weight = A porcentagem entra na conta da IA ao exigir do alvo ou entrar em guerra contra ele.
+history-on-open = Ver nas Agendas

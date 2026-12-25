@@ -1115,6 +1115,7 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
 
     // Country panel for the clicked country, or the clicked state's panel.
     let mut go_up = false;
+    let mut open_history = false;
     let mut close_state: Option<(u32, u16, u16)> = None;
     if let (Some(country), Some(side)) = (
         state.selected.or(player.filter(|_| state.edit.on)),
@@ -1163,6 +1164,12 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                     };
                     if !state_shown {
                         country_panel::show(shared, ui, country);
+                        // Its historical agenda, the wars its people demand and what others
+                        // have against it.
+                        if let (Some(h), Some(world)) = (&snap.history, &shared.world) {
+                            let tag = world.countries[country].tag();
+                            open_history |= super::history::on_country(ui, &shared.i18n, h, tag);
+                        }
                         // Its power, role and threat, and its hostility with the player
                         // (switch `relations`).
                         if let (Some(view), Some(world)) = (&snap.relations, &shared.world) {
@@ -1186,6 +1193,9 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
 
     if go_up {
         state.selected_state = None;
+    }
+    if open_history {
+        open_track(state);
     }
     // Closing the state's levels of a factory cannot be undone: a point to go back to first.
     if let (Some((region, kind, levels)), Some(tag)) = (close_state, snap.player.clone()) {
@@ -2609,6 +2619,15 @@ pub fn lens_popup(
     })
 }
 
+/// Opens the Agendas on the historical track.
+fn open_track(state: &mut State) {
+    state.pick = None;
+    state.journal = Some(super::journal::Window {
+        to_history: true,
+        ..Default::default()
+    });
+}
+
 /// The overview panel in `r`, and what its clicks open.
 fn overview(
     state: &mut State,
@@ -2659,6 +2678,9 @@ fn overview(
     }
     if res.open_war && state.war.is_none() {
         toggle_war(state);
+    }
+    if res.open_history {
+        open_track(state);
     }
     if res.ask_mobilize {
         // IU3: the forces' agenda with the mobilization asked; the click there confirms it.

@@ -150,6 +150,33 @@ pub struct SourceLine {
     pub movements: Vec<String>,
     /// The war milestones not reached yet (`history-milestone-<key>`) and their targets.
     pub wars: Vec<(String, String)>,
+    /// The day the entry opened in the run.
+    pub opened: Option<Day>,
+}
+
+/// Months an [`Alert`] stays on screen.
+pub const ALERT_MONTHS: i32 = 12;
+/// How much a popular pressure grows, per mille, before it is told of again.
+const GROWTH: i64 = 100;
+
+/// What another country came to have against the player's, told once in the overview.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Alert {
+    pub by: String,
+    pub what: AlertKind,
+    /// What it adds now to the AI's value of a war against the player, a fraction.
+    pub share: f64,
+    pub since: (i32, u8),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum AlertKind {
+    /// Its agenda, by name, came to hold (H6).
+    Agenda(Text),
+    /// Its people came to demand the war (H5).
+    Push,
+    /// The demand grew since it was last told of.
+    PushGrew,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -175,6 +202,110 @@ pub struct HistoryView {
     /// H8: the starting rule `historical_pressure` and the switches of H2 to H7 it puts on,
     /// each with whether it is on; filled by the caller from the rules.
     pub rule: StartingRule,
+    /// What came to stand against the player's country in the last [`ALERT_MONTHS`]; filled by
+    /// [`HistoryView::follow`].
+    pub alerts: Vec<Alert>,
+    /// Each country whose people demand war on the player's, and the pressure last told of.
+    pub told: Vec<(String, f64)>,
+}
+
+impl HistoryView {
+    /// The agendas that hold now and push `by` against `tag` (one that holds back is no threat).
+    pub fn agendas_against<'a>(&'a self, tag: &'a str) -> impl Iterator<Item = &'a AgendaLine> {
+        self.agendas
+            .iter()
+            .filter(move |a| a.presses() && a.tag != tag && a.against.iter().any(|t| t == tag))
+    }
+
+    /// The popular pressures for war against `tag`.
+    pub fn pushes_against<'a>(&'a self, tag: &'a str) -> impl Iterator<Item = &'a WarPush> {
+        self.war_push
+            .iter()
+            .filter(move |p| p.against == tag && p.share > 0.0)
+    }
+
+    /// Fills `alerts` from the reading of an earlier month, `last`. Without one (a campaign just
+    /// opened) what already stands is no news, but for a pressure whose entry opened in the last
+    /// [`ALERT_MONTHS`]: the save keeps that day, and keeps none for an agenda.
+    pub fn follow(&mut self, last: Option<&HistoryView>) {
+        let last = last.filter(|l| l.tag == self.tag && l.month < self.month);
+        let recent = |m: (i32, u8)| months(m, self.month) < ALERT_MONTHS;
+        let kept = |by: &str, same: &dyn Fn(&AlertKind) -> bool| {
+            last.and_then(|l| {
+                l.alerts
+                    .iter()
+                    .find(|a| a.by == by && same(&a.what) && recent(a.since))
+            })
+        };
+        let mut alerts = Vec::new();
+        for a in self.agendas_against(&self.tag) {
+            let held = last.is_none_or(|l| {
+                l.agendas_against(&l.tag)
+                    .any(|b| b.tag == a.tag && b.name == a.name)
+            });
+            let what = AlertKind::Agenda(a.name.clone());
+            let since = if held {
+                kept(&a.tag, &|k| *k == what).map(|k| k.since)
+            } else {
+                Some(self.month)
+            };
+            if let Some(since) = since {
+                alerts.push(Alert {
+                    by: a.tag.clone(),
+                    what,
+                    share: f64::from(a.weight) / 1000.0,
+                    since,
+                });
+            }
+        }
+        let mut told = Vec::new();
+        for p in self.pushes_against(&self.tag) {
+            let before = last.and_then(|l| l.told.iter().find(|(by, _)| *by == p.by));
+            let (news, level) = match before {
+                Some((_, t)) if ((p.share - t) * 1000.0).round() as i64 >= GROWTH => {
+                    (Some((AlertKind::PushGrew, self.month)), p.share)
+                }
+                Some((_, t)) => (
+                    kept(&p.by, &|k| !matches!(k, AlertKind::Agenda(_)))
+                        .map(|k| (k.what.clone(), k.since)),
+                    *t,
+                ),
+                None if last.is_some() => (Some((AlertKind::Push, self.month)), p.share),
+                None => (
+                    self.opened(p)
+                        .filter(|&m| recent(m))
+                        .map(|m| (AlertKind::Push, m)),
+                    p.share,
+                ),
+            };
+            told.push((p.by.clone(), level));
+            if let Some((what, since)) = news {
+                alerts.push(Alert {
+                    by: p.by.clone(),
+                    what,
+                    share: p.share,
+                    since,
+                });
+            }
+        }
+        self.alerts = alerts;
+        self.told = told;
+    }
+
+    /// The month the last entry behind a pressure opened.
+    fn opened(&self, p: &WarPush) -> Option<(i32, u8)> {
+        self.sources
+            .iter()
+            .filter(|s| s.tag == p.by && s.add > 0.0)
+            .filter(|s| s.wars.iter().any(|(_, t)| *t == p.against))
+            .filter_map(|s| s.opened.map(|(y, m, _)| (y, m)))
+            .max()
+    }
+}
+
+/// Whole months from `from` to `to`.
+fn months(from: (i32, u8), to: (i32, u8)) -> i32 {
+    (to.0 - from.0) * 12 + i32::from(to.1) - i32::from(from.1)
 }
 
 /// H8: the starting rule "historical pressure" (`historical_pressure`).
@@ -223,6 +354,13 @@ pub struct AgendaLine {
     pub rearm: bool,
     /// What must hold, measured now.
     pub conditions: Vec<ConditionLine>,
+}
+
+impl AgendaLine {
+    /// Whether it holds now and pushes toward its targets.
+    pub fn presses(&self) -> bool {
+        self.active && self.weight > 0
+    }
 }
 
 /// One pair the popular pressure pushes to war (H5).
@@ -328,6 +466,8 @@ pub fn read_with(
         agendas: agendas.map_or_else(Vec::new, |a| agenda_lines(a, world, tag)),
         characters: crate::characters_view::read(world, tag),
         rule: StartingRule::default(),
+        alerts: Vec::new(),
+        told: Vec::new(),
     })
 }
 
@@ -361,6 +501,11 @@ pub fn sources_with(
         .filter_map(|s| {
             let def = file.entries.get(s.entry)?;
             Some(SourceLine {
+                opened: world
+                    .history_entries
+                    .entries
+                    .get(s.entry)
+                    .and_then(|e| e.opened),
                 entry: def.key.clone(),
                 tag: name(s.country)?,
                 proximity: s.proximity as f64 / 1000.0,
