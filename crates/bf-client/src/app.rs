@@ -289,6 +289,7 @@ impl App {
                 view.show_labels = shared.settings.map_labels;
                 view.relief_strength = if shared.settings.map_relief { 1.0 } else { 0.0 };
                 view.ground = shared.settings.map_ground;
+                view.vector = shared.settings.map_vector;
                 view.table = shared.settings.map_table;
                 view.tilt = shared.settings.map_tilt;
                 view.cities = cities;

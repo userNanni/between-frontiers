@@ -68,6 +68,7 @@ Um arquivo só para os marcos que já existiam em 1925 e para os que se constroe
             name: (pt: "Torre Eiffel", en: "Eiffel Tower"),
             state: "FRA-…", position: (…, …), model: "eiffel_tower",
             origin: Existing,
+            finished: Some(1889),
             source: "…",
         ),
         // Só aparece por decisão.
@@ -131,6 +132,25 @@ fonte:
 | médio | 7.000 | Torre de Tóquio, 4.710; Gateway Arch, 7.222 |
 | grande | 50.000 | Empire State, 47.145; Represa Hoover, 56.414; Ópera de Sydney, 57.097 |
 | enorme | 120.000 | Burj Khalifa, 120.358 |
+
+## O ano dos marcos de 1925
+
+Só o mapa lê o campo `finished`: é o ano que a dica do mouse mostra, negativo antes de Cristo. Vale a
+conclusão da obra; sem ela, a inauguração. Lido em 2026-12-24.
+
+| Marco | Ano | Fonte | Nota |
+|---|---|---|---|
+| Torre Eiffel | 1889 | Wikidata Q243 | inauguração |
+| Tower Bridge | 1894 | Wikidata Q83125 | inauguração |
+| Taj Mahal | 1653 | Wikidata Q9141 | abertura, sem referência no item; a UNESCO dá 1631 a 1648 |
+| Estátua da Liberdade | 1886 | Wikidata Q9202 | inauguração |
+| Coliseu | 80 | Wikidata Q10285 | inauguração, sem referência; o item também traz 81 e 82 |
+| Pirâmides de Gizé | 2560 a.C. | Wikidata Q37200 | Grande Pirâmide, data aproximada; o item do conjunto não tem data |
+| Arco do Triunfo | 1836 | Wikidata Q64436 | fim da construção |
+| Catedral de São Basílio | 1561 | [Museu Histórico do Estado](https://en.shm.ru/museum/hvb/) | o Wikidata só tem o começo, 1555 |
+| Big Ben | 1859 | [Wikipedia em inglês](https://en.wikipedia.org/wiki/Big_Ben) | 31 de maio de 1859; o Wikidata só tem o começo da obra e a data do sino |
+| Portão de Brandemburgo | 1791 | Wikidata Q82425 | inauguração |
+| Templo do Céu | 1420 | Wikidata Q125445 | o conjunto; o salão desenhado queimou em 1889 e foi refeito |
 
 ## A lista: 20 monumentos
 

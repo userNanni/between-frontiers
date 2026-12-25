@@ -241,6 +241,8 @@ country-colonies = Colonies
 country-colonies-value = { $population } · { N($states, "state", "states") }
 settings-map-relief = Terrain relief on the map
 settings-map-ground = Terrain and farmland on the map up close
+settings-map-vector = Smooth borders on the map up close
+settings-map-vector-hint = Off, the map is lighter on a computer without a graphics card, but it zooms in less and, up close, has no rivers, cities or monuments.
 settings-map-table = Table around the map when zooming out
 settings-map-tilt = Lean the map when zooming in
 saves-error-load = Could not open the campaign: { $error }
@@ -284,6 +286,11 @@ tip-trade-zone = Trade zone: { $city } · { $share } of world trade · { $states
     [one] { $states } state
    *[other] { $states } states
 }
+tip-trade-zone-sells = Ships out: { $goods }
+tip-trade-zone-buys = Brings in: { $goods }
+tip-landmark-year = Completed in { $year }
+tip-landmark-ad = Completed in AD { $year }
+tip-landmark-bc = Completed around { $year } BC
 
 ## Research
 bar-research = Research

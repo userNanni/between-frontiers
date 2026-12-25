@@ -43,8 +43,8 @@ pub struct LiveFigures {
     pub history: Vec<Vec<YearPoint>>,
     /// Each country's mass media (switch `media`), in the same order; empty with it off.
     pub media: Vec<Option<MediaLine>>,
-    /// What each state bought and sold (`map::zones::traded`); empty without the rules.
-    pub traded: Arc<Vec<f64>>,
+    /// What each state bought and sold, by good (`map::zones::traded`); empty without the rules.
+    pub traded: Arc<crate::map::zones::Traded>,
 }
 
 /// A country's mass media (`bf_sim::media`): each medium per thousand people (newspapers,
