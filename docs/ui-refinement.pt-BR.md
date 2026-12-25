@@ -766,5 +766,6 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   acabou e fica vazia. Decidir na rodada final se as colunas rolam juntas, se a lista sobe ou se
   a da esquerda (receita e despesa) fica parada ao rolar, à vista enquanto se mexe nas pastas.
 - **Nível de mobilização (`mobilization_levels`).** A escolha fica na aba Forças, e a entrada das Agendas só aponta para
-  ela. Falta: o texto do teto de déficit na Pasta da Fazenda ainda diz que qualquer guerra abre o teto, o que não vale
-  no nível 0; e a tabela não diz quanto poder cada nível acrescenta, só homens, custo e teto.
+  ela. Falta: o custo por ano é uma estimativa da tela (homens do nível como infantaria equipada, sem a munição de
+  combate), e o número certo pede um valor vindo da simulação; e a tabela não diz quanto poder cada nível acrescenta,
+  só homens, custo e teto.

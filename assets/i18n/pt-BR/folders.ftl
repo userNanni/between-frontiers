@@ -191,6 +191,7 @@ folder-reserve-why = Acima do dobro desta reserva, a pasta gasta um décimo do e
 
 folder-cap-tip = O maior déficit que as compras do Estado podem abrir no ano, em parte do PIB. A dívida e os juros continuam a freá-lo.
 folder-cap-why = Em paz, { $rule } do PIB por ano. Qualquer guerra, até uma revolta colonial, abre o teto para { $war }, e o que passar vira dívida. O dinheiro novo também paga compras civis.
+folder-cap-why-levels = Em paz, { $rule } do PIB por ano. Uma guerra abre o teto para { $war } só do nível 1 de mobilização em diante; no nível 0, ele continua o da paz. O que passar vira dívida. O dinheiro novo também paga compras civis.
 folder-cap-still = A pasta mantém este alvo em paz e em guerra. A dívida e os juros continuam a freá-lo.
 folder-cap-means = A pasta não muda mais este teto, nem em guerra. Devolvido, ele volta a { $rule } do PIB por ano.
 

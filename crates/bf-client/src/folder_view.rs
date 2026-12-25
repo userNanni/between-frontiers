@@ -89,6 +89,8 @@ pub struct Moves<'a> {
     pub military: bool,
     /// The deficit cap of a war, per mille of GDP a year (`ai_budget`).
     pub war_cap: Option<u16>,
+    /// The cap opens only from level 1 of mobilization (`mobilization_levels`).
+    pub levels: bool,
     /// The orders of January (`war`).
     pub orders: bool,
     pub units: Option<&'a Military>,
@@ -155,6 +157,8 @@ pub struct FolderView {
     /// What the treasury folder opens the deficit cap to at war, per mille of GDP a year; `None`
     /// when it moves neither the cap nor the purchases by itself.
     pub war_cap: Option<u16>,
+    /// It opens only from level 1 of mobilization, not at any war (`mobilization_levels`).
+    pub levels: bool,
     /// What the treasury folder did, the newest first.
     pub treasury: Vec<TreasuryMove>,
 }
@@ -258,6 +262,7 @@ pub fn read(world: &GameWorld, ci: usize, rules: Moves<'_>) -> FolderView {
         cap_taken: bf_sim::delegation::taken(world, ci, Lever::DeficitCap),
         purchases_taken: bf_sim::delegation::taken(world, ci, Lever::Purchases),
         war_cap: rules.war_cap,
+        levels: rules.levels,
         treasury: d
             .log
             .iter()

@@ -134,8 +134,9 @@ pub struct LevelsView {
 pub struct LevelStep {
     /// Reservists the level keeps under arms, of today's reserve.
     pub men: i64,
-    /// Their pay, consumption and wear for a year as equipped infantry, real dollars; `None` when
-    /// the country can equip no infantry.
+    /// An estimate of the screen, not a number of the simulation: their pay, consumption and wear
+    /// for a year as equipped infantry, real dollars, without the ammunition of combat; `None`
+    /// when the country can equip no infantry.
     pub cost_year: Option<f64>,
     /// The ceiling of war spending, per mille of GDP; `None` at 0, the budget of peace.
     pub war_cap: Option<u32>,

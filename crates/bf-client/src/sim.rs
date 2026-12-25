@@ -1595,6 +1595,10 @@ fn snapshot_of(
                             points: r.pressure.is_some(),
                             military: r.ai_budget.is_some(),
                             war_cap: r.ai_budget.as_ref().map(|b| b.rule.war_deficit),
+                            levels: r
+                                .war
+                                .as_ref()
+                                .is_some_and(|(_, p)| p.mobilization.is_some()),
                             orders: january && r.fight.is_some(),
                             units,
                             service: r.ai_mobilise.is_some()

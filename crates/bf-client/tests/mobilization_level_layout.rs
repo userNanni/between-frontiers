@@ -21,6 +21,8 @@ struct Texts {
     /// The tab's heading, a level to pick and its confirmation.
     title: &'static str,
     level: &'static str,
+    /// The cost says it is an estimate and what it leaves out.
+    estimate: [&'static str; 2],
     confirm: &'static str,
     suspends: &'static str,
     /// The journal's entry, its button (switch off) and where it leads (switch on).
@@ -36,6 +38,7 @@ const TEXTS: [Texts; 2] = [
         locale: "pt-BR",
         title: "Nível de mobilização",
         level: "3. Geral",
+        estimate: ["(estimativa)", "deixa de fora a munição de combate"],
         confirm: "Passar ao nível 3. Geral",
         suspends: "o exército de paz para",
         entry: "Mobilização em curso",
@@ -47,6 +50,7 @@ const TEXTS: [Texts; 2] = [
         locale: "en",
         title: "Level of mobilization",
         level: "3. General",
+        estimate: ["(estimate)", "leaves out combat ammunition"],
         confirm: "Move to level 3. General",
         suspends: "the peace army stops",
         entry: "Mobilization under way",
@@ -150,6 +154,11 @@ fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
                 }
             }
             if levels {
+                for text in t.estimate {
+                    if !has(&h, text) {
+                        failures.push(format!("{case}: the cost does not say {text:?}"));
+                    }
+                }
                 if !click(&mut h, t.level) {
                     failures.push(format!("{case}: no {:?}", t.level));
                 }
