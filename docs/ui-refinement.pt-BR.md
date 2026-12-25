@@ -695,11 +695,12 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
 
 ## Mapa em máquina sem placa de vídeo
 
-- **Interruptor "divisas lisas" nas opções gráficas.** Quando o processador faz o desenho, o quadro
-  com a câmera em movimento logo depois da troca para o vetor passa de 95 para 318 ms (medido em
-  2026-12-23, 1920 × 1080). Com placa, mesmo integrada, os dois empatam. A saída barata é um
-  interruptor ligado por padrão: `MapView::vector` já existe e, desligado, o mapa volta à imagem em
-  todas as distâncias.
+- **Sem as divisas lisas o mapa de perto perde mais que o traço.** O interruptor está em Ajustes
+  ("Divisas lisas no mapa visto de perto", ligado por padrão). Desligado, os rios, a lavoura à beira
+  deles, as cidades e os marcos não aparecem, porque só se desenham junto do vetor, e a aproximação
+  para em 6 pixels por texel. O vale do Nilo fica mais seco do que é: o chão já desconta a lavoura que
+  o vetor desenharia. O ganho medido em 2026-12-23, sem placa, 1920 × 1080, câmera em movimento: 95 ms
+  por quadro com a imagem, 318 com o vetor. Com placa, mesmo integrada, os dois empatam.
 
 ## Cidades e marcos do mapa de perto
 

@@ -776,7 +776,7 @@ monta no máximo duas por quadro, quando entram na tela, e desenha todas numa te
 profundidade e sombra, só quando a câmera ou uma cidade muda. As casas são muito maiores que na vida
 real, senão não se veriam. Aparecem entre 4 e 6,5 pixels por texel, na lente política e com a mesma
 opção do chão em Ajustes. Para chegar perto delas, a aproximação máxima passou de 6 para 40 pixels por
-texel; sem as divisas vetoriais continua em 6.
+texel; sem as divisas vetoriais continua em 6, e o mapa de perto fica sem cidades nem marcos.
 
 ## Zonas comerciais
 
