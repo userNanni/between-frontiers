@@ -155,7 +155,12 @@ fn mobilization_level() {
         scroll(&mut h, pointer);
         let journal = format!("491-level-journal-{name}");
         shot(&mut h, "levels", &journal);
-        let open = [(entry, false), (pointer, false)];
+        let count = if pt {
+            "em armas; o nível mantém"
+        } else {
+            "under arms; the level keeps"
+        };
+        let open = [(entry, false), (count, false), (pointer, false)];
         failures.extend(missing(&h, &journal, 0.0, &open));
         h.key_press(egui::Key::J);
         h.run_steps(4);
