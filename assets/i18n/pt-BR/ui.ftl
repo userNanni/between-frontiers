@@ -250,6 +250,8 @@ country-colonies = Colônias
 country-colonies-value = { $population } · { N($states, "estado", "estados") }
 settings-map-relief = Relevo do terreno no mapa
 settings-map-ground = Terreno e lavouras no mapa visto de perto
+settings-map-vector = Divisas lisas no mapa visto de perto
+settings-map-vector-hint = Desligadas, o mapa pesa menos em computador sem placa de vídeo, mas aproxima menos e, de perto, fica sem rios, cidades e monumentos.
 settings-map-table = Mesa em volta do mapa ao afastar
 settings-map-tilt = Inclinar o mapa ao aproximar
 saves-error-load = Não foi possível abrir a campanha: { $error }
@@ -293,6 +295,11 @@ tip-trade-zone = Zona comercial: { $city } · { $share } do comércio do mundo �
     [one] { $states } estado
    *[other] { $states } estados
 }
+tip-trade-zone-sells = Vende para fora: { $goods }
+tip-trade-zone-buys = Compra de fora: { $goods }
+tip-landmark-year = Obra concluída em { $year }
+tip-landmark-ad = Obra concluída em { $year } d.C.
+tip-landmark-bc = Obra concluída por volta de { $year } a.C.
 
 ## Pesquisa
 bar-research = Pesquisa

@@ -27,6 +27,9 @@ pub struct MonumentDef {
     /// [`look`]; one that is missing stands as a plain obelisk.
     pub model: String,
     pub origin: Origin,
+    /// The year it was done, negative before our era: of those that stood in 1925.
+    #[serde(default)]
+    pub finished: Option<i32>,
     /// The town it stands in when that is not the city of the state.
     #[serde(default)]
     pub town: Option<Name>,
@@ -37,6 +40,23 @@ pub struct MonumentDef {
 pub struct Name {
     pub pt: String,
     pub en: String,
+}
+
+/// What the tip of a monument of 1925 says.
+#[derive(Clone, Debug)]
+pub struct Standing {
+    pub name: Name,
+    /// [`MonumentDef::finished`].
+    pub finished: Option<i32>,
+}
+
+impl From<&MonumentDef> for Standing {
+    fn from(m: &MonumentDef) -> Self {
+        Self {
+            name: m.name.clone(),
+            finished: m.finished,
+        }
+    }
 }
 
 /// The simulation reads the same file.

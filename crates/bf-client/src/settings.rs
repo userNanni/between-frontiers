@@ -53,6 +53,8 @@ pub struct Settings {
     pub map_relief: bool,
     /// The ground drawn on the map up close.
     pub map_ground: bool,
+    /// The borders drawn as smooth lines up close, with the rivers, the cities and the monuments.
+    pub map_vector: bool,
     /// The table the map lies on, seen from far.
     pub map_table: bool,
     /// The map leaning away as the camera comes closer.
@@ -87,6 +89,7 @@ impl Default for Settings {
             map_labels: true,
             map_relief: true,
             map_ground: true,
+            map_vector: true,
             map_table: true,
             map_tilt: true,
             autosave: Autosave::Quarterly,
@@ -141,5 +144,17 @@ impl Settings {
         let text = ron::ser::to_string_pretty(self, ron::ser::PrettyConfig::default())
             .map_err(std::io::Error::other)?;
         std::fs::write(path, text)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Settings written before a switch open with it as a new player has it.
+    #[test]
+    fn settings_from_before_the_smooth_borders_open_with_them_on() {
+        let old: Settings = ron::from_str("(locale: \"en\", map_table: false)").unwrap();
+        assert!(old.map_vector && !old.map_table);
     }
 }

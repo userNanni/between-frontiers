@@ -982,8 +982,12 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             state.selected_state = None;
         }
         // Nothing of the map shows through the research screen, and the menu of a place names it.
-        if !state.research_open
-            && state.place_menu.is_none()
+        let tips = !state.research_open && state.place_menu.is_none();
+        let landmark = response.hovered_landmark.as_ref().filter(|_| !picking);
+        if tips && let (Some(m), Some(pos)) = (landmark, ui.input(|i| i.pointer.hover_pos())) {
+            let (name, done) = super::lens_panel::landmark_tip(i18n, m);
+            paint_tip(ui, pos, &name, &done, None);
+        } else if tips
             && let (Some(id), Some(pos)) = (
                 response.hovered_province,
                 ui.input(|i| i.pointer.hover_pos()),

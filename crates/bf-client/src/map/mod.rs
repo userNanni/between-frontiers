@@ -218,6 +218,11 @@ impl MapData {
     }
 
     pub fn id_at(&self, texel: Pos2) -> u16 {
+        self.id_drawn(texel, true)
+    }
+
+    /// The province drawn at a map texel: by the smooth borders, or by the steps of the image.
+    fn id_drawn(&self, texel: Pos2, smooth: bool) -> u16 {
         if texel.x < 0.0 || texel.y < 0.0 {
             return 0;
         }
@@ -225,10 +230,10 @@ impl MapData {
         if x >= self.width || y >= self.height {
             return 0;
         }
-        if let Some(v) = &self.vector {
-            return v.at(texel.x, texel.y);
+        match &self.vector {
+            Some(v) if smooth => v.at(texel.x, texel.y),
+            _ => self.ids[(y * self.width + x) as usize],
         }
-        self.ids[(y * self.width + x) as usize]
     }
 }
 
@@ -470,6 +475,8 @@ pub struct Camera {
     pub tilt: f32,
     /// Whether the camera may go back to the table around the map.
     pub table: bool,
+    /// Whether the borders are smooth up close: the camera may come as near as the cities.
+    pub smooth: bool,
 }
 
 /// How far the eye is from the sheet, in heights of the view.
@@ -486,6 +493,7 @@ impl Camera {
             zoom,
             tilt: 0.0,
             table: false,
+            smooth: true,
         }
     }
 
@@ -512,7 +520,7 @@ impl Camera {
     }
 
     pub fn clamp(&mut self, map: &MapData, view: Vec2) {
-        let closest = if map.vector.is_some() {
+        let closest = if self.smooth && map.vector.is_some() {
             CLOSEST
         } else {
             CLOSEST_STEPS
@@ -750,6 +758,8 @@ pub struct MapResponse {
     pub clicked_province: Option<u16>,
     /// The monument built in the game that was clicked, when the cities show.
     pub clicked_monument: Option<String>,
+    /// The monument of 1925 whose drawing is under the pointer, when the cities show.
+    pub hovered_landmark: Option<landmark::Standing>,
     pub clicked_sea: bool,
     /// Where the pointer is over the map, in texels, on land or at sea.
     pub hovered_at: Option<Pos2>,
@@ -897,6 +907,7 @@ impl MapView {
         let mut out = MapResponse::default();
         let live = mode != MapMode::Backdrop;
         camera.table = self.table && live;
+        camera.smooth = self.vector;
         let tilt = self.tilt && live;
         camera.clamp(map, view);
         camera.lean(map, view, tilt);
@@ -946,7 +957,7 @@ impl MapView {
                         zoom_by(camera, (scroll * step).exp(), pointer);
                     }
                     let at = camera.to_texel(rect, pointer);
-                    let id = map.id_at(at);
+                    let id = map.id_drawn(at, self.vector);
                     if !drawing {
                         out.hovered_at = Some(at);
                     }
@@ -981,10 +992,12 @@ impl MapView {
                 {
                     let texel = camera.to_texel(rect, p);
                     out.clicked_at = Some(texel);
-                    if cities::Cities::shown(camera.zoom * ui.ctx().pixels_per_point()) > 0.5 {
+                    if self.vector
+                        && cities::Cities::shown(camera.zoom * ui.ctx().pixels_per_point()) > 0.5
+                    {
                         out.clicked_monument = self.cities.monument_at(texel, world);
                     }
-                    let id = map.id_at(texel);
+                    let id = map.id_drawn(texel, self.vector);
                     if id == 0 {
                         out.clicked_sea = true;
                     } else {
@@ -996,7 +1009,7 @@ impl MapView {
                     && let Some(pos) = response.interact_pointer_pos()
                 {
                     let texel = camera.to_texel(rect, pos);
-                    let id = map.id_at(texel);
+                    let id = map.id_drawn(texel, self.vector);
                     out.still_click = Some(StillClick {
                         texel,
                         pos,
@@ -1119,6 +1132,12 @@ impl MapView {
             (scene.cities, more) = self.cities.in_sight(sight, map, world);
             if more {
                 ui.ctx().request_repaint();
+            }
+            if shown > 0.5
+                && let Some(at) = out.hovered_at
+            {
+                let standing = self.cities.standing_at(at, 2.0 / camera.zoom);
+                out.hovered_landmark = standing.map(landmark::Standing::from);
             }
         }
         ui.painter().add(egui_wgpu::Callback::new_paint_callback(
@@ -1352,6 +1371,37 @@ mod tests {
         camera.clamp(&map, view);
         let seen = Rect::from_center_size(camera.center, view / camera.zoom);
         assert!(sheet(&map).expand(0.5).contains_rect(seen));
+    }
+
+    /// With the smooth borders off the camera goes back to where the steps of the image are no
+    /// greater than they are, and the pointer reads the image, which is what is drawn.
+    #[test]
+    fn without_smooth_borders_the_camera_and_the_pointer_follow_the_image() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/map");
+        let bytes = std::fs::read(dir.join("provinces.arcs")).expect("the borders");
+        let arcs = bf_map::Arcs::from_bytes(&bytes).expect("the borders");
+        let mut map = data();
+        (map.width, map.height, map.ids) = read_ids(&dir.join("provinces.png")).expect("the map");
+        map.vector = Some(vector::build(&arcs).expect("the borders").0);
+
+        let mut camera = Camera::at(Pos2::new(4000.0, 1500.0), 1000.0);
+        camera.clamp(&map, VIEW.size());
+        assert_eq!(camera.zoom, CLOSEST);
+        camera.smooth = false;
+        camera.clamp(&map, VIEW.size());
+        assert_eq!(camera.zoom, CLOSEST_STEPS);
+
+        let mut apart = 0;
+        for i in 0..200_000_u32 {
+            let texel = Pos2::new(
+                (i * 7919 % (map.width * 4)) as f32 / 4.0 + 0.1,
+                (i * 104 % (map.height * 4)) as f32 / 4.0 + 0.1,
+            );
+            let image = ids_at(&map.ids, map.width, map.height, texel);
+            assert_eq!(map.id_drawn(texel, false), image);
+            apart += u32::from(map.id_drawn(texel, true) != image);
+        }
+        assert!(apart > 0, "the smooth borders never leave the image");
     }
 
     /// The texts among `shape`, each with its place.

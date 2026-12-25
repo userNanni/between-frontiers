@@ -2,7 +2,7 @@
 //! drawing.
 
 use bf_client::map::cities::CityDef;
-use bf_client::map::landmark::{Models, MonumentsFile};
+use bf_client::map::landmark::{Models, MonumentsFile, Origin};
 use bf_client::world::World;
 
 fn root() -> std::path::PathBuf {
@@ -70,5 +70,9 @@ fn each_place_is_in_its_state() {
             m.state
         );
         assert!(models.has(&m.model), "{} has no drawing", m.key);
+        // What stood already in 1925 says when it was done; the others have the dates of the works.
+        let stood = m.origin == Origin::Existing;
+        assert_eq!(m.finished.is_some(), stood, "{}: the year", m.key);
+        assert!(m.finished.is_none_or(|y| y != 0 && y <= 1925), "{}", m.key);
     }
 }

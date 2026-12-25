@@ -818,14 +818,44 @@ pub fn zone_tip(
         },
     );
     let share = crate::text::pct_text(i18n, i18n.decimal(zone.share * 100.0, 1));
-    Some(i18n.tr_args(
+    let mut tip = i18n.tr_args(
         "tip-trade-zone",
         &[
             ("city", Arg::String(city)),
             ("share", Arg::String(share)),
             ("states", Arg::Num(zone.states.len() as f64)),
         ],
-    ))
+    );
+    for (line, goods) in [
+        ("tip-trade-zone-sells", &zone.sells),
+        ("tip-trade-zone-buys", &zone.buys),
+    ] {
+        let keys = goods.iter().filter_map(|&g| world.live_traded.goods.get(g));
+        let names: Vec<String> = keys.map(|k| i18n.tr(&format!("good-{k}"))).collect();
+        if !names.is_empty() {
+            tip.push('\n');
+            tip += &i18n.tr_args(line, &[("goods", Arg::String(names.join(", ")))]);
+        }
+    }
+    Some(tip)
+}
+
+/// The name of a monument of 1925 and, when it is known, the year it was done.
+pub fn landmark_tip(i18n: &I18n, m: &crate::map::landmark::Standing) -> (String, String) {
+    let name = match i18n.locale() {
+        bf_i18n::Locale::PtBr => &m.name.pt,
+        _ => &m.name.en,
+    };
+    let done = m.finished.map(|year| {
+        let line = match year {
+            ..0 => "tip-landmark-bc",
+            0..1000 => "tip-landmark-ad",
+            _ => "tip-landmark-year",
+        };
+        let year = Arg::String(year.unsigned_abs().to_string());
+        i18n.tr_args(line, &[("year", year)])
+    });
+    (name.clone(), done.unwrap_or_default())
 }
 
 /// Extra tooltip line for the state under the pointer in the current lens.

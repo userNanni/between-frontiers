@@ -218,6 +218,8 @@ pub struct Cities {
     models: Models,
     /// By place in `list`.
     built: HashMap<usize, (Plan, Built)>,
+    /// The monuments that stood in 1925.
+    existing: Vec<MonumentDef>,
     /// The monuments the game may raise, those that show now, and how many of `list` stand
     /// without them.
     to_build: Vec<MonumentDef>,
@@ -350,15 +352,30 @@ impl Cities {
         for m in &existing {
             self.add(m, world, Stage::Done);
         }
+        self.existing = existing;
         self.to_build = to_build;
     }
 
     /// Where the landmark of this model is drawn, in texels, once its city is built.
-    fn drawn_at(&self, model: &str) -> Option<Pos2> {
+    pub fn drawn_at(&self, model: &str) -> Option<Pos2> {
         self.built.values().find_map(|(_, b)| {
-            let (_, to) = b.shape.marks.iter().find(|(m, _)| m == model)?;
-            Some(Pos2::new(b.at[0] + to[0], b.at[1] + to[1]))
+            let m = b.shape.marks.iter().find(|m| m.model == model)?;
+            Some(Pos2::new(b.at[0] + m.at[0], b.at[1] + m.at[1]))
         })
+    }
+
+    /// The monument of 1925 whose drawing is at this place in the map, `slack` texels around it
+    /// included; where two meet, the one in front answers.
+    pub fn standing_at(&self, at: Pos2, slack: f32) -> Option<&MonumentDef> {
+        let near = self
+            .built
+            .values()
+            .filter(|(_, b)| at.distance(Pos2::from(b.at)) < b.reach);
+        let marks = near.flat_map(|(_, b)| b.shape.marks.iter().map(move |m| (b.at, m)));
+        let (_, front) = marks
+            .filter(|(c, m)| m.covers([at.x - c[0], at.y - c[1]], slack))
+            .max_by(|(c, m), (d, n)| (c[1] + m.at[1]).total_cmp(&(d[1] + n.at[1])))?;
+        self.existing.iter().find(|d| d.model == front.model)
     }
 
     /// The monument of the game at this place in the map, in works or done.
@@ -1106,6 +1123,11 @@ mod tests {
                         println!("{m} and {n}: {apart:.2} texels apart");
                         assert!(apart > 1.0, "{m} and {n}: {apart}");
                     }
+                    // Its foot is its own; two texels south of it there is only the city.
+                    let standing = |at: Pos2| cities.standing_at(at, 0.0).map(|d| d.model.as_str());
+                    let foot = *at - egui::vec2(0.0, 0.1);
+                    assert_eq!(standing(foot), (!keys.contains(m)).then_some(*m), "{m}");
+                    assert_ne!(standing(*at + egui::vec2(0.0, 2.0)), Some(*m));
                     if keys.contains(m) {
                         let hit = cities.monument_at(*at, &world);
                         assert_eq!(hit.as_deref(), Some(*m), "a click on {m}");
