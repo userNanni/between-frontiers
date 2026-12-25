@@ -43,9 +43,19 @@ fn against_you() {
     let tmp = std::env::temp_dir().join(format!("bf-shots-against-{}", std::process::id()));
     let game = against_case::Game::new(tmp.join("root"));
     let s = game.session();
-    for (locale, link, warning) in [
-        ("pt-BR", "Ver nas Agendas", "Pressão por guerra"),
-        ("en", "See in the Agendas", "Pressure for war"),
+    for (locale, link, warning, draft) in [
+        (
+            "pt-BR",
+            "Ver nas Agendas",
+            "Pressão por guerra",
+            "O povo cobra guerra",
+        ),
+        (
+            "en",
+            "See in the Agendas",
+            "Pressure for war",
+            "The people demand war",
+        ),
     ] {
         for (width, size) in [
             (960, egui::vec2(960.0, 540.0)),
@@ -78,6 +88,7 @@ fn against_you() {
                 w.crisis_demand.chosen = Some("JAP".into());
             }
             settle(&mut h);
+            to(&mut h, draft);
             shot(&mut h, THEME, &format!("4-demand-{tag}"));
         }
     }
