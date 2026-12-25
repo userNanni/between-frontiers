@@ -16,10 +16,21 @@ use laplace_schelling::calendar::Date;
 
 type H = egui_kittest::Harness<'static, bf_client::App>;
 
-/// The language, the row, what its hover says and a figure the panel always has.
+/// The language, the row, what its hover says and a text the panel always has and nothing else on
+/// the screen does (`stat-rank-population`).
 const LOCALES: [(&str, &str, &str, &str); 2] = [
-    ("pt-BR", "Chefe de governo", "à legitimidade", "Área"),
-    ("en", "Head of government", "legitimacy", "Area"),
+    (
+        "pt-BR",
+        "Chefe de governo",
+        "à legitimidade",
+        "º do mundo em população",
+    ),
+    (
+        "en",
+        "Head of government",
+        "legitimacy",
+        "in the world by population",
+    ),
 ];
 
 fn has(h: &H, part: &str) -> bool {
@@ -98,11 +109,11 @@ fn the_country_panel_names_the_head_of_government_while_there_is_one() {
             world.characters.characters[i].died = dead.then_some((1925, 2, 1));
             world.characters.heads[ci] = (!dead).then_some(i as u16);
         }
-        for (locale, title, effect, area) in LOCALES {
+        for (locale, title, effect, panel) in LOCALES {
             let name = format!("{locale} {case}");
             let (mut h, user) = open(&s, tag, locale, case);
-            // The panel's own figure, so that a panel that did not open is not read as a line gone.
-            if !nodes(&h).iter().any(|n| n.label == area) {
+            // The panel's own text, so that a panel that did not open is not read as a line gone.
+            if !has(&h, panel) {
                 failures.push(format!("{name}: the country panel is not open"));
             }
             let shown = case == "office";
