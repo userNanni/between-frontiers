@@ -1552,7 +1552,7 @@ impl System<GameWorld> for Investment {
                     if !busy_here {
                         continue;
                     }
-                    let ceiling = super::public::level_ceiling(b, r, year);
+                    let ceiling = super::public::level_ceiling(cat, kind, r, year);
                     // A farm on all its open land can clear pasture or forest suited to its crop.
                     let clears = b.farm.filter(|&farm| {
                         existing >= ceiling && r.frontier.iter().any(|f| f.0 == farm && f.1 > 0)
@@ -1794,7 +1794,8 @@ impl System<GameWorld> for Investment {
                             crate::resources::on_cropland(crate::resources::FARMS[usize::from(f)])
                         });
                     let most = if shared {
-                        let open = super::public::level_ceiling(b, r, year);
+                        let open =
+                            super::public::level_ceiling(cat, usize::from(build.kind), r, year);
                         put_back(open - r.levels_of(build.kind) - coming, hands, *idle)
                     } else {
                         1
@@ -2293,6 +2294,9 @@ fn abroad(
                 .filter_map(|&ri| {
                     let r = &econ.regions[ri];
                     let m = &econ.markets[r.market as usize];
+                    if cat.lacks_coast(kind, r.state) {
+                        return None;
+                    }
                     if let Some(res) = b.resource {
                         let ceiling: i64 = r
                             .deposits
@@ -2686,7 +2690,8 @@ pub fn accept_one(
                     .filter(|p| p.region == q.region && p.kind == q.kind)
                     .count() as i64;
                 let built = r.levels_of(q.kind);
-                if built + queued >= super::public::level_ceiling(b, r, year) {
+                if built + queued >= super::public::level_ceiling(cat, usize::from(q.kind), r, year)
+                {
                     return None;
                 }
                 super::public::state_plant_in(

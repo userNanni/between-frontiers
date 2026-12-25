@@ -402,10 +402,14 @@ pub fn buildable_in(
     out
 }
 
-/// Levels of building `b` the deposits (a mine, a well) or the open land (a farm) of `r` allow
-/// by `year`; `i64::MAX` for a building that needs neither.
-pub fn level_ceiling(b: &super::Building, r: &Region, year: i32) -> i64 {
-    if let Some(res) = b.resource {
+/// Levels of building `kind` the deposits (a mine, a well), the open land (a farm) or the coast
+/// (a port, `Catalogue::lacks_coast`) of `r` allow by `year`; `i64::MAX` for a building that
+/// needs none of them.
+pub fn level_ceiling(cat: &Catalogue, kind: usize, r: &Region, year: i32) -> i64 {
+    let b = &cat.buildings[kind];
+    if cat.lacks_coast(kind, r.state) {
+        0
+    } else if let Some(res) = b.resource {
         r.deposits
             .iter()
             .filter(|d| d.0 == res && d.1 <= year)

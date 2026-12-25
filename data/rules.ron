@@ -417,6 +417,9 @@
     // services have each the productivity that employs the census's share of the workers
     // (population.ron). Changes the map of 1925. Off: one productivity for both.
     trades_by_census: false,
+    // The port on the coast (`econ::public::level_ceiling`, docs/infrastructure.pt-BR.md): nobody
+    // builds a sea port in a state without a sea coast. Off: the coast counts only in 1925.
+    port_needs_coast: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
