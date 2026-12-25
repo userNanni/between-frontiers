@@ -10,6 +10,7 @@
 
 use bf_i18n::{Arg, I18n};
 use bf_sim::game::GameCommand;
+use bf_sim::treaty::{Proposal, Side};
 use bf_ui_kit::theme::sans;
 use bf_ui_kit::tokens::{color, radius, size, space};
 use bf_ui_kit::{Button, ButtonSize};
@@ -346,6 +347,49 @@ pub fn show(
     out
 }
 
+/// What a demand asks, with who gives it to whom: "União (da Polônia à União Soviética)". The
+/// clauses of the same two sides share the names; one of every party to the others has none.
+fn at_stake(i18n: &I18n, p: &Proposal) -> String {
+    let tags = |side: &Side| match side {
+        Side::Senior => p.side_a.clone(),
+        Side::Junior => p.side_b.clone(),
+        Side::Parties(v) => v.clone(),
+        Side::All => Vec::new(),
+    };
+    let mut groups: Vec<(Vec<String>, Vec<String>, Vec<String>)> = Vec::new();
+    for c in &p.clauses {
+        let (giver, receiver) = (tags(&c.giver), tags(&c.receiver));
+        let clause = i18n.tr(&format!("clause-{}", c.kind.key()));
+        match groups.iter_mut().find(|g| g.0 == giver && g.1 == receiver) {
+            Some(g) if g.2.contains(&clause) => {}
+            Some(g) => g.2.push(clause),
+            None => groups.push((giver, receiver, vec![clause])),
+        }
+    }
+    let list = |tags: &[String]| {
+        let names = tags.iter().map(|t| country_name(i18n, t)).collect();
+        arg(crate::text::and_list(i18n, names))
+    };
+    let lines: Vec<String> = groups
+        .iter()
+        .map(|(giver, receiver, clauses)| {
+            let clauses = clauses.join(" · ");
+            if giver.is_empty() || receiver.is_empty() {
+                return clauses;
+            }
+            i18n.tr_args(
+                "war-at-stake-value",
+                &[
+                    ("clauses", arg(clauses)),
+                    ("giver", list(giver)),
+                    ("receiver", list(receiver)),
+                ],
+            )
+        })
+        .collect();
+    lines.join(" · ")
+}
+
 #[allow(clippy::too_many_arguments)]
 fn war(
     ui: &mut Ui,
@@ -394,14 +438,9 @@ fn war(
             ],
         ),
     );
-    let at_stake: Vec<String> = w
-        .demand
-        .clauses
-        .iter()
-        .map(|c| i18n.tr(&format!("clause-{}", c.kind.key())))
-        .collect();
-    if !at_stake.is_empty() {
-        pair(ui, &i18n.tr("war-at-stake"), &at_stake.join(" · "));
+    let stake = at_stake(i18n, &w.demand);
+    if !stake.is_empty() {
+        pair(ui, &i18n.tr("war-at-stake"), &stake);
     }
     // MU1: the front fights short of ammunition; the depot is in the forces tab.
     if let Some(a) = v.ammunition.as_ref().filter(|a| a.rationed) {
@@ -2724,4 +2763,72 @@ fn overrun_lines(i18n: &I18n, o: &crate::war_view::Overrun) -> Vec<String> {
         lines.push(i18n.tr("war-overrun-fall"));
     }
     lines
+}
+
+#[cfg(test)]
+mod tests {
+    use bf_sim::treaty::{Clause, ClauseKind};
+
+    use super::*;
+
+    #[test]
+    fn what_is_at_stake_says_who_gives_it_to_whom() {
+        let clause = |kind, giver, receiver| Clause {
+            kind,
+            giver,
+            receiver,
+            until: None,
+            note: None,
+        };
+        let union = || clause(ClauseKind::Union, Side::Junior, Side::Senior);
+        let pact = clause(ClauseKind::NonAggression, Side::All, Side::All);
+        let back = clause(
+            ClauseKind::Recognition { border: false },
+            Side::Parties(vec!["SOV".into()]),
+            Side::Junior,
+        );
+        let ask = |side_b: &[&str], clauses| Proposal {
+            side_a: vec!["SOV".into()],
+            side_b: side_b.iter().map(|t| (*t).to_owned()).collect(),
+            clauses,
+            term_years: None,
+            notice_years: 0,
+        };
+        let one = ask(&["POL"], vec![union()]);
+        // The same two sides are said once, and a clause asked twice too.
+        let known = clause(
+            ClauseKind::Recognition { border: false },
+            Side::Junior,
+            Side::Senior,
+        );
+        let two = ask(&["POL", "FRA"], vec![union(), known, union()]);
+        // A clause of all the parties has no direction; one the other way has its own.
+        let mixed = ask(&["POL"], vec![pact, union(), back]);
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/i18n");
+        for (locale, texts) in [
+            (
+                bf_i18n::Locale::PtBr,
+                [
+                    "União (da Polônia à União Soviética)",
+                    "União · Reconhecimento (da Polônia e da França à União Soviética)",
+                    "Não agressão · União (da Polônia à União Soviética) · \
+                     Reconhecimento (da União Soviética à Polônia)",
+                ],
+            ),
+            (
+                bf_i18n::Locale::En,
+                [
+                    "Union (from Poland to the Soviet Union)",
+                    "Union · Recognition (from Poland and France to the Soviet Union)",
+                    "Non-aggression · Union (from Poland to the Soviet Union) · \
+                     Recognition (from the Soviet Union to Poland)",
+                ],
+            ),
+        ] {
+            let i18n = I18n::load(&dir, locale).unwrap();
+            for (p, text) in [&one, &two, &mixed].into_iter().zip(texts) {
+                assert_eq!(at_stake(&i18n, p), text);
+            }
+        }
+    }
 }

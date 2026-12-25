@@ -5,6 +5,18 @@ use bf_sim::game::{GameCommand, Session};
 use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
 use laplace_schelling::calendar::Date;
 
+/// [`at_war`], the player having sent the reserve home (the declaration called it up).
+#[allow(dead_code)]
+pub fn demobilized(d: &bf_sim::data::GameData) -> Session {
+    let mut s = at_war(d);
+    s.submit(GameCommand::Mobilize {
+        tag: "SOV".into(),
+        on: false,
+    });
+    s.sim.step();
+    s
+}
+
 /// The Soviet Union, played, demands Poland whole, hears the refusal and declares.
 pub fn at_war(d: &bf_sim::data::GameData) -> Session {
     let mut s = Session::new(

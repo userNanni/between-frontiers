@@ -109,18 +109,20 @@ fn history_war_push() {
         "Japan pushed to war against China: {:?}",
         v.war_push
     );
-    for (locale, size, name, title) in [
+    for (locale, size, name, title, from) in [
         (
             "pt-BR",
             egui::vec2(1600.0, 900.0),
             "pt",
             "PRESSÃO POPULAR POR GUERRA",
+            "Vem da entrada \"Lei de Preservação da Paz\", pelo marco \"Polícia política\"",
         ),
         (
             "en",
             egui::vec2(1280.0, 720.0),
             "en-1280",
             "POPULAR PRESSURE FOR WAR",
+            "From the entry \"Peace Preservation Law\", for the milestone \"Political police\"",
         ),
     ] {
         let home = tmp.join(name);
@@ -146,6 +148,9 @@ fn history_war_push() {
             .expect("the popular pressure")
             .scroll_to_me();
         settle(&mut h);
+        h.query_all(egui_kittest::kittest::by().label_contains(from))
+            .next()
+            .expect("where the pressure comes from");
         shot(
             &mut h,
             "history_war_push",

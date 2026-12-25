@@ -12,6 +12,7 @@ forces-share = Tamanho em paz: parcela dos homens em idade de serviço (fixada e
 forces-goods = Bens das forças
 forces-goods-value = { $week } por semana ({ $gdp } do PIB por ano)
 forces-peace = Em paz: a reserva fica em casa.
+forces-war-unmobilized = Em guerra, sem mobilização: a reserva fica em casa.
 forces-mobilizing = Mobilização em curso: { $reported } reservistas de farda, { $home } ainda em casa.
 forces-units = Tipos
 forces-col-unit = Tipo
@@ -279,6 +280,7 @@ war-since-declared-on = Declarada contra nós em { $date }, há { $count ->
    *[other] { $weeks } semanas
 }.
 war-at-stake = Em jogo
+war-at-stake-value = { $clauses } ({ DE($giver) } { A($receiver) })
 war-ammo-rationed = Munição racionada: a frente recebe { $share } do que pede, antes do transporte.
 war-ammo-place = O depósito e as compras estão em Governo, aba Forças.
 war-ammo-place-keys = O depósito e as compras estão em Governo, aba Forças ({ $window }, depois { $tab }).

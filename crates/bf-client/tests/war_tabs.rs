@@ -1,7 +1,7 @@
 //! The war window with the fronts drawn (switch `fronts`), the Soviet Union at war with Poland and
 //! its allies: the posture is given in the "Frentes" tab only, for all the fronts against an enemy
-//! or for one; the "Guerra" tab shows it and leads there. Both fit from 960 × 540 to 4K, in both
-//! languages.
+//! or for one; the "Guerra" tab shows it and leads there, and says who asks what of
+//! whom. Both fit from 960 × 540 to 4K, in both languages.
 
 mod common;
 use common::layout::*;
@@ -54,7 +54,7 @@ fn the_posture_is_given_in_the_fronts_tab_and_read_in_the_war_tab() {
     let date = s.clock().date;
     let world = s.save("test", "war tabs").unwrap();
     let mut failures = Vec::new();
-    for (locale, against, link, orders, general, hold, attack, attacking, war_tab) in [
+    for (locale, against, link, orders, general, hold, attack, attacking, war_tab, stake) in [
         (
             "pt-BR",
             "contra a Polônia",
@@ -65,6 +65,7 @@ fn the_posture_is_given_in_the_fronts_tab_and_read_in_the_war_tab() {
             "Atacar",
             "Atacando",
             "Guerra",
+            "União (da Polônia à União Soviética)",
         ),
         (
             "en",
@@ -76,6 +77,7 @@ fn the_posture_is_given_in_the_fronts_tab_and_read_in_the_war_tab() {
             "Attack",
             "Attacking",
             "War",
+            "Union (from Poland to the Soviet Union)",
         ),
     ] {
         let user =
@@ -96,6 +98,9 @@ fn the_posture_is_given_in_the_fronts_tab_and_read_in_the_war_tab() {
         assert!(until(&mut h, |h| count(h, link) > 0), "{locale}: no {link}");
         if !nodes(&h).iter().any(|n| n.label.contains(against)) {
             failures.push(format!("{locale}: the title lacks \"{against}\""));
+        }
+        if count(&h, stake) != 1 {
+            failures.push(format!("{locale}: no \"{stake}\""));
         }
         if count(&h, attack) > 0 {
             failures.push(format!("{locale}: the war tab still gives the posture"));
