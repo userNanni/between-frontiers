@@ -303,6 +303,102 @@ fn river_cities() {
     let _ = std::fs::remove_dir_all(&user);
 }
 
+/// The ships off the cities by the sea, and London, which has none.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn ships() {
+    let user = user("ships");
+    for (size, tag) in [
+        (egui::vec2(1920.0, 1080.0), "1920"),
+        (egui::vec2(1280.0, 720.0), "1280"),
+    ] {
+        let mut h = game(&user, size);
+        for (name, at) in [
+            ("500-new-york", NEW_YORK),
+            ("501-tokyo", TOKYO),
+            ("502-osaka", (135.50, 34.69)),
+            ("503-istanbul", (28.98, 41.01)),
+            ("504-london", LONDON),
+            ("505-nagoya", (136.91, 35.15)),
+            ("506-gothenburg", (11.97, 57.70)),
+        ] {
+            for (how, zoom) in [("near", 40.0), ("middle", 16.0), ("far", 8.0)] {
+                look(&mut h, at, zoom);
+                settle(&mut h);
+                shot(&mut h, THEME, &format!("{name}-{how}-{tag}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+const NEW_YORK: (f64, f64) = (-74.02, 40.71);
+
+/// What a frame costs with the ships and without them, the camera moving over New York, Tokyo and
+/// the coast of Belgium: `--ignored --nocapture --exact ship_cost`.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn ship_cost() {
+    use bf_client::map::cities::{Cities, CityDef, Rivers};
+    let user = user("ship-cost");
+    let text = |path: &str| std::fs::read_to_string(root().join(path)).expect(path);
+    for size in [egui::vec2(1280.0, 720.0), egui::vec2(1920.0, 1080.0)] {
+        let mut h = game(&user, size);
+        // The same cities, none of them by the sea.
+        let mut other = {
+            let mut defs: Vec<CityDef> =
+                ron::from_str(&text("data/map/cities.ron")).expect("the cities");
+            defs.iter_mut().for_each(|c| c.sea = false);
+            let bytes = std::fs::read(root().join("assets/map/rivers.arcs")).expect("the rivers");
+            let rivers = Rivers::new(&bf_map::Arcs::from_bytes(&bytes).expect("the rivers"));
+            let models = bf_client::map::landmark::Models::load(&root().join("assets/map/models"));
+            let world = h.state().shared.world.as_ref().expect("the world");
+            let mut cities = Cities::new(defs, rivers, models.0, world);
+            let list: MonumentsFile =
+                ron::from_str(&text("data/history/monuments.ron")).expect("the monuments");
+            cities.add_all(list.monuments, world);
+            cities
+        };
+        for (city, at, zoom) in [
+            ("New York", NEW_YORK, 40.0),
+            ("New York", NEW_YORK, 16.0),
+            ("Tokyo", TOKYO, 40.0),
+            ("Belgium", (3.2, 51.3), 8.0),
+        ] {
+            // One way and the other in turns, so that a busy machine weighs on both alike.
+            let mut times = [Vec::new(), Vec::new()];
+            for round in 0..6 {
+                for with in [1, 0] {
+                    for i in 0..12 {
+                        let step = f64::from(i) * 0.05 / f64::from(zoom);
+                        look(&mut h, (at.0 + step, at.1), zoom);
+                        let t = std::time::Instant::now();
+                        h.run_steps(1);
+                        h.render().expect("render");
+                        // The first round builds the cities.
+                        if round > 0 && i >= 2 {
+                            times[with].push(t.elapsed().as_secs_f64() * 1e3);
+                        }
+                    }
+                    let view = h.state_mut().shared.map_view.as_mut().expect("the map");
+                    std::mem::swap(&mut view.cities, &mut other);
+                }
+            }
+            let mut line = format!("{city}, {} x {}, zoom {zoom}", size.x, size.y);
+            for (t, way) in times.iter_mut().zip(["without", "with ships"]) {
+                t.sort_by(f64::total_cmp);
+                line += &format!(
+                    ", {way} {:.2} ms (p90 {:.2})",
+                    t[t.len() / 2],
+                    t[t.len() * 9 / 10]
+                );
+            }
+            println!("{line}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
 /// Each frame is drawn and read back, so the figures count the reading too: what matters is the
 /// difference between the zooms, and between the map with its cities and without.
 #[test]

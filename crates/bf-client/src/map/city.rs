@@ -225,6 +225,8 @@ pub struct Plan {
     /// Share of the outer blocks that are works, 0 to 1.
     pub industry: f32,
     pub port: bool,
+    /// How many ships lie off it, 0 to 3.
+    pub ships: u8,
     /// 0 up to 1949, 1 up to 1984, 2 after.
     pub era: u8,
     /// The landmarks that stand in it.
@@ -569,7 +571,7 @@ struct Block {
 
 #[derive(Default)]
 pub struct Builder {
-    out: Vec<Vertex>,
+    pub(super) out: Vec<Vertex>,
 }
 
 impl Builder {
@@ -935,6 +937,12 @@ pub fn build(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
         m.at = m.at.map(|c| c * UNIT);
         m.outline = Outline::new(&out.solid[m.part.clone()]);
     }
+    let room = |m: &Mark| (m.at, plan.look(&m.model).clear * UNIT);
+    let clear: Vec<_> = out.marks.iter().map(room).collect();
+    // After all else, so that the ships change nothing of the city.
+    let mut ships = Builder { out: out.solid };
+    super::ship::moor(&plan, site, &clear, &mut ships);
+    out.solid = ships.out;
     out
 }
 
@@ -1714,6 +1722,7 @@ mod tests {
             radius,
             industry: 0.3,
             port: true,
+            ships: 0,
             era: 0,
             open: false,
             landmarks: vec![Landmark {
@@ -1723,6 +1732,22 @@ mod tests {
                 played: false,
             }],
         }
+    }
+
+    #[test]
+    fn ships_change_nothing_of_the_city_and_none_lies_inland() {
+        let of = |shore, ships| {
+            let plan = Plan { ships, ..plan(2.0) };
+            build(&plan, &Coast { shore }, &Models::default()).solid
+        };
+        let (none, some) = (of(101.0, 0), of(101.0, 3));
+        assert!(some.len() > none.len());
+        assert_eq!(
+            bytemuck::cast_slice::<_, u8>(&none),
+            bytemuck::cast_slice::<_, u8>(&some[..none.len()])
+        );
+        assert!(some[none.len()..].iter().all(|v| 100.0 + v.at[0] > 101.0));
+        assert_eq!(of(f32::MAX, 3).len(), of(f32::MAX, 0).len());
     }
 
     #[test]
