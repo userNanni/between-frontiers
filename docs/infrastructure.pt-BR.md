@@ -51,6 +51,9 @@ Estados sem vizinho por terra (ilhas, enclaves) dependem só do que constroem.
 - **1925:** ferrovias e usinas são postas por último, onde as fazendas, minas, fábricas e pessoas
   já postas pedem transporte e energia, arredondadas para cima estado a estado; o porto, só em
   estado com costa.
+- **Porto depois de 1925:** com a chave `port_needs_coast` (desligada), a mesma regra vale para todo
+  porto novo, da empresa do país, da estrangeira ou do Estado. O que já existe fica. Sem ela, o
+  investidor abre porto em estado sem mar.
 
 ## Troca de método
 

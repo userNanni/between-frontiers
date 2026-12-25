@@ -58,6 +58,9 @@ pub struct Inputs<'a> {
     /// country (the scenario's order): each good's share of the budget by value. `None` off, or
     /// for a country without one: the basket's fixed weights.
     pub state_split: Option<&'a [Option<StateShares>]>,
+    /// The fund and the works under way at the level the rules hold
+    /// (`Switches::opening_at_rest`, `econ::opening`). `None` off.
+    pub opening: Option<&'a super::opening::Opening>,
 }
 
 /// The deficit the debt rule lets a country of 1925 borrow for its purchases in the first week,
@@ -1136,6 +1139,11 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
         if round + 1 == rounds {
             break;
         }
+        if let Some(o) = inp.opening {
+            for a in &mut accounts {
+                o.spend_savings(&mut a.consumption, &a.disposable);
+            }
+        }
         let deficit = if inp.state_deficit {
             start_deficit_share()
         } else {
@@ -1171,6 +1179,19 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 deficit,
                 state_shares(inp.state_split, b.market),
             );
+            if let Some(o) = inp.opening {
+                let into = a.pool * b.scale(a) + b.invested;
+                let gdp = b.target * 52.0;
+                o.demand(
+                    cat,
+                    &base_f,
+                    &mut b.final_demand,
+                    b.market,
+                    into,
+                    gdp,
+                    levels,
+                );
+            }
         }
         lv = solve_levels(cat, &blocks, &raw_producers, &local_producer, rail);
     }
@@ -1588,7 +1609,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                     0.0
                 };
                 pop.income = fx(income);
-                pop.savings = fx(income * 6.0);
+                pop.savings = fx(income * START_SAVINGS_WEEKS);
             }
             if inp.farm_by_land {
                 share_land(cat, r, cropland);
@@ -1662,14 +1683,26 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             },
         });
     }
-    Economy {
+    let mut econ = Economy {
         regions,
         markets,
         world_price: base,
         history: Vec::new(),
         ledger: Default::default(),
         trade: Default::default(),
+    };
+    if let Some(o) = inp.opening {
+        let blocks = blocks
+            .iter()
+            .zip(&accounts)
+            .zip(&lv)
+            .map(|((b, a), levels)| {
+                let into = a.pool * b.scale(a) + b.invested;
+                (b.market, into, b.target * 52.0, levels.as_slice())
+            });
+        o.open(cat, &base_f, &mut econ, blocks);
     }
+    econ
 }
 
 /// Electricity a block's plants used in 1925, a week: what its country generated
@@ -1897,6 +1930,8 @@ fn share_land(cat: &Catalogue, r: &mut Region, cropland: f64) {
 const FARM_ROUNDS: usize = 30;
 const FARM_STEP: f64 = 0.7;
 const FARM_HEADROOM: f64 = 1.15;
+/// Weeks of income the households start with in savings. Design value.
+pub(super) const START_SAVINGS_WEEKS: f64 = 6.0;
 /// Share of a block's market workers the 1925 plants employ; the rest look for work.
 const WORKER_ROOM: f64 = 0.95;
 

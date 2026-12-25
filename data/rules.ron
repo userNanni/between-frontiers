@@ -417,6 +417,9 @@
     // services have each the productivity that employs the census's share of the workers
     // (population.ron). Changes the map of 1925. Off: one productivity for both.
     trades_by_census: false,
+    // The port on the coast (`econ::public::level_ceiling`, docs/infrastructure.pt-BR.md): nobody
+    // builds a sea port in a state without a sea coast. Off: the coast counts only in 1925.
+    port_needs_coast: false,
     // D2 (`war::system::depot_room`): the purchases above the needs stop, good by good, at
     // depot_cap.stock_mille of the standing formations' equipment, the ammunition at ammo_weeks
     // of their combat (data/military/peace.ron); the money stays in the treasury. Off: the depot
@@ -687,6 +690,10 @@
     // allows included, so the plants of paper, medicines and services are sized for what the
     // state buys in January 1925. A defect's fix. Off: as before.
     seed_state_budget: false,
+    // The opening at rest (`docs/confidence.pt-BR.md`, "A abertura em repouso"): the investment
+    // fund and the works under way of 1 January 1925 at the level the rules hold, and plants
+    // sized for them. Off: no work under way and a fund that spends all it receives on upkeep.
+    opening_at_rest: false,
     // The method switches spread over the year (`docs/confidence.pt-BR.md`, "O gargalo de
     // ferramentas"): each month a twelfth of the regions looks at its methods and pays the
     // switches from what the fund has free that month, not all on 1 January. A defect's fix.

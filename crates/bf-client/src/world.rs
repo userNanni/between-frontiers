@@ -321,8 +321,8 @@ pub struct World {
     pub live_states: Option<std::sync::Arc<crate::state_view::StatesView>>,
     /// The monuments of the map, those of 1925 and those to be built; empty without the file.
     pub monuments: Vec<crate::map::landmark::MonumentDef>,
-    /// Live: what each state bought and sold (`map::zones::traded`); empty outside a game.
-    pub live_traded: std::sync::Arc<Vec<f64>>,
+    /// Live: what each state bought and sold, by good (`map::zones::traded`); empty outside a game.
+    pub live_traded: std::sync::Arc<crate::map::zones::Traded>,
     /// Border changes of the simulation already applied to the owners (`apply_owners`).
     pub owners_seen: usize,
     /// Countries that may be born (`data/borders/candidates.ron`); empty when the file is missing.

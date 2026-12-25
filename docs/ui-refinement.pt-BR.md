@@ -632,9 +632,6 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   estudo de uma partida, 10 dos 14 monumentos que a IA ergueu começaram no primeiro mês da janela.
   O mapa repete a história em vez de surpreender. Ideia: a janela começar alguns anos depois ou
   antes conforme o país vai bem, ou a obra pedir uma razão própria (um governo novo, um aniversário).
-- **Marco de antes de 1925 não responde ao clique.** No mapa de perto, o clique só acha o monumento
-  construído no jogo e abre a obra dele. Torre Eiffel, Coliseu e os outros de 1925 não têm o que abrir.
-  Candidato para a rodada final: uma dica com o nome e o ano.
 - **Um monumento por país de cada vez (MN8).** Nos Estados Unidos, o Monte Rushmore leva quatorze anos e
   segura a Represa Hoover e a Ponte Golden Gate, cujas janelas passam; o Empire State, só autorizado, já
   não espera (MN9). Ideia: contar
@@ -698,11 +695,12 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
 
 ## Mapa em máquina sem placa de vídeo
 
-- **Interruptor "divisas lisas" nas opções gráficas.** Quando o processador faz o desenho, o quadro
-  com a câmera em movimento logo depois da troca para o vetor passa de 95 para 318 ms (medido em
-  2026-12-23, 1920 × 1080). Com placa, mesmo integrada, os dois empatam. A saída barata é um
-  interruptor ligado por padrão: `MapView::vector` já existe e, desligado, o mapa volta à imagem em
-  todas as distâncias.
+- **Sem as divisas lisas o mapa de perto perde mais que o traço.** O interruptor está em Ajustes
+  ("Divisas lisas no mapa visto de perto", ligado por padrão). Desligado, os rios, a lavoura à beira
+  deles, as cidades e os marcos não aparecem, porque só se desenham junto do vetor, e a aproximação
+  para em 6 pixels por texel. O vale do Nilo fica mais seco do que é: o chão já desconta a lavoura que
+  o vetor desenharia. O ganho medido em 2026-12-23, sem placa, 1920 × 1080, câmera em movimento: 95 ms
+  por quadro com a imagem, 318 com o vetor. Com placa, mesmo integrada, os dois empatam.
 
 ## Cidades e marcos do mapa de perto
 
@@ -739,7 +737,7 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 - **Feito no #757.** As leis são fichas de papel; o Acompanhamento tem números e títulos
   datilografados; uma seta no fim da folha indica que a página continua.
 - **Zonas comerciais no mapa (print 513).** O brilho dourado não tem legenda: só a dica do mouse diz o que
-  ele marca. Candidato: a dica mostrar também os bens que a zona mais compra e vende.
+  ele marca. A dica já cita os bens que a zona vende para fora e compra de fora.
 - **Feito: P1 no programa nuclear e na Guerra.** O teste da arma e o fim do programa ficam só na aba
   Forças; a entrada das Agendas diz onde e o botão dela abre a aba já no programa. Na Guerra, o nome
   do estado ocupado abre o painel dele, e a geração do exército leva à aba Forças.

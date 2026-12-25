@@ -88,7 +88,31 @@ fn zones() {
         for z in zones {
             let key = &world.states[z.states[0]].def.key;
             let states = z.states.len();
-            println!("{year} {key} {:.2} %, {states} states", z.share * 100.0);
+            let named = |goods: &[usize]| {
+                let keys = goods.iter().map(|&g| world.live_traded.goods[g].as_str());
+                keys.collect::<Vec<_>>().join(" ")
+            };
+            let (sells, buys) = (named(&z.sells), named(&z.buys));
+            let share = z.share * 100.0;
+            println!("{year} {key} {share:.2} %, {states} states | {sells} | {buys}");
+        }
+        if let Ok(to) = std::env::var("BF_TABLE") {
+            // What each zone and the whole world sold and bought, by good.
+            let t = &world.live_traded;
+            let all: Vec<usize> = (0..t.of_states().len()).collect();
+            let mut table = format!("zone,states,share,side,{}\n", t.goods.join(","));
+            let zones = zones.iter().map(|z| {
+                let key = world.states[z.states[0]].def.key.as_str();
+                (key, z.share, &z.states[..])
+            });
+            for (key, share, states) in zones.chain([("WORLD", 1.0, &all[..])]) {
+                for (side, row) in ["sold", "bought"].iter().zip(t.by_good(states)) {
+                    let row: Vec<_> = row.iter().map(f64::to_string).collect();
+                    let row = row.join(",");
+                    table += &format!("{key},{},{share},{side},{row}\n", states.len());
+                }
+            }
+            std::fs::write(to, table).expect("the table");
         }
         // The tip of a state in the zone of London that is not its heart.
         look(&mut h, texel(-1.0, 51.8), 6.0);
@@ -163,6 +187,6 @@ fn frame_cost() {
     println!(
         "read in {:.2} ms, {} states",
         t.elapsed().as_secs_f64() * 1e3,
-        traded.len()
+        traded.of_states().len()
     );
 }

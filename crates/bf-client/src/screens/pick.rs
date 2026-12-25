@@ -371,6 +371,23 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
     out
 }
 
+/// Where a tip of this size goes: below the pointer and to its right, or on the other side of it
+/// where the screen ends, and whole on the screen either way.
+fn tip_rect(screen: Rect, pointer: egui::Pos2, size: egui::Vec2) -> Rect {
+    let side = |at: f32, gap: f32, len: f32, lo: f32, hi: f32| {
+        let after = at + gap;
+        let min = if after + len <= hi {
+            after
+        } else {
+            at - gap - len
+        };
+        min.min(hi - len).max(lo)
+    };
+    let x = side(pointer.x, 18.0, size.x, screen.left(), screen.right());
+    let y = side(pointer.y, 20.0, size.y, screen.top(), screen.bottom());
+    Rect::from_min_size(egui::pos2(x, y), size)
+}
+
 /// Small tooltip next to the pointer: the state in bold, its country below, and a line from
 /// the current map mode when there is one.
 pub fn paint_tip(ui: &Ui, pointer: egui::Pos2, title: &str, detail: &str, extra: Option<&str>) {
@@ -401,7 +418,7 @@ pub fn paint_tip(ui: &Ui, pointer: egui::Pos2, title: &str, detail: &str, extra:
         t.size().x.max(d.size().x).max(e_w),
         t.size().y + d.size().y + 2.0 + e_h,
     ) + egui::vec2(20.0, 14.0);
-    let r = Rect::from_min_size(pointer + egui::vec2(18.0, 20.0), size);
+    let r = tip_rect(ui.ctx().content_rect(), pointer, size);
     painter.rect(
         r,
         bf_ui_kit::tokens::radius::MD,
@@ -467,6 +484,27 @@ mod tests {
                 assert!(!b.intersects(buttons), "{w}: {b:?}");
                 assert!(b.right() <= w - sidebar && b.left() >= 0.0, "{w}: {b:?}");
                 assert!(b.width() >= BANNER_MIN_W, "{w}: {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_tip_is_whole_on_the_screen_at_every_edge() {
+        for (w, h) in [(1280.0, 720.0), (1920.0, 1080.0)] {
+            let screen = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(w, h));
+            // A monument's, and a trade zone's, which is the tallest.
+            for size in [egui::vec2(160.0, 48.0), egui::vec2(430.0, 96.0)] {
+                for x in [0.0, 3.0, w * 0.5, w - 3.0, w] {
+                    for y in [0.0, 3.0, h * 0.5, h - 3.0, h] {
+                        let pointer = egui::pos2(x, y);
+                        let r = tip_rect(screen, pointer, size);
+                        assert!(screen.contains_rect(r), "{w}: {pointer:?} {r:?}");
+                        assert!(!r.contains(pointer), "{w}: {pointer:?} {r:?}");
+                    }
+                }
+                // Where there is room it stays where it was: below, to the right.
+                let r = tip_rect(screen, screen.center(), size);
+                assert_eq!(r.min, screen.center() + egui::vec2(18.0, 20.0));
             }
         }
     }

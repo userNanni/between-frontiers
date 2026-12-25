@@ -649,6 +649,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O governo paga a escola de estado-maior com parte do orçamento militar, em serviços; a turma de oficiais sai mais depressa ou para, e um exército sem tradição funda uma.",
     ),
     (
+        "opening_at_rest",
+        "O mundo começa em 1925 com as obras e o fundo de investimento já no ritmo que as regras mantêm, em vez de abrir com um surto de obras que logo acaba.",
+    ),
+    (
         "overlord_defends",
         "O suserano defende o súdito: quando alguém exige terra do súdito ou o ataca, o suserano é chamado para o lado dele, como numa aliança defensiva, enquanto o vínculo durar.",
     ),
@@ -691,6 +695,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "trades_by_census",
         "Em 1925, a indústria e os serviços empregam cada um a parte dos trabalhadores que o censo do país dá a eles: os mesmos bens saem de mais ou de menos gente. Muda o mapa de 1925 e só vale para partida nova. Desligada, os dois têm a mesma produtividade, e o que o país compra decide quantos trabalham em cada um.",
+    ),
+    (
+        "port_needs_coast",
+        "Porto só se constrói em estado com costa de mar, seja da empresa do país, da estrangeira ou do Estado. O porto que já existe fica. Desligada, a costa só conta em 1925, e país sem mar, como a Suíça e a Hungria, chega a abrir porto.",
     ),
     (
         "own_plot_is_work",
