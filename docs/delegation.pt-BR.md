@@ -301,7 +301,8 @@ mantém a tela de hoje.
   dentro dele, e a Fazenda compra acima do orçamento da regra só quando a parte militar chegou ao
   limite. O que o jogador assumiu fica como está, e o plano cabe ali.
 - **Guerra:** qualquer guerra, até uma revolta colonial, abre o teto de 50 para 100 por mil do PIB por
-  ano (`war_deficit`). O dinheiro novo aumenta o orçamento de bens inteiro, então também paga compra
+  ano (`war_deficit`). Com `mobilization_levels`, só do nível 1 de mobilização em diante: em nível 0 o
+  exército é o de paz, não há gasto de guerra a cobrir e o teto fica em 50. O dinheiro novo aumenta o orçamento de bens inteiro, então também paga compra
   civil. O freio da dívida e dos juros continua. A tela diz isso, e o registro diz o teto novo e que ele
   se paga com dívida.
 - **Fim da guerra:** o teto volta à regra no trimestre seguinte, como na IA, mesmo com a parte militar

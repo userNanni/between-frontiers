@@ -12,6 +12,8 @@
 //!   year and falls by `cut_share` of the gap a month (demobilization is fast, rearmament slow);
 //! - **in peace, without forces** (switch `no_army_no_orders`): zero, at the same pace down, until
 //!   a formation exists or is ordered;
+//! - with `Switches::mobilization_levels`, at war the ceiling is the level's (`war::levels`), and
+//!   the target never falls under the one of peace;
 //! - **at war**: `war_cap` times the war's support over `support_full`, at least the floor (the threat no longer counts);
 //!   it rises at most `war_step` a month, and the deficit cap rises to `war_deficit`.
 //!
@@ -244,8 +246,8 @@ pub fn plan(
 struct Free {
     /// The military share: the defence folder's.
     share: bool,
-    /// The deficit cap: the treasury folder's. At war it opens to `war_deficit`; in peace it is
-    /// the rule's.
+    /// The deficit cap: the treasury folder's. At war it opens to `war_deficit` (with the levels
+    /// of mobilization, the player's from level 1); in peace it is the rule's.
     cap: bool,
     /// The fund of a fast rearmament in peace (`rearm::pay`), which raises taxes and debt. Never
     /// for the player's country: the income tax is in no folder yet.
@@ -304,6 +306,11 @@ fn plan_within(
         i64::from(rule.threat_full.max(1)),
     );
     let peace_target = floor + milli(i64::from(rule.peace_cap)) * tf;
+    let peace_bound = if threat >= rule.threat_full {
+        Bound::PeaceCeiling
+    } else {
+        Bound::Threat
+    };
     let support = war.then(|| {
         world
             .war
@@ -317,31 +324,40 @@ fn plan_within(
                 i64::from(s.clamp(0, rule.support_full)),
                 i64::from(rule.support_full.max(1)),
             );
-            let t = milli(i64::from(rule.war_cap)) * f;
+            let level = peace
+                .mobilization
+                .as_ref()
+                .zip(world.mobilization.of(ci as u16));
+            // At the level of the army in service, no ceiling of war: the budget of peace.
+            let cap = level.map_or(rule.war_cap, |(r, l)| r.war_cap(l).unwrap_or(0));
+            let t = milli(i64::from(cap)) * f;
             let bound = if s < rule.support_full {
                 Bound::Support
             } else {
                 Bound::WarCeiling
             };
-            // At war the threat no longer counts: the war's support does. At least the floor.
-            (t.max(floor), bound)
+            if level.is_some() && peace_target > t {
+                (peace_target, peace_bound)
+            } else {
+                // At war the threat no longer counts: the war's support does. At least the floor.
+                (t.max(floor), bound)
+            }
         }
         None if peace.no_army_no_orders && cw.without_forces() => (Fixed::ZERO, Bound::NoForces),
-        None => (
-            peace_target,
-            if threat >= rule.threat_full {
-                Bound::PeaceCeiling
-            } else {
-                Bound::Threat
-            },
-        ),
+        None => (peace_target, peace_bound),
     };
     let room_now = crate::econ::public::military_room(m, cat);
     let now = share(room_now, gdp_week);
     // `peace_budget_gap`: what taxes and debt pay, and the deficit cap that carries the debt.
     let mut fund = world.rearmament.of(ci as u16);
+    // The player's treasury folder waits for a level of mobilization above the army in service,
+    // which has no war spending to carry.
+    let opens = war
+        && (free.fund
+            || peace.mobilization.is_none()
+            || world.mobilization.of(ci as u16).is_some_and(|l| l > 0));
     let mut deficit_cap = if free.cap {
-        war.then_some(rule.war_deficit)
+        opens.then_some(rule.war_deficit)
     } else {
         m.levers.deficit_cap
     };
@@ -495,7 +511,8 @@ impl AiBudget {
                     .find(|c| usize::from(c.country) == ci)?;
                 effective_threat(&self.setup.rule, &self.peace, c)
             }
-            None if at_war(world, ci) => 0,
+            // With the levels of mobilization the threat counts at war: it waits for the measures.
+            None if at_war(world, ci) && self.peace.mobilization.is_none() => 0,
             None => return None,
         };
         plan_within(
@@ -623,6 +640,16 @@ impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
         // reads the war's support and not the threat.
         let plans = if ctx.date.month % 3 == 1 {
             self.plans(world, ctx.date.year)
+        } else if self.peace.mobilization.is_some() {
+            // With the levels of mobilization the budget at war is at least the one of peace,
+            // which reads the threat: the measures every month of a war.
+            if world.war.conflicts.wars.is_empty() {
+                Vec::new()
+            } else {
+                let mut plans = self.plans(world, ctx.date.year);
+                plans.retain(|p| p.at_war);
+                plans
+            }
         } else {
             self.plans_at_war(world)
         };

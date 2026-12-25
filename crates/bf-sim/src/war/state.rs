@@ -94,6 +94,10 @@ pub struct PeaceRules {
     /// with the switch off: the called-up men go back all in the first week out of the war.
     #[serde(default)]
     pub demob: Option<super::demob::DemobRule>,
+    /// The levels of mobilization (`Switches::mobilization_levels`, `war::levels`); `None` with the
+    /// switch off: a mobilization calls up the whole reserve.
+    #[serde(default)]
+    pub mobilization: Option<super::levels::LevelRule>,
     /// OB1 A, the peace army within the budget (`Switches::peace_army_budget`); `None` with the
     /// switch off: nothing caps the January size but the law and the men of service age.
     #[serde(default)]

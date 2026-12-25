@@ -560,6 +560,49 @@ fn a_revolt_opens_a_colonial_war() {
     assert!(fs < ds, "the metropole starts below the proclaimed");
 }
 
+/// With the levels of mobilization the metropole calls up no more than a colonial war asks for,
+/// and the men still sail; without them it calls up its whole reserve.
+#[test]
+fn a_colonial_war_does_not_call_up_the_whole_reserve() {
+    let run = |on: bool| {
+        let d = load(|d| {
+            d.switches.mobilization_levels = on;
+        });
+        let mil = d.war.as_ref().unwrap().military.clone();
+        let rule = d.rules().war.unwrap().1.mobilization.clone();
+        assert_eq!(rule.is_some(), on);
+        let (mut s, _, _) = revolt(&d);
+        let (fra, dza) = (index(s.world(), "FRA"), index(s.world(), "DZA"));
+        s.sim.world_mut().war.countries[fra as usize].reserve = 4_000_000;
+        s.sim.run_until(Date::new(1925, 2, 17));
+        let mut top = 0;
+        for _ in 0..20 {
+            week(&mut s);
+            let w = s.world();
+            assert!(!w.war.colonial.is_empty(), "the war goes on");
+            if let Some(r) = &rule {
+                let level = w.mobilization.of(fra).expect("France at war");
+                assert!(level <= r.colonial_max, "{:?}: {level}", s.clock().date);
+                assert_eq!(w.mobilization.of(dza), Some(r.top()), "the new country");
+                top = top.max(level);
+            }
+        }
+        let w = s.world();
+        let called = bf_sim::war::levels::called_men(&mil, &w.war.countries[fra as usize]);
+        let landed = w.war.colonial[0].landed;
+        println!("levels {on}: top {top}, {called} called up, {landed} landed");
+        (called, landed)
+    };
+    let (all, landed_all) = run(false);
+    let (some, landed) = run(true);
+    assert!(all > 1_000_000, "{all} called up without the levels");
+    assert!(some < all / 2, "{some} of {all} called up");
+    assert!(
+        landed * 10 >= landed_all * 9,
+        "{landed} of {landed_all} landed"
+    );
+}
+
 /// France lands men by the ports it holds, a thousand a port a week, up to the cap; on the
 /// colonial segments it fights with no more than the garrison and the men landed.
 #[test]

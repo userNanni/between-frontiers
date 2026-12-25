@@ -75,3 +75,4 @@
 74 RefuseOffer
 75 OpenFolders
 76 OpenFoldersDelegated
+77 SetMobilization

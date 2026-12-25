@@ -715,7 +715,14 @@ pub fn support_week(
                     .map(|k| u32::from(k.commitment))
                     .sum::<u32>()
                     .min(1000);
-                s.weeks * duration_weight(r, share) / 1000
+                // With the levels of mobilization, the share of the reserve called up adds to it:
+                // a larger army must not make the same expedition weigh less.
+                let called = world
+                    .mobilization
+                    .of(m)
+                    .and_then(|_| world.war.countries.get(usize::from(m)))
+                    .map_or(0, |c| super::levels::called_share(mil, c));
+                s.weeks * (duration_weight(r, share) + called).min(1000) / 1000
             }
         } else {
             s.weeks

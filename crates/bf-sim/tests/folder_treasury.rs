@@ -198,6 +198,33 @@ fn all_delegated_the_plan_is_the_ais_in_peace_and_at_war() {
     assert!(all.levers.purchases > Some(1000), "{:?}", all.levers);
 }
 
+/// With the levels of mobilization a war of the army in service does not open the player's cap;
+/// a level above it does, and going back to it closes the cap. The AI's opens in any war.
+#[test]
+fn the_cap_waits_for_the_mobilization_with_the_levels() {
+    // The rules of the levels leave with the data loaded without their switch.
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let d = GameData::load_with(&root, &format!("{RULES},mobilization_levels")).unwrap();
+    let mut on = switches(true);
+    on.mobilization_levels = true;
+    let mut b = budget();
+    b.peace = d.rules_with(on).war.unwrap().1;
+    assert!(b.peace.mobilization.is_some());
+    let mut w = year();
+    let ci = index(&w, TAG) as u16;
+    at_war(&mut w, "GER");
+    for (level, date, cap) in [
+        (0, MAY, None),
+        (1, Date::new(1926, 6, 3), Some(war_deficit())),
+        (0, JULY, None),
+    ] {
+        w.mobilization.set(ci, level);
+        step(&b, &mut w, date);
+        assert_eq!(levers(&w).deficit_cap, cap, "level {level}");
+        assert_eq!(ai_plan(&b, &w).levers.deficit_cap, Some(war_deficit()));
+    }
+}
+
 /// The first use of the old `share_only`: the cap.
 #[test]
 fn the_cap_opens_in_any_war_and_closes_after_it() {

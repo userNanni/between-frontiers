@@ -711,6 +711,10 @@
     // it gives the war's demand. Needs `war`. Off: any agreement the two leaders signed in the
     // last seven days does, a pact signed before the war included.
     peace_of_the_war: false,
+    // The levels of mobilization (docs/war.pt-BR.md, "Níveis de mobilização";
+    // data/military/peace.ron, mobilization): a war calls up a share of the reserve and may take a
+    // share of GDP by its size. Needs forces. Off: every war calls up the whole reserve.
+    mobilization_levels: false,
     // The fire of a segment and the week's losses worked out in one rounding. Needs `war`. A
     // defect's fix. Off: the share of the army is rounded to a thousandth first, so a segment with
     // under one man in 2,000 of the army has no fire, and losses that small are never taken.

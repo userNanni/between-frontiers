@@ -353,6 +353,10 @@ pub struct GameWorld {
     /// `trades_by_census`); empty while it is off. Written with the economy (`ECON`).
     #[serde(default)]
     pub sectors: crate::econ::sectors::Sectors,
+    /// The level of mobilization of each country at war or mobilized (`war::levels`, switch
+    /// `mobilization_levels`); empty while it is off.
+    #[serde(default)]
+    pub mobilization: crate::war::levels::LevelState,
 }
 
 impl HashState for GameWorld {
@@ -621,6 +625,11 @@ impl HashState for GameWorld {
             h.section("sectors");
             self.sectors.hash_state(h);
         }
+        // Worlds without the levels of mobilization keep their hash.
+        if !self.mobilization.is_empty() {
+            h.section("mobilization");
+            self.mobilization.hash_state(h);
+        }
         // Worlds where nobody touched the caps by type keep their hash.
         if !self.arms.is_empty() {
             h.section("arms");
@@ -759,6 +768,7 @@ impl GameWorld {
             delegation: Default::default(),
             life_start: Default::default(),
             sectors: Default::default(),
+            mobilization: Default::default(),
             demography: crate::demography::DemographyState::default(),
             treaties: Default::default(),
             war: crate::war::WarState::default(),
@@ -1241,6 +1251,10 @@ pub enum GameCommand {
     /// `SwitchCountry` that gave the campaign its first player, with `Switches::folder_delegation`
     /// on, and refuses it otherwise; no screen does.
     OpenFoldersDelegated,
+    /// The country `tag` mobilizes at `level` (`war::levels`): 0, the army in service, to 3, the
+    /// whole reserve. The forces system calls the men up or sends them home over the weeks that
+    /// follow. With `Switches::mobilization_levels` off, any level above 0 is `Mobilize`.
+    SetMobilization { tag: String, level: u8 },
 }
 
 /// Changes the levers of the country `tag` (`econ::levers`); unknown tags are no-ops.
@@ -1487,6 +1501,21 @@ impl Command<GameWorld> for GameCommand {
                 };
                 if let Some(c) = world.war.countries.get_mut(ci) {
                     c.mobilized = *on;
+                }
+                // With the levels, the whole reserve or none of it.
+                if world.mobilization.of(ci as u16).is_some() {
+                    let level = if *on { crate::war::levels::TOP } else { 0 };
+                    world.mobilization.set(ci as u16, level);
+                }
+            }
+            GameCommand::SetMobilization { tag, level } => {
+                let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == *tag) else {
+                    return;
+                };
+                if let Some(c) = world.war.countries.get_mut(ci) {
+                    let level = (*level).min(crate::war::levels::TOP);
+                    c.mobilized = level > 0;
+                    world.mobilization.set(ci as u16, level);
                 }
             }
             GameCommand::OrderForces {
@@ -3012,6 +3041,10 @@ pub struct Switches {
     /// signed after the war began, or that same day if it gives the war's demand. Off: any
     /// agreement the two leaders signed in the seven days, a pact signed before the war included.
     pub peace_of_the_war: bool,
+    /// The levels of mobilization (`war::levels`, `data/military/peace.ron`, `mobilization`): a war
+    /// calls up a share of the reserve and may take a share of GDP by its size. Off: every war
+    /// calls up the whole reserve and may take half of GDP.
+    pub mobilization_levels: bool,
     /// The fire of a segment and the week's losses in one rounding (`war::fight::fire_part`,
     /// `take_men`), with `war`. Off: the share of the army is rounded to a thousandth first, so a
     /// segment with under one man in 2,000 of the army has no fire, and losses that small never
@@ -3716,6 +3749,7 @@ impl Switches {
         "peace_ask_wait",
         "peace_dividend",
         "peace_of_the_war",
+        "mobilization_levels",
         "peace_refill_by_class",
         "private_debt",
         "radium",
@@ -3957,6 +3991,7 @@ impl Switches {
             "payments_settle" => self.payments_settle = true,
             "peace_dividend" => self.peace_dividend = true,
             "peace_of_the_war" => self.peace_of_the_war = true,
+            "mobilization_levels" => self.mobilization_levels = true,
             "exact_front_fire" => self.exact_front_fire = true,
             "peace_refill_by_class" => self.peace_refill_by_class = true,
             "peace_army_by_class" => self.peace_army_by_class = true,
@@ -4234,6 +4269,8 @@ pub fn schedule_with_diag(
                 combat: fight.is_some(),
             });
         }
+        // The levels of mobilization read the great powers.
+        let budget_relations = ai_budget.clone();
         if let (Some(setup), Some((military, peace))) = (ai_budget, &war) {
             s.add(crate::war::budget::AiBudget {
                 setup,
@@ -4272,6 +4309,8 @@ pub fn schedule_with_diag(
             );
             forces.arms = arms.clone();
             forces.folders = switches.folder_delegation;
+            forces.relations = budget_relations;
+            forces.communities = communities.clone();
             s.add(forces);
             // The caps by type in force (`Switches::arms_by_type`): denunciations and the test.
             if let Some(rules) = &arms {
