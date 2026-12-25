@@ -1,14 +1,18 @@
 //! Prints of the level of mobilization in the forces tab and of the journal's entry that leads to
 //! it (`mobilization_levels`): the Soviet Union at war with Poland, the reserve put in for the
-//! screen. `cargo test -p bf-client --test shots_mobilization_level -- --ignored`; images in
+//! screen. Fails when a print does not show what its name says, at any size, or when picking the
+//! level changes nothing. `cargo test -p bf-client --test shots_mobilization_level -- --ignored`; images in
 //! `target/screenshots/levels/`.
 
+mod common;
 #[path = "common/shots.rs"]
 mod shots;
 #[path = "common/war_rules.rs"]
 mod war_rules;
 
 use bf_sim::game::GameCommand;
+use common::layout::{Node, nodes};
+use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
 use shots::*;
 
@@ -31,6 +35,53 @@ fn press(h: &mut H, part: &str) {
         .unwrap_or_else(|| panic!("no {part}"))
         .click();
     h.run_steps(4);
+}
+
+/// The height at each end of a sheet of the government where the text fades into the paper
+/// (`dossier::scroll`).
+const FADE: f32 = 36.0;
+
+/// Whether `n` is whole on the screen and in the part of its page that shows, `fade` away from
+/// the ends of the page.
+fn in_sight(h: &H, n: &Node, all: &[Node], fade: f32) -> bool {
+    // The bar of the page `n` is on, as tall as the part that shows: the next one at its right.
+    let page = all
+        .iter()
+        .filter(|b| b.role == Role::ScrollBar && b.rect.height() > b.rect.width())
+        .filter(|b| b.rect.left() >= n.rect.center().x)
+        .min_by(|a, b| a.rect.left().total_cmp(&b.rect.left()))
+        .map(|b| b.rect.y_range());
+    h.ctx.content_rect().contains_rect(n.rect)
+        && !n.scrolled
+        && n.shown.height() >= n.rect.height() - 0.5
+        && page.is_none_or(|y| n.rect.top() >= y.min + fade && n.rect.bottom() <= y.max - fade)
+}
+
+/// The `promised` texts (`true`: a choice, `false`: any other text) that print `name` does not
+/// show whole.
+fn missing(h: &H, name: &str, fade: f32, promised: &[(&str, bool)]) -> Vec<String> {
+    let all = nodes(h);
+    promised
+        .iter()
+        .filter(|(text, choice)| {
+            !all.iter().any(|n| {
+                n.label.contains(text)
+                    && (n.role == Role::RadioButton) == *choice
+                    && in_sight(h, n, &all, fade)
+            })
+        })
+        .map(|(text, _)| format!("{name}: {text:?} is not in sight"))
+        .collect()
+}
+
+/// Whether the choice `label` is the one marked.
+fn marked(h: &H, label: &str) -> bool {
+    h.query_all(egui_kittest::kittest::by().role(Role::RadioButton))
+        .map(|n| n.accesskit_node())
+        .any(|n| {
+            n.label().as_deref() == Some(label)
+                && n.toggled() == Some(egui::accesskit::Toggled::True)
+        })
 }
 
 /// The parts of the cost of a reservist, dollars a man, to read beside the prints.
@@ -74,6 +125,7 @@ fn mobilization_level() {
     session.sim.step();
     let user = std::env::temp_dir().join(format!("bf-shots-levels-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
+    let mut failures = Vec::new();
     for (locale, size, name) in [
         ("pt-BR", egui::vec2(960.0, 540.0), "pt-960"),
         ("pt-BR", egui::vec2(1280.0, 720.0), "pt-1280"),
@@ -95,34 +147,69 @@ fn mobilization_level() {
         };
         press(&mut h, entry);
         h.run_steps(8);
-        shot(&mut h, "levels", &format!("491-level-journal-{name}"));
+        let pointer = if pt {
+            "O nível de mobilização se escolhe na aba Forças"
+        } else {
+            "The level of mobilization is chosen in the Government's Forces tab"
+        };
+        scroll(&mut h, pointer);
+        let journal = format!("491-level-journal-{name}");
+        shot(&mut h, "levels", &journal);
+        let open = [(entry, false), (pointer, false)];
+        failures.extend(missing(&h, &journal, 0.0, &open));
         h.key_press(egui::Key::J);
         h.run_steps(4);
         h.key_press(egui::Key::G);
         h.run_steps(4);
         h.key_press(egui::Key::T);
         h.run_steps(8);
-        scroll(
-            &mut h,
-            if pt {
-                "Homens pela reserva"
-            } else {
-                "Men from today"
-            },
-        );
-        shot(&mut h, "levels", &format!("492-level-tab-{name}"));
-        let level = if pt { "3. Geral" } else { "3. General" };
+        // The middle of the table: its head and its rows stand around it.
+        let (table, level, confirm) = if pt {
+            (
+                [
+                    "Reservistas, até",
+                    "0. Só o exército em serviço",
+                    "1. Parcial (em vigor)",
+                    "2. Ampla",
+                    "3. Geral",
+                ],
+                "3. Geral",
+                "Passar ao nível 3. Geral",
+            )
+        } else {
+            (
+                [
+                    "Reservists, up to",
+                    "0. Only the army in service",
+                    "1. Partial (in force)",
+                    "2. Broad",
+                    "3. General",
+                ],
+                "3. General",
+                "Move to level 3. General",
+            )
+        };
+        scroll(&mut h, table[2]);
+        let tab = format!("492-level-tab-{name}");
+        shot(&mut h, "levels", &tab);
+        failures.extend(missing(&h, &tab, FADE, &table.map(|t| (t, false))));
         press(&mut h, level);
         h.run_steps(8);
-        scroll(
-            &mut h,
-            if pt {
-                "Passar ao nível"
-            } else {
-                "Move to level"
-            },
-        );
-        shot(&mut h, "levels", &format!("493-level-picked-{name}"));
+        scroll(&mut h, confirm);
+        let picked = format!("493-level-picked-{name}");
+        shot(&mut h, "levels", &picked);
+        let choice = [(level, true), (confirm, false)];
+        failures.extend(missing(&h, &picked, FADE, &choice));
+        if !marked(&h, level) {
+            failures.push(format!("{picked}: {level:?} is not marked"));
+        }
+        let bytes = |print: &str| {
+            std::fs::read(out_dir("levels").join(format!("{print}.png"))).expect("the print")
+        };
+        if bytes(&tab) == bytes(&picked) {
+            failures.push(format!("{picked}: the same image as {tab}"));
+        }
     }
     let _ = std::fs::remove_dir_all(&user);
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

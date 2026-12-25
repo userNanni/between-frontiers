@@ -126,6 +126,58 @@ fn sizes(h: &mut H, name: &str, failures: &mut Vec<String>) {
     h.run_steps(4);
 }
 
+/// The reservists each level promises on the tab. None of them, with the rest of the army in
+/// uniform, passes the ceiling of the call-up.
+fn promised(s: &Session, rules: &str, failures: &mut Vec<String>) -> Vec<i64> {
+    let data = bf_sim::data::GameData::load_with(&root(), rules).expect("game data");
+    let r = data.rules();
+    let (mil, peace) = r.war.as_ref().expect("war rules");
+    let w = s.world();
+    let mut all = w.countries.iter();
+    let me = all.position(|(_, c)| c.tag == war_rules::TAG).unwrap();
+    let room = bf_sim::war::call_up_reading(w, mil, peace, me).expect("a ceiling");
+    let called = bf_sim::war::levels::called_men(mil, &w.war.countries[me]);
+    let others = room.uniform - called;
+    let view = bf_client::forces_view::read(
+        w,
+        war_rules::TAG,
+        s.clock().date,
+        &r.catalogue,
+        mil,
+        peace,
+        r.politics.as_deref(),
+        r.switches.small_market_wage_floor,
+    );
+    let levels = view.and_then(|v| v.levels).expect("the levels");
+    let men: Vec<i64> = levels.steps.iter().map(|x| x.men).collect();
+    for (level, n) in men.iter().enumerate() {
+        if others + *n as u64 > room.top {
+            failures.push(format!(
+                "level {level}: {n} reservists and {others} others, over the ceiling of {}",
+                room.top
+            ));
+        }
+    }
+    // The scenario has to reach the ceiling, or the test proves nothing.
+    if !levels.capped {
+        failures.push("the reserve of the scenario fits under the ceiling".into());
+    }
+    men
+}
+
+/// `n` with its thousands apart, as the screen writes it.
+fn thousands(n: i64, locale: &str) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, d) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(if locale == "en" { ',' } else { '.' });
+        }
+        out.push(d);
+    }
+    out
+}
+
 #[test]
 fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
     let on = format!("{},mobilization_levels", war_rules::ON);
@@ -141,6 +193,11 @@ fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
             });
             session.sim.step();
         }
+        let men = if levels {
+            promised(&session, rules, &mut failures)
+        } else {
+            Vec::new()
+        };
         for t in &TEXTS {
             let case = format!("{} levels {levels}", t.locale);
             let (mut h, user) = open(&session, t.locale, if levels { "on" } else { "off" });
@@ -169,6 +226,13 @@ fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
                 // The whole reserve put in, more than the ceiling leaves.
                 if has(&h, "24.000.000") || has(&h, "24,000,000") {
                     failures.push(format!("{case}: a level promises the whole reserve"));
+                }
+                // The numbers held to the ceiling above are the ones on screen.
+                for n in &men {
+                    let text = thousands(*n, t.locale);
+                    if !nodes(&h).iter().any(|x| x.label == text) {
+                        failures.push(format!("{case}: no level of {text}"));
+                    }
                 }
                 for text in t.estimate {
                     if !has(&h, text) {
