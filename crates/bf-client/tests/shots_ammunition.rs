@@ -1,5 +1,5 @@
-//! Prints of the war window's warning of rationed ammunition (`depot_ammunition`): the Soviet
-//! Union at war with Poland. The depot and what the market delivers are put in for the screen.
+//! Prints of the overview's and the war window's warnings of rationed ammunition
+//! (`depot_ammunition`): the Soviet Union at war with Poland. The depot and what the market delivers are put in for the screen.
 //! `cargo test -p bf-client --test shots_ammunition -- --ignored`; images in
 //! `target/screenshots/ammunition/`.
 
@@ -28,6 +28,11 @@ fn ammunition_warning() {
         let save = write_campaign(&home, &session, "Munição", war_rules::TAG);
         let mut h = harness(home, locale, size);
         open(&mut h, save);
+        shot(
+            &mut h,
+            "ammunition",
+            &format!("490-ammunition-overview-{name}"),
+        );
         h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::W);
         h.run_steps(8);
         shot(&mut h, "ammunition", &format!("489-ammunition-{name}"));

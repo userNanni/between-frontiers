@@ -303,7 +303,7 @@ fn river_cities() {
     let _ = std::fs::remove_dir_all(&user);
 }
 
-/// The ships off the cities by the sea, and London, which has none.
+/// The ships off the cities by the sea, and the one in the river of London.
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn ships() {
@@ -332,6 +332,37 @@ fn ships() {
     let _ = std::fs::remove_dir_all(&user);
 }
 
+/// The freighter in the river of each port far from the sea: `--ignored --exact river_ports`.
+#[test]
+#[ignore = "draws pictures to be looked at"]
+fn river_ports() {
+    let user = user("river-ports");
+    for (size, tag) in [
+        (egui::vec2(1920.0, 1080.0), "1920"),
+        (egui::vec2(1280.0, 720.0), "1280"),
+    ] {
+        let mut h = game(&user, size);
+        for (name, at) in [
+            ("520-london", LONDON),
+            ("521-hamburg", (10.0, 53.55)),
+            ("522-bremen", (8.80, 53.08)),
+            ("523-rotterdam", (4.48, 51.92)),
+            ("524-antwerp", (4.41, 51.22)),
+            ("525-rouen", (1.08, 49.43)),
+            ("526-bordeaux", (-0.60, 44.85)),
+            ("527-shanghai", (121.43, 31.22)),
+            ("528-bangkok", (100.51, 13.75)),
+        ] {
+            for (how, zoom) in [("near", 40.0), ("middle", 16.0)] {
+                look(&mut h, at, zoom);
+                settle(&mut h);
+                shot(&mut h, THEME, &format!("{name}-{how}-{tag}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
 const NEW_YORK: (f64, f64) = (-74.02, 40.71);
 
 /// What a frame costs with the ships and without them, the camera moving over New York, Tokyo and
@@ -344,11 +375,13 @@ fn ship_cost() {
     let text = |path: &str| std::fs::read_to_string(root().join(path)).expect(path);
     for size in [egui::vec2(1280.0, 720.0), egui::vec2(1920.0, 1080.0)] {
         let mut h = game(&user, size);
-        // The same cities, none of them by the sea.
+        // The same cities, none of them by the sea nor up a river ships come up.
         let mut other = {
             let mut defs: Vec<CityDef> =
                 ron::from_str(&text("data/map/cities.ron")).expect("the cities");
-            defs.iter_mut().for_each(|c| c.sea = false);
+            for c in &mut defs {
+                (c.sea, c.river) = (false, false);
+            }
             let bytes = std::fs::read(root().join("assets/map/rivers.arcs")).expect("the rivers");
             let rivers = Rivers::new(&bf_map::Arcs::from_bytes(&bytes).expect("the rivers"));
             let models = bf_client::map::landmark::Models::load(&root().join("assets/map/models"));
