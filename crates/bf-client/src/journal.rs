@@ -22,6 +22,9 @@ use bf_sim::polity::PressureTerm;
 use bf_sim::research::{Stage, TechTree};
 use laplace_schelling::Fixed;
 use laplace_schelling::calendar::Date;
+use std::sync::Arc;
+
+use crate::forces_view::LevelsView;
 
 /// Works the side panel lists one by one.
 pub const WORKS_LISTED: usize = 5;
@@ -350,9 +353,26 @@ pub struct Journal {
     pub works: Works,
     /// The focus, or the technologies closest to their next stage.
     pub research: Vec<ResearchLine>,
+    /// The levels of mobilization the forces' entry was last put to ([`Journal::with_levels`]).
+    pub levels: Option<LevelsView>,
 }
 
 impl Journal {
+    /// The journal with the forces' entry put to `levels`, the reading of the forces tab: in a
+    /// mobilization it is newer than the month's, and the two must not disagree.
+    pub fn with_levels(self: Arc<Self>, levels: Option<&LevelsView>) -> Arc<Self> {
+        let Some(l) = levels.filter(|l| self.levels.as_ref() != Some(*l)) else {
+            return self;
+        };
+        let mut j = Self::clone(&self);
+        let mut forces = j.entries.iter_mut();
+        if let Some(e) = forces.find(|e| matches!(e.kind, Kind::Forces { .. })) {
+            e.put_to(l);
+        }
+        j.levels = Some(l.clone());
+        Arc::new(j)
+    }
+
     pub fn entry(&self, id: &str) -> Option<&Entry> {
         self.entries.iter().find(|e| e.id == id)
     }
@@ -452,6 +472,7 @@ pub fn read_country(world: &GameWorld, c: usize, date: Date, rules: Rules<'_>) -
         entries,
         works,
         research,
+        levels: None,
     })
 }
 
@@ -1462,9 +1483,55 @@ impl Entry {
             _ => None,
         }
     }
+
+    /// The forces' entry with the levels of mobilization: the men under arms against what the
+    /// level in force keeps, not against the whole reserve, and a title of its own while the
+    /// excess goes home.
+    fn put_to(&mut self, l: &LevelsView) {
+        self.kind = Kind::Forces {
+            mobilized: l.mobilized,
+            levels: true,
+        };
+        let title = match (l.returning, l.mobilized) {
+            (true, _) => "journal-forces-returning-title",
+            (false, true) => "journal-forces-mobilizing-title",
+            (false, false) => "journal-forces-title",
+        };
+        self.title = label(title);
+        self.tone = if l.mobilized {
+            Tone::Warning
+        } else {
+            Tone::Neutral
+        };
+        let row = |id, n| Force {
+            label: label(id),
+            value: Some(Value::Count(n)),
+            helps: true,
+        };
+        let ids = [RESERVE_HOME, REPORTED];
+        self.forces.retain(|f| !ids.contains(&f.label.id.as_str()));
+        self.forces.push(row(RESERVE_HOME, l.home));
+        self.progress = None;
+        if !l.mobilized && l.called == 0 {
+            return;
+        }
+        self.forces.push(row(REPORTED, l.called));
+        // Up to the level, the share of its men who reported; above it, the bar fills as the
+        // excess goes home.
+        self.progress = l.keeps().map(|keeps| {
+            let (few, many) = (keeps.min(l.called), keeps.max(l.called));
+            (
+                few as f32 / many.max(1) as f32,
+                label("journal-forces-level")
+                    .value("called", Value::Count(l.called))
+                    .value("keeps", Value::Count(keeps)),
+            )
+        });
+    }
 }
 
 const RESERVE_HOME: &str = "journal-force-reserve";
+const REPORTED: &str = "journal-force-reported";
 
 /// The armed forces: an agenda with one decision, to mobilize or to send the reserve home.
 /// Mobilizing is gradual: the reserve reports over the weeks of the rule, and the entry shows
@@ -1525,7 +1592,7 @@ fn forces_entry(
     });
     if cw.mobilized || called > 0 {
         e.forces.push(Force {
-            label: label("journal-force-reported"),
+            label: label(REPORTED),
             value: Some(Value::Count(called)),
             helps: true,
         });
