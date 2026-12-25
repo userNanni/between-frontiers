@@ -1576,10 +1576,7 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
         }
         if res.open_forces {
             state.war = None;
-            state.government = Some(super::government::Window {
-                tab: super::government::Tab::Forces,
-                ..Default::default()
-            });
+            open_forces(state);
         }
         // Peace goes through the negotiation table, in the Agendas, with the enemy fixed.
         if let (Some(enemy), Some(me)) = (res.peace, snap.player.clone()) {
@@ -2628,6 +2625,14 @@ fn open_track(state: &mut State) {
     });
 }
 
+/// Opens the government on the forces tab.
+fn open_forces(state: &mut State) {
+    state.government = Some(super::government::Window {
+        tab: super::government::Tab::Forces,
+        ..Default::default()
+    });
+}
+
 /// The overview panel in `r`, and what its clicks open.
 fn overview(
     state: &mut State,
@@ -2654,7 +2659,7 @@ fn overview(
         &mut state.fold,
     );
     // The window opens afresh: a choice on the map asked from the old one is over.
-    if res.open_budget || res.open_journal.is_some() || res.ask_mobilize {
+    if res.open_budget || res.open_journal.is_some() || res.ask_mobilize || res.open_forces {
         state.pick = None;
     }
     if res.open_budget {
@@ -2678,6 +2683,9 @@ fn overview(
     }
     if res.open_war && state.war.is_none() {
         toggle_war(state);
+    }
+    if res.open_forces {
+        open_forces(state);
     }
     if res.open_history {
         open_track(state);

@@ -56,6 +56,8 @@ pub struct Response {
     pub ask_mobilize: bool,
     /// Opens the war window.
     pub open_war: bool,
+    /// Opens the government on the forces tab.
+    pub open_forces: bool,
     /// Opens the journal on the historical track.
     pub open_history: bool,
 }
@@ -140,6 +142,7 @@ pub fn show(ui: &mut Ui, rect: Rect, src: Sources<'_>, fold: &mut Fold) -> Respo
             ui.set_max_width(inner.width() - 10.0);
             let content_top = ui.min_rect().top();
             crises(ui, &src, &mut out);
+            rationed(ui, &src, &mut out);
             rival_mobilized(ui, &src, &mut out);
             against_us(ui, &src, &mut out);
             if src.proposals {
@@ -777,6 +780,25 @@ fn crises(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
         if resp.clicked() || typed {
             out.open_war = true;
         }
+    }
+}
+
+/// MU1: a warning under the wars while the front's ammunition is rationed, which opens the forces
+/// tab, where the depot and its purchases are. Only with `depot_ammunition` (the view reads the
+/// ammunition only then).
+fn rationed(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
+    let war = src.snap.war.as_deref();
+    let Some(a) = war.and_then(|v| v.ammunition.as_ref().filter(|a| a.rationed)) else {
+        return;
+    };
+    let i18n = src.i18n;
+    let share = crate::text::pct_text(i18n, i18n.decimal((a.share * 100.0).min(99.0), 0));
+    let line = i18n.tr_args("outliner-ammo-line", &[("share", Arg::String(share))]);
+    let title = i18n.tr("outliner-ammo");
+    let resp = notice(ui, &title, &line, tone_color(crate::journal::Tone::Danger));
+    let typed = keys::item(ui, 'Z', "outliner.ammo".into(), "B", resp.rect);
+    if resp.clicked() || typed {
+        out.open_forces = true;
     }
 }
 

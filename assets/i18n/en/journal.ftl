@@ -237,3 +237,7 @@ outliner-agenda-against-line = { $name }, { $weight }. Click to see.
 outliner-push-against = Pressure for war: { $country }
 outliner-push-against-line = Its people demand war on us: { $weight }.
 outliner-push-against-grew = It grew against us: now { $weight }.
+
+# The front's ammunition rationed (MU1).
+outliner-ammo = Ammunition rationed
+outliner-ammo-line = The front gets { $share } of what it asks for.
