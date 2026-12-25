@@ -784,11 +784,12 @@ comerciam (`zones::traded`, em "Zonas comerciais").
 | --- | --- |
 | 1 a 20 | 2 cargueiros e 1 transatlântico |
 | 21 a 70 | 2 cargueiros |
-| 71 a 170 | 1 cargueiro |
+| 71 a 210 | 1 cargueiro |
 | daí em diante | nenhum |
 
-Os cortes (`FLEETS`, em `cities.rs`) são de posição, não de valor, e ainda são provisórios: falta
-conferi-los com os números de janeiro de 1925. Quem já tem o navio só o perde 10 % de posições depois do corte, para ele não sumir e
+Os cortes (`FLEETS`, em `cities.rs`) são de posição, não de valor, e saíram dos números de janeiro de
+1925, em que 268 desses estados têm cidade no mapa: o 20º (Fukuoka) comerciava 2,7 vezes o 70º (Dublin), e o
+último corte alcança Istambul, a 204ª. Quem já tem o navio só o perde 10 % de posições depois do corte, para ele não sumir e
 voltar a cada mês. O navio ocupa a água livre mais próxima do centro, nunca terra, e não muda de lugar
 quando chega outro. Sem espaço livre por perto, a cidade fica sem ele.
 

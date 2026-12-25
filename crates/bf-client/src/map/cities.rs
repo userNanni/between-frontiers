@@ -76,8 +76,8 @@ struct City {
 
 /// The states with a city by the sea, in order of what they trade: the first so many have three
 /// ships, a liner among them, the next two freighters, the next one, and the others none.
-/// Provisional: still to be set on the figures of January 1925 (docs/map-pipeline.pt-BR.md, "Navios").
-const FLEETS: [(usize, u8); 3] = [(20, 3), (70, 2), (170, 1)];
+/// Set on the figures of January 1925 (docs/map-pipeline.pt-BR.md, "Navios").
+const FLEETS: [(usize, u8); 3] = [(20, 3), (70, 2), (210, 1)];
 /// How far past its rank in [`FLEETS`] a state keeps its ships, so that two states that trade
 /// alike do not take them from each other month after month.
 const HOLD: f32 = 1.1;
@@ -573,7 +573,7 @@ impl Cities {
                     number: self.count,
                     at: plan.at,
                     reach: (plan.radius * city::UNIT * 1.35 + MARGIN).max(if plan.ships > 0 {
-                        plan.radius * city::UNIT + super::ship::OFF + 1.0
+                        super::ship::far(&plan) + 1.0
                     } else {
                         0.0
                     }),

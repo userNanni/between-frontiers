@@ -5,8 +5,11 @@ use std::f32::consts::TAU;
 
 use super::city::{Builder, Plan, Rgb, Site, UNIT};
 
-/// How far from the centre of its city a ship may lie, in texels, beyond the city's radius.
-pub const OFF: f32 = 2.4;
+/// How far from the centre of its city a ship may lie, in texels: a little beyond the houses, and
+/// for a small city as far as to clear a shore 3.5 texels away, the most that `cities.ron` takes.
+pub fn far(plan: &Plan) -> f32 {
+    (plan.radius * UNIT + 2.4).max(5.0)
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Kind {
@@ -170,7 +173,7 @@ pub fn moor(plan: &Plan, site: &dyn Site, clear: &[([f32; 2], f32)], out: &mut B
         .bytes()
         .fold(11u32, |a, b| a.wrapping_mul(33) ^ u32::from(b));
     let lean = (seed % 97) as f32 / 97.0;
-    let far = plan.radius * UNIT + OFF;
+    let far = far(plan);
     let mut lying: Vec<[f32; 2]> = Vec::new();
     for &kind in kinds {
         let length = kind.length();
