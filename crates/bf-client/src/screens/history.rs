@@ -880,6 +880,29 @@ fn character(ui: &mut Ui, i18n: &I18n, h: &HistoryView, c: &CharacterLine) {
     bf_ui_kit::gap(ui, space::XS);
 }
 
+/// In the country panel of `tag`: who heads its government now (`characters`), with the date, the
+/// one of history and the effect on hover. Nothing with the switch off, or for a country whose
+/// head is not in the characters' file or died.
+pub(super) fn head_of_government(ui: &mut Ui, i18n: &I18n, h: &HistoryView, tag: &str) {
+    let mut all = h.characters.iter();
+    let Some(c) = all.find(|c| c.tag == tag && c.head && c.alive()) else {
+        return;
+    };
+    let mut tip = Vec::new();
+    if let Some(d) = c.appeared {
+        let date = ("date", arg(day(i18n, d)));
+        tip.push(i18n.tr_args("history-character-in-office", &[date]));
+    }
+    if let Some(o) = c.office {
+        let date = ("date", arg(date_short(i18n, o)));
+        tip.push(i18n.tr_args("history-character-office-ref", &[date]));
+    }
+    tip.push(effect(i18n, c));
+    ui.scope(|ui| bf_ui_kit::stat_row(ui, &i18n.tr("history-character-head"), &c.name))
+        .response
+        .on_hover_text(bf_ui_kit::tooltip_text(&tip.join("\n")));
+}
+
 /// H7b: what the character changes, by role: on while it lives, else what it would change.
 fn effect(i18n: &I18n, c: &CharacterLine) -> String {
     let pct = |v: i64| {

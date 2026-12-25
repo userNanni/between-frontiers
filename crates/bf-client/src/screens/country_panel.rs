@@ -5,6 +5,7 @@ use bf_ui_kit::{Tone, tokens::space};
 use egui::Ui;
 
 use crate::app::Shared;
+use crate::history_view::HistoryView;
 use crate::text::{country_name, difficulty_key, economy_source, money, money_exact, status_line};
 use crate::world::Source;
 
@@ -21,8 +22,9 @@ pub fn head(shared: &Shared, ui: &mut Ui, country: usize) {
     });
 }
 
-/// The country's summary, under its [`head`].
-pub fn show(shared: &Shared, ui: &mut Ui, country: usize) {
+/// The country's summary, under its [`head`]; with the campaign's `history`, who heads its
+/// government.
+pub fn show(shared: &Shared, ui: &mut Ui, country: usize, history: Option<&HistoryView>) {
     let (Some(world), i18n) = (&shared.world, &shared.i18n) else {
         return;
     };
@@ -136,6 +138,9 @@ pub fn show(shared: &Shared, ui: &mut Ui, country: usize) {
         &i18n.tr("stat-government"),
         &i18n.tr(&format!("government-{}", c.def.government)),
     );
+    if let Some(h) = history {
+        super::history::head_of_government(ui, i18n, h, tag);
+    }
     bf_ui_kit::stat_row(
         ui,
         &i18n.tr("stat-states"),

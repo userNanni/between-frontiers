@@ -1163,7 +1163,7 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                         _ => false,
                     };
                     if !state_shown {
-                        country_panel::show(shared, ui, country);
+                        country_panel::show(shared, ui, country, snap.history.as_deref());
                         // Its historical agenda, the wars its people demand and what others
                         // have against it.
                         if let (Some(h), Some(world)) = (&snap.history, &shared.world) {
