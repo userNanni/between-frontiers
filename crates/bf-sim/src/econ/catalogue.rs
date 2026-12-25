@@ -201,6 +201,10 @@ pub struct Catalogue {
     pub research_intensity: Vec<Fixed>,
     /// The building that makes research.
     pub laboratory: Option<u16>,
+    /// The sea port, and the map states (`StateDef::id`, sorted) with no sea coast to build it on
+    /// (`game::Switches::port_needs_coast`; empty with the switch off).
+    pub port: Option<u16>,
+    pub inland: Vec<u16>,
     /// What the state and the investment pool buy, per mille ([`PurchasesFile`]).
     pub state_basket: Vec<(GoodIx, i64)>,
     pub upkeep_basket: Vec<(GoodIx, i64)>,
@@ -499,6 +503,11 @@ impl Catalogue {
                 .iter()
                 .position(|b: &Building| b.key == "laboratory")
                 .map(|i| i as u16),
+            port: bs
+                .iter()
+                .position(|b: &Building| b.key == "port")
+                .map(|i| i as u16),
+            inland: Vec::new(),
             research_intensity: crate::economy::BUILDING_GROUPS
                 .iter()
                 .map(|k| group_of(k).map(|g| Fixed::from_ratio(g.research, 1000)))
@@ -548,6 +557,12 @@ impl Catalogue {
             .iter()
             .position(|g| g.key == key)
             .map(|i| i as GoodIx)
+    }
+
+    /// Whether `kind` is a sea port and `state` (`StateDef::id`) has no coast to build it on.
+    pub fn lacks_coast(&self, kind: usize, state: u16) -> bool {
+        self.port.is_some_and(|p| usize::from(p) == kind)
+            && self.inland.binary_search(&state).is_ok()
     }
 
     pub fn building(&self, key: &str) -> Option<usize> {

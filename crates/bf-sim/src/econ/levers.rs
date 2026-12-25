@@ -724,14 +724,14 @@ pub fn state_buildable(
                 .iter()
                 .enumerate()
                 .filter(|(_, b)| super::industry::state_builds(b))
-                .filter_map(|(k, b)| {
+                .filter_map(|(k, _)| {
                     let built = r.levels_of(k as u16);
                     let queued = m
                         .queue
                         .iter()
                         .filter(|p| p.region as usize == ri && usize::from(p.kind) == k)
                         .count() as i64;
-                    if built + queued >= super::public::level_ceiling(b, r, year) {
+                    if built + queued >= super::public::level_ceiling(cat, k, r, year) {
                         return None;
                     }
                     let (_, _, points) =
