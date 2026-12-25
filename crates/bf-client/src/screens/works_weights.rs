@@ -1,6 +1,7 @@
 //! What the rule builds by itself, on the works tab: the weight of each kind of public work in the
 //! money for new ones (`GameCommand::SetPublicPriority`), with how much of the kind is in the
-//! queue on hover. "Only my list", beside the queue's order, sets every weight to zero.
+//! queue on hover. "Only my list" sets every weight to zero: under the folder's head, or
+//! beside the queue's order with the folders off.
 
 use bf_i18n::Arg;
 use bf_sim::econ::Catalogue;
@@ -44,7 +45,10 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     let b = &v.budget;
     bf_ui_kit::heading(ui, &i18n.tr("works-weights"));
     bf_ui_kit::small(ui, &i18n.tr("works-weights-note"));
-    super::works_folder::weights(ui, cx);
+    if super::works_folder::on(cx) {
+        super::works_folder::weights(ui, cx);
+        ui.horizontal_wrapped(|ui| super::works::only_mine(ui, cx));
+    }
     let weights = cx.drafts.priority.unwrap_or(b.priority);
     let sum: u32 = weights.iter().map(|w| u32::from(*w)).sum();
     let by_cat = by_category(cx.catalogue, &v.works);

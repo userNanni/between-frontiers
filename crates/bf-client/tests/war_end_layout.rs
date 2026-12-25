@@ -82,7 +82,7 @@ fn the_war_that_ended_reads_as_ended() {
     let env = rules_env::rules_env();
     env.set(war_end_case::RULES);
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
-    let s = war_end_case::before_peace(&data);
+    let mut s = war_end_case::before_peace(&data);
     let mut failures = Vec::new();
     for (locale, ended, parts) in [
         (
@@ -116,6 +116,37 @@ fn the_war_that_ended_reads_as_ended() {
             }
         }
         sizes(&mut h, &format!("{locale} ended"), false, &mut failures);
+        drop(h);
+        let _ = std::fs::remove_dir_all(&user);
+    }
+    // Ended by a peace: its terms say who gives each to whom.
+    war_end_case::sign_peace(&mut s);
+    for (locale, ended, terms) in [
+        (
+            "pt-BR",
+            "encerrada",
+            "Reconhecimento · Não agressão (da Tchecoslováquia à Polônia) · \
+             Não agressão (da Polônia à Tchecoslováquia)",
+        ),
+        (
+            "en",
+            "ended",
+            "Recognition · Non-aggression (from Czechoslovakia to Poland) · \
+             Non-aggression (from Poland to Czechoslovakia)",
+        ),
+    ] {
+        let (mut h, user) = open(&s, locale, "peace");
+        h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::W);
+        h.run_steps(4);
+        if !run_until(&mut h, ended) {
+            failures.push(format!(
+                "{locale}: the war did not read as ended by the peace"
+            ));
+        }
+        if !has(&h, terms) {
+            failures.push(format!("{locale}: no \"{terms}\""));
+        }
+        sizes(&mut h, &format!("{locale} peace"), false, &mut failures);
         drop(h);
         let _ = std::fs::remove_dir_all(&user);
     }

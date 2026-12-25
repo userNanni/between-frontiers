@@ -50,6 +50,8 @@ pub struct Window {
     /// The war shown (its id); the first when none.
     pub war: Option<u32>,
     pub tab: Tab,
+    /// Open at the fronts and their routes: the forces tab's link. Over once shown.
+    pub to_fronts: bool,
     /// The "Frentes" tab: the selection, the front being drawn, an act waiting for its second
     /// step.
     pub fronts: super::fronts::FrontsUi,
@@ -347,9 +349,10 @@ pub fn show(
     out
 }
 
-/// What a demand asks, with who gives it to whom: "União (da Polônia à União Soviética)". The
-/// clauses of the same two sides share the names; one of every party to the others has none.
-fn at_stake(i18n: &I18n, p: &Proposal) -> String {
+/// What a demand asks or a peace gives, with who gives it to whom: "União (da Polônia à União
+/// Soviética)". The clauses of the same two sides share the names; one of every party to the
+/// others has none.
+fn clauses_text(i18n: &I18n, p: &Proposal) -> String {
     let tags = |side: &Side| match side {
         Side::Senior => p.side_a.clone(),
         Side::Junior => p.side_b.clone(),
@@ -438,7 +441,7 @@ fn war(
             ],
         ),
     );
-    let stake = at_stake(i18n, &w.demand);
+    let stake = clauses_text(i18n, &w.demand);
     if !stake.is_empty() {
         pair(ui, &i18n.tr("war-at-stake"), &stake);
     }
@@ -713,7 +716,10 @@ fn war(
     }
     // The fronts, and the generation our army fights with.
     bf_ui_kit::gap(ui, space::XS);
-    bf_ui_kit::heading(ui, &i18n.tr("war-fronts"));
+    let fronts = ui.scope(|ui| bf_ui_kit::heading(ui, &i18n.tr("war-fronts")));
+    if std::mem::take(&mut window.to_fronts) {
+        fronts.response.scroll_to_me(Some(egui::Align::TOP));
+    }
     bf_ui_kit::small(ui, &i18n.tr("war-fronts-basis"));
     if let Some(a) = army {
         out.open_forces |= generation(ui, i18n, a);
@@ -1951,14 +1957,10 @@ fn ended(ui: &mut Ui, i18n: &I18n, e: &crate::war_view::EndedWar) {
     );
     match &e.peace {
         Some(p) => {
-            let terms: Vec<String> = p
-                .clauses
-                .iter()
-                .map(|k| i18n.tr(&format!("clause-{k}")))
-                .collect();
+            let terms = clauses_text(i18n, &p.terms);
             pair(ui, &i18n.tr("war-ended-peace"), &date(p.date));
             if !terms.is_empty() {
-                pair(ui, &i18n.tr("war-ended-terms"), &terms.join(" · "));
+                pair(ui, &i18n.tr("war-ended-terms"), &terms);
             }
         }
         None => {
@@ -2827,7 +2829,7 @@ mod tests {
         ] {
             let i18n = I18n::load(&dir, locale).unwrap();
             for (p, text) in [&one, &two, &mixed].into_iter().zip(texts) {
-                assert_eq!(at_stake(&i18n, p), text);
+                assert_eq!(clauses_text(&i18n, p), text);
             }
         }
     }

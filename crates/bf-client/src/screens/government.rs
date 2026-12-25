@@ -178,6 +178,8 @@ pub struct TabContext<'a> {
     pub goto: &'a mut Option<Tab>,
     /// The link to the technology tree was pressed.
     pub open_research: &'a mut bool,
+    /// The link to the routes of the fronts, in the war window, was pressed.
+    pub open_routes: &'a mut bool,
 }
 
 #[derive(Default)]
@@ -190,6 +192,8 @@ pub struct GovernmentResponse {
     pub renegotiate: Option<(String, bf_sim::treaty::Proposal)>,
     /// Open the technology tree in place of this window.
     pub open_research: bool,
+    /// Open the war window at the fronts, with their routes, in place of this one.
+    pub open_routes: bool,
 }
 
 /// Space kept clear of the scroll bar on the right of the window's body.
@@ -302,6 +306,7 @@ pub fn show(
             renegotiate: &mut out.renegotiate,
             goto: &mut goto,
             open_research: &mut out.open_research,
+            open_routes: &mut out.open_routes,
         };
         // What stays while the tab scrolls.
         match *tab {

@@ -55,6 +55,17 @@ fn the_war_rules_in_the_forces_tab() {
             .scroll_to_me();
         settle(&mut h);
         shot(&mut h, "forces", &format!("267-war-rules-{name}"));
+        let link = if locale == "en" {
+            "See each front's route"
+        } else {
+            "Ver a rota de cada frente"
+        };
+        h.get_by_label(link).scroll_to_me();
+        settle(&mut h);
+        shot(&mut h, "forces", &format!("268-ammo-link-{name}"));
+        h.get_by_label(link).click();
+        settle(&mut h);
+        shot(&mut h, "forces", &format!("269-ammo-fronts-{name}"));
     }
     // SAFETY: as above.
     unsafe { std::env::remove_var("BF_RULES") };

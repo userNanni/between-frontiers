@@ -1,5 +1,6 @@
 //! Prints of a war that ended while the war window was open: Poland against Czechoslovakia, with
-//! the fronts, from 16 September 1925 to its end on the 22nd, Poland giving it up.
+//! the fronts, from 16 September 1925 to its end on the 22nd, Poland giving it up;
+//! then the same end by a signed peace, with its terms.
 //! `cargo test -p bf-client --release --test shots_war_end -- --ignored`; images in
 //! `target/screenshots/war-window/`.
 
@@ -31,11 +32,24 @@ fn war_end() {
     let user = std::env::temp_dir().join(format!("bf-shots-war-end-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
-    let s = war_end_case::before_peace(&data);
-    for (locale, size, name, ended) in [
-        ("pt-BR", egui::vec2(1600.0, 900.0), "pt", "encerrada"),
-        ("en", egui::vec2(1280.0, 720.0), "en-1280", "ended"),
+    let mut s = war_end_case::before_peace(&data);
+    let (small, large) = (egui::vec2(1280.0, 720.0), egui::vec2(1600.0, 900.0));
+    for (locale, size, name, ended, peace) in [
+        ("pt-BR", large, "pt", "encerrada", false),
+        ("en", small, "en-1280", "ended", false),
+        ("pt-BR", small, "pt-1280-peace", "encerrada", true),
+        ("en", large, "en-peace", "ended", true),
     ] {
+        if peace
+            && s.world()
+                .treaties
+                .table
+                .closed
+                .iter()
+                .all(|c| c.id != 9_000)
+        {
+            war_end_case::sign_peace(&mut s);
+        }
         let home = user.join(name);
         let save = write_campaign(&home, &s, "Paz", "POL");
         let mut h = harness(home, locale, size);

@@ -40,7 +40,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     super::defence_folder::show(ui, cx);
     bf_ui_kit::small(ui, &reading(i18n, f));
     bf_ui_kit::gap(ui, space::SM);
-    summary(ui, i18n, f, cx.view.map_or(0.0, |v| v.gdp_last_year));
+    *cx.open_routes |= summary(ui, i18n, f, cx.view.map_or(0.0, |v| v.gdp_last_year));
     levels(ui, cx, f);
     if let Some(sv) = &f.service {
         reserve(ui, i18n, sv);
@@ -722,7 +722,8 @@ fn reading(i18n: &I18n, f: &ForcesView) -> String {
     }
 }
 
-fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
+/// The figures of the forces. True when the link to the fronts is pressed.
+fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) -> bool {
     bf_ui_kit::heading(ui, &i18n.tr("forces-summary"));
     let n = |x: i64| i18n.int(x);
     let lines = [
@@ -782,9 +783,9 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
     if let Some(r) = f.room.as_ref().filter(|_| f.mobilized || f.called_up > 0) {
         call_up_room(ui, i18n, r, f.mobilized, f.reserve);
     }
-    if let Some(a) = &f.ammunition {
-        ammunition(ui, i18n, a);
-    }
+    f.ammunition
+        .as_ref()
+        .is_some_and(|a| ammunition(ui, i18n, a))
 }
 
 /// A level of mobilization picked and not yet in force: `sent` once confirmed, until the
@@ -1004,8 +1005,9 @@ fn call_up_room(
 }
 
 /// MU1 (`depot_ammunition`): what the market delivers of the front's ammunition, how long the
-/// depot makes up the rest at this pace, and the rationing under a week of combat.
-fn ammunition(ui: &mut Ui, i18n: &I18n, a: &crate::forces_view::AmmunitionLine) {
+/// depot makes up the rest at this pace, and the rationing under a week of combat. True when the
+/// link to the fronts, whose routes carry it, is pressed.
+fn ammunition(ui: &mut Ui, i18n: &I18n, a: &crate::forces_view::AmmunitionLine) -> bool {
     // Short of the whole order it never reads 100 %.
     let share = |x: f64| {
         let digits = usize::from((0.995..1.0).contains(&x));
@@ -1030,6 +1032,10 @@ fn ammunition(ui: &mut Ui, i18n: &I18n, a: &crate::forces_view::AmmunitionLine) 
         None => bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-alone"), &weeks(a.weeks_alone)),
     }
     bf_ui_kit::small(ui, &i18n.tr("forces-ammo-note"));
+    let b = Button::ghost(&i18n.tr("forces-ammo-fronts"))
+        .size(ButtonSize::Small)
+        .show(ui);
+    b.clicked() || keys::single(ui, "forces.ammo.fronts", 'F', b.rect)
 }
 
 /// A line that asks for attention without being a danger.

@@ -78,6 +78,26 @@ fn click(h: &mut H, label: &str) {
     settle(h);
 }
 
+/// Presses the switch on the left of `label`: the switch itself has no name.
+fn flip(h: &mut H, label: &str) {
+    h.get_by_label(label).scroll_to_me();
+    h.run_steps(8);
+    let pos = h.get_by_label(label).rect().left_center() - egui::vec2(24.0, 0.0);
+    h.event(egui::Event::PointerMoved(pos));
+    h.run_steps(1);
+    for pressed in [true, false] {
+        h.event(egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.run_steps(1);
+    }
+    h.run_steps(4);
+    settle(h);
+}
+
 /// Back to the top of the tab: a tab scrolled under the window's title reads as an overlap.
 fn top(h: &mut H) {
     for _ in 0..40 {
@@ -115,7 +135,7 @@ fn the_works_levers_are_taken_and_handed_back() {
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = campaign(&data);
     let mut failures = Vec::new();
-    for (locale, take, back, take_all, back_all, [order, weights], segmented) in [
+    for (locale, take, back, take_all, back_all, [order, weights], [segmented, only_mine]) in [
         (
             "pt-BR",
             "Assumir",
@@ -123,7 +143,10 @@ fn the_works_levers_are_taken_and_handed_back() {
             "Assumir a pasta",
             "Devolver a pasta",
             ["Ordem das obras", "Pesos das obras novas"],
-            "Ordem de chegada (regra)",
+            [
+                "Ordem de chegada (regra)",
+                "Só a minha lista (a regra não propõe obra nova)",
+            ],
         ),
         (
             "en",
@@ -132,7 +155,10 @@ fn the_works_levers_are_taken_and_handed_back() {
             "Take the folder",
             "Hand the folder back",
             ["Order of the works", "Weights of new works"],
-            "Order of arrival (rule)",
+            [
+                "Order of arrival (rule)",
+                "Only my list (the rule proposes no new work)",
+            ],
         ),
     ] {
         let dir = user(locale);
@@ -141,6 +167,22 @@ fn the_works_levers_are_taken_and_handed_back() {
         if shows(&h, segmented) {
             failures.push(format!("{locale}: two controls for the order"));
         }
+        // "Only my list" sits under the head that says whose the weights are, and takes them.
+        let y = |h: &H, l: &str| h.get_by_label(l).rect().center().y;
+        let (head, mine) = (y(&h, &format!("{take}: {weights}")), y(&h, only_mine));
+        if !(0.0..80.0).contains(&(mine - head)) {
+            failures.push(format!(
+                "{locale}: \"{only_mine}\" at {mine}, the head at {head}"
+            ));
+        }
+        flip(&mut h, only_mine);
+        if !shows(&h, &format!("{back}: {weights}")) {
+            failures.push(format!(
+                "{locale}: \"{only_mine}\" did not take the weights"
+            ));
+        }
+        flip(&mut h, only_mine);
+        click(&mut h, &format!("{back}: {weights}"));
         // Taken at the rule's own weights, they are the player's all the same.
         click(&mut h, &format!("{take}: {weights}"));
         if !shows(&h, &format!("{back}: {weights}")) || !shows(&h, &format!("{take}: {order}")) {

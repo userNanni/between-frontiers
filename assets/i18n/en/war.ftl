@@ -109,6 +109,7 @@ forces-ammo-weeks = { N($weeks, "week", "weeks") }
 forces-ammo-rationed = Ammunition rationed. The market and the depot cover { $share } of the order, before transport. Less than a week of combat is left in the depot.
 forces-ammo-empty = No ammunition in the depot: the front gets only what the market delivers, { $share } of what it asked for.
 forces-ammo-note = At last week's pace, with the men called up. On the way to the front, the route may still carry less.
+forces-ammo-fronts = See each front's route
 forces-depot-cap = Depot against its ceiling
 forces-depot-cap-value = { $held } of { $top }
 forces-depot-cap-weeks = { $held } of { N($top, "week", "weeks") } of combat
