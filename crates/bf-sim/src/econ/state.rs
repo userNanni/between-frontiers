@@ -87,6 +87,11 @@ pub struct Region {
     /// `GameWorld::farm_land`, which is what the save and the hash hold.
     #[serde(skip)]
     pub farm_land: Fixed,
+    /// Productivity of industry and of services relative to `tfp` (IS1,
+    /// `Switches::trades_by_census`); 0: not seeded, the same as one. A copy of
+    /// `GameWorld::sectors`, which is what the save and the hash hold.
+    #[serde(skip)]
+    pub trade_tfp: [Fixed; 2],
     /// Id of the map state this region is (`StateDef::id`).
     #[serde(default)]
     pub state: u16,
@@ -701,11 +706,17 @@ impl Region {
         if self.farm_tfp != Fixed::ZERO && b.farm.is_some() {
             return self.tfp * self.farm_tfp;
         }
-        if !b.stagnant || self.tfp_start <= Fixed::ZERO || self.tfp <= self.tfp_start {
-            return self.tfp;
+        let tfp = if !b.stagnant || self.tfp_start <= Fixed::ZERO || self.tfp <= self.tfp_start {
+            self.tfp
+        } else {
+            self.tfp_start + (self.tfp - self.tfp_start) * super::milli(STAGNANT_GROWTH)
+        };
+        match b.sector.map(|s| self.trade_tfp[usize::from(s)]) {
+            Some(own) if own != Fixed::ZERO => tfp * own,
+            _ => tfp,
         }
-        self.tfp_start + (self.tfp - self.tfp_start) * super::milli(STAGNANT_GROWTH)
     }
+
     /// Land of a crop level here, relative to the catalogue's.
     pub fn land_size(&self) -> Fixed {
         if self.farm_land > Fixed::ZERO {

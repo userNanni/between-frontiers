@@ -4,7 +4,8 @@
 #   tools/bench/run-long.sh OUTDIR BIN [argumentos do bf-bench]   (BF_DATA_ROOT: a raiz dos dados)
 #   (padrão: --game --years 101 --threads 2)
 #
-# Grava em OUTDIR: run.txt (saída), game.json, history.json, cpu.txt e status ("ok" ou
+# Grava em OUTDIR: run.txt (saída), game.json, history.json, events.json (guerras, crises, leis e
+# independências; só com --game e se o binário tem --events-out), cpu.txt e status ("ok" ou
 # "fail <código>"), e acrescenta uma linha a ~/Projects/between-frontiers/target/runs/ledger.jsonl.
 # Rode por `bf-bench-slot` e numa unidade `systemd-run --user`; a tarefa em segundo plano de um
 # agente morre em 30 min. COMMIT e BRANCH no ambiente dizem o que o binário é; sem eles, vêm do
@@ -37,9 +38,14 @@ if [ "${BF_JEMALLOC:-1}" != 0 ]; then
   done
 fi
 export ALLOCATOR=$alloc
+events=(); rm -f "$out/events.json"
+case " $* " in
+  *" --events-out "*) ;;
+  *" --game "*) if grep -qa -e '--events-out' "$bin"; then events=(--events-out "$out/events.json"); fi ;;
+esac
 echo "allocator: $alloc ${preload[1]:-}" > "$out/run.txt"
 /usr/bin/time -f '%U %S %e' -o "$out/cpu.txt" "${preload[@]}" "$bin" "$@" --out "$out/game.json" \
-  --history-out "$out/history.json" >> "$out/run.txt" 2>&1
+  --history-out "$out/history.json" "${events[@]}" >> "$out/run.txt" 2>&1
 code=$?
 load1=$(cut -d' ' -f1 /proc/loadavg)
 commit=${COMMIT:-$(git rev-parse HEAD 2>/dev/null)}

@@ -64,6 +64,12 @@ fn letter(lever: Lever) -> (char, &'static str) {
         Lever::ResearchFocus => ('R', "focus"),
         Lever::WorksWeights => ('R', "weights"),
         Lever::WorksOrder => ('R', "order"),
+        Lever::Payroll => ('F', "payroll"),
+        Lever::PublicPay => ('F', "pay"),
+        Lever::Treasury => ('F', "reserve"),
+        Lever::DeficitCap => ('F', "cap"),
+        Lever::Purchases => ('F', "purchases"),
+        Lever::Propaganda => ('F', "propaganda"),
     }
 }
 
@@ -74,6 +80,12 @@ fn folder_of(lever: Lever) -> &'static str {
         Lever::MilitaryShare | Lever::ArmsOrders | Lever::ServiceMonths => "folder-defence",
         Lever::ResearchFocus => "folder-research",
         Lever::WorksWeights | Lever::WorksOrder => "folder-works",
+        Lever::Payroll
+        | Lever::PublicPay
+        | Lever::Treasury
+        | Lever::DeficitCap
+        | Lever::Purchases
+        | Lever::Propaganda => "folder-treasury",
         Lever::CentralBank
         | Lever::PolicyRate
         | Lever::Issuance
@@ -317,38 +329,49 @@ pub fn strip(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
 pub fn strip_of(ui: &mut Ui, i18n: &I18n, name: &str, own: usize, delegated: usize) -> Option<Act> {
     let mut asked = None;
     bf_ui_kit::heading(ui, &i18n.tr(name));
+    let line = if own == 0 {
+        i18n.tr("folder-all-delegated")
+    } else if delegated == 0 {
+        i18n.tr("folder-all-yours")
+    } else {
+        i18n.tr_args(
+            "folder-yours-count",
+            &[
+                ("n", Arg::Num(own as f64)),
+                ("total", Arg::Num((own + delegated) as f64)),
+            ],
+        )
+    };
+    let back = (own > 0).then(|| i18n.tr("folder-give-back-all"));
+    let take = (delegated > 0).then(|| i18n.tr("folder-take-all"));
+    let font = bf_ui_kit::theme::sans_medium(bf_ui_kit::tokens::size::BODY);
+    let color = bf_ui_kit::ink(ui).text;
+    let wide = |s: &str| {
+        let text = ui
+            .painter()
+            .layout_no_wrap(s.to_owned(), font.clone(), color);
+        text.size().x + 2.0 * space::MD
+    };
+    // In a narrow column the line does not fit beside the buttons: it goes above them.
+    let buttons: f32 = [&back, &take].into_iter().flatten().map(|b| wide(b)).sum();
+    let beside = wide(&line) + buttons <= ui.available_width();
+    let text = egui::RichText::new(&*line).font(font.clone()).color(color);
+    if !beside {
+        ui.add(egui::Label::new(text.clone()).wrap());
+    }
     ui.horizontal(|ui| {
-        let line = if own == 0 {
-            i18n.tr("folder-all-delegated")
-        } else if delegated == 0 {
-            i18n.tr("folder-all-yours")
-        } else {
-            i18n.tr_args(
-                "folder-yours-count",
-                &[
-                    ("n", Arg::Num(own as f64)),
-                    ("total", Arg::Num((own + delegated) as f64)),
-                ],
-            )
-        };
-        ui.label(
-            egui::RichText::new(line)
-                .font(bf_ui_kit::theme::sans_medium(bf_ui_kit::tokens::size::BODY))
-                .color(bf_ui_kit::ink(ui).text),
-        );
+        if beside {
+            ui.label(text);
+        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if own > 0 {
-                let b = Button::secondary(&i18n.tr("folder-give-back-all"))
-                    .size(ButtonSize::Small)
-                    .show(ui);
+            if let Some(label) = &back {
+                let b = Button::secondary(label).size(ButtonSize::Small).show(ui);
                 if b.clicked() || keys::item(ui, 'Z', "gov.folder.back".into(), "back", b.rect) {
                     asked = Some(Act::GiveBack);
                 }
             }
-            if delegated > 0 {
-                let b = Button::secondary(&i18n.tr("folder-take-all"))
-                    .size(ButtonSize::Small)
-                    .show(ui);
+            if let Some(label) = &take {
+                let b = Button::secondary(label).size(ButtonSize::Small).show(ui);
                 if b.clicked() || keys::item(ui, 'Z', "gov.folder.take".into(), "take", b.rect) {
                     asked = Some(Act::Take);
                 }
@@ -516,12 +539,13 @@ mod tests {
 
     #[test]
     fn the_seal_names_the_folder_that_holds_the_lever() {
-        let pages: [(&[Lever], &str); 5] = [
+        let pages: [(&[Lever], &str); 6] = [
             (&Lever::MONEY, "folder-money"),
             (&Lever::TRADE, "folder-trade"),
             (&Lever::DEFENCE, "folder-defence"),
             (&Lever::RESEARCH, "folder-research"),
             (&Lever::WORKS, "folder-works"),
+            (&Lever::TREASURY, "folder-treasury"),
         ];
         for (levers, folder) in pages {
             for lever in levers {

@@ -34,7 +34,7 @@ fn folder<'a>(cx: &TabContext<'a>) -> Option<(&'a GovernmentView, &'a FolderView
 }
 
 /// The budget's levers as the player left them this tick.
-fn levers(cx: &TabContext<'_>, v: &GovernmentView) -> Levers {
+pub(super) fn levers(cx: &TabContext<'_>, v: &GovernmentView) -> Levers {
     cx.drafts.levers.unwrap_or_else(|| {
         v.levers
             .as_ref()

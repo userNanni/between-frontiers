@@ -7,12 +7,14 @@
 //! off. `GameCommand::SetPropaganda`.
 
 use bf_i18n::{Arg, I18n};
+use bf_sim::delegation::Lever;
 use bf_sim::game::GameCommand;
 use bf_ui_kit::tokens::space;
 use egui::Ui;
 
 use super::gov_ui::{StepTips, control_row, stepper};
 use super::government::TabContext;
+use super::money_folder::{self, Act, Holder};
 use crate::keys;
 use crate::propaganda_view::PropagandaView;
 
@@ -37,11 +39,18 @@ fn pct(i18n: &I18n, x: f64) -> String {
     crate::text::share_text(i18n, x, 0)
 }
 
-pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &PropagandaView) {
-    let i18n = cx.i18n;
-    bf_ui_kit::gap(ui, space::SM);
-    // What the player set this tick wins over the view until the tick applies it.
-    let now = cx.drafts.propaganda.unwrap_or(v.fixed);
+/// Fixes the spending, in millionths of GDP a year, or (`None`) puts it back at the rule's.
+pub(super) fn set(cx: &mut TabContext<'_>, per_million_gdp: Option<u16>) {
+    cx.commands.push(GameCommand::SetPropaganda {
+        tag: cx.tag.to_owned(),
+        per_million_gdp,
+    });
+    cx.drafts.touch(cx.snap.tick);
+    cx.drafts.propaganda = Some(per_million_gdp);
+}
+
+/// The choice between the rule and a fixed value; what it was changed to.
+fn choice(ui: &mut Ui, i18n: &I18n, v: &PropagandaView, now: Option<u16>) -> Option<Option<u16>> {
     let mut fixed = now.is_some();
     let (changed, rects) = ui
         .add_enabled_ui(v.on, |ui| {
@@ -63,20 +72,48 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &PropagandaView) {
             }
         }
     }
-    let mut set: Option<Option<u16>> = None;
-    if changed || typed {
-        set = Some(fixed.then_some(v.fixed.unwrap_or(START).min(v.ceiling)));
+    (changed || typed).then(|| fixed.then_some(v.fixed.unwrap_or(START).min(v.ceiling)))
+}
+
+/// Whose the lever is, with the folders on; what it was changed to. Taken, it starts from nothing
+/// paid, as the folder leaves it.
+fn hands(ui: &mut Ui, i18n: &I18n, now: Option<u16>) -> Option<Option<u16>> {
+    let (who, why) = if now.is_some() {
+        (Holder::Player, "propaganda-note")
+    } else {
+        (Holder::Folder, "folder-propaganda-why")
+    };
+    let value = per_mille(i18n, f64::from(now.unwrap_or(0)));
+    let (name, tip) = (i18n.tr("propaganda"), i18n.tr("folder-propaganda-tip"));
+    let texts = (&*name, &*value, &*tip);
+    match money_folder::head(ui, i18n, Lever::Propaganda, texts, who, &i18n.tr(why))? {
+        Act::Take => Some(Some(0)),
+        Act::GiveBack => Some(None),
     }
+}
+
+pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &PropagandaView) {
+    let i18n = cx.i18n;
+    bf_ui_kit::gap(ui, space::SM);
+    // What the player set this tick wins over the view until the tick applies it.
+    let now = cx.drafts.propaganda.unwrap_or(v.fixed);
     if !v.on {
+        choice(ui, i18n, v, now);
         bf_ui_kit::lever_rule_line(ui, &i18n.tr("propaganda-off"), None);
         return;
     }
-    bf_ui_kit::lever_rule_line(
-        ui,
-        &i18n.tr("propaganda-rule"),
-        now.map(|_| i18n.tr("propaganda-note")).as_deref(),
-    );
-    if let Some(n) = set.unwrap_or(now) {
+    let mut to = if super::treasury_folder::folder(cx).is_some() {
+        hands(ui, i18n, now)
+    } else {
+        let to = choice(ui, i18n, v, now);
+        bf_ui_kit::lever_rule_line(
+            ui,
+            &i18n.tr("propaganda-rule"),
+            now.map(|_| i18n.tr("propaganda-note")).as_deref(),
+        );
+        to
+    };
+    if let Some(n) = to.unwrap_or(now) {
         let tip = i18n.tr_args(
             "propaganda-limits",
             &[
@@ -100,7 +137,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &PropagandaView) {
         });
         if d != 0 {
             let next = (i32::from(n) + d * STEP).clamp(0, i32::from(v.ceiling)) as u16;
-            set = Some(Some(next));
+            to = Some(Some(next));
         }
     }
     // The week: what it spent, out of the civilian purchases; what was missing; the stock.
@@ -128,14 +165,9 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &PropagandaView) {
             &i18n.tr_args("propaganda-bought", &[("share", arg(pct(i18n, v.paid)))]),
         );
     }
-    if let Some(s) = set
+    if let Some(s) = to
         && s != now
     {
-        cx.commands.push(GameCommand::SetPropaganda {
-            tag: cx.tag.to_owned(),
-            per_million_gdp: s,
-        });
-        cx.drafts.touch(cx.snap.tick);
-        cx.drafts.propaganda = Some(s);
+        set(cx, s);
     }
 }

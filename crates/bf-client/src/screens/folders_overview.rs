@@ -10,7 +10,7 @@ use egui::Ui;
 
 use super::gov_ui::control_row;
 use super::government::{Tab, TabContext};
-use super::{defence_folder, money_folder, trade_folder, works_folder};
+use super::{defence_folder, money_folder, trade_folder, treasury_folder, works_folder};
 use crate::government::GovernmentView;
 use crate::keys;
 
@@ -20,6 +20,8 @@ pub type Count = (usize, usize);
 /// Where a folder's levers are.
 #[derive(Clone, Copy)]
 enum Page {
+    /// On this same tab.
+    Here,
     Tab(Tab),
     Research,
 }
@@ -37,9 +39,13 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     }
     let i18n = cx.i18n;
     bf_ui_kit::caption(ui, &i18n.tr("folder-overview"));
-    // The treasury has no folder of its own yet: its levers are on this tab.
-    bf_ui_kit::small(ui, &i18n.tr("folder-overview-treasury"));
     let folders = [
+        (
+            "folder-treasury",
+            "treasury",
+            Page::Here,
+            treasury_folder::count(cx),
+        ),
         (
             "folder-money",
             "money",
@@ -85,6 +91,12 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
                 ],
             )
         };
+        if matches!(page, Page::Here) {
+            control_row(ui, &format!("{name}: {who}"), |ui| {
+                bf_ui_kit::small(ui, &i18n.tr("folder-overview-here"));
+            });
+            continue;
+        }
         let open = i18n.tr("folder-overview-open");
         let button = control_row(ui, &format!("{name}: {who}"), |ui| {
             Button::ghost(&open).size(ButtonSize::Small).show(ui)
@@ -95,6 +107,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
         let id = format!("gov.folder.open.{key}");
         if button.clicked() || keys::item(ui, 'P', id, key, button.rect) {
             match page {
+                Page::Here => {}
                 Page::Tab(tab) => *cx.goto = Some(tab),
                 Page::Research => *cx.open_research = true,
             }
