@@ -741,6 +741,10 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   do estado ocupado abre o painel dele, e a geração do exército leva à aba Forças.
 - **Lista das pastas do governo na aba Orçamento.** Não há aba "Visão geral": a lista só diz quem decide em cada
   pasta e abre a página dela. Rever na rodada final se o lugar é esse.
+- **De onde vem a pressão por guerra.** No painel do país, "Vem de Lei de Preservação da Paz: Polícia política" lê
+  mal: falta o artigo ("Vem da Lei…") e falta dizer o que a lei é.
+- **Pressão no fim do rascunho de exigência.** As duas linhas da pressão ficam depois de uma lista longa de
+  estados, abaixo da dobra. Decidir na rodada final se sobem para antes da lista.
 - **A folha da árvore de pesquisa cobre os números da barra do topo.** Ela começa em y = 72 e os números do país
   ficam por baixo dela. Decidir na rodada final: a barra some enquanto a folha está aberta, ou a folha desce.
 - **Dois caminhos para Obras na aba Orçamento.** Com as pastas ligadas, a lista das pastas ("Abrir") e "Em outras
