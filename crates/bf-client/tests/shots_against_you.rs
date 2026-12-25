@@ -48,13 +48,13 @@ fn against_you() {
             "pt-BR",
             "Ver nas Agendas",
             "Pressão por guerra",
-            "O povo cobra guerra",
+            "O povo deste país cobra guerra",
         ),
         (
             "en",
             "See in the Agendas",
             "Pressure for war",
-            "The people demand war",
+            "country's people demand war",
         ),
     ] {
         for (width, size) in [

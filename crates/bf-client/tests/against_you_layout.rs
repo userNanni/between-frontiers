@@ -68,7 +68,7 @@ fn what_stands_against_the_player_reads() {
                 "AGENDA HISTÓRICA",
                 "Esfera continental",
                 "Contra você: + 20",
-                "O povo cobra guerra contra você: +",
+                "O povo deste país cobra guerra contra você: +",
                 "Ver nas Agendas",
             ],
             [
@@ -76,7 +76,7 @@ fn what_stands_against_the_player_reads() {
                 "Japão, Esfera continental: + 20",
                 "Japão, pressão popular por guerra: +",
             ],
-            "O povo cobra guerra contra você: +",
+            "O povo deste país cobra guerra contra você: +",
         ),
         (
             "en",
@@ -86,7 +86,7 @@ fn what_stands_against_the_player_reads() {
                 "HISTORICAL AGENDA",
                 "Continental sphere",
                 "Against you: + 20",
-                "The people demand war against you: +",
+                "This country's people demand war against you: +",
                 "See in the Agendas",
             ],
             [
@@ -94,7 +94,7 @@ fn what_stands_against_the_player_reads() {
                 "Japan, Continental sphere: + 20",
                 "Japan, popular pressure for war: +",
             ],
-            "The people demand war against you: +",
+            "This country's people demand war against you: +",
         ),
     ] {
         let user = tmp.join(locale);
