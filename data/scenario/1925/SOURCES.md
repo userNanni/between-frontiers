@@ -1527,9 +1527,6 @@ no text was copied. The source of each country, and who checked its licence, is 
   <https://www.irishstatutebook.ie/eli/1923/act/17/enacted/en/print>, CC BY 4.0.
 - **Finlex**, decree 95/1917, <https://www.finlex.fi/fi/lainsaadanto/saadoskokoelma/1917/95-004>,
   CC BY 4.0.
-- **Legilux**, Mémorial, law and order of 6 August 1921,
-  <https://legilux.public.lu/eli/etat/leg/loi/1921/08/06/n4/jo> and
-  <https://legilux.public.lu/eli/etat/leg/agd/1921/08/06/n2/jo>, CC BY 4.0.
 - **Normattiva**, R.D. 30 December 1923 no. 3158,
   <https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1923-12-30;3158>: free
   reproduction naming the source; the text there is free of charge and not the authentic one.
