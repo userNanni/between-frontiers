@@ -97,7 +97,7 @@ fn the_war_window_warns_of_the_rationing() {
             "Governo, aba Forças (G",
             "Abrir as forças",
             "O mercado entrega",
-            ["Ver a rota de cada frente", "Uma frente por país inimigo"],
+            ["Ver as frentes", "Uma frente por país inimigo"],
         ),
         (
             "en",
@@ -106,7 +106,7 @@ fn the_war_window_warns_of_the_rationing() {
             "Government, Forces tab (G",
             "Open the forces",
             "The market delivers",
-            ["See each front's route", "One front per enemy country"],
+            ["See the fronts", "One front per enemy country"],
         ),
     ] {
         // Little in the depot and a market that delivers half: rationed.
