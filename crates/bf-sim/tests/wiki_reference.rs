@@ -693,6 +693,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Em 1925, a indústria e os serviços empregam cada um a parte dos trabalhadores que o censo do país dá a eles: os mesmos bens saem de mais ou de menos gente. Muda o mapa de 1925 e só vale para partida nova. Desligada, os dois têm a mesma produtividade, e o que o país compra decide quantos trabalham em cada um.",
     ),
     (
+        "port_needs_coast",
+        "Porto só se constrói em estado com costa de mar, seja da empresa do país, da estrangeira ou do Estado. O porto que já existe fica. Desligada, a costa só conta em 1925, e país sem mar, como a Suíça e a Hungria, chega a abrir porto.",
+    ),
+    (
         "own_plot_is_work",
         "Na política, o camponês que vive da própria roça deixa de contar como desempregado, e o operário que nenhuma fábrica emprega e vive de bicos na rua passa a contar; o camponês sem terra continua na conta. Só os movimentos leem essa conta. Desligada, todo camponês fora das fazendas conta como desempregado, e quem vive de bicos, não.",
     ),
