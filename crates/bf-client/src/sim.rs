@@ -1461,6 +1461,9 @@ impl Monthly {
     fn read(session: &Session, rules: &Rules, extras: &Extras, last: &Monthly) -> Self {
         let influence = influence_of(session, rules, &last.influence);
         let treaty_table = treaty_table_of(session, rules, &last.treaty_table);
+        let forces = forces_of(session, rules, &last.forces);
+        let levels = forces.as_ref().and_then(|f| f.levels.as_ref());
+        let journal = journal_of(session, rules, &last.journal).map(|j| j.with_levels(levels));
         Self {
             treaty_draft: treaty_draft_of(session, rules, extras, &treaty_table, last),
             treaty_table,
@@ -1489,7 +1492,7 @@ impl Monthly {
             fronts: fronts_of(session, rules, &last.fronts),
             control: control_of(session, &last.control),
             figures: figures_of(session, rules, &last.figures),
-            journal: journal_of(session, rules, &last.journal),
+            journal,
             population: population_of(session, rules, &last.population),
             demands: demands_of(session, rules, &last.demands),
             history: history_of(session, rules, &last.history),
@@ -1498,7 +1501,7 @@ impl Monthly {
             influence,
             owners: owners_of(session, rules, &last.owners),
             liberation: liberation_of(session, rules, &last.liberation),
-            forces: forces_of(session, rules, &last.forces),
+            forces,
         }
     }
 }

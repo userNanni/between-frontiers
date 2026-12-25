@@ -120,6 +120,12 @@ pub struct ForcesView {
 pub struct LevelsView {
     /// The level in force; `None` in peace without a mobilization, which is level 0.
     pub now: Option<u8>,
+    /// The country calls its reserve up. In the first week the level is still to come, and `now`
+    /// is `None`.
+    pub mobilized: bool,
+    /// The reservists under arms, and those at home.
+    pub called: i64,
+    pub home: i64,
     pub at_war: bool,
     /// The wars are all colonial, the country is the metropole, and the reservists under arms add
     /// to the weariness (G8).
@@ -155,6 +161,14 @@ pub struct LevelStep {
 impl LevelsView {
     pub fn level(&self) -> u8 {
         self.now.unwrap_or(0)
+    }
+
+    /// The most reservists the level in force keeps; `None` in the first week of a mobilization.
+    pub fn keeps(&self) -> Option<i64> {
+        if self.mobilized && self.now.is_none() {
+            return None;
+        }
+        self.steps.get(usize::from(self.level())).map(|s| s.men)
     }
 }
 
@@ -204,6 +218,9 @@ fn levels_view(
     };
     Some(LevelsView {
         now,
+        mobilized: c.mobilized,
+        called: called as i64,
+        home: c.reserve as i64,
         at_war,
         colonial: at_war && wars.all(|w| metropole(w.id)),
         suspends_from: rule.suspends_from,
