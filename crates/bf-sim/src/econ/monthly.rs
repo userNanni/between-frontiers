@@ -1202,7 +1202,8 @@ fn best_method_among(
     best.map(|(mi, profit, _)| (mi, profit))
 }
 
-const BUSY_UTILIZATION: Fixed = milli(900);
+/// A market adds levels of a kind only while it runs at least this much of what it has.
+pub(super) const BUSY_UTILIZATION: Fixed = milli(900);
 
 /// Clearing for a crop costs as much again as the farm level that will work the land.
 const CLEARING: Fixed = Fixed::ONE;

@@ -27,6 +27,7 @@ fn yearly(d: &GameData, farm_gap: bool) -> Yearly {
         bank_borders: None,
         family_hours: false,
         real_loss: false,
+        if_sold: false,
         cat: Arc::clone(&d.catalogue),
         tree: None,
         wage_floor: false,
