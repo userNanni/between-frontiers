@@ -84,10 +84,14 @@ fn no_forces(orders: Vec<(GoodIx, Fixed)>) -> (Vec<(GoodIx, Fixed)>, usize) {
     (orders, end)
 }
 
+/// Weeks over which construction goods are bought.
+pub(crate) const CONSTRUCTION_WEEKS: i64 = 8;
+
 /// Construction goods are bought over about two months: an eighth of what is left each week,
 /// and at least one unit.
 fn construction_this_week(left: Fixed) -> Fixed {
-    left.mul_ratio(1, 8).max(left.min(Fixed::ONE))
+    left.mul_ratio(1, CONSTRUCTION_WEEKS)
+        .max(left.min(Fixed::ONE))
 }
 
 pub struct Week {
