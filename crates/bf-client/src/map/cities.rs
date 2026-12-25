@@ -1197,6 +1197,7 @@ mod tests {
                 continue;
             }
             let has = plan.ships;
+            let city_at = plan.at;
             let mut lay = |ships| {
                 plan.ships = ships;
                 let mut out = city::Builder::default();
@@ -1209,7 +1210,7 @@ mod tests {
                 assert!(w[0].iter().zip(&w[1]).all(same), "{}: one moved", c.key);
             }
             for v in &fleets[2] {
-                let at = [plan.at[0] + v.at[0], plan.at[1] + v.at[1]];
+                let at = [city_at[0] + v.at[0], city_at[1] + v.at[1]];
                 assert!(city::Site::water(&site, at[0], at[1]), "{} on land", c.key);
             }
             let drawn = lay(has).len();
