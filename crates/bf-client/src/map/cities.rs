@@ -40,6 +40,9 @@ pub struct CityDef {
     /// Its people over those in the towns of its state, in 1925.
     #[serde(default = "a_town")]
     pub share: f64,
+    /// The sea comes close enough for ships to lie off it.
+    #[serde(default)]
+    pub sea: bool,
 }
 
 fn a_town() -> f64 {
@@ -66,7 +69,35 @@ struct City {
     open: bool,
     /// Its people over those in the towns of its state.
     share: f64,
+    /// By the sea.
+    sea: bool,
     landmarks: Vec<Landmark>,
+}
+
+/// The states with a city by the sea, in order of what they trade: the first so many have three
+/// ships, a liner among them, the next two freighters, the next one, and the others none.
+/// Set on the figures of January 1925 (docs/map-pipeline.pt-BR.md, "Navios").
+const FLEETS: [(usize, u8); 3] = [(20, 3), (70, 2), (210, 1)];
+/// How far past its rank in [`FLEETS`] a state keeps its ships, so that two states that trade
+/// alike do not take them from each other month after month.
+const HOLD: f32 = 1.1;
+
+/// The ships of each state, from what the states trade, those that have a city by the sea, and
+/// the ships they had.
+fn fleets(traded: &[f64], by_sea: &[bool], had: &[u8]) -> Vec<u8> {
+    let mut rank: Vec<usize> = (0..traded.len().min(by_sea.len()))
+        .filter(|&s| by_sea[s] && traded[s] > 0.0)
+        .collect();
+    rank.sort_by(|&a, &b| traded[b].total_cmp(&traded[a]).then(a.cmp(&b)));
+    let mut out = vec![0; by_sea.len()];
+    for (place, s) in rank.into_iter().enumerate() {
+        let had = had.get(s).copied().unwrap_or(0);
+        let fleet = FLEETS.iter().find(|&&(last, ships)| {
+            place < last || had >= ships && (place as f32) < last as f32 * HOLD
+        });
+        out[s] = fleet.map_or(0, |&(_, ships)| ships);
+    }
+    out
 }
 
 /// A landmark this near a city, in texels, stands in it.
@@ -226,6 +257,9 @@ pub struct Cities {
     raised: Vec<Raised>,
     standing: usize,
     count: u64,
+    /// The ships of each state, and the trade they were reckoned from.
+    fleets: Vec<u8>,
+    trade_seen: Option<Arc<super::zones::Traded>>,
 }
 
 impl Cities {
@@ -248,6 +282,7 @@ impl Cities {
                     town: None,
                     open: false,
                     share: def.share,
+                    sea: def.sea,
                     landmarks: Vec::new(),
                 })
             })
@@ -273,6 +308,7 @@ impl Cities {
             .enumerate()
             .map(|(i, s)| (s.def.key.as_str(), i))
             .collect();
+        self.trade_seen = None;
         for city in &mut self.list {
             let own = states.get(city.key.as_str());
             city.guest = own.is_none();
@@ -340,6 +376,7 @@ impl Cities {
             town: Some(super::landmark::look(&m.model).clear + if open { 0.0 } else { 0.9 }),
             open,
             share: 0.0,
+            sea: false,
             landmarks: vec![landmark],
         });
     }
@@ -430,6 +467,26 @@ impl Cities {
         k * k * (3.0 - 2.0 * k)
     }
 
+    /// Reckons the ships anew when the trade of the states has changed, once a month.
+    fn follow_trade(&mut self, world: &World) {
+        let traded = &world.live_traded;
+        if self
+            .trade_seen
+            .as_ref()
+            .is_some_and(|seen| Arc::ptr_eq(seen, traded))
+        {
+            return;
+        }
+        self.trade_seen = Some(Arc::clone(traded));
+        let mut by_sea = vec![false; world.states.len()];
+        for c in self.list.iter().filter(|c| c.sea && !c.guest) {
+            if let Some(s) = c.state {
+                by_sea[s] = true;
+            }
+        }
+        self.fleets = fleets(&traded.of_states(), &by_sea, &self.fleets);
+    }
+
     fn plan(&self, c: &City, world: &World, year: i32) -> Option<Plan> {
         let f = world.live_states.as_deref()?.states.get(c.state?)?;
         let town = c.town.or(c.guest.then_some(TOWN));
@@ -460,6 +517,11 @@ impl Cities {
                 (f.industry * 10.0).round() as f32 / 10.0
             },
             port: town.is_none() && f.plants.iter().any(|p| p.key == "port"),
+            ships: if c.sea && !c.guest {
+                self.fleets.get(c.state?).copied().unwrap_or(0)
+            } else {
+                0
+            },
             landmarks: c.landmarks.clone(),
             open: c.open,
             era: match year {
@@ -480,11 +542,13 @@ impl Cities {
         if let Some(view) = world.live_states.as_deref() {
             self.raise(&view.monuments, world);
         }
+        self.follow_trade(world);
         let (mut out, mut room, mut more) = (Vec::new(), A_FRAME, false);
         for i in 0..self.list.len() {
             let c = &self.list[i];
             let at = Pos2::new(c.at[0], c.at[1]);
-            if !sight.expand(6.0).contains(at) {
+            // The ships lie farther out than the greatest city goes.
+            if !sight.expand(if c.sea { 9.0 } else { 6.0 }).contains(at) {
                 continue;
             }
             let Some(plan) = self.plan(c, world, year) else {
@@ -508,7 +572,11 @@ impl Cities {
                 let built = Built {
                     number: self.count,
                     at: plan.at,
-                    reach: plan.radius * city::UNIT * 1.35 + MARGIN,
+                    reach: (plan.radius * city::UNIT * 1.35 + MARGIN).max(if plan.ships > 0 {
+                        super::ship::far(&plan) + 1.0
+                    } else {
+                        0.0
+                    }),
                     shape: Arc::new(city::build(&plan, &site, &self.models)),
                 };
                 self.built.insert(i, (plan, built));
@@ -1014,6 +1082,31 @@ mod tests {
         assert_eq!(Cities::shown(8.0), 1.0);
     }
 
+    #[test]
+    fn a_state_that_trades_more_has_more_ships_and_does_not_lose_them_for_a_trifle() {
+        let last = FLEETS[2].0;
+        let states = last + 60;
+        let mut traded: Vec<f64> = (0..states).map(|s| (states - s) as f64).collect();
+        let mut by_sea = vec![true; states];
+        by_sea[0] = false;
+        traded[states - 1] = 0.0;
+        let first = fleets(&traded, &by_sea, &[]);
+        assert_eq!((first[0], first[1], first[states - 1]), (0, 3, 0));
+        assert!(first[1..].is_sorted_by(|a, b| a >= b));
+        for (upto, ships) in FLEETS {
+            assert_eq!((first[upto], first[upto + 1]), (ships, ships - 1));
+            // The two on either side of the cut change places: neither loses, one gains.
+            traded.swap(upto, upto + 1);
+            let then = fleets(&traded, &by_sea, &first);
+            assert_eq!((then[upto], then[upto + 1]), (ships, ships));
+            traded.swap(upto, upto + 1);
+        }
+        // One that falls far behind does lose them.
+        traded[1] = 0.5;
+        assert_eq!(fleets(&traded, &by_sea, &first)[1], 0);
+        assert_eq!(fleets(&[], &by_sea, &first), vec![0; states]);
+    }
+
     /// The map of the repo with its cities and landmarks, and the figures of January 1925.
     fn of_1925() -> (Cities, MapData, World) {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -1073,6 +1166,77 @@ mod tests {
         }
         assert!(by_a_river > 100);
         assert!(wet.is_empty(), "{wet:?}");
+    }
+
+    /// With `--nocapture` it lists the states by what they trade, from which `FLEETS` was set.
+    #[test]
+    fn ships_lie_on_the_sea_and_only_there() {
+        let (mut cities, map, mut world) = of_1925();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let data = bf_sim::data::GameData::load(&root).expect("game data");
+        let date = |day| laplace_schelling::calendar::Date::new(1925, 1, day);
+        let mut game =
+            bf_sim::game::Session::new(data.new_world(), 1925, date(1), 2, Some(data.rules()));
+        while game.clock().date < date(8) {
+            game.sim.step();
+        }
+        world.live_traded = Arc::new(super::super::zones::traded(game.world(), &data.catalogue));
+        cities.follow_trade(&world);
+        let site = Around {
+            map: &map,
+            rivers: &cities.rivers,
+        };
+        let traded = world.live_traded.of_states();
+        let (mut ranked, mut full) = (Vec::new(), 0);
+        for c in &cities.list {
+            let Some(mut plan) = cities.plan(c, &world, 1925) else {
+                continue;
+            };
+            if !c.sea {
+                assert_eq!(plan.ships, 0, "{}", c.key);
+                continue;
+            }
+            let has = plan.ships;
+            let city_at = plan.at;
+            let mut lay = |ships| {
+                plan.ships = ships;
+                let mut out = city::Builder::default();
+                super::super::ship::moor(&plan, &site, &[], &mut out);
+                out.out
+            };
+            let fleets = [1, 2, 3].map(&mut lay);
+            for w in fleets.windows(2) {
+                let same = |(a, b): (&city::Vertex, &city::Vertex)| a.at == b.at;
+                assert!(w[0].iter().zip(&w[1]).all(same), "{}: one moved", c.key);
+            }
+            for v in &fleets[2] {
+                let at = [city_at[0] + v.at[0], city_at[1] + v.at[1]];
+                assert!(city::Site::water(&site, at[0], at[1]), "{} on land", c.key);
+            }
+            let drawn = lay(has).len();
+            full += usize::from(has > 0 && drawn > 0);
+            ranked.push((traded[c.state.expect("a state")], c, has, drawn));
+        }
+        ranked.sort_by(|a, b| b.0.total_cmp(&a.0));
+        for (place, (trade, c, has, drawn)) in ranked.iter().enumerate() {
+            let place = place + 1;
+            println!(
+                "{place} {} {} {trade:.0} ships {has} vertices {drawn}",
+                c.key, c.name.en
+            );
+        }
+        let with = ranked.iter().filter(|r| r.2 > 0).count();
+        println!(
+            "{} by the sea, {with} with ships, {full} with room for them",
+            ranked.len()
+        );
+        assert!(full * 20 >= with * 19, "{full} of {with}");
+        let of = |key: &str| ranked.iter().find(|r| r.1.key == key).map_or(0, |r| r.3);
+        for key in ["USA-NY", "JPN-TOKYO", "JPN-HANSHIN", "TUR-ISTANBUL"] {
+            assert!(of(key) > 0, "{key} has no ship");
+        }
+        // London is up its river.
+        assert_eq!(of("GBR-LONDON"), 0);
     }
 
     /// In New York, Paris and Moscow the landmarks are nearer in life than they are wide here.

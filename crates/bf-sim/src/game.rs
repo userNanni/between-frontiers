@@ -3100,6 +3100,11 @@ pub struct Switches {
     /// (docs/population.pt-BR.md, "Fome é falta da camada 1"). Off: by what was found of the
     /// whole basket, so that a shortage of banking or of services kills as hunger does.
     pub basics_by_own_goods: bool,
+    /// The profit of the state's own firms reaches the treasury once (`econ::week`,
+    /// docs/war.pt-BR.md, "O lucro da empresa do Estado saía do fundo"): the investment fund, which
+    /// never received it, no longer pays it, nor gains by their loss. Off: the fund loses each
+    /// week what those firms earn, and gains what they lose.
+    pub state_firm_profit_once: bool,
     /// Each lever of the player's country is the player's, its folder's or the law's
     /// (`delegation`, `docs/delegation.pt-BR.md`). So far money and trade: an autonomous central
     /// bank sets its own rate, and the government's stays aside until the bank answers to the
@@ -3658,6 +3663,7 @@ impl Switches {
         "farm_gap_closes",
         "farm_productivity_seed",
         "basics_by_own_goods",
+        "state_firm_profit_once",
         "fear_keeps_money",
         "fertility_before_fall",
         "fertility_custom",
@@ -3905,6 +3911,7 @@ impl Switches {
             "fallout_by_burst" => self.fallout_by_burst = true,
             "fallout_deaths" => self.fallout_deaths = true,
             "basics_by_own_goods" => self.basics_by_own_goods = true,
+            "state_firm_profit_once" => self.state_firm_profit_once = true,
             "fear_keeps_money" => self.fear_keeps_money = true,
             "fertility_before_fall" => self.fertility_before_fall = true,
             "fertility_custom" => self.fertility_custom = true,
@@ -4344,6 +4351,7 @@ pub fn schedule_with_diag(
             wage_by_scarcity: switches.wage_by_scarcity,
             fear_keeps_money: switches.fear_keeps_money,
             basics_by_own_goods: switches.basics_by_own_goods,
+            state_firm_profit_once: switches.state_firm_profit_once,
             orders_trade: switches.market_orders_trade,
             forces_trade: switches.forces_orders_trade && switches.trade_by_pair,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),

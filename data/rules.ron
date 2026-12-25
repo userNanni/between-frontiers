@@ -810,6 +810,9 @@
     // state's purchases, the works and upkeep weigh on each part's price by its income. Off: by
     // its supply.
     split_state_buyers: false,
+    // The state firms' profit once (`econ::week`, docs/war.pt-BR.md): it goes to the treasury and
+    // no longer leaves the investment fund too. Off: the fund loses what they earn.
+    state_firm_profit_once: false,
     // The state builds industry (`econ::industry`, owner's decisions E0 to E4 of 2026-11-28): a
     // productive level the treasury paid for is the state's; its profit or loss is the treasury's.
     state_industry: false,
