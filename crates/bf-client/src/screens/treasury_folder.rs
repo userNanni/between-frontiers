@@ -181,7 +181,12 @@ pub(super) fn told(
                 (true, Some(_)) => i18n.tr_args("folder-cap-means", &[rule]),
                 (true, None) => i18n.tr("lever-deficit-note"),
                 (false, Some(war)) => {
-                    i18n.tr_args("folder-cap-why", &[rule, ("war", arg(milli(war)))])
+                    let key = if f.levels {
+                        "folder-cap-why-levels"
+                    } else {
+                        "folder-cap-why"
+                    };
+                    i18n.tr_args(key, &[rule, ("war", arg(milli(war)))])
                 }
                 (false, None) => i18n.tr("folder-cap-still"),
             };

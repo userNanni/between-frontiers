@@ -181,6 +181,8 @@ pub enum Kind {
     /// The armed forces, and the decision to mobilize them.
     Forces {
         mobilized: bool,
+        /// The levels of mobilization are on: the forces tab decides, the entry leads there.
+        levels: bool,
     },
     /// A country born in revolt, at war with its metropole (G6), by its tag.
     Revolt(String),
@@ -413,7 +415,8 @@ pub fn read_country(world: &GameWorld, c: usize, date: Date, rules: Rules<'_>) -
         politics_entries(world, c, p, &mut entries);
     }
     if let Some(mil) = rules.military {
-        forces_entry(world, c, mil, &mut entries);
+        let levels = rules.peace.is_some_and(|p| p.mobilization.is_some());
+        forces_entry(world, c, mil, levels, &mut entries);
         if let (Some(peace), Some(e)) = (
             rules.peace,
             entries
@@ -1466,7 +1469,13 @@ const RESERVE_HOME: &str = "journal-force-reserve";
 /// The armed forces: an agenda with one decision, to mobilize or to send the reserve home.
 /// Mobilizing is gradual: the reserve reports over the weeks of the rule, and the entry shows
 /// how much of it has.
-fn forces_entry(world: &GameWorld, c: usize, mil: &bf_sim::war::Military, out: &mut Vec<Entry>) {
+fn forces_entry(
+    world: &GameWorld,
+    c: usize,
+    mil: &bf_sim::war::Military,
+    levels: bool,
+    out: &mut Vec<Entry>,
+) {
     let Some(cw) = world.war.countries.get(c) else {
         return;
     };
@@ -1494,6 +1503,7 @@ fn forces_entry(world: &GameWorld, c: usize, mil: &bf_sim::war::Military, out: &
     let mut e = entry(
         Kind::Forces {
             mobilized: cw.mobilized,
+            levels,
         },
         tone,
         label(title),

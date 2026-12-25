@@ -1,7 +1,8 @@
 //! Government tab: the armed forces. What is under arms by unit type, with its equipment and
 //! training, the reserve and what it costs each week; the orders of new forces, and disbanding
 //! some of a type, with what goes back to the depot shown before the confirming click.
-//! Mobilizing is a decision of the journal's agendas, with a confirmation step.
+//! Mobilizing is a decision of the journal's agendas, with a confirmation step; with the levels of
+//! mobilization (`mobilization_levels`) it is here, and the agendas lead to it.
 
 use bf_i18n::{Arg, I18n};
 use bf_sim::game::GameCommand;
@@ -40,6 +41,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     bf_ui_kit::small(ui, &reading(i18n, f));
     bf_ui_kit::gap(ui, space::SM);
     summary(ui, i18n, f, cx.view.map_or(0.0, |v| v.gdp_last_year));
+    levels(ui, cx, f);
     if let Some(sv) = &f.service {
         reserve(ui, i18n, sv);
     }
@@ -71,7 +73,14 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     programme(ui, cx);
     umbrella(ui, i18n, f);
     bf_ui_kit::gap(ui, space::MD);
-    bf_ui_kit::small(ui, &i18n.tr("forces-decision-hint"));
+    bf_ui_kit::small(
+        ui,
+        &i18n.tr(if f.levels.is_some() {
+            "forces-decision-hint-levels"
+        } else {
+            "forces-decision-hint"
+        }),
+    );
 }
 
 /// N-IA: the ally whose tested arsenal shelters the country, and what the AI reads of it.
@@ -772,6 +781,149 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
     if let Some(a) = &f.ammunition {
         ammunition(ui, i18n, a);
     }
+}
+
+/// A level of mobilization picked and not yet in force: `sent` once confirmed, until the
+/// simulation's next step applies it.
+#[derive(Clone, Copy, PartialEq)]
+struct LevelDraft {
+    level: u8,
+    sent: bool,
+}
+
+/// The levels of mobilization (`mobilization_levels`, `GameCommand::SetMobilization`): what each
+/// calls up and costs, the choice, and before the confirmation what else it changes. The restore
+/// point is written where the commands are sent (`screens/game.rs`).
+fn levels(ui: &mut Ui, cx: &mut TabContext<'_>, f: &ForcesView) {
+    let Some(l) = &f.levels else { return };
+    let i18n = cx.i18n;
+    let name = |level: usize| i18n.tr(&format!("levels-name-{level}"));
+    // The ceiling holds only the share of the purchases the defence folder moves, and the deficit
+    // of a war only the treasury folder's.
+    let folder = cx
+        .view
+        .filter(|v| v.folders)
+        .and_then(|v| v.folder.as_ref());
+    let capped = folder.is_some_and(|x| x.military_moves && !x.military_taken);
+    let deficit = folder.is_some_and(|x| x.war_cap.is_some() && !x.cap_taken);
+    bf_ui_kit::gap(ui, space::MD);
+    bf_ui_kit::heading(ui, &i18n.tr("levels-title"));
+    egui::Grid::new("forces-levels")
+        .num_columns(if capped { 4 } else { 3 })
+        .spacing(egui::vec2(space::LG, space::XS))
+        .striped(true)
+        .show(ui, |ui| {
+            let cap = capped.then_some("levels-col-cap");
+            let heads = ["levels-col-level", "levels-col-men", "levels-col-cost"];
+            for key in heads.into_iter().chain(cap) {
+                ui.strong(i18n.tr(key));
+            }
+            ui.end_row();
+            for (k, s) in l.steps.iter().enumerate() {
+                let label = name(k);
+                if k == usize::from(l.level()) {
+                    ui.strong(i18n.tr_args("levels-now", &[("level", arg(label))]));
+                } else {
+                    ui.label(label);
+                }
+                number(ui, i18n.int(s.men));
+                let cost = s.cost_year.map(|c| money(i18n, c));
+                number(ui, cost.unwrap_or_else(|| "—".into()));
+                if capped {
+                    let text = match s.war_cap {
+                        Some(m) => {
+                            let share = crate::text::pct_read(i18n, f64::from(m) / 10.0);
+                            i18n.tr_args("levels-cap", &[("share", arg(share))])
+                        }
+                        None => i18n.tr("levels-cap-peace"),
+                    };
+                    ui.label(text);
+                }
+                ui.end_row();
+            }
+        });
+    bf_ui_kit::small(ui, &i18n.tr("levels-note"));
+    if l.capped {
+        bf_ui_kit::small(ui, &i18n.tr("levels-capped"));
+    }
+    if l.steps.iter().all(|s| s.men == 0) {
+        bf_ui_kit::small(ui, &i18n.tr("levels-no-reserve"));
+    }
+
+    let id = egui::Id::unique(("forces.levels.draft", cx.tag));
+    let now = l.level();
+    let mut draft: Option<LevelDraft> = ui.data_mut(|d| d.get_temp(id));
+    draft = draft.filter(|d| d.level != now);
+    let mut value = draft.map_or(now, |d| d.level);
+    let options: Vec<(u8, String)> = (0..l.steps.len()).map(|k| (k as u8, name(k))).collect();
+    bf_ui_kit::gap(ui, space::XS);
+    let (mut changed, rects) = bf_ui_kit::segmented_rects(ui, &mut value, &options);
+    for ((level, _), rect) in options.iter().zip(rects) {
+        let key = level.to_string();
+        if keys::item(ui, 'L', format!("forces.level.{key}"), &key, rect) && value != *level {
+            value = *level;
+            changed = true;
+        }
+    }
+    if changed {
+        draft = (value != now).then_some(LevelDraft {
+            level: value,
+            sent: false,
+        });
+    }
+    // Who goes home: before the confirmation, and while the level in force still has them.
+    let down = match draft {
+        Some(d) => l.steps[usize::from(d.level)].returns,
+        None => l.returning,
+    };
+    if down {
+        let text = match l.back_in {
+            Some(n) => i18n.tr_args("levels-down-parts", &[("parts", Arg::Num(f64::from(n)))]),
+            None => i18n.tr("levels-down"),
+        };
+        bf_ui_kit::small(ui, &text);
+    }
+    if let Some(d) = draft {
+        if d.level >= l.suspends_from && now < l.suspends_from {
+            bf_ui_kit::small(ui, &i18n.tr("levels-suspends"));
+        }
+        if l.colonial && d.level > now {
+            bf_ui_kit::small(ui, &i18n.tr("levels-colonial"));
+        }
+        if l.at_war && d.level == 0 && deficit {
+            bf_ui_kit::small(ui, &i18n.tr("levels-no-deficit"));
+        }
+        if d.sent {
+            accent(ui, &i18n.tr("levels-sent"));
+        } else {
+            ui.horizontal(|ui| {
+                let ask = i18n.tr_args(
+                    "levels-confirm",
+                    &[("level", arg(name(usize::from(d.level))))],
+                );
+                let yes = Button::primary(&ask).size(ButtonSize::Small).show(ui);
+                if yes.clicked() || keys::single(ui, "forces.level.yes", 'Y', yes.rect) {
+                    cx.commands.push(GameCommand::SetMobilization {
+                        tag: cx.tag.to_owned(),
+                        level: d.level,
+                    });
+                    draft = Some(LevelDraft { sent: true, ..d });
+                }
+                let no = Button::ghost(&i18n.tr("journal-decision-cancel"))
+                    .size(ButtonSize::Small)
+                    .show(ui);
+                if no.clicked() || keys::single(ui, "forces.level.no", 'N', no.rect) {
+                    draft = None;
+                }
+            });
+        }
+    }
+    ui.data_mut(|m| match draft {
+        Some(d) => {
+            m.insert_temp(id, d);
+        }
+        None => m.remove::<LevelDraft>(id),
+    });
 }
 
 /// OB1b (`conscript_payroll`): what the conscript and the reservist called up earn, beside the

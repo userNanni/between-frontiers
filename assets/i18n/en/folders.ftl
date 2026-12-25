@@ -191,6 +191,7 @@ folder-reserve-why = Above twice this reserve, the folder spends a tenth of the 
 
 folder-cap-tip = The largest deficit the state's purchases may open in a year, as a share of GDP. Debt and interest still hold it back.
 folder-cap-why = In peace, { $rule } of GDP a year. Any war, even a colonial revolt, opens the cap to { $war }, and the excess becomes debt. The new money also pays for civilian purchases.
+folder-cap-why-levels = In peace, { $rule } of GDP a year. A war opens the cap to { $war } only from level 1 of mobilization; at level 0 it stays the one of peace. The excess becomes debt. The new money also pays for civilian purchases.
 folder-cap-still = The folder keeps this target in peace and at war. Debt and interest still hold it back.
 folder-cap-means = The folder no longer changes this cap, not even at war. Handed back, it returns to { $rule } of GDP a year.
 
