@@ -37,6 +37,9 @@ struct Texts {
     suspends: &'static str,
     /// The journal's entry, its button (switch off) and where it leads (switch on).
     entry: &'static str,
+    /// The entry while the excess goes home, and its count, `{c}` under arms and `{k}` kept.
+    returning: &'static str,
+    count: &'static str,
     button: &'static str,
     pointer: &'static str,
     /// The tab's hint towards the journal, only with the switch off.
@@ -62,6 +65,8 @@ const TEXTS: [Texts; 2] = [
         in_parts: "Os reservistas acima do nível voltam para casa e para o trabalho em {n} parcelas mensais.",
         suspends: "o exército de paz para",
         entry: "Mobilização em curso",
+        returning: "Reservistas voltando para casa",
+        count: "{c} em armas; o nível mantém {k}",
         button: "Mandar a reserva para casa",
         pointer: "se escolhe na aba Forças",
         hint: "abra Agendas",
@@ -84,6 +89,8 @@ const TEXTS: [Texts; 2] = [
         in_parts: "The reservists above the level go back home and to work in {n} monthly batches.",
         suspends: "the peace army stops",
         entry: "Mobilization under way",
+        returning: "Reservists going home",
+        count: "{c} under arms; the level keeps {k}",
         button: "Send the reserve home",
         pointer: "is chosen in the Government's Forces tab",
         hint: "open Agendas",
@@ -213,6 +220,40 @@ fn forces(h: &mut H) {
     h.run_steps(6);
 }
 
+/// The journal's entry counts against level `level`, in force, not against the whole reserve.
+fn entry_counts(
+    s: &Session,
+    h: &mut H,
+    t: &Texts,
+    rules: &str,
+    level: u8,
+    failures: &mut Vec<String>,
+) {
+    let data = bf_sim::data::GameData::load_with(&root(), rules).expect("game data");
+    let r = data.rules();
+    let (mil, _) = r.war.as_ref().expect("war rules");
+    let me = |c: &bf_sim::game::CountryState| c.tag == war_rules::TAG;
+    let me = s.world().countries.iter().position(|(_, c)| me(c));
+    let called = bf_sim::war::levels::called_men(mil, &s.world().war.countries[me.unwrap()]);
+    let keeps = promised(s, rules, failures)[usize::from(level)];
+    let line = t
+        .count
+        .replace("{c}", &thousands(called as i64, t.locale))
+        .replace("{k}", &thousands(keeps, t.locale));
+    let title = if level == 3 { t.entry } else { t.returning };
+    let case = format!("{} level {level} journal", t.locale);
+    h.key_press(egui::Key::J);
+    if !until(h, |h| has(h, title)) || !click(h, title) {
+        failures.push(format!("{case}: no {title:?}"));
+    }
+    if !has(h, &line) {
+        failures.push(format!("{case}: no {line:?}"));
+    }
+    sizes(h, &case, failures);
+    h.key_press(egui::Key::J);
+    h.run_steps(4);
+}
+
 /// Who goes home when the level goes down: nothing at the level that keeps them all; at a lower
 /// one, before the confirmation and once in force, when they go by `rules`. Leaves `s` at level 1.
 fn going_home(s: &mut Session, rules: &str, failures: &mut Vec<String>) {
@@ -229,6 +270,7 @@ fn going_home(s: &mut Session, rules: &str, failures: &mut Vec<String>) {
                 None => t.in_a_week.to_owned(),
             };
             let (mut h, user) = open(s, t.locale, "home");
+            entry_counts(s, &mut h, t, rules, level, failures);
             forces(&mut h);
             if !has(&h, t.title) {
                 failures.push(format!("{case}: no {:?}", t.title));
@@ -302,9 +344,21 @@ fn line_leaves_in_peace(rules: &str, failures: &mut Vec<String>) {
     let from = s.clock().date;
     let sim = SimHandle::start(s, Some(r), Default::default(), || {});
     let line = |f: &bf_client::forces_view::ForcesView| f.levels.as_ref().map(|l| l.returning);
-    let first = sim.snapshot().forces.expect("the forces");
+    // The journal, read by the month as well, follows the tab.
+    let title = |j: Option<std::sync::Arc<bf_client::journal::Journal>>| {
+        let j = j.expect("the journal");
+        j.entry("forces").map(|e| e.title.id.clone())
+    };
+    let snapshot = sim.snapshot();
+    let first = snapshot.forces.expect("the forces");
     if line(&first) != Some(true) {
         failures.push(format!("{from:?}: men still to go home, and no line"));
+    }
+    let entry = title(snapshot.journal);
+    if entry.as_deref() != Some("journal-forces-returning-title") {
+        failures.push(format!(
+            "{from:?}: men going home, the journal has {entry:?}"
+        ));
     }
     sim.send(Command::SetPaused(false));
     // Past the first Monday from `from` on, in the same month: no new monthly reading.
@@ -326,6 +380,13 @@ fn line_leaves_in_peace(rules: &str, failures: &mut Vec<String>) {
     let forces = seen.forces.expect("the forces");
     if line(&forces) != Some(false) {
         failures.push(format!("{:?}: all are home, and the line stays", seen.date));
+    }
+    let entry = title(seen.journal);
+    if entry.as_deref() != Some("journal-forces-title") {
+        failures.push(format!(
+            "{:?}: all home, the journal has {entry:?}",
+            seen.date
+        ));
     }
     if forces.week.is_some() {
         failures.push(format!("{:?}: in peace, still read by the week", seen.date));
@@ -352,8 +413,10 @@ fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
             let case = format!("{} levels {levels}", t.locale);
             let (mut h, user) = open(&session, t.locale, if levels { "on" } else { "off" });
             h.key_press(egui::Key::J);
-            if !until(&mut h, |h| has(h, t.entry)) || !click(&mut h, t.entry) {
-                failures.push(format!("{case}: no {:?} in the journal", t.entry));
+            // `going_home` leaves the levels with the excess on its way.
+            let entry = if levels { t.returning } else { t.entry };
+            if !until(&mut h, |h| has(h, entry)) || !click(&mut h, entry) {
+                failures.push(format!("{case}: no {entry:?} in the journal"));
             }
             for (text, wanted) in [(t.pointer, levels), (t.button, !levels)] {
                 if has(&h, text) != wanted {

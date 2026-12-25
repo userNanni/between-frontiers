@@ -141,9 +141,9 @@ fn mobilization_level() {
         h.key_press(egui::Key::J);
         h.run_steps(8);
         let entry = if pt {
-            "Mobilização em curso"
+            "Reservistas voltando para casa"
         } else {
-            "Mobilization under way"
+            "Reservists going home"
         };
         press(&mut h, entry);
         h.run_steps(8);
