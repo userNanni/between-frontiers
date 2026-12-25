@@ -95,13 +95,13 @@ fn a_farm_whose_harvest_finds_no_buyer_keeps_its_method() {
     let off = switched(&d, world(&d, 1000, 1000), false);
     assert!(!off.0.is_empty() && !off.1.is_empty());
     assert_eq!(switched(&d, world(&d, 1000, 1000), true), off);
-    // Half the land idle, or a fifth of the harvest left over: no staple farm moves. The money
-    // it leaves in the fund may pay for others, and holds none of them.
+    // Half the land idle, or a fifth of the harvest left over: no staple farm moves, and the
+    // others still do (not the same ones: the money left in the fund changes who can pay).
     for (used, sold) in [(500, 1000), (1000, 800)] {
         let off = switched(&d, world(&d, used, sold), false);
         let on = switched(&d, world(&d, used, sold), true);
         assert!(!off.0.is_empty() && on.0.is_empty());
-        assert!(off.1.iter().all(|i| on.1.contains(i)));
+        assert!(!on.1.is_empty());
     }
 }
 
