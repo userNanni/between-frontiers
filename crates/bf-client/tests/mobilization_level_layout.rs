@@ -271,8 +271,9 @@ fn line_leaves_in_peace(rules: &str, failures: &mut Vec<String>) {
         tag: war_rules::TAG.into(),
     });
     s.sim.run_until(Date::new(1925, 2, 3));
-    let mut all = s.world().countries.iter();
-    let me = all.position(|(_, c)| c.tag == war_rules::TAG).unwrap();
+    let mine = |c: &bf_sim::game::CountryState| c.tag == war_rules::TAG;
+    let me = s.world().countries.iter().position(|(_, c)| mine(c));
+    let me = me.unwrap();
     s.sim.world_mut().war.countries[me].reserve = 2_000_000;
     put(&mut s, 3);
     s.sim.run_until(Date::new(1925, 3, 3));
