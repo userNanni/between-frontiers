@@ -13,7 +13,7 @@ mod war_rules;
 use bf_sim::game::GameCommand;
 use common::layout::{Node, nodes};
 use egui::accesskit::Role;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use shots::*;
 
 type H = egui_kittest::Harness<'static, bf_client::App>;
