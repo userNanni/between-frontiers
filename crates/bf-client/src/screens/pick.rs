@@ -310,7 +310,7 @@ pub fn show(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> 
                 .show(ui, |ui| {
                     // Room on the right for the scroll bar.
                     ui.set_max_width(ui.available_width() - space::MD);
-                    country_panel::show(shared, ui, country);
+                    country_panel::show(shared, ui, country, None);
                 });
         });
         bf_ui_kit::paint_rule(ui, side, side.bottom() - FOOTER_H + space::SM);
