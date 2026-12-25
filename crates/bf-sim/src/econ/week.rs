@@ -28,6 +28,15 @@ const TRADE_REACH: Fixed = milli(850);
 /// Share of the investment pool spent each week on upkeep and housing (`Catalogue::upkeep_basket`).
 pub(crate) const UPKEEP_SHARE: Fixed = milli(30);
 
+/// [`UPKEEP_SHARE`], or nothing where the fund makes good the plants' own wear instead
+/// (`Catalogue::replaced_wear`).
+pub(crate) fn upkeep_share(cat: &Catalogue) -> Fixed {
+    match cat.replaced_wear {
+        Some(_) => Fixed::ZERO,
+        None => UPKEEP_SHARE,
+    }
+}
+
 /// What `money` buys of each good of a basket, shared by its weights per mille.
 fn basket_orders<'a>(
     basket: impl Iterator<Item = &'a (GoodIx, i64)>,
@@ -42,7 +51,7 @@ fn basket_orders<'a>(
 /// What the pool orders for upkeep this week, from last week's pool and prices. The same
 /// quantities join the demand and are paid for, so the pool pays for what it got.
 fn upkeep_orders(cat: &Catalogue, m: &Market) -> Vec<(GoodIx, Fixed)> {
-    let money = m.pool.max(Fixed::ZERO) * UPKEEP_SHARE;
+    let money = m.pool.max(Fixed::ZERO) * upkeep_share(cat);
     basket_orders(cat.upkeep_basket.iter(), money, &m.price)
 }
 
@@ -214,11 +223,6 @@ pub struct Week {
 }
 
 /// What a pop wants to buy this week.
-/// Most a pop spends on its upper needs (tiers 3 and 4), in multiples of their weighted cost.
-/// The richest of 1925 (owners at some $60,000 a head) spent most of their income on servants,
-/// travel and luxury; what is beyond this is invested (`PopPlan::unplaced`).
-const SPARE_CEILING: Fixed = Fixed::from_int(120);
-
 #[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) struct PopPlan {
     /// The pop's orders: this range of its state's list ([`RegionOrders::orders`]; one list
@@ -503,8 +507,9 @@ pub(crate) fn plan_pop(
         .map(|(i, (_, c))| *c * cat.needs[i].spare_weight)
         .sum();
     let extra = if extra > Fixed::ZERO && weighted_upper > Fixed::ZERO {
-        // Same money, redistributed by weight, up to `SPARE_CEILING` times the upper needs.
-        (left / weighted_upper).min(SPARE_CEILING)
+        // Same money, redistributed by weight, up to `Catalogue::spare_ceiling` times the upper
+        // needs.
+        (left / weighted_upper).min(cat.spare_ceiling)
     } else {
         Fixed::ZERO
     };

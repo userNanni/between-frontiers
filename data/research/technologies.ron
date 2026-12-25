@@ -813,6 +813,12 @@
                 "uranium_mine.open_pit",
                 "rare_earth_mine.open_pit",
             ],
+            // CZ1: works per builder rise after the war, not in the thirties (docs/economy.pt-BR.md,
+            // "A obra mecanizada e a técnica"). The same heavy fleet digs mines and sites.
+            under_switch: [(
+                switch: "mechanized_works_by_technology",
+                methods: ["construction_sector.mechanized_construction"],
+            )],
             productivity: [("extraction", 314)],
         ),
         (

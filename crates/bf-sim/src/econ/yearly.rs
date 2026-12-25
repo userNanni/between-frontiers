@@ -303,8 +303,12 @@ impl System<GameWorld> for Yearly {
         }
     }
     fn apply(&self, ctx: &TickCtx, changes: YearlyChanges, world: &mut GameWorld) {
+        // With `Switches::upkeep_replaces_wear` the funds have made good their part by month
+        // (`last_plant::mend`) and the rest is already in `Plant::wear`.
+        let by_month = self.cat.replaced_wear.is_some();
+        let wear = if by_month { Fixed::ZERO } else { DEPRECIATION };
         // The last levels the funds keep up this year (EF1), before the wear.
-        let mut kept = if self.last_plant_upkeep && ctx.tick > 0 {
+        let mut kept = if self.last_plant_upkeep && !by_month && ctx.tick > 0 {
             super::last_plant::upkeep(&self.cat, world, DEPRECIATION)
         } else {
             Vec::new()
@@ -357,7 +361,7 @@ impl System<GameWorld> for Yearly {
                     let b = &self.cat.buildings[p.kind as usize];
                     let lasts = self.hand_farms && kept_by_family(b, p.method);
                     if !b.public && !b.informal && !lasts {
-                        p.wear += Fixed::from_int(p.levels) * DEPRECIATION;
+                        p.wear += Fixed::from_int(p.levels) * wear;
                         if let Some(u) = kept.iter().find(|u| u.region == ri && u.kind == p.kind) {
                             p.wear -= DEPRECIATION * u.kept;
                         }
