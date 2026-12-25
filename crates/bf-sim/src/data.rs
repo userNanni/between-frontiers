@@ -2828,8 +2828,40 @@ impl GameData {
         )
     }
 
+    /// The opening at rest (`Switches::opening_at_rest`): the week's service of the private debt
+    /// of 1925 by country, the term's part and the interest on the opening's bond rate
+    /// (`econ::private_debt::week`), and the central bank's new money.
+    fn opening(&self) -> crate::econ::opening::Opening {
+        use crate::econ::money::{Money, creation_at_rest, pct};
+        let defs = &self.countries.countries;
+        let rule = self
+            .private_debt
+            .as_ref()
+            .filter(|_| self.switches.private_debt);
+        let service = match rule.and_then(|r| r.start.as_ref().map(|s| (r, s))) {
+            Some((rule, start)) => {
+                let tags: Vec<&str> = defs.iter().map(|c| c.tag.as_str()).collect();
+                let gdppc: Vec<u32> = defs.iter().map(|c| c.gdp_per_capita).collect();
+                let ones = vec![Fixed::ONE; defs.len()];
+                let rate = (Money::default().bond_rate + pct(rule.premium)).to_f64_lossy() / 100.0;
+                let weekly = 1.0 / rule.term_weeks.max(1) as f64 + rate / 52.0;
+                start
+                    .stocks(&tags, &gdppc, &ones)
+                    .iter()
+                    .map(|s| s.to_f64_lossy() * weekly)
+                    .collect()
+            }
+            None => vec![0.0; defs.len()],
+        };
+        crate::econ::opening::Opening {
+            service,
+            credit: creation_at_rest().to_f64_lossy() / 100.0,
+        }
+    }
+
     fn new_world_with(&self, state_split: Option<&[Option<setup::StateShares>]>) -> GameWorld {
         let mut world = GameWorld::from_scenario("1925", &self.countries.countries);
+        let opening = self.switches.opening_at_rest.then(|| self.opening());
         world.econ = setup::build(
             &self.catalogue,
             &setup::Inputs {
@@ -2856,6 +2888,7 @@ impl GameData {
                 trades_by_census: self.switches.trades_by_census,
                 full_jobs: self.switches.jobs_beyond_town_room,
                 state_split,
+                opening: opening.as_ref(),
             },
         );
         world.farms.read(&world.econ.regions);
