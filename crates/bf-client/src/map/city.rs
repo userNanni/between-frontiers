@@ -344,7 +344,7 @@ impl Outline {
             south,
             rows: vec![[f32::MAX, f32::MIN]; Self::ROWS],
         };
-        for t in solid.chunks_exact(3) {
+        for t in solid.as_chunks::<3>().0 {
             for (a, b) in [(0, 1), (1, 2), (2, 0)] {
                 let (a, b) = (seen(&t[a]), seen(&t[b]));
                 let steps = 1 + (2.0 * out.row(b[1]).abs_diff(out.row(a[1])) as f32) as usize;
