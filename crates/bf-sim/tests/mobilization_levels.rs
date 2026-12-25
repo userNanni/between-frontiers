@@ -166,22 +166,35 @@ fn a_level_stops_at_its_share_and_a_lower_one_sends_home() {
 }
 
 /// The power the AI expects of a level is, within a fifth, what the army has once it reported.
+/// Each country is given a reserve of 400,000 and the kit of half of it.
 #[test]
 fn the_power_expected_of_a_level_is_the_power_it_gives() {
     let d = data("mobilization_levels");
     let r = rule(&d);
     let (mil, peace) = d.rules().war.unwrap();
+    let infantry = mil.unit("infantry").unwrap();
+    let kit = mil.spec(infantry, 0).clone();
     for tag in ["POL", "FRA", "ITA"] {
+        let mut before = 0.0;
         for level in 1..=levels::TOP {
             let mut s = session(&d);
             s.sim.run_until(Date::new(1925, 2, 1));
             let ci = index(s.world(), tag);
+            let c = &mut s.sim.world_mut().war.countries[ci];
+            c.reserve = 400_000;
+            let units = Fixed::from_ratio(200_000, i64::from(kit.men));
+            for &(g, per) in &kit.equipment {
+                match c.depot.binary_search_by_key(&g, |(k, _)| *k) {
+                    Ok(i) => c.depot[i].1 = per * units,
+                    Err(i) => c.depot.insert(i, (g, per * units)),
+                }
+            }
             let setup = LevelSetup {
                 rule: &r,
                 mil: &mil,
                 peace: &peace,
                 cat: &d.catalogue,
-                infantry: mil.unit("infantry"),
+                infantry: Some(infantry),
                 colonial: None,
                 relations: None,
                 communities: None,
@@ -193,6 +206,10 @@ fn the_power_expected_of_a_level_is_the_power_it_gives() {
             let got = bf_sim::war::crisis::combat_power(&mil, war, ci).to_f64_lossy();
             println!("{tag} level {level}: {expected:.0} expected, {got:.0} measured");
             assert!((expected - got).abs() <= got * 0.2, "{tag} level {level}");
+            let called = levels::called_men(&mil, &war.countries[ci]);
+            assert!(called > 0, "{tag} level {level}: reservists report");
+            assert!(expected != before, "{tag} level {level}: the level counts");
+            before = expected;
         }
     }
 }
