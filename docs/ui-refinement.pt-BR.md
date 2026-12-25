@@ -396,6 +396,8 @@ rolagem fica onde estava.
   - retrato e uma linha de biografia;
   - o chefe de governo na barra do topo (no painel do país ele já aparece, com a data do cargo e o
     efeito na dica);
+  - para a rodada final, a decidir com o dono: a linha do chefe no painel do país deve levar às
+    Agendas? Hoje ela só mostra a dica; a ficha está no Trilho histórico (tecla J);
   - aviso quando um personagem aparece ou morre;
   - quando as regras que o personagem move entrarem (o termo do agitador em `leader_push`, o
     líder de grupo na postura, as variantes de `Enactor`), mostrar o efeito dele ao lado do
