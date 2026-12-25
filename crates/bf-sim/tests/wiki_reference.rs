@@ -341,6 +341,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Com a convocação de todos os ofícios ligada, a mobilização para quando 60 % dos homens de 18 a 45 anos da metrópole estão em uniforme, exército de paz incluído; os outros ficam no trabalho, ninguém volta para casa por causa do teto, e quem não foi chamado continua na reserva. Desligada, a convocação só para no último homem em idade de servir.",
     ),
     (
+        "exact_front_fire",
+        "O fogo de cada trecho da frente e as baixas da semana são contados pelos homens exatos. Desligada, a parte do exército em cada trecho é arredondada ao milésimo: num exército de três milhões, um trecho com menos de mil e quinhentos homens fica sem fogo, e baixas pequenas não saem das unidades.",
+    ),
+    (
         "family_hours_unpaid",
         "Ao pesar a troca por máquina, a fazenda só conta como economia a mão de obra que ela paga: a família camponesa come trabalhando ou não. Desligada, cada pessoa que a máquina substitui conta como um salário poupado.",
     ),
@@ -419,6 +423,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "forces_1925_standard",
         "Com a qualidade de 1925, o exército mal armado continua mal armado: o orçamento só repõe o equipamento até a fração de 1925, até o país passar a uma geração nova de armas ou chegar à doutrina.",
+    ),
+    (
+        "forces_orders_trade",
+        "O que as forças encomendam, já cortado pela verba, também se procura fora, com as encomendas das famílias e das fábricas: o país importa a arma e o combustível que não faz, e quem fabrica atende primeiro o próprio exército. Só age com `trade_by_pair`, então embargo, guerra e bloqueio fecham a compra; núcleo e montagem de ogiva ficam em casa. Com `payments_settle` desligada, a compra não move dinheiro entre países.",
     ),
     (
         "foreign_contract",

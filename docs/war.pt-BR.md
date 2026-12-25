@@ -4147,6 +4147,16 @@ depois do dia em que a guerra começou, ou nesse mesmo dia se ele entrega a exig
 parte dela. Limite: a mesa não guarda o dia em que a proposta foi enviada, então um pacto proposto
 antes da guerra e assinado depois do começo ainda a encerra. Código em `war::fight::peace_signed`.
 
+**O fogo exato do trecho (atrás de `exact_front_fire`, desligada).** O fogo de um trecho é o do
+exército vezes a parte dos homens que está ali. Essa parte era arredondada ao milésimo antes da
+conta: abaixo de 1 homem em 2.000 ela virava zero, e um desembarque pequeno de um exército grande
+ficava na frente sem atirar. A baixa da semana tinha o mesmo defeito e não saía das formações. Com a
+chave, o fogo tem um só arredondamento, no fim, e saem das formações os homens contados como baixa: o
+que sobra do arredondamento de uma passa para a seguinte. Vale também para as frentes do jogador e
+para as emboscadas da resistência e da colônia. A baixa sai do exército de terra inteiro, com a
+guarnição; antes, a parte era medida sem ela e aplicada a todos, o que tirava homens a mais de quem
+ocupa. Código em `war::fight::fire_part` e `take_men`.
+
 **Reassentamento (GC7, atrás de `resettlement`, desligada).** É decisão rara do jogador, com os
 custos humanos à vista. Código em `war::resettle`; dado em `data/military/war.ron`,
 `colonial.resettle`.
@@ -5737,7 +5747,7 @@ O orquestrador decidiu (2026-11-28) alinhar, atrás de chave desligada.
 | Peça | Como é na vida real | No jogo | Muda a simulação? |
 |---|---|---|---|
 | A compra | o país sem indústria de armas compra de quem fabrica (metralhadoras Vickers e Schwarzlose, aviões franceses e britânicos para meio mundo) | a unidade se equipa se um país que a fabrica (toda tecnologia dela industrial lá) comercia com o comprador (`war::system::makers_abroad`) | sim, ligada |
-| O comércio de armas como alavanca | embargo de armas; o inimigo não vende | embargo de qualquer dos dois lados (`TariffState::embargoes`) ou guerra entre os dois fecha o vendedor; sem nenhum aberto, "sem fabricante". O bem também não chega: os bens militares passam pelo comércio por par, que fecha os pares sob embargo e em guerra | sim |
+| O comércio de armas como alavanca | embargo de armas; o inimigo não vende | embargo de qualquer dos dois lados (`TariffState::embargoes`) ou guerra entre os dois fecha o vendedor; sem nenhum aberto, "sem fabricante". O bem também não chega: o comércio por par fecha os pares sob embargo e em guerra. A encomenda do Estado, porém, só é procurada fora com `forces_orders_trade` (seção seguinte); sem ela, a unidade se equipa e o bem que o país não fabrica nunca chega | sim |
 | Quem fabrica em casa | — | nada muda | não |
 
 **Medido** (`tests/war_equip_abroad.rs`):
@@ -5761,6 +5771,30 @@ O orquestrador decidiu (2026-11-28) alinhar, atrás de chave desligada.
 **Tela:**
 - a encomenda diz "comprado fora: Reino Unido, França, Alemanha e mais N países";
 - ou "Sem fabricante", com o motivo: embargo, guerra ou tecnologia que ninguém fabrica.
+
+### A encomenda das forças lá fora (atrás de `forces_orders_trade`, desligada)
+
+Sem a chave, o que o Estado compra entra na demanda **depois** do comércio. Quem não fabrica a arma
+não a recebe, mesmo com fabricante de sobra no mundo.
+
+| Peça | Como é na vida real | No jogo | Muda a simulação? |
+|---|---|---|---|
+| O que se procura fora | arma, munição, combustível, veículo e eletrônico das forças | tudo o que as forças encomendam e é comerciável, já cortado pela verba (`war::system::state_purchases`), entra na procura do comércio com as famílias e as fábricas. Obra, manutenção, compra civil do Estado, programa nuclear e conversão de fábrica ficam como antes | sim, ligada |
+| Quem recebe | — | o bem importado se rateia pelo país: `buy_ratio` é um só por bem, e o combustível que chega é dividido com os civis | sim |
+| O vendedor | o fabricante atende antes o próprio exército | a encomenda de casa sai do que sobra para exportar, até em quem não importa arma | sim |
+| Quem não vende | embargo, inimigo, bloqueio | o par fechado não vende, na própria semana. Relação ruim sem guerra não fecha: a alavanca é o embargo | sim |
+| A ogiva | não se compra no mercado | núcleo e montagem têm `tradable: false` | não |
+| O dinheiro | o importador paga em divisa | o Tesouro paga o preço de casa. Com `payments_settle` desligada, nada atravessa a fronteira, como em toda importação | não |
+
+- **Exige `trade_by_pair`.** Sem ela a chave não age: o fundo mundial não conhece embargo, guerra nem
+  bloqueio.
+- **Com `market_orders_trade`**, a encomenda já é procurada fora inteira; esta chave não soma nada.
+- **Com `equip_abroad`:** aquela deixa equipar a unidade feita fora, esta traz o bem dela. Limite
+  conhecido: `makers_abroad` não olha bloqueio nem fechamento datado, então o país bloqueado pode
+  equipar a unidade e ficar com falta do bem.
+
+Testes: `crates/bf-sim/tests/forces_orders_trade.rs`. Efeito em 101 anos: **não medido**; espera a
+decisão do dono sobre as chaves da guerra que mudam o mesmo consumo.
 
 ## O que falta para ligar ao tick
 

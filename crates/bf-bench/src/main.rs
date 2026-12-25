@@ -13,6 +13,7 @@ mod diag1925;
 mod events;
 mod game;
 mod history;
+mod wars;
 mod world;
 
 use std::process::ExitCode;

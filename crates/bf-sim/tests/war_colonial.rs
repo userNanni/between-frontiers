@@ -808,6 +808,56 @@ fn the_guerrilla_goes_on_after_the_front() {
     assert!(lost(w, fra) > before, "the guerrilla costs France men");
 }
 
+/// `exact_front_fire`: the men of an ambush under half a thousandth of France's army leave its
+/// formations. Off, the week takes what it always took: the share rounded to a thousandth, nobody.
+#[test]
+fn a_small_ambush_leaves_the_formations() {
+    use bf_sim::war::catalogue::Domain;
+    use bf_sim::war::fight::take_losses;
+    use bf_sim::war::state::{CountryWar, men};
+    let d = data();
+    let mil = &d.war.as_ref().unwrap().military;
+    let (mut s, _, _) = revolt(d);
+    for _ in 0..10 {
+        week(&mut s);
+    }
+    let base = s.world();
+    let fra = index(base, "FRA");
+    let army = |w: &GameWorld| w.war.countries[usize::from(fra)].clone();
+    let land = |c: &CountryWar| -> (i64, i64) {
+        c.formations
+            .iter()
+            .filter(|f| mil.types[f.unit as usize].domain == Domain::Land)
+            .fold((0, 0), |(m, e), f| (m + men(mil, f), e + f.elements.raw()))
+    };
+    let lost = |w: &GameWorld| {
+        let of = w.war.fighting.losses.iter().find(|(c, _)| *c == fra);
+        of.map_or(0, |(_, l)| *l as i64)
+    };
+    let ambush = |exact: bool| {
+        let mut k = (*setup(d)).clone();
+        k.rules.ambush = 1;
+        k.exact_losses = exact;
+        let mut w = base.clone();
+        colonial::week(&k, mil, &mut w, "1925-04-20");
+        w
+    };
+    let (off, on) = (ambush(false), ambush(true));
+    let fallen = lost(&off) - lost(base);
+    let (all, elements) = land(&army(base));
+    assert!(fallen > 0 && fallen * 2_000 < all, "{fallen} of {all}");
+    assert_eq!(lost(&on), lost(&off), "both count the same men");
+
+    let mut today = army(base);
+    take_losses(mil, &mut today, Fixed::from_ratio(fallen, all));
+    assert_eq!(army(&off), today, "off, today's number");
+    assert_eq!(land(&today).1, elements, "which is nobody");
+
+    let taken = elements - land(&army(&on)).1;
+    assert!((taken - elements * fallen / all).abs() <= 1, "{taken}");
+    assert!(taken > 0);
+}
+
 /// A colony with no one left under arms has lost (G6): the union goes through.
 #[test]
 fn a_colony_without_arms_surrenders() {

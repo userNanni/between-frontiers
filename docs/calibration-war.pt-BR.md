@@ -21,7 +21,8 @@ O documento tem quatro partes:
 - 101 anos, 2 threads, Nice 19.
   - Simulação: 281,5 s.
   - Hash final: `5aa148ecd2d2f517aa69020d88f25d2f08b2f36360caaddce28986dad995843c`.
-- O `bf-bench` grava o início das guerras em `--events-out`, mas não o fim nem as baixas.
+- Na época desta medida, o `bf-bench` gravava em `--events-out` só o início das guerras. Desde a versão 3
+  do arquivo, grava também o fim, os lados e os estados que mudaram de dono; as baixas, não.
   - Para esta medida usei um remendo local no `crates/bf-bench/src/events.rs`, fora do
     repositório e sem commit. A cada tick ele anota o início e o fim de cada guerra e de cada
     guerra colonial e o primeiro teste nuclear de cada país.

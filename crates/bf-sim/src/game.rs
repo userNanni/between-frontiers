@@ -2994,6 +2994,11 @@ pub struct Switches {
     /// calls up a share of the reserve and may take a share of GDP by its size. Off: every war
     /// calls up the whole reserve and may take half of GDP.
     pub mobilization_levels: bool,
+    /// The fire of a segment and the week's losses in one rounding (`war::fight::fire_part`,
+    /// `take_men`), with `war`. Off: the share of the army is rounded to a thousandth first, so a
+    /// segment with under one man in 2,000 of the army has no fire, and losses that small never
+    /// leave the formations.
+    pub exact_front_fire: bool,
     /// 3b, the refill by the class (`war::ByClassRule::refill`, with `peace_army_by_class`): the
     /// men a January brings in, the class that leaves and the growth together, are at most the
     /// share of the class the law takes. Off: 1a's step bounds only the net change, and an army
@@ -3479,6 +3484,11 @@ pub struct Switches {
     /// programme stops its warhead order at the cap the player set. Off: a cap set is kept but
     /// not read.
     pub warhead_cap: bool,
+    /// The forces' orders, as the budget cuts them, are sought abroad with the plants' and
+    /// households' orders (docs/war.pt-BR.md, "A encomenda das forças lá fora"). Only with
+    /// `trade_by_pair`, which knows embargoes, wars and blockades. Off: they join the demand after
+    /// trade, and arms the country does not make are never imported.
+    pub forces_orders_trade: bool,
 }
 
 impl Switches {
@@ -3589,6 +3599,7 @@ impl Switches {
         "depot_cap",
         "equip_abroad",
         "essential_men",
+        "exact_front_fire",
         "fiscal_capacity",
         "fallout_by_burst",
         "fallout_deaths",
@@ -3610,6 +3621,7 @@ impl Switches {
         "forces_1925_quality",
         "training_by_class",
         "forces_1925_standard",
+        "forces_orders_trade",
         "foreign_contract",
         "foreign_flow",
         "foreign_technique",
@@ -3916,6 +3928,7 @@ impl Switches {
             "peace_dividend" => self.peace_dividend = true,
             "peace_of_the_war" => self.peace_of_the_war = true,
             "mobilization_levels" => self.mobilization_levels = true,
+            "exact_front_fire" => self.exact_front_fire = true,
             "peace_refill_by_class" => self.peace_refill_by_class = true,
             "peace_army_by_class" => self.peace_army_by_class = true,
             "peace_army_budget" => self.peace_army_budget = true,
@@ -3955,6 +3968,7 @@ impl Switches {
             "war_memory" => self.war_memory = true,
             "wage_by_scarcity" => self.wage_by_scarcity = true,
             "warhead_cap" => self.warhead_cap = true,
+            "forces_orders_trade" => self.forces_orders_trade = true,
             other => {
                 return Err(format!(
                     "unknown rule switch {other} (known: {})",
@@ -4274,6 +4288,7 @@ pub fn schedule_with_diag(
             fear_keeps_money: switches.fear_keeps_money,
             basics_by_own_goods: switches.basics_by_own_goods,
             orders_trade: switches.market_orders_trade,
+            forces_trade: switches.forces_orders_trade && switches.trade_by_pair,
             gold: gold.filter(|_| switches.gold_standard && switches.payments_settle),
             capital: capital.filter(|_| switches.capital_follows_rate && switches.payments_settle),
             settle: settle.filter(|_| switches.payments_settle),

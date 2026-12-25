@@ -74,6 +74,9 @@ pub struct FightSetup {
     /// `Switches::peace_of_the_war`: only an agreement of the war itself ends it
     /// ([`peace_signed`]).
     pub peace_of_the_war: bool,
+    /// `Switches::exact_front_fire`: the fire of a segment and the week's losses in one rounding
+    /// ([`fire_part`], [`take_men`]).
+    pub exact_front_fire: bool,
 }
 
 /// The war on land, saved and hashed only when not empty.
@@ -1269,14 +1272,9 @@ pub fn fight_week(
                 route: Option<Fixed>|
      -> LandSide {
         let s = &strengths[&c];
-        let part = if s.men > 0 {
-            Fixed::from_ratio(men_here as i64, s.men as i64)
-        } else {
-            Fixed::ZERO
-        };
         LandSide {
             men: men_here,
-            fire: s.fire * part,
+            fire: fire_part(setup.exact_front_fire, s.fire, men_here, s.men),
             protection: s.protection,
             training: s.training,
             // The share of the ammunition of combat the market delivered last week (with the
@@ -1309,11 +1307,7 @@ pub fn fight_week(
         // The fire each side has on this segment, and how dug in the segment is.
         let local = |c: u16, m: u64| {
             let s = &strengths[&c];
-            if s.men > 0 {
-                s.fire * Fixed::from_ratio(m as i64, s.men as i64)
-            } else {
-                Fixed::ZERO
-            }
+            fire_part(setup.exact_front_fire, s.fire, m, s.men)
         };
         // On the player's fronts the fire is the front's own (its divisions'), and the posture
         // the front's.
@@ -1329,8 +1323,8 @@ pub fn fight_week(
                 return None;
             }
             Some(match front_here(k, i).and_then(|id| front_force.get(&id)) {
-                Some(f) if f.men > 0 => f.fire * Fixed::from_ratio(m as i64, f.men as i64),
-                _ => Fixed::ZERO,
+                Some(f) => fire_part(setup.exact_front_fire, f.fire, m, f.men),
+                None => Fixed::ZERO,
             })
         };
         let front_attack = |k: (u16, u16), i: usize| -> Option<bool> {
@@ -1771,6 +1765,60 @@ pub fn bury(world: &mut GameWorld, country: u16, killed: u64) {
             }
         }
     }
+}
+
+/// The fire `men` of the `all` of a force bring to a segment. `exact`
+/// (`Switches::exact_front_fire`): one rounding, at the end. Off, the share of the men is rounded
+/// to a thousandth first, and under one man in 2,000 a segment has no fire at all.
+pub fn fire_part(exact: bool, fire: Fixed, men: u64, all: u64) -> Fixed {
+    if all == 0 {
+        Fixed::ZERO
+    } else if exact {
+        fire.mul_ratio(men as i64, all as i64)
+    } else {
+        fire * Fixed::from_ratio(men as i64, all as i64)
+    }
+}
+
+/// Takes `part` in `whole` of the formations, elements and equipment alike. What the rounding of
+/// one leaves passes to the next, so the sum is right however small the part.
+pub fn take_part<'a>(formations: impl Iterator<Item = &'a mut Formation>, part: i64, whole: i64) {
+    if part <= 0 || whole <= 0 {
+        return;
+    }
+    let (part, whole) = (i128::from(part.min(whole)), i128::from(whole));
+    let cut = |have: &mut Fixed, left: &mut i128| {
+        *left += i128::from(have.raw()) * part;
+        let take = (*left / whole).clamp(0, i128::from(have.raw().max(0)));
+        *left -= take * whole;
+        *have -= Fixed::from_raw(take as i64);
+    };
+    let mut elements = 0;
+    let mut goods: BTreeMap<u16, i128> = BTreeMap::new();
+    for f in formations {
+        cut(&mut f.elements, &mut elements);
+        for (g, n) in &mut f.equipment {
+            cut(n, goods.entry(*g).or_default());
+        }
+    }
+}
+
+/// Takes `lost` men off the land formations of `c`, from each in proportion
+/// (`Switches::exact_front_fire`).
+pub fn take_men(mil: &Military, c: &mut CountryWar, lost: u64) {
+    let land = |f: &Formation| mil.types[f.unit as usize].domain == Domain::Land;
+    let all: i64 = c
+        .formations
+        .iter()
+        .filter(|f| land(f))
+        .map(|f| men(mil, f))
+        .sum();
+    take_part(
+        c.formations.iter_mut().filter(|f| land(f)),
+        lost.min(i64::MAX as u64) as i64,
+        all,
+    );
+    c.formations.retain(|f| f.elements.is_positive());
 }
 
 /// Takes `share` of every land formation of `c`, elements and equipment alike.

@@ -2164,24 +2164,31 @@ impl System<GameWorld> for Forces {
             // The player's fronts (switch `fronts`): its losses come off the divisions on each
             // front; everyone else loses a share of its whole land army, as before.
             let with_fronts = week.fronts.as_ref().map(|cf| cf.country);
+            let exact = self.fight.as_ref().is_some_and(|f| f.exact_front_fire);
+            let men_of = |c: u16| {
+                let of = week.lost_men.iter().find(|(k, _)| *k == c);
+                of.map_or(0, |(_, m)| *m)
+            };
             for (c, share) in &week.lost_share {
                 let mut share = *share;
+                let mut lost = men_of(*c);
                 if Some(*c) == with_fronts {
                     // What it lost off its fronts (a colonial theatre) comes off the whole army.
-                    let all = week
-                        .lost_men
-                        .iter()
-                        .find(|(k, _)| k == c)
-                        .map_or(0, |(_, m)| *m);
+                    let all = lost;
                     let on_fronts: u64 = week.front_losses.values().map(|(l, _)| *l).sum();
                     let off = all.saturating_sub(on_fronts);
                     if off == 0 || all == 0 {
                         continue;
                     }
                     share *= Fixed::from_ratio(off as i64, all as i64);
+                    lost = off;
                 }
                 if let Some(cw) = world.war.countries.get_mut(*c as usize) {
-                    super::fight::take_losses(&self.military, cw, share);
+                    if exact {
+                        super::fight::take_men(&self.military, cw, lost);
+                    } else {
+                        super::fight::take_losses(&self.military, cw, share);
+                    }
                 }
             }
             if let Some(mut cf) = week.fronts.clone() {
@@ -2191,6 +2198,7 @@ impl System<GameWorld> for Forces {
                         cw,
                         &mut cf,
                         &week.front_losses,
+                        exact,
                     );
                 }
                 world.war.fronts.countries = vec![cf];
@@ -2217,7 +2225,11 @@ impl System<GameWorld> for Forces {
             if let Some(rw) = week.resistance.take() {
                 for (c, men, share) in &rw.ambushed {
                     if let Some(cw) = world.war.countries.get_mut(*c as usize) {
-                        super::fight::take_losses(&self.military, cw, *share);
+                        if exact {
+                            super::fight::take_men(&self.military, cw, *men);
+                        } else {
+                            super::fight::take_losses(&self.military, cw, *share);
+                        }
                     }
                     let killed =
                         (*men as i64 * super::fight::KILLED_PER_MILLE / 1000).max(0) as u64;
@@ -2470,14 +2482,9 @@ fn nuclear_week(
     world.war.nuclear.blocked = blocked;
 }
 
-/// What the state buys in a week when it has forces. The civilian part of the state's basket
-/// (goods not of the `military` category) keeps the money it had before the forces, its weights
-/// over 1,000 of the goods budget; the forces' orders take at most the rest, scaled down together
-/// when they cost more. What they leave stays in the treasury, where the budget rules turn it
-/// into public works and less debt.
 /// [`state_purchases`] with the military share the government fixed (D3): the civilian goods buy
 /// with their weights per million (`econ::public::fixed_basket`), and the forces' orders fit in
-/// `room` (`econ::public::military_room`).
+/// `room` (`econ::public::military_room`). With the list, the position its forces' orders start at.
 pub fn state_purchases_fixed(
     cat: &crate::econ::Catalogue,
     basket: impl Iterator<Item = (u16, i64)>,
@@ -2485,7 +2492,7 @@ pub fn state_purchases_fixed(
     budget: Fixed,
     room: Fixed,
     price: &[Fixed],
-) -> Vec<(u16, Fixed)> {
+) -> (Vec<(u16, Fixed)>, usize) {
     let budget = budget.max(Fixed::ZERO);
     let mut out: Vec<(u16, Fixed)> = basket
         .filter(|(g, _)| !cat.military.get(*g as usize).copied().unwrap_or(false))
@@ -2497,22 +2504,31 @@ pub fn state_purchases_fixed(
     } else {
         Fixed::ONE
     };
+    let forces = out.len();
     out.extend(
         military
             .iter()
             .filter(|(g, q)| q.is_positive() && price[*g as usize].is_positive())
             .map(|(g, q)| (*g, *q * scale)),
     );
-    out
+    (out, forces)
 }
 
+/// What the state buys in a week when it has forces. The civilian part of the state's basket
+/// (goods not of the `military` category) keeps the money it had before the forces, its weights
+/// over 1,000 of the goods budget; the forces' orders take at most the rest, scaled down together
+/// when they cost more. What they leave stays in the treasury, where the budget rules turn it
+/// into public works and less debt.
+///
+/// The forces' orders are the tail of the list; its start comes with it, as in
+/// [`state_purchases_fixed`].
 pub fn state_purchases<'a>(
     cat: &crate::econ::Catalogue,
     basket: impl Iterator<Item = &'a (u16, i64)>,
     military: &[(u16, Fixed)],
     budget: Fixed,
     price: &[Fixed],
-) -> Vec<(u16, Fixed)> {
+) -> (Vec<(u16, Fixed)>, usize) {
     let budget = budget.max(Fixed::ZERO);
     let mut out: Vec<(u16, Fixed)> = Vec::new();
     let mut civil_money = Fixed::ZERO;
@@ -2531,13 +2547,14 @@ pub fn state_purchases<'a>(
     } else {
         Fixed::ONE
     };
+    let forces = out.len();
     out.extend(
         military
             .iter()
             .filter(|(g, q)| q.is_positive() && price[*g as usize].is_positive())
             .map(|(g, q)| (*g, *q * scale)),
     );
-    out
+    (out, forces)
 }
 
 /// Whether `ci` is a side of a war under way.

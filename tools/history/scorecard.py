@@ -55,6 +55,11 @@ AGGREGATES = {
     "YUG": "SVN HRV BIH SRB MNE MKD".split(),
     "SDN_FORMER": ["SDN", "SSD"],
 }
+# India before the partition of 1947: the long population series says it uses today's borders, but
+# its figures for India are those of the undivided country (334 million in 1931, against 338 in
+# the census), so Pakistan and Bangladesh were counted twice. Maddison's series covers the
+# undivided country too, and says so by falling at the partition: 415 million in 1946, 346 in 1947.
+UNDIVIDED_INDIA = ("IND", ["PAK", "BGD"], 1946)
 # Natural Earth adm0_a3 codes (state keys) that differ from ISO 3166 alpha-3.
 NE_TO_ISO = {
     "SDS": "SSD", "KOS": "SRB", "SOL": "SOM", "CYN": "CYP", "SAH": "ESH", "PSX": "PSE",
@@ -134,6 +139,20 @@ def interpolate(points, first, last, max_gap, log=False):
     return {y: v for y, v in out.items() if first <= y <= last}
 
 
+def divide_india(pop, gdppc, maddison):
+    """Splits Maddison's undivided India (`UNDIVIDED_INDIA`) into the parts of today, in place.
+    India is what the total leaves after the parts, which take the total's GDP per head: no
+    source has theirs apart. After the partition the three keep their own series."""
+    whole, parts, last = UNDIVIDED_INDIA
+    for y, total in maddison.items():
+        if y > last or y not in pop[whole]:
+            continue
+        pop[whole][y] = total - sum(pop[p].get(y, 0) for p in parts)
+        if y in gdppc.get(whole, {}):
+            for p in parts:
+                gdppc.setdefault(p, {})[y] = gdppc[whole][y]
+
+
 class Reference:
     """Reference series by modern country (iso3) and year."""
 
@@ -167,6 +186,7 @@ class Reference:
                 if rest > 0 and rest_pop > 0:
                     for m in missing:
                         self.gdppc.setdefault(m, {})[y] = rest / rest_pop
+        divide_india(self.pop, self.gdppc, mpd_pop["IND"])
         self.production = defaultdict(lambda: defaultdict(dict))  # good -> iso -> year -> value
         self.units = {}
         # production_local.csv: series that may be used here but not redistributed (fetch.py).
