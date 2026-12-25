@@ -319,8 +319,10 @@ fn ships() {
             ("502-osaka", (135.50, 34.69)),
             ("503-istanbul", (28.98, 41.01)),
             ("504-london", LONDON),
+            ("505-nagoya", (136.91, 35.15)),
+            ("506-gothenburg", (11.97, 57.70)),
         ] {
-            for (how, zoom) in [("near", 40.0), ("middle", 16.0)] {
+            for (how, zoom) in [("near", 40.0), ("middle", 16.0), ("far", 8.0)] {
                 look(&mut h, at, zoom);
                 settle(&mut h);
                 shot(&mut h, THEME, &format!("{name}-{how}-{tag}"));
