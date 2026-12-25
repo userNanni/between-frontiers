@@ -1,6 +1,7 @@
 // Between Frontiers: the monuments of the map. Format: bf_client::map::landmark::MonumentsFile;
 // the rule and every field are in docs/monuments.pt-BR.md. `position` is the monument's own
-// longitude and latitude. `Existing`: it stood already in 1925 and always shows. `Built`: a
+// longitude and latitude. `Existing`: it stood already in 1925 and always shows, and `finished` is
+// the year it was done, negative before our era, by the item in `source` unless noted. `Built`: a
 // country builds it by decision (bf_sim::monuments, switch `monuments`): the historical dates, for
 // reference; the years the AI may start it in; the cost in construction points; the least weeks it
 // takes; whether it was a private work the state authorises; the conditions, all of which must
@@ -14,6 +15,7 @@
             name: (pt: "Torre Eiffel", en: "Eiffel Tower"),
             state: "FRA-ILE-DE-FRANCE", position: (2.29448, 48.8583), model: "eiffel_tower",
             origin: Existing,
+            finished: Some(1889),
             source: "Wikidata Q243 (CC0)",
         ),
         (
@@ -21,6 +23,7 @@
             name: (pt: "Tower Bridge", en: "Tower Bridge"),
             state: "GBR-LONDON", position: (-0.07528, 51.50556), model: "tower_bridge",
             origin: Existing,
+            finished: Some(1894),
             source: "Wikidata Q83125 (CC0)",
         ),
         (
@@ -28,6 +31,7 @@
             name: (pt: "Taj Mahal", en: "Taj Mahal"),
             state: "IND-UNITED-PROVINCES", position: (78.04194, 27.175), model: "taj_mahal",
             origin: Existing,
+            finished: Some(1653),
             town: Some((pt: "Agra", en: "Agra")),
             source: "Wikidata Q9141 (CC0)",
         ),
@@ -36,6 +40,7 @@
             name: (pt: "Estátua da Liberdade", en: "Statue of Liberty"),
             state: "USA-NY", position: (-74.04443, 40.68921), model: "statue_of_liberty",
             origin: Existing,
+            finished: Some(1886),
             source: "Wikidata Q9202 (CC0)",
         ),
         (
@@ -43,6 +48,7 @@
             name: (pt: "Coliseu", en: "Colosseum"),
             state: "ITA-LAZIO", position: (12.49222, 41.89028), model: "colosseum",
             origin: Existing,
+            finished: Some(80), // the games that opened it
             source: "Wikidata Q10285 (CC0)",
         ),
         (
@@ -50,6 +56,7 @@
             name: (pt: "Pirâmides de Gizé", en: "Pyramids of Giza"),
             state: "EGY-CAIRO", position: (31.13278, 29.97611), model: "giza_pyramids",
             origin: Existing,
+            finished: Some(-2560), // the Great Pyramid, Q37200
             source: "Wikidata Q12508 (CC0)",
         ),
         (
@@ -57,6 +64,7 @@
             name: (pt: "Arco do Triunfo", en: "Arc de Triomphe"),
             state: "FRA-ILE-DE-FRANCE", position: (2.29504, 48.87378), model: "arc_de_triomphe",
             origin: Existing,
+            finished: Some(1836),
             source: "Wikidata Q64436 (CC0)",
         ),
         (
@@ -64,6 +72,7 @@
             name: (pt: "Catedral de São Basílio", en: "Saint Basil's Cathedral"),
             state: "RUS-MOSKVA", position: (37.62306, 55.7525), model: "st_basil",
             origin: Existing,
+            finished: Some(1561), // State Historical Museum, https://en.shm.ru/museum/hvb/
             source: "Wikidata Q129846 (CC0)",
         ),
         (
@@ -71,6 +80,7 @@
             name: (pt: "Big Ben", en: "Big Ben"),
             state: "GBR-LONDON", position: (-0.12457, 51.50067), model: "big_ben",
             origin: Existing,
+            finished: Some(1859), // Wikipedia in English, Big Ben: completed 31 May 1859
             source: "Wikidata Q41225 (CC0)",
         ),
         (
@@ -78,6 +88,7 @@
             name: (pt: "Portão de Brandemburgo", en: "Brandenburg Gate"),
             state: "DEU-BE", position: (13.37772, 52.51627), model: "brandenburg_gate",
             origin: Existing,
+            finished: Some(1791),
             source: "Wikidata Q82425 (CC0)",
         ),
         (
@@ -85,6 +96,7 @@
             name: (pt: "Templo do Céu", en: "Temple of Heaven"),
             state: "CHN-ZHILI", position: (116.4066, 39.8822), model: "temple_of_heaven",
             origin: Existing,
+            finished: Some(1420), // the complex; its hall burned in 1889 and was built again
             source: "Wikidata Q125445 (CC0)",
         ),
         (

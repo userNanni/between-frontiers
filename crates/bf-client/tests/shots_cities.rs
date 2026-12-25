@@ -30,6 +30,10 @@ fn look(h: &mut App<'_>, (lon, lat): (f64, f64), zoom: f32) {
 }
 
 fn game(user: &std::path::Path, size: egui::Vec2) -> App<'static> {
+    game_in(user, size, "pt-BR")
+}
+
+fn game_in(user: &std::path::Path, size: egui::Vec2, locale: &str) -> App<'static> {
     let s = session(
         "BEL",
         Date::new(1925, 1, 8),
@@ -38,7 +42,7 @@ fn game(user: &std::path::Path, size: egui::Vec2) -> App<'static> {
             .switches,
     );
     let save = write_campaign(user, &s, "Cidades", "BEL");
-    let mut h = harness(user.to_owned(), "pt-BR", size);
+    let mut h = harness(user.to_owned(), locale, size);
     open(&mut h, save);
     settle(&mut h);
     h
@@ -48,6 +52,63 @@ fn user(name: &str) -> std::path::PathBuf {
     let user = std::env::temp_dir().join(format!("bf-cities-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     user
+}
+
+/// The tips of the map up close, in both languages: the monuments of 1925, the ground beside one,
+/// and the trade zones.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn tips() {
+    let user = user(&format!("tips-{}", std::process::id()));
+    let (wide, small) = (egui::vec2(1920.0, 1080.0), egui::vec2(1280.0, 720.0));
+    for (size, tag) in [(wide, "1920"), (small, "1280")] {
+        // `BF_SIZE` takes one of the two, so that both can run at the same time.
+        if std::env::var("BF_SIZE").is_ok_and(|only| only != tag) {
+            continue;
+        }
+        for locale in ["pt-BR", "en"] {
+            let mut h = game_in(&user, size, locale);
+            for (name, at, zoom, off) in [
+                ("500-eiffel", PARIS, 40.0, (0.0, 0.0)),
+                ("501-colosseum", (12.49, 41.89), 40.0, (0.0, 0.0)),
+                ("502-giza", (31.19, 30.01), 40.0, (0.0, 0.0)),
+                ("503-beside-the-tower", PARIS, 40.0, (0.0, 90.0)),
+                ("504-zone-london", (-1.0, 51.8), 6.0, (0.0, 0.0)),
+                ("505-zone-ruhr", (7.0, 51.4), 6.0, (0.0, 0.0)),
+                ("506-zone-new-york", (-75.5, 41.0), 6.0, (0.0, 0.0)),
+                ("507-corner", (7.0, 51.4), 6.0, (0.0, 0.0)),
+                // It sells nothing beyond itself: the tip has one line less.
+                ("508-zone-budapest", (19.4, 47.2), 6.0, (0.0, 0.0)),
+            ] {
+                look(&mut h, at, zoom);
+                settle(&mut h);
+                let shared = &h.state().shared;
+                let view = shared.map_view.as_ref().expect("the map");
+                let world = shared.world.as_ref().expect("the world");
+                let key = match name {
+                    "500-eiffel" | "503-beside-the-tower" => "eiffel_tower",
+                    "501-colosseum" => "colosseum",
+                    "502-giza" => "giza_pyramids",
+                    _ => "",
+                };
+                let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+                let camera = view.camera.expect("a camera");
+                let mut on = screen.center();
+                if let Some(foot) = view.cities.drawn_at(key) {
+                    on = camera.to_screen(screen, foot) - egui::vec2(0.0, 6.0);
+                }
+                assert!(!world.live_traded.is_empty());
+                if name == "507-corner" {
+                    on = screen.max - egui::vec2(60.0, 60.0);
+                }
+                h.hover_at(on + egui::vec2(off.0, off.1));
+                settle(&mut h);
+                shot(&mut h, THEME, &format!("{name}-{locale}-{tag}"));
+                h.event(egui::Event::PointerGone);
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
 }
 
 const PARIS: (f64, f64) = (2.32, 48.87);
@@ -78,6 +139,7 @@ fn cities() {
                 position: (139.74556, 35.65861),
                 model: "tokyo_tower".into(),
                 origin: Origin::Existing,
+                finished: None,
                 town: None,
                 source: String::new(),
             };
@@ -231,6 +293,53 @@ fn frame_cost() {
                 );
             }
             println!("{line}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// What a frame costs with the pointer still over a monument and over a trade zone, and with it
+/// off the map: `--ignored --nocapture --exact pointer_cost`.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn pointer_cost() {
+    let user = user("pointer");
+    for size in [egui::vec2(1280.0, 720.0), egui::vec2(1920.0, 1080.0)] {
+        let mut h = game(&user, size);
+        let centre = egui::pos2(size.x * 0.5, size.y * 0.5);
+        for (name, at, zoom, on) in [
+            ("tower", PARIS, 40.0, centre + egui::vec2(-4.0, 36.0)),
+            ("zone", (-1.0, 51.8), 6.0, centre),
+        ] {
+            look(&mut h, at, zoom);
+            settle(&mut h);
+            // Off and on in turns, so that a busy machine weighs on both alike.
+            let mut times = [Vec::new(), Vec::new()];
+            for _ in 0..6 {
+                for (over, times) in times.iter_mut().enumerate() {
+                    if over == 1 {
+                        h.hover_at(on);
+                    } else {
+                        h.event(egui::Event::PointerGone);
+                    }
+                    for i in 0..14 {
+                        let t = std::time::Instant::now();
+                        h.run_steps(1);
+                        h.render().expect("render");
+                        if i >= 4 {
+                            times.push(t.elapsed().as_secs_f64() * 1e3);
+                        }
+                    }
+                }
+            }
+            let [off, over] = times.map(|mut t| {
+                t.sort_by(f64::total_cmp);
+                (t[t.len() / 2], t[t.len() * 9 / 10])
+            });
+            println!(
+                "{} {name}: off {:.2} ms (p90 {:.2}), over {:.2} ms (p90 {:.2})",
+                size.x, off.0, off.1, over.0, over.1
+            );
         }
     }
     let _ = std::fs::remove_dir_all(&user);

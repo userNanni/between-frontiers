@@ -750,6 +750,8 @@ pub struct MapResponse {
     pub clicked_province: Option<u16>,
     /// The monument built in the game that was clicked, when the cities show.
     pub clicked_monument: Option<String>,
+    /// The monument of 1925 whose drawing is under the pointer, when the cities show.
+    pub hovered_landmark: Option<landmark::Standing>,
     pub clicked_sea: bool,
     /// Where the pointer is over the map, in texels, on land or at sea.
     pub hovered_at: Option<Pos2>,
@@ -1119,6 +1121,12 @@ impl MapView {
             (scene.cities, more) = self.cities.in_sight(sight, map, world);
             if more {
                 ui.ctx().request_repaint();
+            }
+            if shown > 0.5
+                && let Some(at) = out.hovered_at
+            {
+                let standing = self.cities.standing_at(at, 2.0 / camera.zoom);
+                out.hovered_landmark = standing.map(landmark::Standing::from);
             }
         }
         ui.painter().add(egui_wgpu::Callback::new_paint_callback(
