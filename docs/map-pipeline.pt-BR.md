@@ -699,8 +699,15 @@ a mesma opção em Ajustes. São só desenho; a simulação não os lê.
 domínio público. `cargo run -p bf-mapgen --release -- rivers` projeta as linhas, simplifica com a
 tolerância das divisas e grava `assets/map/rivers.arcs`: 2265 linhas, 203632 pontos, 467 KB. O formato
 é o do `provinces.arcs`, com outro sentido para os lados: `left` é a ordem de grandeza do rio na fonte
-mais 1 (1 para os maiores) e `right` é sempre 0. Os canais ficam fora. A linha que passa dentro de um
+mais 1 (1 para os maiores) e `right` é sempre 0. A classe `Canal` da fonte fica fora; Suez e
+Panamá vêm nela como rio e entram. A linha que passa dentro de um
 lago fica: a água a esconde, e onde uma represa atual é terra no mapa o rio continua inteiro.
+
+**Canais.** `data/map/canals.ron` traz os canais de navio que faltam na fonte dos rios: o do Mar do Norte
+(IJmuiden a Amsterdã), do suplemento europeu do Natural Earth 5.0.0, e os de Kiel e Corinto, de traçado
+próprio e aproximado, com erro de até meio texel. O cliente os junta aos rios ao carregar (`canals.rs`), e
+por isso têm o mesmo desenho e as cidades abrem espaço para eles. Os três são anteriores a 1925. A simulação
+não lê esse arquivo: os canais das rotas estão em `sea_zones.ron`.
 
 **Como desenha.** Os rios vão para uma terceira textura do tamanho da tela, pelo mesmo caminho das
 divisas (`vs_river` e `fs_river`, em `vector.wgsl`). A mesma textura leva, num segundo canal, as
@@ -779,11 +786,10 @@ própria, feita em `ship.rs`. Têm navio as cidades com `sea: true` em `cities.r
 `assets/map/seas.png`, que não tem lagos (`SHORE`, em `tools/cities/cities.py`). São 295. Três passam na
 distância, mas ficam rio acima, entre lagunas ou em canais, e saem à mão: Chester, Matsue e Leeuwarden.
 
-**Portos de rio.** Londres, Hamburgo, Bremen, Roterdã, Antuérpia, Ruão, Bordéus, Xangai e Bangcoc ficam longe
-do mar no mapa, mas recebiam navio de mar pelo rio. Têm `river: true` (`UP_RIVER`, em `cities.py`) e um
+**Portos de rio.** Londres, Hamburgo, Bremen, Roterdã, Amsterdã, Antuérpia, Ruão, Bordéus, Xangai e Bangcoc
+ficam longe do mar no mapa, mas recebiam navio de mar pelo rio ou, em Amsterdã, pelo canal. Têm `river: true` (`UP_RIVER`, em `cities.py`) e um
 cargueiro menor atracado na margem norte, para as casas do sul não o cobrirem. É um só, enquanto o estado
-comerciar mais que o último estado de mar que tem navio, e não toma o lugar de nenhum deles. Amsterdã fica
-sem: o canal que a liga ao mar não está no mapa.
+comerciar mais que o último estado de mar que tem navio, e não toma o lugar de nenhum deles.
 
 A quantidade vem da simulação, uma vez por mês: os estados com cidade à beira-mar entram em ordem do que
 comerciam (`zones::traded`, em "Zonas comerciais").
@@ -862,7 +868,7 @@ do tamanho, para não esconder a cidade: é o caso do Coliseu na Roma de 1925.
 alarga aos poucos dentro da cidade e volta à largura do fio pouco depois da última casa. Rio maior
 fica mais largo, e cidade pequena tem rio mais estreito. Sob uma ponte a largura é sempre a mesma,
 para a ponte não parecer estar em terra. Casas, marcos e cais guardam distância da água como
-desenhada (`River`, em `crates/bf-client/src/map/city.rs`). Valem só os rios de `rivers.arcs`: cidade
+desenhada (`River`, em `crates/bf-client/src/map/city.rs`). Valem só os rios de `rivers.arcs` e os canais de `canals.ron`: cidade
 sem rio ali não muda.
 
 De antes de 1925 há onze: Torre Eiffel, Tower Bridge, Taj Mahal, Estátua da Liberdade, Coliseu, Pirâmides

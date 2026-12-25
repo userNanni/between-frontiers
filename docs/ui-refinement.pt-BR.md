@@ -711,10 +711,13 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
 - **Nenhuma cidade mostra guindastes em 1925.** O cais e os guindastes aparecem quando o estado tem um
   porto em funcionamento, e na abertura os portos estão no nível zero. É um achado de dado visto na tela,
   não um erro do desenho; a causa está sendo estudada na simulação.
-- **Amsterdã sem navio.** Ela fica longe do mar no mapa, e o canal que a liga a ele não está desenhado.
 - **A Torre Eiffel em 1920 × 1080 talvez custe 1,6 ms a mais por quadro desde o #816,** mesmo com o
   ponteiro fora do mapa. Nas três medidas o ruído, de −6 a +2 ms, passou do limite de 1,5 ms. Medir de
   novo com a máquina livre.
+- **Nova York em 1280 × 720, zoom 16, custou 1,13 ms a mais por quadro no #827,** a pior mediana daquela
+  medida e dentro do limite de 1,5 ms. Medir de novo com a máquina livre.
+- **O conferidor de esquema antes do push acusa qualquer arquivo de `data/`,** mesmo os que só o cliente lê, como
+  `cities.ron` e `canals.ron`. Nesses o aviso é falso.
 
 ## Anotados antes
 
