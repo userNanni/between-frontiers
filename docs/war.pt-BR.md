@@ -2438,8 +2438,8 @@ São valores de desenho. Referências: a França chamou cerca de 200 mil reservi
 
 **A regra:**
 - **Quem entra em guerra ou crise abre no menor nível que serve**, o jogador também. Serve o nível
-  em que o lado tem 2 vezes o poder do inimigo, contando a reserva que o nível chamaria, com o
-  treino dela e o equipamento do depósito.
+  em que o lado tem 2 vezes o poder do inimigo, contando a reserva que o nível chamaria, já
+  treinada no padrão do exército, e o equipamento do depósito. O que se compra depois não entra.
   - Metrópole invadida ou inimigo grande potência: nível 3.
   - Crise ainda sem guerra: no máximo 2.
   - Guerra colonial: o menor nível em que a expedição cabe no exército, no máximo 2. A guerra

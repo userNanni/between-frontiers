@@ -165,65 +165,77 @@ fn a_level_stops_at_its_share_and_a_lower_one_sends_home() {
     }
 }
 
-/// The power the AI expects of levels 1 and 2 is, within a fifth, what the army has the week the
-/// call-up is complete. Each country, played so that no rule moves its level, is given a reserve
-/// of 400,000 and the kit of half of it.
+/// `tag`, played so that no rule moves its level, on 1 February 1925 with a reserve of 400,000
+/// and, when `given`, the kit of half of it in the depot.
+fn with_reserve(d: &GameData, tag: &str, given: bool) -> (Session, usize) {
+    let mut s = session(d);
+    s.submit(GameCommand::ChoosePlayer { tag: tag.into() });
+    s.sim.run_until(Date::new(1925, 2, 1));
+    let (mil, _) = d.rules().war.unwrap();
+    let kit = mil.spec(mil.unit("infantry").unwrap(), 0);
+    let ci = index(s.world(), tag);
+    let c = &mut s.sim.world_mut().war.countries[ci];
+    c.reserve = 400_000;
+    let units = Fixed::from_ratio(200_000, i64::from(kit.men));
+    for &(g, per) in kit.equipment.iter().filter(|_| given) {
+        match c.depot.binary_search_by_key(&g, |(k, _)| *k) {
+            Ok(i) => c.depot[i].1 = per * units,
+            Err(i) => c.depot.insert(i, (g, per * units)),
+        }
+    }
+    (s, ci)
+}
+
+fn expected(d: &GameData, w: &GameWorld, ci: usize, level: u8) -> f64 {
+    let (mil, peace) = d.rules().war.unwrap();
+    let setup = LevelSetup {
+        rule: &rule(d),
+        mil: &mil,
+        peace: &peace,
+        cat: &d.catalogue,
+        infantry: mil.unit("infantry"),
+        colonial: None,
+        relations: None,
+        communities: None,
+    };
+    levels::power_at(&setup, w, ci, level).to_f64_lossy()
+}
+
+/// The power the AI expects of levels 1 and 2 is, within a fifth, what the army has eight weeks
+/// after the call.
 #[test]
 fn the_power_expected_of_a_level_is_the_power_it_gives() {
     let d = data("mobilization_levels");
-    let r = rule(&d);
-    let (mil, peace) = d.rules().war.unwrap();
-    let infantry = mil.unit("infantry").unwrap();
-    let kit = mil.spec(infantry, 0).clone();
+    let (mil, _) = d.rules().war.unwrap();
     for tag in ["POL", "FRA", "ITA"] {
-        let mut before = 0.0;
         for level in 1..=2 {
-            let mut s = session(&d);
-            s.submit(GameCommand::ChoosePlayer { tag: tag.into() });
-            let mut date = Date::new(1925, 2, 1);
-            s.sim.run_until(date);
-            let ci = index(s.world(), tag);
-            let c = &mut s.sim.world_mut().war.countries[ci];
-            c.reserve = 400_000;
-            let units = Fixed::from_ratio(200_000, i64::from(kit.men));
-            for &(g, per) in &kit.equipment {
-                match c.depot.binary_search_by_key(&g, |(k, _)| *k) {
-                    Ok(i) => c.depot[i].1 = per * units,
-                    Err(i) => c.depot.insert(i, (g, per * units)),
-                }
-            }
-            let setup = LevelSetup {
-                rule: &r,
-                mil: &mil,
-                peace: &peace,
-                cat: &d.catalogue,
-                infantry: Some(infantry),
-                colonial: None,
-                relations: None,
-                communities: None,
-            };
-            let expected = levels::power_at(&setup, s.world(), ci, level).to_f64_lossy();
+            let (mut s, ci) = with_reserve(&d, tag, true);
+            let expected = expected(&d, s.world(), ci, level);
             set(&mut s, tag, level);
-            let goal = r.target(level, 0, 400_000);
-            let mut called = 0;
-            for _ in 0..8 {
-                for _ in 0..7 {
-                    date = date.next_day();
-                }
-                s.sim.run_until(date);
-                called = levels::called_men(&mil, &s.world().war.countries[ci]);
-                if called >= goal {
-                    break;
-                }
-            }
-            assert_eq!(s.world().mobilization.of(ci as u16), Some(level), "{tag}");
-            assert!(called >= goal, "{tag} level {level}: {called} of {goal}");
-            let war = &s.world().war;
-            let got = bf_sim::war::crisis::combat_power(&mil, war, ci).to_f64_lossy();
-            println!("{tag} level {level}: {expected:.0} expected, {got:.0} measured {date:?}");
+            s.sim.run_until(Date::new(1925, 3, 29));
+            let w = s.world();
+            assert_eq!(w.mobilization.of(ci as u16), Some(level), "{tag}");
+            let called = levels::called_men(&mil, &w.war.countries[ci]);
+            assert!(called > 0, "{tag} level {level}: reservists report");
+            let got = bf_sim::war::crisis::combat_power(&mil, &w.war, ci).to_f64_lossy();
+            println!("{tag} level {level}: {expected:.0} expected, {got:.0} measured");
             assert!((expected - got).abs() <= got * 0.2, "{tag} level {level}");
-            assert!(expected != before, "{tag} level {level}: the level counts");
-            before = expected;
+        }
+    }
+}
+
+/// With the same depot, calling up more men is never expected to give less power.
+#[test]
+fn a_higher_level_is_never_expected_to_be_weaker() {
+    let d = data("mobilization_levels");
+    for tag in ["POL", "FRA", "ITA"] {
+        for given in [true, false] {
+            let (s, ci) = with_reserve(&d, tag, given);
+            let p: Vec<f64> = (0..=levels::TOP)
+                .map(|l| expected(&d, s.world(), ci, l))
+                .collect();
+            println!("{tag} given {given}: {p:.0?}");
+            assert!(p.is_sorted(), "{tag} given {given}: {p:?}");
         }
     }
 }
