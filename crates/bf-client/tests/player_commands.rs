@@ -334,6 +334,11 @@ const PLAYER: &[Surface] = &[
         files: &["screens/game.rs", "screens/journal.rs"],
     },
     Surface {
+        variant: "SetMobilization",
+        command: id::TAB_FORCES,
+        files: &["screens/game.rs", "screens/forces.rs"],
+    },
+    Surface {
         variant: "SetGoldStandard",
         command: id::JOURNAL,
         files: &["screens/game.rs", "screens/gold_decision.rs"],
@@ -401,11 +406,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     (
         "OpenFoldersDelegated",
         "the session logs it after the campaign's first choice of country, with the folders on",
-    ),
-    (
-        "SetMobilization",
-        "the levels of mobilization are off (`mobilization_levels`); the Forces tab issues it with \
-         the PR of the screen",
     ),
 ];
 

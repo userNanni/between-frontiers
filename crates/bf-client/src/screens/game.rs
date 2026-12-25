@@ -1447,6 +1447,10 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             ) {
                 state.restore_point_before(shared, Reason::War);
             }
+            // Another level of mobilization moves men in or out of work for months.
+            if matches!(c, GameCommand::SetMobilization { .. }) {
+                state.restore_point_before(shared, Reason::War);
+            }
             // Capital controls freeze every position abroad: a point first.
             if super::money_folder::moves_controls(&c, snap.government.as_deref()) {
                 state.restore_point_before(shared, Reason::Exchange);
@@ -2684,13 +2688,15 @@ fn overview(
     if res.open_war && state.war.is_none() {
         toggle_war(state);
     }
-    if res.open_forces {
+    // With the levels of mobilization, the forces tab decides what the journal did.
+    let levels = snap.forces.as_deref().is_some_and(|f| f.levels.is_some());
+    if res.open_forces || (res.ask_mobilize && levels) {
         open_forces(state);
     }
     if res.open_history {
         open_track(state);
     }
-    if res.ask_mobilize {
+    if res.ask_mobilize && !levels {
         // IU3: the forces' agenda with the mobilization asked; the click there confirms it.
         state.journal = Some(super::journal::Window {
             picked: Some("forces".into()),

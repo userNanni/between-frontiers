@@ -366,18 +366,27 @@ fn forces_of(
     last: &Option<Arc<crate::forces_view::ForcesView>>,
 ) -> Option<Arc<crate::forces_view::ForcesView>> {
     let date = session.clock().date;
-    // An order placed or cancelled, or a formation disbanded, shows at once, not at the turn of
-    // the month.
+    // An order placed or cancelled, a formation disbanded or another level of mobilization shows
+    // at once, not at the turn of the month.
     let now = || {
         let w = session.world();
         let tag = session.player()?;
         let ci = w.countries.iter().position(|(_, c)| c.tag == tag)?;
         let peace = &rules.as_ref()?.war.as_ref()?.1;
         let stock = w.war.countries.get(ci).map(crate::forces_view::stock)?;
-        Some((stock, crate::forces_view::week_read(w, peace, ci, date)))
+        let level = peace.mobilization.is_some();
+        let level = level.then(|| w.mobilization.of(ci as u16));
+        Some((
+            stock,
+            crate::forces_view::week_read(w, peace, ci, date),
+            level,
+        ))
     };
     match last {
-        Some(f) if f.month == (date.year, date.month) && now() == Some((f.stock, f.week)) => {
+        Some(f)
+            if f.month == (date.year, date.month)
+                && now() == Some((f.stock, f.week, f.levels.as_ref().map(|l| l.now))) =>
+        {
             Some(Arc::clone(f))
         }
         _ => {
@@ -395,6 +404,11 @@ fn forces_of(
             )?;
             if let Some(c) = v.came_from.as_mut() {
                 c.settled = crate::forces_view::last_settlement(session.clock());
+            }
+            // Only a war weighed by the commitment (G8) tires more with more men called up.
+            if let Some(l) = v.levels.as_mut() {
+                let conduct = r.fight.as_ref().and_then(|x| x.conduct.as_deref());
+                l.colonial &= conduct.is_some_and(|c| c.support.duration_by_commitment);
             }
             // AL1–AL3: the treaty caps by type on what may be ordered.
             if let (Some(o), Some(ci)) = (
