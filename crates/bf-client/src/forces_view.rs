@@ -263,9 +263,7 @@ pub fn week_read(world: &GameWorld, peace: &PeaceRules, ci: usize, date: Date) -
         || peace.depot_ammunition
         || peace.mobilization.is_some();
     let moving = || {
-        // Also while the reservists of a mobilization that ended are still going home.
-        let mut of_war = world.war.countries.get(ci).into_iter();
-        let mobilized = of_war.any(|c| c.mobilized || c.formations.iter().any(|f| f.called_up));
+        let mobilized = world.war.countries.get(ci).is_some_and(|c| c.mobilized);
         mobilized || bf_sim::war::budget::at_war(world, ci)
     };
     // Day 0, 1/1/1970, was a Thursday.

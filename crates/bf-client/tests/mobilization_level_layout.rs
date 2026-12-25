@@ -5,6 +5,7 @@
 
 use bf_client::app::Transition;
 use bf_client::saves;
+use bf_client::sim::{Command, SimHandle};
 use bf_sim::game::{GameCommand, Session};
 use egui_kittest::kittest::Queryable;
 use laplace_schelling::calendar::Date;
@@ -257,6 +258,79 @@ fn going_home(s: &mut Session, rules: &str, failures: &mut Vec<String>) {
     }
 }
 
+/// In peace the forces are read once a month, and even so the line on who goes home leaves the
+/// tab in the week the last of them do: a formation gone reads them again. Goes through the
+/// simulation thread, which keeps the month's reading.
+fn line_leaves_in_peace(rules: &str, failures: &mut Vec<String>) {
+    let data = bf_sim::data::GameData::load_with(&root(), rules).expect("game data");
+    let r = data.rules();
+    let mil = r.war.as_ref().expect("war rules").0.clone();
+    let start = Date::new(1925, 1, 1);
+    let mut s = Session::new(data.new_world(), 1925, start, 2, Some(r.clone()));
+    s.submit(GameCommand::ChoosePlayer {
+        tag: war_rules::TAG.into(),
+    });
+    s.sim.run_until(Date::new(1925, 2, 3));
+    let mut all = s.world().countries.iter();
+    let me = all.position(|(_, c)| c.tag == war_rules::TAG).unwrap();
+    s.sim.world_mut().war.countries[me].reserve = 2_000_000;
+    put(&mut s, 3);
+    s.sim.run_until(Date::new(1925, 3, 3));
+    // A Tuesday: the week's step is six days away.
+    put(&mut s, 0);
+    assert!(
+        !bf_sim::war::budget::at_war(s.world(), me),
+        "the scenario is in peace"
+    );
+    let called = |s: &Session| bf_sim::war::levels::called_men(&mil, &s.world().war.countries[me]);
+    assert!(called(&s) > 0, "the scenario calls reservists up");
+    // In installments: up to the 1st of the month of the last one.
+    if r.switches.demob_follows_war {
+        let last = |s: &Session| {
+            let step = s.world().war_demob.of(me as u16);
+            step.is_some_and(|n| called(s) <= n)
+        };
+        while !last(&s) || s.clock().date.day != 1 {
+            assert!(
+                called(&s) > 0 && s.clock().date < Date::new(1926, 3, 1),
+                "no last installment"
+            );
+            s.sim.step();
+        }
+    }
+    let from = s.clock().date;
+    let sim = SimHandle::start(s, Some(r), Default::default(), || {});
+    let line = |f: &bf_client::forces_view::ForcesView| f.levels.as_ref().map(|l| l.returning);
+    let first = sim.snapshot().forces.expect("the forces");
+    if line(&first) != Some(true) {
+        failures.push(format!("{from:?}: men still to go home, and no line"));
+    }
+    sim.send(Command::SetPaused(false));
+    // Past the first Monday from `from` on, in the same month: no new monthly reading.
+    let limit = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    let seen = loop {
+        let now = sim.snapshot();
+        if now.date.to_days() >= from.to_days() + 8 {
+            break now;
+        }
+        assert!(std::time::Instant::now() < limit, "the days do not pass");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    };
+    sim.send(Command::SetPaused(true));
+    assert_eq!(
+        (seen.date.year, seen.date.month),
+        (from.year, from.month),
+        "the month turned: the test proves nothing"
+    );
+    let forces = seen.forces.expect("the forces");
+    if line(&forces) != Some(false) {
+        failures.push(format!("{:?}: all are home, and the line stays", seen.date));
+    }
+    if forces.week.is_some() {
+        failures.push(format!("{:?}: in peace, still read by the week", seen.date));
+    }
+}
+
 #[test]
 fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
     let on = format!("{},mobilization_levels", war_rules::ON);
@@ -333,5 +407,8 @@ fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
     // SAFETY: as above.
     unsafe { std::env::set_var("BF_RULES", &monthly) };
     going_home(&mut war_rules::at_war(&monthly), &monthly, &mut failures);
+    for rules in [&on, &monthly] {
+        line_leaves_in_peace(rules, &mut failures);
+    }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
