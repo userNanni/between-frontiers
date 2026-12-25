@@ -2758,6 +2758,10 @@ pub struct Switches {
     /// own, the one that employs the share of the workers the census gives them. The same goods
     /// come from more or fewer hands. New games only. Off: one productivity for both.
     pub trades_by_census: bool,
+    /// The sea port only in a state with a sea coast (`econ::public::level_ceiling`,
+    /// docs/infrastructure.pt-BR.md, "Quem constrói"): the investor, the foreign firm and the
+    /// state build none inland. A port already there stays. Off: the coast counts only in 1925.
+    pub port_needs_coast: bool,
     /// D2, the depot's ceiling (`war::system::depot_room`, docs/war.pt-BR.md, "O teto do
     /// depósito (D2)"): the purchases above the needs stop, good by good, at
     /// `depot_cap.stock_mille` of the standing formations' equipment (the ammunition at
@@ -2964,6 +2968,13 @@ pub struct Switches {
     /// short from January 1925. With this, the seed's budget is the first week's rule. Off: as
     /// before.
     pub seed_state_budget: bool,
+    /// The opening at rest (`econ::opening`, docs/confidence.pt-BR.md, "A abertura em repouso"):
+    /// the investment fund and the works under way of 1 January 1925 at the level the rules
+    /// hold, and the plants sized for the works, the private debt's service, the central bank's
+    /// new money and what households spend of their savings. Off: as before, a fund that spends
+    /// all it receives on upkeep and no work under way, whose boom of works and its end lower
+    /// the profits of 1925.
+    pub opening_at_rest: bool,
     /// A poor state's schools (`econ::public::market_works`, docs/population.pt-BR.md, "A escola
     /// que nunca começa"): a school the month's education share cannot pay whole starts if it
     /// costs up to `econ::public::SCHOOL_MONTHS` of those shares, one at a time, and the state
@@ -3669,6 +3680,7 @@ impl Switches {
         "first_levels_by_remainder",
         "tractor_pace_by_gain",
         "trades_by_census",
+        "port_needs_coast",
         "farm_wage_picks_method",
         "lost_territory",
         "market_orders_trade",
@@ -3687,6 +3699,7 @@ impl Switches {
         "occupied_works",
         "occupier_works",
         "officer_school",
+        "opening_at_rest",
         "overlord_defends",
         "own_input_fix",
         "own_plot_is_work",
@@ -3829,9 +3842,11 @@ impl Switches {
             "first_levels_by_remainder" => self.first_levels_by_remainder = true,
             "tractor_pace_by_gain" => self.tractor_pace_by_gain = true,
             "trades_by_census" => self.trades_by_census = true,
+            "port_needs_coast" => self.port_needs_coast = true,
             "farm_wage_picks_method" => self.farm_wage_picks_method = true,
             "own_plot_is_work" => self.own_plot_is_work = true,
             "seed_state_budget" => self.seed_state_budget = true,
+            "opening_at_rest" => self.opening_at_rest = true,
             "gradual_switches" => self.gradual_switches = true,
             "seed_state_split" => self.seed_state_split = true,
             "crisis" => self.crisis = true,

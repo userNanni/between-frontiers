@@ -362,9 +362,9 @@ rolagem fica onde estava.
   roda numa cópia em que o marco da entrada japonesa de 1925 (`peace_preservation`) aponta para
   a China. Refazer o print quando o dado tiver o primeiro marco real.
 - **Resolvido:** cada par traz o nome da entrada e do marco que dão a pressão.
-- **Falta:**
-  - a pressão no painel do país-alvo e no rascunho de exigência, junto do casus belli da H4;
-  - avisar quando a pressão contra o jogador começa ou cresce: hoje ela só aparece nas Agendas.
+- **Resolvido:** a pressão aparece no painel do país que cobra, no do alvo e no rascunho de
+  exigência, junto do casus belli da H4. O Acompanhamento avisa quando ela começa contra o
+  jogador e a cada 10 pontos que cresce; o aviso fica doze meses e abre o Trilho histórico.
 
 ### Agendas das potências nas Agendas (H6, print 253)
 
@@ -378,11 +378,11 @@ rolagem fica onde estava.
   do limiar (a parte importada do bem, na `Dependence`). As agendas que não são do país do jogador
   nem o miram ficam recolhidas em "Outras potências", e os personagens de fora, em "De outros
   países".
-- **Falta:**
-  - a agenda no painel do país dono e no do alvo;
-  - o peso na mesma escala das outras parcelas da decisão da IA: hoje é "+ 20 %" sobre o valor,
-    sem dizer o que o valor sem a agenda seria;
-  - avisar quando uma agenda contra o jogador passa a valer.
+- **Resolvido:** a agenda aparece no painel do país dono e no do alvo, e o Acompanhamento avisa
+  por doze meses quando uma contra o jogador passa a valer. O save não guarda o dia em que a
+  agenda passou a valer: ao carregar uma partida, as que já valem não geram aviso.
+- **Falta:** o peso na mesma escala das outras parcelas da decisão da IA: hoje é "+ 20 %" sobre o
+  valor, sem dizer o que o valor sem a agenda seria.
 
 ### Personagens nas Agendas (H7, print 254)
 
@@ -755,4 +755,5 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 - **"Só a minha lista" sem selo da pasta.** Na aba Obras, a chave que impede a regra de propor obra nova não diz se
   é da Pasta das Obras ou do jogador, ao contrário das alavancas ao lado dela.
 - **Meia folha em branco no Orçamento.** Ao rolar a coluna da direita até a lista das pastas, a da esquerda já
-  acabou e fica vazia. Decidir na rodada final se as colunas rolam juntas ou se a lista sobe.
+  acabou e fica vazia. Decidir na rodada final se as colunas rolam juntas, se a lista sobe ou se
+  a da esquerda (receita e despesa) fica parada ao rolar, à vista enquanto se mexe nas pastas.

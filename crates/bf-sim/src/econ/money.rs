@@ -115,6 +115,13 @@ const MONEY_PASS: Fixed = milli(1500);
 /// neutral stance. There is no bank multiplier: this is broad money, the credit banks would
 /// create folded into the central bank.
 pub const NEUTRAL_MONEY: Fixed = pct(15);
+
+/// Money a central bank creates in a year with stable prices and plants as busy as their trend,
+/// in points of GDP: what a growing economy holds plus the rule's stance ([`week`]), which eases
+/// because prices grow less than the target.
+pub fn creation_at_rest() -> Fixed {
+    NEUTRAL_MONEY + TAYLOR_INFLATION * TARGET
+}
 /// The cycle terms read at most this many points of utilization and of the price index away
 /// from their trends.
 const MAX_GAP: Fixed = Fixed::from_int(5);

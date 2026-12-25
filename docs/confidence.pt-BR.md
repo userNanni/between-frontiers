@@ -1461,6 +1461,33 @@ euforia ou o crédito dos anos 20), nunca a queda nem a data; seria uma mudança
 **Limites.** O pânico foi imposto: nada aqui mostra que ele viria sozinho. Uma rodada por caso. O tamanho
 da bolsa, da perda e da fatia de famílias com ações não foi proposto porque não foi medido.
 
+## A abertura em repouso (chave `opening_at_rest`, 2026-12-24)
+
+Desligada e neutra; não acrescenta campo ao save. Conta em `crates/bf-sim/src/econ/opening.rs`.
+
+**O defeito.** A semente dimensiona as fábricas como se o fundo de investimento gastasse em manutenção tudo o que recebe,
+sem obra e sem serviço de dívida. As regras fazem outra coisa: a cada mês o planejador começa obra com todo o dinheiro
+acima do que as obras em andamento ainda custam. O mundo abre com um surto de obras que nenhuma fábrica esperava, e o fim
+dele derruba preço e lucro.
+
+**A regra.** O fundo para quando vale as obras em andamento: `P = h·N`, com `N` a obra paga por semana e `h` as semanas de
+obra a pagar. Como a manutenção leva 3 % do fundo por semana e o serviço `S` da dívida privada sai antes,
+`E − S = N + 0,03·P`, e `P = h·(E − S) / (1 + 0,03·h)`. `E` inclui o dinheiro novo que o banco central empresta aos bancos,
+2,5 % do PIB ao ano com preços parados: 1,5 de uma economia que cresce mais 1 de folga da regra do juro. A abertura usa essa
+conta em cada país para três coisas:
+
+- o fundo de 1º de janeiro;
+- a fila de obras e os bens encomendados, com obras em todos os estágios, repartidos pelo capital privado que já existe,
+  fora do campo e das minas;
+- a procura que dimensiona as fábricas: a obra e a manutenção do fundo em repouso, no lugar da manutenção sozinha.
+
+A procura inclui também o centésimo da poupança que as famílias gastam por semana. A poupança de abertura não muda: seis
+semanas de renda.
+
+**O que a conta não vê.** O medo e a falta de obra que dê lucro seguram o fundo acima de `P`. O planejador escolhe a obra
+pelo retorno, fazendas e minas incluídas; a abertura reparte a obra pelo capital que já existe, sem elas. A procura de
+máquinas e ferramentas fica acima da que dimensionou as fábricas.
+
 ## A bolsa (desenho, 2026-12-22)
 
 Etapa 2 da DM1. As decisões estão no fim; o que entrou no jogo e a medida, em "A bolsa no jogo".
