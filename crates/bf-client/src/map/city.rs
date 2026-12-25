@@ -227,6 +227,8 @@ pub struct Plan {
     pub port: bool,
     /// How many ships lie off it, 0 to 3.
     pub ships: u8,
+    /// A freighter lies in its river.
+    pub berth: bool,
     /// 0 up to 1949, 1 up to 1984, 2 after.
     pub era: u8,
     /// The landmarks that stand in it.
@@ -942,8 +944,59 @@ pub fn build(plan: &Plan, site: &dyn Site, models: &Models) -> Shape {
     // After all else, so that the ships change nothing of the city.
     let mut ships = Builder { out: out.solid };
     super::ship::moor(&plan, site, &clear, &mut ships);
+    if let Some((at, turn)) = berth(&plan, site, &out.marks) {
+        super::ship::freighter(
+            at.map(|c| c * UNIT),
+            turn,
+            super::ship::UP_RIVER,
+            &mut ships,
+        );
+    }
     out.solid = ships.out;
     out
+}
+
+/// Where in the river of a city a freighter lies, around its centre and in its units, and which way
+/// it points: along the bank, near the centre and as side on to whoever looks as the river allows.
+fn berth(plan: &Plan, site: &dyn Site, marks: &[Mark]) -> Option<([f32; 2], f32)> {
+    if !plan.berth {
+        return None;
+    }
+    let river = River::new(plan, &Laid { site, at: plan.at });
+    let length = super::ship::UP_RIVER / UNIT;
+    let beam = length * 0.1;
+    let mut best: Option<(f32, [f32; 2], f32)> = None;
+    for c in &river.courses {
+        // The steps of a course are 0.05 at most: so many of them are longer than the ship.
+        for w in c.windows(9) {
+            let (a, r, b) = (w[1].at, w[4], w[7].at);
+            let mut way = [b[0] - a[0], b[1] - a[1]];
+            // The bow to the east, and so the left hand to the north. There the houses of the south
+            // bank, which lean north, do not cover the ship.
+            if way[0] < 0.0 {
+                way = way.map(|v| -v);
+            }
+            let l = way[0].hypot(way[1]).max(1e-6);
+            let (cos, sin) = (way[0] / l, way[1] / l);
+            let off = (r.half - beam - 0.012).max(0.0);
+            let at = [r.at[0] + sin * off, r.at[1] - cos * off];
+            let point = |x: f32, y: f32| [at[0] + cos * x - sin * y, at[1] + sin * x + cos * y];
+            let afloat = [-0.5, -0.25, 0.0, 0.25, 0.5].iter().all(|x| {
+                [-beam, beam]
+                    .iter()
+                    .all(|&y| river.to_water(point(x * length, y)) < 0.0)
+            });
+            let clear = marks.iter().all(|m| {
+                let m_at = m.at.map(|v| v / UNIT);
+                dist(m_at, at) > plan.look(&m.model).clear + length * 0.5
+            });
+            let far = at[0].hypot(at[1]) / plan.radius + sin.abs() * 0.6;
+            if afloat && clear && best.is_none_or(|(least, ..)| far < least) {
+                best = Some((far, at, sin.atan2(cos)));
+            }
+        }
+    }
+    best.map(|(_, at, turn)| (at, turn))
 }
 
 /// How near its rivers a built city comes with what stands on the ground, less than 0 in the
@@ -1723,6 +1776,7 @@ mod tests {
             industry: 0.3,
             port: true,
             ships: 0,
+            berth: false,
             era: 0,
             open: false,
             landmarks: vec![Landmark {
@@ -1748,6 +1802,38 @@ mod tests {
         );
         assert!(some[none.len()..].iter().all(|v| 100.0 + v.at[0] > 101.0));
         assert_eq!(of(f32::MAX, 3).len(), of(f32::MAX, 0).len());
+    }
+
+    #[test]
+    fn a_freighter_lies_in_the_river_along_its_bank() {
+        let mut plan = plan(2.0);
+        plan.landmarks.clear();
+        let of = |berth, site: &dyn Site| {
+            let plan = Plan {
+                berth,
+                ..plan.clone()
+            };
+            build(&plan, site, &Models::default()).solid
+        };
+        let (none, some) = (of(false, &Thames), of(true, &Thames));
+        assert!(some.len() > none.len());
+        assert_eq!(
+            bytemuck::cast_slice::<_, u8>(&none),
+            bytemuck::cast_slice::<_, u8>(&some[..none.len()])
+        );
+        let river = River::new(
+            &plan,
+            &Laid {
+                site: &Thames,
+                at: plan.at,
+            },
+        );
+        for v in &some[none.len()..] {
+            assert!(river.to_water([v.at[0] / UNIT, v.at[1] / UNIT]) < 0.0);
+        }
+        // No river, no ship.
+        let dry = Coast { shore: f32::MAX };
+        assert_eq!(of(true, &dry).len(), of(false, &dry).len());
     }
 
     #[test]
