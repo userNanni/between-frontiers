@@ -276,21 +276,6 @@ fn ground_at(t: vec2<f32>, hill: f32, inside: f32, farmed: f32) -> vec3<f32> {
     return c;
 }
 
-// The distance from the sea to the land, blended here and not by the sampler: a renderer without a
-// graphics card blends in steps of 1/255, that is 0.63 texel, and draws a thin line as a stair.
-fn off_coast(t: vec2<f32>) -> f32 {
-    let size = vec2<f32>(textureDimensions(fields));
-    let p = t / u.map_size * size - 0.5;
-    let i = vec2<i32>(floor(p));
-    let f = p - floor(p);
-    let last = vec2<i32>(size) - 1;
-    let a = clamp(i, vec2<i32>(0), last);
-    let b = clamp(i + 1, vec2<i32>(0), last);
-    let top = mix(textureLoad(fields, a, 0).r, textureLoad(fields, vec2<i32>(b.x, a.y), 0).r, f.x);
-    let low = mix(textureLoad(fields, vec2<i32>(a.x, b.y), 0).r, textureLoad(fields, b, 0).r, f.x);
-    return mix(top, low, f.y);
-}
-
 // Up close the two bands along the coast give way to ripples: thin lines, further apart and
 // fainter as they leave the shore, broken here and there. `off` is the distance in texels.
 fn ripples(t: vec2<f32>, off: f32) -> f32 {
@@ -396,7 +381,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let ring2 = 1.0 - smoothstep(0.0, 0.010, abs(d - 0.14));
         col = mix(col, SEA_SHALLOW * 1.25, (ring1 * 0.35 + ring2 * 0.2) * (1.0 - u.ground));
         if (u.ground > 0.0 && d < 0.2) {
-            col = mix(col, SEA_SHALLOW * 1.45, ripples(t, off_coast(t) * 160.0) * u.ground);
+            col = mix(col, SEA_SHALLOW * 1.45, ripples(t, d * 160.0) * u.ground);
         }
         col *= 0.94 + grain * 0.08;
     } else {
