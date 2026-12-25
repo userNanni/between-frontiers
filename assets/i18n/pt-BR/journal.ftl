@@ -257,3 +257,7 @@ outliner-agenda-against-line = { $name }, { $weight }. Clique para ver.
 outliner-push-against = Pressão por guerra: { $country }
 outliner-push-against-line = O povo cobra guerra contra nós: { $weight }.
 outliner-push-against-grew = Cresceu contra nós: agora { $weight }.
+
+# A munição da frente racionada (MU1).
+outliner-ammo = Munição racionada
+outliner-ammo-line = A frente recebe { $share } do que pede.

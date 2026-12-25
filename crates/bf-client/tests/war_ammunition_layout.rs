@@ -1,5 +1,5 @@
-//! The war window warns of the rationing of ammunition (`depot_ammunition`) and says where the
-//! depot is, only while it is rationed, with a button that opens the forces tab, and fits in both
+//! The war window and the overview warn of the rationing of ammunition (`depot_ammunition`), only
+//! while it is rationed; both lead to the forces tab, where the depot is, and fit in both
 //! languages. Its own binary: only a process alone may write `BF_RULES`.
 
 use bf_client::app::Transition;
@@ -19,8 +19,8 @@ fn has(h: &H, part: &str) -> bool {
         .is_some()
 }
 
-/// The war window of the session's save, open.
-fn open(session: &bf_sim::game::Session, locale: &str, name: &str) -> (H, std::path::PathBuf) {
+/// The session's save, loaded.
+fn campaign(session: &bf_sim::game::Session, locale: &str, name: &str) -> (H, std::path::PathBuf) {
     let user = std::env::temp_dir().join(format!("bf-ammo-{name}-{locale}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
     let date = session.clock().date;
@@ -37,9 +37,50 @@ fn open(session: &bf_sim::game::Session, locale: &str, name: &str) -> (H, std::p
     let ctx = h.ctx.clone();
     h.state_mut().apply(Transition::Game(save), &ctx);
     h.run_steps(4);
+    (h, user)
+}
+
+/// [`campaign`] with the war window open.
+fn open(session: &bf_sim::game::Session, locale: &str, name: &str) -> (H, std::path::PathBuf) {
+    let (mut h, user) = campaign(session, locale, name);
     h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::W);
     h.run_steps(4);
     (h, user)
+}
+
+/// The overview's warning, with nothing open over it: it fits, and its click opens the forces tab.
+fn overview(
+    session: &bf_sim::game::Session,
+    locale: &str,
+    warning: &str,
+    market: &str,
+) -> Vec<String> {
+    let mut failures = Vec::new();
+    let (mut h, user) = campaign(session, locale, "overview");
+    if !until(&mut h, |h| h.query_all_by_label(warning).next().is_some()) {
+        failures.push(format!("{locale}: the overview has no \"{warning}\""));
+    }
+    for (w, hh) in [(960.0, 540.0), (1280.0, 720.0), (3840.0, 2160.0)] {
+        h.set_size(egui::vec2(w, hh));
+        h.run_steps(4);
+        let case = format!("{locale} {w}×{hh} ammunition in the overview");
+        failures.extend(check(&h, &case));
+        failures.extend(no_overlapping_text(&h, &case));
+    }
+    h.set_size(egui::vec2(1600.0, 900.0));
+    h.run_steps(4);
+    if let Some(n) = h.query_all_by_label(warning).next() {
+        n.click();
+    }
+    h.run_steps(4);
+    if !until(&mut h, |h| has(h, market)) {
+        failures.push(format!(
+            "{locale}: the overview's click does not open the forces tab"
+        ));
+    }
+    drop(h);
+    let _ = std::fs::remove_dir_all(&user);
+    failures
 }
 
 #[test]
@@ -101,10 +142,12 @@ fn the_war_window_warns_of_the_rationing() {
         }
         drop(h);
         let _ = std::fs::remove_dir_all(&user);
+        let title = warning.split(':').next().unwrap();
+        failures.extend(overview(&session, locale, title, market));
         // The market delivers it all: no warning.
         war_rules::ammunition(&mut session, 4000, 1000);
         let (h, user) = open(&session, locale, "full");
-        if !has(&h, support) || has(&h, warning) {
+        if !has(&h, support) || has(&h, title) {
             failures.push(format!("{locale}: a warning without rationing"));
         }
         drop(h);

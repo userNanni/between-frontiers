@@ -559,15 +559,15 @@ rolagem fica onde estava.
     mobilização e enquanto houver convocados. No teto, a tela diz por que a chamada parou;
   - `depot_ammunition`: na guerra, quanto o mercado entrega, por quantas semanas o depósito cobre o
     que falta e o aviso de racionamento. A dica da rota, na janela Guerra, passa a contar o depósito.
-    O aviso da janela Guerra tem um botão que abre a aba Forças.
+    O aviso da janela Guerra tem um botão que abre a aba Forças, e o painel de acompanhamento
+    avisa do racionamento logo abaixo das guerras, com o clique para a mesma aba.
 - Os números vêm de `conscript_reading`, `call_up_reading` e `ammunition_reading`, com as mesmas
   contas da regra. Na mobilização e na guerra a aba é lida toda semana; em paz, uma vez por mês.
 - **Duas contas de semanas.** A linha de munição do depósito contra o teto (D2) conta só as
   formações em pé; a da frente conta também os convocados. Com as duas chaves ligadas os números
   diferem.
 - **Falta:**
-  - quanto o auxílio às famílias custa por semana ao Tesouro;
-  - o mesmo aviso no diário.
+  - quanto o auxílio às famílias custa por semana ao Tesouro.
 
 ### Exército em paz e teto do orçamento: linhas no lugar de parágrafos (print 262)
 
@@ -750,6 +750,10 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   mal: falta o artigo ("Vem da Lei…") e falta dizer o que a lei é.
 - **Pressão no fim do rascunho de exigência.** As duas linhas da pressão ficam depois de uma lista longa de
   estados, abaixo da dobra. Decidir na rodada final se sobem para antes da lista.
+- **"Abrir as forças" sem cara de botão.** Na janela Guerra, o botão fantasma aparece como texto solto, sem borda
+  nem cor de link. Rever o estilo de todos os botões desse tipo.
+- **"Em jogo: União" não diz com quem.** Na janela Guerra, a linha mostra só o nome da cláusula exigida ("União") e
+  parece um nome de país cortado. Falta dizer quem pede e a quem ("união da Polônia à União Soviética").
 - **A folha da árvore de pesquisa cobre os números da barra do topo.** Ela começa em y = 72 e os números do país
   ficam por baixo dela. Decidir na rodada final: a barra some enquanto a folha está aberta, ou a folha desce.
 - **Dois caminhos para Obras na aba Orçamento.** Com as pastas ligadas, a lista das pastas ("Abrir") e "Em outras
