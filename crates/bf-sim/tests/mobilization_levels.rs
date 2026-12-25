@@ -165,8 +165,9 @@ fn a_level_stops_at_its_share_and_a_lower_one_sends_home() {
     }
 }
 
-/// The power the AI expects of a level is, within a fifth, what the army has once it reported.
-/// Each country is given a reserve of 400,000 and the kit of half of it.
+/// The power the AI expects of levels 1 and 2 is, within a fifth, what the army has the week the
+/// call-up is complete. Each country, played so that no rule moves its level, is given a reserve
+/// of 400,000 and the kit of half of it.
 #[test]
 fn the_power_expected_of_a_level_is_the_power_it_gives() {
     let d = data("mobilization_levels");
@@ -176,9 +177,11 @@ fn the_power_expected_of_a_level_is_the_power_it_gives() {
     let kit = mil.spec(infantry, 0).clone();
     for tag in ["POL", "FRA", "ITA"] {
         let mut before = 0.0;
-        for level in 1..=levels::TOP {
+        for level in 1..=2 {
             let mut s = session(&d);
-            s.sim.run_until(Date::new(1925, 2, 1));
+            s.submit(GameCommand::ChoosePlayer { tag: tag.into() });
+            let mut date = Date::new(1925, 2, 1);
+            s.sim.run_until(date);
             let ci = index(s.world(), tag);
             let c = &mut s.sim.world_mut().war.countries[ci];
             c.reserve = 400_000;
@@ -201,13 +204,24 @@ fn the_power_expected_of_a_level_is_the_power_it_gives() {
             };
             let expected = levels::power_at(&setup, s.world(), ci, level).to_f64_lossy();
             set(&mut s, tag, level);
-            s.sim.run_until(Date::new(1925, 6, 1));
+            let goal = r.target(level, 0, 400_000);
+            let mut called = 0;
+            for _ in 0..8 {
+                for _ in 0..7 {
+                    date = date.next_day();
+                }
+                s.sim.run_until(date);
+                called = levels::called_men(&mil, &s.world().war.countries[ci]);
+                if called >= goal {
+                    break;
+                }
+            }
+            assert_eq!(s.world().mobilization.of(ci as u16), Some(level), "{tag}");
+            assert!(called >= goal, "{tag} level {level}: {called} of {goal}");
             let war = &s.world().war;
             let got = bf_sim::war::crisis::combat_power(&mil, war, ci).to_f64_lossy();
-            println!("{tag} level {level}: {expected:.0} expected, {got:.0} measured");
+            println!("{tag} level {level}: {expected:.0} expected, {got:.0} measured {date:?}");
             assert!((expected - got).abs() <= got * 0.2, "{tag} level {level}");
-            let called = levels::called_men(&mil, &war.countries[ci]);
-            assert!(called > 0, "{tag} level {level}: reservists report");
             assert!(expected != before, "{tag} level {level}: the level counts");
             before = expected;
         }

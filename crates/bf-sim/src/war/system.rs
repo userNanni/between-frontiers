@@ -1026,6 +1026,7 @@ impl Forces {
         money
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn country_week(
         &self,
         ctx: &TickCtx,

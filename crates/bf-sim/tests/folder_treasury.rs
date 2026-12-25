@@ -202,10 +202,13 @@ fn all_delegated_the_plan_is_the_ais_in_peace_and_at_war() {
 /// a level above it does, and going back to it closes the cap. The AI's opens in any war.
 #[test]
 fn the_cap_waits_for_the_mobilization_with_the_levels() {
+    // The rules of the levels leave with the data loaded without their switch.
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let d = GameData::load_with(&root, &format!("{RULES},mobilization_levels")).unwrap();
     let mut on = switches(true);
     on.mobilization_levels = true;
     let mut b = budget();
-    b.peace = data().rules_with(on).war.unwrap().1;
+    b.peace = d.rules_with(on).war.unwrap().1;
     assert!(b.peace.mobilization.is_some());
     let mut w = year();
     let ci = index(&w, TAG) as u16;

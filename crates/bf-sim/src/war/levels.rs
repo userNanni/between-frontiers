@@ -172,8 +172,9 @@ pub struct LevelSetup<'a> {
 }
 
 /// The land power country `ci` would have (`crisis::combat_power`) with level `level`'s reserve
-/// under arms: the men of the reserve still at home come with their training and the equipment the
-/// depot holds for them.
+/// under arms, as of the day of the call: the men still at home come with the training they enter
+/// with and the equipment the depot holds that day. The training they recover and the equipment
+/// bought afterwards are not counted, so the power months later is higher.
 pub fn power_at(s: &LevelSetup, world: &GameWorld, ci: usize, level: u8) -> Fixed {
     let Some(c) = world.war.countries.get(ci) else {
         return Fixed::ZERO;
