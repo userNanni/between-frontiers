@@ -787,6 +787,14 @@ com 0,4% do PIB. A conferência com a ogiva de 3.600 está em "O custo da ogiva 
   - Os testes de dissuasão passaram a armar com ogivas termonucleares.
   - A conferência de 1962 arma com termonucleares e a de 1950 com fissão.
 
+**O lucro da empresa do Estado saía do fundo** (chave `state_firm_profit_once`, desligada).
+- **O defeito:** o lucro da usina de núcleos e da montagem ia ao Tesouro e era descontado também do fundo de investimento, que
+  nunca o recebeu. Com prejuízo, o fundo ganhava. Vale também para a fábrica do Estado (`state_industry`).
+- **O tamanho, medido no `rd1` em 101 anos (uma rodada, chave desligada):** por ano, 0,14% do PIB do Japão em 1950 e 0,50% em 2025;
+  na China, 0,52% em 2025. Antes de outubro de 1941 é zero.
+- **A regra:** o fundo só entrega ao Tesouro a parte que a lei de propriedade manda. Imposto e receita do Estado não mudam.
+- **Teste:** `a_state_firms_profit_does_not_leave_the_fund`.
+
 **Passo 2, feito: o programa abre as suas minas (U1).**
 - **A regra:**
   - Com usinas de núcleos e o mercado entregando menos de `mine_shortage` (90%) do minério que elas pedem, o programa pede um nível de `uranium_mine`.

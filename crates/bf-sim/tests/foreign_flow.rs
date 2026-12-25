@@ -184,6 +184,7 @@ fn the_foreign_share_of_profit_leaves_for_the_owners_fund() {
         wage_by_scarcity: false,
         fear_keeps_money: false,
         basics_by_own_goods: false,
+        state_firm_profit_once: false,
         orders_trade: false,
         forces_trade: false,
         foreign_flow: true,

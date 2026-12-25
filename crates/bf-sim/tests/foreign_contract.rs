@@ -222,6 +222,7 @@ fn the_plants_profit_leaves_for_the_old_metropole_the_next_monday() {
         wage_by_scarcity: false,
         fear_keeps_money: false,
         basics_by_own_goods: false,
+        state_firm_profit_once: false,
         orders_trade: false,
         forces_trade: false,
         // Stakes are read whenever either rule can make them.
