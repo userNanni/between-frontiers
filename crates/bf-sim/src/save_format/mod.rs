@@ -144,10 +144,12 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 /// 106. the research focus and the public works in their folders: variants of the same enums, at
 ///      the end, so a version 105 world reads as a 106. With the folders already open, a focus
 ///      or weights set there are marked as the player's (`hand_set`).
+/// 107. the productivity of industry and of services in each state (`GameWorld::sectors`), the last
+///      field of the world.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
 /// the orders came after it, and 12 and 13 were never written. 85 was held too, never written.
-pub const WORLD_VERSION: u32 = 106;
+pub const WORLD_VERSION: u32 = 107;
 
 /// Why a snapshot does not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -246,6 +248,7 @@ pub fn decode(bytes: &[u8]) -> Result<(GameWorld, Option<CatalogKeys>), WorldErr
         // So do the regions of their farms' productivity.
         w.farms.sync(&mut w.econ.regions);
         w.farm_land.sync(&mut w.econ.regions);
+        w.sectors.sync(&mut w.econ.regions);
         (w, keys)
     })
 }
@@ -369,7 +372,8 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         99 => return Ok(v99_to_v100(decode_snapshot(body)?)),
         100 => return Ok(v100_to_v101(decode_snapshot(body)?)),
         101 | 102 => return Ok(hand_set(v102_to_v103(decode_snapshot(body)?))),
-        103..=105 => return Ok(hand_set(decode_snapshot(body)?)),
+        103..=105 => return Ok(hand_set(v106_to_v107(decode_snapshot(body)?))),
+        106 => return Ok(v106_to_v107(decode_snapshot(body)?)),
         WORLD_VERSION => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };

@@ -50,6 +50,8 @@ pub struct Inputs<'a> {
     /// The US farms with a tractor in 1925 (`Switches::tractor_pace_by_gain`,
     /// `econ::tractor`).
     pub us_tractors: bool,
+    /// Industry and services of 1925 employ the census's shares (`Switches::trades_by_census`).
+    pub trades_by_census: bool,
     /// The country's jobs without the states' roof (`Switches::jobs_beyond_town_room`).
     pub full_jobs: bool,
     /// The state's goods budget split as week 1 splits it (`Switches::seed_state_split`), by
@@ -179,6 +181,16 @@ struct Block {
     tfp: f64,
     /// Farms' productivity relative to `tfp` (`Switches::farm_productivity_seed`); 1 off.
     farm: f64,
+    /// Productivity of industry and of services relative to `tfp` (`Switches::trades_by_census`),
+    /// by `sectors::sector_of`; 1 off.
+    trades: [f64; 2],
+    /// Workers of industry, mines included, and of services, the state's servants included, in
+    /// the census of 1925; `None` with the switch off, or without a census.
+    trades_target: Option<[f64; 2]>,
+    /// What [`Block::hold_trades`] moved from `trades` to `tfp` so far, for `BF_SETUP_DEBUG`.
+    trades_moved: f64,
+    /// The state's servants, soldiers and clergy: services that no plant employs.
+    state_workers: f64,
     /// Workers the farms may employ, and those they should.
     farm_cap: f64,
     farm_target: f64,
@@ -207,7 +219,65 @@ impl Block {
         if cat.buildings[ki].farm.is_some() {
             self.tfp * self.farm
         } else {
-            self.tfp
+            cat.buildings[ki]
+                .sector
+                .map_or(self.tfp, |s| self.tfp * self.trades[usize::from(s)])
+        }
+    }
+
+    /// Takes the productivity of industry and of services a step toward the census's workers,
+    /// given the plants the last balance asked for. The two share the jobs the farms leave.
+    fn step_trades(&mut self, cat: &Catalogue, levels: &[f64]) {
+        let Some(target) = self.trades_target else {
+            return;
+        };
+        let (mut farms, mut mines, mut used) = (0.0, 0.0, [0.0f64; 2]);
+        for (b, n) in cat.buildings.iter().zip(levels) {
+            let hands = n * b.methods[0].workers as f64;
+            match b.sector {
+                Some(s) => used[usize::from(s)] += hands,
+                None if b.farm.is_some() => farms += hands,
+                None => mines += hands,
+            }
+        }
+        // The servants keep their number, so they are in the services before both give way.
+        let k = (self.market_workers + self.state_workers - farms) / (target[0] + target[1]);
+        if k <= 0.0 {
+            return;
+        }
+        let industry = (target[0] * k - mines).max(target[0] * k * 0.02);
+        let services = (target[1] * k - self.state_workers).max(target[1] * k * 0.02);
+        for (own, (used, want)) in self
+            .trades
+            .iter_mut()
+            .zip(used.into_iter().zip([industry, services]))
+        {
+            if used > 0.0 && want > 0.0 {
+                *own = (*own * (used / want).powf(FARM_STEP)).clamp(0.05, 20.0);
+            }
+        }
+    }
+
+    /// Keeps the two productivities around 1, by their geometric mean weighted by the census's
+    /// hands: what they have in common goes to `tfp`, which every plant shares. Without it the
+    /// loop has no way to tell a poor country from two poor sectors, and the mines, which follow
+    /// `tfp` alone, take the difference. A farm with a productivity of its own (`own_farm`)
+    /// keeps its output.
+    fn hold_trades(&mut self, own_farm: bool) {
+        let Some(hands) = self.trades_target else {
+            return;
+        };
+        let mean = (hands[0] * self.trades[0].ln() + hands[1] * self.trades[1].ln())
+            / (hands[0] + hands[1]);
+        // No further than the bounds of `tfp`, so that no plant's output changes.
+        let moved = (self.tfp * mean.exp()).clamp(0.2, 12.0) / self.tfp;
+        self.tfp *= moved;
+        self.trades_moved *= moved;
+        for own in &mut self.trades {
+            *own /= moved;
+        }
+        if own_farm {
+            self.farm /= moved;
         }
     }
 
@@ -260,10 +330,14 @@ const PEASANT_SURPLUS: f64 = 0.16;
 /// GT2: services sold in a week by `hands` the towns' plants do not employ. From the first month
 /// they work on their own (`monthly::Labour`), at the block's productivity.
 fn street_work(cat: &Catalogue, b: &Block, hands: f64) -> Option<(usize, f64)> {
-    let m = cat.buildings[usize::from(cat.informal?)].methods.first()?;
+    let ki = usize::from(cat.informal?);
+    let m = cat.buildings[ki].methods.first()?;
     let &(g, q) = m.outputs.first()?;
     let levels = hands / m.workers.max(1) as f64;
-    Some((usize::from(g), q.to_f64_lossy() * levels * b.tfp))
+    Some((
+        usize::from(g),
+        q.to_f64_lossy() * levels * b.tfp_of(cat, ki),
+    ))
 }
 
 fn block_accounts(cat: &Catalogue, b: &Block, levels: &[f64]) -> Accounts {
@@ -727,6 +801,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             tfp_start: Fixed::ONE,
             farm_tfp: Fixed::ZERO,
             farm_land: Fixed::ZERO,
+            trade_tfp: [Fixed::ZERO; 2],
             state: s.id,
             neighbours: Vec::new(),
             local: Vec::new(),
@@ -955,6 +1030,10 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             // The census share is of the people at work, subsistence farmers included.
             let occupied = 1.0 - (1.0 - WORKER_ROOM) * (1.0 - jobless);
             let farm_target = total_workers * (agr * occupied - jobless).max(agr * 0.02);
+            let trades_target = workforce.filter(|_| inp.trades_by_census).map(|w| {
+                [w.industry, w.services]
+                    .map(|share| total_workers * occupied * f64::from(share).max(0.001))
+            });
             blocks.push(Block {
                 colony,
                 market_workers: if inp.full_jobs {
@@ -964,6 +1043,10 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                         .min(total_workers * TOWN_ROOM - state_workers)
                 },
                 farm: 1.0,
+                trades: [1.0; 2],
+                trades_target,
+                trades_moved: 1.0,
+                state_workers,
                 farm_cap: if inp.farm_seed {
                     farm_target * FARM_HEADROOM
                 } else {
@@ -1039,7 +1122,11 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
     let rail = rail_plan.as_ref();
     let mut lv = solve_levels(cat, &blocks, &raw_producers, &local_producer, rail);
     let mut accounts: Vec<Accounts> = Vec::new();
-    let rounds = if inp.farm_seed { FARM_ROUNDS } else { ROUNDS };
+    let rounds = if inp.farm_seed || inp.trades_by_census {
+        FARM_ROUNDS
+    } else {
+        ROUNDS
+    };
     for round in 0..rounds {
         accounts = blocks
             .iter()
@@ -1065,12 +1152,14 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                     b.farm = (b.farm * (used / b.farm_target).powf(FARM_STEP)).clamp(floor, 3.0);
                 }
             }
+            b.step_trades(cat, levels);
             // Workers the plants need against the market workers the block has: the same
             // value added from fewer or more hands is a higher or lower productivity.
             let room = b.market_workers;
             if a.workers > 0.0 && room > 0.0 {
                 b.tfp = (b.tfp * a.workers / room).clamp(0.2, 12.0);
             }
+            b.hold_trades(inp.farm_seed);
             (b.final_demand, b.invested) = spending(
                 cat,
                 &base,
@@ -1157,7 +1246,7 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
         let is_raw = |ki: usize| is_raw(cat, ki);
         if std::env::var_os("BF_SETUP_DEBUG").is_some() {
             eprintln!(
-                "block {} colony {}: workers {:.1} M, reserved {:.1} M, raw need {:.1} M, other need {:.1} M, k_other {:.2}, tfp {:.2}, farm {:.3}",
+                "block {} colony {}: workers {:.1} M, reserved {:.1} M, raw need {:.1} M, other need {:.1} M, k_other {:.2}, tfp {:.2}, farm {:.3}, industry {:.3}, services {:.3}, moved {:.3}",
                 inp.countries[b.market].tag,
                 regions[b.regions[0]].colony,
                 total_workers as f64 / 1e6,
@@ -1166,7 +1255,10 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
                 need_other / 1e6,
                 k_other,
                 b.tfp,
-                b.farm
+                b.farm,
+                b.trades[0],
+                b.trades[1],
+                b.trades_moved
             );
             // The block's demand for the goods made only at home (final, and its plants'
             // inputs) against what its plants make, before and after `k_other`.
@@ -1361,7 +1453,8 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             // traditional transport takes what each state's demand leaves to it.
             let w: Vec<f64> = match rail {
                 Some(rp) if ki == rp.trad => {
-                    let per_rail = yearly_output(cat, rp.rail, rp.good) / 52.0 * b.tfp;
+                    let per_rail =
+                        yearly_output(cat, rp.rail, rp.good) / 52.0 * b.tfp_of(cat, rp.rail);
                     w.iter()
                         .zip(&b.regions)
                         .map(|(x, &ri)| {
@@ -1420,6 +1513,9 @@ pub fn build(cat: &Catalogue, inp: &Inputs) -> Economy {
             r.tfp_start = r.tfp;
             if inp.farm_seed {
                 r.farm_tfp = fx(b.farm);
+            }
+            if inp.trades_by_census {
+                r.trade_tfp = b.trades.map(fx);
             }
             let cropland = land_of(&keys[ri].0).map_or(0.0, |l| f64::from(l.cropland_km2));
             let per_head_ha = if size > 0 {
@@ -1858,13 +1954,16 @@ fn solve_levels(
                     };
                     let by_rail = demand[bi][g] * share;
                     if per_rail > 0.0 {
-                        next[bi][rp.rail] =
-                            f64::max(next[bi][rp.rail], by_rail / (per_rail * blocks[bi].tfp));
+                        next[bi][rp.rail] = f64::max(
+                            next[bi][rp.rail],
+                            by_rail / (per_rail * blocks[bi].tfp_of(cat, rp.rail)),
+                        );
                     }
                     if per_trad > 0.0 {
                         next[bi][rp.trad] = f64::max(
                             next[bi][rp.trad],
-                            (demand[bi][g] - by_rail) / (per_trad * blocks[bi].tfp),
+                            (demand[bi][g] - by_rail)
+                                / (per_trad * blocks[bi].tfp_of(cat, rp.trad)),
                         );
                     }
                 }
@@ -1874,8 +1973,10 @@ fn solve_levels(
                 let per_level = yearly_output(cat, ki, g) / 52.0;
                 if per_level > 0.0 {
                     for bi in 0..nbk {
-                        next[bi][ki] =
-                            f64::max(next[bi][ki], demand[bi][g] / (per_level * blocks[bi].tfp));
+                        next[bi][ki] = f64::max(
+                            next[bi][ki],
+                            demand[bi][g] / (per_level * blocks[bi].tfp_of(cat, ki)),
+                        );
                     }
                 }
                 continue;

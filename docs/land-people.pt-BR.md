@@ -368,6 +368,28 @@ com `fear_keeps_money` nos dois lados; sem as chaves → com elas:
 | Alemanha | +3,4 | 0,9 → 4,6 | 796 → 585 |
 | Japão | +1,4 | 0,0 → 0,9 | 724 → 496 |
 
+### A fábrica e o serviço de 1925 pelo censo (IS1)
+
+Chave `trades_by_census`, desligada (`econ::setup`, `econ::sectors`). Muda o mapa de 1925 e só vale para partida nova.
+
+- **O problema.** A montagem acertava só a parte do campo. Quantos trabalham na fábrica e no serviço saía do que o país
+  compra, com uma produtividade só para os dois.
+- **A regra.** Cada país tem duas produtividades a mais, uma da indústria e uma dos serviços. A montagem as ajusta, no
+  mesmo laço que acha a do campo, até os postos ficarem na divisão do censo (`population.ron`, `workforce`). Os mesmos
+  bens passam a sair de mais ou de menos gente, e quem compra não muda.
+- **As classes são as do censo.** Fábrica, construção e energia são indústria; transporte, comércio, banco, moradia e
+  escola são serviços. Servidores, soldados e clero contam em serviços, embora não estejam em prédio nenhum.
+- **As duas giram em torno de 1.** O que elas têm em comum passa para a produtividade do país, a cada volta do laço: a
+  média geométrica das duas, pesada pela gente do censo, é 1. A produção de cada prédio não muda com essa passagem. Sem
+  ela o laço não distingue um país pobre de dois setores pobres, e a mina, que segue só a do país, fica com a diferença.
+- **Minas ficam como estão.** Elas têm o tamanho da produção de 1925. Contam na parte da indústria, e o ajuste recai sobre
+  o resto.
+- **Vale a partida toda.** A pesquisa continua mexendo na produtividade do país, e a dos setores a acompanha na mesma
+  proporção. A diferença de 1925 não se fecha sozinha.
+- **O que não resolve.** O jogo põe 40 % da gente de todo país para trabalhar. O censo alemão de 1925 conta 51 %, então a
+  Alemanha fica com a divisão certa e com menos postos do que teve.
+- **País sem censo** no arquivo fica com a produtividade única. **Save antigo** abre como estava.
+
 ## 4. O que isso diz sobre o atraso depois de 1950
 
 Medido no `rd1` de 101 anos, uma rodada: a China e a Índia param cedo em 200 a 280 níveis modernos por milhão de

@@ -1092,6 +1092,7 @@ mod tests {
             tfp_start: Fixed::ONE,
             farm_tfp: Fixed::ZERO,
             farm_land: Fixed::ZERO,
+            trade_tfp: [Fixed::ZERO; 2],
             state: 0,
             neighbours: Vec::new(),
             local: vec![LocalGood {
