@@ -238,11 +238,47 @@ pub fn plan(
     threat: u32,
     combat: bool,
 ) -> Option<Plan> {
-    plan_within(rule, mil, peace, cat, world, ci, threat, combat, false)
+    plan_within(rule, mil, peace, cat, world, ci, threat, combat, Free::ALL)
 }
 
-/// [`plan`]; with `share_only`, only the military share moves, within the purchases and the
-/// deficit cap the country has.
+/// The levers a plan may move; the others stay as the country has them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Free {
+    /// The military share: the defence folder's.
+    share: bool,
+    /// The deficit cap: the treasury folder's. At war it opens to `war_deficit` (with the levels
+    /// of mobilization, the player's from level 1); in peace it is the rule's.
+    cap: bool,
+    /// The fund of a fast rearmament in peace (`rearm::pay`), which raises taxes and debt. Never
+    /// for the player's country: the income tax is in no folder yet.
+    fund: bool,
+    /// The purchases over the rule's: the treasury folder's.
+    purchases: bool,
+}
+
+impl Free {
+    const ALL: Self = Self {
+        share: true,
+        cap: true,
+        fund: true,
+        purchases: true,
+    };
+
+    /// What the folders of the player's country `ci` still hold; `None` when they hold none of
+    /// the three.
+    fn of(world: &GameWorld, folders: bool, ci: usize) -> Option<Self> {
+        let free = |l| delegation::ai_moves(world, folders, ci, l);
+        let f = Self {
+            share: free(Lever::MilitaryShare),
+            cap: free(Lever::DeficitCap),
+            fund: false,
+            purchases: free(Lever::Purchases),
+        };
+        (f.share || f.cap || f.purchases).then_some(f)
+    }
+}
+
+/// [`plan`], moving only the levers of `free`.
 #[allow(clippy::too_many_arguments)]
 fn plan_within(
     rule: &AiBudgetRule,
@@ -253,7 +289,7 @@ fn plan_within(
     ci: usize,
     threat: u32,
     combat: bool,
-    share_only: bool,
+    free: Free,
 ) -> Option<Plan> {
     let m = world.econ.markets.get(ci)?;
     let cw = world.war.countries.get(ci)?;
@@ -314,10 +350,16 @@ fn plan_within(
     let now = share(room_now, gdp_week);
     // `peace_budget_gap`: what taxes and debt pay, and the deficit cap that carries the debt.
     let mut fund = world.rearmament.of(ci as u16);
-    let mut deficit_cap = if share_only {
-        m.levers.deficit_cap
+    // The player's treasury folder waits for a level of mobilization above the army in service,
+    // which has no war spending to carry.
+    let opens = war
+        && (free.fund
+            || peace.mobilization.is_none()
+            || world.mobilization.of(ci as u16).is_some_and(|l| l > 0));
+    let mut deficit_cap = if free.cap {
+        opens.then_some(rule.war_deficit)
     } else {
-        war.then_some(rule.war_deficit)
+        m.levers.deficit_cap
     };
     // `peace_budget_pace`: the step in a week's money.
     let exact = (peace.budget_pace && !war).then(|| {
@@ -334,7 +376,7 @@ fn plan_within(
             target
         } else {
             let basic = peace_budget(rule, gdp_week, room_now, target);
-            if peace.budget_gap && !share_only {
+            if peace.budget_gap && free.fund {
                 // Only up: a budget over its target falls at the pace, and the fund with it.
                 let fast = if target > room_now {
                     gap_budget(rule, room_now, target).max(basic)
@@ -376,7 +418,7 @@ fn plan_within(
     let mut levers = m.levers;
     levers.deficit_cap = deficit_cap;
     let mut probe = levers;
-    if !share_only {
+    if free.purchases {
         probe.purchases = None;
     }
     levers.purchases = probe.purchases;
@@ -393,13 +435,15 @@ fn plan_within(
     };
     let (lo, hi) = MILITARY_MILLE;
     let max_share = i64::from(hi);
-    if base <= Fixed::ZERO {
+    if !free.share {
+        // The player's share stays, and the purchases at the rule's.
+    } else if base <= Fixed::ZERO {
         levers.military = Some(hi);
     } else {
         let needed = mille(want, base).max(i64::from(lo));
         if needed <= max_share {
             levers.military = Some(needed as u16);
-        } else if share_only {
+        } else if !free.purchases {
             levers.military = Some(hi);
         } else {
             levers.military = Some(hi);
@@ -443,21 +487,22 @@ pub struct AiBudget {
     pub cat: std::sync::Arc<Catalogue>,
     pub communities: Option<std::sync::Arc<crate::demography::communities::CommunityTable>>,
     pub combat: bool,
-    /// The player's country has its defence folder (`Switches::folder_delegation`).
+    /// The player's country has its folders (`Switches::folder_delegation`).
     pub folders: bool,
 }
 
 impl AiBudget {
-    /// The plan of the player's defence folder, while the military share is the folder's: with
-    /// the quarter's measures `rel`, or without them only at war, whose target does not read the
-    /// threat.
+    /// The plan of the player's defence and treasury folders, over the levers they still hold, in
+    /// one step as in every country: the treasury's deficit cap, the defence's share within it,
+    /// and the treasury's purchases when the share is not enough. With the quarter's measures
+    /// `rel`, or without them only at war, whose target does not read the threat.
     fn folder_plan(
         &self,
         world: &GameWorld,
         rel: Option<&crate::relations::Relations>,
     ) -> Option<Plan> {
-        let ci = delegation::player(world)
-            .filter(|&ci| delegation::ai_moves(world, self.folders, ci, Lever::MilitaryShare))?;
+        let ci = delegation::player(world)?;
+        let free = Free::of(world, self.folders, ci)?;
         let threat = match rel {
             Some(rel) => {
                 let c = rel
@@ -479,11 +524,11 @@ impl AiBudget {
             ci,
             threat,
             self.combat,
-            true,
+            free,
         )
     }
 
-    /// The plans of every country without a player, and of the player's defence folder.
+    /// The plans of every country without a player, and of the player's folders.
     pub fn plans(&self, world: &GameWorld, year: i32) -> Vec<Plan> {
         let rel = crate::relations::measure(
             &self.setup.relations,
@@ -508,8 +553,8 @@ impl AiBudget {
 }
 
 impl AiBudget {
-    /// The plans of the countries at war without a player, and of the player's defence folder at
-    /// war, without the relations' measures.
+    /// The plans of the countries at war without a player, and of the player's folders at war,
+    /// without the relations' measures.
     pub fn plans_at_war(&self, world: &GameWorld) -> Vec<Plan> {
         let player = world
             .countries
@@ -564,7 +609,7 @@ pub fn plans_from(
 }
 
 impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
-    /// By country; for the player's defence folder, also why.
+    /// By country; for the player's folders, also why.
     type Changes = Vec<(usize, Levers, super::rearm::Fund, Option<Motive>)>;
 
     fn name(&self) -> &'static str {
@@ -638,8 +683,25 @@ impl laplace_schelling::schedule::System<GameWorld> for AiBudget {
                         i32::from,
                     )
                 };
-                let moved = (of(world.levers.of(ci).military), of(l.military));
+                let old = world.levers.of(ci);
+                let moved = (of(old.military), of(l.military));
                 delegation::military_moved(world, ci, moved, why, ctx.date);
+                // At the rule: its deficit, and its purchases.
+                let rule =
+                    (crate::econ::money::DEFICIT_TARGET * Fixed::from_int(1000)).to_int_round();
+                let of = |x: Option<u16>, rule: i32| x.map_or(rule, i32::from);
+                let cap = (
+                    of(old.deficit_cap, rule as i32),
+                    of(l.deficit_cap, rule as i32),
+                );
+                let war = if at_war(world, ci) {
+                    Motive::WarTime
+                } else {
+                    Motive::Peace
+                };
+                delegation::treasury_moved(world, ci, Lever::DeficitCap, cap, war, ctx.date);
+                let goods = (of(old.purchases, 1000), of(l.purchases, 1000));
+                delegation::treasury_moved(world, ci, Lever::Purchases, goods, why, ctx.date);
             }
             world.rearmament.set(ci as u16, fund);
             world.levers.set(&mut world.econ.markets, ci, |x| {

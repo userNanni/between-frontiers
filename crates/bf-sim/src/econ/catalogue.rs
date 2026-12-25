@@ -114,6 +114,8 @@ pub struct Building {
     /// Services gain productivity slowly (a barber cuts as much hair in 2025 as in 1925), so
     /// labour moves to them as the rest of the economy grows.
     pub stagnant: bool,
+    /// Its sector of the 1925 census ([`super::sectors::sector_of`]).
+    pub sector: Option<u8>,
     /// Built and paid for by the state (`BuildingDef::public`).
     pub public: bool,
     /// Its profit goes whole to the treasury (`BuildingDef::state_firm`).
@@ -347,6 +349,7 @@ impl Catalogue {
                     .ok_or_else(|| CatalogueError(format!("unknown group {}", b.group)))?
                     as u8,
                 stagnant: b.group == "services",
+                sector: super::sectors::sector_of(&b.key, &b.group),
                 public: b.public,
                 state_firm: b.state_firm,
                 informal: b.informal,

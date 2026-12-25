@@ -2857,12 +2857,14 @@ impl GameData {
                 farm_by_land: self.switches.farm_by_land,
                 first_levels_by_remainder: self.switches.first_levels_by_remainder,
                 us_tractors: self.switches.tractor_pace_by_gain,
+                trades_by_census: self.switches.trades_by_census,
                 full_jobs: self.switches.jobs_beyond_town_room,
                 state_split,
             },
         );
         world.farms.read(&world.econ.regions);
         world.farm_land.read(&world.econ.regions);
+        world.sectors.read(&world.econ.regions);
         world.demography = crate::demography::DemographyState {
             territories: crate::demography::territories(
                 &world.econ,

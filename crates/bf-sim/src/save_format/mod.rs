@@ -144,11 +144,14 @@ pub const WORLD_MAGIC: [u8; 4] = *b"BFWD";
 /// 106. the research focus and the public works in their folders: variants of the same enums, at
 ///      the end, so a version 105 world reads as a 106. With the folders already open, a focus
 ///      or weights set there are marked as the player's (`hand_set`).
+/// 107. the productivity of industry and of services in each state (`GameWorld::sectors`).
+/// 108. the treasury folder: variants of `delegation::Lever` at the end, so a version 107 world
+///      reads as a 108. With the folders already open, a deficit cap or purchases set there are
+///      marked as the player's (`treasury_hand_set`).
 /// 109. the levels of mobilization (`GameWorld::mobilization`), the last field of the world.
 ///
 /// Versions 12 and 13 were held for the orders and the independence PRs; 14 landed first, so
-/// the orders came after it, and 12 and 13 were never written. 85 was held too, never written;
-/// so are 107 and 108, for other work under way.
+/// the orders came after it, and 12 and 13 were never written. 85 was held too, never written.
 pub const WORLD_VERSION: u32 = 109;
 
 /// Why a snapshot does not read.
@@ -248,6 +251,7 @@ pub fn decode(bytes: &[u8]) -> Result<(GameWorld, Option<CatalogKeys>), WorldErr
         // So do the regions of their farms' productivity.
         w.farms.sync(&mut w.econ.regions);
         w.farm_land.sync(&mut w.econ.regions);
+        w.sectors.sync(&mut w.econ.regions);
         (w, keys)
     })
 }
@@ -370,9 +374,17 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
         98 => return Ok(v98_to_v99(decode_snapshot(body)?)),
         99 => return Ok(v99_to_v100(decode_snapshot(body)?)),
         100 => return Ok(v100_to_v101(decode_snapshot(body)?)),
-        101 | 102 => return Ok(hand_set(v102_to_v103(decode_snapshot(body)?))),
-        103..=105 => return Ok(hand_set(v106_to_v109(decode_snapshot(body)?))),
-        106 => return Ok(v106_to_v109(decode_snapshot(body)?)),
+        101 | 102 => {
+            let w = hand_set(v102_to_v103(decode_snapshot(body)?));
+            return Ok(treasury_hand_set(w));
+        }
+        103..=105 => {
+            let w = hand_set(v106_to_v107(decode_snapshot(body)?));
+            return Ok(treasury_hand_set(w));
+        }
+        106 => return Ok(treasury_hand_set(v106_to_v107(decode_snapshot(body)?))),
+        107 => return Ok(treasury_hand_set(v108_to_v109(decode_snapshot(body)?))),
+        108 => return Ok(v108_to_v109(decode_snapshot(body)?)),
         WORLD_VERSION => return decode_snapshot(body),
         _ => return Err(SaveError::Malformed(format!("unknown world version {v}"))),
     };
@@ -381,7 +393,7 @@ pub fn migrate(v: u32, body: &[u8]) -> Result<GameWorld, SaveError> {
 
 /// Before version 106 no folder held the research focus nor the weights of the public works of the
 /// country the folders looked at, so what is set there is the player's.
-fn hand_set(mut w: GameWorld) -> GameWorld {
+fn hand_set(w: GameWorld) -> GameWorld {
     use crate::delegation::Lever::{ResearchFocus, WorksWeights};
     let Some(ci) = w.delegation.country.map(usize::from) else {
         return w;
@@ -392,7 +404,24 @@ fn hand_set(mut w: GameWorld) -> GameWorld {
         .markets
         .get(ci)
         .is_some_and(|m| m.budget.priority != crate::econ::public::DEFAULT_PRIORITY);
-    for (set, lever) in [(focus, ResearchFocus), (weights, WorksWeights)] {
+    mark(w, [(focus, ResearchFocus), (weights, WorksWeights)])
+}
+
+/// Before version 108 no folder held the deficit cap nor the purchases of the country the folders
+/// looked at, so what is fixed there is the player's.
+fn treasury_hand_set(w: GameWorld) -> GameWorld {
+    use crate::delegation::Lever::{DeficitCap, Purchases};
+    let Some(ci) = w.delegation.country.map(usize::from) else {
+        return w;
+    };
+    let l = w.levers.of(ci);
+    let (cap, goods) = (l.deficit_cap.is_some(), l.purchases.is_some());
+    mark(w, [(cap, DeficitCap), (goods, Purchases)])
+}
+
+/// Marks as the player's the levers that are set.
+fn mark(mut w: GameWorld, levers: [(bool, crate::delegation::Lever); 2]) -> GameWorld {
+    for (set, lever) in levers {
         if set && !w.delegation.taken.contains(&lever) {
             w.delegation.taken.push(lever);
         }

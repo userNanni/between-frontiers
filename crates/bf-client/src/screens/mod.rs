@@ -65,6 +65,7 @@ pub mod tiles;
 pub mod top_bar;
 pub mod trade;
 pub mod trade_folder;
+pub mod treasury_folder;
 pub mod treaty_table;
 pub mod war;
 pub mod war_economy;

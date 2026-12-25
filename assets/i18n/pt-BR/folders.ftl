@@ -1,8 +1,8 @@
 # As pastas do governo: quem decide cada alavanca (chave folder_delegation)
 
 folder-money = Pasta da Moeda
-folder-all-delegated = A pasta decide todas as alavancas do governo nesta aba.
-folder-all-yours = Todas as alavancas do governo nesta aba são suas.
+folder-all-delegated = A pasta decide todas as alavancas dela.
+folder-all-yours = Todas as alavancas da pasta são suas.
 folder-yours-count = { $n ->
     [1] 1 das { $total } alavancas é sua
    *[other] { $n } das { $total } alavancas são suas
@@ -167,8 +167,41 @@ folder-focus-done = Foco concluído: até janeiro, a pesquisa segue para a ciên
 folder-focus-done-yours = Foco concluído: a pesquisa segue para a ciência mais barata. Escolha outra técnica ou devolva o foco à pasta.
 
 folder-overview = Pastas do governo
-folder-overview-treasury = As alavancas da Fazenda ficam nesta aba. As das outras pastas se assumem e se devolvem na página de cada uma.
+folder-overview-here = Nesta aba
 folder-overview-delegated = a pasta decide tudo
 folder-overview-yours = tudo com você
 folder-overview-some = { $n } de { $total } alavancas com você
 folder-overview-open = Abrir
+
+folder-treasury = Pasta da Fazenda
+folder-treasury-tax = O imposto de renda não entra na conta: sem alíquotas suas, ele ainda segue o calendário.
+folder-treasury-war-economy = A economia de guerra também não entra na conta.
+folder-treasury-basis = O decreto vale no mês seguinte e o efeito anda no ritmo real: contratar e demitir leva meses.
+
+folder-payroll-tip = Servidores e clero pagos pelo Tesouro, por mil habitantes.
+folder-payroll-why = Servidores: { $servants }. Clero: { $clergy }. A cada mês a pasta contrata um décimo do que falta, e não demite.
+folder-pay-tip = O salário dos servidores em relação ao salário privado da mesma profissão.
+folder-pay-why = A pasta segue o costume da época: cada profissão recebe esta parte do salário privado.
+folder-reserve-tip = Semanas de receita que o Tesouro guarda em caixa antes de começar obra.
+folder-reserve-value = { $weeks } { $weeks ->
+    [one] semana
+   *[other] semanas
+}
+folder-reserve-why = Acima do dobro desta reserva, a pasta gasta um décimo do excesso por semana, e paga dívida se ela passar de 60 % do PIB.
+
+folder-cap-tip = O maior déficit que as compras do Estado podem abrir no ano, em parte do PIB. A dívida e os juros continuam a freá-lo.
+folder-cap-why = Em paz, { $rule } do PIB por ano. Qualquer guerra, até uma revolta colonial, abre o teto para { $war }, e o que passar vira dívida. O dinheiro novo também paga compras civis.
+folder-cap-still = A pasta mantém este alvo em paz e em guerra. A dívida e os juros continuam a freá-lo.
+folder-cap-means = A pasta não muda mais este teto, nem em guerra. Devolvido, ele volta a { $rule } do PIB por ano.
+
+folder-purchases-tip = Os bens e serviços que o Estado compra, em relação ao orçamento que a receita e o teto de déficit dão.
+folder-purchases-why = A pasta gasta o orçamento inteiro: { $budget } por semana. Em guerra, passa dele quando a maior parte militar não basta.
+folder-purchases-still = A pasta gasta o orçamento inteiro: { $budget } por semana.
+
+folder-propaganda-tip = O que o governo paga por propaganda, em parte do PIB por ano, além da mídia que já é do Estado.
+folder-propaganda-why = A pasta não paga propaganda: conta só com a mídia do Estado que as leis dão.
+
+folder-move-cap-up = { $when }, teto de déficit: de { $from } para { $to } do PIB por ano, pago com dívida. { $why }
+folder-move-cap-down = { $when }, teto de déficit: de { $from } para { $to } do PIB por ano. { $why }
+folder-move-purchases = { $when }, compras do Estado: de { $from } para { $to } do orçamento. { $why }
+folder-motive-war-over = O país não está mais em guerra.

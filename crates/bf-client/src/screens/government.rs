@@ -100,6 +100,10 @@ pub struct Drafts {
     pub military_taken: Option<bool>,
     /// Whether the orders of January are the player's, as set this tick.
     pub orders_taken: Option<bool>,
+    /// Whether the deficit cap is the player's, as set this tick.
+    pub cap_taken: Option<bool>,
+    /// Whether the state's purchases are the player's, as set this tick.
+    pub purchases_taken: Option<bool>,
     /// Whether the months of service are the player's, as set this tick.
     pub service_taken: Option<bool>,
     /// Whether the weights of the public works are the player's, as set this tick.
