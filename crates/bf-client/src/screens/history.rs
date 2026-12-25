@@ -9,11 +9,14 @@ use bf_sim::agendas::AgendaCondition;
 use bf_ui_kit::surface::ink;
 use bf_ui_kit::theme::{sans, sans_medium, sans_semibold};
 use bf_ui_kit::tokens::{size, space};
+use bf_ui_kit::{Button, ButtonSize};
 use egui::{Align2, RichText, Sense, Stroke, Ui, Vec2, pos2};
 use laplace_schelling::calendar::Date;
 
 use crate::characters_view::{CharacterLine, CharacterRole};
-use crate::history_view::{AgendaLine, ConditionLine, Entry, HistoryView, Milestone, StartingRule};
+use crate::history_view::{
+    AgendaLine, ConditionLine, Entry, HistoryView, Milestone, StartingRule, WarPush,
+};
 use crate::keys;
 use crate::text::{country_name, date_short, pct_text};
 
@@ -507,22 +510,186 @@ fn war_push(ui: &mut Ui, i18n: &I18n, h: &HistoryView) {
             &i18n.tr("history-war-push-weight"),
             &i18n.tr_args("history-plus", &[("share", arg(share(i18n, p.share)))]),
         );
-        for s in h.sources.iter().filter(|s| s.tag == p.by && s.add > 0.0) {
-            for (m, _) in s.wars.iter().filter(|(_, t)| *t == p.against) {
-                bf_ui_kit::small(
-                    ui,
-                    &i18n.tr_args(
-                        "history-from-milestone",
-                        &[
-                            ("entry", arg(entry_name(i18n, &s.entry))),
-                            ("milestone", arg(milestone_name(i18n, m))),
-                        ],
-                    ),
-                );
-            }
-        }
+        push_sources(ui, i18n, h, p);
     }
     bf_ui_kit::gap(ui, space::SM);
+}
+
+/// The entries and milestones behind a popular pressure for war.
+fn push_sources(ui: &mut Ui, i18n: &I18n, h: &HistoryView, p: &WarPush) {
+    for s in h.sources.iter().filter(|s| s.tag == p.by && s.add > 0.0) {
+        for (m, _) in s.wars.iter().filter(|(_, t)| *t == p.against) {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "history-from-milestone",
+                    &[
+                        ("entry", arg(entry_name(i18n, &s.entry))),
+                        ("milestone", arg(milestone_name(i18n, m))),
+                    ],
+                ),
+            );
+        }
+    }
+}
+
+/// A name or summary of the agendas' file in the interface's language.
+pub(super) fn text_of(i18n: &I18n, t: &bf_sim::agendas::Text) -> String {
+    match i18n.locale() {
+        bf_i18n::Locale::En => t.en.clone(),
+        _ => t.pt.clone(),
+    }
+}
+
+/// What an agenda or a pressure adds to the AI's value of a war, with its sign.
+pub(super) fn signed(i18n: &I18n, x: f64) -> String {
+    i18n.tr_args(
+        if x < 0.0 {
+            "history-minus"
+        } else {
+            "history-plus"
+        },
+        &[("share", arg(share(i18n, x.abs())))],
+    )
+}
+
+fn danger(ui: &mut Ui, text: &str) {
+    ui.add(
+        egui::Label::new(
+            RichText::new(text)
+                .font(sans(size::SMALL))
+                .color(ink(ui).danger),
+        )
+        .wrap(),
+    );
+}
+
+/// In the country panel of `tag`: its agenda and the wars its people demand, then what the others
+/// have against it, with the way to the whole track. On the player's own panel, only what stands
+/// against it. True when the way to the Agendas is clicked.
+pub fn on_country(ui: &mut Ui, i18n: &I18n, h: &HistoryView, tag: &str) -> bool {
+    let mine = tag == h.tag;
+    let own: Vec<_> = h.agendas.iter().filter(|a| !mine && a.tag == tag).collect();
+    let wants: Vec<_> = h
+        .war_push
+        .iter()
+        .filter(|p| !mine && p.by == tag && p.share > 0.0)
+        .collect();
+    let agendas: Vec<_> = h.agendas_against(tag).collect();
+    let pushes: Vec<_> = h.pushes_against(tag).collect();
+    if own.is_empty() && wants.is_empty() && agendas.is_empty() && pushes.is_empty() {
+        return false;
+    }
+    bf_ui_kit::divider(ui);
+    if !own.is_empty() || !wants.is_empty() {
+        bf_ui_kit::caption(ui, &i18n.tr("history-on-title"));
+    }
+    for a in own {
+        name(ui, &text_of(i18n, &a.name));
+        if !a.active {
+            bf_ui_kit::small(ui, &i18n.tr("history-on-off"));
+            continue;
+        }
+        let targets: Vec<String> = a
+            .against
+            .iter()
+            .filter(|t| **t != h.tag)
+            .map(|t| country_name(i18n, t))
+            .collect();
+        let weight = arg(signed(i18n, f64::from(a.weight) / 1000.0));
+        if a.against.contains(&h.tag) {
+            let line = i18n.tr_args("history-on-you", &[("weight", weight.clone())]);
+            if a.weight > 0 {
+                danger(ui, &line);
+            } else {
+                bf_ui_kit::small(ui, &line);
+            }
+        }
+        if !targets.is_empty() {
+            bf_ui_kit::small(
+                ui,
+                &i18n.tr_args(
+                    "history-on-targets",
+                    &[("targets", arg(targets.join(", "))), ("weight", weight)],
+                ),
+            );
+        }
+    }
+    for p in wants {
+        let weight = ("weight", arg(signed(i18n, p.share)));
+        if p.against == h.tag {
+            danger(ui, &i18n.tr_args("history-on-push-you", &[weight]));
+        } else {
+            let against = ("against", arg(country_name(i18n, &p.against)));
+            bf_ui_kit::small(ui, &i18n.tr_args("history-on-push", &[against, weight]));
+        }
+        push_sources(ui, i18n, h, p);
+    }
+    if !agendas.is_empty() || !pushes.is_empty() {
+        bf_ui_kit::caption(
+            ui,
+            &i18n.tr(if mine {
+                "history-on-against-you"
+            } else {
+                "history-on-against"
+            }),
+        );
+    }
+    for a in agendas {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "history-on-agenda",
+                &[
+                    ("country", arg(country_name(i18n, &a.tag))),
+                    ("name", arg(text_of(i18n, &a.name))),
+                    ("weight", arg(signed(i18n, f64::from(a.weight) / 1000.0))),
+                ],
+            ),
+        );
+    }
+    for p in pushes {
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "history-on-pushed",
+                &[
+                    ("country", arg(country_name(i18n, &p.by))),
+                    ("weight", arg(signed(i18n, p.share))),
+                ],
+            ),
+        );
+    }
+    bf_ui_kit::small(ui, &i18n.tr("history-on-weight"));
+    let b = Button::ghost(&i18n.tr("history-on-open"))
+        .size(ButtonSize::Medium)
+        .show(ui);
+    b.clicked() || keys::single(ui, "country.history", 'H', b.rect)
+}
+
+/// In the draft of a demand on `target`, beside the casus belli: the popular pressure for war
+/// between it and the player, with where it comes from.
+pub(super) fn on_demand(ui: &mut Ui, i18n: &I18n, h: &HistoryView, target: &str) {
+    for p in h.war_push.iter().filter(|p| p.share > 0.0) {
+        let key = if p.by == h.tag && p.against == target {
+            "history-war-push-own"
+        } else if p.by == target && p.against == h.tag {
+            "history-on-push-you"
+        } else {
+            continue;
+        };
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                key,
+                &[
+                    ("against", arg(country_name(i18n, &p.against))),
+                    ("weight", arg(signed(i18n, p.share))),
+                ],
+            ),
+        );
+        push_sources(ui, i18n, h, p);
+    }
 }
 
 /// H6: the agendas of the player's country and those aimed at it; the others folded.
@@ -553,10 +720,7 @@ fn agendas(ui: &mut Ui, i18n: &I18n, h: &HistoryView) {
 }
 
 fn agenda(ui: &mut Ui, i18n: &I18n, h: &HistoryView, a: &AgendaLine) {
-    let text = |t: &bf_sim::agendas::Text| match i18n.locale() {
-        bf_i18n::Locale::En => t.en.clone(),
-        _ => t.pt.clone(),
-    };
+    let text = |t: &bf_sim::agendas::Text| text_of(i18n, t);
     name(
         ui,
         &i18n.tr_args(

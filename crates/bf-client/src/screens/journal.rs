@@ -55,6 +55,8 @@ pub struct Window {
     pub status: super::status::StatusUi,
     /// The length of service being drafted, months (forces' entry).
     pub service: Option<u16>,
+    /// Asked to open on the historical track: the list scrolls to it once.
+    pub to_history: bool,
 }
 
 /// The id the decision "Libertar território" takes in `Window::picked`.
@@ -804,6 +806,7 @@ pub fn show(
                             me,
                             crises.target,
                             crises.draft,
+                            history,
                             &mut window.crisis_demand,
                             &mut out,
                         );
@@ -1190,6 +1193,9 @@ pub fn show(
                     if let Some(h) = history.filter(|h| {
                         !h.entries.is_empty() || !h.war_push.is_empty() || !h.agendas.is_empty()
                     }) {
+                        if std::mem::take(&mut window.to_history) {
+                            ui.scroll_to_cursor(Some(egui::Align::TOP));
+                        }
                         super::history::show(ui, i18n, h);
                     }
                 });

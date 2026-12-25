@@ -526,6 +526,7 @@ fn history_of(
                     v.sources = crate::history_view::sources(p, politics, session.world(), date);
                 }
             }
+            v.follow(last.as_deref());
             Arc::new(v)
         }),
     }

@@ -447,6 +447,7 @@ pub fn show_demand(
     me: &str,
     target: Option<&str>,
     weighed: Option<&DraftWeighing>,
+    history: Option<&crate::history_view::HistoryView>,
     d: &mut DemandUi,
     out: &mut Response,
 ) -> Option<(String, Proposal)> {
@@ -603,6 +604,9 @@ pub fn show_demand(
             ),
         );
         casus_belli(ui, i18n, world, w);
+        if let Some(h) = history {
+            super::history::on_demand(ui, i18n, h, target);
+        }
         if !empty {
             weighing(ui, i18n, &w.line);
         }

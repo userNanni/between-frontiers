@@ -148,3 +148,17 @@ history-milestone-military_training = Compulsory military training
 history-milestone-health_insurance = Health insurance
 history-milestone-tariff_autonomy = Tariff autonomy
 history-milestone-factory_law = Factory law
+
+# The agenda and the popular pressure in the country panel and the draft of a demand. $weight: "+20%".
+history-on-title = Historical agenda
+history-on-off = Does not hold now.
+history-on-you = Against you: { $weight }
+history-on-targets = Against { $targets }: { $weight }
+history-on-push = The people demand war against { ART($against) }: { $weight }
+history-on-push-you = The people demand war against you: { $weight }
+history-on-against = Against this country
+history-on-against-you = What stands against you
+history-on-agenda = { $country }, { $name }: { $weight }
+history-on-pushed = { $country }, popular pressure for war: { $weight }
+history-on-weight = The percentage weighs in the AI's choice to make a demand on the target or enter a war against it.
+history-on-open = See in the Agendas
