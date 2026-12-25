@@ -773,3 +773,6 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   combate), e o número certo pede um valor vindo da simulação; e a tabela não diz quanto poder cada nível acrescenta,
   só homens, custo e teto. A tela também não diz a folga da regra: até um décimo acima do nível, ninguém volta para
   casa (o aviso da volta só aparece acima dela).
+- **Agenda "Mobilização em curso" com o nível ligado.** O avanço conta os apresentados contra a reserva inteira
+  ("15.211.853 de 24.000.000"), não contra o nível em vigor (até 2.400.000 no Parcial); e o título continua "em curso"
+  quando o nível baixou e os homens estão voltando. Falta contar contra o nível e ter um texto para a volta.
