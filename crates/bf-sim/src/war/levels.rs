@@ -172,15 +172,18 @@ pub struct LevelSetup<'a> {
 }
 
 /// The land power country `ci` would have (`crisis::combat_power`) with level `level`'s reserve
-/// under arms, as of the day of the call: the men still at home come with the training they enter
-/// with and the equipment the depot holds that day. The training they recover and the equipment
-/// bought afterwards are not counted, so the power months later is higher.
+/// under arms and trained to the army's standard: the men still at home come with the equipment
+/// the depot holds on the day of the call. The training of their first day would only pull the
+/// average down, and a higher level would be expected to be weaker. The equipment bought
+/// afterwards is not counted.
 pub fn power_at(s: &LevelSetup, world: &GameWorld, ci: usize, level: u8) -> Fixed {
     let Some(c) = world.war.countries.get(ci) else {
         return Fixed::ZERO;
     };
     let called = called_men(s.mil, c);
     let target = s.rule.target(level, called, c.reserve);
+    let standard = world.training.of(ci).unwrap_or(Fixed::ONE);
+    let trained_to = |t: Fixed| standard.max(t).min(Fixed::ONE);
     let land = |f: &&Formation| {
         s.mil.types[f.unit as usize].domain == Domain::Land && f.elements.is_positive()
     };
@@ -194,7 +197,7 @@ pub fn power_at(s: &LevelSetup, world: &GameWorld, ci: usize, level: u8) -> Fixe
         };
         fire += s.mil.land_fire(&f.equipment) * keep;
         elements += f.elements * keep;
-        trained += f.training * f.elements * keep;
+        trained += trained_to(f.training) * f.elements * keep;
     }
     if let Some(inf) = s.infantry.filter(|_| target > called) {
         let spec = s.mil.spec(inf, 0);
@@ -234,7 +237,7 @@ pub fn power_at(s: &LevelSetup, world: &GameWorld, ci: usize, level: u8) -> Fixe
             .collect();
         fire += s.mil.land_fire(&kit);
         elements += add;
-        trained += training * add;
+        trained += trained_to(training) * add;
     }
     if elements.is_positive() {
         fire * (trained / elements)
