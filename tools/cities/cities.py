@@ -30,6 +30,8 @@ the city is greater than its state. Its people in 1925 are, in this order:
 
 `sea`: the sea of assets/map/seas.png, which has no lakes, comes within `SHORE` texels of the city.
 Ships lie off these cities.
+`river`: `UP_RIVER`, ports far from the sea of the map to which ships of the sea come up a river
+that the map draws; a small freighter lies in it. Amsterdam is not one: its canal is not on the map.
 """
 
 import csv
@@ -48,6 +50,11 @@ TOP, BOTTOM = 84.0, -57.995697
 SHORE = 3.5
 # Within `SHORE` all the same, but up a river, among lagoons and on canals.
 NOT_BY_THE_SEA = {"GBR-CHESHIRE", "JPN-SANIN", "NLD-FR"}
+# London, Hamburg, Bremen, Rotterdam, Antwerp, Rouen, Bordeaux, Shanghai and Bangkok.
+UP_RIVER = {
+    "GBR-LONDON", "DEU-HH", "DEU-HB", "NLD-ZH", "BEL-VAN", "FRA-NORMANDIE", "FRA-GUYENNE", "CHN-JS",
+    "THA-CENTRAL-SIAM",
+}
 
 
 def miller(lat):
@@ -201,9 +208,11 @@ def main():
         share = here / towns[state] if towns[state] else 0.0
         table.append((here, en, state, towns[state]))
         by_sea = to_sea(round(lon, 4), round(lat, 4)) <= SHORE and state not in NOT_BY_THE_SEA
+        assert not (by_sea and state in UP_RIVER), state
+        water = ", sea: true" if by_sea else ", river: true" if state in UP_RIVER else ""
         lines.append(
             f"    (state: {quoted(state)}, en: {quoted(en)}, pt: {quoted(pt)}, "
-            f"at: ({lon:.4f}, {lat:.4f}), share: {share:.3f}{', sea: true' if by_sea else ''}),\n"
+            f"at: ({lon:.4f}, {lat:.4f}), share: {share:.3f}{water}),\n"
         )
     with open("data/map/cities.ron", "w", encoding="utf-8") as out:
         out.write(
@@ -211,8 +220,8 @@ def main():
             "// tools/cities/cities.py, do not edit; the rule and the places chosen by hand are in\n"
             "// docs/map-pipeline.pt-BR.md, \"Cidades\". `at` is longitude and latitude; `share` is\n"
             "// the people of the city over those in the towns of its state, in 1925; `sea`: ships lie off\n"
-            "// it. Sources: Natural Earth 1:10m populated places (public domain); names and censuses from\n"
-            "// Wikidata (CC0).\n[\n"
+            "// it; `river`: a ship comes up its river. Sources: Natural Earth 1:10m populated places\n"
+            "// (public domain); names and censuses from Wikidata (CC0).\n[\n"
         )
         out.writelines(lines)
         out.write("]\n")

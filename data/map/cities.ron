@@ -2,8 +2,8 @@
 // tools/cities/cities.py, do not edit; the rule and the places chosen by hand are in
 // docs/map-pipeline.pt-BR.md, "Cidades". `at` is longitude and latitude; `share` is
 // the people of the city over those in the towns of its state, in 1925; `sea`: ships lie off
-// it. Sources: Natural Earth 1:10m populated places (public domain); names and censuses from
-// Wikidata (CC0).
+// it; `river`: a ship comes up its river. Sources: Natural Earth 1:10m populated places
+// (public domain); names and censuses from Wikidata (CC0).
 [
     (state: "AFG-HERAT", en: "Herat", pt: "Herat", at: (62.1700, 34.3300), share: 1.000),
     (state: "AFG-KABUL", en: "Kabul", pt: "Cabul", at: (69.1813, 34.5186), share: 0.390),
@@ -44,7 +44,7 @@
     (state: "AZE-NAXCIVAN", en: "Nakhchivan", pt: "Naquichevão", at: (45.4122, 39.2092), share: 0.326),
     (state: "BEL-BRABANT", en: "Brussels", pt: "Bruxelas", at: (4.3314, 50.8353), share: 0.441),
     (state: "BEL-RUANDA-URUNDI", en: "Kigali", pt: "Kigali", at: (30.0586, -1.9516), share: 0.160),
-    (state: "BEL-VAN", en: "Antwerp", pt: "Antuérpia", at: (4.4131, 51.2223), share: 0.381),
+    (state: "BEL-VAN", en: "Antwerp", pt: "Antuérpia", at: (4.4131, 51.2223), share: 0.381, river: true),
     (state: "BEL-VLI", en: "Hasselt", pt: "Hasselt", at: (5.4840, 50.9640), share: 0.042),
     (state: "BEL-VOV", en: "Ghent", pt: "Gante", at: (3.7000, 51.0300), share: 0.082),
     (state: "BEL-VWV", en: "Bruges", pt: "Bruges", at: (3.2300, 51.2204), share: 0.035),
@@ -125,7 +125,7 @@
     (state: "CHN-HL", en: "Harbin", pt: "Harbin", at: (126.6480, 45.7519), share: 0.785),
     (state: "CHN-HN", en: "Yongzhou", pt: "Yongzhou", at: (111.6181, 26.2323), share: 0.195),
     (state: "CHN-JL", en: "Changchun", pt: "Changchun", at: (125.3380, 43.8670), share: 0.411),
-    (state: "CHN-JS", en: "Shanghai", pt: "Xangai", at: (121.4346, 31.2184), share: 0.883),
+    (state: "CHN-JS", en: "Shanghai", pt: "Xangai", at: (121.4346, 31.2184), share: 0.883, river: true),
     (state: "CHN-JX", en: "Nanchang", pt: "Nanchang", at: (115.8781, 28.6819), share: 0.169),
     (state: "CHN-KWANTUNG", en: "Dairen", pt: "Dairen", at: (121.6279, 38.9248), share: 0.719, sea: true),
     (state: "CHN-LN", en: "Mukden", pt: "Mukden", at: (123.4480, 41.8069), share: 1.262),
@@ -173,9 +173,9 @@
     (state: "DEU-BE", en: "Berlin", pt: "Berlim", at: (13.3996, 52.5238), share: 1.057),
     (state: "DEU-BW", en: "Stuttgart", pt: "Stuttgart", at: (9.2000, 48.7800), share: 0.167),
     (state: "DEU-BY", en: "Munich", pt: "Munique", at: (11.5730, 48.1319), share: 0.306),
-    (state: "DEU-HB", en: "Bremen", pt: "Bremen", at: (8.8000, 53.0800), share: 1.000),
+    (state: "DEU-HB", en: "Bremen", pt: "Bremen", at: (8.8000, 53.0800), share: 1.000, river: true),
     (state: "DEU-HE", en: "Frankfurt", pt: "Frankfurt", at: (8.6750, 50.1000), share: 0.250),
-    (state: "DEU-HH", en: "Hamburg", pt: "Hamburgo", at: (9.9981, 53.5520), share: 1.287),
+    (state: "DEU-HH", en: "Hamburg", pt: "Hamburgo", at: (9.9981, 53.5520), share: 1.287, river: true),
     (state: "DEU-MV", en: "Rostock", pt: "Rostock", at: (12.1500, 54.0704), share: 0.206, sea: true),
     (state: "DEU-NI", en: "Hanover", pt: "Hanôver", at: (9.7167, 52.3670), share: 0.190),
     (state: "DEU-NW", en: "Cologne", pt: "Colônia", at: (6.9481, 50.9320), share: 0.113),
@@ -247,7 +247,7 @@
     (state: "FRA-GASCOGNE", en: "Biarritz", pt: "Biarritz", at: (-1.5616, 43.4733), share: 0.116, sea: true),
     (state: "FRA-GF", en: "Cayenne", pt: "Caiena", at: (-52.3300, 4.9330), share: 1.000, sea: true),
     (state: "FRA-GUADELOUPE", en: "Pointe-à-Pitre", pt: "Pointe-à-Pitre", at: (-61.5330, 16.2415), share: 0.452, sea: true),
-    (state: "FRA-GUYENNE", en: "Bordeaux", pt: "Bordéus", at: (-0.5970, 44.8520), share: 0.383),
+    (state: "FRA-GUYENNE", en: "Bordeaux", pt: "Bordéus", at: (-0.5970, 44.8520), share: 0.383, river: true),
     (state: "FRA-ILE-DE-FRANCE", en: "Paris", pt: "Paris", at: (2.3314, 48.8686), share: 1.386),
     (state: "FRA-LANGUEDOC", en: "Montpellier", pt: "Montpellier", at: (3.8700, 43.6104), share: 0.182, sea: true),
     (state: "FRA-LIMOUSIN", en: "Limoges", pt: "Limoges", at: (1.2500, 45.8300), share: 0.156),
@@ -255,7 +255,7 @@
     (state: "FRA-MIDI-PYRENEES", en: "Toulouse", pt: "Toulouse", at: (1.4480, 43.6219), share: 0.225),
     (state: "FRA-MQ", en: "Fort-de-France", pt: "Fort-de-France", at: (-61.0800, 14.6104), share: 1.000, sea: true),
     (state: "FRA-NORD", en: "Lille", pt: "Lille", at: (3.0781, 50.6519), share: 0.300),
-    (state: "FRA-NORMANDIE", en: "Rouen", pt: "Ruão", at: (1.0800, 49.4304), share: 0.197),
+    (state: "FRA-NORMANDIE", en: "Rouen", pt: "Ruão", at: (1.0800, 49.4304), share: 0.197, river: true),
     (state: "FRA-ORLEANAIS", en: "Orléans", pt: "Orleães", at: (1.9000, 47.9004), share: 0.221),
     (state: "FRA-PAYS-DE-LA-LOIRE", en: "Nantes", pt: "Nantes", at: (-1.5900, 47.2104), share: 0.172),
     (state: "FRA-PICARDIE", en: "Amiens", pt: "Amiens", at: (2.3000, 49.9004), share: 0.139),
@@ -277,7 +277,7 @@
     (state: "GBR-KENT-SUSSEX", en: "Brighton", pt: "Brighton", at: (-0.1700, 50.8303), share: 0.124, sea: true),
     (state: "GBR-LANCASHIRE", en: "Manchester", pt: "Manchester", at: (-2.2499, 53.5024), share: 0.513),
     (state: "GBR-LEEWARD", en: "St. John's", pt: "St. John's", at: (-61.8500, 17.1180), share: 0.316, sea: true),
-    (state: "GBR-LONDON", en: "London", pt: "Londres", at: (-0.1187, 51.5019), share: 2.026),
+    (state: "GBR-LONDON", en: "London", pt: "Londres", at: (-0.1187, 51.5019), share: 2.026, river: true),
     (state: "GBR-NORTH-EAST-ENGLAND", en: "Newcastle upon Tyne", pt: "Newcastle upon Tyne", at: (-1.6019, 55.0023), share: 0.406),
     (state: "GBR-NORTHERN-IRELAND", en: "Belfast", pt: "Belfast", at: (-5.9600, 54.6000), share: 0.328, sea: true),
     (state: "GBR-PALESTINE", en: "Tel Aviv", pt: "Tel Aviv", at: (34.7681, 32.0819), share: 0.444, sea: true),
@@ -553,7 +553,7 @@
     (state: "NLD-OV", en: "Zwolle", pt: "Zwolle", at: (6.0970, 52.5240), share: 0.157),
     (state: "NLD-UT", en: "Utrecht", pt: "Utrecht", at: (5.1200, 52.1003), share: 0.635),
     (state: "NLD-ZE", en: "Middelburg", pt: "Middelburg", at: (3.6100, 51.5020), share: 0.120, sea: true),
-    (state: "NLD-ZH", en: "Rotterdam", pt: "Roterdã", at: (4.4780, 51.9219), share: 0.338),
+    (state: "NLD-ZH", en: "Rotterdam", pt: "Roterdã", at: (4.4780, 51.9219), share: 0.338, river: true),
     (state: "NOR-NORD-NORGE", en: "Tromsø", pt: "Tromsø", at: (18.9920, 69.6351), share: 0.057, sea: true),
     (state: "NOR-OSTLANDET", en: "Oslo", pt: "Oslo", at: (10.7480, 59.9186), share: 0.341, sea: true),
     (state: "NOR-SORLANDET", en: "Kristiansand", pt: "Kristiansand", at: (8.0000, 58.1666), share: 0.139, sea: true),
@@ -734,7 +734,7 @@
     (state: "SYR-DJEBEL-DRUZE", en: "Suwayda", pt: "As-Suwayda", at: (36.5666, 32.7004), share: 1.000),
     (state: "TCD", en: "Fort-Lamy", pt: "Fort-Lamy", at: (15.0472, 12.1150), share: 0.168),
     (state: "TGO", en: "Lomé", pt: "Lomé", at: (1.2208, 6.1339), share: 0.485, sea: true),
-    (state: "THA-CENTRAL-SIAM", en: "Bangkok", pt: "Bangcoc", at: (100.5147, 13.7519), share: 1.284),
+    (state: "THA-CENTRAL-SIAM", en: "Bangkok", pt: "Bangcoc", at: (100.5147, 13.7519), share: 1.284, river: true),
     (state: "THA-EASTERN-SIAM", en: "Chonburi", pt: "Chonburi", at: (101.0000, 13.4004), share: 0.335, sea: true),
     (state: "THA-ISAN", en: "Nakhon Ratchasima", pt: "Nakhon Ratchasima", at: (102.1000, 15.0000), share: 0.092),
     (state: "THA-NORTHERN-SIAM", en: "Chiang Mai", pt: "Chiang Mai", at: (98.9800, 18.8000), share: 0.274),

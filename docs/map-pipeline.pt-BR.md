@@ -775,7 +775,12 @@ apartamentos entram em 1950 e torres em 1985.
 própria, feita em `ship.rs`. Têm navio as cidades com `sea: true` em `cities.ron`: as que ficam a até 3,5 texels do mar de
 `assets/map/seas.png`, que não tem lagos (`SHORE`, em `tools/cities/cities.py`). São 295. Três passam na
 distância, mas ficam rio acima, entre lagunas ou em canais, e saem à mão: Chester, Matsue e Leeuwarden.
-Porto de rio longe da costa, como o de Londres, ainda não tem navio.
+
+**Portos de rio.** Londres, Hamburgo, Bremen, Roterdã, Antuérpia, Ruão, Bordéus, Xangai e Bangcoc ficam longe
+do mar no mapa, mas recebiam navio de mar pelo rio. Têm `river: true` (`UP_RIVER`, em `cities.py`) e um
+cargueiro menor atracado na margem norte, para as casas do sul não o cobrirem. É um só, enquanto o estado
+comerciar mais que o último estado de mar que tem navio, e não toma o lugar de nenhum deles. Amsterdã fica
+sem: o canal que a liga ao mar não está no mapa.
 
 A quantidade vem da simulação, uma vez por mês: os estados com cidade à beira-mar entram em ordem do que
 comerciam (`zones::traded`, em "Zonas comerciais").

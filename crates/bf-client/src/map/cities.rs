@@ -43,6 +43,9 @@ pub struct CityDef {
     /// The sea comes close enough for ships to lie off it.
     #[serde(default)]
     pub sea: bool,
+    /// Ships of the sea come up its river.
+    #[serde(default)]
+    pub river: bool,
 }
 
 fn a_town() -> f64 {
@@ -71,6 +74,8 @@ struct City {
     share: f64,
     /// By the sea.
     sea: bool,
+    /// Up a river that ships of the sea come up.
+    river: bool,
     landmarks: Vec<Landmark>,
 }
 
@@ -82,9 +87,9 @@ const FLEETS: [(usize, u8); 3] = [(20, 3), (70, 2), (210, 1)];
 /// alike do not take them from each other month after month.
 const HOLD: f32 = 1.1;
 
-/// The ships of each state, from what the states trade, those that have a city by the sea, and
-/// the ships they had.
-fn fleets(traded: &[f64], by_sea: &[bool], had: &[u8]) -> Vec<u8> {
+/// The ships of each state, from what the states trade, where the city of each lies, and the ships
+/// they had. A port up a river has one ship at most, and takes no place from those by the sea.
+fn fleets(traded: &[f64], by_sea: &[bool], up_river: &[bool], had: &[u8]) -> Vec<u8> {
     let mut rank: Vec<usize> = (0..traded.len().min(by_sea.len()))
         .filter(|&s| by_sea[s] && traded[s] > 0.0)
         .collect();
@@ -96,6 +101,14 @@ fn fleets(traded: &[f64], by_sea: &[bool], had: &[u8]) -> Vec<u8> {
             place < last || had >= ships && (place as f32) < last as f32 * HOLD
         });
         out[s] = fleet.map_or(0, |&(_, ships)| ships);
+    }
+    let last = FLEETS[FLEETS.len() - 1].0;
+    for s in (0..traded.len().min(up_river.len())).filter(|&s| up_river[s] && traded[s] > 0.0) {
+        let place = (0..traded.len().min(by_sea.len()))
+            .filter(|&o| by_sea[o] && traded[o] > traded[s])
+            .count();
+        let had = had.get(s).copied().unwrap_or(0) > 0;
+        out[s] = u8::from(place < last || had && (place as f32) < last as f32 * HOLD);
     }
     out
 }
@@ -283,6 +296,7 @@ impl Cities {
                     open: false,
                     share: def.share,
                     sea: def.sea,
+                    river: def.river,
                     landmarks: Vec::new(),
                 })
             })
@@ -377,6 +391,7 @@ impl Cities {
             open,
             share: 0.0,
             sea: false,
+            river: false,
             landmarks: vec![landmark],
         });
     }
@@ -479,12 +494,14 @@ impl Cities {
         }
         self.trade_seen = Some(Arc::clone(traded));
         let mut by_sea = vec![false; world.states.len()];
-        for c in self.list.iter().filter(|c| c.sea && !c.guest) {
+        let mut up_river = by_sea.clone();
+        for c in self.list.iter().filter(|c| !c.guest) {
             if let Some(s) = c.state {
-                by_sea[s] = true;
+                by_sea[s] |= c.sea;
+                up_river[s] |= c.river && !c.sea;
             }
         }
-        self.fleets = fleets(&traded.of_states(), &by_sea, &self.fleets);
+        self.fleets = fleets(&traded.of_states(), &by_sea, &up_river, &self.fleets);
     }
 
     fn plan(&self, c: &City, world: &World, year: i32) -> Option<Plan> {
@@ -499,6 +516,11 @@ impl Cities {
         };
         // In steps, so that a month's few births do not build the city anew.
         let steps = |r: f32| ((r.ln() * 16.0).round() / 16.0).exp();
+        let ships = if c.guest {
+            0
+        } else {
+            self.fleets.get(c.state?).copied().unwrap_or(0)
+        };
         Some(Plan {
             state: c.key.clone(),
             seed: c.seed.clone(),
@@ -517,11 +539,8 @@ impl Cities {
                 (f.industry * 10.0).round() as f32 / 10.0
             },
             port: town.is_none() && f.plants.iter().any(|p| p.key == "port"),
-            ships: if c.sea && !c.guest {
-                self.fleets.get(c.state?).copied().unwrap_or(0)
-            } else {
-                0
-            },
+            ships: if c.sea { ships } else { 0 },
+            berth: c.river && !c.sea && ships > 0,
             landmarks: c.landmarks.clone(),
             open: c.open,
             era: match year {
@@ -1089,22 +1108,33 @@ mod tests {
         let mut traded: Vec<f64> = (0..states).map(|s| (states - s) as f64).collect();
         let mut by_sea = vec![true; states];
         by_sea[0] = false;
+        let none = vec![false; states];
         traded[states - 1] = 0.0;
-        let first = fleets(&traded, &by_sea, &[]);
+        let first = fleets(&traded, &by_sea, &none, &[]);
         assert_eq!((first[0], first[1], first[states - 1]), (0, 3, 0));
         assert!(first[1..].is_sorted_by(|a, b| a >= b));
         for (upto, ships) in FLEETS {
             assert_eq!((first[upto], first[upto + 1]), (ships, ships - 1));
             // The two on either side of the cut change places: neither loses, one gains.
             traded.swap(upto, upto + 1);
-            let then = fleets(&traded, &by_sea, &first);
+            let then = fleets(&traded, &by_sea, &none, &first);
             assert_eq!((then[upto], then[upto + 1]), (ships, ships));
             traded.swap(upto, upto + 1);
         }
         // One that falls far behind does lose them.
         traded[1] = 0.5;
-        assert_eq!(fleets(&traded, &by_sea, &first)[1], 0);
-        assert_eq!(fleets(&[], &by_sea, &first), vec![0; states]);
+        assert_eq!(fleets(&traded, &by_sea, &none, &first)[1], 0);
+        assert_eq!(fleets(&[], &by_sea, &none, &first), vec![0; states]);
+
+        // The first state has its port up a river: one ship, and those by the sea keep theirs.
+        let mut up_river = none.clone();
+        up_river[0] = true;
+        let with = fleets(&traded, &by_sea, &up_river, &[]);
+        assert_eq!(with[0], 1);
+        assert_eq!(with[1..], fleets(&traded, &by_sea, &none, &[])[1..]);
+        // Behind all of those that have one, it has none.
+        traded[0] = 0.1;
+        assert_eq!(fleets(&traded, &by_sea, &up_river, &[])[0], 0);
     }
 
     /// The map of the repo with its cities and landmarks, and the figures of January 1925.
@@ -1187,13 +1217,27 @@ mod tests {
             rivers: &cities.rivers,
         };
         let traded = world.live_traded.of_states();
-        let (mut ranked, mut full) = (Vec::new(), 0);
+        let (mut ranked, mut up_river, mut full) = (Vec::new(), Vec::new(), 0);
         for c in &cities.list {
             let Some(mut plan) = cities.plan(c, &world, 1925) else {
                 continue;
             };
             if !c.sea {
                 assert_eq!(plan.ships, 0, "{}", c.key);
+                assert!(!plan.berth || c.river, "{}", c.key);
+                if c.river {
+                    let mut drawn = |berth| {
+                        plan.berth = berth;
+                        city::build(&plan, &site, &cities.models).solid.len()
+                    };
+                    let ship = drawn(true) - drawn(false);
+                    println!("{} up a river, vertices {ship}", c.name.en);
+                    up_river.push((
+                        c.key.as_str(),
+                        cities.fleets[c.state.expect("a state")],
+                        ship,
+                    ));
+                }
                 continue;
             }
             let has = plan.ships;
@@ -1235,8 +1279,13 @@ mod tests {
         for key in ["USA-NY", "JPN-TOKYO", "JPN-HANSHIN", "TUR-ISTANBUL"] {
             assert!(of(key) > 0, "{key} has no ship");
         }
-        // London is up its river.
-        assert_eq!(of("GBR-LONDON"), 0);
+        assert_eq!(up_river.len(), 9);
+        for (key, ships, drawn) in up_river {
+            assert!(
+                ships == 1 && drawn > 0,
+                "{key}: {ships} ships, {drawn} drawn"
+            );
+        }
     }
 
     /// In New York, Paris and Moscow the landmarks are nearer in life than they are wide here.

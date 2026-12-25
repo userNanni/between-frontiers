@@ -158,6 +158,21 @@ fn afloat(site: &dyn Site, at: [f32; 2], turn: f32, length: f32) -> bool {
     })
 }
 
+/// The freighter that comes up a river, in texels: smaller than those at sea, for the river to hold
+/// it.
+pub const UP_RIVER: f32 = 0.5;
+
+/// Draws a freighter so long at `at`, its bow towards `turn`.
+pub fn freighter(at: [f32; 2], turn: f32, length: f32, out: &mut Builder) {
+    let mut hull = Hull {
+        b: out,
+        at,
+        turn,
+        length,
+    };
+    draw(&mut hull, Kind::Freighter);
+}
+
 /// Moors the ships of `plan` around its centre, in texels: the nearest clear water first, and the
 /// same places whatever their number, so that one more ship moves none of the others.
 /// `clear` is what stands in the city, and how much room it takes.
