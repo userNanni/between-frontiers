@@ -843,6 +843,9 @@ fn levels(ui: &mut Ui, cx: &mut TabContext<'_>, f: &ForcesView) {
             }
         });
     bf_ui_kit::small(ui, &i18n.tr("levels-note"));
+    if l.capped {
+        bf_ui_kit::small(ui, &i18n.tr("levels-capped"));
+    }
     if l.steps.iter().all(|s| s.men == 0) {
         bf_ui_kit::small(ui, &i18n.tr("levels-no-reserve"));
     }

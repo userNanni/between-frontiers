@@ -126,13 +126,16 @@ pub struct LevelsView {
     pub colonial: bool,
     /// The level from which the ministry of peace stops.
     pub suspends_from: u8,
+    /// The ceiling of the call-up (`essential_men`) cuts what the top level asks for.
+    pub capped: bool,
     /// From 0, the army in service, up.
     pub steps: Vec<LevelStep>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelStep {
-    /// Reservists the level keeps under arms, of today's reserve.
+    /// The most reservists the level keeps under arms: its share of today's reserve, within the
+    /// ceiling of the call-up.
     pub men: i64,
     /// An estimate of the screen, not a number of the simulation: their pay, consumption and wear
     /// for a year as equipped infantry, real dollars, without the ammunition of combat; `None`
@@ -155,14 +158,16 @@ fn levels_view(
     peace: &PeaceRules,
     ci: usize,
     per_man: Option<f64>,
+    room: Option<&CallUpRoom>,
 ) -> Option<LevelsView> {
     let rule = peace.mobilization.as_ref()?;
     let c = world.war.countries.get(ci)?;
     let me = ci as u16;
     let called = bf_sim::war::levels::called_men(military, c);
+    let most = room.map_or(u64::MAX, |r| called.saturating_add(r.left()));
     let steps = (0..=rule.top())
         .map(|l| {
-            let men = rule.target(l, called, c.reserve) as i64;
+            let men = rule.target(l, called, c.reserve).min(most) as i64;
             LevelStep {
                 men,
                 cost_year: per_man.map(|x| x * men as f64),
@@ -188,6 +193,7 @@ fn levels_view(
         at_war,
         colonial: at_war && wars.all(|w| metropole(w.id)),
         suspends_from: rule.suspends_from,
+        capped: rule.target(rule.top(), called, c.reserve) > most,
         steps,
     })
 }
@@ -1058,9 +1064,10 @@ pub fn read(
     });
     let pay = conscript_reading(world, military, peace, politics, ci, date);
     let per_man = reservist_year(orders.as_ref(), pay.as_ref());
+    let room = bf_sim::war::call_up_reading(world, military, peace, ci);
     Some(ForcesView {
         month: (date.year, date.month),
-        levels: levels_view(world, military, peace, ci, per_man),
+        levels: levels_view(world, military, peace, ci, per_man, room.as_ref()),
         composition,
         orders,
         stock: stock(c),
@@ -1102,7 +1109,7 @@ pub fn read(
             .map(|(k, r)| ((k != u64::MAX).then_some(k), r)),
         depot_cap: depot_rows(world, military, peace, ci, &m.price),
         pay,
-        room: bf_sim::war::call_up_reading(world, military, peace, ci),
+        room,
         ammunition: bf_sim::war::ammunition_reading(world, military, peace, ci)
             .map(|r| AmmunitionLine::of(&r)),
         week: week_read(world, peace, ci, date),

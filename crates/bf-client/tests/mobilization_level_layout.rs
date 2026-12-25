@@ -21,8 +21,9 @@ struct Texts {
     /// The tab's heading, a level to pick and its confirmation.
     title: &'static str,
     level: &'static str,
-    /// The cost says it is an estimate and what it leaves out.
-    estimate: [&'static str; 2],
+    /// The cost says it is an estimate and what it leaves out, and the men stop at the ceiling
+    /// of the call-up, which the reserve of the scenario passes.
+    estimate: [&'static str; 3],
     confirm: &'static str,
     suspends: &'static str,
     /// The journal's entry, its button (switch off) and where it leads (switch on).
@@ -38,7 +39,11 @@ const TEXTS: [Texts; 2] = [
         locale: "pt-BR",
         title: "Nível de mobilização",
         level: "3. Geral",
-        estimate: ["(estimativa)", "deixa de fora a munição de combate"],
+        estimate: [
+            "(estimativa)",
+            "deixa de fora a munição de combate",
+            "O teto da convocação corta a conta",
+        ],
         confirm: "Passar ao nível 3. Geral",
         suspends: "o exército de paz para",
         entry: "Mobilização em curso",
@@ -50,7 +55,11 @@ const TEXTS: [Texts; 2] = [
         locale: "en",
         title: "Level of mobilization",
         level: "3. General",
-        estimate: ["(estimate)", "leaves out combat ammunition"],
+        estimate: [
+            "(estimate)",
+            "leaves out combat ammunition",
+            "The ceiling of the call-up cuts the count",
+        ],
         confirm: "Move to level 3. General",
         suspends: "the peace army stops",
         entry: "Mobilization under way",
@@ -154,6 +163,10 @@ fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
                 }
             }
             if levels {
+                // The whole reserve put in, more than the ceiling leaves.
+                if has(&h, "24.000.000") || has(&h, "24,000,000") {
+                    failures.push(format!("{case}: a level promises the whole reserve"));
+                }
                 for text in t.estimate {
                     if !has(&h, text) {
                         failures.push(format!("{case}: the cost does not say {text:?}"));
