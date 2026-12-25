@@ -330,3 +330,102 @@ fn the_months_and_the_conditions() {
     world.history_entries.entries[at].failing_since = Some((1934, 6, 8));
     assert_eq!(read(&world).entries[0].closes(), (1937, 6));
 }
+
+/// What came to stand against the player is told once and for a year: the agenda that comes to
+/// hold, the pressure that begins and the one that grew by a tenth; what already stood when the
+/// campaign opened is no news, but for the pressure of an entry opened in the last year.
+#[test]
+fn the_news_against_the_player() {
+    use bf_client::history_view::{AlertKind, HistoryView, SourceLine, WarPush};
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let g = data.agendas.as_deref().expect("agendas");
+    let world = data.new_world();
+    let f = file();
+    let date = Date::new(1930, 1, 1);
+    let base = bf_client::history_view::read_with(&f, &world, None, None, Some(g), "POL", date)
+        .expect("view");
+    // Germany's agenda alone, on or off, and a pressure of `share`.
+    let at = |month: (i32, u8), on: bool, share: f64| -> HistoryView {
+        let mut v = base.clone();
+        v.month = month;
+        v.agendas.retain(|a| a.tag == "GER");
+        v.agendas[0].active = on;
+        v.war_push = vec![WarPush {
+            by: "SOV".into(),
+            against: "POL".into(),
+            share,
+        }];
+        v
+    };
+    let kinds = |v: &HistoryView| -> Vec<(String, &'static str, (i32, u8))> {
+        v.alerts
+            .iter()
+            .map(|a| {
+                let what = match a.what {
+                    AlertKind::Agenda(_) => "agenda",
+                    AlertKind::Push => "push",
+                    AlertKind::PushGrew => "grew",
+                };
+                (a.by.clone(), what, a.since)
+            })
+            .collect()
+    };
+    let agenda = ("GER".to_owned(), "agenda", (1930, 2));
+
+    // The campaign opens: both stand already.
+    let mut open = at((1930, 1), true, 0.2);
+    open.follow(None);
+    assert!(kinds(&open).is_empty(), "{:?}", open.alerts);
+    // The pressure's entry opened last year: the save keeps the day.
+    let mut open = at((1930, 1), true, 0.2);
+    open.sources = vec![SourceLine {
+        entry: "e".into(),
+        tag: "SOV".into(),
+        proximity: 1.0,
+        window: 1.0,
+        add: 0.2,
+        movements: Vec::new(),
+        wars: vec![("m".into(), "POL".into())],
+        opened: Some((1929, 6, 8)),
+    }];
+    open.follow(None);
+    assert_eq!(kinds(&open), vec![("SOV".into(), "push", (1929, 6))]);
+
+    // The agenda comes to hold and the pressure begins.
+    let mut m1 = at((1930, 1), false, 0.0);
+    m1.follow(None);
+    let mut m2 = at((1930, 2), true, 0.05);
+    m2.follow(Some(&m1));
+    let push = ("SOV".to_owned(), "push", (1930, 2));
+    assert_eq!(kinds(&m2), vec![agenda.clone(), push.clone()]);
+    // Less than a tenth more: the same news, with the value of the month.
+    let mut m3 = at((1930, 3), true, 0.14);
+    m3.follow(Some(&m2));
+    assert_eq!(kinds(&m3), vec![agenda.clone(), push]);
+    assert_eq!(m3.alerts[1].share, 0.14);
+    // A tenth over what was told, however slowly.
+    let mut m4 = at((1930, 4), true, 0.15);
+    m4.follow(Some(&m3));
+    let grew = ("SOV".to_owned(), "grew", (1930, 4));
+    assert_eq!(kinds(&m4), vec![agenda, grew.clone()]);
+    // A year later the agenda's news is over; it still holds and is not told again.
+    let mut later = at((1931, 2), true, 0.15);
+    later.follow(Some(&m4));
+    assert_eq!(kinds(&later), vec![grew]);
+    // It stops holding and comes back: news again. The pressure gone leaves none.
+    let mut off = at((1931, 3), false, 0.0);
+    off.follow(Some(&later));
+    assert!(kinds(&off).is_empty());
+    let mut back = at((1931, 4), true, 0.0);
+    back.follow(Some(&off));
+    assert_eq!(kinds(&back), vec![("GER".into(), "agenda", (1931, 4))]);
+    // One that holds back is no threat, and another player starts afresh.
+    let mut held = at((1931, 4), true, 0.0);
+    held.agendas[0].weight = -300;
+    held.follow(Some(&off));
+    assert!(kinds(&held).is_empty());
+    let mut other = at((1931, 4), true, 0.0);
+    off.tag = "CZE".into();
+    other.follow(Some(&off));
+    assert!(kinds(&other).is_empty());
+}

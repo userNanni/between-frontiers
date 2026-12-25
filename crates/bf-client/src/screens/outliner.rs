@@ -56,6 +56,8 @@ pub struct Response {
     pub ask_mobilize: bool,
     /// Opens the war window.
     pub open_war: bool,
+    /// Opens the journal on the historical track.
+    pub open_history: bool,
 }
 
 pub struct Sources<'a> {
@@ -139,6 +141,7 @@ pub fn show(ui: &mut Ui, rect: Rect, src: Sources<'_>, fold: &mut Fold) -> Respo
             let content_top = ui.min_rect().top();
             crises(ui, &src, &mut out);
             rival_mobilized(ui, &src, &mut out);
+            against_us(ui, &src, &mut out);
             if src.proposals {
                 proposals(ui, &src, &mut out);
             }
@@ -805,6 +808,51 @@ fn rival_mobilized(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
             if resp.clicked() || typed {
                 out.ask_mobilize = true;
             }
+        }
+    }
+}
+
+/// H5 and H6: a warning above the sections for every agenda that came to hold and every popular
+/// pressure for war that began or grew against the player's country in the last twelve months,
+/// which opens the historical track.
+fn against_us(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
+    use crate::history_view::AlertKind;
+    let Some(h) = src.snap.history.as_deref() else {
+        return;
+    };
+    let i18n = src.i18n;
+    for a in &h.alerts {
+        let weight = Arg::String(super::history::signed(i18n, a.share));
+        let country = Arg::String(crate::text::country_name(i18n, &a.by));
+        let (title, line, letter) = match &a.what {
+            AlertKind::Agenda(name) => (
+                "outliner-agenda-against",
+                i18n.tr_args(
+                    "outliner-agenda-against-line",
+                    &[
+                        ("name", Arg::String(super::history::text_of(i18n, name))),
+                        ("weight", weight),
+                    ],
+                ),
+                "A",
+            ),
+            AlertKind::Push => (
+                "outliner-push-against",
+                i18n.tr_args("outliner-push-against-line", &[("weight", weight)]),
+                "P",
+            ),
+            AlertKind::PushGrew => (
+                "outliner-push-against",
+                i18n.tr_args("outliner-push-against-grew", &[("weight", weight)]),
+                "P",
+            ),
+        };
+        let title = i18n.tr_args(title, &[("country", country)]);
+        let resp = notice(ui, &title, &line, tone_color(crate::journal::Tone::Warning));
+        let id = format!("outliner.against.{letter}.{}", a.by);
+        let typed = keys::item(ui, 'Z', id, letter, resp.rect);
+        if resp.clicked() || typed {
+            out.open_history = true;
         }
     }
 }

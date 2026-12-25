@@ -230,3 +230,10 @@ journal-aging-cost = Replacing them in the newest generation, at today's prices
 
 outliner-partner-left = Pact broken: { $treaty }
 outliner-partner-left-line = { ART($country, caps: 1) } left without notice. Click to see.
+
+# What came to stand against the player's country (H5, H6). $weight: "+20%".
+outliner-agenda-against = Agenda against us: { $country }
+outliner-agenda-against-line = { $name }, { $weight }. Click to see.
+outliner-push-against = Pressure for war: { $country }
+outliner-push-against-line = Its people demand war on us: { $weight }.
+outliner-push-against-grew = It grew against us: now { $weight }.
