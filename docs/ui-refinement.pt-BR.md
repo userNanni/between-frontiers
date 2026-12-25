@@ -559,6 +559,7 @@ rolagem fica onde estava.
     mobilização e enquanto houver convocados. No teto, a tela diz por que a chamada parou;
   - `depot_ammunition`: na guerra, quanto o mercado entrega, por quantas semanas o depósito cobre o
     que falta e o aviso de racionamento. A dica da rota, na janela Guerra, passa a contar o depósito.
+    O aviso da janela Guerra tem um botão que abre a aba Forças.
 - Os números vêm de `conscript_reading`, `call_up_reading` e `ammunition_reading`, com as mesmas
   contas da regra. Na mobilização e na guerra a aba é lida toda semana; em paz, uma vez por mês.
 - **Duas contas de semanas.** A linha de munição do depósito contra o teto (D2) conta só as
@@ -566,9 +567,6 @@ rolagem fica onde estava.
   diferem.
 - **Falta:**
   - quanto o auxílio às famílias custa por semana ao Tesouro;
-  - um botão no aviso de racionamento da janela Guerra que abra a aba Forças. O aviso já aparece
-    lá, com as teclas do caminho; o botão pede um campo na `Response` da janela e a troca de janela
-    em `screens/game.rs`;
   - o mesmo aviso no diário.
 
 ### Exército em paz e teto do orçamento: linhas no lugar de parágrafos (print 262)

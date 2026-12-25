@@ -425,6 +425,10 @@ fn war(
             _ => i18n.tr("war-ammo-place"),
         };
         bf_ui_kit::small(ui, &place);
+        out.open_forces |= Button::ghost(&i18n.tr("journal-open-forces"))
+            .size(ButtonSize::Small)
+            .show(ui)
+            .clicked();
     }
     // The war's support decides the peace (G4): the first block, each side's.
     bf_ui_kit::gap(ui, space::XS);
