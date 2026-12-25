@@ -410,6 +410,7 @@ fn controls(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
         .map(|r| (fx(*r) * fx(b.adjust)).min(fx(MAX_TAX)))
         .collect();
 
+    super::treasury_folder::show(ui, cx);
     // Taxes.
     bf_ui_kit::heading(ui, &i18n.tr("gov-taxes"));
     let (auto, rates): (bool, [u16; TAX_CLASSES]) = match cx.drafts.tax {

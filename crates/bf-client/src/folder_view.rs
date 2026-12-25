@@ -65,6 +65,21 @@ pub struct DefenceMove {
     pub when: (i32, u8),
 }
 
+/// What the treasury folder moved, per mille: of GDP a year, or of the purchases of the rule.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TreasuryChange {
+    Cap { from: i32, to: i32 },
+    Purchases { from: i32, to: i32 },
+}
+
+/// A move of the treasury folder.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TreasuryMove {
+    pub change: TreasuryChange,
+    pub motive: Motive,
+    pub when: (i32, u8),
+}
+
 /// Which levers the folders move by themselves, by the campaign's rules.
 #[derive(Clone, Copy, Default)]
 pub struct Moves<'a> {
@@ -72,6 +87,8 @@ pub struct Moves<'a> {
     pub points: bool,
     /// The military share of the purchases (`ai_budget`).
     pub military: bool,
+    /// The deficit cap of a war, per mille of GDP a year (`ai_budget`).
+    pub war_cap: Option<u16>,
     /// The orders of January (`war`).
     pub orders: bool,
     pub units: Option<&'a Military>,
@@ -131,6 +148,15 @@ pub struct FolderView {
     pub weights_taken: bool,
     /// What the defence folder did, the newest first.
     pub defence: Vec<DefenceMove>,
+    /// The deficit cap is the player's.
+    pub cap_taken: bool,
+    /// The state's purchases are the player's.
+    pub purchases_taken: bool,
+    /// What the treasury folder opens the deficit cap to at war, per mille of GDP a year; `None`
+    /// when it moves neither the cap nor the purchases by itself.
+    pub war_cap: Option<u16>,
+    /// What the treasury folder did, the newest first.
+    pub treasury: Vec<TreasuryMove>,
 }
 
 pub fn read(world: &GameWorld, ci: usize, rules: Moves<'_>) -> FolderView {
@@ -223,6 +249,27 @@ pub fn read(world: &GameWorld, ci: usize, rules: Moves<'_>) -> FolderView {
                     _ => return None,
                 };
                 Some(DefenceMove {
+                    change,
+                    motive: m.motive,
+                    when: (m.year, m.month),
+                })
+            })
+            .collect(),
+        cap_taken: bf_sim::delegation::taken(world, ci, Lever::DeficitCap),
+        purchases_taken: bf_sim::delegation::taken(world, ci, Lever::Purchases),
+        war_cap: rules.war_cap,
+        treasury: d
+            .log
+            .iter()
+            .rev()
+            .filter_map(|m| {
+                let (from, to) = (m.from, m.to);
+                let change = match m.lever {
+                    Lever::DeficitCap => TreasuryChange::Cap { from, to },
+                    Lever::Purchases => TreasuryChange::Purchases { from, to },
+                    _ => return None,
+                };
+                Some(TreasuryMove {
                     change,
                     motive: m.motive,
                     when: (m.year, m.month),

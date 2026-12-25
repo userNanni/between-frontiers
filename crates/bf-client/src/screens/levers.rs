@@ -2,9 +2,12 @@
 //! dívida"): the state payroll (D1), public pay (D2), the treasury's reserve and surplus (D4)
 //! and the deficit cap (D5). Each one shows what the historical rule gives now and, fixed by the
 //! government, a value between the simulation's floor and ceiling. Read from
-//! `bf_sim::econ::levers::view` with the government's view, once a month.
+//! `bf_sim::econ::levers::view` with the government's view, once a month. With the folders on
+//! (`folder_delegation`), the choice between the rule and a fixed value is whose the lever is
+//! (`treasury_folder`).
 
 use bf_i18n::{Arg, I18n};
+use bf_sim::delegation::Lever;
 use bf_sim::econ::levers::{LeverLine, Levers, LeversView, PurchasesView, SurplusUse};
 use bf_sim::game::GameCommand;
 use bf_ui_kit::tokens::space;
@@ -12,6 +15,8 @@ use egui::Ui;
 
 use super::gov_ui::{StepTips, control_row, stepper};
 use super::government::TabContext;
+use super::money_folder::{self, Act, Holder};
+use super::treasury_folder::{self, Told};
 use crate::keys::{self, Tip};
 
 fn arg(s: String) -> Arg<'static> {
@@ -87,7 +92,7 @@ pub(super) fn step_row(
 }
 
 /// Per thousand people, as the payroll is counted.
-fn per_mille_people(i18n: &I18n, v: f64) -> String {
+pub(super) fn per_mille_people(i18n: &I18n, v: f64) -> String {
     i18n.tr_args("lever-per-mille-people", &[("n", arg(i18n.decimal(v, 0)))])
 }
 
@@ -132,6 +137,132 @@ fn head(ui: &mut Ui, i18n: &I18n, label_key: &str, fixed: &mut bool, id: &str) -
     changed || typed
 }
 
+/// How a lever opens: with the choice between the rule and a fixed value, or, with the folders on,
+/// with whose it is. Whether it is the player's from now on.
+fn open(
+    ui: &mut Ui,
+    i18n: &I18n,
+    lever: Lever,
+    (label, id): (&str, &str),
+    (rule, note): (String, &str),
+    own: bool,
+    told: Option<Told>,
+) -> bool {
+    let Some(t) = told else {
+        let mut fixed = own;
+        head(ui, i18n, label, &mut fixed, id);
+        let note = fixed.then(|| i18n.tr(note));
+        bf_ui_kit::lever_rule_line(ui, &rule, note.as_deref());
+        return fixed;
+    };
+    let who = if own { Holder::Player } else { Holder::Folder };
+    let texts = (&*i18n.tr(label), &*t.value, &*t.tip);
+    match money_folder::head(ui, i18n, lever, texts, who, &t.why) {
+        Some(Act::Take) => true,
+        Some(Act::GiveBack) => false,
+        None => own,
+    }
+}
+
+/// Fixes `lever` at the value it has, or puts it back at the rule's.
+pub(super) fn put(
+    l: &mut Levers,
+    view: &LeversView,
+    purchases: Option<&PurchasesView>,
+    lever: Lever,
+    fixed: bool,
+) {
+    match lever {
+        Lever::Payroll => {
+            l.payroll = fixed.then(|| [start(&view.servants), start(&view.clergy)]);
+        }
+        Lever::PublicPay => l.public_pay = fixed.then(|| start(&view.public_pay)),
+        Lever::Treasury => {
+            l.reserve_weeks = fixed.then(|| start(&view.reserve_weeks));
+            l.surplus = fixed.then_some(view.surplus);
+        }
+        // The folder may have moved these two: taken, they stay where it left them.
+        Lever::DeficitCap => {
+            let now = l.deficit_cap.unwrap_or_else(|| start(&view.deficit_cap));
+            l.deficit_cap = fixed.then_some(now);
+        }
+        Lever::Purchases => {
+            if let Some(p) = purchases {
+                let now = l.purchases.unwrap_or_else(|| start(&p.goods));
+                l.purchases = fixed.then_some(now);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The commands that take the country `tag` from `before` to `l`.
+fn commands(tag: &str, before: &Levers, l: &Levers) -> Vec<GameCommand> {
+    let mut out = Vec::new();
+    let tag = || tag.to_owned();
+    if l.payroll != before.payroll {
+        out.push(GameCommand::SetPayroll {
+            tag: tag(),
+            per_mille: l.payroll,
+        });
+    }
+    if l.public_pay != before.public_pay {
+        out.push(GameCommand::SetPublicPay {
+            tag: tag(),
+            per_mille: l.public_pay,
+        });
+    }
+    if (l.reserve_weeks, l.surplus) != (before.reserve_weeks, before.surplus) {
+        out.push(GameCommand::SetTreasury {
+            tag: tag(),
+            reserve_weeks: l.reserve_weeks,
+            surplus: l.surplus,
+        });
+    }
+    if l.deficit_cap != before.deficit_cap {
+        out.push(GameCommand::SetDeficitCap {
+            tag: tag(),
+            per_mille_gdp: l.deficit_cap,
+        });
+    }
+    if (l.purchases, l.military) != (before.purchases, before.military) {
+        out.push(GameCommand::SetStatePurchases {
+            tag: tag(),
+            goods: l.purchases,
+            military: l.military,
+        });
+    }
+    out
+}
+
+/// Sends what changed from `before` to `l`, and, with the folders on, which levers changed hands:
+/// the player's or not. The values of the cap and of the purchases do not tell whose they are.
+pub(super) fn send(cx: &mut TabContext<'_>, before: &Levers, l: Levers, hands: &[(Lever, bool)]) {
+    let mut out = commands(cx.tag, before, &l);
+    let kept = |x: &&(Lever, bool)| matches!(x.0, Lever::DeficitCap | Lever::Purchases);
+    for &(lever, own) in hands.iter().filter(kept) {
+        let tag = cx.tag.to_owned();
+        out.push(if own {
+            GameCommand::TakeLever { tag, lever }
+        } else {
+            GameCommand::ReturnLever { tag, lever }
+        });
+    }
+    if out.is_empty() {
+        return;
+    }
+    cx.drafts.touch(cx.snap.tick);
+    cx.drafts.levers = Some(l);
+    for &(lever, own) in hands {
+        match lever {
+            Lever::DeficitCap => cx.drafts.cap_taken = Some(own),
+            Lever::Purchases => cx.drafts.purchases_taken = Some(own),
+            _ => {}
+        }
+    }
+    cx.commands.extend(out);
+}
+
 pub fn show(
     ui: &mut Ui,
     cx: &mut TabContext<'_>,
@@ -146,29 +277,41 @@ pub fn show(
         .levers
         .unwrap_or_else(|| levers_of(view, purchases));
     let before = l;
-    let mut out: Vec<GameCommand> = Vec::new();
-    let tag = cx.tag.to_owned();
+    let mut hands: Vec<(Lever, bool)> = Vec::new();
+    let folder = treasury_folder::folder(cx).map(|(_, f)| f);
+    // Whose a lever is, and what its head says with the folders on.
+    let of = |cx: &TabContext<'_>, l: &Levers, lever: Lever, fixed: bool| {
+        let own = folder.map_or(fixed, |f| treasury_folder::held(cx, f, l, lever));
+        let told = folder.map(|f| treasury_folder::told(i18n, f, (view, purchases), l, lever, own));
+        (own, told)
+    };
 
     bf_ui_kit::heading(ui, &i18n.tr("lever-heading"));
-    bf_ui_kit::small(ui, &i18n.tr("lever-basis"));
+    let basis = if folder.is_some() {
+        "folder-treasury-basis"
+    } else {
+        "lever-basis"
+    };
+    bf_ui_kit::small(ui, &i18n.tr(basis));
 
     // D1, the state payroll: servants and clergy, fixed together.
     bf_ui_kit::gap(ui, space::SM);
-    let mut fixed = l.payroll.is_some();
-    if head(ui, i18n, "lever-payroll", &mut fixed, "gov.lever.payroll") {
-        l.payroll = fixed.then(|| [start(&view.servants), start(&view.clergy)]);
-    }
-    bf_ui_kit::lever_rule_line(
-        ui,
-        &i18n.tr_args(
-            "lever-payroll-rule",
-            &[
-                ("servants", arg(per_mille_people(i18n, view.servants.rule))),
-                ("clergy", arg(per_mille_people(i18n, view.clergy.rule))),
-            ],
-        ),
-        l.payroll.map(|_| i18n.tr("lever-payroll-note")).as_deref(),
+    let lever = Lever::Payroll;
+    let (own, told) = of(cx, &l, lever, l.payroll.is_some());
+    let names = ("lever-payroll", "gov.lever.payroll");
+    let rule = i18n.tr_args(
+        "lever-payroll-rule",
+        &[
+            ("servants", arg(per_mille_people(i18n, view.servants.rule))),
+            ("clergy", arg(per_mille_people(i18n, view.clergy.rule))),
+        ],
     );
+    let texts = (rule, "lever-payroll-note");
+    let fixed = open(ui, i18n, lever, names, texts, own, told);
+    if fixed != own {
+        put(&mut l, view, purchases, lever, fixed);
+        hands.push((lever, fixed));
+    }
     if let Some([s, c]) = l.payroll {
         let mut p = [s, c];
         for (k, (line, now, key, step)) in [
@@ -240,27 +383,21 @@ pub fn show(
             );
         }
     }
-    if l.payroll != before.payroll {
-        out.push(GameCommand::SetPayroll {
-            tag: tag.clone(),
-            per_mille: l.payroll,
-        });
-    }
 
     // D2, public pay.
     bf_ui_kit::gap(ui, space::SM);
-    let mut fixed = l.public_pay.is_some();
-    if head(ui, i18n, "lever-pay", &mut fixed, "gov.lever.pay") {
-        l.public_pay = fixed.then(|| start(&view.public_pay));
-    }
-    bf_ui_kit::lever_rule_line(
-        ui,
-        &i18n.tr_args(
-            "lever-pay-rule",
-            &[("share", arg(pct_of_milli(i18n, view.public_pay.rule)))],
-        ),
-        l.public_pay.map(|_| i18n.tr("lever-pay-note")).as_deref(),
+    let lever = Lever::PublicPay;
+    let (own, told) = of(cx, &l, lever, l.public_pay.is_some());
+    let rule = i18n.tr_args(
+        "lever-pay-rule",
+        &[("share", arg(pct_of_milli(i18n, view.public_pay.rule)))],
     );
+    let names = ("lever-pay", "gov.lever.pay");
+    let fixed = open(ui, i18n, lever, names, (rule, "lever-pay-note"), own, told);
+    if fixed != own {
+        put(&mut l, view, purchases, lever, fixed);
+        hands.push((lever, fixed));
+    }
     if let Some(now) = l.public_pay
         && let Some(v) = step_row(
             ui,
@@ -282,33 +419,23 @@ pub fn show(
     if l.public_pay.is_some() {
         week_effect(ui, i18n, &view.public_pay);
     }
-    if l.public_pay != before.public_pay {
-        out.push(GameCommand::SetPublicPay {
-            tag: tag.clone(),
-            per_mille: l.public_pay,
-        });
-    }
 
     // D4, the treasury: the reserve and what the surplus is for, fixed together.
     bf_ui_kit::gap(ui, space::SM);
-    let mut fixed = l.reserve_weeks.is_some() || l.surplus.is_some();
-    if head(ui, i18n, "lever-treasury", &mut fixed, "gov.lever.treasury") {
-        if fixed {
-            l.reserve_weeks = Some(start(&view.reserve_weeks));
-            l.surplus = Some(view.surplus);
-        } else {
-            l.reserve_weeks = None;
-            l.surplus = None;
-        }
-    }
-    bf_ui_kit::lever_rule_line(
-        ui,
-        &i18n.tr_args(
-            "lever-treasury-rule",
-            &[("weeks", arg(i18n.decimal(view.reserve_weeks.rule, 0)))],
-        ),
-        fixed.then(|| i18n.tr("lever-treasury-note")).as_deref(),
+    let lever = Lever::Treasury;
+    let set = l.reserve_weeks.is_some() || l.surplus.is_some();
+    let (own, told) = of(cx, &l, lever, set);
+    let names = ("lever-treasury", "gov.lever.treasury");
+    let rule = i18n.tr_args(
+        "lever-treasury-rule",
+        &[("weeks", arg(i18n.decimal(view.reserve_weeks.rule, 0)))],
     );
+    let texts = (rule, "lever-treasury-note");
+    let fixed = open(ui, i18n, lever, names, texts, own, told);
+    if fixed != own {
+        put(&mut l, view, purchases, lever, fixed);
+        hands.push((lever, fixed));
+    }
     if fixed {
         let now = l
             .reserve_weeks
@@ -347,31 +474,24 @@ pub fn show(
         l.surplus = Some(use_);
         l.reserve_weeks = Some(l.reserve_weeks.unwrap_or(now));
     }
-    if (l.reserve_weeks, l.surplus) != (before.reserve_weeks, before.surplus) {
-        out.push(GameCommand::SetTreasury {
-            tag: tag.clone(),
-            reserve_weeks: l.reserve_weeks,
-            surplus: l.surplus,
-        });
-    }
 
     // D5, the deficit cap.
     bf_ui_kit::gap(ui, space::SM);
-    let mut fixed = l.deficit_cap.is_some();
-    if head(ui, i18n, "lever-deficit", &mut fixed, "gov.lever.deficit") {
-        l.deficit_cap = fixed.then(|| start(&view.deficit_cap));
-    }
-    bf_ui_kit::lever_rule_line(
-        ui,
-        &i18n.tr_args(
-            "lever-deficit-rule",
-            &[("share", arg(pct_of_milli(i18n, view.deficit_cap.rule)))],
-        ),
-        l.deficit_cap
-            .map(|_| i18n.tr("lever-deficit-note"))
-            .as_deref(),
+    let lever = Lever::DeficitCap;
+    let (own, told) = of(cx, &l, lever, l.deficit_cap.is_some());
+    let names = ("lever-deficit", "gov.lever.deficit");
+    let rule = i18n.tr_args(
+        "lever-deficit-rule",
+        &[("share", arg(pct_of_milli(i18n, view.deficit_cap.rule)))],
     );
-    if let Some(now) = l.deficit_cap
+    let texts = (rule, "lever-deficit-note");
+    let fixed = open(ui, i18n, lever, names, texts, own, told);
+    if fixed != own {
+        put(&mut l, view, purchases, lever, fixed);
+        hands.push((lever, fixed));
+    }
+    // A cap the folder opened is not the player's to step.
+    if let Some(now) = l.deficit_cap.filter(|_| fixed)
         && let Some(v) = step_row(
             ui,
             i18n,
@@ -389,40 +509,27 @@ pub fn show(
     {
         l.deficit_cap = Some(v);
     }
-    if l.deficit_cap.is_some() {
+    if fixed {
         week_effect(ui, i18n, &view.deficit_cap);
-    }
-    if l.deficit_cap != before.deficit_cap {
-        out.push(GameCommand::SetDeficitCap {
-            tag: tag.clone(),
-            per_mille_gdp: l.deficit_cap,
-        });
     }
 
     // D3, the state's purchases and their military share.
     if let Some(p) = purchases {
         bf_ui_kit::gap(ui, space::SM);
-        let mut fixed = l.purchases.is_some();
-        if head(
-            ui,
-            i18n,
-            "lever-purchases",
-            &mut fixed,
-            "gov.lever.purchases",
-        ) {
-            l.purchases = fixed.then(|| start(&p.goods));
-        }
-        bf_ui_kit::lever_rule_line(
-            ui,
-            &i18n.tr_args(
-                "lever-purchases-rule",
-                &[("budget", arg(crate::text::money(i18n, p.budget)))],
-            ),
-            l.purchases
-                .map(|_| i18n.tr("lever-purchases-note"))
-                .as_deref(),
+        let lever = Lever::Purchases;
+        let (own, told) = of(cx, &l, lever, l.purchases.is_some());
+        let names = ("lever-purchases", "gov.lever.purchases");
+        let rule = i18n.tr_args(
+            "lever-purchases-rule",
+            &[("budget", arg(crate::text::money(i18n, p.budget)))],
         );
-        if let Some(now) = l.purchases
+        let texts = (rule, "lever-purchases-note");
+        let fixed = open(ui, i18n, lever, names, texts, own, told);
+        if fixed != own {
+            put(&mut l, view, purchases, lever, fixed);
+            hands.push((lever, fixed));
+        }
+        if let Some(now) = l.purchases.filter(|_| fixed)
             && let Some(v) = step_row(
                 ui,
                 i18n,
@@ -440,13 +547,13 @@ pub fn show(
         {
             l.purchases = Some(v);
         }
-        if l.purchases.is_some() {
+        if fixed {
             week_effect(ui, i18n, &p.goods);
         }
 
         // With the folders on, the share is a lever of the defence folder, on the forces' tab.
-        let folder = cx.view.is_some_and(|v| v.folders) && cx.snap.forces.is_some();
-        if folder {
+        let elsewhere = cx.view.is_some_and(|v| v.folders) && cx.snap.forces.is_some();
+        if elsewhere {
             bf_ui_kit::gap(ui, space::SM);
             let line = i18n.tr_args(
                 "folder-military-elsewhere",
@@ -465,20 +572,13 @@ pub fn show(
         } else {
             military(ui, i18n, p, &mut l);
         }
-        if (l.purchases, l.military) != (before.purchases, before.military) {
-            out.push(GameCommand::SetStatePurchases {
-                tag,
-                goods: l.purchases,
-                military: l.military,
-            });
-        }
     }
 
-    if !out.is_empty() {
-        cx.drafts.touch(cx.snap.tick);
-        cx.drafts.levers = Some(l);
-        cx.commands.extend(out);
+    // Without the folders nobody holds a lever: only the values are sent.
+    if folder.is_none() {
+        hands.clear();
     }
+    send(cx, &before, l, &hands);
 }
 
 /// The military share of the purchases, with the choice between the rule and a fixed value.

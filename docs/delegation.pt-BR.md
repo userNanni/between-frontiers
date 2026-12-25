@@ -1,7 +1,7 @@
 # Quem decide cada alavanca: governo, pasta ou lei
 
-Estado: as pastas da Moeda, do Comércio, da Defesa, da Pesquisa e das Obras estão no código
-(`delegation.rs`), com a chave `folder_delegation` desligada; a da Fazenda é desenho. Segue as decisões AV1 a AV5, DL1, DL2 e DT1 do dono, que valem
+Estado: as seis pastas estão no código (`delegation.rs`), com a chave `folder_delegation` desligada.
+O imposto de renda ainda não entrou na da Fazenda: segue o calendário até a regra por causa da DT1. Segue as decisões AV1 a AV5, DL1, DL2 e DT1 do dono, que valem
 desde 2026-12-23, 22h20, todas na opção recomendada. O dono pôs uma condição: depois de jogar, tudo
 isto será revisto pelo prazer de jogar (ver "Revisão de diversão"). As referências de código foram
 lidas no `main` `12090a32`, e as da pasta Moeda conferidas no `0e70646e`; nada foi medido ainda.
@@ -42,7 +42,7 @@ IA" é o que ela faz além disso e o país do jogador não recebe.
 
 | Pasta | Alavanca (comando) | O que a pasta delegada usa |
 |---|---|---|
-| Fazenda | Imposto de renda (`SetTaxRates`) | conta de hoje, sem data (ver "Dependências"), e a sobretaxa do rearmamento (`war/rearm.rs`, `january`) |
+| Fazenda | Imposto de renda (`SetTaxRates`) | **pendente:** conta de hoje, sem data (ver "Dependências"); a sobretaxa do rearmamento (`war/rearm.rs`, `january`) entra junto com ele (RF1) |
 | | Servidores e clero, salário público (`SetPayroll`, `SetPublicPay`) | conta de hoje |
 | | Reserva e excedente (`SetTreasury`) | conta de hoje |
 | | Teto de déficit, compras do Estado (`SetDeficitCap`, `SetStatePurchases.goods`) | conta da IA, `ai_budget` |
@@ -83,6 +83,8 @@ Agendas, com o motivo, e o jogador assina ou recusa. As alavancas reversíveis e
 - **Pesos e ordem das obras.** A pasta usa os pesos da regra e a ordem de chegada. Mudar um peso, ou
   marcar "só a minha lista", assume os pesos; mover uma obra assume a ordem. Pedir uma obra não
   assume nada.
+- **Save anterior ao 108 com as pastas abertas.** O teto de déficit e as compras do Estado que já
+  estavam fixados são do jogador, porque até ali nenhuma pasta os movia.
 - **Save anterior ao 106 com as pastas abertas.** O foco e os pesos que já estavam mudados são do
   jogador.
 
@@ -101,7 +103,7 @@ moeda própria ou fora em dólar. Por isso continua com o governo mesmo com o ba
 ## Estado e save
 
 Um campo no fim do `GameWorld` (save 101; as variantes da Defesa, saves 104 e 105; as da
-Pesquisa e das Obras, save 106), `delegation::Delegation`:
+Pesquisa e das Obras, save 106; as da Fazenda, save 108), `delegation::Delegation`:
 
 ```rust
 pub struct Delegation {
@@ -182,8 +184,8 @@ mesmo que o teste de hoje.
 
 | Onde | Hoje | Passa a |
 |---|---|---|
-| `war/budget.rs`, `plans` e `plans_at_war` | pula o jogador | feito: planejar para ele só a parte militar; compras e teto de déficit entram como dados até a fatia 4 |
-| `war/budget.rs`, janeiro da sobretaxa | pula o jogador | valer se o imposto está delegado |
+| `war/budget.rs`, `plans` e `plans_at_war` | pula o jogador | feito: um plano só, que move a parte militar (Defesa), o teto de déficit e as compras (Fazenda); a alavanca assumida entra como dado |
+| `war/budget.rs`, janeiro da sobretaxa, e `rearm::pay`, o fundo de rearmamento em paz | pula o jogador | continua a pular; passa a valer quando o imposto de renda entrar na pasta (RF1) |
 | `war/mobilise.rs`, `steps` | pula o jogador | feito: meses por `ai_moves`, e a lei vira proposta em janeiro; o foco segue do jogador até a pasta da Pesquisa |
 | `war/system.rs`, encomendas de janeiro | jogador só com `SetThreatOrders` | feito: `ai_moves` |
 | `war/nuclear_ai.rs`, `steps` | pula o jogador | feito: o programa vira proposta em janeiro; teste e fim do programa seguem do jogador |
@@ -239,7 +241,7 @@ mantém a tela de hoje.
 | 1. **Moeda** | A aba abre com a faixa da pasta. Cada alavanca mostra quem decide, o valor, o motivo e "Assumir" ou "Devolver à pasta". Com o banco central autônomo, os juros saem da mão do governo | sim | não |
 | 2. **Comércio** e propostas | A pasta sobe e desce a tarifa contra um rival e diz por quê. Embargo e desvalorização chegam como proposta nas Agendas | sim | sim: o campo `Delegation` |
 | 3. **Defesa** | O orçamento militar, os meses de serviço e as encomendas passam a reagir à ameaça. Lei de conscrição e programa nuclear são propostas | sim, com o thread da guerra | não, se o campo da fatia 2 servir |
-| 4. **Fazenda** | Imposto, teto de déficit e compras do Estado seguem causas, sem data | sim, depois da DT1 e da fatia 3 | não |
+| 4. **Fazenda** | Em guerra, o teto de déficit abre e as compras crescem. Folha, salário público, reserva e propaganda ganham dono. O imposto fica para depois da DT1 | sim, depois da fatia 3 | sim: variantes no enum da alavanca |
 | 5. **Obras e Pesquisa** | A mesma faixa e os mesmos selos; o foco militar da pesquisa vem da Defesa. A aba Orçamento lista as pastas e "Regra histórica" some da última alavanca | pouco | não |
 
 **A fatia 1 em detalhe:**
@@ -292,6 +294,27 @@ mantém a tela de hoje.
   sempre (`SetLaw`), com ponto de restauração antes.
 - **Foco militar da pesquisa:** segue do jogador. Entra com a pasta da Pesquisa, na fatia 5.
 
+**A fatia 4 em detalhe:**
+
+- **Teto de déficit e compras:** com `folder_delegation` e `ai_budget`, o mesmo plano da fatia 3 move as
+  três alavancas em um passo só, como em todo país: a Fazenda dá o teto, a Defesa a parte militar
+  dentro dele, e a Fazenda compra acima do orçamento da regra só quando a parte militar chegou ao
+  limite. O que o jogador assumiu fica como está, e o plano cabe ali.
+- **Guerra:** qualquer guerra, até uma revolta colonial, abre o teto de 50 para 100 por mil do PIB por
+  ano (`war_deficit`). O dinheiro novo aumenta o orçamento de bens inteiro, então também paga compra
+  civil. O freio da dívida e dos juros continua. A tela diz isso, e o registro diz o teto novo e que ele
+  se paga com dívida.
+- **Fim da guerra:** o teto volta à regra no trimestre seguinte, como na IA, mesmo com a parte militar
+  assumida.
+- **Folha, salário público, reserva e propaganda:** a IA não tem conta para elas. A pasta segue a conta de
+  hoje, e um valor fixado já diz que a alavanca é do jogador.
+- **Fora da pasta, por enquanto:** o imposto de renda, que segue o calendário até a DT1; a sobretaxa e o
+  fundo do rearmamento em paz, que aumentam imposto e dívida e entram junto com ele (RF1). Em paz,
+  portanto, o país do jogador se arma mais devagar que o mesmo país com a IA quando
+  `peace_budget_gap` está ligada.
+- **Tela:** a faixa abre as alavancas da aba Orçamento, com as três últimas mudanças, e a lista das pastas
+  ganha a linha da Fazenda.
+
 ## Testes
 
 Toda fatia que mexe em `bf-sim` entra com três hashes iguais aos do `main`: `bf-bench --game` de 10
@@ -318,6 +341,7 @@ delegado anda como o mesmo país sem jogador" e o dono jogando.
 | DL1 | A pasta delegada faz sozinha os atos raros (lei de conscrição, embargo, desvalorizar ou deixar o ouro por escolha, programa nuclear)? | Não: propõe nas Agendas e o jogador assina |
 | DL2 | A colocação dos títulos (`SetIssuance`) sai do governo quando o banco central é autônomo? | Não: a dívida é do Tesouro; o banco autônomo só deixa de emitir para ele |
 | DT1 | O imposto de renda e a autonomia do banco central seguem data ou causa? | Causa. A regra é da calibração; a tela é da interface |
+| RF1 | A Fazenda delegada rearma em paz sozinha, com sobretaxa em janeiro e dívida? | Sim, com aviso no registro, mas só quando o imposto de renda entrar na pasta; até lá, não (2026-12-24) |
 
 ## Revisão de diversão
 

@@ -1299,6 +1299,29 @@ fn set_levers(world: &mut GameWorld, tag: &str, f: impl FnOnce(&mut crate::econ:
     world.levers.set(&mut world.econ.markets, ci, f);
 }
 
+/// The player is about to set `lever` of the country `tag`, now at what `of` reads, to `to`: a new
+/// value makes it the player's, and none hands it back to its folder. The same value changes
+/// nothing: the command may carry it along with another lever's.
+fn hand(
+    world: &mut GameWorld,
+    tag: &str,
+    lever: crate::delegation::Lever,
+    to: Option<u16>,
+    of: impl Fn(&crate::econ::levers::Levers) -> Option<u16>,
+) {
+    let Some(ci) = world.countries.iter().position(|(_, c)| c.tag == tag) else {
+        return;
+    };
+    if of(&world.levers.of(ci)) == to {
+        return;
+    }
+    if to.is_some() {
+        crate::delegation::set_by_hand(world, ci, lever);
+    } else {
+        crate::delegation::unset_by_hand(world, ci, lever);
+    }
+}
+
 impl Command<GameWorld> for GameCommand {
     fn apply(&self, ctx: &TickCtx, world: &mut GameWorld) {
         match self {
@@ -1910,6 +1933,9 @@ impl Command<GameWorld> for GameCommand {
             }
             GameCommand::SetDeficitCap { tag, per_mille_gdp } => {
                 let v = *per_mille_gdp;
+                hand(world, tag, crate::delegation::Lever::DeficitCap, v, |l| {
+                    l.deficit_cap
+                });
                 set_levers(world, tag, |l| l.deficit_cap = v);
             }
             GameCommand::SetStatePurchases {
@@ -1918,19 +1944,18 @@ impl Command<GameWorld> for GameCommand {
                 military,
             } => {
                 let (g, mil) = (*goods, *military);
-                // The military share the player changed is theirs (`delegation`); the goods
-                // alone leave it where it is, with whoever has it.
-                let ci = world.countries.iter().position(|(_, c)| c.tag == *tag);
-                if let Some(ci) = ci
-                    && world.levers.of(ci).military != mil
-                {
-                    let lever = crate::delegation::Lever::MilitaryShare;
-                    if mil.is_some() {
-                        crate::delegation::set_by_hand(world, ci, lever);
-                    } else {
-                        crate::delegation::unset_by_hand(world, ci, lever);
-                    }
-                }
+                // Of the two, the one the player changed is theirs (`delegation`); the other
+                // stays where it is, with whoever has it.
+                hand(
+                    world,
+                    tag,
+                    crate::delegation::Lever::MilitaryShare,
+                    mil,
+                    |l| l.military,
+                );
+                hand(world, tag, crate::delegation::Lever::Purchases, g, |l| {
+                    l.purchases
+                });
                 set_levers(world, tag, |l| {
                     l.purchases = g;
                     l.military = mil;
