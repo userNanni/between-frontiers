@@ -30,6 +30,30 @@
     // war. DESIGN VALUE (calibration): a short war's reservists went home in weeks; the armies
     // of 1945 took about a year (United States and United Kingdom, 1945-46).
     demob: Some((months: 3)),
+    // The levels of mobilization (switch mobilization_levels, off; docs/war.pt-BR.md, "Níveis de
+    // mobilização"). DESIGN VALUES. reserve: per mille of the reserve a level calls up; war_cap:
+    // the most of GDP the war may take at it, per mille, at full support. Level 0, the army in
+    // service, calls nobody and spends as in peace. Anchors: France called up some 200,000
+    // reservists for Algeria (1954-62), under 4 % of the reserve the game gives it (level 1), and
+    // 4.6 million men in September 1939 (level 3). The last level is the mobilization without the
+    // switch: the whole reserve, and ai_budget's war_cap.
+    // ratio: the power over the enemy's a level must reach to serve, as the AI's war_ratio.
+    // crisis_max, colonial_max: the highest level of a crisis and of a colonial war.
+    // slack_months: the months a lower level must have served before going down one.
+    // suspends_from: the level from which the yearly class, the size in peace, the modernization
+    // and the new ships and aircraft stop.
+    mobilization: Some((
+        levels: [
+            (reserve: 100, war_cap: 150),
+            (reserve: 400, war_cap: 250),
+            (reserve: 1000, war_cap: 500),
+        ],
+        ratio: 2000,
+        crisis_max: 2,
+        colonial_max: 2,
+        slack_months: 6,
+        suspends_from: 2,
+    )),
     // OB1 A (switch peace_army_budget, off): the land army in peace is at most the men whose pay
     // (the public payroll per state worker) and upkeep (the catalogue's, at this week's prices)
     // fit in land_mille per mille of last year's GDP.

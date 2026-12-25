@@ -1,6 +1,6 @@
 //! The war window warns of the rationing of ammunition (`depot_ammunition`) and says where the
-//! depot is, only while it is rationed, and fits in both languages. Its own binary: only a
-//! process alone may write `BF_RULES`.
+//! depot is, only while it is rationed, with a button that opens the forces tab, and fits in both
+//! languages. Its own binary: only a process alone may write `BF_RULES`.
 
 use bf_client::app::Transition;
 use bf_client::saves;
@@ -48,18 +48,22 @@ fn the_war_window_warns_of_the_rationing() {
     unsafe { std::env::set_var("BF_RULES", war_rules::ON) };
     let mut session = war_rules::at_war(war_rules::ON);
     let mut failures = Vec::new();
-    for (locale, support, warning, place) in [
+    for (locale, support, warning, place, button, market) in [
         (
             "pt-BR",
             "Apoio à guerra",
             "Munição racionada: a frente recebe",
             "Governo, aba Forças (G",
+            "Abrir as forças",
+            "O mercado entrega",
         ),
         (
             "en",
             "Support for the war",
             "Ammunition rationed: the front gets",
             "Government, Forces tab (G",
+            "Open the forces",
+            "The market delivers",
         ),
     ] {
         // Little in the depot and a market that delivers half: rationed.
@@ -81,6 +85,19 @@ fn the_war_window_warns_of_the_rationing() {
                     || f.contains(" out of country-")
                     || f.contains(" out of time "))
             }));
+        }
+        // The button of the warning, above the support; the one of the army's generation is below.
+        let top = h.get_all_by_label_contains(support).next().unwrap().rect();
+        let above = h
+            .query_all_by_label(button)
+            .find(|b| b.rect().bottom() <= top.top());
+        match above {
+            Some(b) => b.click(),
+            None => failures.push(format!("{locale}: no button with the warning")),
+        }
+        h.run_steps(4);
+        if has(&h, warning) || !has(&h, market) {
+            failures.push(format!("{locale}: the button does not open the forces tab"));
         }
         drop(h);
         let _ = std::fs::remove_dir_all(&user);

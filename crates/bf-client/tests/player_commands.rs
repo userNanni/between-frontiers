@@ -402,6 +402,11 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "OpenFoldersDelegated",
         "the session logs it after the campaign's first choice of country, with the folders on",
     ),
+    (
+        "SetMobilization",
+        "the levels of mobilization are off (`mobilization_levels`); the Forces tab issues it with \
+         the PR of the screen",
+    ),
 ];
 
 fn variants() -> BTreeSet<String> {

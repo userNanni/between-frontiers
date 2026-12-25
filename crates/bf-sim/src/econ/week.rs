@@ -151,6 +151,8 @@ pub struct Week {
     pub fear_keeps_money: bool,
     /// `game::Switches::basics_by_own_goods`: tier 1 is met as far as its own goods were found.
     pub basics_by_own_goods: bool,
+    /// `game::Switches::state_firm_profit_once`: the fund does not pay the state firms' profit.
+    pub state_firm_profit_once: bool,
     /// Capital crosses borders (`game::Switches::foreign_flow`); off, the week runs as before
     /// it: no foreign owner is read, no profit is remitted, no work becomes a stake.
     pub foreign_flow: bool,
@@ -1086,6 +1088,8 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
     fear_keeps: bool,
     // `Switches::basics_by_own_goods`.
     own_basics: bool,
+    // `Switches::state_firm_profit_once`.
+    firm_profit_once: bool,
 ) -> RegionSettlement {
     let laws = m.laws.of(r);
     // The share of the taxes the state's servants here can collect (1 with the switch off), each
@@ -1264,6 +1268,10 @@ fn settle_region<const SKIP_IDLE: bool, const ABROAD: bool>(
     let state_revenue = state_take * laws.state_profit_to_treasury + state_firm_profit;
     owners_industry -= state_take;
     pool += state_take - state_revenue;
+    if firm_profit_once {
+        // The state firms' own profit was never in the fund: only the law's share leaves it.
+        pool += state_firm_profit;
+    }
     if r.pops[prof::CAPITALIST].size > 0 {
         wages[prof::CAPITALIST] += owners_industry;
     } else {
@@ -2327,6 +2335,7 @@ impl System<GameWorld> for Week {
                         soldiers_of(r).pay,
                         self.fear_keeps_money,
                         self.basics_by_own_goods,
+                        self.state_firm_profit_once,
                     )
                 })
                 .collect()
@@ -2357,6 +2366,7 @@ impl System<GameWorld> for Week {
                         soldiers_of(r).pay,
                         self.fear_keeps_money,
                         self.basics_by_own_goods,
+                        self.state_firm_profit_once,
                     )
                 })
                 .collect()
@@ -3036,6 +3046,80 @@ mod tests {
         assert!(checked > 10_000, "only {checked} cases");
     }
 
+    /// `state_firm_profit_once` moves only the fund: in every state of 1925, with the plants all
+    /// the state's, their profit or loss is the treasury's either way; on, the fund no longer
+    /// pays for it. With no state firm nothing changes.
+    #[test]
+    fn a_state_firms_profit_does_not_leave_the_fund() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let data = crate::data::GameData::load(&root).unwrap();
+        let cat = &*data.catalogue;
+        let world = data.new_world();
+        let econ = &world.econ;
+        let unlocks = Unlocks::new(cat, 1925, data.tree.as_deref(), &world.research);
+        let national = super::super::local::national(
+            cat,
+            data.tree.as_deref(),
+            &world.research,
+            econ.markets.len(),
+        );
+        let terms = method_terms(cat);
+        let (mut gains, mut losses) = (0, 0);
+        for r in &econ.regions {
+            let nat = &national[r.market as usize];
+            let m = &econ.markets[r.market as usize];
+            let mixes = NeedMixes::new(cat, &m.price, &unlocks.goods);
+            let orders = region_orders::<true>(
+                cat,
+                econ,
+                r,
+                &unlocks.goods,
+                nat,
+                &[],
+                Fixed::ZERO,
+                &[],
+                &mixes,
+                Fixed::ZERO,
+            );
+            let v = View::last_week(cat, m, r, nat);
+            // A week with no buyer turns the same plants' profit into a loss.
+            let mut unsold = View::last_week(cat, m, r, nat);
+            unsold.sell.iter_mut().for_each(|s| *s = Fixed::ZERO);
+            let settle = |v: &View, owned: &[(u16, i64)], once: bool| {
+                settle_region::<true, false>(
+                    cat,
+                    m,
+                    r,
+                    &orders,
+                    Fixed::from_int(3),
+                    v,
+                    &[],
+                    None,
+                    &[],
+                    owned,
+                    &terms,
+                    Fixed::ONE,
+                    Fixed::ONE,
+                    false,
+                    false,
+                    once,
+                )
+            };
+            let all: Vec<(u16, i64)> = r.plants.iter().map(|p| (p.kind, p.levels)).collect();
+            for v in [&v, &unsold] {
+                assert_eq!(settle(v, &[], false), settle(v, &[], true));
+                let (off, mut on) = (settle(v, &all, false), settle(v, &all, true));
+                // Every plant is the state's, so all the firm revenue is their own profit.
+                assert_eq!(on.pool, off.pool + off.firms);
+                gains += usize::from(off.firms > Fixed::ZERO);
+                losses += usize::from(off.firms < Fixed::ZERO);
+                on.pool = off.pool;
+                assert_eq!(off, on);
+            }
+        }
+        assert!(gains > 0 && losses > 0, "{gains} gains, {losses} losses");
+    }
+
     /// `basics_by_own_goods` moves only the satisfaction of tier 1: in every state of 1925, with
     /// no banking to buy, off, the households go short of tier 1; on, they are as well fed as with
     /// the banks open. Short of its own goods, tier 1 falls either way.
@@ -3095,6 +3179,7 @@ mod tests {
                     Fixed::ONE,
                     false,
                     own,
+                    false,
                 )
             };
             let full = settle(None, false);
@@ -3168,6 +3253,7 @@ mod tests {
                         Fixed::ONE,
                         Fixed::ONE,
                         keeps,
+                        false,
                         false,
                     )
                 };
@@ -3257,6 +3343,7 @@ mod tests {
                     Fixed::ONE,
                     false,
                     false,
+                    false,
                 );
                 let f = settle_region::<false, false>(
                     cat,
@@ -3272,6 +3359,7 @@ mod tests {
                     &terms,
                     Fixed::ONE,
                     Fixed::ONE,
+                    false,
                     false,
                     false,
                 );

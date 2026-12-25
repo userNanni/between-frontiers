@@ -787,6 +787,14 @@ com 0,4% do PIB. A conferência com a ogiva de 3.600 está em "O custo da ogiva 
   - Os testes de dissuasão passaram a armar com ogivas termonucleares.
   - A conferência de 1962 arma com termonucleares e a de 1950 com fissão.
 
+**O lucro da empresa do Estado saía do fundo** (chave `state_firm_profit_once`, desligada).
+- **O defeito:** o lucro da usina de núcleos e da montagem ia ao Tesouro e era descontado também do fundo de investimento, que
+  nunca o recebeu. Com prejuízo, o fundo ganhava. Vale também para a fábrica do Estado (`state_industry`).
+- **O tamanho, medido no `rd1` em 101 anos (uma rodada, chave desligada):** por ano, 0,14% do PIB do Japão em 1950 e 0,50% em 2025;
+  na China, 0,52% em 2025. Antes de outubro de 1941 é zero.
+- **A regra:** o fundo só entrega ao Tesouro a parte que a lei de propriedade manda. Imposto e receita do Estado não mudam.
+- **Teste:** `a_state_firms_profit_does_not_leave_the_fund`.
+
 **Passo 2, feito: o programa abre as suas minas (U1).**
 - **A regra:**
   - Com usinas de núcleos e o mercado entregando menos de `mine_shortage` (90%) do minério que elas pedem, o programa pede um nível de `uranium_mine`.
@@ -2408,6 +2416,50 @@ França por coorte em 1939: de 479.316 homens (classe de 1938, treino 0,992) a 4
 idêntica à da main `ca718bf`. Ligada: o hash muda (a reserva entra no estado), e a série de 101 anos
 continua idêntica à da main: em paz a reserva é uma conta e não tira ninguém do trabalho; só a
 mobilização e o comando do jogador mexem na economia. CPU igual (442 s contra 438 s, ruído).
+
+### Níveis de mobilização (chave `mobilization_levels`, desligada)
+
+Código em `war/levels.rs`, lido pelo sistema `forces`, pelo orçamento militar da IA
+(`war/budget.rs`) e pelo apoio à guerra (`war/support.rs`). Regra em `data/military/peace.ron`,
+`mobilization`. Save 109 (`GameWorld::mobilization`). Comando `SetMobilization { tag, level }`.
+
+**O defeito.** Toda guerra chamava a reserva inteira e podia gastar metade do PIB. Uma expedição
+colonial mobilizava a metrópole como se fosse 1939.
+
+| Nível | Reserva chamada | Teto do gasto de guerra |
+|---|---|---|
+| 0, exército em serviço | nenhuma | o orçamento de paz |
+| 1, parcial | 10 % | 15 % do PIB |
+| 2, ampla | 40 % | 25 % do PIB |
+| 3, geral | toda | 50 % do PIB, como sem a chave |
+
+São valores de desenho. Referências: a França chamou cerca de 200 mil reservistas para a Argélia
+(1954–62), menos de 4 % da reserva que o jogo lhe dá, e 4,6 milhões de homens em setembro de 1939.
+
+**A regra:**
+- **Quem entra em guerra ou crise abre no menor nível que serve**, o jogador também. Serve o nível
+  em que o lado tem 2 vezes o poder do inimigo, contando a reserva que o nível chamaria, com o
+  treino dela e o equipamento do depósito.
+  - Metrópole invadida ou inimigo grande potência: nível 3.
+  - Crise ainda sem guerra: no máximo 2.
+  - Guerra colonial: o menor nível em que a expedição cabe no exército, no máximo 2. A guerra
+    civil não tem esse teto.
+- **Os países sem jogador reveem o nível no começo do mês.** Sobem um nível por mês (direto ao 3 se
+  invadidos) e descem um depois de seis meses seguidos em que um nível menor serviria. O jogador
+  muda o seu quando quiser.
+- **A chamada para na parcela do nível.** Quem desce manda o excesso para casa, em parcelas com a
+  `demob_follows_war` e de uma vez sem ela. Uma diferença de até um décimo não move ninguém.
+- **O gasto de guerra vai até o teto do nível e nunca fica abaixo do de paz.**
+- **O exército de paz só para a partir do nível 2:** turma do ano, tamanho de paz, modernização e
+  encomendas de navios e aviões. Nos níveis 0 e 1 seguem como em paz.
+- **Guerra colonial cansa mais com mais gente chamada:** a parcela da reserva em armas soma ao
+  empenho que pesa a duração, até o peso inteiro.
+- **`Mobilize`, o comando antigo,** é o nível 3 ou o 0. Um save jogado antes dos níveis abre no
+  menor nível que cobre quem já foi chamado.
+
+**Para a tela e a pasta da Fazenda:** `world.mobilization.of(país)` dá o nível, ou nada se o país
+está em paz e sem mobilizar. Com a chave ligada, uma guerra em nível 0 não abre o teto de guerra
+da Fazenda delegada; do nível 1 em diante, abre.
 
 ### A desmobilização em parcelas (D1, chave `demob_follows_war`, desligada)
 

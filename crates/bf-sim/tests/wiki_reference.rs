@@ -317,6 +317,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O dinheiro exigido numa crise e aceito sai à vista até o caixa mais um ano do déficit que a regra do orçamento admite; o que falta vira dívida com quem exigiu, em 20 anos, parcela igual, a 5 % ao ano. Desligada, o valor inteiro sai do Tesouro de uma vez, com ou sem caixa.",
     ),
     (
+        "mobilization_levels",
+        "A mobilização tem quatro níveis: só o exército em serviço, 10 %, 40 % ou toda a reserva. Cada nível tem o seu teto de gasto de guerra (15 %, 25 % ou 50 % do PIB), e os países sem jogador sobem só até o nível que a guerra pede. Desligada, toda guerra chama a reserva inteira e pode gastar metade do PIB.",
+    ),
+    (
         "demob_follows_war",
         "Com a guerra ligada, os reservistas convocados voltam para casa em parcelas mensais (3 meses, valor de desenho) e não todos na semana em que a mobilização acaba; os soldados da economia seguem o exército na semana da chamada e da volta, e a população de soldados segue o exército no mês, não 10 % ao mês.",
     ),
@@ -835,6 +839,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "split_state_buyers",
         "Independência (decisão NLD1b): com `split_nontradeables`, a demanda das compras do Estado, das obras e da manutenção pesa no preço da metrópole e no das colônias pela renda de cada parte; desligada, pela oferta de cada parte. Nos dois casos, essas compras usam a sobra das duas partes juntas.",
+    ),
+    (
+        "state_firm_profit_once",
+        "O lucro da empresa do Estado vai ao Tesouro sem sair também do fundo de investimento do país, e o prejuízo dela não engorda o fundo. Desligada, o fundo perde toda semana o que essas empresas lucram e ganha o que elas perdem.",
     ),
     (
         "state_industry",

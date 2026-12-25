@@ -711,6 +711,10 @@
     // it gives the war's demand. Needs `war`. Off: any agreement the two leaders signed in the
     // last seven days does, a pact signed before the war included.
     peace_of_the_war: false,
+    // The levels of mobilization (docs/war.pt-BR.md, "Níveis de mobilização";
+    // data/military/peace.ron, mobilization): a war calls up a share of the reserve and may take a
+    // share of GDP by its size. Needs forces. Off: every war calls up the whole reserve.
+    mobilization_levels: false,
     // The fire of a segment and the week's losses worked out in one rounding. Needs `war`. A
     // defect's fix. Off: the share of the army is rounded to a thousandth first, so a segment with
     // under one man in 2,000 of the army has no fire, and losses that small are never taken.
@@ -806,6 +810,9 @@
     // state's purchases, the works and upkeep weigh on each part's price by its income. Off: by
     // its supply.
     split_state_buyers: false,
+    // The state firms' profit once (`econ::week`, docs/war.pt-BR.md): it goes to the treasury and
+    // no longer leaves the investment fund too. Off: the fund loses what they earn.
+    state_firm_profit_once: false,
     // The state builds industry (`econ::industry`, owner's decisions E0 to E4 of 2026-11-28): a
     // productive level the treasury paid for is the state's; its profit or loss is the treasury's.
     state_industry: false,
