@@ -596,9 +596,9 @@ pub fn on_country(ui: &mut Ui, i18n: &I18n, h: &HistoryView, tag: &str) -> bool 
             .filter(|t| **t != h.tag)
             .map(|t| country_name(i18n, t))
             .collect();
-        let weight = arg(signed(i18n, f64::from(a.weight) / 1000.0));
+        let weight = signed(i18n, f64::from(a.weight) / 1000.0);
         if a.against.contains(&h.tag) {
-            let line = i18n.tr_args("history-on-you", &[("weight", weight.clone())]);
+            let line = i18n.tr_args("history-on-you", &[("weight", arg(weight.clone()))]);
             if a.weight > 0 {
                 danger(ui, &line);
             } else {
@@ -610,7 +610,10 @@ pub fn on_country(ui: &mut Ui, i18n: &I18n, h: &HistoryView, tag: &str) -> bool 
                 ui,
                 &i18n.tr_args(
                     "history-on-targets",
-                    &[("targets", arg(targets.join(", "))), ("weight", weight)],
+                    &[
+                        ("targets", arg(targets.join(", "))),
+                        ("weight", arg(weight)),
+                    ],
                 ),
             );
         }
