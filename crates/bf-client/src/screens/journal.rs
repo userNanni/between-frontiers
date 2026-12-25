@@ -1418,8 +1418,9 @@ fn section(ui: &mut Ui, i18n: &I18n, key: &str) {
 }
 
 /// The decision of an agenda, in two steps: the first click asks, the second confirms. Only the
-/// forces' entry has one (mobilize, or send the reserve home); the nuclear programme's says that
-/// its test and its end are given in the forces tab, where the entry's button leads.
+/// forces' entry has one (mobilize, or send the reserve home), and with the levels of mobilization
+/// it only says where they are; the nuclear programme's says that its test and its end are given
+/// in the forces tab, where the entry's button leads.
 fn decision(ui: &mut Ui, i18n: &I18n, e: &Entry, confirm: &mut Option<String>, out: &mut Response) {
     if let Kind::NuclearProgramme { can_test } = e.kind {
         bf_ui_kit::gap(ui, space::SM);
@@ -1434,11 +1435,15 @@ fn decision(ui: &mut Ui, i18n: &I18n, e: &Entry, confirm: &mut Option<String>, o
         );
         return;
     }
-    let Kind::Forces { mobilized } = e.kind else {
+    let Kind::Forces { mobilized, levels } = e.kind else {
         return;
     };
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::heading(ui, &i18n.tr("journal-decision"));
+    if levels {
+        bf_ui_kit::small(ui, &i18n.tr("journal-mobilize-where"));
+        return;
+    }
     let (ask, sure, explain) = if mobilized {
         (
             "journal-demobilize",

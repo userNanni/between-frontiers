@@ -224,6 +224,42 @@ fn the_treasury_levers_are_taken_and_handed_back_and_the_moves_say_their_cost() 
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// With the levels of mobilization the cap opens from level 1, not at any war, and the lever says
+/// so.
+#[test]
+fn with_the_levels_of_mobilization_the_cap_opens_from_level_1() {
+    let env = rules_env();
+    env.set(&format!("{RULES}{MEDIA},mobilization_levels"));
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let s = at_war(&data);
+    let mut failures = Vec::new();
+    for (locale, level, any_war) in [
+        (
+            "pt-BR",
+            "só do nível 1 de mobilização em diante",
+            "até uma revolta colonial",
+        ),
+        (
+            "en",
+            "only from level 1 of mobilization",
+            "even a colonial revolt",
+        ),
+    ] {
+        let dir = user(&format!("levels-{locale}"));
+        let mut h = open(&s, locale, &dir);
+        key(&mut h, Key::G);
+        settle(&mut h);
+        if !says(&h, level) || says(&h, any_war) {
+            failures.push(format!("{locale}: the cap still opens at any war"));
+        }
+        top(&mut h);
+        fits(&mut h, &format!("{locale} levels"), &mut failures);
+        drop(h);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 #[test]
 fn with_the_switch_off_the_budget_keeps_the_rule_and_the_fixed_value() {
     let env = rules_env();
