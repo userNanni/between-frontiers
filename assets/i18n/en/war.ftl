@@ -40,7 +40,11 @@ levels-cap-peace = as in peace
 levels-note = Men from today's reserve; they report over weeks and leave work. The cost is an estimate, that of equipped infantry: it counts pay, consumption and wear and leaves out combat ammunition. When money is short, the treasury pays less and the army gets less.
 levels-capped = The ceiling of the call-up cuts the count: the higher levels call no more men than it allows.
 levels-no-reserve = There is no reservist to call up: no level puts more men in uniform now. The level stands for whoever enters the reserve later.
-levels-down = The reservists above the new level go back home and to work over the weeks.
+levels-down = The reservists above the level go back home and to work the following week.
+levels-down-parts = { $parts ->
+    [one] The reservists above the level go back home and to work in { $parts } monthly batch.
+   *[other] The reservists above the level go back home and to work in { $parts } monthly batches.
+}
 levels-suspends = At this level the peace army stops: the yearly class of recruits, the size in peace, the modernization and the new ships and aircraft.
 levels-colonial = In a colonial war, more reservists in uniform tire the people faster.
 levels-no-deficit = At level 0, the Treasury folder does not open the deficit cap of a war.

@@ -26,6 +26,13 @@ struct Texts {
     /// passes.
     estimate: [&'static str; 4],
     confirm: &'static str,
+    /// A lower level to pick, its confirmation, and who goes home: in a week, or in as many
+    /// monthly installments as `{n}`, with any of the two starting as `home`.
+    lower: &'static str,
+    lower_confirm: &'static str,
+    home: &'static str,
+    in_a_week: &'static str,
+    in_parts: &'static str,
     suspends: &'static str,
     /// The journal's entry, its button (switch off) and where it leads (switch on).
     entry: &'static str,
@@ -47,6 +54,11 @@ const TEXTS: [Texts; 2] = [
             "O teto da convocação corta a conta",
         ],
         confirm: "Passar ao nível 3. Geral",
+        lower: "1. Parcial",
+        lower_confirm: "Passar ao nível 1. Parcial",
+        home: "Os reservistas acima do nível voltam",
+        in_a_week: "Os reservistas acima do nível voltam para casa e para o trabalho na semana seguinte.",
+        in_parts: "Os reservistas acima do nível voltam para casa e para o trabalho em {n} parcelas mensais.",
         suspends: "o exército de paz para",
         entry: "Mobilização em curso",
         button: "Mandar a reserva para casa",
@@ -64,6 +76,11 @@ const TEXTS: [Texts; 2] = [
             "The ceiling of the call-up cuts the count",
         ],
         confirm: "Move to level 3. General",
+        lower: "1. Partial",
+        lower_confirm: "Move to level 1. Partial",
+        home: "The reservists above the level go back",
+        in_a_week: "The reservists above the level go back home and to work the following week.",
+        in_parts: "The reservists above the level go back home and to work in {n} monthly batches.",
         suspends: "the peace army stops",
         entry: "Mobilization under way",
         button: "Send the reserve home",
@@ -178,6 +195,68 @@ fn thousands(n: i64, locale: &str) -> String {
     out
 }
 
+/// Puts level `level` in force.
+fn put(s: &mut Session, level: u8) {
+    s.submit(GameCommand::SetMobilization {
+        tag: war_rules::TAG.into(),
+        level,
+    });
+    s.sim.step();
+}
+
+/// Opens the forces tab.
+fn forces(h: &mut H) {
+    h.key_press(egui::Key::G);
+    h.run_steps(4);
+    h.key_press(egui::Key::T);
+    h.run_steps(6);
+}
+
+/// Who goes home when the level goes down: nothing at the level that keeps them all; at a lower
+/// one, before the confirmation and once in force, when they go by `rules`. Leaves `s` at level 1.
+fn going_home(s: &mut Session, rules: &str, failures: &mut Vec<String>) {
+    let data = bf_sim::data::GameData::load_with(&root(), rules).expect("game data");
+    let r = data.rules();
+    let (_, peace) = r.war.as_ref().expect("war rules");
+    let months = peace.demob.as_ref().map(|d| d.months);
+    for level in [3, 1] {
+        put(s, level);
+        for t in &TEXTS {
+            let case = format!("{} months {months:?} level {level}", t.locale);
+            let line = match months {
+                Some(n) => t.in_parts.replace("{n}", &n.to_string()),
+                None => t.in_a_week.to_owned(),
+            };
+            let (mut h, user) = open(s, t.locale, "home");
+            forces(&mut h);
+            if !has(&h, t.title) {
+                failures.push(format!("{case}: no {:?}", t.title));
+            }
+            if level == 3 {
+                if has(&h, t.home) {
+                    failures.push(format!("{case}: says they go home, and nobody does"));
+                }
+                if !click(&mut h, t.lower) || !has(&h, t.lower_confirm) {
+                    failures.push(format!("{case}: no {:?}", t.lower_confirm));
+                }
+            }
+            if !has(&h, &line) {
+                failures.push(format!("{case}: no {line:?}"));
+            }
+            sizes(&mut h, &format!("{case} going home"), failures);
+            if level == 1 {
+                // The top level keeps them all.
+                click(&mut h, t.level);
+                if !has(&h, t.confirm) || has(&h, t.home) {
+                    failures.push(format!("{case}: level 3 picked, and they still go home"));
+                }
+            }
+            drop(h);
+            let _ = std::fs::remove_dir_all(&user);
+        }
+    }
+}
+
 #[test]
 fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
     let on = format!("{},mobilization_levels", war_rules::ON);
@@ -187,11 +266,7 @@ fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
         unsafe { std::env::set_var("BF_RULES", rules) };
         let mut session = war_rules::at_war(rules);
         if levels {
-            session.submit(GameCommand::SetMobilization {
-                tag: war_rules::TAG.into(),
-                level: 1,
-            });
-            session.sim.step();
+            going_home(&mut session, rules, &mut failures);
         }
         let men = if levels {
             promised(&session, rules, &mut failures)
@@ -213,10 +288,7 @@ fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
             sizes(&mut h, &format!("{case} journal"), &mut failures);
             h.key_press(egui::Key::J);
             h.run_steps(4);
-            h.key_press(egui::Key::G);
-            h.run_steps(4);
-            h.key_press(egui::Key::T);
-            h.run_steps(6);
+            forces(&mut h);
             for (text, wanted) in [(t.title, levels), (t.hint, !levels)] {
                 if has(&h, text) != wanted {
                     failures.push(format!("{case}: tab {text:?}, wanted {wanted}"));
@@ -257,5 +329,9 @@ fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
             let _ = std::fs::remove_dir_all(&user);
         }
     }
+    let monthly = format!("{on},demob_follows_war");
+    // SAFETY: as above.
+    unsafe { std::env::set_var("BF_RULES", &monthly) };
+    going_home(&mut war_rules::at_war(&monthly), &monthly, &mut failures);
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

@@ -128,6 +128,10 @@ pub struct LevelsView {
     pub suspends_from: u8,
     /// The ceiling of the call-up (`essential_men`) cuts what the top level asks for.
     pub capped: bool,
+    /// More reservists are under arms than the level in force keeps: the excess is going home.
+    pub returning: bool,
+    /// The monthly installments they go home in (`demob_follows_war`); `None`: all in a week.
+    pub back_in: Option<u32>,
     /// From 0, the army in service, up.
     pub steps: Vec<LevelStep>,
 }
@@ -143,6 +147,9 @@ pub struct LevelStep {
     pub cost_year: Option<f64>,
     /// The ceiling of war spending, per mille of GDP; `None` at 0, the budget of peace.
     pub war_cap: Option<u32>,
+    /// At this level some of those under arms today would go home: they pass its share of the
+    /// reserve by over a tenth, as in the step 3 of `war::system`.
+    pub returns: bool,
 }
 
 impl LevelsView {
@@ -165,16 +172,23 @@ fn levels_view(
     let me = ci as u16;
     let called = bf_sim::war::levels::called_men(military, c);
     let most = room.map_or(u64::MAX, |r| called.saturating_add(r.left()));
-    let steps = (0..=rule.top())
+    let steps: Vec<LevelStep> = (0..=rule.top())
         .map(|l| {
-            let men = rule.target(l, called, c.reserve).min(most) as i64;
+            let goal = rule.target(l, called, c.reserve);
+            let men = goal.min(most) as i64;
             LevelStep {
                 men,
                 cost_year: per_man.map(|x| x * men as f64),
                 war_cap: rule.war_cap(l),
+                returns: l < rule.top() && called > goal + goal / 10,
             }
         })
         .collect();
+    let now = world.mobilization.of(me);
+    // In the first week of a mobilization the level is still to come, and nobody goes home.
+    let known = now.is_some() || !c.mobilized;
+    let step = steps.get(usize::from(now.unwrap_or(0)));
+    let returning = known && step.is_some_and(|s| s.returns);
     let mut wars = world
         .war
         .conflicts
@@ -189,11 +203,13 @@ fn levels_view(
         all.any(|k| k.war == war && k.owner == me && !k.peace)
     };
     Some(LevelsView {
-        now: world.mobilization.of(me),
+        now,
         at_war,
         colonial: at_war && wars.all(|w| metropole(w.id)),
         suspends_from: rule.suspends_from,
         capped: rule.target(rule.top(), called, c.reserve) > most,
+        returning,
+        back_in: peace.demob.as_ref().map(|d| d.months),
         steps,
     })
 }
@@ -247,7 +263,9 @@ pub fn week_read(world: &GameWorld, peace: &PeaceRules, ci: usize, date: Date) -
         || peace.depot_ammunition
         || peace.mobilization.is_some();
     let moving = || {
-        let mobilized = world.war.countries.get(ci).is_some_and(|c| c.mobilized);
+        // Also while the reservists of a mobilization that ended are still going home.
+        let mut of_war = world.war.countries.get(ci).into_iter();
+        let mobilized = of_war.any(|c| c.mobilized || c.formations.iter().any(|f| f.called_up));
         mobilized || bf_sim::war::budget::at_war(world, ci)
     };
     // Day 0, 1/1/1970, was a Thursday.

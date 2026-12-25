@@ -871,10 +871,19 @@ fn levels(ui: &mut Ui, cx: &mut TabContext<'_>, f: &ForcesView) {
             sent: false,
         });
     }
+    // Who goes home: before the confirmation, and while the level in force still has them.
+    let down = match draft {
+        Some(d) => l.steps[usize::from(d.level)].returns,
+        None => l.returning,
+    };
+    if down {
+        let text = match l.back_in {
+            Some(n) => i18n.tr_args("levels-down-parts", &[("parts", Arg::Num(f64::from(n)))]),
+            None => i18n.tr("levels-down"),
+        };
+        bf_ui_kit::small(ui, &text);
+    }
     if let Some(d) = draft {
-        if d.level < now {
-            bf_ui_kit::small(ui, &i18n.tr("levels-down"));
-        }
         if d.level >= l.suspends_from && now < l.suspends_from {
             bf_ui_kit::small(ui, &i18n.tr("levels-suspends"));
         }

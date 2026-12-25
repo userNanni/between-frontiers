@@ -40,7 +40,11 @@ levels-cap-peace = o da paz
 levels-note = Homens pela reserva de hoje; eles se apresentam ao longo de semanas e saem do trabalho. O custo é uma estimativa, a de infantaria equipada: conta soldo, consumo e desgaste e deixa de fora a munição de combate. Sem verba, o Tesouro paga menos e o exército recebe menos.
 levels-capped = O teto da convocação corta a conta: os níveis mais altos não chamam mais homens do que ele deixa.
 levels-no-reserve = Não há reservista para chamar: nenhum nível põe mais homens de farda agora. O nível fica valendo para quem entrar na reserva depois.
-levels-down = Os reservistas acima do novo nível voltam para casa e para o trabalho ao longo das semanas.
+levels-down = Os reservistas acima do nível voltam para casa e para o trabalho na semana seguinte.
+levels-down-parts = { $parts ->
+    [one] Os reservistas acima do nível voltam para casa e para o trabalho em { $parts } parcela mensal.
+   *[other] Os reservistas acima do nível voltam para casa e para o trabalho em { $parts } parcelas mensais.
+}
 levels-suspends = Neste nível, o exército de paz para: a turma anual de recrutas, o tamanho em paz, a modernização e os navios e aviões novos.
 levels-colonial = Numa guerra colonial, mais reservistas de farda cansam a população mais depressa.
 levels-no-deficit = No nível 0, a Pasta da Fazenda não abre o teto de déficit da guerra.

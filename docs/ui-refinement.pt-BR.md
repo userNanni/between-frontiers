@@ -768,4 +768,5 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 - **Nível de mobilização (`mobilization_levels`).** A escolha fica na aba Forças, e a entrada das Agendas só aponta para
   ela. Falta: o custo por ano é uma estimativa da tela (homens do nível como infantaria equipada, sem a munição de
   combate), e o número certo pede um valor vindo da simulação; e a tabela não diz quanto poder cada nível acrescenta,
-  só homens, custo e teto.
+  só homens, custo e teto. A tela também não diz a folga da regra: até um décimo acima do nível, ninguém volta para
+  casa (o aviso da volta só aparece acima dela).
