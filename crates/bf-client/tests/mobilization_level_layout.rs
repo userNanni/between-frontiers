@@ -21,9 +21,10 @@ struct Texts {
     /// The tab's heading, a level to pick and its confirmation.
     title: &'static str,
     level: &'static str,
-    /// The cost says it is an estimate and what it leaves out, and the men stop at the ceiling
-    /// of the call-up, which the reserve of the scenario passes.
-    estimate: [&'static str; 3],
+    /// The cost says it is an estimate, what it leaves out and that a treasury short of money pays
+    /// less, and the men stop at the ceiling of the call-up, which the reserve of the scenario
+    /// passes.
+    estimate: [&'static str; 4],
     confirm: &'static str,
     suspends: &'static str,
     /// The journal's entry, its button (switch off) and where it leads (switch on).
@@ -42,6 +43,7 @@ const TEXTS: [Texts; 2] = [
         estimate: [
             "(estimativa)",
             "deixa de fora a munição de combate",
+            "Sem verba, o Tesouro paga menos e o exército recebe menos.",
             "O teto da convocação corta a conta",
         ],
         confirm: "Passar ao nível 3. Geral",
@@ -58,6 +60,7 @@ const TEXTS: [Texts; 2] = [
         estimate: [
             "(estimate)",
             "leaves out combat ammunition",
+            "When money is short, the treasury pays less and the army gets less.",
             "The ceiling of the call-up cuts the count",
         ],
         confirm: "Move to level 3. General",
