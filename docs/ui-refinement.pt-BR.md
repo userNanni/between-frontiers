@@ -452,8 +452,11 @@ rolagem fica onde estava.
     (`by_class_ahead`) repete a regra a cada janeiro, com os homens em idade militar e os meses
     de hoje. Não há número de janeiros até a meta: com a 3b, cada janeiro soma menos que o
     anterior. Quando o orçamento paga menos, uma linha diz quantos homens ele paga.
+  - Na aba Forças, um gráfico traz o tamanho de hoje e o de cada um dos cinco janeiros, com a meta
+    da lei tracejada. Não aparece quando o próximo janeiro não muda nada ou quando o orçamento o
+    segura. O tamanho já corta no que o orçamento paga.
 - **Falta:**
-  - um gráfico do tamanho de paz por ano, com o alvo da lei.
+  - os tamanhos dos anos que passaram: o estado não guarda essa série.
 
 ### Faixa morta e puxão do contágio (confiança, print 260)
 

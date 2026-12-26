@@ -396,7 +396,11 @@ fn forces_of(
     match last {
         Some(f)
             if f.month == (date.year, date.month)
-                && now() == Some((f.stock, f.at_war, f.week, f.levels.as_ref().map(|l| l.now))) =>
+                && now() == Some((f.stock, f.at_war, f.week, f.levels.as_ref().map(|l| l.now)))
+                // The January that sizes the army runs on its first Monday, not on the 1st.
+                && f.by_class
+                    .as_ref()
+                    .is_none_or(|b| b.next_year == crate::forces_view::next_sizing(date)) =>
         {
             Some(Arc::clone(f))
         }
