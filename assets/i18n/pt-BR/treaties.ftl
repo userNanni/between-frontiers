@@ -242,6 +242,7 @@ treaty-in-play = Acordo assinado em jogo
 treaty-overlord_defence = Defesa devida ao súdito
 agreements-parties = { ART($a, caps: 1) } com { ART($b) }, assinado em { $year }
 agreements-term = prazo de { N($years, "ano", "anos") }, até { $end }
+agreements-term-clauses = até { $end }
 agreements-term-none = sem prazo
 agreements-notice = aviso de { N($years, "ano", "anos") } para denunciar
 agreements-notice-none = sem aviso: denunciar é quebra
