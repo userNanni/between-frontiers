@@ -291,6 +291,7 @@ legend-local = Demanda atendida no estado
 legend-unmet = Falta
 legend-met = Atendida
 tip-local = { $good }: { $share } da demanda atendida
+legend-trade-zone = Zona comercial, no mapa de perto: quanto mais forte o brilho, mais ela compra e vende.
 tip-trade-zone = Zona comercial: { $city } · { $share } do comércio do mundo · { $states ->
     [one] { $states } estado
    *[other] { $states } estados

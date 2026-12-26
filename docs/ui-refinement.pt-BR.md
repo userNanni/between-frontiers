@@ -741,8 +741,9 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   topo, no painel do país e no preço dos bens (`screens/year_chart.rs`).
 - **Feito no #757.** As leis são fichas de papel; o Acompanhamento tem números e títulos
   datilografados; uma seta no fim da folha indica que a página continua.
-- **Zonas comerciais no mapa (print 513).** O brilho dourado não tem legenda: só a dica do mouse diz o que
-  ele marca. A dica já cita os bens que a zona vende para fora e compra de fora.
+- **Feito. Zonas comerciais no mapa (print 513).** O brilho dourado tem legenda no pé do painel de modos do mapa, no
+  modo Político (print 514), enquanto o relevo de perto estiver ligado e houver comércio na simulação. A dica do mouse
+  cita os bens que a zona vende para fora e compra de fora.
 - **Feito: P1 no programa nuclear e na Guerra.** O teste da arma e o fim do programa ficam só na aba
   Forças; a entrada das Agendas diz onde e o botão dela abre a aba já no programa. Na Guerra, o nome
   do estado ocupado abre o painel dele, e a geração do exército leva à aba Forças.
