@@ -42,6 +42,7 @@ fronts-orders-apart-hold = Ordem geral: segurar. { $n } de { $m } { $count ->
 fronts-exception = exceção
 fronts-objective = Objetivo: { $state }
 fronts-objective-none = nenhum
+fronts-objective-other = { $state } ({ $country })
 fronts-objective-chosen = Objetivo escolhido no mapa: { $state }
 fronts-objective-set = Fixar o objetivo
 fronts-draw-map = Desenhar no mapa

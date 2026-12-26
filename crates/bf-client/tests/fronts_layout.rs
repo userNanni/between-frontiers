@@ -53,11 +53,12 @@ fn the_fronts_tab_fits() {
     unsafe { std::env::set_var("BF_RULES", "forces,crisis,war,fronts") };
     let session = war_case::at_war(&data);
     let mut failures = Vec::new();
-    for (locale, tab, objective, select, draw, more, delete) in [
+    for (locale, tab, objective, other, select, draw, more, delete) in [
         (
             "pt-BR",
             "Frentes",
             ["Objetivo: ", "nenhum"],
+            "(Romênia)",
             "Selecionar as divisões",
             "Desenhar no mapa",
             "Mais opções da frente",
@@ -67,6 +68,7 @@ fn the_fronts_tab_fits() {
             "en",
             "Fronts",
             ["Objective: ", "none"],
+            "(Romania)",
             "Select its divisions",
             "Draw on the map",
             "More about the front",
@@ -114,6 +116,10 @@ fn the_fronts_tab_fits() {
             let at = list.iter().position(|n| n.label == none)?;
             Some(list.get(at + 1)?.label.clone())
         };
+        // The front against Poland also touches Romania: its state there says the country.
+        if !nodes(&h).iter().any(|n| n.label.ends_with(other)) {
+            failures.push(format!("{locale}: no state {other} in the list"));
+        }
         match listed(&h) {
             None => failures.push(format!("{locale}: no list of objectives")),
             Some(state) => {

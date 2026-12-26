@@ -216,6 +216,8 @@ pub fn value(i18n: &I18n, v: Value) -> String {
         Value::Count(n) => i18n.int(n),
         Value::Year(y) => y.to_string(),
         Value::Number(x) => i18n.decimal(x, 2),
+        Value::Whole(x) if x > 0.0 && x < 0.5 => i18n.tr("journal-under-one"),
+        Value::Whole(x) => i18n.int(x.round() as i64),
     };
     out.replace(' ', "\u{a0}")
 }
@@ -1386,7 +1388,13 @@ fn difference(m: Value, limit: Value) -> Option<Value> {
 }
 
 /// A line with its mark on the left, wrapped text, and a value on the right.
-fn mark_line(ui: &mut Ui, glyph: Mark, tint: Color32, line: String, right: Option<String>) {
+fn mark_line(
+    ui: &mut Ui,
+    glyph: Mark,
+    tint: Color32,
+    line: String,
+    right: Option<String>,
+) -> egui::Response {
     let width = ui.available_width();
     let p = ui.painter().clone();
     let right = right.map(|r| p.layout_no_wrap(r, sans(size::SMALL), color::TEXT_MUTED));
@@ -1394,7 +1402,7 @@ fn mark_line(ui: &mut Ui, glyph: Mark, tint: Color32, line: String, right: Optio
     let text_w = (width - 12.0 - space::SM - right_w).max(40.0);
     let galley = p.layout(line, sans(size::SMALL), color::TEXT, text_w);
     let height = galley.size().y.max(16.0);
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
     let mark_rect = Rect::from_min_size(rect.min, Vec2::new(12.0, 16.0));
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(mark_rect));
     mark(&mut child, glyph, tint);
@@ -1410,6 +1418,7 @@ fn mark_line(ui: &mut Ui, glyph: Mark, tint: Color32, line: String, right: Optio
             color::TEXT_MUTED,
         );
     }
+    response
 }
 
 fn section(ui: &mut Ui, i18n: &I18n, key: &str) {
@@ -1716,7 +1725,19 @@ fn entry_detail(
                 (Mark::Minus, color::DANGER)
             };
             let right = f.value.map(|v| value(i18n, v));
-            mark_line(ui, glyph, tint, text(i18n, world, &f.label), right);
+            let line = text(i18n, world, &f.label);
+            let Some(Value::Whole(n)) = f.value else {
+                mark_line(ui, glyph, tint, line, right);
+                continue;
+            };
+            let read = format!("{line}: {}", right.as_deref().unwrap_or_default());
+            let shown = mark_line(ui, glyph, tint, line, right);
+            shown.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, read.clone()));
+            let tip = i18n.tr_args(
+                "journal-whole-tip",
+                &[("n", I18nArg::String(i18n.decimal(n, 2)))],
+            );
+            shown.on_hover_text(bf_ui_kit::tooltip_text(&tip));
         }
     }
     if !e.exit.is_empty() {

@@ -55,7 +55,17 @@ fn the_tab_reads_the_fronts_and_a_division_sent_shows_at_once() {
         assert!(f.km > 0.0, "{f:?}");
         assert!(f.men > 0, "{f:?}");
         assert!(!f.targets.is_empty(), "{f:?}");
+        // Its own enemy's states first, then the other enemies', each with who holds it.
+        let own = f.targets.len() - f.others.len();
+        let rest: Vec<u16> = f.others.iter().map(|(s, _)| *s).collect();
+        assert_eq!(f.targets[own..], rest[..], "{f:?}");
+        assert!(f.others.iter().all(|(_, tag)| *tag != f.enemy), "{f:?}");
     }
+    assert!(
+        v.fronts.iter().any(|f| !f.others.is_empty()),
+        "a front next to a second enemy: {:?}",
+        v.fronts
+    );
     let d0 = v
         .divisions
         .iter()
