@@ -138,6 +138,10 @@
     // Treaty caps by type of arms: tanks, military aircraft and submarines in `arms_limit`, and
     // Versailles's bans (arts. 171, 198, 191). Read at load.
     arms_by_type: false,
+    // TC1: with arms_by_type, the yearly conversions and the modernization stop at a cap the
+    // government did not confirm passing, and infantry on lorries is not armour. Off: only the
+    // orders are cut (Germany breaks Versailles by converting infantry).
+    caps_bind_conversions: false,
     // Secret rearmament (the owner's AL5, AL8, AL9 alternative; data/military/arms.ron, secret):
     // with arms_by_type, a cap passed in secret leaves evidence that an inspection or the others'
     // intelligence finds; above a threshold the other parties suspect. Off: a breach at once.

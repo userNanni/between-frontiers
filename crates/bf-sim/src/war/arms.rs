@@ -20,7 +20,7 @@ use laplace_schelling::hash::{HashState, StateHasher};
 use laplace_schelling::schedule::{Access, Cadence, System, TickCtx};
 use serde::{Deserialize, Serialize};
 
-use super::ai_orders::{caps, category};
+use super::ai_orders::{caps, category_at};
 use super::catalogue::Military;
 use super::state::CountryWar;
 use crate::game::GameWorld;
@@ -304,14 +304,105 @@ pub fn cut_orders(
             let Some(ty) = mil.unit(&o.unit) else {
                 continue;
             };
-            let t = &mil.types[ty as usize];
-            if category(&t.key, t.domain) != Some(cat) {
+            if order_category(mil, world, ci, ty, o.generation) != Some(cat) {
                 continue;
             }
             let left = (o.ordered - o.delivered).max(Fixed::ZERO);
             let keep = left.min(Fixed::from_int(room.max(0)));
             o.ordered = o.delivered + keep;
             room -= keep.to_int_floor();
+        }
+    }
+}
+
+/// The capped category an order of type `ty` counts in: that of its generation, or of the newest
+/// the country can equip while none is laid down.
+pub fn order_category(
+    mil: &Military,
+    world: &GameWorld,
+    ci: usize,
+    ty: u16,
+    generation: Option<u8>,
+) -> Option<ArmsCategory> {
+    let generation = match mil.armour_good {
+        Some(_) => generation.or_else(|| super::system::newest_generation(mil, world, ci, ty)),
+        None => generation,
+    };
+    category_at(mil, ty, generation)
+}
+
+/// What is left, in elements, under each cap by type a country keeps
+/// (`Switches::caps_bind_conversions`): the categories its government confirmed passing, in the
+/// open or in secret, are not in it. The yearly conversions and the modernization take from it,
+/// so no rule passes a cap nobody decided to pass (AL3, AL7).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CapRoom(Vec<(ArmsCategory, Fixed)>);
+
+impl CapRoom {
+    /// The caps on country `ci` less what it has in service and on order. Empty with the switch
+    /// off or without caps by type.
+    pub fn of(
+        rules: &ArmsRules,
+        mil: &Military,
+        world: &GameWorld,
+        ci: usize,
+        tag: &str,
+        c: &CountryWar,
+    ) -> Self {
+        if mil.armour_good.is_none() {
+            return Self::default();
+        }
+        let left = caps(world, tag)
+            .into_iter()
+            .filter(|(k, _)| k.by_type() && !world.arms.allows(ci as u16, *k))
+            .map(|(cat, max)| {
+                let ordered: Fixed = c
+                    .queue
+                    .iter()
+                    .filter(|o| {
+                        mil.unit(&o.unit).is_some_and(|ty| {
+                            order_category(mil, world, ci, ty, o.generation) == Some(cat)
+                        })
+                    })
+                    .map(|o| (o.ordered - o.delivered).max(Fixed::ZERO))
+                    .sum();
+                let cap = Fixed::from_int(rules.cap_elements(cat, max));
+                let held = super::ai_orders::holdings(mil, c, cat);
+                (cat, (cap - held - ordered).max(Fixed::ZERO))
+            })
+            .collect();
+        Self(left)
+    }
+
+    /// Takes up to `n` elements of `cat` from the room and returns how many fit: all of them for
+    /// a category without a cap.
+    pub fn take(&mut self, cat: Option<ArmsCategory>, n: Fixed) -> Fixed {
+        match self.0.iter_mut().find(|(k, _)| Some(*k) == cat) {
+            Some((_, left)) => {
+                let fits = n.min(*left).max(Fixed::ZERO);
+                *left -= fits;
+                fits
+            }
+            None => n,
+        }
+    }
+
+    /// The conversions under way keep only what fits: a cap that enters into force stops them.
+    /// What they already delivered stays in service.
+    pub fn cut_conversions(
+        &mut self,
+        mil: &Military,
+        conversions: &mut [super::composition::Conversion],
+    ) {
+        if self.0.is_empty() {
+            return;
+        }
+        for x in conversions {
+            let Some(ty) = mil.unit(&x.unit) else {
+                continue;
+            };
+            let left = (x.ordered - x.delivered).max(Fixed::ZERO);
+            x.ordered = x.delivered + self.take(category_at(mil, ty, x.generation), left);
         }
     }
 }

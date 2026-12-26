@@ -1974,6 +1974,28 @@ seguinte, empilhada):
     comissão descobre em julho de 1925, uma quebra que vale sete meses; daí em diante, uma quebra
     por mês.
 
+- **O teto na conversão (TC1 e TC1a), feito** (chave `caps_bind_conversions`, desligada, com
+  `arms_by_type`; o dono respondeu as duas pela recomendada; o save não muda):
+  - **o problema:** a composição das forças (`war::composition`) converte todo janeiro um pouco da
+    infantaria em tropa motorizada e blindada, sem olhar teto nenhum. A Alemanha passava do zero
+    de Versalhes em março de 1925 sem ninguém ter decidido, também com jogador;
+  - **a regra** (`war::arms::CapRoom`), para todo país: a conversão nova cabe no que falta para o
+    teto, contando o que está em serviço, na fila de encomendas e em conversão. O que não cabe fica
+    infantaria, e o dinheiro sobra no orçamento militar. A modernização segue o mesmo teto quando
+    a geração seguinte passa a contar nele (a infantaria que troca o caminhão pelo transporte
+    blindado);
+  - **passar do teto é decisão:** a categoria que o governo confirmou, às claras
+    (`AllowArmsBreach`) ou em segredo (`ConcealArmsBreach`), converte como antes, e a quebra ou o
+    indício seguem as regras de cima;
+  - **teto que passa a valer no meio de uma conversão:** ela para no que já entregou. O que já está
+    em serviço acima do teto continua contando como quebra; desarmar o excedente é outra regra;
+  - **caminhão não é blindado (TC1a):** um tipo de terra só conta como blindado nas gerações com
+    `armored_vehicles` no equipamento (`war::ai_orders::category_at`). A infantaria motorizada de
+    1925, em caminhões, fica livre;
+  - **falta conhecida:** a IA honra (AL7), então a Alemanha da IA não rearma em segredo, como a
+    da história fez; o teto de homens (100 mil) ainda não é lido por nenhuma regra;
+  - **testes:** `tests/caps_bind_conversions.rs`.
+
 **Medido** (`tests/war_forces_quality.rs`): poder de combate de terra de 1925 (fogo do equipamento
 vezes treino), em % do maior.
 

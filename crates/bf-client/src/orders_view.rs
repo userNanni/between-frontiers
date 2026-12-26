@@ -328,8 +328,9 @@ pub fn add_caps(
         let Some(ty) = military.unit(&o.unit) else {
             continue;
         };
-        let t = &military.types[ty as usize];
-        let Some(cat) = bf_sim::war::ai_orders::category(&t.key, t.domain).filter(|k| k.by_type())
+        let Some(cat) =
+            bf_sim::war::ai_orders::category_at(military, ty, Some(o.generation.saturating_sub(1)))
+                .filter(|k| k.by_type())
         else {
             continue;
         };
@@ -342,8 +343,8 @@ pub fn add_caps(
             .iter()
             .filter(|q| {
                 military.unit(&q.unit).is_some_and(|u| {
-                    let t = &military.types[u as usize];
-                    bf_sim::war::ai_orders::category(&t.key, t.domain) == Some(cat)
+                    bf_sim::war::arms::order_category(military, world, ci, u, q.generation)
+                        == Some(cat)
                 })
             })
             .map(|q| {

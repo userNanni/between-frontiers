@@ -2587,6 +2587,14 @@ impl GameData {
             peace.fleet_fuel = self.fleet_fuel(self.switches.fleet_fuel);
             let mut military = w.military.clone();
             military.equip_abroad = self.switches.equip_abroad;
+            // TC1: the caps by type bind the conversions, and lorries are not armour.
+            if self.switches.caps_bind_conversions && self.switches.arms_by_type {
+                military.armour_good = military
+                    .good_keys
+                    .iter()
+                    .position(|k| k == "armored_vehicles")
+                    .map(|g| g as u16);
+            }
             // N8 by the burst (`Switches::fallout_by_burst`): off, every strike as a ground burst.
             if !self.switches.fallout_by_burst {
                 military.rules.nuclear.fallout_air = None;
