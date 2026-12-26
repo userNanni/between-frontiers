@@ -547,7 +547,8 @@ pub fn clamp_into(r: Rect, screen: Rect) -> Rect {
 
 /// Where a bar or panel of `size` goes at the foot of `screen`: centred in what `panels` leave
 /// free across. Where it has no room beside them it goes above them, as low as it fits, and to
-/// the right, off the middle of the map; one in the middle sends it to its right too. With no room at all, centred at the foot, over them.
+/// the right, off the middle of the map; one in the middle sends it to its right too. With no room
+/// at all, centred at the foot, over them.
 pub fn at_foot(screen: Rect, size: Vec2, panels: &[Rect]) -> Rect {
     let area = screen.shrink(GAP);
     let place =
