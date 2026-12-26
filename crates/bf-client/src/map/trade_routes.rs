@@ -241,7 +241,7 @@ fn bundle(lines: &[(SeaPair, Arc<Vec<Pos2>>)], water: &Water) -> Net {
                 if let Some((_, from)) = joined.take().filter(|j| j.0 == run) {
                     legs.push((run, from, to));
                 } else if let Some(last) = legs.last_mut() {
-                    let (out, into) = change(&net.runs, *last, (run, from, to));
+                    let (out, into) = change(index.width, &net.runs, *last, (run, from, to));
                     last.2 = out;
                     legs.push((run, into, to));
                 } else {
@@ -278,15 +278,16 @@ fn bundle(lines: &[(SeaPair, Arc<Vec<Pos2>>)], water: &Water) -> Net {
             .collect();
         let mut done: HashSet<(usize, usize)> = HashSet::new();
         for p in &parts {
-            for i in p.from..=p.to {
+            let values = &mut net.runs[p.run].values;
+            for (i, value) in values.iter_mut().enumerate().take(p.to + 1).skip(p.from) {
                 if done.insert((p.run, i)) {
-                    net.runs[p.run].values[i] += pair.value;
+                    *value += pair.value;
                 }
             }
         }
         // Its own runs join the index only now: a line does not run beside itself.
-        for run in born..net.runs.len() {
-            index.add(run, &net.runs[run].points);
+        for (i, run) in net.runs.iter().enumerate().skip(born) {
+            index.add(i, &run.points);
         }
         net.lines.push(Line { pair: *pair, parts });
     }
@@ -353,13 +354,13 @@ fn settle(near: &[Near]) -> Vec<Option<(usize, usize)>> {
                 .unwrap_or(i);
             if few || (turn..i).all(|k| along(after.0, k).is_some()) {
                 let mut last = before;
-                for k in start..i {
+                for (k, place) in out.iter_mut().enumerate().take(i).skip(start) {
                     if k < turn {
                         last = along(before.0, k).unwrap_or(last);
                     } else if let Some(at) = along(after.0, k) {
                         last = at;
                     }
-                    out[k] = Some(last);
+                    *place = Some(last);
                 }
             }
         }
@@ -371,6 +372,7 @@ fn settle(near: &[Near]) -> Vec<Option<(usize, usize)>> {
 /// Where a line leaves a run and where it comes to the next, each leg being the run, where it
 /// comes to it and where it leaves it: at the point where one starts from the other, if it does.
 fn change(
+    width: f32,
     runs: &[Run],
     last: (usize, usize, usize),
     next: (usize, usize, usize),
@@ -398,7 +400,25 @@ fn change(
         .filter(|&(out, into)| {
             onward(last.1, last.2, out, last.1) && onward(next.1, next.2, next.2, into)
         })
-        .unwrap_or((last.2, next.1))
+        .unwrap_or_else(|| {
+            // Neither starts from the other: each goes on along its run for as long as that brings
+            // it closer to the other, so that no points between the two are left out of the sum.
+            let nearer = |run: usize, (from, to): (usize, usize), onto: Pos2| {
+                let points = &runs[run].points;
+                let far = |k: usize| water::way(width, points[k], onto).length();
+                let step = if to >= from { 1 } else { -1 };
+                let mut at = to;
+                while let Some(k) = at.checked_add_signed(step).filter(|k| *k < points.len())
+                    && far(k) < far(at)
+                {
+                    at = k;
+                }
+                at
+            };
+            let into = nearer(next.0, (next.2, next.1), runs[last.0].points[last.2]);
+            let out = nearer(last.0, (last.1, last.2), runs[next.0].points[into]);
+            (out, into)
+        })
 }
 
 /// Where the two ends of a run lie on others: the run and the point.
@@ -641,6 +661,9 @@ struct Cutting {
     lit: Vec<(TextureHandle, Rect)>,
 }
 
+/// The trade, the closed pairs, how many borders had changed and whether there were figures.
+type Seen = (Arc<TradeView>, Arc<Vec<(u16, u16)>>, usize, bool);
+
 /// The routes of the lens, as they stand.
 pub struct TradeRoutes {
     /// Leaves them out, to measure what they cost.
@@ -650,8 +673,8 @@ pub struct TradeRoutes {
     asked: Option<Asked>,
     waiting: usize,
     drawn: Drawn,
-    /// The trade and the closed pairs last seen, and how many borders had changed.
-    seen: Option<(Arc<TradeView>, Arc<Vec<(u16, u16)>>, usize, bool)>,
+    /// What was last seen.
+    seen: Option<Seen>,
     chosen: Vec<SeaPair>,
     year: Option<i32>,
     tile: Option<TextureHandle>,
@@ -1312,7 +1335,8 @@ mod tests {
             index.add(i, &run.points);
         }
         // What each pair goes along is one way from end to end, each part where the last one ends,
-        // and going with the others makes it little longer.
+        // and going with the others makes it little longer: on a short way, the third side of a
+        // small triangle.
         for (line, (_, way)) in net.lines.iter().zip(&lines) {
             let [a, b] = line.pair.countries.map(|c| tags[c]);
             let ends = |p: &Part| [p.from, p.to].map(|k| net.runs[p.run].points[k]);
@@ -1333,7 +1357,7 @@ mod tests {
                 println!("{a} {b}: {along} against {own}");
             }
             assert!(
-                (along - own).abs() < own * 0.1,
+                (along - own).abs() < (own * 0.03).max(20.0),
                 "{a} {b}: {along} against {own}, {:?}",
                 line.parts
             );
