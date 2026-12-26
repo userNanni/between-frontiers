@@ -106,10 +106,16 @@ pub fn show(
         ),
     );
     bf_ui_kit::stat_row(ui, &i18n.tr("relations-role"), &i18n.tr(role));
-    bf_ui_kit::stat_row(ui, &i18n.tr("relations-trend"), &{
-        let sign = if m.trend > 0 { "+" } else { "" };
-        format!("{sign}{}", pm(i18n, f64::from(m.trend), 1))
-    });
+    bf_ui_kit::stat_row(
+        ui,
+        &i18n.tr("relations-trend"),
+        &if v.trend_known {
+            let sign = if m.trend > 0 { "+" } else { "" };
+            format!("{sign}{}", pm(i18n, f64::from(m.trend), 1))
+        } else {
+            i18n.tr("relations-trend-short")
+        },
+    );
     bf_ui_kit::stat_row(
         ui,
         &i18n.tr("relations-threat"),

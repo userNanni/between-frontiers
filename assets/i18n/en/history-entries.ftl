@@ -1,6 +1,7 @@
 # The country's historical entries (H2, rule history_entries), in the Agendas.
 
 journal-history = Historical track
+journal-history-now = Historical track now open
 journal-history-hint = The entries say what history did in this country, and when. The game only measures: nothing here pushes the country.
 journal-history-pressure-hint = An open entry strengthens the movements that ask for the laws still to come. Their force grows in proportion to the margin they already have.
 history-rule-on = Starting rule: historical pressure. The entries, the pressure of history, the casus belli, the popular pressure for war, the agendas and the characters are on together. Only then does the century tend to follow history, and even so it deviates with what changes in the run.

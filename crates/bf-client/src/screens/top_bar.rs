@@ -195,7 +195,7 @@ fn legitimacy_parts(i18n: &I18n, l: &crate::laws_view::Live) -> Vec<(String, Str
 }
 
 /// Blocks that read the treasury, the debt, politics, works and research.
-fn extra_items(i18n: &I18n, x: &Extra<'_>) -> Vec<(&'static str, Item)> {
+fn extra_items(i18n: &I18n, x: &Extra<'_>, colonies: bool) -> Vec<(&'static str, Item)> {
     use super::budget::WEEKS;
     // Money short enough for a block: "−US$ 590 mi".
     let signed_money = |_: &I18n, v: f64| {
@@ -293,6 +293,9 @@ fn extra_items(i18n: &I18n, x: &Extra<'_>) -> Vec<(&'static str, Item)> {
             }),
         ],
     );
+    if colonies && gdp > 0.0 {
+        debt.1.tip.summary.push(i18n.tr("tile-gdp-with-colonies"));
+    }
     if let Some(g) = g {
         let m = &g.money;
         debt.1.tip.breakdown = [
@@ -847,7 +850,7 @@ fn corner_panel(
         .copied()
         .zip(row1.into_iter().chain(row2).chain(row3))
         .collect();
-    let mut extra_all = extra_items(i18n, extra);
+    let mut extra_all = extra_items(i18n, extra, c.has_colonies());
     // The money blocks kept year by year get their chart too.
     let table = world.figures();
     for (key, item) in &mut extra_all {

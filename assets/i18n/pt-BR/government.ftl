@@ -6,6 +6,7 @@ gov-pct-gdp-year = { $value } % do PIB/ano
 gov-no-economy = Este país não tem economia simulada.
 gov-pending = Pausado: as mudanças valem quando o tempo voltar a correr.
 gov-budget-basis = Estimativa anual em dólares a preços-base de 1925 (última semana × 52). Passe o cursor sobre um valor para ver o cálculo.
+gov-gdp-with-colonies = O PIB das porcentagens é o do ano passado, com as colônias: { $gdp }.
 gov-money-basis = Taxas e inflação em % ao ano; índices com 1925 = 100. Passe o cursor sobre um valor para ver o cálculo.
 
 ## Orçamento

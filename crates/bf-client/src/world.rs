@@ -671,11 +671,13 @@ impl World {
             }
         }
         self.inherit_social(view);
-        for (c, overlord) in self.countries.iter_mut().zip(&view.overlords) {
+        for (i, (c, overlord)) in self.countries.iter_mut().zip(&view.overlords).enumerate() {
+            let bond = view.bonds.get(i).cloned().flatten();
             c.def.status = match overlord {
                 Some(o) => Status::Subject {
                     overlord: view.tags[usize::from(*o)].clone(),
-                    kind: bf_sim::scenario::SubjectKind::Protectorate,
+                    // A Dominion is not a protectorate: the grade is the simulation's.
+                    kind: bond.unwrap_or(bf_sim::scenario::SubjectKind::Protectorate),
                 },
                 None => Status::Sovereign,
             };

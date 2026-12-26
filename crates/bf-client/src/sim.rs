@@ -1015,6 +1015,8 @@ pub type RelationsInput = Arc<(
 #[derive(Debug)]
 pub struct RelationsView {
     pub month: (i32, u8),
+    /// The yearly history reaches back to the year the trend is measured from.
+    pub trend_known: bool,
     pub measures: bf_sim::relations::Relations,
     pub weights: bf_sim::relations::Weights,
     /// The countries' tags, in the simulation's order (the measures' indices).
@@ -1201,8 +1203,12 @@ fn relations_of(
                             .collect(),
                     })
                 });
+            let years = || session.world().econ.history.iter().map(|h| h.year);
             Some(Arc::new(RelationsView {
                 month: (date.year, date.month),
+                trend_known: years()
+                    .max()
+                    .is_some_and(|y| years().any(|h| h == y - setup.rules.trend_years)),
                 measures,
                 budget,
                 drive,
