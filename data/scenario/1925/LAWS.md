@@ -68,7 +68,7 @@ em `SOURCES.md`, seção "Unemployment laws".
 | NOR | Lei n.º 3 de 6/8/1915 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 328; 2ª fonte: [Norsk Lovtidende](https://www.nb.no/items/URN:NBN:no-nb_digitidsskrift_2015110481243_001?page=694) | domínio público (EUA); domínio público | BLS: lida; 2ª fonte: só pelo agente | a mesma |
 | DEN | Lei de 22/12/1921 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 215 | domínio público (EUA) | lida | [Betænkning 345 (1964)](https://bitfinder.kb.dk/kuana-dab/0275e481-d307-4469-8480-91dffaebd8de), que a cita |
 | ESP | R.D. 18/3/1919 e 27/4/1923 | Gaceta: [1919](https://www.boe.es/gazeta/dias/1919/03/19/pdfs/GMD-1919-78.pdf) e [1923](https://www.boe.es/gazeta/dias/1923/04/28/pdfs/GMD-1923-118.pdf) | reutilização livre com citação ([BOE](https://www.boe.es/informacion/aviso_legal/)) | lida | a mesma |
-| LUX | Lei e ordem de 6/8/1921 | Mémorial: [lei](https://legilux.public.lu/eli/etat/leg/loi/1921/08/06/n4/jo) e [ordem](https://legilux.public.lu/eli/etat/leg/agd/1921/08/06/n2/jo) | CC BY 4.0, escrita no próprio documento | lida | a mesma |
+| LUX | Lei e decreto de 6/8/1921 | [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 315–316 | domínio público (EUA) | lida | a mesma |
 | GER | Verordnung über Erwerbslosenfürsorge, texto de 16/2/1924 | [RGBl. I p. 127, fac-símile](https://commons.wikimedia.org/wiki/File:Deutsches_Reichsgesetzblatt_24T1_014_0127.jpg) | ato oficial sem direito autoral ([UrhG § 5](https://www.gesetze-im-internet.de/urhg/__5.html)) | lida | a mesma |
 | DNZ | Lei de 28/3/1922, Gesetzblatt n.º 19, p. 91 | [Gesetzblatt für die Freie Stadt Danzig, fac-símile](https://www.freecitysourcebook.com/uploads/2/6/1/2/26123343/1922_no_19.pdf) | ato oficial sem direito autoral (UrhG § 5); o [site](https://www.freecitysourcebook.com/) declara domínio público | lida | a mesma |
 | CZE | Lei 322/1921, de 12/8/1921 | [documento parlamentar 4634](https://www.psp.cz/eknih/1920ns/ps/tisky/t4634_00.htm), que a cita; [BLS 544](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0544_1931.pdf), p. 203 | livre com citação ([Câmara](https://www.psp.cz/sqw/hp.sqw?k=1300)); domínio público (EUA) | lida | a mesma |
@@ -81,8 +81,8 @@ Onde as fontes divergem:
   desemprego; o BLS 544 (p. 350) diz que não havia sistema
   definido em lei até 1931. Sem o subsídio às caixas, a Espanha também ficaria sem lei.
 - **Bélgica:** a data é 30 ou 31/12/1920, conforme o documento.
-- **Luxemburgo:** o seguro da lei nunca foi posto em prática (BLS 544, p. 315); o degrau vem da ordem
-  de socorro, em vigor desde 14/8/1921.
+- **Luxemburgo:** o seguro da lei nunca foi posto em prática (BLS 544, p. 315–316); o degrau vem do
+  socorro previsto na mesma lei e no decreto do mesmo dia.
 - **Tchecoslováquia:** as caixas subsidiadas, votadas em 1921, só começam em 1/4/1925.
 
 ## Confiança
