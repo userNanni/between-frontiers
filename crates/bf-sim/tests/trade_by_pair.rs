@@ -126,9 +126,11 @@ fn the_tariff_of_the_agreements_in_force_is_that_of_the_1925_treaties() {
     let seeded = || {
         let mut world = d.new_world();
         if world.treaties.agreements.is_empty() {
-            world
-                .treaties
-                .seed_1925(d.diplomacy.as_ref().unwrap(), d.clauses.as_ref().unwrap());
+            world.treaties.seed_1925(
+                d.diplomacy.as_ref().unwrap(),
+                d.clauses.as_ref().unwrap(),
+                false,
+            );
         }
         world
     };
@@ -161,9 +163,11 @@ fn services_cross_a_customs_union_in_force_and_nowhere_else() {
     // was loaded with (`data/rules.ron`): seeded here by hand.
     let mut world = d.new_world();
     if world.treaties.agreements.is_empty() {
-        world
-            .treaties
-            .seed_1925(d.diplomacy.as_ref().unwrap(), d.clauses.as_ref().unwrap());
+        world.treaties.seed_1925(
+            d.diplomacy.as_ref().unwrap(),
+            d.clauses.as_ref().unwrap(),
+            false,
+        );
     }
     let mut s = Session::new(world, 1925, Date::new(1925, 1, 1), 2, Some(rules));
     s.sim.run_until(Date::new(1925, 3, 2));
