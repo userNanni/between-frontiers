@@ -371,13 +371,16 @@ rolagem fica onde estava.
   em, ainda não apareceu na janela, não apareceu, ou morreu em tal dia com a idade, ao lado da
   data da história. Também mostra o começo do cargo na história. O item do Wikidata fica na dica
   do nome. A seção avisa que os personagens ainda não mudam nada.
+- O Acompanhamento avisa quem surgiu ou morreu nos últimos doze meses, em qualquer país, e o clique
+  abre o Trilho histórico. Quem já governava em 1925 só vira aviso se morrer, e quem morre antes de
+  aparecer não vira. O aviso sai na virada do mês, quando a tela relê o trilho: quem aparece
+  no dia 8 é notícia no dia 1º seguinte.
 - **Falta:**
   - retrato e uma linha de biografia;
   - o chefe de governo à vista na barra do topo (hoje só na dica da legitimidade; no painel do país
     ele já aparece, com a data do cargo e o efeito na dica);
   - para a rodada final, a decidir com o dono: a linha do chefe no painel do país deve levar às
     Agendas? Hoje ela só mostra a dica; a ficha está no Trilho histórico (tecla J);
-  - aviso quando um personagem aparece ou morre;
   - quando as regras que o personagem move entrarem (o termo do agitador em `leader_push`, o
     líder de grupo na postura, as variantes de `Enactor`), mostrar o efeito dele ao lado do
     estado.

@@ -66,6 +66,16 @@ fn session() -> bf_sim::game::Session {
         .expect("hitler");
     world.characters.characters = vec![CharacterState::default(); characters.characters.len()];
     world.characters.characters[hitler].appeared = Some((1930, 1, 8));
+    // News of another country in the overview: he appeared and died.
+    let roosevelt = characters
+        .characters
+        .iter()
+        .position(|c| c.key == "roosevelt")
+        .expect("roosevelt");
+    world.characters.characters[roosevelt] = CharacterState {
+        appeared: Some((1932, 5, 8)),
+        died: Some((1935, 2, 8)),
+    };
     let led = &mut world.politics.movements[ger][p.movement("revisionism").expect("revisionism")];
     led.leader = Some(hitler as u32);
     led.pressure = 900;
@@ -151,7 +161,30 @@ fn the_historical_track_reads_and_fits() {
             h.run_steps(1);
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
-        h.key_press(egui::Key::J);
+        // The overview tells of the death of a month ago, not of who came five years ago.
+        let (died, came) = if locale == "en" {
+            ("Franklin Delano Roosevelt died", "Adolf Hitler appeared")
+        } else {
+            ("Morreu Franklin Delano Roosevelt", "Surgiu Adolf Hitler")
+        };
+        if !has(&h, died) || has(&h, came) {
+            failures.push(format!("{locale}: the overview's news of the characters"));
+        }
+        for (w, hh) in [(960.0, 540.0), (1280.0, 720.0), (1600.0, 900.0)] {
+            h.set_size(egui::vec2(w, hh));
+            h.run_steps(4);
+            let case = format!("{locale} {w}×{hh} overview");
+            failures.extend(check(&h, &case));
+            failures.extend(no_overlapping_text(&h, &case));
+        }
+        // The click opens the track.
+        match h
+            .query_all(egui_kittest::kittest::by().label_contains(died))
+            .next()
+        {
+            Some(n) => n.click(),
+            None => failures.push(format!("{locale}: no {died:?} to click")),
+        }
         h.run_steps(8);
         for t in texts {
             if !has(&h, t) {

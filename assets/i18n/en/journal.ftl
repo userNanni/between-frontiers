@@ -240,6 +240,13 @@ outliner-push-against = Pressure for war: { $country }
 outliner-push-against-line = Its people demand war on us: { $weight }.
 outliner-push-against-grew = It grew against us: now { $weight }.
 
+# A historical character who appeared or died in the last twelve months (H7).
+outliner-character-appeared = { $name } appeared
+outliner-character-died = { $name } died
+outliner-character-line = { $country }. { $role }
+outliner-character-movement = Movement: { $name }
+outliner-character-group = Group: { $name }
+
 # The front's ammunition rationed (MU1).
 outliner-ammo = Ammunition rationed
 outliner-ammo-line = The front gets { $share } of what it asks for.
