@@ -506,6 +506,12 @@ fn scarcity(ui: &mut Ui, i18n: &I18n, s: &crate::state_view::StateScarcity) {
         };
         bf_ui_kit::stat_row(ui, &i18n.tr("state-panel-scarcity-wage"), &line);
         bf_ui_kit::small(ui, &i18n.tr("state-panel-scarcity-wage-note"));
+        bf_ui_kit::stat_row(
+            ui,
+            &i18n.tr("state-panel-scarcity-relative"),
+            &times(w.relative),
+        );
+        bf_ui_kit::small(ui, &i18n.tr("state-panel-scarcity-relative-note"));
     }
     if let Some(x) = s.pull {
         bf_ui_kit::stat_row(ui, &i18n.tr("state-panel-scarcity-pull"), &times(x));

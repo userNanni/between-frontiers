@@ -470,8 +470,8 @@ rolagem fica onde estava.
   - Sob o contágio do mês, os três que mais puxam no mês seguinte com os níveis de hoje: país a quem
     devemos, país que nos deve ou a média do mundo, com os pontos de cada um.
 - **Falta:**
-  - de quem veio o puxão do mês que passou: o estado só guarda a soma;
-  - a faixa como marca nos medidores.
+  - de quem veio o puxão do mês que passou: o estado só guarda a soma. A faixa não cabe como marca
+    nos medidores: ela é da perda do mês, e eles mostram o nível da confiança.
 
 ### Saída pela diferença de retorno e risco pela parte de fora (capital, print 261)
 
@@ -510,13 +510,13 @@ rolagem fica onde estava.
     vazias por profissão.
   - Com `wage_by_scarcity`: o fator do salário, a parte do salário no valor produzido antes e
     depois dele (do tipo de prédio que paga menos ao que paga mais) e o aviso de que prédio novo
-    não tira gente dos outros se pedir profissão com 5 % ou mais de vagas vazias.
+    não tira gente dos outros se pedir profissão com 5 % ou mais de vagas vazias. Traz também o
+    salário do estado contra a média do país (`scarcity::relative`), que é o que o investimento e a
+    troca de método leem.
   - Com `migration_to_vacancy`: a atração do estado sobre quem migra dentro do país. A de quem vem
     de fora é do território inteiro (metrópole ou colônias) e fica na tela da população, sob as
     taxas, com as vagas braçais vazias e o total delas.
 - **Falta:**
-  - o salário do estado contra a média do país, que é o que o investimento e a troca de método
-    leem (`scarcity::relative`);
   - quantos chegaram ao estado no mês por causa das vagas;
   - uma camada do mapa com as vagas vazias, para achar onde falta gente.
 

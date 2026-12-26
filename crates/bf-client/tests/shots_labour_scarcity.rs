@@ -74,14 +74,14 @@ fn labour_scarcity() {
             "pt-BR",
             egui::vec2(1600.0, 900.0),
             "pt",
-            "VAGAS VAZIAS POR PROFISSÃO",
+            "Salário contra a média do país",
             "Atração das vagas sobre quem vem de fora",
         ),
         (
             "en",
             egui::vec2(1280.0, 720.0),
             "en-1280",
-            "EMPTY JOBS BY PROFESSION",
+            "Wage against the average",
             "Pull of the jobs on people from abroad",
         ),
     ] {
