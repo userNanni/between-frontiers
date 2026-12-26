@@ -409,12 +409,12 @@ fn debt(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     bf_ui_kit::gap(ui, space::MD);
 
     bf_ui_kit::heading(ui, &i18n.tr("gov-interest"));
-    let interest = fx(b.interest) * WEEKS;
+    let interest = v.debt_interest() * WEEKS;
     let revenue = fx(b.revenue) * WEEKS;
     let tip = i18n.tr_args(
         "gov-tip-interest-paid",
         &[
-            ("week", arg(money(i18n, fx(b.interest)))),
+            ("week", arg(money(i18n, v.debt_interest()))),
             (
                 "revenue",
                 arg(if revenue > 0.0 {

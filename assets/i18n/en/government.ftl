@@ -62,9 +62,9 @@ gov-tip-interest =
     Interest on debt held privately and abroad ({ $cost } a year on { $debt } of debt).
     The central bank's interest goes back to the treasury and is left out.
 gov-to-governments = To other governments
-gov-to-governments-tip = What left the treasury for other governments: interest and principal of the debts between governments (reparations and war debts), and payments by treaty or occupation. The creditors and the terms are in Debts between governments.
+gov-to-governments-tip = Interest and principal the treasury paid on the debts between governments (reparations and war debts). The creditors and the terms are in Debts between governments. Payments by treaty or occupation are not counted here: they are in Money and debt, in the external accounts.
 gov-from-governments = From other governments
-gov-from-governments-tip = What other governments paid into the treasury: interest and principal of the debts between governments (reparations and war debts), and payments by treaty or occupation. The debtors and the terms are in Debts between governments.
+gov-from-governments-tip = Interest and principal other governments paid the treasury on the debts between governments (reparations and war debts). The debtors and the terms are in Debts between governments. Payments by treaty or occupation are not counted here: they are in Money and debt, in the external accounts.
 gov-tip-yearly = Last week: { $week }; × 52 = { $year } ({ $gdp } of GDP).
 gov-tip-spending = { $gdp } of GDP.
 gov-balance = Balance
@@ -189,7 +189,7 @@ gov-debt-total = Total
 gov-debt-total-value = { $amount } · { $gdp } of GDP
 gov-tip-debt-total = The four holders against last year's GDP ({ $gdp_value }) = { $gdp }.
 gov-debt-governments = Apart: to other governments
-gov-debt-governments-tip = Reparations and war debts, made by treaty. They are not bonds: the treasury pays the agreed instalment, and the balance is not part of the public debt. The creditors are in Debts between governments.
+gov-debt-governments-tip = Reparations and war debts, made by treaty, outside the total above. The amount is at today's exchange rate; Debts between governments, which lists the creditors, shows it without the exchange rate. What is paid each year is in the Budget, under "To other governments".
 gov-interest = Interest
 gov-interest-paid = Interest paid per year
 gov-tip-interest-paid =

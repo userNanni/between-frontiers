@@ -306,9 +306,9 @@ fn extra_items(i18n: &I18n, x: &Extra<'_>) -> Vec<(&'static str, Item)> {
         .map(|(k, v)| (i18n.tr(k), money_short(i18n, v)))
         .chain(std::iter::once((
             i18n.tr("tile-debt-interest"),
-            money_short(i18n, fx(g.budget.interest) * WEEKS),
+            money_short(i18n, g.debt_interest() * WEEKS),
         )))
-        // Reparations and war debts: owed, and not part of the public debt above.
+        // Reparations and war debts: owed, and not in the figure above.
         .chain((g.owed_governments > 0.0).then(|| {
             (
                 i18n.tr("gov-debt-governments"),

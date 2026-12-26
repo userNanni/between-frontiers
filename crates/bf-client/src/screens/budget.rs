@@ -326,8 +326,9 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     let spending = v.spending();
     let total = v.paid_out();
     let wage_pct = pct(i18n, fx(PUBLIC_PAY) * 100.0, 0);
-    let interest_cost = if fx(b.debt) > 0.0 {
-        pct(i18n, fx(b.interest) * WEEKS / fx(b.debt) * 100.0, 1)
+    let debt = fx(v.money.total_debt());
+    let interest_cost = if debt > 0.0 {
+        pct(i18n, v.debt_interest() * WEEKS / debt * 100.0, 1)
     } else {
         "—".into()
     };
@@ -345,7 +346,7 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
         i18n.tr_args(
             "gov-tip-interest",
             &[
-                ("debt", arg(money(i18n, fx(b.debt)))),
+                ("debt", arg(money(i18n, debt))),
                 ("cost", arg(interest_cost)),
             ],
         ),
@@ -400,7 +401,7 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     Account::new(&i18n.tr("gov-issued"), &value, &tip).show(ui);
 }
 
-/// The week's payments with other governments, one side of them; nothing without any.
+/// The week's service of the debts between governments, one side of it; nothing without any.
 fn between_governments(
     ui: &mut Ui,
     i18n: &I18n,

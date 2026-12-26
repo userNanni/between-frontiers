@@ -62,9 +62,9 @@ gov-tip-interest =
     Juros da dívida em mãos privadas e no exterior ({ $cost } ao ano sobre { $debt } de dívida).
     Os juros do banco central voltam ao Tesouro e não entram aqui.
 gov-to-governments = A outros governos
-gov-to-governments-tip = O que saiu do caixa para outros governos: juros e principal das dívidas entre governos (reparações e dívidas de guerra) e pagamentos por tratado ou ocupação. Os credores e os prazos estão em Dívidas entre governos.
+gov-to-governments-tip = Juros e principal que o Tesouro pagou das dívidas entre governos (reparações e dívidas de guerra). Os credores e os prazos estão em Dívidas entre governos. Pagamentos por tratado ou ocupação não entram aqui: estão em Moeda e dívida, nas contas externas.
 gov-from-governments = De outros governos
-gov-from-governments-tip = O que entrou no caixa vindo de outros governos: juros e principal das dívidas entre governos (reparações e dívidas de guerra) e pagamentos por tratado ou ocupação. Os devedores e os prazos estão em Dívidas entre governos.
+gov-from-governments-tip = Juros e principal que outros governos pagaram ao Tesouro pelas dívidas entre governos (reparações e dívidas de guerra). Os devedores e os prazos estão em Dívidas entre governos. Pagamentos por tratado ou ocupação não entram aqui: estão em Moeda e dívida, nas contas externas.
 gov-tip-yearly = Última semana: { $week }; × 52 = { $year } ({ $gdp } do PIB).
 gov-tip-spending = { $gdp } do PIB.
 gov-balance = Saldo
@@ -189,7 +189,7 @@ gov-debt-total = Total
 gov-debt-total-value = { $amount } · { $gdp } do PIB
 gov-tip-debt-total = Soma dos quatro credores contra o PIB do último ano ({ $gdp_value }) = { $gdp }.
 gov-debt-governments = À parte: a outros governos
-gov-debt-governments-tip = Reparações e dívidas de guerra, feitas por tratado. Não são títulos: o Tesouro paga a prestação combinada, e o saldo não entra na dívida pública. Os credores estão em Dívidas entre governos.
+gov-debt-governments-tip = Reparações e dívidas de guerra, feitas por tratado, fora do total acima. O valor é pelo câmbio de hoje; em Dívidas entre governos, onde estão os credores, ele aparece sem o câmbio. O que se paga por ano está no Orçamento, em "A outros governos".
 gov-interest = Juros
 gov-interest-paid = Juros pagos por ano
 gov-tip-interest-paid =
