@@ -105,11 +105,13 @@ fn the_retirements_and_the_cap_read() {
     let october = aging_case::britain_in_october(&data);
     let capped = aging_case::capped_programme(&data);
     let mut failures = Vec::new();
-    for (locale, title, cost, cap, line) in [
+    for (locale, title, cost, ships, tip, cap, line) in [
         (
             "pt-BR",
             "Navios e aviões dão baixa em janeiro",
             "Chegam ao fim da vida",
+            "Encouraçados: 1",
+            "A conta é de 1,",
             "Teto de ogivas",
             "só encomenda ogivas até o teto",
         ),
@@ -117,6 +119,8 @@ fn the_retirements_and_the_cap_read() {
             "en",
             "Ships and aircraft retire in January",
             "They reach the end of their service",
+            "Battleships: 1",
+            "The count is 1.",
             "Warhead cap",
             "orders warheads only up to the cap",
         ),
@@ -129,6 +133,19 @@ fn the_retirements_and_the_cap_read() {
         }
         if !find(&mut h, cost) {
             failures.push(format!("{locale}: no \"{cost}\""));
+        }
+        // Whole ships in the line, the fraction in its tip.
+        let whole = || egui_kittest::kittest::by().label(ships);
+        if find(&mut h, ships) && h.query_all(whole()).count() == 1 {
+            h.query_all(whole()).next().unwrap().hover();
+            h.run_steps(40);
+            if !find(&mut h, tip) {
+                failures.push(format!("{locale}: no \"{tip}\" in the tip of \"{ships}\""));
+            }
+            h.hover_at(egui::Pos2::ZERO);
+            h.run_steps(4);
+        } else {
+            failures.push(format!("{locale}: no \"{ships}\""));
         }
         sizes(&mut h, &format!("{locale} aging"), &mut failures);
         drop(h);

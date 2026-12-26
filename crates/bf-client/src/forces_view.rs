@@ -91,6 +91,9 @@ pub struct ForcesView {
     pub service: Option<ServiceView>,
     /// 1a (`peace_army_by_class`): where the army in peace goes next January; `None` off.
     pub by_class: Option<ByClassLine>,
+    /// 1a on the laws screen: the army in peace under each law of the conscription group, in
+    /// catalogue order; empty off.
+    pub by_law: Vec<LawArmy>,
     /// 3b (`peace_refill_by_class`): a January refills the army only with the share of the
     /// class the law takes.
     pub refill: bool,
@@ -1164,6 +1167,7 @@ pub fn read(
             }
             b
         }),
+        by_law: by_law(world, military, peace, politics, ci),
         refill: peace.by_class.as_ref().is_some_and(|b| b.refill),
         budget: budget_line(world, military, peace, politics, ci, date),
         kit: bf_sim::war::kit_reading(world, military, peace, ci)
@@ -1286,6 +1290,55 @@ pub fn by_class_line(
         room: p.room,
         held_by_budget: false,
     })
+}
+
+/// Januaries the laws screen looks ahead.
+pub const LAW_JANUARIES: usize = 5;
+
+/// 1a: the land army in peace of the metropole under a conscription law, in force or not
+/// (`bf_sim::war::by_class_ahead`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LawArmy {
+    /// Index of the law in the catalogue.
+    pub law: usize,
+    pub here: i64,
+    pub target: i64,
+    pub next: i64,
+    /// After [`LAW_JANUARIES`]. With 3b the class that leaves grows with the army and each
+    /// January adds less than the one before, so a count of Januaries at the first one's pace
+    /// would fall short.
+    pub later: i64,
+}
+
+/// [`LawArmy`] of each law of the conscription group, with the country's other laws as they are.
+fn by_law(
+    world: &GameWorld,
+    military: &Military,
+    peace: &PeaceRules,
+    politics: Option<&bf_sim::politics::Politics>,
+    ci: usize,
+) -> Vec<LawArmy> {
+    let read = || {
+        let p = politics.filter(|_| ci < world.politics.laws.len())?;
+        let effect = bf_sim::politics::effect_index("conscription")?;
+        let group = p.groups.iter().position(|g| g.key == "conscription")?;
+        let mut laws = world.politics.laws_in_force(ci).to_vec();
+        let mut out = Vec::new();
+        for &law in &p.groups[group].laws {
+            *laws.get_mut(group)? = Some(law);
+            let taken = p.effects(&laws, bf_sim::politics::Scope::Metropole)[effect];
+            let a = bf_sim::war::by_class_ahead(world, military, peace, ci, taken, LAW_JANUARIES)?;
+            out.push(LawArmy {
+                law: usize::from(law),
+                here: a.here,
+                target: a.target,
+                next: *a.sizes.first()?,
+                later: *a.sizes.last()?,
+            });
+        }
+        Some(out)
+    };
+    read().unwrap_or_default()
 }
 
 impl ServiceView {
@@ -1575,6 +1628,7 @@ mod tests {
             umbrella: None,
             service: None,
             by_class: None,
+            by_law: Vec::new(),
             refill: false,
             budget: None,
             kit: None,

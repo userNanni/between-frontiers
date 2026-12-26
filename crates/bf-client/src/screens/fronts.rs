@@ -630,7 +630,7 @@ fn objective_chosen(
         ui,
         &i18n.tr_args(
             "fronts-objective-chosen",
-            &[("state", arg(state_name(i18n, world, to)))],
+            &[("state", arg(target_name(i18n, world, f, to)))],
         ),
     );
     ui.horizontal(|ui| {
@@ -654,6 +654,22 @@ fn objective_chosen(
     });
 }
 
+/// The name of a state the front may aim at, with its country when it is not of the front's own
+/// enemy: "Bucovina (Romênia)".
+fn target_name(i18n: &I18n, world: Option<&World>, f: &FrontRow, id: u16) -> String {
+    let state = state_name(i18n, world, id);
+    match f.others.iter().find(|(s, _)| *s == id) {
+        Some((_, tag)) => i18n.tr_args(
+            "fronts-objective-other",
+            &[
+                ("state", arg(state)),
+                ("country", arg(country_name(i18n, tag))),
+            ],
+        ),
+        None => state,
+    }
+}
+
 /// The front's objective: the button opens the list of the enemy states next to it, with the
 /// way to choose it on the map on top, and the key goes to the next one.
 fn objective(
@@ -666,7 +682,7 @@ fn objective(
     let name = |s: Option<u16>| {
         s.map_or_else(
             || i18n.tr("fronts-objective-none"),
-            |s| state_name(i18n, world, s),
+            |s| target_name(i18n, world, f, s),
         )
     };
     let b =
