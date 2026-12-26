@@ -15,7 +15,7 @@ use egui::text::LayoutJob;
 use egui::{Align2, Color32, Rect, Sense, Ui, Vec2};
 
 use super::government::TabContext;
-use crate::forces_view::{LAW_JANUARIES, LawArmy};
+use crate::forces_view::{JANUARIES, LawArmy};
 use crate::keys::{self, id};
 use crate::laws_view::{Blocked, Catalogue, LawsView, Reading, Stance, reading};
 use bf_sim::game::GameCommand;
@@ -517,7 +517,7 @@ fn pair_line(ui: &mut Ui, left: &str, right: &str, right_color: Color32) {
 fn law_army(ui: &mut Ui, i18n: &I18n, a: &LawArmy, paid: Option<i64>) {
     bf_ui_kit::gap(ui, space::XS);
     bf_ui_kit::caption(ui, &i18n.tr("forces-by-class"));
-    let januaries = [("januaries", Arg::Num(LAW_JANUARIES as f64))];
+    let januaries = [("januaries", Arg::Num(JANUARIES as f64))];
     for (name, men) in [
         (i18n.tr("forces-by-class-here"), a.here),
         (i18n.tr("laws-army-target"), a.target),
