@@ -315,8 +315,18 @@ fn population_of(
         _ => {
             let table = rules.as_ref().and_then(|r| r.communities.as_deref());
             let cat = rules.as_ref().map(|r| &*r.catalogue);
-            crate::population::read(session.world(), session.player(), date, table, cat)
-                .map(Arc::new)
+            let to_vacancy = rules
+                .as_ref()
+                .is_some_and(|r| r.switches.migration_to_vacancy);
+            crate::population::read(
+                session.world(),
+                session.player(),
+                date,
+                table,
+                cat,
+                to_vacancy,
+            )
+            .map(Arc::new)
         }
     }
 }
@@ -386,7 +396,11 @@ fn forces_of(
     match last {
         Some(f)
             if f.month == (date.year, date.month)
-                && now() == Some((f.stock, f.at_war, f.week, f.levels.as_ref().map(|l| l.now))) =>
+                && now() == Some((f.stock, f.at_war, f.week, f.levels.as_ref().map(|l| l.now)))
+                // The January that sizes the army runs on its first Monday, not on the 1st.
+                && f.by_class
+                    .as_ref()
+                    .is_none_or(|b| b.next_year == crate::forces_view::next_sizing(date)) =>
         {
             Some(Arc::clone(f))
         }
@@ -1694,7 +1708,9 @@ fn snapshot_of(
             g
         })
         .map(Arc::new),
-        laws: crate::laws_view::Live::read(session.world(), session.player()).map(Arc::new),
+        laws: crate::laws_view::Live::read(session.world(), session.player())
+            .map(|l| l.on(session.world(), session.clock().date))
+            .map(Arc::new),
     }
 }
 

@@ -29,6 +29,10 @@ pub struct Live {
     pub clout: Vec<u16>,
     /// Consent to the laws in force, per mille.
     pub legitimacy: u16,
+    /// The seated head of government, who adds to the legitimacy (`characters`, [`Live::on`]).
+    pub head: Option<String>,
+    /// What the monuments add to the legitimacy, per mille ([`Live::on`]).
+    pub monuments: i32,
     /// Movements with any support: (movement kind, state).
     pub movements: Vec<(u16, MovementState)>,
     /// Laws asked for and not yet enacted.
@@ -51,10 +55,27 @@ impl Live {
             laws: p.laws_in_force(c).to_vec(),
             clout: p.clout(c).to_vec(),
             legitimacy: p.legitimacy(c),
+            head: None,
+            monuments: 0,
             movements: p.active_movements(c).map(|(k, m)| (k, *m)).collect(),
             pending: p.pending_laws(c).collect(),
             changes: p.law_changes(c).cloned().collect(),
         })
+    }
+
+    /// The same politics with what adds to the legitimacy on `date`. The month's reading is of
+    /// the 1st and the characters come on the 8th: a head who came this month adds from the next.
+    /// The monuments' part fades month by month.
+    #[must_use]
+    pub fn on(mut self, world: &GameWorld, date: Date) -> Self {
+        let c = world.countries.iter().position(|(_, c)| c.tag == self.tag);
+        self.head = c.and_then(|c| world.characters.head(c)).and_then(|i| {
+            let (year, month, _) = world.characters.characters.get(i)?.appeared?;
+            ((year, month) != (date.year, date.month))
+                .then(|| crate::characters_view::name_of(i as u32))?
+        });
+        self.monuments = c.map_or(0, |c| bf_sim::monuments::legitimacy(world, c, date));
+        self
     }
 }
 
@@ -608,6 +629,8 @@ mod tests {
             laws,
             clout: vec![125; base.interest_group_count()],
             legitimacy: 900,
+            head: None,
+            monuments: 0,
             movements: Vec::new(),
             pending: Vec::new(),
             changes: Vec::new(),

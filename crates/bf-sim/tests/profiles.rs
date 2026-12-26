@@ -39,13 +39,14 @@ fn every_profile_names_known_switches_once() {
 /// (D2) and the peace army by budget are not. The custom of small families comes with the schools on
 /// account (NE2), and the tax cut climbs back (ES2). The small armies of 1925 are in (FM1a) and
 /// so is the law by years (MB2), without the quality of 1925 or the training by class. Hunger
-/// reads the first tier's own goods (FO1). The shadow AI, which only records, is out too: the same
-/// hash for less CPU.
+/// reads the first tier's own goods (FO1). Households spend all they do not save (QD1), without the
+/// upkeep as replacement or the opening at rest. The shadow AI, which only records, is out too: the
+/// same hash for less CPU.
 #[test]
 fn rd1_is_the_measured_profile() {
     let names = GameData::profile(&data(), "rd1").expect("rd1");
     let list: Vec<&str> = names.split(',').collect();
-    assert_eq!(list.len(), 101);
+    assert_eq!(list.len(), 102);
     assert!(!list.contains(&"shadow_ai"), "it only records");
     assert!(!list.contains(&"account_by_people"));
     for cp in ["foreign_flow", "capital_brake", "capital_local_payout"] {
@@ -73,6 +74,10 @@ fn rd1_is_the_measured_profile() {
     assert!(list.contains(&"forces_1925_minor"), "FM1a");
     assert!(list.contains(&"law_by_years"), "MB2");
     assert!(list.contains(&"basics_by_own_goods"), "FO1");
+    assert!(list.contains(&"households_spend_spare"), "QD1");
+    for out in ["upkeep_replaces_wear", "opening_at_rest"] {
+        assert!(!list.contains(&out), "{out} is not in rd1");
+    }
     for out in ["forces_1925_quality", "training_by_class"] {
         assert!(!list.contains(&out), "{out} is not in rd1");
     }

@@ -284,3 +284,68 @@ fn the_ammunition_counts_the_men_a_mobilization_would_call() {
     assert_eq!(kit, kit_home);
     assert_eq!(kit, kit_up);
 }
+
+/// The money the ceilings keep (`war::depot_unspent`), read just before the week's purchase,
+/// against what that purchase leaves: the good bought in full gives the money per weight.
+#[test]
+fn the_reading_gives_the_money_the_ceilings_keep() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let load = |rules| GameData::load_with(&root, rules).unwrap_or_else(|e| panic!("{e}"));
+    let d = load("war,forces,depot_cap");
+    let rules = d.rules();
+    let (mil, peace) = rules.war.as_ref().expect("war rules");
+    let cat = &d.catalogue;
+    let arms = cat.good("small_arms").expect("small_arms");
+    let w = d.new_world();
+    let fra = w
+        .countries
+        .iter()
+        .position(|(_, x)| x.tag == "FRA")
+        .unwrap();
+    assert!(bf_sim::war::depot_unspent(&w, mil, peace, cat, fra).is_none());
+    let mut s = Session::new(w, 1925, Date::new(1925, 1, 1), 2, Some(d.rules()));
+    let basket: Vec<(u16, i64)> = cat
+        .state_basket
+        .iter()
+        .copied()
+        .filter(|(g, _)| cat.military[usize::from(*g)])
+        .collect();
+    let total: i64 = basket.iter().map(|(_, w)| w).sum();
+    // An empty depot, then one with the arms far over their ceiling.
+    let mut kept = Vec::new();
+    // The forces order on Mondays.
+    for (day, full) in [(8, false), (15, true)] {
+        s.sim.run_until(Date::new(1926, 3, day));
+        let c = &mut s.sim.world_mut().war.countries[fra];
+        c.depot = if full {
+            vec![(arms, Fixed::from_int(1_000_000_000))]
+        } else {
+            Vec::new()
+        };
+        let read = bf_sim::war::depot_unspent(s.world(), mil, peace, cat, fra).expect("on");
+        let price = s.world().econ.markets[fra].price.clone();
+        s.sim.step();
+        let c = &s.world().war.countries[fra];
+        let spent = |g: u16| {
+            let q = c.upgrade.iter().find(|(x, _)| *x == g);
+            q.map_or(Fixed::ZERO, |(_, q)| *q * price[usize::from(g)])
+        };
+        let left = basket
+            .iter()
+            .map(|(g, w)| spent(*g).mul_ratio(total, *w))
+            .max()
+            .unwrap();
+        let unspent = left - basket.iter().map(|(g, _)| spent(*g)).sum::<Fixed>();
+        println!("full {full}: read {read:?}, bought: left {left}, unspent {unspent}");
+        assert!(left.is_positive());
+        let close = |a: Fixed, b: Fixed| (a - b).abs() <= left.mul_ratio(3, 100);
+        assert!(close(read.left, left), "left {} {left}", read.left);
+        assert!(close(read.unspent, unspent), "{} {unspent}", read.unspent);
+        kept.push(read.unspent);
+    }
+    assert!(kept[1] > kept[0], "{kept:?}");
+
+    let off = load("war,forces").rules();
+    let (mil, peace) = off.war.as_ref().expect("war rules");
+    assert!(bf_sim::war::depot_unspent(s.world(), mil, peace, cat, fra).is_none());
+}

@@ -85,8 +85,8 @@ pub use state::*;
 pub use system::{
     AmmunitionReading, BudgetReading, ByClassAhead, ByClassParts, CallUpRoom, DepotLine, Forces,
     add_goods, ammunition_reading, budget_reading, by_class_ahead, by_class_reading,
-    call_up_reading, can_equip, depot_reading, kit_reading, needs_of, newest_generation,
-    place_soldiers, state_purchases, state_purchases_fixed, station_soldiers,
+    call_up_reading, can_equip, depot_reading, depot_unspent, kit_reading, needs_of,
+    newest_generation, place_soldiers, state_purchases, state_purchases_fixed, station_soldiers,
 };
 pub use terrain::*;
 pub use view::{OrderLine, OrdersView, UnitOffer, orders_view};

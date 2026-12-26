@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 use bf_sim::characters::{CharactersFile, Role};
 use bf_sim::game::GameWorld;
 use bf_sim::history_entries::{Day, parse_date};
+use bf_sim::polity::{MovementState, Pressure, PressureTerm};
 use laplace_schelling::calendar::Date;
 
 /// What the character is.
@@ -41,6 +42,33 @@ pub struct CharacterLine {
     pub head: bool,
     /// H7b: the laws (catalogue keys) a group leader pushes its group to back.
     pub laws: Vec<String>,
+    /// The movement the agitator leads now, as it stands.
+    pub push: Option<LeaderPush>,
+}
+
+/// What an agitator adds to its movement now, per mille.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LeaderPush {
+    /// The leader's own points; zero while the cause does not hold.
+    pub leader: i32,
+    /// The movement's whole pressure, the leader's points in it.
+    pub pressure: i32,
+}
+
+impl LeaderPush {
+    /// The movement of country `c` that character `i` leads; `None` if it leads none.
+    fn read(world: &GameWorld, c: usize, i: usize) -> Option<Self> {
+        let led = |m: &MovementState| m.leader.is_some_and(|l| l as usize == i);
+        let movements = world.politics.movements.get(c)?;
+        let k = movements.iter().position(led)?;
+        let history = world.history_pressure.factor(c, k);
+        let terms = Pressure::of(&movements[k], history).terms;
+        let leader = terms.iter().find(|t| t.0 == PressureTerm::Leader);
+        Some(Self {
+            leader: leader.map_or(0, |t| t.1),
+            pressure: i32::from(movements[k].pressure),
+        })
+    }
 }
 
 impl CharacterLine {
@@ -104,6 +132,7 @@ pub fn read_with(file: &CharactersFile, world: &GameWorld, tag: &str) -> Vec<Cha
                 died: s.died,
                 head: country.is_some_and(|c| state.head(c) == Some(i)),
                 laws: d.laws.clone(),
+                push: country.and_then(|c| LeaderPush::read(world, c, i)),
             }
         })
         .collect();

@@ -865,6 +865,25 @@ fn character(ui: &mut Ui, i18n: &I18n, h: &HistoryView, c: &CharacterLine) {
     bf_ui_kit::small(ui, &state);
     // H7b: what it changes while it lives.
     bf_ui_kit::small(ui, &effect(i18n, c));
+    if let Some(p) = c.push {
+        let share = |v: i32| arg(crate::text::pct_read(i18n, f64::from(v) / 10.0));
+        // The month's pressure is of the 1st and the characters come on the 8th.
+        let new = c.appeared.is_some_and(|d| (d.0, d.1) == h.month);
+        let line = if new {
+            i18n.tr("history-character-push-next")
+        } else if p.leader > 0 {
+            i18n.tr_args(
+                "history-character-push",
+                &[
+                    ("pressure", share(p.pressure)),
+                    ("without", share(p.pressure - p.leader)),
+                ],
+            )
+        } else {
+            i18n.tr("history-character-push-none")
+        };
+        bf_ui_kit::small(ui, &line);
+    }
     if let Some(o) = c.office {
         bf_ui_kit::small(
             ui,

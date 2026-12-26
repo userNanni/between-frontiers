@@ -43,6 +43,9 @@ history-character-effect-head = soma { $share } à legitimidade enquanto ocupa o
 history-character-effect-on = Efeito agora: { $effect }.
 history-character-effect-off = Efeito quando estiver no posto: { $effect }.
 history-character-effect-dead = Sem efeito: morreu. Vivo, { $effect }.
+history-character-push = Hoje a pressão do movimento é de { $pressure }; sem ele, seria de { $without }.
+history-character-push-none = Hoje a causa do movimento não vale, e ele não soma nada.
+history-character-push-next = Apareceu neste mês: começa a somar no dia 1º do mês que vem.
 
 # O trilho em linhas: situação, linha do tempo, condições e origem dos empurrões.
 history-month = { $month } { $year }
