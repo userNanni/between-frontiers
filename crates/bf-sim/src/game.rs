@@ -3548,6 +3548,11 @@ pub struct Switches {
     /// degraus da anuidade"): of the scenario, the Dawes plan's. A line whose payment an
     /// agreement changed is no longer moved. Off: the first year's payment lasts.
     pub annuity_steps: bool,
+    /// The creditor weighs a debt revision by what the ledger will pay (`debt_worth`,
+    /// docs/treaties.pt-BR.md, "Quanto vale a dívida"): until the principal ends, with the
+    /// payments already fixed for later years and the default the limit foresees. Off: the
+    /// yearly payment of today times the years left, whatever the principal.
+    pub debt_worth_by_flow: bool,
     /// NU1, the umbrella by the war's direction (`war::balance`, docs/war.pt-BR.md, "O
     /// guarda-chuva e a direção da guerra"): in the war a country declares, or the crisis where
     /// it demands, the bomb of an ally that only defends it does not count in the balance; only
@@ -3687,6 +3692,7 @@ impl Switches {
         "conscript_payroll",
         "career_cadre",
         "customs_duties",
+        "debt_worth_by_flow",
         "demand_rest_as_debt",
         "demob_follows_war",
         "depot_ammunition",
@@ -3903,6 +3909,7 @@ impl Switches {
             "claim_fades" => self.claim_fades = true,
             "land_not_for_sale" => self.land_not_for_sale = true,
             "payment_within_cash" => self.payment_within_cash = true,
+            "debt_worth_by_flow" => self.debt_worth_by_flow = true,
             "demand_rest_as_debt" => self.demand_rest_as_debt = true,
             "land_price" => self.land_price = true,
             "agenda_tension" => self.agenda_tension = true,

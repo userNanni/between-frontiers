@@ -8,6 +8,7 @@ pub mod characters;
 pub mod claim_memory;
 pub mod communities;
 pub mod data;
+pub mod debt_worth;
 pub mod delegation;
 pub mod demography;
 pub mod denounce;

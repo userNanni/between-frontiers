@@ -21,9 +21,9 @@ use crate::game::GameWorld;
 use crate::scenario::Tag;
 use crate::treaty::{
     Clause, ClauseCatalogue, ClauseKind, DebtTerms, InterstateDebt, LandSale, Obligation, Proposal,
-    Side, limit_violations, present_value,
+    Side, limit_violations,
 };
-use crate::treaty_table::{Inputs, account, discount, land_worth};
+use crate::treaty_table::{Inputs, account, land_worth, worth_of_one};
 
 /// DESIGN VALUE: years between two turns of a country to propose; a state comes up every second
 /// turn at most.
@@ -203,7 +203,7 @@ fn by_relief(
         .sum::<Option<Fixed>>()?;
     let (b, s) = (tag(world, buyer)?, tag(world, seller)?);
     // What one a year is worth for the years left.
-    let one = present_value(Fixed::ONE, discount(), d.years_left);
+    let one = worth_of_one(cat, d);
     let cut = price / one;
     let terms = |annuity: Fixed| DebtTerms {
         principal: d.principal.mul_div(annuity, d.annuity),

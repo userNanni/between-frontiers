@@ -180,9 +180,9 @@ const BOND_FLOOR: Fixed = pct(1);
 /// while it owes abroad, half of the foreign debt is written off and the country is shut out
 /// of foreign lending for three years. Each default adds one to the history, which
 /// loses a tenth a year.
-const AMORTIZATION: Fixed = pct(100);
+pub(crate) const AMORTIZATION: Fixed = pct(100);
 pub const DEFAULT_LIMIT: Fixed = pct(300);
-const HAIRCUT: Fixed = milli(500);
+pub(crate) const HAIRCUT: Fixed = milli(500);
 /// When interest takes this share of revenue the state restructures all its debt outside the
 /// central bank, writing off this share.
 const INTEREST_LIMIT: Fixed = milli(500);

@@ -869,6 +869,10 @@
     // the Dawes plan's, up to the standard year of 1928-29 (`docs/treaties.pt-BR.md`, "Os degraus
     // da anuidade"). Off: the first year's payment lasts.
     annuity_steps: false,
+    // The creditor weighs a debt revision by what the ledger will pay on it, not by the yearly
+    // payment times the years (`docs/treaties.pt-BR.md`, "Quanto vale a dívida"). Off: the
+    // principal does not count in the account.
+    debt_worth_by_flow: false,
     // NU1, the umbrella by the war's direction (`docs/war.pt-BR.md`, "O guarda-chuva e a direção
     // da guerra"): in the war a country declares, the bomb of an ally that only defends it does
     // not count in the balance. Off: each side counts its protectors.
