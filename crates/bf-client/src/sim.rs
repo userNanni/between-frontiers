@@ -929,17 +929,18 @@ fn peace_cooldown(r: &bf_sim::game::Rules) -> Option<u32> {
         .map(|s| s.rules.cooldown_months)
 }
 
-/// The player's agreements, read again when they changed or the year turned.
+/// The player's agreements, read again when they changed or the month turned.
 fn agreements_of(
     session: &Session,
     rules: &Rules,
     last: &Option<Arc<crate::agreements_view::AgreementsView>>,
 ) -> Option<Arc<crate::agreements_view::AgreementsView>> {
-    let year = session.clock().date.year;
+    let date = session.clock().date;
+    let month = (date.year, date.month);
     let w = session.world();
     match last {
         Some(v)
-            if v.signature == crate::agreements_view::signature(w, year)
+            if v.signature == crate::agreements_view::signature(w, month)
                 && session.player() == Some(v.me.as_str()) =>
         {
             Some(Arc::clone(v))
@@ -947,8 +948,13 @@ fn agreements_of(
         _ => {
             let negotiation = rules.as_ref().is_some_and(|r| r.switches.negotiation);
             let ai_denounce = rules.as_ref().is_some_and(|r| r.switches.ai_denounce);
-            let mut v =
-                crate::agreements_view::read(w, session.player()?, year, negotiation, ai_denounce)?;
+            let mut v = crate::agreements_view::read(
+                w,
+                session.player()?,
+                month,
+                negotiation,
+                ai_denounce,
+            )?;
             // 3: how long a treaty signed at the table holds the pair after it ends.
             v.peace_holds = rules.as_ref().and_then(peace_cooldown);
             // AL6: what denouncing a clause of caps by type is worth, a year of breaches.

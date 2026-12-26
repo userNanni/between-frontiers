@@ -54,7 +54,7 @@ fn the_exits_are_read_with_the_switch() {
         env.set(exit_case::RULES);
         let data = bf_sim::data::GameData::load(&root()).expect("game data");
         let s = exit_case::exit(&data, player);
-        let v = bf_client::agreements_view::read(s.world(), player, 1925, false, true)
+        let v = bf_client::agreements_view::read(s.world(), player, (1925, 1), false, true)
             .expect("the view");
         let exits = v.exits.expect("read with the switch");
         println!("{player}: {exits:?}");
@@ -69,8 +69,8 @@ fn the_exits_are_read_with_the_switch() {
     env.set(exit_case::OFF);
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = exit_case::exit(&data, "ROM");
-    let v =
-        bf_client::agreements_view::read(s.world(), "ROM", 1925, false, false).expect("the view");
+    let v = bf_client::agreements_view::read(s.world(), "ROM", (1925, 1), false, false)
+        .expect("the view");
     assert!(v.exits.is_none());
 }
 

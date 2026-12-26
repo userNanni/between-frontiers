@@ -68,6 +68,11 @@ impl AgreementLine {
         Some((year, (last - year * 12) as u8))
     }
 
+    /// [`Self::peace_until`] while the hold lasts, read in `now` (year, month).
+    pub fn still_held(&self, cooldown: u32, now: (i32, u8)) -> Option<(i32, u8)> {
+        self.peace_until(cooldown).filter(|&until| until >= now)
+    }
+
     fn of(a: &Agreement, me: &str) -> Self {
         let tags = |v: Vec<&str>| v.into_iter().map(str::to_owned).collect::<Vec<_>>();
         AgreementLine {
@@ -239,11 +244,11 @@ pub struct AgreementsView {
     pub signature: Signature,
 }
 
-/// The agreements, ended ones, breaches, denunciations asked, reputations, the year, and the
+/// The agreements, ended ones, breaches, denunciations asked, reputations, the month, and the
 /// caps by type in force (a denunciation of caps drops some).
-pub type Signature = (usize, usize, usize, usize, usize, i32, usize, usize);
+pub type Signature = (usize, usize, usize, usize, usize, (i32, u8), usize, usize);
 
-pub fn signature(world: &GameWorld, year: i32) -> Signature {
+pub fn signature(world: &GameWorld, month: (i32, u8)) -> Signature {
     let t = &world.treaties;
     (
         t.agreements.len(),
@@ -251,7 +256,7 @@ pub fn signature(world: &GameWorld, year: i32) -> Signature {
         t.breaches.len(),
         t.table.denounce.len(),
         t.reputation.len(),
-        year,
+        month,
         t.agreements
             .iter()
             .flat_map(|a| &a.kept)
@@ -341,7 +346,7 @@ fn exits(t: &bf_sim::treaty::TreatyState, me: &str) -> Vec<(u32, ExitLine)> {
 pub fn read(
     world: &GameWorld,
     me: &str,
-    year: i32,
+    month: (i32, u8),
     can_denounce: bool,
     ai_denounce: bool,
 ) -> Option<AgreementsView> {
@@ -476,7 +481,7 @@ pub fn read(
             let others = left.into_iter().map(|(_, x)| x);
             others.filter(|x| x.by != me).collect()
         }),
-        signature: signature(world, year),
+        signature: signature(world, month),
     })
 }
 
@@ -527,6 +532,10 @@ mod tests {
             Some((1955, 11))
         );
         assert_eq!(line("agreement-1", None).peace_until(60), None);
+        // The line goes with the hold, in the middle of the year.
+        let a = line("agreement-1", Some(1950));
+        assert_eq!(a.still_held(54, (1955, 5)), Some((1955, 5)));
+        assert_eq!(a.still_held(54, (1955, 6)), None);
     }
 
     /// Only a treaty signed at the table, and only the parties across it from the player.
