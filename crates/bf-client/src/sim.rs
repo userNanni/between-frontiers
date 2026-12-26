@@ -320,6 +320,9 @@ fn population_of(
             let to_vacancy = rules
                 .as_ref()
                 .is_some_and(|r| r.switches.migration_to_vacancy);
+            let spend_spare = rules
+                .as_ref()
+                .is_some_and(|r| r.switches.households_spend_spare);
             crate::population::read(
                 session.world(),
                 session.player(),
@@ -327,6 +330,7 @@ fn population_of(
                 table,
                 cat,
                 to_vacancy,
+                spend_spare,
             )
             .map(Arc::new)
         }

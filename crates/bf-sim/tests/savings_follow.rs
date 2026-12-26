@@ -17,6 +17,7 @@ fn labour(d: &GameData, savings_follow: bool) -> Labour {
     Labour {
         cat: Arc::clone(&d.catalogue),
         jobs_follow_use: false,
+        laid_off_wait: false,
         colony_distance: false,
         colony_one_road: false,
         soldiers_follow: true,

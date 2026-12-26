@@ -4,8 +4,9 @@
 //!
 //! The labour market gives a jobless labourer street work the month he loses his job, so nobody
 //! counts as unemployed. The stock here remembers him until the state's plants hire again or,
-//! slowly, until the street is what he does. Only politics reads it: it changes no job, wage or
-//! purchase.
+//! slowly, until the street is what he does. With `lost_living` only politics reads it: it changes
+//! no job, wage or purchase. With `game::Switches::laid_off_wait` the labour market keeps the same
+//! stock and reads it itself: whoever is in it does no street work (`econ::monthly`).
 
 use laplace_schelling::Fixed;
 use laplace_schelling::hash::{HashState, StateHasher};
@@ -32,7 +33,7 @@ pub struct Livelihood {
     pub fall: Fixed,
 }
 
-/// By region. Empty with the switch off.
+/// By region. Empty with `lost_living` and `laid_off_wait` off.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LivelihoodState {
     pub regions: Vec<Livelihood>,

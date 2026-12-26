@@ -122,6 +122,8 @@ pub struct PoliticsSystem {
     lost: Option<Arc<crate::relations::LostSetup>>,
     /// The peasant on a plot of his own is not unemployed (`Switches::own_plot_is_work`).
     own_plot: bool,
+    /// The movements read who lost a living (`Switches::lost_living`).
+    lost_living: bool,
     /// H7b, the characters' effects (`Switches::characters`); `None` off.
     characters: Option<Arc<crate::characters::CharactersSetup>>,
 }
@@ -174,6 +176,7 @@ impl PoliticsSystem {
             media: None,
             lost: None,
             own_plot: false,
+            lost_living: false,
             characters: None,
             regime_change: politics
                 .movements
@@ -182,6 +185,12 @@ impl PoliticsSystem {
             politics,
             cat,
         }
+    }
+
+    /// The same system with the movements reading who lost a living (`Switches::lost_living`).
+    pub fn with_lost_living(mut self, on: bool) -> Self {
+        self.lost_living = on;
+        self
     }
 
     /// The same system with the peasant on his own plot at work (`Switches::own_plot_is_work`).
@@ -658,8 +667,10 @@ impl System<GameWorld> for PoliticsSystem {
             self.own_plot,
             world,
         );
-        // DEP1: who lost a living (empty while `lost_living` is off).
-        measure::add_lost_living(&mut facts, world);
+        // DEP1: who lost a living. The labour market keeps the stock too, with `laid_off_wait`.
+        if self.lost_living {
+            measure::add_lost_living(&mut facts, world);
+        }
         // The lost territory, for the year's movements (FN18).
         if let Some(l) = self.lost.as_deref().filter(|_| ctx.date.month == 1) {
             let lost = crate::relations::lost_territory(&l.relations, world, l.table.as_deref());
