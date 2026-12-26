@@ -339,7 +339,7 @@ em retorno anual, termo a termo:
 
 ```text
 custo do trabalho lá = salário lá × trabalhadores ÷ (valor adicionado × (1 − frete) × alcance)
-bruto                = (1 − custo do trabalho lá) ÷ CAPITAL_YEARS
+bruto                = (1 − custo do trabalho lá) ÷ anos que o nível custa (3, ou os do prédio com `cost_by_building`)
 alcance              = técnica do investidor no grupo (tech_tfp da origem)
                        × produtividade de base do estado de destino (escola, instituições)
 líquido              = bruto − lei − entrega de técnica − prazo − expropriação − relação + diáspora

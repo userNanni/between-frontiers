@@ -3115,6 +3115,10 @@ pub struct Switches {
     /// multiple of their needs it reaches. Off: what is above `spare_ceiling` times the upper
     /// needs goes to the investment fund.
     pub households_spend_spare: bool,
+    /// FX1 (`economy::BuildingDef::capital_years`, docs/economy.pt-BR.md, "O custo da obra por
+    /// prédio"): a new level costs the years of its value added that its own trade ties up. Off:
+    /// three years for every building.
+    pub cost_by_building: bool,
     /// MT1 b (`econ::last_plant::mend`, same section): the fund pays by month for what the
     /// private plants wear out, before any new work, and buys no general upkeep. Off: it spends
     /// 3 % of itself a week on upkeep that mends no plant, and the plants wear out in January.
@@ -3683,6 +3687,7 @@ impl Switches {
         "basics_by_own_goods",
         "state_firm_profit_once",
         "households_spend_spare",
+        "cost_by_building",
         "upkeep_replaces_wear",
         "mechanized_works_by_technology",
         "fear_keeps_money",
@@ -3935,6 +3940,7 @@ impl Switches {
             "basics_by_own_goods" => self.basics_by_own_goods = true,
             "state_firm_profit_once" => self.state_firm_profit_once = true,
             "households_spend_spare" => self.households_spend_spare = true,
+            "cost_by_building" => self.cost_by_building = true,
             "upkeep_replaces_wear" => self.upkeep_replaces_wear = true,
             "mechanized_works_by_technology" => self.mechanized_works_by_technology = true,
             "fear_keeps_money" => self.fear_keeps_money = true,

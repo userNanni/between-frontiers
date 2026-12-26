@@ -115,6 +115,8 @@ pub struct Site {
     pub dest: u16,
     /// Value a level adds in a week at productivity 1, at the prices the plant sells at.
     pub value_added: Fixed,
+    /// Years of that value a level costs (`Building::capital_years`); `None`: [`CAPITAL_YEARS`].
+    pub capital_years: Option<Fixed>,
     /// Workers a level employs.
     pub workers: i64,
     /// Weekly market wage at the destination, in the fund's money.
@@ -144,7 +146,7 @@ pub struct Site {
 pub struct SiteReturn {
     /// Unit labour cost there: wage × workers over the value a level adds at the reach.
     pub labour_cost: Fixed,
-    /// `(1 − labour_cost) / CAPITAL_YEARS`: what the wage gap and the technique give.
+    /// `(1 − labour_cost)` over the years a level costs: what the wage gap and the technique give.
     pub gross: Fixed,
     pub law: Fixed,
     pub transfer: Fixed,
@@ -172,7 +174,11 @@ pub fn site_return_for(site: &Site, owner_share: Fixed) -> SiteReturn {
         return SiteReturn::default();
     }
     let labour_cost = (site.wage * site.workers / output).max(Fixed::ZERO);
-    let gross = (Fixed::ONE - labour_cost) / CAPITAL_YEARS * owner_share;
+    let margin = Fixed::ONE - labour_cost;
+    let gross = match site.capital_years {
+        Some(years) => margin / years,
+        None => margin / CAPITAL_YEARS,
+    } * owner_share;
     let o = &site.openness;
     let law = LAW_PREMIUM * (Fixed::ONE - o.pull.min(Fixed::ONE)).max(Fixed::ZERO);
     let transfer = TRANSFER_COST * o.transfer.clamp(Fixed::ZERO, Fixed::ONE);
@@ -544,6 +550,7 @@ mod tests {
         Site {
             dest,
             value_added: Fixed::from_int(100),
+            capital_years: None,
             workers: 10,
             wage: Fixed::from_int(wage),
             reach: milli(reach),
@@ -646,6 +653,16 @@ mod tests {
             r.net,
             r.gross - r.law - r.transfer - r.term - r.expropriation - r.relation + r.diaspora
         );
+    }
+
+    #[test]
+    fn a_dearer_building_returns_less() {
+        let mut s = site(1, 2, 1000);
+        let three = site_return(&s).gross;
+        s.capital_years = Some(Fixed::from_int(CAPITAL_YEARS));
+        assert_eq!(site_return(&s).gross, three);
+        s.capital_years = Some(Fixed::from_int(CAPITAL_YEARS * 2));
+        assert_eq!(site_return(&s).gross, three / 2);
     }
 
     #[test]

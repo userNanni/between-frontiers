@@ -243,3 +243,40 @@ fn purchases_cover_every_group_and_spend_all_the_money() {
         assert_eq!(total, 1000, "{name}: shares add up to {total} per mille");
     }
 }
+
+/// FX1: whatever somebody builds has its own cost; what nobody builds, or adds no value, has none.
+#[test]
+fn every_building_somebody_builds_has_its_own_cost() {
+    for b in &catalogue().buildings.buildings {
+        let built = !b.informal && !b.traditional && b.key != bf_sim::monuments::BUILDING;
+        assert_eq!(b.capital_years.is_some(), built, "{}", b.key);
+        assert!(b.capital_years.is_none_or(|y| y > 0.0), "{}", b.key);
+    }
+}
+
+#[test]
+fn the_switch_gives_a_level_its_own_cost() {
+    use bf_sim::econ::monthly::level_capital;
+    use laplace_schelling::Fixed;
+    let load = |switches: &str| {
+        bf_sim::data::GameData::load_with(&root(), switches)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .catalogue
+    };
+    let (off, on) = (load(""), load("cost_by_building"));
+    assert!(off.buildings.iter().all(|b| b.capital_years.is_none()));
+    let cost = |c: &bf_sim::econ::catalogue::Catalogue, key: &str| {
+        level_capital(c, c.building(key).unwrap(), 0, Fixed::ONE).to_f64_lossy()
+    };
+    for b in &on.buildings {
+        let (before, after) = (cost(&off, &b.key), cost(&on, &b.key));
+        let years = b.capital_years.map_or(3.0, |y| y.to_f64_lossy());
+        assert!(
+            (after - before * years / 3.0).abs() <= before * 1e-3 + 1e-3,
+            "{}: {before} to {after} at {years} years",
+            b.key
+        );
+    }
+    assert!(cost(&on, "railway") > cost(&off, "railway"));
+    assert!(cost(&on, "trade_center") < cost(&off, "trade_center"));
+}

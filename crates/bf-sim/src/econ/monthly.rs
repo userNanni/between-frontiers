@@ -647,7 +647,8 @@ impl System<GameWorld> for Labour {
 // ---------------------------------------------------------------------------------------------
 // Investment
 
-/// A level costs two years of the value it adds at base prices.
+/// Years of the value it adds at base prices that a level costs, where the building has no number
+/// of its own (`Building::capital_years`).
 pub(crate) const CAPITAL_YEARS: i64 = 3;
 /// The least yearly return worth building for.
 const MIN_RETURN: Fixed = milli(50);
@@ -900,11 +901,20 @@ pub(crate) fn base_value_added(cat: &Catalogue, kind: usize, method: usize) -> F
         .max(Fixed::ZERO)
 }
 
-/// Capital a level of `method` costs: `CAPITAL_YEARS` of the value it adds at base prices and at
-/// the productivity `tfp` it will run with. A level that makes more needs more machines: the
+/// Capital of a level of `kind` that adds `value` a week: the building's own years of it, or
+/// `CAPITAL_YEARS`.
+fn capital_of(cat: &Catalogue, kind: usize, value: Fixed) -> Fixed {
+    match cat.buildings[kind].capital_years {
+        Some(years) => value * (years * 52),
+        None => value * (52 * CAPITAL_YEARS),
+    }
+}
+
+/// Capital a level of `method` costs: some years ([`capital_of`]) of the value it adds at base
+/// prices and at the productivity `tfp` it will run with. A level that makes more needs more machines: the
 /// capital-output ratio, not the capital per level, is alike across countries.
 pub fn level_capital(cat: &Catalogue, kind: usize, method: usize, tfp: Fixed) -> Fixed {
-    base_value_added(cat, kind, method) * tfp * (52 * CAPITAL_YEARS)
+    capital_of(cat, kind, base_value_added(cat, kind, method) * tfp)
 }
 
 /// Capital a level of `method` costs to build or to switch to. Where the building declares
@@ -2324,7 +2334,7 @@ fn abroad(
                         }
                     }
                     let tfp = plant_tfp(r, m, b);
-                    let level = base0_of[kind] * tfp * (52 * CAPITAL_YEARS);
+                    let level = capital_of(cat, kind, base0_of[kind] * tfp);
                     let by_room = m.gdp_last_year * max_inflow / 12;
                     // With the brake, a host whose room of the month does not take one level of
                     // the kind is no destination for it this month: no fund weighs it.
@@ -2396,6 +2406,7 @@ fn abroad(
                 let site = Site {
                     dest: d as u16,
                     value_added,
+                    capital_years: b.capital_years,
                     workers: def.workers,
                     wage: wages[d],
                     reach: p.tfp,
