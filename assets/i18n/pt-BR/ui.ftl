@@ -382,6 +382,11 @@ laws-balance-none = Nenhum grupo com força apoia esta troca. Mesmo assim, a pro
 laws-balance-minority = Os grupos contrários têm mais força política. Mesmo assim, a lei é promulgada no dia seguinte à proposta.
 laws-balance-majority = A maior parte da força apoia esta troca.
 laws-effects-inert = A lei nova age na economia assim que entra em vigor. Alguns efeitos, como aposentadoria, salário mínimo e jornada de trabalho, por enquanto só contam para a posição dos grupos.
+laws-army-size = Exército de terra em paz
+laws-army-target = Meta da lei
+laws-army-later = Em { $januaries } janeiros
+laws-army-note = Conta com os homens em idade militar e os meses de serviço de hoje.
+laws-army-budget = O orçamento de hoje paga { $men } homens; acima disso, o exército não cresce.
 
 cmd-system-pick-find = Procurar país pelo nome
     .short = Procurar país

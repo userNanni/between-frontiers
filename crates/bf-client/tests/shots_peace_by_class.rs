@@ -2,6 +2,7 @@
 //! `peace_refill_by_class`) in the forces tab: a country whose new conscription law grows its
 //! army a class a January. The AI moves the laws (`ai_mobilise`) until late 1930; the player then
 //! takes the country with the most Januaries still to go.
+//! Then the laws tab, with the army each conscription law asks for.
 //! `cargo test -p bf-client --release --test shots_peace_by_class -- --ignored`; images in
 //! `target/screenshots/forces/`.
 
@@ -99,6 +100,28 @@ fn peace_by_class() {
             .scroll_to_me();
         settle(&mut h);
         shot(&mut h, THEME, &format!("259-peace-by-class-{name}"));
+        h.key_press(egui::Key::L);
+        settle(&mut h);
+        let (group, law) = if locale == "en" {
+            ("Conscription: ", "Universal service")
+        } else {
+            ("Serviço militar: ", "Serviço militar universal")
+        };
+        let button = || egui_kittest::kittest::by().role(egui::accesskit::Role::Button);
+        for scroll in [true, false] {
+            let row = h.query_all(button().label_contains(group)).next();
+            let row = row.expect("the group");
+            if scroll {
+                row.scroll_to_me();
+            } else {
+                row.click();
+            }
+            settle(&mut h);
+        }
+        let card = h.query_all(button().label(law)).next();
+        card.expect("the law").click();
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("laws-conscription-{name}"));
     }
     // SAFETY: as above.
     unsafe { std::env::remove_var("BF_RULES") };
