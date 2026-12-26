@@ -371,13 +371,16 @@ rolagem fica onde estava.
   em, ainda não apareceu na janela, não apareceu, ou morreu em tal dia com a idade, ao lado da
   data da história. Também mostra o começo do cargo na história. O item do Wikidata fica na dica
   do nome. A seção avisa que os personagens ainda não mudam nada.
+- O Acompanhamento avisa quem surgiu ou morreu nos últimos doze meses, em qualquer país, e o clique
+  abre o Trilho histórico. Quem já governava em 1925 só vira aviso se morrer, e quem morre antes de
+  aparecer não vira. O aviso sai na virada do mês, quando a tela relê o trilho: quem aparece
+  no dia 8 é notícia no dia 1º seguinte.
 - **Falta:**
   - retrato e uma linha de biografia;
   - o chefe de governo à vista na barra do topo (hoje só na dica da legitimidade; no painel do país
     ele já aparece, com a data do cargo e o efeito na dica);
   - para a rodada final, a decidir com o dono: a linha do chefe no painel do país deve levar às
     Agendas? Hoje ela só mostra a dica; a ficha está no Trilho histórico (tecla J);
-  - aviso quando um personagem aparece ou morre;
   - quando as regras que o personagem move entrarem (o termo do agitador em `leader_push`, o
     líder de grupo na postura, as variantes de `Enactor`), mostrar o efeito dele ao lado do
     estado.
@@ -428,9 +431,7 @@ rolagem fica onde estava.
     encerrados dizem até quando a paz ainda segura o par, e a linha sai no mês seguinte.
 - **Falta:**
   - o botão de paz do jogador não espera, porque a regra só segura o pedido automático do lado
-    declarado. Se o refinamento quiser simetria, é regra, não tela;
-  - a proteção também no rascunho de exigência da IA contra o jogador. No painel do país ela já
-    aparece, com o mês em que acaba, junto das relações.
+    declarado. Se o refinamento quiser simetria, é regra, não tela.
 - **Chaves sem escolha na nova partida.** A regra de partida (H8) já se escolhe ao criar a campanha
   (veja a seção da H8); as demais chaves só aparecem, em "Avançado".
 ### Exército de paz pela turma e reposição (1a e 3b, print 259)
@@ -482,9 +483,11 @@ rolagem fica onde estava.
     freio perde a frase do teto de saída, que não vale mais, e fica só com o teto de entrada.
   - Com `host_share_risk`, uma linha diz quanto retorno ao ano um fundo de fora pede a mais para
     construir no país, pela parte de fora das fábricas daqui.
+  - Se o país já tomou fábricas de fora sem pagar, a linha seguinte diz o retorno a mais que isso
+    ainda custa e o ano da última vez; a dica diz a parte tomada e em quantos anos o peso cai à
+    metade. Aparece com ou sem `host_share_risk`, porque a regra vale nos dois casos.
 - **Falta:**
   - quanto saiu no mês pela diferença, e o g e o h do fundo do jogador (hoje não ficam no estado);
-  - o prêmio pelas expropriações passadas ao lado do risco pela parte de fora (é o mesmo termo);
   - no mapa ou no estado, onde o fundo do jogador acha o melhor lugar.
 
 ### Teto do orçamento e convocação pelo equipamento (OB1 A e B, print 262)
@@ -498,10 +501,12 @@ rolagem fica onde estava.
   - Com `call_up_by_kit`, uma linha diz para quantos reservistas o depósito tem arma, contra a
     reserva. Quando não dá para todos, outra diz quais bens faltam e para quantos homens dá cada
     um, do mais curto para o mais folgado, e quantos homens a mais (ou a menos) a semana que vem
-    equipa: a compra para o depósito, com a entrega do mercado na última semana, menos o desgaste.
+    equipa: a compra para o depósito, com a entrega do mercado na última semana, menos o desgaste e o
+    que as formações com falta tiram dele.
 - **Falta:**
   - o teto é lido com os preços e a folha desta semana; o de janeiro pode sair diferente;
-  - o ganho por semana do depósito não desconta o que as formações com falta tiram dele.
+  - o ganho por semana do depósito não desconta os reservistas que uma mobilização equipa nem a
+    munição da frente (a da frente tem linha própria).
 
 ### Falta de braços no estado (EW1, print 263)
 
@@ -525,7 +530,7 @@ rolagem fica onde estava.
 
 - **Tela mínima.** Com `depot_cap`, a aba Forças ganha, depois da reserva, uma linha por bem
   militar: o valor no depósito e o do teto, e a munição em semanas de combate. Ao lado, quanto o
-  bem ganha ou perde por semana (compra menos desgaste, sem o que as formações tiram) e, se sobe,
+  bem ganha ou perde por semana (compra menos desgaste e menos o que falta às formações) e, se sobe,
   em quantas semanas chega ao teto nesse passo; a menos de 1 % dele a linha diz "no teto", porque
   a compra para no teto e o desgaste vem depois. Duas notas dizem o que acontece no teto e com o
   que passa dele.

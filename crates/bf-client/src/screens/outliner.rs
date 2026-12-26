@@ -154,6 +154,7 @@ pub fn show(ui: &mut Ui, rect: Rect, src: Sources<'_>, fold: &mut Fold) -> Respo
 
             partner_left(ui, &src, &mut out);
             crowd(ui, &src, &mut out);
+            characters(ui, &src, &mut out);
             // The sections the player keeps, in their order.
             for section in src.sections {
                 match *section {
@@ -876,6 +877,55 @@ fn against_us(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
         let resp = notice(ui, &title, &line, tone_color(crate::journal::Tone::Warning));
         let id = format!("outliner.against.{letter}.{}", a.by);
         let typed = keys::item(ui, 'Z', id, letter, resp.rect);
+        if resp.clicked() || typed {
+            out.open_history = true;
+        }
+    }
+}
+
+/// H7: a notice for every historical character who appeared or died in the last twelve months, the
+/// player's first, which opens the historical track.
+fn characters(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
+    use crate::characters_view::CharacterRole;
+    let Some(h) = src.snap.history.as_deref() else {
+        return;
+    };
+    let i18n = src.i18n;
+    for c in &h.characters {
+        let Some((_, died)) = c.news(h.month) else {
+            continue;
+        };
+        let title = i18n.tr_args(
+            if died {
+                "outliner-character-died"
+            } else {
+                "outliner-character-appeared"
+            },
+            &[("name", Arg::String(c.name.clone()))],
+        );
+        let country = crate::text::country_name(i18n, &c.tag);
+        // Short, so that the name of what it leads is not cut.
+        let led = |key: &str, name: String| i18n.tr_args(key, &[("name", Arg::String(name))]);
+        let role = match &c.role {
+            CharacterRole::Agitator(m) => led(
+                "outliner-character-movement",
+                i18n.tr(&format!("movement-{m}")),
+            ),
+            CharacterRole::GroupLeader(g) => {
+                led("outliner-character-group", i18n.tr(&format!("ig-{g}")))
+            }
+            CharacterRole::HeadOfGovernment => i18n.tr("history-character-head"),
+        };
+        let line = i18n.tr_args(
+            "outliner-character-line",
+            &[
+                ("country", Arg::String(country)),
+                ("role", Arg::String(role)),
+            ],
+        );
+        let resp = notice(ui, &title, &line, tone_color(crate::journal::Tone::Neutral));
+        let id = format!("outliner.character.{}", c.wikidata);
+        let typed = keys::item(ui, 'Z', id, "H", resp.rect);
         if resp.clicked() || typed {
             out.open_history = true;
         }
