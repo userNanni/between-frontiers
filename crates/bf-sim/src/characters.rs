@@ -7,7 +7,9 @@
 //! - any other appears with a chance of 1/24 each month of its window in which its condition
 //!   holds (HR10); with no condition, no appearance;
 //! - every one, appeared or not, dies with the mortality of its country at its age (not on the
-//!   historical date): a head of government who dies leaves the slot empty.
+//!   historical date): a head of government who dies leaves the slot empty. With
+//!   `Switches::historical_lives`, nobody dies before the day of their death in history, and the
+//!   country's mortality counts from that day on.
 //!
 //! Both draws come from a stream of their own, a hash of (seed, character, month): no other
 //! system's generator is consumed and adding a character does not change the others' draws.
@@ -75,7 +77,7 @@ pub struct CharacterDef {
     /// The Wikidata item, the source of the line (HR9).
     pub wikidata: String,
     /// Date of birth (P569) and of death (P570), `YYYY-MM-DD`: the birth gives the age; the
-    /// death is the reference only.
+    /// death is the reference, and the first day of the draw with `Switches::historical_lives`.
     pub born: String,
     pub died: String,
     /// Tag of 1925.
@@ -111,6 +113,8 @@ struct Character {
     group: Option<usize>,
     laws: Vec<u16>,
     born: i32,
+    /// The day of the death in history.
+    died: Day,
     head: bool,
     seated: bool,
     window: (i32, i32),
@@ -124,6 +128,8 @@ struct Character {
 pub struct CharactersSetup {
     characters: Vec<Character>,
     countries: usize,
+    /// `Switches::historical_lives`: no death before the day of the death in history.
+    historical_lives: bool,
 }
 
 /// FNV-1a of the key: stable across the file's order.
@@ -161,7 +167,7 @@ impl CharactersFile {
                 return Err(at("no Wikidata item"));
             }
             let born = parse_date(&c.born).ok_or_else(|| at("no date of birth"))?;
-            parse_date(&c.died).ok_or_else(|| at("no date of death"))?;
+            let died = parse_date(&c.died).ok_or_else(|| at("no date of death"))?;
             if c.window.0 > c.window.1 {
                 return Err(at("an empty window"));
             }
@@ -217,6 +223,7 @@ impl CharactersFile {
                 group,
                 laws,
                 born: born.year,
+                died: day(died),
                 head,
                 seated,
                 window: c.window,
@@ -231,6 +238,7 @@ impl CharactersFile {
         Ok(CharactersSetup {
             characters,
             countries: tags.len(),
+            historical_lives: false,
         })
     }
 }
@@ -345,8 +353,10 @@ pub fn month(setup: &CharactersSetup, world: &GameWorld, date: Date, seed: u64) 
         if st.died.is_some() {
             continue;
         }
-        // Death, at the country's mortality for the age.
-        if let Some(l) = life.get(c.country).copied().flatten() {
+        // Death, at the country's mortality for the age; not before its day in history, with
+        // `historical_lives`.
+        let spared = setup.historical_lives && day(date) < c.died;
+        if let Some(l) = life.get(c.country).copied().flatten().filter(|_| !spared) {
             let age = (date.year - c.born).max(0) as usize;
             let rate = mortality(health_of(l))[(age / 5).min(AGE_GROUPS - 1)];
             let mut rng = Rng::stream(seed, tick, DEATH_STREAM, c.entity);
@@ -383,6 +393,14 @@ pub fn month(setup: &CharactersSetup, world: &GameWorld, date: Date, seed: u64) 
 }
 
 impl CharactersSetup {
+    /// The same characters with `Switches::historical_lives` as given.
+    pub fn with_historical_lives(&self, on: bool) -> Self {
+        Self {
+            historical_lives: on,
+            ..self.clone()
+        }
+    }
+
     /// H7b: how the leader `ch` (an index into the characters) moves its group's backing of
     /// `law`, per mille of a full stance unit: [`GROUP_LEADER_STANCE`] for a law it pushes.
     pub fn group_push(&self, ch: u32, law: u16) -> i64 {

@@ -314,6 +314,8 @@ pub struct StartingRule {
     pub on: bool,
     /// The switches of `Switches::HISTORICAL_PRESSURE` that are on.
     pub parts: Vec<&'static str>,
+    /// `Switches::historical_lives`: no character dies before the day of their death in history.
+    pub lives: bool,
 }
 
 impl StartingRule {
@@ -335,6 +337,7 @@ impl StartingRule {
         Self {
             on: switches.historical_pressure,
             parts,
+            lives: switches.historical_lives,
         }
     }
 }

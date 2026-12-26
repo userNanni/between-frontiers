@@ -9,7 +9,8 @@
 //   After it: the reference date of the scorecard (`bf-bench --events-out`), and the character
 //   appears by the draw.
 // - The draw: 1/24 a month inside `window` while every condition of `when` holds (HR10).
-// - Death: the country's mortality at the character's age, not `died` (the reference only).
+// - Death: the country's mortality at the character's age, not `died` (the reference only). With
+//   the switch `historical_lives`, that mortality counts from the day of `died` on, not before.
 //
 // DESIGN VALUES: the windows and the conditions are ours, to calibrate (unemployment and support
 // in per mille, as in entries.ron).

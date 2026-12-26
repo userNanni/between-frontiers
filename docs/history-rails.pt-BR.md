@@ -333,6 +333,26 @@ como fonte: nascimento (P569), morte (P570) e o cargo (P39, com o início em P58
   a média do país; a de quem governa era menor. Fica para a calibração (conta minha: usar a
   mortalidade do estrato mais rico).
 
+### A vida histórica (`historical_lives`)
+
+Chave desligada, que precisa de `characters`. Pedido do dono em 26/12/2026: no teste de uso do Reino
+Unido, Mussolini morreu em 1931, e os personagens históricos devem viver mais.
+
+- **Antes da data histórica da morte (`died`), ninguém morre por sorteio.** Vale também para quem
+  ainda não surgiu: Tojo não morre antes da janela dele.
+- **Dessa data em diante vale a regra de sempre**, a mortalidade do país na idade dele. Ele pode
+  viver mais que na história, e nada o mata na data.
+- **Morte violenta segue a mesma regra.** Hitler, Mussolini e Tojo morreram por causa da guerra
+  perdida; se ela não acontece no jogo, eles seguem vivos depois de 1945.
+- **Nenhuma outra regra mata um personagem hoje**: guerra, golpe e queda de regime não tiram o chefe
+  de governo do cargo. Quando uma delas entrar, ela vale antes da data também.
+- **Os sorteios não mudam de corrente.** O mês do sorteio que mataria depois da data é o mesmo com e
+  sem a chave.
+- **Medida (26/12/2026, perfil rd1, 1925 a 1933, os seis personagens de `characters.ron`).** Sem a
+  chave, em cinco sementes, três morreram antes da data histórica: Mussolini em 07/1931 e Tojo em
+  12/1931 (semente padrão) e Hitler em 03/1932 (semente 4); nas sementes 1 a 3, ninguém. Com a
+  chave, na semente padrão, ninguém. As outras sementes não foram rodadas com ela.
+
 ### H7b: o que entrou (os efeitos)
 
 Mesma chave `characters`. Os efeitos valem para o personagem que surgiu e está vivo. Todos os
@@ -452,7 +472,8 @@ e a insurgência; Deng, `market_reform`.
   comunidade, sem agenda além da do movimento, efeito menor).
 - **Fim:** pela mortalidade do país a partir do ano de nascimento (o mesmo hash), pela troca de
   regime, pela prisão ou pelo exílio. A morte não é a data histórica: Mao pode morrer em 1970 ou
-  em 1982.
+  em 1982. Com `historical_lives`, a mortalidade só conta a partir da data histórica: Mao pode
+  morrer em 1982, não em 1970.
 
 ### Como conversa com o pouco sorteio
 

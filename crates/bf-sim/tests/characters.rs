@@ -6,8 +6,9 @@ use std::path::PathBuf;
 
 use bf_sim::characters::{APPEAR_ONE_IN, CharactersFile, month};
 use bf_sim::data::GameData;
+use bf_sim::demography::AGE_GROUPS;
 use bf_sim::game::GameWorld;
-use laplace_schelling::Date;
+use laplace_schelling::{Date, Fixed};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -118,4 +119,51 @@ fn the_draw_is_its_own_and_deterministic() {
         (15.0..30.0).contains(&mean),
         "mean {mean}, one in {APPEAR_ONE_IN}"
     );
+}
+
+/// The day each character of the file dies by the end of 1990, by the draw alone, in a world
+/// where every newborn lives 50 years.
+fn deaths(d: &GameData, seed: u64) -> Vec<Option<(i32, u8, u8)>> {
+    let setup = d.rules().characters.unwrap();
+    let mut w = d.new_world();
+    let vital = bf_sim::demography::Vital {
+        life: Fixed::from_int(50),
+        ..Default::default()
+    };
+    w.demography.vital = vec![vital; w.econ.regions.len()];
+    // The people of each region weigh its life expectancy: one per age group.
+    w.demography.ages = vec![[1; AGE_GROUPS]; w.econ.regions.len()];
+    for y in 1925..=1990 {
+        for m in 1..=12 {
+            w.characters = month(&setup, &w, Date::new(y, m, 8), seed);
+        }
+    }
+    w.characters.characters.iter().map(|c| c.died).collect()
+}
+
+/// `historical_lives`: nobody dies before the day of their death in history; after it they die by
+/// the same draw as without it, not on the day.
+#[test]
+fn nobody_dies_before_their_day_in_history() {
+    let (off, on) = (data("characters"), data("characters,historical_lives"));
+    assert!(data("historical_lives").rules().characters.is_none());
+    let (mut early, mut later) = (0, 0);
+    for seed in 0..4 {
+        let (a, b) = (deaths(&off, seed), deaths(&on, seed));
+        for ((c, a), b) in file().characters.iter().zip(a).zip(b) {
+            let day = bf_sim::history_entries::parse_date(&c.died).unwrap();
+            let day = (day.year, day.month, day.day);
+            assert!(b.is_none_or(|b| b >= day), "{} died on {b:?}", c.key);
+            if a.is_some_and(|a| a < day) {
+                early += 1;
+            } else {
+                assert_eq!(a, b, "{}: the draws after the day are the same", c.key);
+            }
+            later += usize::from(b.is_some_and(|b| b.0 > day.0));
+        }
+    }
+    // The world is one where the old rule takes many of them early, and the new one lets them
+    // outlive their day.
+    assert!(early > 6, "{early} early deaths without it");
+    assert!(later > 12, "{later} outlived their year");
 }

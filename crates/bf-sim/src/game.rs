@@ -3159,6 +3159,10 @@ pub struct Switches {
     /// rule fades over a generation; what it takes, over five years. Off: every country starts at
     /// the life its comfort, schooling and food give.
     pub life_start_1925: bool,
+    /// Nobody of `characters` dies before the day of their death in history; from that day on the
+    /// country's mortality counts, as without it (`docs/history-rails.pt-BR.md`, "A vida
+    /// histórica"). Needs `characters`. Off: the mortality counts from 1925.
+    pub historical_lives: bool,
     /// H8, the starting rule "historical pressure" (`historical_pressure`;
     /// `docs/history-rails.pt-BR.md`, "Regras de partida", HR11): switches H2 to H7 on together
     /// (`casus_belli`, `characters`, `history_agendas`, `history_entries`, `history_pressure`,
@@ -3746,6 +3750,7 @@ impl Switches {
         "colony_port_held",
         "loyal_local_forces",
         "helicopter",
+        "historical_lives",
         "historical_pressure",
         "history_agendas",
         "history_entries",
@@ -4002,6 +4007,7 @@ impl Switches {
             "colony_port_held" => self.colony_port_held = true,
             "loyal_local_forces" => self.loyal_local_forces = true,
             "helicopter" => self.helicopter = true,
+            "historical_lives" => self.historical_lives = true,
             "historical_pressure" => {
                 self.historical_pressure = true;
                 self.bundle_history();
