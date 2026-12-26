@@ -13,12 +13,14 @@ use bf_sim::war::arms::CapRoom;
 use bf_sim::war::composition::Conversion;
 use laplace_schelling::{Date, Fixed};
 
+/// With `equip_abroad`, as in the `rd1` profile: Germany makes no armoured vehicles in 1925 and
+/// lays tanks down only because it can buy them.
 fn data(on: bool) -> GameData {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let rules = if on {
-        "war,arms_by_type,arms_secret,caps_bind_conversions"
+        "war,arms_by_type,arms_secret,equip_abroad,caps_bind_conversions"
     } else {
-        "war,arms_by_type,arms_secret"
+        "war,arms_by_type,arms_secret,equip_abroad"
     };
     GameData::load_with(&root, rules).unwrap_or_else(|e| panic!("{e}"))
 }
