@@ -63,6 +63,18 @@ population-term-custom = Costume da família pequena
 population-cause-custom = Costume da família pequena { $value }: começa na escolaridade que as mães tinham no início do jogo e sobe, ao longo de uma geração, até o quanto os povos das mesmas famílias de línguas já passaram da família grande para a pequena. Não volta atrás.
 population-no-net-measure = sem medição líquida
 population-by-class-short = Escola, sobrevivência e contracepção do estado; conforto e trabalho da classe.
+population-households = Como vivem as famílias: { $place }
+population-households-note =
+    Números da última semana. Renda: em dinheiro, por pessoa, depois dos impostos, no ritmo de um ano; a comida que o camponês planta para si não entra. Guarda: a parte da renda que a família não gasta; sobe com o medo, se a confiança das famílias cair.
+    Essencial: comida, combustível, roupa simples e moradia. Dia a dia: carne, frutas, móveis, roupa e remédios. Conforto: transporte, comunicação, eletrodomésticos e serviços.
+population-households-income = Renda, US$
+population-households-saved = Guarda
+population-households-basic = Essencial
+population-households-daily = Dia a dia
+population-households-comfort = Conforto
+population-households-tip = { $name }, com dependentes: { $people }. Dinheiro em mãos: { $weeks } semanas de renda. Luxo atendido: { $luxury }.
+population-households-spend-all = O que não guardam, gastam. O que guardam vai para o fundo de investimento, que constrói fábricas e obras privadas.
+population-households-spend-capped = O que guardam vai para o fundo de investimento, que constrói fábricas e obras privadas. Atendidas as necessidades, o que ainda sobra também vai.
 population-communities-short = Quem chega entra na sua comunidade; em janeiro parte das minorias assimila.
 population-not-modelled = ainda não modelado
 population-cause-child-survival = Sobrevivência infantil { $value }: morrem menos crianças antes dos cinco anos, nascem menos para repor.
