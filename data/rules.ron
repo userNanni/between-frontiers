@@ -853,6 +853,10 @@
     // The agreements of 1925 end on the date already fixed or promised when the game starts
     // (`docs/treaties.pt-BR.md`, "O prazo previsto"). Off: they last until denounced.
     treaty_terms: false,
+    // The treaties already signed when the game starts enter into force on their date: the
+    // Nine-Power Treaty, 1925-08-05 (`docs/treaties.pt-BR.md`, "Assinado antes de 1925"). Off:
+    // they never enter.
+    signed_treaties_enter: false,
     // NU1, the umbrella by the war's direction (`docs/war.pt-BR.md`, "O guarda-chuva e a direção
     // da guerra"): in the war a country declares, the bomb of an ally that only defends it does
     // not count in the balance. Off: each side counts its protectors.

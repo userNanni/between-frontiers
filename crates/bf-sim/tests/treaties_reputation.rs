@@ -93,6 +93,7 @@ fn the_month_finds_a_new_regime_and_forgets_in_january() {
         decay: Fixed::from_ratio(1, 10),
         government: laws.clone(),
         clauses: None,
+        entering: Vec::new(),
     };
     let mut w = d.new_world();
     let ita = w

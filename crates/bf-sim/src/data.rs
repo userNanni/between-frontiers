@@ -1913,7 +1913,8 @@ impl GameData {
             treaties: (switches.clause_tests
                 || switches.reputation
                 || switches.negotiation
-                || switches.treaty_terms)
+                || switches.treaty_terms
+                || switches.signed_treaties_enter)
                 .then(|| {
                     Arc::new(crate::treaty_system::TreatySetup {
                         decay: self
@@ -1930,6 +1931,14 @@ impl GameData {
                                 Some(p.groups[g].laws.clone())
                             })
                             .unwrap_or_default(),
+                        entering: match (&self.diplomacy, &self.clauses) {
+                            (Some(d), Some(cat))
+                                if switches.signed_treaties_enter && switches.treaties_in_force =>
+                            {
+                                crate::treaty::Agreement::entering(d, cat, switches.treaty_terms)
+                            }
+                            _ => Vec::new(),
+                        },
                         // The clauses that need the war count with it (`ClauseCatalogue::war_live`).
                         clauses: self.clauses.clone().map(|mut c| {
                             c.war_live = switches.war;
