@@ -783,3 +783,7 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   em lugar que se ache, como a barra do topo.
 - **Obras de país com colônias.** O Acompanhamento e a aba Obras juntam a metrópole e as colônias ("Moradia urbana em
   59 estados"). **Falta:** o filtro que a aba Economia já tem.
+- **A lente pinta por cima dos objetos da mesa.** Na lente do mar, a cor das zonas e as rotas do comércio cobrem as
+  pastas e os papéis que avançam sobre a beira do mapa. A mesa é desenhada com o mapa (`table::paint`, em
+  `map/mod.rs`) e a lente vem depois, em `screens/sea_lens.rs`. O defeito é da lente, anterior às rotas. **Falta:**
+  desenhar os objetos da mesa depois das lentes.

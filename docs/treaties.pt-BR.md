@@ -936,6 +936,20 @@ Um acordo em vigor aproxima as partes (`relations.rs`); quando ele acaba, a host
 pode subir. Alemanha e potências da Renânia continuam ligadas por Versalhes; Nicarágua e EUA não têm
 outro acordo no dado.
 
+### Assinado antes de 1925
+
+Atrás de `signed_treaties_enter` (desligada; precisa de `treaties_in_force`). O tratado de
+`diplomacy.ron` assinado até 1/1/1925 e que ainda não valia vira acordo na sua data, no passo
+mensal seguinte (dia 2). É um só: o das Nove Potências, assinado em 6/2/1922 e em vigor em
+5/8/1925. Os assinados depois (Locarno, Berlim, Neutralidade Soviético-Turca) não entram: dependem
+do rumo que o jogo tomou.
+
+**A cláusula das Nove Potências foi corrigida no dado.** Estava como garantia de fronteira, que
+chamaria sete potências à guerra se a oitava atacasse a China. O texto não promete isso: no art. I
+as potências respeitam a soberania e a integridade da China, e no art. VII todas se consultam.
+Agora são não agressão das oito à China e consulta entre todas. A potência que atacar a China quebra
+o tratado, e ninguém é chamado. A porta aberta continua como estava, sem efeito.
+
 ### A fazer: a paz entre coalizões na mesa
 
 A paz da guerra terrestre (#206) já sai pela mesa (`a_peace_signed_at_the_table_ends_the_war`).
