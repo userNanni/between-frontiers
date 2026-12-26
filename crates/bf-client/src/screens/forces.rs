@@ -792,10 +792,22 @@ fn summary(
     if let Some((equipped, reserve)) = f.kit {
         kit(ui, i18n, equipped, reserve);
         if !f.kit_short.is_empty() {
-            let good = |&(g, men): &(u16, u64)| {
-                let men = i18n.int(i64::try_from(men).unwrap_or(i64::MAX));
-                let good = arg(good_name(i18n, cat, g));
-                i18n.tr_args("forces-kit-good", &[("good", good), ("men", arg(men))])
+            let good = |x: &bf_sim::war::system::KitShort| {
+                let men = i18n.int(i64::try_from(x.men).unwrap_or(i64::MAX));
+                let week = i18n.int(x.week.abs());
+                let sign = match x.week {
+                    0 => "",
+                    1.. => "+",
+                    _ => "−",
+                };
+                i18n.tr_args(
+                    "forces-kit-good",
+                    &[
+                        ("good", arg(good_name(i18n, cat, x.good))),
+                        ("men", arg(men)),
+                        ("week", arg(format!("{sign}{week}"))),
+                    ],
+                )
             };
             let goods: Vec<String> = f.kit_short.iter().map(good).collect();
             let goods = [("goods", arg(goods.join(" · ")))];
@@ -806,7 +818,7 @@ fn summary(
         by_class(ui, i18n, b);
     }
     if let Some(b) = f.budget.as_ref().filter(|_| !f.mobilized) {
-        budget(ui, i18n, b, f.by_class.as_ref().map(|c| c.next));
+        budget(ui, i18n, b, f.by_class.as_ref().map(|c| c.next), gdp);
     }
     if let Some(p) = &f.pay {
         conscript_pay(ui, i18n, p);
@@ -1197,8 +1209,14 @@ fn kit(ui: &mut Ui, i18n: &I18n, equipped: Option<u64>, reserve: u64) {
 
 /// OB1 A (`peace_army_budget`): the men the budget pays and, when the army is over it, the cut a
 /// January makes. `by_class`: the size next January gives with 1a, whose lines already show the
-/// army.
-fn budget(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::BudgetLine, by_class: Option<i64>) {
+/// army. `gdp`: last year's, of which the ceiling is a share.
+fn budget(
+    ui: &mut Ui,
+    i18n: &I18n,
+    b: &crate::forces_view::BudgetLine,
+    by_class: Option<i64>,
+    gdp: f64,
+) {
     let row = |ui: &mut Ui, key: &str, value: &str| {
         bf_ui_kit::stat_row(ui, &i18n.tr(key), value);
     };
@@ -1215,6 +1233,15 @@ fn budget(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::BudgetLine, by_class
     }
     let cost = crate::text::money(i18n, b.per_man_year);
     row(ui, "forces-budget-cost", &cost);
+    let army = b.here as f64 * b.per_man_year;
+    let army = i18n.tr_args(
+        "forces-budget-army-value",
+        &[
+            ("cost", arg(money(i18n, army))),
+            ("share", arg(of_gdp(i18n, army, gdp))),
+        ],
+    );
+    row(ui, "forces-budget-army", &army);
     if b.here <= b.afford {
         return;
     }

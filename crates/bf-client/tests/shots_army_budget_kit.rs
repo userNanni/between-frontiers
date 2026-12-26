@@ -89,6 +89,10 @@ fn army_budget_and_kit() {
         let first = kit.first().is_some_and(|(k, _)| k == g);
         *q *= Fixed::from_ratio(1, if first { 4 } else { 2 });
     }
+    // Two weeks on, the state buys for the depot it now has.
+    for _ in 0..14 {
+        s.sim.step();
+    }
     let short = bf_sim::war::system::kit_short(s.world(), &mil, &peace, me);
     assert!(!short.is_empty(), "the depot was cut below the reserve");
     shots_of(&s, &mil, &peace, me, &tag, &user, "short-");
@@ -139,6 +143,13 @@ fn shots_of(
             .expect("the budget ceiling")
             .scroll_to_me();
         settle(&mut h);
+        let cost = if locale == "en" {
+            "Cost of today's army"
+        } else {
+            "Custo do exército de hoje"
+        };
+        let cost = h.query_all(egui_kittest::kittest::by().label_contains(cost));
+        assert_eq!(cost.count(), 1, "{case}{name}");
         let label = if locale == "en" {
             "Short in the depot: "
         } else {
