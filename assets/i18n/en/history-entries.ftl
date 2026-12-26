@@ -43,6 +43,9 @@ history-character-effect-head = adds { $share } to the legitimacy while in offic
 history-character-effect-on = Effect now: { $effect }.
 history-character-effect-off = Effect once in place: { $effect }.
 history-character-effect-dead = No effect: dead. Alive, { $effect }.
+history-character-push = Today the movement's pressure is { $pressure }; without the leader it would be { $without }.
+history-character-push-none = Today the movement's cause does not hold, so the leader adds nothing.
+history-character-push-next = Appeared this month: starts adding on the 1st of next month.
 
 # The track in rows: state, timeline, conditions and where the pushes come from.
 history-month = { $month } { $year }

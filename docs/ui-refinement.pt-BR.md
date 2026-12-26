@@ -373,8 +373,8 @@ rolagem fica onde estava.
   do nome. A seção avisa que os personagens ainda não mudam nada.
 - **Falta:**
   - retrato e uma linha de biografia;
-  - o chefe de governo na barra do topo (no painel do país ele já aparece, com a data do cargo e o
-    efeito na dica);
+  - o chefe de governo à vista na barra do topo (hoje só na dica da legitimidade; no painel do país
+    ele já aparece, com a data do cargo e o efeito na dica);
   - para a rodada final, a decidir com o dono: a linha do chefe no painel do país deve levar às
     Agendas? Hoje ela só mostra a dica; a ficha está no Trilho histórico (tecla J);
   - aviso quando um personagem aparece ou morre;
@@ -389,11 +389,12 @@ rolagem fica onde estava.
   - o agitador lidera o movimento e soma 30 % da margem de uma causa que vale;
   - o líder de grupo move o apoio do grupo às leis dele em 15 % de uma unidade de postura;
   - o chefe de governo no cargo soma 5 % à legitimidade.
+  O agitador que lidera traz também a pressão do movimento hoje e quanto ela seria sem ele, ou o
+  aviso de que ele não soma nada quando a causa não vale. Na barra do topo, a dica do cartão da
+  legitimidade dá as parcelas que somam: o chefe de governo, pelo nome, e os monumentos concluídos.
+  Quem apareceu no mês só entra na conta no dia 1º seguinte, e a ficha do agitador diz isso.
   No histórico de leis, a lei que um movimento liderado venceu diz "liderado por" e o nome.
 - **Falta:**
-  - a parcela do líder em número no painel do personagem (hoje ela aparece só nas forças da
-    agenda do movimento, como "líder");
-  - a legitimidade do chefe de governo como parcela na barra do topo;
   - o dado ainda não tem líder de grupo: o print mostra só agitador e chefe de governo.
 
 ### Regra de partida pressão histórica (H8, print 256)

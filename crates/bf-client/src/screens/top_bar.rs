@@ -178,6 +178,22 @@ pub struct Extra<'a> {
     pub tiles: &'a [&'static str],
 }
 
+/// What adds to the legitimacy beside the consent to the laws: the seated head of government and
+/// the monuments.
+fn legitimacy_parts(i18n: &I18n, l: &crate::laws_view::Live) -> Vec<(String, String)> {
+    let plus = |v: i32| format!("+{}", crate::text::pct_read(i18n, f64::from(v) / 10.0));
+    let head = l.head.as_ref().map(|name| {
+        let name = bf_i18n::Arg::String(name.clone());
+        (
+            i18n.tr_args("tile-legitimacy-head", &[("name", name)]),
+            plus(bf_sim::characters::HEAD_LEGITIMACY),
+        )
+    });
+    let monuments =
+        (l.monuments > 0).then(|| (i18n.tr("tile-legitimacy-monuments"), plus(l.monuments)));
+    head.into_iter().chain(monuments).collect()
+}
+
 /// Blocks that read the treasury, the debt, politics, works and research.
 fn extra_items(i18n: &I18n, x: &Extra<'_>) -> Vec<(&'static str, Item)> {
     use super::budget::WEEKS;
@@ -308,14 +324,22 @@ fn extra_items(i18n: &I18n, x: &Extra<'_>) -> Vec<(&'static str, Item)> {
         vec![i18n.tr("tile-policy-rate-tip")],
     ));
     let laws = x.snap.laws.as_deref();
-    out.push(simple(
+    let mut legitimacy = simple(
         "legitimacy",
         laws.map_or(unknown.clone(), |l| {
             pct(i18n, f64::from(l.legitimacy) / 1000.0)
         }),
         laws.map(|l| f32::from(l.legitimacy) / 1000.0),
         vec![i18n.tr("tile-legitimacy-tip")],
-    ));
+    );
+    if let Some(l) = laws {
+        legitimacy.1.tip.breakdown = legitimacy_parts(i18n, l);
+        if !legitimacy.1.tip.breakdown.is_empty() {
+            let note = i18n.tr("tile-legitimacy-parts");
+            legitimacy.1.tip.summary.push(note);
+        }
+    }
+    out.push(legitimacy);
     let mut movements = simple(
         "movements",
         laws.map_or(unknown.clone(), |l| i18n.int(l.movements.len() as i64)),
