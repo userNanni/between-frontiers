@@ -348,6 +348,10 @@ Unido, Mussolini morreu em 1931, e os personagens históricos devem viver mais.
   de governo do cargo. Quando uma delas entrar, ela vale antes da data também.
 - **Os sorteios não mudam de corrente.** O mês do sorteio que mataria depois da data é o mesmo com e
   sem a chave.
+- **Medida (26/12/2026, perfil rd1, 1925 a 1933, os seis personagens de `characters.ron`).** Sem a
+  chave, em cinco sementes, três morreram antes da data histórica: Mussolini em 07/1931 e Tojo em
+  12/1931 (semente padrão) e Hitler em 03/1932 (semente 4); nas sementes 1 a 3, ninguém. Com a
+  chave, na semente padrão, ninguém. As outras sementes não foram rodadas com ela.
 
 ### H7b: o que entrou (os efeitos)
 
