@@ -68,7 +68,13 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     // The confidence, at the full width: under the bank it made one column twice the other.
     if let Some(c) = &v.confidence {
         bf_ui_kit::gap(ui, space::MD);
-        confidence(ui, cx.i18n, c);
+        // The insurance of the deposits is a law of its own with `banking_law`.
+        let banking = bf_sim::politics::BANKING_GROUP;
+        let law = super::laws::has_group(cx, banking);
+        if confidence(ui, cx.i18n, c, law) {
+            super::laws::open_group(ui.ctx(), cx, banking);
+            *cx.goto = Some(super::government::Tab::Laws);
+        }
     }
     // The mood of the share market, at the full width: its charts need it.
     if let Some(m) = &v.mood {
@@ -615,8 +621,6 @@ pub(super) fn mood(level: i32, panic_at: i32) -> &'static str {
     }
 }
 
-/// C3: the three confidences, the month's terms and the effects in force; C1: the month's
-/// reading they come from. Read only: the deposit insurance is a state here (C3a is open).
 /// Two columns of account rows, each filled by its own function.
 fn pair(ui: &mut Ui, left: impl FnOnce(&mut Ui), right: impl FnOnce(&mut Ui)) {
     ui.scope(|ui| {
@@ -632,8 +636,9 @@ fn pair(ui: &mut Ui, left: impl FnOnce(&mut Ui), right: impl FnOnce(&mut Ui)) {
 }
 
 /// The confidence of the country's market: what each group feels and what shields it beside the
-/// effects in force, then the month's reading behind them.
-fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
+/// effects in force, then the month's reading behind them. Read only: with `law`, the deposit
+/// insurance has a link to the law that sets it; true when pressed.
+fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView, law: bool) -> bool {
     let signed = |x: i32| {
         if x > 0 {
             format!("+{}", i18n.int(i64::from(x)))
@@ -654,15 +659,24 @@ fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
             .strong()
             .show(ui);
     }
+    let mut open = false;
     pair(
         ui,
-        |ui| confidence_levels(ui, i18n, c, &signed),
+        |ui| open = confidence_levels(ui, i18n, c, &signed, law),
         |ui| confidence_effects(ui, i18n, c),
     );
     confidence_reading(ui, i18n, c);
+    open
 }
 
-fn confidence_levels(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView, signed: &dyn Fn(i32) -> String) {
+/// True when the link to the law of the deposit insurance is pressed.
+fn confidence_levels(
+    ui: &mut Ui,
+    i18n: &I18n,
+    c: &ConfidenceView,
+    signed: &dyn Fn(i32) -> String,
+    law: bool,
+) -> bool {
     let p = |x: f64, d: usize| pct(i18n, x, d);
     let rows = [
         (
@@ -753,9 +767,14 @@ fn confidence_levels(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView, signed: &dyn 
     let value = yes_no(c.insured);
     let (label, tip) = (i18n.tr("conf-insured"), i18n.tr("conf-tip-insured"));
     Account::new(&label, &value, &tip).show(ui);
+    let open = law && {
+        let b = bf_ui_kit::link(ui, &i18n.tr("conf-insured-law"));
+        b.clicked() || keys::single(ui, "gov.link.banking", 'G', b.rect)
+    };
     let value = yes_no(c.lender);
     let (label, tip) = (i18n.tr("conf-lender"), i18n.tr("conf-tip-lender"));
     Account::new(&label, &value, &tip).show(ui);
+    open
 }
 
 fn confidence_effects(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {

@@ -468,10 +468,7 @@ fn war(
             _ => i18n.tr("war-ammo-place"),
         };
         bf_ui_kit::small(ui, &place);
-        out.open_forces |= Button::ghost(&i18n.tr("journal-open-forces"))
-            .size(ButtonSize::Small)
-            .show(ui)
-            .clicked();
+        out.open_forces |= bf_ui_kit::link(ui, &i18n.tr("journal-open-forces")).clicked();
     }
     // The war's support decides the peace (G4): the first block, each side's.
     bf_ui_kit::gap(ui, space::XS);
@@ -778,9 +775,7 @@ fn front(
                 if drawn {
                     // UD1: the posture is given in the "Frentes" tab, front by front or for all of
                     // them; here it is read, with the way there.
-                    let b = Button::ghost(&i18n.tr("war-posture-link"))
-                        .size(ButtonSize::Small)
-                        .show(ui);
+                    let b = bf_ui_kit::link(ui, &i18n.tr("war-posture-link"));
                     if b.clicked()
                         || keys::item(
                             ui,
@@ -1358,9 +1353,7 @@ fn generation(ui: &mut Ui, i18n: &I18n, a: &ArmyView) -> bool {
             rect.expand(3.0).y_range(),
             egui::Stroke::new(1.5, color::TEXT_MUTED),
         );
-        let b = Button::ghost(&i18n.tr("journal-open-forces"))
-            .size(ButtonSize::Small)
-            .show(ui);
+        let b = bf_ui_kit::link(ui, &i18n.tr("journal-open-forces"));
         open = b.clicked() || keys::single(ui, "war.forces", 'G', b.rect);
     })
     .response

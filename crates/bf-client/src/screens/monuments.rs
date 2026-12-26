@@ -240,9 +240,7 @@ fn card(
                 st.asked = Some(row.key.clone());
             }
         }
-        let see = Button::ghost(&i18n.tr("monuments-on-map"))
-            .size(ButtonSize::Small)
-            .show(ui);
+        let see = bf_ui_kit::link(ui, &i18n.tr("monuments-on-map"));
         let id = format!("monuments.map.{}", row.key);
         if see.clicked() || keys::item(ui, 'V', id, &(k + 1).to_string(), see.rect) {
             out.goto_monument = Some(row.key.clone());

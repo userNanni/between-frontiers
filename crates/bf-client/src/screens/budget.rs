@@ -9,7 +9,7 @@ use bf_sim::econ::state::TAX_CLASSES;
 use bf_sim::game::GameCommand;
 use bf_ui_kit::theme::sans_medium;
 use bf_ui_kit::tokens::{size, space};
-use bf_ui_kit::{Button, ButtonSize, dossier, figure, ink, on_paper};
+use bf_ui_kit::{dossier, figure, ink, on_paper};
 use egui::Ui;
 
 use super::gov_ui::{
@@ -529,7 +529,7 @@ fn controls(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
     campaign(ui, cx, v);
 }
 
-/// A line about what is set on another tab, and the button that goes there; true when pressed.
+/// A line about what is set on another tab, and the link that goes there; true when pressed.
 pub(super) fn elsewhere(
     ui: &mut Ui,
     line: &str,
@@ -537,9 +537,7 @@ pub(super) fn elsewhere(
     letter: char,
     id: &'static str,
 ) -> bool {
-    let b = control_row(ui, line, |ui| {
-        Button::ghost(open).size(ButtonSize::Small).show(ui)
-    });
+    let b = control_row(ui, line, |ui| bf_ui_kit::link(ui, open));
     b.clicked() || keys::single(ui, id, letter, b.rect)
 }
 

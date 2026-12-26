@@ -1,5 +1,5 @@
 //! Prints of the money tab's confidence (C3, with the month's reading of C1): the United States
-//! with `private_debt` and `confidence` on, to mid-1930.
+//! with `private_debt`, `confidence` and `banking_law` on, to mid-1930.
 //! `cargo test -p bf-client --release --test shots_confidence -- --ignored`; images in
 //! `target/screenshots/confidence/`.
 
@@ -16,10 +16,11 @@ use shots::*;
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn confidence_section() {
     let env = rules_env::rules_env();
-    env.set("private_debt,confidence");
+    env.set("private_debt,confidence,banking_law");
     let user = std::env::temp_dir().join(format!("bf-shots-confidence-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
-    let switches = bf_sim::game::Switches::parse("private_debt,confidence").expect("switches");
+    let switches =
+        bf_sim::game::Switches::parse("private_debt,confidence,banking_law").expect("switches");
     let s = session("USA", Date::new(1930, 7, 1), switches);
     for (locale, size, name, tab, heading, last, profit, investors) in [
         (
@@ -110,10 +111,11 @@ fn confidence_section() {
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn a_fear_short_of_panic() {
     let env = rules_env::rules_env();
-    env.set("private_debt,confidence");
+    env.set("private_debt,confidence,banking_law");
     let user = std::env::temp_dir().join(format!("bf-shots-fear-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
-    let switches = bf_sim::game::Switches::parse("private_debt,confidence").expect("switches");
+    let switches =
+        bf_sim::game::Switches::parse("private_debt,confidence,banking_law").expect("switches");
     let mut s = session("USA", Date::new(1926, 7, 10), switches);
     let w = s.sim.world_mut();
     let usa = w

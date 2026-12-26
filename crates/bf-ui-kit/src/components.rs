@@ -88,20 +88,34 @@ pub fn small(ui: &mut Ui, text: &str) -> Response {
     )
 }
 
-/// A text that opens another screen: accent and underlined, for the accent alone is also the
-/// colour of headings and notes.
+/// A text that leads to another screen, tab or place on the map: accent and underlined, for the
+/// accent alone is also the colour of headings and notes. A screen reader hears a button, as it opens
+/// no page of its own. What acts where it stands is a [`Button`].
 pub fn link(ui: &mut Ui, text: &str) -> Response {
-    ui.add(
-        egui::Label::new(
-            RichText::new(text)
-                .font(sans_medium(size::SMALL))
-                .color(ink(ui).accent)
-                .underline(),
-        )
-        .sense(Sense::click())
-        .selectable(false),
-    )
-    .on_hover_cursor(egui::CursorIcon::PointingHand)
+    let color = ink(ui).accent;
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.to_owned(), sans_medium(size::SMALL), color);
+    let pad = Vec2::new(0.0, space::XS);
+    let (rect, response) = ui.allocate_exact_size(galley.size() + pad * 2.0, Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, text));
+    if ui.is_rect_visible(rect) {
+        let at = rect.shrink2(pad);
+        // Heavier under the pointer; the focus of the keyboard has the ring of a button.
+        let line = if response.hovered() { 2.0 } else { 1.0 };
+        ui.painter()
+            .hline(at.x_range(), at.bottom(), Stroke::new(line, color));
+        if response.has_focus() {
+            ui.painter().rect_stroke(
+                rect.expand2(Vec2::new(space::XS, 0.0)),
+                radius::SM,
+                Stroke::new(1.5, color),
+                StrokeKind::Inside,
+            );
+        }
+        ui.painter().galley(at.min, galley, color);
+    }
+    response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 pub fn error_text(ui: &mut Ui, text: &str) -> Response {

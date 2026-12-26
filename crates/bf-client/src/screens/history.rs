@@ -9,7 +9,6 @@ use bf_sim::agendas::AgendaCondition;
 use bf_ui_kit::surface::ink;
 use bf_ui_kit::theme::{sans, sans_medium, sans_semibold};
 use bf_ui_kit::tokens::{size, space};
-use bf_ui_kit::{Button, ButtonSize};
 use egui::{Align2, RichText, Sense, Stroke, Ui, Vec2, pos2};
 use laplace_schelling::calendar::Date;
 
@@ -664,9 +663,7 @@ pub fn on_country(ui: &mut Ui, i18n: &I18n, h: &HistoryView, tag: &str) -> bool 
         );
     }
     bf_ui_kit::small(ui, &i18n.tr("history-on-weight"));
-    let b = Button::ghost(&i18n.tr("history-on-open"))
-        .size(ButtonSize::Medium)
-        .show(ui);
+    let b = bf_ui_kit::link(ui, &i18n.tr("history-on-open"));
     b.clicked() || keys::single(ui, "country.history", 'H', b.rect)
 }
 

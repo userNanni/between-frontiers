@@ -725,8 +725,7 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   simulação não guarda a série deles; guardá-la muda o save.
 - **Seguro de depósitos como escolha (C3a).** Com `banking_law`, a lei entra na tela de leis,
   grupo Bancos, na categoria Economia, e o jogador a muda como as outras. A tela do dinheiro
-  continua mostrando só o estado (sim/não). Falta, para a rodada final:
-  - um botão ao lado desse estado que leve à lei;
+  mostra o estado (sim/não), com o link "Ver a lei do seguro" embaixo. Falta, para a rodada final:
   - o movimento pela garantia e a pressão dele perto da confiança das famílias;
   - o custo da garantia, quando a regra tiver um (hoje não tem).
 - **Feito no lote 5. Os medidores da confiança.** A barra sai do zero e tem marcas onde a palavra
@@ -747,9 +746,9 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   pasta e abre a página dela. Rever na rodada final se o lugar é esse.
 - **Pressão no fim do rascunho de exigência.** As duas linhas da pressão ficam depois de uma lista longa de
   estados, abaixo da dobra. Decidir na rodada final se sobem para antes da lista.
-- **"Abrir as forças" sem cara de botão.** Na janela Guerra, o botão fantasma aparece como texto solto, sem borda
-  nem cor de link. Rever o estilo de todos os botões desse tipo. Já existe a cara de link (`bf_ui_kit::link`, cor de
-  destaque e sublinhado), usada em "Ver as frentes", na aba Forças.
+- **Feito. Link com cara de link.** O que leva a outra tela, aba ou lugar no mapa usa `bf_ui_kit::link` (cor de
+  destaque e sublinhado); o que age onde está segue botão. Vale para "Abrir Obras", "Abrir Leis", "Abrir as forças",
+  "Ver no mapa" e os outros que eram botão fantasma. O botão de voltar das Agendas continua como estava.
 - **A folha da árvore de pesquisa cobre os números da barra do topo.** Ela começa em y = 72 e os números do país
   ficam por baixo dela. Decidir na rodada final: a barra some enquanto a folha está aberta, ou a folha desce.
 - **Dois caminhos para Obras na aba Orçamento.** Com as pastas ligadas, a lista das pastas ("Abrir") e "Em outras

@@ -23,6 +23,7 @@ conf-last-crisis = Última crise
 conf-tip-last-crisis = O ano do último mês em que a confiança dos investidores caiu além do limite de crise. Quanto mais longe, mais alto o teto que a calma alcança.
 conf-insured = Seguro de depósitos
 conf-tip-insured = Com o seguro, as famílias não correm aos bancos.
+conf-insured-law = Ver a lei do seguro
 conf-lender = Emprestador de última instância
 conf-tip-lender = O banco central socorre os bancos. Com ele, não há corrida. O país passa a tê-lo quando a sua primeira corrida termina.
 conf-yes = Sim

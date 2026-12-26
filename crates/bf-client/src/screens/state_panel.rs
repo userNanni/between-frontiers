@@ -44,7 +44,7 @@ pub fn head(ui: &mut Ui, i18n: &I18n, world: &World, flags: &Flags, state: usize
                 "state-panel-country",
                 &[("country", Arg::String(country_name(i18n, c.tag())))],
             );
-            let b = Button::ghost(&label).size(ButtonSize::Small).show(ui);
+            let b = bf_ui_kit::link(ui, &label);
             let tip = keys::tip(ui.ctx(), &i18n.tr("state-panel-up"), keys::id::BACK);
             let b = b.on_hover_text(tip);
             up = b.clicked() || keys::single(ui, "state.country", 'P', b.rect);

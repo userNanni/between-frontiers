@@ -23,6 +23,7 @@ conf-last-crisis = Last crisis
 conf-tip-last-crisis = The year of the last month the investors' confidence fell past the crisis threshold. The longer ago, the higher the ceiling calm reaches.
 conf-insured = Deposit insurance
 conf-tip-insured = With the insurance, households do not run on the banks.
+conf-insured-law = See the insurance law
 conf-lender = Lender of last resort
 conf-tip-lender = The central bank rescues the banks. With it there is no run. The country gets one when its first run ends.
 conf-yes = Yes
