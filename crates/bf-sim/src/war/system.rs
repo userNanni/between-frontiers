@@ -2904,6 +2904,60 @@ pub fn depot_reading(
     )
 }
 
+/// What the forces have for the depot in a week, and the part its ceilings keep unspent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DepotUnspent {
+    /// The military room over what the forces use and order.
+    pub left: Fixed,
+    /// Of it, what stays in the Treasury because a good is at its ceiling (D2).
+    pub unspent: Fixed,
+}
+
+/// The rule of the purchases above the needs (`Forces`, step 5), on today's room, prices and
+/// depot, with the needs, the orders in progress and the staff school of the last week. `None`
+/// with the switch off, before the first week, or when the state buys nothing for the depot (AE1).
+/// For the screen; the tick does not call it.
+pub fn depot_unspent(
+    world: &GameWorld,
+    mil: &Military,
+    peace: &PeaceRules,
+    cat: &crate::econ::Catalogue,
+    ci: usize,
+) -> Option<DepotUnspent> {
+    let cap = peace.depot_cap.as_ref()?;
+    let c = world.war.countries.get(ci)?;
+    let m = world.econ.markets.get(ci)?;
+    let nobody = (peace.no_army_no_orders || peace.no_army_no_purchases)
+        && c.without_forces()
+        && !in_a_war(world, ci);
+    if c.orders.is_empty() || nobody {
+        return None;
+    }
+    let price = |list: &[(u16, Fixed)]| -> Fixed {
+        list.iter()
+            .map(|(g, q)| *q * m.price[usize::from(*g)])
+            .sum()
+    };
+    let used = price(&c.orders) - price(&c.upgrade);
+    let left = (crate::econ::public::military_room(m, cat) - used).max(Fixed::ZERO);
+    let callable = callable_men(mil, peace, cap, world, ci, c, c.reserve);
+    let tops = depot_tops(mil, peace, cap, &c.formations, callable);
+    let priced = || {
+        cat.state_basket.iter().copied().filter(|(g, _)| {
+            cat.military.get(usize::from(*g)).copied().unwrap_or(false)
+                && m.price[usize::from(*g)].is_positive()
+        })
+    };
+    let total: i64 = priced().map(|(_, w)| w).sum();
+    let unspent = priced()
+        .map(|(g, w)| {
+            let takes = depot_room(&tops, &c.depot, g) * m.price[usize::from(g)];
+            (left.mul_ratio(w, total.max(1)) - takes).max(Fixed::ZERO)
+        })
+        .sum();
+    Some(DepotUnspent { left, unspent })
+}
+
 /// How much of good `g` the depot still takes under `tops` ([`depot_tops`]). Nothing when it
 /// holds more: the excess stays, and leaves by the wear and by use.
 pub(crate) fn depot_room(tops: &[(u16, Fixed)], depot: &[(u16, Fixed)], g: u16) -> Fixed {
