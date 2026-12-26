@@ -453,7 +453,9 @@ rolagem fica onde estava.
   - os janeiros até o alvo são contados no passo deste janeiro. Com a 3b, o passo muda com o
     tamanho (a turma que sai cresce com o exército), então a conta é aproximada;
   - um gráfico do tamanho de paz por ano, com o alvo da lei;
-  - na escolha da lei de conscrição (tela de leis), o alvo e os janeiros da lei nova.
+  - na escolha da lei de conscrição (tela de leis), o alvo e os janeiros da lei nova;
+  - "Homens em serviço" soma as forças coloniais e as encomendadas, e a linha da turma, só o
+    exército de terra na metrópole. A diferença não tem nome na tela.
 
 ### Faixa morta e puxão do contágio (confiança, print 260)
 
