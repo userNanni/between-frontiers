@@ -2700,6 +2700,13 @@ fn overview(
     if res.open_forces || (res.ask_mobilize && levels) {
         open_forces(state);
     }
+    if res.open_money {
+        state.pick = None;
+        state.government = Some(super::government::Window {
+            tab: super::government::Tab::Money,
+            ..Default::default()
+        });
+    }
     if res.open_history {
         open_track(state);
     }

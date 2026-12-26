@@ -1874,6 +1874,12 @@ fica em 2,0 MB.
 Os últimos dez anos são mês a mês; antes disso fica um ponto por ano, o de dezembro. O gráfico é só registro: nenhuma
 regra o lê e a hash o deixa de fora.
 
+**A notícia da queda (ET4, dono, 2026-12-26).** Quando a bolsa da maior economia do mundo completa a primeira queda de
+40 % desde o pico (`crash`, a mesma marca do gráfico), o painel lateral mostra por doze meses "Multidão diante de um
+prédio": o homem no alto era um operário trabalhando. É só cor. Ela é lida do gráfico, não muda a simulação e não grava
+nada no save. Sai para qualquer país que o jogador controle, só com `share_market` e `market_mood` ligadas. Dez anos
+depois, uma queda que coube entre dois dezembros some do gráfico, e a queda seguinte volta a dar a notícia.
+
 ## Decisões do dono
 
 Todas decididas em 2026-11-16, como recomendado:
