@@ -1230,7 +1230,7 @@ fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
     });
     // At the law's size, or held there by the class that leaves, next January has no number to
     // show: a sentence says why.
-    let moves = b.held_by_budget || (b.target != b.here && b.years.is_some());
+    let moves = b.held_by_budget || (b.target != b.here && b.next != b.here);
     if moves {
         let next = i18n.tr_args(
             "forces-by-class-next-value",
@@ -1238,9 +1238,10 @@ fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
         );
         bf_ui_kit::stat_row(ui, &i18n.tr("forces-by-class-next"), &next);
     }
-    if let Some(years) = b.years.filter(|_| moves) {
-        let years = i18n.int(i64::from(years));
-        bf_ui_kit::stat_row(ui, &i18n.tr("forces-by-class-years"), &years);
+    if let Some(later) = b.later.filter(|_| moves) {
+        let januaries = Arg::Num(crate::forces_view::JANUARIES as f64);
+        let label = i18n.tr_args("forces-by-class-later", &[("januaries", januaries)]);
+        bf_ui_kit::stat_row(ui, &label, &i18n.int(later));
     }
     if let Some(room) = b.room {
         bf_ui_kit::stat_row(ui, &i18n.tr("forces-by-class-room"), &i18n.int(room));
@@ -1250,7 +1251,7 @@ fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
         bf_ui_kit::small(ui, &i18n.tr("forces-by-class-budget"));
     } else if b.target == b.here {
         bf_ui_kit::small(ui, &i18n.tr("forces-by-class-there"));
-    } else if b.years.is_none() {
+    } else if b.next == b.here {
         bf_ui_kit::small(ui, &i18n.tr("forces-by-class-stuck"));
     }
     if b.room.is_some() {

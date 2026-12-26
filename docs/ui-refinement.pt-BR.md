@@ -441,10 +441,10 @@ rolagem fica onde estava.
     a lei em vigor pede, o tamanho de hoje, a turma por ano e os meses de serviço.
   - Sob "Homens em serviço", uma linha separa o total: terra na metrópole (a mesma conta da
     turma), encomendados, colônias, reservistas chamados, marinha e aviação.
-  - Diz também o tamanho que o próximo janeiro dá e, nesse passo, quantos janeiros faltam até
-    o tamanho da lei.
-  - No diálogo do serviço nas Agendas, o efeito de mudar os meses vem dos alvos pela turma, um
-    passo por janeiro, em vez da escala pelos meses.
+  - Diz também o tamanho que o próximo janeiro dá e o de cinco janeiros, este até o que o
+    orçamento de hoje paga.
+  - No diálogo do serviço nas Agendas, o efeito de mudar os meses vem dos alvos pela turma, em
+    vez da escala pelos meses: quanto a meta muda, o custo e o tamanho em cinco janeiros.
   - Com `peace_refill_by_class`, uma linha diz quanto da entrada sobra depois de repor a turma
     que sai. A nota de dissolver diz que o exército volta aos poucos, não num janeiro.
   - Na tela de leis, cada lei do serviço militar diz a meta do exército de terra em paz, e a
@@ -453,11 +453,8 @@ rolagem fica onde estava.
     de hoje. Não há número de janeiros até a meta: com a 3b, cada janeiro soma menos que o
     anterior. Quando o orçamento paga menos, uma linha diz quantos homens ele paga.
 - **Falta:**
-  - os janeiros até o alvo são contados no passo deste janeiro. Com a 3b, o passo muda com o
-    tamanho (a turma que sai cresce com o exército), então a conta é aproximada;
-  - um gráfico do tamanho de paz por ano, com o alvo da lei;
-  - "Homens em serviço" soma as forças coloniais e as encomendadas, e a linha da turma, só o
-    exército de terra na metrópole. A diferença não tem nome na tela.
+  - o tamanho em cinco janeiros do diálogo do serviço não desconta o teto do orçamento;
+  - um gráfico do tamanho de paz por ano, com o alvo da lei.
 
 ### Faixa morta e puxão do contágio (confiança, print 260)
 

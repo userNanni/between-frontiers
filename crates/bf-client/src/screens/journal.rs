@@ -1496,9 +1496,33 @@ fn decision(ui: &mut Ui, i18n: &I18n, e: &Entry, confirm: &mut Option<String>, o
     }
 }
 
+/// The effect of a choice of months of service with the army in peace by the class (1a).
+fn by_class_effect(i18n: &I18n, change: Option<crate::forces_view::ServiceChange>) -> String {
+    let Some(c) = change else {
+        return i18n.tr("service-effect-none");
+    };
+    let key = match c.men {
+        0 => return i18n.tr("service-effect-same"),
+        1.. => "service-effect-class-longer",
+        _ => "service-effect-class-shorter",
+    };
+    let text = bf_i18n::Arg::String;
+    let januaries = crate::forces_view::JANUARIES as f64;
+    i18n.tr_args(
+        key,
+        &[
+            ("men", text(i18n.int(c.men.abs()))),
+            ("cost", text(crate::text::money(i18n, c.cost.abs()))),
+            ("here", text(i18n.int(c.here))),
+            ("later", text(i18n.int(c.later))),
+            ("januaries", bf_i18n::Arg::Num(januaries)),
+        ],
+    )
+}
+
 /// The decision to lengthen or shorten the military service (switch `reserve_cohorts`): the
 /// months asked within the rule's bounds, and before the confirmation what the army in peace
-/// gains or loses, in how many years and at what cost a year. Two steps, a restore point first
+/// gains or loses, how fast and at what cost a year. Two steps, a restore point first
 /// (written where the commands are sent, `screens/game.rs`).
 fn service(
     ui: &mut Ui,
@@ -1567,6 +1591,8 @@ fn service(
         ),
     );
     let effect = match s.change(*m) {
+        // 1a: the law's target, and how far the army gets toward it.
+        Some(_) if s.by_class.is_some() => by_class_effect(i18n, s.by_class_change(*m)),
         None => i18n.tr("service-effect-none"),
         Some((0, _, _)) => i18n.tr("service-effect-same"),
         Some((men, years, cost)) if men > 0 => i18n.tr_args(
@@ -1575,18 +1601,6 @@ fn service(
                 ("men", bf_i18n::Arg::String(i18n.int(men))),
                 ("years", bf_i18n::Arg::Num(f64::from(years))),
                 ("cost", bf_i18n::Arg::String(crate::text::money(i18n, cost))),
-            ],
-        ),
-        // 1a: a class's step a January, which may take more than one.
-        Some((men, years, cost)) if years > 1 => i18n.tr_args(
-            "service-effect-shorter-years",
-            &[
-                ("men", bf_i18n::Arg::String(i18n.int(-men))),
-                ("years", bf_i18n::Arg::Num(f64::from(years))),
-                (
-                    "cost",
-                    bf_i18n::Arg::String(crate::text::money(i18n, -cost)),
-                ),
             ],
         ),
         Some((men, _, cost)) => i18n.tr_args(
