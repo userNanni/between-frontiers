@@ -201,6 +201,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O lucro de uma fábrica estrangeira se divide como o de uma nacional: a parte que vai para os donos (75 %) fica com os capitalistas do país onde ela está, e o dono estrangeiro leva o resto (25 %), que manda para casa ou reinveste. Precisa da chave `foreign_flow`.",
     ),
     (
+        "caps_bind_conversions",
+        "Com os tetos por tipo de arma, a conversão anual da infantaria e a modernização também param no teto do tratado, em qualquer país, a não ser que o governo tenha confirmado que passa dele, às claras ou em segredo; e a infantaria em caminhões deixa de contar como blindado. Precisa de `arms_by_type`. Desligada, só a encomenda é cortada, e a Alemanha quebra Versalhes sem ninguém ter decidido.",
+    ),
+    (
         "career_cadre",
         "Com o soldo do conscrito ligado (conscript_payroll), ao menos 15 % do exército de terra em paz é de carreira, oficiais e sargentos, e ganha o salário cheio, na folha do Tesouro e no teto do orçamento. Desligada, onde a lei chama mais homens do que o exército comporta, todos nele são conscritos.",
     ),

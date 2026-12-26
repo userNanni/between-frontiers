@@ -250,7 +250,10 @@ pub fn class_unit(
 /// The year's new conversions of `country` toward the target: the government's when fixed,
 /// the rule's otherwise (the target of the newest generation `newest` gives for the infantry).
 /// At most `per_year` of the land men a year, never more than the infantry at home, and only
-/// into the types the country can equip.
+/// into the types the country can equip. What a treaty's cap leaves no room for (`caps`,
+/// `Switches::caps_bind_conversions`) is not converted, nor moved to the other bucket: the men
+/// stay infantry.
+#[allow(clippy::too_many_arguments)]
 pub fn compose(
     mil: &Military,
     rule: &CompositionRule,
@@ -258,6 +261,7 @@ pub fn compose(
     c: &CountryWar,
     fixed: Option<[u16; 2]>,
     newest: &dyn Fn(u16) -> Option<u8>,
+    caps: &mut super::arms::CapRoom,
     conversions: &mut Vec<Conversion>,
 ) {
     let Some(from) = mil.unit(&rule.from_unit) else {
@@ -314,6 +318,7 @@ pub fn compose(
         let Some((ty, generation)) = pick else {
             continue;
         };
+        let n = caps.take(super::ai_orders::category_at(mil, ty, Some(generation)), n);
         if n.is_positive() {
             conversions.push(Conversion {
                 country,

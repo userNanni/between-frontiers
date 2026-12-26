@@ -2558,6 +2558,12 @@ pub struct Switches {
     /// Versailles's bans on them (arts. 171, 198, 191). Read at load (the scenario's treaties).
     /// Off: the treaties cap men and the tonnage of capital ships and carriers only.
     pub arms_by_type: bool,
+    /// TC1, the caps by type bind the conversions (`war::arms::CapRoom`, docs/war.pt-BR.md, "O
+    /// teto na conversão"): the yearly conversions and the modernization of any country stop at
+    /// a cap its government did not confirm passing, and a land type counts as armour only in
+    /// the generations with armoured vehicles (TC1a). Needs `arms_by_type`. Off: only the orders
+    /// are cut, and the infantry on lorries counts as tanks.
+    pub caps_bind_conversions: bool,
     /// Secret rearmament (the owner's AL5, AL8 and AL9 alternative; `war::arms::SecretRules`):
     /// with `arms_by_type`, a cap passed in secret leaves evidence instead of a breach; an
     /// inspection or the others' intelligence finds it (a breach worth the months hidden), and
@@ -3650,6 +3656,7 @@ impl Switches {
         "capital_by_gap",
         "capital_follows_rate",
         "capital_local_payout",
+        "caps_bind_conversions",
         "carry_vital_rest",
         "casus_belli",
         "central_bank_by_cause",
@@ -3886,6 +3893,7 @@ impl Switches {
             "capital_by_gap" => self.capital_by_gap = true,
             "capital_follows_rate" => self.capital_follows_rate = true,
             "capital_local_payout" => self.capital_local_payout = true,
+            "caps_bind_conversions" => self.caps_bind_conversions = true,
             "carry_vital_rest" => self.carry_vital_rest = true,
             "casus_belli" => self.casus_belli = true,
             "central_bank_by_cause" => self.central_bank_by_cause = true,
