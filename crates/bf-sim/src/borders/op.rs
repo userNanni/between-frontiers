@@ -1551,6 +1551,8 @@ pub struct OwnersView {
     pub owners: Vec<(u16, bool)>,
     /// Overlord of every country, by index.
     pub overlords: Vec<Option<u16>>,
+    /// The grade of every subject's bond (dominion, mandate, ...), by index.
+    pub bonds: Vec<Option<SubjectKind>>,
     /// People of every map state, index = state id − 1 (to weigh what a new country inherits).
     pub people: Vec<i64>,
 }
@@ -1578,6 +1580,9 @@ impl OwnersView {
             owners,
             overlords: (0..world.countries.len())
                 .map(|c| rules.overlord_of(world, c).map(|o| o as u16))
+                .collect(),
+            bonds: (0..world.countries.len())
+                .map(|c| rules.subject_of(world, c).map(|s| s.kind.clone()))
                 .collect(),
             people,
         }

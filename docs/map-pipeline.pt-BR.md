@@ -473,6 +473,42 @@ Limite conhecido: o gelo é da zona inteira. O Golfo de Pedro, o Grande (Vladivo
 dezembro a abril, mas o Mar do Japão é livre; o Bo Hai tem gelo na Baía de Liaodong, mas fica com o
 Mar Amarelo. Quando o porto contar (fase 4), o gelo pode ir para o porto.
 
+### Rotas do comércio
+
+A lente do mar desenha o comércio por mar em linhas tracejadas, de porto a porto. É só desenho: o valor
+de cada par vem da simulação, mas o traçado e o porto são ilustrativos e não mudam nenhuma conta. O
+código está em `crates/bf-client/src/map/water.rs` (caminho) e `trade_routes.rs` (escolha e desenho).
+
+**Quais pares.** Entram os que mais comerciaram por mar no último ano fechado, do maior para o menor, até
+somar 80 % do comércio por mar ou 40 linhas. Com o mundo inteiro à vista ficam as 25 maiores. Quem já tem
+linha só sai quando cai 10 % abaixo do que uma linha nova precisa, para nada piscar de um ano para o outro.
+Antes de fechar o primeiro ano, vale o ritmo do ano até ali. O registro diz, a cada ano, quantas linhas há
+e que parte do comércio elas mostram.
+
+**De onde sai.** Da cidade portuária mais populosa do país; sem nenhuma, da costa mais perto da capital.
+Porto rio acima (`river` em `data/map/cities.ron`: Londres, Hamburgo, Xangai) segue o curso de
+`rivers.arcs` até onde ele chega ao mar. Em linha reta, a água mais perto de Londres é a do Canal, em
+Brighton.
+
+**Caminho.** O mais curto em km no globo, com a busca sobre blocos de 8 × 8 texels e cada passo conferido
+contra a terra. Gelo permanente fecha, e canal só abre na data dele. Depois a linha é esticada, afastada
+até 10 texels da costa onde há espaço e arredondada. A linha pronta é conferida texel a texel: só cruza
+terra em cinco passagens que a textura não mostra (Kiel, Dardanelos, Bósforo, Suez e Panamá), a até 3 texels
+do eixo. Linha que falha não se desenha, e o registro diz qual.
+
+**Trecho comum.** Onde várias linhas vão juntas aparece uma só, com a soma. A grossura tem quatro degraus,
+com cortes tirados dos trechos de 1925 e fixos nos outros anos.
+
+**Corte.** Embargo, guerra e bloqueio tiram a linha do par na mesma leitura em que fecham o comércio.
+Apontar para uma linha acende as zonas que, fechadas sozinhas, cortam o maior par dali, ou diz que não há
+nenhuma. Esse teste usa as zonas da simulação, não o traçado.
+
+A busca roda numa linha de execução própria, nunca no quadro.
+
+**Testes.** `cargo test -p bf-client --release --lib map::` confere os caminhos, as fozes e o trecho comum. As
+imagens saem de `cargo test -p bf-client --release --test shots_sea_routes -- --ignored`, em
+`target/screenshots/sea-routes/`; `route_cost`, no mesmo arquivo, mede o quadro com as linhas e sem elas.
+
 ### Testes
 
 - `cargo test -p bf-mapgen seas`:

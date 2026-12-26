@@ -242,6 +242,7 @@ treaty-in-play = Agreement signed in play
 treaty-overlord_defence = Defence owed to the subject
 agreements-parties = { ART($a, caps: 1) } with { ART($b) }, signed in { $year }
 agreements-term = term of { N($years, "year", "years") }, until { $end }
+agreements-term-clauses = until { $end }
 agreements-term-none = no term
 agreements-notice = { N($years, "year's", "years'") } notice to denounce
 agreements-notice-none = no notice: denouncing is a breach

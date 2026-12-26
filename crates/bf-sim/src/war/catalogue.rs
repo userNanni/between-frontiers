@@ -822,6 +822,11 @@ pub struct Military {
     pub good_keys: Vec<String>,
     /// The switch `equip_abroad` (`game::Switches`): set when the rules are built.
     pub equip_abroad: bool,
+    /// The good of the armoured vehicles, with the switch `caps_bind_conversions` on
+    /// (`game::Switches`): set when the rules are built. `Some`: a land type counts under a cap
+    /// on armour only in the generations equipped with it, and the caps bind the conversions
+    /// (`war::arms::CapRoom`). `None`, off: the whole type counts, and only orders are cut.
+    pub armour_good: Option<u16>,
     /// FN3 (`Switches::launcher_range`): the geometry of the ranges, set when the rules are
     /// built; `None` with the switch off (every launcher reaches).
     pub range: Option<std::sync::Arc<super::range::LauncherRange>>,
@@ -896,6 +901,7 @@ impl Military {
                 rules: rules.expect("rules resolve when there are no errors"),
                 good_keys: cat.goods.iter().map(|g| g.key.clone()).collect(),
                 equip_abroad: false,
+                armour_good: None,
                 range: None,
             })
         } else {

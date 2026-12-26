@@ -1,6 +1,7 @@
 # As entradas históricas do país (H2, regra history_entries), nas Agendas.
 
 journal-history = Trilho histórico
+journal-history-now = Trilho histórico aberto
 journal-history-hint = As entradas dizem o que a história fez neste país e quando. A partida só mede: nada aqui empurra o país.
 journal-history-pressure-hint = A entrada aberta reforça os movimentos que pedem as leis que ainda faltam. A força deles cresce em proporção à margem que já têm.
 history-rule-on = Regra de partida: pressão histórica. As entradas, a pressão da história, o casus belli, a pressão popular por guerra, as agendas e os personagens estão ligados juntos. Só assim o século tende a seguir a história, e mesmo assim ele desvia com o que muda na partida.

@@ -775,6 +775,12 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
     let sizes = hud_sizes(state, shared, ui.ctx(), rect, player);
     let places = shared.hud.resolved(rect, &sizes).clone();
     let place = |p: PanelId| places.rect(p);
+    // What the bars and panels at the foot of the screen keep clear of.
+    let taken: Vec<Rect> = PanelId::ALL
+        .into_iter()
+        .filter_map(place)
+        .chain(places.free)
+        .collect();
 
     let map_rect = rect;
     let mut fold_lens = false;
@@ -862,20 +868,7 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             MapMode::Interactive
         };
         view.english = i18n.locale() == bf_i18n::Locale::En;
-        let response = view.show(ui, map_rect, map, world, &names, mode);
-        if let Some(camera) = view.camera
-            && !state.research_open
-        {
-            if pen_active {
-                let now = ui.input(|i| i.time);
-                state.pen.pointer(&response.pen, camera.zoom, now);
-            }
-            super::pen::paint(ui, map_rect, &camera, &mut state.pen);
-            if pen_active {
-                super::pen::text_field(ui, map_rect, &camera, i18n, &mut state.pen);
-                super::pen::cursor(ui, map_rect, &camera, &state.pen, response.pen.hover);
-            }
-        }
+        let response = view.show_sheet(ui, map_rect, map, world, &names, mode);
         if picking {
             // Choosing on the map: a click puts a lit place in or takes it out, and with one
             // place to choose it goes back to the window. It selects nothing else.
@@ -938,18 +931,13 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             state.selected = p.owner;
             state.selected_state = p.state.filter(|_| p.owner.is_some());
         }
-        if let (Some(layer), Some(texture), Some(camera)) = (&sea_layer, &sea_texture, view.camera)
-            && !state.research_open
-        {
-            let date = format!(
-                "{:04}-{:02}-{:02}",
-                snap.date.year, snap.date.month, snap.date.day
-            );
-            let res = super::sea_lens::show(
-                ui,
-                map_rect,
-                rect,
-                &super::sea_lens::Sources {
+        let date = format!(
+            "{:04}-{:02}-{:02}",
+            snap.date.year, snap.date.month, snap.date.day
+        );
+        let sea = match (&sea_layer, &sea_texture, view.camera) {
+            (Some(layer), Some(texture), Some(camera)) if !state.research_open => {
+                Some(super::sea_lens::Sources {
                     i18n,
                     world,
                     layer,
@@ -957,9 +945,52 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                     camera,
                     date: &date,
                     month: snap.date.month,
-                },
-                &mut state.sea,
-            );
+                    pointer: response.hovered_at.filter(|_| state.place_menu.is_none()),
+                })
+            }
+            _ => None,
+        };
+        let route = sea
+            .as_ref()
+            .zip(sea_layer.as_ref())
+            .and_then(|(src, layer)| {
+                let routes = shared.trade_routes.get_or_insert_with(|| {
+                    crate::map::trade_routes::TradeRoutes::new(
+                        std::sync::Arc::clone(layer),
+                        world.map.meta.clone(),
+                        ui.ctx().clone(),
+                    )
+                });
+                routes.follow(
+                    world,
+                    &view.cities,
+                    layer,
+                    snap.trade.as_ref(),
+                    &snap.closed_trade,
+                    &date,
+                );
+                super::sea_lens::show(ui, map_rect, rect, src, &mut state.sea, routes)
+            });
+        // Over all that is laid on the map, and under the player's own drawings.
+        view.paint_table(ui, map_rect, map);
+        if let Some(camera) = view.camera
+            && !state.research_open
+        {
+            if pen_active {
+                let now = ui.input(|i| i.time);
+                state.pen.pointer(&response.pen, camera.zoom, now);
+            }
+            super::pen::paint(ui, map_rect, &camera, &mut state.pen);
+            if pen_active {
+                super::pen::text_field(ui, map_rect, &camera, i18n, &mut state.pen);
+                super::pen::cursor(ui, map_rect, &camera, &state.pen, response.pen.hover);
+            }
+        }
+        if let Some(src) = &sea {
+            let mut taken = taken.clone();
+            taken.extend(pen_active.then(|| super::pen::bar_place(rect, &taken)));
+            let sea = &mut state.sea;
+            let res = super::sea_lens::route_panel(ui, rect, &taken, src, sea, route.as_ref());
             if let Some(s) = res.toggle
                 && !state.sea.closed.remove(&s)
             {
@@ -1266,8 +1297,7 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
 
     // The drawing toolbar, between the panels at the bottom.
     if pen_active && state.pen.on {
-        let panels = PanelId::ALL.into_iter().filter_map(place);
-        let bar = super::pen::bar_place(rect, panels);
+        let bar = super::pen::bar_place(rect, &taken);
         super::pen::bar(ui, bar, &shared.i18n, &mut state.pen);
     }
 

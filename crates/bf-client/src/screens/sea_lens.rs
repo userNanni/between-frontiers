@@ -16,7 +16,9 @@ use egui::{Align2, Pos2, Rect, Sense, Stroke, TextureHandle, Ui, Vec2};
 use crate::keys;
 use crate::map::Camera;
 use crate::map::sea::SeaLayer;
-use crate::text::country_name;
+use crate::map::trade_routes::TradeRoutes;
+use crate::text::{country_name, money};
+use crate::trade_view::SeaPair;
 use crate::world::World;
 
 /// The lens' own state: the route asked for and the straits closed in the preview.
@@ -79,6 +81,8 @@ pub struct Sources<'a> {
     /// ISO date and month of the game.
     pub date: &'a str,
     pub month: u8,
+    /// Where the pointer is over the map, in texels.
+    pub pointer: Option<Pos2>,
 }
 
 fn year_of(date: &str) -> String {
@@ -202,15 +206,16 @@ pub struct Response {
     pub clear: bool,
 }
 
-/// Draws the lens over `map_rect` and the route panel over `screen`.
+/// Draws the lens over `map_rect`, with the card of a strait kept inside `screen`, and returns the
+/// route asked for, for `route_panel`.
 pub fn show(
     ui: &mut Ui,
     map_rect: Rect,
     screen: Rect,
     src: &Sources<'_>,
     view: &mut SeaView,
-) -> Response {
-    let mut out = Response::default();
+    routes: &mut TradeRoutes,
+) -> Option<Route> {
     let layer = src.layer;
     let cam = src.camera;
     let to_screen = |t: Pos2| cam.to_screen(map_rect, t);
@@ -220,6 +225,7 @@ pub fn show(
     for (tex, texels) in src.texture {
         cam.paint_image(&painter, map_rect, tex.id(), *texels);
     }
+    trade(ui, &painter, map_rect, src, view, routes);
 
     // Names, where the zone is big enough on screen to carry one.
     for z in &layer.graph.file.zones {
@@ -378,34 +384,116 @@ pub fn show(
             });
     }
 
-    route_panel(ui, screen, src, view, route.as_ref(), &mut out);
-    out
+    route
+}
+
+/// How many pairs of countries the tip of a stretch names.
+const NAMED: usize = 4;
+
+/// The routes of the trade between countries, under the names. The largest pair under the pointer
+/// is lit, with the zones that, closed alone, cut its trade.
+fn trade(
+    ui: &Ui,
+    painter: &egui::Painter,
+    map_rect: Rect,
+    src: &Sources<'_>,
+    view: &SeaView,
+    routes: &mut TradeRoutes,
+) {
+    let (i18n, cam, layer) = (src.i18n, src.camera, src.layer);
+    let width = layer.width as f32;
+    // On land the tip is the state's, and beside a strait it is the strait's.
+    let free = |at: &Pos2| {
+        let on = cam.to_screen(map_rect, *at);
+        layer.zone_at(*at) != 0
+            && view.focus.is_none()
+            && layer
+                .straits
+                .iter()
+                .all(|s| cam.to_screen(map_rect, *s).distance(on) > 12.0)
+    };
+    let under = src
+        .pointer
+        .filter(free)
+        .map_or_else(Vec::new, |at| routes.under(at, &cam, map_rect, width));
+    let Some(first) = under.first() else {
+        routes.paint(painter, map_rect, &cam, width, None);
+        return;
+    };
+    let names = |p: &SeaPair| {
+        p.countries
+            .map(|c| {
+                src.world
+                    .countries
+                    .get(c)
+                    .map_or_else(|| "—".into(), |c| country_name(i18n, c.tag()))
+            })
+            .join(" – ")
+    };
+    let value = |p: &SeaPair| {
+        let year = routes.year().unwrap_or_default().to_string();
+        i18n.tr_args(
+            "sea-trade-value",
+            &[
+                ("value", Arg::String(money(i18n, p.value))),
+                ("year", Arg::String(year)),
+            ],
+        )
+    };
+    let mut detail = value(first);
+    if under.len() > 1 {
+        detail += "\n";
+        detail += &i18n.tr("sea-trade-also");
+        for p in under.iter().take(NAMED).skip(1) {
+            detail += &format!("\n{} · {}", names(p), money(i18n, p.value));
+        }
+        if let Some(more) = under.len().checked_sub(NAMED).filter(|n| *n > 0) {
+            let more = i18n.int(more as i64);
+            detail += "\n";
+            detail += &i18n.tr_args("sea-trade-more", &[("n", Arg::String(more))]);
+        }
+    }
+    let (zones, lit) = routes.cutting(ui.ctx(), src.world, layer, first.countries, src.date);
+    for (tex, texels) in lit {
+        cam.paint_image(painter, map_rect, tex.id(), *texels);
+    }
+    let cut: Vec<String> = zones
+        .iter()
+        .filter_map(|z| layer.graph.file.zones.get(usize::from(*z).checked_sub(1)?))
+        .map(|z| i18n.tr(&format!("sea-zone-{}", z.key)))
+        .collect();
+    let cut = if cut.is_empty() {
+        i18n.tr("sea-trade-no-cut")
+    } else {
+        i18n.tr_args("sea-trade-cut", &[("zones", Arg::String(cut.join(", ")))])
+    };
+    routes.paint(painter, map_rect, &cam, width, Some(first.countries));
+    if let Some(at) = src.pointer {
+        let at = cam.to_screen(map_rect, at);
+        super::pick::paint_tip(ui, at, &names(first), &detail, Some(&cut));
+    }
 }
 
 /// The route asked for, its length and the passages on the way, each with a switch that closes
-/// it in the preview.
-fn route_panel(
+/// it in the preview. At the foot of `screen`, clear of the HUD's `panels`, and over all that lies
+/// on the map.
+pub fn route_panel(
     ui: &mut Ui,
     screen: Rect,
+    panels: &[Rect],
     src: &Sources<'_>,
     view: &mut SeaView,
     route: Option<&Route>,
-    out: &mut Response,
-) {
+) -> Response {
+    let mut out = Response::default();
     let i18n = src.i18n;
     if view.from.is_none() && view.no_port.is_none() {
-        return;
+        return out;
     }
     let id = egui::Id::NULL.with("bf-sea-route");
     let height: f32 = ui.ctx().data(|d| d.get_temp(id)).unwrap_or(160.0);
     let width = 420.0f32.min(screen.width() - 2.0 * space::LG);
-    let rect = Rect::from_min_size(
-        Pos2::new(
-            screen.center().x - width / 2.0,
-            screen.bottom() - space::LG - height,
-        ),
-        Vec2::new(width, height),
-    );
+    let rect = crate::hud::at_foot(screen, Vec2::new(width, height), panels);
     keys::cover(ui, rect);
     super::frame(ui, rect, "sea-route");
     ui.interact(rect, id.with("block"), Sense::click_and_drag());
@@ -512,4 +600,5 @@ fn route_panel(
     let used = ui.min_rect().bottom() - top + space::LG * 2.0;
     ui.ctx()
         .data_mut(|d| d.insert_temp(id, used.min(screen.height() * 0.6)));
+    out
 }

@@ -41,6 +41,9 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         bf_ui_kit::gap(ui, space::SM);
     }
     bf_ui_kit::small(ui, &cx.i18n.tr("gov-money-basis"));
+    if let Some(base) = super::budget::gdp_base(cx, v.gdp_last_year) {
+        bf_ui_kit::small(ui, &base);
+    }
     bf_ui_kit::gap(ui, space::SM);
     ui.spacing_mut().item_spacing.x = space::XXL;
     bf_ui_kit::columns(ui, 2, |cols| {
@@ -538,7 +541,13 @@ fn private_debt(ui: &mut Ui, i18n: &I18n, d: &PrivateDebtView, gdp: f64) {
 fn external(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     let pv = &v.payments;
     bf_ui_kit::gap(ui, space::SM);
-    if pv.year == 0 {
+    // The year before the campaign has no accounts: its lines are all zero.
+    let blank = bf_sim::econ::payments::PaymentsView {
+        year: pv.year,
+        gdp: pv.gdp,
+        ..Default::default()
+    };
+    if *pv == blank {
         bf_ui_kit::caption(ui, &i18n.tr("gov-external"));
         bf_ui_kit::small(ui, &i18n.tr("gov-external-none"));
         return;

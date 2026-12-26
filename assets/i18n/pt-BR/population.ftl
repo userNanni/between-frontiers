@@ -14,6 +14,7 @@ population-subtitle = { $country }, em { $month }
 population-month = { $month } de { $year }
 population-pyramid = Pirâmide etária
 population-whole-country = País inteiro
+population-whole-empire = País inteiro, com as colônias
 population-no-sexes = Cada faixa etária reúne homens e mulheres.
 population-rates = Taxas
 population-rates-metropole = Taxas: metrópole

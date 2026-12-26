@@ -123,6 +123,36 @@ pub(super) fn fold_at(ui: &mut Ui, path: &str, key: &str, title: &str) -> bool {
     open
 }
 
+/// The entries open now, one button each, above the agendas: the track itself is at the end of a
+/// long list. Whether one was pressed.
+pub fn open_entries(ui: &mut Ui, i18n: &I18n, h: &HistoryView) -> bool {
+    let open: Vec<&Entry> = h
+        .entries
+        .iter()
+        .filter(|e| e.opened.is_some() && e.closed.is_none())
+        .collect();
+    if open.is_empty() {
+        return false;
+    }
+    bf_ui_kit::heading(ui, &i18n.tr("journal-history-now"));
+    let mut pressed = false;
+    for (k, e) in open.iter().enumerate() {
+        let b = bf_ui_kit::Button::secondary(&entry_name(i18n, &e.key))
+            .size(bf_ui_kit::ButtonSize::Small)
+            .show(ui);
+        pressed |= b.clicked()
+            || crate::keys::item(
+                ui,
+                'V',
+                format!("journal.history.{}", e.key),
+                &(k + 1).to_string(),
+                b.rect,
+            );
+    }
+    bf_ui_kit::gap(ui, space::SM);
+    pressed
+}
+
 /// The historical track of the player's country, at the end of the Agendas' list.
 pub fn show(ui: &mut Ui, i18n: &I18n, h: &HistoryView) {
     bf_ui_kit::heading(ui, &i18n.tr("journal-history"));

@@ -1160,6 +1160,11 @@ pub fn show(
                     super::scroll_keys(ui);
                     decisions(ui, window);
                     bf_ui_kit::gap(ui, space::SM);
+                    if let Some(h) = history
+                        && super::history::open_entries(ui, i18n, h)
+                    {
+                        window.to_history = true;
+                    }
                     bf_ui_kit::heading(ui, &i18n.tr("journal-agendas"));
                     if !journal.entries.iter().any(|e| is_agenda(&e.kind)) {
                         bf_ui_kit::small(ui, &i18n.tr("journal-agendas-none"));
