@@ -44,7 +44,7 @@ fn the_confidence_and_the_army_in_peace_read_in_columns() {
     let of = |key: &str| {
         let law = politics.laws.iter().find(|l| l.key == key).expect("law");
         let taken = law.effects[0].1;
-        bf_sim::war::by_class_ahead(s.world(), &mil, &peace, me, taken, 5).expect("a reading")
+        bf_sim::war::by_class_ahead(s.world(), &mil, &peace, me, taken, None, 5).expect("a reading")
     };
     let (volunteers, universal) = (of("volunteer_army"), of("universal_service"));
     assert_ne!(volunteers.target, universal.target);
