@@ -775,12 +775,18 @@ pub(super) mod tests {
             .meta
     }
 
-    pub fn water(meta: &MapMeta, shut: &str) -> Water {
+    fn water(meta: &MapMeta, shut: &str) -> Water {
         let layer = Arc::new(super::super::sea::load(&assets()).unwrap());
         let open = open_on(&layer, "1925-01-01");
         assert_eq!(open.len(), PASSAGES.len());
         let open: Vec<&str> = open.into_iter().filter(|k| *k != shut).collect();
         Water::new(layer, meta, &open)
+    }
+
+    /// The water with all the passages open, read once for all the tests: it takes seconds.
+    pub fn all_open() -> &'static Water {
+        static ALL: std::sync::LazyLock<Water> = std::sync::LazyLock::new(|| water(&meta(), ""));
+        &ALL
     }
 
     fn way(w: &Water, meta: &MapMeta, a: (f64, f64), b: (f64, f64)) -> (f64, Vec<Pos2>) {
@@ -823,7 +829,7 @@ pub(super) mod tests {
     #[test]
     fn ways_keep_to_the_water_and_go_through_the_open_canals() {
         let meta = meta();
-        let all = water(&meta, "");
+        let all = all_open();
         let far = [
             (LONDON, NEW_YORK),
             (LONDON, SYDNEY),
@@ -835,7 +841,7 @@ pub(super) mod tests {
             (LONDON, (-57.5, -34.8)),
         ];
         for (a, b) in far {
-            let (km, line) = way(&all, &meta, a, b);
+            let (km, line) = way(all, &meta, a, b);
             assert_eq!(all.over_land(&line), 0, "{a:?} {b:?}");
             let corner = all.sharpest(&line, 12);
             println!(
@@ -845,7 +851,7 @@ pub(super) mod tests {
             assert!(corner <= 10.0, "{a:?} {b:?}: {corner}");
         }
         // Tokyo to San Francisco leaves by one side of the map and comes in by the other.
-        let (_, line) = way(&all, &meta, TOKYO, SAN_FRANCISCO);
+        let (_, line) = way(all, &meta, TOKYO, SAN_FRANCISCO);
         let width = meta.width as f32;
         assert!(line.iter().any(|p| p.x > width || p.x < 0.0));
         assert!(
@@ -854,7 +860,7 @@ pub(super) mod tests {
         );
         // London to Sydney goes by Suez: the south of Africa is farther.
         let cape = Pos2::from(project(&meta, 18.0, -33.0).unwrap()).y;
-        let (km, line) = way(&all, &meta, LONDON, SYDNEY);
+        let (km, line) = way(all, &meta, LONDON, SYDNEY);
         assert!(
             line.iter()
                 .filter(|p| p.x < width * 0.6)
@@ -866,8 +872,8 @@ pub(super) mod tests {
     #[test]
     fn a_line_keeps_off_the_cape_it_rounds() {
         let meta = meta();
-        let all = water(&meta, "");
-        let (_, line) = way(&all, &meta, NEW_YORK, SAN_FRANCISCO);
+        let all = all_open();
+        let (_, line) = way(all, &meta, NEW_YORK, SAN_FRANCISCO);
         // Between Cuba and Haiti there is room for both sides.
         let [north, south] =
             [21.0, 19.5].map(|lat| Pos2::from(project(&meta, -74.0, lat).unwrap()).y);
@@ -883,7 +889,7 @@ pub(super) mod tests {
     #[test]
     fn a_shut_panama_sends_new_york_around_the_south() {
         let meta = meta();
-        let (open, _) = way(&water(&meta, ""), &meta, NEW_YORK, SAN_FRANCISCO);
+        let (open, _) = way(all_open(), &meta, NEW_YORK, SAN_FRANCISCO);
         let shut = water(&meta, "panama_canal");
         let (km, line) = way(&shut, &meta, NEW_YORK, SAN_FRANCISCO);
         let south = Pos2::from(project(&meta, -70.0, -50.0).unwrap()).y;

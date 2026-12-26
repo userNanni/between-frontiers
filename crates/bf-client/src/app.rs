@@ -322,6 +322,9 @@ impl App {
             view.camera = None;
             view.selected_owner = None;
         }
+        if let Some(routes) = &mut shared.trade_routes {
+            routes.forget();
+        }
         // Outside a campaign the scenario's figures stand; a campaign reads its own again.
         let owners_changed = shared
             .world

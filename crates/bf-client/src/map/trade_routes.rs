@@ -6,6 +6,7 @@
 //! The ways are looked for in a thread of their own, never in a frame, and kept.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
@@ -651,15 +652,37 @@ impl Known {
     }
 }
 
-/// The zones that alone cut the trade of a pair, as they are lit on the map.
+/// Answers what is asked until nobody asks or listens: only the last of what is waiting, for the
+/// rest is out of date. What cannot be drawn leaves no lines, says so and does not end the thread.
+fn work(
+    asked: &Receiver<(u64, Asked)>,
+    done: &Sender<(u64, Drawn)>,
+    mut draw: impl FnMut(&Asked) -> Drawn,
+) {
+    while let Ok(first) = asked.recv() {
+        let (number, asked) = asked.try_iter().last().unwrap_or(first);
+        // `Known` keeps only what is whole: it can go on after a panic.
+        let drawn = catch_unwind(AssertUnwindSafe(|| draw(&asked))).unwrap_or_else(|_| {
+            eprintln!("between-frontiers: sea routes: no lines, the search failed");
+            Drawn::default()
+        });
+        if done.send((number, drawn)).is_err() {
+            break;
+        }
+    }
+}
+
+/// The zones that alone cut the trade of a pair.
 struct Cutting {
     pair: [usize; 2],
     /// The borders and the day's month they were worked out for.
     owners: usize,
     month: String,
     zones: BTreeSet<u16>,
-    lit: Vec<(TextureHandle, Rect)>,
 }
+
+/// A picture of a zone alone, in pieces, and where each lies on the map.
+type Lit = Vec<(TextureHandle, Rect)>;
 
 /// The trade, the closed pairs, how many borders had changed and whether there were figures.
 type Seen = (Arc<TradeView>, Arc<Vec<(u16, u16)>>, usize, bool);
@@ -668,10 +691,14 @@ type Seen = (Arc<TradeView>, Arc<Vec<(u16, u16)>>, usize, bool);
 pub struct TradeRoutes {
     /// Leaves them out, to measure what they cost.
     pub hidden: bool,
-    ask: Sender<Asked>,
-    answer: Receiver<Drawn>,
+    /// Each question has a number, and its answer the same.
+    ask: Sender<(u64, Asked)>,
+    answer: Receiver<(u64, Drawn)>,
     asked: Option<Asked>,
-    waiting: usize,
+    sent: u64,
+    answered: u64,
+    /// The last question of another campaign: its answer is not drawn, nor any before it.
+    stale: u64,
     drawn: Drawn,
     /// What was last seen.
     seen: Option<Seen>,
@@ -679,23 +706,24 @@ pub struct TradeRoutes {
     year: Option<i32>,
     tile: Option<TextureHandle>,
     cutting: Option<Cutting>,
+    /// The zones lit so far. They never change: each is painted once.
+    lit: HashMap<u16, Lit>,
 }
 
 impl TradeRoutes {
     /// Starts the thread that looks for the ways; it ends with this.
     pub fn new(layer: Arc<SeaLayer>, meta: MapMeta, ctx: egui::Context) -> Self {
-        let (ask, asked) = channel::<Asked>();
+        let (ask, asked) = channel();
         let (done, answer) = channel();
         let looked = std::thread::Builder::new()
             .name("sea-routes".into())
             .spawn(move || {
                 let mut known = Known::default();
-                while let Ok(asked) = asked.recv() {
-                    if done.send(known.draw(&layer, &meta, &asked)).is_err() {
-                        break;
-                    }
+                work(&asked, &done, |asked| {
+                    let drawn = known.draw(&layer, &meta, asked);
                     ctx.request_repaint();
-                }
+                    drawn
+                });
             });
         if let Err(e) = looked {
             eprintln!("between-frontiers: sea routes: {e}");
@@ -705,14 +733,29 @@ impl TradeRoutes {
             ask,
             answer,
             asked: None,
-            waiting: 0,
+            sent: 0,
+            answered: 0,
+            stale: 0,
             drawn: Drawn::default(),
             seen: None,
             chosen: Vec::new(),
             year: None,
             tile: None,
             cutting: None,
+            lit: HashMap::new(),
         }
+    }
+
+    /// Leaves the campaign: its lines go, and so does what is still being looked for. The ways
+    /// found stay for the next one.
+    pub fn forget(&mut self) {
+        self.stale = self.sent;
+        self.asked = None;
+        self.drawn = Drawn::default();
+        self.seen = None;
+        self.chosen.clear();
+        self.year = None;
+        self.cutting = None;
     }
 
     /// The year the figures are of.
@@ -728,27 +771,29 @@ impl TradeRoutes {
         layer: &SeaLayer,
         pair: [usize; 2],
         date: &str,
-    ) -> (&BTreeSet<u16>, &[(TextureHandle, Rect)]) {
+    ) -> (&BTreeSet<u16>, Vec<&(TextureHandle, Rect)>) {
         let month = date.get(..7).unwrap_or(date);
         self.cutting
             .take_if(|c| c.pair != pair || c.owners != world.owners_seen || c.month != month);
-        let c = self.cutting.get_or_insert_with(|| {
-            let zones = cutting(world, &layer.graph, pair, date);
-            let colour = bf_ui_kit::palette::sea::LIT_CHOSEN;
-            Cutting {
-                pair,
-                owners: world.owners_seen,
-                month: month.to_owned(),
-                lit: layer.lit(ctx, "sea-cutting", &zones, colour),
-                zones,
-            }
+        let c = self.cutting.get_or_insert_with(|| Cutting {
+            pair,
+            owners: world.owners_seen,
+            month: month.to_owned(),
+            zones: cutting(world, &layer.graph, pair, date),
         });
-        (&c.zones, &c.lit)
+        for z in &c.zones {
+            self.lit.entry(*z).or_insert_with(|| {
+                let colour = bf_ui_kit::palette::sea::LIT_CHOSEN;
+                layer.lit(ctx, "sea-cutting", &BTreeSet::from([*z]), colour)
+            });
+        }
+        let lit = c.zones.iter().flat_map(|z| &self.lit[z]).collect();
+        (&c.zones, lit)
     }
 
     /// Whether what was asked for last is not in yet (tests).
     pub fn waiting(&self) -> bool {
-        self.waiting > 0
+        self.answered < self.sent
     }
 
     /// The pairs with a line (tests).
@@ -777,14 +822,14 @@ impl TradeRoutes {
         closed: &Arc<Vec<(u16, u16)>>,
         date: &str,
     ) {
-        while let Ok(drawn) = self.answer.try_recv() {
-            self.drawn = drawn;
-            self.waiting = self.waiting.saturating_sub(1);
+        while let Ok((number, drawn)) = self.answer.try_recv() {
+            self.answered = number;
+            if number > self.stale {
+                self.drawn = drawn;
+            }
         }
         let Some(trade) = trade else {
-            self.seen = None;
-            self.asked = None;
-            self.drawn = Drawn::default();
+            self.forget();
             return;
         };
         let figures = world.live_states.is_some();
@@ -802,7 +847,7 @@ impl TradeRoutes {
             world.owners_seen,
             figures,
         ));
-        // Another campaign, or a leap in this one, starts from nothing.
+        // A leap in time starts from nothing.
         if self.year.is_none_or(|y| !(y..=y + 1).contains(&trade.year)) {
             self.chosen.clear();
         }
@@ -834,8 +879,10 @@ impl TradeRoutes {
             wanted,
             open: water::open_on(layer, date),
         };
-        if self.asked.as_ref() != Some(&asked) && self.ask.send(asked.clone()).is_ok() {
-            self.waiting += 1;
+        if self.asked.as_ref() != Some(&asked)
+            && self.ask.send((self.sent + 1, asked.clone())).is_ok()
+        {
+            self.sent += 1;
             self.asked = Some(asked);
         }
     }
@@ -876,7 +923,7 @@ impl TradeRoutes {
             .filter(|l| {
                 l.parts
                     .iter()
-                    .any(|p| p.run == r && p.from <= i + 1 && p.to >= i)
+                    .any(|p| p.run == r && p.from <= i && p.to > i)
             })
             .map(|l| l.pair)
             .collect()
@@ -1097,7 +1144,7 @@ fn finish(mesh: &mut Mesh, strip: &mut Vec<(Pos2, f32)>, thick: usize, colour: C
 
 #[cfg(test)]
 mod tests {
-    use super::super::water::tests::{assets, meta, water};
+    use super::super::water::tests::{all_open, assets, meta};
     use super::*;
 
     fn pair(a: usize, b: usize, value: f64) -> SeaPair {
@@ -1127,6 +1174,47 @@ mod tests {
         assert_eq!(choose(&pairs, 100.0, &BTreeSet::new()), chosen);
         let many: Vec<_> = (1..100).map(|i| pair(0, i, 1.0)).collect();
         assert_eq!(choose(&many, 99.0, &BTreeSet::new()).len(), MOST);
+    }
+
+    #[test]
+    fn the_thread_answers_the_last_question_and_outlives_a_panic() {
+        let asked = |n: usize| Asked {
+            wanted: vec![
+                Wanted {
+                    pair: pair(0, 1, 1.0),
+                    ports: Default::default(),
+                };
+                n
+            ],
+            open: Vec::new(),
+        };
+        let (ask, questions) = channel();
+        let (done, answers) = channel();
+        for n in 1..=3 {
+            ask.send((n, asked(n as usize))).unwrap();
+        }
+        let mut again = Some(ask);
+        let mut seen = Vec::new();
+        work(&questions, &done, |a| {
+            seen.push(a.wanted.len());
+            if let Some(ask) = again.take() {
+                ask.send((4, asked(4))).unwrap();
+                panic!("the first search fails, to see that the next is made");
+            }
+            Drawn {
+                near: Net {
+                    runs: vec![Run::default()],
+                    lines: Vec::new(),
+                },
+                far: Net::default(),
+            }
+        });
+        assert_eq!(seen, [3, 4]);
+        let answers: Vec<(u64, usize)> = answers
+            .try_iter()
+            .map(|(n, d)| (n, d.near.runs.len()))
+            .collect();
+        assert_eq!(answers, [(3, 0), (4, 1)]);
     }
 
     #[test]
@@ -1217,7 +1305,7 @@ mod tests {
     #[test]
     fn a_port_up_a_river_sends_its_ships_down_it() {
         let meta = meta();
-        let water = water(&meta, "");
+        let water = all_open();
         let bytes = std::fs::read(assets().join("map/rivers.arcs")).unwrap();
         let rivers = super::super::cities::Rivers::new(&bf_map::Arcs::from_bytes(&bytes).unwrap());
         let mut wrong = Vec::new();
@@ -1261,7 +1349,7 @@ mod tests {
     #[test]
     fn a_stretch_in_common_is_one_line_of_the_sum() {
         let meta = meta();
-        let water = water(&meta, "");
+        let water = all_open();
         let tags: BTreeSet<&str> = OF_1925.iter().flat_map(|p| [p.0, p.1]).collect();
         let tags: Vec<&str> = tags.into_iter().collect();
         let index = |tag: &str| tags.iter().position(|t| *t == tag).unwrap();
@@ -1279,7 +1367,7 @@ mod tests {
                 (pair(index(a), index(b), value), Arc::new(line))
             })
             .collect();
-        let net = bundle(&lines, &water);
+        let net = bundle(&lines, water);
         let place = |p: Pos2| {
             let (lon, lat) = crate::world::unproject(&meta, p.x, p.y);
             format!("{lon:.1} {lat:.1}")
@@ -1331,7 +1419,13 @@ mod tests {
                 }
             }
             longest.retain(|_, n| *n > FEW);
-            println!("run {i} beside others: {longest:?}");
+            for (other, n) in longest {
+                let joined = run.ends.iter().flatten().any(|e| e.0 == other);
+                assert!(
+                    joined && n <= 2 * FEW,
+                    "run {i}: {n} points beside {other}, joined {joined}"
+                );
+            }
             index.add(i, &run.points);
         }
         // What each pair goes along is one way from end to end, each part where the last one ends,
@@ -1373,7 +1467,16 @@ mod tests {
                 Some(r.values[near])
             })
             .collect();
-        println!("at Dover: {there:?}");
+        let through: f64 = lines
+            .iter()
+            .filter(|(_, way)| resampled(way, FINE).iter().any(|p| p.distance(dover) < 8.0))
+            .map(|(pair, _)| pair.value)
+            .sum();
+        assert!(through > 50.0, "{through}");
+        assert!(
+            there.len() == 1 && (there[0] - through).abs() < 1e-6,
+            "{there:?} against {through}"
+        );
     }
 
     #[test]
