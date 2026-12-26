@@ -610,6 +610,11 @@
     // Jobs follow use (`econ::monthly::LAYOFF_PER_MONTH`): a plant that sells less than it could
     // make lays off part of its crew each month. Off: every level employs its full crew.
     jobs_follow_use: false,
+    // The laid off wait for a job (`docs/depression.pt-BR.md`, "O demitido espera"): a plant keeps
+    // its whole crew down to 90 % of use, and whoever it lays off does no street work and counts as
+    // unemployed until hired again or, 4 % a month, settled on the street. Needs `jobs_follow_use`.
+    // Off: the laid off are on the street the same month.
+    laid_off_wait: false,
     // FN3, the range of the nuclear launchers (`docs/war.pt-BR.md`, "Alcance dos lançadores"):
     // each type and generation reaches so many km from the country's states and its bases abroad,
     // the missile submarine from any coast; the balance counts the launchers that reach the

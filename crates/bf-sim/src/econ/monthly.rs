@@ -126,6 +126,10 @@ pub struct Labour {
     /// `game::Switches::call_up_from_all`: the soldiers come from every trade of their state and
     /// go back to the trade they left, all of the gap in the month (`econ::called`).
     pub from_all: bool,
+    /// `game::Switches::laid_off_wait`, which needs `jobs_follow_use`: a plant keeps its whole
+    /// crew down to `BUSY_UTILIZATION`, and whoever it lays off does no street work until hired
+    /// again or, slowly, settled there (`livelihood::laid_off`).
+    pub laid_off_wait: bool,
     /// DEP1 (`game::Switches::lost_living`): who lost a job or an income from the land is
     /// counted (`econ::livelihood`).
     pub lost_living: bool,
@@ -164,6 +168,8 @@ pub struct LabourChange {
     staffing: Vec<Fixed>,
     /// Levels of urban self-employment the town's jobless labourers fill this month.
     informal: Option<i64>,
+    /// The laid off not yet hired again (`Labour::laid_off_wait`); `None` with it off.
+    laid_off: Option<i64>,
     /// Pioneers: land cleared toward the next level, and the levels they open this month.
     pioneers: (Fixed, Option<(u8, i64)>),
 }
@@ -205,8 +211,9 @@ fn move_people(
 
 /// Jobs follow use (`game::Switches::jobs_follow_use`): by profession, the plants hire at once
 /// up to the jobs their use needs and lay off a share of the excess a month
-/// (`LAYOFF_PER_MONTH`), never above the jobs of their levels.
-fn jobs_after_layoffs(cat: &Catalogue, r: &Region, required: &mut [i64; P]) {
+/// (`LAYOFF_PER_MONTH`), never above the jobs of their levels. `whole_crew_at` is the use down to
+/// which a plant keeps its whole crew: full use, or less with `laid_off_wait`.
+fn jobs_after_layoffs(cat: &Catalogue, r: &Region, whole_crew_at: Fixed, required: &mut [i64; P]) {
     let mut in_use = [0i64; P];
     let mut informal = [0i64; P];
     for p in &r.plants {
@@ -216,7 +223,7 @@ fn jobs_after_layoffs(cat: &Catalogue, r: &Region, required: &mut [i64; P]) {
             if own {
                 informal[*pi as usize] += *n * p.levels;
             } else {
-                in_use[*pi as usize] += jobs_in_use(*n * p.levels, p.utilization);
+                in_use[*pi as usize] += jobs_in_use(*n * p.levels, p.utilization / whole_crew_at);
             }
         }
     }
@@ -265,11 +272,14 @@ fn labour_region(
     moves: &super::migration::Moves,
     soldiers: Option<i64>,
     qualified: Option<[Fixed; 3]>,
-    jobs_follow_use: bool,
+    // The use down to which a plant keeps its whole crew; `None`, it never lays off.
+    whole_crew_at: Option<Fixed>,
     payroll: Option<[i64; 2]>,
     soldiers_follow: bool,
     savings: Option<[Fixed; P]>,
     mut called: Option<[i64; P]>,
+    // The laid off still without work (`Labour::laid_off_wait`).
+    waiting: Option<i64>,
 ) -> LabourChange {
     let mut required = [0i64; P];
     // Self-employment is sized below, from the labourers the plants leave idle.
@@ -279,8 +289,8 @@ fn labour_region(
             required[*pi as usize] += *n * p.levels;
         }
     }
-    if jobs_follow_use {
-        jobs_after_layoffs(cat, r, &mut required);
+    if let Some(use_) = whole_crew_at {
+        jobs_after_layoffs(cat, r, use_, &mut required);
     }
     let mut pops: Vec<(i64, i64)> = r.pops.iter().map(|p| (p.size, 0)).collect();
     // Migration first: idle peasants who left for town, and newcomers from other states.
@@ -378,6 +388,22 @@ fn labour_region(
         let available = workers(pops[from].0) - required[from].min(workers(pops[from].0));
         move_people(&mut pops, &mut purse, from, to, n.min(available).max(0));
     }
+    // `laid_off_wait`: the month's lay-offs count before the street takes anybody. The jobless of
+    // the other trades are part of the stock; the rest of it are labourers, kept off the street.
+    let mut kept = 0;
+    let laid_off = waiting.map(|stock| {
+        let (mut hired, mut idle, mut others) = (0, 0, 0);
+        for pi in livelihood::WAGE_TRADES {
+            let w = workers(pops[pi].0);
+            let without = (w - required[pi]).max(0);
+            hired += w - without;
+            idle += without;
+            others += if pi == prof::LABORER { 0 } else { without };
+        }
+        let stock = livelihood::laid_off(stock, livelihood::hands(cat, r), (hired, idle));
+        kept = (stock - others).max(0);
+        stock
+    });
     // Labourers no plant employs work on their own (street trade, domestic service), where
     // the town pays better than the land and has room for them; plants hire them first.
     let informal = cat.informal.map(|k| {
@@ -385,7 +411,7 @@ fn labour_region(
         if moves.push_back {
             return 0;
         }
-        let idle = (workers(pops[prof::LABORER].0) - required[prof::LABORER]).max(0);
+        let idle = (workers(pops[prof::LABORER].0) - required[prof::LABORER] - kept).max(0);
         let levels = idle / per_level;
         for (pi, n) in &cat.buildings[k as usize].methods[0].jobs {
             required[*pi as usize] += *n * levels;
@@ -454,6 +480,7 @@ fn labour_region(
         called,
         staffing,
         informal,
+        laid_off,
         pioneers: (r.pioneer_km2, None),
     }
 }
@@ -515,7 +542,14 @@ impl System<GameWorld> for Labour {
             .write(ECON)
             .read(crate::demography::DEMOGRAPHY)
     }
-    fn compute(&self, _ctx: &TickCtx, world: &GameWorld) -> Vec<LabourChange> {
+    fn compute(&self, ctx: &TickCtx, world: &GameWorld) -> Vec<LabourChange> {
+        // Not on the first day: the crews are still the scenario's.
+        let waits = self.laid_off_wait && self.jobs_follow_use && ctx.tick > 0;
+        let whole_crew_at = self.jobs_follow_use.then_some(if self.laid_off_wait {
+            BUSY_UTILIZATION
+        } else {
+            Fixed::ONE
+        });
         let territories = self
             .colony_distance
             .then_some(world.demography.territories.as_slice());
@@ -551,11 +585,12 @@ impl System<GameWorld> for Labour {
                     mv,
                     world.war.soldiers(ri),
                     qualified,
-                    self.jobs_follow_use,
+                    whole_crew_at,
                     world.econ.markets[r.market as usize].levers.payroll(),
                     self.soldiers_follow,
                     savings.as_ref().map(|s| s[ri]),
                     self.from_all.then(|| world.called.of(ri)),
+                    waits.then(|| world.livelihood.of(ri).map_or(0, |l| l.laid_off)),
                 );
                 if !r.colony {
                     let strike = world.war.antiwar.strike(r.market);
@@ -585,7 +620,8 @@ impl System<GameWorld> for Labour {
         // Not on the first day of a game: the incomes are still the scenario's, not a week's, and the
         // trend would start from them.
         let lost_living = self.lost_living && ctx.tick > 0;
-        if lost_living {
+        let waits = self.laid_off_wait && self.jobs_follow_use && ctx.tick > 0;
+        if lost_living || waits {
             lives.resize(econ.regions.len(), Default::default());
         }
         for (ri, (r, c)) in econ.regions.iter_mut().zip(changes).enumerate() {
@@ -607,6 +643,9 @@ impl System<GameWorld> for Labour {
             for (plant, s) in r.plants.iter_mut().zip(c.staffing) {
                 plant.staffing = s;
             }
+            if let Some(n) = c.laid_off {
+                lives[ri].laid_off = n;
+            }
             r.pioneer_km2 = c.pioneers.0;
             if let Some((farm, levels)) = c.pioneers.1 {
                 for _ in 0..levels {
@@ -622,8 +661,11 @@ impl System<GameWorld> for Labour {
             }
             if let Some(before) = before {
                 let l = &mut lives[ri];
-                l.laid_off =
-                    livelihood::laid_off(l.laid_off, before, livelihood::hands(&self.cat, r));
+                // With `laid_off_wait` the labour market already kept the month's stock.
+                if !waits {
+                    l.laid_off =
+                        livelihood::laid_off(l.laid_off, before, livelihood::hands(&self.cat, r));
+                }
                 let m = &econ.markets[usize::from(r.market)];
                 let own_food = if self.own_food {
                     super::week::own_food_value(&self.cat, r, m) / r.population().max(1)
@@ -2928,7 +2970,7 @@ mod strike_tests {
             .expect("a region with war industry");
         let mv = super::super::migration::Moves::default();
         let run = |strike| {
-            let mut c = labour_region(cat, r, &mv, None, None, false, None, false, None, None);
+            let mut c = labour_region(cat, r, &mv, None, None, None, None, false, None, None, None);
             on_strike(cat, r, &mut c.staffing, strike);
             c
         };
@@ -2948,5 +2990,87 @@ mod strike_tests {
             }
         }
         assert!(stopped > 0);
+    }
+}
+
+#[cfg(test)]
+mod laid_off_wait_tests {
+    use super::*;
+
+    /// The most populous state, every plant at `used`, its crews full or as short as the people
+    /// allow, one month on.
+    fn month(used: Fixed, whole_crew_at: Option<Fixed>, waiting: Option<i64>) -> LabourChange {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let d = crate::data::GameData::load(&root).unwrap_or_else(|e| panic!("{e}"));
+        let cat = &*d.catalogue;
+        let w = d.new_world();
+        let mut r = w
+            .econ
+            .regions
+            .iter()
+            .max_by_key(|r| r.population())
+            .expect("a state")
+            .clone();
+        let mv = super::super::migration::Moves::default();
+        let full = labour_region(
+            cat, &r, &mv, None, None, None, None, false, None, None, None,
+        );
+        for (pop, (size, employed)) in r.pops.iter_mut().zip(full.pops) {
+            (pop.size, pop.employed) = (size, employed);
+        }
+        if let (Some(k), Some(levels)) = (cat.informal, full.informal) {
+            let p = r.plant_mut(k);
+            (p.levels, p.method) = (levels, 0);
+        }
+        for p in &mut r.plants {
+            p.utilization = used;
+        }
+        labour_region(
+            cat,
+            &r,
+            &mv,
+            None,
+            None,
+            whole_crew_at,
+            None,
+            false,
+            None,
+            None,
+            waiting,
+        )
+    }
+
+    fn idle(c: &LabourChange) -> i64 {
+        livelihood::WAGE_TRADES
+            .iter()
+            .map(|&p| (workers(c.pops[p].0) - c.pops[p].1).max(0))
+            .sum()
+    }
+
+    #[test]
+    fn a_plant_keeps_its_whole_crew_down_to_the_busy_use() {
+        let kept = month(BUSY_UTILIZATION, Some(BUSY_UTILIZATION), Some(0));
+        let never = month(BUSY_UTILIZATION, None, None);
+        assert_eq!(kept.pops, never.pops);
+        assert_eq!(kept.laid_off, Some(0));
+        // Below it, and without the slack at the same use, somebody goes.
+        let below = month(milli(600), Some(BUSY_UTILIZATION), Some(0));
+        assert!(below.laid_off > Some(0), "{:?}", below.laid_off);
+        let no_slack = month(BUSY_UTILIZATION, Some(Fixed::ONE), Some(0));
+        assert!(no_slack.laid_off > Some(0), "{:?}", no_slack.laid_off);
+    }
+
+    #[test]
+    fn the_laid_off_are_unemployed_and_not_on_the_street() {
+        let street = month(milli(500), Some(BUSY_UTILIZATION), None);
+        let waits = month(milli(500), Some(BUSY_UTILIZATION), Some(0));
+        assert_eq!(street.laid_off, None);
+        assert!(waits.informal < street.informal);
+        assert!(idle(&waits) > idle(&street));
+        // Nobody appears or vanishes, and the plants keep the same crews.
+        let people = |c: &LabourChange| c.pops.iter().map(|p| p.0).sum::<i64>();
+        assert_eq!(people(&waits), people(&street));
+        // The stock never counts more people than are without a plant's job.
+        assert!(waits.laid_off.unwrap() <= idle(&waits) + 1);
     }
 }
