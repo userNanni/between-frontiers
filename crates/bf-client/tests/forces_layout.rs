@@ -102,12 +102,14 @@ fn the_forces_tab_holds_the_orders() {
                 "Read monthly: March 1925",
                 "Men in service, all forces",
                 "In peace: the reserve stays home.",
+                "Land, in the metropole ",
             ]
         } else {
             [
                 "Leitura mensal: março de 1925",
                 "Homens em serviço, em todas as forças",
                 "Em paz: a reserva fica em casa.",
+                "Terra, na metrópole ",
             ]
         };
         for t in said {

@@ -7,6 +7,13 @@ forces-reading-month = Leitura mensal: { $month } de { $year }.
 forces-reading-week = Leitura semanal: semana de { $date }.
 forces-summary = Resumo
 forces-men = Homens em serviço, em todas as forças
+forces-men-home = Terra, na metrópole
+forces-men-raised = Encomendados
+forces-men-colonial = Colônias
+forces-men-called = Reservistas chamados
+forces-men-sea = Marinha
+forces-men-air = Aviação
+forces-men-strategic = Forças estratégicas
 forces-reserve = Reserva treinada
 forces-share = Tamanho em paz: parcela dos homens em idade de serviço (fixada em janeiro)
 forces-goods = Bens das forças
@@ -80,7 +87,7 @@ forces-by-class-months-value = { N($months, "mês", "meses") }
 forces-by-class-there = Já está no tamanho da lei.
 forces-by-class-next = Próximo janeiro
 forces-by-class-next-value = { $next } ({ $change })
-forces-by-class-years = Janeiros até a meta, nesse passo
+forces-by-class-later = Em { $januaries } janeiros
 forces-by-class-room = Vagas para crescer por janeiro
 forces-by-class-stuck = O próximo janeiro não muda o tamanho: a turma que sai ocupa toda a entrada.
 forces-by-class-refill = A entrada de janeiro é só a parte da turma que a lei chama. As vagas para crescer são as que sobram depois de repor a turma que sai.
@@ -130,7 +137,7 @@ forces-came-from-settled = Conta do último acerto, em { $date }. Quem foi chama
 forces-came-from-unsettled = Números do começo da campanha. O primeiro acerto é no próximo dia 1; até lá, quem é chamado ou tem baixa não entra na conta.
 forces-came-from-unrecorded = Sem ofício anotado
 forces-came-from-colonies = Nas colônias
-forces-came-from-note = Na baixa, cada um volta ao ofício que deixou.
+forces-came-from-note = Entre parênteses, a parte de cada ofício da metrópole que está de farda. Na baixa, cada um volta ao ofício que deixou.
 forces-came-from-unrecorded-note = Os sem ofício anotado já eram soldados antes de a conta começar; na baixa, eles se espalham pelos ofícios do estado.
 forces-kit-short = A reserva só se apresenta até onde o depósito equipa: hoje dá arma para { $equipped } dos { $reserve } reservistas. O resto espera o depósito encher.
 forces-kit-goods = Falta no depósito: { $goods }
@@ -670,14 +677,8 @@ war-fallout-theirs = { $state }: eles perderam { $share } da produtividade; cai 
 war-support-asked = Propôs a paz há { $weeks ->
     [1] 1 semana
    *[other] { $weeks } semanas
-}; pode propor de novo em { $again ->
-    [1] 1 semana
-   *[other] { $again } semanas
-}.
-war-support-first-ask = Ainda não propôs a paz: a primeira proposta só vem daqui a { $again ->
-    [1] 1 semana
-   *[other] { $again } semanas
-}, e a frente decide antes da mesa.
+}; pode propor de novo a partir de { $again }.
+war-support-first-ask = Ainda não propôs a paz: a primeira proposta só pode vir a partir de { $again }, e a frente decide antes da mesa.
 war-support-next-regime = Se cair, vem { $form }: é troca de regime, e a reputação de segurança cai à metade.
 war-support-next-cabinet = Se cair, só o gabinete cai: a forma de governo fica, sem corte de reputação.
 war-rebuild-ours = Reconstrução da nossa terra (níveis de volta, dos destruídos):

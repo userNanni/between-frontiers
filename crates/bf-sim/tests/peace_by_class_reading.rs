@@ -159,7 +159,8 @@ fn a_law_not_in_force_reads_as_the_january_after_it() {
         let ci = ci.expect("country");
         let new = law(new);
         let ahead = |s: &Session, takes: i32| {
-            bf_sim::war::by_class_ahead(s.world(), &mil, &peace, ci, takes, 5).expect("a reading")
+            bf_sim::war::by_class_ahead(s.world(), &mil, &peace, ci, takes, None, 5)
+                .expect("a reading")
         };
         let read = ahead(&s, takes(new));
         s.submit(GameCommand::SetLaw {

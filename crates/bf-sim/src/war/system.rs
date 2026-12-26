@@ -3014,17 +3014,19 @@ pub fn by_class_reading(
 
 /// The army in peace by the class of country `ci` were `law` its `conscription` effect, for the
 /// screen of the laws: the men under arms today, the law's target and the size each of the next
-/// `januaries` gives, with today's men of service age and months in effect, and without the
-/// budget's cap. `None` as in [`by_class_reading`]. The tick does not call it.
+/// `januaries` gives, with today's men of service age and without the budget's cap, at `months`
+/// of service (`None`, the months in effect). `None` as in [`by_class_reading`]. The tick does
+/// not call it.
 pub fn by_class_ahead(
     world: &GameWorld,
     mil: &Military,
     peace: &PeaceRules,
     ci: usize,
     law: i32,
+    months: Option<u16>,
     januaries: usize,
 ) -> Option<ByClassAhead> {
-    let r = ClassArmy::of(world, mil, peace, ci, law, None)?;
+    let r = ClassArmy::of(world, mil, peace, ci, law, months)?;
     let sizes = std::iter::successors(Some(r.land_men), |&men| Some(r.january(men)))
         .skip(1)
         .take(januaries)

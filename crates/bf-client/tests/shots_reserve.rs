@@ -1,5 +1,6 @@
 //! Prints of the reserve by cohort (Forces tab) and of the decision to lengthen the service
-//! (Agendas), with the switch `reserve_cohorts` on.
+//! (Agendas), with the switch `reserve_cohorts` on and
+//! the army in peace by the class (1a and 3b).
 //! `cargo test -p bf-client --release --test shots_reserve -- --ignored`; images in
 //! `target/screenshots/reserve/`.
 
@@ -11,7 +12,7 @@ use laplace_schelling::calendar::Date;
 use shots::*;
 
 const THEME: &str = "reserve";
-const RULES: &str = "forces,crisis,war,reserve_cohorts";
+const RULES: &str = "forces,crisis,war,reserve_cohorts,peace_army_by_class,peace_refill_by_class";
 
 fn settle(h: &mut egui_kittest::Harness<'_, bf_client::App>) {
     for _ in 0..30 {
@@ -64,7 +65,7 @@ fn reserve_and_service() {
             .is_some(),
         "France has a reserve by cohort"
     );
-    for (locale, size, tag, reserve, entry, ask, more) in [
+    for (locale, size, tag, reserve, entry, ask, more, effect) in [
         (
             "pt-BR",
             egui::vec2(1600.0, 900.0),
@@ -73,6 +74,7 @@ fn reserve_and_service() {
             "Forças armadas em paz",
             "Alterar a duração do serviço",
             "+",
+            "em 5 janeiros",
         ),
         (
             "en",
@@ -82,6 +84,7 @@ fn reserve_and_service() {
             "Armed forces in peace",
             "Change the length of service",
             "+",
+            "in 5 Januaries",
         ),
     ] {
         let home = user.join(tag);
@@ -115,6 +118,8 @@ fn reserve_and_service() {
         settle(&mut h);
         press(&mut h, more);
         settle(&mut h);
+        let told = h.query_all(egui_kittest::kittest::by().label_contains(effect));
+        assert_eq!(told.count(), 1, "the size five Januaries on");
         shot(&mut h, THEME, &format!("326-service-decision-{tag}"));
     }
     // SAFETY: as above.

@@ -763,6 +763,15 @@ fn summary(
     ];
     for (key, value) in lines {
         bf_ui_kit::stat_row(ui, &i18n.tr(key), &value);
+        // The parts of the total, when it has more than one: the lines below on the army in
+        // peace are of the first alone.
+        if key == "forces-men" && f.men_by.len() > 1 {
+            let part = |(p, x): &(crate::forces_view::MenOf, i64)| {
+                format!("{} {}", i18n.tr(p.key()), n(*x))
+            };
+            let parts: Vec<String> = f.men_by.iter().map(part).collect();
+            bf_ui_kit::small(ui, &parts.join(" · "));
+        }
     }
     let state = if f.mobilized {
         i18n.tr_args(
@@ -1170,16 +1179,16 @@ fn depot_week(i18n: &I18n, r: &crate::forces_view::DepotRow) -> String {
 
 /// The men in uniform by the trade they left (`call_up_from_all`).
 fn came_from(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
-    let mut rows: Vec<(String, i64)> = c
+    let mut rows: Vec<(String, i64, Option<f64>)> = c
         .trades
         .iter()
-        .map(|&(i, n)| {
+        .map(|&(i, n, share)| {
             let key = bf_sim::economy::PROFESSIONS.get(i).copied().unwrap_or("?");
-            (i18n.tr(&format!("profession-{key}")), n)
+            (i18n.tr(&format!("profession-{key}")), n, Some(share))
         })
         .collect();
-    rows.push((i18n.tr("forces-came-from-unrecorded"), c.unrecorded));
-    rows.push((i18n.tr("forces-came-from-colonies"), c.colonies));
+    rows.push((i18n.tr("forces-came-from-unrecorded"), c.unrecorded, None));
+    rows.push((i18n.tr("forces-came-from-colonies"), c.colonies, None));
     rows.retain(|r| r.1 > 0);
     if rows.is_empty() {
         return;
@@ -1195,8 +1204,13 @@ fn came_from(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
         None => i18n.tr("forces-came-from-unsettled"),
     };
     bf_ui_kit::small(ui, &settled);
-    for (name, n) in rows {
-        bf_ui_kit::stat_row(ui, &name, &i18n.int(n));
+    for (name, n, share) in rows {
+        let men = i18n.int(n);
+        let value = match share {
+            Some(s) => format!("{men} ({})", crate::text::share_text(i18n, s, 1)),
+            None => men,
+        };
+        bf_ui_kit::stat_row(ui, &name, &value);
     }
     if !c.trades.is_empty() {
         bf_ui_kit::small(ui, &i18n.tr("forces-came-from-note"));
@@ -1295,7 +1309,7 @@ fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
     });
     // At the law's size, or held there by the class that leaves, next January has no number to
     // show: a sentence says why.
-    let moves = b.held_by_budget || (b.target != b.here && b.years.is_some());
+    let moves = b.held_by_budget || (b.target != b.here && b.next != b.here);
     if moves {
         let next = i18n.tr_args(
             "forces-by-class-next-value",
@@ -1303,9 +1317,10 @@ fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
         );
         bf_ui_kit::stat_row(ui, &i18n.tr("forces-by-class-next"), &next);
     }
-    if let Some(years) = b.years.filter(|_| moves) {
-        let years = i18n.int(i64::from(years));
-        bf_ui_kit::stat_row(ui, &i18n.tr("forces-by-class-years"), &years);
+    if let Some(later) = b.later.filter(|_| moves) {
+        let januaries = Arg::Num(crate::forces_view::JANUARIES as f64);
+        let label = i18n.tr_args("forces-by-class-later", &[("januaries", januaries)]);
+        bf_ui_kit::stat_row(ui, &label, &i18n.int(later));
     }
     if let Some(room) = b.room {
         bf_ui_kit::stat_row(ui, &i18n.tr("forces-by-class-room"), &i18n.int(room));
@@ -1315,7 +1330,7 @@ fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
         bf_ui_kit::small(ui, &i18n.tr("forces-by-class-budget"));
     } else if b.target == b.here {
         bf_ui_kit::small(ui, &i18n.tr("forces-by-class-there"));
-    } else if b.years.is_none() {
+    } else if b.next == b.here {
         bf_ui_kit::small(ui, &i18n.tr("forces-by-class-stuck"));
     }
     if b.room.is_some() {

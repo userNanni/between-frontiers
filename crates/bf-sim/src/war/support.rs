@@ -12,8 +12,8 @@
 //! as a change of regime, owner's decision P3), and in a republic the cabinet falls with the form
 //! kept. The government that follows asks for peace.
 
-use laplace_schelling::Fixed;
 use laplace_schelling::hash::{HashState, StateHasher};
+use laplace_schelling::{Date, Fixed, Weekday};
 use serde::{Deserialize, Serialize};
 
 use super::fight::{Fighting, SegmentWeek};
@@ -993,6 +993,19 @@ pub fn terms(r: &SupportRules, i: &Inputs) -> SupportTerms {
         result,
         target,
     }
+}
+
+/// The day a country may next propose peace: `asked` weeks since it last did (or since the war
+/// began, `SupportRules::first_ask_wait`) of the `ask_weeks` it waits. `today` is the day about to
+/// run; the war's week runs on Mondays. `None` when it need not
+/// wait. For the screen; the tick does not call it.
+pub fn may_propose_on(today: Date, asked: u16, ask_weeks: u16) -> Option<Date> {
+    let wait = ask_weeks.checked_sub(asked).filter(|w| *w > 0)?;
+    let mut monday = today;
+    while monday.weekday() != Weekday::Monday {
+        monday = monday.next_day();
+    }
+    Some(Date::from_days(monday.to_days() + 7 * i64::from(wait - 1)))
 }
 
 /// Share of the gap closed in a week, per mille, under `franchise` and `censorship` (per mille).
