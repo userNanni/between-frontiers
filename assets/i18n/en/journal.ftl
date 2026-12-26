@@ -226,6 +226,8 @@ journal-programme-test-explain = The test makes the arsenal known to all: until 
 journal-aging-title = Ships and aircraft retire in January
 journal-aging-cause = They reach the end of their service and leave the forces in January { $year }; their equipment is scrapped. AI countries replace theirs; you order yours in Forces.
 journal-aging-type = { $unit }
+journal-under-one = under 1
+journal-whole-tip = The count is { $n }: the ages of 1925 were spread evenly, so a fraction reaches the end of its service each year.
 journal-aging-cost = Replacing them in the newest generation, at today's prices
 
 outliner-partner-left = Pact broken: { $treaty }
