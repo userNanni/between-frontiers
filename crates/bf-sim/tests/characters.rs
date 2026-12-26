@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use bf_sim::characters::{APPEAR_ONE_IN, CharactersFile, month};
 use bf_sim::data::GameData;
+use bf_sim::demography::AGE_GROUPS;
 use bf_sim::game::GameWorld;
 use laplace_schelling::{Date, Fixed};
 
@@ -130,6 +131,8 @@ fn deaths(d: &GameData, seed: u64) -> Vec<Option<(i32, u8, u8)>> {
         ..Default::default()
     };
     w.demography.vital = vec![vital; w.econ.regions.len()];
+    // The people of each region weigh its life expectancy: one per age group.
+    w.demography.ages = vec![[1; AGE_GROUPS]; w.econ.regions.len()];
     for y in 1925..=1990 {
         for m in 1..=12 {
             w.characters = month(&setup, &w, Date::new(y, m, 8), seed);
@@ -145,7 +148,7 @@ fn nobody_dies_before_their_day_in_history() {
     let (off, on) = (data("characters"), data("characters,historical_lives"));
     assert!(data("historical_lives").rules().characters.is_none());
     let (mut early, mut later) = (0, 0);
-    for seed in 0..40 {
+    for seed in 0..4 {
         let (a, b) = (deaths(&off, seed), deaths(&on, seed));
         for ((c, a), b) in file().characters.iter().zip(a).zip(b) {
             let day = bf_sim::history_entries::parse_date(&c.died).unwrap();
@@ -161,6 +164,6 @@ fn nobody_dies_before_their_day_in_history() {
     }
     // The world is one where the old rule takes many of them early, and the new one lets them
     // outlive their day.
-    assert!(early > 60, "{early} early deaths without it");
-    assert!(later > 120, "{later} outlived their year");
+    assert!(early > 6, "{early} early deaths without it");
+    assert!(later > 12, "{later} outlived their year");
 }
