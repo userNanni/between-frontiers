@@ -918,6 +918,26 @@ Com `mechanized_works_by_technology`, ela espera a técnica que a lista em `unde
 mesma frota de tratores e caminhões pesados. A de terraplenagem, de 1931, viria duas décadas cedo
 demais. O tamanho do salto não muda, só a data.
 
+## O custo da obra por prédio (FX1, chave desligada)
+
+Decisão do dono de 2026-12-26: cada construção tem o seu custo. Hoje um nível de qualquer prédio
+custa `CAPITAL_YEARS` (3) anos do valor que adiciona, da loja à ferrovia.
+
+Com `cost_by_building`, o nível custa os `capital_years` do prédio (`buildings.ron`). Fontes, conta e
+situação de cada número: `data/economy/SOURCES.md`.
+
+- **O número é o do prédio novo.** A fonte dá o estoque líquido, que desconta o que já se gastou. No
+  jogo um nível produz inteiro até sair, e quem constrói paga o novo.
+- **Quem lê.** `monthly::level_capital`, e por ela a obra do fundo e do Estado, a troca de método, a
+  reposição, a conversão de guerra, a participação estrangeira e a abertura de 1925. O retorno do
+  capital estrangeiro (`foreign_capital::site_return`) divide pelos mesmos anos. O capital por
+  método (seção "Capital por método") continua multiplicando o nível do primeiro método.
+- **Sem número:** o artesanato informal e o transporte tradicional, que ninguém constrói, e o
+  monumento, que não adiciona valor (o custo dele vem da decisão que o ergue).
+
+**O que se espera, sem medida ainda.** O retorno anda ao contrário do custo: o da loja sobe 4 vezes,
+o da ferrovia cai a um quinto. O risco é o fundo parar de erguer moradia, ferrovia e usina.
+
 ## Aberto
 
 - **PIB mundial do meio do século acima do real (fila de equilíbrio).** 17,1 trilhões em 1955 contra

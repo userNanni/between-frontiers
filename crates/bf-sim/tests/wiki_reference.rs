@@ -37,6 +37,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "As famílias gastam tudo o que não poupam, por mais que passe das necessidades delas. Desligada, o que passa de 120 vezes o custo do conforto e do luxo vai para o fundo de investimento do país.",
     ),
     (
+        "cost_by_building",
+        "Cada prédio novo custa o capital que o ramo dele prende: a loja e a confecção ficam baratas, a ferrovia, a usina e a moradia ficam caras. Desligada, todo prédio custa três anos do valor que adiciona.",
+    ),
+    (
         "mechanized_works_by_technology",
         "A obra mecanizada espera uma técnica do pós-guerra, a mineração a céu aberto. Desligada, qualquer construtora pode adotá-la desde 1925.",
     ),
@@ -535,6 +539,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "jobs_follow_use",
         "A fábrica que vende menos do que pode fazer demite parte da equipe a cada mês.",
+    ),
+    (
+        "laid_off_wait",
+        "A fábrica só começa a demitir abaixo de 90 % de uso, e o demitido fica sem trabalho, contado como desempregado, até uma fábrica contratar de novo; a cada mês, 4 % dos que esperam desistem e vão para o trabalho de rua. Precisa da chave `jobs_follow_use`. Desligada, o demitido já está na rua no mesmo mês.",
     ),
     (
         "land_not_for_sale",

@@ -614,6 +614,11 @@
     // Jobs follow use (`econ::monthly::LAYOFF_PER_MONTH`): a plant that sells less than it could
     // make lays off part of its crew each month. Off: every level employs its full crew.
     jobs_follow_use: false,
+    // The laid off wait for a job (`docs/depression.pt-BR.md`, "O demitido espera"): a plant keeps
+    // its whole crew down to 90 % of use, and whoever it lays off does no street work and counts as
+    // unemployed until hired again or, 4 % a month, settled on the street. Needs `jobs_follow_use`.
+    // Off: the laid off are on the street the same month.
+    laid_off_wait: false,
     // FN3, the range of the nuclear launchers (`docs/war.pt-BR.md`, "Alcance dos lançadores"):
     // each type and generation reaches so many km from the country's states and its bases abroad,
     // the missile submarine from any coast; the balance counts the launchers that reach the
@@ -820,6 +825,9 @@
     // MT1 (docs/economy.pt-BR.md, "A manutenção como reposição"): households spend all they do not
     // save. Off: what passes `spare_ceiling` (purchases.ron) goes to the investment fund.
     households_spend_spare: false,
+    // FX1 (same document, "O custo da obra por prédio"): a new level costs its building's own years
+    // of the value it adds (`capital_years`, buildings.ron). Off: three years for every building.
+    cost_by_building: false,
     // MT1: the fund makes good what the private plants wear out, by month and before new works
     // (`replaced_wear`, purchases.ron). Off: it buys an upkeep that mends no plant.
     upkeep_replaces_wear: false,

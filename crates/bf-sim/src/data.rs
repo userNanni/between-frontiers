@@ -323,6 +323,23 @@ impl GoldFile {
     }
 }
 
+/// The buildings' own cost (`BuildingDef::capital_years`), refused where it is not positive.
+/// Without the switch `cost_by_building` it leaves the catalogue: every level costs `CAPITAL_YEARS`.
+fn own_costs(buildings: &mut BuildingsFile, on: bool) -> Result<(), String> {
+    for b in &mut buildings.buildings {
+        if b.capital_years.is_some_and(|y| !y.is_finite() || y <= 0.0) {
+            return Err(format!(
+                "economy/buildings.ron: {}: capital_years must be positive",
+                b.key
+            ));
+        }
+        if !on {
+            b.capital_years = None;
+        }
+    }
+    Ok(())
+}
+
 /// The methods that belong to a rule switch (`MethodDef::switch`): with the switch off they leave
 /// the catalogue and the technologies that list them, so the world is the same as without them;
 /// with it on they stay, and the technologies that unlock them lose their own effect on research
@@ -864,6 +881,7 @@ impl GameData {
         let mut technologies =
             optional::<TechnologiesFile>(&data.join("research/technologies.ron"))?;
         switched_methods(&mut buildings, technologies.as_mut(), &switches)?;
+        own_costs(&mut buildings, switches.cost_by_building)?;
         let needs: NeedsFile = read(&data.join("economy/needs.ron"))?;
         let purchases: PurchasesFile = read(&data.join("economy/purchases.ron"))?;
         let mut catalogue =

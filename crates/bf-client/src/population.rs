@@ -85,6 +85,62 @@ impl ClassSum {
     }
 }
 
+/// How the households of one profession live: last week's figures of the simulation.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct HouseholdLine {
+    /// Index of the profession (`bf_sim::economy::PROFESSIONS`).
+    pub prof: usize,
+    pub people: i64,
+    /// Money income after tax of a person, a year at the week's pace.
+    pub income: f64,
+    /// Share of the income put aside, 0–1: the profession's rate and the fear on top.
+    pub saved: f64,
+    /// The money at hand, in weeks of the income; `None` without income.
+    pub cash_weeks: Option<f64>,
+    /// Share of each need tier met, 0–1.
+    pub met: [f64; 4],
+}
+
+/// Sums of a place by profession: people, income, savings and the tiers met × people.
+#[derive(Clone, Copy, Debug, Default)]
+struct HouseholdSum([(i64, f64, f64, [f64; 4]); prof::P]);
+
+impl HouseholdSum {
+    fn add(&mut self, pops: &[bf_sim::econ::Pop]) {
+        for (acc, p) in self.0.iter_mut().zip(pops) {
+            acc.0 += p.size;
+            acc.1 += p.income.to_f64_lossy().max(0.0);
+            acc.2 += p.savings.to_f64_lossy().max(0.0);
+            for (a, s) in acc.3.iter_mut().zip(&p.satisfaction) {
+                *a += s.to_f64_lossy() * p.size as f64;
+            }
+        }
+    }
+
+    /// Professions with people, the most numerous first. `fear`: the precautionary saving.
+    fn lines(&self, fear: f64) -> Vec<HouseholdLine> {
+        let mut v: Vec<_> = self
+            .0
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| a.0 > 0)
+            .map(|(prof, a)| {
+                let n = a.0 as f64;
+                HouseholdLine {
+                    prof,
+                    people: a.0,
+                    income: a.1 * 52.0 / n,
+                    saved: (bf_sim::econ::SAVE_RATE[prof].to_f64_lossy() + fear).min(1.0),
+                    cash_weeks: (a.1 > 0.0).then(|| a.2 / a.1),
+                    met: a.3.map(|m| m / n),
+                }
+            })
+            .collect();
+        v.sort_by_key(|l| (-l.people, l.prof));
+        v
+    }
+}
+
 /// Schooling of a place (country or state), summed over its regions.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Schooling {
@@ -293,6 +349,11 @@ pub struct PopulationView {
     /// from before the rates by class.
     pub classes: Vec<ClassTfr>,
     pub state_classes: Vec<(u16, Vec<ClassTfr>)>,
+    /// How the households live by profession, of the country and by map state id.
+    pub households: Vec<HouseholdLine>,
+    pub state_households: Vec<(u16, Vec<HouseholdLine>)>,
+    /// The switch `households_spend_spare`: what they do not put aside they spend.
+    pub spend_spare: bool,
     /// People by community, of the country and by map state id; empty without communities.
     pub communities: Vec<CommunityLine>,
     pub state_communities: Vec<(u16, Vec<CommunityLine>)>,
@@ -315,7 +376,7 @@ fn month_of(m: i32) -> (i32, u8) {
 
 /// Reads the player's country; `None` without a player or before the first demography month.
 /// `table` names the communities; without it the composition is empty. `to_vacancy`: the switch
-/// `migration_to_vacancy`.
+/// `migration_to_vacancy`; `spend_spare`: `households_spend_spare`.
 pub fn read(
     world: &GameWorld,
     tag: Option<&str>,
@@ -323,10 +384,11 @@ pub fn read(
     table: Option<&CommunityTable>,
     cat: Option<&bf_sim::econ::Catalogue>,
     to_vacancy: bool,
+    spend_spare: bool,
 ) -> Option<PopulationView> {
     let tag = tag?;
     let c = world.countries.iter().position(|(_, c)| c.tag == tag)?;
-    read_country(world, c, date, table, cat, to_vacancy)
+    read_country(world, c, date, table, cat, to_vacancy, spend_spare)
 }
 
 /// Reads country `c` (index in the simulation's order).
@@ -337,6 +399,7 @@ pub fn read_country(
     table: Option<&CommunityTable>,
     cat: Option<&bf_sim::econ::Catalogue>,
     to_vacancy: bool,
+    spend_spare: bool,
 ) -> Option<PopulationView> {
     let d = &world.demography;
     let econ = &world.econ;
@@ -379,6 +442,22 @@ pub fn read_country(
         by_state.entry(r.state).or_default().add(r, &v.tfr_by_class);
     }
     let classes = country.lines();
+    let mut all = HouseholdSum::default();
+    let mut households_by: BTreeMap<u16, HouseholdSum> = BTreeMap::new();
+    for r in econ.regions.iter().filter(|r| usize::from(r.market) == c) {
+        all.add(&r.pops);
+        households_by.entry(r.state).or_default().add(&r.pops);
+    }
+    let fear = econ
+        .markets
+        .get(c)
+        .and_then(|m| m.confidence)
+        .map_or(0.0, |e| e.precaution.to_f64_lossy());
+    let households = all.lines(fear);
+    let state_households = households_by
+        .into_iter()
+        .map(|(s, h)| (s, h.lines(fear)))
+        .collect();
     // Schooling, with the jobs waiting for graduates.
     let (schooling, state_schooling) = if world.education.regions.len() == econ.regions.len() {
         let mut all = SchoolingSum::default();
@@ -564,6 +643,9 @@ pub fn read_country(
         states,
         classes,
         state_classes,
+        households,
+        state_households,
+        spend_spare,
         communities,
         state_communities,
         schooling,
@@ -574,4 +656,34 @@ pub fn read_country(
         waves,
         ended,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use laplace_schelling::Fixed;
+
+    #[test]
+    fn a_household_line_weighs_the_regions_by_people() {
+        let mut a = vec![bf_sim::econ::Pop::default(); prof::P];
+        let mut b = vec![bf_sim::econ::Pop::default(); prof::P];
+        for (r, size, income, met) in [(&mut a, 100, 10, 1), (&mut b, 300, 10, 0)] {
+            r[2].size = size;
+            r[2].income = Fixed::from_int(income);
+            r[2].savings = Fixed::from_int(40);
+            r[2].satisfaction[0] = Fixed::from_int(met);
+        }
+        let mut sum = HouseholdSum::default();
+        sum.add(&a);
+        sum.add(&b);
+        let lines = sum.lines(0.1);
+        assert_eq!(lines.len(), 1, "professions without people are left out");
+        let l = lines[0];
+        assert_eq!((l.prof, l.people), (2, 400));
+        assert!((l.income - 20.0 * 52.0 / 400.0).abs() < 1e-6);
+        assert!((l.met[0] - 0.25).abs() < 1e-6);
+        assert!((l.cash_weeks.unwrap() - 4.0).abs() < 1e-6);
+        let rate = bf_sim::econ::SAVE_RATE[2].to_f64_lossy();
+        assert!((l.saved - rate - 0.1).abs() < 1e-6, "fear comes on top");
+    }
 }
