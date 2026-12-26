@@ -1531,6 +1531,7 @@ fn km(i18n: &I18n, x: f64) -> String {
     };
     i18n.tr_args(key, &[("km", arg(n))])
 }
+
 /// A number of a segment in the table, and what is behind it, for the tip.
 struct Cell {
     text: String,
@@ -1748,7 +1749,8 @@ fn segment_dug(i18n: &I18n, v: &WarView, s: &Segment) -> Cell {
     )
 }
 
-/// How far each side went into the other's state.
+/// How far each side went into the other's state: "+44 %" is ours into theirs, "−12 %" theirs into
+/// ours.
 fn segment_taken(i18n: &I18n, s: &Segment) -> Cell {
     let (mut texts, mut tips) = (Vec::new(), Vec::new());
     for (share, text, tip) in [
