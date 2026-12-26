@@ -977,8 +977,29 @@ O que fica de fora:
   externo; no jogo, tudo sai do Tesouro;
 - as anuidades incluem os exércitos de ocupação e as comissões de controle. O jogo não os separa;
 - com juro zero, a anuidade cheia quita os 50 bilhões bem antes dos 50 anos do prazo;
-- a conta do credor na mesa (`revision_value`) ainda lê só a anuidade do momento, sem os degraus que
-  faltam: até setembro de 1928, uma revisão lhe parece melhor do que é.
+- a conta do credor na mesa só vê os degraus que faltam com `debt_worth_by_flow`; sem ela, até
+  setembro de 1928, uma revisão lhe parece melhor do que é.
+
+### Quanto vale a dívida
+
+Atrás de `debt_worth_by_flow` (desligada). Na mesa, a revisão (`revise_debt`) vale a diferença entre
+o que o livro pagaria com os termos novos e o que pagaria sem eles, trazida a hoje pela taxa da mesa
+(5 % ao ano). A previsão (`debt_worth.rs`) segue as regras que o próprio jogo aplica:
+
+- a linha paga a anuidade até acabar o principal ou o prazo, o que vier antes;
+- contam as anuidades que o tratado já marcou (`annuity_steps`) e a pausa em vigor;
+- **calote:** no ano em que o serviço em moeda estrangeira passa de 30 % da receita, metade de cada
+  linha se perde, e de novo no ano seguinte se ainda passar. É um degrau, não uma chance: abaixo do
+  limite, o credor espera receber tudo.
+
+Desligada, a conta é a anuidade de hoje vezes os anos que faltam. O principal não entra, embora o
+livro pare de cobrar quando ele acaba.
+
+**O que decorre disso:** longe do limite, todo alívio é perda para o credor, e a IA recusa. Além do
+limite, uma anuidade menor que evita o calote vale mais do que a dívida cheia.
+
+O que a previsão não vê: crescimento, inflação, empréstimos novos, teto de transferência e os outros
+dois calotes (Tesouro vazio e juro que passa de metade da receita). A receita fica como está hoje.
 
 ### A fazer: a paz entre coalizões na mesa
 

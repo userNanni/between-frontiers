@@ -333,6 +333,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O imposto de importação vai para o Tesouro e encarece o que vem de fora.",
     ),
     (
+        "debt_worth_by_flow",
+        "Na mesa, a revisão de uma dívida entre governos vale pelo que ainda vai ser pago: até o principal acabar, com as anuidades já marcadas e com o calote que o limite do serviço sobre a receita faz prever. Desligada, vale a anuidade de hoje vezes os anos que faltam, e o principal não conta.",
+    ),
+    (
         "demand_rest_as_debt",
         "O dinheiro exigido numa crise e aceito sai à vista até o caixa mais um ano do déficit que a regra do orçamento admite; o que falta vira dívida com quem exigiu, em 20 anos, parcela igual, a 5 % ao ano. Desligada, o valor inteiro sai do Tesouro de uma vez, com ou sem caixa.",
     ),

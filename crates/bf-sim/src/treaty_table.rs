@@ -140,6 +140,8 @@ pub struct Inputs {
     pub gdp: BTreeMap<Tag, Fixed>,
     pub live: Vec<Front>,
     pub debts: Vec<crate::treaty::DebtView>,
+    /// `Switches::debt_worth_by_flow`: what each debtor of the ledger earns and serves.
+    pub purses: Option<BTreeMap<Tag, crate::debt_worth::Purse>>,
 }
 
 impl Inputs {
@@ -160,6 +162,7 @@ impl Inputs {
                 Front::Recognition,
                 Front::Politics,
             ],
+            purses: None,
         }
     }
 
@@ -170,8 +173,59 @@ impl Inputs {
         if cat.war_live {
             i.live.push(Front::War);
         }
+        if let Some(steps) = &cat.debt_flow {
+            for d in &mut i.debts {
+                d.line.steps = steps_ahead(steps, &d.treaty, d.annuity, world.econ.ledger.year);
+            }
+            let purses = i.debts.iter().filter_map(|d| {
+                let at = world
+                    .countries
+                    .iter()
+                    .position(|(_, c)| c.tag == d.debtor)?;
+                let m = world.econ.markets.get(at)?;
+                Some((d.debtor.clone(), crate::debt_worth::Purse::of(m)))
+            });
+            i.purses = Some(purses.collect());
+        }
         i
     }
+}
+
+/// The payments `treaty` still has ahead for a line that pays `annuity` in `year`: (years from
+/// now, payment). A step counts from the first whole year after its day.
+fn steps_ahead(
+    steps: &[crate::treaty::AnnuityStep],
+    treaty: &str,
+    annuity: Fixed,
+    year: i32,
+) -> Vec<(u16, Fixed)> {
+    let mut now = annuity;
+    let mut out = Vec::new();
+    for s in steps.iter().filter(|s| s.treaty == treaty) {
+        let from = s.from.get(..4).and_then(|y| y.parse::<i32>().ok());
+        let (Some(from), true) = (from, s.before.contains(&now)) else {
+            continue;
+        };
+        now = s.annuity;
+        out.push(((from + 1 - year).max(0) as u16, now));
+    }
+    out
+}
+
+/// What one a year of the payment of `d` is worth for the time it has left.
+pub fn worth_of_one(cat: &ClauseCatalogue, d: &crate::treaty::InterstateDebt) -> Fixed {
+    if cat.debt_flow.is_some() && d.annuity > Fixed::ZERO {
+        let line = crate::debt_worth::Line {
+            principal: d.principal,
+            rate: d.rate,
+            annuity: d.annuity,
+            years: d.years_left,
+            ..Default::default()
+        };
+        let all = crate::debt_worth::worth(&[line], None, discount());
+        return (all[0] / d.annuity).max(Fixed::EPSILON);
+    }
+    crate::treaty::present_value(Fixed::ONE, discount(), d.years_left)
 }
 
 /// The account of `party` for `p` in `world`.
@@ -185,6 +239,7 @@ pub fn account(world: &GameWorld, cat: &ClauseCatalogue, p: &Proposal, party: &s
             reputation: &world.treaties.reputation,
             live: &i.live,
             debts: &i.debts,
+            purses: i.purses.as_ref(),
         },
         p,
         party,

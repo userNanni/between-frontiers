@@ -405,6 +405,11 @@ pub struct ClauseCatalogue {
     /// ([`crate::treaty_table::unpaid`]). Set with the rules, not read from the file.
     #[serde(skip)]
     pub within_cash: bool,
+    /// `Switches::debt_worth_by_flow`: a debt is worth what the ledger will pay on it
+    /// ([`crate::debt_worth`]), with the payments already fixed for later years. `None` off. Set
+    /// with the rules, not read from the file.
+    #[serde(skip)]
+    pub debt_flow: Option<Vec<AnnuityStep>>,
 }
 
 /// The claims the lock on land reads: (claimant, holder, last year; `None`: no end).
@@ -820,6 +825,9 @@ pub struct EvalInputs<'a> {
     pub live: &'a [Front],
     /// The open lines of the ledger, for the price of a revision (`revise_debt`).
     pub debts: &'a [DebtView],
+    /// `Switches::debt_worth_by_flow`: a revision is worth what the ledger will pay, with the
+    /// default each debtor's purse foresees. `None` off: the yearly payment times the years.
+    pub purses: Option<&'a BTreeMap<Tag, crate::debt_worth::Purse>>,
 }
 
 /// One open line of the ledger as the evaluation reads it ([`EvalInputs::debts`]).
@@ -830,6 +838,9 @@ pub struct DebtView {
     pub treaty: String,
     pub annuity: Fixed,
     pub years_left: u16,
+    /// What the creditor's account reads with `Switches::debt_worth_by_flow`; the steps are the
+    /// caller's to fill.
+    pub line: crate::debt_worth::Line,
 }
 
 impl DebtView {
@@ -845,6 +856,19 @@ impl DebtView {
                 treaty: d.treaty.clone(),
                 annuity: d.annuity,
                 years_left: d.years_left,
+                line: crate::debt_worth::Line {
+                    principal: d.principal,
+                    rate: d.rate,
+                    annuity: d.annuity,
+                    arrears: d.arrears,
+                    years: d.years_left,
+                    paused: if d.suspended_until > 0 {
+                        u16::try_from(d.suspended_until + 1 - ledger.year).unwrap_or(0)
+                    } else {
+                        0
+                    },
+                    steps: Vec::new(),
+                },
             })
             .collect()
     }
@@ -861,6 +885,32 @@ fn revision_value(
     treaty: &str,
     terms: &DebtTerms,
 ) -> Fixed {
+    if let Some(purses) = inputs.purses {
+        // Every line of the debtor: the default limit looks at them together.
+        let owed: Vec<&DebtView> = inputs.debts.iter().filter(|d| d.debtor == debtor).collect();
+        let ours = |d: &DebtView| d.creditor == creditor && d.treaty == treaty;
+        let now: Vec<_> = owed.iter().map(|d| d.line.clone()).collect();
+        let new: Vec<_> = owed
+            .iter()
+            .map(|d| {
+                if ours(d) {
+                    d.line.revised(terms)
+                } else {
+                    d.line.clone()
+                }
+            })
+            .collect();
+        let purse = purses.get(debtor).copied();
+        let worth = |lines: &[crate::debt_worth::Line]| -> Fixed {
+            crate::debt_worth::worth(lines, purse, inputs.discount)
+                .iter()
+                .zip(&owed)
+                .filter(|(_, d)| ours(d))
+                .map(|(w, _)| *w)
+                .sum()
+        };
+        return worth(&new) - worth(&now);
+    }
     let lines: Vec<&DebtView> = inputs
         .debts
         .iter()
