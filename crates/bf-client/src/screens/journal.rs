@@ -1718,9 +1718,7 @@ fn entry_detail(
             };
             let read = format!("{line}: {}", right.as_deref().unwrap_or_default());
             let shown = mark_line(ui, glyph, tint, line, right);
-            shown.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Label, true, read.clone())
-            });
+            shown.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, read.clone()));
             let tip = i18n.tr_args(
                 "journal-whole-tip",
                 &[("n", I18nArg::String(i18n.decimal(n, 2)))],
