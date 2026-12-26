@@ -200,6 +200,60 @@ fn the_reading_gives_the_depot_and_its_ceiling() {
     assert!(bf_sim::war::depot_reading(&w, mil, peace, fra).is_none());
 }
 
+/// The week read counts what the formations that lack equipment draw on the depot, as the tick
+/// does: no more than the depot holds, and less what the week's purchases already make good.
+#[test]
+fn the_week_counts_what_the_formations_draw() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let d = GameData::load_with(&root, "war,forces,depot_cap").unwrap_or_else(|e| panic!("{e}"));
+    let war = d.war.as_ref().unwrap();
+    let (mil, peace) = (&war.military, war.peace.as_ref().unwrap());
+    let arms = d.catalogue.good("small_arms").expect("small_arms");
+    let mut w = d.new_world();
+    let fra = {
+        let mut all = w.countries.iter();
+        all.position(|(_, x)| x.tag == "FRA").expect("FRA")
+    };
+    // Half the small arms of the formations gone.
+    let mut lack = Fixed::ZERO;
+    for f in &mut w.war.countries[fra].formations {
+        for e in f.equipment.iter_mut().filter(|e| e.0 == arms) {
+            let half = e.1 / 2;
+            e.1 -= half;
+            lack += half;
+        }
+    }
+    assert!(lack.is_positive());
+    let read = |w: &bf_sim::game::GameWorld| {
+        let lines = bf_sim::war::depot_reading(w, mil, peace, fra).expect("on");
+        *lines.iter().find(|l| l.good == arms).expect("the arms")
+    };
+    let near = |a: Fixed, b: Fixed| {
+        let (a, b) = (a.to_f64_lossy(), b.to_f64_lossy());
+        assert!((a - b).abs() <= b.abs() * 1e-3, "{a} against {b}");
+    };
+    let wear = mil.rules.maintenance;
+    // A depot too small gives all it has.
+    w.war.countries[fra].depot = vec![(arms, lack / 4)];
+    near(read(&w).week, Fixed::ZERO - lack / 4);
+    // A larger one gives what lacks, and the rest wears.
+    w.war.countries[fra].depot = vec![(arms, lack * 3)];
+    near(read(&w).week, Fixed::ZERO - lack - lack * 2 * wear);
+    // The purchases for the formations come first.
+    let mut helped = w.clone();
+    helped.war.countries[fra].repair = vec![(arms, lack)];
+    helped.econ.markets[fra].buy_ratio[usize::from(arms)] = Fixed::from_ratio(1, 2);
+    near(
+        read(&helped).week,
+        Fixed::ZERO - lack / 2 - (lack * 3 - lack / 2) * wear,
+    );
+    // The first Monday, with nothing bought the week before, does what was read.
+    let before = read(&w);
+    let mut s = Session::new(w, 1925, Date::new(1925, 1, 1), 2, Some(d.rules()));
+    s.sim.run_until(Date::new(1925, 1, 6));
+    near(read(s.world()).held, before.held + before.week);
+}
+
 /// The ammunition's ceiling counts the men a mobilization would call, in the reserve or already in
 /// uniform, and no more than the call-up takes; the equipment's does not count them.
 #[test]

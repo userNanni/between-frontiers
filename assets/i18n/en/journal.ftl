@@ -240,6 +240,19 @@ outliner-push-against = Pressure for war: { $country }
 outliner-push-against-line = Its people demand war on us: { $weight }.
 outliner-push-against-grew = It grew against us: now { $weight }.
 
+# A historical character who appeared or died in the last twelve months (H7).
+outliner-character-appeared = { $name } appeared
+outliner-character-died = { $name } died
+outliner-character-line = { $country }. { $role }
+outliner-character-movement = Movement: { $name }
+outliner-character-group = Group: { $name }
+
 # The front's ammunition rationed (MU1).
 outliner-ammo = Ammunition rationed
 outliner-ammo-line = The front gets { $share } of what it asks for.
+
+# The crash of the world's largest exchange (ET4).
+outliner-crowd = Crowd before a building
+outliner-crowd-line = The man high above was a workman.
+outliner-crowd-tip = A crowd gathered before a building in the financial district at the sight of a man high above. He was a workman on the job.
+outliner-crowd-cause = { $country }: shares fell { $fall } or more from their top. Click to see it in Money and debt.
