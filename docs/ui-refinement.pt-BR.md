@@ -764,3 +764,7 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   conta com que a IA escolhe o nível), e a tela diz quando a folga da regra segura todos em armas (até um décimo acima
   do nível). **Falta:** o custo por ano é uma estimativa da tela (homens do nível como infantaria equipada, sem a
   munição de combate), e o número certo pede um valor vindo da simulação.
+- **Painel da rota no pé da tela.** Na lente do mar, com a caneta ligada, a barra dela cobre o pé do painel da rota (a
+  última linha e o aviso de que é só uma prévia). E, com o mapa inteiro à vista, o painel passa da borda de baixo da
+  folha e cobre a mesa. **Falta:** decidir onde o painel fica quando a barra está aberta (`route_panel`, em
+  `screens/sea_lens.rs`).
