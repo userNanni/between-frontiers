@@ -177,6 +177,29 @@ fn the_historical_track_reads_and_fits() {
             failures.extend(check(&h, &case));
             failures.extend(no_overlapping_text(&h, &case));
         }
+        // The entry open now stands above the agendas: the track is at the end of the list.
+        h.key_press(egui::Key::J);
+        h.run_steps(6);
+        let (now, agendas) = if locale == "en" {
+            ("Historical track now open", "Agendas")
+        } else {
+            ("Trilho histórico aberto", "Agendas")
+        };
+        let all = nodes(&h);
+        let head = all.iter().find(|n| n.label == now).map(|n| n.rect.top());
+        // The window's title has the same word: the heading is the lowest of them.
+        let list = all
+            .iter()
+            .filter(|n| n.label == agendas)
+            .map(|n| n.rect.top())
+            .fold(f32::MIN, f32::max);
+        if head.is_none_or(|y| y >= list) {
+            failures.push(format!(
+                "{locale}: {now:?} at {head:?}, the agendas at {list}"
+            ));
+        }
+        h.key_press(egui::Key::J);
+        h.run_steps(6);
         // The click opens the track.
         match h
             .query_all(egui_kittest::kittest::by().label_contains(died))

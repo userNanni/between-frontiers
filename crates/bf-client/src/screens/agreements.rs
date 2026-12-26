@@ -382,7 +382,13 @@ fn agreement(
                 "agreements-term",
                 &[("years", arg(t.to_string())), ("end", arg(end.to_string()))],
             ),
-            _ => i18n.tr("agreements-term-none"),
+            // Without a term of its own, it may still end with its clauses.
+            _ => match a.clauses_until() {
+                Some(end) => {
+                    i18n.tr_args("agreements-term-clauses", &[("end", arg(until(i18n, end)))])
+                }
+                None => i18n.tr("agreements-term-none"),
+            },
         };
         let notice = if a.notice_years > 0 {
             i18n.tr_args(
