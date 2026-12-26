@@ -94,7 +94,7 @@ gov-elsewhere-works = Obra pública: { $n ->
    *[other] { $n } obras na fila
 }
 gov-elsewhere-works-open = Abrir Obras
-gov-elsewhere-migration = Lei de migração: { $law }
+gov-elsewhere-migration = Mudança de moradia dentro do país: { $law }
 gov-elsewhere-migration-open = Abrir Leis
 
 gov-cat-0 = Infraestrutura ({ $share })
@@ -107,9 +107,9 @@ gov-tip-priority =
     Na fila: { $works } obras desta categoria, { $done } dos pontos entregues.
 gov-works-stopped = Todos os pesos em zero: nenhuma obra pública nova.
 
-gov-migration = Lei de migração
+gov-migration = Mudança de moradia dentro do país
 gov-migration-both = Vale junto com a lei em vigor neste grupo.
-gov-migration-open = Aberta
+gov-migration-open = Livre
 gov-migration-restricted = Restrita
 gov-migration-open-tip = Qualquer um pode se mudar para a cidade que pagar melhor.
 gov-migration-restricted-tip = Só 1/4 do fluxo dentro do estado e 1/10 entre estados passam.

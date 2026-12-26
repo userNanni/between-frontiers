@@ -89,7 +89,7 @@ fn the_budget_leads_to_the_works_weights_and_the_migration_law() {
         (
             "pt-BR",
             "Moradia urbana (",
-            "Lei de migração",
+            "Mudança de moradia dentro do país",
             "Restrita",
             "Abrir Obras",
             "Abrir Leis",
@@ -97,7 +97,7 @@ fn the_budget_leads_to_the_works_weights_and_the_migration_law() {
         (
             "en",
             "Urban housing (",
-            "Migration law",
+            "Moving house within the country",
             "Restricted",
             "Open Works",
             "Open Laws",

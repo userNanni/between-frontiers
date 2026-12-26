@@ -9,14 +9,17 @@ use egui::{Align2, Rect, Sense, Ui, vec2};
 
 use crate::keys;
 use crate::state_metric::{self as sm, METRICS};
+use crate::state_view::StateFigures;
 use crate::world::World;
 
 const ROW: f32 = 26.0;
 const NAME_MIN: f32 = 180.0;
 const COL: f32 = 104.0;
 const SCROLL_GUTTER: f32 = 14.0;
-/// The column after the metrics: the GDP the country's figures give the state.
+/// The columns after the metrics: the GDP the country's figures give the state, and the jobless
+/// among those who are not peasants.
 const GDP: usize = METRICS.len();
+const JOBLESS: usize = GDP + 1;
 
 /// The tab's state: the column sorted by (`None`: by name) and the order.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -32,9 +35,73 @@ struct Row {
     values: Vec<Option<f64>>,
 }
 
+/// Work and income over the states listed: this month's, where the bar's GDP is last year's.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Total {
+    pub population: i64,
+    pub workforce: i64,
+    pub employed: i64,
+    pub others: i64,
+    pub jobless: i64,
+    /// Households' income over a year, with the food they grow where it counts.
+    pub income: f64,
+}
+
+impl Total {
+    pub fn of<'a>(states: impl Iterator<Item = &'a StateFigures>) -> Self {
+        states
+            .filter(|f| f.known)
+            .fold(Self::default(), |t, f| Self {
+                population: t.population + f.population,
+                workforce: t.workforce + f.workforce,
+                employed: t.employed + f.employed,
+                others: t.others + f.others,
+                jobless: t.jobless + f.jobless,
+                income: t.income + f.income + f.own_food.unwrap_or(0.0),
+            })
+    }
+
+    fn show(self, ui: &mut Ui, i18n: &bf_i18n::I18n) {
+        use bf_i18n::Arg;
+        let pct = |n: f64, of: i64, d: usize| {
+            if of > 0 {
+                super::budget::pct(i18n, n * 100.0 / of as f64, d)
+            } else {
+                "—".into()
+            }
+        };
+        let income = if self.population > 0 {
+            crate::text::money(i18n, self.income / self.population as f64)
+        } else {
+            "—".into()
+        };
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "states-total",
+                &[
+                    (
+                        "jobless",
+                        Arg::String(pct(self.jobless as f64, self.others, 1)),
+                    ),
+                    ("n", Arg::String(i18n.compact(self.jobless as f64))),
+                    (
+                        "employed",
+                        Arg::String(pct(self.employed as f64, self.workforce, 0)),
+                    ),
+                    ("income", Arg::String(income)),
+                ],
+            ),
+        )
+        .on_hover_text(i18n.tr("states-total-tip"));
+    }
+}
+
 fn column_key(c: usize) -> String {
     if c == GDP {
         "states-col-gdp".into()
+    } else if c == JOBLESS {
+        "states-col-jobless".into()
     } else {
         format!("lens-state-{}", METRICS[c])
     }
@@ -72,6 +139,7 @@ pub fn show(
                 .map(|m| sm::value(f, areas.get(s).copied().unwrap_or(0.0), m))
                 .collect();
             values.push(f.gdp);
+            values.push(f.unemployment());
             Some(Row {
                 state: s,
                 name: crate::text::state_name(i18n, &world.states.get(s)?.def),
@@ -91,6 +159,7 @@ pub fn show(
                 Place::Colonies => r.colony,
             }
     });
+    let total = Total::of(rows.iter().filter_map(|r| view.states.get(r.state)));
     match st.sort {
         None => rows.sort_by(|a, b| a.name.cmp(&b.name)),
         Some(c) => rows.sort_by(|a, b| {
@@ -119,8 +188,10 @@ pub fn show(
     bf_ui_kit::gap(ui, space::SM);
     super::economy::search_and_place(ui, i18n, search, place, colonies);
     bf_ui_kit::gap(ui, space::XS);
+    total.show(ui, i18n);
+    bf_ui_kit::gap(ui, space::XS);
     let width = ui.available_width() - SCROLL_GUTTER;
-    let cols = GDP + 1;
+    let cols = JOBLESS + 1;
     let col = ((width - NAME_MIN) / cols as f32).clamp(64.0, COL);
     let name_w = width - col * cols as f32;
     let x_of = |rect: Rect, c: usize| rect.left() + name_w + col * (c as f32 + 1.0);
@@ -216,6 +287,7 @@ pub fn show(
                 for (c, v) in row.values.iter().enumerate() {
                     let text = match v {
                         Some(v) if c == GDP => crate::text::money_short(i18n, *v),
+                        Some(v) if c == JOBLESS => super::budget::pct(i18n, v * 100.0, 1),
                         Some(v) => sm::text(i18n, c, *v),
                         None => "—".into(),
                     };
@@ -247,4 +319,41 @@ pub fn show(
             }
         });
     goto
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_total_sums_the_states_the_simulation_runs() {
+        let state = |known, others, jobless| StateFigures {
+            known,
+            population: 1_000,
+            workforce: 400,
+            employed: 300,
+            others,
+            jobless,
+            income: 5_000.0,
+            own_food: Some(1_000.0),
+            ..StateFigures::default()
+        };
+        let states = [
+            state(true, 200, 10),
+            state(true, 100, 50),
+            state(false, 9, 9),
+        ];
+        let t = Total::of(states.iter());
+        assert_eq!(
+            t,
+            Total {
+                population: 2_000,
+                workforce: 800,
+                employed: 600,
+                others: 300,
+                jobless: 60,
+                income: 12_000.0,
+            }
+        );
+    }
 }

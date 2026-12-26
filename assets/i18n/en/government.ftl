@@ -94,7 +94,7 @@ gov-elsewhere-works = Public works: { $n ->
    *[other] { $n } in the queue
 }
 gov-elsewhere-works-open = Open Works
-gov-elsewhere-migration = Migration law: { $law }
+gov-elsewhere-migration = Moving house within the country: { $law }
 gov-elsewhere-migration-open = Open Laws
 
 gov-cat-0 = Infrastructure ({ $share })
@@ -107,9 +107,9 @@ gov-tip-priority =
     In the queue: { $works } works of this kind, { $done } of their points delivered.
 gov-works-stopped = Every weight at zero: no new public works.
 
-gov-migration = Migration law
+gov-migration = Moving house within the country
 gov-migration-both = It holds together with this group's law in force.
-gov-migration-open = Open
+gov-migration-open = Free
 gov-migration-restricted = Restricted
 gov-migration-open-tip = Anyone may move to the city that pays best.
 gov-migration-restricted-tip = Only 1/4 of the flow within a state and 1/10 between states get through.

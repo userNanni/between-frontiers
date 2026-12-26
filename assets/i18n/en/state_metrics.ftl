@@ -16,4 +16,7 @@ economy-tab-states = States
 states-basis = The country's states, metropole and colonies ({ $n }), with the month's figures. Click a line to see the state on the map; click a column to sort.
 states-col-state = State
 states-col-gdp = Estimated GDP
+states-col-jobless = Unemployment
+states-total = Unemployment { $jobless } ({ $n } without a job) · at work { $employed } of the labour force · income per person { $income } a year
+states-total-tip = Sum of the states listed, with this month's figures; the GDP in the bar is the last full year's. Unemployment leaves out the peasants, who live off what they grow. Income is last week's pace × 52, after tax.
 states-colony = { $state } (colony)

@@ -371,6 +371,9 @@ fn land_sold(
     })
 }
 
+/// How long the journal lists a closed proposal: the simulation's cooldown, 30 days to the month.
+const CLOSED_DAYS: i64 = treaty_table::COOLDOWN_MONTHS as i64 * 30;
+
 /// A proposal of the player's closed in the last months.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClosedLine {
@@ -454,6 +457,8 @@ pub fn read(
         .iter()
         .rev()
         .filter(|c| c.from == me || c.to == me)
+        // The simulation forgets them only in a week with something on the table.
+        .filter(|c| date.to_days() - c.date.to_days() <= CLOSED_DAYS)
         .map(|c| ClosedLine {
             id: c.id,
             from: c.from.clone(),
