@@ -1189,7 +1189,7 @@ mod tests {
             open: Vec::new(),
         };
         let (ask, questions) = channel();
-        let (done, answers) = channel();
+        let (done, answers) = channel::<(u64, Drawn)>();
         for n in 1..=3 {
             ask.send((n, asked(n as usize))).unwrap();
         }
