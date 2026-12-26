@@ -34,23 +34,42 @@ pub struct TreatySetup {
     /// `Switches::signed_treaties_enter`: the treaties already signed on the start date and the
     /// day (ISO) each enters into force. Empty with the switch off.
     pub entering: Vec<(String, crate::treaty::Agreement)>,
+    /// `Switches::annuity_steps`: the payments a treaty already fixed for the years ahead. Empty
+    /// with the switch off.
+    pub steps: Vec<crate::treaty::AnnuityStep>,
 }
 
 impl TreatySetup {
     /// The treaties that entered into force since the step of the month before `date`.
     pub fn entered(&self, date: laplace_schelling::Date) -> Vec<crate::treaty::Agreement> {
-        let last = if date.month == 1 {
-            laplace_schelling::Date::new(date.year - 1, 12, date.day)
-        } else {
-            laplace_schelling::Date::new(date.year, date.month - 1, date.day)
-        };
-        let (last, now) = (last.to_string(), date.to_string());
+        let due = since_last_month(date);
         self.entering
             .iter()
-            .filter(|(day, _)| *day > last && *day <= now)
+            .filter(|(day, _)| due(day))
             .map(|(_, a)| a.clone())
             .collect()
     }
+
+    /// The steps of the payments that started since the step of the month before `date`.
+    pub fn stepped(&self, date: laplace_schelling::Date) -> Vec<crate::treaty::AnnuityStep> {
+        let due = since_last_month(date);
+        self.steps
+            .iter()
+            .filter(|s| due(&s.from))
+            .cloned()
+            .collect()
+    }
+}
+
+/// Whether a day (ISO) falls after the monthly step before `date` and up to `date`.
+fn since_last_month(date: laplace_schelling::Date) -> impl Fn(&str) -> bool {
+    let last = if date.month == 1 {
+        laplace_schelling::Date::new(date.year - 1, 12, date.day)
+    } else {
+        laplace_schelling::Date::new(date.year, date.month - 1, date.day)
+    };
+    let (last, now) = (last.to_string(), date.to_string());
+    move |day| day > last.as_str() && day <= now.as_str()
 }
 
 /// What one month of the agreements does.
@@ -66,6 +85,8 @@ pub struct Month {
     pub lapsed: Vec<u32>,
     /// Treaties that entered into force this month (`Switches::signed_treaties_enter`).
     pub entered: Vec<crate::treaty::Agreement>,
+    /// Payments between governments that changed step this month (`Switches::annuity_steps`).
+    pub steps: Vec<crate::treaty::AnnuityStep>,
     /// (from, to, amount): payments between treasuries, market indices, reference units.
     pub payments: Vec<(u16, u16, Fixed)>,
     /// (agreement, clause, by, value): payments a treasury could not make.
@@ -203,6 +224,9 @@ pub fn apply_month(world: &mut GameWorld, m: Month, date: laplace_schelling::Dat
     for a in m.entered {
         world.treaties.sign(a);
     }
+    for s in &m.steps {
+        world.econ.ledger.step_annuity(s);
+    }
     if let Some(d) = m.decay {
         world.treaties.decay_reputation(d);
     }
@@ -233,6 +257,7 @@ impl System<GameWorld> for TreatyMonth {
         if world.treaties.agreements.is_empty() && world.treaties.reputation.is_empty() {
             return Month {
                 entered: self.setup.entered(ctx.date),
+                steps: self.setup.stepped(ctx.date),
                 ..Month::default()
             };
         }
@@ -241,6 +266,7 @@ impl System<GameWorld> for TreatyMonth {
             m.lapsed = world.treaties.lapsed(&ctx.date.to_string());
         }
         m.entered = self.setup.entered(ctx.date);
+        m.steps = self.setup.stepped(ctx.date);
         m
     }
 
