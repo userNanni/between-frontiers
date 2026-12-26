@@ -2868,6 +2868,8 @@ pub struct DepotLine {
     pub top: Fixed,
     /// The weeks of combat the ceiling stands for, of the ammunition; `None` for equipment.
     pub weeks: Option<u32>,
+    /// What the depot gains (or loses) of it in the coming week ([`depot_week`]).
+    pub week: Fixed,
 }
 
 /// The depot of country `ci` against its ceilings, in the order of the goods, with what it holds of goods
@@ -2883,6 +2885,7 @@ pub fn depot_reading(
     let c = world.war.countries.get(ci)?;
     let callable = callable_men(mil, peace, cap, world, ci, c, c.reserve);
     let tops = depot_tops(mil, peace, cap, &c.formations, callable);
+    let week = |g| depot_week(world, mil, ci, c, g);
     let mut goods: Vec<u16> = tops.iter().chain(&c.depot).map(|(g, _)| *g).collect();
     goods.sort_unstable();
     goods.dedup();
@@ -2894,6 +2897,7 @@ pub fn depot_reading(
                 held: held(&c.depot, good),
                 top: held(&tops, good),
                 weeks: (good == mil.rules.ammunition).then_some(cap.ammo_weeks),
+                week: week(good),
             })
             .filter(|l| l.held.is_positive() || l.top.is_positive())
             .collect(),
@@ -3321,9 +3325,7 @@ pub struct KitShort {
     pub good: u16,
     /// The reservists the depot's stock of it alone would equip.
     pub men: u64,
-    /// The men it equips more (or fewer) after the coming week, if the market delivers what it
-    /// delivered in the last one: the purchases for the depot less the wear, before the
-    /// formations that lack equipment draw on it.
+    /// The men it equips more (or fewer) after the coming week ([`depot_week`]).
     pub week: i64,
 }
 
@@ -3341,11 +3343,8 @@ pub fn kit_short(
         return Vec::new();
     };
     let spec = mil.spec(inf, 0);
-    let ratio = world.econ.markets.get(ci).map(|m| &m.buy_ratio);
     let week = |g: u16, per: Fixed| {
-        let bought = ratio.and_then(|r| r.get(usize::from(g)).copied());
-        let bought = held(&c.upgrade, g) * bought.unwrap_or(Fixed::ZERO);
-        let gain = week_gain(held(&c.depot, g), bought, mil.rules.maintenance);
+        let gain = depot_week(world, mil, ci, c, g);
         (gain / per * Fixed::from_int(i64::from(spec.men))).to_int_floor()
     };
     short_goods(&spec.equipment, &c.depot, spec.men, c.reserve)
@@ -3359,6 +3358,16 @@ pub fn kit_short(
             }
         })
         .collect()
+}
+
+/// What the depot of country `ci` gains of good `g` in the coming week, if the market delivers
+/// what it delivered in the last one: the purchases for the depot less the wear, before the
+/// formations that lack equipment, or the front, draw on it. For the screen.
+fn depot_week(world: &GameWorld, mil: &Military, ci: usize, c: &CountryWar, g: u16) -> Fixed {
+    let ratio = world.econ.markets.get(ci).map(|m| &m.buy_ratio);
+    let ratio = ratio.and_then(|r| r.get(usize::from(g)).copied());
+    let bought = held(&c.upgrade, g) * ratio.unwrap_or(Fixed::ZERO);
+    week_gain(held(&c.depot, g), bought, mil.rules.maintenance)
 }
 
 /// What a stock of the depot gains in a week with `bought` delivered: the wear takes its share of

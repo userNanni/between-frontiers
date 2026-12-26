@@ -519,10 +519,12 @@ rolagem fica onde estava.
 ### Depósito contra o teto (D2, print 264)
 
 - **Tela mínima.** Com `depot_cap`, a aba Forças ganha, depois da reserva, uma linha por bem
-  militar: o valor no depósito e o do teto, e a munição em semanas de combate. Duas notas dizem o
-  que acontece no teto e com o que passa dele.
+  militar: o valor no depósito e o do teto, e a munição em semanas de combate. Ao lado, quanto o
+  bem ganha ou perde por semana (compra menos desgaste, sem o que as formações tiram) e, se sobe,
+  em quantas semanas chega ao teto nesse passo; a menos de 1 % dele a linha diz "no teto", porque
+  a compra para no teto e o desgaste vem depois. Duas notas dizem o que acontece no teto e com o
+  que passa dele.
 - **Falta:**
-  - quanto o depósito de cada bem ganha ou perde por semana, e em quanto tempo chega ao teto;
   - quanto dinheiro deixou de ser gasto por causa do teto.
 
 ### Soldados pelo ofício que deixaram (`call_up_from_all`, print 266)
