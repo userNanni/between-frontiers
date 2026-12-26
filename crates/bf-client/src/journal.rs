@@ -51,6 +51,8 @@ pub enum Value {
     Year(i32),
     /// A plain number (a multiplier, a decaying count).
     Number(f64),
+    /// Ships or aircraft the simulation counts in fractions: shown whole, the fraction in the tip.
+    Whole(f64),
 }
 
 /// An argument of a message.
@@ -545,7 +547,7 @@ fn aging_entry(
     for (key, n) in lines {
         e.forces.push(Force {
             label: label("journal-aging-type").key("unit", format!("unit-{key}")),
-            value: Some(Value::Number(n)),
+            value: Some(Value::Whole(n)),
             helps: false,
         });
     }
@@ -849,7 +851,7 @@ fn programme_entry(
     if let Some(mo) = v.months_left {
         e.forces.push(Force {
             label: label("journal-programme-months"),
-            value: Some(Value::Number(mo.round())),
+            value: Some(Value::Count(mo.round() as i64)),
             helps: true,
         });
     }
