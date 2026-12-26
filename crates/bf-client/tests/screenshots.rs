@@ -1670,7 +1670,7 @@ fn budget_revenue_sources() {
             egui::vec2(1600.0, 900.0),
             "Orçamento",
             "Imposto sobre consumo",
-            "Lucro de estatais",
+            "Estado na indústria",
             "70-orcamento-receitas",
         ),
         (
@@ -1678,7 +1678,7 @@ fn budget_revenue_sources() {
             egui::vec2(1280.0, 720.0),
             "Budget",
             "Tax on consumption",
-            "Profit of state firms",
+            "State share of industry",
             "72-budget-revenues-en-1280",
         ),
     ] {

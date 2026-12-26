@@ -46,7 +46,7 @@ tile-treasury = Treasury
 tile-treasury-tip = Cash in the treasury now.
 tile-treasury-reserve = Reserve kept before new public works: { $reserve }
 tile-balance = Budget balance
-tile-balance-tip = Estimated yearly balance = last week's (revenue − spending) × 52. Revenue adds up taxes, state firms and customs.
+tile-balance-tip = Estimated yearly balance = last week's (revenue − spending) × 52. Revenue adds up taxes, state firms and customs. What is paid to other governments and received from them counts too.
 tile-taxes = Taxes
 tile-taxes-tip = Last week's taxes, a year at that pace, over last year's GDP.
 tile-debt = Public debt

@@ -101,8 +101,8 @@ pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
     };
     let b = &v.budget;
     let gdp = v.gdp_last_year;
-    let revenue = fx(b.revenue);
-    let spending: f64 = v.spending().iter().sum();
+    let revenue = v.received();
+    let spending = v.paid_out();
     let balance = v.balance();
     let year = |x: f64| arg(money(i18n, x * WEEKS));
     let share = |x: f64| arg(of_gdp(i18n, x * WEEKS, gdp));
@@ -219,7 +219,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
 fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     let b = &v.budget;
     let gdp = v.gdp_last_year;
-    let revenue = fx(b.revenue);
+    let revenue = v.received();
     let tax = v.tax_by_class();
 
     bf_ui_kit::heading(ui, &i18n.tr("gov-revenue"));
@@ -318,11 +318,13 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
             .share(customs / revenue.max(1e-9))
             .show(ui);
     }
+    let [from, to] = v.between_governments;
+    between_governments(ui, i18n, v, "gov-from-governments", from, revenue);
     bf_ui_kit::gap(ui, space::MD);
 
     bf_ui_kit::heading(ui, &i18n.tr("gov-spending"));
     let spending = v.spending();
-    let total: f64 = spending.iter().sum();
+    let total = v.paid_out();
     let wage_pct = pct(i18n, fx(PUBLIC_PAY) * 100.0, 0);
     let interest_cost = if fx(b.debt) > 0.0 {
         pct(i18n, fx(b.interest) * WEEKS / fx(b.debt) * 100.0, 1)
@@ -391,10 +393,41 @@ fn accounts(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
                 .show(ui);
         }
     }
+    between_governments(ui, i18n, v, "gov-to-governments", to, total);
     bf_ui_kit::gap(ui, space::MD);
     let value = money(i18n, fx(b.issued) * WEEKS);
     let tip = i18n.tr("gov-tip-issued");
     Account::new(&i18n.tr("gov-issued"), &value, &tip).show(ui);
+}
+
+/// The week's payments with other governments, one side of them; nothing without any.
+fn between_governments(
+    ui: &mut Ui,
+    i18n: &I18n,
+    v: &GovernmentView,
+    key: &str,
+    week: f64,
+    total: f64,
+) {
+    if week <= 0.0 {
+        return;
+    }
+    let value = money(i18n, week * WEEKS);
+    let tip = format!(
+        "{}\n{}",
+        i18n.tr(&format!("{key}-tip")),
+        i18n.tr_args(
+            "gov-tip-yearly",
+            &[
+                ("week", arg(money(i18n, week))),
+                ("year", arg(value.clone())),
+                ("gdp", arg(of_gdp(i18n, week * WEEKS, v.gdp_last_year))),
+            ],
+        )
+    );
+    Account::new(&i18n.tr(key), &value, &tip)
+        .share(week / total.max(1e-9))
+        .show(ui);
 }
 
 /// Thousandths a rate shows as (the command's unit).

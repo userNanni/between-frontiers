@@ -64,6 +64,13 @@ pub struct GovernmentView {
     pub campaign: Option<bf_sim::demography::education::CampaignOutlook>,
     /// Last week's customs duties (`econ::customs`), inside `Budget::revenue`.
     pub customs: f64,
+    /// What crossed between this treasury and other governments last week, received and paid: the
+    /// debts between governments (interest and principal) and the transfers by treaty or
+    /// occupation. It moves the cash and is outside `Budget`.
+    pub between_governments: [f64; 2],
+    /// What this treasury owes other governments (`treaty::Ledger::owed_by`), outside the public
+    /// debt.
+    pub owed_governments: f64,
     /// The balance of payments of the last full year (`econ::payments::view`).
     pub payments: bf_sim::econ::payments::PaymentsView,
     /// The exchange regime, reserves and capital; `None` while the gold standard is off.
@@ -199,9 +206,20 @@ impl GovernmentView {
         ]
     }
 
-    /// Last week's balance: taxes minus spending (bonds sold cover the rest).
+    /// Everything that came into the treasury last week: the revenue and what other governments
+    /// paid.
+    pub fn received(&self) -> f64 {
+        f(self.budget.revenue) + self.between_governments[0]
+    }
+
+    /// Everything that left it: the spending and what was paid to other governments.
+    pub fn paid_out(&self) -> f64 {
+        self.spending().iter().sum::<f64>() + self.between_governments[1]
+    }
+
+    /// Last week's balance (bonds sold cover a deficit).
     pub fn balance(&self) -> f64 {
-        f(self.budget.revenue) - self.spending().iter().sum::<f64>()
+        self.received() - self.paid_out()
     }
 
     /// The rate the government fixes, where it is the one to decide.
@@ -282,6 +300,14 @@ pub fn read(
             bf_sim::demography::education::campaign_outlook(world, rules, price, ci)
         }),
         customs: world.tariffs.revenue.get(ci).map_or(0.0, |r| f(*r)),
+        between_governments: world.payments.markets.get(ci).map_or([0.0; 2], |p| {
+            let w = &p.week;
+            [
+                f(w.ledger_interest_received + w.ledger_principal_received + w.transfers_received),
+                f(w.ledger_interest_paid + w.ledger_principal_repaid + w.transfers_paid),
+            ]
+        }),
+        owed_governments: f(world.econ.ledger.owed_by(ci as u16)),
         payments: bf_sim::econ::payments::view(world, ci, date.year),
         gold: None,
         admin: None,
@@ -336,6 +362,8 @@ mod tests {
             research_state_share: 0.0,
             campaign: None,
             customs: 0.0,
+            between_governments: [0.0; 2],
+            owed_governments: 0.0,
             payments: Default::default(),
             gold: None,
             admin: None,
@@ -349,6 +377,17 @@ mod tests {
             purchases: None,
             issuance: None,
         }
+    }
+
+    #[test]
+    fn what_goes_to_other_governments_counts_in_the_balance() {
+        let mut v = view(100, 0, 0);
+        assert_eq!(v.balance(), 100.0);
+        v.between_governments = [5.0, 45.0];
+        assert_eq!(
+            (v.received(), v.paid_out(), v.balance()),
+            (105.0, 45.0, 60.0)
+        );
     }
 
     #[test]

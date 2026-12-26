@@ -456,6 +456,7 @@ rolagem fica onde estava.
   - Na aba Forças, um gráfico traz o tamanho de hoje e o de cada um dos cinco janeiros, com a meta
     da lei tracejada. Não aparece quando o próximo janeiro não muda nada ou quando o orçamento o
     segura. O tamanho já corta no que o orçamento paga.
+    Falta a curva das colônias: o gráfico só mostra a metrópole.
 - **Falta:**
   - os tamanhos dos anos que passaram: o estado não guarda essa série.
 

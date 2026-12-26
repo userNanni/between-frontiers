@@ -18,9 +18,9 @@ gov-tip-indirect =
     The taxation law in force caps the income tax: { $caps }.
     What the caps keep the rule from charging (the mean cut of the three classes) is charged on what people buy, up to { $ceiling }.
     Rate on consumption: { $rate }. Last week: { $week }.
-gov-state-firms = Profit of state firms
+gov-state-firms = State share of industry
 gov-tip-state-firms =
-    The state owns { $ownership } of industry; { $paid } of what that share earns goes to the treasury, by the ownership law in force.
+    The state owns { $ownership } of industry; { $paid } of what that share earns goes to the treasury, by the ownership law in force. The profit of the state's own firms comes in whole.
     Last week: { $week }.
 gov-customs = Customs revenue
 gov-tip-customs =
@@ -61,6 +61,10 @@ gov-tip-works = Construction points paid to the public works in the queue as the
 gov-tip-interest =
     Interest on debt held privately and abroad ({ $cost } a year on { $debt } of debt).
     The central bank's interest goes back to the treasury and is left out.
+gov-to-governments = To other governments
+gov-to-governments-tip = What left the treasury for other governments: interest and principal of the debts between governments (reparations and war debts), and payments by treaty or occupation. The creditors and the terms are in Debts between governments.
+gov-from-governments = From other governments
+gov-from-governments-tip = What other governments paid into the treasury: interest and principal of the debts between governments (reparations and war debts), and payments by treaty or occupation. The debtors and the terms are in Debts between governments.
 gov-tip-yearly = Last week: { $week }; × 52 = { $year } ({ $gdp } of GDP).
 gov-tip-spending = { $gdp } of GDP.
 gov-balance = Balance
@@ -184,6 +188,8 @@ gov-tip-debt-fx =
 gov-debt-total = Total
 gov-debt-total-value = { $amount } · { $gdp } of GDP
 gov-tip-debt-total = The four holders against last year's GDP ({ $gdp_value }) = { $gdp }.
+gov-debt-governments = Outside the total: to other governments
+gov-debt-governments-tip = Reparations and war debts, made by treaty. They are not bonds: the treasury pays the agreed instalment, and the balance is not part of the public debt. The creditors are in Debts between governments.
 gov-interest = Interest
 gov-interest-paid = Interest paid per year
 gov-tip-interest-paid =
