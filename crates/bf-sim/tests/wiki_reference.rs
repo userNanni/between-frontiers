@@ -149,6 +149,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A inflação anual vale como taxa do ano: os preços sobem por semana o que, composto, dá a taxa anual, e o teto de inflação passa a segurar de fato.",
     ),
     (
+        "annuity_steps",
+        "A anuidade que um tratado anterior a 1925 já tinha marcado para os anos seguintes muda na sua data. No cenário é só a reparação alemã do Plano Dawes: 1 bilhão de marcos-ouro no primeiro ano, subindo até 2,5 bilhões a partir de setembro de 1928. Se um acordo mudar a anuidade, vale o acordo. Desligada, a Alemanha paga para sempre a anuidade do primeiro ano.",
+    ),
+    (
         "anti_war",
         "A guerra longa faz crescer um movimento contra ela: greve na indústria de guerra, motim no exército e um governo que cai mais cedo; censura e repressão o freiam.",
     ),

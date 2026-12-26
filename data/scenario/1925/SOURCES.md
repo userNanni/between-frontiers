@@ -1540,3 +1540,18 @@ no text was copied. The source of each country, and who checked its licence, is 
   1924 I p. 127 (Germany), Gesetzblatt für die Freie Stadt Danzig 1922 no. 19. Public domain: Norsk
   Lovtidende 1915 (Norway), Amtliches Kreisblatt des Kreises Ottweiler of 14 October 1924 (Saar;
   Saarländische Universitäts- und Landesbibliothek, Public Domain Mark 1.0).
+
+## Reparation annuities (`war_debts.ron`, `schedules`)
+
+- **Federal Reserve Bulletin, May 1924**, report of the First Committee of Experts of 9 April 1924
+  (the Dawes plan), section X, p. 365; the same amounts on p. 354.
+  <https://fraser.stlouisfed.org/files/docs/publications/FRB/1920s/frb_051924.pdf>.
+  - **Taken:** the five annuities, in gold marks: 1,000, 1,220, 1,200, 1,750 and 2,500 million.
+  - **Definition (section XI):** everything Germany owes the Allies for the war, reparation,
+    restitution, occupation armies and control commissions, whoever pays it (budget, railways,
+    industrial debentures).
+  - **Not taken:** the margin of 250 million in the third and fourth years and the supplement by the
+    index of prosperity.
+  - **Licence:** printed by the US Government Printing Office for the Federal Reserve Board; the
+    report is by an international committee. Only the amounts were taken, no text was copied. The
+    terms page of the site that hosts the copy could not be read.

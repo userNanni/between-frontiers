@@ -496,3 +496,14 @@ fn recognition_gates_the_table() {
     rec.on_annex(n);
     assert!(rec.recognises(index("FRA").unwrap(), n));
 }
+
+#[test]
+fn a_schedule_needs_a_line_a_source_and_its_steps_in_order() {
+    assert!(errors_after(|_| {}).is_empty());
+    let e = errors_after(|d| d.debts.schedules[0].treaty = "nothing".into());
+    assert_refused(&e, "no line of that treaty");
+    let e = errors_after(|d| d.debts.schedules[0].steps.reverse());
+    assert_refused(&e, "out of order");
+    let e = errors_after(|d| d.debts.schedules[0].source.clear());
+    assert_refused(&e, "no source");
+}
