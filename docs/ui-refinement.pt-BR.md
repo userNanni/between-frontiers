@@ -595,6 +595,18 @@ rolagem fica onde estava.
 - **Feito no lote 4.** "Escolas, saúde e pesquisa" cabe na coluna dos nomes; antes a barra da linha
   saía do alinhamento das outras.
 
+### Pagamentos entre governos no Orçamento
+
+- "A outros governos" e "De outros governos" contam juros e principal das dívidas entre governos,
+  que correm toda semana. A simulação soma o que se paga em `Budget::interest`; a tela separa, e o
+  total da despesa não muda.
+- **Falta:**
+  - tributo (mensal), pagamento à vista de um acordo (único) e dinheiro de ocupação, dos dois lados,
+    de quem paga e de quem recebe. O Orçamento mostra a última semana × 52, e um pagamento desses
+    sairia multiplicado. Entram quando a simulação der a soma dos últimos 12 meses (candidato à
+    lista da SV1); hoje ela guarda a semana, o ano corrente e o ano fechado, que está nas contas
+    externas de Moeda e dívida.
+
 ## Candidatos a simplificação
 
 Pedido do dono de 2026-12-03 para a rodada de decisões de diversão: onde o realismo pesa contra o
