@@ -1,7 +1,7 @@
 //! C3, the confidence (`econ::confidence`, switch `confidence`), with the last monthly reading
 //! of its series (C1, `econ::confidence_series`), read for the money tab.
 
-use bf_sim::econ::confidence::ConfidenceRule;
+use bf_sim::econ::confidence::{ConfidenceRule, ContagionSource};
 use bf_sim::econ::confidence_series::{ConfidenceSeries, Reading};
 use bf_sim::game::GameWorld;
 use laplace_schelling::Fixed;
@@ -71,6 +71,49 @@ pub struct ConfidenceView {
     /// `Switches::contagion_pull`: the contagion pulls toward the others' lower level instead of
     /// adding their level each month.
     pub pull: bool,
+    /// Whose panic the next month takes from the investors, with the levels as they stand
+    /// ([`contagion_sources`]).
+    pub sources: Vec<PanicSource>,
+}
+
+/// One source of the contagion.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PanicSource {
+    /// The country's tag; `None` for the world's mean.
+    pub tag: Option<String>,
+    /// It owes the player's country; otherwise it is owed.
+    pub debtor: bool,
+    /// Points it takes, negative.
+    pub points: f64,
+}
+
+/// The sources of the contagion of country `ci` that take a tenth of a point or more, the
+/// heaviest first. Apart from [`read`] because it needs the rule switch `contagion_pull`.
+pub fn contagion_sources(
+    world: &GameWorld,
+    ci: usize,
+    rule: &ConfidenceRule,
+    pull: bool,
+) -> Vec<PanicSource> {
+    use bf_sim::econ::confidence::{contagion_from, links};
+    let gdp: Vec<Fixed> = world.econ.markets.iter().map(|m| m.gdp_last_year).collect();
+    let links = links(&world.econ, &world.capital);
+    let tag = |k: usize| world.countries.iter().nth(k).map(|(_, c)| c.tag.clone());
+    let from = contagion_from(rule, &world.confidence.markets, &gdp, &links, ci, pull);
+    let mut out: Vec<PanicSource> = from
+        .into_iter()
+        .filter(|&(_, taken)| taken <= -100)
+        .map(|(source, taken)| PanicSource {
+            tag: match source {
+                ContagionSource::Creditor(k) | ContagionSource::Debtor(k) => tag(k),
+                ContagionSource::World => None,
+            },
+            debtor: matches!(source, ContagionSource::Debtor(_)),
+            points: taken as f64 / 1000.0,
+        })
+        .collect();
+    out.sort_by(|a, b| a.points.total_cmp(&b.points));
+    out
 }
 
 impl ConfidenceView {
@@ -111,6 +154,7 @@ pub fn read(world: &GameWorld, ci: usize, rule: Option<&ConfidenceRule>) -> Opti
         panic_at: rule.run_at,
         deadband: None,
         pull: false,
+        sources: Vec::new(),
     })
 }
 
@@ -178,6 +222,7 @@ mod tests {
             panic_at: -600,
             deadband,
             pull: false,
+            sources: Vec::new(),
         }
     }
 

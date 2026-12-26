@@ -577,6 +577,65 @@ pub fn links(econ: &Economy, capital: &super::capital::CapitalState) -> Links {
     }
 }
 
+/// Whose panic pulls a market's investors ([`contagion_from`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContagionSource {
+    /// A market it owes to.
+    Creditor(usize),
+    /// A market that owes it.
+    Debtor(usize),
+    /// The world's mean.
+    World,
+}
+
+/// What each source would take from the investors of market `i` with the levels as they stand,
+/// in thousandths of a point: the terms of the contagion in [`step_with`], one by one and before
+/// its rounding. The month reads its own market after the month's losses, so with
+/// [`Options::pull`] the real pull can differ a little. For the screen.
+pub fn contagion_from(
+    rule: &ConfidenceRule,
+    markets: &[MarketConfidence],
+    gdp: &[Fixed],
+    links: &Links,
+    i: usize,
+    pull: bool,
+) -> Vec<(ContagionSource, i64)> {
+    let level = |k: usize| markets.get(k).map_or(0, |c| i64::from(c.investor));
+    let gap = |other: i64| {
+        let other = other.min(0);
+        if pull {
+            (other - level(i)).min(0)
+        } else {
+            other
+        }
+    };
+    let weight = |k: usize| i128::from(gdp[k].raw().max(0));
+    let total: i128 = (0..gdp.len()).map(weight).sum();
+    let mean = (0..gdp.len())
+        .map(|k| weight(k) * i128::from(level(k)))
+        .sum::<i128>()
+        / total.max(1);
+    let owed = |b: usize| links.creditors_of.get(b).map_or(&[][..], Vec::as_slice);
+    let creditors = owed(i).iter().map(|&(k, share)| {
+        let taken = share * gap(level(k)) * rule.contagion_debt / 1000;
+        (ContagionSource::Creditor(k), taken)
+    });
+    let debtors = (0..links.creditors_of.len()).flat_map(|b| {
+        let ours = owed(b).iter().filter(|&&(c, _)| c == i);
+        ours.map(move |&(_, share)| (b, share))
+    });
+    let debtors = debtors.map(|(b, share)| {
+        let taken = share * gap(level(b)) * rule.contagion_debt / 2000;
+        (ContagionSource::Debtor(b), taken)
+    });
+    let world = gap(mean as i64) * rule.contagion_narrative;
+    creditors
+        .chain(debtors)
+        .chain(std::iter::once((ContagionSource::World, world)))
+        .filter(|&(_, taken)| taken < 0)
+        .collect()
+}
+
 /// The monthly system, on the 1st (before the investment of the 8th).
 pub struct ConfidenceMonth {
     pub rule: Arc<ConfidenceRule>,
@@ -752,6 +811,57 @@ mod tests {
     fn neutral_confidence_is_neutral() {
         let r = rule();
         assert_eq!(effects(&r, &MarketConfidence::default()), Effects::NEUTRAL);
+    }
+
+    /// The sources read apart add up to the contagion the month takes.
+    #[test]
+    fn the_sources_add_up_to_the_contagion() {
+        let r = rule();
+        let level = |investor| MarketConfidence {
+            investor,
+            last_crisis: 1900,
+            ..Default::default()
+        };
+        let markets = [level(0), level(-600), level(-400), level(300)];
+        let gdp = [100, 200, 50, 50].map(Fixed::from_int);
+        // 0 owes 70 % to 1 and 30 % to 3; 2 owes all to 0.
+        let links = Links {
+            creditors_of: vec![
+                vec![(1, 700), (3, 300)],
+                Vec::new(),
+                vec![(0, 1000)],
+                Vec::new(),
+            ],
+        };
+        let inputs = gdp.map(|gdp| Inputs {
+            gdp,
+            ..Default::default()
+        });
+        for pull in [false, true] {
+            let opts = Options {
+                pull,
+                ..Default::default()
+            };
+            let from = contagion_from(&r, &markets, &gdp, &links, 0, pull);
+            let who: Vec<_> = from.iter().map(|x| x.0).collect();
+            assert_eq!(
+                who,
+                [
+                    ContagionSource::Creditor(1),
+                    ContagionSource::Debtor(2),
+                    ContagionSource::World
+                ]
+            );
+            let sum = from.iter().map(|x| x.1).sum::<i64>() as f64 / 1000.0;
+            let month = &step_with(&r, &markets, &inputs, &links, 1930, opts)[0];
+            // The pull reads the investors after the month's walk, some points up at most.
+            let slack = if pull { 10.0 } else { 2.0 };
+            assert!(
+                (sum - f64::from(month.contagion)).abs() <= slack,
+                "{pull}: {sum} against {}",
+                month.contagion
+            );
+        }
     }
 
     #[test]

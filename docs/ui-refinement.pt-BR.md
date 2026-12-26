@@ -463,9 +463,11 @@ rolagem fica onde estava.
     depois de tirar a faixa.
   - Com `contagion_pull`, a dica do contágio diz que o pânico dos outros puxa para o nível deles,
     em vez de somar todo mês.
+  - Onde a faixa segurou parte da perda, a linha diz a contada e a bruta ("30 de 80").
+  - Sob o contágio do mês, os três que mais puxam no mês seguinte com os níveis de hoje: país a quem
+    devemos, país que nos deve ou a média do mundo, com os pontos de cada um.
 - **Falta:**
-  - a perda bruta do mês ao lado da contada, para ver quanto a faixa segurou;
-  - no contágio, de quem veio o puxão (credor, devedor, média do mundo), hoje um número só;
+  - de quem veio o puxão do mês que passou: o estado só guarda a soma;
   - a faixa como marca nos medidores.
 
 ### Saída pela diferença de retorno e risco pela parte de fora (capital, print 261)

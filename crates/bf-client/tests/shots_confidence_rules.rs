@@ -55,6 +55,13 @@ fn confidence_rules() {
             .expect("the dead band's line")
             .scroll_to_me();
         h.run_steps(4);
+        let pulls = if name == "pt" {
+            "Quem puxa"
+        } else {
+            "Who pulls"
+        };
+        let line = h.query_all(egui_kittest::kittest::by().label_contains(pulls));
+        assert!(line.count() > 0, "no source of the contagion");
         shot(
             &mut h,
             "confidence",
