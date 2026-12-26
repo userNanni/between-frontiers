@@ -57,6 +57,24 @@ pub struct Line {
     pub paid: Option<f64>,
 }
 
+impl Line {
+    /// What is still to be paid at today's yearly payment, interest included: it stops when the
+    /// balance is gone, or when the term runs out and what is left is written off.
+    pub fn left_to_pay(&self) -> f64 {
+        let (mut owed, mut sum) = (self.principal, 0.0);
+        for _ in 0..self.years_left {
+            let interest = owed * self.rate;
+            let paid = self.annuity.max(interest).min(owed + interest);
+            sum += paid;
+            owed += interest - paid;
+            if owed <= 0.0 {
+                break;
+            }
+        }
+        sum + self.arrears
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct LedgerView {
     pub month: (i32, u8),
@@ -175,4 +193,39 @@ pub fn signed_1925(data: &bf_sim::data::GameData) -> Signed {
             )
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(principal: f64, rate: f64, annuity: f64, years_left: u16) -> Line {
+        Line {
+            id: 1,
+            other: "FRA".into(),
+            owed_by_us: true,
+            treaty: String::new(),
+            currency: Currency::Reference,
+            principal,
+            rate,
+            annuity,
+            years_left,
+            deferrable: 0.0,
+            transfer_cap: None,
+            pledge: None,
+            contingent: 0.0,
+            arrears: 0.0,
+            suspended_until: 0,
+            standing: Standing::Current,
+            paid: None,
+        }
+    }
+
+    #[test]
+    fn a_debt_without_interest_never_costs_more_than_its_balance() {
+        assert_eq!(line(66.0, 0.0, 2.0, 44).left_to_pay(), 66.0);
+        assert_eq!(line(66.0, 0.0, 1.0, 44).left_to_pay(), 44.0);
+        // 100 at 10 %: 60 of the first year's 110, then the 55 left.
+        assert!((line(100.0, 0.1, 60.0, 9).left_to_pay() - 115.0).abs() < 1e-9);
+    }
 }

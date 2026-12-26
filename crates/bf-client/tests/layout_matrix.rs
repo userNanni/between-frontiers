@@ -224,6 +224,16 @@ fn every_screen_fits_every_supported_logical_size() {
                 g.sea_view_mut().clear();
             }
             set_lens(&mut h, bf_client::map::lens::Lens::Political);
+            // The political map's panel says what the glow of a trade zone is.
+            h.state_mut().shared.hud.layout.map_modes_open = true;
+            steps(&mut h);
+            let case = format!("{case} political panel");
+            failures.extend(check(&h, &case));
+            if !nodes(&h).iter().any(|n| n.label.starts_with(t.trade_zone)) {
+                failures.push(format!("{case}: no legend of the trade zones"));
+            }
+            h.state_mut().shared.hud.layout.map_modes_open = false;
+            steps(&mut h);
         }
         // The streaming preset, and the middle band on wide screens.
         for (layout, name) in [
@@ -326,6 +336,7 @@ struct Labels {
     tabs: [&'static str; 4],
     edit_tiles: &'static str,
     lens_button: &'static str,
+    trade_zone: &'static str,
     resources: &'static str,
 }
 
@@ -341,6 +352,7 @@ const PT: Labels = Labels {
     ],
     edit_tiles: "Editar os números do país",
     lens_button: "Modo do mapa:",
+    trade_zone: "Zona comercial",
     resources: "Recursos",
 };
 
@@ -356,6 +368,7 @@ const EN: Labels = Labels {
     ],
     edit_tiles: "Edit the country figures",
     lens_button: "Map mode:",
+    trade_zone: "Trade zone",
     resources: "Resources",
 };
 
