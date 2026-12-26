@@ -547,18 +547,34 @@ fn household_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationV
     let row = |ui: &mut Ui, cells: [String; 6], head: bool| {
         let (rect, response) = ui.allocate_exact_size(vec2(width, LINE), Sense::hover());
         let p = ui.painter_at(rect);
-        for (i, text) in cells.into_iter().enumerate() {
-            let (x, align) = match i {
-                0 => (rect.left(), Align2::LEFT_CENTER),
-                _ => (rect.right() - COL * (5 - i) as f32, Align2::RIGHT_CENTER),
-            };
-            let (font, tint) = match (head, i) {
-                (true, _) => (sans(size::CAPTION), color::TEXT_FAINT),
-                (_, 0) => (sans(size::SMALL), color::TEXT),
-                _ => (figure(ui, sans(size::SMALL)), color::TEXT_MUTED),
-            };
-            p.text(egui::pos2(x, rect.center().y), align, text, font, tint);
+        let y = rect.center().y;
+        let (name_font, name_tint) = if head {
+            (sans(size::CAPTION), color::TEXT_FAINT)
+        } else {
+            (sans(size::SMALL), color::TEXT)
+        };
+        let (font, tint) = if head {
+            (name_font.clone(), name_tint)
+        } else {
+            (figure(ui, sans(size::SMALL)), color::TEXT_MUTED)
+        };
+        let [name, numbers @ ..] = cells;
+        let mut start = rect.right();
+        for (i, text) in numbers.into_iter().enumerate().rev() {
+            let at = egui::pos2(rect.right() - COL * (4 - i) as f32, y);
+            start = p
+                .text(at, Align2::RIGHT_CENTER, text, font.clone(), tint)
+                .left();
         }
+        // The name ends in "…" where the income begins.
+        let mut job = egui::text::LayoutJob::simple_singleline(name, name_font, name_tint);
+        job.wrap = egui::text::TextWrapping::truncate_at_width(start - space::SM - rect.left());
+        let name = p.layout_job(job);
+        p.galley(
+            egui::pos2(rect.left(), y - name.size().y / 2.0),
+            name,
+            name_tint,
+        );
         response
     };
     row(
@@ -596,7 +612,7 @@ fn household_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationV
             ui,
             [
                 name,
-                crate::text::money_short(i18n, l.income),
+                i18n.int(l.income.round() as i64),
                 pct(l.saved),
                 pct(l.met[0]),
                 pct(l.met[1]),

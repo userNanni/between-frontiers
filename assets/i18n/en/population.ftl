@@ -65,14 +65,14 @@ population-no-net-measure = no net measurement
 population-by-class-short = Schooling, survival and contraception of the state; comfort and work of the class.
 population-households = How households live: { $place }
 population-households-note =
-    Last week's figures. Income: in money, per person, after tax, at a year's pace; the food peasants grow for themselves is left out. Set aside: the part of the income the household does not spend; it rises with fear, when household confidence falls.
+    Last week's figures. Income: in money, per person, after tax, at a year's pace; the food peasants grow for themselves is left out. Saved: the part of the income the household does not spend; it rises with fear, when household confidence falls.
     Basic: food, fuel, plain clothing and shelter. Daily: meat, fruit, furniture, clothes and medicine. Comfort: transport, communication, appliances and services.
-population-households-income = Income
-population-households-saved = Set aside
+population-households-income = Income, $
+population-households-saved = Saved
 population-households-basic = Basic
 population-households-daily = Daily
 population-households-comfort = Comfort
-population-households-tip = { $name }: { $people } people. Money at hand: { $weeks } weeks of income. Luxury met: { $luxury }.
+population-households-tip = { $name }, with dependants: { $people }. Money at hand: { $weeks } weeks of income. Luxury met: { $luxury }.
 population-households-spend-all = What they do not set aside they spend. What they set aside goes to the investment fund, which builds factories and private works.
 population-households-spend-capped = What they set aside goes to the investment fund, which builds factories and private works. Once their needs are met, what is still left goes there too.
 population-communities-short = Newcomers join their community; each January some of the minorities assimilate.
