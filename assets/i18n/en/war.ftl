@@ -7,6 +7,13 @@ forces-reading-month = Read monthly: { $month } { $year }.
 forces-reading-week = Read weekly: week of { $date }.
 forces-summary = Summary
 forces-men = Men in service, all forces
+forces-men-home = Land, in the metropole
+forces-men-raised = Raised by order
+forces-men-colonial = Colonies
+forces-men-called = Reservists called up
+forces-men-sea = Navy
+forces-men-air = Air force
+forces-men-strategic = Strategic forces
 forces-reserve = Trained reserve
 forces-share = Peace size: share of the men of service age (set in January)
 forces-goods = Goods for the forces
@@ -124,7 +131,7 @@ forces-came-from-settled = As of the last settlement, on { $date }. Anyone calle
 forces-came-from-unsettled = Numbers from the start of the campaign. The first settlement is on the next 1st; until then, anyone called up or discharged is not counted.
 forces-came-from-unrecorded = No recorded trade
 forces-came-from-colonies = In the colonies
-forces-came-from-note = Discharged, each goes back to the trade they left.
+forces-came-from-note = In brackets, the share of each trade in the metropole that is in uniform. Discharged, each goes back to the trade they left.
 forces-came-from-unrecorded-note = Those with no recorded trade were soldiers before the count began; discharged, they spread over the trades of their state.
 forces-kit-short = The reserve reports only as far as the depot equips it: today there are arms for { $equipped } of the { $reserve } reservists. The rest wait for the depot to fill.
 forces-kit-enough = The depot equips { $equipped } reservists as infantry: enough for the whole reserve ({ $reserve }).
@@ -662,14 +669,8 @@ war-fallout-theirs = { $state }: they lost { $share } of the productivity; it ha
 war-support-asked = It proposed peace { $weeks ->
     [one] 1 week
    *[other] { $weeks } weeks
-} ago; it may propose again in { $again ->
-    [one] 1 week
-   *[other] { $again } weeks
-}.
-war-support-first-ask = It has not proposed peace yet: the first proposal waits { $again ->
-    [one] 1 week
-   *[other] { $again } weeks
-} more, and the front decides before the table.
+} ago; it may propose again from { $again }.
+war-support-first-ask = It has not proposed peace yet: the first proposal may come from { $again }, and the front decides before the table.
 war-support-next-regime = If it falls, { $form } comes in: a change of regime, and the security reputation is halved.
 war-support-next-cabinet = If it falls, only the cabinet goes: the form of government stays, with no cut to the reputation.
 war-rebuild-ours = Rebuilding our land (levels back, of those destroyed):

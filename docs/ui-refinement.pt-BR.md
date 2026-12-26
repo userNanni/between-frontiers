@@ -418,15 +418,14 @@ rolagem fica onde estava.
 ### A primeira paz espera e a paz segura o par (2a e 3, prints 257 e 258)
 
 - **Tela mínima.**
-  - Com `peace_ask_wait`, o lado da IA na janela Guerra diz que ainda não propôs a paz e em
-    quantas semanas a primeira proposta vem, se o lado dela é o que propõe (o declarado).
+  - Com `peace_ask_wait`, o lado da IA na janela Guerra diz que ainda não propôs a paz e a
+    data a partir da qual a primeira proposta pode vir, se o lado dela é o que propõe (o declarado).
   - Antes, a linha "Propôs a paz há N semanas" aparecia sem proposta nenhuma, porque com a
     chave o contador começa em zero com a guerra.
   - Com `crisis_after_peace`, cada acordo assinado na mesa (em vigor) diz que a IA do outro
     lado não abre crise contra o jogador enquanto ele vale e por 5 anos depois do fim. Os
     encerrados dizem até quando a paz ainda segura o par.
 - **Falta:**
-  - a data da primeira proposta possível, em vez das semanas;
   - o botão de paz do jogador não espera, porque a regra só segura o pedido automático do lado
     declarado. Se o refinamento quiser simetria, é regra, não tela;
   - nos encerrados, a linha é lida por ano (a tela de acordos se relê quando o ano vira). No
@@ -440,6 +439,8 @@ rolagem fica onde estava.
 - **Tela mínima.**
   - Com `peace_army_by_class`, o resumo da aba Forças diz quantos homens em terra na metrópole
     a lei em vigor pede, o tamanho de hoje, a turma por ano e os meses de serviço.
+  - Sob "Homens em serviço", uma linha separa o total: terra na metrópole (a mesma conta da
+    turma), encomendados, colônias, reservistas chamados, marinha e aviação.
   - Diz também o tamanho que o próximo janeiro dá e o de cinco janeiros, este até o que o
     orçamento de hoje paga.
   - No diálogo do serviço nas Agendas, o efeito de mudar os meses vem dos alvos pela turma, em
@@ -525,11 +526,10 @@ rolagem fica onde estava.
 ### Soldados pelo ofício que deixaram (`call_up_from_all`, print 266)
 
 - **Tela mínima.** Com a chave, a aba Forças mostra os homens de farda da metrópole por ofício que
-  deixaram, do maior para o menor. Os sem ofício anotado (soldados do começo do jogo ou de save
+  deixaram, do maior para o menor, com a parte do ofício que está de farda. Os sem ofício anotado (soldados do começo do jogo ou de save
   anterior ao 82) e os das colônias têm linha própria; a soma é o grupo dos soldados do país.
 - O registro guarda pessoas com a família; a tela converte em homens (`econ::WORKER_SHARE`).
 - **Falta:**
-  - a parte de cada ofício que está de farda (quanto da indústria a guerra tirou);
   - o mesmo por estado, no mapa ou na aba da população;
   - as colônias por ofício.
 
