@@ -751,9 +751,10 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   "Ver no mapa" e os outros que eram botão fantasma. O botão de voltar das Agendas continua como estava.
 - **Feito. A folha da pesquisa abaixo dos números do país.** Ela começa onde as outras janelas começam. Em tela
   baixa (menos de 520 de altura para a folha, como em 960 × 540) segue no lugar antigo, para a árvore caber.
-- **Feito. Orçamento sem meia folha em branco.** A lista das pastas e "Em outras abas" passaram para a coluna da
+- **Feito em parte. Meia folha em branco no Orçamento.** A lista das pastas e "Em outras abas" passaram para a coluna da
   esquerda, abaixo da receita e da despesa. Com as pastas ligadas, só a linha da Pasta das Obras leva a Obras;
   "Abrir Obras" fica para quando a lista das pastas não aparece.
+  **Falta:** a coluna das alavancas ainda é a mais longa; no fim da rolagem, em tela baixa, a da esquerda acaba antes.
 - **Nível de mobilização (`mobilization_levels`).** A escolha fica na aba Forças, e a entrada das Agendas só aponta para
   ela. Falta: o custo por ano é uma estimativa da tela (homens do nível como infantaria equipada, sem a munição de
   combate), e o número certo pede um valor vindo da simulação; e a tabela não diz quanto poder cada nível acrescenta,
