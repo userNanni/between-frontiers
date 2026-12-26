@@ -91,6 +91,9 @@ pub struct StateFigures {
     /// EW1 (switches `wage_by_scarcity` and `migration_to_vacancy`): the places its plants
     /// cannot fill; `None` with both off, or with no plant that asks for hands.
     pub scarcity: Option<StateScarcity>,
+    /// `call_up_from_all`: the men of the state in uniform by the trade they left; `None` with the
+    /// switch off or with no soldier from here.
+    pub uniform: Option<crate::forces_view::CameFrom>,
 }
 
 /// EW1: the empty places of a state's plants and what they do (`econ::scarcity`).
@@ -364,6 +367,13 @@ pub fn read(
                 .gradual_switches
                 .then(|| bf_sim::econ::yearly::switch_month(ri)),
             scarcity: scarcity_of(cat, r, switches),
+            uniform: switches
+                .call_up_from_all
+                .then(|| {
+                    let people = std::array::from_fn(|k| r.pops[k].size);
+                    crate::forces_view::state_came_from(people, world.called.of(ri))
+                })
+                .filter(|c| !c.trades.is_empty() || c.unrecorded > 0),
             known: true,
             market: r.market,
             colony: r.colony,

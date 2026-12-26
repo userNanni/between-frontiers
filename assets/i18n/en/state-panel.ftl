@@ -44,6 +44,9 @@ state-panel-resistance-armed = Armed fighters
 state-panel-resistance-week = Last week, ambushes killed or wounded { $occupier } of the garrison, and the resistance lost { $fighters }.
 state-panel-resistance-note = Support follows the people's hostility to the occupier, little by little, and only some of those who back it take up arms. Each fighter calls for more garrison.
 # The hands that are short (EW1).
+state-panel-uniform = In uniform, by the trade they left
+state-panel-uniform-others = Other trades
+state-panel-uniform-note = In brackets, the share of each trade of the state that is in uniform.
 state-panel-scarcity = Short of hands
 state-panel-scarcity-manual = Empty manual jobs
 state-panel-scarcity-manual-note = { $empty } of { $places } jobs for farm labourers and labourers

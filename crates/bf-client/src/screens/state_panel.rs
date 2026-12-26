@@ -176,6 +176,15 @@ pub fn show(
         bf_ui_kit::divider(ui);
     }
 
+    // The hands the army took from here.
+    if let Some(c) = &f.uniform {
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing.y = space::XS;
+            uniform(ui, i18n, c);
+        });
+        bf_ui_kit::divider(ui);
+    }
+
     // Buildings.
     bf_ui_kit::caption(
         ui,
@@ -409,6 +418,37 @@ fn resistance(ui: &mut Ui, i18n: &I18n, r: &crate::state_view::StateResistance) 
         );
     }
     bf_ui_kit::small(ui, &i18n.tr("state-panel-resistance-note"));
+}
+
+/// Trades the panel lists by name; the rest go in one row.
+const UNIFORM_SHOWN: usize = 4;
+
+/// The men of the state in uniform by the trade they left (`call_up_from_all`), and the share of
+/// each trade they are.
+fn uniform(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
+    bf_ui_kit::caption(ui, &i18n.tr("state-panel-uniform"));
+    let (named, rest) = c.trades.split_at(c.trades.len().min(UNIFORM_SHOWN));
+    for &(i, men, share) in named {
+        let key = bf_sim::economy::PROFESSIONS.get(i).copied().unwrap_or("?");
+        let share = crate::text::share_text(i18n, share, 1);
+        bf_ui_kit::stat_row(
+            ui,
+            &i18n.tr(&format!("profession-{key}")),
+            &format!("{} ({share})", i18n.int(men)),
+        );
+    }
+    let others: i64 = rest.iter().map(|t| t.1).sum();
+    for (key, men) in [
+        ("state-panel-uniform-others", others),
+        ("forces-came-from-unrecorded", c.unrecorded),
+    ] {
+        if men > 0 {
+            bf_ui_kit::stat_row(ui, &i18n.tr(key), &i18n.int(men));
+        }
+    }
+    if !named.is_empty() {
+        bf_ui_kit::small(ui, &i18n.tr("state-panel-uniform-note"));
+    }
 }
 
 /// EW1: the empty places here, by profession, with the wage they raise (`wage_by_scarcity`) and

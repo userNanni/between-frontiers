@@ -44,6 +44,9 @@ state-panel-resistance-armed = Combatentes armados
 state-panel-resistance-week = Na última semana, as emboscadas mataram ou feriram { $occupier } da guarnição, e a resistência perdeu { $fighters }.
 state-panel-resistance-note = O apoio segue a hostilidade do povo ao ocupante, aos poucos, e só uma parte dos que apoiam pega em armas. Cada combatente pede mais guarnição.
 # A falta de braços (EW1).
+state-panel-uniform = De farda, pelo ofício que deixaram
+state-panel-uniform-others = Outros ofícios
+state-panel-uniform-note = Entre parênteses, a parte de cada ofício do estado que está de farda.
 state-panel-scarcity = Falta de braços
 state-panel-scarcity-manual = Vagas braçais vazias
 state-panel-scarcity-manual-note = { $empty } de { $places } vagas de trabalhador rural e de operário
