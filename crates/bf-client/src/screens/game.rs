@@ -968,13 +968,10 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             }
         }
         if let Some(src) = &sea {
-            // Above the drawing toolbar, which takes the foot of the screen.
-            let mut above = rect;
-            if pen_active {
-                above.max.y = super::pen::bar_place(rect, &taken).top();
-            }
+            let mut taken = taken.clone();
+            taken.extend(pen_active.then(|| super::pen::bar_place(rect, &taken)));
             let sea = &mut state.sea;
-            let res = super::sea_lens::route_panel(ui, above, &taken, src, sea, route.as_ref());
+            let res = super::sea_lens::route_panel(ui, rect, &taken, src, sea, route.as_ref());
             if let Some(s) = res.toggle
                 && !state.sea.closed.remove(&s)
             {

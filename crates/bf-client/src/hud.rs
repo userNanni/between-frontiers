@@ -546,8 +546,8 @@ pub fn clamp_into(r: Rect, screen: Rect) -> Rect {
 }
 
 /// Where a bar or panel of `size` goes at the foot of `screen`: centred in what `panels` leave
-/// free across, as low as it fits, so above the ones it has no room beside. With no room at all,
-/// centred at the foot, over them.
+/// free across. Where it has no room beside them it goes above them, as low as it fits, and to
+/// the right, off the middle of the map; one in the middle sends it to its right too. With no room at all, centred at the foot, over them.
 pub fn at_foot(screen: Rect, size: Vec2, panels: &[Rect]) -> Rect {
     let area = screen.shrink(GAP);
     let place =
@@ -563,7 +563,7 @@ pub fn at_foot(screen: Rect, size: Vec2, panels: &[Rect]) -> Rect {
             if r.bottom() <= bottom - size.y || r.top() >= bottom {
                 continue;
             }
-            if r.center().x < middle {
+            if r.center().x <= middle + 1.0 {
                 left = left.max(r.right() + GAP);
             } else {
                 right = right.min(r.left() - GAP);
@@ -571,10 +571,13 @@ pub fn at_foot(screen: Rect, size: Vec2, panels: &[Rect]) -> Rect {
         }
         if right - left >= size.x {
             let half = size.x / 2.0;
-            return place(
-                middle.clamp(left + half, (right - half).max(left + half)),
-                bottom,
-            );
+            let last = (right - half).max(left + half);
+            let x = if bottom < area.bottom() {
+                last
+            } else {
+                middle.clamp(left + half, last)
+            };
+            return place(x, bottom);
         }
     }
     place(middle, area.bottom())
@@ -853,7 +856,11 @@ mod tests {
         // Beside the picker when there is room, above it when the country's panel takes it.
         assert_eq!(at_foot(s, size, &[modes]).min, pos2(696.0, 508.0));
         let r = at_foot(s, size, &[modes, country]);
-        assert_eq!(r.max, pos2(850.0, 574.0));
+        assert_eq!(r.max, pos2(876.0, 574.0));
+        // To the right of a bar in the middle.
+        let wide = screen(1920.0, 1080.0);
+        let bar = at_foot(wide, vec2(572.0, 50.0), &[]);
+        assert_eq!(at_foot(wide, size, &[bar]).min, pos2(1258.0, 868.0));
         // No room anywhere: at the foot, in the middle.
         let wall = Rect::from_min_max(pos2(12.0, 0.0), pos2(1268.0, 720.0));
         assert_eq!(

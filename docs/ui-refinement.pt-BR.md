@@ -764,7 +764,8 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   conta com que a IA escolhe o nível), e a tela diz quando a folga da regra segura todos em armas (até um décimo acima
   do nível). **Falta:** o custo por ano é uma estimativa da tela (homens do nível como infantaria equipada, sem a
   munição de combate), e o número certo pede um valor vindo da simulação.
-- **Feito. Painel da rota no pé da tela.** Na lente do mar, o painel da rota fica acima da barra da caneta quando ela
-  está aberta, e no vão entre os painéis do HUD; sem largura ao lado deles, sobe para cima do que está no caminho
+- **Feito. Painel da rota no pé da tela.** Na lente do mar, o painel da rota fica ao lado da barra da caneta e dos
+  painéis do HUD; sem largura ao lado deles, sobe para cima do que está no caminho, à direita, fora do meio do mapa
   (`hud::at_foot`, a mesma conta da barra da caneta). Com o mapa inteiro à vista ele continua sobre a mesa, como os
-  outros painéis do HUD (prints 511, 515 e 516).
+  outros painéis do HUD (prints 511, 515 e 516). Em 960×540, com o painel de modos aberto e a caneta ligada, não há
+  lugar livre, e ele fica sobre os outros.

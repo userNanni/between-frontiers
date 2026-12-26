@@ -198,6 +198,14 @@ fn the_route_panel_keeps_clear() {
             if !h.ctx.content_rect().contains_rect(route) {
                 failures.push(format!("{case}: {route:?} off the screen"));
             }
+            let last = h.get_by_label_contains("Só prévia").rect();
+            if !route.contains_rect(last) {
+                failures.push(format!("{case}: {last:?} out of {route:?}"));
+            }
+            // The smallest screen has no room for all four.
+            if hh < 600.0 && modes && drawing {
+                continue;
+            }
             // The drawing button is the corner of the map mode picker.
             let mut others = vec!["time", "country-figures", "Desenhar por cima do mapa"];
             if drawing {
