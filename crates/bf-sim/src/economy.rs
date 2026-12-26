@@ -130,6 +130,10 @@ pub struct BuildingDef {
     /// setup; nobody builds new levels, and the old ones wear and close like any private plant.
     #[serde(default)]
     pub traditional: bool,
+    /// Years of the value it adds that a new level costs (`Switches::cost_by_building`;
+    /// docs/economy.pt-BR.md, "O custo da obra por prédio"). Without it, `CAPITAL_YEARS`.
+    #[serde(default)]
+    pub capital_years: Option<f32>,
     /// Production methods, the oldest first. A building runs one at a time.
     pub methods: Vec<MethodDef>,
 }
