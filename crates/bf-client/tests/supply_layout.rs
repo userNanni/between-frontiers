@@ -129,13 +129,16 @@ fn the_route_to_the_front_reads_in_the_war_window() {
     let data = bf_sim::data::GameData::load(&root()).expect("game data");
     let s = supply_case::at_war(&data, "ITA", "ETH", Date::new(1925, 4, 20));
     let mut failures = Vec::new();
-    for (locale, show, front, front_tip, route, route_tip, transport) in [
+    // The segments are a table: under the heads, the share of its need each side gets ("74 % /
+    // 100 %"), the only pair of percentages in it.
+    let route = "% / ";
+    for (locale, show, front, front_tip, head, route_tip, transport) in [
         (
             "pt-BR",
             "Ver ",
             "mais mal servido",
             "Suprimento: a frente pede",
-            "Suprimento: ",
+            "Homens por km",
             "Rota: chega",
             "Transporte do exército",
         ),
@@ -144,7 +147,7 @@ fn the_route_to_the_front_reads_in_the_war_window() {
             "Show ",
             "worst-served state",
             "Supply: the front asks",
-            "Supply: ",
+            "Men per km",
             "Route: ",
             "The army's transport",
         ),
@@ -158,7 +161,7 @@ fn the_route_to_the_front_reads_in_the_war_window() {
         if !run_until(&mut h, route) {
             failures.push(format!("{locale}: no route on a segment"));
         }
-        for part in [front, route, transport] {
+        for part in [front, head, route, transport] {
             if !has(&h, part) {
                 failures.push(format!("{locale}: no \"{part}\" in the war window"));
             }
