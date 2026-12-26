@@ -1813,44 +1813,9 @@ impl TreatyState {
         terms: bool,
     ) {
         for t in diplomacy.treaties_on(&diplomacy.start_date) {
-            let mut kept: Vec<Clause> = t
-                .clauses
-                .iter()
-                .filter(|c| cat.get(c.kind.key()).is_some_and(|d| !d.once))
-                .cloned()
-                .collect();
-            if kept.is_empty() {
-                continue;
+            if let Some(a) = Agreement::of_treaty(t, cat, terms) {
+                self.sign(a);
             }
-            if terms && let Some(end) = &t.term_end {
-                for c in &mut kept {
-                    if c.until.as_ref().is_none_or(|u| u > end) {
-                        c.until = Some(end.clone());
-                    }
-                }
-            }
-            let (side_a, side_b) = if t.senior.is_empty() {
-                (t.parties.clone(), Vec::new())
-            } else {
-                let rest = t
-                    .parties
-                    .iter()
-                    .filter(|p| !t.senior.contains(p))
-                    .cloned()
-                    .collect();
-                (t.senior.clone(), rest)
-            };
-            self.sign(Agreement {
-                id: 0,
-                key: t.key.clone(),
-                side_a,
-                side_b,
-                signed: t.signed.get(..4).and_then(|y| y.parse().ok()).unwrap_or(0),
-                term_years: None,
-                notice_years: 0,
-                kept,
-                status: AgreementStatus::InForce,
-            });
         }
     }
 
@@ -2557,6 +2522,69 @@ impl HashState for TreatyState {
 }
 
 impl Agreement {
+    /// The agreement a treaty of `diplomacy.ron` is, or `None` without a continuous clause. With
+    /// `terms`, see [`TreatyState::seed_1925`].
+    pub fn of_treaty(
+        t: &crate::diplomacy::Treaty,
+        cat: &ClauseCatalogue,
+        terms: bool,
+    ) -> Option<Self> {
+        let mut kept: Vec<Clause> = t
+            .clauses
+            .iter()
+            .filter(|c| cat.get(c.kind.key()).is_some_and(|d| !d.once))
+            .cloned()
+            .collect();
+        if kept.is_empty() {
+            return None;
+        }
+        if terms && let Some(end) = &t.term_end {
+            for c in &mut kept {
+                if c.until.as_ref().is_none_or(|u| u > end) {
+                    c.until = Some(end.clone());
+                }
+            }
+        }
+        let (side_a, side_b) = if t.senior.is_empty() {
+            (t.parties.clone(), Vec::new())
+        } else {
+            let rest = t
+                .parties
+                .iter()
+                .filter(|p| !t.senior.contains(p))
+                .cloned()
+                .collect();
+            (t.senior.clone(), rest)
+        };
+        Some(Self {
+            id: 0,
+            key: t.key.clone(),
+            side_a,
+            side_b,
+            signed: t.signed.get(..4).and_then(|y| y.parse().ok()).unwrap_or(0),
+            term_years: None,
+            notice_years: 0,
+            kept,
+            status: AgreementStatus::InForce,
+        })
+    }
+
+    /// The treaties signed by the start date that enter into force after it, with that date
+    /// (`game::Switches::signed_treaties_enter`). One signed later is history, not a script.
+    pub fn entering(
+        diplomacy: &crate::diplomacy::DiplomacyFile,
+        cat: &ClauseCatalogue,
+        terms: bool,
+    ) -> Vec<(String, Self)> {
+        let start = &diplomacy.start_date;
+        diplomacy
+            .treaties
+            .iter()
+            .filter(|t| t.signed <= *start && t.in_force > *start)
+            .filter_map(|t| Some((t.in_force.clone(), Self::of_treaty(t, cat, terms)?)))
+            .collect()
+    }
+
     /// The parties a side names in this agreement (`Senior` is side A, `Junior` side B).
     pub fn side<'a>(&'a self, s: &'a Side) -> Vec<&'a str> {
         match s {
