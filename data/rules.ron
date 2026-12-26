@@ -813,6 +813,15 @@
     // The state firms' profit once (`econ::week`, docs/war.pt-BR.md): it goes to the treasury and
     // no longer leaves the investment fund too. Off: the fund loses what they earn.
     state_firm_profit_once: false,
+    // MT1 (docs/economy.pt-BR.md, "A manutenção como reposição"): households spend all they do not
+    // save. Off: what passes `spare_ceiling` (purchases.ron) goes to the investment fund.
+    households_spend_spare: false,
+    // MT1: the fund makes good what the private plants wear out, by month and before new works
+    // (`replaced_wear`, purchases.ron). Off: it buys an upkeep that mends no plant.
+    upkeep_replaces_wear: false,
+    // CZ1 (same document, "A obra mecanizada e a técnica"): mechanized construction waits for the
+    // technology that lists it in research/technologies.ron. Off: free from 1925.
+    mechanized_works_by_technology: false,
     // The state builds industry (`econ::industry`, owner's decisions E0 to E4 of 2026-11-28): a
     // productive level the treasury paid for is the state's; its profit or loss is the treasury's.
     state_industry: false,
@@ -920,6 +929,10 @@
     // A farm or factory that loses money changes method when the other one loses clearly less
     // (docs/trades-1925.pt-BR.md). Off: only when the other one earns.
     switch_by_real_loss: false,
+    // A grain, maize or rice farm changes method only where the country sells the harvest, the bar a
+    // new farm clears (docs/trades-1925.pt-BR.md, "Só moderniza quem vende"). Off: it modernizes
+    // with the harvest unsold.
+    staple_farms_switch_if_sold: false,
     // TR1 (docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as saved only the hands
     // it pays, not its peasants. Off: every hand a machine replaces counts as a wage saved.
     family_hours_unpaid: false,

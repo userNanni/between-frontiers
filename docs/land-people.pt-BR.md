@@ -356,7 +356,7 @@ Statystyczny* 1930, tab. 19). O jogo conta transporte e construção na indústr
 incluem transporte, o da Alemanha não.
 
 **O dinheiro que os capitalistas não conseguem gastar.** Com menos fábricas há menos capitalistas, cada um mais rico. O
-que passa do teto de gasto deles (`SPARE_CEILING`, `econ::week`) vai para o fundo de obras. Medido em 1925, uma rodada,
+que passa do teto de gasto deles (`spare_ceiling`, `purchases.ron`) vai para o fundo de obras. Medido em 1925, uma rodada,
 com `fear_keeps_money` nos dois lados; sem as chaves → com elas:
 
 | | Entrada a mais no fundo, % do PIB | Acima do teto, % do PIB | Capitalistas, mil |

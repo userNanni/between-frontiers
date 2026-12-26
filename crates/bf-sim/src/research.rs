@@ -121,6 +121,9 @@ pub struct TechnologyDef {
     /// stage. Methods no technology lists are always available.
     #[serde(default)]
     pub methods: Vec<String>,
+    /// Methods it unlocks only while a rule switch is on; off, they are free from 1925.
+    #[serde(default)]
+    pub under_switch: Vec<UnderSwitch>,
     /// Goods that exist in the world once some country reaches the industrial stage.
     #[serde(default)]
     pub goods: Vec<String>,
@@ -142,6 +145,13 @@ pub struct TechnologyDef {
     /// Stage on 1 January 1925; omitted means unknown everywhere.
     #[serde(default)]
     pub start: Option<Start>,
+}
+
+/// Methods a technology unlocks with `switch` on (`TechnologyDef::under_switch`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct UnderSwitch {
+    pub switch: String,
+    pub methods: Vec<String>,
 }
 
 /// Stage in 1925: a default and the countries (by tag) that differ from it.
