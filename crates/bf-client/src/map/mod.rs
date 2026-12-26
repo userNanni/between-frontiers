@@ -12,7 +12,9 @@ pub mod lens;
 pub mod sea;
 pub mod ship;
 pub mod table;
+pub mod trade_routes;
 pub mod vector;
+pub mod water;
 pub mod zones;
 
 use std::collections::BTreeSet;

@@ -4,12 +4,23 @@
 //! between each pair (customs union, preference, cap). Read once a month in the simulation's
 //! thread, for every country; `None` with trade by pair off.
 
+use bf_sim::econ::trade::Geography;
 use bf_sim::game::GameWorld;
 use bf_sim::treaty::TariffTerm;
 use laplace_schelling::calendar::Date;
 
 /// Partners shown for each country, the largest first.
 pub const PARTNERS: usize = 8;
+/// Pairs kept for the routes on the map: more than it draws, for those that stay by a little.
+const BY_SEA: usize = 80;
+
+/// What goes by sea between two countries, both ways, in a year.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SeaPair {
+    /// The lesser index first.
+    pub countries: [usize; 2],
+    pub value: f64,
+}
 
 /// One partner of a country.
 #[derive(Clone, Debug, PartialEq)]
@@ -52,10 +63,19 @@ pub struct TradeView {
     pub year: i32,
     pub so_far: bool,
     pub countries: Vec<CountryTrade>,
+    /// The pairs that trade most by sea, the largest first, and what all of them trade. Before the
+    /// first year closes, what the year would come to at its pace so far.
+    pub by_sea: Vec<SeaPair>,
+    pub all_by_sea: f64,
 }
 
 /// Every country's trade; `None` before trade by pair has anything to show.
-pub fn read(world: &GameWorld, date: Date, secession_trade: bool) -> Option<TradeView> {
+pub fn read(
+    world: &GameWorld,
+    date: Date,
+    secession_trade: bool,
+    geography: Option<&Geography>,
+) -> Option<TradeView> {
     let t = &world.econ.trade;
     let n = usize::from(t.n);
     if n == 0 {
@@ -130,10 +150,57 @@ pub fn read(world: &GameWorld, date: Date, secession_trade: bool) -> Option<Trad
             }
         })
         .collect();
+    let year_part = if so_far { part_of_year(date) } else { 1.0 };
+    let mut by_sea: Vec<SeaPair> = Vec::new();
+    for a in 0..n {
+        for b in a + 1..n {
+            let value = (at(a, b) + at(b, a)) / year_part;
+            if value > 0.0 && geography.is_some_and(|g| g.by_sea(a, b)) {
+                by_sea.push(SeaPair {
+                    countries: [a, b],
+                    value,
+                });
+            }
+        }
+    }
+    let all_by_sea = by_sea.iter().map(|p| p.value).sum();
+    by_sea.sort_by(|a, b| {
+        b.value
+            .total_cmp(&a.value)
+            .then(a.countries.cmp(&b.countries))
+    });
+    by_sea.truncate(BY_SEA);
     Some(TradeView {
         month: (date.year, date.month),
         year,
         so_far,
         countries,
+        by_sea,
+        all_by_sea,
     })
+}
+
+/// How much of the year has gone by, never none.
+fn part_of_year(date: Date) -> f64 {
+    let days = f64::from(date.month - 1) * 30.4 + f64::from(date.day);
+    (days / 365.0).clamp(7.0 / 365.0, 1.0)
+}
+
+/// The pairs whose trade is closed now, the lesser index first: the embargoes and, with `war`, the
+/// pairs at war and those a blockade cuts. What the simulation closes each week
+/// (`econ::week`), but for the dated closures of the scenario.
+pub fn closed(world: &GameWorld, war: bool) -> Vec<(u16, u16)> {
+    let mut out: Vec<(u16, u16)> = world
+        .tariffs
+        .embargoes
+        .iter()
+        .map(|&(a, b)| (a.min(b), a.max(b)))
+        .collect();
+    if war {
+        out.extend(bf_sim::war::fight::war_pairs(world));
+        out.extend(bf_sim::war::fight::blockaded_pairs(world));
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
 }

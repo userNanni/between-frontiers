@@ -801,6 +801,8 @@ fn sea_legend(ui: &mut Ui, i18n: &I18n) {
             ui.add_space(space::SM);
         }
     });
+    bf_ui_kit::caption(ui, &i18n.tr("legend-sea-trade"));
+    bf_ui_kit::small(ui, &i18n.tr("legend-sea-trade-tip"));
     bf_ui_kit::small(ui, &i18n.tr("legend-sea-route"));
 }
 
