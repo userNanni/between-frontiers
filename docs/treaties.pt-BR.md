@@ -946,8 +946,9 @@ do rumo que o jogo tomou.
 
 **A cláusula das Nove Potências foi corrigida no dado.** Estava como garantia de fronteira, que
 chamaria sete potências à guerra se a oitava atacasse a China. O texto não promete isso: no art. I
-as potências respeitam a soberania e a integridade da China, e no art. VII todas se consultam.
-Agora são não agressão das oito à China e consulta entre todas. A potência que atacar a China quebra
+as potências respeitam a soberania e a integridade da China, e o art. VII prevê comunicação
+franca entre as potências interessadas. Agora são não agressão das oito à China e consulta, que o
+jogo abre a todas as partes. A potência que atacar a China quebra
 o tratado, e ninguém é chamado. A porta aberta continua como estava, sem efeito.
 
 ### Os degraus da anuidade
