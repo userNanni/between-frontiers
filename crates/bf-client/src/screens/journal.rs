@@ -1507,17 +1507,29 @@ fn by_class_effect(i18n: &I18n, change: Option<crate::forces_view::ServiceChange
         _ => "service-effect-class-shorter",
     };
     let text = bf_i18n::Arg::String;
-    let januaries = crate::forces_view::JANUARIES as f64;
-    i18n.tr_args(
+    let target = i18n.tr_args(
         key,
         &[
             ("men", text(i18n.int(c.men.abs()))),
             ("cost", text(crate::text::money(i18n, c.cost.abs()))),
-            ("here", text(i18n.int(c.here))),
-            ("later", text(i18n.int(c.later))),
-            ("januaries", bf_i18n::Arg::Num(januaries)),
         ],
-    )
+    );
+    let mut args = vec![
+        ("here", text(i18n.int(c.here))),
+        ("later", text(i18n.int(c.later))),
+        (
+            "januaries",
+            bf_i18n::Arg::Num(crate::forces_view::JANUARIES as f64),
+        ),
+    ];
+    // OB1 A: under the budget's ceiling that size is only what the class would give.
+    let key = if let Some(paid) = c.paid {
+        args.push(("paid", text(i18n.int(paid))));
+        "service-effect-class-held"
+    } else {
+        "service-effect-class-strength"
+    };
+    format!("{target} {}", i18n.tr_args(key, &args))
 }
 
 /// The decision to lengthen or shorten the military service (switch `reserve_cohorts`): the

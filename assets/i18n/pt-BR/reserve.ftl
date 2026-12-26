@@ -25,8 +25,10 @@ service-effect-longer = O exército de paz cresce cerca de { $men } homens, ao l
    *[other] anos
 } a partir de janeiro (a turma fica mais tempo), e custa { $cost } a mais por ano.
 service-effect-shorter = O exército de paz diminui cerca de { $men } homens no janeiro seguinte e gasta { $cost } a menos por ano.
-service-effect-class-longer = A meta do exército de terra em paz sobe { $men } homens, que custam { $cost } a mais por ano. O efetivo passa de { $here } hoje para cerca de { $later } em { $januaries } janeiros.
-service-effect-class-shorter = A meta do exército de terra em paz cai { $men } homens, que custavam { $cost } por ano. O efetivo passa de { $here } hoje para cerca de { $later } em { $januaries } janeiros.
+service-effect-class-longer = A meta do exército de terra em paz sobe { $men } homens, que custam { $cost } a mais por ano.
+service-effect-class-shorter = A meta do exército de terra em paz cai { $men } homens, que custavam { $cost } por ano.
+service-effect-class-strength = O efetivo passa de { $here } hoje para cerca de { $later } em { $januaries } janeiros.
+service-effect-class-held = O orçamento de hoje só paga { $paid } homens. Sem esse teto, o efetivo passaria de { $here } hoje para cerca de { $later } em { $januaries } janeiros.
 service-effect-same = Nada muda: é o prazo de hoje.
 service-effect-none = Sem conscrição em efeito, o exército de paz não cresce com os meses de serviço.
 service-explain = A reserva passa a receber menos homens por ano quando o serviço é mais longo; os homens a mais saem do trabalho. Um ponto de restauração é gravado antes.
