@@ -508,11 +508,12 @@ rolagem fica onde estava.
   - Com `wage_by_scarcity`: o fator do salário, a parte do salário no valor produzido antes e
     depois dele (do tipo de prédio que paga menos ao que paga mais) e o aviso de que prédio novo
     não tira gente dos outros se pedir profissão com 5 % ou mais de vagas vazias.
-  - Com `migration_to_vacancy`: a atração do estado sobre quem migra dentro do país.
+  - Com `migration_to_vacancy`: a atração do estado sobre quem migra dentro do país. A de quem vem
+    de fora é do território inteiro (metrópole ou colônias) e fica na tela da população, sob as
+    taxas, com as vagas braçais vazias e o total delas.
 - **Falta:**
   - o salário do estado contra a média do país, que é o que o investimento e a troca de método
     leem (`scarcity::relative`);
-  - a atração sobre quem vem de fora, que é do território inteiro, na aba da migração;
   - quantos chegaram ao estado no mês por causa das vagas;
   - uma camada do mapa com as vagas vazias, para achar onde falta gente.
 

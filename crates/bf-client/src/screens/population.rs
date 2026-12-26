@@ -610,6 +610,28 @@ fn rates_section(ui: &mut Ui, i18n: &I18n, part: &Part, split: bool) {
     };
     bf_ui_kit::stat_row(ui, &i18n.tr("population-migration"), &net);
     bf_ui_kit::caption(ui, &i18n.tr("population-rates-when"));
+    if let Some(v) = &part.vacancy {
+        bf_ui_kit::stat_row(
+            ui,
+            &i18n.tr("population-vacancy"),
+            &format!("× {}", i18n.decimal(v.pull, 2)),
+        );
+        let share = v.empty as f64 / v.places as f64;
+        bf_ui_kit::small(
+            ui,
+            &i18n.tr_args(
+                "population-vacancy-note",
+                &[
+                    ("empty", Arg::String(i18n.compact(v.empty as f64))),
+                    ("places", Arg::String(i18n.compact(v.places as f64))),
+                    (
+                        "share",
+                        Arg::String(crate::text::share_text(i18n, share, 1)),
+                    ),
+                ],
+            ),
+        );
+    }
 }
 
 fn fertility_section(ui: &mut Ui, i18n: &I18n, part: &Part) {
