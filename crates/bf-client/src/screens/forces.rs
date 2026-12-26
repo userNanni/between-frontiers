@@ -760,7 +760,11 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) {
             ],
         )
     } else {
-        i18n.tr("forces-peace")
+        i18n.tr(if f.at_war {
+            "forces-war-unmobilized"
+        } else {
+            "forces-peace"
+        })
     };
     bf_ui_kit::small(ui, &state);
     if let Some((equipped, reserve)) = f.kit {

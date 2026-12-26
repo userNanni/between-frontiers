@@ -58,6 +58,8 @@ pub struct ForcesView {
     /// Reservists who have reported.
     pub called_up: i64,
     pub mobilized: bool,
+    /// The country is at war, mobilized or not.
+    pub at_war: bool,
     /// What the state spends on the forces' goods this week, real dollars.
     pub weekly_goods: f64,
     /// Men under arms over the men of service age (measured each January), 0 before.
@@ -1111,6 +1113,7 @@ pub fn read(
         called_up: rows.iter().filter(|r| r.called_up).map(|r| r.men).sum(),
         reserve: c.reserve as i64,
         mobilized: c.mobilized,
+        at_war: bf_sim::war::budget::at_war(world, ci),
         weekly_goods,
         peace_share: f(c.peace_share),
         depot,
@@ -1520,6 +1523,7 @@ mod tests {
             reserve: 0,
             called_up: 0,
             mobilized: false,
+            at_war: false,
             weekly_goods: 0.0,
             peace_share: 0.0,
             depot: 0.0,

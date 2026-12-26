@@ -12,6 +12,7 @@ forces-share = Peace size: share of the men of service age (set in January)
 forces-goods = Goods for the forces
 forces-goods-value = { $week } a week ({ $gdp } of GDP a year)
 forces-peace = In peace: the reserve stays home.
+forces-war-unmobilized = At war, not mobilized: the reserve stays home.
 forces-mobilizing = Mobilization under way: { $reported } reservists in uniform, { $home } still at home.
 forces-units = Types
 forces-col-unit = Type
@@ -279,6 +280,7 @@ war-since-declared-on = Declared on us on { $date }, { $count ->
    *[other] { $weeks } weeks
 } ago.
 war-at-stake = At stake
+war-at-stake-value = { $clauses } (from { ART($giver) } to { ART($receiver) })
 war-ammo-rationed = Ammunition rationed: the front gets { $share } of what it asks for, before transport.
 war-ammo-place = The depot and its purchases are in Government, Forces tab.
 war-ammo-place-keys = The depot and its purchases are in Government, Forces tab ({ $window }, then { $tab }).

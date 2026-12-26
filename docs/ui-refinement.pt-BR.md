@@ -40,8 +40,7 @@ O dono decidiu começar a rodada já, em paralelo com a calibração. A lista fo
 **Do julgamento externo, para os próximos lotes:**
 
 - Do 2b ficaram para depois: um link da munição, na aba Forças, para a rota de cada frente na janela
-  Guerra; e a linha "Em paz: a reserva fica em casa", que aparece também num país em guerra que não
-  mobilizou.
+  Guerra.
 - Em Forças, pôr ao lado do total de homens por ofício a data do último acerto mensal da população. O
   Resumo lê as formações, que perdem baixas toda semana; em guerra os dois se afastam até o acerto
   seguinte (285.967 e 302.126 homens na Itália, em 30/10/1929).
@@ -751,14 +750,12 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   do estado ocupado abre o painel dele, e a geração do exército leva à aba Forças.
 - **Lista das pastas do governo na aba Orçamento.** Não há aba "Visão geral": a lista só diz quem decide em cada
   pasta e abre a página dela. Rever na rodada final se o lugar é esse.
-- **De onde vem a pressão por guerra.** No painel do país, "Vem de Lei de Preservação da Paz: Polícia política" lê
-  mal: falta o artigo ("Vem da Lei…") e falta dizer o que a lei é.
 - **Pressão no fim do rascunho de exigência.** As duas linhas da pressão ficam depois de uma lista longa de
   estados, abaixo da dobra. Decidir na rodada final se sobem para antes da lista.
 - **"Abrir as forças" sem cara de botão.** Na janela Guerra, o botão fantasma aparece como texto solto, sem borda
   nem cor de link. Rever o estilo de todos os botões desse tipo.
-- **"Em jogo: União" não diz com quem.** Na janela Guerra, a linha mostra só o nome da cláusula exigida ("União") e
-  parece um nome de país cortado. Falta dizer quem pede e a quem ("união da Polônia à União Soviética").
+- **Os termos da paz não dizem quem cede.** Na guerra encerrada, a janela Guerra mostra só o nome das cláusulas. A
+  linha "Em jogo" já diz de quem a quem; o registro da paz guarda as cláusulas sem os lados.
 - **A folha da árvore de pesquisa cobre os números da barra do topo.** Ela começa em y = 72 e os números do país
   ficam por baixo dela. Decidir na rodada final: a barra some enquanto a folha está aberta, ou a folha desce.
 - **Dois caminhos para Obras na aba Orçamento.** Com as pastas ligadas, a lista das pastas ("Abrir") e "Em outras

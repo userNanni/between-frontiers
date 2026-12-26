@@ -366,8 +366,8 @@ fn forces_of(
     last: &Option<Arc<crate::forces_view::ForcesView>>,
 ) -> Option<Arc<crate::forces_view::ForcesView>> {
     let date = session.clock().date;
-    // An order placed or cancelled, a formation disbanded or another level of mobilization shows
-    // at once, not at the turn of the month.
+    // An order placed or cancelled, a formation disbanded, a war that begins or ends or another
+    // level of mobilization shows at once, not at the turn of the month.
     let now = || {
         let w = session.world();
         let tag = session.player()?;
@@ -378,6 +378,7 @@ fn forces_of(
         let level = level.then(|| w.mobilization.of(ci as u16));
         Some((
             stock,
+            bf_sim::war::budget::at_war(w, ci),
             crate::forces_view::week_read(w, peace, ci, date),
             level,
         ))
@@ -385,7 +386,7 @@ fn forces_of(
     match last {
         Some(f)
             if f.month == (date.year, date.month)
-                && now() == Some((f.stock, f.week, f.levels.as_ref().map(|l| l.now))) =>
+                && now() == Some((f.stock, f.at_war, f.week, f.levels.as_ref().map(|l| l.now))) =>
         {
             Some(Arc::clone(f))
         }
