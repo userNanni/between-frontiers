@@ -383,6 +383,22 @@ pub struct DepotRow {
     pub top: f64,
     /// The row counts weeks of combat.
     pub weeks: bool,
+    /// What it gains or loses in the coming week, as `held`.
+    pub week: f64,
+}
+
+impl DepotRow {
+    /// The depot is as full as it gets: the purchases stop at the ceiling and the wear comes after
+    /// them, so a full depot rests a little under it.
+    pub fn full(&self) -> bool {
+        self.top > 0.0 && (self.top * 0.99..=self.top).contains(&self.held)
+    }
+
+    /// Weeks to the ceiling at the pace of the coming one; `None` when it does not get closer.
+    pub fn to_top(&self) -> Option<f64> {
+        (self.week > 0.0 && self.held < self.top && !self.full())
+            .then(|| ((self.top - self.held) / self.week).ceil())
+    }
 }
 
 /// The rows of [`ForcesView::depot_cap`].
@@ -404,12 +420,14 @@ fn depot_rows(
                     held: f(l.held) / f(l.top) * f64::from(w),
                     top: f64::from(w),
                     weeks: true,
+                    week: f(l.week) / f(l.top) * f64::from(w),
                 },
                 None => DepotRow {
                     good: l.good,
                     held: f(l.held) * p,
                     top: f(l.top) * p,
                     weeks: false,
+                    week: f(l.week) * p,
                 },
             }
         })
@@ -1729,6 +1747,24 @@ mod tests {
 
     /// 1a: the change of the months reads the targets by the class, a class's pace a January;
     /// off, the army scales with the months.
+    #[test]
+    fn the_depot_reaches_its_ceiling_only_while_it_gains() {
+        let row = |held, week| DepotRow {
+            good: 0,
+            held,
+            top: 100.0,
+            weeks: false,
+            week,
+        };
+        assert_eq!(row(70.0, 4.0).to_top(), Some(8.0));
+        assert_eq!(row(70.0, -4.0).to_top(), None);
+        assert_eq!(row(70.0, 0.0).to_top(), None);
+        // The wear leaves a full depot just under the ceiling.
+        assert_eq!(row(99.7, 0.1).to_top(), None);
+        let full = [98.0, 99.7, 100.0, 101.0].map(|held| row(held, 0.1).full());
+        assert_eq!(full, [false, true, true, false]);
+    }
+
     #[test]
     fn the_months_change_by_the_class_with_1a() {
         let mut s = ServiceView {

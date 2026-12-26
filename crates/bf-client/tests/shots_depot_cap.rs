@@ -44,18 +44,20 @@ fn depot_against_its_ceiling() {
     let tag = "FRA".to_string();
     s.submit(bf_sim::game::GameCommand::ChoosePlayer { tag: tag.clone() });
     s.sim.step();
-    for (locale, size, name, title) in [
+    for (locale, size, name, title, week) in [
         (
             "pt-BR",
             egui::vec2(1600.0, 900.0),
             "pt",
             "DEPÓSITO CONTRA O TETO",
+            " por semana",
         ),
         (
             "en",
             egui::vec2(1280.0, 720.0),
             "en-1280",
             "DEPOT AGAINST ITS CEILING",
+            " a week",
         ),
     ] {
         let home = user.join(name);
@@ -72,6 +74,12 @@ fn depot_against_its_ceiling() {
             .expect("the depot section")
             .scroll_to_me();
         settle(&mut h);
+        assert!(
+            h.query_all(egui_kittest::kittest::by().label_contains(week))
+                .next()
+                .is_some(),
+            "no good says what its depot gains in a week"
+        );
         shot(&mut h, THEME, &format!("264-depot-cap-{name}"));
     }
     // SAFETY: as above.

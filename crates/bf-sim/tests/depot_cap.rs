@@ -184,6 +184,15 @@ fn the_reading_gives_the_depot_and_its_ceiling() {
     let weeks = peace.depot_cap.as_ref().unwrap().ammo_weeks;
     assert_eq!((ammo.held, ammo.weeks), (Fixed::ZERO, Some(weeks)));
     assert!(ammo.top.is_positive());
+    // Nothing bought: the week only wears the arms. Bought and delivered by half, the half that
+    // came in wears with them.
+    let wear = mil.rules.maintenance;
+    assert_eq!(a.week, Fixed::ZERO - kit * 3 * wear);
+    w.war.countries[fra].upgrade = vec![(arms, kit * 2)];
+    w.econ.markets[fra].buy_ratio[usize::from(arms)] = Fixed::from_ratio(1, 2);
+    let lines = bf_sim::war::depot_reading(&w, mil, peace, fra).expect("on");
+    let a = lines.iter().find(|l| l.good == arms).expect("the arms");
+    assert_eq!(a.week, kit - (kit * 3 + kit) * wear);
 
     // The switch off takes the ceiling out of the session's rules, which the screen reads.
     let rules = load("war,forces").rules();

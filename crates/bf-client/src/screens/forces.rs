@@ -1130,12 +1130,42 @@ fn depot(
                 &[("held", arg(money(i18n, r.held)))],
             )
         };
+        let value = format!("{value}{}", depot_week(i18n, r));
         bf_ui_kit::stat_row(ui, &good_name(i18n, cat, r.good), &value);
     }
     bf_ui_kit::small(ui, &i18n.tr("forces-depot-cap-note"));
+    bf_ui_kit::small(ui, &i18n.tr("forces-depot-week-note"));
     if rows.iter().any(|r| r.held > r.top) {
         bf_ui_kit::small(ui, &i18n.tr("forces-depot-cap-over"));
     }
+}
+
+/// What a good of the depot gains or loses in a week, and the weeks to the ceiling at that pace.
+/// A full depot only says so. Empty when the figure would read zero.
+fn depot_week(i18n: &I18n, r: &crate::forces_view::DepotRow) -> String {
+    if r.full() {
+        return format!(" {}", i18n.tr("forces-depot-week-full"));
+    }
+    let amount = |x: f64| {
+        if r.weeks {
+            i18n.decimal(x, 1)
+        } else {
+            money(i18n, x)
+        }
+    };
+    let week = amount(r.week.abs());
+    if week == amount(0.0) {
+        return String::new();
+    }
+    let sign = if r.week > 0.0 { "+" } else { "−" };
+    let mut args = vec![("week", arg(format!("{sign}{week}")))];
+    let key = if let Some(n) = r.to_top() {
+        args.push(("weeks", Arg::Num(n)));
+        "forces-depot-week-top"
+    } else {
+        "forces-depot-week"
+    };
+    format!(" {}", i18n.tr_args(key, &args))
 }
 
 /// The men in uniform by the trade they left (`call_up_from_all`).
