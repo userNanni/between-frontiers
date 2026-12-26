@@ -862,20 +862,7 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             MapMode::Interactive
         };
         view.english = i18n.locale() == bf_i18n::Locale::En;
-        let response = view.show(ui, map_rect, map, world, &names, mode);
-        if let Some(camera) = view.camera
-            && !state.research_open
-        {
-            if pen_active {
-                let now = ui.input(|i| i.time);
-                state.pen.pointer(&response.pen, camera.zoom, now);
-            }
-            super::pen::paint(ui, map_rect, &camera, &mut state.pen);
-            if pen_active {
-                super::pen::text_field(ui, map_rect, &camera, i18n, &mut state.pen);
-                super::pen::cursor(ui, map_rect, &camera, &state.pen, response.pen.hover);
-            }
-        }
+        let response = view.show_sheet(ui, map_rect, map, world, &names, mode);
         if picking {
             // Choosing on the map: a click puts a lit place in or takes it out, and with one
             // place to choose it goes back to the window. It selects nothing else.
@@ -938,18 +925,13 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             state.selected = p.owner;
             state.selected_state = p.state.filter(|_| p.owner.is_some());
         }
-        if let (Some(layer), Some(texture), Some(camera)) = (&sea_layer, &sea_texture, view.camera)
-            && !state.research_open
-        {
-            let date = format!(
-                "{:04}-{:02}-{:02}",
-                snap.date.year, snap.date.month, snap.date.day
-            );
-            let res = super::sea_lens::show(
-                ui,
-                map_rect,
-                rect,
-                &super::sea_lens::Sources {
+        let date = format!(
+            "{:04}-{:02}-{:02}",
+            snap.date.year, snap.date.month, snap.date.day
+        );
+        let sea = match (&sea_layer, &sea_texture, view.camera) {
+            (Some(layer), Some(texture), Some(camera)) if !state.research_open => {
+                Some(super::sea_lens::Sources {
                     i18n,
                     world,
                     layer,
@@ -957,9 +939,30 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                     camera,
                     date: &date,
                     month: snap.date.month,
-                },
-                &mut state.sea,
-            );
+                })
+            }
+            _ => None,
+        };
+        let route = sea
+            .as_ref()
+            .and_then(|src| super::sea_lens::show(ui, map_rect, rect, src, &mut state.sea));
+        // Over all that is laid on the map, and under the player's own drawings.
+        view.paint_table(ui, map_rect, map);
+        if let Some(camera) = view.camera
+            && !state.research_open
+        {
+            if pen_active {
+                let now = ui.input(|i| i.time);
+                state.pen.pointer(&response.pen, camera.zoom, now);
+            }
+            super::pen::paint(ui, map_rect, &camera, &mut state.pen);
+            if pen_active {
+                super::pen::text_field(ui, map_rect, &camera, i18n, &mut state.pen);
+                super::pen::cursor(ui, map_rect, &camera, &state.pen, response.pen.hover);
+            }
+        }
+        if let Some(src) = &sea {
+            let res = super::sea_lens::route_panel(ui, rect, src, &mut state.sea, route.as_ref());
             if let Some(s) = res.toggle
                 && !state.sea.closed.remove(&s)
             {

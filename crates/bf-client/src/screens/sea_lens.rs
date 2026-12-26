@@ -202,15 +202,15 @@ pub struct Response {
     pub clear: bool,
 }
 
-/// Draws the lens over `map_rect` and the route panel over `screen`.
+/// Draws the lens over `map_rect`, with the card of a strait kept inside `screen`, and returns the
+/// route asked for, for `route_panel`.
 pub fn show(
     ui: &mut Ui,
     map_rect: Rect,
     screen: Rect,
     src: &Sources<'_>,
     view: &mut SeaView,
-) -> Response {
-    let mut out = Response::default();
+) -> Option<Route> {
     let layer = src.layer;
     let cam = src.camera;
     let to_screen = |t: Pos2| cam.to_screen(map_rect, t);
@@ -378,23 +378,22 @@ pub fn show(
             });
     }
 
-    route_panel(ui, screen, src, view, route.as_ref(), &mut out);
-    out
+    route
 }
 
 /// The route asked for, its length and the passages on the way, each with a switch that closes
-/// it in the preview.
-fn route_panel(
+/// it in the preview. Over `screen`, and over all that lies on the map.
+pub fn route_panel(
     ui: &mut Ui,
     screen: Rect,
     src: &Sources<'_>,
     view: &mut SeaView,
     route: Option<&Route>,
-    out: &mut Response,
-) {
+) -> Response {
+    let mut out = Response::default();
     let i18n = src.i18n;
     if view.from.is_none() && view.no_port.is_none() {
-        return;
+        return out;
     }
     let id = egui::Id::NULL.with("bf-sea-route");
     let height: f32 = ui.ctx().data(|d| d.get_temp(id)).unwrap_or(160.0);

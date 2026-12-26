@@ -7,6 +7,8 @@ mod shots;
 
 use bf_client::app::Transition;
 use bf_client::map::Camera;
+use bf_client::map::lens::Lens;
+use bf_client::screens::lens_panel::choose;
 use egui_kittest::kittest::Queryable;
 use laplace_schelling::calendar::Date;
 use shots::*;
@@ -111,6 +113,34 @@ fn table() {
                     shot(&mut h, THEME, &format!("{name}-{zoom}-{way}-{tag}"));
                 }
             }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// The sea lens at the map's edge: its colours stay under what lies on the table.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn sea_lens_edge() {
+    let user = user("sea");
+    for (size, tag) in [
+        (egui::vec2(1280.0, 720.0), "1280"),
+        (egui::vec2(1920.0, 1080.0), "1920"),
+    ] {
+        let mut h = game(&user, size);
+        let shared = &mut h.state_mut().shared;
+        let view = shared.map_view.as_mut().expect("the map");
+        let world = shared.world.as_ref().expect("the world");
+        choose(view, world, Lens::Sea, 1925);
+        let whole = size.x / 8192.0;
+        for (name, at, zoom) in [
+            ("508-sea-table", egui::pos2(4096.0, 2051.0), 0.0),
+            ("509-sea-corner", egui::pos2(8300.0, 4200.0), whole * 2.2),
+            ("510-sea-corner", egui::pos2(-100.0, -100.0), whole * 2.2),
+        ] {
+            look(&mut h, at, zoom);
+            settle(&mut h);
+            shot(&mut h, THEME, &format!("{name}-{tag}"));
         }
     }
     let _ = std::fs::remove_dir_all(&user);
