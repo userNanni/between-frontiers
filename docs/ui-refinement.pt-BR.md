@@ -424,12 +424,10 @@ rolagem fica onde estava.
     chave o contador começa em zero com a guerra.
   - Com `crisis_after_peace`, cada acordo assinado na mesa (em vigor) diz que a IA do outro
     lado não abre crise contra o jogador enquanto ele vale e por 5 anos depois do fim. Os
-    encerrados dizem até quando a paz ainda segura o par.
+    encerrados dizem até quando a paz ainda segura o par, e a linha sai no mês seguinte.
 - **Falta:**
   - o botão de paz do jogador não espera, porque a regra só segura o pedido automático do lado
     declarado. Se o refinamento quiser simetria, é regra, não tela;
-  - nos encerrados, a linha é lida por ano (a tela de acordos se relê quando o ano vira). No
-    último ano ela pode ficar até dezembro, depois do mês em que a paz deixou de segurar;
   - a proteção também no rascunho de exigência da IA contra o jogador. No painel do país ela já
     aparece, com o mês em que acaba, junto das relações.
 - **Chaves sem escolha na nova partida.** A regra de partida (H8) já se escolhe ao criar a campanha
