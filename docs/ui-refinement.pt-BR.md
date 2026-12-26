@@ -441,6 +441,8 @@ rolagem fica onde estava.
 - **Tela mínima.**
   - Com `peace_army_by_class`, o resumo da aba Forças diz quantos homens em terra na metrópole
     a lei em vigor pede, o tamanho de hoje, a turma por ano e os meses de serviço.
+  - Sob "Homens em serviço", uma linha separa o total: terra na metrópole (a mesma conta da
+    turma), encomendados, colônias, reservistas chamados, marinha e aviação.
   - Diz também o tamanho que o próximo janeiro dá e, nesse passo, quantos janeiros faltam até
     o tamanho da lei.
   - No diálogo do serviço nas Agendas, o efeito de mudar os meses vem dos alvos pela turma, um
@@ -451,9 +453,7 @@ rolagem fica onde estava.
   - os janeiros até o alvo são contados no passo deste janeiro. Com a 3b, o passo muda com o
     tamanho (a turma que sai cresce com o exército), então a conta é aproximada;
   - um gráfico do tamanho de paz por ano, com o alvo da lei;
-  - na escolha da lei de conscrição (tela de leis), o alvo e os janeiros da lei nova;
-  - "Homens em serviço" soma as forças coloniais e as encomendadas, e a linha da turma, só o
-    exército de terra na metrópole. A diferença não tem nome na tela.
+  - na escolha da lei de conscrição (tela de leis), o alvo e os janeiros da lei nova.
 
 ### Faixa morta e puxão do contágio (confiança, print 260)
 
