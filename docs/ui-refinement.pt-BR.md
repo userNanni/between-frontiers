@@ -777,3 +777,8 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   conta com que a IA escolhe o nível), e a tela diz quando a folga da regra segura todos em armas (até um décimo acima
   do nível). **Falta:** o custo por ano é uma estimativa da tela (homens do nível como infantaria equipada, sem a
   munição de combate), e o número certo pede um valor vindo da simulação.
+- **Desemprego de país com colônias.** O número só aparece no fim da aba Moeda, como "Fora do emprego assalariado", e
+  soma os camponeses das colônias (no Reino Unido, 41,0 % em outubro de 1931). **Falta:** um número só da metrópole,
+  em lugar que se ache, como a barra do topo.
+- **Obras de país com colônias.** O Acompanhamento e a aba Obras juntam a metrópole e as colônias ("Moradia urbana em
+  59 estados"). **Falta:** o filtro que a aba Economia já tem.
